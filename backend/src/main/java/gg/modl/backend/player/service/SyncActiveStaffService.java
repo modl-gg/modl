@@ -1,6 +1,7 @@
 package gg.modl.backend.player.service;
 
 import gg.modl.backend.infrastructure.util.IpAddresses;
+import gg.modl.backend.player.dto.response.ActiveStaffMemberView;
 import gg.modl.backend.role.data.StaffRole;
 import gg.modl.backend.role.repository.StaffRoleRepository;
 import gg.modl.backend.role.service.RoleAuthorization;
@@ -13,6 +14,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
@@ -26,13 +28,13 @@ public class SyncActiveStaffService {
     private final RoleAuthorization roleAuthorization;
     private final Clock clock;
 
-    public List<Map<String, Object>> getActiveStaffMembers(Server server, Map<String, String> onlinePlayerIps) {
+    public List<ActiveStaffMemberView> getActiveStaffMembers(Server server, Map<String, String> onlinePlayerIps) {
         List<Staff> staffWithMinecraft = staffRepository.findAssignedMinecraftStaff();
         Map<String, StaffRole> rolesById = loadRolesById(staffWithMinecraft);
         Function<StaffRole, List<String>> effectivePermissions = roleAuthorization.effectivePermissionsOf(server);
         long now = clock.millis();
 
-        List<Map<String, Object>> result = new ArrayList<>();
+        List<ActiveStaffMemberView> result = new ArrayList<>();
         for (Staff staff : staffWithMinecraft) {
             String roleId = RoleAuthorization.effectiveRoleId(server, staff);
             StaffRole role = roleId != null ? rolesById.get(roleId) : null;
@@ -45,15 +47,14 @@ public class SyncActiveStaffService {
                                    && staff.getTwoFactorSessionIp() != null
                                    && staff.getTwoFactorSessionIp().equals(IpAddresses.withoutZoneIfStorable(currentIp));
 
-            Map<String, Object> entry = new HashMap<>();
-            entry.put("minecraftUuid", staff.getAssignedMinecraftUuid());
-            entry.put("minecraftUsername", staff.getAssignedMinecraftUsername() != null ? staff.getAssignedMinecraftUsername() : "");
-            entry.put("staffUsername", staff.getUsername() != null ? staff.getUsername() : "");
-            entry.put("staffId", staff.getId());
-            entry.put("staffRole", roleName);
-            entry.put("permissions", permissions);
-            entry.put("twoFactorSessionValid", sessionValid);
-            result.add(entry);
+            result.add(new ActiveStaffMemberView(
+                Objects.requireNonNullElse(staff.getAssignedMinecraftUuid(), ""),
+                Objects.requireNonNullElse(staff.getAssignedMinecraftUsername(), ""),
+                Objects.requireNonNullElse(staff.getUsername(), ""),
+                Objects.requireNonNullElse(staff.getId(), ""),
+                roleName,
+                permissions,
+                sessionValid));
         }
 
         return result;

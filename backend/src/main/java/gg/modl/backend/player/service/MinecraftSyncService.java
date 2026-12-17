@@ -7,6 +7,10 @@ import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
+import gg.modl.backend.player.dto.response.ActiveStaffMemberView;
+import gg.modl.backend.player.dto.response.PlayerNotificationView;
+import gg.modl.backend.player.dto.response.StaffNoticeView;
+import gg.modl.backend.player.dto.response.Staff2faVerificationView;
 import gg.modl.backend.player.dto.response.SyncDataView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.dto.response.SyncResult;
@@ -78,7 +82,7 @@ public class MinecraftSyncService {
         PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
         List<SyncPunishmentEntry> pendingPunishments = new ArrayList<>();
         List<SyncPunishmentEntry> recentlyModifiedPunishments = new ArrayList<>();
-        List<Map<String, Object>> playerNotifications = new ArrayList<>();
+        List<PlayerNotificationView> playerNotifications = new ArrayList<>();
 
         List<Player> players = onlineUuids.isEmpty() ? List.of() : playerRepository.findByMinecraftUuids(onlineUuids);
         if (!players.isEmpty()) {
@@ -96,7 +100,7 @@ public class MinecraftSyncService {
         }
 
         pendingPunishments = deduplicatePendingPunishments(pendingPunishments);
-        List<Map<String, Object>> staffNotifications = syncStaffEventService.collectStaffEvents(server, lastSync, types, recentlyModifiedPunishments);
+        List<StaffNoticeView> staffNotifications = syncStaffEventService.collectStaffEvents(server, lastSync, types, recentlyModifiedPunishments);
 
         Map<String, String> onlinePlayerIps = new HashMap<>();
         if (onlinePlayers != null) {
@@ -107,7 +111,7 @@ public class MinecraftSyncService {
             }
         }
 
-        List<Map<String, Object>> activeStaffMembers = syncActiveStaffService.getActiveStaffMembers(server, onlinePlayerIps);
+        List<ActiveStaffMemberView> activeStaffMembers = syncActiveStaffService.getActiveStaffMembers(server, onlinePlayerIps);
 
         submitLogs(server, chatLogs, commandLogs);
 
@@ -117,7 +121,7 @@ public class MinecraftSyncService {
         Long punishmentTypesUpdatedAt = server.getPunishmentTypesUpdatedAt() != null
             ? server.getPunishmentTypesUpdatedAt().toEpochMilli()
             : null;
-        List<Map<String, Object>> staff2faVerifications = collectStaff2faVerifications();
+        List<Staff2faVerificationView> staff2faVerifications = collectStaff2faVerifications();
 
         SyncDataView data = new SyncDataView(
             pendingPunishments,
@@ -126,7 +130,6 @@ public class MinecraftSyncService {
             playerNotifications,
             staffNotifications,
             activeStaffMembers,
-            List.of(),
             staffPermissionsUpdatedAt,
             punishmentTypesUpdatedAt,
             staff2faVerifications,
@@ -259,25 +262,21 @@ public class MinecraftSyncService {
     }
 
     private void collectPlayerNotifications(Player player, List<PlayerNotification> pending,
-                                            List<Map<String, Object>> playerNotifications) {
+                                            List<PlayerNotificationView> playerNotifications) {
         String uuid = player.getMinecraftUuid().toString();
         for (PlayerNotification notification : pending) {
-            Map<String, Object> payload = new HashMap<>(playerNotificationLinks.forDelivery(notification.payload()));
-            payload.put("id", notification.id());
-            payload.put("targetPlayerUuid", uuid);
-            playerNotifications.add(payload);
+            playerNotifications.add(playerNotificationLinks.forDelivery(notification, uuid));
         }
     }
 
-    private @Nullable List<Map<String, Object>> collectStaff2faVerifications() {
+    private @Nullable List<Staff2faVerificationView> collectStaff2faVerifications() {
         List<Staff> pendingStaff = staffRepository.findWithPendingTwoFactorDelivery();
         if (pendingStaff.isEmpty()) {
             return null;
         }
-        List<Map<String, Object>> verifications = pendingStaff.stream()
+        List<Staff2faVerificationView> verifications = pendingStaff.stream()
             .filter(staff -> staff.getAssignedMinecraftUuid() != null && staff.getTwoFactorSessionIp() != null)
-            .map(staff -> Map.<String, Object>of(
-                "minecraftUuid", staff.getAssignedMinecraftUuid(), "ip", staff.getTwoFactorSessionIp()))
+            .map(staff -> new Staff2faVerificationView(staff.getAssignedMinecraftUuid(), staff.getTwoFactorSessionIp()))
             .toList();
         List<PendingTwoFactorDelivery> delivered = pendingStaff.stream().map(PendingTwoFactorDelivery::of).toList();
         unitOfWork.write(() -> staffRepository.clearPendingTwoFactorDelivery(delivered));

@@ -15,6 +15,7 @@ import gg.modl.backend.player.dto.request.AcknowledgeNotificationsRequest;
 import gg.modl.backend.player.dto.request.OnlinePlayerPage;
 import gg.modl.backend.player.dto.response.AcknowledgeResult;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
+import gg.modl.backend.player.dto.response.OnlinePlayerView;
 import gg.modl.backend.player.dto.response.OnlinePlayersResult;
 import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
@@ -33,7 +34,6 @@ import gg.modl.backend.ticket.service.MinecraftTicketService;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -74,18 +74,13 @@ public class MinecraftPlayerService {
         boolean hasMore = found.size() > page.size();
         List<Player> shown = hasMore ? found.subList(0, page.size()) : found;
         Instant now = clock.instant();
-        List<Map<String, Object>> players = shown
+        List<OnlinePlayerView> players = shown
             .stream()
-            .map(player -> {
-                long totalPlaytimeMs = player.data().playtimeSecondsAt(now) * MILLIS_PER_SECOND;
-
-                Map<String, Object> entry = new LinkedHashMap<>();
-                entry.put("uuid", player.getMinecraftUuid().toString());
-                entry.put("username", PlayerDataUtils.extractLatestUsername(player.getUsernames()));
-                entry.put("joinedAt", player.data().lastLogin());
-                entry.put("totalPlaytimeMs", totalPlaytimeMs);
-                return entry;
-            })
+            .map(player -> new OnlinePlayerView(
+                player.getMinecraftUuid().toString(),
+                PlayerDataUtils.extractLatestUsername(player.getUsernames()),
+                player.data().lastLogin(),
+                player.data().playtimeSecondsAt(now) * MILLIS_PER_SECOND))
             .toList();
 
         return new OnlinePlayersResult(players, hasMore ? shown.getLast().getId() : null);

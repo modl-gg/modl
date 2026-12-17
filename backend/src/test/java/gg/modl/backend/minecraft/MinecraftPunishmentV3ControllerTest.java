@@ -44,7 +44,6 @@ import gg.modl.backend.player.controller.MinecraftPunishmentController;
 import gg.modl.backend.player.controller.MinecraftPunishmentV3Controller;
 import gg.modl.backend.player.dto.request.MinecraftCreatePunishmentRequest;
 import gg.modl.backend.player.dto.response.PunishmentPreviewView;
-import gg.modl.backend.player.dto.response.PunishmentSeverityPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentEvidenceView;
 import gg.modl.backend.player.dto.response.PunishmentModificationView;
 import gg.modl.backend.player.dto.response.PunishmentNoteView;
@@ -66,6 +65,7 @@ import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.ApplicationJson;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.player.service.TestPunishmentViews;
 import gg.modl.proto.modl.v1.AddPunishmentEvidenceRequest;
 import gg.modl.proto.modl.v1.AddPunishmentEvidenceResponse;
 import gg.modl.proto.modl.v1.AddPunishmentNoteRequest;
@@ -299,8 +299,8 @@ class MinecraftPunishmentV3ControllerTest {
         PunishmentView punishment = new PunishmentView(
             "punishment-1", "Mod", Instant.ofEpochMilli(1_700_000_000_000L), Instant.ofEpochMilli(1_700_000_010_000L),
             7, "Mute", List.of(modification), List.of(note), List.of(evidence),
-            List.of("ticket-1", "ticket-2"), data, PLAYER_UUID, "PlayerOne", null)
-            .withStanding(new PunishmentStanding(false, Instant.ofEpochMilli(1_700_000_020_000L), false));
+            List.of("ticket-1", "ticket-2"), data, PLAYER_UUID, "PlayerOne",
+            new PunishmentStanding(false, Instant.ofEpochMilli(1_700_000_020_000L), false));
         when(punishmentQueryService.getMinecraftPunishmentById(server, "punishment-1"))
             .thenReturn(Optional.of(punishment));
 
@@ -434,7 +434,7 @@ class MinecraftPunishmentV3ControllerTest {
     void v1DetailStillReturnsJsonMapShape() throws Exception {
         PunishmentView punishment = new PunishmentView(
             "punishment-1", null, null, null, 0, null, List.of(), List.of(), List.of(),
-            List.of(), Map.of(), PLAYER_UUID, "PlayerOne", null);
+            List.of(), Map.of(), PLAYER_UUID, "PlayerOne", TestPunishmentViews.ENDED);
         when(punishmentQueryService.getMinecraftPunishmentById(server, "punishment-1"))
             .thenReturn(Optional.of(punishment));
 
@@ -477,7 +477,7 @@ class MinecraftPunishmentV3ControllerTest {
         PunishmentView punishment = new PunishmentView(
             "punishment-1", "Mod", Instant.ofEpochMilli(1_700_000_000_000L), Instant.ofEpochMilli(1_700_000_010_000L),
             7, "Mute", List.of(modification), List.of(note), List.of(evidence),
-            List.of("ticket-1", "ticket-2"), data, PLAYER_UUID, "PlayerOne", null);
+            List.of("ticket-1", "ticket-2"), data, PLAYER_UUID, "PlayerOne", TestPunishmentViews.ENDED);
         when(punishmentQueryService.getRecentPunishments(server, 12)).thenReturn(List.of(punishment));
 
         MvcResult result = performV3Recent("12")
@@ -644,7 +644,7 @@ class MinecraftPunishmentV3ControllerTest {
     void v1RecentStillReturnsJsonMapShape() throws Exception {
         PunishmentView punishment = new PunishmentView(
             "punishment-1", null, Instant.ofEpochMilli(1_700_000_000_000L), null, 0, null, List.of(), List.of(),
-            List.of(), List.of(), Map.of(), PLAYER_UUID, "PlayerOne", null);
+            List.of(), List.of(), Map.of(), PLAYER_UUID, "PlayerOne", TestPunishmentViews.ENDED);
         when(punishmentQueryService.getRecentPunishments(server, 48)).thenReturn(List.of(punishment));
 
         MvcResult result = v1MockMvc.perform(get(RESTMappingV1.MINECRAFT_PUNISHMENTS + "/recent")

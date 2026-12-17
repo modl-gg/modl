@@ -11,6 +11,7 @@ import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.PunishmentEvidenceView;
 import gg.modl.backend.player.dto.response.PunishmentModificationView;
 import gg.modl.backend.player.dto.response.PunishmentNoteView;
+import gg.modl.backend.player.dto.response.PunishmentStanding;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.settings.data.PunishmentType;
@@ -26,19 +27,8 @@ public final class PunishmentMapper {
 
     private PunishmentMapper() {}
 
-    public static PunishmentView toPunishmentView(Punishment punishment, List<PunishmentType> punishmentTypes) {
-        return toPunishmentView(punishment, PunishmentTypeIndex.byOrdinal(punishmentTypes), Collections.emptyMap());
-    }
-
-    public static PunishmentView toPunishmentView(Punishment punishment, List<PunishmentType> punishmentTypes, Map<String, String> resolvedIssuers) {
-        return toPunishmentView(punishment, PunishmentTypeIndex.byOrdinal(punishmentTypes), resolvedIssuers);
-    }
-
-    public static PunishmentView toPunishmentView(Punishment punishment, Map<Integer, PunishmentType> typesByOrdinal, Map<String, String> resolvedIssuers) {
-        return toPunishmentView(punishment, PunishmentTypeLookup.ofLiveTypes(typesByOrdinal), resolvedIssuers);
-    }
-
-    public static PunishmentView toPunishmentView(Punishment punishment, PunishmentTypeLookup types, Map<String, String> resolvedIssuers) {
+    static PunishmentView toPunishmentView(Punishment punishment, PunishmentTypeLookup types,
+                                           Map<String, String> resolvedIssuers, PunishmentStanding standing) {
         int ordinal = punishment.getTypeOrdinal();
         String typeName = types.name(ordinal);
 
@@ -73,7 +63,7 @@ public final class PunishmentMapper {
             dataWithTypeName,
             null,
             null,
-            null
+            standing
         );
     }
 

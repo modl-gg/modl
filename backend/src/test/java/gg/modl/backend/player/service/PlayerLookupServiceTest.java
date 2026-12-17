@@ -91,7 +91,7 @@ class PlayerLookupServiceTest {
             accountLinkingService,
             urls,
             new PlayerNotificationLinks(urls),
-            new MinecraftPunishmentViews(new PunishmentAccountState(statusCalculator),
+            new MinecraftPunishmentViews(statusCalculator,
                 new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), urls)),
             Clock.fixed(NOW, ZoneOffset.UTC)
         );
@@ -123,11 +123,9 @@ class PlayerLookupServiceTest {
 
         PlayerAccountView profile = service.toPlayerProfile(server, player, PunishmentTypeLookup.ofLiveTypes(Map.of()), null, null);
 
-        Map<?, ?> delivered = profile.pendingNotifications().getFirst();
-        Map<?, ?> deliveredData = (Map<?, ?>) delivered.get("data");
-        assertEquals(PANEL + "/ticket/T-1?key=abc", deliveredData.get(PlayerNotificationLinks.TICKET_URL));
-        assertFalse(deliveredData.containsKey(PlayerNotificationLinks.TICKET_PATH));
-        assertEquals(profile.pendingNotifications(), profile.data().get(PlayerDataKeys.PENDING_NOTIFICATIONS));
+        Map<String, Object> deliveredData = profile.pendingNotifications().getFirst().data();
+        assertEquals(Map.of("ticketId", "T-1", PlayerNotificationLinks.TICKET_URL, PANEL + "/ticket/T-1?key=abc"), deliveredData);
+        assertFalse(profile.data().containsKey(PlayerDataKeys.PENDING_NOTIFICATIONS));
     }
 
     @Test

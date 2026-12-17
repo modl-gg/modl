@@ -44,7 +44,6 @@ import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
-import gg.modl.proto.modl.v1.PanelResource;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -109,7 +108,7 @@ class MinecraftPlayerServiceTest {
             issuerNameResolver,
             issuerAuthorizer,
             new MutableClock(NOW),
-            new MinecraftPunishmentViews(new PunishmentAccountState(statusCalculator),
+            new MinecraftPunishmentViews(statusCalculator,
                 new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), publicUrls)),
             new PlayerWarnings(playerRepository, unitOfWork, issuerNameResolver, realtimeEventPublisher, new SyncProtoFactory(), new MutableClock(NOW)),
             new PlayerPresence(unitOfWork, playerRepository, realtimeEventPublisher)

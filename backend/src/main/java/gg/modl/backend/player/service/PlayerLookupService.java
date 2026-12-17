@@ -17,6 +17,7 @@ import gg.modl.backend.player.dto.response.PlayerFetchResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
 import gg.modl.backend.player.dto.response.PlayerLookupView;
 import gg.modl.backend.player.dto.response.PlayerNoteView;
+import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.player.dto.response.PlayerProfileResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.repository.PlayerParts;
@@ -193,7 +194,7 @@ public class PlayerLookupService {
             .map(punishment -> punishmentViews.of(punishment, punishmentTypes, resolvedIssuers))
             .toList();
 
-        List<Map<String, Object>> pendingNotifications = player.data().pendingNotifications().stream()
+        List<PlayerNotificationView> pendingNotifications = player.data().pendingNotifications().stream()
             .map(notificationLinks::forDelivery)
             .toList();
 
@@ -205,7 +206,7 @@ public class PlayerLookupService {
             ipAddresses,
             punishments,
             pendingNotifications,
-            withDeliveredNotifications(player.data().asMapAt(clock.instant()), pendingNotifications),
+            withoutNotifications(player.data().asMapAt(clock.instant())),
             punishmentLimit != null ? allPunishments.size() : null,
             noteLimit != null ? allNotes.size() : null);
     }
@@ -308,13 +309,12 @@ public class PlayerLookupService {
         return PlayerAccountView.unknown(profile.uuid().toString(), profile.name());
     }
 
-    private static @Nullable Map<String, Object> withDeliveredNotifications(@Nullable Map<String, Object> data,
-                                                                         List<Map<String, Object>> delivered) {
+    private static @Nullable Map<String, Object> withoutNotifications(@Nullable Map<String, Object> data) {
         if (data == null || !data.containsKey(PlayerDataKeys.PENDING_NOTIFICATIONS)) {
             return data;
         }
         Map<String, Object> shown = new LinkedHashMap<>(data);
-        shown.put(PlayerDataKeys.PENDING_NOTIFICATIONS, delivered);
+        shown.remove(PlayerDataKeys.PENDING_NOTIFICATIONS);
         return shown;
     }
 

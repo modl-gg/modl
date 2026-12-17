@@ -4,6 +4,7 @@ import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
+import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.player.repository.PlayerNotification;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
@@ -37,7 +38,7 @@ public class PlayerWarnings {
             playerRepository.addNote(player.getId(), warning);
             playerRepository.addNotification(player.getId(), notice);
             unitOfWork.afterCommit(() -> realtimeEventPublisher.pushPlayerNotifications(server,
-                List.of(syncProtoFactory.toPlayerNotification(notice.payload()))));
+                List.of(syncProtoFactory.toPlayerNotification(PlayerNotificationView.fromPayload(notice.payload())))));
         });
     }
 

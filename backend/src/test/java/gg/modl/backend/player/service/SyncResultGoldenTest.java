@@ -1,5 +1,9 @@
 package gg.modl.backend.player.service;
+import gg.modl.backend.player.dto.response.ActiveStaffMemberView;
+import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
+import gg.modl.backend.player.dto.response.Staff2faVerificationView;
+import gg.modl.backend.player.dto.response.StaffNoticeView;
 import gg.modl.backend.player.dto.response.SyncDataView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.dto.response.SyncResult;
@@ -28,31 +32,47 @@ class SyncResultGoldenTest {
         staffNotification.put("message", "created");
         staffNotification.put("timestamp", 1_600_000_000_000L);
         staffNotification.put("data", Map.of("ticketId", "1", "ticketUrl", "https://panel.example.com/ticket/1"));
+        Map<String, Object> playerNotification = new LinkedHashMap<>();
+        playerNotification.put("id", "n-1");
+        playerNotification.put("type", "PLAYER_WARNING");
+        playerNotification.put("message", "warned");
+        playerNotification.put("timestamp", 1_600_000_000_000L);
+        playerNotification.put("targetPlayerUuid", "uuid-1");
+        playerNotification.put("data", Map.of("reason", "spam"));
+        Map<String, Object> activeStaff = new LinkedHashMap<>();
+        activeStaff.put("minecraftUuid", "staff-uuid");
+        activeStaff.put("minecraftUsername", "ModMc");
+        activeStaff.put("staffUsername", "Mod");
+        activeStaff.put("staffId", "staff-1");
+        activeStaff.put("staffRole", "Helper");
+        activeStaff.put("permissions", List.of("ticket.view.all"));
+        activeStaff.put("twoFactorSessionValid", true);
 
         SyncResult view = new SyncResult("2026-01-01T00:00:00Z", new SyncDataView(
             List.of(new SyncPunishmentEntry("uuid-1", "Byteful", punishment)),
             List.of(),
             List.of(),
-            List.of(),
-            List.of(staffNotification),
-            List.of(),
-            List.of(),
+            List.of(new PlayerNotificationView("n-1", "PLAYER_WARNING", "warned", 1_600_000_000_000L, "uuid-1",
+                Map.of("reason", "spam"))),
+            List.of(new StaffNoticeView("ticket_1", StaffNoticeType.TICKET_CREATED, "created", 1_600_000_000_000L,
+                Map.of("ticketId", "1", "ticketUrl", "https://panel.example.com/ticket/1"))),
+            List.of(new ActiveStaffMemberView("staff-uuid", "ModMc", "Mod", "staff-1", "Helper",
+                List.of("ticket.view.all"), true)),
             1_700_000_000_000L,
             1_700_000_001_000L,
-            List.of(Map.of("minecraftUuid", "staff-uuid")),
+            List.of(new Staff2faVerificationView("staff-uuid", "203.0.113.7")),
             "https://panel.example.com"));
 
         Map<String, Object> legacyData = new LinkedHashMap<>();
         legacyData.put("pendingPunishments", List.of(Map.of("minecraftUuid", "uuid-1", "username", "Byteful", "punishment", punishment)));
         legacyData.put("recentlyStartedPunishments", List.of());
         legacyData.put("recentlyModifiedPunishments", List.of());
-        legacyData.put("playerNotifications", List.of());
+        legacyData.put("playerNotifications", List.of(playerNotification));
         legacyData.put("staffNotifications", List.of(staffNotification));
-        legacyData.put("activeStaffMembers", List.of());
-        legacyData.put("pendingStatWipes", List.of());
+        legacyData.put("activeStaffMembers", List.of(activeStaff));
         legacyData.put("staffPermissionsUpdatedAt", 1_700_000_000_000L);
         legacyData.put("punishmentTypesUpdatedAt", 1_700_000_001_000L);
-        legacyData.put("staff2faVerifications", List.of(Map.of("minecraftUuid", "staff-uuid")));
+        legacyData.put("staff2faVerifications", List.of(Map.of("minecraftUuid", "staff-uuid", "ip", "203.0.113.7")));
         legacyData.put("panelUrl", "https://panel.example.com");
         Map<String, Object> legacy = Map.of("timestamp", "2026-01-01T00:00:00Z", "data", legacyData);
 
@@ -62,7 +82,7 @@ class SyncResultGoldenTest {
     @Test
     void syncResultWithAbsentOptionalSectionsOmitsThoseKeys() throws Exception {
         SyncResult view = new SyncResult("2026-01-01T00:00:00Z", new SyncDataView(
-            List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
+            List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
             null, null, null, "https://panel.example.com"));
 
         Map<String, Object> legacyData = new LinkedHashMap<>();
@@ -72,7 +92,6 @@ class SyncResultGoldenTest {
         legacyData.put("playerNotifications", List.of());
         legacyData.put("staffNotifications", List.of());
         legacyData.put("activeStaffMembers", List.of());
-        legacyData.put("pendingStatWipes", List.of());
         legacyData.put("panelUrl", "https://panel.example.com");
         Map<String, Object> legacy = Map.of("timestamp", "2026-01-01T00:00:00Z", "data", legacyData);
 

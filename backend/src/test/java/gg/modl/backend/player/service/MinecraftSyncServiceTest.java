@@ -14,6 +14,7 @@ import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.PunishmentStore;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.dto.response.Staff2faVerificationView;
 import gg.modl.backend.player.dto.response.SyncResult;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentRepository;
@@ -169,7 +170,7 @@ class MinecraftSyncServiceTest {
         SyncResult response = service.sync(server, null, List.of(), "lobby", List.of(), List.of());
 
         assertThat(response.data().staff2faVerifications())
-            .containsExactly(Map.of("minecraftUuid", "staff-uuid", "ip", "203.0.113.7"));
+            .containsExactly(new Staff2faVerificationView("staff-uuid", "203.0.113.7"));
         verify(staff).clearPendingTwoFactorDelivery(List.of(new PendingTwoFactorDelivery("staff-1", NOW)));
     }
 

@@ -310,7 +310,7 @@ class PunishmentQueryServiceTest {
     }
 
     private static MinecraftPunishmentViews punishmentViews(PlayerStatusCalculator statusCalculator) {
-        return new MinecraftPunishmentViews(new PunishmentAccountState(statusCalculator), evidenceLinks());
+        return new MinecraftPunishmentViews(statusCalculator, evidenceLinks());
     }
 
     private static MinecraftEvidenceLinks evidenceLinks() {

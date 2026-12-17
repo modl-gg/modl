@@ -7,7 +7,6 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValu
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
 import gg.modl.backend.player.dto.request.MinecraftCreatePunishmentRequest;
-import gg.modl.backend.player.dto.response.PunishmentStanding;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.proto.modl.v1.CreatePunishmentRequest;
 import gg.modl.proto.modl.v1.PunishmentDetailResponse;
@@ -29,11 +28,8 @@ final class MinecraftPunishmentProtoMapper {
                 .setTypeOrdinal(punishment.typeOrdinal());
 
         setOptionalLong(builder::setStartedAt, punishment.started());
-        PunishmentStanding standing = punishment.standing();
-        if (standing != null) {
-            builder.setActive(standing.active());
-            setOptionalEpochMillis(builder::setExpiresAt, standing.expires());
-        }
+        builder.setActive(punishment.standing().active());
+        setOptionalEpochMillis(builder::setExpiresAt, punishment.standing().expires());
         punishment.attachedTicketIds().forEach(builder::addAttachedTicketIds);
         builder.setData(ProtoMapperSupport.legacyStruct(punishment.releasedData()));
         punishment.modifications().forEach(modification -> builder

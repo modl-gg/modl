@@ -7,6 +7,7 @@ import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
+import gg.modl.backend.player.dto.response.PunishmentStanding;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.support.ApplicationJson;
@@ -19,6 +20,8 @@ import org.junit.jupiter.api.Test;
 
 class PunishmentViewGoldenTest {
     private static final Map<String, String> ISSUERS = Map.of("staff-1", "Resolved Mod");
+    private static final PunishmentStanding STANDING =
+        new PunishmentStanding(true, Instant.ofEpochMilli(1_600_086_410_000L), true);
     private static final List<PunishmentType> TYPES = List.of(PunishmentType.builder().ordinal(3).name("Cheating").build());
 
     private static final String FULL_JSON = "{\"id\":\"p-1\",\"issuerName\":\"Resolved Mod\","
@@ -37,11 +40,12 @@ class PunishmentViewGoldenTest {
         + "{\"url\":\"https://example.com/v\",\"type\":\"url\",\"uploadedBy\":\"Console\","
         + "\"uploadedAt\":\"2020-09-13T12:27:55.000Z\"}],"
         + "\"attachedTicketIds\":[\"ticket-1\",\"ticket-2\"],"
-        + "\"data\":{\"reason\":\"x-ray\",\"severity\":\"regular\",\"typeName\":\"Cheating\"}";
+        + "\"data\":{\"reason\":\"x-ray\",\"severity\":\"regular\",\"typeName\":\"Cheating\","
+        + "\"active\":true,\"isAppealable\":true,\"expires\":1600086410000}";
 
     @Test
     void aFullyPopulatedViewKeepsItsV1JsonShape() throws Exception {
-        PunishmentView view = PunishmentMapper.toPunishmentView(fullyPopulatedPunishment(), TYPES, ISSUERS);
+        PunishmentView view = TestPunishmentViews.of(fullyPopulatedPunishment(), TYPES, ISSUERS, STANDING);
 
         assertEquals(FULL_JSON + "}", json(view));
     }
@@ -52,16 +56,16 @@ class PunishmentViewGoldenTest {
             "p-min", 9, null, null, PunishmentIssuerKind.STAFF, Instant.ofEpochMilli(1_600_000_000_000L), null,
             new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), null);
 
-        PunishmentView view = PunishmentMapper.toPunishmentView(punishment, List.of(), Map.of());
+        PunishmentView view = TestPunishmentViews.of(punishment, List.of(), Map.of(), TestPunishmentViews.ENDED);
 
         assertEquals("{\"id\":\"p-min\",\"issuerName\":\"Unknown Staff\",\"issued\":\"2020-09-13T12:26:40.000Z\","
             + "\"typeOrdinal\":9,\"type\":\"Unknown\",\"modifications\":[],\"notes\":[],\"evidence\":[],"
-            + "\"attachedTicketIds\":[],\"data\":{}}", json(view));
+            + "\"attachedTicketIds\":[],\"data\":{\"active\":false,\"isAppealable\":false}}", json(view));
     }
 
     @Test
     void theDetailShapeAppendsThePlayer() throws Exception {
-        PunishmentView view = PunishmentMapper.toPunishmentView(fullyPopulatedPunishment(), TYPES, ISSUERS)
+        PunishmentView view = TestPunishmentViews.of(fullyPopulatedPunishment(), TYPES, ISSUERS, STANDING)
             .withPlayer("uuid-1", "PlayerOne");
 
         assertEquals(FULL_JSON + ",\"playerUuid\":\"uuid-1\",\"playerName\":\"PlayerOne\"}", json(view));

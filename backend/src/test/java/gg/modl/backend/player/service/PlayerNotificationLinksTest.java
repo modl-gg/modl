@@ -7,8 +7,11 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.player.dto.response.PlayerNotificationView;
+import gg.modl.backend.player.repository.PlayerNotification;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
+import java.time.Instant;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -25,13 +28,13 @@ class PlayerNotificationLinksTest {
         Map<String, Object> stored = Map.of("id", "n-1", "data", Map.of("ticketId", "A-1", PlayerNotificationLinks.TICKET_PATH, PATH));
 
         instance.setPublicUrl("https://old.example.com");
-        Map<String, Object> before = links.forDelivery(stored);
+        PlayerNotificationView before = links.forDelivery(stored);
         instance.setPublicUrl("https://new.example.com");
-        Map<String, Object> after = links.forDelivery(stored);
+        PlayerNotificationView after = links.forDelivery(stored);
 
-        assertThat(before.get("data")).isEqualTo(Map.of("ticketId", "A-1", "ticketUrl", "https://old.example.com" + PATH));
-        assertThat(after.get("data")).isEqualTo(Map.of("ticketId", "A-1", "ticketUrl", "https://new.example.com" + PATH));
-        assertThat(after.get("id")).isEqualTo("n-1");
+        assertThat(before.data()).isEqualTo(Map.of("ticketId", "A-1", "ticketUrl", "https://old.example.com" + PATH));
+        assertThat(after.data()).isEqualTo(Map.of("ticketId", "A-1", "ticketUrl", "https://new.example.com" + PATH));
+        assertThat(after.id()).isEqualTo("n-1");
         assertThat(stored.get("data")).isEqualTo(Map.of("ticketId", "A-1", PlayerNotificationLinks.TICKET_PATH, PATH));
     }
 
@@ -40,6 +43,16 @@ class PlayerNotificationLinksTest {
         PlayerNotificationLinks links = new PlayerNotificationLinks(mock(PublicUrls.class));
         Map<String, Object> legacy = Map.of("id", "n-1", "data", Map.of("ticketId", "A-1", "ticketUrl", "https://old.example.com/ticket/A-1"));
 
-        assertThat(links.forDelivery(legacy)).isSameAs(legacy);
+        assertThat(links.forDelivery(legacy).data()).isEqualTo(legacy.get("data"));
+    }
+
+    @Test
+    void theStoredNotificationIsTargetedAtItsPlayerUnderItsStoredId() {
+        PlayerNotificationLinks links = new PlayerNotificationLinks(mock(PublicUrls.class));
+        PlayerNotification stored = new PlayerNotification("row-1",
+            Map.of("id", "payload-1", "type", "ticket_reply", "message", "Reply", "timestamp", 5L), Instant.EPOCH);
+
+        assertThat(links.forDelivery(stored, "player-uuid"))
+            .isEqualTo(new PlayerNotificationView("row-1", "ticket_reply", "Reply", 5L, "player-uuid", null));
     }
 }

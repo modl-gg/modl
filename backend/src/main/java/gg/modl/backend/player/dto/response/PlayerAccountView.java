@@ -12,7 +12,7 @@ public record PlayerAccountView(
     List<PlayerNoteView> notes,
     List<Address> ipAddresses,
     List<PunishmentView> punishments,
-    List<Map<String, Object>> pendingNotifications,
+    List<PlayerNotificationView> pendingNotifications,
     @Nullable Map<String, Object> data,
     @Nullable Integer punishmentCount,
     @Nullable Integer noteCount

@@ -18,6 +18,7 @@ import gg.modl.backend.player.dto.request.MinecraftCreatePlayerNoteRequest;
 import gg.modl.backend.player.dto.response.AcknowledgeResult;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
 import gg.modl.backend.player.dto.response.LinkedAccountsResult;
+import gg.modl.backend.player.dto.response.OnlinePlayerView;
 import gg.modl.backend.player.dto.response.OnlinePlayersResult;
 import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
@@ -30,7 +31,6 @@ import gg.modl.backend.player.dto.response.PlayerNoteView;
 import gg.modl.backend.player.dto.response.PlayerProfileResult;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.dto.response.SimpleActionResult;
 import gg.modl.backend.player.service.MinecraftPlayerService;
 import gg.modl.backend.player.service.PlayerLookupService;
 import gg.modl.backend.player.data.PlayerNoteKind;
@@ -38,6 +38,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.ApplicationJson;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.dto.response.MinecraftReportView;
+import gg.modl.backend.player.service.TestPunishmentViews;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.List;
@@ -85,6 +86,19 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
         ResponseEntity<Map<String, Object>> response = controller.getOnlinePlayers(request, null, null);
 
         assertEnvelope(response, 200, "{\"status\":200,\"players\":[]}");
+    }
+
+    @Test
+    void getOnlinePlayersRendersEachPlayer() throws Exception {
+        when(playerService.getOnlinePlayers(any(), any())).thenReturn(new OnlinePlayersResult(List.of(
+            new OnlinePlayerView(UUID, "Byteful", Instant.EPOCH, 12_000L),
+            new OnlinePlayerView(UUID, "Unknown", null, 0L)), null));
+
+        ResponseEntity<Map<String, Object>> response = controller.getOnlinePlayers(request, null, null);
+
+        assertEnvelope(response, 200, "{\"status\":200,\"players\":[{\"uuid\":\"" + UUID + "\",\"username\":\"Byteful\","
+            + "\"joinedAt\":\"1970-01-01T00:00:00.000Z\",\"totalPlaytimeMs\":12000},{\"uuid\":\"" + UUID + "\","
+            + "\"username\":\"Unknown\",\"totalPlaytimeMs\":0}]}");
     }
 
     @Test
@@ -218,7 +232,7 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
     @Test
     void getPlayerPunishmentsFoundRendersPaginatedEnvelope() throws Exception {
         PunishmentView view = new PunishmentView("p-1", "Mod", Instant.ofEpochMilli(1_600_000_000_000L), null,
-            1, "Ban", List.of(), List.of(), List.of(), List.of(), Map.of(), null, null, null);
+            1, "Ban", List.of(), List.of(), List.of(), List.of(), Map.of(), null, null, TestPunishmentViews.ENDED);
         when(playerService.getPlayerPunishments(any(), any(), anyInt(), anyInt()))
             .thenReturn(new PaginatedPunishmentsResult.Found(List.of(view), 1, 1, false));
 

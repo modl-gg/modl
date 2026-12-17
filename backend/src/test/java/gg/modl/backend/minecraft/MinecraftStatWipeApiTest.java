@@ -12,7 +12,6 @@ import gg.modl.backend.support.JsonHelper;
 import gg.modl.backend.support.TestDataProvider;
 import gg.modl.backend.support.TestDataProvider.PlayerInfo;
 import gg.modl.backend.support.TestDatabase;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -114,20 +113,6 @@ class MinecraftStatWipeApiTest {
             "issuerName", "TestBot",
             "reason", "API test cleanup"
         ));
-    }
-
-    @Test
-    void syncResponseIncludesPendingStatWipesField() throws Exception {
-        // Verify the sync response now includes the pendingStatWipes field
-        var response = api.minecraftPost("/v2/minecraft/players/sync", Map.of(
-            "lastSyncTimestamp", "2025-01-01T00:00:00Z",
-            "onlinePlayers", List.of()
-        ));
-        JsonHelper.assertStatus(response, 200);
-        var json = JsonHelper.parseObject(response.body());
-        assertTrue(json.has("data"));
-        var data = json.getAsJsonObject("data");
-        assertTrue(data.has("pendingStatWipes"), "Sync response data should include pendingStatWipes field");
     }
 
     @Test

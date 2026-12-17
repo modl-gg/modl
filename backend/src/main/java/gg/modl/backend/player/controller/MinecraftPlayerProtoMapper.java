@@ -14,6 +14,7 @@ import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
 import gg.modl.backend.player.dto.response.LinkedAccountsResult;
+import gg.modl.backend.player.dto.response.OnlinePlayerView;
 import gg.modl.backend.player.dto.response.OnlinePlayersResult;
 import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
@@ -52,7 +53,6 @@ import gg.modl.proto.modl.v1.PunishmentResponse;
 import gg.modl.proto.modl.v1.ReportsResponse;
 import gg.modl.proto.modl.v1.SimpleResponse;
 import gg.modl.proto.modl.v1.UsernameEntry;
-import java.util.Map;
 
 public final class MinecraftPlayerProtoMapper {
     private MinecraftPlayerProtoMapper() {
@@ -75,7 +75,7 @@ public final class MinecraftPlayerProtoMapper {
             .map(SimplePunishmentProto::of)
             .forEach(response::addActivePunishments);
         result.pendingNotifications().stream()
-            .map(ProtoMapperSupport::legacyStruct)
+            .map(notification -> legacyStruct(notification.asMap()))
             .forEach(response::addPendingNotifications);
         if (result.sessionStartedAt() != null) {
             response.setSessionStartedAt(result.sessionStartedAt().toEpochMilli());
@@ -207,14 +207,13 @@ public final class MinecraftPlayerProtoMapper {
             .build();
     }
 
-    private static OnlinePlayersResponse.OnlinePlayer toOnlinePlayer(Map<String, Object> player) {
-        OnlinePlayersResponse.OnlinePlayer.Builder builder = OnlinePlayersResponse.OnlinePlayer.newBuilder()
-            .setUuid(stringValue(player.get("uuid")))
-            .setUsername(stringValue(player.get("username")))
-            .setJoinedAt(stringValue(player.get("joinedAt")));
-
-        setOptionalLong(builder::setTotalPlaytimeMs, player.get("totalPlaytimeMs"));
-        return builder.build();
+    private static OnlinePlayersResponse.OnlinePlayer toOnlinePlayer(OnlinePlayerView player) {
+        return OnlinePlayersResponse.OnlinePlayer.newBuilder()
+            .setUuid(player.uuid())
+            .setUsername(player.username())
+            .setJoinedAt(stringValue(player.joinedAt()))
+            .setTotalPlaytimeMs(player.totalPlaytimeMs())
+            .build();
     }
 
     private static Account toAccount(PlayerAccountView account) {
@@ -235,7 +234,7 @@ public final class MinecraftPlayerProtoMapper {
             .map(MinecraftPlayerProtoMapper::toPunishmentResponse)
             .forEach(builder::addPunishments);
         account.pendingNotifications().stream()
-            .map(ProtoMapperSupport::legacyStruct)
+            .map(notification -> legacyStruct(notification.asMap()))
             .forEach(builder::addPendingNotifications);
         if (account.data() != null) {
             builder.setData(legacyStruct(account.data()));
@@ -293,10 +292,8 @@ public final class MinecraftPlayerProtoMapper {
             .setUnstarted(stored.isUnstarted());
 
         PunishmentStanding standing = punishment.standing();
-        if (standing != null) {
-            builder.setActive(standing.active()).setIsAppealable(standing.appealable());
-            setOptionalEpochMillis(builder::setExpires, standing.expires());
-        }
+        builder.setActive(standing.active()).setIsAppealable(standing.appealable());
+        setOptionalEpochMillis(builder::setExpires, standing.expires());
         setOptionalLong(builder::setStarted, punishment.started());
         setOptionalString(builder::setPlayerUuid, punishment.playerUuid());
         setOptionalString(builder::setReason, stored.reason());

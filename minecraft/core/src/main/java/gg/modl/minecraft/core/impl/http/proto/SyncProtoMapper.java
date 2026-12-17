@@ -9,7 +9,6 @@ import gg.modl.proto.modl.v1.SyncData;
 import gg.modl.proto.modl.v1.SyncModifiedPunishment;
 import gg.modl.proto.modl.v1.SyncOnlinePlayer;
 import gg.modl.proto.modl.v1.SyncPendingPunishment;
-import gg.modl.proto.modl.v1.SyncPendingStatWipe;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import gg.modl.proto.modl.v1.SyncPunishmentModification;
 import gg.modl.proto.modl.v1.SyncPunishmentWithModifications;
@@ -90,9 +89,6 @@ public final class SyncProtoMapper {
         List<SyncResponse.StaffNotification> staffNotifications = new ArrayList<>();
         proto.getStaffNotificationsList().forEach(n -> staffNotifications.add(toStaffNotification(n)));
 
-        List<SyncResponse.PendingStatWipe> statWipes = new ArrayList<>();
-        proto.getPendingStatWipesList().forEach(w -> statWipes.add(toPendingStatWipe(w)));
-
         List<SyncResponse.Staff2faVerification> verifications = new ArrayList<>();
         proto.getStaff2FaVerificationsList().forEach(v -> verifications.add(toStaff2faVerification(v)));
 
@@ -103,7 +99,6 @@ public final class SyncProtoMapper {
             .playerNotifications(playerNotifications)
             .activeStaffMembers(activeStaff)
             .staffNotifications(staffNotifications)
-            .pendingStatWipes(statWipes)
             .staff2faVerifications(verifications)
             .staffPermissionsUpdatedAt(proto.hasStaffPermissionsUpdatedAt() ? proto.getStaffPermissionsUpdatedAt() : null)
             .punishmentTypesUpdatedAt(proto.hasPunishmentTypesUpdatedAt() ? proto.getPunishmentTypesUpdatedAt() : null)
@@ -167,13 +162,6 @@ public final class SyncProtoMapper {
             proto.getMessage(),
             proto.hasData() ? ProtoConversions.structToMap(proto.getData()) : null,
             proto.hasTimestamp() ? proto.getTimestamp() : null);
-    }
-
-    private static SyncResponse.PendingStatWipe toPendingStatWipe(SyncPendingStatWipe proto) {
-        return new SyncResponse.PendingStatWipe(
-            proto.getMinecraftUuid(),
-            proto.getUsername(),
-            proto.getPunishmentId());
     }
 
     private static SyncResponse.Staff2faVerification toStaff2faVerification(SyncStaff2faVerification proto) {

@@ -93,7 +93,6 @@ class MinecraftSyncV3ControllerTest {
                 List.of(),
                 List.of(),
                 List.of(),
-                List.of(),
                 1_700_000_000_000L,
                 1_700_000_001_000L,
                 List.of(),

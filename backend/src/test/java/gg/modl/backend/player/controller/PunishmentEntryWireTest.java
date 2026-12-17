@@ -13,7 +13,7 @@ import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.service.PunishmentMapper;
+import gg.modl.backend.player.service.TestPunishmentViews;
 import gg.modl.proto.modl.v1.PunishmentDetailResponse;
 import gg.modl.proto.modl.v1.PunishmentListEntry;
 import gg.modl.proto.modl.v1.PunishmentResponse;
@@ -155,7 +155,7 @@ class PunishmentEntryWireTest {
     }
 
     private static PunishmentView view() {
-        return PunishmentMapper.toPunishmentView(storedPunishment(), List.of(), ISSUERS);
+        return TestPunishmentViews.of(storedPunishment(), List.of(), ISSUERS, TestPunishmentViews.ENDED);
     }
 
     static Punishment storedPunishment() {

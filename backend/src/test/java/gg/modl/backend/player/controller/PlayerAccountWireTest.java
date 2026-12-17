@@ -15,7 +15,6 @@ import gg.modl.backend.player.dto.response.PlayerReportsResult;
 import gg.modl.backend.player.service.DeliveredPunishments;
 import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PlayerLookupFixture;
-import gg.modl.backend.player.service.SyncProtoFactory;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.dto.response.MinecraftReportView;
 import gg.modl.proto.modl.v1.Account;
@@ -30,7 +29,6 @@ import gg.modl.proto.modl.v1.PunishmentModification;
 import gg.modl.proto.modl.v1.PunishmentNote;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import gg.modl.proto.modl.v1.ReportEntry;
-import gg.modl.proto.modl.v1.SyncPendingStatWipe;
 import gg.modl.proto.modl.v1.UsernameEntry;
 import java.time.Instant;
 import java.util.List;
@@ -87,22 +85,18 @@ class PlayerAccountWireTest {
     }
 
     @Test
-    void aDueStatWipeReachesTheLoginCheckAndTheSyncWire() {
+    void aDueStatWipeReachesTheLoginCheckWire() {
         List<PendingStatWipeView> wipes = new DeliveredPunishments(fixture.statusCalculator,
             fixture.punishmentTypeService, mock(IssuerNameResolver.class)).pendingStatWipes(player, "Current");
 
         PendingStatWipe loginWipe = MinecraftPlayerProtoMapper
             .toLoginCheckResponse(new LoginCheckResult(List.of(), wipes))
             .getPendingStatWipes(0);
-        SyncPendingStatWipe syncWipe = new SyncProtoFactory().toPendingStatWipe(wipes.getFirst());
 
         assertEquals(List.of(new PendingStatWipeView(UUID, "Current", "p-1")), wipes);
         assertEquals(PendingStatWipe.newBuilder().setMinecraftUuid(UUID).setUsername("Current").setPunishmentId("p-1")
             .build(), loginWipe);
-        assertEquals(SyncPendingStatWipe.newBuilder().setMinecraftUuid(UUID).setUsername("Current")
-            .setPunishmentId("p-1").build(), syncWipe);
         assertEveryFieldSet(loginWipe, Set.of());
-        assertEveryFieldSet(syncWipe, Set.of());
     }
 
     @Test
@@ -152,8 +146,7 @@ class PlayerAccountWireTest {
                 .addPunishments(runningResponse())
                 .addPunishments(expiredResponse())
                 .addPendingNotifications(legacyStruct(DELIVERED_NOTIFICATION))
-                .setData(legacyStruct(Map.of("skinHash", "abc123", "pendingNotifications",
-                    List.of(DELIVERED_NOTIFICATION)))))
+                .setData(legacyStruct(Map.of("skinHash", "abc123"))))
             .build();
     }
 

@@ -13,7 +13,7 @@ import gg.modl.backend.player.dto.response.PlayerAccountView;
 import gg.modl.backend.player.dto.response.PunishmentNoteView;
 import gg.modl.backend.player.dto.response.PunishmentStanding;
 import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.service.PunishmentMapper;
+import gg.modl.backend.player.service.TestPunishmentViews;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -28,10 +28,10 @@ class MinecraftPlayerProtoMapperTest {
 
     @Test
     void anAccountPunishmentCarriesItsActiveFlagAndItsModifications() {
-        PunishmentView enforced = view(Map.of(), List.of()).withStanding(new PunishmentStanding(true, null, false));
+        PunishmentView enforced = view(Map.of(), List.of(), new PunishmentStanding(true, null, false));
         PunishmentView rolledBack = view(Map.of("active", true),
             List.of(new PunishmentModificationView("modification", "ROLLBACK", ROLLED_BACK, "Admin", "", null, null,
-                null, null))).withStanding(new PunishmentStanding(false, null, false));
+                null, null)), new PunishmentStanding(false, null, false));
 
         List<PunishmentResponse> punishments = MinecraftPlayerProtoMapper
             .toPlayerProfileResponse(accountOf(enforced, rolledBack))
@@ -55,7 +55,7 @@ class MinecraftPlayerProtoMapperTest {
                 "altBlocking", true,
                 "wipeAfterExpiry", true,
                 "enforcementCategory", "BAN"),
-            List.of()).withStanding(new PunishmentStanding(false, Instant.ofEpochMilli(1_800_000_000_000L), true));
+            List.of(), new PunishmentStanding(false, Instant.ofEpochMilli(1_800_000_000_000L), true));
 
         PunishmentResponse response = account(view);
 
@@ -72,7 +72,7 @@ class MinecraftPlayerProtoMapperTest {
 
     @Test
     void absentValuesStayUnset() {
-        PunishmentResponse response = account(view(Map.of("enforcementCategory", "NONE"), List.of()));
+        PunishmentResponse response = account(view(Map.of("enforcementCategory", "NONE"), List.of(), TestPunishmentViews.ENDED));
 
         assertFalse(response.hasExpires());
         assertFalse(response.hasReason());
@@ -91,7 +91,7 @@ class MinecraftPlayerProtoMapperTest {
             List.of(new PunishmentNoteView("note", "staff only", "Admin", ROLLED_BACK, "staff-1")),
             List.of(new PunishmentEvidenceView(null, "https://example.com/evidence.png", "url", "Admin", ROLLED_BACK,
                 null, null, null, "staff-1")),
-            List.of(), Map.of(), null, null, null);
+            List.of(), Map.of(), null, null, TestPunishmentViews.ENDED);
 
         PunishmentResponse response = account(view);
 
@@ -109,7 +109,7 @@ class MinecraftPlayerProtoMapperTest {
         PunishmentView view = new PunishmentView("punishment", "Mod", ISSUED, ISSUED, 2, "Ban",
             List.of(new PunishmentModificationView("modification", "MANUAL_PARDON", ROLLED_BACK, "Admin", "internal",
                 null, Map.of("secret", "detail"), "staff-1", "ticket-1")),
-            List.of(), List.of(), List.of(), Map.of(), null, null, null);
+            List.of(), List.of(), List.of(), Map.of(), null, null, TestPunishmentViews.ENDED);
 
         PunishmentResponse response = account(view);
 
@@ -129,7 +129,7 @@ class MinecraftPlayerProtoMapperTest {
             "punishment", 2, null, "staff-1", PunishmentIssuerKind.STAFF, ISSUED, ISSUED,
             new ArrayList<>(List.of(pardon)), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new LinkedHashMap<>());
 
-        PunishmentView view = PunishmentMapper.toPunishmentView(punishment, List.of());
+        PunishmentView view = TestPunishmentViews.of(punishment, List.of());
 
         assertEquals("Appeal accepted",
             PunishmentEntryProto.modification(view.modifications().getFirst()).getReason());
@@ -146,8 +146,9 @@ class MinecraftPlayerProtoMapperTest {
             List.of(punishments), List.of(), null, null, null);
     }
 
-    private static PunishmentView view(Map<String, Object> data, List<PunishmentModificationView> modifications) {
+    private static PunishmentView view(Map<String, Object> data, List<PunishmentModificationView> modifications,
+                                       PunishmentStanding standing) {
         return new PunishmentView("punishment", "Mod", ISSUED, ISSUED, 2, "Ban",
-            modifications, List.of(), List.of(), List.of(), data, null, null, null);
+            modifications, List.of(), List.of(), List.of(), data, null, null, standing);
     }
 }
