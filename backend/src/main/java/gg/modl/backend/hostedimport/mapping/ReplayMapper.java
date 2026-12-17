@@ -37,11 +37,11 @@ public final class ReplayMapper {
             context.issues().skipped(ImportSubject.REPLAYS);
             return Optional.empty();
         }
+        String status = source.string("status");
         Optional<PlannedObject> object = Optional.ofNullable(source.string("storageKey"))
             .flatMap(context.index().keyPlan()::forOriginalKey);
-        boolean complete = ReplayDocument.STATUS_COMPLETE.equals(source.string("status")) && object.isPresent();
         Integer formatVersion = null;
-        if (complete) {
+        if (ReplayDocument.STATUS_COMPLETE.equals(status) && object.isPresent()) {
             PlannedObject replayFile = object.orElseThrow();
             switch (checks.check(replayFile)) {
                 case ReplayFileVerdict.Kept kept -> formatVersion = kept.formatVersion();
@@ -49,9 +49,11 @@ public final class ReplayMapper {
                     reject(sourceId, replayFile, refused);
                     return Optional.empty();
                 }
+                case ReplayFileVerdict.Missing missing -> object = Optional.empty();
             }
         }
-        if (!complete && !ReplayDocument.STATUS_FAILED.equals(source.string("status"))) {
+        boolean complete = formatVersion != null;
+        if (!complete && !ReplayDocument.STATUS_FAILED.equals(status)) {
             context.issues().report(IssueCode.REPLAY_FILE_MISSING, sourceId);
         }
         ReplayDocument replay = new ReplayDocument();

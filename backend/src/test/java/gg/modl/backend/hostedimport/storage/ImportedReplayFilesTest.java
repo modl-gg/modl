@@ -28,6 +28,8 @@ import org.junit.jupiter.api.Test;
 
 class ImportedReplayFilesTest {
     private static final String KEY = "modl_instance/replays/r1.modlreplay";
+    private static final String ATTACHMENT_KEY = "modl_instance/tickets/t1/a.png";
+    private static final byte[] NOT_A_REPLAY = {1, 2, 3, 4, 5, 6, 7};
 
     private final ObjectStorage storage = mock(ObjectStorage.class);
     private final ImportedFileWriter writer = mock(ImportedFileWriter.class);
@@ -39,7 +41,7 @@ class ImportedReplayFilesTest {
     private final ImportedReplayFiles files = new ImportedReplayFiles(storage, writer, new ReplayFileValidator(), gate, deletions);
 
     ImportedReplayFilesTest() {
-        when(storage.exists(KEY)).thenReturn(true);
+        when(writer.isStored(planned)).thenReturn(true);
     }
 
     @Test
@@ -51,29 +53,31 @@ class ImportedReplayFilesTest {
     }
 
     @Test
-    void aReplayThatFailsItsScanIsDeletedWhenTheImportStoredIt() {
-        when(storage.read(KEY)).thenReturn(new ByteArrayInputStream(new byte[]{1, 2, 3, 4, 5, 6, 7}));
-        when(writer.isStored(planned)).thenReturn(true);
+    void aReplayThatFailsItsScanIsDeleted() {
+        when(storage.read(KEY)).thenReturn(new ByteArrayInputStream(NOT_A_REPLAY));
 
         assertThat(files.check(server, planned)).isEqualTo(new ReplayFileVerdict.Refused(true));
         verify(deletions).delete(server, List.of(KEY));
     }
 
     @Test
-    void anObjectTheImportDidNotStoreIsNeverDeleted() {
-        when(storage.read(KEY)).thenReturn(new ByteArrayInputStream(new byte[]{1, 2, 3, 4, 5, 6, 7}));
-        when(writer.isStored(planned)).thenReturn(false);
+    void aFileOutsideTheReplayFolderThatFailsTheScanIsRefusedButNeverDeleted() {
+        PlannedObject attachment = new PlannedObject(new StoredObjectRecord("tickets/t1/a.png", 7, "image/png", "0".repeat(64)),
+            ATTACHMENT_KEY, "image/png");
+        when(writer.isStored(attachment)).thenReturn(true);
+        when(storage.read(ATTACHMENT_KEY)).thenReturn(new ByteArrayInputStream(NOT_A_REPLAY));
 
-        assertThat(files.check(server, planned)).isEqualTo(new ReplayFileVerdict.Refused(false));
+        assertThat(files.check(server, attachment)).isEqualTo(new ReplayFileVerdict.Refused(false));
         verify(deletions, never()).delete(any(), any());
     }
 
     @Test
-    void aMissingObjectIsNotKeptAndNotRead() {
-        when(storage.exists(KEY)).thenReturn(false);
+    void aFileTheImportDidNotStoreIsMissingAndNeitherReadNorDeleted() {
+        when(writer.isStored(planned)).thenReturn(false);
 
-        assertThat(files.check(server, planned)).isEqualTo(new ReplayFileVerdict.Refused(false));
+        assertThat(files.check(server, planned)).isEqualTo(new ReplayFileVerdict.Missing());
         verify(storage, never()).read(KEY);
+        verify(deletions, never()).delete(any(), any());
     }
 
     @Test

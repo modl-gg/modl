@@ -6,4 +6,7 @@ public sealed interface ReplayFileVerdict {
 
     record Refused(boolean fileRemoved) implements ReplayFileVerdict {
     }
+
+    record Missing() implements ReplayFileVerdict {
+    }
 }

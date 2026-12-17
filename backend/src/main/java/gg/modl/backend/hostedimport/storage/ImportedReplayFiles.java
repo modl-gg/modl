@@ -8,6 +8,7 @@ import gg.modl.backend.replay.service.ReplayFileValidator;
 import gg.modl.backend.replay.service.ReplayValidationGate;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.StorageFolders;
 import gg.modl.backend.storage.service.StorageDeletionService;
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,27 +29,19 @@ public class ImportedReplayFiles {
     private final StorageDeletionService storageDeletionService;
 
     public ReplayFileVerdict check(Server server, PlannedObject replayFile) {
-        if (!exists(replayFile.localKey())) {
-            return new ReplayFileVerdict.Refused(false);
+        if (!fileWriter.isStored(replayFile)) {
+            return new ReplayFileVerdict.Missing();
         }
         ReplayFileCheck check = check(replayFile.localKey());
         if (check.problem() == null) {
             return new ReplayFileVerdict.Kept(check.formatVersion());
         }
         log.info("An imported replay was not kept because it fails the replay check: {}", check.problem());
-        if (!fileWriter.isStored(replayFile)) {
+        if (!StorageFolders.isReplay(replayFile.localKey())) {
             return new ReplayFileVerdict.Refused(false);
         }
         storageDeletionService.delete(server, List.of(replayFile.localKey()));
         return new ReplayFileVerdict.Refused(true);
-    }
-
-    private boolean exists(String storageKey) {
-        try {
-            return objectStorage.exists(storageKey);
-        } catch (RuntimeException e) {
-            throw new ImportFailure(ImportReason.STORAGE_UNAVAILABLE, e);
-        }
     }
 
     private ReplayFileCheck check(String storageKey) {
