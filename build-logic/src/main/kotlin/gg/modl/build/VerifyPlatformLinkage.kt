@@ -40,9 +40,6 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
     abstract val runtimeLoadedLibraries: ConfigurableFileCollection
 
     @get:Input
-    abstract val pluginPackages: SetProperty<String>
-
-    @get:Input
     abstract val runtimeLoadedPackages: SetProperty<String>
 
     @get:Nested
@@ -63,7 +60,7 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
     fun verify() {
         val jar = pluginJar.get().asFile
         val plugin = ClassIndex.read(listOf(jar) + runtimeLoadedLibraries.files.sortedBy(File::getName))
-        val packages = PackageSet(pluginPackages.get())
+        val packages = PackageSet(ModlPackages.SHIPPED)
         val runtimeLoaded = PackageSet(runtimeLoadedPackages.get())
         val results = platforms.get().map { it.linkage(jar, plugin, packages, runtimeLoaded).verify() }
         val problems = results.flatMap(LinkageResult::problems)

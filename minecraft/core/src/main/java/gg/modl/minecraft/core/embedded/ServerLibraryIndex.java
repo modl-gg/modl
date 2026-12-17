@@ -9,7 +9,6 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 final class ServerLibraryIndex {
-    static final String FILE_NAME = "index.txt";
     static final String HEADER = "modl-server-libraries 2";
     private static final String PACKED = "packed";
     private static final String CENTRAL = "central";
@@ -29,7 +28,7 @@ final class ServerLibraryIndex {
     static ServerLibraryIndex parse(String text) throws IOException {
         List<String> lines = nonBlankLines(text);
         if (lines.isEmpty() || !lines.get(0).equals(HEADER)) {
-            throw new IOException(FILE_NAME + " is not a " + HEADER + " index.");
+            throw new IOException(EmbeddedPayloadLayout.LIBRARY_INDEX + " is not a " + HEADER + " index.");
         }
         List<ServerLibrary> packed = new ArrayList<>();
         List<CentralLibrary> central = new ArrayList<>();
@@ -38,7 +37,7 @@ final class ServerLibraryIndex {
             String[] fields = line.split(FIELD_SEPARATOR, -1);
             String kind = fields[0];
             if (!PACKED.equals(kind) && !CENTRAL.equals(kind)) {
-                throw new IOException(FILE_NAME + " lists a kind of library this modl plugin does not know (" + kind
+                throw new IOException(EmbeddedPayloadLayout.LIBRARY_INDEX + " lists a kind of library this modl plugin does not know (" + kind
                         + "). Update the modl plugin to the version of this archive.");
             }
             if (fields.length != FIELDS || !SHA256_HEX.matcher(fields[1]).matches()) throw malformed(line);
@@ -55,7 +54,7 @@ final class ServerLibraryIndex {
             }
             if (!fileNames.add(file.getFileName())) throw malformed(line);
         }
-        if (fileNames.isEmpty()) throw new IOException(FILE_NAME + " lists no libraries");
+        if (fileNames.isEmpty()) throw new IOException(EmbeddedPayloadLayout.LIBRARY_INDEX + " lists no libraries");
         return new ServerLibraryIndex(packed, central);
     }
 
@@ -93,6 +92,6 @@ final class ServerLibraryIndex {
     }
 
     private static IOException malformed(String line) {
-        return new IOException("Malformed line in " + FILE_NAME + ": " + line);
+        return new IOException("Malformed line in " + EmbeddedPayloadLayout.LIBRARY_INDEX + ": " + line);
     }
 }

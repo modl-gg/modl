@@ -22,7 +22,7 @@ final class PayloadBuilder {
     }
 
     PayloadBuilder packed(String fileName, byte[] content) throws IOException {
-        Path library = directory.resolve(EmbeddedPayload.LIBRARY_DIRECTORY).resolve(fileName);
+        Path library = directory.resolve(EmbeddedPayloadLayout.LIBRARY_DIRECTORY).resolve(fileName);
         Files.createDirectories(library.getParent());
         Files.write(library, content);
         return line("packed " + sha256(content) + " " + content.length + " " + fileName);
@@ -41,8 +41,8 @@ final class PayloadBuilder {
         Files.createDirectories(directory);
         StringBuilder index = new StringBuilder(ServerLibraryIndex.HEADER).append('\n');
         for (String line : lines) index.append(line).append('\n');
-        Files.write(directory.resolve(ServerLibraryIndex.FILE_NAME), index.toString().getBytes(StandardCharsets.UTF_8));
-        Files.write(directory.resolve(EmbeddedPayload.VERSION_FILE), "3.0.0\n".getBytes(StandardCharsets.UTF_8));
+        Files.write(directory.resolve(EmbeddedPayloadLayout.LIBRARY_INDEX), index.toString().getBytes(StandardCharsets.UTF_8));
+        Files.write(directory.resolve(EmbeddedPayloadLayout.VERSION_FILE), "3.0.0\n".getBytes(StandardCharsets.UTF_8));
         return name -> {
             Path file = directory.resolve(name);
             return Files.exists(file) ? url(file) : null;

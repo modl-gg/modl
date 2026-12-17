@@ -2,6 +2,7 @@ import gg.modl.build.GradleDaemonJvm
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.modlArtifact
 import gg.modl.build.release.ReleasePolicy
+import gg.modl.build.release.ReleaseKeysResource
 import gg.modl.build.release.ReleaseProperties
 import gg.modl.build.release.VerifyDockerJava
 import gg.modl.build.release.VerifyReleaseEnvelope
@@ -70,7 +71,7 @@ tasks.register<VerifyReleaseEnvelope>("verifyReleaseEnvelope") {
     envelope = releaseFileProperty(ReleaseProperties.ENVELOPE)
         .orElse(layout.buildDirectory.file("release/modl-release.json"))
     keys = releaseFileProperty(ReleaseProperties.KEYS)
-        .orElse(layout.projectDirectory.file("libs/update-protocol/src/main/resources/gg/modl/update/release-keys.txt"))
+        .orElse(layout.projectDirectory.file(ReleaseKeysResource.SOURCE))
     payload = releaseManifestFile
     artifacts = releaseArtifacts
     imageJars = releaseDirectoryProperty(ReleaseProperties.IMAGE_JARS)

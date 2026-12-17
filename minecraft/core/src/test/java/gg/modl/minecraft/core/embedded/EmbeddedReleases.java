@@ -162,7 +162,7 @@ final class EmbeddedReleases implements AutoCloseable {
         libraries.apply(FakeServerPayload.builder(directory)
                 .packed(patchLibrary(contents), contents.toString().getBytes(StandardCharsets.UTF_8)))
                 .write();
-        Files.write(directory.resolve(EmbeddedPayload.VERSION_FILE), (contents + "\n").getBytes(StandardCharsets.UTF_8));
+        Files.write(directory.resolve(EmbeddedPayloadLayout.VERSION_FILE), (contents + "\n").getBytes(StandardCharsets.UTF_8));
         return PayloadZips.zip(directory, target);
     }
 

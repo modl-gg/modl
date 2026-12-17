@@ -1,12 +1,13 @@
 package gg.modl.build
 
+import gg.modl.build.release.ReleaseKeysResource
 object PluginJarContents {
     const val UPLOAD_BUDGET_BYTES = 15_300_000L
     const val MANIFEST = "META-INF/MANIFEST.MF"
     const val BUNDLED_LIBRARIES_DIRECTORY = "modl-libs"
     const val EMBEDDED_PAYLOAD_DIRECTORY = "modl-server"
     const val EMBEDDED_PAYLOAD_PIN = "$EMBEDDED_PAYLOAD_DIRECTORY/${EmbeddedPayloadPin.FILE_NAME}"
-    const val RELEASE_KEYS = "gg/modl/update/release-keys.txt"
+    const val RELEASE_KEYS = ReleaseKeysResource.PATH
     const val RUNTIME_LAYOUT_CLASS = "gg.modl.minecraft.core.PluginJarLayout"
 
     private val EXCLUDED_FILE_NAMES = setOf("module-info.class")

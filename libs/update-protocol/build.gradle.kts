@@ -1,4 +1,6 @@
+import gg.modl.build.GenerateJavaConstants
 import gg.modl.build.ModlArtifacts
+import gg.modl.build.release.ReleaseKeysResource
 import gg.modl.build.modlArtifact
 
 plugins {
@@ -21,10 +23,10 @@ tasks.processResources {
     inputs.property("releaseKeysFile", releaseKeysFile.orElse(""))
     if (releaseKeysFile.isPresent) {
         val override = layout.settingsDirectory.file(releaseKeysFile.get())
-        exclude("gg/modl/update/release-keys.txt")
+        exclude(ReleaseKeysResource.PATH)
         from(override) {
-            into("gg/modl/update")
-            rename { "release-keys.txt" }
+            into(ReleaseKeysResource.DIRECTORY)
+            rename { ReleaseKeysResource.FILE_NAME }
         }
     }
 }
@@ -49,8 +51,15 @@ val generateBuildContract = tasks.register("generateBuildContract") {
     }
 }
 
+val generateReleaseKeysLayout = tasks.register<GenerateJavaConstants>("generateReleaseKeysLayout") {
+    className = ReleaseKeysResource.RUNTIME_LAYOUT_CLASS
+    constants = ReleaseKeysResource.RUNTIME_LAYOUT_CONSTANTS
+    outputDirectory = layout.buildDirectory.dir("generated/sources/releaseKeysLayout/java/main")
+}
+
 sourceSets.main {
     java.srcDir(generateBuildContract)
+    java.srcDir(generateReleaseKeysLayout)
 }
 
 val tool = sourceSets.create("tool") {
@@ -73,7 +82,7 @@ val toolJar = tasks.register<Jar>("toolJar") {
 val verifyReleaseKeys = tasks.register<JavaExec>("verifyReleaseKeys") {
     group = "verification"
     description = "Checks the release keys this build bundles: every line has a role and an Ed25519 key, and the roles are complete"
-    val keys = tasks.processResources.map { it.destinationDir.resolve("gg/modl/update/release-keys.txt") }
+    val keys = tasks.processResources.map { it.destinationDir.resolve(ReleaseKeysResource.PATH) }
     val report = layout.buildDirectory.file("verify-release-keys/report.txt")
     classpath(tool.runtimeClasspath)
     mainClass = "gg.modl.update.ReleaseKeysCheck"

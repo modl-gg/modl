@@ -1,7 +1,6 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModlJavaExtension
-import gg.modl.build.ModlPackages
 import gg.modl.build.ModuleHost
 import gg.modl.build.PackageRelocation
 import gg.modl.build.PluginRelocations
@@ -186,7 +185,6 @@ val verifyAdapterLinkage = tasks.register<VerifyPlatformLinkage>("verifyAdapterL
     pluginJar = shadowJar.flatMap { it.archiveFile }
     runtimeLoadedLibraries.from(shippedModJar, runtimeLoadedLibraryFiles)
     report = layout.buildDirectory.file("verify-adapter-linkage/report.txt")
-    pluginPackages.add(ModlPackages.ROOT)
     runtimeLoadedPackages.addAll(runtimeLoadedDestinations)
     platform(FabricModLayout.MOD_METADATA, javaVersion = target.java) {
         entrypointKey = FabricModLayout.ADAPTER_ENTRYPOINT_KEY
@@ -202,7 +200,6 @@ val verifyModLinkage = tasks.register<VerifyPlatformLinkage>("verifyModLinkage")
     pluginJar.fileProvider(shippedModJar.flatMap { it.elements }.map { it.single().asFile })
     runtimeLoadedLibraries.from(runtimeLoadedLibraryFiles)
     report = layout.buildDirectory.file("verify-mod-linkage/report.txt")
-    pluginPackages.add(ModlPackages.ROOT)
     runtimeLoadedPackages.addAll(runtimeLoadedDestinations)
     platform(FabricModLayout.MOD_METADATA, javaVersion = target.java) {
         serverLibraryPackages.addAll(FabricModLayout.SERVER_PROVIDED_PACKAGES)

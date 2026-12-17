@@ -25,9 +25,6 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 public final class EmbeddedPayload {
-    static final String LIBRARY_DIRECTORY = "lib";
-    static final String VERSION_FILE = "version.txt";
-
     private final PayloadSource source;
     private final OwnedDirectories directories;
     private final Path libraryDirectory;
@@ -43,7 +40,7 @@ public final class EmbeddedPayload {
     }
 
     String version() throws IOException {
-        return readText(VERSION_FILE).trim();
+        return readText(EmbeddedPayloadLayout.VERSION_FILE).trim();
     }
 
     InstalledPayload install(DownloadProgress progress, BooleanSupplier cancelled, LibraryRetention retention) throws IOException {
@@ -82,7 +79,7 @@ public final class EmbeddedPayload {
     }
 
     private void extract(ServerLibrary library) throws IOException {
-        URL packed = required(LIBRARY_DIRECTORY + "/" + library.getFileName());
+        URL packed = required(EmbeddedPayloadLayout.LIBRARY_DIRECTORY + "/" + library.getFileName());
         try {
             extractor.download(library.getFileName(), Collections.singletonList(packed.toString()),
                     Hex.decode(library.getSha256()), library.getSize(), installed(library),
@@ -91,12 +88,12 @@ public final class EmbeddedPayload {
             throw unwritable;
         } catch (IOException corrupt) {
             throw new ArtifactMismatchException(source.displayName() + " is corrupt: " + library.getFileName() + " does not match "
-                    + ServerLibraryIndex.FILE_NAME + " (" + corrupt.getMessage() + ").");
+                    + EmbeddedPayloadLayout.LIBRARY_INDEX + " (" + corrupt.getMessage() + ").");
         }
     }
 
     private ServerLibraryIndex index() throws IOException {
-        return ServerLibraryIndex.parse(readText(ServerLibraryIndex.FILE_NAME));
+        return ServerLibraryIndex.parse(readText(EmbeddedPayloadLayout.LIBRARY_INDEX));
     }
 
     private static Set<String> fileNames(List<ServerLibrary> libraries) {

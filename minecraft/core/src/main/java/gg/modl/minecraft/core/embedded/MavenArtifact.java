@@ -46,6 +46,6 @@ class MavenArtifact {
     }
 
     private static IOException invalid(String coordinates) {
-        return new IOException("Invalid Maven coordinates in " + ServerLibraryIndex.FILE_NAME + ": " + coordinates);
+        return new IOException("Invalid Maven coordinates in " + EmbeddedPayloadLayout.LIBRARY_INDEX + ": " + coordinates);
     }
 }

@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 public final class ReleaseKeys {
-    public static final String RESOURCE = "/gg/modl/update/release-keys.txt";
+    public static final String RESOURCE = ReleaseKeysLayout.RESOURCE;
     public static final int KEY_ID_LENGTH = 16;
 
     private static final int MAX_RESOURCE_BYTES = 16 * 1024;

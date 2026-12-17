@@ -1,6 +1,5 @@
 import gg.modl.build.DistributionJarLayout
 import gg.modl.build.ModlArtifacts
-import gg.modl.build.ModlPackages
 import gg.modl.build.ModuleHost
 import gg.modl.build.PackageRelocation
 import gg.modl.build.PluginJarContents
@@ -88,7 +87,14 @@ val embeddedPayloadPin = tasks.register<WriteEmbeddedPayloadPin>("embeddedPayloa
 tasks.shadowJar {
     archiveBaseName.set("modl")
     archiveClassifier.set("")
-    DistributionJarLayout.pack(this, layout.settingsDirectory, PluginRelocations.ALL, embeddedPayloadPin, runtimeLoadedLibraryFiles)
+    DistributionJarLayout.pack(
+        this,
+        layout.settingsDirectory,
+        PluginRelocations.ALL,
+        embeddedPayloadPin.flatMap { it.outputDirectory },
+        project.configurations.runtimeClasspath.get(),
+        runtimeLoadedLibraryFiles.get(),
+    )
 }
 
 val verifyDistribution = tasks.register<VerifyPluginJar>("verifyDistribution") {
@@ -97,8 +103,8 @@ val verifyDistribution = tasks.register<VerifyPluginJar>("verifyDistribution") {
         "bundled libraries, license texts, and shading boundaries"
     distributionJar = tasks.shadowJar.flatMap { it.archiveFile }
     payload.from(embeddedServerPayload)
-    bundledLibraries.from(runtimeLoadedLibraryFiles)
     packs(configurations.runtimeClasspath.get())
+    bundles(runtimeLoadedLibraryFiles.get())
     hosts = servedHosts
     expectedVersion = project.version.toString()
     runtimeLoaded = PluginRelocations.ALL
@@ -121,7 +127,6 @@ val verifyPlatformLinkage = tasks.register<VerifyPlatformLinkage>("verifyPlatfor
     pluginJar = tasks.shadowJar.flatMap { it.archiveFile }
     runtimeLoadedLibraries.from(runtimeLoadedLibraryFiles)
     report = layout.buildDirectory.file("verify-platform-linkage/report.txt")
-    pluginPackages.add(ModlPackages.ROOT)
     runtimeLoadedPackages.addAll(PluginRelocations.ALL.map(PackageRelocation::destination))
     platform(ModuleHost.SPIGOT.requiredDescriptor(), javaVersion = 8) {
         runtimeGates.add("gg.modl.minecraft.spigot.boot.SignedVelocityBootstrap")

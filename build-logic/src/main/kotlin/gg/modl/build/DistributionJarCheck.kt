@@ -12,9 +12,9 @@ class DistributionJarCheck(private val expected: Expectations) {
         val shaded: List<PackageRelocation>,
     )
 
-    class Module(val component: String, val host: ModuleHost?, val entries: ArchiveEntries)
+    class Module(val component: String, val host: ModuleHost?, val vendored: Set<VendoredComponent>, val entries: ArchiveEntries)
 
-    class BundledLibrary(val sha256: String, val entries: ArchiveEntries)
+    class BundledLibrary(val component: String, val vendored: Set<VendoredComponent>, val sha256: String, val entries: ArchiveEntries)
 
     private val relocations = (expected.runtimeLoaded + expected.shaded).map { pathOf(it.pattern) to pathOf(it.destination) }
     private val unrelocatedPackages = relocations.map { it.first }
@@ -26,7 +26,7 @@ class DistributionJarCheck(private val expected: Expectations) {
     }.toMap()
 
     fun check(jar: ArchiveEntries, ownEntry: (String) -> Boolean): List<String> =
-        hostProblems() + moduleEntryProblems(jar, ownEntry) + descriptorProblems(jar) + retiredPackageProblems(jar) +
+        hostProblems() + undeclaredCodeProblems() + moduleEntryProblems(jar, ownEntry) + descriptorProblems(jar) + retiredPackageProblems(jar) +
             bundledLibraryProblems(jar) + payloadProblems(jar) + relocationProblems(jar) + requiredEntryProblems(jar) +
             licenseProblems(jar)
 
@@ -37,6 +37,17 @@ class DistributionJarCheck(private val expected: Expectations) {
                 else "${module.component} is a $host module, but this jar serves ${expected.hosts.sorted()}"
         }
     }
+
+    private fun undeclaredCodeProblems(): List<String> =
+        expected.modules.filter { it.host != null }.flatMap { undeclaredCodeProblems(it.component, it.vendored, it.entries) } +
+            expected.bundledLibraries.flatMap { undeclaredCodeProblems(it.component, it.vendored, it.entries) }
+
+    private fun undeclaredCodeProblems(component: String, vendored: Set<VendoredComponent>, entries: ArchiveEntries): List<String> =
+        entries.classes().keys.filterNot { entry ->
+            entry.startsWith(MODL_PACKAGE) || entry.startsWith(META_INF) || PluginJarContents.isExcluded(entry) || vendored.any { entry in it }
+        }.map(::packageOf).toSortedSet().map { packagePath ->
+            "$component packs $packagePath, which is neither modl code nor vendored code it declares (modlJava { vendored })"
+        }
 
     private fun moduleEntryProblems(jar: ArchiveEntries, ownEntry: (String) -> Boolean): List<String> {
         val missing = moduleEntries.filterKeys { !jar.has(it) }.map { (entry, component) -> "missing $entry of $component" }
@@ -101,8 +112,8 @@ class DistributionJarCheck(private val expected: Expectations) {
         PluginJarContents.REQUIRED_ENTRIES.filterNot(jar::has).map { "missing $it" }
 
     private fun licenseProblems(jar: ArchiveEntries): List<String> {
-        val packedClasses = jar.classes().keys.map(::original) + expected.bundledLibraries.flatMap { it.entries.classes().keys }
-        return VendoredCode.packedIn(packedClasses)
+        val vendored = (expected.modules.flatMap { it.vendored } + expected.bundledLibraries.flatMap { it.vendored }).toSortedSet()
+        return vendored
             .filterNot { jar.has("${LegalNotices.JAR_LICENSE_TEXTS}/${it.license}") }
             .map { "missing the license text ${LegalNotices.JAR_LICENSE_TEXTS}/${it.license} of the packed ${it.packageName} " +
                 "(add it under ${LegalNotices.LICENSE_TEXTS}/ at the repository root)" }
@@ -112,9 +123,12 @@ class DistributionJarCheck(private val expected: Expectations) {
         relocations.firstOrNull { (pattern, _) -> entry.startsWith(pattern) }?.let { (pattern, destination) -> destination + entry.removePrefix(pattern) }
             ?: entry
 
-    private fun original(entry: String): String =
-        relocations.firstOrNull { (_, destination) -> entry.startsWith(destination) }?.let { (pattern, destination) -> pattern + entry.removePrefix(destination) }
-            ?: entry
+    private fun packageOf(entry: String): String = if ('/' in entry) entry.substringBeforeLast('/') + "/" else entry
 
     private fun pathOf(packageName: String): String = packageName.replace('.', '/') + "/"
+
+    private companion object {
+        val MODL_PACKAGE = ModlPackages.ROOT.replace('.', '/') + "/"
+        const val META_INF = "META-INF/"
+    }
 }

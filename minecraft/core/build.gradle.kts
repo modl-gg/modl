@@ -1,8 +1,10 @@
+import gg.modl.build.EmbeddedPayloadArchive
 import gg.modl.build.GenerateJavaConstants
 import gg.modl.build.GenerateLibraryVersions
 import gg.modl.build.MavenCoordinates
 import gg.modl.build.PluginJarContents
 import gg.modl.build.PluginRelocations
+import gg.modl.build.VendoredComponent
 import gg.modl.build.VerifyLocaleParity
 import gg.modl.build.expandPluginDescriptor
 import gg.modl.build.pluginDescriptorProperties
@@ -11,6 +13,10 @@ import org.gradle.api.artifacts.result.ResolvedDependencyResult
 plugins {
     id("modl.minecraft-module")
     id("modl.mockito-agent")
+}
+
+modlJava {
+    vendored.add(VendoredComponent.SIGNED_VELOCITY)
 }
 
 val protoLibrary = configurations.dependencyScope("protoLibrary")
@@ -123,10 +129,17 @@ val generatePluginJarLayout = tasks.register<GenerateJavaConstants>("generatePlu
     outputDirectory = layout.buildDirectory.dir("generated/sources/pluginJarLayout/java/main")
 }
 
+val generateEmbeddedPayloadLayout = tasks.register<GenerateJavaConstants>("generateEmbeddedPayloadLayout") {
+    className = EmbeddedPayloadArchive.RUNTIME_LAYOUT_CLASS
+    constants = EmbeddedPayloadArchive.RUNTIME_LAYOUT_CONSTANTS
+    outputDirectory = layout.buildDirectory.dir("generated/sources/embeddedPayloadLayout/java/main")
+}
+
 sourceSets.main {
     java.srcDir(generateTemplates)
     java.srcDir(generateLibraryVersions)
     java.srcDir(generatePluginJarLayout)
+    java.srcDir(generateEmbeddedPayloadLayout)
 }
 
 val verifyLocaleParity = tasks.register<VerifyLocaleParity>("verifyLocaleParity") {

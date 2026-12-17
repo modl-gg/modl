@@ -1,5 +1,6 @@
 import gg.modl.build.JavaStrictness
 import gg.modl.build.ModlJavaExtension
+import gg.modl.build.VendoredComponent
 import gg.modl.build.library
 import gg.modl.build.versionCatalog
 
@@ -12,6 +13,7 @@ version = "2.0.0-SNAPSHOT"
 
 the<ModlJavaExtension>().apply {
     strictness = JavaStrictness.EXEMPT
+    vendored.add(VendoredComponent.LIBBY)
 }
 
 dependencies {

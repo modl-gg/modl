@@ -7,7 +7,7 @@ data class PackageRelocation(val pattern: String, val destination: String, val p
 object PluginRelocations {
     val PROTOBUF = PackageRelocation("com.google.protobuf", "gg.modl.libs.protobuf", providedBy = "PROTOBUF_JAVA")
     val GSON = PackageRelocation("com.google.gson", "gg.modl.libs.gson", providedBy = "GSON")
-    val BUF_VALIDATE = PackageRelocation(VendoredCode.PROTOVALIDATE.packageName, "gg.modl.libs.bufvalidate", providedBy = "PROTO")
+    val BUF_VALIDATE = PackageRelocation(VendoredComponent.PROTOVALIDATE.packageName, "gg.modl.libs.bufvalidate", providedBy = "PROTO")
 
     val ALL = listOf(PROTOBUF, GSON, BUF_VALIDATE)
 
