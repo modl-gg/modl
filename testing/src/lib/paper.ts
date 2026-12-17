@@ -107,15 +107,19 @@ export function baseJvmOptions(heapMb: number): string[] {
   return ["-Xms512M", `-Xmx${heapMb}M`, "-XX:+UseG1GC", "-Djava.awt.headless=true"];
 }
 
+export type BungeeCordSettingFile = "spigot.yml" | "paper-global.yml";
+
 export abstract class PaperBuild implements GameServerBuild {
   readonly artifact: PaperArtifactId;
   readonly connectedPlatform = ConnectedPlatforms.spigot;
   readonly packetEventsMissing = null;
   private readonly botsJoinThroughVia: boolean;
+  private readonly bungeeCordSetting: BungeeCordSettingFile;
 
-  constructor(artifact: PaperArtifactId, botsJoinThroughVia: boolean) {
+  constructor(artifact: PaperArtifactId, botsJoinThroughVia: boolean, bungeeCordSetting: BungeeCordSettingFile) {
     this.artifact = artifact;
     this.botsJoinThroughVia = botsJoinThroughVia;
+    this.bungeeCordSetting = bungeeCordSetting;
   }
 
   protected get pin(): FillPin {
@@ -147,7 +151,13 @@ export abstract class PaperBuild implements GameServerBuild {
   }
 
   async install(install: ServerInstall): Promise<void> {
-    writePaperFiles(install.dir, { rconPassword: install.rconPassword, forwarding: install.forwarding, motd: install.motd, world: this.worldProperties() });
+    writePaperFiles(install.dir, {
+      rconPassword: install.rconPassword,
+      forwarding: install.forwarding,
+      bungeeCordSetting: this.bungeeCordSetting,
+      motd: install.motd,
+      world: this.worldProperties(),
+    });
     await installPlugins(install.dir, [...this.serverPlugins(install.realClient).map(artifactPath), install.pluginJar]);
   }
 
@@ -220,8 +230,8 @@ class BundlerPaper extends PaperBuild {
   protected readonly patchOptions: readonly string[] = ["-DbundlerRepoDir=/bundler"];
   private readonly dayQuery: TimeOfDayQuery;
 
-  constructor(artifact: PaperArtifactId, dayQuery: TimeOfDayQuery, botsJoinThroughVia: boolean) {
-    super(artifact, botsJoinThroughVia);
+  constructor(artifact: PaperArtifactId, dayQuery: TimeOfDayQuery, botsJoinThroughVia: boolean, bungeeCordSetting: BungeeCordSettingFile) {
+    super(artifact, botsJoinThroughVia, bungeeCordSetting);
     this.dayQuery = dayQuery;
   }
 
@@ -274,8 +284,8 @@ class LegacyPaperclipPaper extends PaperBuild {
 }
 
 export const PAPER_BUILDS = {
-  paperLatest: new BundlerPaper("paperLatest", DAY_TIMELINE_QUERY, true),
-  paper121: new BundlerPaper("paper121", DAYTIME_QUERY, false),
-  paperLegacy: new LegacyPaperclipPaper("paperLegacy", false),
-  foliaLatest: new BundlerPaper("foliaLatest", DAY_TIMELINE_QUERY, true),
+  paperLatest: new BundlerPaper("paperLatest", DAY_TIMELINE_QUERY, true, "paper-global.yml"),
+  paper121: new BundlerPaper("paper121", DAYTIME_QUERY, false, "spigot.yml"),
+  paperLegacy: new LegacyPaperclipPaper("paperLegacy", false, "spigot.yml"),
+  foliaLatest: new BundlerPaper("foliaLatest", DAY_TIMELINE_QUERY, true, "spigot.yml"),
 } as const satisfies Record<PaperArtifactId, PaperBuild>;

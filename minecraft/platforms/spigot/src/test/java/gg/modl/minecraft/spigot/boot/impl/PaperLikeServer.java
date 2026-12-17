@@ -16,6 +16,14 @@ public final class PaperLikeServer {
     }
 
     public static PaperLikeSpigotApi paper(boolean velocity, boolean bungeeCord) {
+        return paper(velocity, bungeeCord, false);
+    }
+
+    public static PaperLikeSpigotApi paperWithBungeeCordOnlyInPaperGlobal() {
+        return paper(false, false, true);
+    }
+
+    private static PaperLikeSpigotApi paper(boolean velocity, boolean bungeeCord, boolean paperBungeeCord) {
         return new PaperLikeSpigotApi() {
             @Override
             public YamlConfiguration getConfig() {
@@ -31,6 +39,7 @@ public final class PaperLikeServer {
             public YamlConfiguration getPaperConfig() {
                 YamlConfiguration config = new YamlConfiguration();
                 config.set("proxies.velocity.enabled", velocity);
+                config.set("proxies.bungee-cord.enabled", paperBungeeCord);
                 return config;
             }
         };

@@ -19,20 +19,20 @@ class SpigotProxyForwardingTest {
 
     @Test
     void readsVelocityForwardingThroughTheApiTypeOfANonPublicImplementation() {
-        assertEquals(DetectedForwarding.by(ForwardingSetting.PAPER_VELOCITY), SpigotProxyForwarding.velocityForwarding(
+        assertEquals(DetectedForwarding.by(ForwardingSetting.PAPER_VELOCITY), SpigotProxyForwarding.paperConfigForwarding(
                 PaperLikeServer.spigotWithVelocityForwarding(true), PaperLikeSpigotApi.class, logger));
-        assertEquals(DetectedForwarding.none(), SpigotProxyForwarding.velocityForwarding(
+        assertEquals(DetectedForwarding.none(), SpigotProxyForwarding.paperConfigForwarding(
                 PaperLikeServer.spigotWithVelocityForwarding(false), PaperLikeSpigotApi.class, logger));
     }
 
     @Test
     void aServerApiWithoutPaperSettingsMeansNoVelocityForwarding() {
-        assertEquals(DetectedForwarding.none(), SpigotProxyForwarding.velocityForwarding(new Object(), Object.class, logger));
+        assertEquals(DetectedForwarding.none(), SpigotProxyForwarding.paperConfigForwarding(new Object(), Object.class, logger));
     }
 
     @Test
     void anUnreadablePaperConfigFallsBackToTheConfigFiles() {
-        assertNull(SpigotProxyForwarding.velocityForwarding(new PaperLikeSpigotApi(), PaperLikeSpigotApi.class, logger));
+        assertNull(SpigotProxyForwarding.paperConfigForwarding(new PaperLikeSpigotApi(), PaperLikeSpigotApi.class, logger));
     }
 
     @Test
@@ -55,6 +55,12 @@ class SpigotProxyForwardingTest {
                 PaperLikeServer.paper(true, false), PaperLikeSpigotApi.class, logger));
         assertEquals(DetectedForwarding.by(ForwardingSetting.SPIGOT_BUNGEECORD), SpigotProxyForwarding.fromServerApi(
                 PaperLikeServer.paper(false, true), PaperLikeSpigotApi.class, logger));
+    }
+
+    @Test
+    void paper264ReadsBungeeCordForwardingFromPaperGlobal() {
+        assertEquals(DetectedForwarding.by(ForwardingSetting.PAPER_BUNGEECORD), SpigotProxyForwarding.fromServerApi(
+                PaperLikeServer.paperWithBungeeCordOnlyInPaperGlobal(), PaperLikeSpigotApi.class, logger));
     }
 
     @Test

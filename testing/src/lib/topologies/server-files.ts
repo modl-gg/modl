@@ -4,7 +4,7 @@ import { patchYamlFile, renderVelocityToml, writeProperties, type ProxyBackend, 
 import { readJarEntry } from "../jar";
 import { replaceSharedFile, replaceSharedFiles } from "../shared-files";
 import { embeddedArchiveName, productVersion, requireEmbeddedArchive } from "../product";
-import type { WorldProperties } from "../paper";
+import type { BungeeCordSettingFile, WorldProperties } from "../paper";
 import { writeText } from "../util";
 import type { PluginResources } from "./types";
 
@@ -118,14 +118,18 @@ export async function installMods(serverDir: string, jars: readonly string[]): P
 
 export type ProxyForwarding = { kind: "none" } | { kind: "velocity"; secret: string } | { kind: "bungeecord" };
 
-export interface PaperFiles {
+export interface ServerPropertiesFiles {
   rconPassword: string;
   forwarding: ProxyForwarding;
   motd: string;
   world: WorldProperties;
 }
 
-export function writeServerProperties(serverDir: string, files: PaperFiles): void {
+export interface PaperFiles extends ServerPropertiesFiles {
+  bungeeCordSetting: BungeeCordSettingFile;
+}
+
+export function writeServerProperties(serverDir: string, files: ServerPropertiesFiles): void {
   mkdirSync(serverDir, { recursive: true });
   writeText(join(serverDir, "eula.txt"), "eula=true\n");
   writeProperties(join(serverDir, "server.properties"), {
@@ -156,9 +160,10 @@ export function writeServerProperties(serverDir: string, files: PaperFiles): voi
 export function writePaperFiles(serverDir: string, files: PaperFiles): void {
   writeServerProperties(serverDir, files);
   patchYamlFile(join(serverDir, "bukkit.yml"), { "settings.connection-throttle": -1 });
-  patchYamlFile(join(serverDir, "spigot.yml"), { "settings.bungeecord": files.forwarding.kind === "bungeecord" });
+  const bungeeCord = files.forwarding.kind === "bungeecord";
+  patchYamlFile(join(serverDir, "spigot.yml"), { "settings.bungeecord": bungeeCord && files.bungeeCordSetting === "spigot.yml" });
   patchYamlFile(join(serverDir, "config", "paper-global.yml"), {
-    "proxies.bungee-cord.enabled": files.forwarding.kind === "bungeecord",
+    "proxies.bungee-cord.enabled": bungeeCord && files.bungeeCordSetting === "paper-global.yml",
     "proxies.bungee-cord.online-mode": false,
     "proxies.velocity.enabled": files.forwarding.kind === "velocity",
     "proxies.velocity.online-mode": false,

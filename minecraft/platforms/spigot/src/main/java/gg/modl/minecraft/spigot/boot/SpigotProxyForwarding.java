@@ -15,8 +15,8 @@ public final class SpigotProxyForwarding {
     private static final String PAPER_SPIGOT_CONFIG_METHOD = "getSpigotConfig";
     private static final String SPIGOT_CONFIG_METHOD = "getConfig";
     private static final String PAPER_CONFIG_METHOD = "getPaperConfig";
-    private static final ForwardingSetting[] PAPER_CONFIG_VELOCITY_SETTINGS =
-            {ForwardingSetting.PAPER_VELOCITY, ForwardingSetting.LEGACY_PAPER_VELOCITY};
+    private static final ForwardingSetting[] PAPER_CONFIG_SETTINGS =
+            {ForwardingSetting.PAPER_VELOCITY, ForwardingSetting.LEGACY_PAPER_VELOCITY, ForwardingSetting.PAPER_BUNGEECORD};
     private static final ForwardingSetting SPIGOT_CONFIG_BUNGEECORD_SETTING = ForwardingSetting.SPIGOT_BUNGEECORD;
 
     private SpigotProxyForwarding() {
@@ -38,22 +38,22 @@ public final class SpigotProxyForwarding {
     }
 
     static @Nullable DetectedForwarding fromServerApi(Object spigot, Class<?> spigotApiType, PluginLogger logger) {
+        DetectedForwarding paper = paperConfigForwarding(spigot, spigotApiType, logger);
+        if (paper == null) return null;
+        if (paper.isEnabled()) return paper;
         ConfigurationSection spigotConfig = spigotConfig(spigot, spigotApiType, logger);
         if (spigotConfig == null) return null;
-        DetectedForwarding velocity = velocityForwarding(spigot, spigotApiType, logger);
-        if (velocity == null) return null;
-        if (velocity.isEnabled()) return velocity;
         return spigotConfig.getBoolean(SPIGOT_CONFIG_BUNGEECORD_SETTING.key())
                 ? DetectedForwarding.by(SPIGOT_CONFIG_BUNGEECORD_SETTING)
                 : DetectedForwarding.none();
     }
 
-    static @Nullable DetectedForwarding velocityForwarding(Object spigot, Class<?> spigotApiType, PluginLogger logger) {
+    static @Nullable DetectedForwarding paperConfigForwarding(Object spigot, Class<?> spigotApiType, PluginLogger logger) {
         Method paperConfigAccessor = accessor(spigotApiType, PAPER_CONFIG_METHOD);
         if (paperConfigAccessor == null) return DetectedForwarding.none();
         ConfigurationSection paperConfig = read(paperConfigAccessor, spigot, logger);
         if (paperConfig == null) return null;
-        for (ForwardingSetting setting : PAPER_CONFIG_VELOCITY_SETTINGS) {
+        for (ForwardingSetting setting : PAPER_CONFIG_SETTINGS) {
             if (paperConfig.getBoolean(setting.key())) return DetectedForwarding.by(setting);
         }
         return DetectedForwarding.none();
