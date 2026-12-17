@@ -5,6 +5,9 @@ import gg.modl.minecraft.api.Modification;
 import gg.modl.minecraft.api.Note;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.http.response.PunishmentDetailResponse;
+import gg.modl.proto.modl.v1.PunishmentEvidence;
+import gg.modl.proto.modl.v1.PunishmentModification;
+import gg.modl.proto.modl.v1.PunishmentNote;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -110,20 +113,20 @@ class PunishmentProtoMapperTest {
                         .addModifications(ProtoConversions.mapToStruct(legacyModification))
                         .addNotes(ProtoConversions.mapToStruct(legacyNote))
                         .addEvidence(ProtoConversions.mapToStruct(legacyEvidence))
-                        .addModificationEntries(gg.modl.proto.modl.v1.PunishmentModification.newBuilder()
+                        .addModificationEntries(PunishmentModification.newBuilder()
                                 .setId("mod-1")
                                 .setType("MANUAL_DURATION_CHANGE")
                                 .setDate(ISSUED_AT + 5_000L)
                                 .setIssuerName("Senior Mod")
                                 .setIssuerId("staff-1")
                                 .setEffectiveDuration(3_600_000L))
-                        .addNoteEntries(gg.modl.proto.modl.v1.PunishmentNote.newBuilder()
+                        .addNoteEntries(PunishmentNote.newBuilder()
                                 .setId("note-1")
                                 .setText("Repeated spam")
                                 .setDate(ISSUED_AT)
                                 .setIssuerName("Mod")
                                 .setIssuerId("staff-2"))
-                        .addEvidenceEntries(gg.modl.proto.modl.v1.PunishmentEvidence.newBuilder()
+                        .addEvidenceEntries(PunishmentEvidence.newBuilder()
                                 .setType("file")
                                 .setUrl("https://panel.example/e.png")
                                 .setUploadedBy("Mod")

@@ -15,9 +15,6 @@ public final class SpigotProxyForwarding {
     private static final String PAPER_SPIGOT_CONFIG_METHOD = "getSpigotConfig";
     private static final String SPIGOT_CONFIG_METHOD = "getConfig";
     private static final String PAPER_CONFIG_METHOD = "getPaperConfig";
-    private static final ForwardingSetting[] PAPER_CONFIG_SETTINGS =
-            {ForwardingSetting.PAPER_VELOCITY, ForwardingSetting.LEGACY_PAPER_VELOCITY, ForwardingSetting.PAPER_BUNGEECORD};
-    private static final ForwardingSetting SPIGOT_CONFIG_BUNGEECORD_SETTING = ForwardingSetting.SPIGOT_BUNGEECORD;
 
     private SpigotProxyForwarding() {
     }
@@ -43,9 +40,7 @@ public final class SpigotProxyForwarding {
         if (paper.isEnabled()) return paper;
         ConfigurationSection spigotConfig = spigotConfig(spigot, spigotApiType, logger);
         if (spigotConfig == null) return null;
-        return spigotConfig.getBoolean(SPIGOT_CONFIG_BUNGEECORD_SETTING.key())
-                ? DetectedForwarding.by(SPIGOT_CONFIG_BUNGEECORD_SETTING)
-                : DetectedForwarding.none();
+        return firstEnabled(spigotConfig, true);
     }
 
     static @Nullable DetectedForwarding paperConfigForwarding(Object spigot, Class<?> spigotApiType, PluginLogger logger) {
@@ -53,8 +48,14 @@ public final class SpigotProxyForwarding {
         if (paperConfigAccessor == null) return DetectedForwarding.none();
         ConfigurationSection paperConfig = read(paperConfigAccessor, spigot, logger);
         if (paperConfig == null) return null;
-        for (ForwardingSetting setting : PAPER_CONFIG_SETTINGS) {
-            if (paperConfig.getBoolean(setting.key())) return DetectedForwarding.by(setting);
+        return firstEnabled(paperConfig, false);
+    }
+
+    private static DetectedForwarding firstEnabled(ConfigurationSection config, boolean spigotConfig) {
+        for (ForwardingSetting setting : ForwardingSetting.IN_PRECEDENCE) {
+            if (setting.inSpigotConfig() == spigotConfig && config.getBoolean(setting.key())) {
+                return DetectedForwarding.by(setting);
+            }
         }
         return DetectedForwarding.none();
     }

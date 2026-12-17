@@ -14,17 +14,21 @@ import net.kyori.adventure.text.format.TextDecoration;
 
 import java.util.List;
 
-public final class Colors {
-    private Colors() {}
+public final class VelocityChat {
+    private VelocityChat() {}
 
-    public static Component get(String text) {
-        List<TextRun> runs = ChatText.fromLegacy(text).runs();
-        if (runs.isEmpty()) return Component.empty();
-        if (runs.size() == 1) return component(runs.get(0));
-        return Component.text().append(runs.stream().map(Colors::component).toList()).build();
+    public static Component component(String legacyText) {
+        return component(ChatText.fromLegacy(legacyText));
     }
 
-    private static Component component(TextRun run) {
+    public static Component component(ChatText text) {
+        List<TextRun> runs = text.runs();
+        if (runs.isEmpty()) return Component.empty();
+        if (runs.size() == 1) return runComponent(runs.get(0));
+        return Component.text().append(runs.stream().map(VelocityChat::runComponent).toList()).build();
+    }
+
+    private static Component runComponent(TextRun run) {
         Style.Builder style = Style.style();
         RunColor color = run.style().color();
         if (color != null) style.color(textColor(color));

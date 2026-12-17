@@ -2,6 +2,7 @@ package gg.modl.minecraft.bungee;
 
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.CommandOriginActor;
+import gg.modl.minecraft.core.text.ChatText;
 import net.md_5.bungee.api.CommandSender;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
@@ -12,8 +13,6 @@ import revxrsal.commands.bungee.actor.BungeeCommandActor;
 import java.util.UUID;
 
 public final class ConsoleAwareBungeeActor implements BungeeCommandActor, CommandOriginActor {
-    private static final String ERROR_COLOR = "&c";
-
     private final CommandSender sender;
     private final CommandOrigin origin;
     private final Lamp<BungeeCommandActor> lamp;
@@ -47,12 +46,12 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor, Comman
 
     @Override
     public void sendRawMessage(String message) {
-        sender.sendMessage(Colors.get(message));
+        sender.sendMessage(BungeeChat.component(message));
     }
 
     @Override
     public void sendRawError(String message) {
-        sender.sendMessage(Colors.get(ERROR_COLOR + message));
+        sender.sendMessage(BungeeChat.component(ChatText.error(message)));
     }
 
     @Override

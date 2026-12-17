@@ -74,12 +74,12 @@ public class VelocityPlatform implements Platform {
     }
 
     public Component toKickComponent(String reason) {
-        return Colors.get(reason);
+        return VelocityChat.component(reason);
     }
 
     @Override
     public void broadcast(String string) {
-        server.getAllPlayers().forEach(player -> player.sendMessage(Colors.get(string)));
+        server.getAllPlayers().forEach(player -> player.sendMessage(VelocityChat.component(string)));
     }
 
     @Override
@@ -98,7 +98,7 @@ public class VelocityPlatform implements Platform {
     public void staffBroadcast(String string, StaffAudience audience) {
         server.getAllPlayers().stream()
             .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> player.sendMessage(Colors.get(string)));
+            .forEach(player -> player.sendMessage(VelocityChat.component(string)));
     }
 
     @Override
@@ -127,7 +127,7 @@ public class VelocityPlatform implements Platform {
 
     @Override
     public void sendMessage(UUID uuid, String message) {
-        server.getPlayer(uuid).ifPresent(player -> player.sendMessage(Colors.get(message)));
+        server.getPlayer(uuid).ifPresent(player -> player.sendMessage(VelocityChat.component(message)));
     }
 
     @Override

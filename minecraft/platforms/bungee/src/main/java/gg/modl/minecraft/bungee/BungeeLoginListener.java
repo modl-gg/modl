@@ -61,7 +61,7 @@ public final class BungeeLoginListener implements Listener {
 
     @SuppressWarnings("deprecation")
     private static void refuse(LoginEvent event, String refusal) {
-        event.setCancelReason(Colors.get(refusal));
+        event.setCancelReason(BungeeChat.component(refusal));
         event.setCancelled(true);
     }
 

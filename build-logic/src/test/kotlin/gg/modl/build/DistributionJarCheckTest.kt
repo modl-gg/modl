@@ -29,6 +29,13 @@ class DistributionJarCheckTest {
     }
 
     @Test
+    fun aBungeeChatModuleShipsInAJarThatServesSpigot() {
+        val chat = module(":minecraft:platforms:bungee-chat", ModuleHost.BUNGEE_CHAT, mapOf(BUNGEE_CHAT_CLASS to classFile()))
+
+        assertEquals(emptyList<String>(), problems(jar(extra = mapOf(BUNGEE_CHAT_CLASS to classFile())), modules = listOf(core, spigot, chat)))
+    }
+
+    @Test
     fun theEmbeddedServerModuleIsRefused() {
         val server = module(":backend", ModuleHost.SERVER, mapOf(SERVER_CLASS to classFile()))
 
@@ -237,6 +244,7 @@ class DistributionJarCheckTest {
         const val LIFECYCLE_CLASS = "gg/modl/minecraft/core/boot/PluginLifecycle.class"
         const val SERVER_CLASS = "gg/modl/backend/BackendApplication.class"
         const val FABRIC_CLASS = "gg/modl/minecraft/fabric/FabricMod.class"
+        const val BUNGEE_CHAT_CLASS = "gg/modl/minecraft/bungeechat/ChatComponents.class"
         const val CIRRUS_CLASS = "dev/simplix/cirrus/common/Menu.class"
         val TEXT = "text".toByteArray()
         val CIRRUS_RELOCATION = PackageRelocation(VendoredCode.CIRRUS.packageName, "gg.modl.libs.cirrus", providedBy = "TEST")

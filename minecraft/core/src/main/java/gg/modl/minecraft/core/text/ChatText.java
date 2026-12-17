@@ -6,6 +6,7 @@ import java.util.List;
 
 public final class ChatText {
     private static final char LINE_BREAK = '\n';
+    private static final String ERROR_COLOR = "&c";
 
     private final List<TextRun> runs;
 
@@ -15,6 +16,10 @@ public final class ChatText {
 
     public static ChatText fromLegacy(String legacyText) {
         return new ChatText(WebLinks.link(LegacyCodes.parse(legacyText)));
+    }
+
+    public static ChatText error(String legacyText) {
+        return fromLegacy(ERROR_COLOR + legacyText);
     }
 
     public List<TextRun> runs() {
@@ -29,6 +34,10 @@ public final class ChatText {
         StringBuilder plain = new StringBuilder();
         for (TextRun run : runs) plain.append(run.text());
         return plain.toString();
+    }
+
+    public String legacyText() {
+        return LegacyCodes.write(runs);
     }
 
     public List<ChatText> lines() {

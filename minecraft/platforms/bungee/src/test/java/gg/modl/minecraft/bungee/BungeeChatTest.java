@@ -12,12 +12,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class ColorsTest {
+class BungeeChatTest {
 
     @Test
     void ampersandAndSectionCodesBothBecomeColours() {
         for (String text : new String[]{"&cBanned", "§cBanned"}) {
-            BaseComponent part = onlyPart(Colors.get(text));
+            BaseComponent part = onlyPart(BungeeChat.component(text));
             assertEquals("Banned", part.toPlainText(), text);
             assertEquals(ChatColor.RED, part.getColor(), text);
         }
@@ -25,12 +25,12 @@ class ColorsTest {
 
     @Test
     void ampersandPairsThatAreNotColourCodesStayLiteral() {
-        assertEquals("Tom & Jerry &z &x&#ff0000", Colors.get("Tom & Jerry &z &x&#ff0000").toPlainText());
+        assertEquals("Tom & Jerry &z &x&#ff0000", BungeeChat.component("Tom & Jerry &z &x&#ff0000").toPlainText());
     }
 
     @Test
     void theHexColourThatMiniMessageTagsRenderToIsKept() {
-        BaseComponent part = onlyPart(Colors.get("§x§f§f§8§8§0§0Notice"));
+        BaseComponent part = onlyPart(BungeeChat.component("§x§f§f§8§8§0§0Notice"));
 
         assertEquals("Notice", part.toPlainText());
         assertEquals(ChatColor.of("#ff8800"), part.getColor());
@@ -38,7 +38,7 @@ class ColorsTest {
 
     @Test
     void aDottedWordGetsNoClickEvent() {
-        TextComponent message = Colors.get("&7Set command_sources.command_blocks in config.yml to true.");
+        TextComponent message = BungeeChat.component("&7Set command_sources.command_blocks in config.yml to true.");
 
         assertEquals("Set command_sources.command_blocks in config.yml to true.", message.toPlainText());
         for (BaseComponent part : message.getExtra()) assertNull(part.getClickEvent());
@@ -46,7 +46,7 @@ class ColorsTest {
 
     @Test
     void aPanelAddressStaysClickable() {
-        BaseComponent part = onlyPart(Colors.get("&bhttps://panel.example.com/appeal"));
+        BaseComponent part = onlyPart(BungeeChat.component("&bhttps://panel.example.com/appeal"));
 
         assertEquals(ClickEvent.Action.OPEN_URL, part.getClickEvent().getAction());
         assertEquals("https://panel.example.com/appeal", part.getClickEvent().getValue());

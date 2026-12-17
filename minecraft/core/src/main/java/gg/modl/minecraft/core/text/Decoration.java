@@ -15,6 +15,10 @@ public enum Decoration {
         this.code = code;
     }
 
+    char code() {
+        return code;
+    }
+
     static @Nullable Decoration byCode(char code) {
         for (Decoration decoration : values()) {
             if (decoration.code == code) return decoration;

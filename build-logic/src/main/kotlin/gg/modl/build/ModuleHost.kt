@@ -8,9 +8,16 @@ enum class ModuleHost(val descriptor: String?) {
     SPIGOT("plugin.yml"),
     VELOCITY("velocity-plugin.json"),
     BUNGEECORD("bungee.yml"),
+    BUNGEE_CHAT(null),
     FABRIC(FabricModLayout.MOD_METADATA),
     SERVER(null),
     COMPILE_ONLY(null);
+
+    fun isServedBy(hosts: Set<ModuleHost>): Boolean = when (this) {
+        ANY -> true
+        BUNGEE_CHAT -> SPIGOT in hosts || BUNGEECORD in hosts
+        else -> this in hosts
+    }
 
     fun requiredDescriptor(): String = descriptor ?: error("$name modules have no descriptor")
 

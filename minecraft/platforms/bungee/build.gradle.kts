@@ -15,6 +15,7 @@ dependencies {
     compileOnly(libs.bungeecord.api)
 
     implementation(project(":minecraft:core"))
+    implementation(project(":minecraft:platforms:bungee-chat"))
     implementation(project(":minecraft:api"))
 
     compileOnly(libs.lamp.common)

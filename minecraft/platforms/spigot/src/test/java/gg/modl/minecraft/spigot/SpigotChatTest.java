@@ -1,10 +1,9 @@
 package gg.modl.minecraft.spigot;
 
 import gg.modl.minecraft.core.text.ChatText;
-import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.BaseComponent;
-import net.md_5.bungee.api.chat.ClickEvent;
 import org.bukkit.command.ConsoleCommandSender;
+import org.bukkit.command.ProxiedCommandSender;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.Test;
 
@@ -13,45 +12,12 @@ import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class SpigotChatTest {
-
-    @Test
-    void aDottedWordGetsNoClickEvent() {
-        BaseComponent[] components = SpigotChat.components(
-                ChatText.fromLegacy("&7Set command_sources.command_blocks in config.yml to true."));
-
-        assertEquals("Set command_sources.command_blocks in config.yml to true.", BaseComponent.toPlainText(components));
-        for (BaseComponent component : components) assertNull(component.getClickEvent());
-    }
-
-    @Test
-    void aPanelAddressStaysClickable() {
-        BaseComponent[] components = SpigotChat.components(ChatText.fromLegacy("&bhttps://panel.example.com/appeal"));
-
-        ClickEvent click = components[0].getClickEvent();
-        assertEquals(ClickEvent.Action.OPEN_URL, click.getAction());
-        assertEquals("https://panel.example.com/appeal", click.getValue());
-        assertEquals(ChatColor.AQUA, components[0].getColor());
-    }
-
-    @Test
-    void colorsAndDecorationsBecomeComponentStyles() {
-        BaseComponent[] components = SpigotChat.components(ChatText.fromLegacy("&c&lBanned"));
-
-        assertEquals(ChatColor.RED, components[0].getColor());
-        assertTrue(components[0].isBold());
-    }
-
-    @Test
-    void aHexColorFallsBackToTheNearestNamedColorOnAnApiWithoutRgbColors() {
-        BaseComponent[] components = SpigotChat.components(ChatText.fromLegacy("\u00a7x\u00a7f\u00a7f\u00a78\u00a78\u00a70\u00a70Notice"));
-
-        assertEquals(ChatColor.GOLD, components[0].getColor());
-    }
 
     @Test
     void everyLineIsItsOwnChatMessage() {
@@ -80,5 +46,28 @@ class SpigotChatTest {
         SpigotChat.send(console, "&cSee config.yml");
 
         verify(console).sendMessage("\u00a7cSee config.yml");
+    }
+
+    @Test
+    void aCommandRunAsAnotherPlayerAnswersItsCallerWithComponents() {
+        Player caller = mock(Player.class);
+        ReceivedChat received = ReceivedChat.of(caller);
+        ProxiedCommandSender proxied = mock(ProxiedCommandSender.class);
+        when(proxied.getCaller()).thenReturn(caller);
+
+        SpigotChat.send(proxied, "&7Set command_sources.execute_as in config.yml.");
+
+        assertEquals(Collections.singletonList("Set command_sources.execute_as in config.yml."), received.plainLines());
+        for (BaseComponent component : received.messages().get(0)) assertNull(component.getClickEvent());
+        verify(proxied, never()).sendMessage("\u00a77Set command_sources.execute_as in config.yml.");
+    }
+
+    @Test
+    void anErrorIsRedForTheConsole() {
+        ConsoleCommandSender console = mock(ConsoleCommandSender.class);
+
+        SpigotChat.send(console, ChatText.error("Unknown player"));
+
+        verify(console).sendMessage("\u00a7cUnknown player");
     }
 }
