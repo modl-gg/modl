@@ -124,8 +124,7 @@ A separate panel that refuses to start prints `APPLICATION FAILED TO START` with
 | `<file> is damaged (<reason>). modl downloads it again.` | Nothing; a file modl downloaded was incomplete. |
 | `The installed update cannot run on this plugin` | Replace the plugin jar with the version the line names. |
 | `The update to modl <b> did not start; returning to modl <a>` | The supervisor rolled back. Read `last-failure.json` and the server log, fix the cause, then update again. |
-| `The update from modl <a> to <b> did not finish and changed the database without a backup` | Pre-update backups were off. Fix the cause and start modl again, or restore your own backup. |
-| `The update from modl <a> to <b> did not finish and may have changed the database, and no pre-update backup exists, so modl stopped trying it` | Fix the cause, then replace the jar with `<b>` to finish the update, or restore your own backup, move `updates/pending.json` away, and start `<a>`. |
+| `The update from modl <a> to <b> did not finish and may have changed the database, and no pre-update backup exists, so modl cannot return to <a> by itself` | Pre-update backups were off. Fix the cause, then start `<b>` to finish the update, or restore your own backup, move the `pending.json` the line names away, and start `<a>`. |
 | `modl lost the connection to its launcher` | The supervisor process was killed. Start modl again. |
 | `The stored <name> settings cannot be read by this version of modl` | Those settings were saved by another modl version or edited by hand. Start the version that saved them, or restore a backup ([Updating](Updating#going-back-after-a-completed-update)); until then they show their defaults and saving them is refused. |
 

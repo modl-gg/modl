@@ -87,7 +87,7 @@ public final class EmbeddedUpdateSupervisor {
             UpdateEligibility eligibility = EmbeddedEligibility.decide(release, host, journal.running(host), artifacts.trust());
             if (!eligibility.installable()) throw new IOException(EmbeddedEligibility.refusal(eligibility, target, host));
             try (VerifiedArchive archive = artifacts.release(release, stopping)) {
-                installed = archive.payload().install(new DownloadProgress(logger, new StartupProgress()), stopping,
+                installed = archive.payload().install(new DownloadProgress(logger, System::nanoTime, () -> { }), stopping,
                         LibraryRetention.KEEP_OTHERS);
             }
         } finally {

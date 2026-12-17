@@ -21,6 +21,7 @@ public final class StartJournal {
     private final Clock clock;
     private final PluginLogger logger;
     private volatile @Nullable String attempt;
+    private volatile boolean touchesUpdate;
 
     public StartJournal(UpdateFiles files, Clock clock, PluginLogger logger) {
         this.files = files;
@@ -34,7 +35,7 @@ public final class StartJournal {
 
     PayloadPlan plan(ReleaseVersion base) throws IOException {
         UpdateState state = read();
-        StartPlan start = StartPlanner.plan(base, TransactionKind.EMBEDDED, state);
+        StartPlan start = StartPlanner.plan(base, TransactionKind.EMBEDDED, state, files.pendingFile());
         UpdateTransaction stranded = start.stranded();
         if (stranded != null) recordStranded(stranded);
         return PayloadPlan.of(start, state.versionsInUse(base));
@@ -50,6 +51,15 @@ public final class StartJournal {
 
     void newLaunch() {
         attempt = null;
+        touchesUpdate = false;
+    }
+
+    void planned(PayloadPlan plan) {
+        if (plan.attemptsUpdate() || plan.rollsBack()) touchesUpdate = true;
+    }
+
+    boolean launchTouchesUpdate() {
+        return touchesUpdate;
     }
 
     void begin(PayloadPlan plan) throws IOException {

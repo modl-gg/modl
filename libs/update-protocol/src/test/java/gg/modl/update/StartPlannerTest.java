@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gg.modl.update.StartPlan.Target;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
@@ -17,6 +19,7 @@ class StartPlannerTest {
     private static final String TO_ARTIFACT = "versions/3.0.1/modl-server-3.0.1.jar";
     private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
     private static final String HASH = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    private static final Path PENDING_FILE = Paths.get("data", "updates", "pending.json").toAbsolutePath();
 
     @Test
     void committedTransactionWinsOverPending() {
@@ -50,7 +53,7 @@ class StartPlannerTest {
         UpdateTransaction pending = UpdateTransaction.builder("t", TransactionKind.EMBEDDED, V300, V310, NOW)
             .toArtifact("versions/3.1.0/modl-embedded-3.1.0.zip").build();
 
-        assertEquals(Target.BASE, StartPlanner.plan(V300, TransactionKind.EMBEDDED, state(pending)).target());
+        assertEquals(Target.BASE, StartPlanner.plan(V300, TransactionKind.EMBEDDED, state(pending), PENDING_FILE).target());
     }
 
     @Test
@@ -61,9 +64,9 @@ class StartPlannerTest {
         CommittedUpdate finalUnderCandidate = new CommittedUpdate("t", TransactionKind.EMBEDDED, V301,
             "versions/3.0.1/modl-embedded-3.0.1.zip", NOW);
 
-        assertEquals(Target.BASE, StartPlanner.plan(V300, TransactionKind.EMBEDDED, state(intoCandidate)).target());
+        assertEquals(Target.BASE, StartPlanner.plan(V300, TransactionKind.EMBEDDED, state(intoCandidate), PENDING_FILE).target());
         assertEquals(Target.BASE, StartPlanner.plan(candidate, TransactionKind.EMBEDDED,
-            new UpdateState(null, finalUnderCandidate, false)).target());
+            new UpdateState(null, finalUnderCandidate, false), PENDING_FILE).target());
     }
 
     @Test
@@ -121,14 +124,15 @@ class StartPlannerTest {
         UpdateTransaction pending = exhausted(staged(V300, V301).migrating(true).starting());
 
         for (TransactionKind kind : new TransactionKind[] {TransactionKind.JAR, TransactionKind.EMBEDDED}) {
-            StartPlan plan = StartPlanner.plan(V300, kind, state(ofKind(pending, kind)));
+            StartPlan plan = StartPlanner.plan(V300, kind, state(ofKind(pending, kind)), PENDING_FILE);
 
             assertEquals(Target.REFUSED, plan.target());
             assertNull(plan.pendingToWrite());
             assertFalse(plan.deletePending());
             assertEquals(ofKind(pending, kind), plan.stranded());
-            assertTrue(plan.refusal().contains("modl 3.0.1 to finish it"), plan.refusal());
-            assertTrue(plan.refusal().contains("start modl 3.0.0"), plan.refusal());
+            assertEquals(UnrecoverableUpdate.refusal(ofKind(pending, kind), PENDING_FILE), plan.refusal());
+            assertTrue(plan.refusal().contains("Start modl 3.0.1 to finish the update"), plan.refusal());
+            assertTrue(plan.refusal().contains("move " + PENDING_FILE + " away, and start modl 3.0.0"), plan.refusal());
         }
     }
 
@@ -161,7 +165,8 @@ class StartPlannerTest {
 
         CommittedUpdate otherLine = new CommittedUpdate("t", TransactionKind.EMBEDDED, V310, "versions/3.1.0/modl-embedded-3.1.0.zip",
             NOW);
-        assertEquals(Target.BASE, StartPlanner.plan(V300, TransactionKind.EMBEDDED, new UpdateState(null, otherLine, false)).target());
+        assertEquals(Target.BASE, StartPlanner.plan(V300, TransactionKind.EMBEDDED, new UpdateState(null, otherLine, false),
+            PENDING_FILE).target());
     }
 
     @Test
@@ -220,7 +225,7 @@ class StartPlannerTest {
     }
 
     private static StartPlan jar(ReleaseVersion base, UpdateState state) {
-        return StartPlanner.plan(base, TransactionKind.JAR, state);
+        return StartPlanner.plan(base, TransactionKind.JAR, state, PENDING_FILE);
     }
 
     private static UpdateTransaction staged(ReleaseVersion from, ReleaseVersion to) {

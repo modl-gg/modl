@@ -52,8 +52,7 @@ class StartupProgressTest {
     }
 
     @Test
-    void aNewStartReturnsToTheDefaultWindowAndForgetsTheUpdate() {
-        progress.attemptingUpdate();
+    void aNewStartReturnsToTheDefaultWindow() {
         progress.waitingForPreviousStart(true);
         progress.report(900);
 
@@ -63,7 +62,6 @@ class StartupProgressTest {
 
         StartupProgress.Reading reading = progress.since(start);
         assertEquals(AttemptClock.EMBEDDED_IDLE_SECONDS, window());
-        assertFalse(reading.updating());
         assertTrue(reading.stalled());
     }
 
@@ -80,15 +78,15 @@ class StartupProgressTest {
     }
 
     @Test
-    void progressIsForwardedToTheHolderOfTheServerLock() {
+    void everyProgressIsPassedOn() {
         AtomicInteger forwarded = new AtomicInteger();
-        progress.forwardTo(forwarded::incrementAndGet);
+        StartupProgress passingOn = new StartupProgress(now::get, forwarded::incrementAndGet);
 
-        progress.advance();
-        progress.report(10);
+        passingOn.advance();
+        passingOn.report(10);
+        passingOn.waitingForPreviousStart(true);
 
-        assertEquals(2, forwarded.get());
-        assertTrue(window() >= AttemptClock.EMBEDDED_IDLE_SECONDS);
+        assertEquals(3, forwarded.get());
     }
 
     private long window() {

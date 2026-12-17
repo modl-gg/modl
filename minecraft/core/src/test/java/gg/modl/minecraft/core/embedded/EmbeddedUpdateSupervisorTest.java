@@ -49,7 +49,7 @@ class EmbeddedUpdateSupervisorTest {
         ReleaseArtifacts artifacts = releases.artifacts(releases.keys(),
                 Collections.singletonMap(ForwardedSwitches.BASE_URL, mirror.baseUrl()), directories, new StartupProgress());
         try (VerifiedArchive running = artifacts.pinned(() -> false)) {
-            running.payload().install(new DownloadProgress(logger, new StartupProgress()), () -> false, LibraryRetention.REMOVE_STALE);
+            running.payload().install(new DownloadProgress(logger, System::nanoTime, () -> { }), () -> false, LibraryRetention.REMOVE_STALE);
         }
         supervisor = new EmbeddedUpdateSupervisor(artifacts, new StartJournal(releases.files(), Clock.systemUTC(), logger), logger);
     }

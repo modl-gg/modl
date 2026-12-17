@@ -45,6 +45,7 @@ public final class EmbeddedServerHost {
     @Builder.Default
     private final Map<String, String> forwardedSwitches = Collections.emptyMap();
     private final StartupProgress progress;
+    private final LockHeartbeat heartbeat;
     @Builder.Default
     private final Function<String, String> environment = System::getenv;
     private final String configPath;
@@ -75,6 +76,7 @@ public final class EmbeddedServerHost {
     }
 
     private EmbeddedServerHandle startServer(CompletableFuture<EmbeddedServerHandle> started) throws Exception {
+        heartbeat.stop();
         progress.beginStart();
         journal.newLaunch();
         requireSupportedJava();
@@ -98,7 +100,7 @@ public final class EmbeddedServerHost {
         } finally {
             progress.waitingForPreviousStart(false);
         }
-        progress.forwardTo(lock::progress);
+        heartbeat.follow(lock);
         return lock;
     }
 
@@ -108,7 +110,7 @@ public final class EmbeddedServerHost {
 
     private EmbeddedServerHandle startPlanned(PayloadPlan plan, EmbeddedServerLock lock,
                                               CompletableFuture<EmbeddedServerHandle> started) throws Exception {
-        if (plan.attemptsUpdate() || plan.rollsBack()) progress.attemptingUpdate();
+        journal.planned(plan);
         InstalledPayload installed;
         try {
             installed = prepare(plan, started);
@@ -184,7 +186,7 @@ public final class EmbeddedServerHost {
     }
 
     private InstalledPayload install(VerifiedArchive archive, PayloadPlan plan, CompletableFuture<EmbeddedServerHandle> started) {
-        DownloadProgress downloads = new DownloadProgress(logger, progress);
+        DownloadProgress downloads = new DownloadProgress(logger, System::nanoTime, progress::advance);
         InstalledPayload installed;
         try {
             LibraryRetention retention = updates.preparing() ? LibraryRetention.KEEP_OTHERS : plan.libraries();

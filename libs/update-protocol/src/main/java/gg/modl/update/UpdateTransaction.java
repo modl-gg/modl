@@ -190,6 +190,10 @@ public final class UpdateTransaction {
         return !databaseMayHaveChanged() || backup != null;
     }
 
+    public boolean returnRestoresBackup() {
+        return backup != null && phase.mayHaveChangedDatabase();
+    }
+
     public boolean exhausted() {
         return attempts >= MAX_ATTEMPTS || timedOutAt != null;
     }

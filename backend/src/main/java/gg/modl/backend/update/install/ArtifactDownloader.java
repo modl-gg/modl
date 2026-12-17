@@ -27,10 +27,9 @@ public class ArtifactDownloader {
     private final UpdateProperties properties;
 
     public Path download(UpdateFiles files, SignedRelease release, ReleaseArtifact artifact, IntConsumer percent) throws IOException {
-        Path directory = files.versionDirectory(release.version());
-        Files.createDirectories(directory);
-        Path target = directory.resolve(artifact.file());
-        Path partial = directory.resolve(artifact.file() + PARTIAL_SUFFIX);
+        Path target = files.artifactPath(release.version(), artifact.kind());
+        Files.createDirectories(files.versionDirectory(release.version()));
+        Path partial = target.resolveSibling(target.getFileName() + PARTIAL_SUFFIX);
         URI source = URI.create(properties.baseUrl() + "/download/v" + release.version() + "/" + artifact.file());
         String sha256;
         try {

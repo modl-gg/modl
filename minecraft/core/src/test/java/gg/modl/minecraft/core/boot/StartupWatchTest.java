@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -28,7 +29,9 @@ class StartupWatchTest {
     private final AtomicLong now = new AtomicLong();
     private final StartupProgress progress = new StartupProgress(() -> now.addAndGet(TimeUnit.SECONDS.toNanos(SECONDS_PER_CLOCK_READ)));
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
-    private final StartupWatch watch = new StartupWatch(progress, logger, Paths.get("plugins/modl/server/logs/server.log"), POLL_MILLIS);
+    private final AtomicBoolean updateInProgress = new AtomicBoolean();
+    private final StartupWatch watch = new StartupWatch(progress, updateInProgress::get, logger,
+            Paths.get("plugins/modl/server/logs/server.log"), POLL_MILLIS);
 
     @Test
     void aStartThatMakesNoProgressFailsAfterTheStallTimeoutAndSaysWhereTheDetailsAre() {
@@ -85,7 +88,7 @@ class StartupWatchTest {
     @Test
     void aReportedBudgetWidensTheStallWindowAndAnUpdateSaysHowToRecover() {
         StartupWatch.Watch<String> updating = watch.begin(new CompletableFuture<>());
-        progress.attemptingUpdate();
+        updateInProgress.set(true);
         progress.report(BUDGET_SECONDS);
 
         checkUntilSettled(updating);

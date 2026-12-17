@@ -11,6 +11,7 @@ import gg.modl.update.ReleaseVersion;
 import gg.modl.update.StartPlan;
 import gg.modl.update.StartPlanner;
 import gg.modl.update.TransactionKind;
+import gg.modl.update.UnrecoverableUpdate;
 import gg.modl.update.UpdateFiles;
 import gg.modl.update.UpdateState;
 import gg.modl.update.UpdateStateException;
@@ -139,7 +140,7 @@ public final class UpdateLauncher {
 
     private StartPlan nextPlan() throws IOException {
         UpdateState state = files.readState();
-        StartPlan plan = StartPlanner.plan(base, TransactionKind.JAR, state);
+        StartPlan plan = StartPlanner.plan(base, TransactionKind.JAR, state, files.pendingFile());
         if (plan.deletePending()) {
             files.deletePending();
         }
@@ -215,8 +216,7 @@ public final class UpdateLauncher {
             pending = recorded != null ? recorded : unfinished.timedOut(clock.instant(), TIMED_OUT_REASON);
         }
         if (!pending.rollbackAllowed()) {
-            out.println("The update from modl " + pending.from() + " to " + pending.to() + " did not finish and changed the database"
-                + " without a backup. Fix the cause and start modl again, or restore your own backup.");
+            out.println(UnrecoverableUpdate.refusal(pending, files.pendingFile()));
             return false;
         }
         files.updatePending(pending.id(), UpdateTransaction::rollingBack);

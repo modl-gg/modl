@@ -66,7 +66,7 @@ public final class ReleaseArtifacts {
         ReleaseArtifact artifact = pinned.artifact();
         Path dropIn = dropInDirectory.resolve(artifact.file());
         if (Files.isRegularFile(dropIn)) return dropIn(dropIn, pinned);
-        Path own = files.versionDirectory(pinned.version()).resolve(artifact.file());
+        Path own = files.artifactPath(pinned.version(), artifact.kind());
         Optional<VerifiedArchive> kept = ownFile(own, artifact, pinned.version());
         if (kept.isPresent()) return kept.get();
         if (offersUpdates()) requireListsPin(signedRelease(pinned.version(), Remedy.MANUAL, cancelled), pinned);
@@ -86,7 +86,7 @@ public final class ReleaseArtifacts {
                     + " the modl plugin jar with modl " + version + ".", null);
         }
         ReleaseArtifact artifact = listed.get();
-        Path own = files.versionDirectory(version).resolve(artifact.file());
+        Path own = files.artifactPath(version, artifact.kind());
         Optional<VerifiedArchive> kept = ownFile(own, artifact, version);
         if (kept.isPresent()) return kept.get();
         downloads.archive(version, artifact, own, Remedy.NETWORK, cancelled);

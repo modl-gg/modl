@@ -10,47 +10,43 @@ public final class StartupProgress {
     private static final AttemptClock POLICY = AttemptClock.EMBEDDED;
 
     private final LongSupplier nanoClock;
+    private final Runnable onProgress;
     private final AtomicReference<State> state;
-    private volatile Runnable heartbeat = StartupProgress::nobody;
 
     public StartupProgress() {
         this(System::nanoTime);
     }
 
     public StartupProgress(LongSupplier nanoClock) {
+        this(nanoClock, StartupProgress::nobody);
+    }
+
+    public StartupProgress(LongSupplier nanoClock, Runnable onProgress) {
         this.nanoClock = nanoClock;
+        this.onProgress = onProgress;
         this.state = new AtomicReference<>(State.freshAt(nanoClock.getAsLong()));
     }
 
     public void advance() {
         long now = nowNanos();
         state.updateAndGet(current -> current.progressedAt(now));
-        heartbeat.run();
+        onProgress.run();
     }
 
     public void report(long budgetSeconds) {
         long now = nowNanos();
         state.updateAndGet(current -> current.progressedAt(now).asking(budgetSeconds));
-        heartbeat.run();
+        onProgress.run();
     }
 
     public void beginStart() {
-        heartbeat = StartupProgress::nobody;
         state.set(State.freshAt(nowNanos()));
-    }
-
-    public void attemptingUpdate() {
-        state.updateAndGet(State::updating);
     }
 
     public void waitingForPreviousStart(boolean waiting) {
         long now = nowNanos();
         state.updateAndGet(current -> current.progressedAt(now).waiting(waiting));
-        heartbeat.run();
-    }
-
-    void forwardTo(Runnable holder) {
-        heartbeat = holder;
+        onProgress.run();
     }
 
     public Reading since(long watchStartNanos) {
@@ -89,43 +85,33 @@ public final class StartupProgress {
         public boolean stalled() {
             return !state.waitingForPreviousStart && POLICY.stalled(TimeUnit.NANOSECONDS.toMillis(idleNanos), state.budgetSeconds);
         }
-
-        public boolean updating() {
-            return state.updating;
-        }
     }
 
     private static final class State {
         private final long lastProgressNanos;
         private final long budgetSeconds;
-        private final boolean updating;
         private final boolean waitingForPreviousStart;
 
-        private State(long lastProgressNanos, long budgetSeconds, boolean updating, boolean waitingForPreviousStart) {
+        private State(long lastProgressNanos, long budgetSeconds, boolean waitingForPreviousStart) {
             this.lastProgressNanos = lastProgressNanos;
             this.budgetSeconds = budgetSeconds;
-            this.updating = updating;
             this.waitingForPreviousStart = waitingForPreviousStart;
         }
 
         private static State freshAt(long nanos) {
-            return new State(nanos, 0, false, false);
+            return new State(nanos, 0, false);
         }
 
         private State progressedAt(long nanos) {
-            return new State(nanos, budgetSeconds, updating, waitingForPreviousStart);
+            return new State(nanos, budgetSeconds, waitingForPreviousStart);
         }
 
         private State asking(long budget) {
-            return new State(lastProgressNanos, budget, updating, waitingForPreviousStart);
-        }
-
-        private State updating() {
-            return new State(lastProgressNanos, budgetSeconds, true, waitingForPreviousStart);
+            return new State(lastProgressNanos, budget, waitingForPreviousStart);
         }
 
         private State waiting(boolean waiting) {
-            return new State(lastProgressNanos, budgetSeconds, updating, waiting);
+            return new State(lastProgressNanos, budgetSeconds, waiting);
         }
     }
 }

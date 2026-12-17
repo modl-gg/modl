@@ -48,6 +48,7 @@ last-failure.json to text
 last-failure.json failedAt text
 last-failure.json reason text
 last-failure.json restored flag
+last-failure.json transaction text
 requires last-failure.json . failedAt format from restored to
 revoked-keys.json format 1
 revoked-keys.json format number

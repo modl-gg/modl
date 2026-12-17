@@ -39,7 +39,8 @@ public final class UpdateFailureListener implements ApplicationListener<Applicat
             String reason = FailureDescriptions.describe(event.getException());
             UpdateTransaction failed = files.updatePending(pending.id(), current -> current.failed(reason));
             NOTICE.info("modl {} did not start: {}. {}", pending.to(), reason,
-                UpdateWayBack.describe(failed != null ? failed : pending, profile(context, environment)));
+                UpdateWayBack.describe(failed != null ? failed : pending, profile(context, environment),
+                    files.pendingFile()));
         } catch (IOException | RuntimeException e) {
             LOG.error("Could not record the failed update start", e);
         }

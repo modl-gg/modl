@@ -17,9 +17,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -65,7 +65,6 @@ class EmbeddedServerLockTest {
     @Test
     void theWaitFollowsThePreviousStartsProgressAndLeavesNoChannelOrThread() throws Exception {
         Path file = folder.resolve("server/server.lock");
-        int keptBefore = HostLockRegistry.keptChannels();
         Set<String> threadsBefore = modlThreads();
         EmbeddedServerLock previous = EmbeddedServerLock.acquire(file, () -> false);
         CompletableFuture<EmbeddedServerLock> next = CompletableFuture.supplyAsync(
@@ -81,7 +80,7 @@ class EmbeddedServerLockTest {
         previous.close();
         next.get(WAIT_SECONDS, TimeUnit.SECONDS).close();
 
-        assertEquals(keptBefore, HostLockRegistry.keptChannels());
+        assertNull(HostLockRegistry.keptChannel(file));
         Set<String> started = modlThreads();
         started.removeAll(threadsBefore);
         assertTrue(started.isEmpty(), started.toString());

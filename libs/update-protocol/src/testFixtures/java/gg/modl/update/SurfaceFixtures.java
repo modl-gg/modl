@@ -109,17 +109,18 @@ public final class SurfaceFixtures {
 
     public static List<String> stateFiles(Path dataDirectory) throws IOException {
         UpdateFiles files = new UpdateFiles(dataDirectory);
-        files.writePending(UpdateTransaction.builder("sample", TransactionKind.JAR, FROM, TO, SAMPLE_TIME)
+        UpdateTransaction sample = UpdateTransaction.builder("sample", TransactionKind.JAR, FROM, TO, SAMPLE_TIME)
             .fromArtifact(files.relativeArtifact(FROM, ArtifactKind.SERVER))
             .toArtifact(files.relativeArtifact(TO, ArtifactKind.SERVER))
             .databaseId("sample-database")
             .build()
             .migrating(true, "pre-update-sample.zip", TestReleases.PLACEHOLDER_SHA256)
             .timedOut(SAMPLE_TIME, "sample failure")
-            .withHeartbeat(Heartbeat.at(SAMPLE_TIME, 60)));
+            .withHeartbeat(Heartbeat.at(SAMPLE_TIME, 60));
+        files.writePending(sample);
         files.writeCommitted(new CommittedUpdate("sample", TransactionKind.JAR, TO, files.relativeArtifact(TO, ArtifactKind.SERVER),
             SAMPLE_TIME));
-        files.writeLastFailure(new FailedUpdate(FROM, TO, SAMPLE_TIME, "sample failure", true));
+        files.writeLastFailure(FailedUpdate.of(sample, SAMPLE_TIME, true));
         files.recordRevokedKeys(KeyRevocations.of(Collections.singletonMap("0123456789abcdef", Collections.singleton("fedcba9876543210"))));
         List<String> lines = new ArrayList<String>();
         lines.add(STATE_FILES_HEADER);

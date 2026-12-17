@@ -130,7 +130,8 @@ final class EmbeddedReleases implements AutoCloseable {
                                StartupProgress progress) {
         PayloadArchives archives = new PayloadArchives(directories, MavenCentralDownloader.create(logger), files.runDirectory(), logger);
         ReleaseDownloads downloads = new ReleaseDownloads(paths.getServerDirectory(), forwardedSwitches,
-                new ArtifactDownloader(new Logger(new DebugLogAdapter(logger)), RetryPolicy.of(1, 0)), progress, CONFIG_PATH, logger);
+                new ArtifactDownloader(new Logger(new DebugLogAdapter(logger)), RetryPolicy.of(1, 0)), progress::advance, CONFIG_PATH,
+                logger);
         return new ReleaseArtifacts(pluginJar, paths.getServerDirectory(), files, ReleaseTrust.of(keys, files), downloads, archives,
                 logger);
     }

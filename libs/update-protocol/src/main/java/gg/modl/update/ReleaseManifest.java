@@ -109,7 +109,7 @@ public final class ReleaseManifest {
         for (ArtifactKind kind : ArtifactKind.values()) {
             JsonFields artifact = artifactFields.optionalObject(kind.manifestKey());
             if (artifact != null) {
-                builder.artifacts.put(kind, ReleaseArtifact.parse(kind, artifact));
+                builder.artifacts.put(kind, ReleaseArtifact.parse(kind, builder.version, artifact));
             }
         }
         JsonFields image = fields.optionalObject("image");

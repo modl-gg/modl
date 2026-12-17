@@ -5,12 +5,9 @@ import org.jspecify.annotations.Nullable;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.regex.Pattern;
 
 public final class ReleaseArtifact {
     public static final long MAX_SIZE = 512L * 1024 * 1024;
-
-    private static final Pattern SAFE_FILE = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,127}");
 
     private final ArtifactKind kind;
     private final String file;
@@ -24,12 +21,12 @@ public final class ReleaseArtifact {
         this.size = size;
     }
 
-    static ReleaseArtifact parse(ArtifactKind kind, JsonFields fields) throws InvalidJsonFieldException {
+    static ReleaseArtifact parse(ArtifactKind kind, ReleaseVersion version, JsonFields fields) throws InvalidJsonFieldException {
         String file = fields.text("file");
         String sha256 = fields.text("sha256");
         long size = fields.number("size");
-        if (!SAFE_FILE.matcher(file).matches()) {
-            throw new InvalidJsonFieldException("The " + kind.manifestKey() + " artifact has an unsafe file name");
+        if (!file.equals(kind.fileName(version))) {
+            throw new InvalidJsonFieldException("The " + kind.manifestKey() + " artifact must be named " + kind.fileName(version));
         }
         String problem = problemWith(kind, sha256, size);
         if (problem != null) {

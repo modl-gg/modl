@@ -18,7 +18,8 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
     private final EmbeddedSettings settings;
     private final EmbeddedServerPaths paths;
     private final Map<String, String> forwardedSwitches;
-    private final StartupProgress progress;
+    private final LockHeartbeat heartbeat = new LockHeartbeat();
+    private final StartupProgress progress = new StartupProgress(System::nanoTime, heartbeat);
     private final ReleaseArtifacts artifacts;
     private final StartJournal journal;
     private final OwnedDirectories directories;
@@ -35,12 +36,11 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
         this.forwardedSwitches = forwardedSwitches;
         this.configPath = configPath;
         this.logger = logger;
-        this.progress = new StartupProgress();
         UpdateFiles files = new UpdateFiles(paths.getDataDirectory());
         this.directories = OwnedDirectories.forPaths(paths, files, logger);
         PayloadArchives archives = new PayloadArchives(directories, libraries, files.runDirectory(), logger);
         ReleaseDownloads downloads = new ReleaseDownloads(paths.getServerDirectory(), forwardedSwitches,
-                new ArtifactDownloader(new Logger(new DebugLogAdapter(logger))), progress, configPath, logger);
+                new ArtifactDownloader(new Logger(new DebugLogAdapter(logger))), progress::advance, configPath, logger);
         this.artifacts = new ReleaseArtifacts(pluginLoader, paths.getServerDirectory(), files, ReleaseTrust.of(keys, files), downloads,
                 archives, logger);
         this.journal = new StartJournal(files, Clock.systemUTC(), logger);
@@ -74,6 +74,10 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
         return progress;
     }
 
+    public boolean updating() {
+        return journal.launchTouchesUpdate();
+    }
+
     public Path serverLog() {
         return paths.serverLog();
     }
@@ -90,6 +94,7 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
                 .internalApiKey(internalApiKey)
                 .forwardedSwitches(forwardedSwitches)
                 .progress(progress)
+                .heartbeat(heartbeat)
                 .configPath(configPath)
                 .logger(logger)
                 .build();

@@ -202,7 +202,8 @@ class EmbeddedPayloadTest {
                 repository.repositoryUrl(), 2);
         EmbeddedPayload payload = new EmbeddedPayload(standardPayload(), directories(), downloader, logger);
 
-        InstalledPayload installed = payload.install(new DownloadProgress(logger, new StartupProgress()), EmbeddedPayloadTest::neverCancelled,
+        InstalledPayload installed = payload.install(new DownloadProgress(logger, System::nanoTime, () -> { }),
+                EmbeddedPayloadTest::neverCancelled,
                 LibraryRetention.KEEP_OTHERS);
         assertTrue(Files.exists(previousServer));
 
@@ -223,7 +224,7 @@ class EmbeddedPayloadTest {
                 new ArtifactDownloader(new Logger(new DebugLogAdapter(logger)), RetryPolicy.of(2, 0)),
                 repository.repositoryUrl(), 2);
         return new EmbeddedPayload(source, directories(), downloader, logger)
-                .install(new DownloadProgress(logger, new StartupProgress()), cancelled, LibraryRetention.REMOVE_STALE);
+                .install(new DownloadProgress(logger, System::nanoTime, () -> { }), cancelled, LibraryRetention.REMOVE_STALE);
     }
 
     private OwnedDirectories directories() {

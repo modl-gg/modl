@@ -174,6 +174,8 @@ class SignedReleaseTest {
         assertReason(Reason.INVALID_MANIFEST, releases.envelope(changed(manifest -> manifest.put("product", "other"))), releases.keys());
         assertReason(Reason.INVALID_MANIFEST, releases.envelope(changed(manifest ->
             artifact(manifest, "server").put("file", "../modl-server-3.0.1.jar"))), releases.keys());
+        assertReason(Reason.INVALID_MANIFEST, releases.envelope(changed(manifest ->
+            artifact(manifest, "server").put("file", "modl-server-latest.jar"))), releases.keys());
         assertReason(Reason.INVALID_MANIFEST, releases.envelope(changed(manifest -> manifest.remove("minJava"))), releases.keys());
     }
 

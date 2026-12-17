@@ -84,7 +84,7 @@ public class StartupDeadline {
         }
         notice.publish("modl {} has been starting for more than {} minutes after the update from {}. It keeps running, because"
             + " nothing here can return to the previous version by itself. If it never finishes: {}", transaction.to(),
-            Duration.between(started, now).toMinutes(), transaction.from(), UpdateWayBack.describe(transaction, profile));
+            Duration.between(started, now).toMinutes(), transaction.from(), UpdateWayBack.describe(transaction, profile, files.pendingFile()));
         cancel();
         return true;
     }

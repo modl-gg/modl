@@ -21,7 +21,6 @@ final class OwnedDirectories {
     static final List<String> PARTIAL_SUFFIXES = Collections.unmodifiableList(Arrays.asList(".part", ".partial",
             ReleaseArtifacts.ENVELOPE_PARTIAL_SUFFIX));
     static final long PARTIAL_GRACE_MILLIS = TimeUnit.MINUTES.toMillis(10);
-    private static final String ARCHIVE_PREFIX = "modl-embedded-";
 
     private final Path serverDirectory;
     private final Path libraryDirectory;
@@ -48,7 +47,7 @@ final class OwnedDirectories {
         long partialsBefore = System.currentTimeMillis() - PARTIAL_GRACE_MILLIS;
         for (Path entry : entries(serverDirectory)) {
             String name = entry.getFileName().toString();
-            boolean otherArchive = name.startsWith(ARCHIVE_PREFIX) && !name.equals(pinnedArchive);
+            boolean otherArchive = ArtifactKind.EMBEDDED.namesSomeVersion(name) && !name.equals(pinnedArchive);
             if (Files.isRegularFile(entry) && (otherArchive || (isPartial(name) && olderThan(entry, partialsBefore)))) delete(entry);
         }
         List<Path> remaining = files.deleteVersionsExcept(versionsInUse);

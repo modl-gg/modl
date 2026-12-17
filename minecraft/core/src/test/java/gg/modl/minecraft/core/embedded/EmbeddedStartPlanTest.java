@@ -147,7 +147,8 @@ class EmbeddedStartPlanTest {
         for (int start = 0; start < 2; start++) {
             ExecutionException failure = assertThrows(ExecutionException.class, this::start);
 
-            assertTrue(failure.getCause().getMessage().contains("so modl stopped trying it"), failure.getCause().getMessage());
+            assertTrue(failure.getCause().getMessage().contains("so modl cannot return to " + PLUGIN + " by itself"),
+                    failure.getCause().getMessage());
             assertEquals(UpdateTransaction.MAX_ATTEMPTS, releases.files().readPending().attempts());
             assertFalse(installed(EmbeddedReleases.patchLibrary(PATCH)));
         }

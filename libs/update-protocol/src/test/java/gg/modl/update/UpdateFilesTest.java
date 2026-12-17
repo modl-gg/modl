@@ -89,6 +89,37 @@ class UpdateFilesTest {
     }
 
     @Test
+    void theRecordedArtifactIsTheFileTheDownloadWrites() throws Exception {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        ReleaseVersion version = ReleaseVersion.parse("3.0.1");
+
+        for (ArtifactKind kind : ArtifactKind.values()) {
+            String recorded = files.relativeArtifact(version, kind);
+
+            assertEquals("versions/3.0.1/" + kind.fileName(version), recorded);
+            assertEquals(files.artifactPath(version, kind), files.resolve(recorded));
+        }
+    }
+
+    @Test
+    void aStrandedUpdateIsRecordedOncePerTransaction() throws Exception {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        UpdateTransaction first = UpdateTransaction.builder("first", TransactionKind.JAR, ReleaseVersion.parse("3.0.0"),
+            ReleaseVersion.parse("3.0.1"), NOW).build().migrating(true).failed("did not start");
+        UpdateTransaction second = UpdateTransaction.builder("second", TransactionKind.JAR, ReleaseVersion.parse("3.0.0"),
+            ReleaseVersion.parse("3.0.1"), NOW.minusSeconds(60)).build().migrating(true).failed("did not start");
+
+        files.recordStranded(first, NOW);
+        files.recordStranded(first, NOW.plusSeconds(60));
+        assertEquals("first", files.readLastFailure().transaction());
+        assertEquals(NOW, files.readLastFailure().failedAt());
+
+        files.recordStranded(second, NOW.plusSeconds(120));
+        assertEquals("second", files.readLastFailure().transaction());
+        assertEquals(NOW.plusSeconds(120), files.readLastFailure().failedAt());
+    }
+
+    @Test
     void committedTransactionWinsWhenReadingState() throws Exception {
         UpdateFiles files = new UpdateFiles(dataDirectory);
         UpdateTransaction pending = UpdateTransaction.builder("id-2", TransactionKind.JAR, ReleaseVersion.parse("3.0.0"),
@@ -229,7 +260,7 @@ class UpdateFilesTest {
             ReleaseVersion.parse("3.0.1"), NOW).build().timedOut(NOW, huge));
         assertEquals(FailureText.MAX_LENGTH, files.readState().pending().failure().length());
 
-        files.writeLastFailure(new FailedUpdate(staged.from(), staged.to(), NOW, huge, false));
+        files.writeLastFailure(FailedUpdate.of(staged, NOW, false));
         assertEquals(FailureText.MAX_LENGTH, files.readLastFailure().reason().length());
     }
 

@@ -25,17 +25,17 @@ final class ReleaseDownloads {
     private final Path dropInDirectory;
     private final Map<String, String> forwardedSwitches;
     private final ArtifactDownloader downloader;
-    private final StartupProgress progress;
+    private final Runnable onProgress;
     private final String configPath;
     private final PluginLogger logger;
     private volatile @Nullable ReleaseSource source;
 
     ReleaseDownloads(Path dropInDirectory, Map<String, String> forwardedSwitches, ArtifactDownloader downloader,
-                     StartupProgress progress, String configPath, PluginLogger logger) {
+                     Runnable onProgress, String configPath, PluginLogger logger) {
         this.dropInDirectory = dropInDirectory;
         this.forwardedSwitches = forwardedSwitches;
         this.downloader = downloader;
-        this.progress = progress;
+        this.onProgress = onProgress;
         this.configPath = configPath;
         this.logger = logger;
     }
@@ -45,7 +45,7 @@ final class ReleaseDownloads {
         logger.info("Downloading the built-in panel (" + artifact.file() + ", " + Megabytes.of(artifact.size()) + ") from "
                 + url + ".");
         fetch(artifact.file(), url, Hex.decode(artifact.sha256()), artifact.size(), target, remedy.text(this, version, artifact.file()),
-                new ArchiveDownloadProgress(logger, progress, cancelled, artifact.size()));
+                new ArchiveDownloadProgress(logger, System::nanoTime, onProgress, cancelled, artifact.size()));
     }
 
     byte[] envelope(ReleaseVersion version, Path partial, Remedy remedy, BooleanSupplier cancelled) throws IOException {
@@ -104,7 +104,7 @@ final class ReleaseDownloads {
     private TransferListener silent(BooleanSupplier cancelled) {
         return attemptBytes -> {
             if (cancelled.getAsBoolean()) throw new CancellationException("The built-in panel start was cancelled");
-            progress.advance();
+            onProgress.run();
         };
     }
 

@@ -10,8 +10,11 @@ import gg.modl.backend.update.guard.UpgradeDecision.RollBack;
 import gg.modl.backend.update.guard.UpgradeDecision.Upgrade;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.TransactionKind;
+import gg.modl.update.UnrecoverableUpdate;
 import gg.modl.update.UpdatePhase;
 import gg.modl.update.UpdateTransaction;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -24,6 +27,7 @@ class UpgradeDecisionTest {
     static final String STAGED_ARTIFACT = "versions/3.0.1/modl-server-3.0.1.jar";
     static final String BACKUP = "pre-update-1.zip";
     private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
+    private static final Path PENDING_FILE = Paths.get("data", "updates", "pending.json").toAbsolutePath();
 
     @Test
     void anotherDatabaseIsRefused() {
@@ -31,7 +35,7 @@ class UpgradeDecisionTest {
             .databaseId("database-2").build().backingUp().migrating(true);
 
         assertThat(decide(NEW, pending, true, OLD)).isInstanceOfSatisfying(Refuse.class,
-            refuse -> assertThat(refuse.message()).contains("pending.json"));
+            refuse -> assertThat(refuse.message()).contains(PENDING_FILE.toString()));
     }
 
     @Test
@@ -87,7 +91,8 @@ class UpgradeDecisionTest {
     void theOldVersionWithoutBackupOnlyReturnsWhenTheSchemaDidNotChange() {
         assertThat(decide(OLD, staged().migrating(false).starting(), true, NEW))
             .isInstanceOfSatisfying(RollBack.class, rollBack -> assertThat(rollBack.restore()).isFalse());
-        assertThat(decide(OLD, staged().migrating(true).starting(), true, NEW)).isInstanceOf(Refuse.class);
+        UpdateTransaction started = staged().migrating(true).starting();
+        assertThat(decide(OLD, started, true, NEW)).isEqualTo(new Refuse(UnrecoverableUpdate.refusal(started, PENDING_FILE)));
         assertThat(decide(OLD, staged().migrating(true), true, OLD)).isInstanceOf(Refuse.class);
     }
 
@@ -236,18 +241,18 @@ class UpgradeDecisionTest {
 
     static Action decide(String current, @Nullable UpdateTransaction pending, boolean tables, @Nullable String lastRun,
                          @Nullable String runningArtifact) {
-        return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(current), version(OLD), pending, runningArtifact, tables,
-            lastRun, DATABASE, false, false, "created", NOW));
+        return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(current), version(OLD), pending, PENDING_FILE, runningArtifact,
+            tables, lastRun, DATABASE, false, false, "created", NOW));
     }
 
     private static Action decideWithMinimum(String current, String minimum, UpdateTransaction pending) {
-        return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(current), version(minimum), pending, null, true, NEW,
-            DATABASE, false, false, "created", NOW));
+        return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(current), version(minimum), pending, PENDING_FILE, null, true,
+            NEW, DATABASE, false, false, "created", NOW));
     }
 
     private static Action downgrade(boolean schemaAboveBinary) {
-        return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(OLD), version(OLD), null, null, true, NEW, DATABASE,
-            schemaAboveBinary, true, "created", NOW));
+        return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(OLD), version(OLD), null, PENDING_FILE, null, true, NEW,
+            DATABASE, schemaAboveBinary, true, "created", NOW));
     }
 
     static UpdateTransaction staged() {

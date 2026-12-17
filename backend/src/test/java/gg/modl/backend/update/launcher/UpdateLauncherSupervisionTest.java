@@ -9,6 +9,7 @@ import gg.modl.backend.update.deployment.LauncherProtocol;
 import gg.modl.update.CommittedUpdate;
 import gg.modl.update.FailedUpdate;
 import gg.modl.update.ReleaseVersion;
+import gg.modl.update.UnrecoverableUpdate;
 import gg.modl.update.UpdateDirection;
 import gg.modl.update.UpdateFiles;
 import gg.modl.update.UpdatePhase;
@@ -164,7 +165,8 @@ class UpdateLauncherSupervisionTest {
             } else {
                 assertThat(fixture.supervise()).as(step.name()).isEqualTo(1);
                 assertThat(fixture.launched).as(step.name()).containsExactly(TARGET.toString());
-                assertThat(fixture.console()).as(step.name()).contains("changed the database without a backup");
+                assertThat(fixture.console()).as(step.name())
+                    .contains(UnrecoverableUpdate.refusal(fixture.files.readPending(), fixture.files.pendingFile()));
                 assertThat(fixture.files.readPending().direction()).as(step.name()).isEqualTo(UpdateDirection.FORWARD);
             }
         }
@@ -189,7 +191,7 @@ class UpdateLauncherSupervisionTest {
 
         assertThat(fixture.launched).hasSize(UpdateTransaction.MAX_ATTEMPTS).containsOnly(TARGET.toString());
         assertThat(fixture.files.readPending()).isEqualTo(exhausted);
-        assertThat(fixture.console()).contains("so modl stopped trying it");
+        assertThat(fixture.console()).contains(UnrecoverableUpdate.refusal(exhausted, fixture.files.pendingFile()));
         FailedUpdate failure = fixture.files.readLastFailure();
         assertThat(failure.from()).isEqualTo(BASE);
         assertThat(failure.to()).isEqualTo(TARGET);
@@ -276,7 +278,7 @@ class UpdateLauncherSupervisionTest {
 
     private static void finishRollback(UpdateFiles files) throws IOException {
         UpdateTransaction pending = files.readPending();
-        files.writeLastFailure(new FailedUpdate(pending.from(), pending.to(), NOW, pending.failure(), pending.databaseMayHaveChanged()));
+        files.writeLastFailure(FailedUpdate.of(pending, NOW, pending.databaseMayHaveChanged()));
         files.deletePending();
     }
 

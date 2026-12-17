@@ -23,4 +23,11 @@ public enum ArtifactKind {
     public String fileName(ReleaseVersion version) {
         return prefix + version + suffix;
     }
+
+    public boolean namesSomeVersion(String fileName) {
+        if (!fileName.startsWith(prefix) || !fileName.endsWith(suffix) || fileName.length() <= prefix.length() + suffix.length()) {
+            return false;
+        }
+        return ReleaseVersion.tryParse(fileName.substring(prefix.length(), fileName.length() - suffix.length())) != null;
+    }
 }

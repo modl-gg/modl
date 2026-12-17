@@ -2,9 +2,11 @@ package gg.modl.backend.update.guard;
 
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.TransactionKind;
+import gg.modl.update.UnrecoverableUpdate;
 import gg.modl.update.UpdateDirection;
 import gg.modl.update.UpdatePhase;
 import gg.modl.update.UpdateTransaction;
+import java.nio.file.Path;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
@@ -18,6 +20,7 @@ public final class UpgradeDecision {
         ReleaseVersion current,
         ReleaseVersion minUpgradeFrom,
         @Nullable UpdateTransaction pending,
+        Path pendingFile,
         @Nullable String runningArtifact,
         boolean hasModlTables,
         @Nullable String lastRunVersion,
@@ -84,27 +87,23 @@ public final class UpgradeDecision {
             + " database with this version's restore command.");
     }
 
-    public static Action returnTo(UpdateTransaction pending) {
-        if (pending.backup() != null && pending.phase().mayHaveChangedDatabase()) {
-            return new RollBack(pending, true);
+    public static Action returnTo(UpdateTransaction pending, Path pendingFile) {
+        if (!pending.rollbackAllowed()) {
+            return new Refuse(UnrecoverableUpdate.refusal(pending, pendingFile));
         }
-        if (!pending.databaseMayHaveChanged()) {
-            return new RollBack(pending, false);
-        }
-        return new Refuse("The update from modl " + pending.from() + " to " + pending.to() + " may have changed the database and no"
-            + " pre-update backup exists. Restore your own backup, or start modl " + pending.to() + " again.");
+        return new RollBack(pending, pending.returnRestoresBackup());
     }
 
     private static Action withPending(Inputs in, UpdateTransaction pending) {
         String recordedDatabase = pending.databaseId();
         if (recordedDatabase != null && !recordedDatabase.equals(in.databaseId())) {
-            return new Refuse("updates/pending.json belongs to another database than the one configured. Configure that database"
-                + " again, or move updates/pending.json away if you know the update never touched this database.");
+            return new Refuse(in.pendingFile() + " belongs to another database than the one configured. Configure that database"
+                + " again, or move " + in.pendingFile() + " away if you know the update never touched this database.");
         }
         ReleaseVersion current = in.current();
         if (current.equals(pending.from())) {
             Action deferred = deferring(in, pending);
-            return deferred != null ? deferred : returnTo(pending);
+            return deferred != null ? deferred : returnTo(pending, in.pendingFile());
         }
         if (pending.direction() == UpdateDirection.ROLLBACK) {
             return new Refuse("The update from modl " + pending.from() + " to " + pending.to() + " is being rolled back. Start modl "
@@ -139,8 +138,8 @@ public final class UpgradeDecision {
         UpdateTransaction adopted = pending.adopted(in.databaseId(), runsStagedArtifact(in, pending));
         UpdatePhase phase = pending.phase();
         if (phase == UpdatePhase.UNKNOWN) {
-            return new Refuse("updates/pending.json records the update to modl " + pending.to() + " in a phase this modl does not"
-                + " know. Start the modl version that wrote it, or move updates/pending.json away.");
+            return new Refuse(in.pendingFile() + " records the update to modl " + pending.to() + " in a phase this modl does not"
+                + " know. Start the modl version that wrote it, or move " + in.pendingFile() + " away.");
         }
         if (phase.beforeMigration()) {
             if (tooOldFor(pending.from(), in)) {

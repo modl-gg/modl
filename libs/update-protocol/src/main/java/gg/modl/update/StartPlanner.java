@@ -2,15 +2,17 @@ package gg.modl.update;
 
 import org.jspecify.annotations.Nullable;
 
+import java.nio.file.Path;
+
 public final class StartPlanner {
     private StartPlanner() {
     }
 
-    public static StartPlan plan(ReleaseVersion base, TransactionKind kind, UpdateState state) {
+    public static StartPlan plan(ReleaseVersion base, TransactionKind kind, UpdateState state, Path pendingFile) {
         boolean deletePending = state.pendingAlreadyCommitted();
         UpdateTransaction pending = state.pending();
         if (pending != null && pending.kind() == kind && appliesTo(base, kind, pending)) {
-            return fromPending(base, pending);
+            return fromPending(base, pending, pendingFile);
         }
         return committedOrBase(base, kind, state.committed(), deletePending);
     }
@@ -39,29 +41,22 @@ public final class StartPlanner {
         return !sameLineOnly(kind) || pending.to().compatibleWith(base);
     }
 
-    private static StartPlan fromPending(ReleaseVersion base, UpdateTransaction pending) {
+    private static StartPlan fromPending(ReleaseVersion base, UpdateTransaction pending, Path pendingFile) {
         if (pending.direction() == UpdateDirection.ROLLBACK) {
             return rollback(base, pending, null);
         }
         if (pending.exhausted()) {
             if (!pending.rollbackAllowed()) {
-                return stranded(pending);
+                return StartPlan.stranded(UnrecoverableUpdate.refusal(pending, pendingFile), pending);
             }
             UpdateTransaction rolledBack = pending.rollingBack();
             return rollback(base, rolledBack, rolledBack);
         }
         if (pending.toArtifact() == null) {
             return StartPlan.refused("The update to modl " + pending.to() + " names no artifact. Replace the modl jar with modl "
-                + pending.to() + " or move updates/pending.json away.");
+                + pending.to() + " or move " + pendingFile + " away.");
         }
         return StartPlan.pendingTarget(pending.to(), pending.toArtifact(), pending.nextAttempt());
-    }
-
-    private static StartPlan stranded(UpdateTransaction pending) {
-        return StartPlan.stranded("The update from modl " + pending.from() + " to " + pending.to() + " did not finish and may have"
-            + " changed the database, and no pre-update backup exists, so modl stopped trying it. Replace the modl jar with modl "
-            + pending.to() + " to finish it, or restore your own database backup, move updates/pending.json away, and start modl "
-            + pending.from() + ".", pending);
     }
 
     private static StartPlan rollback(ReleaseVersion base, UpdateTransaction pending, @Nullable UpdateTransaction write) {

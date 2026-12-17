@@ -103,7 +103,7 @@ public class InstanceVersionGuard implements MigrationGuard {
         UpdateState state = readState();
         PreMigrationState database = PreMigrationState.read(connections, dialect, dataDirectory);
         Action action = UpgradeDecision.decide(new UpgradeDecision.Inputs(build.version(), build.minUpgradeFrom(), state.pending(),
-            runningArtifact.relativePath(), database.hasModlTables(), database.lastRunVersion(), database.databaseId(),
+            files.pendingFile(), runningArtifact.relativePath(), database.hasModlTables(), database.lastRunVersion(), database.databaseId(),
             schemaAboveBinary(flyway, database.schemaVersion()), properties.allowsDowngrade(), UUID.randomUUID().toString(),
             clock.instant()));
         switch (action) {
@@ -284,7 +284,7 @@ public class InstanceVersionGuard implements MigrationGuard {
         try {
             return files.replacePending(value);
         } catch (IOException e) {
-            throw new UpgradeRefusedException("updates/pending.json could not be written (" + e.getMessage() + "). Nothing was"
+            throw new UpgradeRefusedException(files.pendingFile() + " could not be written (" + e.getMessage() + "). Nothing was"
                 + " changed; check that " + files.root() + " is writable.", e);
         }
     }

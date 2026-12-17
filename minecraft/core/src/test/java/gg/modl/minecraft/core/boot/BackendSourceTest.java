@@ -61,7 +61,7 @@ class BackendSourceTest {
         AtomicLong now = new AtomicLong();
         StartupProgress progress = new StartupProgress(() -> now.addAndGet(TimeUnit.SECONDS.toNanos(10)));
         BackendSource source = new EmbeddedBackendSource(FakePanelLauncher.always(launch),
-                new StartupWatch(progress, logger, dataFolder.resolve("server.log"), 1), logger);
+                new StartupWatch(progress, () -> false, logger, dataFolder.resolve("server.log"), 1), logger);
         source.start(BackendAvailability.IGNORED);
 
         ExecutionException stalled = assertThrows(ExecutionException.class, () -> source.endpoint().get(10, TimeUnit.SECONDS));
@@ -77,7 +77,7 @@ class BackendSourceTest {
         StartupProgress progress = new StartupProgress(() -> now.addAndGet(TimeUnit.SECONDS.toNanos(10)));
         FakePanelLauncher launcher = FakePanelLauncher.always(launch);
         BackendSource source = new EmbeddedBackendSource(launcher,
-                new StartupWatch(progress, logger, dataFolder.resolve("server.log"), 1), logger);
+                new StartupWatch(progress, () -> false, logger, dataFolder.resolve("server.log"), 1), logger);
         source.start(BackendAvailability.IGNORED);
 
         assertThrows(ExecutionException.class, () -> source.endpoint().get(10, TimeUnit.SECONDS));
@@ -125,7 +125,8 @@ class BackendSourceTest {
     }
 
     private BackendSource embedded(FakePanelLauncher launcher) {
-        return new EmbeddedBackendSource(launcher, new StartupWatch(new StartupProgress(), logger, dataFolder.resolve("server.log")),
+        return new EmbeddedBackendSource(launcher, new StartupWatch(new StartupProgress(), () -> false, logger,
+                dataFolder.resolve("server.log")),
                 logger);
     }
 

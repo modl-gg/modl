@@ -47,7 +47,8 @@ final class EmbeddedBackendSource implements BackendSource {
 
     static EmbeddedBackendSource forPlugin(EmbeddedSettings settings, Path dataFolder, String configPath, PluginLogger logger) {
         EmbeddedBackendAssembly assembly = EmbeddedBackendAssembly.forPlugin(settings, dataFolder, configPath, logger);
-        return new EmbeddedBackendSource(assembly, new StartupWatch(assembly.progress(), logger, assembly.serverLog()), logger);
+        return new EmbeddedBackendSource(assembly, new StartupWatch(assembly.progress(), assembly::updating, logger,
+                assembly.serverLog()), logger);
     }
 
     @Override

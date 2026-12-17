@@ -13,6 +13,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 final class StartupWatch {
@@ -20,16 +21,18 @@ final class StartupWatch {
     private static final long POLL_MILLIS = 1000;
 
     private final StartupProgress progress;
+    private final BooleanSupplier updating;
     private final PluginLogger logger;
     private final Path serverLog;
     private final long pollMillis;
 
-    StartupWatch(StartupProgress progress, PluginLogger logger, Path serverLog) {
-        this(progress, logger, serverLog, POLL_MILLIS);
+    StartupWatch(StartupProgress progress, BooleanSupplier updating, PluginLogger logger, Path serverLog) {
+        this(progress, updating, logger, serverLog, POLL_MILLIS);
     }
 
-    StartupWatch(StartupProgress progress, PluginLogger logger, Path serverLog, long pollMillis) {
+    StartupWatch(StartupProgress progress, BooleanSupplier updating, PluginLogger logger, Path serverLog, long pollMillis) {
         this.progress = progress;
+        this.updating = updating;
         this.logger = logger;
         this.serverLog = serverLog;
         this.pollMillis = pollMillis;
@@ -99,7 +102,7 @@ final class StartupWatch {
         private String stalled(StartupProgress.Reading reading) {
             long limitSeconds = reading.windowSeconds();
             String details = " Details are in " + serverLog + ".";
-            if (!reading.updating()) {
+            if (!updating.getAsBoolean()) {
                 return "The built-in panel made no startup progress for " + limitSeconds + " seconds." + details;
             }
             return "The built-in panel made no progress for " + limitSeconds + " seconds while it was updating. Restart the"

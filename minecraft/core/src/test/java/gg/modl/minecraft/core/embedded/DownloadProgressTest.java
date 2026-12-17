@@ -18,7 +18,7 @@ class DownloadProgressTest {
     private final AtomicLong now = new AtomicLong();
     private final StartupProgress startup = new StartupProgress(now::get);
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
-    private final DownloadProgress progress = new DownloadProgress(logger, startup);
+    private final DownloadProgress progress = new DownloadProgress(logger, now::get, startup::advance);
 
     @Test
     void announcesTheDownloadOnceAndReportsProgressAtMostEveryFiveSeconds() {

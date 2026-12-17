@@ -6,13 +6,14 @@ import gg.modl.backend.update.guard.UpgradeDecision.Refuse;
 import gg.modl.backend.update.guard.UpgradeDecision.RollBack;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.UpdateTransaction;
+import java.nio.file.Path;
 
 public final class UpdateWayBack {
     private UpdateWayBack() {
     }
 
-    public static String describe(UpdateTransaction pending, DeploymentProfile profile) {
-        Action action = UpgradeDecision.returnTo(pending);
+    public static String describe(UpdateTransaction pending, DeploymentProfile profile, Path pendingFile) {
+        Action action = UpgradeDecision.returnTo(pending, pendingFile);
         if (action instanceof Refuse refuse) {
             return refuse.message();
         }

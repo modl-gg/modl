@@ -3,6 +3,7 @@ package gg.modl.update;
 import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -79,8 +80,12 @@ public final class UpdateFiles {
         return root.resolve(RUN);
     }
 
+    public Path artifactPath(ReleaseVersion version, ArtifactKind kind) {
+        return versionDirectory(version).resolve(kind.fileName(version));
+    }
+
     public String relativeArtifact(ReleaseVersion version, ArtifactKind kind) {
-        return VERSIONS + "/" + version + "/" + kind.fileName(version);
+        return root.relativize(artifactPath(version, kind)).toString().replace(File.separatorChar, '/');
     }
 
     public Path envelope(ReleaseVersion version) {
@@ -291,20 +296,28 @@ public final class UpdateFiles {
     public void recordStranded(UpdateTransaction stranded, Instant at) throws IOException {
         FailedUpdate failure = FailedUpdate.of(stranded, at, false);
         locked(() -> {
-            if (!recordsAlready(failure, stranded.createdAt())) {
+            if (!recordsAlready(failure, stranded)) {
                 writeAtomically(lastFailureFile(), Json.write(failure.toJson()));
             }
             return null;
         });
     }
 
-    private boolean recordsAlready(FailedUpdate failure, Instant attemptCreatedAt) {
+    private boolean recordsAlready(FailedUpdate failure, UpdateTransaction stranded) {
+        FailedUpdate recorded;
         try {
-            FailedUpdate recorded = readLastFailure();
-            return recorded != null && recorded.sameOutcomeAs(failure) && !recorded.failedAt().isBefore(attemptCreatedAt);
+            recorded = readLastFailure();
         } catch (UpdateStateException unreadable) {
             return false;
         }
+        if (recorded == null) {
+            return false;
+        }
+        String transaction = recorded.transaction();
+        if (transaction != null) {
+            return transaction.equals(stranded.id());
+        }
+        return recorded.sameOutcomeAs(failure) && !recorded.failedAt().isBefore(stranded.createdAt());
     }
 
     public void deleteLastFailure() throws IOException {

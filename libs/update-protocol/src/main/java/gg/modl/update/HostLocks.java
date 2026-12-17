@@ -19,7 +19,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Collections;
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
@@ -235,7 +234,6 @@ public final class HostLocks {
         PERMIT("permit:", true, Semaphore.class),
         PROGRESS("progress:", true, AtomicLong.class),
         HELD_PATHS("held-paths", false, Set.class),
-        KEPT_CHANNELS("kept-channels", false, List.class),
         KEPT_CHANNEL("kept-channel:", true, AtomicReference.class);
 
         private final String name;
