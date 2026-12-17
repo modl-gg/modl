@@ -38,7 +38,7 @@ function SharedViewer({ token, replay, shortcutScope }: SharedViewerProps) {
     <ReplayViewerSurface
       attempt={attempt}
       resetKey={token}
-      source={{ replayUrl: replay.fileUrl, access: 'public', minecraftVersion: replay.mcVersion }}
+      source={{ replayUrl: replay.fileUrl, access: 'public', minecraftVersion: replay.mcVersion, formatVersion: replay.formatVersion }}
       shortcutScope={shortcutScope}
       labeling={null}
       onRetry={() => { setAttempt((value) => value + 1); }}

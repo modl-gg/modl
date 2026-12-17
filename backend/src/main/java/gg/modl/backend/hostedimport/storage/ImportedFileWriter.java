@@ -36,9 +36,7 @@ public class ImportedFileWriter {
         long size = planned.source().size();
         Optional<StoredObject> existing = stat(key);
         if (existing.isPresent()) {
-            return existing.get().size() == size && planned.source().sha256().equals(storedSha256(key))
-                ? Outcome.ALREADY_STORED
-                : Outcome.CONFLICT;
+            return holds(existing.get(), planned) ? Outcome.ALREADY_STORED : Outcome.CONFLICT;
         }
         if (uploadLimits.limitsTotalStorage()
             && confirmedStorageTotal.bytes() + pendingBytes + size > uploadLimits.maxStorageBytes()) {
@@ -53,6 +51,14 @@ public class ImportedFileWriter {
         } catch (IOException e) {
             throw new ImportFailure(ImportReason.ARCHIVE_MISSING, e);
         }
+    }
+
+    public boolean isStored(ImportedKeyPlan.PlannedObject planned) {
+        return stat(planned.localKey()).filter(existing -> holds(existing, planned)).isPresent();
+    }
+
+    private boolean holds(StoredObject existing, ImportedKeyPlan.PlannedObject planned) {
+        return existing.size() == planned.source().size() && planned.source().sha256().equals(storedSha256(planned.localKey()));
     }
 
     private void store(String key, InputStream source, long size, String contentType) {

@@ -2,6 +2,9 @@ package gg.modl.minecraft.replay.recording;
 
 import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import gg.modl.minecraft.replay.format.ReplayFileFormat;
+import gg.modl.minecraft.replay.format.ReplayFileReader;
+import gg.modl.minecraft.replay.format.ReplayFileScan;
+import gg.modl.minecraft.replay.format.ReplayLimits;
 import gg.modl.proto.modl.v1.ReplayEnd;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import gg.modl.proto.modl.v1.ReplayHeader;
@@ -43,8 +46,9 @@ final class ReplayComposer {
     ComposeResult composeWithin(ComposeRequest request, ComposeTarget target, ReplayBounds bounds) throws IOException {
         ComposeRequest attempt = request;
         while (true) {
+            ComposeResult result;
             try (OutputStream out = target.open()) {
-                return compose(attempt, out, bounds);
+                result = compose(attempt, out, bounds);
             } catch (ReplayTooLargeException tooLarge) {
                 target.discard();
                 ComposeRequest smaller = smaller(attempt, tooLarge.overflow());
@@ -52,7 +56,16 @@ final class ReplayComposer {
                 logger.fine("[replay] " + tooLarge.getMessage() + "; keeping " + smaller.getWindowMs() / 1000 + " seconds within "
                         + smaller.getRadiusBlocks() + " blocks");
                 attempt = smaller;
+                continue;
             }
+            requireUploadable(target);
+            return result;
+        }
+    }
+
+    private static void requireUploadable(ComposeTarget target) throws IOException {
+        try (ReplayFileReader reader = ReplayFileReader.open(target.read(), ReplayLimits.MAX_UNCOMPRESSED_BYTES)) {
+            ReplayFileScan.scan(reader);
         }
     }
 

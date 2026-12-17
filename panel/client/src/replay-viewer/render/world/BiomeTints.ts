@@ -8,6 +8,20 @@ const BLEND_RADIUS = 2;
 export type BlendedKind = Extract<TintKind, 'grass' | 'foliage' | 'dry_foliage' | 'water'>;
 
 const KIND_INDEX: Readonly<Record<BlendedKind, number>> = { grass: 0, foliage: 1, dry_foliage: 2, water: 3 };
+const KIND_COUNT = Object.keys(KIND_INDEX).length;
+const KEY_HORIZONTAL_SPAN = 4096;
+const KEY_VERTICAL_SPAN = 128;
+const BLOCKS_PER_VERTICAL_CELL_SHIFT = 2;
+
+function wrap(value: number, span: number): number {
+  return value & (span - 1);
+}
+
+function tintKey(kind: BlendedKind, x: number, y: number, z: number): number {
+  const column = wrap(x, KEY_HORIZONTAL_SPAN) * KEY_HORIZONTAL_SPAN + wrap(z, KEY_HORIZONTAL_SPAN);
+  const cell = column * KEY_VERTICAL_SPAN + wrap(y >> BLOCKS_PER_VERTICAL_CELL_SHIFT, KEY_VERTICAL_SPAN);
+  return cell * KIND_COUNT + KIND_INDEX[kind];
+}
 
 export interface TintSource {
   readonly world: BlockWorld;
@@ -43,7 +57,7 @@ export class BiomeTints {
   }
 
   private columnColor(kind: BlendedKind, x: number, y: number, z: number): number {
-    const key = ((((x & 0xfff) * 4096 + (z & 0xfff)) * 128 + ((y >> 2) & 127)) * 4) + KIND_INDEX[kind];
+    const key = tintKey(kind, x, y, z);
     const cached = this.columns.get(key);
     if (cached !== undefined) return cached;
     const index = this.source.world.biome(x, y, z);
@@ -55,7 +69,7 @@ export class BiomeTints {
 
   color(kind: BlendedKind, x: number, y: number, z: number): number {
     if (kind === 'water' && this.source.legacyWater) return 0xffffff;
-    const key = ((((x & 0xfff) * 4096 + (z & 0xfff)) * 128 + ((y >> 2) & 127)) * 4) + KIND_INDEX[kind];
+    const key = tintKey(kind, x, y, z);
     const cached = this.cache.get(key);
     if (cached !== undefined) return cached;
     let red = 0;

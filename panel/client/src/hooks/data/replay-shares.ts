@@ -10,7 +10,7 @@ import {
   type ReplaySharesResponse,
 } from '@proto/modl/v1/replay_pb.ts';
 import { protoFetch, protoFetchOrNull, protoSend } from '@/lib/proto-fetch';
-import { toNum, tsToDate } from '@/lib/proto-ui';
+import { toNum, tsToDate, zeroAsNull } from '@/lib/proto-ui';
 
 export const SHARE_EXPIRY_CHOICES = ['one-day', 'seven-days', 'thirty-days', 'never'] as const;
 
@@ -45,6 +45,7 @@ export interface SharedReplay {
   readonly mcVersion: string;
   readonly createdAt: number | null;
   readonly fileUrl: string;
+  readonly formatVersion: number | null;
 }
 
 function epochOf(timestamp: Parameters<typeof tsToDate>[0]): number | null {
@@ -134,6 +135,7 @@ export function useSharedReplay(token: string) {
         mcVersion: shared.mcVersion,
         createdAt: epochOf(shared.createdAt),
         fileUrl: shared.fileUrl,
+        formatVersion: zeroAsNull(shared.formatVersion),
       };
     },
     retry: false,

@@ -25,6 +25,10 @@ function limit(name: string): number {
 }
 
 export const SECTION_STATES = limit("section-states");
+export const SECTION_BLOCK_X_STRIDE = limit("section-block-x-stride");
+export const SECTION_BLOCK_Y_STRIDE = limit("section-block-y-stride");
+export const SECTION_BLOCK_Z_STRIDE = limit("section-block-z-stride");
+export const SECTION_BLOCKS_PER_AXIS = limit("section-blocks-per-axis");
 export const BIOME_CELLS_PER_AXIS = limit("biome-cells-per-axis");
 export const BIOME_CELL_X_STRIDE = limit("biome-cell-x-stride");
 export const BIOME_CELL_Y_STRIDE = limit("biome-cell-y-stride");

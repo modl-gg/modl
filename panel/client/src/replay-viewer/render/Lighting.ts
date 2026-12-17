@@ -1,3 +1,5 @@
+import { MAX_LIGHT } from './world/PackedLight.ts';
+
 export const LIGHTMAP_GLSL = `
 uniform float uSkyFactor;
 uniform float uAmbient;
@@ -5,7 +7,7 @@ uniform float uFullBright;
 uniform float uGamma;
 
 float levelBrightness(float level) {
-  float f = level / 15.0;
+  float f = level / ${MAX_LIGHT.toFixed(1)};
   float curve = f / (4.0 - 3.0 * f);
   return curve + uAmbient * (1.0 - curve);
 }

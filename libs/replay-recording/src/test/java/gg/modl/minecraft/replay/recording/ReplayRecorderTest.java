@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -365,6 +366,19 @@ class ReplayRecorderTest {
     }
 
     @Test
+    void aCaptureThatWouldFailTheUploadCheckIsRefusedInsteadOfUploaded() throws Exception {
+        recorder.close();
+        recorder = recorder(BUDGET_BYTES, new TruncatingOutput(new TestOutput(output)));
+        seed(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
+
+        ReplayCapture capture = recorder.capture(target, "test").get(10, TimeUnit.SECONDS);
+
+        assertNull(capture.getReplay());
+        assertEquals(ReplayCapture.Refusal.UNUPLOADABLE, capture.getRefusal());
+        assertEquals(0, filesIn());
+    }
+
+    @Test
     void aCaptureThatTheBudgetCannotHoldIsRefusedWithAReason() throws Exception {
         RecordingSeed seed = recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD);
         seed(seed);
@@ -493,6 +507,35 @@ class ReplayRecorderTest {
         if (!Files.isDirectory(output)) return 0;
         try (Stream<Path> files = Files.list(output)) {
             return files.filter(file -> file.getFileName().toString().endsWith(".partial")).count();
+        }
+    }
+
+    private static final class TruncatingOutput implements ReplayOutput {
+        private static final int GZIP_TRAILER_BYTES = 8;
+
+        private final ReplayOutput delegate;
+
+        private TruncatingOutput(ReplayOutput delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public Path directory() {
+            return delegate.directory();
+        }
+
+        @Override
+        public OutputStream create(Path file) throws IOException {
+            OutputStream created = delegate.create(file);
+            return new ByteArrayOutputStream() {
+                @Override
+                public void close() throws IOException {
+                    byte[] whole = toByteArray();
+                    try (OutputStream target = created) {
+                        target.write(whole, 0, whole.length - GZIP_TRAILER_BYTES);
+                    }
+                }
+            };
         }
     }
 
