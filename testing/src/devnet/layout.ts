@@ -1,5 +1,6 @@
 import { join, resolve } from "node:path";
 import type { BotDaemonHome } from "../lib/bots/daemon-client";
+import { harnessHostPorts } from "../lib/host-slot";
 import { HARNESS_ROOT, SOURCE_DIR } from "../lib/paths";
 import type { MemoryProfile } from "../lib/settings";
 import type { MinecraftKind, ServerRole, ServerState } from "../lib/state";
@@ -25,10 +26,7 @@ export const DEV_BOT_DAEMON: BotDaemonHome = {
 
 export const PREFERRED_PORTS = { join: 25565, botGate: 25566, panel: 18200, logs: 18201 } as const;
 
-export const RESERVED_PORTS: ReadonlySet<number> = new Set([
-  3000, 8080, 18080, 18123, 18124, 18125, 25700, 25701, 25702, 25750, 25751, 25752, 25753,
-  ...Object.values(PREFERRED_PORTS),
-]);
+export const RESERVED_PORTS: ReadonlySet<number> = new Set([...harnessHostPorts(), ...Object.values(PREFERRED_PORTS)]);
 
 export const MINECRAFT_PORT = 25565;
 export const LOGS_CONTAINER_PORT = 8080;
