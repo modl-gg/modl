@@ -11,14 +11,12 @@ import gg.modl.minecraft.modded.adapter.ServerEvents;
 import gg.modl.minecraft.modded.adapter.compat.VerdictPayload;
 import gg.modl.minecraft.neoforge.NeoForgeModIds;
 import gg.modl.minecraft.neoforge.adapter.features.NeoForgeWorldGuards;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -104,10 +102,6 @@ final class NeoForgeModdedLoader implements ModdedLoader {
         bus.addListener(ServerTickEvent.Post.class, ticked -> events.serverTick());
         bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, joined -> ServerPlayers.ifServerPlayer(joined.getEntity(), events::playerJoined));
         bus.addListener(PlayerEvent.PlayerLoggedOutEvent.class, left -> ServerPlayers.ifServerPlayer(left.getEntity(), events::playerLeft));
-        bus.addListener(EventPriority.HIGHEST, false, ServerChatEvent.class, chat -> {
-            if (!events.allowsChat(chat.getPlayer(), chat.getRawText())) chat.setCanceled(true);
-        });
-        bus.addListener(EventPriority.LOWEST, false, ServerChatEvent.class, chat -> events.chatDelivered(chat.getPlayer(), chat.getRawText()));
         bus.addListener(RegisterCommandsEvent.class, registering -> events.commandsRegistered(registering.getDispatcher()));
         modBus.addListener(RegisterPayloadHandlersEvent.class, registering -> registering.registrar(PAYLOAD_VERSION).optional()
                 .playToServer(VerdictPayload.TYPE, VerdictPayload.CODEC, (verdict, context) -> { }));

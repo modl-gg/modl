@@ -1,3 +1,4 @@
+import { MOD_LOADER_NAMES, MOD_LOADERS, PROXY_FORWARDING_MODS } from "./mod-targets";
 import type { MinecraftKind } from "./state";
 import { escapeRegExp } from "./util";
 
@@ -5,12 +6,17 @@ export const IMPORT_SOURCE_NAMES = ["LiteBans", "AdvancedBan", "LibertyBans", "B
 
 export const IMPORT_SOURCE = `(?:${IMPORT_SOURCE_NAMES.join("|")})`;
 
+const MOD_PLATFORMS = MOD_LOADERS.map((loader) => MOD_LOADER_NAMES[loader]);
+const CORE_PLATFORMS = ["Spigot", "Velocity", "BungeeCord", ...MOD_PLATFORMS];
+const MEMBER_PLATFORMS = ["Spigot", ...MOD_PLATFORMS];
+const FORWARDING_MODS = [...new Set(MOD_LOADERS.flatMap((loader) => PROXY_FORWARDING_MODS[loader].detected))].map(escapeRegExp);
+
 export const ConsolePatterns = {
   paperReady: /Done \([\d.,]+s\)! For help/,
   velocityReady: /Done \([\d.,]+s\)!/,
   bungeecordReady: /Listening on \/\S+:\d+/,
-  pluginBooted: /modl is running \((?:Spigot|Velocity|BungeeCord|Fabric|NeoForge|Forge)\)\./,
-  memberBooted: /modl is running \((?:Spigot|Fabric|NeoForge|Forge), behind-proxy mode\)\./,
+  pluginBooted: new RegExp(`modl is running \\((?:${CORE_PLATFORMS.join("|")})\\)\\.`),
+  memberBooted: new RegExp(`modl is running \\((?:${MEMBER_PLATFORMS.join("|")}), behind-proxy mode\\)\\.`),
   bukkitReloadComplete: /Reload complete\./,
   commandWhileStarting: /Connection to panel failed\. Please try again in a moment\./,
   modlVersionReply: /modl v\S+ - Moderation and Support Management System/,
@@ -54,7 +60,7 @@ export const ConsolePatterns = {
   setupCode: /(?:Setup|Owner sign-in) code: ([A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4})\. Open (.+?\/setup) and enter it \(valid 1 hour\)\./,
   setupCodeFile: /The code is also saved in (\S+)\./,
   setupConfigFallback: /If this console is unreliable, stop the server, set /,
-  memberModeDetected: /Proxy forwarding is enabled on this server \((?:\S+\.yml \S+|FabricProxy-Lite|Proxy-Compatible-Forge|NeoVelocity)\), so \S+ was created with mode: behind-proxy\./,
+  memberModeDetected: new RegExp(`Proxy forwarding is enabled on this server \\((?:\\S+\\.yml \\S+|${FORWARDING_MODS.join("|")})\\), so \\S+ was created with mode: behind-proxy\\.`),
   networkProxyCommandRunning: /\[network\] Running \/(\S+) for (\S+) console/,
   networkProxyCommandRefused: /\[network\] Refused \/(\S+) from (\S+) console: this command does not run for another server's console\./,
   statWipeExecuted: /Executed (\d+) stat-wipe command\(s\) for (\w+) \(punishment: ([\w-]+)\)/,

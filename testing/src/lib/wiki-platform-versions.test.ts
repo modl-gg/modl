@@ -4,8 +4,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { ARTIFACTS, BUNGEECORD_BUILD, SOFTWARE_NAMES } from "./artifacts";
 import { catalogFabricLoader } from "./fabric";
-import { catalogLoaderVersion, type ForgeFamilyLoader } from "./forge-artifacts";
-import { compareReleases, MOD_TARGETS, type ModTarget } from "./mod-targets";
+import { catalogLoaderVersion } from "./forge-artifacts";
+import { compareReleases, FORGE_FAMILY_LOADERS, MOD_TARGETS, type ForgeFamilyLoader, type ModTarget } from "./mod-targets";
 import { LINES } from "./lines";
 import { REPO_ROOT } from "./paths";
 
@@ -70,8 +70,7 @@ function loaderRows(markdown: string): LoaderRow[] {
 }
 
 function pinnedLoaderRows(): LoaderRow[] {
-  const loaders: readonly ForgeFamilyLoader[] = ["neoforge", "forge"];
-  return loaders.flatMap((loader) =>
+  return FORGE_FAMILY_LOADERS.flatMap((loader) =>
     MOD_TARGETS[loader].map((target) => ({
       jar: FORGE_FAMILY_JARS[loader],
       minecraft: target.minecraft,

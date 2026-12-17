@@ -2,15 +2,17 @@ package gg.modl.build.forge
 
 import gg.modl.build.ArchiveEntries
 import gg.modl.build.PluginJarContents
+import gg.modl.build.mods.ForgeFamilyExpectations
+import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModsToml
+import gg.modl.build.mods.ModsTomlChecks
 import gg.modl.build.mods.ModuleJarRules
 import gg.modl.build.mods.ParsedModsToml
 import java.io.ByteArrayInputStream
 import java.util.jar.Manifest
 
-class ForgeModJarCheck(private val expected: Expectations) {
-    data class Expectations(val modId: String, val version: String, val minecraft: String, val java: Int, val nestedModules: Set<String>)
+class ForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
 
     fun check(jar: ArchiveEntries): List<String> {
         val toml = jar.text(ForgeModLayout.MOD_METADATA) ?: return listOf("missing ${ForgeModLayout.MOD_METADATA}")
@@ -22,19 +24,15 @@ class ForgeModJarCheck(private val expected: Expectations) {
     private fun metadataProblems(toml: ParsedModsToml): List<String> {
         val label = ForgeModLayout.MOD_METADATA
         val problems = mutableListOf<String>()
-        if (toml.root["modLoader"] != ModsToml.MOD_LOADER) problems += "$label must use the ${ModsToml.MOD_LOADER} mod loader"
         if (toml.root["loaderVersion"] != ForgeModLayout.LOADER_VERSION_RANGE) problems += "$label must accept the loader ${ForgeModLayout.LOADER_VERSION_RANGE}"
         if (toml.tables("mixins").isNotEmpty()) problems += "$label must not list mixins; Forge reads them from the manifest"
-        val mod = toml.tables("mods").singleOrNull() ?: return problems + "$label must declare exactly one mod"
-        if (mod["modId"] != expected.modId) problems += "$label must declare the mod ${expected.modId}"
-        if (mod["version"] != expected.version) problems += "$label version is not ${expected.version}"
-        val dependencies = toml.tables("dependencies.${expected.modId}").associateBy { it["modId"] }
-        val minecraft = ModsToml.exactVersions(listOf(expected.minecraft))
+        problems += ModsTomlChecks.commonProblems(label, toml, expected)
+        val dependencies = ModsTomlChecks.dependencies(toml, expected.modId)
+        val minecraft = ModsToml.exactVersions(expected.adapters.map(ModAdapter::minecraft))
         if (dependencies[ForgeModLayout.MINECRAFT_MOD]?.get("mandatory") != MANDATORY || dependencies[ForgeModLayout.MINECRAFT_MOD]?.get("versionRange") != minecraft) {
             problems += "$label must require Minecraft $minecraft"
         }
         if (dependencies[ForgeModLayout.LOADER_MOD]?.get("mandatory") != MANDATORY) problems += "$label must require ${ForgeModLayout.LOADER_MOD}"
-        dependencies.values.filter { it["side"] != SERVER_SIDE }.forEach { problems += "$label dependency ${it["modId"]} must be server side" }
         return problems
     }
 
@@ -70,6 +68,5 @@ class ForgeModJarCheck(private val expected: Expectations) {
 
     private companion object {
         const val MANDATORY = "true"
-        const val SERVER_SIDE = "SERVER"
     }
 }

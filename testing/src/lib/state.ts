@@ -127,6 +127,7 @@ export interface EnvironmentState {
   instance: InstanceState;
   memberDetection: MemberDetection[];
   connectPending: boolean;
+  helperCpus: Record<string, number>;
 }
 
 const serverStateSchema: z.ZodType<ServerState> = z.object({
@@ -197,6 +198,7 @@ const environmentStateSchema: z.ZodType<EnvironmentState> = z.object({
   instance: instanceStateSchema,
   memberDetection: z.array(memberDetectionSchema),
   connectPending: z.boolean().default(false),
+  helperCpus: z.record(z.string(), z.number()).default({}),
 });
 
 export function readState(): EnvironmentState | null {

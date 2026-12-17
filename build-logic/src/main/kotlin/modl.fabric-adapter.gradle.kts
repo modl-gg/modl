@@ -4,10 +4,10 @@ import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModuleHost
 import gg.modl.build.PackageRelocation
 import gg.modl.build.PluginRelocations
-import gg.modl.build.VerifyPlatformLinkage
 import gg.modl.build.fabric.FabricModLayout
 import gg.modl.build.fabric.WriteFabricAdapterMetadata
 import gg.modl.build.library
+import gg.modl.build.mods.AdapterLinkage
 import gg.modl.build.mods.ModAdapterSources
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModdedLayout
@@ -72,14 +72,7 @@ configurations.testImplementation {
     extendsFrom(outerMod.get())
 }
 
-val shippedMod = configurations.dependencyScope("shippedMod")
-val shippedModJar = configurations.resolvable("shippedModJar") {
-    extendsFrom(shippedMod.get())
-    isTransitive = false
-    attributes {
-        modlArtifact(objects, ModlArtifacts.RELEASE_JAR)
-    }
-}
+val linkage = AdapterLinkage.of(project, target)
 
 val runtimeLoadedLibraries = configurations.dependencyScope("runtimeLoadedLibraries")
 val runtimeLoadedLibraryFiles = configurations.resolvable("runtimeLoadedLibraryFiles") {
@@ -104,7 +97,6 @@ dependencies {
     "outerMod"(project(":libs:cirrus:cirrus-common"))
     "outerMod"(project(":libs:libby:libby-core"))
     "outerMod"(project(":proto")) { isTransitive = false }
-    "shippedMod"(project(":minecraft:platforms:fabric:distribution"))
     "runtimeLoadedLibraries"(project(":proto"))
     listOf("protobuf-java", "gson", "snakeyaml", "java-websocket", "lamp-common", "lamp-brigadier").forEach {
         compileOnly(catalog.library(it))
@@ -171,41 +163,21 @@ val adapterJarFile: Provider<RegularFile> = if (target.unobfuscated) {
     remapJar.flatMap { it.archiveFile }
 }
 
-val minecraftServerLibraries = configurations.compileClasspath.map { classpath -> classpath.filter { it.isFile } }
 val runtimeLoadedDestinations = PluginRelocations.SHARED_CLASS_LOADER.map(PackageRelocation::destination)
 
-val verifyAdapterLinkage = tasks.register<VerifyPlatformLinkage>("verifyAdapterLinkage") {
-    group = "verification"
-    description = "Verifies that every class the shipped Minecraft ${target.minecraft} adapter reaches loads on Java ${target.java} and " +
-        "links against the shipped Fabric mod and the libraries Minecraft ${target.minecraft} and Fabric provide"
-    pluginJar = shadowJar.flatMap { it.archiveFile }
-    runtimeLoadedLibraries.from(shippedModJar, runtimeLoadedLibraryFiles)
-    report = layout.buildDirectory.file("verify-adapter-linkage/report.txt")
-    runtimeLoadedPackages.addAll(runtimeLoadedDestinations)
-    platform(FabricModLayout.MOD_METADATA, javaVersion = target.java) {
-        entrypointKey = FabricModLayout.ADAPTER_ENTRYPOINT_KEY
-        serverLibraryPackages.addAll(FabricModLayout.SERVER_PROVIDED_PACKAGES)
-        serverLibraries.from(minecraftServerLibraries)
-    }
-}
+linkage.verify("verifyAdapterLinkage", "the shipped Minecraft ${target.minecraft} adapter, beside the shipped Fabric mod,",
+    shadowJar.flatMap { it.archiveFile }, FabricModLayout.MOD_METADATA, FabricModLayout.SERVER_PROVIDED_PACKAGES,
+    configure = {
+        runtimeLoadedLibraries.from(linkage.shippedModJar, runtimeLoadedLibraryFiles)
+        runtimeLoadedPackages.addAll(runtimeLoadedDestinations)
+    }, platform = { entrypointKey = FabricModLayout.ADAPTER_ENTRYPOINT_KEY })
 
-val verifyModLinkage = tasks.register<VerifyPlatformLinkage>("verifyModLinkage") {
-    group = "verification"
-    description = "Verifies that every class the shipped Fabric mod's server entrypoint reaches loads on Java ${target.java} and links " +
-        "against the libraries Minecraft ${target.minecraft} and Fabric provide"
-    pluginJar.fileProvider(shippedModJar.flatMap { it.elements }.map { it.single().asFile })
-    runtimeLoadedLibraries.from(runtimeLoadedLibraryFiles)
-    report = layout.buildDirectory.file("verify-mod-linkage/report.txt")
-    runtimeLoadedPackages.addAll(runtimeLoadedDestinations)
-    platform(FabricModLayout.MOD_METADATA, javaVersion = target.java) {
-        serverLibraryPackages.addAll(FabricModLayout.SERVER_PROVIDED_PACKAGES)
-        serverLibraries.from(minecraftServerLibraries)
-    }
-}
-
-tasks.check {
-    dependsOn(verifyAdapterLinkage, verifyModLinkage)
-}
+linkage.verify("verifyModLinkage", "the shipped Fabric mod's server entrypoint", layout.file(linkage.shippedModFile),
+    FabricModLayout.MOD_METADATA, FabricModLayout.SERVER_PROVIDED_PACKAGES,
+    configure = {
+        runtimeLoadedLibraries.from(runtimeLoadedLibraryFiles)
+        runtimeLoadedPackages.addAll(runtimeLoadedDestinations)
+    })
 
 tasks.assemble {
     dependsOn(adapterJarFile)

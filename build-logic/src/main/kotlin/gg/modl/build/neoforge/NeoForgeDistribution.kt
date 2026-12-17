@@ -1,0 +1,42 @@
+package gg.modl.build.neoforge
+
+import gg.modl.build.ArchiveEntries
+import gg.modl.build.ModlArtifacts
+import gg.modl.build.ModuleHost
+import gg.modl.build.mods.ForgeFamilyExpectations
+import gg.modl.build.mods.ForgeFamilyMod
+import gg.modl.build.mods.ModAdapter
+import gg.modl.build.mods.ModLoader
+import gg.modl.build.mods.ModsTomlDialect
+import org.gradle.api.artifacts.VersionCatalog
+
+object NeoForgeDistribution : ForgeFamilyMod {
+    private const val OLDEST_FML = "neoforge-fml-oldest"
+
+    override val loader = ModLoader.NEOFORGE
+    override val host = ModuleHost.NEOFORGE
+    override val adapterArtifact = ModlArtifacts.NEOFORGE_ADAPTER
+    override val dialect = ModsTomlDialect.NEOFORGE
+    override val metadataPath = NeoForgeModLayout.MOD_METADATA
+    override val moduleName = NeoForgeModLayout.MODULE_NAME
+    override val loaderMod = NeoForgeModLayout.LOADER_MOD
+    override val minecraftMod = NeoForgeModLayout.MINECRAFT_MOD
+
+    override fun loaderVersionRange(catalog: VersionCatalog): String =
+        "[${catalog.findVersion(OLDEST_FML).get().requiredVersion.substringBefore('.')},)"
+
+    override fun loaderDependencyRange(lowestLoaderBuild: String): String = "[$lowestLoaderBuild,)"
+
+    override fun mixinConfigs(adapters: List<ModAdapter>): List<String> = adapters.map { NeoForgeModLayout.mixinConfig(it.id) }
+
+    override fun manifestAttributes(): Map<String, String> = emptyMap()
+
+    override fun nestedModules(catalog: VersionCatalog): Set<String> = emptySet()
+
+    override fun problems(jar: ArchiveEntries, expected: ForgeFamilyExpectations): List<String> = NeoForgeModJarCheck(expected).check(jar)
+
+    override fun ownEntry(entry: String, adapters: List<ModAdapter>): Boolean = adapters.any {
+        entry.startsWith(NeoForgeModLayout.internalName(NeoForgeModLayout.relocatedRoot(it.id)) + "/") ||
+            entry == NeoForgeModLayout.mixinConfig(it.id) || entry == NeoForgeModLayout.mixinList(it.id)
+    }
+}

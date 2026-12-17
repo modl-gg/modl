@@ -1,5 +1,7 @@
 package gg.modl.build.neoforge
 
+import gg.modl.build.mods.ForgeFamilyExpectations
+import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlDependency
@@ -11,7 +13,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class NeoForgeModJarCheckTest {
-    private val check = NeoForgeModJarCheck(NeoForgeModJarCheck.Expectations(MOD_ID, VERSION, ADAPTERS, JAVA))
+    private val check = NeoForgeModJarCheck(ForgeFamilyExpectations(MOD_ID, VERSION, ADAPTERS, JAVA, emptySet()))
 
     @Test
     fun theLayoutNeoForgeLoadsPasses() {
@@ -79,7 +81,7 @@ class NeoForgeModJarCheckTest {
         return entries
     }
 
-    private fun modsToml(adapters: List<NeoForgeModJarCheck.Adapter>): ByteArray = ModsToml(
+    private fun modsToml(adapters: List<ModAdapter>): ByteArray = ModsToml(
         dialect = ModsTomlDialect.NEOFORGE,
         loaderVersion = "[4,)",
         license = ModLoader.LICENSE,
@@ -100,6 +102,6 @@ class NeoForgeModJarCheckTest {
         const val MOD_ID = "modl"
         const val VERSION = "3.0.0"
         const val JAVA = 21
-        val ADAPTERS = listOf(NeoForgeModJarCheck.Adapter("v1_21_1", "1.21.1"), NeoForgeModJarCheck.Adapter("v26_4", "26.4"))
+        val ADAPTERS = listOf(ModAdapter("v1_21_1", "1.21.1"), ModAdapter("v26_4", "26.4"))
     }
 }

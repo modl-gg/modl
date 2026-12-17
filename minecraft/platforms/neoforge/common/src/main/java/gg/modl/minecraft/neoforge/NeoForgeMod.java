@@ -11,9 +11,6 @@ public final class NeoForgeMod {
 
     private static NeoForgeAdapter adapter(String minecraft) {
         String adapterClass = NeoForgeAdapters.adapterClass(minecraft);
-        if (adapterClass == null) {
-            throw new IllegalStateException("modl supports Minecraft " + NeoForgeAdapters.SUPPORTED + " on NeoForge, not " + minecraft);
-        }
         try {
             return Class.forName(adapterClass, true, NeoForgeMod.class.getClassLoader()).asSubclass(NeoForgeAdapter.class)
                     .getDeclaredConstructor().newInstance();

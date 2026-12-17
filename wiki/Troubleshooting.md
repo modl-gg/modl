@@ -43,7 +43,7 @@ A Fabric server stops at start, before modl loads, when Fabric Loader refuses th
 | `Mod 'modl' (modl) <version> requires any version of fabric-api, which is missing!` | Install [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version. |
 | `Mod 'modl' (modl) <version> requires version 1.20.1, ... of 'Minecraft' (minecraft), but only the wrong version is present` | Run a Minecraft version from the list ([Fabric](Fabric#versions)). |
 
-A NeoForge server stops at start with `modl supports Minecraft ... on NeoForge, not <version>` on a Minecraft version the mod has no adapter for; run one from the list ([NeoForge and Forge](NeoForge-and-Forge#versions)). Forge refuses the Forge jar on any Minecraft version but 1.20.1.
+A NeoForge or Forge server that stops at start with `Missing or unsupported mandatory dependencies:` and `Mod ID: 'minecraft', Requested by: 'modl', Expected range: '...', Actual version: '<version>'` runs a Minecraft version the mod does not support; run one from the list ([NeoForge and Forge](NeoForge-and-Forge#versions)).
 
 ## Connecting to the panel
 

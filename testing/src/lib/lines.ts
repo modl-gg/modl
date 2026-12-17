@@ -2,7 +2,7 @@ import { ARTIFACTS, type VelocityArtifactId } from "./artifacts";
 import { requireTestedBotVersion } from "./bot-versions";
 import { FABRIC_BUILDS, FabricBuild } from "./fabric";
 import { FORGE_FAMILY_BUILDS } from "./forge-servers";
-import { MOD_LOADERS, MOD_TARGETS, modLineName, proxyForwardingMissing, type ModLoaderId, type ModTarget } from "./mod-targets";
+import { MOD_LOADERS, MOD_TARGETS, modLineName, PROXY_FORWARDING_MODS, proxyForwardingMissing, type ModLoaderId, type ModTarget } from "./mod-targets";
 import { temurinJre } from "./java-runtime";
 import { PAPER_BUILDS, type GameServerBuild } from "./paper";
 import { settings } from "./settings";
@@ -20,14 +20,8 @@ export interface PlatformLine {
   loader: ModLoaderId | null;
 }
 
-const VELOCITY_FORWARDING_MOD: Readonly<Record<ModLoaderId, string>> = {
-  fabric: "FabricProxy-Lite",
-  neoforge: "Proxy-Compatible-Forge",
-  forge: "Proxy-Compatible-Forge",
-};
-
 function behindBungeeCord(loader: ModLoaderId, software: string): string {
-  return `${software} servers take proxy forwarding only from Velocity (${VELOCITY_FORWARDING_MOD[loader]}); the network topology covers ${software} behind a proxy`;
+  return `${software} servers take proxy forwarding only from Velocity (${PROXY_FORWARDING_MODS[loader].installed}); the network topology covers ${software} behind a proxy`;
 }
 
 function modBuild(loader: ModLoaderId, target: ModTarget): GameServerBuild {

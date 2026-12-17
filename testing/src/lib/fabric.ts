@@ -9,7 +9,7 @@ import { MOD_TARGETS, packetEventsMissing, type ModTarget } from "./mod-targets"
 import { runOneShot } from "./docker";
 import { temurinJre } from "./java-runtime";
 import type { Logger } from "./log";
-import { modReloadRefusal, VanillaTraits } from "./mod-servers";
+import { modReloadRefusal, VanillaTraits, type OneShotStart } from "./mod-servers";
 import { baseJvmOptions, jarEntry, PEACEFUL_FLAT_WORLD, type ForwardingKind, type GameServerBuild, type PaperLaunch, type ServerInstall } from "./paper";
 import { ARTIFACT_DIR } from "./paths";
 import { packetEventsVersion } from "./packetevents-artifacts";
@@ -90,18 +90,13 @@ export async function installFabricServer(minecraft: string, loader: string, jav
   });
 }
 
-export interface FabricStartAttempt {
-  exitCode: number;
-  output: string;
-}
-
 export async function startFabricServerOnce(
   installDir: string,
   serverDir: string,
   java: number,
   mods: readonly string[],
   timeoutMs: number,
-): Promise<FabricStartAttempt> {
+): Promise<OneShotStart> {
   writeText(join(serverDir, LAUNCHER_PROPERTIES), `serverJar=/install/${MINECRAFT_SERVER_JAR}\n`);
   await installMods(serverDir, mods);
   const result = await runOneShot({

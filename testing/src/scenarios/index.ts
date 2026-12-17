@@ -16,6 +16,7 @@ import { consoleAllowlist } from "./console-allowlist";
 import { databaseMove } from "./database-move";
 import { embeddedDownload, embeddedDropIn, embeddedTamperedArchive } from "./embedded-archive";
 import { fabricUnsupportedMinecraft, fabricWithoutFabricApi, fabricWithoutPacketEvents } from "./fabric";
+import { neoforgeUnsupportedMinecraft } from "./forge-family";
 import { menusUnavailable, modReplaysUnavailable } from "./mod-servers";
 import { notApplicableReason, runScenario, type Scenario, type ScenarioReport } from "./framework";
 import { freezeSurvivesRejoin } from "./freeze-survives-rejoin";
@@ -87,6 +88,7 @@ export const SCENARIOS: readonly Scenario[] = [
   menusUnavailable,
   fabricWithoutPacketEvents,
   fabricUnsupportedMinecraft,
+  neoforgeUnsupportedMinecraft,
   fabricWithoutFabricApi,
   networkMembers,
   memberReloadResyncsFreeze,
@@ -235,8 +237,9 @@ function resultOf(run: Attempt): SuiteResult {
 async function runAttempt(scenario: Scenario, environment: Environment, breakages: KnownBreakages, logger: Logger): Promise<Attempt> {
   const { topology } = environment.state;
   const { line } = environment.state.options;
-  const { report: outcome } = await runScenario(scenario, environment, logger, (record) => breakages.joinRace(scenario.name, topology, line, record));
-  const judgement = breakages.judge(outcome);
+  const run = breakages.forRun(environment.state.options);
+  const { report: outcome } = await runScenario(scenario, environment, logger, (record) => run.joinRace(scenario.name, topology, line, record));
+  const judgement = run.judge(outcome);
   switch (judgement.kind) {
     case "as-run":
       break;

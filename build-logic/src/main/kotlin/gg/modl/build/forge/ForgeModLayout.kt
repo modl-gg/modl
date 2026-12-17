@@ -10,6 +10,8 @@ object ForgeModLayout {
     const val MIXIN_PACKAGE = ModdedLayout.MIXIN_PACKAGE
     const val MIXIN_CONFIG = "modl-forge.mixins.json"
     const val REFMAP = "modl-forge.refmap.json"
+    const val NAMED_TO_RUNTIME_RESULT = "namedToIntermediaryMapping"
+    const val NAMED_TO_RUNTIME_PROPERTY = "modl.namedToRuntimeMappings"
     const val MIXIN_MIN_VERSION = "0.8"
     const val MIXIN_CONFIGS_ATTRIBUTE = "MixinConfigs"
     const val JAR_IN_JAR_METADATA = "META-INF/jarjar/metadata.json"
@@ -18,7 +20,6 @@ object ForgeModLayout {
     const val LOADER_MOD = "forge"
     const val MINECRAFT_MOD = "minecraft"
     const val LOADER_VERSION_RANGE = "[47,)"
-    const val ARCHIVE_NAME = "modl-forge"
     const val PROXY_COMPATIBLE_FORGE_MOD = "pcf"
     const val PROXY_COMPATIBLE_FORGE_NAME = "Proxy-Compatible-Forge"
 

@@ -25,16 +25,19 @@ public final class CommandOrigins {
     }
 
     private static CommandSourceFacts factsOf(CommandSourceStack stack) {
-        CommandSource source = ((CommandSourceStackAccess) stack).modl$source();
-        @Nullable Entity executor = stack.getEntity();
-        if (executor instanceof ServerPlayer player && PlayerCommandSources.of(player) == source) {
-            return new CommandSourceFacts(Source.PLAYER, player.getUUID(), Executor.SOURCE, null);
+        return factsOf(((CommandSourceStackAccess) stack).modl$source(), stack.getEntity(), stack.getServer());
+    }
+
+    static CommandSourceFacts factsOf(CommandSource source, @Nullable Entity executor, @Nullable MinecraftServer server) {
+        @Nullable ServerPlayer executingPlayer = OnlinePlayers.connected(executor, server);
+        if (executingPlayer != null && PlayerCommandSources.of(executingPlayer) == source) {
+            return new CommandSourceFacts(Source.PLAYER, executingPlayer.getUUID(), Executor.SOURCE, null);
         }
         Source declared = kindOf(source);
-        @Nullable UUID sourcePlayer = declared == Source.UNKNOWN ? playerIdOf(source, stack.getServer()) : null;
+        @Nullable UUID sourcePlayer = declared == Source.UNKNOWN ? playerIdOf(source, server) : null;
         Source kind = sourcePlayer != null ? Source.PLAYER : declared;
-        Executor executes = executorOf(executor, kind);
-        @Nullable UUID executorPlayer = executes == Executor.PLAYER && executor != null ? executor.getUUID() : null;
+        Executor executes = executorOf(executor, executingPlayer, kind);
+        @Nullable UUID executorPlayer = executes == Executor.PLAYER && executingPlayer != null ? executingPlayer.getUUID() : null;
         return new CommandSourceFacts(kind, sourcePlayer, executes, executorPlayer);
     }
 
@@ -46,13 +49,13 @@ public final class CommandOrigins {
     }
 
     private static @Nullable UUID playerIdOf(CommandSource source, @Nullable MinecraftServer server) {
-        @Nullable ServerPlayer player = PlayerCommandSources.playerOf(source, server);
+        @Nullable ServerPlayer player = OnlinePlayers.connected(PlayerCommandSources.playerOf(source, server), server);
         return player == null ? null : player.getUUID();
     }
 
-    private static Executor executorOf(@Nullable Entity executor, Source source) {
+    private static Executor executorOf(@Nullable Entity executor, @Nullable ServerPlayer executingPlayer, Source source) {
         if (executor == null) return Executor.NONE;
         if (source == Source.COMMAND_BLOCK && CommandBlockSources.isCommandBlockMinecart(executor)) return Executor.SOURCE;
-        return executor instanceof ServerPlayer ? Executor.PLAYER : Executor.ENTITY;
+        return executingPlayer != null ? Executor.PLAYER : Executor.ENTITY;
     }
 }

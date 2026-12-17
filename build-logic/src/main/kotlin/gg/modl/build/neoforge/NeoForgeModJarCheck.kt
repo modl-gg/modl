@@ -2,17 +2,15 @@ package gg.modl.build.neoforge
 
 import gg.modl.build.ArchiveEntries
 import gg.modl.build.linkage.ClassFile
+import gg.modl.build.mods.ForgeFamilyExpectations
+import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModsToml
+import gg.modl.build.mods.ModsTomlChecks
 import gg.modl.build.mods.ModuleJarRules
 import gg.modl.build.mods.ParsedModsToml
-import java.io.Serializable
 
-class NeoForgeModJarCheck(private val expected: Expectations) {
-    data class Adapter(val id: String, val minecraft: String) : Serializable
-
-    data class Expectations(val modId: String, val version: String, val adapters: List<Adapter>, val java: Int)
-
+class NeoForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
     fun check(jar: ArchiveEntries): List<String> {
         val toml = jar.text(NeoForgeModLayout.MOD_METADATA) ?: return listOf("missing ${NeoForgeModLayout.MOD_METADATA}")
         val parsed = runCatching { ParsedModsToml.parse(toml, NeoForgeModLayout.MOD_METADATA) }.getOrElse { return listOf(it.message.orEmpty()) }
@@ -23,24 +21,19 @@ class NeoForgeModJarCheck(private val expected: Expectations) {
 
     private fun metadataProblems(toml: ParsedModsToml): List<String> {
         val label = NeoForgeModLayout.MOD_METADATA
-        val problems = mutableListOf<String>()
-        if (toml.root["modLoader"] != ModsToml.MOD_LOADER) problems += "$label must use the ${ModsToml.MOD_LOADER} mod loader"
-        val mod = toml.tables("mods").singleOrNull() ?: return problems + "$label must declare exactly one mod"
-        if (mod["modId"] != expected.modId) problems += "$label must declare the mod ${expected.modId}"
-        if (mod["version"] != expected.version) problems += "$label version is not ${expected.version}"
+        val problems = ModsTomlChecks.commonProblems(label, toml, expected).toMutableList()
+        val dependencies = ModsTomlChecks.dependencies(toml, expected.modId)
         val configs = toml.tables("mixins").map { it["config"] }
         val expectedConfigs = expected.adapters.map { NeoForgeModLayout.mixinConfig(it.id) }
         if (configs.toSet() != expectedConfigs.toSet() || configs.size != expectedConfigs.size) {
             problems += "$label lists the mixin configurations $configs, but the adapters need $expectedConfigs"
         }
-        val dependencies = toml.tables("dependencies.${expected.modId}").associateBy { it["modId"] }
         val minecraft = dependencies[NeoForgeModLayout.MINECRAFT_MOD]
-        val supported = ModsToml.exactVersions(expected.adapters.map(Adapter::minecraft))
+        val supported = ModsToml.exactVersions(expected.adapters.map(ModAdapter::minecraft))
         if (minecraft?.get("type") != REQUIRED || minecraft["versionRange"] != supported) {
             problems += "$label must require Minecraft $supported, the releases its adapters cover"
         }
         if (dependencies[NeoForgeModLayout.LOADER_MOD]?.get("type") != REQUIRED) problems += "$label must require ${NeoForgeModLayout.LOADER_MOD}"
-        dependencies.values.filter { it["side"] != SERVER_SIDE }.forEach { problems += "$label dependency ${it["modId"]} must be server side" }
         return problems
     }
 
@@ -57,7 +50,7 @@ class NeoForgeModJarCheck(private val expected: Expectations) {
         return problems
     }
 
-    private fun adapterProblems(jar: ArchiveEntries, adapter: Adapter): List<String> {
+    private fun adapterProblems(jar: ArchiveEntries, adapter: ModAdapter): List<String> {
         val label = "the Minecraft ${adapter.minecraft} adapter"
         val problems = mutableListOf<String>()
         val adapterClass = jar.bytes(ModuleJarRules.classEntry(NeoForgeModLayout.adapterClass(adapter.id)))?.let(ClassFile::parseIfSupported)
@@ -84,7 +77,6 @@ class NeoForgeModJarCheck(private val expected: Expectations) {
 
     private companion object {
         const val REQUIRED = "required"
-        const val SERVER_SIDE = "SERVER"
         val ADAPTER_INTERFACE_NAME = NeoForgeModLayout.internalName(NeoForgeModLayout.ADAPTER_INTERFACE)
         val UNRELOCATED_ADAPTER_PATHS = NeoForgeModLayout.ADAPTER_SOURCE_PACKAGES.map { NeoForgeModLayout.internalName(it) + "/" }
         val GAME_PACKAGES = listOf("net/minecraft/", "net/neoforged/neoforge/", "org/spongepowered/asm/mixin/injection/")

@@ -2,10 +2,12 @@ package gg.modl.minecraft.modded.adapter.command;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConsoleLinesTest {
@@ -18,6 +20,22 @@ class ConsoleLinesTest {
 
         assertTrue(runsTyped(typed));
         assertFalse(runsTyped(typed));
+    }
+
+    @Test
+    void aTerminalLineIsTypedAsTheTrimmedTextItsHandlerQueues() {
+        String handed = Objects.requireNonNull(lines.terminalLine(readLine("  modl status  ")));
+
+        assertEquals("modl status", handed);
+        assertTrue(runsTyped(handed.trim()));
+    }
+
+    @Test
+    void aBlankTerminalLineMarksNothing() {
+        lines.terminalLine(readLine("   "));
+
+        assertFalse(runsTyped(""));
+        assertNull(lines.terminalLine(null));
     }
 
     @Test

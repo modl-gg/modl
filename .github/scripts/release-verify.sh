@@ -21,15 +21,19 @@ check_pin() {
   pin_field() {
     sed -n "s/^$1 //p" <<< "$pin"
   }
-  [ "$(head -n 1 <<< "$pin")" = "modl-embedded-payload 1" ] || fail "The $label jar has no embedded payload pin"
+  [ "$(head -n 1 <<< "$pin")" = "modl-embedded-payload 1" ] || fail "$label has no embedded payload pin"
   [ "$(pin_field version)" = "$VERSION" ] && [ "$(pin_field sha256)" = "$(sha256sum "$embedded" | cut -d' ' -f1)" ] \
     && [ "$(pin_field size)" = "$(stat -c %s "$embedded")" ] \
-    || fail "The $label jar does not pin modl-embedded-$VERSION.zip, so its first embedded start would refuse the release"
+    || fail "$label does not pin modl-embedded-$VERSION.zip, so its first embedded start would refuse the release"
 }
-check_pin "$DIST_DIR/modl-$VERSION.jar" plugin
-mods=(fabric:Fabric neoforge:NeoForge forge:Forge)
-for mod in "${mods[@]}"; do
-  check_pin "$DIST_DIR/modl-${mod%%:*}-$VERSION.jar" "${mod#*:} mod"
+artifacts="$("$(dirname "$0")/release-artifacts.sh" "$ENVELOPE")"
+host_jars=()
+while read -r file; do
+  if [[ "$file" == *.jar && "$file" != modl-server-* ]]; then host_jars+=("$file"); fi
+done <<< "$artifacts"
+[ "${#host_jars[@]}" -gt 0 ] || fail "The signed release lists no plugin or mod jar"
+for jar in "${host_jars[@]}"; do
+  check_pin "$DIST_DIR/$jar" "$jar"
 done
 
 keys_in() {
@@ -43,9 +47,8 @@ nested_keys() {
   keys_in "$work/nested.jar" gg/modl/update/release-keys.txt
 }
 expected="$(cat "$KEYS_FILE")"
-[ "$(keys_in "$DIST_DIR/modl-$VERSION.jar" gg/modl/update/release-keys.txt)" = "$expected" ] || fail "The plugin jar carries other keys"
-for mod in "${mods[@]}"; do
-  [ "$(keys_in "$DIST_DIR/modl-${mod%%:*}-$VERSION.jar" gg/modl/update/release-keys.txt)" = "$expected" ] || fail "The ${mod#*:} mod jar carries other keys"
+for jar in "${host_jars[@]}"; do
+  [ "$(keys_in "$DIST_DIR/$jar" gg/modl/update/release-keys.txt)" = "$expected" ] || fail "$jar carries other keys"
 done
 server_keys="$(nested_keys "$DIST_DIR/modl-server-$VERSION.jar" '^BOOT-INF/lib/update-protocol-.*\.jar$')"
 [ "$server_keys" = "$expected" ] || fail "The server jar carries other keys"

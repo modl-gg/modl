@@ -133,7 +133,7 @@ function botGateway(state: EnvironmentState): Record<string, Record<string, unkn
     listenPort: CONTAINER_PORTS.game,
     hostPort: entryGamePort(state),
   };
-  return { [BOT_GATEWAY_SERVICE]: botGatewayService(route, version) };
+  return { [BOT_GATEWAY_SERVICE]: botGatewayService(route, version, state.helperCpus[BOT_GATEWAY_SERVICE]) };
 }
 
 function cpuLimit(cpus: number | null): Record<string, unknown> {
@@ -233,7 +233,7 @@ function withStaticAddresses(prefix: string, services: Record<string, object>): 
 }
 
 export function renderCompose(state: EnvironmentState, services: Record<string, object>, include: ComposeInclude[] = []): string {
-  const mirror = state.options.updateFixture ? { [RELEASE_MIRROR_SERVICE]: releaseMirrorService(state.project) } : {};
+  const mirror = state.options.updateFixture ? { [RELEASE_MIRROR_SERVICE]: releaseMirrorService(state.project, state.helperCpus[RELEASE_MIRROR_SERVICE]) } : {};
   const prefix = `10.231.${String(slotSubnetOctet(TOPOLOGY_SUBNETS[state.topology]))}`;
   writeContainerIdentity(state);
   return yamlText({

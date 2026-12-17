@@ -1,14 +1,14 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { artifactPath, ensureArtifact, jarsUnder, SOFTWARE_NAMES, type ArtifactPin, type ArtifactRef } from "./artifacts";
 import type { ServerConsole } from "./console";
 import { ConnectedPlatforms, type ConnectedPlatform } from "./contract";
 import { runOneShot } from "./docker";
-import { catalogLoaderVersion, installerPin, type ForgeFamilyLoader } from "./forge-artifacts";
+import { catalogLoaderVersion, installerPin } from "./forge-artifacts";
 import { temurinJre } from "./java-runtime";
 import type { Logger } from "./log";
-import { modReloadRefusal, VanillaTraits } from "./mod-servers";
-import { MOD_TARGETS, packetEventsMissing, type ModTarget } from "./mod-targets";
+import { modReloadRefusal, VanillaTraits, type OneShotStart } from "./mod-servers";
+import { MOD_TARGETS, packetEventsMissing, type ForgeFamilyLoader, type ModTarget } from "./mod-targets";
 import { baseJvmOptions, PEACEFUL_FLAT_WORLD, type ForwardingKind, type GameServerBuild, type PaperLaunch, type ServerInstall } from "./paper";
 import { packetEventsVersion } from "./packetevents-artifacts";
 import { ARTIFACT_DIR } from "./paths";
@@ -20,6 +20,7 @@ import { writeText } from "./util";
 
 const CONTAINER_INSTALL_DIR = "/server";
 const STAGING_MOUNT = "/install";
+const ONE_SHOT_DATA_DIR = "/data";
 const LIBRARIES = "libraries";
 const LAUNCH_ARGUMENTS = "modl-launch-arguments.txt";
 const RELATIVE_LIBRARIES = new RegExp(`(^|[\\s:=])${LIBRARIES}(?=/|\\s|$)`, "gm");
@@ -60,6 +61,7 @@ export interface ForgeFamilyVersion {
   loader: ForgeFamilyLoader;
   vanilla: VanillaTraits;
   loaderVersion: string;
+  installer: ArtifactPin;
   java: number;
   packetEventsMissing: string | null;
 }
@@ -121,7 +123,7 @@ export class ForgeFamilyBuild implements GameServerBuild {
   }
 
   private get installer(): ArtifactPin {
-    return installerPin(this.target.loader, this.target.loaderVersion);
+    return this.target.installer;
   }
 
   private get installName(): string {
@@ -181,6 +183,23 @@ export class ForgeFamilyBuild implements GameServerBuild {
     await installMods(install.dir, [...mods, requireModJar(this.target.loader)]);
   }
 
+  async startOnce(serverDir: string, timeoutMs: number): Promise<OneShotStart> {
+    mkdirSync(serverDir, { recursive: true });
+    writeText(join(serverDir, "eula.txt"), "eula=true\n");
+    await installMods(serverDir, [requireModJar(this.target.loader)]);
+    const result = await runOneShot({
+      image: temurinJre(this.target.java),
+      user: hostUser(),
+      workdir: ONE_SHOT_DATA_DIR,
+      volumes: [`${this.installDir}:${CONTAINER_INSTALL_DIR}:ro`, `${serverDir}:${ONE_SHOT_DATA_DIR}`],
+      environment: { HOME: "/tmp" },
+      command: ["java", `@${CONTAINER_INSTALL_DIR}/${LAUNCH_ARGUMENTS}`, "nogui"],
+      timeoutMs,
+      allowFailure: true,
+    });
+    return { exitCode: result.code, output: `${result.stdout}${result.stderr}` };
+  }
+
   worldRules(): readonly string[] {
     return this.target.vanilla.worldRules();
   }
@@ -199,6 +218,7 @@ function forgeFamilyBuild(loader: ForgeFamilyLoader, target: ModTarget): ForgeFa
     loader,
     vanilla: new VanillaTraits(target.minecraft),
     loaderVersion: catalogLoaderVersion(loader, target),
+    installer: installerPin(loader, catalogLoaderVersion(loader, target)),
     java: target.java,
     packetEventsMissing: packetEventsMissing(target, packetEventsVersion()),
   });

@@ -1,5 +1,7 @@
 package gg.modl.minecraft.modded.adapter.command;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
@@ -23,6 +25,13 @@ public final class ConsoleLines {
     public synchronized void typed(String line) {
         if (typed.size() == PENDING_LIMIT) typed.removeFirst();
         typed.addLast(line);
+    }
+
+    public @Nullable String terminalLine(@Nullable String line) {
+        if (line == null) return null;
+        String trimmed = line.trim();
+        if (!trimmed.isEmpty()) typed(trimmed);
+        return trimmed;
     }
 
     public <T> T perform(String line, Supplier<T> command) {

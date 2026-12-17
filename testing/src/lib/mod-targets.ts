@@ -7,6 +7,27 @@ export const MOD_LOADERS = ["fabric", "neoforge", "forge"] as const;
 
 export type ModLoaderId = (typeof MOD_LOADERS)[number];
 
+export type ForgeFamilyLoader = Exclude<ModLoaderId, "fabric">;
+
+function isForgeFamilyLoader(loader: ModLoaderId): loader is ForgeFamilyLoader {
+  return loader !== "fabric";
+}
+
+export const FORGE_FAMILY_LOADERS: readonly ForgeFamilyLoader[] = MOD_LOADERS.filter(isForgeFamilyLoader);
+
+export const MOD_LOADER_NAMES = { fabric: "Fabric", neoforge: "NeoForge", forge: "Forge" } as const satisfies Record<ModLoaderId, string>;
+
+interface ProxyForwardingMods {
+  installed: string;
+  detected: readonly string[];
+}
+
+export const PROXY_FORWARDING_MODS: Readonly<Record<ModLoaderId, ProxyForwardingMods>> = {
+  fabric: { installed: "FabricProxy-Lite", detected: ["FabricProxy-Lite"] },
+  neoforge: { installed: "Proxy-Compatible-Forge", detected: ["Proxy-Compatible-Forge", "NeoVelocity"] },
+  forge: { installed: "Proxy-Compatible-Forge", detected: ["Proxy-Compatible-Forge"] },
+};
+
 const PLATFORMS_DIRECTORY = join(REPO_ROOT, "minecraft", "platforms");
 export const MOD_TARGETS_SCHEMA_FILE = join(PLATFORMS_DIRECTORY, "targets.schema.json");
 const RELEASE = /^\d+(\.\d+)+$/;

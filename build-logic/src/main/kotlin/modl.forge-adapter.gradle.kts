@@ -1,13 +1,13 @@
+import gg.modl.build.FileSystemProperty
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModuleHost
-import gg.modl.build.VerifyPlatformLinkage
 import gg.modl.build.forge.ForgeModLayout
 import gg.modl.build.forge.WriteForgeMixinConfig
 import gg.modl.build.library
 import gg.modl.build.modlArtifact
+import gg.modl.build.mods.AdapterLinkage
 import gg.modl.build.mods.ModAdapterSources
-import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModTarget
 import gg.modl.build.mods.ModlClasspath
@@ -17,6 +17,7 @@ import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import net.ltgt.gradle.errorprone.errorprone
 import net.neoforged.moddevgradle.legacyforge.dsl.LegacyForgeExtension
 import net.neoforged.moddevgradle.legacyforge.dsl.MixinExtension
+import net.neoforged.nfrtgradle.CreateMinecraftArtifacts
 
 plugins {
     id("modl.java")
@@ -119,18 +120,7 @@ sourceSets.main {
 
 val reobfJar = tasks.named<Jar>("reobfJar")
 
-val shippedMod = configurations.dependencyScope("shippedMod")
-val shippedModJar = configurations.resolvable("shippedModJar") {
-    extendsFrom(shippedMod.get())
-    isTransitive = false
-    attributes {
-        modlArtifact(objects, ModlArtifacts.RELEASE_JAR)
-    }
-}
-
-dependencies {
-    "shippedMod"(project(ModLoader.FORGE.distributionPath))
-}
+val linkage = AdapterLinkage.of(project, target)
 
 val linkageJar = tasks.register<ShadowJar>("linkageJar") {
     group = "build"
@@ -141,24 +131,15 @@ val linkageJar = tasks.register<ShadowJar>("linkageJar") {
     ModRelocations.ALL.forEach { relocation -> relocate(relocation.pattern, relocation.destination) }
 }
 
-val gameLibraries = configurations.compileClasspath.map { classpath -> classpath.filter { it.isFile } }
+linkage.verify("verifyModLinkage", "the Forge mod, read as its relocated classes before reobfuscation,",
+    linkageJar.flatMap { it.archiveFile }, ForgeModLayout.MOD_METADATA, ForgeModLayout.SERVER_PROVIDED_PACKAGES,
+    configure = { runtimeLoadedLibraries.from(linkage.shippedModJar) }, platform = { entryPoint = ForgeModLayout.MOD_CLASS })
 
-val verifyModLinkage = tasks.register<VerifyPlatformLinkage>("verifyModLinkage") {
-    group = "verification"
-    description = "Verifies that every class the Forge mod reaches loads on Java ${target.java} and links against the libraries " +
-        "Minecraft ${target.minecraft} and Forge $forgeBuild provide, reading the mod's own relocated classes before reobfuscation"
-    pluginJar = linkageJar.flatMap { it.archiveFile }
-    runtimeLoadedLibraries.from(shippedModJar)
-    report = layout.buildDirectory.file("verify-mod-linkage/report.txt")
-    platform(ForgeModLayout.MOD_METADATA, javaVersion = target.java) {
-        entryPoint = ForgeModLayout.MOD_CLASS
-        serverLibraryPackages.addAll(ForgeModLayout.SERVER_PROVIDED_PACKAGES)
-        serverLibraries.from(gameLibraries)
-    }
-}
+val namedToRuntimeMappings = layout.file(tasks.named<CreateMinecraftArtifacts>("createMinecraftArtifacts")
+    .flatMap { it.additionalResults.getting(ForgeModLayout.NAMED_TO_RUNTIME_RESULT) })
 
-tasks.check {
-    dependsOn(verifyModLinkage)
+tasks.test {
+    jvmArgumentProviders.add(FileSystemProperty(ForgeModLayout.NAMED_TO_RUNTIME_PROPERTY, namedToRuntimeMappings))
 }
 
 tasks.assemble {

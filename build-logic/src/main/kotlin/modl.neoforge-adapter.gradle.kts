@@ -2,9 +2,9 @@ import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModuleHost
-import gg.modl.build.VerifyPlatformLinkage
 import gg.modl.build.library
 import gg.modl.build.modlArtifact
+import gg.modl.build.mods.AdapterLinkage
 import gg.modl.build.mods.ModAdapterSources
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModRelocations
@@ -170,42 +170,18 @@ tasks.jar {
     archiveClassifier = "plain"
 }
 
-val shippedMod = configurations.dependencyScope("shippedMod")
-val shippedModJar = configurations.resolvable("shippedModJar") {
-    extendsFrom(shippedMod.get())
-    isTransitive = false
-    attributes {
-        modlArtifact(objects, ModlArtifacts.RELEASE_JAR)
-    }
-}
+val linkage = AdapterLinkage.of(project, target)
+val shippedModJarFile = layout.file(linkage.shippedModFile)
 
-dependencies {
-    "shippedMod"(project(ModLoader.NEOFORGE.distributionPath))
-}
+fun linkage(name: String, entryPoint: String, reached: String, gates: Set<String> = emptySet()) =
+    linkage.verify(name, "$reached in the shipped NeoForge mod", shippedModJarFile, NeoForgeModLayout.MOD_METADATA,
+        NeoForgeModLayout.SERVER_PROVIDED_PACKAGES, platform = {
+            this.entryPoint = entryPoint
+            runtimeGates.addAll(gates)
+        })
 
-val gameLibraries = configurations.compileClasspath.map { classpath -> classpath.filter { it.isFile } }
-val shippedModFile = shippedModJar.flatMap { it.elements }.map { it.single().asFile }
-
-fun linkage(name: String, entryPoint: String, reached: String, gates: Set<String> = emptySet()) = tasks.register<VerifyPlatformLinkage>(name) {
-    group = "verification"
-    description = "Verifies that every class $reached reaches in the shipped NeoForge mod loads on Java ${target.java} and links " +
-        "against the libraries Minecraft ${target.minecraft} and NeoForge $neoForgeVersion provide"
-    pluginJar.fileProvider(shippedModFile)
-    report = layout.buildDirectory.file("$name/report.txt")
-    platform(NeoForgeModLayout.MOD_METADATA, javaVersion = target.java) {
-        this.entryPoint = entryPoint
-        runtimeGates.addAll(gates)
-        serverLibraryPackages.addAll(NeoForgeModLayout.SERVER_PROVIDED_PACKAGES)
-        serverLibraries.from(gameLibraries)
-    }
-}
-
-val verifyAdapterLinkage = linkage("verifyAdapterLinkage", NeoForgeModLayout.adapterClass(adapterProject), "the Minecraft ${target.minecraft} adapter")
-val verifyModLinkage = linkage("verifyModLinkage", NeoForgeModLayout.MOD_CLASS, "the mod class", setOf(NeoForgeModLayout.ADAPTERS_CLASS))
-
-tasks.check {
-    dependsOn(verifyAdapterLinkage, verifyModLinkage)
-}
+linkage("verifyAdapterLinkage", NeoForgeModLayout.adapterClass(adapterProject), "the Minecraft ${target.minecraft} adapter")
+linkage("verifyModLinkage", NeoForgeModLayout.MOD_CLASS, "the mod class", setOf(NeoForgeModLayout.ADAPTERS_CLASS))
 
 tasks.assemble {
     dependsOn(shadowJar)

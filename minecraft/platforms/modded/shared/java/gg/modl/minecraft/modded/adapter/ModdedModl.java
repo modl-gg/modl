@@ -106,16 +106,6 @@ final class ModdedModl implements ServerEvents {
     }
 
     @Override
-    public boolean allowsChat(ServerPlayer sender, String message) {
-        return PlayerHooks.allowsChat(sender, message);
-    }
-
-    @Override
-    public void chatDelivered(ServerPlayer sender, String message) {
-        PlayerHooks.chatDelivered(sender, message);
-    }
-
-    @Override
     public void commandsRegistered(CommandDispatcher<CommandSourceStack> dispatcher) {
         commands.dispatcherBuilt(dispatcher);
         serverCommands.register(dispatcher);

@@ -1,4 +1,4 @@
-import { VIA_BOT_VERSION } from "./bot-versions";
+import { botsNeedVia, botVersionFor } from "./bot-versions";
 import type { ServerConsole } from "./console";
 import { compareReleases } from "./mod-targets";
 import { answersNoon, DAY_TIMELINE_QUERY, DAYTIME_QUERY, MODERN_WORLD_RULES, NOON, type TimeOfDayQuery } from "./paper";
@@ -19,11 +19,11 @@ export class VanillaTraits {
   }
 
   get botsNeedVia(): boolean {
-    return this.hasDayTimeline;
+    return botsNeedVia(this.minecraft);
   }
 
   get botVersion(): string {
-    return this.botsNeedVia ? VIA_BOT_VERSION : this.minecraft;
+    return botVersionFor(this.minecraft);
   }
 
   worldRules(): readonly string[] {
@@ -41,6 +41,11 @@ export class VanillaTraits {
   answersNoon(timeOfDay: string): boolean {
     return answersNoon(timeOfDay);
   }
+}
+
+export interface OneShotStart {
+  exitCode: number;
+  output: string;
 }
 
 export function modReloadRefusal(software: string): string {

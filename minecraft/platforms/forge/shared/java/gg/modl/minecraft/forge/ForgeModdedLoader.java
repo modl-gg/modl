@@ -96,7 +96,6 @@ final class ForgeModdedLoader implements ModdedLoader {
             if (left.getEntity() instanceof ServerPlayer player) events.playerLeft(player);
         });
         ForgeEvents.on(RegisterCommandsEvent.class, registering -> events.commandsRegistered(registering.getDispatcher()));
-        ForgeChat.listen(events);
         ForgeVerdicts.listen();
         ForgeWorldGuards.register();
     }

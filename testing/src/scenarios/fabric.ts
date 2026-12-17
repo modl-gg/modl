@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { ConsolePatterns } from "../lib/contract";
 import { ensureArtifact, type ArtifactPin } from "../lib/artifacts";
@@ -11,7 +11,7 @@ import { FABRIC_LINE_NAMES } from "../lib/state";
 import { MODS_FOLDER } from "../lib/topologies/server-files";
 import { escapeRegExp } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { expectMenusUnavailable } from "./mod-servers";
+import { expectMenusUnavailable, expectRefusedStart } from "./mod-servers";
 
 const PACKETEVENTS_MOD = /^packetevents-fabric-.*\.jar$/;
 const HELD_MODS = "held-mods";
@@ -23,9 +23,6 @@ const SUPPORTED_MINECRAFT = REFUSED_START_LINE.slice("fabric-".length);
 const REFUSED_START_JAVA = 21;
 const REFUSED_START_LINES = [REFUSED_START_LINE] as const;
 const REFUSED_START_TIMEOUT_MS = 240_000;
-const REFUSED_STEP_TIMEOUT_MS = 900_000;
-const MODL_CONSOLE_TAG = "[modl]";
-const OUTPUT_TAIL_LINES = 40;
 
 function refusedMod(mod: ShippedFabricMod): string {
   return `Mod '${escapeRegExp(mod.modName)}' \\(${escapeRegExp(mod.modId)}\\) \\S+`;
@@ -97,7 +94,7 @@ export const fabricWithoutPacketEvents = defineScenario({
   },
 });
 
-interface RefusedStart {
+interface FabricRefusedStart {
   minecraft: string;
   serverDir: string;
   fabricApi: ArtifactPin | null;
@@ -105,29 +102,19 @@ interface RefusedStart {
   expectations: readonly (readonly [string, RegExp])[];
 }
 
-async function expectRefusedStart(t: ScenarioContext, refused: RefusedStart): Promise<void> {
-  const attempt = await t.step(
-    `a Fabric ${refused.minecraft} server starts with the modl mod${refused.fabricApi === null ? " and no Fabric API" : " and Fabric API"}`,
-    async () => {
+async function expectFabricRefusedStart(t: ScenarioContext, refused: FabricRefusedStart): Promise<void> {
+  await expectRefusedStart(t, {
+    starting: `a Fabric ${refused.minecraft} server starts with the modl mod${refused.fabricApi === null ? " and no Fabric API" : " and Fabric API"}`,
+    refusal: `Fabric Loader refuses the mod ${refused.reason}, and modl never loads`,
+    serverDir: refused.serverDir,
+    exitsWithError: true,
+    expectations: refused.expectations,
+    start: async () => {
       const installDir = await installFabricServer(refused.minecraft, catalogFabricLoader(), REFUSED_START_JAVA, t.logger);
       const fabricApi = refused.fabricApi === null ? [] : [await ensureArtifact(refused.fabricApi, t.logger)];
-      rmSync(refused.serverDir, { recursive: true, force: true });
-      mkdirSync(refused.serverDir, { recursive: true });
       return startFabricServerOnce(installDir, refused.serverDir, REFUSED_START_JAVA, [...fabricApi, requireModJar("fabric")], REFUSED_START_TIMEOUT_MS);
     },
-    { timeoutMs: REFUSED_STEP_TIMEOUT_MS },
-  );
-  try {
-    await t.step(`Fabric Loader refuses the mod ${refused.reason}, and modl never loads`, () => {
-      t.evidence("server output", attempt.output.split("\n").slice(-OUTPUT_TAIL_LINES));
-      t.check("the server stops with an error", attempt.exitCode !== 0, { exitCode: attempt.exitCode });
-      for (const [name, pattern] of refused.expectations) t.expectMatch(name, attempt.output, pattern);
-      t.check("modl prints nothing", !attempt.output.includes(MODL_CONSOLE_TAG));
-      t.check("modl creates no data folder", !existsSync(join(refused.serverDir, "config", "modl")));
-    });
-  } finally {
-    rmSync(refused.serverDir, { recursive: true, force: true });
-  }
+  });
 }
 
 export const fabricUnsupportedMinecraft = defineScenario({
@@ -138,7 +125,7 @@ export const fabricUnsupportedMinecraft = defineScenario({
   lines: REFUSED_START_LINES,
   async run(t: ScenarioContext) {
     const mod = await readShippedFabricMod(requireModJar("fabric"));
-    await expectRefusedStart(t, {
+    await expectFabricRefusedStart(t, {
       minecraft: UNSUPPORTED_MINECRAFT,
       serverDir: join(RUNTIME_DIR, "fabric-unsupported-minecraft"),
       fabricApi: fabricApiPin(UNSUPPORTED_MINECRAFT_FABRIC_API),
@@ -159,7 +146,7 @@ export const fabricWithoutFabricApi = defineScenario({
   lines: REFUSED_START_LINES,
   async run(t: ScenarioContext) {
     const mod = await readShippedFabricMod(requireModJar("fabric"));
-    await expectRefusedStart(t, {
+    await expectFabricRefusedStart(t, {
       minecraft: SUPPORTED_MINECRAFT,
       serverDir: join(RUNTIME_DIR, "fabric-without-fabric-api"),
       fabricApi: null,

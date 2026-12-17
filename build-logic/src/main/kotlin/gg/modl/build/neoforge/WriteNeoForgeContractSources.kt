@@ -60,14 +60,12 @@ abstract class WriteNeoForgeContractSources : DefaultTask() {
                 appendLine("import org.jspecify.annotations.Nullable;")
                 appendLine()
                 appendLine("public final class $simpleName {")
-                appendLine("    public static final String SUPPORTED = ${ModsToml.quoted(adapters.keys.joinToString(", "))};")
-                appendLine()
                 appendLine("    private $simpleName() {")
                 appendLine("    }")
                 appendLine()
                 lookup("adapterId", adapters.mapValues { it.value })
                 appendLine()
-                lookup("adapterClass", adapters.mapValues { NeoForgeModLayout.adapterClass(it.value) })
+                lookup("adapterClass", adapters.mapValues { NeoForgeModLayout.adapterClass(it.value) }, "throw new IllegalStateException(\"modl has no adapter for Minecraft \" + minecraft)")
                 appendLine()
                 appendLine("    public static String mixinList(String adapterId) {")
                 appendLine("        return ${ModsToml.quoted("/" + NeoForgeModLayout.MIXIN_LISTS_DIRECTORY + "/")} + adapterId + ${ModsToml.quoted(NeoForgeModLayout.MIXIN_LIST_SUFFIX)};")
@@ -76,11 +74,11 @@ abstract class WriteNeoForgeContractSources : DefaultTask() {
             }
         }
 
-        private fun StringBuilder.lookup(method: String, values: Map<String, String>) {
-            appendLine("    public static @Nullable String $method(String minecraft) {")
+        private fun StringBuilder.lookup(method: String, values: Map<String, String>, otherwise: String? = null) {
+            appendLine("    public static ${if (otherwise == null) "@Nullable " else ""}String $method(String minecraft) {")
             appendLine("        switch (minecraft) {")
             values.forEach { (minecraft, value) -> appendLine("            case ${ModsToml.quoted(minecraft)}: return ${ModsToml.quoted(value)};") }
-            appendLine("            default: return null;")
+            appendLine("            default: ${otherwise ?: "return null"};")
             appendLine("        }")
             appendLine("    }")
         }

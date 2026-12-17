@@ -23,7 +23,6 @@ object NeoForgeModLayout {
     const val MIXIN_LIST_SUFFIX = ".txt"
     const val MIXIN_MIN_VERSION = "0.8"
     const val MODULE_NAME = "gg.modl.neoforge"
-    const val ARCHIVE_NAME = "modl-neoforge"
     const val LOADER_MOD = "neoforge"
     const val MINECRAFT_MOD = "minecraft"
     const val PROXY_COMPATIBLE_FORGE_MOD = "pcf"

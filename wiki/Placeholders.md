@@ -2,7 +2,7 @@
 
 ## In-game messages
 
-Put only the keys you change in `plugins/modl/locale/<locale>.yml`; they are merged over the bundled text, so later updates still reach every other message. Run `/modl reload`. Bundled texts: `minecraft/core/src/main/resources/locale/` in the repository.
+Put only the keys you change in `plugins/modl/locale/<locale>.yml`; they are merged over the bundled text, so later updates still reach every other message. Run `/modl reload`. Bundled texts: `minecraft/core/src/main/resources/gg/modl/minecraft/core/locale/` in the repository.
 
 - Colors: `&` codes (`&c`, `&l`), or MiniMessage color and style tags: `<red>`, `<bold>`, `<#ff8800>`, `<color:#ff8800>`. Other MiniMessage tags (click, hover, gradients) are removed.
 - Typed text is shown as typed, without applying its `&` codes or tags: chat, report content, staff notes, warning reasons, and issued reasons in staff menus and prints.

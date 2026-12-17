@@ -30,7 +30,7 @@ import {
   type UpOptions,
 } from "./state";
 import { containerName, projectName } from "./topologies/compose";
-import { containerCpus } from "./topologies/cpu-budget";
+import { budgetedContainers, containerCpus, helperContainers } from "./topologies/cpu-budget";
 import { publishedPorts, TOPOLOGIES } from "./topologies/index";
 import { BOT_GATEWAY_SERVICE, botGatewayVersion, waitForBotGateway } from "./topologies/bot-gateway";
 import { RELEASE_MIRROR_SERVICE, ReleaseMirror } from "./topologies/release-mirror";
@@ -64,7 +64,7 @@ function buildState(
 ): EnvironmentState {
   const topology = definition.name;
   const specs = definition.servers(options);
-  const cpus = containerCpus(specs, settings().cpuBudget);
+  const cpus = containerCpus(budgetedContainers(specs, options), settings().cpuBudget);
   const servers = Object.fromEntries(
     specs.map((spec) => [
       spec.name,
@@ -108,6 +108,10 @@ function buildState(
     },
     memberDetection: reuse?.memberDetection ?? [],
     connectPending: true,
+    helperCpus: Object.fromEntries(helperContainers(options).flatMap(({ name }) => {
+      const share = cpus.get(name);
+      return share === undefined ? [] : [[name, share] as const];
+    })),
   };
 }
 

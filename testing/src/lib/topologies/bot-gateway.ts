@@ -28,7 +28,7 @@ export function botGatewayVersion(options: LineChoice): string | null {
   return lineOf(options).paper.botGateway;
 }
 
-export function botGatewayService(route: GatewayRoute, backendVersion: string): Record<string, unknown> {
+export function botGatewayService(route: GatewayRoute, backendVersion: string, cpus: number | undefined): Record<string, unknown> {
   return {
     image: temurinJre(GATEWAY_JAVA),
     container_name: route.container,
@@ -48,6 +48,7 @@ export function botGatewayService(route: GatewayRoute, backendVersion: string): 
     tmpfs: [`${GATEWAY_WORK_DIR}:size=64m,mode=1777`],
     mem_limit: `${String(BOT_GATEWAY_MEMORY_MB)}m`,
     memswap_limit: `${String(BOT_GATEWAY_MEMORY_MB)}m`,
+    ...(cpus === undefined ? {} : { cpus }),
     cap_drop: ["ALL"],
     security_opt: ["no-new-privileges:true"],
     restart: "no",

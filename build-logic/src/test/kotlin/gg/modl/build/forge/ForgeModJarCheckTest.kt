@@ -1,6 +1,8 @@
 package gg.modl.build.forge
 
 import gg.modl.build.PluginJarContents
+import gg.modl.build.mods.ForgeFamilyExpectations
+import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlDependency
@@ -12,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ForgeModJarCheckTest {
-    private val check = ForgeModJarCheck(ForgeModJarCheck.Expectations(MOD_ID, VERSION, MINECRAFT, JAVA, setOf(MIXIN_EXTRAS)))
+    private val check = ForgeModJarCheck(ForgeFamilyExpectations(MOD_ID, VERSION, listOf(ModAdapter("v1_20_1", MINECRAFT)), JAVA, setOf(MIXIN_EXTRAS)))
 
     @Test
     fun theLayoutForgeLoadsPasses() {

@@ -10,6 +10,8 @@ import { replaceSharedFiles } from "../shared-files";
 import { removePath } from "../util";
 
 export const RELEASE_MIRROR_SERVICE = "releases";
+export const RELEASE_MIRROR_MEMORY_MB = 256;
+const MIRROR_HEAP_MB = 96;
 
 const PORT = 8000;
 const MOUNT = "/releases";
@@ -25,15 +27,18 @@ export function releaseMirrorEnvironment(updateFixture: boolean): Record<string,
   return updateFixture ? { MODL_UPDATE_BASE_URL: RELEASE_MIRROR_URL } : {};
 }
 
-export function releaseMirrorService(project: string): Record<string, unknown> {
+export function releaseMirrorService(project: string, cpus: number | undefined): Record<string, unknown> {
   return {
     image: temurinJre(PANEL_JAVA_VERSION),
     container_name: mirrorContainer(project),
     labels: harnessLabels(),
     user: hostUser(),
-    command: ["java", "-m", "jdk.httpserver", "-b", "0.0.0.0", "-p", String(PORT), "-d", MOUNT, "-o", "info"],
+    command: ["java", `-Xmx${String(MIRROR_HEAP_MB)}M`, "-m", "jdk.httpserver", "-b", "0.0.0.0", "-p", String(PORT), "-d", MOUNT, "-o", "info"],
     volumes: [`${RELEASE_MIRROR_DIR}:${MOUNT}:ro`],
     read_only: true,
+    mem_limit: `${String(RELEASE_MIRROR_MEMORY_MB)}m`,
+    memswap_limit: `${String(RELEASE_MIRROR_MEMORY_MB)}m`,
+    ...(cpus === undefined ? {} : { cpus }),
     cap_drop: ["ALL"],
     security_opt: ["no-new-privileges:true"],
     restart: "no",

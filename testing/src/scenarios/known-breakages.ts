@@ -2,11 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { ARTIFACTS, isArtifactId, type ArtifactId } from "../lib/artifacts";
-import { lineNamed } from "../lib/lines";
+import { lineOf, type LineChoice } from "../lib/lines";
 import { HARNESS_ROOT } from "../lib/paths";
 import { isLineName, LINE_NAMES, TOPOLOGY_NAMES, type LineName, type TopologyName } from "../lib/state";
 import { errorMessage } from "../lib/util";
-import type { KnownJoinRace, KnownOccurrence, ScenarioReport, StepRecord } from "./framework";
+import type { ScenarioReport, StepRecord } from "./framework";
+import { problemText, type KnownJoinRace, type KnownOccurrence } from "./join-race";
 
 export const KNOWN_BREAKAGES_FILE = join(HARNESS_ROOT, "known-breakages.json");
 
@@ -99,7 +100,7 @@ export type Judgement =
 
 export type JudgedStatus = Judgement["status"];
 
-export type PinnedVersion = (key: PinKey) => string;
+export type PinnedVersion = (key: PinKey, run?: LineChoice) => string;
 
 export function worthRetrying(judgement: Judgement): boolean {
   return judgement.kind === "as-run" && (judgement.status === "failed" || judgement.status === "inconclusive");
@@ -125,12 +126,12 @@ export function settleRetry(first: Judgement, retry: Judgement): SettledRetry {
   }
 }
 
-function harnessPin(key: PinKey): string {
+function harnessPin(key: PinKey, run?: LineChoice): string {
   switch (key.kind) {
     case "artifact":
       return ARTIFACTS[key.artifact].version;
     case "server":
-      return lineNamed(key.line).paper.buildPin;
+      return lineOf(run?.line === key.line ? run : { line: key.line }).paper.buildPin;
   }
 }
 
@@ -166,9 +167,12 @@ export class KnownBreakages {
   private readonly entries: readonly KnownBreakage[];
   private readonly pinnedVersion: PinnedVersion;
 
-  private constructor(entries: readonly KnownBreakage[], pinnedVersion: PinnedVersion) {
+  private readonly run: LineChoice | undefined;
+
+  private constructor(entries: readonly KnownBreakage[], pinnedVersion: PinnedVersion, run?: LineChoice) {
     this.entries = entries;
     this.pinnedVersion = pinnedVersion;
+    this.run = run;
   }
 
   static parse(raw: unknown, scenarioNames: readonly string[], pinnedVersion: PinnedVersion = HARNESS_PINS): KnownBreakages {
@@ -184,6 +188,10 @@ export class KnownBreakages {
     return KnownBreakages.parse(raw, scenarioNames);
   }
 
+  forRun(run: LineChoice): KnownBreakages {
+    return new KnownBreakages(this.entries, this.pinnedVersion, run);
+  }
+
   all(): readonly KnownBreakage[] {
     return this.entries;
   }
@@ -194,7 +202,7 @@ export class KnownBreakages {
         (entry.scenarios === "all" || entry.scenarios.includes(scenario)) &&
         entry.topologies.includes(topology) &&
         entry.lines.includes(line) &&
-        entry.pins.every((pin) => this.pinnedVersion(pin.key) === pin.version),
+        entry.pins.every((pin) => this.pinnedVersion(pin.key, this.run) === pin.version),
     );
   }
 
@@ -222,7 +230,8 @@ export class KnownBreakages {
       }
       case "failed": {
         const evidence = failureEvidence(report);
-        const serverEvidence = (failingStep(report)?.knownProblems ?? []).map((problem) => [problem.message, ...problem.trace].join("\n"));
+        const paired = failingStep(report)?.pairedRefusal;
+        const serverEvidence = paired === undefined ? [] : [problemText(paired)];
         const matched = inForce.find((entry) => showsBreakage(entry, evidence, serverEvidence));
         return matched === undefined ? asRun : { kind: "known-broken", status: "known-broken", reason: report.reason, breakage: matched };
       }

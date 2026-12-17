@@ -150,12 +150,26 @@ function raceRegistry(pinnedVersion?: PinnedVersion): KnownBreakages {
 
 const RACE_TRACE = "\tat net.neoforged.neoforge.network.filters.NetworkFilters.cleanIfNecessary(NetworkFilters.java:63)";
 
-function raceReport(status: ScenarioReport["status"], retries: number, options: { reason?: string; serverEvidence?: boolean } = {}): ScenarioReport {
+const RACE_PROBLEM = { server: "paper", ts: "", level: "ERROR", message: "Failed to handle packet", trace: [RACE_TRACE] };
+
+function raceReport(status: ScenarioReport["status"], retries: number, options: { reason?: string; pairedRefusal?: boolean; earlierRefusals?: boolean } = {}): ScenarioReport {
   const knownOccurrences = Array.from({ length: retries }, (_, index) => ({ breakage: "loader-join-race", detail: `Bot${String(index)} refused: Network Protocol Error` }));
   const base = report(status, { topology: "standalone", line: RACE_LINE, ...(options.reason === undefined ? {} : { reason: options.reason }) });
-  const knownProblems = options.serverEvidence === true ? [{ server: "paper", ts: "", level: "ERROR", message: "Failed to handle packet", trace: [RACE_TRACE] }] : [];
-  return { ...base, steps: base.steps.map((step) => ({ ...step, knownProblems })), knownOccurrences };
+  const knownProblems = options.pairedRefusal === true || options.earlierRefusals === true ? [RACE_PROBLEM] : [];
+  return {
+    ...base,
+    steps: base.steps.map((step) => ({ ...step, knownProblems, ...(options.pairedRefusal === true ? { pairedRefusal: RACE_PROBLEM } : {}) })),
+    knownOccurrences,
+  };
 }
+
+await test("a server build pin follows the loader build the run chose", () => {
+  const fabricLine = "fabric-26.4";
+  const pin = HARNESS_PINS({ kind: "server", line: fabricLine }, { line: fabricLine, fabricLoader: "0.99.0" });
+  assert.equal(pin, "0.99.0");
+  assert.notEqual(HARNESS_PINS({ kind: "server", line: fabricLine }), pin);
+  assert.equal(HARNESS_PINS({ kind: "server", line: fabricLine }, { line: RACE_LINE, fabricLoader: "0.99.0" }), HARNESS_PINS({ kind: "server", line: fabricLine }));
+});
 
 await test("a server build pin binds an entry to the loader build of its line", () => {
   assert.ok(raceRegistry().joinRace("smoke", "standalone", RACE_LINE, () => undefined) !== null);
@@ -183,12 +197,13 @@ await test("a pass while the race occurred is counted apart and never as a clean
   assert.ok(!worthRetrying(judgement));
 });
 
-await test("a join race that did not happen in a run is not reported gone, and one out of retries is known broken only with the server's signature", () => {
+await test("a join race that did not happen in a run is not reported gone, and one out of retries is known broken only when its last refusal carries the server's signature", () => {
   const refused = "Bot3 could not join: Network Protocol Error";
   assert.equal(raceRegistry().judge(raceReport("passed", 0)).kind, "as-run");
-  assert.equal(raceRegistry().judge(raceReport("failed", 3, { reason: refused, serverEvidence: true })).kind, "known-broken");
+  assert.equal(raceRegistry().judge(raceReport("failed", 3, { reason: refused, pairedRefusal: true })).kind, "known-broken");
   assert.equal(raceRegistry().judge(raceReport("failed", 3, { reason: refused })).kind, "as-run");
-  assert.equal(raceRegistry().judge(raceReport("failed", 1, { reason: "Bot3 could not join: You are banned", serverEvidence: true })).kind, "as-run");
+  assert.equal(raceRegistry().judge(raceReport("failed", 3, { reason: refused, earlierRefusals: true })).kind, "as-run");
+  assert.equal(raceRegistry().judge(raceReport("failed", 1, { reason: "Bot3 could not join: You are banned", pairedRefusal: true })).kind, "as-run");
 });
 
 await test("all scenarios and overlapping races are refused where they would hide results", () => {
@@ -204,7 +219,7 @@ await test("a stale failure entry is reported gone even when a join race occurre
 });
 
 await test("a known breakage on the retry of an inconclusive run leaves it inconclusive", () => {
-  const settled = settleRetry({ kind: "as-run", status: "inconclusive", reason: "contended" }, raceRegistry().judge(raceReport("failed", 3, { reason: "Bot3 could not join: Network Protocol Error", serverEvidence: true })));
+  const settled = settleRetry({ kind: "as-run", status: "inconclusive", reason: "contended" }, raceRegistry().judge(raceReport("failed", 3, { reason: "Bot3 could not join: Network Protocol Error", pairedRefusal: true })));
   assert.equal(settled.judgement.status, "inconclusive");
   assert.equal(settled.decidedBy, "first");
 });

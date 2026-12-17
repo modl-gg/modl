@@ -1,10 +1,8 @@
 import type { ArtifactPin } from "./artifacts";
-import { MOD_TARGETS, type ModTarget } from "./mod-targets";
+import { FORGE_FAMILY_LOADERS, MOD_TARGETS, type ForgeFamilyLoader, type ModTarget } from "./mod-targets";
 import { catalogVersion } from "./product";
 
 const CHECKSUM_TABLE = "testing/src/lib/forge-artifacts.ts";
-
-export type ForgeFamilyLoader = "neoforge" | "forge";
 
 const INSTALLER_CHECKSUMS: Readonly<Record<ForgeFamilyLoader, Readonly<Record<string, string>>>> = {
   neoforge: {
@@ -44,14 +42,21 @@ export function catalogLoaderVersion(loader: ForgeFamilyLoader, target: ModTarge
   return catalogVersion(`${loader}-${target.minecraft.replaceAll(".", "-")}`);
 }
 
+export function checksummedInstallers(loader: ForgeFamilyLoader): string[] {
+  return Object.keys(INSTALLER_CHECKSUMS[loader]);
+}
+
 export function installerPin(loader: ForgeFamilyLoader, version: string): ArtifactPin {
   const sha256 = INSTALLER_CHECKSUMS[loader][version];
   if (sha256 === undefined) throw new Error(`add the checksum for the ${loader} ${version} installer to ${CHECKSUM_TABLE}`);
+  return installerArtifact(loader, version, sha256);
+}
+
+export function installerArtifact(loader: ForgeFamilyLoader, version: string, sha256: string): ArtifactPin {
   const file = `${loader}-${version}-installer.jar`;
   return { file, version, sha256, source: { kind: "url", url: `${INSTALLER_REPOSITORIES[loader]}/${version}/${file}` } };
 }
 
 export function forgeFamilyTargetArtifacts(): ArtifactPin[] {
-  const loaders: readonly ForgeFamilyLoader[] = ["neoforge", "forge"];
-  return loaders.flatMap((loader) => MOD_TARGETS[loader].map((target) => installerPin(loader, catalogLoaderVersion(loader, target))));
+  return FORGE_FAMILY_LOADERS.flatMap((loader) => MOD_TARGETS[loader].map((target) => installerPin(loader, catalogLoaderVersion(loader, target))));
 }

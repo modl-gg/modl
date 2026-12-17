@@ -1,21 +1,58 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { ConsoleCommands, PlayerCommands, RECORD_EVERY_PLAYER } from "../lib/contract";
+import { ConsoleCommands, ConsolePatterns, PlayerCommands, RECORD_EVERY_PLAYER } from "../lib/contract";
 import { jsonField } from "../lib/http";
 import { LINES } from "../lib/lines";
 import { settings } from "../lib/settings";
 import { MOD_LINE_NAMES } from "../lib/state";
-import { modlDir } from "../lib/topologies/server-files";
+import type { OneShotStart } from "../lib/mod-servers";
+import { modlDir, MOD_MODL_FOLDER } from "../lib/topologies/server-files";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { awaitFeatures, memberNames } from "./support";
 
 const REPLAY_NOT_AVAILABLE = /Replay recording is not available on this server\./;
 const GUI_UNAVAILABLE = /GUI menus are not available on this server\./;
 const REPLAYS_OFF = { enabled: false } as const;
+const REFUSED_STEP_TIMEOUT_MS = 900_000;
+const MODL_CONSOLE_TAG = "[modl]";
+const OUTPUT_TAIL_LINES = 40;
 const LINES_WITHOUT_PACKETEVENTS = LINES.filter((line) => line.paper.packetEventsMissing !== null).map((line) => line.name);
 
 function gameServer(t: ScenarioContext): string {
   return t.topology === "network" ? (memberNames(t)[0] ?? t.coreServer) : t.coreServer;
+}
+
+export interface RefusedStart {
+  starting: string;
+  refusal: string;
+  serverDir: string;
+  exitsWithError: boolean;
+  expectations: readonly (readonly [string, RegExp])[];
+  start: () => Promise<OneShotStart>;
+}
+
+export async function expectRefusedStart(t: ScenarioContext, refused: RefusedStart): Promise<void> {
+  const attempt = await t.step(
+    refused.starting,
+    async () => {
+      rmSync(refused.serverDir, { recursive: true, force: true });
+      mkdirSync(refused.serverDir, { recursive: true });
+      return refused.start();
+    },
+    { timeoutMs: REFUSED_STEP_TIMEOUT_MS },
+  );
+  try {
+    await t.step(refused.refusal, () => {
+      t.evidence("server output", attempt.output.split("\n").slice(-OUTPUT_TAIL_LINES));
+      if (refused.exitsWithError) t.check("the server stops with an error", attempt.exitCode !== 0, { exitCode: attempt.exitCode });
+      t.check("the server never finishes starting", !ConsolePatterns.paperReady.test(attempt.output), { exitCode: attempt.exitCode });
+      for (const [name, pattern] of refused.expectations) t.expectMatch(name, attempt.output, pattern);
+      t.check("modl prints nothing", !attempt.output.includes(MODL_CONSOLE_TAG));
+      t.check("modl creates no data folder", !existsSync(join(refused.serverDir, MOD_MODL_FOLDER)));
+    });
+  } finally {
+    rmSync(refused.serverDir, { recursive: true, force: true });
+  }
 }
 
 export async function expectMenusUnavailable(t: ScenarioContext, server: string, playerPrefix: string): Promise<void> {

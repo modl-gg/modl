@@ -12,7 +12,6 @@ import gg.modl.minecraft.modded.adapter.ServerEvents;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -85,8 +84,6 @@ final class FabricModdedLoader implements ModdedLoader {
         ServerTickEvents.END_SERVER_TICK.register(ticked -> events.serverTick());
         ServerPlayConnectionEvents.JOIN.register((handler, sender, joined) -> events.playerJoined(handler.player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, left) -> events.playerLeft(handler.player));
-        ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> events.allowsChat(sender, message.signedContent()));
-        ServerMessageEvents.CHAT_MESSAGE.register((message, sender, params) -> events.chatDelivered(sender, message.signedContent()));
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> events.commandsRegistered(dispatcher));
         VerdictPayloads.listen();
         FabricWorldGuards.register();

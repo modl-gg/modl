@@ -8,10 +8,12 @@ import { ConsoleCommands, PaperProblems, type SetupPhase } from "../lib/contract
 import type { Environment, LifecycleReport } from "../lib/environment";
 import type { InstanceClient } from "../lib/instance";
 import type { Logger } from "../lib/log";
+import type { LogMark } from "../lib/logs";
 import { REPORTS_DIR } from "../lib/paths";
 import { settings } from "../lib/settings";
 import type { LineName, TopologyName, UpOptions } from "../lib/state";
 import { errorDetail, errorMessage, sleep, type Awaitable, truncate, uniquePlayerName, writeJson } from "../lib/util";
+import { JoinRaceLedger, type JoinRaceSource, type KnownJoinRace, type KnownOccurrence } from "./join-race";
 
 export interface Coverage {
   lines: "every" | "reference";
@@ -85,35 +87,14 @@ export interface StepRecord {
   evidence: EvidenceRecord[];
   consoleProblems?: ConsoleProblem[];
   knownProblems?: ConsoleProblem[];
+  pairedRefusal?: ConsoleProblem;
 }
 
-export interface KnownOccurrence {
-  breakage: string;
-  detail: string;
-}
-
-export interface KnownJoinRace {
-  id: string;
-  symptom: RegExp;
-  console: RegExp;
-  upstream: string;
-  retries: number;
-  occurred(detail: string): void;
-}
+type LogMarks = Record<string, LogMark>;
 
 const RACE_EVIDENCE_POLLS = 5;
 const RACE_EVIDENCE_POLL_MS = 400;
 const REJOIN_BACKOFF_MS = 1000;
-
-function problemKey(problem: ConsoleProblem): string {
-  return `${problem.server}|${problem.ts}|${problem.message}`;
-}
-
-function problemText(problem: ConsoleProblem): string {
-  return [problem.message, ...problem.trace].join("\n");
-}
-
-export type JoinRaceSource = (record: (occurrence: KnownOccurrence) => void) => KnownJoinRace | null;
 
 export interface ScenarioReport {
   scenario: string;
@@ -174,14 +155,13 @@ export class ScenarioContext {
   readonly env: Environment;
   readonly logger: Logger;
   private readonly report: ScenarioReport;
-  private readonly joinRace: KnownJoinRace | null;
-  private readonly attributedProblems = new Set<string>();
+  private readonly joinRace: JoinRaceLedger | null;
 
   constructor(env: Environment, logger: Logger, report: ScenarioReport, joinRace: KnownJoinRace | null) {
     this.env = env;
     this.logger = logger;
     this.report = report;
-    this.joinRace = joinRace;
+    this.joinRace = joinRace === null ? null : new JoinRaceLedger(joinRace);
     this.pool = new BotPool(() => entryTarget(env.state), logger);
   }
 
@@ -225,7 +205,7 @@ export class ScenarioContext {
     }
     await sleep(400);
     const scanned = await this.env.problems(marks, this.problemsExpectedInStep);
-    const known = this.knownRaceProblems(scanned);
+    const known = this.joinRace?.tolerated(scanned) ?? [];
     if (known.length > 0) record.knownProblems = known;
     const problems = scanned.filter((problem) => !known.includes(problem));
     const firstProblem = problems[0];
@@ -258,28 +238,19 @@ export class ScenarioContext {
     }
   }
 
-  private knownRaceProblems(problems: readonly ConsoleProblem[]): ConsoleProblem[] {
-    const race = this.joinRace;
-    if (race === null) return [];
-    const known = problems.filter((problem) => race.console.test(problemText(problem)));
-    for (const problem of known) this.attribute(race, problem, `${problem.server}: ${problem.message}`);
-    return known;
-  }
-
-  private attribute(race: KnownJoinRace, problem: ConsoleProblem, detail: string): void {
-    const key = problemKey(problem);
-    if (this.attributedProblems.has(key)) return;
-    this.attributedProblems.add(key);
-    race.occurred(detail);
-  }
-
-  private async raceEvidence(race: KnownJoinRace, marks: Awaited<ReturnType<Environment["markAll"]>>): Promise<ConsoleProblem | undefined> {
+  private async refusalEvidence(ledger: JoinRaceLedger, refusal: JoinRefusedError, marks: LogMarks): Promise<ConsoleProblem | undefined> {
+    if (!ledger.race.symptom.test(refusal.reason)) return undefined;
     for (let poll = 0; poll < RACE_EVIDENCE_POLLS; poll += 1) {
-      const evidence = (await this.env.problems(marks)).find((problem) => race.console.test(problemText(problem)) && !this.attributedProblems.has(problemKey(problem)));
+      const evidence = ledger.refusal(refusal.username, refusal.reason, await this.env.problems(marks));
       if (evidence !== undefined) return evidence;
       await sleep(RACE_EVIDENCE_POLL_MS);
     }
     return undefined;
+  }
+
+  private async pairJoinProblems(ledger: JoinRaceLedger, username: string, marks: LogMarks): Promise<void> {
+    await sleep(RACE_EVIDENCE_POLL_MS);
+    ledger.joined(username, await this.env.problems(marks));
   }
 
   async sendReload(server: string): Promise<void> {
@@ -327,20 +298,27 @@ export class ScenarioContext {
   }
 
   async bot(username: string): Promise<TestBot> {
-    const race = this.joinRace;
-    if (race === null) return this.pool.join(username);
+    const ledger = this.joinRace;
+    if (ledger === null) return this.pool.join(username);
     for (let attempt = 1; ; attempt += 1) {
       const marks = await this.env.markAll();
+      let joined: TestBot;
       try {
-        return await this.pool.join(username);
+        joined = await this.pool.join(username);
       } catch (error) {
-        if (!(error instanceof JoinRefusedError) || attempt > race.retries || !race.symptom.test(error.reason)) throw error;
-        const evidence = await this.raceEvidence(race, marks);
+        if (!(error instanceof JoinRefusedError)) throw error;
+        const evidence = await this.refusalEvidence(ledger, error, marks);
         if (evidence === undefined) throw error;
-        this.attribute(race, evidence, `${username} refused with ${error.reason}; ${evidence.server}: ${evidence.message}`);
-        this.logger.warn(`bot ${username} was refused by known breakage ${race.id} (${race.upstream}); join attempt ${String(attempt + 1)}`);
+        if (attempt > ledger.race.retries) {
+          if (this.current !== null) this.current.pairedRefusal = evidence;
+          throw error;
+        }
+        this.logger.warn(`bot ${username} was refused by known breakage ${ledger.race.id} (${ledger.race.upstream}); join attempt ${String(attempt + 1)}`);
         await sleep(REJOIN_BACKOFF_MS);
+        continue;
       }
+      await this.pairJoinProblems(ledger, username, marks);
+      return joined;
     }
   }
 

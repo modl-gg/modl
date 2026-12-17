@@ -8,6 +8,7 @@ import { z } from "zod";
 import { requestSignal } from "./cancellation";
 import { FABRIC_ARTIFACTS, fabricTargetArtifacts } from "./fabric-artifacts";
 import { FORGE_FAMILY_ARTIFACTS, forgeFamilyTargetArtifacts } from "./forge-artifacts";
+import { MOD_LOADER_NAMES } from "./mod-targets";
 import type { Logger } from "./log";
 import { packetEventsPin } from "./packetevents-artifacts";
 import { ARTIFACT_DIR } from "./paths";
@@ -21,9 +22,7 @@ export const SOFTWARE_NAMES = {
   folia: "Folia",
   velocity: "Velocity",
   bungeecord: "BungeeCord",
-  fabric: "Fabric",
-  neoforge: "NeoForge",
-  forge: "Forge",
+  ...MOD_LOADER_NAMES,
 } as const;
 
 interface FillSource {

@@ -126,3 +126,22 @@ class ParsedModsToml private constructor(val root: Map<String, String>, val tabl
         }
     }
 }
+
+object ModsTomlChecks {
+    private const val SERVER_SIDE = "SERVER"
+
+    fun commonProblems(label: String, toml: ParsedModsToml, expected: ForgeFamilyExpectations): List<String> = buildList {
+        if (toml.root["modLoader"] != ModsToml.MOD_LOADER) add("$label must use the ${ModsToml.MOD_LOADER} mod loader")
+        val mod = toml.tables("mods").singleOrNull()
+        if (mod == null) {
+            add("$label must declare exactly one mod")
+        } else {
+            if (mod["modId"] != expected.modId) add("$label must declare the mod ${expected.modId}")
+            if (mod["version"] != expected.version) add("$label version is not ${expected.version}")
+        }
+        dependencies(toml, expected.modId).values.filter { it["side"] != SERVER_SIDE }.forEach { add("$label dependency ${it["modId"]} must be server side") }
+    }
+
+    fun dependencies(toml: ParsedModsToml, modId: String): Map<String?, Map<String, String>> =
+        toml.tables("dependencies.$modId").associateBy { it["modId"] }
+}

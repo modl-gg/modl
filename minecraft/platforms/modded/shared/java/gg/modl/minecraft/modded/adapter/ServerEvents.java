@@ -16,9 +16,5 @@ public interface ServerEvents {
 
     void playerLeft(ServerPlayer player);
 
-    boolean allowsChat(ServerPlayer sender, String message);
-
-    void chatDelivered(ServerPlayer sender, String message);
-
     void commandsRegistered(CommandDispatcher<CommandSourceStack> dispatcher);
 }

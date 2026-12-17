@@ -1,6 +1,6 @@
 import { basename, join } from "node:path";
 import { ARTIFACTS, artifactPath, ensureArtifact, jarsUnder, SOFTWARE_NAMES, type ArtifactId, type ArtifactRef, type FillPin, type PaperArtifactId } from "./artifacts";
-import { VIA_BOT_VERSION } from "./bot-versions";
+import { botsNeedVia, botVersionFor } from "./bot-versions";
 import { runOneShot } from "./docker";
 import type { ServerConsole } from "./console";
 import { ConnectedPlatforms, type ConnectedPlatform } from "./contract";
@@ -120,12 +120,10 @@ export abstract class PaperBuild implements GameServerBuild {
   readonly connectedPlatform = ConnectedPlatforms.spigot;
   readonly packetEventsMissing = null;
   readonly botGateway = null;
-  private readonly botsJoinThroughVia: boolean;
   private readonly bungeeCordSetting: BungeeCordSettingFile;
 
-  constructor(artifact: PaperArtifactId, botsJoinThroughVia: boolean, bungeeCordSetting: BungeeCordSettingFile) {
+  constructor(artifact: PaperArtifactId, bungeeCordSetting: BungeeCordSettingFile) {
     this.artifact = artifact;
-    this.botsJoinThroughVia = botsJoinThroughVia;
     this.bungeeCordSetting = bungeeCordSetting;
   }
 
@@ -154,7 +152,7 @@ export abstract class PaperBuild implements GameServerBuild {
   }
 
   get botVersion(): string {
-    return this.botsJoinThroughVia ? VIA_BOT_VERSION : this.minecraftVersion;
+    return botVersionFor(this.minecraftVersion);
   }
 
   artifacts(_forwarding: ForwardingKind, realClient: boolean): ArtifactRef[] {
@@ -173,7 +171,7 @@ export abstract class PaperBuild implements GameServerBuild {
   }
 
   private serverPlugins(realClient: boolean): ArtifactId[] {
-    return ["packeteventsSpigot", ...(this.botsJoinThroughVia || realClient ? VIA_PLUGINS : [])];
+    return ["packeteventsSpigot", ...(botsNeedVia(this.minecraftVersion) || realClient ? VIA_PLUGINS : [])];
   }
 
   get regionized(): boolean {
@@ -241,8 +239,8 @@ class BundlerPaper extends PaperBuild {
   protected readonly patchOptions: readonly string[] = ["-DbundlerRepoDir=/bundler"];
   private readonly dayQuery: TimeOfDayQuery;
 
-  constructor(artifact: PaperArtifactId, dayQuery: TimeOfDayQuery, botsJoinThroughVia: boolean, bungeeCordSetting: BungeeCordSettingFile) {
-    super(artifact, botsJoinThroughVia, bungeeCordSetting);
+  constructor(artifact: PaperArtifactId, dayQuery: TimeOfDayQuery, bungeeCordSetting: BungeeCordSettingFile) {
+    super(artifact, bungeeCordSetting);
     this.dayQuery = dayQuery;
   }
 
@@ -295,8 +293,8 @@ class LegacyPaperclipPaper extends PaperBuild {
 }
 
 export const PAPER_BUILDS = {
-  paperLatest: new BundlerPaper("paperLatest", DAY_TIMELINE_QUERY, true, "paper-global.yml"),
-  paper121: new BundlerPaper("paper121", DAYTIME_QUERY, false, "spigot.yml"),
-  paperLegacy: new LegacyPaperclipPaper("paperLegacy", false, "spigot.yml"),
-  foliaLatest: new BundlerPaper("foliaLatest", DAY_TIMELINE_QUERY, true, "spigot.yml"),
+  paperLatest: new BundlerPaper("paperLatest", DAY_TIMELINE_QUERY, "paper-global.yml"),
+  paper121: new BundlerPaper("paper121", DAYTIME_QUERY, "spigot.yml"),
+  paperLegacy: new LegacyPaperclipPaper("paperLegacy", "spigot.yml"),
+  foliaLatest: new BundlerPaper("foliaLatest", DAY_TIMELINE_QUERY, "spigot.yml"),
 } as const satisfies Record<PaperArtifactId, PaperBuild>;
