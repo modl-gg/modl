@@ -328,7 +328,7 @@ class PlayerLookupServiceTest {
         assertEquals(List.of("enforced", "pardoned", "rolled-back"), views.stream().map(PunishmentView::id).toList());
         assertEquals(List.of(true, false, false),
             views.stream().map(view -> view.data().get(PunishmentAccountState.ACTIVE_DATA_KEY)).toList());
-        assertEquals("ROLLBACK", views.get(2).modifications().getFirst().get("type"));
+        assertEquals("ROLLBACK", views.get(2).modifications().getFirst().type());
         assertEquals("Griefing (deleted)", views.getFirst().type());
     }
 

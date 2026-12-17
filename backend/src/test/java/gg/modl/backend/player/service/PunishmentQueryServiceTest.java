@@ -279,8 +279,8 @@ class PunishmentQueryServiceTest {
         PunishmentView view = service.getMinecraftPunishmentById(
             TestServers.server("server", "admin@example.com"), "EVIDENCE").orElseThrow();
 
-        assertEquals(PANEL + uploaded, view.evidence().get(0).get("url"));
-        assertEquals(external, view.evidence().get(1).get("url"));
+        assertEquals(PANEL + uploaded, view.evidence().get(0).url());
+        assertEquals(external, view.evidence().get(1).url());
     }
 
     @Test

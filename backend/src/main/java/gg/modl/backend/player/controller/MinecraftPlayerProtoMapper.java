@@ -46,10 +46,7 @@ import gg.modl.proto.modl.v1.PlayerLookupResponse;
 import gg.modl.proto.modl.v1.PlayerNameResponse;
 import gg.modl.proto.modl.v1.PlayerNoteCreateResponse;
 import gg.modl.proto.modl.v1.PlayerProfileResponse;
-import gg.modl.proto.modl.v1.PunishmentEvidence;
 import gg.modl.proto.modl.v1.PunishmentListEntry;
-import gg.modl.proto.modl.v1.PunishmentModification;
-import gg.modl.proto.modl.v1.PunishmentNote;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import gg.modl.proto.modl.v1.ReportEntry;
 import gg.modl.proto.modl.v1.ReportsResponse;
@@ -57,7 +54,6 @@ import gg.modl.proto.modl.v1.SimpleResponse;
 import gg.modl.proto.modl.v1.UsernameEntry;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Consumer;
 
 public final class MinecraftPlayerProtoMapper {
     private MinecraftPlayerProtoMapper() {
@@ -326,20 +322,16 @@ public final class MinecraftPlayerProtoMapper {
         setOptionalString(builder::setStatus, stored.status());
         setOptionalString(builder::setEffectiveCategory, stored.enforcementCategory().displayName());
         punishment.modifications().stream()
-            .map(MinecraftPlayerProtoMapper::toAccountModification)
+            .map(PunishmentEntryProto::accountModification)
             .forEach(builder::addModifications);
+        punishment.notes().stream()
+            .map(PunishmentEntryProto::accountNote)
+            .forEach(builder::addNotes);
+        punishment.evidence().stream()
+            .map(PunishmentEntryProto::accountEvidence)
+            .forEach(builder::addEvidence);
+        punishment.attachedTicketIds().forEach(builder::addAttachedTicketIds);
 
-        addDetails(punishment, builder::addNotes, builder::addEvidence, builder::addAttachedTicketIds);
-
-        return builder.build();
-    }
-
-    private static PunishmentModification toAccountModification(Map<String, Object> modification) {
-        PunishmentModification.Builder builder = PunishmentModification.newBuilder()
-            .setId(stringValue(modification.get("id")))
-            .setType(stringValue(modification.get("type")))
-            .setDate(longValue(modification.get("date")));
-        setOptionalLong(builder::setEffectiveDuration, modification.get("effectiveDuration"));
         return builder.build();
     }
 
@@ -354,67 +346,20 @@ public final class MinecraftPlayerProtoMapper {
         builder.setTypeOrdinal(punishment.typeOrdinal());
 
         punishment.modifications().stream()
-            .map(MinecraftPlayerProtoMapper::toPunishmentModification)
+            .map(PunishmentEntryProto::modification)
             .forEach(builder::addModifications);
-
-        addDetails(punishment, builder::addNotes, builder::addEvidence, builder::addAttachedTicketIds);
+        punishment.notes().stream()
+            .map(PunishmentEntryProto::note)
+            .forEach(builder::addNotes);
+        punishment.evidence().stream()
+            .map(PunishmentEntryProto::evidence)
+            .forEach(builder::addEvidence);
+        punishment.attachedTicketIds().forEach(builder::addAttachedTicketIds);
 
         if (punishment.data() != null) {
             builder.setData(legacyStruct(punishment.data()));
         }
 
-        return builder.build();
-    }
-
-    private static void addDetails(PunishmentView punishment, Consumer<PunishmentNote> notes,
-                                   Consumer<PunishmentEvidence> evidence, Consumer<String> attachedTicketIds) {
-        punishment.notes().stream().map(MinecraftPlayerProtoMapper::toPunishmentNote).forEach(notes);
-        punishment.evidence().stream().map(MinecraftPlayerProtoMapper::toPunishmentEvidence).forEach(evidence);
-        punishment.attachedTicketIds().forEach(attachedTicketIds);
-    }
-
-    static PunishmentModification toPunishmentModification(Map<String, Object> modification) {
-        PunishmentModification.Builder builder = PunishmentModification.newBuilder()
-            .setId(stringValue(modification.get("id")))
-            .setType(stringValue(modification.get("type")))
-            .setDate(longValue(modification.get("date")))
-            .setReason(stringValue(modification.get("reason")));
-
-        setOptionalString(builder::setIssuerName, modification.get("issuerName"));
-        setOptionalString(builder::setIssuerId, modification.get("issuerId"));
-        setOptionalLong(builder::setEffectiveDuration, modification.get("effectiveDuration"));
-        setOptionalString(builder::setAppealTicketId, modification.get("appealTicketId"));
-        Object data = modification.get("data");
-        if (data instanceof Map<?, ?> dataMap) {
-            builder.setData(legacyStruct(stringObjectMap(dataMap)));
-        }
-
-        return builder.build();
-    }
-
-    static PunishmentNote toPunishmentNote(Map<String, Object> note) {
-        PunishmentNote.Builder builder = PunishmentNote.newBuilder()
-            .setId(stringValue(note.get("id")))
-            .setText(stringValue(note.get("text")))
-            .setDate(longValue(note.get("date")));
-
-        setOptionalString(builder::setIssuerName, note.get("issuerName"));
-        setOptionalString(builder::setIssuerId, note.get("issuerId"));
-        return builder.build();
-    }
-
-    static PunishmentEvidence toPunishmentEvidence(Map<String, Object> evidence) {
-        PunishmentEvidence.Builder builder = PunishmentEvidence.newBuilder()
-            .setType(stringValue(evidence.get("type")))
-            .setUploadedAt(longValue(evidence.get("uploadedAt")));
-
-        setOptionalString(builder::setText, evidence.get("text"));
-        setOptionalString(builder::setUrl, evidence.get("url"));
-        setOptionalString(builder::setUploadedBy, evidence.get("uploadedBy"));
-        setOptionalString(builder::setUploadedById, evidence.get("uploadedById"));
-        setOptionalString(builder::setFileName, evidence.get("fileName"));
-        setOptionalString(builder::setFileType, evidence.get("fileType"));
-        setOptionalLong(builder::setFileSize, evidence.get("fileSize"));
         return builder.build();
     }
 

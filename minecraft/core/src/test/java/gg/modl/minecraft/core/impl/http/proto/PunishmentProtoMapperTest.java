@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.http.proto;
 
 import gg.modl.minecraft.api.Evidence;
+import gg.modl.minecraft.api.Modification;
 import gg.modl.minecraft.api.Note;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.http.response.PunishmentDetailResponse;
@@ -40,7 +41,7 @@ class PunishmentProtoMapperTest {
     }
 
     @Test
-    void theDetailBecomesTheFullPunishmentTheModifyMenuNeeds() {
+    void aDetailFromAnOlderBackendIsReadFromItsStructs() {
         Map<String, Object> note = new LinkedHashMap<>();
         note.put("text", "Repeated spam");
         note.put("date", (double) ISSUED_AT);
@@ -88,6 +89,70 @@ class PunishmentProtoMapperTest {
         assertEquals(Long.valueOf(2048L), mappedEvidence.getFileSize());
         assertEquals(Instant.ofEpochMilli(1_776_735_408_919L), mappedEvidence.getUploadedAt());
         assertEquals(Collections.singletonList("TICKET-1"), punishment.getAttachedTicketIds());
+    }
+
+    @Test
+    void theTypedEntriesWinOverTheStructsWhenTheBackendSendsBoth() {
+        Map<String, Object> legacyNote = new LinkedHashMap<>();
+        legacyNote.put("text", "legacy note");
+        legacyNote.put("issuerName", "Legacy");
+        Map<String, Object> legacyModification = new LinkedHashMap<>();
+        legacyModification.put("type", "MANUAL_PARDON");
+        legacyModification.put("issuerName", "Legacy");
+        Map<String, Object> legacyEvidence = new LinkedHashMap<>();
+        legacyEvidence.put("type", "url");
+        legacyEvidence.put("url", "https://legacy.example/e");
+        gg.modl.proto.modl.v1.PunishmentDetailResponse proto = gg.modl.proto.modl.v1.PunishmentDetailResponse.newBuilder()
+                .setStatus(200)
+                .setPunishment(gg.modl.proto.modl.v1.PunishmentDetailResponse.PunishmentDetailEntry.newBuilder()
+                        .setId("ABCDEFGH")
+                        .setIssuedAt(ISSUED_AT)
+                        .addModifications(ProtoConversions.mapToStruct(legacyModification))
+                        .addNotes(ProtoConversions.mapToStruct(legacyNote))
+                        .addEvidence(ProtoConversions.mapToStruct(legacyEvidence))
+                        .addModificationEntries(gg.modl.proto.modl.v1.PunishmentModification.newBuilder()
+                                .setId("mod-1")
+                                .setType("MANUAL_DURATION_CHANGE")
+                                .setDate(ISSUED_AT + 5_000L)
+                                .setIssuerName("Senior Mod")
+                                .setIssuerId("staff-1")
+                                .setEffectiveDuration(3_600_000L))
+                        .addNoteEntries(gg.modl.proto.modl.v1.PunishmentNote.newBuilder()
+                                .setId("note-1")
+                                .setText("Repeated spam")
+                                .setDate(ISSUED_AT)
+                                .setIssuerName("Mod")
+                                .setIssuerId("staff-2"))
+                        .addEvidenceEntries(gg.modl.proto.modl.v1.PunishmentEvidence.newBuilder()
+                                .setType("file")
+                                .setUrl("https://panel.example/e.png")
+                                .setUploadedBy("Mod")
+                                .setUploadedById("staff-3")
+                                .setUploadedAt(ISSUED_AT + 9_000L)
+                                .setFileName("e.png")
+                                .setFileSize(2048L)))
+                .build();
+
+        PunishmentDetailResponse.PunishmentDetail detail = PunishmentProtoMapper.toDetailResponse(proto).getPunishment();
+
+        assertEquals(1, detail.getModifications().size());
+        Modification modification = detail.getModifications().get(0);
+        assertEquals(Modification.Type.MANUAL_DURATION_CHANGE, modification.getType());
+        assertEquals("Senior Mod", modification.getIssuer());
+        assertEquals(Instant.ofEpochMilli(ISSUED_AT + 5_000L), modification.getIssued());
+        assertEquals(Long.valueOf(3_600_000L), modification.getEffectiveDuration());
+        assertEquals(1, detail.getNotes().size());
+        Note note = detail.getNotes().get(0);
+        assertEquals("Repeated spam", note.getText());
+        assertEquals("Mod", note.getIssuerName());
+        assertEquals("staff-2", note.getIssuerId());
+        assertEquals(Instant.ofEpochMilli(ISSUED_AT), note.getDate());
+        assertEquals(1, detail.getEvidence().size());
+        Evidence evidence = detail.getEvidence().get(0);
+        assertEquals("https://panel.example/e.png", evidence.getUrl());
+        assertEquals("e.png", evidence.getFileName());
+        assertEquals(Long.valueOf(2048L), evidence.getFileSize());
+        assertEquals(Instant.ofEpochMilli(ISSUED_AT + 9_000L), evidence.getUploadedAt());
     }
 
     @Test

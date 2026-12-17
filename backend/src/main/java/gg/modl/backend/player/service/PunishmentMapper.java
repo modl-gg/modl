@@ -4,7 +4,13 @@ import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.player.data.punishment.PlayerFacingReason;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
+import gg.modl.backend.player.data.punishment.PunishmentEvidence;
+import gg.modl.backend.player.data.punishment.PunishmentModification;
+import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
+import gg.modl.backend.player.dto.response.PunishmentEvidenceView;
+import gg.modl.backend.player.dto.response.PunishmentModificationView;
+import gg.modl.backend.player.dto.response.PunishmentNoteView;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.settings.data.PunishmentType;
@@ -43,45 +49,15 @@ public final class PunishmentMapper {
             dataWithTypeName.put("typeName", typeName);
         }
 
-        List<Map<String, Object>> modifications = punishment.getModifications()
-            .stream()
-            .map(m -> {
-                Map<String, Object> mod = new LinkedHashMap<>();
-                mod.put("id", m.id());
-                mod.put("type", m.type());
-                mod.put("date", m.date());
-                mod.put("issuerName", resolveEntryIssuer(m.issuerId(), m.issuerName(), resolvedIssuers));
-                mod.put("reason", m.reason());
-                mod.put("effectiveDuration", m.effectiveDuration());
-                mod.put("data", m.data());
-                return mod;
-            }).toList();
-
-        List<Map<String, Object>> notes = punishment.getNotes()
-            .stream()
-            .map(n -> {
-                Map<String, Object> note = new LinkedHashMap<>();
-                note.put("id", n.id());
-                note.put("text", n.text());
-                note.put("issuerName", resolveEntryIssuer(n.issuerId(), n.issuerName(), resolvedIssuers));
-                note.put("date", n.date());
-                return note;
-            }).toList();
-
-        List<Map<String, Object>> evidence = punishment.getEvidence()
-            .stream()
-            .map(e -> {
-                Map<String, Object> ev = new LinkedHashMap<>();
-                ev.put("text", e.text());
-                ev.put("url", e.url());
-                ev.put("type", e.type());
-                ev.put("uploadedBy", resolveEntryIssuer(e.uploadedById(), e.uploadedBy(), resolvedIssuers));
-                ev.put("uploadedAt", e.uploadedAt());
-                ev.put("fileName", e.fileName());
-                ev.put("fileType", e.fileType());
-                ev.put("fileSize", e.fileSize());
-                return ev;
-            }).toList();
+        List<PunishmentModificationView> modifications = punishment.getModifications().stream()
+            .map(modification -> toModificationView(modification, resolvedIssuers))
+            .toList();
+        List<PunishmentNoteView> notes = punishment.getNotes().stream()
+            .map(note -> toNoteView(note, resolvedIssuers))
+            .toList();
+        List<PunishmentEvidenceView> evidence = punishment.getEvidence().stream()
+            .map(item -> toEvidenceView(item, resolvedIssuers))
+            .toList();
 
         return new PunishmentView(
             punishment.getId(),
@@ -98,6 +74,42 @@ public final class PunishmentMapper {
             null,
             null
         );
+    }
+
+    static PunishmentModificationView toModificationView(PunishmentModification modification,
+                                                         Map<String, String> resolvedIssuers) {
+        return new PunishmentModificationView(
+            modification.id(),
+            modification.type(),
+            modification.date(),
+            resolveEntryIssuer(modification.issuerId(), modification.issuerName(), resolvedIssuers),
+            modification.reason(),
+            modification.effectiveDuration(),
+            modification.data(),
+            modification.issuerId(),
+            modification.appealTicketId());
+    }
+
+    static PunishmentNoteView toNoteView(PunishmentNote note, Map<String, String> resolvedIssuers) {
+        return new PunishmentNoteView(
+            note.id(),
+            note.text(),
+            resolveEntryIssuer(note.issuerId(), note.issuerName(), resolvedIssuers),
+            note.date(),
+            note.issuerId());
+    }
+
+    static PunishmentEvidenceView toEvidenceView(PunishmentEvidence evidence, Map<String, String> resolvedIssuers) {
+        return new PunishmentEvidenceView(
+            evidence.text(),
+            evidence.url(),
+            evidence.type(),
+            resolveEntryIssuer(evidence.uploadedById(), evidence.uploadedBy(), resolvedIssuers),
+            evidence.uploadedAt(),
+            evidence.fileName(),
+            evidence.fileType(),
+            evidence.fileSize(),
+            evidence.uploadedById());
     }
 
     public static String issuerLabel(Punishment punishment, Map<String, String> resolvedIssuers) {

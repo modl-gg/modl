@@ -45,6 +45,9 @@ import gg.modl.backend.player.controller.MinecraftPunishmentV3Controller;
 import gg.modl.backend.player.dto.request.MinecraftCreatePunishmentRequest;
 import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentSeverityPreviewView;
+import gg.modl.backend.player.dto.response.PunishmentEvidenceView;
+import gg.modl.backend.player.dto.response.PunishmentModificationView;
+import gg.modl.backend.player.dto.response.PunishmentNoteView;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.service.MinecraftPunishmentActions;
 import gg.modl.backend.player.service.PunishmentAccountState;
@@ -282,28 +285,18 @@ class MinecraftPunishmentV3ControllerTest {
     }
 
     @Test
-    void v3DetailSuccessReturnsBinaryResponseMappedFromLegacyPunishmentMap() throws Exception {
+    void v3DetailCarriesTypedEntriesBesideTheLegacyStructs() throws Exception {
         Map<String, Object> data = nestedStructMap();
         data.put(PunishmentAccountState.ACTIVE_DATA_KEY, false);
         data.put(PunishmentAccountState.EXPIRES_DATA_KEY, 1_700_000_020_000L);
 
-        Map<String, Object> modification = new LinkedHashMap<>();
-        modification.put("id", "mod-1");
-        modification.put("date", Instant.ofEpochMilli(1_700_000_030_000L));
-        modification.put("type", "DURATION_CHANGE");
-        modification.put("data", Map.of("duration", "temporary"));
-
-        Map<String, Object> note = new LinkedHashMap<>();
-        note.put("id", "note-1");
-        note.put("date", Instant.ofEpochMilli(1_700_000_040_000L));
-        note.put("text", "Initial note");
-        note.put("metadata", List.of("internal", Map.of("level", 2)));
-
-        Map<String, Object> evidence = new LinkedHashMap<>();
-        evidence.put("type", "FILE");
-        evidence.put("url", "https://example.com/evidence.png");
-        evidence.put("uploadedAt", Instant.ofEpochMilli(1_700_000_050_000L));
-        evidence.put("fileSize", 2048L);
+        PunishmentModificationView modification = new PunishmentModificationView("mod-1", "DURATION_CHANGE",
+            Instant.ofEpochMilli(1_700_000_030_000L), "Senior Mod", "extended", 3_600_000L,
+            Map.of("duration", "temporary"), "staff-1", "ticket-9");
+        PunishmentNoteView note = new PunishmentNoteView("note-1", "Initial note", "Note Mod",
+            Instant.ofEpochMilli(1_700_000_040_000L), "staff-2");
+        PunishmentEvidenceView evidence = new PunishmentEvidenceView(null, "https://example.com/evidence.png", "FILE",
+            "Evidence Mod", Instant.ofEpochMilli(1_700_000_050_000L), null, null, 2048L, "staff-3");
 
         PunishmentView punishment = new PunishmentView(
             "punishment-1", "Mod", Instant.ofEpochMilli(1_700_000_000_000L), Instant.ofEpochMilli(1_700_000_010_000L),
@@ -348,16 +341,42 @@ class MinecraftPunishmentV3ControllerTest {
         assertStructField(detail.getNotes(0), "id", "note-1");
         assertStructField(detail.getNotes(0), "date", "2023-11-14T22:14:00Z");
         assertStructField(detail.getNotes(0), "text", "Initial note");
-        assertEquals("internal", detail.getNotes(0).getFieldsOrThrow("metadata")
-            .getListValue().getValues(0).getStringValue());
-        assertEquals(2.0, detail.getNotes(0).getFieldsOrThrow("metadata")
-            .getListValue().getValues(1).getStructValue().getFieldsOrThrow("level").getNumberValue());
+        assertFalse(detail.getNotes(0).containsFields("issuerId"));
 
         assertEquals(1, detail.getEvidenceCount());
         assertStructField(detail.getEvidence(0), "type", "FILE");
         assertStructField(detail.getEvidence(0), "url", "https://example.com/evidence.png");
         assertStructField(detail.getEvidence(0), "uploadedAt", "2023-11-14T22:14:10Z");
         assertStructNumberField(detail.getEvidence(0), "fileSize", 2048.0);
+        assertFalse(detail.getEvidence(0).containsFields("uploadedById"));
+        assertFalse(detail.getModifications(0).containsFields("issuerId"));
+
+        assertEquals(1, detail.getModificationEntriesCount());
+        assertEquals("mod-1", detail.getModificationEntries(0).getId());
+        assertEquals("DURATION_CHANGE", detail.getModificationEntries(0).getType());
+        assertEquals(1_700_000_030_000L, detail.getModificationEntries(0).getDate());
+        assertEquals("Senior Mod", detail.getModificationEntries(0).getIssuerName());
+        assertEquals("staff-1", detail.getModificationEntries(0).getIssuerId());
+        assertEquals("extended", detail.getModificationEntries(0).getReason());
+        assertEquals(3_600_000L, detail.getModificationEntries(0).getEffectiveDuration());
+        assertEquals("ticket-9", detail.getModificationEntries(0).getAppealTicketId());
+        assertStructField(detail.getModificationEntries(0).getData(), "duration", "temporary");
+
+        assertEquals(1, detail.getNoteEntriesCount());
+        assertEquals("note-1", detail.getNoteEntries(0).getId());
+        assertEquals("Initial note", detail.getNoteEntries(0).getText());
+        assertEquals("Note Mod", detail.getNoteEntries(0).getIssuerName());
+        assertEquals("staff-2", detail.getNoteEntries(0).getIssuerId());
+        assertEquals(1_700_000_040_000L, detail.getNoteEntries(0).getDate());
+
+        assertEquals(1, detail.getEvidenceEntriesCount());
+        assertEquals("https://example.com/evidence.png", detail.getEvidenceEntries(0).getUrl());
+        assertEquals("FILE", detail.getEvidenceEntries(0).getType());
+        assertEquals("Evidence Mod", detail.getEvidenceEntries(0).getUploadedBy());
+        assertEquals("staff-3", detail.getEvidenceEntries(0).getUploadedById());
+        assertEquals(1_700_000_050_000L, detail.getEvidenceEntries(0).getUploadedAt());
+        assertEquals(2048L, detail.getEvidenceEntries(0).getFileSize());
+        assertFalse(detail.getEvidenceEntries(0).hasText());
 
         verify(punishmentQueryService).getMinecraftPunishmentById(server, "punishment-1");
         verifyNoMoreInteractions(punishmentQueryService);
@@ -445,30 +464,14 @@ class MinecraftPunishmentV3ControllerTest {
         data.put("list", List.of("first", 2, false));
         data.put("nested", Map.of("child", "inside"));
 
-        Map<String, Object> modificationData = Map.of("duration", "temporary");
-        Map<String, Object> modification = new LinkedHashMap<>();
-        modification.put("id", "mod-1");
-        modification.put("type", "DURATION_CHANGE");
-        modification.put("date", Instant.ofEpochMilli(1_700_000_030_000L));
-        modification.put("issuerName", "Senior Mod");
-        modification.put("effectiveDuration", 3_600_000L);
-        modification.put("data", modificationData);
-
-        Map<String, Object> note = new LinkedHashMap<>();
-        note.put("id", "note-1");
-        note.put("text", "Initial note");
-        note.put("issuerName", "Note Mod");
-        note.put("date", Instant.ofEpochMilli(1_700_000_040_000L));
-
-        Map<String, Object> evidence = new LinkedHashMap<>();
-        evidence.put("text", "Screenshot evidence");
-        evidence.put("url", "https://example.com/evidence.png");
-        evidence.put("type", "FILE");
-        evidence.put("uploadedBy", "Evidence Mod");
-        evidence.put("uploadedAt", Instant.ofEpochMilli(1_700_000_050_000L));
-        evidence.put("fileName", "evidence.png");
-        evidence.put("fileType", "image/png");
-        evidence.put("fileSize", 2048L);
+        PunishmentModificationView modification = new PunishmentModificationView("mod-1", "DURATION_CHANGE",
+            Instant.ofEpochMilli(1_700_000_030_000L), "Senior Mod", "extended", 3_600_000L,
+            Map.of("duration", "temporary"), null, null);
+        PunishmentNoteView note = new PunishmentNoteView("note-1", "Initial note", "Note Mod",
+            Instant.ofEpochMilli(1_700_000_040_000L), null);
+        PunishmentEvidenceView evidence = new PunishmentEvidenceView("Screenshot evidence",
+            "https://example.com/evidence.png", "FILE", "Evidence Mod", Instant.ofEpochMilli(1_700_000_050_000L),
+            "evidence.png", "image/png", 2048L, null);
 
         PunishmentView punishment = new PunishmentView(
             "punishment-1", "Mod", Instant.ofEpochMilli(1_700_000_000_000L), Instant.ofEpochMilli(1_700_000_010_000L),
