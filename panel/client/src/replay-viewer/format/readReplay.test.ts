@@ -63,3 +63,22 @@ void test('a stored format version chooses the reader', async () => {
   await assert.rejects(readReplay(fixture('v5/latest.modlreplay'), 6), /unsupported replay format/);
   assert.equal((await readReplay(fixture('v5/latest.modlreplay'), null)).header.formatVersion, 5);
 });
+
+function withGzipHeader(replay: ArrayBuffer, flags: number, fields: readonly number[]): ArrayBuffer {
+  const bytes = new Uint8Array(replay);
+  const gzipStart = 6;
+  const fixedHeader = 10;
+  const rebuilt = new Uint8Array(bytes.length + fields.length);
+  rebuilt.set(bytes.subarray(0, gzipStart + fixedHeader));
+  rebuilt[gzipStart + 3] = flags;
+  rebuilt.set(fields, gzipStart + fixedHeader);
+  rebuilt.set(bytes.subarray(gzipStart + fixedHeader), gzipStart + fixedHeader + fields.length);
+  return rebuilt.buffer;
+}
+
+void test('gzip header fields are read like the upload scan reads them', async () => {
+  const name = [...new TextEncoder().encode('replay.modlreplay'), 0];
+  const named = await readReplay(withGzipHeader(fixture('v5/latest.modlreplay'), 0x08, name), 5);
+  assert.equal(named.header.formatVersion, 5);
+  await assert.rejects(readReplay(withGzipHeader(fixture('v5/latest.modlreplay'), 0x20, []), 5), ReplayFormatError);
+});
