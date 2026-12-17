@@ -108,7 +108,7 @@ public class UpdateCommit {
             throw new UncheckedIOException(e);
         }
         if (current == null || !current.id().equals(transaction.id()) || current.phase() != UpdatePhase.STARTING) {
-            throw new IllegalStateException("updates/pending.json changed while modl " + build.version() + " was starting");
+            throw new IllegalStateException(files.pendingFile() + " changed while modl " + build.version() + " was starting");
         }
     }
 

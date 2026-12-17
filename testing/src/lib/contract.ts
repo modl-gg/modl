@@ -237,7 +237,7 @@ export const UpdateMessages = {
   launcherRestartRefused: /modl asked to restart for an update, but \S+ holds none/,
   launcherCleanupFailed: /modl could not remove the earlier update files in /,
   launcherLost: /modl lost the connection to its launcher \(.+\) and stops/,
-  unrecoverable: /The update from modl \S+ to \S+ did not finish and may have changed the database, and no pre-update backup exists, so modl cannot return to \S+ by itself\./,
+  unrecoverable: /The update from modl \S+ to \S+ did not finish and may have changed the database, and no pre-update backup exists, so modl cannot return to \S+ by itself\. Replace this modl with modl \S+ /,
   backupFailed: /The backup before updating modl from \S+ to \S+ failed: .+Nothing was changed\./,
   cannotStart: /modl cannot start: /,
   downgradeRefused: /This database was last used by modl \S+, which is newer than this modl \S+/,

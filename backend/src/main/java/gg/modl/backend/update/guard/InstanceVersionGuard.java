@@ -185,7 +185,7 @@ public class InstanceVersionGuard implements MigrationGuard {
         if (restored) {
             return " and restored the database from the backup made before it.";
         }
-        if (pending.phase().mayHaveChangedDatabase()) {
+        if (pending.newVersionReachedDatabase()) {
             return ". The database schema was not changed, so the data written since the update was kept.";
         }
         return ". The database was not changed.";
@@ -211,7 +211,7 @@ public class InstanceVersionGuard implements MigrationGuard {
 
     private void restore(UpdateTransaction transaction) {
         try (ProgressTicker ignored = ProgressTicker.start(progress, RESTORE_LIMIT, "modl-pre-update-restore-progress")) {
-            recovery.restore(transaction);
+            recovery.restore(transaction, files.pendingFile());
         }
     }
 

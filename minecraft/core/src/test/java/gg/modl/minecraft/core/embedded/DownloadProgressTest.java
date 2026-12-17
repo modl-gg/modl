@@ -16,7 +16,7 @@ class DownloadProgressTest {
     private static final ServerLibrary NETTY = new ServerLibrary("netty-common-4.2.20.Final.jar", "b".repeat(64), 1_500_000);
 
     private final AtomicLong now = new AtomicLong();
-    private final StartupProgress startup = new StartupProgress(now::get);
+    private final StartupProgress startup = new StartupProgress(now::get, () -> { });
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
     private final DownloadProgress progress = new DownloadProgress(logger, now::get, startup::advance);
 

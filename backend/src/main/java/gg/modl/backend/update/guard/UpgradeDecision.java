@@ -88,10 +88,9 @@ public final class UpgradeDecision {
     }
 
     public static Action returnTo(UpdateTransaction pending, Path pendingFile) {
-        if (!pending.rollbackAllowed()) {
-            return new Refuse(UnrecoverableUpdate.refusal(pending, pendingFile));
-        }
-        return new RollBack(pending, pending.returnRestoresBackup());
+        return UnrecoverableUpdate.refusalFor(pending, pendingFile)
+            .<Action>map(Refuse::new)
+            .orElseGet(() -> new RollBack(pending, pending.returnRestoresBackup()));
     }
 
     private static Action withPending(Inputs in, UpdateTransaction pending) {

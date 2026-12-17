@@ -156,7 +156,7 @@ class VerifiedCopyTest {
     }
 
     private static ReleaseArtifact artifact() {
-        return new ReleaseArtifact(ArtifactKind.SERVER, ArtifactKind.SERVER.fileName(VERSION), sha256(RELEASED), RELEASED.length);
+        return new ReleaseArtifact(ArtifactKind.SERVER, VERSION, sha256(RELEASED), RELEASED.length);
     }
 
     private static String sha256(byte[] content) {

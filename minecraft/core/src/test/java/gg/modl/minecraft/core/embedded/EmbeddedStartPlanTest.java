@@ -131,7 +131,8 @@ class EmbeddedStartPlanTest {
 
         ExecutionException failure = assertThrows(ExecutionException.class, this::start);
 
-        assertTrue(failure.getCause().getMessage().contains("Restart the Minecraft server"), failure.getCause().getMessage());
+        assertTrue(failure.getCause().getMessage().contains("so modl cannot return to " + PLUGIN + " by itself. Replace this modl"
+                + " with modl " + PATCH), failure.getCause().getMessage());
         UpdateTransaction pending = releases.files().readPending();
         assertEquals(UpdatePhase.MIGRATING, pending.phase());
         assertEquals(1, pending.attempts());

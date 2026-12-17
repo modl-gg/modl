@@ -13,14 +13,6 @@ public final class StartupProgress {
     private final Runnable onProgress;
     private final AtomicReference<State> state;
 
-    public StartupProgress() {
-        this(System::nanoTime);
-    }
-
-    public StartupProgress(LongSupplier nanoClock) {
-        this(nanoClock, StartupProgress::nobody);
-    }
-
     public StartupProgress(LongSupplier nanoClock, Runnable onProgress) {
         this.nanoClock = nanoClock;
         this.onProgress = onProgress;
@@ -60,9 +52,6 @@ public final class StartupProgress {
 
     private static long idleNanos(State current, long startNanos, long now) {
         return Math.min(now - current.lastProgressNanos, now - startNanos);
-    }
-
-    private static void nobody() {
     }
 
     public static final class Reading {

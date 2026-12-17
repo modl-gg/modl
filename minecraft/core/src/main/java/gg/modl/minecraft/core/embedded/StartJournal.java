@@ -6,6 +6,7 @@ import gg.modl.update.ReleaseVersion;
 import gg.modl.update.StartPlan;
 import gg.modl.update.StartPlanner;
 import gg.modl.update.TransactionKind;
+import gg.modl.update.UnrecoverableUpdate;
 import gg.modl.update.UpdateDirection;
 import gg.modl.update.UpdateFiles;
 import gg.modl.update.UpdatePhase;
@@ -15,8 +16,11 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.util.Optional;
 
 public final class StartJournal {
+    static final String RESTART_REMEDY = "Restart the Minecraft server to finish or roll back the update.";
+
     private final UpdateFiles files;
     private final Clock clock;
     private final PluginLogger logger;
@@ -69,12 +73,14 @@ public final class StartJournal {
         if (plan.attemptsUpdate()) attempt = plan.transactionId();
     }
 
-    boolean rollBackAfterStartFailure(String transactionId, String reason) throws IOException {
+    Optional<String> rollBackAfterStartFailure(String transactionId, String reason) throws IOException {
         UpdateTransaction recorded = files.updatePending(transactionId,
                 pending -> pending.direction() == UpdateDirection.FORWARD && pending.rollbackAllowed()
                         ? pending.rollingBack().failed(reason)
                         : pending);
-        return recorded != null && recorded.direction() == UpdateDirection.ROLLBACK;
+        if (recorded == null) return Optional.of(files.pendingFile() + " no longer records the update. " + RESTART_REMEDY);
+        if (recorded.direction() == UpdateDirection.ROLLBACK) return Optional.empty();
+        return UnrecoverableUpdate.refusalFor(recorded, files.pendingFile());
     }
 
     boolean committed(String transactionId) throws IOException {
@@ -101,7 +107,7 @@ public final class StartJournal {
                     : pending.timedOut(clock.instant(), reason));
         } catch (IOException unwritable) {
             logger.warning("The stalled update could not be recorded (" + unwritable.getMessage()
-                    + "). Restart the Minecraft server to finish or roll back the update.");
+                    + "). " + RESTART_REMEDY);
         }
     }
 }

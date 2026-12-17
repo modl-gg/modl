@@ -215,8 +215,9 @@ public final class UpdateLauncher {
             UpdateTransaction recorded = files.updatePending(unfinished.id(), current -> current.timedOut(clock.instant(), TIMED_OUT_REASON));
             pending = recorded != null ? recorded : unfinished.timedOut(clock.instant(), TIMED_OUT_REASON);
         }
-        if (!pending.rollbackAllowed()) {
-            out.println(UnrecoverableUpdate.refusal(pending, files.pendingFile()));
+        Optional<String> refusal = UnrecoverableUpdate.refusalFor(pending, files.pendingFile());
+        if (refusal.isPresent()) {
+            out.println(refusal.get());
             return false;
         }
         files.updatePending(pending.id(), UpdateTransaction::rollingBack);

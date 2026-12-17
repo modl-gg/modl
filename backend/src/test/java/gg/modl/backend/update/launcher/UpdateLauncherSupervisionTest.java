@@ -166,7 +166,7 @@ class UpdateLauncherSupervisionTest {
                 assertThat(fixture.supervise()).as(step.name()).isEqualTo(1);
                 assertThat(fixture.launched).as(step.name()).containsExactly(TARGET.toString());
                 assertThat(fixture.console()).as(step.name())
-                    .contains(UnrecoverableUpdate.refusal(fixture.files.readPending(), fixture.files.pendingFile()));
+                    .contains(UnrecoverableUpdate.refusalFor(fixture.files.readPending(), fixture.files.pendingFile()).orElseThrow());
                 assertThat(fixture.files.readPending().direction()).as(step.name()).isEqualTo(UpdateDirection.FORWARD);
             }
         }
@@ -191,7 +191,7 @@ class UpdateLauncherSupervisionTest {
 
         assertThat(fixture.launched).hasSize(UpdateTransaction.MAX_ATTEMPTS).containsOnly(TARGET.toString());
         assertThat(fixture.files.readPending()).isEqualTo(exhausted);
-        assertThat(fixture.console()).contains(UnrecoverableUpdate.refusal(exhausted, fixture.files.pendingFile()));
+        assertThat(fixture.console()).contains(UnrecoverableUpdate.refusalFor(exhausted, fixture.files.pendingFile()).orElseThrow());
         FailedUpdate failure = fixture.files.readLastFailure();
         assertThat(failure.from()).isEqualTo(BASE);
         assertThat(failure.to()).isEqualTo(TARGET);

@@ -130,8 +130,8 @@ class StartPlannerTest {
             assertNull(plan.pendingToWrite());
             assertFalse(plan.deletePending());
             assertEquals(ofKind(pending, kind), plan.stranded());
-            assertEquals(UnrecoverableUpdate.refusal(ofKind(pending, kind), PENDING_FILE), plan.refusal());
-            assertTrue(plan.refusal().contains("Start modl 3.0.1 to finish the update"), plan.refusal());
+            assertEquals(UnrecoverableUpdate.refusalFor(ofKind(pending, kind), PENDING_FILE).get(), plan.refusal());
+            assertTrue(plan.refusal().contains("Replace this modl with modl 3.0.1"), plan.refusal());
             assertTrue(plan.refusal().contains("move " + PENDING_FILE + " away, and start modl 3.0.0"), plan.refusal());
         }
     }

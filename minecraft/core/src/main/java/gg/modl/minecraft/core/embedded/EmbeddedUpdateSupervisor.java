@@ -16,21 +16,24 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 
 public final class EmbeddedUpdateSupervisor {
     static final String THREAD_NAME = "modl-embedded-update";
 
     private final ReleaseArtifacts artifacts;
     private final StartJournal journal;
+    private final LongSupplier nanoClock;
     private final PluginLogger logger;
     private final ThreadPoolExecutor executor;
     private final BooleanSupplier stopping = this::stopped;
     private volatile boolean stopped;
     private final AtomicInteger preparing = new AtomicInteger();
 
-    public EmbeddedUpdateSupervisor(ReleaseArtifacts artifacts, StartJournal journal, PluginLogger logger) {
+    public EmbeddedUpdateSupervisor(ReleaseArtifacts artifacts, StartJournal journal, LongSupplier nanoClock, PluginLogger logger) {
         this.artifacts = artifacts;
         this.journal = journal;
+        this.nanoClock = nanoClock;
         this.logger = logger;
         this.executor = hostThread(EmbeddedUpdateSupervisor.class.getClassLoader());
     }
@@ -87,7 +90,7 @@ public final class EmbeddedUpdateSupervisor {
             UpdateEligibility eligibility = EmbeddedEligibility.decide(release, host, journal.running(host), artifacts.trust());
             if (!eligibility.installable()) throw new IOException(EmbeddedEligibility.refusal(eligibility, target, host));
             try (VerifiedArchive archive = artifacts.release(release, stopping)) {
-                installed = archive.payload().install(new DownloadProgress(logger, System::nanoTime, () -> { }), stopping,
+                installed = archive.payload().install(new DownloadProgress(logger, nanoClock, () -> { }), stopping,
                         LibraryRetention.KEEP_OTHERS);
             }
         } finally {

@@ -182,8 +182,12 @@ public final class UpdateTransaction {
         return next.build();
     }
 
+    public boolean newVersionReachedDatabase() {
+        return phase.mayHaveChangedDatabase();
+    }
+
     public boolean databaseMayHaveChanged() {
-        return phase.mayHaveChangedDatabase() && !Boolean.FALSE.equals(schemaChanges);
+        return newVersionReachedDatabase() && !Boolean.FALSE.equals(schemaChanges);
     }
 
     public boolean rollbackAllowed() {
@@ -191,7 +195,7 @@ public final class UpdateTransaction {
     }
 
     public boolean returnRestoresBackup() {
-        return backup != null && phase.mayHaveChangedDatabase();
+        return backup != null && newVersionReachedDatabase();
     }
 
     public boolean exhausted() {

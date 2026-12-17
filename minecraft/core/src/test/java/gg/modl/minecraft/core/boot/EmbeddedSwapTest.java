@@ -51,7 +51,7 @@ class EmbeddedSwapTest {
             replacementThread.set(Thread.currentThread().getName());
             return replacement;
         });
-        source = new EmbeddedBackendSource(launcher, new StartupWatch(new StartupProgress(), () -> false, logger,
+        source = new EmbeddedBackendSource(launcher, new StartupWatch(new StartupProgress(System::nanoTime, () -> { }), () -> false, logger,
                 folder.resolve("server.log")),
                 logger);
         source.start(new RecordingAvailability());

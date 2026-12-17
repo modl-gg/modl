@@ -20,21 +20,24 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 
 final class ReleaseDownloads {
     private final Path dropInDirectory;
     private final Map<String, String> forwardedSwitches;
     private final ArtifactDownloader downloader;
+    private final LongSupplier nanoClock;
     private final Runnable onProgress;
     private final String configPath;
     private final PluginLogger logger;
     private volatile @Nullable ReleaseSource source;
 
     ReleaseDownloads(Path dropInDirectory, Map<String, String> forwardedSwitches, ArtifactDownloader downloader,
-                     Runnable onProgress, String configPath, PluginLogger logger) {
+                     LongSupplier nanoClock, Runnable onProgress, String configPath, PluginLogger logger) {
         this.dropInDirectory = dropInDirectory;
         this.forwardedSwitches = forwardedSwitches;
         this.downloader = downloader;
+        this.nanoClock = nanoClock;
         this.onProgress = onProgress;
         this.configPath = configPath;
         this.logger = logger;
@@ -45,7 +48,7 @@ final class ReleaseDownloads {
         logger.info("Downloading the built-in panel (" + artifact.file() + ", " + Megabytes.of(artifact.size()) + ") from "
                 + url + ".");
         fetch(artifact.file(), url, Hex.decode(artifact.sha256()), artifact.size(), target, remedy.text(this, version, artifact.file()),
-                new ArchiveDownloadProgress(logger, System::nanoTime, onProgress, cancelled, artifact.size()));
+                new ArchiveDownloadProgress(logger, nanoClock, onProgress, cancelled, artifact.size()));
     }
 
     byte[] envelope(ReleaseVersion version, Path partial, Remedy remedy, BooleanSupplier cancelled) throws IOException {

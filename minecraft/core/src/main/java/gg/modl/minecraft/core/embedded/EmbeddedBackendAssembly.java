@@ -13,13 +13,15 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.LongSupplier;
 
 public final class EmbeddedBackendAssembly implements PanelLauncher {
     private final EmbeddedSettings settings;
     private final EmbeddedServerPaths paths;
     private final Map<String, String> forwardedSwitches;
+    private final LongSupplier nanoClock;
     private final LockHeartbeat heartbeat = new LockHeartbeat();
-    private final StartupProgress progress = new StartupProgress(System::nanoTime, heartbeat);
+    private final StartupProgress progress;
     private final ReleaseArtifacts artifacts;
     private final StartJournal journal;
     private final OwnedDirectories directories;
@@ -30,21 +32,23 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
 
     EmbeddedBackendAssembly(EmbeddedSettings settings, EmbeddedServerPaths paths, ClassLoader pluginLoader,
                             Map<String, String> forwardedSwitches, ReleaseKeys keys, ServerLibraryDownloader libraries,
-                            String configPath, PluginLogger logger) {
+                            LongSupplier nanoClock, String configPath, PluginLogger logger) {
         this.settings = settings;
         this.paths = paths;
         this.forwardedSwitches = forwardedSwitches;
+        this.nanoClock = nanoClock;
+        this.progress = new StartupProgress(nanoClock, heartbeat);
         this.configPath = configPath;
         this.logger = logger;
         UpdateFiles files = new UpdateFiles(paths.getDataDirectory());
         this.directories = OwnedDirectories.forPaths(paths, files, logger);
         PayloadArchives archives = new PayloadArchives(directories, libraries, files.runDirectory(), logger);
         ReleaseDownloads downloads = new ReleaseDownloads(paths.getServerDirectory(), forwardedSwitches,
-                new ArtifactDownloader(new Logger(new DebugLogAdapter(logger))), progress::advance, configPath, logger);
+                new ArtifactDownloader(new Logger(new DebugLogAdapter(logger))), nanoClock, progress::advance, configPath, logger);
         this.artifacts = new ReleaseArtifacts(pluginLoader, paths.getServerDirectory(), files, ReleaseTrust.of(keys, files), downloads,
                 archives, logger);
         this.journal = new StartJournal(files, Clock.systemUTC(), logger);
-        this.updates = new EmbeddedUpdateSupervisor(artifacts, journal, logger);
+        this.updates = new EmbeddedUpdateSupervisor(artifacts, journal, nanoClock, logger);
     }
 
     public static EmbeddedBackendAssembly forPlugin(EmbeddedSettings settings, Path dataFolder, String configPath, PluginLogger logger) {
@@ -52,7 +56,7 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
                 settings.getDownloadUrl());
         return new EmbeddedBackendAssembly(settings, EmbeddedServerPaths.forPluginDataFolder(dataFolder),
                 EmbeddedBackendAssembly.class.getClassLoader(), forwardedSwitches, ReleaseKeys.bundled(),
-                MavenCentralDownloader.create(logger), configPath, logger);
+                MavenCentralDownloader.create(logger), System::nanoTime, configPath, logger);
     }
 
     @Override
@@ -93,6 +97,7 @@ public final class EmbeddedBackendAssembly implements PanelLauncher {
                 .restarts(restarts)
                 .internalApiKey(internalApiKey)
                 .forwardedSwitches(forwardedSwitches)
+                .nanoClock(nanoClock)
                 .progress(progress)
                 .heartbeat(heartbeat)
                 .configPath(configPath)
