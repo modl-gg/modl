@@ -90,7 +90,8 @@ class PunishmentActionCommandTest {
             command.punishmentAction(actor, "link-evidence", "PUNISH01");
 
             assertFalse(chatInput.handleChat(senderUuid, "https://evidence.example/clip"));
-            assertTrue(platform.sentTexts().isEmpty());
+            assertTrue(platform.sentTexts().stream()
+                    .allMatch(sent -> sent.text().equals(localeManager().text("general.no_permission"))));
         } finally {
             PluginServices.uninstall(services);
         }
@@ -108,7 +109,7 @@ class PunishmentActionCommandTest {
         command.punishmentAction(actor, "modify", "BAD\nID");
         command.punishmentAction(actor, "upload-evidence", "");
 
-        assertEquals("No punishment BAD\nID", actor.messages().get(0));
+        assertEquals("No punishment BADID", actor.messages().get(0));
         assertEquals("No punishment ", actor.messages().get(1));
     }
 

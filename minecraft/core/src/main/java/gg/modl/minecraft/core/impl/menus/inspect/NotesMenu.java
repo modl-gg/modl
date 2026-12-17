@@ -89,14 +89,14 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
     protected CirrusItem mapItem(Note note) {
         LocaleManager locale = PluginServices.locale();
 
-        Map<String, String> vars = mapOf(
+        Map<String, Object> vars = mapOf(
                 "date", MenuItems.formatDate(note.getDate()),
-                "author", note.issuerNameOr("")
+                "author", note.issuerNameOr(""),
+                "content", NoteDisplay.renderedText(locale, note)
         );
-        Map<String, String> content = mapOf("content", NoteDisplay.renderedText(locale, note));
 
-        List<String> lore = locale.getMessageListWithRawValues("menus.note_item.lore", vars, content);
-        String title = locale.getMessageWithRawValues("menus.note_item.title", vars, content);
+        List<String> lore = locale.getMessageList("menus.note_item.lore", vars);
+        String title = locale.getMessage("menus.note_item.title", vars);
 
         return CirrusItem.of(
                 CirrusItemType.PAPER,
@@ -126,7 +126,7 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
 
     private void handleCreateNote(Click click) {
         new StaffViewer(platform, viewerUuid).promptFromMenu(click, StaffRequirements.ADD_PLAYER_NOTE,
-                localeManager().getMessage("menus.notes.prompt", mapOf("player", targetName)),
+                localeManager().text("menus.notes.prompt", mapOf("player", targetName)),
                 (issuer, input) -> {
                     CreatePlayerNoteRequest request = new CreatePlayerNoteRequest(
                             targetUuid.toString(),

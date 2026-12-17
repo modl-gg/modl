@@ -49,8 +49,8 @@ public class ReplayCommand {
     }
 
     public void help(CommandActor actor) {
-        for (String line : localeManager.getMessageList("replay.usage")) {
-            actor.reply(line);
+        for (ChatText line : localeManager.textLines("replay.usage")) {
+            ChatTextActor.reply(actor, line);
         }
     }
 
@@ -117,8 +117,8 @@ public class ReplayCommand {
     }
 
     private void changeRecording(CommandActor actor, @Nullable String targetName, RecordingRequest request,
-                                 BiFunction<ReplayRecordingResult, String, List<String>> replies,
-                                 Function<String, List<String>> failed) {
+                                 BiFunction<ReplayRecordingResult, String, List<ChatText>> replies,
+                                 Function<String, List<ChatText>> failed) {
         ReplayService replayService = PluginServices.replay();
         if (replayService == null) {
             ChatTextActor.reply(actor, localeManager.text("replay.not_available"));
@@ -135,8 +135,8 @@ public class ReplayCommand {
                 });
     }
 
-    private static void replyAll(CommandActor actor, List<String> lines) {
-        for (String line : lines) actor.reply(line);
+    private static void replyAll(CommandActor actor, List<ChatText> lines) {
+        for (ChatText line : lines) ChatTextActor.reply(actor, line);
     }
 
     private @Nullable UUID resolveTargetUuid(CommandActor actor, @Nullable String targetName) {

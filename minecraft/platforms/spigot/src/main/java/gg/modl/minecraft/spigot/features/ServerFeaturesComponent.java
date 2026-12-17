@@ -73,7 +73,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
 
     public ServerFeaturesComponent(JavaPlugin plugin, ServerFeaturesConfig featuresConfig, PluginLogger logger,
                                    AnticheatRegistry anticheats, SpigotChat chat) {
-        super(new SpigotFeaturesContext(plugin, chat), featuresConfig, logger, anticheats);
+        super(new SpigotFeaturesContext(plugin), featuresConfig, logger, anticheats);
         this.plugin = plugin;
         this.chat = chat;
         this.replayFiles = LocalReplayFiles.of(plugin);

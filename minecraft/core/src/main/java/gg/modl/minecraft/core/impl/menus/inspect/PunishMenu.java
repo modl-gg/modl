@@ -19,7 +19,10 @@ import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
+import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.NamedColor;
+import java.util.HashMap;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
@@ -132,7 +135,7 @@ public class PunishMenu extends BaseInspectMenu {
 
         return CirrusItem.of(
                 CirrusItemType.of(placement.getItem()),
-                CirrusChatElement.ofLegacyText(MenuItems.COLOR_RED + placement.title()),
+                CirrusChatElement.ofLegacyText(MenuItems.literal(NamedColor.RED, placement.title())),
                 MenuItems.lore(description)
         ).actionHandler("punishType_" + type.getOrdinal());
     }
@@ -140,52 +143,35 @@ public class PunishMenu extends BaseInspectMenu {
     private CirrusItem createDisabledPunishmentTypeItem(PunishMenuLayout.Placement placement) {
         return CirrusItem.of(
                 CirrusItemType.of(placement.getItem()),
-                CirrusChatElement.ofLegacyText(MenuItems.COLOR_GRAY + placement.title()),
+                CirrusChatElement.ofLegacyText(MenuItems.literal(NamedColor.GRAY, placement.title())),
                 MenuItems.lore(localeManager().getMessageList(PUNISH_KEY + "no_permission_lore"))
         );
     }
 
     private String processPlaceholder(String line, PunishmentTypesResponse.PunishmentTypeData type) {
-        String result = line;
-
-        result = result.replace("&7", MenuItems.COLOR_GRAY);
-        result = result.replace("&f", MenuItems.COLOR_WHITE);
-        result = result.replace("&c", MenuItems.COLOR_RED);
-        result = result.replace("&a", MenuItems.COLOR_GREEN);
-        result = result.replace("&e", MenuItems.COLOR_YELLOW);
-        result = result.replace("&6", MenuItems.COLOR_GOLD);
-        result = result.replace("&b", MenuItems.COLOR_AQUA);
-
-        if (type.getStaffDescription() != null)
-            result = result.replace("{staff-description}", type.getStaffDescription());
-        else
-            result = result.replace("{staff-description}", "");
-
+        LocaleManager locale = localeManager();
         PunishmentPreviewResponse preview = previewByOrdinal.get(type.getOrdinal());
-        String socialStatus;
-        String gameplayStatus;
+        Object socialStatus;
+        Object gameplayStatus;
+        Map<String, Object> values = new HashMap<>();
         if (preview != null) {
-            socialStatus = preview.getSocialStatus() != null ? preview.getSocialStatus() : localeManager().getUnknownWord();
-            gameplayStatus = preview.getGameplayStatus() != null ? preview.getGameplayStatus() : localeManager().getUnknownWord();
-            result = result.replace("{social-points}", String.valueOf(preview.getSocialPoints()));
-            result = result.replace("{gameplay-points}", String.valueOf(preview.getGameplayPoints()));
+            socialStatus = preview.getSocialStatus() != null ? preview.getSocialStatus() : locale.text("general.unknown");
+            gameplayStatus = preview.getGameplayStatus() != null ? preview.getGameplayStatus() : locale.text("general.unknown");
+            values.put("social-points", String.valueOf(preview.getSocialPoints()));
+            values.put("gameplay-points", String.valueOf(preview.getGameplayPoints()));
         } else {
-            socialStatus = localeManager().getMessage("general.loading");
+            socialStatus = locale.text("general.loading");
             gameplayStatus = socialStatus;
-            result = result.replace("{social-points}", "?");
-            result = result.replace("{gameplay-points}", "?");
+            values.put("social-points", "?");
+            values.put("gameplay-points", "?");
         }
-
-        if (result.contains(PunishTypeLore.SOCIAL_STATUS_LINE))
-            result = result.replace(PunishTypeLore.SOCIAL_STATUS_LINE, PunishTypeLore.socialStatusLine(socialStatus, localeManager()));
-        if (result.contains(PunishTypeLore.GAMEPLAY_STATUS_LINE))
-            result = result.replace(PunishTypeLore.GAMEPLAY_STATUS_LINE, PunishTypeLore.gameplayStatusLine(gameplayStatus, localeManager()));
-        if (result.contains(PunishTypeLore.CLICK_HINT))
-            result = result.replace(PunishTypeLore.CLICK_HINT, PunishTypeLore.clickHint(type, localeManager()));
-        result = result.replace("{social-status}", socialStatus);
-        result = result.replace("{gameplay-status}", gameplayStatus);
-
-        return result;
+        values.put("staff-description", type.getStaffDescription() != null ? type.getStaffDescription() : "");
+        values.put("social-status", socialStatus);
+        values.put("gameplay-status", gameplayStatus);
+        values.put("social-status-line", PunishTypeLore.socialStatusLine(socialStatus, locale));
+        values.put("gameplay-status-line", PunishTypeLore.gameplayStatusLine(gameplayStatus, locale));
+        values.put("click-hint", PunishTypeLore.clickHint(type, locale));
+        return MenuItems.substitute(line, values);
     }
 
     @Override

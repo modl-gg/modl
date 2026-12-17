@@ -158,8 +158,7 @@ class NotificationService {
 
     private void deliver(UUID playerUuid, @Nullable String type, String message, @Nullable Map<String, Object> data) {
         if (WARNING_TYPE.equals(type) && data != null) {
-            String text = localeManager.getMessageWithPlayerText("warn.player_message",
-                    mapOf("issuer", extractString(data, "issuer")), mapOf("reason", extractString(data, "reason")));
+            ChatText text = localeManager.text("warn.player_message", mapOf("issuer", extractString(data, "issuer"),"reason", extractString(data, "reason")));
             platform.runOnMainThread(() -> platform.sendMessage(playerUuid, text));
             return;
         }
@@ -169,7 +168,7 @@ class NotificationService {
             if (debugMode) logger.info("Sending clickable notification: " + text.plainText());
             platform.runOnMainThread(() -> platform.sendMessage(playerUuid, text));
         } else {
-            String text = localeManager.getMessage("notification.ticket_reply", mapOf("message", message));
+            ChatText text = localeManager.text("notification.ticket_reply", mapOf("message", message));
             platform.runOnMainThread(() -> platform.sendMessage(playerUuid, text));
         }
     }

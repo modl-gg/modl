@@ -77,7 +77,7 @@ class NotificationServiceClickTest {
 
         TextRun link = platform.lastStaffTextBroadcast().runs().get(0);
         assertEquals(TextClick.runCommand("/target Steve"), link.click());
-        String targetHint = localeManager.getMessageWithRawValues("staff_notifications.click_to_target",
+        String targetHint = localeManager.getMessage("staff_notifications.click_to_target",
                 Collections.singletonMap("player", "Steve"));
         assertEquals("Cheating\n\n" + targetHint, link.hover().plainText());
     }
@@ -144,7 +144,7 @@ class NotificationServiceClickTest {
                 .replace("{reason}", "＆cspam <red>now");
         assertEquals(expected, platform.sentMessages().get(0).message());
         assertEquals(expected, platform.sentMessages().get(1).message());
-        assertTrue(platform.sentTexts().isEmpty());
+        assertEquals(2, platform.sentTexts().size());
     }
 
     @Test

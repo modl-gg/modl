@@ -27,7 +27,7 @@ class SpigotChatTest {
         Player player = mock(Player.class);
         ReceivedChat received = ReceivedChat.of(player);
 
-        chat.send(player, "first\nsecond");
+        chat.send(player, ChatText.fromLegacy("first\nsecond"));
 
         assertEquals(Arrays.asList("first", "second"), received.plainLines());
     }
@@ -37,7 +37,7 @@ class SpigotChatTest {
         Player player = mock(Player.class);
         ReceivedChat received = ReceivedChat.of(player);
 
-        chat.send(player, "");
+        chat.send(player, ChatText.fromLegacy(""));
 
         assertEquals(Collections.singletonList(""), received.plainLines());
     }
@@ -46,7 +46,7 @@ class SpigotChatTest {
     void aConsoleReceivesTheTranslatedLegacyText() {
         ConsoleCommandSender console = mock(ConsoleCommandSender.class);
 
-        chat.send(console, "&cSee config.yml");
+        chat.send(console, ChatText.fromLegacy("&cSee config.yml"));
 
         verify(console).sendMessage("\u00a7cSee config.yml");
     }
@@ -58,7 +58,7 @@ class SpigotChatTest {
         ProxiedCommandSender proxied = mock(ProxiedCommandSender.class);
         when(proxied.getCaller()).thenReturn(caller);
 
-        chat.send(proxied, "&7Set command_sources.execute_as in config.yml.");
+        chat.send(proxied, ChatText.fromLegacy("&7Set command_sources.execute_as in config.yml."));
 
         assertEquals(Collections.singletonList("Set command_sources.execute_as in config.yml."), received.plainLines());
         for (BaseComponent component : received.messages().get(0)) assertNull(component.getClickEvent());

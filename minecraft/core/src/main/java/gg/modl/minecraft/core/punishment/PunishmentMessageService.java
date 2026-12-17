@@ -45,26 +45,26 @@ public final class PunishmentMessageService {
     }
 
     private ChatText punishmentNotice(SimplePunishment punishment, PunishmentMessageContext context) {
-        Map<String, String> variables = buildBasicPunishmentVariables(punishment);
+        Map<String, Object> variables = buildBasicPunishmentVariables(punishment);
         return localeManager.playerNotification(variables, punishment, context);
     }
 
     public ChatText formatPunishmentBroadcast(String username, SimplePunishment punishment) {
-        Map<String, String> variables = new HashMap<>();
+        Map<String, Object> variables = new HashMap<>();
         variables.put("target", username);
         putPlayerFacingReason(variables, punishment);
         variables.put("duration", formatRemainingDuration(punishment));
         variables.put("appeal_url", getAppealUrl());
         variables.put("id", punishment.getId());
         variables.put("temp", punishment.isPermanent()
-                ? localeManager.getMessage("punishment_words.permanently")
-                : localeManager.getMessage("punishment_words.temporarily"));
+                ? localeManager.text("punishment_words.permanently")
+                : localeManager.text("punishment_words.temporarily"));
 
         return localeManager.publicNotification(punishment, variables);
     }
 
-    private void putPlayerFacingReason(Map<String, String> variables, SimplePunishment punishment) {
-        String reason = localeManager.reasonOrDefault(punishment.getPlayerFacingReason());
+    private void putPlayerFacingReason(Map<String, Object> variables, SimplePunishment punishment) {
+        ChatText reason = localeManager.renderedReason(punishment.getPlayerFacingReason());
         variables.put("reason", reason);
         variables.put("description", reason);
     }
@@ -76,8 +76,8 @@ public final class PunishmentMessageService {
         return localeManager.formatSpan(punishment.getExpiration() - System.currentTimeMillis());
     }
 
-    private Map<String, String> buildBasicPunishmentVariables(SimplePunishment punishment) {
-        Map<String, String> variables = new HashMap<>();
+    private Map<String, Object> buildBasicPunishmentVariables(SimplePunishment punishment) {
+        Map<String, Object> variables = new HashMap<>();
         putPlayerFacingReason(variables, punishment);
         variables.put("duration", formatRemainingDuration(punishment));
         variables.put("id", punishment.getId());

@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.network.MemberAction;
 import gg.modl.minecraft.core.network.MemberActionKind;
 import gg.modl.minecraft.core.network.MemberActionOutcome;
 import gg.modl.minecraft.core.network.MemberActionSender;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.FeatureTask;
@@ -596,7 +597,7 @@ public class StaffModeCore {
     }
 
     private ScoreboardContent buildContent(UUID uuid, ScoreboardConfig config) {
-        Map<String, String> values = scoreboardValues(uuid);
+        Map<String, Object> values = scoreboardValues(uuid);
         String title = localeManager.render(config.getTitle(), values);
 
         List<String> configLines = config.getLines();
@@ -629,16 +630,16 @@ public class StaffModeCore {
         return s.substring(0, n);
     }
 
-    private Map<String, String> scoreboardValues(UUID uuid) {
+    private Map<String, Object> scoreboardValues(UUID uuid) {
         boolean isVanished = vanished.contains(uuid);
         ScoreboardConfig config = getScoreboardConfig(uuid);
-        Map<String, String> values = new HashMap<>();
+        Map<String, Object> values = new HashMap<>();
         values.put("player_name", displayName(uuid));
         values.put("server", serverName.get());
         values.put("online", String.valueOf(ops.onlinePlayerCount()));
         values.put("max_players", String.valueOf(ops.maxPlayerCount()));
         values.put("date", LocalDate.now(ZoneId.systemDefault()).format(DATE_FORMAT));
-        values.put("vanish", isVanished ? localeManager.colorize(config.getVanish()) : "");
+        values.put("vanish", isVanished ? localeManager.markup(config.getVanish()) : ChatText.empty());
         values.put("vanish_status", scoreboardWord(isVanished ? "vanish_on" : "vanish_off"));
         values.put("vanished", scoreboardWord(isVanished ? "vanished" : "visible"));
         values.put("staff_online", String.valueOf(staffModeActive.size()));
@@ -646,7 +647,7 @@ public class StaffModeCore {
         return values;
     }
 
-    private void putTargetValues(Map<String, String> values, UUID staffUuid) {
+    private void putTargetValues(Map<String, Object> values, UUID staffUuid) {
         UUID targetUuid = targetByStaff.get(staffUuid);
         if (targetUuid != null && ops.isOnline(targetUuid)) {
             values.put("target_name", displayName(targetUuid));
@@ -655,20 +656,20 @@ public class StaffModeCore {
             values.put("freeze_status", scoreboardWord(frozenPlayers.isFrozen(targetUuid) ? "frozen_yes" : "frozen_no"));
             return;
         }
-        String notAvailable = scoreboardWord("not_available");
+        ChatText notAvailable = scoreboardWord("not_available");
         values.put("target_name", scoreboardWord(targetUuid != null ? "target_offline" : "no_target"));
         values.put("target_health", notAvailable);
         values.put("target_ping", notAvailable);
         values.put("freeze_status", notAvailable);
     }
 
-    private String scoreboardWord(String key) {
-        return localeManager.getMessage("staff_mode.scoreboard." + key);
+    private ChatText scoreboardWord(String key) {
+        return localeManager.text("staff_mode.scoreboard." + key);
     }
 
-    private String displayName(UUID uuid) {
+    private Object displayName(UUID uuid) {
         String playerName = ops.playerName(uuid);
-        return playerName != null ? playerName : localeManager.getMessage("staff_mode.unknown_player");
+        return playerName != null ? playerName : localeManager.text("staff_mode.unknown_player");
     }
 
     private ScoreboardConfig getScoreboardConfig(UUID uuid) {

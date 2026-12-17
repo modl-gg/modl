@@ -11,6 +11,7 @@ import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.impl.menus.inspect.AltsMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Pagination;
@@ -28,7 +29,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor
 public class AltsCommand {
-    private static final String STATUS_COLOR_BANNED = NamedColor.RED.legacy(), STATUS_COLOR_MUTED = NamedColor.YELLOW.legacy(), STATUS_COLOR_CLEAN = NamedColor.GREEN.legacy();
+    private static final NamedColor STATUS_COLOR_BANNED = NamedColor.RED, STATUS_COLOR_MUTED = NamedColor.YELLOW, STATUS_COLOR_CLEAN = NamedColor.GREEN;
     private static final int ENTRIES_PER_PAGE = 8;
 
     private final HttpClientHolder httpClientHolder;
@@ -96,13 +97,13 @@ public class AltsCommand {
         boolean isBanned = account.hasActiveBan();
         boolean isMuted = account.hasActiveMute();
 
-        String status;
-        if (isBanned && isMuted) status = localeManager.getMessage("print.alts.status_banned_and_muted");
-        else if (isBanned) status = localeManager.getMessage("print.alts.status_banned");
-        else if (isMuted) status = localeManager.getMessage("print.alts.status_muted");
-        else status = localeManager.getMessage("print.alts.status_clean");
+        ChatText status;
+        if (isBanned && isMuted) status = localeManager.text("print.alts.status_banned_and_muted");
+        else if (isBanned) status = localeManager.text("print.alts.status_banned");
+        else if (isMuted) status = localeManager.text("print.alts.status_muted");
+        else status = localeManager.text("print.alts.status_clean");
 
-        String color = isBanned ? STATUS_COLOR_BANNED : (isMuted ? STATUS_COLOR_MUTED : STATUS_COLOR_CLEAN);
+        ChatText color = ChatText.colorMark(isBanned ? STATUS_COLOR_BANNED : (isMuted ? STATUS_COLOR_MUTED : STATUS_COLOR_CLEAN));
 
         ChatTextActor.reply(actor, localeManager.text("print.alts.entry", mapOf(
                 "ordinal", String.valueOf(ordinal),

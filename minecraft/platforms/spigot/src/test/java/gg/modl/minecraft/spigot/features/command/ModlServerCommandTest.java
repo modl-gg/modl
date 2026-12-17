@@ -1,5 +1,6 @@
 package gg.modl.minecraft.spigot.features.command;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
 import gg.modl.minecraft.spigot.TestChats;
 import gg.modl.minecraft.spigot.ReceivedChat;
@@ -34,7 +35,7 @@ class ModlServerCommandTest {
             new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs()), TestChats.chat());
 
     ModlServerCommandTest() {
-        when(presenter.noPermission()).thenReturn("no permission");
+        when(presenter.noPermission()).thenReturn(ChatText.literal("no permission"));
     }
 
     @Test

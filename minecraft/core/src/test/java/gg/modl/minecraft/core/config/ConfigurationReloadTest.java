@@ -49,7 +49,7 @@ class ConfigurationReloadTest {
     void aReloadRefreshesTheLocaleThePunishmentTypesAndTheRuntimeConfiguration() {
         AtomicInteger runtimeReloads = new AtomicInteger();
 
-        new ConfigurationReload(Runnable::run, locale, cache, runtimeReloads::incrementAndGet).reload(replies::add).join();
+        new ConfigurationReload(Runnable::run, locale, cache, runtimeReloads::incrementAndGet).reload(text -> replies.add(text.legacyText())).join();
 
         verify(cache).clearPunishmentTypes();
         assertEquals(1, runtimeReloads.get());
@@ -60,7 +60,7 @@ class ConfigurationReloadTest {
     void aFailedReloadIsReportedWithItsReason() {
         new ConfigurationReload(Runnable::run, locale, cache, () -> {
             throw new IllegalStateException("bad yaml");
-        }).reload(replies::add).join();
+        }).reload(text -> replies.add(text.legacyText())).join();
 
         assertEquals(List.of("Reloading...", "Error reloading: bad yaml"), replies);
         verify(cache, never()).clearPunishmentTypes();
@@ -71,7 +71,7 @@ class ConfigurationReloadTest {
         ConfigManager configs = new ConfigManager(dataFolder, new RecordingPluginLogger());
         TempConfigs.write(dataFolder.resolve("report_gui.yml"), "1:", "  enabled: true", "  : [broken");
 
-        new ConfigurationReload(Runnable::run, locale, cache, configs::reloadAll).reload(replies::add).join();
+        new ConfigurationReload(Runnable::run, locale, cache, configs::reloadAll).reload(text -> replies.add(text.legacyText())).join();
 
         assertEquals("Reloading...", replies.get(0));
         assertTrue(replies.get(1).matches("Error reloading: report_gui\\.yml: not valid YAML at line 3, column \\d+ \\(.+\\)"),
@@ -84,7 +84,7 @@ class ConfigurationReloadTest {
         AtomicInteger runtimeReloads = new AtomicInteger();
 
         CompletableFuture<Void> reloaded = new ConfigurationReload(queued::add, locale, cache,
-                runtimeReloads::incrementAndGet).reload(replies::add);
+                runtimeReloads::incrementAndGet).reload(text -> replies.add(text.legacyText()));
 
         assertFalse(reloaded.isDone());
         assertEquals(0, runtimeReloads.get());
@@ -104,7 +104,7 @@ class ConfigurationReloadTest {
                     + " from java.util.concurrent.ThreadPoolExecutor@3f[Running, pool size = 4]");
         };
 
-        new ConfigurationReload(saturated, locale, cache, () -> { }).reload(replies::add).join();
+        new ConfigurationReload(saturated, locale, cache, () -> { }).reload(text -> replies.add(text.legacyText())).join();
 
         assertEquals(List.of("Reloading...", "That did not work; try again in a moment."), replies);
         assertFalse(replies.get(1).contains("java."));
@@ -114,7 +114,7 @@ class ConfigurationReloadTest {
     void anInternalFailureIsNotShownInChat() {
         new ConfigurationReload(Runnable::run, locale, cache, () -> {
             throw new IllegalStateException(new NullPointerException("java.lang.String.length() on null"));
-        }).reload(replies::add).join();
+        }).reload(text -> replies.add(text.legacyText())).join();
 
         assertEquals(List.of("Reloading...", "Error reloading: Unknown error"), replies);
     }

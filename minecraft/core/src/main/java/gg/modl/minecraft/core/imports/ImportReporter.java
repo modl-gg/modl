@@ -31,7 +31,7 @@ final class ImportReporter {
     }
 
     void say(String key, Map<String, String> values) {
-        console.accept(locale.getMessageWithRawValues(key, values));
+        console.accept(locale.getMessage(key, values));
     }
 
     void say(ImportSource source, String key) {

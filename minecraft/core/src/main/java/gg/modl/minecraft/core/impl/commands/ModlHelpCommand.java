@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.commands;
 
 import gg.modl.minecraft.core.command.ChatTextActor;
+import gg.modl.minecraft.core.text.ChatText;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Default;
 import revxrsal.commands.annotation.Description;
@@ -114,7 +115,7 @@ public class ModlHelpCommand {
         if (pg.getPage() != page)
             throw new InvalidHelpPageException(Collections.emptyList(), page, ENTRIES_PER_PAGE, pg.getTotalPages());
 
-        actor.reply("");
+        ChatTextActor.reply(actor, ChatText.empty());
         ChatTextActor.reply(actor, localeManager.text("help.header", mapOf(
                 "version", PluginInfo.VERSION,
                 "page", String.valueOf(pg.getPage()),
@@ -135,7 +136,7 @@ public class ModlHelpCommand {
                     "total_pages", String.valueOf(pg.getTotalPages()),
                     "next_page", String.valueOf(pg.getPage() + 1)
             )));
-        actor.reply("");
+        ChatTextActor.reply(actor, ChatText.empty());
     }
 
     private boolean visibleWith(CommandOrigin origin, String permission) {

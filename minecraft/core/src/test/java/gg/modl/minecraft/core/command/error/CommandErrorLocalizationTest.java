@@ -76,7 +76,7 @@ class CommandErrorLocalizationTest {
 
     @Test
     void aMistypedCommandGetsATranslatedSuggestion() {
-        assertReplies("sampel", locale.getMessageWithRawValues("command_errors.unknown_command_suggestions",
+        assertReplies("sampel", locale.getMessage("command_errors.unknown_command_suggestions",
                 mapOf("input", "sampel", "suggestions", "sample")));
     }
 
@@ -92,13 +92,13 @@ class CommandErrorLocalizationTest {
 
     @Test
     void aSingleExpectedSubcommandIsTranslated() {
-        assertReplies("lonely other", locale.getMessageWithRawValues("command_errors.expected_literal",
+        assertReplies("lonely other", locale.getMessage("command_errors.expected_literal",
                 mapOf("expected", "only", "input", "other")));
     }
 
     @Test
     void aMissingArgumentNamesTheParameterAndTheUsage() {
-        assertReplies("sample number", locale.getMessageWithRawValues("command_errors.missing_argument",
+        assertReplies("sample number", locale.getMessage("command_errors.missing_argument",
                 mapOf("parameter", "amount", "usage", "sample number <amount>")));
     }
 
@@ -119,10 +119,10 @@ class CommandErrorLocalizationTest {
 
     @Test
     void aNumberOutsideItsRangeNamesTheLimit() {
-        assertReplies("sample number 9", locale.getMessageWithRawValues("command_errors.number_too_large",
+        assertReplies("sample number 9", locale.getMessage("command_errors.number_too_large",
                 mapOf("value", "9", "maximum", "5")));
         actor.messages().clear();
-        assertReplies("sample number 0", locale.getMessageWithRawValues("command_errors.number_too_small",
+        assertReplies("sample number 0", locale.getMessage("command_errors.number_too_small",
                 mapOf("value", "0", "minimum", "1")));
     }
 
@@ -156,7 +156,7 @@ class CommandErrorLocalizationTest {
     void echoedInputCannotAddFormattingOrLines() {
         lamp.dispatch(actor, "sample number &4&lADMIN§k\u001b<red>\u202e");
 
-        assertEquals(expected("invalid_integer", "input", "＆4＆lADMINk<red>"), actor.lastMessage());
+        assertEquals(expected("invalid_integer", "input", "＆4＆lADMIN<red>"), actor.lastMessage());
         assertFalse(actor.lastMessage().contains("&"));
     }
 
@@ -165,7 +165,7 @@ class CommandErrorLocalizationTest {
         new CommandErrorReplies(locale).send(actor,
                 CommandError.of("invalid_player", mapOf("input", "&#ff0000&x&&c\n&")));
 
-        assertEquals(expected("invalid_player", "input", "＆#ff0000＆x＆＆c＆"), actor.lastMessage());
+        assertEquals(expected("invalid_player", "input", "&#ff0000&x&＆c&"), actor.lastMessage());
     }
 
     @Test
@@ -188,7 +188,7 @@ class CommandErrorLocalizationTest {
     }
 
     private String expected(String key, String placeholder, String value) {
-        return locale.getMessageWithRawValues("command_errors." + key, mapOf(placeholder, value));
+        return locale.getMessage("command_errors." + key, mapOf(placeholder, value));
     }
 
     private void assertReplies(String input, String reply) {

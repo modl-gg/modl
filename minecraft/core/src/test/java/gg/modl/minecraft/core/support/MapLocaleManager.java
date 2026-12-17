@@ -26,9 +26,9 @@ public class MapLocaleManager extends LocaleManager {
     }
 
     @Override
-    public ChatText text(String path, Map<String, String> rawValues) {
+    public ChatText text(String path, Map<String, ?> values) {
         String message = resolve(path);
-        return message == null ? ChatText.empty() : ChatText.fromMarkup(message, rawValues);
+        return message == null ? ChatText.empty() : ChatText.fromMarkup(message, values);
     }
 
     @Override
@@ -37,11 +37,13 @@ public class MapLocaleManager extends LocaleManager {
     }
 
     @Override
-    public String getMessage(String path, Map<String, String> placeholders) {
+    public String getMessage(String path, Map<String, ?> placeholders) {
         String message = resolve(path);
         if (message == null) return null;
-        for (Map.Entry<String, String> entry : placeholders.entrySet()) {
-            message = message.replace("{" + entry.getKey() + "}", entry.getValue());
+        for (Map.Entry<String, ?> entry : placeholders.entrySet()) {
+            Object value = entry.getValue();
+            String shown = value instanceof ChatText text ? text.legacyText() : String.valueOf(value);
+            message = message.replace("{" + entry.getKey() + "}", shown);
         }
         return message;
     }

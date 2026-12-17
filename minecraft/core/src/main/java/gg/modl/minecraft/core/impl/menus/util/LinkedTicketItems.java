@@ -9,6 +9,7 @@ import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.TicketsResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.StringUtil;
 
 import java.util.ArrayList;
@@ -38,12 +39,12 @@ public final class LinkedTicketItems {
     public static CirrusItem mapTicket(TicketsResponse.Ticket ticket, Platform platform) {
         LocaleManager locale = PluginServices.locale();
 
-        String unknown = locale.getUnknownWord();
-        String ticketType = ticket.getCategory() != null ? ticket.getCategory() : (ticket.getType() != null ? ticket.getType() : unknown);
+        String ticketType = ticket.getCategory() != null ? ticket.getCategory() : ticket.getType();
         if ("player".equalsIgnoreCase(ticketType)) ticketType = "gameplay";
-        String subject = ticket.getSubject() != null ? ticket.getSubject() : locale.getMessage("menus.linked_ticket_item.no_subject");
-        String formattedDate = ticket.getCreatedAt() != null ? MenuItems.formatDate(ticket.getCreatedAt()) : unknown;
-        String playerName = ticket.getPlayerName() != null ? ticket.getPlayerName() : unknown;
+        ChatText unknown = locale.text("general.unknown");
+        Object subject = ticket.getSubject() != null ? ticket.getSubject() : locale.text("menus.linked_ticket_item.no_subject");
+        Object formattedDate = ticket.getCreatedAt() != null ? MenuItems.formatDate(ticket.getCreatedAt()) : unknown;
+        Object playerName = ticket.getPlayerName() != null ? ticket.getPlayerName() : unknown;
 
         String rawContent = ticket.getFirstReplyContent() != null ? ticket.getFirstReplyContent() : "";
         rawContent = StringUtil.unescapeNewlines(rawContent);
@@ -63,26 +64,18 @@ public final class LinkedTicketItems {
             else
                 wrappedContent.addAll(MenuItems.wrapText(paragraph.trim(), 7));
 
-        Map<String, String> vars = new HashMap<>();
-        Map<String, String> playerText = new HashMap<>();
+        Map<String, Object> vars = new HashMap<>();
         vars.put("id", ticket.getId());
-        vars.put("type", ticketType);
-        if (ticket.getSubject() != null) {
-            playerText.put("title", subject);
-            playerText.put("subject", subject);
-        } else {
-            vars.put("title", subject);
-            vars.put("subject", subject);
-        }
+        vars.put("type", ticketType != null ? ticketType : unknown);
+        vars.put("title", subject);
+        vars.put("subject", subject);
         vars.put("status", TicketStatusLabel.of(locale, ticket.getStatus()));
         vars.put("date", formattedDate);
-        if (ticket.getPlayerName() != null) playerText.put("player", playerName);
-        else vars.put("player", playerName);
+        vars.put("player", playerName);
 
-        String title = locale.getMessageWithPlayerText("menus.linked_ticket_item.title", vars, playerText);
-        List<String> lore = new ArrayList<>(ReportRenderUtil.withMultiLinePlayerText(
-                locale.getMessageList("menus.linked_ticket_item.lore", vars), playerText,
-                ReportRenderUtil.CONTENT, wrappedContent));
+        String title = locale.getMessage("menus.linked_ticket_item.title", vars);
+        List<String> lore = new ArrayList<>(ReportRenderUtil.withLinePerValue(
+                locale.getMessageList("menus.linked_ticket_item.lore", vars), ReportRenderUtil.CONTENT, wrappedContent));
 
         CirrusItemType itemType = getTicketItemType(ticketType);
 

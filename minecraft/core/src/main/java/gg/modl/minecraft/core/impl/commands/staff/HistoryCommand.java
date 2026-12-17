@@ -12,6 +12,7 @@ import gg.modl.minecraft.core.impl.menus.inspect.HistoryMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.Placeholders;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Pagination;
 import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
@@ -106,8 +107,7 @@ public class HistoryCommand {
         vars.put("duration", duration);
 
         String entryKey = isKick ? "print.history.entry_kick" : stateEntryKey(punishment, effectiveDuration, vars);
-        ChatTextActor.reply(actor, localeManager.textWithRawValues(entryKey, vars,
-                mapOf("reason", localeManager.renderedReason(punishment.getIssuedReason()))));
+        ChatTextActor.reply(actor, localeManager.text(entryKey, Placeholders.merged(vars, mapOf("reason", localeManager.renderedReason(punishment.getIssuedReason())))));
     }
 
     private static String stateEntryKey(Punishment punishment, @Nullable Long effectiveDuration, Map<String, String> vars) {

@@ -60,7 +60,7 @@ public class ClaimTicketCommand {
             } else ChatTextActor.reply(actor, localeManager.text("messages.ticket_claim_failed",
                     mapOf("error", localeManager.sanitizeErrorMessage(response.getMessage()))));
         }).exceptionally(throwable -> {
-            actor.reply(ApiFailures.describe(localeManager, "messages.ticket_claim_failed", throwable));
+            ChatTextActor.reply(actor, ApiFailures.describe(localeManager, "messages.ticket_claim_failed", throwable));
             return null;
         });
     }

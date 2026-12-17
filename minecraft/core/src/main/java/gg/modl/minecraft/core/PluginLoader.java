@@ -354,7 +354,7 @@ public class PluginLoader {
                 types.addParameterType(PlayerName.class, (input, context) -> {
                     accessPolicy.requireRunning();
                     PlayerName name = PlayerName.parse(input.readString());
-                    if (name == null) throw CommandAccessPolicy.deny(localeManager.getMessage("general.player_not_found"));
+                    if (name == null) throw CommandAccessPolicy.deny(localeManager.text("general.player_not_found"));
                     return name;
                 });
             });

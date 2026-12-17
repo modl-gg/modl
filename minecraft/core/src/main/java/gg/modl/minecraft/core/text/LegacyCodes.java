@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.Objects;
 
 final class LegacyCodes {
-    private static final char SECTION = '\u00a7';
+    static final char SECTION = '\u00a7';
     private static final char AMPERSAND = '&';
     private static final char FULLWIDTH_AMPERSAND = '\uff06';
     private static final char HEX_MARKER = 'x';
@@ -36,13 +36,6 @@ final class LegacyCodes {
         new LegacyCodes(LegacyColorCodes.translateAmpersandCodes(text), writer).parse();
     }
 
-    static List<TextRun> parseSectionCodes(String rendered, TextStyle initial) {
-        RunWriter writer = new RunWriter();
-        writer.style(initial);
-        new LegacyCodes(rendered, writer).parse();
-        return writer.finish();
-    }
-
     static String write(List<TextRun> runs) {
         StringBuilder legacy = new StringBuilder();
         TextStyle written = TextStyle.PLAIN;
@@ -59,6 +52,7 @@ final class LegacyCodes {
         String translated = LegacyColorCodes.translateAmpersandCodes(text);
         for (int index = 0; index < text.length(); index++) {
             char character = text.charAt(index);
+            if (character == SECTION) continue;
             boolean wouldBecomeACode = character == AMPERSAND && translated.charAt(index) == SECTION;
             legacy.append(wouldBecomeACode ? FULLWIDTH_AMPERSAND : character);
         }

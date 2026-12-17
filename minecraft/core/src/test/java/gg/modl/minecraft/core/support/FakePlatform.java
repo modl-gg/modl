@@ -150,11 +150,6 @@ public class FakePlatform implements Platform {
     }
 
     @Override
-    public void broadcast(String string) {
-        broadcasts.add(string);
-    }
-
-    @Override
     public void broadcast(ChatText text) {
         broadcastTexts.add(text);
         broadcasts.add(text.legacyText());
@@ -166,22 +161,9 @@ public class FakePlatform implements Platform {
     }
 
     @Override
-    public void staffBroadcast(String string) {
-        staffBroadcasts.add(string);
-    }
-
-    @Override
     public void staffBroadcast(ChatText text) {
         staffTextBroadcasts.add(text);
         staffBroadcasts.add(text.legacyText());
-    }
-
-    @Override
-    public void staffBroadcast(String string, StaffAudience audience) {
-        staffBroadcasts.add(string);
-        for (UUID recipient : playersByUuid.keySet()) {
-            if (audience.includes(recipient)) sentMessages.add(new Message(recipient, string));
-        }
     }
 
     @Override
@@ -191,11 +173,6 @@ public class FakePlatform implements Platform {
         for (UUID recipient : playersByUuid.keySet()) {
             if (audience.includes(recipient)) sendMessage(recipient, text);
         }
-    }
-
-    @Override
-    public void sendMessage(UUID uuid, String message) {
-        sentMessages.add(new Message(uuid, message));
     }
 
     @Override

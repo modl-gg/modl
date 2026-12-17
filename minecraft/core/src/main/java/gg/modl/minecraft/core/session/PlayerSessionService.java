@@ -22,6 +22,7 @@ import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.staff.PermissionUtil;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Futures;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
@@ -137,7 +138,7 @@ public final class PlayerSessionService {
         if (left.isFrozen()) {
             platform.staffBroadcast(localeManager.text("freeze.logout_notification", mapOf("player", playerName)));
         }
-        String targetLeft = localeManager.getMessage("target.target_left", mapOf("player", playerName));
+        ChatText targetLeft = localeManager.text("target.target_left", mapOf("player", playerName));
         for (UUID staff : left.getStaffWhoseTargetLeft()) platform.sendMessage(staff, targetLeft);
     }
 }

@@ -42,15 +42,15 @@ public class FeaturesLocaleManager {
         messages = next;
     }
 
-    public String getMessage(String key, Map<String, String> placeholders) {
-        return messages.getMessage(SECTION + key, placeholders);
+    public String getMessage(String key, Map<String, ?> values) {
+        return messages.getMessage(SECTION + key, values);
     }
 
-    public String getMessageWithPlayerText(String key, Map<String, String> placeholders, Map<String, String> playerText) {
-        return messages.getMessageWithPlayerText(SECTION + key, placeholders, playerText);
+    public String getMessage(String key) {
+        return getMessage(key, Collections.<String, String>emptyMap());
     }
 
-    public ChatText text(String key, Map<String, String> values) {
+    public ChatText text(String key, Map<String, ?> values) {
         return messages.text(SECTION + key, values);
     }
 
@@ -58,19 +58,15 @@ public class FeaturesLocaleManager {
         return text(key, Collections.<String, String>emptyMap());
     }
 
-    public ChatText textWithPlayerText(String key, Map<String, String> placeholders, Map<String, String> playerText) {
-        return messages.textWithPlayerText(SECTION + key, placeholders, playerText);
-    }
-
-    public String getMessage(String key) {
-        return getMessage(key, Collections.<String, String>emptyMap());
-    }
-
     public String colorize(String text) {
-        return ChatText.fromMarkup(text).legacyText();
+        return markup(text).legacyText();
     }
 
-    public String render(String template, Map<String, String> values) {
+    public ChatText markup(String text) {
+        return ChatText.fromMarkup(text);
+    }
+
+    public String render(String template, Map<String, ?> values) {
         return ChatText.fromMarkup(template, values).legacyText();
     }
 

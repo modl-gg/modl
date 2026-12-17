@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 
 import java.util.ArrayList;
@@ -17,31 +18,31 @@ public final class FeaturesReloadPresenter {
         this.reloader = reloader;
     }
 
-    public void reload(Consumer<String> output) {
-        output.accept(localeManager.getMessage("command.modlserver.reloading"));
+    public void reload(Consumer<ChatText> output) {
+        output.accept(localeManager.text("command.modlserver.reloading"));
         reloader.reload(result -> {
-            for (String message : describe(result)) {
+            for (ChatText message : describe(result)) {
                 output.accept(message);
             }
         });
     }
 
-    public String usage() {
-        return localeManager.getMessage("command.modlserver.usage");
+    public ChatText usage() {
+        return localeManager.text("command.modlserver.usage");
     }
 
-    public String noPermission() {
-        return localeManager.getMessage("command.modlserver.no_permission");
+    public ChatText noPermission() {
+        return localeManager.text("command.modlserver.no_permission");
     }
 
-    private List<String> describe(FeaturesReloadResult result) {
-        List<String> messages = new ArrayList<>();
+    private List<ChatText> describe(FeaturesReloadResult result) {
+        List<ChatText> messages = new ArrayList<>();
         messages.add(result.isSuccessful()
-                ? localeManager.getMessage("command.modlserver.reloaded")
-                : localeManager.getMessage("command.modlserver.reload_failed",
+                ? localeManager.text("command.modlserver.reloaded")
+                : localeManager.text("command.modlserver.reload_failed",
                         mapOf("files", result.describeFailures())));
         if (result.needsRestart()) {
-            messages.add(localeManager.getMessage("command.modlserver.restart_required",
+            messages.add(localeManager.text("command.modlserver.restart_required",
                     mapOf("keys", result.describeRestartRequired())));
         }
         return messages;

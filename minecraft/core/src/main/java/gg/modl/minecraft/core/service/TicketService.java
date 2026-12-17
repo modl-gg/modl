@@ -44,15 +44,15 @@ public class TicketService {
         String cooldownKey = cooldownKey(kind);
         if (!profile.getCooldowns().isOnCooldown(cooldownKey, COOLDOWN_MS)) return false;
 
-        replyCooldown(actor::reply, profile, cooldownKey);
+        replyCooldown(text -> ChatTextActor.reply(actor, text), profile, cooldownKey);
         return true;
     }
 
     public @Nullable CooldownReservation reserve(CommandActor actor, TicketKind kind) {
-        return reserve(actor.uniqueId(), actor::reply, kind);
+        return reserve(actor.uniqueId(), text -> ChatTextActor.reply(actor, text), kind);
     }
 
-    public @Nullable CooldownReservation reserve(UUID playerUuid, Consumer<String> reply, TicketKind kind) {
+    public @Nullable CooldownReservation reserve(UUID playerUuid, Consumer<ChatText> reply, TicketKind kind) {
         CachedProfile profile = cache.getPlayerProfile(playerUuid);
         if (profile == null) return CooldownReservation.untracked();
 
@@ -62,10 +62,10 @@ public class TicketService {
         return reservation;
     }
 
-    private void replyCooldown(Consumer<String> reply, CachedProfile profile, String cooldownKey) {
+    private void replyCooldown(Consumer<ChatText> reply, CachedProfile profile, String cooldownKey) {
         long remainingMs = profile.getCooldowns().getRemainingMs(cooldownKey, COOLDOWN_MS);
         long remainingSeconds = Math.max(1, (remainingMs + 999) / 1000);
-        reply.accept(localeManager.getMessage("messages.ticket_cooldown",
+        reply.accept(localeManager.text("messages.ticket_cooldown",
                 mapOf("seconds", String.valueOf(remainingSeconds))));
     }
 
@@ -134,7 +134,7 @@ public class TicketService {
         }).exceptionally(throwable -> {
             reservation.release();
             if (throwable.getCause() instanceof PanelUnavailableException) {
-                actor.reply(ApiFailures.unavailable(localeManager, (PanelUnavailableException) throwable.getCause()));
+                ChatTextActor.reply(actor, ApiFailures.unavailable(localeManager, (PanelUnavailableException) throwable.getCause()));
             } else {
                 handleTicketFailure(actor, kind, throwable.getMessage(), finished);
             }

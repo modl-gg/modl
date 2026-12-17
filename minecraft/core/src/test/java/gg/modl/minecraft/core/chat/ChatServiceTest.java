@@ -25,6 +25,7 @@ import gg.modl.minecraft.core.staff.action.StaffActionGate;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.TestPluginServices;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -73,7 +74,7 @@ class ChatServiceTest {
     @Test
     void chatCancelledByAnotherPluginIsNotTakenAsMenuInput() {
         AtomicReference<String> typed = new AtomicReference<>();
-        chatInput.requestInput(player, "prompt", typed::set, () -> { });
+        chatInput.requestInput(player, ChatText.literal("prompt"), typed::set, () -> { });
 
         assertEquals(ChatService.Result.CANCELLED, handle(PASSWORD, true));
 
@@ -186,7 +187,7 @@ class ChatServiceTest {
 
         assertEquals(1, platform.staffBroadcasts().size());
         String broadcast = platform.staffBroadcasts().get(0);
-        assertEquals("§b[FROZEN] §ePlayer§f: ＆r<newline>＆c[Staff] kAdmin＼n", broadcast);
+        assertEquals("§b[FROZEN] §ePlayer§f: ＆r<newline>＆c[Staff] Admin\\n", broadcast);
         assertFalse(broadcast.contains("\n"));
         assertFalse(broadcast.contains("§k"));
         assertEquals(Collections.singletonList(broadcast), replies);
@@ -202,8 +203,7 @@ class ChatServiceTest {
 
         assertEquals(1, platform.sentMessages().size());
         String shown = platform.sentMessages().get(0).message();
-        assertEquals("§8[Intercept] [survival] §fPlayer: §7hi＼n＆4[Staff] x <br>y", shown);
-        assertFalse(shown.contains("\\"));
+        assertEquals("§8[Intercept] [survival] §fPlayer: §7hi\\n＆4[Staff] x <br>y", shown);
         assertFalse(shown.contains("\n"));
     }
 

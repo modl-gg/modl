@@ -19,6 +19,7 @@ import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.NamedColor;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -103,13 +104,13 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
     @Override
     protected CirrusItem mapItem(Permission permission) {
         boolean changed = permission.isEnabled() != originalPermissions.contains(permission.getNode());
-        String suffix = changed ? MenuItems.COLOR_YELLOW + " *" : "";
+        String suffix = changed ? MenuItems.literal(NamedColor.YELLOW, " *") : "";
         String displayPrefix = catalog.hasGrantableParent(permission.getNode()) ? "  ↳ " : "";
 
         if (catalog.grantedByParent(permission.getNode(), enabledPermissions)) {
             CirrusItem item = CirrusItem.of(
                     CirrusItemType.LIME_DYE,
-                    CirrusChatElement.ofLegacyText(MenuItems.COLOR_GREEN + displayPrefix + label(permission.getNode())),
+                    CirrusChatElement.ofLegacyText(MenuItems.literal(NamedColor.GREEN, displayPrefix + label(permission.getNode()))),
                     MenuItems.lore(localeManager().getMessage(KEY + "auto_granted"))
             );
             item.glow();
@@ -119,7 +120,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         if (!editor.canGrant(permission.getNode())) {
             return CirrusItem.of(
                 permission.isEnabled() ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE,
-                CirrusChatElement.ofLegacyText(MenuItems.COLOR_DARK_GRAY + displayPrefix + label(permission.getNode())),
+                CirrusChatElement.ofLegacyText(MenuItems.literal(NamedColor.DARK_GRAY, displayPrefix + label(permission.getNode()))),
                 MenuItems.lore(localeManager().getMessage(KEY + "not_grantable"))
             );
         }
@@ -127,7 +128,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         return CirrusItem.of(
             permission.isEnabled() ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE,
             CirrusChatElement.ofLegacyText(
-                (permission.isEnabled() ? MenuItems.COLOR_GREEN : MenuItems.COLOR_GRAY) + displayPrefix + label(permission.getNode()) + suffix
+                MenuItems.literal(permission.isEnabled() ? NamedColor.GREEN : NamedColor.GRAY, displayPrefix + label(permission.getNode())) + suffix
             ),
             MenuItems.lore(localeManager().getMessage(MenuItems.CLICK_TO_TOGGLE))
         );

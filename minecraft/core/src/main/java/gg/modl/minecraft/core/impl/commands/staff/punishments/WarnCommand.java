@@ -26,7 +26,6 @@ import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import lombok.RequiredArgsConstructor;
 
-import java.util.Map;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
@@ -46,7 +45,7 @@ public class WarnCommand {
                      @Optional @ConsumeRemaining @Nullable String args) {
         final PunishmentFlagParser.Flags warnArgs = PunishmentFlagParser.builder().silent(true).build().parse(args);
         if (warnArgs.getReason().isEmpty()) {
-            actor.reply(localeManager.getPunishmentMessage("general.invalid_syntax", mapOf()));
+            ChatTextActor.reply(actor, localeManager.getPunishmentMessage("general.invalid_syntax", mapOf()));
             return;
         }
 
@@ -64,17 +63,15 @@ public class WarnCommand {
         httpClientHolder.getClient().createPlayerNote(noteRequest).thenAccept(response -> {
             final String targetName = target.currentUsernameOr(target.getMinecraftUuid().toString());
             platform.runOnMainThread(() -> {
-                Map<String, String> reason = mapOf("reason", warnArgs.getReason());
-                ChatTextActor.reply(actor, localeManager.textWithPlayerText("warn.success",
-                    mapOf("target", targetName), reason));
+                String reason = warnArgs.getReason();
+                ChatTextActor.reply(actor, localeManager.text("warn.success", mapOf("target", targetName, "reason", reason)));
 
                 if (!warnArgs.isSilent()) {
-                    platform.staffBroadcast(localeManager.textWithPlayerText("warn.staff_notification",
-                        mapOf("issuer", issuerName, "target", targetName), reason), staffAudiences.playerViewers());
+                    platform.staffBroadcast(localeManager.text("warn.staff_notification", mapOf("issuer", issuerName, "target", targetName, "reason", reason)), staffAudiences.playerViewers());
                 }
             });
         }).exceptionally(throwable -> {
-            platform.runOnMainThread(() -> actor.reply(ApiFailures.describe(localeManager, "warn.error", throwable)));
+            platform.runOnMainThread(() -> ChatTextActor.reply(actor, ApiFailures.describe(localeManager, "warn.error", throwable)));
             return null;
         });
     }

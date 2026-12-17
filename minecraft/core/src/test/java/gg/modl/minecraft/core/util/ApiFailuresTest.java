@@ -22,33 +22,33 @@ class ApiFailuresTest {
     @Test
     void aRefusedRequestShowsTheLocalizedPermissionMessageInsteadOfTheBackendText() {
         assertEquals("No permission", ApiFailures.describe(locale, "menus.common.dismiss_report_failed",
-                new CompletionException(new ApiClientException(403, BACKEND_TEXT))));
+                new CompletionException(new ApiClientException(403, BACKEND_TEXT))).plainText());
         assertEquals("No permission", ApiFailures.describe(locale, "menus.common.dismiss_report_failed",
-                new ApiClientException(403, BACKEND_TEXT)));
+                new ApiClientException(403, BACKEND_TEXT)).plainText());
     }
 
     @Test
     void anUnavailablePanelShowsTheRestartingMessage() {
         assertEquals("Panel restarting", ApiFailures.describe(locale, "menus.common.dismiss_report_failed",
-                new CompletionException(new PanelUnavailableException("/v1/reports", 503, "down"))));
+                new CompletionException(new PanelUnavailableException("/v1/reports", 503, "down"))).plainText());
     }
 
     @Test
     void aPausedDatabaseSaysThatModlIsMoving() {
         assertEquals("Moving", ApiFailures.describe(locale, "menus.common.dismiss_report_failed",
-                new CompletionException(new PanelUnavailableException("/v1/reports", 503, "down", ApiFailures.DATABASE_MOVING))));
+                new CompletionException(new PanelUnavailableException("/v1/reports", 503, "down", ApiFailures.DATABASE_MOVING))).plainText());
     }
 
     @Test
     void otherFailuresUseTheGivenKeyWithTheSanitizedMessage() {
         assertEquals("Could not dismiss: Report is already closed", ApiFailures.describe(locale,
                 "menus.common.dismiss_report_failed",
-                new CompletionException(new ApiClientException(409, "Report is already closed"))));
+                new CompletionException(new ApiClientException(409, "Report is already closed"))).plainText());
     }
 
     @Test
     void aShorteningRefusalExplainsWhyInsteadOfTheGenericPermissionMessage() {
         assertEquals("Shortening needs pardon", ApiFailures.describe(locale, "menus.common.dismiss_report_failed",
-                new CompletionException(new ApiClientException(403, BACKEND_TEXT, ApiFailures.SHORTENING_NEEDS_PARDON))));
+                new CompletionException(new ApiClientException(403, BACKEND_TEXT, ApiFailures.SHORTENING_NEEDS_PARDON))).plainText());
     }
 }

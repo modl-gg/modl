@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot.features.command;
 
 import gg.modl.minecraft.core.command.CommandOrigin;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.link.CoreLink;
@@ -56,12 +57,12 @@ public class ProxyCmdCommand implements CommandExecutor {
         }
 
         @Override
-        public void reply(String message) {
+        public void reply(ChatText message) {
             chat.send(sender, message);
         }
 
         @Override
-        public Consumer<String> answerRecipient() {
+        public Consumer<ChatText> answerRecipient() {
             CommandSender recipient = ProxyCommandRelay.answersElsewhere(origin()) ? serverConsole.get() : sender;
             return message -> chat.send(recipient, message);
         }

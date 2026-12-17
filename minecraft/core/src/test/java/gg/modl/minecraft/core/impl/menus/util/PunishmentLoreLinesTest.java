@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
+import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -18,29 +19,29 @@ class PunishmentLoreLinesTest {
 
     @Test
     void aKickWithoutNotesOrServerShowsOnlyItsId() {
-        assertEquals(Arrays.asList("&7ID: &fK1"), PunishmentItemRenderer.renderLore(HISTORY, vars("", "", "")));
+        assertEquals(Arrays.asList("\u00a77ID: \u00a7fK1"), PunishmentItemRenderer.renderLore(HISTORY, vars("", "", "")));
     }
 
     @Test
     void aRecentKickKeepsOneSpacerAroundItsNotes() {
-        assertEquals(Arrays.asList("&7Player: &fBob", "&f ", "&enote one", "&enote two", "&f ", "&7ID: &fK1"),
-                PunishmentItemRenderer.renderLore(RECENT, vars("", "&enote one\n&enote two", "")));
+        assertEquals(Arrays.asList("\u00a77Player: \u00a7fBob", "\u00a7f ", "\u00a7enote one", "\u00a7enote two", "\u00a7f ", "\u00a77ID: \u00a7fK1"),
+                PunishmentItemRenderer.renderLore(RECENT, vars("", ChatText.fromLegacy("&enote one\n&enote two"), "")));
     }
 
     @Test
     void aRecentKickWithoutNotesKeepsTheGapBeforeItsId() {
-        assertEquals(Arrays.asList("&7Player: &fBob", "&f ", "&7ID: &fK1"),
+        assertEquals(Arrays.asList("\u00a77Player: \u00a7fBob", "\u00a7f ", "\u00a77ID: \u00a7fK1"),
                 PunishmentItemRenderer.renderLore(RECENT, vars("", "", "")));
     }
 
     @Test
     void aBanShowsItsStatusServerAndId() {
-        assertEquals(Arrays.asList("&7Expires in 5m", "&f ", "&7Server: &flobby", "&7ID: &fK1"),
+        assertEquals(Arrays.asList("\u00a77Expires in 5m", "\u00a7f ", "\u00a77Server: \u00a7flobby", "\u00a77ID: \u00a7fK1"),
                 PunishmentItemRenderer.renderLore(HISTORY, vars("Expires in 5m", "", "lobby")));
     }
 
-    private static Map<String, String> vars(String status, String notes, String server) {
-        Map<String, String> vars = new HashMap<>();
+    private static Map<String, Object> vars(String status, Object notes, String server) {
+        Map<String, Object> vars = new HashMap<>();
         vars.put("status_line", status);
         vars.put("notes", notes);
         vars.put("issued_server", server);

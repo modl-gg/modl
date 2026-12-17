@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
 import gg.modl.minecraft.core.command.ChatTextActor;
+import gg.modl.minecraft.core.text.ChatText;
 import revxrsal.commands.command.CommandActor;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.PlayerNames;
@@ -50,7 +51,7 @@ public abstract class AbstractPardonCommand {
             new CommandErrorReplies(localeManager).send(actor, CommandError.invalidPlayer(playerName));
             return;
         }
-        String displayType = scope.word(localeManager);
+        ChatText displayType = scope.word(localeManager);
 
         httpClientHolder.getClient().pardonPlayer(new PardonPlayerRequest(
             playerName, issuerName, actionIssuer, scope.wireType(), reason.isEmpty() ? null : reason
@@ -83,7 +84,7 @@ public abstract class AbstractPardonCommand {
             Throwable cause = throwable.getCause() != null ? throwable.getCause() : throwable;
 
             if (cause instanceof PanelUnavailableException) {
-                actor.reply(ApiFailures.unavailable(localeManager, (PanelUnavailableException) cause));
+                ChatTextActor.reply(actor, ApiFailures.unavailable(localeManager, (PanelUnavailableException) cause));
                 return null;
             }
 

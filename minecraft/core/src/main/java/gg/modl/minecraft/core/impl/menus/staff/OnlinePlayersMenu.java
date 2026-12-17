@@ -27,6 +27,7 @@ import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.impl.menus.util.TargetPlayerAction;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.Placeholders;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -224,8 +225,7 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
                         Map<String, String> reportVars = new HashMap<>();
                         reportVars.put("date", MenuItems.formatDate(report.getDate()));
                         reportVars.put("reporter", report.getReporter());
-                        lore.add(localeManager.getMessageWithPlayerText("menus.online_players.report_entry", reportVars,
-                                mapOf("details", report.getDetails())));
+                        lore.add(localeManager.getMessage("menus.online_players.report_entry", Placeholders.merged(reportVars, mapOf("details", report.getDetails()))));
                     }
                     if (reports.size() > 5) {
                         lore.add(localeManager.getMessage("menus.online_players.reports_more",

@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.locale;
 
 import gg.modl.minecraft.core.support.TempConfigs;
 import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.text.Placeholders;
 import gg.modl.minecraft.core.text.TextRun;
 import org.junit.jupiter.api.Test;
@@ -65,23 +66,41 @@ class RawValueSubstitutionTest {
     void playerTextKeepsTheTemplateColorsAndStaysInert() {
         LocaleManager locale = new LocaleManager();
 
-        String shown = locale.getMessageWithPlayerText("intercept_chat.format",
-                mapOf(), mapOf("server", "lobby", "player", "Steve", "message", "&c<br>{player}"));
+        String shown = locale.getMessage("intercept_chat.format", mapOf("server", "lobby", "player", "Steve", "message", "&c<br>{player}"));
 
         assertEquals("§8[Intercept] [lobby] §fSteve: §7＆c<br>{player}", shown);
     }
 
     @Test
-    void renderedValuesKeepTheirColorsWhileAmpersandCodesStayLiteral() {
+    void aStringValueNeverChangesColorsEvenWithSectionCodes() {
         LocaleManager locale = new LocaleManager();
 
-        String rendered = locale.getMessageWithPlayerText("intercept_chat.format",
-                mapOf("player", "§aSteve"), mapOf("server", "lobby", "message", "<red>hi"));
-        String ampersand = locale.getMessageWithPlayerText("intercept_chat.format",
-                mapOf("player", "&aSteve"), mapOf("server", "lobby", "message", "hi"));
+        String section = locale.getMessage("intercept_chat.format", mapOf("player", "\u00a7aSteve", "server", "lobby", "message", "\u00a7l<red>hi"));
+        String ampersand = locale.getMessage("intercept_chat.format", mapOf("player", "&aSteve", "server", "lobby", "message", "hi"));
 
-        assertEquals("§8[Intercept] [lobby] §aSteve: §7<red>hi", rendered);
-        assertEquals("§8[Intercept] [lobby] §f＆aSteve: §7hi", ampersand);
+        assertEquals("\u00a78[Intercept] [lobby] \u00a7fSteve: \u00a77<red>hi", section);
+        assertEquals("\u00a78[Intercept] [lobby] \u00a7f\uff06aSteve: \u00a77hi", ampersand);
+    }
+
+    @Test
+    void aRenderedValueKeepsItsStyles() {
+        LocaleManager locale = new LocaleManager();
+
+        String shown = locale.getMessage("intercept_chat.format", mapOf("player", ChatText.literal("Steve").colored(NamedColor.GREEN),
+                "server", "lobby", "message", "hi"));
+
+        assertEquals("\u00a78[Intercept] [lobby] \u00a7aSteve: \u00a77hi", shown);
+    }
+
+    @Test
+    void aColorMarkColorsTheValueThatFollowsIt(@TempDir Path folder) throws IOException {
+        LocaleManager locale = localeWith(folder, "line: '&7{color}{name} &7online'");
+
+        ChatText shown = locale.text("test.line", mapOf("color", ChatText.colorMark(NamedColor.RED), "name", "\u00a7aSteve"));
+
+        assertEquals("Steve online", shown.plainText());
+        TextRun name = shown.runs().stream().filter(run -> run.text().contains("Steve")).findFirst().orElseThrow();
+        assertEquals(NamedColor.RED.rgb(), name.style().color().rgb());
     }
 
     @Test
@@ -97,19 +116,21 @@ class RawValueSubstitutionTest {
         TempConfigs.write(override, "staff_text:", "  line: '&e{name}: &f{text}'", "  lines:", "    - '&e{name}'", "    - '&f{text}'");
         LocaleManager locale = new LocaleManager("en_US", override);
 
-        assertEquals("§aAdmin: §f＆c<red>x",
-                locale.getMessageWithRawValues("staff_text.line", mapOf("name", "§aAdmin"), mapOf("text", "&c<red>x")));
-        assertEquals(Arrays.asList("§aAdmin", "§f＆c<red>x"),
-                locale.getMessageListWithRawValues("staff_text.lines", mapOf("name", "§aAdmin"), mapOf("text", "&c<red>x")));
+        ChatText admin = ChatText.literal("Admin").colored(NamedColor.GREEN);
+
+        assertEquals("\u00a7aAdmin: \u00a7f\uff06c<red>x",
+                locale.getMessage("staff_text.line", mapOf("name", admin, "text", "&c\u00a7l<red>x")));
+        assertEquals(Arrays.asList("\u00a7aAdmin", "\u00a7f\uff06c<red>x"),
+                locale.getMessageList("staff_text.lines", mapOf("name", admin, "text", "&c\u00a7l<red>x")));
     }
 
     @Test
     void aGivenReasonIsRenderedLiterallyAndAMissingOneIsTheConfiguredDefault() {
         LocaleManager locale = new LocaleManager();
 
-        assertEquals("＆cl＆lRED <red>mini</red>", locale.renderedReason("&c§l&lRED <red>mini</red>"));
-        assertEquals(locale.getMessage("config.default_reason"), locale.renderedReason("  "));
-        assertEquals(locale.getMessage("config.default_reason"), locale.renderedReason(null));
+        assertEquals("\uff06c\uff06lRED <red>mini</red>", locale.renderedReason("&c\u00a7l&lRED <red>mini</red>").legacyText());
+        assertEquals(locale.text("config.default_reason"), locale.renderedReason("  "));
+        assertEquals(locale.text("config.default_reason"), locale.renderedReason(null));
     }
 
     @Test
@@ -118,7 +139,7 @@ class RawValueSubstitutionTest {
         TempConfigs.write(override, "intercept_chat:", "  format: '&8[Intercept]\\n&7{message}'");
         LocaleManager locale = new LocaleManager("en_US", override);
 
-        String shown = locale.getMessageWithRawValues("intercept_chat.format", mapOf("message", "&c<br>one\\ntwo"));
+        String shown = locale.getMessage("intercept_chat.format", mapOf("message", "&c<br>one\\ntwo"));
 
         assertEquals("§8[Intercept]\n§7＆c<br>one\\ntwo", shown);
     }

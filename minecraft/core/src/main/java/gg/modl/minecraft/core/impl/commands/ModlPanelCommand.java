@@ -128,20 +128,20 @@ public class ModlPanelCommand {
         return null;
     }
 
-    static String linkFailureMessage(LocaleManager localeManager, Throwable failure) {
+    static ChatText linkFailureMessage(LocaleManager localeManager, Throwable failure) {
         return failureMessage(localeManager, failure, ModlPanelCommand::linkFailureKey, "panel_account.link_error");
     }
 
-    static String loginFailureMessage(LocaleManager localeManager, Throwable failure) {
+    static ChatText loginFailureMessage(LocaleManager localeManager, Throwable failure) {
         return failureMessage(localeManager, failure, ModlPanelCommand::loginFailureKey, "panel_account.login_error");
     }
 
-    private static String failureMessage(LocaleManager localeManager, Throwable failure, FailureKeys failureKeys, String fallbackKey) {
+    private static ChatText failureMessage(LocaleManager localeManager, Throwable failure, FailureKeys failureKeys, String fallbackKey) {
         Throwable cause = Throwables.rootCause(failure);
         if (cause instanceof ApiClientException) {
             ApiClientException apiFailure = (ApiClientException) cause;
             String key = failureKeys.keyFor(apiFailure.getStatusCode(), apiFailure.getCode());
-            if (key != null) return localeManager.getMessage(key);
+            if (key != null) return localeManager.text(key);
         }
         return ApiFailures.describe(localeManager, fallbackKey, failure);
     }
@@ -156,10 +156,10 @@ public class ModlPanelCommand {
     }
 
     private void reply(CommandActor actor, String localeKey) {
-        replyMessage(actor, localeManager.getMessage(localeKey));
+        replyMessage(actor, localeManager.text(localeKey));
     }
 
-    private void replyMessage(CommandActor actor, String message) {
-        platform.runOnMainThread(() -> actor.reply(message));
+    private void replyMessage(CommandActor actor, ChatText message) {
+        platform.runOnMainThread(() -> ChatTextActor.reply(actor, message));
     }
 }

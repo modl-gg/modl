@@ -23,8 +23,13 @@ public final class ChatText {
     }
 
     public static ChatText literal(String text) {
-        if (text.isEmpty()) return EMPTY;
-        return new ChatText(Collections.singletonList(new TextRun(text, TextStyle.PLAIN, null, null)));
+        String shown = PlaceholderValues.literal(text);
+        if (shown.isEmpty()) return EMPTY;
+        return new ChatText(Collections.singletonList(new TextRun(shown, TextStyle.PLAIN, null, null)));
+    }
+
+    public static ChatText colorMark(NamedColor color) {
+        return new ChatText(Collections.singletonList(new TextRun("", TextStyle.colored(RunColor.of(color)), null, null)));
     }
 
     public static ChatText fromLegacy(String legacyText) {
@@ -35,7 +40,7 @@ public final class ChatText {
         return new ChatText(WebLinks.link(Markup.parse(markup)));
     }
 
-    public static ChatText fromMarkup(String markup, Map<String, String> values) {
+    public static ChatText fromMarkup(String markup, Map<String, ?> values) {
         return new ChatText(WebLinks.link(PlaceholderValues.insert(Markup.parse(markup), values)));
     }
 
@@ -75,6 +80,10 @@ public final class ChatText {
         joined.addAll(runs);
         joined.addAll(next.runs);
         return new ChatText(joined);
+    }
+
+    public ChatText withValues(Map<String, ?> values) {
+        return of(PlaceholderValues.insert(runs, values));
     }
 
     public ChatText colored(NamedColor color) {

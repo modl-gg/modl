@@ -5,7 +5,6 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import lombok.RequiredArgsConstructor;
 import revxrsal.commands.command.CommandActor;
 
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -20,7 +19,7 @@ public final class CommandErrorReplies {
     public void send(CommandActor actor, CommandError error) {
         Map<String, String> shown = new HashMap<>();
         error.getValues().forEach((name, value) -> shown.put(name, abbreviate(value)));
-        ChatTextActor.reply(actor, localeManager.textWithPlayerText(error.getLocaleKey(), Collections.<String, String>emptyMap(), shown));
+        ChatTextActor.reply(actor, localeManager.text(error.getLocaleKey(), shown));
     }
 
     private static String abbreviate(String value) {

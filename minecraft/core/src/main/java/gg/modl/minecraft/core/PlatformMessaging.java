@@ -16,20 +16,4 @@ public interface PlatformMessaging {
     void staffBroadcast(ChatText text, StaffAudience audience);
     void sendMessage(UUID uuid, ChatText message);
     void setStaffAudience(StaffAudience staffAudience);
-
-    default void broadcast(String string) {
-        broadcast(ChatText.fromLegacy(string));
-    }
-
-    default void staffBroadcast(String string) {
-        staffBroadcast(ChatText.fromLegacy(string));
-    }
-
-    default void staffBroadcast(String string, StaffAudience audience) {
-        staffBroadcast(ChatText.fromLegacy(string), audience);
-    }
-
-    default void sendMessage(UUID uuid, String message) {
-        sendMessage(uuid, ChatText.fromLegacy(message));
-    }
 }

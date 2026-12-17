@@ -5,7 +5,8 @@ import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.text.Placeholders;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
@@ -23,8 +24,6 @@ public final class MenuItems {
     private static final Pattern LEGACY_FORMAT = Pattern.compile("(?i)[&\u00a7][0-9a-fk-or]");
     private MenuItems() {}
 
-    public static final String COLOR_GOLD = "§6", COLOR_YELLOW = "§e", COLOR_GREEN = "§a", COLOR_RED = "§c",
-            COLOR_GRAY = "§7", COLOR_DARK_GRAY = "§8", COLOR_WHITE = "§f", COLOR_AQUA = "§b";
 
     public static CirrusItem backButton() {
         return localized(CirrusItemType.RED_BED, "menus.common.back", "menus.common.back_lore").actionHandler("back");
@@ -121,10 +120,10 @@ public final class MenuItems {
         return "open".equalsIgnoreCase(statusFilter);
     }
 
-    private static Map<String, String> statusPlaceholders(LocaleManager locale, boolean open, String itemsKey) {
+    private static Map<String, ChatText> statusPlaceholders(LocaleManager locale, boolean open, String itemsKey) {
         return mapOf(
-                "status", locale.getMessage(open ? "menus.common.status_open" : "menus.common.status_closed"),
-                "items", locale.getMessage(itemsKey)
+                "status", locale.text(open ? "menus.common.status_open" : "menus.common.status_closed"),
+                "items", locale.text(itemsKey)
         );
     }
 
@@ -208,13 +207,24 @@ public final class MenuItems {
         return LEGACY_FORMAT.matcher(line).replaceAll("").trim().isEmpty();
     }
 
-    public static String substitute(String line, Map<String, String> vars) {
-        return Placeholders.substitute(line, vars);
+    public static String literal(NamedColor color, String value) {
+        return ChatText.literal(value).colored(color).legacyText();
     }
 
-    public static List<String> renderLore(List<String> template, Map<String, String> vars) {
+    public static boolean isBlank(@Nullable Object value) {
+        if (value instanceof ChatText) return ((ChatText) value).plainText().trim().isEmpty();
+        return value == null || isSpacer(String.valueOf(value));
+    }
+
+    public static String substitute(String line, Map<String, ?> vars) {
+        return ChatText.fromLegacy(line).withValues(vars).legacyText();
+    }
+
+    public static List<String> renderLore(List<String> template, Map<String, ?> vars) {
         List<String> lines = new ArrayList<>();
-        for (String line : template) lines.addAll(Arrays.asList(substitute(line, vars).split("\n")));
+        for (String line : template) {
+            for (ChatText shown : ChatText.fromLegacy(line).withValues(vars).lines()) lines.add(shown.legacyText());
+        }
         return lines;
     }
 

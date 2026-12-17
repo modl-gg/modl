@@ -76,11 +76,10 @@ public class NotesCommand {
         else PaginatedChatPrinter.printPageWithTotal(actor, localeManager, notes, ENTRIES_PER_PAGE, page,
                 "print.notes.total", (index, ordinal) -> {
                     Note note = notes.get(index);
-                    ChatTextActor.reply(actor, localeManager.textWithRawValues("print.notes.entry", mapOf(
-                            "ordinal", String.valueOf(ordinal),
+                    ChatTextActor.reply(actor, localeManager.text("print.notes.entry", mapOf("ordinal", String.valueOf(ordinal),
                             "date", formatNoteDate(note),
                             "author", note.issuerNameOr(localeManager.getUnknownWord())
-                    ), mapOf("content", NoteDisplay.renderedText(localeManager, note))));
+                    ,"content", NoteDisplay.renderedText(localeManager, note))));
                 });
 
         ChatTextActor.reply(actor, localeManager.text("print.notes.footer"));

@@ -20,6 +20,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -58,7 +59,20 @@ class PlayerHeadItemBuilderTest {
             unknown
         ));
 
-        assertEquals(Collections.singletonList("&7Region: &f" + unknown), rendered);
+        assertEquals(Collections.singletonList("\u00a77Region: \u00a7f" + unknown), rendered);
+    }
+
+    @Test
+    void renderLoreLinesInsertsValuesAsLiteralText() {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("server", "&c\u00a7lhub<red>");
+        vars.put("online", PlayerHeadItemBuilder.answer(new LocaleManager(), true, true));
+
+        List<String> rendered = PlayerHeadItemBuilder.renderLoreLines(
+            Arrays.asList("&7Server: &f{server}", "&7Online: {online}"), vars, "?");
+
+        assertEquals("\u00a77Server: \u00a7f\uff06chub<red>", rendered.get(0));
+        assertEquals("\u00a77Online: \u00a7a" + new LocaleManager().yesNo(true).plainText(), rendered.get(1));
     }
 
     @Test

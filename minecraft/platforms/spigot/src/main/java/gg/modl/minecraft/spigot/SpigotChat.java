@@ -18,10 +18,6 @@ public final class SpigotChat {
         return new SpigotChat(ChatComponents.detect(logger));
     }
 
-    public void send(CommandSender recipient, String legacyText) {
-        send(recipient, ChatText.fromLegacy(legacyText));
-    }
-
     public void send(CommandSender recipient, ChatText text) {
         CommandSender reader = reader(recipient);
         if (reader instanceof Player) {

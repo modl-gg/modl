@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.ActionIssuer;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.ApiFailures;
 
 import java.util.ArrayList;
@@ -22,7 +23,7 @@ public final class ReportResolution {
     private ReportResolution() {}
 
     public static CompletableFuture<Void> resolveLinked(ModlHttpClient httpClient, List<String> reportIds, String viewerName,
-                                                       String punishmentId, ActionIssuer issuer, Consumer<String> sendMessage) {
+                                                       String punishmentId, ActionIssuer issuer, Consumer<ChatText> sendMessage) {
         List<CompletableFuture<Throwable>> failures = new ArrayList<>();
         for (String reportId : reportIds) {
             failures.add(httpClient.resolveReport(reportId, viewerName, RESOLUTION, punishmentId, issuer)
@@ -34,10 +35,10 @@ public final class ReportResolution {
     }
 
     private static void announce(List<String> reportIds, List<CompletableFuture<Throwable>> failures,
-                                 Consumer<String> sendMessage) {
+                                 Consumer<ChatText> sendMessage) {
         LocaleManager locale = PluginServices.locale();
         List<String> unresolved = new ArrayList<>();
-        Set<String> causes = new LinkedHashSet<>();
+        Set<ChatText> causes = new LinkedHashSet<>();
         for (int i = 0; i < reportIds.size(); i++) {
             Throwable failure = failures.get(i).join();
             if (failure == null) continue;
@@ -47,10 +48,10 @@ public final class ReportResolution {
 
         int resolvedCount = reportIds.size() - unresolved.size();
         if (resolvedCount > 0) {
-            sendMessage.accept(locale.getMessage(KEY + "reports_resolved", mapOf("count", String.valueOf(resolvedCount))));
+            sendMessage.accept(locale.text(KEY + "reports_resolved", mapOf("count", String.valueOf(resolvedCount))));
         }
         if (unresolved.isEmpty()) return;
-        sendMessage.accept(locale.getMessage(KEY + "reports_not_resolved",
+        sendMessage.accept(locale.text(KEY + "reports_not_resolved",
                 mapOf("count", String.valueOf(unresolved.size()), "reports", String.join(", ", unresolved))));
         causes.forEach(sendMessage);
     }

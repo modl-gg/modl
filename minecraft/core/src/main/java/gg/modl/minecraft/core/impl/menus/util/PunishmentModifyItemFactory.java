@@ -67,7 +67,7 @@ public final class PunishmentModifyItemFactory {
             for (int i = 0; i < Math.min(evidenceList.size(), MAX_LISTED_ENTRIES); i++) {
                 String display = evidenceList.get(i).getDisplayText();
                 if (display.length() > 40) display = display.substring(0, 37) + "...";
-                evidenceLore.add(locale.getMessageWithRawValues(KEY + "evidence.entry", mapOf("evidence", display)));
+                evidenceLore.add(locale.getMessage(KEY + "evidence.entry", mapOf("evidence", display)));
             }
             if (evidenceList.size() > MAX_LISTED_ENTRIES)
                 evidenceLore.add(locale.getMessage(KEY + "evidence.more",
@@ -170,7 +170,7 @@ public final class PunishmentModifyItemFactory {
     private CirrusItem optionToggle(String optionKey, boolean enabled, CirrusItemType itemType, boolean canModify) {
         LocaleManager locale = PluginServices.locale();
         String current = locale.getMessage(KEY + "current_state",
-                mapOf("state", locale.getMessage(enabled ? "menus.common.enabled" : "menus.common.disabled")));
+                mapOf("state", locale.text(enabled ? "menus.common.enabled" : "menus.common.disabled")));
         if (canModify) {
             String action = locale.getMessage(optionKey + (enabled ? "disable_lore" : "enable_lore"));
             return item(locale, itemType, optionKey + "name", listOf(action, "", current));

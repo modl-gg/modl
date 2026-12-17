@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.impl.menus.util;
 
 import gg.modl.minecraft.core.locale.LocaleManager;
 
+import gg.modl.minecraft.core.text.ChatText;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -32,7 +33,7 @@ public final class OptionCycle {
         return ids.get((ids.indexOf(current) + 1) % ids.size());
     }
 
-    public String label(LocaleManager locale, String id) {
-        return locale.getMessage(labelKeyPrefix + id);
+    public ChatText label(LocaleManager locale, String id) {
+        return locale.text(labelKeyPrefix + id);
     }
 }

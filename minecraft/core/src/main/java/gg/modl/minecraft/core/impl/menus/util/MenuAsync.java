@@ -5,6 +5,7 @@ import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.PluginServices;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.util.Throwables;
 import org.jspecify.annotations.Nullable;
@@ -55,7 +56,7 @@ public final class MenuAsync {
         } else {
             platform.getLogger().warning("A menu action for " + viewer + " failed", cause);
         }
-        String message = ApiFailures.describe(PluginServices.locale(), failureKey, failure);
+        ChatText message = ApiFailures.describe(PluginServices.locale(), failureKey, failure);
         platform.runOnMainThread(() -> platform.sendMessage(viewer, message));
     }
 }

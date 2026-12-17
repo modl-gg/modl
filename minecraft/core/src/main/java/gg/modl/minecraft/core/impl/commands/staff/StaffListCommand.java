@@ -11,6 +11,7 @@ import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.impl.menus.staff.StaffMembersMenu;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.network.ModerationSessionService;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.Pagination;
@@ -87,7 +88,7 @@ public class StaffListCommand {
         PaginatedChatPrinter.printPageWithTotal(actor, localeManager, staffEntries, ENTRIES_PER_PAGE, page,
                 "print.staff_list.total", (index, ordinal) -> {
                     StaffEntry entry = staffEntries.get(index);
-                    String vanishTag = entry.isVanished() ? localeManager.getMessage("print.staff_list.vanish") : "";
+                    ChatText vanishTag = entry.isVanished() ? localeManager.text("print.staff_list.vanish") : ChatText.empty();
                     ChatTextActor.reply(actor, localeManager.text("print.staff_list.entry", mapOf(
                             "role", entry.getRole(),
                             "player", entry.getDisplayName(),

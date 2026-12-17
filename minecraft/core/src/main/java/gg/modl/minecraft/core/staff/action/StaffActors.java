@@ -46,11 +46,6 @@ public final class StaffActors {
         }
 
         @Override
-        public void reply(String message) {
-            actor.reply(message);
-        }
-
-        @Override
         public CommandActor commandActor() {
             return actor;
         }
@@ -83,7 +78,7 @@ public final class StaffActors {
 
         @Override
         public void reply(String message) {
-            platform.sendMessage(uuid, message);
+            platform.sendMessage(uuid, ChatText.fromLegacy(message));
         }
 
         @Override
@@ -93,17 +88,17 @@ public final class StaffActors {
 
         @Override
         public void error(String message) {
-            platform.sendMessage(uuid, message);
+            platform.sendMessage(uuid, ChatText.fromLegacy(message));
         }
 
         @Override
         public void sendRawMessage(String message) {
-            platform.sendMessage(uuid, message);
+            platform.sendMessage(uuid, ChatText.fromLegacy(message));
         }
 
         @Override
         public void sendRawError(String message) {
-            platform.sendMessage(uuid, message);
+            platform.sendMessage(uuid, ChatText.fromLegacy(message));
         }
 
         @Override

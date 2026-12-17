@@ -20,6 +20,7 @@ import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.NamedColor;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -177,7 +178,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
         CirrusItem headItem = CirrusItem.of(
                 CirrusItemType.PLAYER_HEAD,
                 CirrusChatElement.ofLegacyText(
-                        (canMod ? MenuItems.COLOR_GOLD : MenuItems.COLOR_GRAY) + staff.getUsername()),
+                        MenuItems.literal(canMod ? NamedColor.GOLD : NamedColor.GRAY, staff.getUsername())),
                 MenuItems.lore(lore)
         );
 

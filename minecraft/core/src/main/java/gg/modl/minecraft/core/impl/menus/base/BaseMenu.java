@@ -48,10 +48,6 @@ public abstract class BaseMenu extends SimpleMenu {
         if (backAction != null) set(MenuItems.backButton().slot(MenuSlots.COMPACT_BACK_BUTTON));
     }
 
-    protected void sendMessage(String message) {
-        platform.sendMessage(viewerUuid, message);
-    }
-
     protected void sendMessage(ChatText message) {
         platform.sendMessage(viewerUuid, message);
     }

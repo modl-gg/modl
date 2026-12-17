@@ -90,8 +90,7 @@ public final class ChatService {
         if (gatePublicChat(senderUuid, senderName, message, isStaff, sendMessage) == Result.CANCELLED) return;
 
         String serverName = platform.getPlayerServer(senderUuid);
-        ChatText line = localeManager.textWithPlayerText("staff_chat.local_message",
-                mapOf(), mapOf("player", senderName, "message", message));
+        ChatText line = localeManager.text("staff_chat.local_message", mapOf("player", senderName, "message", message));
         for (AbstractPlayer recipient : platform.getOnlinePlayers()) {
             if (serverName.equals(platform.getPlayerServer(recipient.getUuid()))) {
                 platform.sendMessage(recipient.getUuid(), line);
@@ -119,8 +118,7 @@ public final class ChatService {
         }
 
         if (moderation.isFrozen(senderUuid)) {
-            ChatText frozenChat = localeManager.textWithPlayerText("freeze.frozen_chat",
-                    mapOf(), mapOf("player", senderName, "message", message));
+            ChatText frozenChat = localeManager.text("freeze.frozen_chat", mapOf("player", senderName, "message", message));
             platform.staffBroadcast(frozenChat);
             sendMessage.accept(frozenChat);
             return Result.CANCELLED;
@@ -140,12 +138,11 @@ public final class ChatService {
         chatMessageCache.addMessage(serverName, senderUuid.toString(), senderName, message);
         chatCommandLogService.addChatMessage(senderUuid.toString(), senderName, message, serverName);
 
-        String intercepted = null;
+        ChatText intercepted = null;
         for (UUID interceptor : networkChatInterceptService.getInterceptors()) {
             if (!receivesInterceptedChat(interceptor, senderUuid, serverName)) continue;
             if (intercepted == null) {
-                intercepted = localeManager.getMessageWithPlayerText("intercept_chat.format",
-                        mapOf(), mapOf("server", serverName, "player", senderName, "message", message));
+                intercepted = localeManager.text("intercept_chat.format", mapOf("server", serverName, "player", senderName, "message", message));
             }
             platform.sendMessage(interceptor, intercepted);
         }
@@ -172,7 +169,7 @@ public final class ChatService {
         try {
             staffActionGate.require(StaffActors.player(senderUuid, platform), StaffRequirements.STAFF);
         } catch (StaffActionDenied denied) {
-            sendMessage.accept(ChatText.fromLegacy(denied.getMessage()));
+            sendMessage.accept(denied.reason());
             return;
         }
         String unprefixed = staffChatConfig.stripPrefix(message).trim();

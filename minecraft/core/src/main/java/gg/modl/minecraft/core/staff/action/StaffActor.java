@@ -15,8 +15,6 @@ public interface StaffActor {
         return origin().actsAsConsole();
     }
 
-    void reply(String message);
-
     void reply(ChatText text);
 
     CommandActor commandActor();

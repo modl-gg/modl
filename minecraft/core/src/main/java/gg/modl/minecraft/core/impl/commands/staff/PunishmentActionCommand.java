@@ -107,7 +107,7 @@ public class PunishmentActionCommand {
         UUID senderUuid = actor.uniqueId();
         String senderName = CommandUtil.resolveSenderName(senderUuid, cache, platform);
         new StaffViewer(platform, senderUuid).prompt(StaffRequirements.MANAGE_PUNISHMENT_EVIDENCE,
-                localeManager.getMessage("punishment_action.enter_evidence_url", mapOf("id", punishmentId)),
+                localeManager.text("punishment_action.enter_evidence_url", mapOf("id", punishmentId)),
                 (issuer, url) -> {
                     if (url == null || url.trim().isEmpty()) {
                         platform.sendMessage(senderUuid, localeManager.text("punishment_action.no_url"));

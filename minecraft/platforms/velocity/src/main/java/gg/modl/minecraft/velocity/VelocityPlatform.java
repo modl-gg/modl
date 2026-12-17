@@ -2,7 +2,6 @@ package gg.modl.minecraft.velocity;
 
 import com.velocitypowered.api.command.CommandMeta;
 import com.velocitypowered.api.proxy.Player;
-import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;

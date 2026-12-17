@@ -63,7 +63,7 @@ public final class StaffActionGate {
         try {
             return Optional.of(require(actor, requirement));
         } catch (StaffActionDenied denied) {
-            actor.reply(denied.getMessage());
+            actor.reply(denied.reason());
             return Optional.empty();
         }
     }
@@ -97,6 +97,6 @@ public final class StaffActionGate {
     }
 
     private StaffActionDenied denied(String messageKey) {
-        return new StaffActionDenied(localeManager.getMessage(messageKey));
+        return new StaffActionDenied(localeManager.text(messageKey));
     }
 }

@@ -65,9 +65,9 @@ public class ReportConfirmMenu extends SimpleMenu {
 
     private void buildMenu() {
         List<String> confirmLore = new ArrayList<>();
-        confirmLore.add(locale.getMessageWithRawValues("messages.report_summary_reason", mapOf("reason", String.valueOf(reportData.getReason()))));
+        confirmLore.add(locale.getMessage("messages.report_summary_reason", mapOf("reason", String.valueOf(reportData.getReason()))));
         if (reportData.getDetails() != null)
-            confirmLore.add(locale.getMessageWithRawValues("messages.report_summary_details", mapOf("details", reportData.getDetails())));
+            confirmLore.add(locale.getMessage("messages.report_summary_details", mapOf("details", reportData.getDetails())));
         if (reportData.getChatLog() != null) confirmLore.add(locale.getMessage("messages.report_summary_chat_log"));
         if (reportData.isAttachReplay()) confirmLore.add(locale.getMessage("messages.report_summary_replay"));
 
@@ -187,10 +187,6 @@ public class ReportConfirmMenu extends SimpleMenu {
                 return null;
             });
         });
-    }
-
-    private void sendMessage(String message) {
-        platform.sendMessage(reporter.getUuid(), message);
     }
 
     private void sendMessage(ChatText message) {

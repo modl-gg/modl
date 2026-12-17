@@ -2,7 +2,6 @@ package gg.modl.minecraft.core.locale;
 
 import org.junit.jupiter.api.Test;
 
-import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class PlayerTextTest {
@@ -19,7 +18,7 @@ class PlayerTextTest {
 
     @Test
     void formattingCodesCannotBeTyped() {
-        assertEquals("＆cl＆lred", PlayerText.plain("&c§l&lred"));
+        assertEquals("＆c＆lred", PlayerText.plain("&c§l&lred"));
     }
 
     @Test
@@ -35,11 +34,5 @@ class PlayerTextTest {
     @Test
     void anEscapedNewlineCannotBecomeALineBreak() {
         assertEquals("one＼ntwo", PlayerText.plain("one\\ntwo"));
-    }
-
-    @Test
-    void substitutionIsSinglePassAndLeavesUnknownPlaceholders() {
-        assertEquals("{b} ＆c {other}",
-                PlayerText.substitute("{a} {b} {other}", mapOf("a", "{b}", "b", "&c")));
     }
 }

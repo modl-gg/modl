@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 public enum PardonScope {
@@ -20,7 +21,7 @@ public enum PardonScope {
         return wireType;
     }
 
-    public String word(LocaleManager locale) {
-        return locale.getMessage(wordKey);
+    public ChatText word(LocaleManager locale) {
+        return locale.text(wordKey);
     }
 }

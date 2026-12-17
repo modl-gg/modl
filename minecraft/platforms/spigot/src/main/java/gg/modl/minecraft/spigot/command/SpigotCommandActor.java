@@ -45,7 +45,7 @@ public final class SpigotCommandActor implements BukkitCommandActor, CommandOrig
 
     @Override
     public void sendRawMessage(String message) {
-        chat.send(sender, message);
+        chat.send(sender, ChatText.fromLegacy(message));
     }
 
     @Override

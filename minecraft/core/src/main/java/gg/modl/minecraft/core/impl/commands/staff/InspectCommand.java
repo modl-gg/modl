@@ -18,6 +18,7 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.PluginServices;
+import gg.modl.minecraft.core.impl.menus.util.PlayerHeadItemBuilder;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.Decoration;
@@ -47,7 +48,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor
 public class InspectCommand {
-    private static final String COLOR_YES = NamedColor.RED.legacy(), COLOR_NO = NamedColor.GREEN.legacy(), COLOR_ACTIVE = NamedColor.GREEN.legacy(), COLOR_INACTIVE = NamedColor.GRAY.legacy();
+    private static final NamedColor COLOR_ACTIVE = NamedColor.GREEN, COLOR_INACTIVE = NamedColor.GRAY;
     private static final String STATUS_ACTIVE = "status_active", STATUS_INACTIVE = "status_inactive",
             STATUS_PARDONED = "status_pardoned", STATUS_ROLLED_BACK = "status_rolled_back";
     private static final int MAX_NOTES_DISPLAYED = 3, MAX_LINKED_ACCOUNTS_DISPLAYED = 5;
@@ -112,14 +113,14 @@ public class InspectCommand {
             String statusKey = detailStatusKey(p);
             boolean active = STATUS_ACTIVE.equals(statusKey);
 
-            String status = localeManager.getMessage("print.punishment_detail." + statusKey);
+            ChatText status = localeManager.text("print.punishment_detail." + statusKey).colored(active ? COLOR_ACTIVE : COLOR_INACTIVE);
             Long effectiveDuration = p.getEffectiveDuration();
             String duration = effectiveDuration != null
                     ? localeManager.formatSpan(effectiveDuration)
                     : localeManager.getMessage("general.permanent");
 
             Object storedReason = data != null ? data.get("reason") : null;
-            String reason = localeManager.renderedReason(storedReason instanceof String ? (String) storedReason : null);
+            ChatText reason = localeManager.renderedReason(storedReason instanceof String ? (String) storedReason : null);
 
             int evidenceCount = p.getEvidence() != null ? p.getEvidence().size() : 0;
             int notesCount = p.getNotes() != null ? p.getNotes().size() : 0;
@@ -130,7 +131,7 @@ public class InspectCommand {
             ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.player", mapOf("player", playerName)));
             ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.issuer", mapOf("issuer", issuerName)));
             ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.date", mapOf("date", issued)));
-            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.status", mapOf("status", (active ? COLOR_ACTIVE : COLOR_INACTIVE) + status)));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.status", mapOf("status", status)));
             ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.duration", mapOf("duration", duration)));
             ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.reason", mapOf("reason", reason)));
             ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.evidence", mapOf("count", String.valueOf(evidenceCount))));
@@ -210,15 +211,15 @@ public class InspectCommand {
         boolean cachedBan = cachedProfile != null && cachedProfile.isBanned();
         boolean cachedMute = cachedProfile != null && cachedProfile.isMuted();
 
-        String bannedStatus = standingStatus(cachedBan, profile, Account::hasActiveBan);
-        String mutedStatus = standingStatus(cachedMute, profile, Account::hasActiveMute);
+        ChatText bannedStatus = standingStatus(cachedBan, profile, Account::hasActiveBan);
+        ChatText mutedStatus = standingStatus(cachedMute, profile, Account::hasActiveMute);
         ChatTextActor.reply(actor, localeManager.text("print.inspect.currently_banned", mapOf("status", bannedStatus)));
         ChatTextActor.reply(actor, localeManager.text("print.inspect.currently_muted", mapOf("status", mutedStatus)));
     }
 
-    private String standingStatus(boolean cached, @Nullable Account profile, Predicate<Account> standing) {
+    private ChatText standingStatus(boolean cached, @Nullable Account profile, Predicate<Account> standing) {
         if (cached) return yesNoStatus(true);
-        if (profile == null) return localeManager.getUnknownWord();
+        if (profile == null) return localeManager.text("general.unknown");
         return yesNoStatus(standing.test(profile));
     }
 
@@ -229,8 +230,8 @@ public class InspectCommand {
         return detail.isActive() ? STATUS_ACTIVE : STATUS_INACTIVE;
     }
 
-    private String yesNoStatus(boolean value) {
-        return (value ? COLOR_YES : COLOR_NO) + localeManager.getYesNoWord(value);
+    private ChatText yesNoStatus(boolean value) {
+        return PlayerHeadItemBuilder.answer(localeManager, value, !value);
     }
 
     private void replyNotesSection(CommandActor actor, List<Note> targetNotes) {
@@ -239,10 +240,9 @@ public class InspectCommand {
             int noteOrdinal = 1;
             for (Note note : targetNotes) {
                 if (noteOrdinal > MAX_NOTES_DISPLAYED) break;
-                ChatTextActor.reply(actor, localeManager.textWithRawValues("print.inspect.note_entry", mapOf(
-                    "ordinal", String.valueOf(noteOrdinal),
+                ChatTextActor.reply(actor, localeManager.text("print.inspect.note_entry", mapOf("ordinal", String.valueOf(noteOrdinal),
                     "issuer", note.issuerNameOr(localeManager.getUnknownWord())
-                ), mapOf("text", NoteDisplay.renderedText(localeManager, note))));
+                ,"text", NoteDisplay.renderedText(localeManager, note))));
                 noteOrdinal++;
             }
         } else {
@@ -280,14 +280,14 @@ public class InspectCommand {
         return account.currentUsernameOr(localeManager.getUnknownWord());
     }
 
-    private String linkedAccountStatus(Account account) {
+    private ChatText linkedAccountStatus(Account account) {
         boolean accountBanned = account.hasActiveBan();
         boolean accountMuted = account.hasActiveMute();
 
-        if (accountBanned && accountMuted) return localeManager.getMessage("player_lookup.status.banned_and_muted");
-        if (accountBanned) return localeManager.getMessage("player_lookup.status.banned");
-        if (accountMuted) return localeManager.getMessage("player_lookup.status.muted");
-        return localeManager.getMessage("player_lookup.status.no_punishments");
+        if (accountBanned && accountMuted) return localeManager.text("player_lookup.status.banned_and_muted");
+        if (accountBanned) return localeManager.text("player_lookup.status.banned");
+        if (accountMuted) return localeManager.text("player_lookup.status.muted");
+        return localeManager.text("player_lookup.status.no_punishments");
     }
 
     private void replyTicketTotal(CommandActor actor, PlayerLookupResponse.PlayerData data) {

@@ -50,7 +50,7 @@ public class FabricCommandActor implements CommandActor, CommandOriginActor, Cha
 
     @Override
     public final void sendRawMessage(String message) {
-        Replies.send(source, message);
+        Replies.send(source, ChatText.fromLegacy(message));
     }
 
     @Override

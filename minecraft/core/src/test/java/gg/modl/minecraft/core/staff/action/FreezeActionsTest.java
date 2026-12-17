@@ -60,11 +60,6 @@ class FreezeActionsTest {
             }
 
             @Override
-            public void reply(String message) {
-                replies.add(message);
-            }
-
-            @Override
             public void reply(ChatText text) {
                 replies.add(text.legacyText());
             }

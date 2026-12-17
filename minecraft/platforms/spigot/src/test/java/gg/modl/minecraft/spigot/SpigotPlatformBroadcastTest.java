@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot;
 
 import gg.modl.minecraft.core.connection.ProxyForwarding;
+import gg.modl.minecraft.core.text.ChatText;
 import net.md_5.bungee.api.chat.BaseComponent;
 import org.bukkit.Bukkit;
 import org.bukkit.command.ConsoleCommandSender;
@@ -47,7 +48,7 @@ class SpigotPlatformBroadcastTest {
             ReceivedChat ownerChat = ReceivedChat.of(owner);
             ReceivedChat bystanderChat = ReceivedChat.of(bystander);
 
-            platform.broadcast("&c[Admin: slowed chat to 5s]");
+            platform.broadcast(ChatText.fromLegacy("&c[Admin: slowed chat to 5s]"));
 
             assertEquals(Collections.singletonList(TRANSLATED), legacyLines(ownerChat));
             assertEquals(Collections.singletonList(TRANSLATED), legacyLines(bystanderChat));
@@ -64,7 +65,7 @@ class SpigotPlatformBroadcastTest {
             bukkit.when(Bukkit::getOnlinePlayers).thenAnswer(invocation -> Collections.<Player>emptyList());
             bukkit.when(Bukkit::getConsoleSender).thenReturn(console);
 
-            platform.broadcast("TgtF13 has been banned.");
+            platform.broadcast(ChatText.fromLegacy("TgtF13 has been banned."));
 
             verify(console, times(1)).sendMessage("TgtF13 has been banned.");
         }

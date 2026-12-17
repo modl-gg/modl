@@ -36,10 +36,10 @@ class ReportRenderUtilTest {
                 .put("menus.common.report_filters.gameplay", "Spielverhalten")
                 .put("menus.common.report_filters.chat", "Chat-Meldung");
 
-        assertEquals("Spielverhalten", ReportRenderUtil.reportTypeLabel(locale, "player"));
-        assertEquals("Spielverhalten", ReportRenderUtil.reportTypeLabel(locale, "Gameplay"));
-        assertEquals("Chat-Meldung", ReportRenderUtil.reportTypeLabel(locale, "chat"));
-        assertEquals("appeal", ReportRenderUtil.reportTypeLabel(locale, "appeal"));
+        assertEquals("Spielverhalten", ReportRenderUtil.reportTypeLabel(locale, "player").plainText());
+        assertEquals("Spielverhalten", ReportRenderUtil.reportTypeLabel(locale, "Gameplay").plainText());
+        assertEquals("Chat-Meldung", ReportRenderUtil.reportTypeLabel(locale, "chat").plainText());
+        assertEquals("appeal", ReportRenderUtil.reportTypeLabel(locale, "appeal").plainText());
     }
 
     @Test
