@@ -78,10 +78,11 @@ const JAVA_BUILD_FILES: readonly string[] = ["build.gradle.kts", "settings.gradl
 const JAVA_BUILD_FOLDERS: readonly string[] = ["build-logic/", "gradle/", "releases/"];
 const LEGAL_NOTICE_FILES: readonly string[] = ["LICENSE", "THIRD_PARTY_NOTICES.md"];
 const FABRIC_TARGETS_FILE = "minecraft/platforms/fabric/targets.json";
+const VERSION_CATALOG_FILE = "gradle/libs.versions.toml";
 const REPLAY_LIMITS_FIXTURE = "libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt";
-const WIKI_FACT_FILES: readonly string[] = [FABRIC_TARGETS_FILE];
+const WIKI_FACT_FILES: readonly string[] = [FABRIC_TARGETS_FILE, VERSION_CATALOG_FILE];
 const PANEL_FACT_FILES: readonly string[] = [REPLAY_LIMITS_FIXTURE];
-const HARNESS_FACT_FILES: readonly string[] = [FABRIC_TARGETS_FILE, "gradle/libs.versions.toml", REPLAY_LIMITS_FIXTURE];
+const HARNESS_FACT_FILES: readonly string[] = [FABRIC_TARGETS_FILE, VERSION_CATALOG_FILE, REPLAY_LIMITS_FIXTURE];
 const IMAGE_FILES: readonly string[] = ["Dockerfile", ".dockerignore", "docker-compose.yml", "docker-compose.build.yml", ".github/scripts/image-smoke.sh"];
 
 function isLegalNotice(file: string): boolean {

@@ -51,13 +51,9 @@ while IFS= read -r file; do
       ;;
     listings/* | README.md)
       ;;
-    minecraft/platforms/fabric/targets.json)
+    minecraft/platforms/fabric/targets.json | gradle/libs.versions.toml)
       java=true
       wiki=true
-      harness=true
-      ;;
-    gradle/libs.versions.toml)
-      java=true
       harness=true
       ;;
     libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt)

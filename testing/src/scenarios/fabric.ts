@@ -4,7 +4,7 @@ import { ConsoleCommands, ConsolePatterns, PlayerCommands, RECORD_EVERY_PLAYER }
 import { ensureArtifact, type ArtifactPin } from "../lib/artifacts";
 import { catalogFabricLoader, installFabricServer, startFabricServerOnce } from "../lib/fabric";
 import { fabricApiPin } from "../lib/fabric-artifacts";
-import { readFabricModAdapters, type FabricModAdapters } from "../lib/fabric-mod-metadata";
+import { readShippedFabricMod, type ShippedFabricMod } from "../lib/fabric-mod-metadata";
 import { jsonField } from "../lib/http";
 import { RUNTIME_DIR } from "../lib/paths";
 import { requireFabricModJar } from "../lib/product";
@@ -29,12 +29,22 @@ const REFUSED_START_JAVA = 21;
 const REFUSED_START_LINES = [REFUSED_START_LINE] as const;
 const REFUSED_START_TIMEOUT_MS = 240_000;
 const REFUSED_STEP_TIMEOUT_MS = 900_000;
-const MISSING_FABRIC_API = /Mod 'modl' \(modl\) \S+ requires any version of [^\n]*fabric-api[^\n]*, which is missing!/;
-const WRONG_MINECRAFT = new RegExp(`Mod 'modl' \\(modl\\) \\S+ requires version [^\\n]* of 'Minecraft' \\(minecraft\\), but only the wrong version is present: ${UNSUPPORTED_MINECRAFT.replaceAll(".", "\\.")}!`);
 const MODL_CONSOLE_TAG = "[modl]";
 const OUTPUT_TAIL_LINES = 40;
 
-function adapterRefusal(mod: FabricModAdapters): RegExp {
+function refusedMod(mod: ShippedFabricMod): string {
+  return `Mod '${escapeRegExp(mod.modName)}' \\(${escapeRegExp(mod.modId)}\\) \\S+`;
+}
+
+function missingFabricApi(mod: ShippedFabricMod): RegExp {
+  return new RegExp(`${refusedMod(mod)} requires any version of [^\\n]*fabric-api[^\\n]*, which is missing!`);
+}
+
+function wrongMinecraft(mod: ShippedFabricMod): RegExp {
+  return new RegExp(`${refusedMod(mod)} requires version [^\\n]* of 'Minecraft' \\(minecraft\\), but only the wrong version is present: ${escapeRegExp(UNSUPPORTED_MINECRAFT)}!`);
+}
+
+function adapterRefusal(mod: ShippedFabricMod): RegExp {
   const adapterIds = mod.adapterIds.map(escapeRegExp).join("|");
   return new RegExp(
     `HARD_DEP ${escapeRegExp(mod.modId)} \\S+ \\{depends ${escapeRegExp(mod.capability)} @|Mod '[^'\\n]+' \\((?:${adapterIds})\\) \\S+ requires version [^\\n]* of 'Minecraft' \\(minecraft\\), but only the wrong version is present: ${escapeRegExp(UNSUPPORTED_MINECRAFT)}!`,
@@ -185,14 +195,15 @@ export const fabricUnsupportedMinecraft = defineScenario({
   coverage: COVERAGE.everywhere,
   lines: REFUSED_START_LINES,
   async run(t: ScenarioContext) {
+    const mod = await readShippedFabricMod(requireFabricModJar());
     await expectRefusedStart(t, {
       minecraft: UNSUPPORTED_MINECRAFT,
       serverDir: join(RUNTIME_DIR, "fabric-unsupported-minecraft"),
       fabricApi: fabricApiPin(UNSUPPORTED_MINECRAFT_FABRIC_API),
       reason: "for its Minecraft version and missing adapter",
       expectations: [
-        ["Fabric Loader names the supported Minecraft versions", WRONG_MINECRAFT],
-        ["Fabric Loader traces the refusal to the Minecraft adapters", adapterRefusal(await readFabricModAdapters(requireFabricModJar()))],
+        ["Fabric Loader names the supported Minecraft versions", wrongMinecraft(mod)],
+        ["Fabric Loader traces the refusal to the Minecraft adapters", adapterRefusal(mod)],
       ],
     });
   },
@@ -205,12 +216,13 @@ export const fabricWithoutFabricApi = defineScenario({
   coverage: COVERAGE.everywhere,
   lines: REFUSED_START_LINES,
   async run(t: ScenarioContext) {
+    const mod = await readShippedFabricMod(requireFabricModJar());
     await expectRefusedStart(t, {
       minecraft: SUPPORTED_MINECRAFT,
       serverDir: join(RUNTIME_DIR, "fabric-without-fabric-api"),
       fabricApi: null,
       reason: "for its missing Fabric API",
-      expectations: [["Fabric Loader names the missing fabric-api", MISSING_FABRIC_API]],
+      expectations: [["Fabric Loader names the missing fabric-api", missingFabricApi(mod)]],
     });
   },
 });

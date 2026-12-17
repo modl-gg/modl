@@ -24,6 +24,8 @@ class WriteFabricContractSourcesTest {
         assertTrue(source.contains("String MINECRAFT = \"${FabricModLayout.MINECRAFT_MOD}\";"), source)
         assertTrue(source.contains("String LOADER = \"${FabricModLayout.LOADER_MOD}\";"), source)
         assertTrue(source.contains("String PACKET_EVENTS = \"${FabricModLayout.PACKET_EVENTS_MOD}\";"), source)
+        assertTrue(source.contains("String FABRIC_PROXY_LITE = \"${FabricModLayout.FABRIC_PROXY_LITE_MOD}\";"), source)
+        assertTrue(source.contains("String FABRIC_PROXY_LITE_NAME = \"${FabricModLayout.FABRIC_PROXY_LITE_NAME}\";"), source)
     }
 
     @Test

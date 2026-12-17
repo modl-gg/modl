@@ -32,6 +32,7 @@ object FabricModMetadata {
                 FabricModLayout.FABRIC_API_MOD to "*",
                 FabricModLayout.ADAPTER_CAPABILITY to mod.version,
             ),
+            "suggests" to mapOf(FabricModLayout.FABRIC_PROXY_LITE_MOD to "*"),
         )
     }
 
