@@ -22,7 +22,6 @@ import { REVIEW_DIR, SHOTS_CLOCK_DIR, SHOTS_COMPOSE_FILE, SHOTS_DATA, SHOTS_IDEN
 const PROJECT = `modl-shots-${CHECKOUT_ID}`;
 const SERVICE = "backend";
 export const SHOTS_CONTAINER = `${PROJECT}-${SERVICE}`;
-const SHOTS_LANE = "screenshots";
 const PREFERRED_PORT = 18130;
 const CONTAINER_DATA = "/data";
 const CLOCK_FILE = "offset";
@@ -241,7 +240,7 @@ export class ShotsBackend {
         [SERVICE]: {
           image,
           container_name: SHOTS_CONTAINER,
-          labels: harnessLabels(SHOTS_LANE),
+          labels: harnessLabels(),
           user: hostUser(),
           working_dir: CONTAINER_DATA,
           entrypoint: ["/bin/sh", "/modl-testing/run.sh"],

@@ -1,6 +1,6 @@
 import { cancellable, cancellationError, throwIfCancelled } from "../lib/cancellation";
 import { Environment } from "../lib/environment";
-import { upOptions, type UpRequest } from "../lib/inspect";
+import { resolvedUpOptions, upOptions, type UpRequest } from "../lib/inspect";
 import { down, up } from "../lib/lifecycle";
 import type { Logger } from "../lib/log";
 import { lineSummary, lineTopologies, LINES, type LineSummary } from "../lib/lines";
@@ -153,9 +153,11 @@ export function resolveScenarios(names: readonly string[], options: UpOptions): 
   return names.map(scenarioByName);
 }
 
-export function suiteAutoUp(topology: string | undefined, request: Omit<UpRequest, "topology">): UpOptions | null {
-  if (topology !== undefined) return upOptions({ ...request, topology });
-  if (request.line !== undefined || request.java !== undefined) throw new Error("--line and --java choose what --up boots; add --up <topology>");
+export async function suiteAutoUp(topology: string | undefined, request: Omit<UpRequest, "topology">, logger: Logger): Promise<UpOptions | null> {
+  if (topology !== undefined) return resolvedUpOptions({ ...request, topology }, logger);
+  if (request.line !== undefined || request.java !== undefined || request.fabricLoader !== undefined) {
+    throw new Error("--line, --java, and --fabric-loader choose what --up boots; add --up <topology>");
+  }
   return null;
 }
 
