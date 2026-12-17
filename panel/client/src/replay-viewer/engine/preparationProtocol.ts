@@ -4,6 +4,7 @@ import { type PreparedReplay, parsePreparedReplay } from './PreparedReplay.ts';
 
 export interface PreparationRequest {
   readonly buffer: ArrayBuffer;
+  readonly formatVersion: number | null;
 }
 
 export type PreparationResponse =
@@ -11,8 +12,14 @@ export type PreparationResponse =
   | { readonly type: 'refused'; readonly refusal: ReplayRefusal }
   | { readonly type: 'failure'; readonly message: string };
 
+function isFormatVersion(value: unknown): value is number | null {
+  return value === null || (typeof value === 'number' && Number.isInteger(value));
+}
+
 export function parsePreparationRequest(value: unknown): PreparationRequest | null {
-  return isRecord(value) && value['buffer'] instanceof ArrayBuffer ? { buffer: value['buffer'] } : null;
+  if (!isRecord(value)) return null;
+  const { buffer, formatVersion } = value;
+  return buffer instanceof ArrayBuffer && isFormatVersion(formatVersion) ? { buffer, formatVersion } : null;
 }
 
 export function parsePreparationResponse(value: unknown): PreparationResponse | null {

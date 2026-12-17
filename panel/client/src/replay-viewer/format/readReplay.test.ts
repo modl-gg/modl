@@ -26,7 +26,7 @@ function blockAt(replay: ParsedReplay, x: number, y: number, z: number): string 
 
 for (const [file, baseY, version] of [['v5/latest.modlreplay', -60, '26.1.2'], ['v5/1.21.modlreplay', -60, '1.21.11'], ['v5/legacy.modlreplay', 4, '1.8.8']] as const) {
   void test(`v5 fixture ${file} carries the reference scene`, async () => {
-    const replay = await readReplay(fixture(file));
+    const replay = await readReplay(fixture(file), 5);
     assert.equal(replay.header.formatVersion, 5);
     assert.equal(replay.header.minecraftVersion, version);
     assert.equal(replay.palette[0]?.name, 'air');
@@ -44,14 +44,22 @@ for (const [file, baseY, version] of [['v5/latest.modlreplay', -60, '26.1.2'], [
 
 void test('v4 golden files convert into the same model', async () => {
   for (const file of ['v4/golden.modlreplay', 'v4/minimal.modlreplay']) {
-    const replay = await readReplay(fixture(file));
+    const replay = await readReplay(fixture(file), null);
     assert.ok(replay.header.formatVersion <= 4);
+    assert.deepEqual(await readReplay(fixture(file), replay.header.formatVersion), replay);
     assert.ok(replay.worlds.has(0));
   }
 });
 
 void test('truncated and foreign files fail with a format error', async () => {
   const bytes = new Uint8Array(fixture('v5/latest.modlreplay'));
-  await assert.rejects(readReplay(bytes.slice(0, bytes.length / 2).buffer), ReplayFormatError);
-  await assert.rejects(readReplay(new TextEncoder().encode('not a replay file').buffer), ReplayFormatError);
+  await assert.rejects(readReplay(bytes.slice(0, bytes.length / 2).buffer, 5), ReplayFormatError);
+  await assert.rejects(readReplay(new TextEncoder().encode('not a replay file').buffer, null), ReplayFormatError);
+});
+
+void test('a stored format version chooses the reader', async () => {
+  await assert.rejects(readReplay(fixture('v5/latest.modlreplay'), 4), /unsupported replay format/);
+  await assert.rejects(readReplay(fixture('v4/golden.modlreplay'), 5), /unsupported replay format/);
+  await assert.rejects(readReplay(fixture('v5/latest.modlreplay'), 6), /unsupported replay format/);
+  assert.equal((await readReplay(fixture('v5/latest.modlreplay'), null)).header.formatVersion, 5);
 });

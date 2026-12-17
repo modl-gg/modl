@@ -97,6 +97,7 @@ export interface SessionSource {
   readonly replayUrl: string;
   readonly access: ReplayAccess;
   readonly minecraftVersion: string;
+  readonly formatVersion: number | null;
 }
 
 export async function loadSession(source: SessionSource, outerSignal: AbortSignal, onProgress: (progress: LoadProgress) => void): Promise<LoadedSession> {
@@ -114,7 +115,7 @@ export async function loadSession(source: SessionSource, outerSignal: AbortSigna
   const replayPromise = downloadReplay(source, signal, (loaded, total) => {
     replayBytes = { loaded, total };
     report();
-  }).then(async (buffer) => loadPreparedReplay(buffer, signal));
+  }).then(async (buffer) => loadPreparedReplay(buffer, source.formatVersion, signal));
   const announced = minecraftVersion(source.minecraftVersion);
   const earlyAssets = announced === null ? null : assetsFor(announced).catch((error: unknown) => {
     if (signal.aborted) throw error;

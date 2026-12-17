@@ -32,7 +32,7 @@ function section(y: number, states: number[], light: boolean): FrameInit {
 void test('empty sections cost no state storage and blocks use compact storage', async () => {
   const stone = new Array<number>(4096).fill(0);
   stone[0] = 1;
-  const replay = await readReplay(v5([HEADER, palette('minecraft:air', 'minecraft:stone'), section(0, [], true), section(1, new Array<number>(4096).fill(0), true), section(2, stone, false), section(3, [], false)]));
+  const replay = await readReplay(v5([HEADER, palette('minecraft:air', 'minecraft:stone'), section(0, [], true), section(1, new Array<number>(4096).fill(0), true), section(2, stone, false), section(3, [], false)]), 5);
   const sections = replay.worlds.get(0)?.sections ?? [];
   assert.equal(sections.length, 3);
   assert.equal(sections[0]?.states, null);
@@ -42,28 +42,28 @@ void test('empty sections cost no state storage and blocks use compact storage',
 });
 
 void test('the block palette must start with air', async () => {
-  await assert.rejects(readReplay(v5([HEADER, palette('minecraft:stone', 'minecraft:air')])), ReplayFormatError);
+  await assert.rejects(readReplay(v5([HEADER, palette('minecraft:stone', 'minecraft:air')]), 5), ReplayFormatError);
 });
 
 void test('the keyframe count is capped', async () => {
   const frames: FrameInit[] = [HEADER];
   for (let index = 0; index <= MAX_KEYFRAMES; index++) frames.push({ frame: { case: 'keyframe', value: { timeMs: index } } });
-  await assert.rejects(readReplay(v5(frames)), /too many keyframes/);
+  await assert.rejects(readReplay(v5(frames), 5), /too many keyframes/);
 });
 
 void test('block entities within the limits parse, and too many or outside the world are refused', async () => {
   const sign: FrameInit = { frame: { case: 'blockEntity', value: { x: 1, y: 2, z: 3, type: 0 } } };
-  const replay = await readReplay(v5([HEADER, sign]));
+  const replay = await readReplay(v5([HEADER, sign]), 5);
   assert.equal(replay.worlds.get(0)?.sections.length, 0);
   const tooMany: FrameInit[] = [HEADER];
   for (let index = 0; index <= MAX_BLOCK_ENTITIES; index++) tooMany.push(sign);
-  await assert.rejects(readReplay(v5(tooMany)), /too many block entities/);
+  await assert.rejects(readReplay(v5(tooMany), 5), /too many block entities/);
   const outside: FrameInit = { frame: { case: 'blockEntity', value: { x: 0, y: 1_000_000, z: 0, type: 0 } } };
-  await assert.rejects(readReplay(v5([HEADER, outside])), ReplayFormatError);
+  await assert.rejects(readReplay(v5([HEADER, outside]), 5), ReplayFormatError);
 });
 
 void test('files above the shared compressed limit are refused before decoding', async () => {
-  await assert.rejects(readReplay(new Uint8Array(MAX_COMPRESSED_BYTES + 1).buffer), /too large/);
+  await assert.rejects(readReplay(new Uint8Array(MAX_COMPRESSED_BYTES + 1).buffer, null), /too large/);
 });
 
 class V4Writer {
@@ -121,7 +121,7 @@ function v4Header(blocks: readonly (readonly [number, number, number])[] = []): 
 void test('v4 snapshots share the decoded section budget', async () => {
   const blocks: (readonly [number, number, number])[] = [];
   for (let index = 0; index < 40_000; index++) blocks.push([(index % 200) * 16, 0, Math.floor(index / 200) * 16]);
-  await assert.rejects(readReplay(v4Header(blocks).buffer()), /world sections too large/);
+  await assert.rejects(readReplay(v4Header(blocks).buffer(), 4), /world sections too large/);
 });
 
 function uuid(writer: V4Writer, low: number): V4Writer {
@@ -130,17 +130,17 @@ function uuid(writer: V4Writer, low: number): V4Writer {
 
 void test('a v4 record that reads past its declared length is refused', async () => {
   const removal = new V4Writer().i32(7);
-  await assert.rejects(readReplay(v4Header().record(0x04, 10, removal, 2).buffer()), ReplayFormatError);
+  await assert.rejects(readReplay(v4Header().record(0x04, 10, removal, 2).buffer(), 4), ReplayFormatError);
   const short = v4Header().record(0x04, 10, removal, 400);
-  await assert.rejects(readReplay(short.buffer()), ReplayFormatError);
-  const valid = await readReplay(v4Header().record(0x04, 10, removal).record(0x7f, 20, new V4Writer().u8(1).u8(2)).buffer());
+  await assert.rejects(readReplay(short.buffer(), 4), ReplayFormatError);
+  const valid = await readReplay(v4Header().record(0x04, 10, removal).record(0x7f, 20, new V4Writer().u8(1).u8(2)).buffer(), 4);
   assert.deepEqual(valid.events.map((event) => event.kind), ['remove']);
 });
 
 void test('v4 player ids never collide with recorded entity ids', async () => {
   const spawnEntity = new V4Writer().i32(2_000_000_000).u16(0).f32(0).f32(64).f32(0).string16('zombie');
   const spawnPlayer = uuid(new V4Writer(), 1).u8(5).u8(0x53).u8(0x74).u8(0x65).u8(0x76).u8(0x65).f32(1).f32(64).f32(1).f32(0).f32(0).u16(0);
-  const replay = await readReplay(v4Header().record(0x02, 0, spawnEntity).record(0x05, 5, spawnPlayer).buffer());
+  const replay = await readReplay(v4Header().record(0x02, 0, spawnEntity).record(0x05, 5, spawnPlayer).buffer(), 4);
   const ids = replay.events.flatMap((event) => (event.kind === 'spawn' ? [event.entity.entityId] : []));
   assert.equal(ids.length, 2);
   assert.equal(new Set(ids).size, 2);

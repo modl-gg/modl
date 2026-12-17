@@ -22,7 +22,7 @@ function settle(response: PreparationResponse, resolve: (replay: PreparedReplay)
   }
 }
 
-export async function loadPreparedReplay(buffer: ArrayBuffer, signal: AbortSignal): Promise<PreparedReplay> {
+export async function loadPreparedReplay(buffer: ArrayBuffer, formatVersion: number | null, signal: AbortSignal): Promise<PreparedReplay> {
   signal.throwIfAborted();
   const worker = new Worker(new URL('./prepareReplay.worker.ts', import.meta.url), { type: 'module', name: 'modl-replay-prepare' });
   return new Promise<PreparedReplay>((resolve, reject) => {
@@ -49,7 +49,7 @@ export async function loadPreparedReplay(buffer: ArrayBuffer, signal: AbortSigna
       if (response === null) reject(new ReplayPreparationError('unexpected replay preparation message'));
       else settle(response, resolve, reject);
     });
-    const request: PreparationRequest = { buffer };
+    const request: PreparationRequest = { buffer, formatVersion };
     worker.postMessage(request, [buffer]);
   });
 }

@@ -60,7 +60,7 @@ export default function ReplayViewer({ source, shortcutScope, onRetry, labeling 
   const viewport = useViewport(rootRef);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'loading', progress: null });
-  const { replayUrl, access, minecraftVersion } = source;
+  const { replayUrl, access, minecraftVersion, formatVersion } = source;
 
   useEffect(() => {
     if (canvas === null) return undefined;
@@ -68,7 +68,7 @@ export default function ReplayViewer({ source, shortcutScope, onRetry, labeling 
     const progress = throttledProgress((value) => { setPhase({ kind: 'loading', progress: value }); });
     let player: ReplayPlayer | null = null;
     let assets: LoadedAssets | null = null;
-    loadSession({ replayUrl, access, minecraftVersion }, controller.signal, progress.report)
+    loadSession({ replayUrl, access, minecraftVersion, formatVersion }, controller.signal, progress.report)
       .then((session) => {
         if (controller.signal.aborted) {
           session.assets.dispose();
@@ -90,7 +90,7 @@ export default function ReplayViewer({ source, shortcutScope, onRetry, labeling 
       player?.dispose();
       assets?.dispose();
     };
-  }, [access, canvas, minecraftVersion, replayUrl]);
+  }, [access, canvas, formatVersion, minecraftVersion, replayUrl]);
 
   useEffect(() => {
     if (phase.kind === 'ready') canvas?.focus({ preventScroll: true });

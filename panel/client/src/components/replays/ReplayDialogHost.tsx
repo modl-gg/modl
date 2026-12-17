@@ -76,7 +76,7 @@ function ReplayBody({ replayId, shortcutScope, labeling }: ReplayBodyProps) {
     <ReplayViewerSurface
       attempt={attempt}
       resetKey={replayId}
-      source={{ replayUrl: replay.replayUrl, access: 'panel', minecraftVersion: replay.mcVersion }}
+      source={{ replayUrl: replay.replayUrl, access: 'panel', minecraftVersion: replay.mcVersion, formatVersion: replay.formatVersion }}
       shortcutScope={shortcutScope}
       labeling={labeling}
       onRetry={refetch}
