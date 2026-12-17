@@ -263,6 +263,78 @@ private static final long serialVersionUID = 0L;
      * @return The expiresAt.
      */
     long getExpiresAt();
+
+    /**
+     * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+     */
+    java.util.List<gg.modl.proto.modl.v1.PunishmentModification> 
+        getModificationEntriesList();
+    /**
+     * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+     */
+    gg.modl.proto.modl.v1.PunishmentModification getModificationEntries(int index);
+    /**
+     * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+     */
+    int getModificationEntriesCount();
+    /**
+     * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+     */
+    java.util.List<? extends gg.modl.proto.modl.v1.PunishmentModificationOrBuilder> 
+        getModificationEntriesOrBuilderList();
+    /**
+     * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+     */
+    gg.modl.proto.modl.v1.PunishmentModificationOrBuilder getModificationEntriesOrBuilder(
+        int index);
+
+    /**
+     * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+     */
+    java.util.List<gg.modl.proto.modl.v1.PunishmentNote> 
+        getNoteEntriesList();
+    /**
+     * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+     */
+    gg.modl.proto.modl.v1.PunishmentNote getNoteEntries(int index);
+    /**
+     * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+     */
+    int getNoteEntriesCount();
+    /**
+     * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+     */
+    java.util.List<? extends gg.modl.proto.modl.v1.PunishmentNoteOrBuilder> 
+        getNoteEntriesOrBuilderList();
+    /**
+     * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+     */
+    gg.modl.proto.modl.v1.PunishmentNoteOrBuilder getNoteEntriesOrBuilder(
+        int index);
+
+    /**
+     * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+     */
+    java.util.List<gg.modl.proto.modl.v1.PunishmentEvidence> 
+        getEvidenceEntriesList();
+    /**
+     * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+     */
+    gg.modl.proto.modl.v1.PunishmentEvidence getEvidenceEntries(int index);
+    /**
+     * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+     */
+    int getEvidenceEntriesCount();
+    /**
+     * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+     */
+    java.util.List<? extends gg.modl.proto.modl.v1.PunishmentEvidenceOrBuilder> 
+        getEvidenceEntriesOrBuilderList();
+    /**
+     * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+     */
+    gg.modl.proto.modl.v1.PunishmentEvidenceOrBuilder getEvidenceEntriesOrBuilder(
+        int index);
   }
   /**
    * Protobuf type {@code modl.v1.PunishmentDetailResponse.PunishmentDetailEntry}
@@ -296,6 +368,9 @@ private static final long serialVersionUID = 0L;
       evidence_ = java.util.Collections.emptyList();
       attachedTicketIds_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
+      modificationEntries_ = java.util.Collections.emptyList();
+      noteEntries_ = java.util.Collections.emptyList();
+      evidenceEntries_ = java.util.Collections.emptyList();
     }
 
     public static final com.google.protobuf.Descriptors.Descriptor
@@ -769,6 +844,129 @@ private static final long serialVersionUID = 0L;
       return expiresAt_;
     }
 
+    public static final int MODIFICATION_ENTRIES_FIELD_NUMBER = 18;
+    @SuppressWarnings("serial")
+    private java.util.List<gg.modl.proto.modl.v1.PunishmentModification> modificationEntries_;
+    /**
+     * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<gg.modl.proto.modl.v1.PunishmentModification> getModificationEntriesList() {
+      return modificationEntries_;
+    }
+    /**
+     * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<? extends gg.modl.proto.modl.v1.PunishmentModificationOrBuilder> 
+        getModificationEntriesOrBuilderList() {
+      return modificationEntries_;
+    }
+    /**
+     * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+     */
+    @java.lang.Override
+    public int getModificationEntriesCount() {
+      return modificationEntries_.size();
+    }
+    /**
+     * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.PunishmentModification getModificationEntries(int index) {
+      return modificationEntries_.get(index);
+    }
+    /**
+     * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.PunishmentModificationOrBuilder getModificationEntriesOrBuilder(
+        int index) {
+      return modificationEntries_.get(index);
+    }
+
+    public static final int NOTE_ENTRIES_FIELD_NUMBER = 19;
+    @SuppressWarnings("serial")
+    private java.util.List<gg.modl.proto.modl.v1.PunishmentNote> noteEntries_;
+    /**
+     * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<gg.modl.proto.modl.v1.PunishmentNote> getNoteEntriesList() {
+      return noteEntries_;
+    }
+    /**
+     * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<? extends gg.modl.proto.modl.v1.PunishmentNoteOrBuilder> 
+        getNoteEntriesOrBuilderList() {
+      return noteEntries_;
+    }
+    /**
+     * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+     */
+    @java.lang.Override
+    public int getNoteEntriesCount() {
+      return noteEntries_.size();
+    }
+    /**
+     * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.PunishmentNote getNoteEntries(int index) {
+      return noteEntries_.get(index);
+    }
+    /**
+     * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.PunishmentNoteOrBuilder getNoteEntriesOrBuilder(
+        int index) {
+      return noteEntries_.get(index);
+    }
+
+    public static final int EVIDENCE_ENTRIES_FIELD_NUMBER = 20;
+    @SuppressWarnings("serial")
+    private java.util.List<gg.modl.proto.modl.v1.PunishmentEvidence> evidenceEntries_;
+    /**
+     * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<gg.modl.proto.modl.v1.PunishmentEvidence> getEvidenceEntriesList() {
+      return evidenceEntries_;
+    }
+    /**
+     * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<? extends gg.modl.proto.modl.v1.PunishmentEvidenceOrBuilder> 
+        getEvidenceEntriesOrBuilderList() {
+      return evidenceEntries_;
+    }
+    /**
+     * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+     */
+    @java.lang.Override
+    public int getEvidenceEntriesCount() {
+      return evidenceEntries_.size();
+    }
+    /**
+     * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.PunishmentEvidence getEvidenceEntries(int index) {
+      return evidenceEntries_.get(index);
+    }
+    /**
+     * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.PunishmentEvidenceOrBuilder getEvidenceEntriesOrBuilder(
+        int index) {
+      return evidenceEntries_.get(index);
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -827,6 +1025,15 @@ private static final long serialVersionUID = 0L;
       }
       if (((bitField0_ & 0x00000004) != 0)) {
         output.writeInt64(17, expiresAt_);
+      }
+      for (int i = 0; i < modificationEntries_.size(); i++) {
+        output.writeMessage(18, modificationEntries_.get(i));
+      }
+      for (int i = 0; i < noteEntries_.size(); i++) {
+        output.writeMessage(19, noteEntries_.get(i));
+      }
+      for (int i = 0; i < evidenceEntries_.size(); i++) {
+        output.writeMessage(20, evidenceEntries_.get(i));
       }
       getUnknownFields().writeTo(output);
     }
@@ -906,6 +1113,33 @@ private static final long serialVersionUID = 0L;
         size += com.google.protobuf.CodedOutputStream
           .computeInt64Size(17, expiresAt_);
       }
+
+          {
+            final int count = modificationEntries_.size();
+            for (int i = 0; i < count; i++) {
+              size += com.google.protobuf.CodedOutputStream
+                .computeMessageSizeNoTag(modificationEntries_.get(i));
+            }
+            size += 2 * count;
+          }
+
+          {
+            final int count = noteEntries_.size();
+            for (int i = 0; i < count; i++) {
+              size += com.google.protobuf.CodedOutputStream
+                .computeMessageSizeNoTag(noteEntries_.get(i));
+            }
+            size += 2 * count;
+          }
+
+          {
+            final int count = evidenceEntries_.size();
+            for (int i = 0; i < count; i++) {
+              size += com.google.protobuf.CodedOutputStream
+                .computeMessageSizeNoTag(evidenceEntries_.get(i));
+            }
+            size += 2 * count;
+          }
       return size;
     }
     @java.lang.Override
@@ -969,6 +1203,12 @@ private static final long serialVersionUID = 0L;
         if (getExpiresAt()
             != other.getExpiresAt()) return false;
       }
+      if (!getModificationEntriesList()
+          .equals(other.getModificationEntriesList())) return false;
+      if (!getNoteEntriesList()
+          .equals(other.getNoteEntriesList())) return false;
+      if (!getEvidenceEntriesList()
+          .equals(other.getEvidenceEntriesList())) return false;
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -1027,6 +1267,18 @@ private static final long serialVersionUID = 0L;
         hash = (37 * hash) + EXPIRES_AT_FIELD_NUMBER;
         hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
             getExpiresAt());
+      }
+      if (getModificationEntriesCount() > 0) {
+        hash = (37 * hash) + MODIFICATION_ENTRIES_FIELD_NUMBER;
+        hash = (53 * hash) + getModificationEntriesList().hashCode();
+      }
+      if (getNoteEntriesCount() > 0) {
+        hash = (37 * hash) + NOTE_ENTRIES_FIELD_NUMBER;
+        hash = (53 * hash) + getNoteEntriesList().hashCode();
+      }
+      if (getEvidenceEntriesCount() > 0) {
+        hash = (37 * hash) + EVIDENCE_ENTRIES_FIELD_NUMBER;
+        hash = (53 * hash) + getEvidenceEntriesList().hashCode();
       }
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
@@ -1162,6 +1414,9 @@ private static final long serialVersionUID = 0L;
           internalGetModificationsFieldBuilder();
           internalGetNotesFieldBuilder();
           internalGetEvidenceFieldBuilder();
+          internalGetModificationEntriesFieldBuilder();
+          internalGetNoteEntriesFieldBuilder();
+          internalGetEvidenceEntriesFieldBuilder();
         }
       }
       @java.lang.Override
@@ -1206,6 +1461,27 @@ private static final long serialVersionUID = 0L;
         startedAt_ = 0L;
         active_ = false;
         expiresAt_ = 0L;
+        if (modificationEntriesBuilder_ == null) {
+          modificationEntries_ = java.util.Collections.emptyList();
+        } else {
+          modificationEntries_ = null;
+          modificationEntriesBuilder_.clear();
+        }
+        bitField0_ = (bitField0_ & ~0x00008000);
+        if (noteEntriesBuilder_ == null) {
+          noteEntries_ = java.util.Collections.emptyList();
+        } else {
+          noteEntries_ = null;
+          noteEntriesBuilder_.clear();
+        }
+        bitField0_ = (bitField0_ & ~0x00010000);
+        if (evidenceEntriesBuilder_ == null) {
+          evidenceEntries_ = java.util.Collections.emptyList();
+        } else {
+          evidenceEntries_ = null;
+          evidenceEntriesBuilder_.clear();
+        }
+        bitField0_ = (bitField0_ & ~0x00020000);
         return this;
       }
 
@@ -1265,6 +1541,33 @@ private static final long serialVersionUID = 0L;
           result.evidence_ = evidence_;
         } else {
           result.evidence_ = evidenceBuilder_.build();
+        }
+        if (modificationEntriesBuilder_ == null) {
+          if (((bitField0_ & 0x00008000) != 0)) {
+            modificationEntries_ = java.util.Collections.unmodifiableList(modificationEntries_);
+            bitField0_ = (bitField0_ & ~0x00008000);
+          }
+          result.modificationEntries_ = modificationEntries_;
+        } else {
+          result.modificationEntries_ = modificationEntriesBuilder_.build();
+        }
+        if (noteEntriesBuilder_ == null) {
+          if (((bitField0_ & 0x00010000) != 0)) {
+            noteEntries_ = java.util.Collections.unmodifiableList(noteEntries_);
+            bitField0_ = (bitField0_ & ~0x00010000);
+          }
+          result.noteEntries_ = noteEntries_;
+        } else {
+          result.noteEntries_ = noteEntriesBuilder_.build();
+        }
+        if (evidenceEntriesBuilder_ == null) {
+          if (((bitField0_ & 0x00020000) != 0)) {
+            evidenceEntries_ = java.util.Collections.unmodifiableList(evidenceEntries_);
+            bitField0_ = (bitField0_ & ~0x00020000);
+          }
+          result.evidenceEntries_ = evidenceEntries_;
+        } else {
+          result.evidenceEntries_ = evidenceEntriesBuilder_.build();
         }
       }
 
@@ -1459,6 +1762,84 @@ private static final long serialVersionUID = 0L;
         if (other.hasExpiresAt()) {
           setExpiresAt(other.getExpiresAt());
         }
+        if (modificationEntriesBuilder_ == null) {
+          if (!other.modificationEntries_.isEmpty()) {
+            if (modificationEntries_.isEmpty()) {
+              modificationEntries_ = other.modificationEntries_;
+              bitField0_ = (bitField0_ & ~0x00008000);
+            } else {
+              ensureModificationEntriesIsMutable();
+              modificationEntries_.addAll(other.modificationEntries_);
+            }
+            onChanged();
+          }
+        } else {
+          if (!other.modificationEntries_.isEmpty()) {
+            if (modificationEntriesBuilder_.isEmpty()) {
+              modificationEntriesBuilder_.dispose();
+              modificationEntriesBuilder_ = null;
+              modificationEntries_ = other.modificationEntries_;
+              bitField0_ = (bitField0_ & ~0x00008000);
+              modificationEntriesBuilder_ = 
+                com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                   internalGetModificationEntriesFieldBuilder() : null;
+            } else {
+              modificationEntriesBuilder_.addAllMessages(other.modificationEntries_);
+            }
+          }
+        }
+        if (noteEntriesBuilder_ == null) {
+          if (!other.noteEntries_.isEmpty()) {
+            if (noteEntries_.isEmpty()) {
+              noteEntries_ = other.noteEntries_;
+              bitField0_ = (bitField0_ & ~0x00010000);
+            } else {
+              ensureNoteEntriesIsMutable();
+              noteEntries_.addAll(other.noteEntries_);
+            }
+            onChanged();
+          }
+        } else {
+          if (!other.noteEntries_.isEmpty()) {
+            if (noteEntriesBuilder_.isEmpty()) {
+              noteEntriesBuilder_.dispose();
+              noteEntriesBuilder_ = null;
+              noteEntries_ = other.noteEntries_;
+              bitField0_ = (bitField0_ & ~0x00010000);
+              noteEntriesBuilder_ = 
+                com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                   internalGetNoteEntriesFieldBuilder() : null;
+            } else {
+              noteEntriesBuilder_.addAllMessages(other.noteEntries_);
+            }
+          }
+        }
+        if (evidenceEntriesBuilder_ == null) {
+          if (!other.evidenceEntries_.isEmpty()) {
+            if (evidenceEntries_.isEmpty()) {
+              evidenceEntries_ = other.evidenceEntries_;
+              bitField0_ = (bitField0_ & ~0x00020000);
+            } else {
+              ensureEvidenceEntriesIsMutable();
+              evidenceEntries_.addAll(other.evidenceEntries_);
+            }
+            onChanged();
+          }
+        } else {
+          if (!other.evidenceEntries_.isEmpty()) {
+            if (evidenceEntriesBuilder_.isEmpty()) {
+              evidenceEntriesBuilder_.dispose();
+              evidenceEntriesBuilder_ = null;
+              evidenceEntries_ = other.evidenceEntries_;
+              bitField0_ = (bitField0_ & ~0x00020000);
+              evidenceEntriesBuilder_ = 
+                com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                   internalGetEvidenceEntriesFieldBuilder() : null;
+            } else {
+              evidenceEntriesBuilder_.addAllMessages(other.evidenceEntries_);
+            }
+          }
+        }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
         return this;
@@ -1584,6 +1965,45 @@ private static final long serialVersionUID = 0L;
                 bitField0_ |= 0x00004000;
                 break;
               } // case 136
+              case 146: {
+                gg.modl.proto.modl.v1.PunishmentModification m =
+                    input.readMessage(
+                        gg.modl.proto.modl.v1.PunishmentModification.parser(),
+                        extensionRegistry);
+                if (modificationEntriesBuilder_ == null) {
+                  ensureModificationEntriesIsMutable();
+                  modificationEntries_.add(m);
+                } else {
+                  modificationEntriesBuilder_.addMessage(m);
+                }
+                break;
+              } // case 146
+              case 154: {
+                gg.modl.proto.modl.v1.PunishmentNote m =
+                    input.readMessage(
+                        gg.modl.proto.modl.v1.PunishmentNote.parser(),
+                        extensionRegistry);
+                if (noteEntriesBuilder_ == null) {
+                  ensureNoteEntriesIsMutable();
+                  noteEntries_.add(m);
+                } else {
+                  noteEntriesBuilder_.addMessage(m);
+                }
+                break;
+              } // case 154
+              case 162: {
+                gg.modl.proto.modl.v1.PunishmentEvidence m =
+                    input.readMessage(
+                        gg.modl.proto.modl.v1.PunishmentEvidence.parser(),
+                        extensionRegistry);
+                if (evidenceEntriesBuilder_ == null) {
+                  ensureEvidenceEntriesIsMutable();
+                  evidenceEntries_.add(m);
+                } else {
+                  evidenceEntriesBuilder_.addMessage(m);
+                }
+                break;
+              } // case 162
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -3067,6 +3487,708 @@ private static final long serialVersionUID = 0L;
         expiresAt_ = 0L;
         onChanged();
         return this;
+      }
+
+      private java.util.List<gg.modl.proto.modl.v1.PunishmentModification> modificationEntries_ =
+        java.util.Collections.emptyList();
+      private void ensureModificationEntriesIsMutable() {
+        if (!((bitField0_ & 0x00008000) != 0)) {
+          modificationEntries_ = new java.util.ArrayList<gg.modl.proto.modl.v1.PunishmentModification>(modificationEntries_);
+          bitField0_ |= 0x00008000;
+         }
+      }
+
+      private com.google.protobuf.RepeatedFieldBuilder<
+          gg.modl.proto.modl.v1.PunishmentModification, gg.modl.proto.modl.v1.PunishmentModification.Builder, gg.modl.proto.modl.v1.PunishmentModificationOrBuilder> modificationEntriesBuilder_;
+
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public java.util.List<gg.modl.proto.modl.v1.PunishmentModification> getModificationEntriesList() {
+        if (modificationEntriesBuilder_ == null) {
+          return java.util.Collections.unmodifiableList(modificationEntries_);
+        } else {
+          return modificationEntriesBuilder_.getMessageList();
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public int getModificationEntriesCount() {
+        if (modificationEntriesBuilder_ == null) {
+          return modificationEntries_.size();
+        } else {
+          return modificationEntriesBuilder_.getCount();
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentModification getModificationEntries(int index) {
+        if (modificationEntriesBuilder_ == null) {
+          return modificationEntries_.get(index);
+        } else {
+          return modificationEntriesBuilder_.getMessage(index);
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public Builder setModificationEntries(
+          int index, gg.modl.proto.modl.v1.PunishmentModification value) {
+        if (modificationEntriesBuilder_ == null) {
+          java.util.Objects.requireNonNull(value);
+          ensureModificationEntriesIsMutable();
+          modificationEntries_.set(index, value);
+          onChanged();
+        } else {
+          modificationEntriesBuilder_.setMessage(index, value);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public Builder setModificationEntries(
+          int index, gg.modl.proto.modl.v1.PunishmentModification.Builder builderForValue) {
+        if (modificationEntriesBuilder_ == null) {
+          ensureModificationEntriesIsMutable();
+          modificationEntries_.set(index, builderForValue.build());
+          onChanged();
+        } else {
+          modificationEntriesBuilder_.setMessage(index, builderForValue.build());
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public Builder addModificationEntries(gg.modl.proto.modl.v1.PunishmentModification value) {
+        if (modificationEntriesBuilder_ == null) {
+          java.util.Objects.requireNonNull(value);
+          ensureModificationEntriesIsMutable();
+          modificationEntries_.add(value);
+          onChanged();
+        } else {
+          modificationEntriesBuilder_.addMessage(value);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public Builder addModificationEntries(
+          int index, gg.modl.proto.modl.v1.PunishmentModification value) {
+        if (modificationEntriesBuilder_ == null) {
+          java.util.Objects.requireNonNull(value);
+          ensureModificationEntriesIsMutable();
+          modificationEntries_.add(index, value);
+          onChanged();
+        } else {
+          modificationEntriesBuilder_.addMessage(index, value);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public Builder addModificationEntries(
+          gg.modl.proto.modl.v1.PunishmentModification.Builder builderForValue) {
+        if (modificationEntriesBuilder_ == null) {
+          ensureModificationEntriesIsMutable();
+          modificationEntries_.add(builderForValue.build());
+          onChanged();
+        } else {
+          modificationEntriesBuilder_.addMessage(builderForValue.build());
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public Builder addModificationEntries(
+          int index, gg.modl.proto.modl.v1.PunishmentModification.Builder builderForValue) {
+        if (modificationEntriesBuilder_ == null) {
+          ensureModificationEntriesIsMutable();
+          modificationEntries_.add(index, builderForValue.build());
+          onChanged();
+        } else {
+          modificationEntriesBuilder_.addMessage(index, builderForValue.build());
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public Builder addAllModificationEntries(
+          java.lang.Iterable<? extends gg.modl.proto.modl.v1.PunishmentModification> values) {
+        if (modificationEntriesBuilder_ == null) {
+          ensureModificationEntriesIsMutable();
+          com.google.protobuf.AbstractMessageLite.Builder.addAll(
+              values, modificationEntries_);
+          onChanged();
+        } else {
+          modificationEntriesBuilder_.addAllMessages(values);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public Builder clearModificationEntries() {
+        if (modificationEntriesBuilder_ == null) {
+          modificationEntries_ = java.util.Collections.emptyList();
+          bitField0_ = (bitField0_ & ~0x00008000);
+          onChanged();
+        } else {
+          modificationEntriesBuilder_.clear();
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public Builder removeModificationEntries(int index) {
+        if (modificationEntriesBuilder_ == null) {
+          ensureModificationEntriesIsMutable();
+          modificationEntries_.remove(index);
+          onChanged();
+        } else {
+          modificationEntriesBuilder_.remove(index);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentModification.Builder getModificationEntriesBuilder(
+          int index) {
+        return internalGetModificationEntriesFieldBuilder().getBuilder(index);
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentModificationOrBuilder getModificationEntriesOrBuilder(
+          int index) {
+        if (modificationEntriesBuilder_ == null) {
+          return modificationEntries_.get(index);  } else {
+          return modificationEntriesBuilder_.getMessageOrBuilder(index);
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public java.util.List<? extends gg.modl.proto.modl.v1.PunishmentModificationOrBuilder> 
+           getModificationEntriesOrBuilderList() {
+        if (modificationEntriesBuilder_ != null) {
+          return modificationEntriesBuilder_.getMessageOrBuilderList();
+        } else {
+          return java.util.Collections.unmodifiableList(modificationEntries_);
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentModification.Builder addModificationEntriesBuilder() {
+        return internalGetModificationEntriesFieldBuilder().addBuilder(
+            gg.modl.proto.modl.v1.PunishmentModification.getDefaultInstance());
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentModification.Builder addModificationEntriesBuilder(
+          int index) {
+        return internalGetModificationEntriesFieldBuilder().addBuilder(
+            index, gg.modl.proto.modl.v1.PunishmentModification.getDefaultInstance());
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentModification modification_entries = 18 [json_name = "modificationEntries"];</code>
+       */
+      public java.util.List<gg.modl.proto.modl.v1.PunishmentModification.Builder> 
+           getModificationEntriesBuilderList() {
+        return internalGetModificationEntriesFieldBuilder().getBuilderList();
+      }
+      private com.google.protobuf.RepeatedFieldBuilder<
+          gg.modl.proto.modl.v1.PunishmentModification, gg.modl.proto.modl.v1.PunishmentModification.Builder, gg.modl.proto.modl.v1.PunishmentModificationOrBuilder> 
+          internalGetModificationEntriesFieldBuilder() {
+        if (modificationEntriesBuilder_ == null) {
+          modificationEntriesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+              gg.modl.proto.modl.v1.PunishmentModification, gg.modl.proto.modl.v1.PunishmentModification.Builder, gg.modl.proto.modl.v1.PunishmentModificationOrBuilder>(
+                  modificationEntries_,
+                  ((bitField0_ & 0x00008000) != 0),
+                  getParentForChildren(),
+                  isClean());
+          modificationEntries_ = null;
+        }
+        return modificationEntriesBuilder_;
+      }
+
+      private java.util.List<gg.modl.proto.modl.v1.PunishmentNote> noteEntries_ =
+        java.util.Collections.emptyList();
+      private void ensureNoteEntriesIsMutable() {
+        if (!((bitField0_ & 0x00010000) != 0)) {
+          noteEntries_ = new java.util.ArrayList<gg.modl.proto.modl.v1.PunishmentNote>(noteEntries_);
+          bitField0_ |= 0x00010000;
+         }
+      }
+
+      private com.google.protobuf.RepeatedFieldBuilder<
+          gg.modl.proto.modl.v1.PunishmentNote, gg.modl.proto.modl.v1.PunishmentNote.Builder, gg.modl.proto.modl.v1.PunishmentNoteOrBuilder> noteEntriesBuilder_;
+
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public java.util.List<gg.modl.proto.modl.v1.PunishmentNote> getNoteEntriesList() {
+        if (noteEntriesBuilder_ == null) {
+          return java.util.Collections.unmodifiableList(noteEntries_);
+        } else {
+          return noteEntriesBuilder_.getMessageList();
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public int getNoteEntriesCount() {
+        if (noteEntriesBuilder_ == null) {
+          return noteEntries_.size();
+        } else {
+          return noteEntriesBuilder_.getCount();
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentNote getNoteEntries(int index) {
+        if (noteEntriesBuilder_ == null) {
+          return noteEntries_.get(index);
+        } else {
+          return noteEntriesBuilder_.getMessage(index);
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public Builder setNoteEntries(
+          int index, gg.modl.proto.modl.v1.PunishmentNote value) {
+        if (noteEntriesBuilder_ == null) {
+          java.util.Objects.requireNonNull(value);
+          ensureNoteEntriesIsMutable();
+          noteEntries_.set(index, value);
+          onChanged();
+        } else {
+          noteEntriesBuilder_.setMessage(index, value);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public Builder setNoteEntries(
+          int index, gg.modl.proto.modl.v1.PunishmentNote.Builder builderForValue) {
+        if (noteEntriesBuilder_ == null) {
+          ensureNoteEntriesIsMutable();
+          noteEntries_.set(index, builderForValue.build());
+          onChanged();
+        } else {
+          noteEntriesBuilder_.setMessage(index, builderForValue.build());
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public Builder addNoteEntries(gg.modl.proto.modl.v1.PunishmentNote value) {
+        if (noteEntriesBuilder_ == null) {
+          java.util.Objects.requireNonNull(value);
+          ensureNoteEntriesIsMutable();
+          noteEntries_.add(value);
+          onChanged();
+        } else {
+          noteEntriesBuilder_.addMessage(value);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public Builder addNoteEntries(
+          int index, gg.modl.proto.modl.v1.PunishmentNote value) {
+        if (noteEntriesBuilder_ == null) {
+          java.util.Objects.requireNonNull(value);
+          ensureNoteEntriesIsMutable();
+          noteEntries_.add(index, value);
+          onChanged();
+        } else {
+          noteEntriesBuilder_.addMessage(index, value);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public Builder addNoteEntries(
+          gg.modl.proto.modl.v1.PunishmentNote.Builder builderForValue) {
+        if (noteEntriesBuilder_ == null) {
+          ensureNoteEntriesIsMutable();
+          noteEntries_.add(builderForValue.build());
+          onChanged();
+        } else {
+          noteEntriesBuilder_.addMessage(builderForValue.build());
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public Builder addNoteEntries(
+          int index, gg.modl.proto.modl.v1.PunishmentNote.Builder builderForValue) {
+        if (noteEntriesBuilder_ == null) {
+          ensureNoteEntriesIsMutable();
+          noteEntries_.add(index, builderForValue.build());
+          onChanged();
+        } else {
+          noteEntriesBuilder_.addMessage(index, builderForValue.build());
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public Builder addAllNoteEntries(
+          java.lang.Iterable<? extends gg.modl.proto.modl.v1.PunishmentNote> values) {
+        if (noteEntriesBuilder_ == null) {
+          ensureNoteEntriesIsMutable();
+          com.google.protobuf.AbstractMessageLite.Builder.addAll(
+              values, noteEntries_);
+          onChanged();
+        } else {
+          noteEntriesBuilder_.addAllMessages(values);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public Builder clearNoteEntries() {
+        if (noteEntriesBuilder_ == null) {
+          noteEntries_ = java.util.Collections.emptyList();
+          bitField0_ = (bitField0_ & ~0x00010000);
+          onChanged();
+        } else {
+          noteEntriesBuilder_.clear();
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public Builder removeNoteEntries(int index) {
+        if (noteEntriesBuilder_ == null) {
+          ensureNoteEntriesIsMutable();
+          noteEntries_.remove(index);
+          onChanged();
+        } else {
+          noteEntriesBuilder_.remove(index);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentNote.Builder getNoteEntriesBuilder(
+          int index) {
+        return internalGetNoteEntriesFieldBuilder().getBuilder(index);
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentNoteOrBuilder getNoteEntriesOrBuilder(
+          int index) {
+        if (noteEntriesBuilder_ == null) {
+          return noteEntries_.get(index);  } else {
+          return noteEntriesBuilder_.getMessageOrBuilder(index);
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public java.util.List<? extends gg.modl.proto.modl.v1.PunishmentNoteOrBuilder> 
+           getNoteEntriesOrBuilderList() {
+        if (noteEntriesBuilder_ != null) {
+          return noteEntriesBuilder_.getMessageOrBuilderList();
+        } else {
+          return java.util.Collections.unmodifiableList(noteEntries_);
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentNote.Builder addNoteEntriesBuilder() {
+        return internalGetNoteEntriesFieldBuilder().addBuilder(
+            gg.modl.proto.modl.v1.PunishmentNote.getDefaultInstance());
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentNote.Builder addNoteEntriesBuilder(
+          int index) {
+        return internalGetNoteEntriesFieldBuilder().addBuilder(
+            index, gg.modl.proto.modl.v1.PunishmentNote.getDefaultInstance());
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentNote note_entries = 19 [json_name = "noteEntries"];</code>
+       */
+      public java.util.List<gg.modl.proto.modl.v1.PunishmentNote.Builder> 
+           getNoteEntriesBuilderList() {
+        return internalGetNoteEntriesFieldBuilder().getBuilderList();
+      }
+      private com.google.protobuf.RepeatedFieldBuilder<
+          gg.modl.proto.modl.v1.PunishmentNote, gg.modl.proto.modl.v1.PunishmentNote.Builder, gg.modl.proto.modl.v1.PunishmentNoteOrBuilder> 
+          internalGetNoteEntriesFieldBuilder() {
+        if (noteEntriesBuilder_ == null) {
+          noteEntriesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+              gg.modl.proto.modl.v1.PunishmentNote, gg.modl.proto.modl.v1.PunishmentNote.Builder, gg.modl.proto.modl.v1.PunishmentNoteOrBuilder>(
+                  noteEntries_,
+                  ((bitField0_ & 0x00010000) != 0),
+                  getParentForChildren(),
+                  isClean());
+          noteEntries_ = null;
+        }
+        return noteEntriesBuilder_;
+      }
+
+      private java.util.List<gg.modl.proto.modl.v1.PunishmentEvidence> evidenceEntries_ =
+        java.util.Collections.emptyList();
+      private void ensureEvidenceEntriesIsMutable() {
+        if (!((bitField0_ & 0x00020000) != 0)) {
+          evidenceEntries_ = new java.util.ArrayList<gg.modl.proto.modl.v1.PunishmentEvidence>(evidenceEntries_);
+          bitField0_ |= 0x00020000;
+         }
+      }
+
+      private com.google.protobuf.RepeatedFieldBuilder<
+          gg.modl.proto.modl.v1.PunishmentEvidence, gg.modl.proto.modl.v1.PunishmentEvidence.Builder, gg.modl.proto.modl.v1.PunishmentEvidenceOrBuilder> evidenceEntriesBuilder_;
+
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public java.util.List<gg.modl.proto.modl.v1.PunishmentEvidence> getEvidenceEntriesList() {
+        if (evidenceEntriesBuilder_ == null) {
+          return java.util.Collections.unmodifiableList(evidenceEntries_);
+        } else {
+          return evidenceEntriesBuilder_.getMessageList();
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public int getEvidenceEntriesCount() {
+        if (evidenceEntriesBuilder_ == null) {
+          return evidenceEntries_.size();
+        } else {
+          return evidenceEntriesBuilder_.getCount();
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentEvidence getEvidenceEntries(int index) {
+        if (evidenceEntriesBuilder_ == null) {
+          return evidenceEntries_.get(index);
+        } else {
+          return evidenceEntriesBuilder_.getMessage(index);
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public Builder setEvidenceEntries(
+          int index, gg.modl.proto.modl.v1.PunishmentEvidence value) {
+        if (evidenceEntriesBuilder_ == null) {
+          java.util.Objects.requireNonNull(value);
+          ensureEvidenceEntriesIsMutable();
+          evidenceEntries_.set(index, value);
+          onChanged();
+        } else {
+          evidenceEntriesBuilder_.setMessage(index, value);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public Builder setEvidenceEntries(
+          int index, gg.modl.proto.modl.v1.PunishmentEvidence.Builder builderForValue) {
+        if (evidenceEntriesBuilder_ == null) {
+          ensureEvidenceEntriesIsMutable();
+          evidenceEntries_.set(index, builderForValue.build());
+          onChanged();
+        } else {
+          evidenceEntriesBuilder_.setMessage(index, builderForValue.build());
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public Builder addEvidenceEntries(gg.modl.proto.modl.v1.PunishmentEvidence value) {
+        if (evidenceEntriesBuilder_ == null) {
+          java.util.Objects.requireNonNull(value);
+          ensureEvidenceEntriesIsMutable();
+          evidenceEntries_.add(value);
+          onChanged();
+        } else {
+          evidenceEntriesBuilder_.addMessage(value);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public Builder addEvidenceEntries(
+          int index, gg.modl.proto.modl.v1.PunishmentEvidence value) {
+        if (evidenceEntriesBuilder_ == null) {
+          java.util.Objects.requireNonNull(value);
+          ensureEvidenceEntriesIsMutable();
+          evidenceEntries_.add(index, value);
+          onChanged();
+        } else {
+          evidenceEntriesBuilder_.addMessage(index, value);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public Builder addEvidenceEntries(
+          gg.modl.proto.modl.v1.PunishmentEvidence.Builder builderForValue) {
+        if (evidenceEntriesBuilder_ == null) {
+          ensureEvidenceEntriesIsMutable();
+          evidenceEntries_.add(builderForValue.build());
+          onChanged();
+        } else {
+          evidenceEntriesBuilder_.addMessage(builderForValue.build());
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public Builder addEvidenceEntries(
+          int index, gg.modl.proto.modl.v1.PunishmentEvidence.Builder builderForValue) {
+        if (evidenceEntriesBuilder_ == null) {
+          ensureEvidenceEntriesIsMutable();
+          evidenceEntries_.add(index, builderForValue.build());
+          onChanged();
+        } else {
+          evidenceEntriesBuilder_.addMessage(index, builderForValue.build());
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public Builder addAllEvidenceEntries(
+          java.lang.Iterable<? extends gg.modl.proto.modl.v1.PunishmentEvidence> values) {
+        if (evidenceEntriesBuilder_ == null) {
+          ensureEvidenceEntriesIsMutable();
+          com.google.protobuf.AbstractMessageLite.Builder.addAll(
+              values, evidenceEntries_);
+          onChanged();
+        } else {
+          evidenceEntriesBuilder_.addAllMessages(values);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public Builder clearEvidenceEntries() {
+        if (evidenceEntriesBuilder_ == null) {
+          evidenceEntries_ = java.util.Collections.emptyList();
+          bitField0_ = (bitField0_ & ~0x00020000);
+          onChanged();
+        } else {
+          evidenceEntriesBuilder_.clear();
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public Builder removeEvidenceEntries(int index) {
+        if (evidenceEntriesBuilder_ == null) {
+          ensureEvidenceEntriesIsMutable();
+          evidenceEntries_.remove(index);
+          onChanged();
+        } else {
+          evidenceEntriesBuilder_.remove(index);
+        }
+        return this;
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentEvidence.Builder getEvidenceEntriesBuilder(
+          int index) {
+        return internalGetEvidenceEntriesFieldBuilder().getBuilder(index);
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentEvidenceOrBuilder getEvidenceEntriesOrBuilder(
+          int index) {
+        if (evidenceEntriesBuilder_ == null) {
+          return evidenceEntries_.get(index);  } else {
+          return evidenceEntriesBuilder_.getMessageOrBuilder(index);
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public java.util.List<? extends gg.modl.proto.modl.v1.PunishmentEvidenceOrBuilder> 
+           getEvidenceEntriesOrBuilderList() {
+        if (evidenceEntriesBuilder_ != null) {
+          return evidenceEntriesBuilder_.getMessageOrBuilderList();
+        } else {
+          return java.util.Collections.unmodifiableList(evidenceEntries_);
+        }
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentEvidence.Builder addEvidenceEntriesBuilder() {
+        return internalGetEvidenceEntriesFieldBuilder().addBuilder(
+            gg.modl.proto.modl.v1.PunishmentEvidence.getDefaultInstance());
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public gg.modl.proto.modl.v1.PunishmentEvidence.Builder addEvidenceEntriesBuilder(
+          int index) {
+        return internalGetEvidenceEntriesFieldBuilder().addBuilder(
+            index, gg.modl.proto.modl.v1.PunishmentEvidence.getDefaultInstance());
+      }
+      /**
+       * <code>repeated .modl.v1.PunishmentEvidence evidence_entries = 20 [json_name = "evidenceEntries"];</code>
+       */
+      public java.util.List<gg.modl.proto.modl.v1.PunishmentEvidence.Builder> 
+           getEvidenceEntriesBuilderList() {
+        return internalGetEvidenceEntriesFieldBuilder().getBuilderList();
+      }
+      private com.google.protobuf.RepeatedFieldBuilder<
+          gg.modl.proto.modl.v1.PunishmentEvidence, gg.modl.proto.modl.v1.PunishmentEvidence.Builder, gg.modl.proto.modl.v1.PunishmentEvidenceOrBuilder> 
+          internalGetEvidenceEntriesFieldBuilder() {
+        if (evidenceEntriesBuilder_ == null) {
+          evidenceEntriesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+              gg.modl.proto.modl.v1.PunishmentEvidence, gg.modl.proto.modl.v1.PunishmentEvidence.Builder, gg.modl.proto.modl.v1.PunishmentEvidenceOrBuilder>(
+                  evidenceEntries_,
+                  ((bitField0_ & 0x00020000) != 0),
+                  getParentForChildren(),
+                  isClean());
+          evidenceEntries_ = null;
+        }
+        return evidenceEntriesBuilder_;
       }
 
       // @@protoc_insertion_point(builder_scope:modl.v1.PunishmentDetailResponse.PunishmentDetailEntry)

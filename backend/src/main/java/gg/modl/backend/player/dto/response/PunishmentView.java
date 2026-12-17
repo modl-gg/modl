@@ -12,9 +12,9 @@ public record PunishmentView(
     @Nullable Instant started,
     int typeOrdinal,
     String type,
-    List<Map<String, Object>> modifications,
-    List<Map<String, Object>> notes,
-    List<Map<String, Object>> evidence,
+    List<PunishmentModificationView> modifications,
+    List<PunishmentNoteView> notes,
+    List<PunishmentEvidenceView> evidence,
     List<String> attachedTicketIds,
     Map<String, Object> data,
     @Nullable String playerUuid,
@@ -25,7 +25,7 @@ public record PunishmentView(
             modifications, notes, evidence, attachedTicketIds, data, playerUuid, playerName);
     }
 
-    public PunishmentView withEvidence(List<Map<String, Object>> evidence) {
+    public PunishmentView withEvidence(List<PunishmentEvidenceView> evidence) {
         return new PunishmentView(id, issuerName, issued, started, typeOrdinal, type,
             modifications, notes, evidence, attachedTicketIds, data, playerUuid, playerName);
     }

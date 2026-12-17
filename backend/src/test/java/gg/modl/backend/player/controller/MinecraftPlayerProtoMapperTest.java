@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
+import gg.modl.backend.player.dto.response.PunishmentEvidenceView;
+import gg.modl.backend.player.dto.response.PunishmentModificationView;
+import gg.modl.backend.player.dto.response.PunishmentNoteView;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.service.PunishmentAccountState;
 import gg.modl.backend.player.service.PunishmentMapper;
@@ -26,7 +29,8 @@ class MinecraftPlayerProtoMapperTest {
     void anAccountPunishmentCarriesItsActiveFlagAndItsModifications() {
         PunishmentView enforced = view(Map.of(PunishmentAccountState.ACTIVE_DATA_KEY, true), List.of());
         PunishmentView rolledBack = view(Map.of(PunishmentAccountState.ACTIVE_DATA_KEY, false),
-            List.of(Map.of("id", "modification", "type", "ROLLBACK", "date", ROLLED_BACK, "issuerName", "Admin")));
+            List.of(new PunishmentModificationView("modification", "ROLLBACK", ROLLED_BACK, "Admin", "", null, null,
+                null, null)));
 
         List<PunishmentResponse> punishments = MinecraftPlayerProtoMapper
             .toPlayerProfileResponse(Map.of("punishments", List.of(enforced, rolledBack)))
@@ -86,9 +90,9 @@ class MinecraftPlayerProtoMapperTest {
     @Test
     void anAccountPunishmentCarriesItsNotesAndEvidenceLikeTheHistoryPages() {
         PunishmentView view = new PunishmentView("punishment", "Mod", ISSUED, ISSUED, 2, "Ban", List.of(),
-            List.of(Map.of("id", "note", "text", "staff only", "date", ROLLED_BACK, "issuerName", "Admin")),
-            List.of(Map.of("type", "url", "url", "https://example.com/evidence.png", "uploadedBy", "Admin",
-                "uploadedAt", ROLLED_BACK)),
+            List.of(new PunishmentNoteView("note", "staff only", "Admin", ROLLED_BACK, "staff-1")),
+            List.of(new PunishmentEvidenceView(null, "https://example.com/evidence.png", "url", "Admin", ROLLED_BACK,
+                null, null, null, "staff-1")),
             List.of(), Map.of(), null, null);
 
         PunishmentResponse response = account(view);
@@ -98,13 +102,15 @@ class MinecraftPlayerProtoMapperTest {
         assertEquals(ROLLED_BACK.toEpochMilli(), response.getNotes(0).getDate());
         assertEquals("https://example.com/evidence.png", response.getEvidence(0).getUrl());
         assertEquals(ROLLED_BACK.toEpochMilli(), response.getEvidence(0).getUploadedAt());
+        assertFalse(response.getNotes(0).hasIssuerId());
+        assertFalse(response.getEvidence(0).hasUploadedById());
     }
 
     @Test
     void modificationDetailsStayOutOfTheAccount() {
         PunishmentView view = new PunishmentView("punishment", "Mod", ISSUED, ISSUED, 2, "Ban",
-            List.of(Map.of("id", "modification", "type", "MANUAL_PARDON", "date", ROLLED_BACK, "issuerName", "Admin",
-                "issuerId", "staff-1", "reason", "internal", "data", Map.of("secret", "detail"))),
+            List.of(new PunishmentModificationView("modification", "MANUAL_PARDON", ROLLED_BACK, "Admin", "internal",
+                null, Map.of("secret", "detail"), "staff-1", "ticket-1")),
             List.of(), List.of(), List.of(), Map.of(), null, null);
 
         PunishmentResponse response = account(view);
@@ -113,6 +119,7 @@ class MinecraftPlayerProtoMapperTest {
         assertFalse(response.getModifications(0).hasIssuerName());
         assertFalse(response.getModifications(0).hasIssuerId());
         assertFalse(response.getModifications(0).hasData());
+        assertFalse(response.getModifications(0).hasAppealTicketId());
         assertEquals("", response.getModifications(0).getReason());
     }
 
@@ -127,7 +134,7 @@ class MinecraftPlayerProtoMapperTest {
         PunishmentView view = PunishmentMapper.toPunishmentView(punishment, List.of());
 
         assertEquals("Appeal accepted",
-            MinecraftPlayerProtoMapper.toPunishmentModification(view.modifications().getFirst()).getReason());
+            PunishmentEntryProto.modification(view.modifications().getFirst()).getReason());
     }
 
     private static PunishmentResponse account(PunishmentView view) {
@@ -136,7 +143,7 @@ class MinecraftPlayerProtoMapperTest {
             .getPunishments(0);
     }
 
-    private static PunishmentView view(Map<String, Object> data, List<Map<String, Object>> modifications) {
+    private static PunishmentView view(Map<String, Object> data, List<PunishmentModificationView> modifications) {
         return new PunishmentView("punishment", "Mod", ISSUED, ISSUED, 2, "Ban",
             modifications, List.of(), List.of(), List.of(), data, null, null);
     }

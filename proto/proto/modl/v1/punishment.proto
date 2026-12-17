@@ -496,6 +496,9 @@ message PunishmentDetailResponse {
     optional int64 started_at = 15;
     bool active = 16;
     optional int64 expires_at = 17;
+    repeated PunishmentModification modification_entries = 18;
+    repeated PunishmentNote note_entries = 19;
+    repeated PunishmentEvidence evidence_entries = 20;
   }
 }
 

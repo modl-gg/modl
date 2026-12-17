@@ -38,15 +38,15 @@ final class MinecraftPunishmentProtoMapper {
         if (punishment.data() != null) {
             builder.setData(ProtoMapperSupport.legacyStruct(punishment.data()));
         }
-        punishment.modifications().stream()
-            .map(ProtoMapperSupport::legacyStruct)
-            .forEach(builder::addModifications);
-        punishment.notes().stream()
-            .map(ProtoMapperSupport::legacyStruct)
-            .forEach(builder::addNotes);
-        punishment.evidence().stream()
-            .map(ProtoMapperSupport::legacyStruct)
-            .forEach(builder::addEvidence);
+        punishment.modifications().forEach(modification -> builder
+            .addModificationEntries(PunishmentEntryProto.modification(modification))
+            .addModifications(PunishmentEntryProto.legacyModification(modification)));
+        punishment.notes().forEach(note -> builder
+            .addNoteEntries(PunishmentEntryProto.note(note))
+            .addNotes(PunishmentEntryProto.legacyNote(note)));
+        punishment.evidence().forEach(evidence -> builder
+            .addEvidenceEntries(PunishmentEntryProto.evidence(evidence))
+            .addEvidence(PunishmentEntryProto.legacyEvidence(evidence)));
 
         return builder.build();
     }
@@ -64,13 +64,13 @@ final class MinecraftPunishmentProtoMapper {
         setOptionalLong(builder::setStarted, punishment.started());
         builder.setTypeOrdinal(punishment.typeOrdinal());
         punishment.modifications().stream()
-            .map(MinecraftPlayerProtoMapper::toPunishmentModification)
+            .map(PunishmentEntryProto::modification)
             .forEach(builder::addModifications);
         punishment.notes().stream()
-            .map(MinecraftPlayerProtoMapper::toPunishmentNote)
+            .map(PunishmentEntryProto::note)
             .forEach(builder::addNotes);
         punishment.evidence().stream()
-            .map(MinecraftPlayerProtoMapper::toPunishmentEvidence)
+            .map(PunishmentEntryProto::evidence)
             .forEach(builder::addEvidence);
         punishment.attachedTicketIds().forEach(builder::addAttachedTicketIds);
 
