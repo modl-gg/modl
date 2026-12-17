@@ -20,6 +20,7 @@ import revxrsal.commands.bukkit.BukkitLampConfig;
 import revxrsal.commands.bukkit.actor.BukkitCommandActor;
 import gg.modl.minecraft.spigot.command.CommandBlockExecutors;
 import gg.modl.minecraft.spigot.command.SpigotCommandActor;
+import gg.modl.minecraft.spigot.command.SignCommands;
 import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
 import lombok.Setter;
@@ -53,11 +54,13 @@ public class SpigotPlatform implements Platform {
 
     private final SkinTextureSource skinTextures;
     private final SpigotCommandNames commandNames;
+    private final SignCommands signCommands;
     private @Nullable CommandBlockExecutors commandBlockExecutors;
 
     public SpigotPlatform(JavaPlugin plugin, Logger logger, File dataFolder, String configServerName,
-                          ProxyForwarding proxyForwarding) {
+                          ProxyForwarding proxyForwarding, SignCommands signCommands) {
         this.plugin = plugin;
+        this.signCommands = signCommands;
         this.logger = logger;
         this.dataFolder = dataFolder;
         this.configServerName = configServerName;
@@ -170,7 +173,7 @@ public class SpigotPlatform implements Platform {
 
     private BukkitLampConfig<BukkitCommandActor> createLampConfig() {
         return BukkitLampConfig.<BukkitCommandActor>builder(plugin)
-                .actorFactory(new SpigotCommandActor.Factory(new SpigotCommandOrigins(commandBlockExecutors())))
+                .actorFactory(new SpigotCommandActor.Factory(new SpigotCommandOrigins(commandBlockExecutors(), signCommands)))
                 .disableBrigadier()
                 .build();
     }

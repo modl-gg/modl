@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot;
 
 import gg.modl.minecraft.core.connection.ProxyForwarding;
+import gg.modl.minecraft.spigot.command.SignCommands;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -20,7 +21,7 @@ import static org.mockito.Mockito.when;
 class SpigotJsonMessageTest {
     private final SpigotPlatform platform = new SpigotPlatform(mock(JavaPlugin.class),
             Logger.getLogger(SpigotJsonMessageTest.class.getName()), new File("build"), "test",
-            ProxyForwarding.NONE);
+            ProxyForwarding.NONE, SignCommands.byFrames());
     private final Player player = mock(Player.class);
     private final UUID playerId = UUID.randomUUID();
 

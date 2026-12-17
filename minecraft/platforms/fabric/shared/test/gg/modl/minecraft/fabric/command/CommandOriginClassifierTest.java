@@ -1,9 +1,9 @@
 package gg.modl.minecraft.fabric.command;
 
 import gg.modl.minecraft.core.command.CommandOrigin;
-import gg.modl.minecraft.core.command.ConsoleDispatch;
 import gg.modl.minecraft.fabric.command.CommandSourceFacts.Executor;
 import gg.modl.minecraft.fabric.command.CommandSourceFacts.Source;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -17,68 +17,64 @@ class CommandOriginClassifierTest {
 
     @Test
     void eachSourceWithoutAnExecutorIsItsIssuer() {
-        assertEquals(CommandOrigin.serverConsole(), classify(Source.SERVER, null, ConsoleDispatch.CONSOLE_INPUT, Executor.NONE, null));
-        assertEquals(CommandOrigin.remoteConsole(), classify(Source.REMOTE_CONSOLE, null, ConsoleDispatch.OTHER, Executor.NONE, null));
-        assertEquals(CommandOrigin.commandBlock(), classify(Source.COMMAND_BLOCK, null, ConsoleDispatch.OTHER, Executor.NONE, null));
-        assertEquals(CommandOrigin.player(player), classify(Source.PLAYER, player, ConsoleDispatch.OTHER, Executor.NONE, null));
-        assertEquals(CommandOrigin.unrecognized(), classify(Source.UNKNOWN, null, ConsoleDispatch.OTHER, Executor.NONE, null));
+        assertEquals(CommandOrigin.serverConsole(), classify(Source.SERVER_CONSOLE_INPUT, null, Executor.NONE, null));
+        assertEquals(CommandOrigin.function(), classify(Source.SERVER_FUNCTION, null, Executor.NONE, null));
+        assertEquals(CommandOrigin.indirectConsole(), classify(Source.SERVER_OTHER, null, Executor.NONE, null));
+        assertEquals(CommandOrigin.remoteConsole(), classify(Source.REMOTE_CONSOLE, null, Executor.NONE, null));
+        assertEquals(CommandOrigin.commandBlock(), classify(Source.COMMAND_BLOCK, null, Executor.NONE, null));
+        assertEquals(CommandOrigin.player(player), classify(Source.PLAYER, player, Executor.NONE, null));
+        assertEquals(CommandOrigin.unrecognized(), classify(Source.UNKNOWN, null, Executor.NONE, null));
     }
 
     @Test
-    void theServerSourceRunningADataPackFunctionIsAFunctionNotTheConsole() {
-        CommandOrigin origin = classify(Source.SERVER, null, ConsoleDispatch.FUNCTION, Executor.NONE, null);
-
-        assertEquals(CommandOrigin.function(), origin);
-        assertEquals(false, origin.isLocalConsole());
-    }
-
-    @Test
-    void theServerSourceOutsideTheConsoleInputIsAnotherModsConsoleCommand() {
-        CommandOrigin origin = classify(Source.SERVER, null, ConsoleDispatch.OTHER, Executor.NONE, null);
-
-        assertEquals(CommandOrigin.indirectConsole(), origin);
-        assertEquals(false, origin.isLocalConsole());
-    }
-
-    @Test
-    void theServerDispatchMattersOnlyForTheServerSource() {
-        for (ConsoleDispatch dispatch : ConsoleDispatch.values()) {
-            assertEquals(CommandOrigin.remoteConsole(), classify(Source.REMOTE_CONSOLE, null, dispatch, Executor.NONE, null));
-            assertEquals(CommandOrigin.commandBlock(), classify(Source.COMMAND_BLOCK, null, dispatch, Executor.NONE, null));
-            assertEquals(CommandOrigin.player(player), classify(Source.PLAYER, player, dispatch, Executor.NONE, null));
+    void onlyTheTypedConsoleLineIsTheLocalConsole() {
+        for (Source source : Source.values()) {
+            UUID sourcePlayer = source == Source.PLAYER ? player : null;
+            assertEquals(source == Source.SERVER_CONSOLE_INPUT, classify(source, sourcePlayer, Executor.NONE, null).isLocalConsole(),
+                    source.name());
         }
     }
 
     @Test
+    void aFunctionTheTypedLineStartsIsTheConsoleAndAnyOtherFunctionIsAFunction() {
+        assertEquals(Source.SERVER_CONSOLE_INPUT, ServerDispatches.of(true, true));
+        assertEquals(Source.SERVER_CONSOLE_INPUT, ServerDispatches.of(true, false));
+        assertEquals(Source.SERVER_FUNCTION, ServerDispatches.of(false, true));
+        assertEquals(Source.SERVER_OTHER, ServerDispatches.of(false, false));
+    }
+
+    @Test
     void aSourceRunningAsItselfIsItsIssuer() {
-        assertEquals(CommandOrigin.player(player), classify(Source.PLAYER, player, ConsoleDispatch.OTHER, Executor.SOURCE, null));
-        assertEquals(CommandOrigin.commandBlock(), classify(Source.COMMAND_BLOCK, null, ConsoleDispatch.OTHER, Executor.SOURCE, null));
+        assertEquals(CommandOrigin.player(player), classify(Source.PLAYER, player, Executor.SOURCE, null));
+        assertEquals(CommandOrigin.commandBlock(), classify(Source.COMMAND_BLOCK, null, Executor.SOURCE, null));
     }
 
     @Test
     void executeAsAPlayerRunsAsThatPlayerForItsIssuer() {
         assertEquals(CommandOrigin.executedAs(CommandOrigin.serverConsole(), target),
-                classify(Source.SERVER, null, ConsoleDispatch.CONSOLE_INPUT, Executor.PLAYER, target));
+                classify(Source.SERVER_CONSOLE_INPUT, null, Executor.PLAYER, target));
         assertEquals(CommandOrigin.executedAs(CommandOrigin.function(), target),
-                classify(Source.SERVER, null, ConsoleDispatch.FUNCTION, Executor.PLAYER, target));
+                classify(Source.SERVER_FUNCTION, null, Executor.PLAYER, target));
+        assertEquals(CommandOrigin.executedAs(CommandOrigin.indirectConsole(), target),
+                classify(Source.SERVER_OTHER, null, Executor.PLAYER, target));
         assertEquals(CommandOrigin.executedAs(CommandOrigin.commandBlock(), target),
-                classify(Source.COMMAND_BLOCK, null, ConsoleDispatch.OTHER, Executor.PLAYER, target));
+                classify(Source.COMMAND_BLOCK, null, Executor.PLAYER, target));
         assertEquals(CommandOrigin.executedAs(CommandOrigin.remoteConsole(), target),
-                classify(Source.REMOTE_CONSOLE, null, ConsoleDispatch.OTHER, Executor.PLAYER, target));
+                classify(Source.REMOTE_CONSOLE, null, Executor.PLAYER, target));
         assertEquals(CommandOrigin.executedAs(CommandOrigin.player(player), target),
-                classify(Source.PLAYER, player, ConsoleDispatch.OTHER, Executor.PLAYER, target));
+                classify(Source.PLAYER, player, Executor.PLAYER, target));
         assertEquals(CommandOrigin.executedAs(CommandOrigin.unrecognized(), target),
-                classify(Source.UNKNOWN, null, ConsoleDispatch.OTHER, Executor.PLAYER, target));
+                classify(Source.UNKNOWN, null, Executor.PLAYER, target));
     }
 
     @Test
     void executeAsYourselfIsYou() {
-        assertEquals(CommandOrigin.player(player), classify(Source.PLAYER, player, ConsoleDispatch.OTHER, Executor.PLAYER, player));
+        assertEquals(CommandOrigin.player(player), classify(Source.PLAYER, player, Executor.PLAYER, player));
     }
 
     @Test
     void executeAsAnEntityThatIsNoPlayerActsAsNoPlayer() {
-        CommandOrigin origin = classify(Source.COMMAND_BLOCK, null, ConsoleDispatch.OTHER, Executor.ENTITY, null);
+        CommandOrigin origin = classify(Source.COMMAND_BLOCK, null, Executor.ENTITY, null);
 
         assertEquals(CommandOrigin.executedAs(CommandOrigin.commandBlock(), null), origin);
         assertEquals(null, origin.actingPlayer());
@@ -86,18 +82,17 @@ class CommandOriginClassifierTest {
 
     @Test
     void factsNameAPlayerExactlyWhenTheyAreAboutOne() {
+        assertThrows(IllegalArgumentException.class, () -> new CommandSourceFacts(Source.PLAYER, null, Executor.NONE, null));
         assertThrows(IllegalArgumentException.class,
-                () -> new CommandSourceFacts(Source.PLAYER, null, ConsoleDispatch.OTHER, Executor.NONE, null));
+                () -> new CommandSourceFacts(Source.SERVER_CONSOLE_INPUT, player, Executor.NONE, null));
         assertThrows(IllegalArgumentException.class,
-                () -> new CommandSourceFacts(Source.SERVER, player, ConsoleDispatch.OTHER, Executor.NONE, null));
+                () -> new CommandSourceFacts(Source.SERVER_OTHER, null, Executor.PLAYER, null));
         assertThrows(IllegalArgumentException.class,
-                () -> new CommandSourceFacts(Source.SERVER, null, ConsoleDispatch.OTHER, Executor.PLAYER, null));
-        assertThrows(IllegalArgumentException.class,
-                () -> new CommandSourceFacts(Source.SERVER, null, ConsoleDispatch.OTHER, Executor.ENTITY, target));
+                () -> new CommandSourceFacts(Source.SERVER_FUNCTION, null, Executor.ENTITY, target));
     }
 
-    private static CommandOrigin classify(Source source, UUID sourcePlayer, ConsoleDispatch serverDispatch, Executor executor,
-                                          UUID executorPlayer) {
-        return CommandOriginClassifier.classify(new CommandSourceFacts(source, sourcePlayer, serverDispatch, executor, executorPlayer));
+    private static CommandOrigin classify(Source source, @Nullable UUID sourcePlayer, Executor executor,
+                                          @Nullable UUID executorPlayer) {
+        return CommandOriginClassifier.classify(new CommandSourceFacts(source, sourcePlayer, executor, executorPlayer));
     }
 }

@@ -6,7 +6,9 @@ import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandManager;
 import com.velocitypowered.api.command.CommandMeta;
 import com.velocitypowered.api.command.CommandSource;
+import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.api.proxy.ProxyServer;
+import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.util.PluginLogger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentLike;
@@ -22,6 +24,7 @@ import revxrsal.commands.exception.CommandErrorException;
 import revxrsal.commands.velocity.actor.VelocityCommandActor;
 
 import java.io.File;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,11 +39,15 @@ import static org.mockito.Mockito.when;
 
 class VelocityLampWiringTest {
     private static final String KNOWN_PLAYER = "VelTarget";
+    private static final String CONSOLE = "com.velocitypowered.proxy.console.VelocityConsole";
+    private static final String COMMAND_MANAGER = "com.velocitypowered.proxy.command.VelocityCommandManager";
 
     private final ProxyServer server = mock(ProxyServer.class);
     private final CommandManager commandManager = mock(CommandManager.class);
     private final CommandSource source = mock(CommandSource.class);
     private final CommandDispatcher<CommandSource> dispatcher = new CommandDispatcher<>();
+    private StackTraceElement[] consoleThread = new StackTraceElement[0];
+    private final VelocityConsoleInput consoleInput = new VelocityConsoleInput(() -> true, () -> consoleThread);
 
     @TempDir
     File dataFolder;
@@ -50,7 +57,7 @@ class VelocityLampWiringTest {
         when(server.getCommandManager()).thenReturn(commandManager);
         when(commandManager.metaBuilder(anyString())).thenReturn(mock(CommandMeta.Builder.class, RETURNS_SELF));
         VelocityPlatform platform = new VelocityPlatform(new Object(), server, mock(Logger.class), dataFolder, "proxy",
-                mock(PluginLogger.class), false, new VelocityConsoleInput(() -> new StackTraceElement[0]));
+                mock(PluginLogger.class), false, consoleInput);
 
         Lamp<VelocityCommandActor> lamp = platform.buildLamp(builder -> {
         });
@@ -104,6 +111,24 @@ class VelocityLampWiringTest {
         assertTrue(answered());
     }
 
+    @Test
+    void theLineTypedInTheProxyConsoleRunsAsTheLocalConsoleAndAnotherAsIndirect() throws CommandSyntaxException {
+        CommandSource console = mock(ConsoleCommandSource.class);
+        consoleThread = new StackTraceElement[] {frame(COMMAND_MANAGER, "executeAsync"), frame(CONSOLE, "runCommand")};
+        consoleInput.observe(console, "probe origin");
+        consoleThread = new StackTraceElement[] {frame("java.util.concurrent.CompletableFuture", "join"), frame(CONSOLE, "runCommand")};
+
+        dispatcher.execute("probe origin", console);
+        assertEquals(CommandOrigin.serverConsole(), ProbeCommands.LAST_ORIGIN.get());
+
+        dispatcher.execute("probe origin", console);
+        assertEquals(CommandOrigin.indirectConsole(), ProbeCommands.LAST_ORIGIN.get());
+    }
+
+    private static StackTraceElement frame(String className, String method) {
+        return new StackTraceElement(className, method, null, -1);
+    }
+
     private boolean answered() {
         return mockingDetails(source).getInvocations().stream()
                 .anyMatch(invocation -> "sendMessage".equals(invocation.getMethod().getName()));
@@ -116,6 +141,13 @@ class VelocityLampWiringTest {
     }
 
     public static final class ProbeCommands {
+        private static final AtomicReference<CommandOrigin> LAST_ORIGIN = new AtomicReference<>();
+
+        @Command("probe origin")
+        public void origin(VelocityCommandActor actor) {
+            LAST_ORIGIN.set(CommandOrigin.of(actor));
+        }
+
         @Command("probe reply")
         public void reply(VelocityCommandActor actor) {
             actor.reply("§aIssued ban for VelTarget.");
