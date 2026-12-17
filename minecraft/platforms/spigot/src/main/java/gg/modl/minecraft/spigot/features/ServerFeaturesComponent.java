@@ -17,6 +17,7 @@ import gg.modl.minecraft.features.reporter.ModlBackendReplayUploader;
 import gg.modl.minecraft.features.reporter.hook.AnticheatIntegration;
 import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
 import gg.modl.minecraft.spigot.command.CommandBlockExecutors;
+import gg.modl.minecraft.spigot.command.SignCommands;
 import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import gg.modl.minecraft.spigot.features.command.ModlServerCommand;
 import gg.modl.minecraft.spigot.features.command.ProxyCmdCommand;
@@ -56,7 +57,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     private @Nullable FreezeHandler freezeHandler;
     private @Nullable MemberFreezeChatGuard memberFreezeChatGuard;
     private final List<PluginCommand> configuredCommands = new ArrayList<>();
-    private final SpigotCommandOrigins commandOrigins = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs());
+    private final SpigotCommandOrigins commandOrigins;
 
     private static final String PACKET_EVENTS_MISSING =
             "[replay] PacketEvents is not installed or not initialized, so this server records no replays";
@@ -70,9 +71,10 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     private volatile @Nullable ModlBackendReplayUploader replayUploader;
 
     public ServerFeaturesComponent(JavaPlugin plugin, ServerFeaturesConfig featuresConfig, PluginLogger logger,
-                                   AnticheatRegistry anticheats) {
+                                   AnticheatRegistry anticheats, SignCommands signCommands) {
         super(new SpigotFeaturesContext(plugin), featuresConfig, logger, anticheats);
         this.plugin = plugin;
+        this.commandOrigins = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(), signCommands);
         this.replayFiles = LocalReplayFiles.of(plugin);
     }
 

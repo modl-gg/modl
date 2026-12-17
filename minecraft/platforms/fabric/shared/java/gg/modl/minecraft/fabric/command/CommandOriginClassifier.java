@@ -1,6 +1,7 @@
 package gg.modl.minecraft.fabric.command;
 
 import gg.modl.minecraft.core.command.CommandOrigin;
+import gg.modl.minecraft.core.command.ConsoleDispatch;
 
 import java.util.Objects;
 
@@ -19,7 +20,9 @@ final class CommandOriginClassifier {
 
     private static CommandOrigin issuerOf(CommandSourceFacts facts) {
         return switch (facts.source()) {
-            case SERVER -> facts.serverDispatch().origin();
+            case SERVER_CONSOLE_INPUT -> ConsoleDispatch.CONSOLE_INPUT.origin();
+            case SERVER_FUNCTION -> ConsoleDispatch.FUNCTION.origin();
+            case SERVER_OTHER -> ConsoleDispatch.OTHER.origin();
             case REMOTE_CONSOLE -> CommandOrigin.remoteConsole();
             case COMMAND_BLOCK -> CommandOrigin.commandBlock();
             case PLAYER -> CommandOrigin.player(Objects.requireNonNull(facts.sourcePlayer(), "player source"));

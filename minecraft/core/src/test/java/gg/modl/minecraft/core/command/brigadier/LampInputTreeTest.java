@@ -23,16 +23,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class LampInputTreeTest {
     private static final int DISPATCHED = 1;
-    private static final int TYPED = 2;
 
     private final List<String> dispatchedInputs = new ArrayList<>();
     private final Command<Object> dispatch = context -> {
         dispatchedInputs.add(context.getInput());
         return DISPATCHED;
     };
-    private final Command<Object> typed = context -> {
-        dispatchedInputs.add(context.getInput());
-        return TYPED;
+    private final Command<Object> lampsOwnAction = context -> {
+        throw new AssertionError("the tree runs only its dispatch");
     };
     private final CommandDispatcher<Object> dispatcher = new CommandDispatcher<>();
     private LiteralCommandNode<Object> completed;
@@ -43,7 +41,7 @@ class LampInputTreeTest {
                 .then(LiteralArgumentBuilder.literal("find")
                         .then(RequiredArgumentBuilder.argument("name", StringArgumentType.string())
                                 .then(RequiredArgumentBuilder.argument("reason", StringArgumentType.greedyString())
-                                        .executes(typed))))
+                                        .executes(lampsOwnAction))))
                 .build();
         completed = new LampInputTree<>(dispatch).complete(lampRoot);
         dispatcher.getRoot().addChild(completed);
@@ -81,8 +79,8 @@ class LampInputTreeTest {
     }
 
     @Test
-    void inputTheTypedNodesAcceptKeepsItsOwnCommand() {
-        assertEquals(TYPED, resultOf("probe find Target spamming in chat"));
+    void inputTheTypedNodesAcceptRunsTheOneDispatchToo() {
+        assertEquals(DISPATCHED, resultOf("probe find Target spamming in chat"));
     }
 
     @Test

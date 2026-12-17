@@ -21,21 +21,23 @@ public final class SpigotCommandOrigins {
             "COMMAND_BLOCK", "REPEATING_COMMAND_BLOCK", "CHAIN_COMMAND_BLOCK");
 
     private final CommandBlockExecutors commandBlockExecutors;
+    private final SignCommands signs;
     private final DispatchFrames frames;
 
-    public SpigotCommandOrigins(CommandBlockExecutors commandBlockExecutors) {
-        this(commandBlockExecutors, DispatchFrames.currentThread());
+    public SpigotCommandOrigins(CommandBlockExecutors commandBlockExecutors, SignCommands signs) {
+        this(commandBlockExecutors, signs, DispatchFrames.currentThread());
     }
 
-    SpigotCommandOrigins(CommandBlockExecutors commandBlockExecutors, DispatchFrames frames) {
+    SpigotCommandOrigins(CommandBlockExecutors commandBlockExecutors, SignCommands signs, DispatchFrames frames) {
         this.commandBlockExecutors = commandBlockExecutors;
+        this.signs = signs;
         this.frames = frames;
     }
 
     public CommandOrigin of(CommandSender sender) {
         DispatchFrames.Dispatch dispatch = frames.current();
-        if (dispatch.startedBySign()) return CommandOrigin.unrecognized();
-        return of(sender, dispatch);
+        CommandOrigin origin = of(sender, dispatch);
+        return signs.refuses(dispatch, origin) ? CommandOrigin.unrecognized() : origin;
     }
 
     private CommandOrigin of(CommandSender sender, DispatchFrames.Dispatch dispatch) {

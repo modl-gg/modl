@@ -1,6 +1,6 @@
 package gg.modl.minecraft.fabric.command;
 
-import gg.modl.minecraft.core.command.ConsoleDispatch;
+import gg.modl.minecraft.fabric.command.CommandSourceFacts.Source;
 import gg.modl.minecraft.fabric.compat.FunctionRuns;
 import net.minecraft.server.MinecraftServer;
 
@@ -8,10 +8,13 @@ final class ServerDispatches {
     private ServerDispatches() {
     }
 
-    static ConsoleDispatch of(MinecraftServer server) {
-        if (!server.isSameThread()) return ConsoleDispatch.OTHER;
-        if (FunctionRuns.running(server)) return ConsoleDispatch.FUNCTION;
-        if (server instanceof ConsoleInputRuns runs && runs.modl$runningConsoleInput()) return ConsoleDispatch.CONSOLE_INPUT;
-        return ConsoleDispatch.OTHER;
+    static Source of(MinecraftServer server) {
+        if (!server.isSameThread()) return Source.SERVER_OTHER;
+        return of(ConsoleLines.vanillaConsole().runningTypedLine(), FunctionRuns.running(server));
+    }
+
+    static Source of(boolean runningTypedLine, boolean runningFunction) {
+        if (runningTypedLine) return Source.SERVER_CONSOLE_INPUT;
+        return runningFunction ? Source.SERVER_FUNCTION : Source.SERVER_OTHER;
     }
 }
