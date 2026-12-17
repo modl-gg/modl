@@ -47,6 +47,7 @@ class ChatServiceTest {
     private static final String PASSWORD = "/login hunter2";
 
     private final UUID player = UUID.randomUUID();
+    private final ChatSender sender = connected(player);
     private final FakePlatform platform = new FakePlatform();
     private final CachedProfileRegistry registry = new CachedProfileRegistry();
     private final Cache cache = new Cache(registry);
@@ -89,7 +90,7 @@ class ChatServiceTest {
         interceptors.toggle(interceptor);
 
         handle(PASSWORD, true);
-        chat.recordChat(player, "Player", PASSWORD, SERVER, true);
+        chat.recordChat(sender, PASSWORD, SERVER, true);
 
         assertTrue(chatLogs.drainChatBuffer().isEmpty());
         assertTrue(chatMessages.getChatLogForReport(player.toString()).isEmpty());
@@ -100,7 +101,7 @@ class ChatServiceTest {
     void chatReportsKeepTheirBufferWhenChatLoggingIsOff() {
         chatLogs.setPolicy(new ChatCommandLogPolicy(false, true, CommandMatcher.none()));
 
-        chat.recordChat(player, "Player", "hello", SERVER, false);
+        chat.recordChat(sender, "hello", SERVER, false);
 
         assertTrue(chatLogs.drainChatBuffer().isEmpty());
         assertTrue(chatMessages.getChatLogForReport(player.toString()).lines().get(0).endsWith("Player: hello"));
@@ -114,7 +115,7 @@ class ChatServiceTest {
         interceptors.toggle(demoted);
 
         assertEquals(ChatService.Result.ALLOWED, handle("hello", false));
-        chat.recordChat(player, "Player", "hello", SERVER, false);
+        chat.recordChat(sender, "hello", SERVER, false);
 
         assertEquals(1, chatLogs.drainChatBuffer().size());
         assertEquals(1, platform.sentMessages().size());
@@ -162,7 +163,7 @@ class ChatServiceTest {
         ChatService withoutPrefix = chatService(new StaffChatConfig(true, "", "&b[Staff] &f{player}: &7{message}"));
 
         assertEquals(ChatService.Result.ALLOWED,
-                withoutPrefix.handleChat(player, "Player", "hello", false, reply -> replies.add(reply.legacyText())));
+                withoutPrefix.handleChat(sender, "hello", false, reply -> replies.add(reply.legacyText())));
 
         assertTrue(platform.staffBroadcasts().isEmpty());
     }
@@ -199,7 +200,7 @@ class ChatServiceTest {
         UUID interceptor = staff(Permissions.INTERCEPT);
         interceptors.toggle(interceptor);
 
-        chat.recordChat(player, "Player", "hi\\n&4[Staff] x <br>y", SERVER, false);
+        chat.recordChat(sender, "hi\\n&4[Staff] x <br>y", SERVER, false);
 
         assertEquals(1, platform.sentMessages().size());
         String shown = platform.sentMessages().get(0).message();
@@ -215,7 +216,7 @@ class ChatServiceTest {
         interceptors.toggle(sameServer);
         interceptors.toggle(otherServer);
 
-        chat.recordChat(player, "Player", "hello", SERVER, false);
+        chat.recordChat(sender, "hello", SERVER, false);
 
         assertEquals(1, platform.sentMessages().size());
         assertEquals(otherServer, platform.sentMessages().get(0).uuid());
@@ -277,7 +278,7 @@ class ChatServiceTest {
     }
 
     private ChatService.Result handle(String message, boolean cancelled) {
-        return chat.handleChat(player, "Player", message, cancelled, reply -> replies.add(reply.legacyText()));
+        return chat.handleChat(sender, message, cancelled, reply -> replies.add(reply.legacyText()));
     }
 
     private UUID staff(String permission) {
@@ -308,5 +309,19 @@ class ChatServiceTest {
         public boolean isAuthenticated(UUID uuid) {
             return !enabled || verified;
         }
+    }
+
+    @Test
+    void onlyTheConnectedPlayerForItsIdIsAChatSender() {
+        Object online = new Object();
+
+        assertTrue(ChatSender.connected(id -> online, online, player, "Player").isPresent());
+        assertFalse(ChatSender.connected(id -> online, new Object(), player, "Player").isPresent());
+        assertFalse(ChatSender.connected(id -> null, online, player, "Player").isPresent());
+    }
+
+    private static ChatSender connected(UUID id) {
+        Object online = new Object();
+        return ChatSender.connected(any -> online, online, id, "Player").get();
     }
 }

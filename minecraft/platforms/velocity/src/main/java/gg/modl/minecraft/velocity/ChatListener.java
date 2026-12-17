@@ -5,10 +5,14 @@ import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.command.CommandExecuteEvent;
 import com.velocitypowered.api.event.player.PlayerChatEvent;
 import com.velocitypowered.api.proxy.Player;
+import gg.modl.minecraft.core.chat.ChatSender;
 import gg.modl.minecraft.core.chat.ChatService;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
+import gg.modl.minecraft.core.command.ConnectedPlayers;
 import gg.modl.minecraft.core.service.ChatCommandLogService;
 import lombok.RequiredArgsConstructor;
+
+import java.util.Optional;
 
 
 @RequiredArgsConstructor
@@ -18,14 +22,15 @@ public class ChatListener {
     private final ChatService chatService;
     private final CommandInterceptService commandInterceptService;
     private final ChatCommandLogService chatCommandLogService;
+    private final ConnectedPlayers<Player> players;
 
     @SuppressWarnings("deprecation")
     @Subscribe(order = PostOrder.FIRST)
     public void onPlayerChat(PlayerChatEvent event) {
         Player player = event.getPlayer();
-        ChatService.Result result = chatService.handleChat(
-                player.getUniqueId(), player.getUsername(), event.getMessage(),
-                !event.getResult().isAllowed(),
+        Optional<ChatSender> sender = ChatSender.connected(players, player, player.getUniqueId(), player.getUsername());
+        if (sender.isEmpty()) return;
+        ChatService.Result result = chatService.handleChat(sender.get(), event.getMessage(), !event.getResult().isAllowed(),
                 msg -> player.sendMessage(VelocityChat.component(msg)));
         if (result == ChatService.Result.CANCELLED) event.setResult(PlayerChatEvent.ChatResult.denied());
     }
@@ -34,9 +39,10 @@ public class ChatListener {
     @Subscribe(order = PostOrder.CUSTOM, priority = BEFORE_SECURE_CHAT_VERDICTS)
     public void onPlayerChatDelivered(PlayerChatEvent event) {
         PlayerChatEvent.ChatResult result = event.getResult();
-        chatService.recordChat(event.getPlayer().getUniqueId(), event.getPlayer().getUsername(),
-                result.getMessage().orElse(event.getMessage()), getPlayerServerName(event.getPlayer()),
-                !result.isAllowed());
+        Player player = event.getPlayer();
+        ChatSender.connected(players, player, player.getUniqueId(), player.getUsername())
+                .ifPresent(sender -> chatService.recordChat(sender, result.getMessage().orElse(event.getMessage()),
+                        getPlayerServerName(player), !result.isAllowed()));
     }
 
     @SuppressWarnings("deprecation")

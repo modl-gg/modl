@@ -1,8 +1,10 @@
 package gg.modl.minecraft.bungee;
 
 import gg.modl.minecraft.core.AsyncCommandExecutor;
+import gg.modl.minecraft.core.chat.ChatSender;
 import gg.modl.minecraft.core.chat.ChatService;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
+import gg.modl.minecraft.core.command.ConnectedPlayers;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatCommandLogService;
 import gg.modl.minecraft.core.text.ChatText;
@@ -26,6 +28,7 @@ public final class BungeeChatListener implements Listener {
     private final LocaleManager localeManager;
     private final ProxyServer proxy;
     private final BungeeChat chat;
+    private final ConnectedPlayers<ProxiedPlayer> players;
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onChat(ChatEvent event) {
@@ -46,15 +49,17 @@ public final class BungeeChatListener implements Listener {
             chatCommandLogService.addCommand(player.getUniqueId().toString(), player.getName(), event.getMessage(),
                     serverNameOf(player));
         } else {
-            chatService.recordChat(player.getUniqueId(), player.getName(), event.getMessage(), serverNameOf(player),
-                    event.isCancelled());
+            ChatSender.connected(players, player, player.getUniqueId(), player.getName())
+                    .ifPresent(sender -> chatService.recordChat(sender, event.getMessage(), serverNameOf(player), event.isCancelled()));
         }
     }
 
     private void gateChat(ChatEvent event, ProxiedPlayer player) {
-        ChatService.Result result = chatService.handleChat(player.getUniqueId(), player.getName(), event.getMessage(),
-                event.isCancelled(), message -> reply(player, message));
-        if (result == ChatService.Result.CANCELLED) event.setCancelled(true);
+        ChatSender.connected(players, player, player.getUniqueId(), player.getName()).ifPresent(sender -> {
+            ChatService.Result result = chatService.handleChat(sender, event.getMessage(), event.isCancelled(),
+                    message -> reply(player, message));
+            if (result == ChatService.Result.CANCELLED) event.setCancelled(true);
+        });
     }
 
     private void gateCommand(ChatEvent event, ProxiedPlayer player) {

@@ -3,6 +3,7 @@ package gg.modl.minecraft.bungee;
 import gg.modl.minecraft.core.AsyncCommandExecutor;
 import gg.modl.minecraft.core.boot.LoginEntrance;
 import gg.modl.minecraft.core.cache.PlayerConnection;
+import gg.modl.minecraft.core.chat.ChatSender;
 import gg.modl.minecraft.core.chat.ChatService;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -40,6 +41,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class BungeeEventBusDispatchTest {
@@ -93,11 +95,24 @@ class BungeeEventBusDispatchTest {
         ChatService chatService = mock(ChatService.class);
         eventBus.register(new BungeeChatListener(chatService, mock(CommandInterceptService.class),
                 mock(ChatCommandLogService.class), mock(AsyncCommandExecutor.class), mock(LocaleManager.class),
-                mock(ProxyServer.class), CHAT));
+                mock(ProxyServer.class), CHAT, id -> player));
 
         eventBus.post(new ChatEvent(player, mock(Connection.class), "hello"));
 
-        verify(chatService).handleChat(eq(PLAYER), eq("Steve"), eq("hello"), eq(false), any());
+        verify(chatService).handleChat(eq(ChatSender.connected(id -> player, player, PLAYER, "Steve").get()), eq("hello"),
+                eq(false), any());
+    }
+
+    @Test
+    void aFakePlayersChatIsLeftAlone() {
+        ChatService chatService = mock(ChatService.class);
+        eventBus.register(new BungeeChatListener(chatService, mock(CommandInterceptService.class),
+                mock(ChatCommandLogService.class), mock(AsyncCommandExecutor.class), mock(LocaleManager.class),
+                mock(ProxyServer.class), CHAT, id -> null));
+
+        eventBus.post(new ChatEvent(player, mock(Connection.class), "hello"));
+
+        verifyNoInteractions(chatService);
     }
 
     @Test
@@ -114,7 +129,7 @@ class BungeeEventBusDispatchTest {
         when(locale.text("menus.common.action_failed")).thenReturn(ChatText.literal("That did not work; try again in a moment."));
         ProxyServer proxy = mock(ProxyServer.class);
         eventBus.register(new BungeeChatListener(mock(ChatService.class), intercept, mock(ChatCommandLogService.class),
-                busyExecutor, locale, proxy, CHAT));
+                busyExecutor, locale, proxy, CHAT, id -> player));
         ChatEvent command = new ChatEvent(player, mock(Connection.class), "/ban Griefer");
 
         eventBus.post(command);

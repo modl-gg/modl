@@ -94,7 +94,7 @@ final class BungeeCore implements CoreBootstrap {
 
         registerListener(backend, new BungeeChatListener(loader.getChatService(), loader.getCommandInterceptService(),
                 loader.getChatCommandLogService(), loader.getAsyncCommandExecutor(), loader.getLocaleManager(),
-                plugin.getProxy(), chat));
+                plugin.getProxy(), chat, plugin.getProxy()::getPlayer));
     }
 
     private void registerListener(BackendServices backend, Listener listener) {

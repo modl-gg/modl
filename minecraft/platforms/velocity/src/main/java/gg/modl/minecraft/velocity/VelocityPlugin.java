@@ -130,7 +130,8 @@ public final class VelocityPlugin {
     private void enableCoreServices(PluginLoader pluginLoader, BackendServices backend) {
         registerListener(backend, new JoinListener(backend.getPlayerSessionService(), backend.getServerSwitchService()));
         registerListener(backend, new ChatListener(pluginLoader.getChatService(),
-                pluginLoader.getCommandInterceptService(), pluginLoader.getChatCommandLogService()));
+                pluginLoader.getCommandInterceptService(), pluginLoader.getChatCommandLogService(),
+                id -> server.getPlayer(id).orElse(null)));
     }
 
     private void stopCore() {

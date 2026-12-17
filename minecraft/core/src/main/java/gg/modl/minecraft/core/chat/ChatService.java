@@ -66,9 +66,10 @@ public final class ChatService {
         this.staffActionGate = staffActionGate;
     }
 
-    public Result handleChat(UUID senderUuid, String senderName, String message,
-                             boolean alreadyCancelled, Consumer<ChatText> sendMessage) {
+    public Result handleChat(ChatSender sender, String message, boolean alreadyCancelled, Consumer<ChatText> sendMessage) {
         if (alreadyCancelled) return Result.CANCELLED;
+        UUID senderUuid = sender.getUuid();
+        String senderName = sender.getName();
         if (PluginServices.chatInput().handleChat(senderUuid, message)) return Result.CANCELLED;
 
         if (staffChatService.isInStaffChat(senderUuid)) {
@@ -96,7 +97,7 @@ public final class ChatService {
                 platform.sendMessage(recipient.getUuid(), line);
             }
         }
-        recordChat(senderUuid, senderName, message, serverName, false);
+        record(senderUuid, senderName, message, serverName);
     }
 
     private Result gatePublicChat(UUID senderUuid, String senderName, String message, boolean isStaff,
@@ -132,9 +133,11 @@ public final class ChatService {
         return Result.ALLOWED;
     }
 
-    public void recordChat(UUID senderUuid, String senderName, String message, String serverName, boolean cancelled) {
-        if (cancelled) return;
+    public void recordChat(ChatSender sender, String message, String serverName, boolean cancelled) {
+        if (!cancelled) record(sender.getUuid(), sender.getName(), message, serverName);
+    }
 
+    private void record(UUID senderUuid, String senderName, String message, String serverName) {
         chatMessageCache.addMessage(serverName, senderUuid.toString(), senderName, message);
         chatCommandLogService.addChatMessage(senderUuid.toString(), senderName, message, serverName);
 

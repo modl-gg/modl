@@ -153,7 +153,8 @@ final class ModdedModl implements ServerEvents {
         backend.onShutdown("stop applying the panel's feature settings", backend.getFeatureSettings()::unbind);
         backend.getSyncService().setStatWipeExecutor(new DirectStatWipeExecutor(features, platform.getServerName(), start.logger()));
         Runnable stopPlayerEvents = ModdedPlayerEvents.activate(backend.getPlayerSessionService(), loader.getChatService(),
-                loader.getCommandInterceptService(), loader.getChatCommandLogService(), platform::getServerName, start.logger());
+                loader.getCommandInterceptService(), loader.getChatCommandLogService(), platform::getServerName, start.logger(),
+                start.server()::player);
         backend.onShutdown("stop handling player events", stopPlayerEvents);
     }
 

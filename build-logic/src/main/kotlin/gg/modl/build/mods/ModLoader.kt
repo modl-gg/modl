@@ -1,9 +1,15 @@
 package gg.modl.build.mods
 
-enum class ModLoader(val id: String, val displayName: String, private val hasCommonModule: Boolean, private val targetCatalogPrefix: String) {
-    FABRIC("fabric", "Fabric", true, "fabric-api-"),
-    NEOFORGE("neoforge", "NeoForge", true, "neoforge-"),
-    FORGE("forge", "Forge", false, "forge-");
+enum class ModLoader(
+    val id: String,
+    val displayName: String,
+    private val hasCommonModule: Boolean,
+    private val targetCatalogPrefix: String,
+    val mixinTargets: MixinTargetCollection,
+) {
+    FABRIC("fabric", "Fabric", true, "fabric-api-", MixinTargetCollection.CONFIG_PLUGIN),
+    NEOFORGE("neoforge", "NeoForge", true, "neoforge-", MixinTargetCollection.DECLARED_MIXINS),
+    FORGE("forge", "Forge", false, "forge-", MixinTargetCollection.CONFIG_PLUGIN);
 
     val outerModules: List<String>
         get() = if (hasCommonModule) listOf(COMMON_MODULE) else emptyList()

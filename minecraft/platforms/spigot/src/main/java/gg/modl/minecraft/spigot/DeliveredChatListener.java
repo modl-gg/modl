@@ -1,6 +1,9 @@
 package gg.modl.minecraft.spigot;
 
+import gg.modl.minecraft.core.chat.ChatSender;
 import gg.modl.minecraft.core.chat.ChatService;
+import gg.modl.minecraft.core.command.ConnectedPlayers;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
@@ -25,17 +28,20 @@ final class DeliveredChatListener implements Listener {
     private final ChatService chatService;
     private final Supplier<String> serverName;
     private final boolean modernEventRunsLast;
+    private final ConnectedPlayers<Player> players;
     private final Map<UUID, String> awaitingModernEvent = new ConcurrentHashMap<>();
 
-    DeliveredChatListener(ChatService chatService, Supplier<String> serverName, boolean modernEventRunsLast) {
+    DeliveredChatListener(ChatService chatService, Supplier<String> serverName, boolean modernEventRunsLast,
+                          ConnectedPlayers<Player> players) {
         this.chatService = chatService;
         this.serverName = serverName;
         this.modernEventRunsLast = modernEventRunsLast;
+        this.players = players;
     }
 
     static DeliveredChatListener register(JavaPlugin plugin, ChatService chatService, Supplier<String> serverName) {
         Optional<Class<? extends Event>> modernEvent = modernChatEvent();
-        DeliveredChatListener listener = new DeliveredChatListener(chatService, serverName, modernEvent.isPresent());
+        DeliveredChatListener listener = new DeliveredChatListener(chatService, serverName, modernEvent.isPresent(), Bukkit::getPlayer);
         PluginManager pluginManager = plugin.getServer().getPluginManager();
         pluginManager.registerEvents(listener, plugin);
         modernEvent.ifPresent(type -> pluginManager.registerEvent(type, listener, EventPriority.MONITOR,
@@ -76,6 +82,7 @@ final class DeliveredChatListener implements Listener {
     }
 
     private void record(Player player, String message, boolean cancelled) {
-        chatService.recordChat(player.getUniqueId(), player.getName(), message, serverName.get(), cancelled);
+        ChatSender.connected(players, player, player.getUniqueId(), player.getName())
+                .ifPresent(sender -> chatService.recordChat(sender, message, serverName.get(), cancelled));
     }
 }

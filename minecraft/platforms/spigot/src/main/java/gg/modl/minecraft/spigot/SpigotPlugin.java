@@ -45,6 +45,7 @@ import gg.modl.minecraft.spigot.command.DispatchFrames;
 import gg.modl.minecraft.spigot.command.SignCommands;
 import gg.modl.minecraft.spigot.features.ServerFeaturesComponent;
 import gg.modl.minecraft.spigot.features.SpigotFeaturesResources;
+import org.bukkit.Bukkit;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -201,7 +202,7 @@ public class SpigotPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(listener, this);
         backend.onShutdown("unregister the player listener", () -> HandlerList.unregisterAll(listener));
         SpigotChatListener chatListener = new SpigotChatListener(loader.getChatService(),
-                loader.getCommandInterceptService(), loader.getChatCommandLogService(), platform::getServerName, chat);
+                loader.getCommandInterceptService(), loader.getChatCommandLogService(), platform::getServerName, chat, Bukkit::getPlayer);
         getServer().getPluginManager().registerEvents(chatListener, this);
         backend.onShutdown("unregister the chat listener", () -> HandlerList.unregisterAll(chatListener));
         DeliveredChatListener deliveredChat = DeliveredChatListener.register(this, loader.getChatService(),
