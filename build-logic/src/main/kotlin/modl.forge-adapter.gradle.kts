@@ -8,10 +8,12 @@ import gg.modl.build.library
 import gg.modl.build.modlArtifact
 import gg.modl.build.mods.ModAdapterSources
 import gg.modl.build.mods.ModLoader
+import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModTarget
 import gg.modl.build.mods.ModlClasspath
 import gg.modl.build.mods.WriteJavaConstants
 import gg.modl.build.versionCatalog
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import net.ltgt.gradle.errorprone.errorprone
 import net.neoforged.moddevgradle.legacyforge.dsl.LegacyForgeExtension
 import net.neoforged.moddevgradle.legacyforge.dsl.MixinExtension
@@ -112,13 +114,22 @@ dependencies {
     "shippedMod"(project(ModLoader.FORGE.distributionPath))
 }
 
+val linkageJar = tasks.register<ShadowJar>("linkageJar") {
+    group = "build"
+    description = "Relocates the Forge mod's own classes like the shipped jar, before reobfuscation, for the linkage check"
+    from(sourceSets.main.map { it.output })
+    archiveClassifier = "linkage"
+    configurations = emptyList()
+    ModRelocations.ALL.forEach { relocation -> relocate(relocation.pattern, relocation.destination) }
+}
+
 val gameLibraries = configurations.compileClasspath.map { classpath -> classpath.filter { it.isFile } }
 
 val verifyModLinkage = tasks.register<VerifyPlatformLinkage>("verifyModLinkage") {
     group = "verification"
     description = "Verifies that every class the Forge mod reaches loads on Java ${target.java} and links against the libraries " +
-        "Minecraft ${target.minecraft} and Forge $forgeBuild provide, reading the mod's own classes before reobfuscation"
-    pluginJar = tasks.jar.flatMap { it.archiveFile }
+        "Minecraft ${target.minecraft} and Forge $forgeBuild provide, reading the mod's own relocated classes before reobfuscation"
+    pluginJar = linkageJar.flatMap { it.archiveFile }
     runtimeLoadedLibraries.from(shippedModJar)
     report = layout.buildDirectory.file("verify-mod-linkage/report.txt")
     platform(ForgeModLayout.MOD_METADATA, javaVersion = target.java) {
