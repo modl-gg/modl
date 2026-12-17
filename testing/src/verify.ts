@@ -78,11 +78,12 @@ const JAVA_BUILD_FILES: readonly string[] = ["build.gradle.kts", "settings.gradl
 const JAVA_BUILD_FOLDERS: readonly string[] = ["build-logic/", "gradle/", "releases/"];
 const LEGAL_NOTICE_FILES: readonly string[] = ["LICENSE", "THIRD_PARTY_NOTICES.md"];
 const FABRIC_TARGETS_FILE = "minecraft/platforms/fabric/targets.json";
+const FABRIC_TARGETS_SCHEMA_FILE = "minecraft/platforms/fabric/targets.schema.json";
 const VERSION_CATALOG_FILE = "gradle/libs.versions.toml";
 const REPLAY_LIMITS_FIXTURE = "libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt";
-const WIKI_FACT_FILES: readonly string[] = [FABRIC_TARGETS_FILE, VERSION_CATALOG_FILE];
+const PLATFORM_VERSION_PAGES: readonly string[] = ["wiki/Fabric.md", "wiki/Requirements.md"];
 const PANEL_FACT_FILES: readonly string[] = [REPLAY_LIMITS_FIXTURE];
-const HARNESS_FACT_FILES: readonly string[] = [FABRIC_TARGETS_FILE, VERSION_CATALOG_FILE, REPLAY_LIMITS_FIXTURE];
+const HARNESS_FACT_FILES: readonly string[] = [FABRIC_TARGETS_FILE, FABRIC_TARGETS_SCHEMA_FILE, VERSION_CATALOG_FILE, REPLAY_LIMITS_FIXTURE, ...PLATFORM_VERSION_PAGES];
 const IMAGE_FILES: readonly string[] = ["Dockerfile", ".dockerignore", "docker-compose.yml", "docker-compose.build.yml", ".github/scripts/image-smoke.sh"];
 
 function isLegalNotice(file: string): boolean {
@@ -91,7 +92,7 @@ function isLegalNotice(file: string): boolean {
 const LIB_PATH = /^libs\/([^/]+)\//;
 
 const AREA_RULES: readonly AreaRule[] = [
-  { matches: (file) => file.startsWith("wiki/") || WIKI_FACT_FILES.includes(file), apply: (areas) => { areas.wiki = true; } },
+  { matches: (file) => file.startsWith("wiki/"), apply: (areas) => { areas.wiki = true; } },
   { matches: (file) => file.startsWith("panel/") || ROOT_NODE_FILES.includes(file) || PANEL_FACT_FILES.includes(file), apply: (areas) => { areas.panel = true; } },
   { matches: (file) => file.startsWith("panel/client/src/"), apply: (areas) => { areas.panelSource = true; } },
   { matches: (file) => file.startsWith("testing/") || ROOT_NODE_FILES.includes(file) || HARNESS_FACT_FILES.includes(file), apply: (areas) => { areas.harness = true; } },

@@ -42,6 +42,10 @@ changed=$(git -c core.quotePath=false diff --name-only --no-renames "$BASE_SHA" 
 while IFS= read -r file; do
   [ -n "$file" ] || continue
   case "$file" in
+    wiki/Fabric.md | wiki/Requirements.md)
+      wiki=true
+      harness=true
+      ;;
     wiki/*)
       wiki=true
       ;;
@@ -51,9 +55,8 @@ while IFS= read -r file; do
       ;;
     listings/* | README.md)
       ;;
-    minecraft/platforms/fabric/targets.json | gradle/libs.versions.toml)
+    minecraft/platforms/fabric/targets.json | minecraft/platforms/fabric/targets.schema.json | gradle/libs.versions.toml)
       java=true
-      wiki=true
       harness=true
       ;;
     libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt)
