@@ -18,11 +18,21 @@ const OFFSET_XZ = XZ_BITS / 2;
 const OFFSET_Y = Y_BITS / 2;
 
 export const SECTION_VOLUME = SECTION_STATES;
+const SECTION_SHIFT = 31 - Math.clz32(SECTION_BLOCKS_PER_AXIS);
+const LOCAL_MASK = SECTION_BLOCKS_PER_AXIS - 1;
 const MAX_COMPACT_STATE = 0xffff;
 
 export type SectionStates = Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
 export const MAX_SECTION_XZ = OFFSET_XZ - 1;
 export const MAX_SECTION_Y = OFFSET_Y - 1;
+
+function sectionOf(coordinate: number): number {
+  return coordinate >> SECTION_SHIFT;
+}
+
+function localOf(coordinate: number): number {
+  return coordinate & LOCAL_MASK;
+}
 
 export function sectionInRange(sectionX: number, sectionY: number, sectionZ: number): boolean {
   return Number.isInteger(sectionX) && Number.isInteger(sectionY) && Number.isInteger(sectionZ)
@@ -30,7 +40,7 @@ export function sectionInRange(sectionX: number, sectionY: number, sectionZ: num
 }
 
 export function blockInRange(x: number, y: number, z: number): boolean {
-  return sectionInRange(x >> 4, y >> 4, z >> 4);
+  return sectionInRange(sectionOf(x), sectionOf(y), sectionOf(z));
 }
 
 export function sectionKey(sectionX: number, sectionY: number, sectionZ: number): number {
@@ -54,17 +64,17 @@ function blockLocal(index: number, stride: number): number {
 }
 
 export function blockSectionKey(x: number, y: number, z: number): number {
-  return sectionKey(x >> 4, y >> 4, z >> 4);
+  return sectionKey(sectionOf(x), sectionOf(y), sectionOf(z));
 }
 
 export function localIndex(x: number, y: number, z: number): number {
-  return blockIndex(x & 15, y & 15, z & 15);
+  return blockIndex(localOf(x), localOf(y), localOf(z));
 }
 
 const BLOCKS_PER_BIOME_CELL = SECTION_BLOCKS_PER_AXIS / BIOME_CELLS_PER_AXIS;
 
 function biomeCellOf(coordinate: number): number {
-  return Math.floor((coordinate & 15) / BLOCKS_PER_BIOME_CELL);
+  return Math.floor(localOf(coordinate) / BLOCKS_PER_BIOME_CELL);
 }
 
 export function biomeCell(x: number, y: number, z: number): number {

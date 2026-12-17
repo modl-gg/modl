@@ -26,6 +26,8 @@ import {
 export const REPLAY_FORMAT_VERSION = 5;
 const MAGIC = "MODL";
 const BLOCKS_PER_BIOME_CELL = SECTION_BLOCKS_PER_AXIS / BIOME_CELLS_PER_AXIS;
+const SECTION_SHIFT = 31 - Math.clz32(SECTION_BLOCKS_PER_AXIS);
+const LOCAL_MASK = SECTION_BLOCKS_PER_AXIS - 1;
 
 export interface TimedEvent {
   timeMs: number;
@@ -138,20 +140,28 @@ function biomeCellOf(coordinate: number): number {
 }
 
 export function biomeAt(replay: ParsedReplay, world: number, x: number, y: number, z: number): string | null {
-  const section = replay.sections.get(sectionKey(world, x >> 4, y >> 4, z >> 4));
+  const section = sectionAt(replay, world, x, y, z);
   const cell = biomeCellOf(y) * BIOME_CELL_Y_STRIDE + biomeCellOf(z) * BIOME_CELL_Z_STRIDE + biomeCellOf(x) * BIOME_CELL_X_STRIDE;
   const index = section?.biomes[cell];
   return index === undefined ? null : stringAt(replay, index);
 }
 
 function sectionState(replay: ParsedReplay, world: number, x: number, y: number, z: number): number {
-  const section = replay.sections.get(sectionKey(world, x >> 4, y >> 4, z >> 4));
+  const section = sectionAt(replay, world, x, y, z);
   if (section?.states.length !== SECTION_STATES) return 0;
   return section.states[sectionBlock(x, y, z)] ?? 0;
 }
 
 function localCoordinate(coordinate: number): number {
-  return coordinate & (SECTION_BLOCKS_PER_AXIS - 1);
+  return coordinate & LOCAL_MASK;
+}
+
+function sectionCoordinate(coordinate: number): number {
+  return coordinate >> SECTION_SHIFT;
+}
+
+function sectionAt(replay: ParsedReplay, world: number, x: number, y: number, z: number): ReplayWorldSection | undefined {
+  return replay.sections.get(sectionKey(world, sectionCoordinate(x), sectionCoordinate(y), sectionCoordinate(z)));
 }
 
 function sectionBlock(x: number, y: number, z: number): number {

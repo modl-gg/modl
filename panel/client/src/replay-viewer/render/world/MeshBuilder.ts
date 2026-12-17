@@ -1,4 +1,5 @@
 export const LIGHT_SCALE = 16;
+const INITIAL_VERTEX_CAPACITY = 4096;
 
 export interface LayerMesh {
   readonly positions: Float32Array;
@@ -31,10 +32,10 @@ function grow<T extends Float32Array | Uint8Array>(array: T, needed: number, cre
 }
 
 export class MeshBuilder {
-  private positions = new Float32Array(4096 * 3);
-  private uvs = new Float32Array(4096 * 2);
-  private colors = new Uint8Array(4096 * 4);
-  private lights = new Uint8Array(4096 * 4);
+  private positions = new Float32Array(INITIAL_VERTEX_CAPACITY * 3);
+  private uvs = new Float32Array(INITIAL_VERTEX_CAPACITY * 2);
+  private colors = new Uint8Array(INITIAL_VERTEX_CAPACITY * 4);
+  private lights = new Uint8Array(INITIAL_VERTEX_CAPACITY * 4);
   private vertices = 0;
 
   get quadCount(): number {
