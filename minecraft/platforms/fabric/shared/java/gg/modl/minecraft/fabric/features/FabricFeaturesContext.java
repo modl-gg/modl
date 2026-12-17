@@ -1,6 +1,7 @@
 package gg.modl.minecraft.fabric.features;
 
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.fabric.FabricModIds;
 import gg.modl.minecraft.fabric.FabricMods;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.features.FeaturePlayerProvider;
@@ -33,7 +34,7 @@ public final class FabricFeaturesContext extends FabricFeaturesResources impleme
 
     @Override
     public String getMinecraftVersion() {
-        return FabricMods.versionOf(FabricMods.MINECRAFT);
+        return FabricMods.versionOf(FabricModIds.MINECRAFT);
     }
 
     FabricServer server() {

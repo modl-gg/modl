@@ -20,7 +20,7 @@ final class FabricLibraryManager extends LibraryManager {
     }
 
     static FabricLibraryManager create(PluginLogger logger, Path dataFolder) {
-        return new FabricLibraryManager(logger, dataFolder, LoaderClassPath.require(FabricMods.versionOf(FabricMods.LOADER)));
+        return new FabricLibraryManager(logger, dataFolder, LoaderClassPath.require(FabricMods.versionOf(FabricModIds.LOADER)));
     }
 
     @Override

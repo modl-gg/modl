@@ -56,7 +56,7 @@ final class FabricStart {
     }
 
     static String serverVersion() {
-        return "Fabric Loader " + FabricMods.versionOf(FabricMods.LOADER) + " (MC: " + FabricMods.versionOf(FabricMods.MINECRAFT) + ")";
+        return "Fabric Loader " + FabricMods.versionOf(FabricModIds.LOADER) + " (MC: " + FabricMods.versionOf(FabricModIds.MINECRAFT) + ")";
     }
 
     PluginLogger logger() {

@@ -1,4 +1,4 @@
-import gg.modl.build.fabric.WriteFabricAdapterInterface
+import gg.modl.build.fabric.WriteFabricContractSources
 
 plugins {
     id("modl.minecraft-module")
@@ -9,14 +9,14 @@ modlJava {
     release = 17
 }
 
-val adapterInterface = tasks.register<WriteFabricAdapterInterface>("fabricAdapterInterface") {
+val contractSources = tasks.register<WriteFabricContractSources>("fabricContractSources") {
     group = "build"
-    description = "Writes the interface every Minecraft adapter implements, with the entrypoint key the adapters declare"
-    outputDirectory = layout.buildDirectory.dir("generated/fabric-adapter-interface")
+    description = "Writes the interface every Minecraft adapter implements, with the entrypoint key the adapters declare, and the mod ids the mod metadata names"
+    outputDirectory = layout.buildDirectory.dir("generated/fabric-contract-sources")
 }
 
 sourceSets.main {
-    java.srcDir(adapterInterface)
+    java.srcDir(contractSources)
 }
 
 dependencies {

@@ -22,7 +22,7 @@ class ItemUpgradesTest {
     private static RegistryAccess registries;
 
     @BeforeAll
-    static void bootstrap() throws ReflectiveOperationException {
+    static void bootstrap() {
         registries = TestRegistries.bootstrapped();
     }
 

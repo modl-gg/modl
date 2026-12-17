@@ -8,7 +8,6 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
-import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import org.jspecify.annotations.Nullable;
@@ -51,7 +50,6 @@ public final class FabricWorldGuards {
             return interactions == null || interactions.allowsDamage(entity, source);
         });
         ServerPlayerEvents.AFTER_RESPAWN.register((previous, respawned, alive) -> FabricServerFeatures.respawned(respawned));
-        ServerMessageEvents.ALLOW_GAME_MESSAGE.register((server, message, overlay) -> FeatureHooks.allowsGameMessage(message));
     }
 
     private static InteractionResult result(boolean allowed) {

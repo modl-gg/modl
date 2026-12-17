@@ -2,6 +2,7 @@ package gg.modl.minecraft.fabric.menu;
 
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.fabric.FabricModIds;
 import gg.modl.minecraft.fabric.FabricMods;
 import gg.modl.minecraft.fabric.FabricServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,7 +25,7 @@ public final class FabricMenus {
     }
 
     public void start() {
-        if (menus != null || !FabricMods.isLoaded(FabricMods.PACKET_EVENTS)) return;
+        if (menus != null || !FabricMods.isLoaded(FabricModIds.PACKET_EVENTS)) return;
         try {
             menus = PacketMenus.start(server);
         } catch (RuntimeException | LinkageError failure) {

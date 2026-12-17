@@ -1,8 +1,6 @@
 package gg.modl.minecraft.fabric.features;
 
 import gg.modl.minecraft.fabric.util.Scoped;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,8 +15,6 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 public final class FeatureHooks {
-    private static final String ADVANCEMENT_MESSAGE = "chat.type.advancement.";
-
     private static final Scoped<ServerPlayer> AWARDING = new Scoped<>();
 
     private FeatureHooks() {
@@ -90,12 +86,10 @@ public final class FeatureHooks {
         return AWARDING.during(player, award);
     }
 
-    public static boolean allowsGameMessage(Component message) {
-        ServerPlayer player = AWARDING.current();
-        if (player == null) return true;
-        if (!(message.getContents() instanceof TranslatableContents translatable)) return true;
-        if (!translatable.getKey().startsWith(ADVANCEMENT_MESSAGE)) return true;
+    public static boolean announcesAdvancement() {
+        ServerPlayer awardee = AWARDING.current();
+        if (awardee == null) return true;
         PlayerGuards guards = guards();
-        return guards == null || guards.announcesAdvancements(player.getUUID());
+        return guards == null || guards.announcesAdvancements(awardee.getUUID());
     }
 }

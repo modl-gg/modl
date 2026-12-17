@@ -3,5 +3,5 @@ plugins {
 }
 
 modlFabric {
-    families = listOf("era-1-21", "post-1-21-4", "pre-1-21-11", "pre-26", "play-c2s", "commands-parse-results")
+    families = listOf("era-1-21", "post-1-21-4", "pre-1-21-11", "pre-26", "pre-26-3", "play-c2s", "commands-parse-results")
 }
