@@ -19,6 +19,7 @@ import com.github.retrooper.packetevents.protocol.world.states.WrappedBlockState
 import com.github.retrooper.packetevents.protocol.world.states.type.StateTypes;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChunkData;
 import gg.modl.minecraft.replay.format.ReplayFileReader;
+import gg.modl.minecraft.replay.format.ReplayFileScan;
 import gg.modl.minecraft.replay.format.ReplayLimits;
 import gg.modl.proto.modl.v1.ReplayBlockState;
 import gg.modl.proto.modl.v1.ReplayEntitySnapshot;
@@ -539,6 +540,9 @@ class ReplayComposerTest {
         private int largestFrameBytes;
 
         static Parsed of(byte[] file) throws IOException {
+            try (ReplayFileReader reader = ReplayFileReader.open(new ByteArrayInputStream(file), ReplayLimits.MAX_UNCOMPRESSED_BYTES)) {
+                ReplayFileScan.scan(reader);
+            }
             Parsed parsed = new Parsed();
             try (ReplayFileReader reader = ReplayFileReader.open(new ByteArrayInputStream(file), ReplayLimits.MAX_UNCOMPRESSED_BYTES)) {
                 ReplayFrame frame;

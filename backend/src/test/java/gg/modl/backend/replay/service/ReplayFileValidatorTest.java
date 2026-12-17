@@ -9,14 +9,24 @@ import com.google.protobuf.WireFormat;
 import com.sun.management.ThreadMXBean;
 import gg.modl.minecraft.replay.format.ReplayFileFormat;
 import gg.modl.minecraft.replay.format.ReplayLimits;
+import gg.modl.proto.modl.v1.ReplayBlockChange;
 import gg.modl.proto.modl.v1.ReplayBlockEntity;
 import gg.modl.proto.modl.v1.ReplayBlockPalette;
 import gg.modl.proto.modl.v1.ReplayBlockState;
+import gg.modl.proto.modl.v1.ReplayEntityEffectRemove;
+import gg.modl.proto.modl.v1.ReplayEntityMetadata;
+import gg.modl.proto.modl.v1.ReplayEntitySnapshot;
+import gg.modl.proto.modl.v1.ReplayEntitySpawn;
+import gg.modl.proto.modl.v1.ReplayEquipment;
+import gg.modl.proto.modl.v1.ReplayEvent;
 import gg.modl.proto.modl.v1.ReplayEventBatch;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import gg.modl.proto.modl.v1.ReplayHeader;
+import gg.modl.proto.modl.v1.ReplayInventorySlot;
+import gg.modl.proto.modl.v1.ReplayItemStack;
 import gg.modl.proto.modl.v1.ReplayKeyframe;
 import gg.modl.proto.modl.v1.ReplayStringTable;
+import gg.modl.proto.modl.v1.ReplayTargetState;
 import gg.modl.proto.modl.v1.ReplayWorldSection;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -142,9 +152,9 @@ class ReplayFileValidatorTest {
         assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), palette(6), stateFive, ReplayFiles.end())))).isNull();
         assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), palette(3), palette(3), stateFive, ReplayFiles.end())))).isNull();
         assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), palette(5), stateFive, ReplayFiles.end()))))
-            .isEqualTo("section block state out of range");
+            .isEqualTo("block state out of range");
         assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), stateFive, palette(6), ReplayFiles.end()))))
-            .isEqualTo("section block state out of range");
+            .isEqualTo("block state out of range");
     }
 
     @Test
@@ -154,9 +164,67 @@ class ReplayFileValidatorTest {
 
         assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), strings(3), biomeTwo, ReplayFiles.end())))).isNull();
         assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), strings(2), biomeTwo, ReplayFiles.end()))))
-            .isEqualTo("section biome out of range");
+            .isEqualTo("string index out of range");
         assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), biomeTwo, strings(3), ReplayFiles.end()))))
-            .isEqualTo("section biome out of range");
+            .isEqualTo("string index out of range");
+    }
+
+    @Test
+    void keyframeReferencesStayInsideTheTablesSeenSoFar() throws IOException {
+        ReplayFrame entity = keyframe(ReplayEntitySnapshot.newBuilder().setType(1)
+            .setMetadata(ReplayEntityMetadata.newBuilder().setBlockState(2)));
+        ReplayFrame inventory = ReplayFrame.newBuilder().setKeyframe(ReplayKeyframe.newBuilder()
+            .setTarget(ReplayTargetState.newBuilder().addInventory(ReplayInventorySlot.newBuilder()
+                .setItem(ReplayItemStack.newBuilder().setItem(3))))).build();
+
+        assertThat(problem(file(strings(2), palette(3), entity))).isNull();
+        assertThat(problem(file(strings(1), palette(3), entity))).isEqualTo("string index out of range");
+        assertThat(problem(file(strings(2), palette(2), entity))).isEqualTo("block state out of range");
+        assertThat(problem(file(entity, strings(2), palette(3)))).isEqualTo("string index out of range");
+        assertThat(problem(file(strings(4), inventory))).isNull();
+        assertThat(problem(file(strings(3), inventory))).isEqualTo("string index out of range");
+    }
+
+    @Test
+    void eventReferencesStayInsideTheTablesSeenSoFar() throws IOException {
+        ReplayFrame blockChange = events(ReplayEvent.newBuilder().setBlockChange(ReplayBlockChange.newBuilder().setState(4)));
+        ReplayFrame spawn = events(ReplayEvent.newBuilder().setEntitySpawn(ReplayEntitySpawn.newBuilder()
+            .setEntity(ReplayEntitySnapshot.newBuilder().setType(1).addEquipment(ReplayEquipment.newBuilder()
+                .setItem(ReplayItemStack.newBuilder().setItem(2))))));
+        ReplayFrame effectRemove = events(ReplayEvent.newBuilder().setEntityEffectRemove(ReplayEntityEffectRemove.newBuilder().setEffect(5)));
+
+        assertThat(problem(file(palette(5), blockChange))).isNull();
+        assertThat(problem(file(palette(4), blockChange))).isEqualTo("block state out of range");
+        assertThat(problem(file(blockChange, palette(5)))).isEqualTo("block state out of range");
+        assertThat(problem(file(strings(3), spawn))).isNull();
+        assertThat(problem(file(strings(2), spawn))).isEqualTo("string index out of range");
+        assertThat(problem(file(strings(6), effectRemove))).isNull();
+        assertThat(problem(file(strings(5), effectRemove))).isEqualTo("string index out of range");
+    }
+
+    @Test
+    void anAbsentReferenceIsTheFirstTableEntry() throws IOException {
+        ReplayFrame airChange = events(ReplayEvent.newBuilder().setBlockChange(ReplayBlockChange.getDefaultInstance()));
+        ReplayFrame untypedEntity = keyframe(ReplayEntitySnapshot.newBuilder());
+        ReplayFrame metadataWithoutBlockState = keyframe(ReplayEntitySnapshot.newBuilder()
+            .setMetadata(ReplayEntityMetadata.newBuilder().setBaby(true)));
+
+        assertThat(problem(file(airChange))).isEqualTo("block state out of range");
+        assertThat(problem(file(palette(1), airChange))).isNull();
+        assertThat(problem(file(untypedEntity))).isEqualTo("string index out of range");
+        assertThat(problem(file(strings(1), untypedEntity))).isNull();
+        assertThat(problem(file(strings(1), metadataWithoutBlockState))).isNull();
+    }
+
+    @Test
+    void aReferenceOfAnotherWireTypeIsRefused() throws IOException {
+        ByteArrayOutputStream change = new ByteArrayOutputStream();
+        CodedOutputStream out = CodedOutputStream.newInstance(change);
+        out.writeBytes(ReplayBlockChange.STATE_FIELD_NUMBER, ByteString.copyFrom(new byte[]{1}));
+        out.flush();
+        ReplayFrame frame = events(ReplayEvent.newBuilder().setBlockChange(ReplayBlockChange.parseFrom(change.toByteArray())));
+
+        assertThat(problem(file(palette(2), frame))).isEqualTo("malformed table reference");
     }
 
     @Test
@@ -233,6 +301,22 @@ class ReplayFileValidatorTest {
 
     private static ReplayWorldSection.Builder withBiomes(int cells) {
         return ReplayWorldSection.newBuilder().addAllBiomes(Collections.nCopies(cells, 0));
+    }
+
+    private static byte[] file(ReplayFrame... frames) {
+        List<ReplayFrame> all = new ArrayList<>();
+        all.add(ReplayFiles.header());
+        all.addAll(Arrays.asList(frames));
+        all.add(ReplayFiles.end());
+        return ReplayFiles.of(all);
+    }
+
+    private static ReplayFrame keyframe(ReplayEntitySnapshot.Builder entity) {
+        return ReplayFrame.newBuilder().setKeyframe(ReplayKeyframe.newBuilder().addEntities(entity)).build();
+    }
+
+    private static ReplayFrame events(ReplayEvent.Builder event) {
+        return ReplayFrame.newBuilder().setEvents(ReplayEventBatch.newBuilder().addEvents(event)).build();
     }
 
     private static byte[] sectionFile(ReplayWorldSection.Builder section) {
