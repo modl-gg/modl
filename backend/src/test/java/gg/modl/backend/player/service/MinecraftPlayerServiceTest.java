@@ -32,7 +32,7 @@ import gg.modl.backend.player.dto.response.PardonResult;
 import gg.modl.backend.player.dto.response.PlayerNoteView;
 import gg.modl.backend.player.dto.response.PunishmentStanding;
 import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.repository.PlayerNotification;
+import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
@@ -110,7 +110,8 @@ class MinecraftPlayerServiceTest {
             new MutableClock(NOW),
             new MinecraftPunishmentViews(statusCalculator,
                 new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), publicUrls)),
-            new PlayerWarnings(playerRepository, unitOfWork, issuerNameResolver, realtimeEventPublisher, new SyncProtoFactory(), new MutableClock(NOW)),
+            new PlayerWarnings(playerRepository, unitOfWork, issuerNameResolver, realtimeEventPublisher, new SyncProtoFactory(),
+                new PlayerNotificationLinks(publicUrls), new MutableClock(NOW)),
             new PlayerPresence(unitOfWork, playerRepository, realtimeEventPublisher)
         );
     }
@@ -133,15 +134,14 @@ class MinecraftPlayerServiceTest {
         ArgumentCaptor<PlayerNotification> stored = ArgumentCaptor.forClass(PlayerNotification.class);
         verify(playerRepository).addNotification(eq("player-id"), stored.capture());
         PlayerNotification notice = stored.getValue();
-        assertEquals(PlayerWarnings.NOTIFICATION_TYPE, notice.payload().get("type"));
-        assertEquals(notice.id(), notice.payload().get("id"));
-        assertEquals(player.getMinecraftUuid().toString(), notice.payload().get("targetPlayerUuid"));
-        assertEquals(Map.of(PlayerWarnings.ISSUER, "Console", PlayerWarnings.REASON, "spam"), notice.payload().get("data"));
+        assertEquals(PlayerWarnings.NOTIFICATION_TYPE, notice.type());
+        assertEquals(Map.of(PlayerWarnings.ISSUER, "Console", PlayerWarnings.REASON, "spam"), notice.data());
         assertEquals(NOW, notice.createdAt());
         assertEquals(1, unitOfWork.committedWrites());
         verify(realtimeEventPublisher).pushPlayerNotifications(eq(server), argThat(pushed -> pushed.size() == 1
             && pushed.getFirst().getId().equals(notice.id())
             && pushed.getFirst().getType().equals(PlayerWarnings.NOTIFICATION_TYPE)
+            && pushed.getFirst().getTargetPlayerUuid().equals(player.getMinecraftUuid().toString())
             && pushed.getFirst().getData().getFieldsMap().get(PlayerWarnings.REASON).getStringValue().equals("spam")));
     }
 
@@ -156,8 +156,7 @@ class MinecraftPlayerServiceTest {
             "Spoofed", MinecraftIssuer.of("staff-1", false));
 
         verify(playerRepository).addNotification(eq("player-id"),
-            argThat(notice -> notice.payload().get("data") instanceof Map<?, ?> data
-                && "Moderator".equals(data.get(PlayerWarnings.ISSUER))));
+            argThat(notice -> "Moderator".equals(notice.data().get(PlayerWarnings.ISSUER))));
     }
 
     @Test

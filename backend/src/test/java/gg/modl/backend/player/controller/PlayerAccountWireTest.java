@@ -40,6 +40,7 @@ class PlayerAccountWireTest {
     private static final String UUID = PlayerLookupFixture.PLAYER_UUID.toString();
     private static final Instant NOW = PlayerLookupFixture.NOW;
     private static final Map<String, Object> DELIVERED_NOTIFICATION = Map.of("id", "n-1", "type", "ticket_reply",
+        "message", "Staff replied", "timestamp", 10_000L, "targetPlayerUuid", UUID,
         "data", Map.of("ticketId", "T-1", "ticketUrl", PlayerLookupFixture.PANEL + "/ticket/T-1?key=abc"));
     private static final Set<String> PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS =
         Set.of("player_uuid", "player_username", "duration", "silent");

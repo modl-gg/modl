@@ -1,14 +1,15 @@
 package gg.modl.backend.player.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.dto.response.PlayerNotificationView;
-import gg.modl.backend.player.repository.PlayerNotification;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
 import java.time.Instant;
@@ -25,34 +26,45 @@ class PlayerNotificationLinksTest {
         when(context.instance()).thenReturn(instance);
         PlayerNotificationLinks links = new PlayerNotificationLinks(
             new PublicUrls(new InstanceProperties(null, null, null, null, null, null), context, 8080));
-        Map<String, Object> stored = Map.of("id", "n-1", "data", Map.of("ticketId", "A-1", PlayerNotificationLinks.TICKET_PATH, PATH));
+        PlayerNotification stored = notification(Map.of("ticketId", "A-1", PlayerNotificationLinks.TICKET_PATH, PATH));
 
         instance.setPublicUrl("https://old.example.com");
-        PlayerNotificationView before = links.forDelivery(stored);
+        PlayerNotificationView before = links.forDelivery(stored, "player-uuid");
         instance.setPublicUrl("https://new.example.com");
-        PlayerNotificationView after = links.forDelivery(stored);
+        PlayerNotificationView after = links.forDelivery(stored, "player-uuid");
 
         assertThat(before.data()).isEqualTo(Map.of("ticketId", "A-1", "ticketUrl", "https://old.example.com" + PATH));
         assertThat(after.data()).isEqualTo(Map.of("ticketId", "A-1", "ticketUrl", "https://new.example.com" + PATH));
-        assertThat(after.id()).isEqualTo("n-1");
-        assertThat(stored.get("data")).isEqualTo(Map.of("ticketId", "A-1", PlayerNotificationLinks.TICKET_PATH, PATH));
+        assertThat(stored.data()).isEqualTo(Map.of("ticketId", "A-1", PlayerNotificationLinks.TICKET_PATH, PATH));
     }
 
     @Test
     void aNotificationWithoutATicketPathIsDeliveredAsStored() {
         PlayerNotificationLinks links = new PlayerNotificationLinks(mock(PublicUrls.class));
-        Map<String, Object> legacy = Map.of("id", "n-1", "data", Map.of("ticketId", "A-1", "ticketUrl", "https://old.example.com/ticket/A-1"));
+        PlayerNotification stored = notification(Map.of("ticketId", "A-1", "ticketUrl", "https://old.example.com/ticket/A-1"));
 
-        assertThat(links.forDelivery(legacy).data()).isEqualTo(legacy.get("data"));
+        assertThat(links.forDelivery(stored, "player-uuid").data()).isEqualTo(stored.data());
     }
 
     @Test
-    void theStoredNotificationIsTargetedAtItsPlayerUnderItsStoredId() {
+    void theStoredNotificationIsTargetedAtItsPlayerAtItsCreationTime() {
         PlayerNotificationLinks links = new PlayerNotificationLinks(mock(PublicUrls.class));
-        PlayerNotification stored = new PlayerNotification("row-1",
-            Map.of("id", "payload-1", "type", "ticket_reply", "message", "Reply", "timestamp", 5L), Instant.EPOCH);
 
-        assertThat(links.forDelivery(stored, "player-uuid"))
-            .isEqualTo(new PlayerNotificationView("row-1", "ticket_reply", "Reply", 5L, "player-uuid", null));
+        assertThat(links.forDelivery(notification(Map.of()), "player-uuid"))
+            .isEqualTo(new PlayerNotificationView("n-1", "TICKET_REPLY", "Reply", 5L, "player-uuid", Map.of()));
+    }
+
+    @Test
+    void aNotificationNeedsAnIdATypeAndAMessage() {
+        assertThatThrownBy(() -> new PlayerNotification(" ", "TICKET_REPLY", "Reply", Map.of(), Instant.EPOCH))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new PlayerNotification("n-1", "", "Reply", Map.of(), Instant.EPOCH))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new PlayerNotification("n-1", "TICKET_REPLY", " ", Map.of(), Instant.EPOCH))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static PlayerNotification notification(Map<String, Object> data) {
+        return new PlayerNotification("n-1", "TICKET_REPLY", "Reply", data, Instant.ofEpochMilli(5));
     }
 }

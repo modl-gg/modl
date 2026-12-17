@@ -36,6 +36,9 @@ public class Player {
     private List<Punishment> punishments = new ArrayList<>();
 
     @Builder.Default
+    private List<PlayerNotification> pendingNotifications = new ArrayList<>();
+
+    @Builder.Default
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private Map<String, Object> data = new HashMap<>();

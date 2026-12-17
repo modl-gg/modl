@@ -6,7 +6,6 @@ import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.NoteEntry;
-import gg.modl.backend.player.data.PlayerDataKeys;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
@@ -194,19 +193,20 @@ public class PlayerLookupService {
             .map(punishment -> punishmentViews.of(punishment, punishmentTypes, resolvedIssuers))
             .toList();
 
-        List<PlayerNotificationView> pendingNotifications = player.data().pendingNotifications().stream()
-            .map(notificationLinks::forDelivery)
+        String minecraftUuid = player.getMinecraftUuid().toString();
+        List<PlayerNotificationView> pendingNotifications = player.getPendingNotifications().stream()
+            .map(notification -> notificationLinks.forDelivery(notification, minecraftUuid))
             .toList();
 
         return new PlayerAccountView(
             player.getId(),
-            player.getMinecraftUuid().toString(),
+            minecraftUuid,
             usernames,
             notes,
             ipAddresses,
             punishments,
             pendingNotifications,
-            withoutNotifications(player.data().asMapAt(clock.instant())),
+            player.data().asMapAt(clock.instant()),
             punishmentLimit != null ? allPunishments.size() : null,
             noteLimit != null ? allNotes.size() : null);
     }
@@ -307,15 +307,6 @@ public class PlayerLookupService {
 
     private static PlayerAccountView toMojangProfile(MojangApiService.MojangProfile profile) {
         return PlayerAccountView.unknown(profile.uuid().toString(), profile.name());
-    }
-
-    private static @Nullable Map<String, Object> withoutNotifications(@Nullable Map<String, Object> data) {
-        if (data == null || !data.containsKey(PlayerDataKeys.PENDING_NOTIFICATIONS)) {
-            return data;
-        }
-        Map<String, Object> shown = new LinkedHashMap<>(data);
-        shown.remove(PlayerDataKeys.PENDING_NOTIFICATIONS);
-        return shown;
     }
 
     private static @Nullable Instant firstSeen(List<UsernameEntry> usernames, @Nullable Instant firstJoin) {

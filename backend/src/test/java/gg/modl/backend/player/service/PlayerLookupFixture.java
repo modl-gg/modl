@@ -11,8 +11,8 @@ import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
-import gg.modl.backend.player.data.PlayerDataKeys;
 import gg.modl.backend.player.data.PlayerNoteKind;
+import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
@@ -96,8 +96,6 @@ public final class PlayerLookupFixture {
 
     public static Player storedPlayer(Punishment... punishments) {
         Map<String, Object> data = new HashMap<>();
-        data.put(PlayerDataKeys.PENDING_NOTIFICATIONS, List.of(Map.of("id", "n-1", "type", "ticket_reply",
-            "data", Map.of("ticketId", "T-1", PlayerNotificationLinks.TICKET_PATH, "/ticket/T-1?key=abc"))));
         data.put("skinHash", "abc123");
         IPEntry address = IPEntry.builder()
             .ipAddress("203.0.113.7")
@@ -126,6 +124,9 @@ public final class PlayerLookupFixture {
             .notes(List.of(note))
             .ipAddresses(List.of(address))
             .punishments(new ArrayList<>(List.of(punishments)))
+            .pendingNotifications(List.of(new PlayerNotification("n-1", "ticket_reply", "Staff replied",
+                Map.of("ticketId", "T-1", PlayerNotificationLinks.TICKET_PATH, "/ticket/T-1?key=abc"),
+                Instant.ofEpochMilli(10_000L))))
             .data(data)
             .build();
     }

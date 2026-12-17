@@ -1021,7 +1021,8 @@ class MinecraftPlayerV3ControllerTest {
             List.of(new PunishmentView(
                 "punishment-1", "Mod", Instant.ofEpochMilli(1_777_777_777_000L), null, 1, "Ban",
                 List.of(), List.of(), List.of(), List.of(), Map.of(), null, null, TestPunishmentViews.ENDED)),
-            List.of(new PlayerNotificationView("notification-1", null, null, null, null, null)),
+            List.of(new PlayerNotificationView("notification-1", "TICKET_REPLY", "Staff replied", 1_700_000_000_000L,
+                PLAYER_UUID.toString(), Map.of())),
             Map.of("isOnline", true),
             null,
             null);

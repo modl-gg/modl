@@ -1,9 +1,11 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.player.data.PlayerNoteKind;
@@ -110,22 +112,21 @@ class PlayerLookupServiceTest {
 
     @Test
     void theProfileDeliversPendingTicketNotificationsWithAnAbsoluteTicketLink() {
-        Map<String, Object> stored = Map.of("type", "ticket_reply",
-            "data", Map.of("ticketId", "T-1", PlayerNotificationLinks.TICKET_PATH, "/ticket/T-1?key=abc"));
-        Map<String, Object> data = new HashMap<>();
-        data.put(PlayerDataKeys.PENDING_NOTIFICATIONS, List.of(stored));
+        PlayerNotification stored = new PlayerNotification("n-1", "TICKET_REPLY", "Staff replied",
+            Map.of("ticketId", "T-1", PlayerNotificationLinks.TICKET_PATH, "/ticket/T-1?key=abc"), Instant.ofEpochMilli(5_000L));
         Player player = Player.builder()
             .id("player-id")
             .minecraftUuid(UUID.randomUUID())
             .usernames(List.of(new UsernameEntry("Byteful", Instant.ofEpochMilli(1_000L))))
-            .data(data)
+            .pendingNotifications(List.of(stored))
             .build();
 
         PlayerAccountView profile = service.toPlayerProfile(server, player, PunishmentTypeLookup.ofLiveTypes(Map.of()), null, null);
 
-        Map<String, Object> deliveredData = profile.pendingNotifications().getFirst().data();
-        assertEquals(Map.of("ticketId", "T-1", PlayerNotificationLinks.TICKET_URL, PANEL + "/ticket/T-1?key=abc"), deliveredData);
-        assertFalse(profile.data().containsKey(PlayerDataKeys.PENDING_NOTIFICATIONS));
+        assertEquals(new PlayerNotificationView("n-1", "TICKET_REPLY", "Staff replied", 5_000L,
+            player.getMinecraftUuid().toString(),
+            Map.of("ticketId", "T-1", PlayerNotificationLinks.TICKET_URL, PANEL + "/ticket/T-1?key=abc")),
+            profile.pendingNotifications().getFirst());
     }
 
     @Test

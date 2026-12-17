@@ -1,8 +1,8 @@
 package gg.modl.backend.player.service;
 
 import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.dto.response.PlayerNotificationView;
-import gg.modl.backend.player.repository.PlayerNotification;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -17,18 +17,17 @@ public class PlayerNotificationLinks {
     private final PublicUrls publicUrls;
 
     public PlayerNotificationView forDelivery(PlayerNotification notification, String targetPlayerUuid) {
-        return forDelivery(notification.payload()).withTarget(notification.id(), targetPlayerUuid);
+        return new PlayerNotificationView(notification.id(), notification.type(), notification.message(),
+            notification.createdAt().toEpochMilli(), targetPlayerUuid, withTicketUrl(notification.data()));
     }
 
-    public PlayerNotificationView forDelivery(Map<String, Object> payload) {
-        PlayerNotificationView stored = PlayerNotificationView.fromPayload(payload);
-        Map<String, Object> data = stored.data();
-        if (data == null || !(data.get(TICKET_PATH) instanceof String path) || !path.startsWith("/")) {
-            return stored;
+    private Map<String, Object> withTicketUrl(Map<String, Object> data) {
+        if (!(data.get(TICKET_PATH) instanceof String path) || !path.startsWith("/")) {
+            return data;
         }
         Map<String, Object> resolved = new LinkedHashMap<>(data);
         resolved.remove(TICKET_PATH);
         resolved.put(TICKET_URL, publicUrls.absolute(path));
-        return stored.withData(resolved);
+        return resolved;
     }
 }

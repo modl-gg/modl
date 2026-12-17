@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNoteKind;
@@ -61,7 +62,7 @@ class MinecraftPlayerActionAuthorizationTest {
         new MutableClock(Instant.parse("2026-01-01T00:00:00Z")),
         mock(MinecraftPunishmentViews.class),
         new PlayerWarnings(playerRepository, new DirectUnitOfWork(), mock(IssuerNameResolver.class),
-            mock(RealtimeEventPublisher.class), new SyncProtoFactory(),
+            mock(RealtimeEventPublisher.class), new SyncProtoFactory(), new PlayerNotificationLinks(mock(PublicUrls.class)),
             new MutableClock(Instant.parse("2026-01-01T00:00:00Z"))),
         new PlayerPresence(new DirectUnitOfWork(), playerRepository, mock(RealtimeEventPublisher.class)));
 

@@ -79,8 +79,8 @@ class ExpiredRowSweeperContractTest {
         PLAYERS.forEach(player -> KernelRows.insert(database, KernelRows.player(player)));
         List<PlayerNotificationsRecord> notifications = new ArrayList<>();
         for (int row = 0; row < EXPIRED_PER_TABLE + UNEXPIRED_PER_TABLE; row++) {
-            notifications.add(new PlayerNotificationsRecord(PLAYERS.get(row % PLAYERS.size()), "notification-" + row, "{}",
-                expiry(row).minus(LIFETIME)));
+            notifications.add(new PlayerNotificationsRecord(PLAYERS.get(row % PLAYERS.size()), "notification-" + row,
+                expiry(row).minus(LIFETIME), "NOTICE", "Notice", null));
         }
         database.unitOfWork().write(() -> database.dsl().batchInsert(notifications).execute());
     }

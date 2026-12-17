@@ -521,8 +521,9 @@ class PlayerLoginServiceContractTest {
             altBlockingParents);
         PlayerPresence presence = new PlayerPresence(database.unitOfWork(), repositories.players(),
             mock(RealtimeEventPublisher.class));
+        PlayerNotificationLinks notificationLinks = new PlayerNotificationLinks(mock(PublicUrls.class));
         PlayerWarnings warnings = new PlayerWarnings(repositories.players(), database.unitOfWork(), issuers,
-            mock(RealtimeEventPublisher.class), new SyncProtoFactory(), database.clock());
+            mock(RealtimeEventPublisher.class), new SyncProtoFactory(), notificationLinks, database.clock());
         LoginEnforcement enforcement = new LoginEnforcement(
             database.clock(),
             presence,
@@ -545,7 +546,7 @@ class PlayerLoginServiceContractTest {
             enforcement,
             lifecycle,
             presence,
-            new PlayerNotificationLinks(mock(PublicUrls.class)));
+            notificationLinks);
         MinecraftPlayerService players = new MinecraftPlayerService(
             mock(PlayerService.class),
             repositories.players(),

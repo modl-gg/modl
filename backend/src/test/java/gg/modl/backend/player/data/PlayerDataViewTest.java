@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -87,7 +86,6 @@ class PlayerDataViewTest {
         assertNull(player.data().lastServer());
         assertNull(player.data().totalPlaytimeSeconds());
         assertTrue(player.data().linkedAccountUuids().isEmpty());
-        assertTrue(player.data().pendingNotifications().isEmpty());
         assertNull(player.data().asMap());
     }
 
@@ -97,21 +95,6 @@ class PlayerDataViewTest {
         player.data().asMap().put(PlayerDataKeys.LINKED_ACCOUNTS, Arrays.asList("alt-a", 7, null, "alt-b"));
 
         assertEquals(List.of("alt-a", "alt-b"), player.data().linkedAccountUuids());
-    }
-
-    @Test
-    void pendingNotificationsFilterNonMapEntries() {
-        Player player = Player.builder().build();
-        List<Object> raw = new ArrayList<>();
-        raw.add(Map.of("id", "n1"));
-        raw.add("not-a-map");
-        raw.add(Map.of("id", "n2"));
-        player.data().asMap().put(PlayerDataKeys.PENDING_NOTIFICATIONS, raw);
-
-        List<Map<String, Object>> notifications = player.data().pendingNotifications();
-        assertEquals(2, notifications.size());
-        assertEquals("n1", notifications.get(0).get("id"));
-        assertEquals("n2", notifications.get(1).get("id"));
     }
 
     @Test
