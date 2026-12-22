@@ -1,6 +1,7 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, type Object3D, type RawShaderMaterial } from 'three';
 import type { EntityFlags, EntityMetadataData, ItemStackData, PoseName } from '../../format/ReplayModel.ts';
 import type { EntityPose, EquipmentState } from '../../engine/ReplayTimeline.ts';
+import { angleDelta } from '../../engine/angles.ts';
 import { disposeGeometries } from '../disposeTree.ts';
 import { createEntityMaterial, setEntityLight, setEntityOverlay, setEntityTint } from './EntityMaterial.ts';
 import type { LoadedTexture } from './EntityTextures.ts';
@@ -271,7 +272,7 @@ export class ModelVisual implements EntityVisual {
     const pose = frame.pose;
     this.root.position.set(pose.x, pose.y, pose.z);
     const bodyYaw = pose.yaw;
-    const netHeadYaw = Math.max(-75, Math.min(75, ((pose.headYaw - bodyYaw + 540) % 360) - 180));
+    const netHeadYaw = Math.max(-75, Math.min(75, angleDelta(bodyYaw, pose.headYaw)));
     this.body.rotation.set(0, -bodyYaw * DEG, 0, 'YXZ');
     this.body.position.set(0, 0, 0);
     const posture = poseOf(frame.metadata);

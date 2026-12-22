@@ -1,6 +1,7 @@
 import type { EffectData, EntityMetadataData, EquipmentSlotName, ItemStackData, PlayerInfoData } from '../format/ReplayModel.ts';
 import type { ReplayMarker } from './ReplayPlayer.ts';
 import { Timeline, searchTimes } from './Timeline.ts';
+import { angleDelta } from './angles.ts';
 import {
   BLOCK_STRIDE,
   type BlockChangeData,
@@ -61,9 +62,7 @@ export const EMPTY_TARGET: TargetSnapshot = {
 const MENU_ARMOR: readonly (readonly [number, EquipmentSlotName])[] = [[5, 'head'], [6, 'chest'], [7, 'legs'], [8, 'feet'], [45, 'offhand']];
 
 export function lerpAngle(from: number, to: number, t: number): number {
-  let delta = ((to - from) % 360 + 540) % 360 - 180;
-  if (!Number.isFinite(delta)) delta = 0;
-  return from + delta * t;
+  return from + angleDelta(from, to) * t;
 }
 
 function recentProgress(times: Float64Array, time: number, duration: number): number | null {
