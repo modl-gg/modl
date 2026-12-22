@@ -681,7 +681,7 @@ class PunishmentComposerContractTest {
 
             assertThat(store.punishment("EXPIRED1").data().wipeAfterExpiry()).isFalse();
             assertThat(loginResult(services, player).pendingStatWipes()).isEmpty();
-            assertThat(services.mutations().acknowledgeStatWipe(server, "EXPIRED1", () -> true).success()).isFalse();
+            assertThat(services.mutations().completeStatWipe("EXPIRED1").success()).isFalse();
         }
     }
 

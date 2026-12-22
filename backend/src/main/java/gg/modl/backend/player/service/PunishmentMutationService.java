@@ -34,7 +34,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
-import java.util.function.BooleanSupplier;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -45,8 +44,6 @@ public class PunishmentMutationService {
     public static final String APPEAL_REDUCTION_NOT_SHORTER = "APPEAL_REDUCTION_NOT_SHORTER";
     private static final long PERMANENT_DURATION = -1L;
     static final String STAT_WIPE_NOT_DUE = "No stat wipe is due for this punishment";
-    static final String STAT_WIPE_AWAITING_OTHER_SERVERS =
-        "Stat wipe acknowledged by this server, other servers have not finished it yet";
 
     private final UnitOfWork unitOfWork;
     private final Clock clock;
@@ -264,27 +261,37 @@ public class PunishmentMutationService {
         }
     }
 
-    public PunishmentOperationResult acknowledgeStatWipe(Server server, String punishmentId,
-                                                         BooleanSupplier settlesEveryServer) {
+    public Optional<PunishmentOperationResult> statWipeRefusal(String punishmentId) {
+        return unitOfWork.read(() -> punishmentRepository.findById(punishmentId)
+            .map(target -> statWipeRefusal(target.punishment()))
+            .orElseGet(() -> Optional.of(notFound("Punishment not found"))));
+    }
+
+    public PunishmentOperationResult completeStatWipe(String punishmentId) {
         return unitOfWork.write(() -> {
             PunishmentRecord target = punishmentRepository.findById(punishmentId).orElse(null);
             if (target == null) {
                 return notFound("Punishment not found");
             }
-            if (!target.punishment().data().wipeAfterExpiry()) {
-                return new PunishmentOperationResult(PunishmentOperationStatus.NO_OP,
-                    "Stat wipe no longer enabled for this punishment", false, 0);
-            }
-            if (!statusCalculator.isStatWipeDue(target.punishment())) {
-                return new PunishmentOperationResult(PunishmentOperationStatus.NO_OP, STAT_WIPE_NOT_DUE, false, 0);
-            }
-            if (!settlesEveryServer.getAsBoolean()) {
-                return new PunishmentOperationResult(PunishmentOperationStatus.NO_OP, STAT_WIPE_AWAITING_OTHER_SERVERS, false, 0);
+            Optional<PunishmentOperationResult> refusal = statWipeRefusal(target.punishment());
+            if (refusal.isPresent()) {
+                return refusal.get();
             }
             punishmentRepository.patch(punishmentId, target.version(),
                 PunishmentPatch.builder().statWipeCompletedAt(clock.instant()).build());
             return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Stat wipe acknowledged", true, 1);
         });
+    }
+
+    private Optional<PunishmentOperationResult> statWipeRefusal(Punishment punishment) {
+        if (!punishment.data().wipeAfterExpiry()) {
+            return Optional.of(new PunishmentOperationResult(PunishmentOperationStatus.NO_OP,
+                "Stat wipe no longer enabled for this punishment", false, 0));
+        }
+        if (!statusCalculator.isStatWipeDue(punishment)) {
+            return Optional.of(new PunishmentOperationResult(PunishmentOperationStatus.NO_OP, STAT_WIPE_NOT_DUE, false, 0));
+        }
+        return Optional.empty();
     }
 
     public PunishmentOperationResult modifyPunishmentTickets(Server server, String punishmentId, ModifyPunishmentTicketsRequest request) {
