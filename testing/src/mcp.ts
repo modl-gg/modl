@@ -66,13 +66,13 @@ const milliseconds = z.number().int().positive();
 const count = z.number().int().positive();
 
 function registerLifecycleTools(tools: HarnessTools): void {
-  tools.tool("mc_doctor", "Check Docker, Node, the product jars in dist/, cached server jars and leftovers.", noArguments, async () => doctorReport());
+  tools.tool("mc_doctor", "Check Docker, Node, the product jars in dist/, cached server jars, and leftovers.", noArguments, async () => doctorReport());
 
-  tools.tool("mc_status", "Report the running topology, containers, ports, panel URL and claim state.", noArguments, async () => status(logger));
+  tools.tool("mc_status", "Report the running topology, containers, ports, panel URL, and claim state.", noArguments, async () => status(logger));
 
   tools.tool(
     "mc_up",
-    "Boot a topology in Docker (standalone, network, network-bungee or remote) and wait until modl and the panel are ready. First boots download server jars and runtime libraries.",
+    "Boot a topology in Docker (standalone, network, network-bungee, or remote) and wait until modl and the panel are ready. First boots download server jars and runtime libraries.",
     UP_REQUEST_FIELDS.extend({ topology }),
     async (args) => {
       bots.quitAll();
@@ -82,7 +82,7 @@ function registerLifecycleTools(tools: HarnessTools): void {
 
   tools.tool(
     "mc_down",
-    "Stop every server and bot, remove containers, networks and volumes, and verify nothing is left.",
+    "Stop every server and bot, remove containers, networks, and volumes, and verify nothing is left.",
     z.object({ keepData: z.boolean().optional() }),
     async (args) => {
       bots.quitAll();
@@ -175,7 +175,7 @@ function registerBotTools(tools: HarnessTools): void {
 
   tools.tool("mc_bot_quit", "Disconnect a bot.", z.object({ username: z.string() }), (args) => ({ quit: bots.quit(args.username) }));
 
-  tools.tool("mc_bot_list", "List bots with connection state, position and kick reasons.", noArguments, () => bots.statuses());
+  tools.tool("mc_bot_list", "List bots with connection state, position, and kick reasons.", noArguments, () => bots.statuses());
 
   tools.botTool("mc_chat", "chat", "Have a bot send a chat message or slash command.", { message: z.string() });
   tools.botTool("mc_run_command", "command", "Have a bot run a command and capture the replies.", {
@@ -194,7 +194,7 @@ function registerBotTools(tools: HarnessTools): void {
     button: z.enum(["left", "right"]).optional(),
   });
   tools.botTool("mc_close_window", "close", "Close the bot's open inventory GUI.", {});
-  tools.botTool("mc_bot_status", "status", "A bot's health, position, server switches and kick reason.", {});
+  tools.botTool("mc_bot_status", "status", "A bot's health, position, server switches, and kick reason.", {});
   tools.botTool("mc_players", "players", "Players in the bot's tab list.", {});
   tools.botTool("mc_scoreboard", "sidebar", "The sidebar scoreboard the bot sees.", {});
   tools.botTool("mc_wander", "wander", "Walk and jump around for a while (gives replay recording something to capture).", { ms: milliseconds.optional() });

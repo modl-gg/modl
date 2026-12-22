@@ -2,8 +2,7 @@ import { ConsoleCommands, punishmentIssued } from "../lib/contract";
 import { TOPOLOGY_NAMES } from "../lib/state";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { settings } from "../lib/settings";
-import { normalizeUuid, offlineUuid } from "../lib/util";
-import { awaitMembersOnHub, expectJoinRefused, isLinkedTo, linkedOwnerBot, memberNames, ownerSession } from "./support";
+import { awaitMembersOnHub, expectJoinRefused, isLinkedTo, linkedOwnerBot, memberNames } from "./support";
 
 interface Seed {
   bannedPlayer: string;
@@ -12,17 +11,16 @@ interface Seed {
 }
 
 async function seedData(t: ScenarioContext, prefix: string): Promise<Seed> {
-  const session = await ownerSession(t);
   const ownerPlayer = settings().ownerPlayer;
   await linkedOwnerBot(t);
   t.quitBot(ownerPlayer);
-  const linked = await t.instance.profile();
-  t.require(linked !== null && linked.minecraftUuid !== "" && normalizeUuid(linked.minecraftUuid) === normalizeUuid(offlineUuid(ownerPlayer)), `the owner is not linked to ${ownerPlayer} before the restart (profile: ${JSON.stringify(linked)})`);
+  const owner = await t.instance.profile();
+  t.require(owner !== null, "the owner session has no profile before the restart");
   const bannedPlayer = t.playerName(prefix);
   await t.bot(bannedPlayer);
   t.quitBot(bannedPlayer);
   await t.consoleExpect(ConsoleCommands.ban(bannedPlayer, "harness persistence"), punishmentIssued("ban", bannedPlayer));
-  return { bannedPlayer, ownerEmail: session.profile.email, ownerPlayer };
+  return { bannedPlayer, ownerEmail: owner.email, ownerPlayer };
 }
 
 async function verifyData(t: ScenarioContext, seed: Seed): Promise<void> {

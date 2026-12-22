@@ -38,6 +38,11 @@ interface SeedNames {
 
 type IpBanExpectation = "alt-blocking" | "unattributed" | "unowned" | "none";
 
+const UNATTRIBUTED_IP_BANS: Readonly<Record<Extract<IpBanExpectation, "unattributed" | "unowned">, string>> = {
+  unattributed: "the IP ban of an address every bot shared went to no account",
+  unowned: "an IP ban of an address no account used went to no account",
+};
+
 interface PluginJar {
   artifact: ArtifactId;
   zipEntry?: string;
@@ -274,12 +279,8 @@ async function verifyImport(t: ScenarioContext, plugin: SourcePlugin, names: See
         && jsonField(punishmentData(punishment), "altBlocking") === true && isActive(punishment)), everyPunishment);
       break;
     case "unattributed":
-      t.check("the IP ban of an address every bot shared went to no account", everyPunishment.every((punishment) =>
-        reasonOf(punishment) !== IP_BAN_REASON), everyPunishment);
-      break;
     case "unowned":
-      t.check("an IP ban of an address no account used went to no account", everyPunishment.every((punishment) =>
-        reasonOf(punishment) !== IP_BAN_REASON), everyPunishment);
+      t.check(UNATTRIBUTED_IP_BANS[plugin.expects.ipBans], everyPunishment.every((punishment) => reasonOf(punishment) !== IP_BAN_REASON), everyPunishment);
       break;
     case "none":
       break;
