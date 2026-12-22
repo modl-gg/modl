@@ -1,6 +1,6 @@
-import { ConsoleCommands, StaffMessages } from "../lib/contract";
+import { ConsoleCommands, ConsolePatterns, StaffMessages } from "../lib/contract";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { memberNames, probeMovement } from "./support";
+import { measuredMovement, memberNames, probeMovement } from "./support";
 
 const HELD_WITHIN_BLOCKS = 0.2;
 const DISCONNECT_SETTLE_MS = 2000;
@@ -22,7 +22,7 @@ export const freezeSurvivesRejoin = defineScenario({
       await target.awaitMessage(StaffMessages.frozen, 10_000, since);
       const probe = await probeMovement(target);
       t.evidence("movement while frozen", probe);
-      t.check("the target cannot move while frozen", probe.moved <= HELD_WITHIN_BLOCKS, probe);
+      t.check("the target cannot move while frozen", measuredMovement(t, probe, name) <= HELD_WITHIN_BLOCKS, probe);
     });
 
     await t.step("a console teleport does not move the frozen target away", async () => {
@@ -31,7 +31,9 @@ export const freezeSurvivesRejoin = defineScenario({
       t.require(anchor !== null, `${name} has no position`);
       const x = (anchor.x + TELEPORT_DISTANCE_BLOCKS).toFixed(1);
       const z = (anchor.z + TELEPORT_DISTANCE_BLOCKS).toFixed(1);
-      await t.env.console(server).rcon(`tp ${name} ${x} ${anchor.y.toFixed(1)} ${z}`);
+      const reply = await t.env.console(server).rcon(`tp ${name} ${x} ${anchor.y.toFixed(1)} ${z}`);
+      t.evidence("teleport reply", reply);
+      t.require(ConsolePatterns.teleported.test(reply), `the server did not run the teleport of ${name}: ${reply}`);
       await t.sleep(TELEPORT_SETTLE_MS);
       const after = target.status().position;
       const drift = after ? Math.hypot(after.x - anchor.x, after.z - anchor.z) : Number.POSITIVE_INFINITY;
@@ -49,7 +51,7 @@ export const freezeSurvivesRejoin = defineScenario({
       await rejoined.awaitMessage(StaffMessages.frozen, 10_000);
       const probe = await probeMovement(rejoined);
       t.evidence("movement after joining again", probe);
-      t.check("the target cannot move after joining again", probe.moved <= HELD_WITHIN_BLOCKS, probe);
+      t.check("the target cannot move after joining again", measuredMovement(t, probe, name) <= HELD_WITHIN_BLOCKS, probe);
     }, { timeoutMs: 30_000 });
 
     await t.step("the next freeze toggle releases the target", async () => {
@@ -58,7 +60,7 @@ export const freezeSurvivesRejoin = defineScenario({
       await rejoined.awaitMessage(StaffMessages.unfrozen, 10_000, since);
       const probe = await probeMovement(rejoined);
       t.evidence("movement after the unfreeze", probe);
-      t.check("the target can move again", probe.moved > HELD_WITHIN_BLOCKS, probe);
+      t.check("the target can move again", measuredMovement(t, probe, name) > HELD_WITHIN_BLOCKS, probe);
     });
   },
 });

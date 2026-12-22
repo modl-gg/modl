@@ -5,7 +5,7 @@ import { auditConsole, type ConsoleFinding } from "../lib/console-policy";
 import { ConsoleCommands, ConsolePatterns, PACKETEVENTS_REQUIRED_REFUSAL, PlayerCommands, StartupFailurePatterns } from "../lib/contract";
 import { runDocker } from "../lib/docker";
 import { PANEL_JAVA_VERSION } from "../lib/java-runtime";
-import { requestedJava } from "../lib/lines";
+import { lineOf, requestedJava } from "../lib/lines";
 import type { LogLine, LogMark } from "../lib/logs";
 import { CONTAINER_PORTS } from "../lib/topologies/compose";
 import { EMBEDDED_PORT } from "../lib/topologies/modl-config";
@@ -345,7 +345,7 @@ export const invalidDateSettings = defineScenario({
 export const embeddedNeedsJava21 = defineScenario({
   name: "embedded-needs-java-21",
   description:
-    "mode: embedded on a Java 8 server keeps modl loaded but failed closed, names the Java 21 requirement and mode: remote as the fix, refuses players, and recovers once mode: remote is back",
+    "mode: embedded on a server below Java 21 keeps modl loaded but failed closed, names the Java 21 requirement and mode: remote as the fix, refuses players, and recovers once mode: remote is back",
   topologies: ["remote"],
   coverage: COVERAGE.everywhere,
   lines: ["legacy", "fabric-1.20.1"],
@@ -366,7 +366,7 @@ export const embeddedNeedsJava21 = defineScenario({
       },
       async () => {
         await t.step(
-          `Paper on Java ${java} starts with mode: embedded`,
+          `the ${lineOf(t.env.state.options).paper.software} server on Java ${String(java)} starts with mode: embedded`,
           async () => {
             patchConnection(dir, { mode: "embedded" });
             const since = await startWithoutReadiness(t, server);

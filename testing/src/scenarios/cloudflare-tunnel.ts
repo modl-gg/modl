@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { readYamlValue } from "../lib/config-files";
 import { auditConsole } from "../lib/console-policy";
@@ -46,6 +46,17 @@ function pinnedBuilds(): PinnedBuild[] {
 
 function tunnelDir(serverDir: string): string {
   return join(modlDir(serverDir), "data", "tunnel");
+}
+
+const CLOUDFLARED_DOWNLOADING = /Downloading cloudflared \S+ from \S+/;
+const CLOUDFLARED_INSTALLED = /Installed cloudflared \S+ at \S+/;
+const CLOUDFLARED_STARTING = /Starting Cloudflare Tunnel for \S+ with cloudflared \S+/;
+
+function pinnedBinaryIn(directory: string): string | null {
+  if (!existsSync(directory)) return null;
+  const files = readdirSync(directory);
+  const pin = pinnedBuilds().find((build) => files.includes(build.file) && fileSha256(join(directory, build.file)) === build.sha256);
+  return pin?.file ?? null;
 }
 
 function fileSha256(file: string): string {
@@ -109,13 +120,18 @@ export const cloudflareTunnel = defineScenario({
     const container = t.env.server(server).container;
     const original = Object.fromEntries(TUNNEL_KEYS.map((key) => [key, readYamlValue(connectionFile(dir), key) ?? ""]));
     try {
+      const installed = pinnedBinaryIn(tunnelDir(dir));
+      const serverLogFile = join(embeddedServerDir(dir), "logs", "server.log");
+      const serverLogStart = existsSync(serverLogFile) ? statSync(serverLogFile).size : 0;
+      t.evidence("pinned cloudflared before the start", installed ?? "none");
       const since = await t.step("modl starts with the tunnel configured", async () => {
         const mark = await t.env.log(server).mark();
         await startWithTunnel(t, server);
         return mark;
       }, STEP_OPTIONS);
 
-      await t.step("the pinned cloudflared is downloaded and verified", async () => {
+      const verified = installed === null ? "the pinned cloudflared is downloaded and verified" : "the pinned cloudflared already in place is verified and started";
+      await t.step(verified, async () => {
         const notice = await t.env.log(server).waitFor(
           new RegExp(`${ConsolePatterns.tunnelNotConnected.source}|${ConsolePatterns.tunnelCannotStart.source}`),
           { since, timeoutMs: NOTICE_TIMEOUT_MS, requireRunning: true },
@@ -129,10 +145,15 @@ export const cloudflareTunnel = defineScenario({
         t.check("the binary has the pinned SHA-256", fileSha256(join(tunnelDir(dir), binary.file)) === binary.sha256);
         t.check("nothing but the binary, its config and its pid file is kept",
           files.every((file) => [binary.file, TUNNEL_CONFIG_FILE, TUNNEL_PID_FILE].includes(file)), files);
-        const serverLog = readFileSync(join(embeddedServerDir(dir), "logs", "server.log"), "utf8");
-        t.check("the server log records the install", /Installed cloudflared \S+ at \S+/.test(serverLog)
-          || /Starting Cloudflare Tunnel for \S+ with cloudflared \S+/.test(serverLog));
-        t.check("the token is not in the server log", !serverLog.includes(FAKE_TOKEN));
+        const serverLog = readFileSync(serverLogFile);
+        const startLog = serverLog.subarray(serverLog.length >= serverLogStart ? serverLogStart : 0).toString("utf8");
+        if (installed === null) {
+          t.check("the server log records the download", CLOUDFLARED_DOWNLOADING.test(startLog));
+          t.check("the server log records the install", CLOUDFLARED_INSTALLED.test(startLog));
+        } else {
+          t.check("the server log records the start", CLOUDFLARED_STARTING.test(startLog));
+        }
+        t.check("the token is not in the server log", !serverLog.toString("utf8").includes(FAKE_TOKEN));
         t.check("the not-connected notice names the token and port 7844", ConsolePatterns.tunnelNotConnected.test(notice.text), notice.text);
       }, { timeoutMs: NOTICE_TIMEOUT_MS + 30_000 });
 

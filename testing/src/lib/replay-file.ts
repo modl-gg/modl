@@ -200,5 +200,6 @@ function emptyHeader(): ReplayHeader {
 
 export function printable(value: unknown): unknown {
   const text = JSON.stringify(value ?? null, (_key, entry: unknown) => (typeof entry === "bigint" ? entry.toString() : entry));
-  return JSON.parse(text) as unknown;
+  const parsed: unknown = JSON.parse(text);
+  return parsed;
 }

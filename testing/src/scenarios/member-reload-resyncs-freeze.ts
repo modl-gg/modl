@@ -1,6 +1,6 @@
 import { ConsoleCommands, ConsolePatterns, PlayerCommands, StaffMessages } from "../lib/contract";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { probeMovement, reloadUnsupported } from "./support";
+import { measuredMovement, probeMovement, reloadUnsupported } from "./support";
 
 const MEMBER = "survival";
 const HELD_WITHIN_BLOCKS = 0.2;
@@ -26,7 +26,7 @@ export const memberReloadResyncsFreeze = defineScenario({
       await target.awaitMessage(StaffMessages.frozen, 10_000, since);
       const probe = await probeMovement(target);
       t.evidence("movement while frozen", probe);
-      t.check("the target cannot move before the reload", probe.moved <= HELD_WITHIN_BLOCKS, probe);
+      t.check("the target cannot move before the reload", measuredMovement(t, probe, target.username) <= HELD_WITHIN_BLOCKS, probe);
     });
 
     await t.step(`${MEMBER} reloads and rejoins the modl network`, async () => {
@@ -41,7 +41,7 @@ export const memberReloadResyncsFreeze = defineScenario({
     await t.step("the target is still frozen after the reload", async () => {
       const probe = await probeMovement(target);
       t.evidence("movement after the reload", probe);
-      t.check("the target cannot move after the reload (position held within 0.2 blocks)", probe.moved <= HELD_WITHIN_BLOCKS, probe);
+      t.check("the target cannot move after the reload (position held within 0.2 blocks)", measuredMovement(t, probe, target.username) <= HELD_WITHIN_BLOCKS, probe);
     }, { timeoutMs: 30_000 });
 
     await t.step("unfreezing releases the target again", async () => {
@@ -50,7 +50,7 @@ export const memberReloadResyncsFreeze = defineScenario({
       await target.awaitMessage(StaffMessages.unfrozen, 10_000, since);
       const probe = await probeMovement(target);
       t.evidence("movement after the unfreeze", probe);
-      t.check("the target can move again", probe.moved > HELD_WITHIN_BLOCKS, probe);
+      t.check("the target can move again", measuredMovement(t, probe, target.username) > HELD_WITHIN_BLOCKS, probe);
     });
   },
 });

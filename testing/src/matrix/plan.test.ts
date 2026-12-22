@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SetupPhases } from "../lib/contract";
-import { corePlatform } from "../lib/topologies/index";
+import { corePlatform, dataHost } from "../lib/topologies/index";
 import { notApplicableReason, type Scenario } from "../scenarios/framework";
 import { SCENARIOS } from "../scenarios/index";
 import { setupWizard } from "../scenarios/setup";
@@ -69,7 +69,7 @@ await test("the full tier repeats a scenario only where its coverage asks", () =
         assert.equal(places.size, new Set(applicable.map((stage) => corePlatform(stageOptions(stage)))).size, `${scenario.name} runs once per core platform`);
         break;
       case "one-per-backend":
-        assert.ok(places.size <= 2 * new Set(applicable.map((stage) => stage.line)).size, `${scenario.name} runs at most once per backend and line`);
+        assert.equal(places.size, new Set(applicable.map((stage) => `${stage.line}@${dataHost(stageOptions(stage))}`)).size, `${scenario.name} runs once per backend and line`);
         break;
       case "one":
         assert.equal(places.size, new Set(applicable.map((stage) => stage.line)).size, `${scenario.name} runs once per line`);
