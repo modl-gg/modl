@@ -85,6 +85,14 @@ mentions_marker() {
   [ -f "$file" ] && ! is_binary "$file" && LC_ALL=C grep -aqE -- "$pattern" "$file"
 }
 
+is_listed_in() {
+  local file="$1" list="$2" listed
+  while read -r listed _ || [ -n "$listed" ]; do
+    [ "$listed" = "$file" ] && return 0
+  done < "$list"
+  return 1
+}
+
 mentions() {
   local file="$1" glob="$2" prefix suffix list name
   prefix="${glob%%\**}"
@@ -93,7 +101,7 @@ mentions() {
     [ -f "$list" ] || continue
     name="${list#"$prefix"}"
     name="${name%"$suffix"}"
-    if mentions_marker "$file" "$name"; then
+    if is_listed_in "$file" "$list" || mentions_marker "$file" "$name"; then
       return 0
     fi
   done

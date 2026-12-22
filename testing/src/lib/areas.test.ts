@@ -44,7 +44,7 @@ const SAMPLES: Readonly<Record<string, string>> = {
   "gradle/wrapper/gradle-wrapper.properties": "build-logic",
   "gradle/gradle-daemon-jvm.properties": "build-logic sql",
   "releases/3.0.0.properties": "build-logic image",
-  "releases/README.md": "",
+  "releases/README.md": "compatibility-shims",
   "releases/rc9-compat.txt": "build-logic image",
   ".github/compatibility-shim-markers.txt": "build-logic harness",
   "backend/build.gradle.kts": "backend sql",
@@ -70,7 +70,7 @@ const SAMPLES: Readonly<Record<string, string>> = {
 };
 
 const CONTENTS: Readonly<Record<string, string>> = {
-  "releases/beta7-compat.txt": "",
+  "releases/beta7-compat.txt": "releases/README.md (so older readers still read the release)\n",
   "panel/client/src/legacy.ts": "readsBeta7Envelope();\n",
   "testing/src/plain.ts": "const plain = true;\n",
 };
@@ -79,6 +79,7 @@ const CI_SELECTIONS: readonly (readonly [readonly string[], string])[] = [
   [["wiki/Home.md"], "java=false panel=false sql=false image=false harness=true wiki=true proto=false"],
   [["wiki/Fabric.md"], "java=false panel=false sql=false image=false harness=true wiki=true proto=false"],
   [["listings/modrinth.md", "README.md"], "java=false panel=false sql=false image=false harness=false wiki=false proto=false"],
+  [["releases/README.md"], "java=true panel=false sql=false image=true harness=false wiki=false proto=false"],
   [["testing/src/plain.ts"], "java=false panel=false sql=false image=false harness=true wiki=false proto=false"],
   [["panel/package.json"], "java=false panel=true sql=false image=true harness=false wiki=false proto=false"],
   [["proto/proto/modl/v1/player.proto"], "java=true panel=true sql=false image=true harness=true wiki=false proto=true"],
@@ -151,6 +152,20 @@ await test("a mention counts apart from the path areas, so it never maps a file 
   }
 });
 
+await test("a file a shim list names selects the shim check and is never docs-only, even once it is deleted", () => {
+  const root = sampleRoot();
+  try {
+    const table = readAreaTable(REPO_ROOT);
+    const areas = fileAreas("releases/README.md", table, root);
+    assert.deepEqual(areas.paths, []);
+    assert.deepEqual(areas.mentions, ["compatibility-shims"]);
+    assert.equal(isDocsOnly("releases/README.md", table, root), false);
+    assert.equal(isDocsOnly("listings/modrinth.md", table, root), true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 interface MarkerSample {
   kind: string;
   sample: string;
@@ -203,10 +218,9 @@ await test("the shell reader holds the shared marker samples too", () => {
   assert.match(output, /marker samples .* hold/);
 });
 
-await test("docs-only-paths.txt lists exactly the path rules of the area table that select no area", () => {
+await test("docs-only-paths.txt lists exactly the path rules of the area table that select no area and that no shim list names", () => {
   const table = readAreaTable(REPO_ROOT);
   const listed = readFileSync(DOCS_ONLY_FILE, "utf8").split("\n").map((line) => line.trim()).filter((line) => line !== "" && !line.startsWith("!"));
-  const noArea = table.paths.filter((rule) => rule.areas.length === 0).map((rule) => rule.glob);
-  assert.deepEqual([...listed].sort(), [...noArea].sort());
-  for (const glob of listed) assert.ok(isDocsOnly(glob, table), `${glob} selects an area`);
+  const docsOnly = table.paths.filter((rule) => rule.areas.length === 0 && isDocsOnly(rule.glob, table, REPO_ROOT)).map((rule) => rule.glob);
+  assert.deepEqual([...listed].sort(), [...docsOnly].sort());
 });

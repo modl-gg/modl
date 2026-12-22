@@ -2,7 +2,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { fileAreas, isDocsOnly, readAreaTable, type Area } from "./lib/areas";
+import { fileAreas, readAreaTable, type Area } from "./lib/areas";
 import { createLogger } from "./lib/log";
 import { HARNESS_ROOT, REPO_ROOT } from "./lib/paths";
 import { writeJson } from "./lib/util";
@@ -83,10 +83,9 @@ function areasOf(files: readonly string[]): Areas {
   for (const file of files) {
     const selected = fileAreas(file, table, REPO_ROOT);
     if (selected.mentions.includes("compatibility-shims")) areas.compatibilityShims = true;
-    if (isDocsOnly(file, table)) continue;
     const local = selected.paths.filter(isLocalArea);
     for (const area of local) LOCAL_AREAS[area](areas, file);
-    if (local.length === 0) areas.unmapped.push(file);
+    if (local.length === 0 && selected.paths.length > 0) areas.unmapped.push(file);
   }
   areas.runtime = areas.backend || areas.minecraft || areas.libs.size > 0 || areas.proto || areas.buildLogic;
   return areas;
