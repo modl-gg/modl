@@ -82,7 +82,7 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
         this.publicBaseUrl = publicBaseUrl;
         this.clock = clock;
         this.notice = notice;
-        this.versioning = new S3BucketVersioning(client, bucket);
+        this.versioning = new S3BucketVersioning(client, bucket, clock);
     }
 
     S3BucketVersioning.State readVersioningState() {
@@ -193,6 +193,9 @@ public class S3ObjectStorage implements ObjectStorage, AutoCloseable {
     public Set<String> deleteAll(Collection<String> keys) {
         List<String> distinctKeys = List.copyOf(new LinkedHashSet<>(keys));
         Set<String> failed = new LinkedHashSet<>();
+        if (distinctKeys.isEmpty()) {
+            return failed;
+        }
         for (int start = 0; start < distinctKeys.size(); start += DELETE_BATCH_SIZE) {
             List<String> batch = distinctKeys.subList(start, Math.min(start + DELETE_BATCH_SIZE, distinctKeys.size()));
             failed.addAll(deleteIdentifiers(batch.stream().map(key -> ObjectIdentifier.builder().key(key).build()).toList()));

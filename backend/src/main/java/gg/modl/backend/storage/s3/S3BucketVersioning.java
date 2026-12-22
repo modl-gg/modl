@@ -1,5 +1,8 @@
 package gg.modl.backend.storage.s3;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.atomic.AtomicReference;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -15,29 +18,37 @@ final class S3BucketVersioning {
     private static final String NOT_IMPLEMENTED_CODE = "NotImplemented";
     private static final int FORBIDDEN_STATUS = 403;
     private static final String ACCESS_DENIED_CODE = "AccessDenied";
+    private static final int READ_ATTEMPTS = 2;
+    static final Duration DENIED_RECHECK = Duration.ofHours(1);
 
     private final S3Client client;
     private final String bucket;
-    private final AtomicReference<@Nullable State> known = new AtomicReference<>();
+    private final Clock clock;
+    private final AtomicReference<@Nullable Known> known = new AtomicReference<>();
 
-    S3BucketVersioning(S3Client client, String bucket) {
+    S3BucketVersioning(S3Client client, String bucket, Clock clock) {
         this.client = client;
         this.bucket = bucket;
+        this.clock = clock;
     }
 
     State state() {
-        try {
-            return read();
-        } catch (SdkException e) {
-            log.debug("Could not read the versioning state of bucket {}", bucket, e);
-            return State.UNAVAILABLE;
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return read();
+            } catch (SdkException e) {
+                log.debug("Could not read the versioning state of bucket {} (attempt {})", bucket, attempt, e);
+                if (attempt >= READ_ATTEMPTS) {
+                    return State.UNAVAILABLE;
+                }
+            }
         }
     }
 
     State read() {
-        State cached = known.get();
-        if (cached != null) {
-            return cached;
+        Known cached = known.get();
+        if (cached != null && cached.validAt(clock.instant())) {
+            return cached.state();
         }
         try {
             BucketVersioningStatus status = client.getBucketVersioning(GetBucketVersioningRequest.builder().bucket(bucket).build()).status();
@@ -51,6 +62,7 @@ final class S3BucketVersioning {
                 return State.UNVERSIONED;
             }
             if (isAccessDenied(e)) {
+                known.set(new Known(State.DENIED, clock.instant().plus(DENIED_RECHECK)));
                 return State.DENIED;
             }
             throw e;
@@ -58,7 +70,7 @@ final class S3BucketVersioning {
     }
 
     private State remember(State state) {
-        known.compareAndSet(null, state);
+        known.set(new Known(state, null));
         return state;
     }
 
@@ -68,6 +80,12 @@ final class S3BucketVersioning {
 
     private static boolean isNotImplemented(S3Exception exception) {
         return exception.statusCode() == NOT_IMPLEMENTED_STATUS || NOT_IMPLEMENTED_CODE.equals(S3Errors.errorCode(exception));
+    }
+
+    private record Known(State state, @Nullable Instant recheckAt) {
+        boolean validAt(Instant now) {
+            return recheckAt == null || now.isBefore(recheckAt);
+        }
     }
 
     enum State {

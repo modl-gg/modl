@@ -18,12 +18,14 @@ import gg.modl.backend.storage.OwnershipMarker;
 import gg.modl.backend.storage.StorageUnreachableException;
 import gg.modl.backend.storage.StoredObjectExistsException;
 import gg.modl.backend.storage.UploadTarget;
+import gg.modl.backend.support.MutableClock;
 import java.io.ByteArrayInputStream;
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.UnknownHostException;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Iterator;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -255,17 +257,23 @@ class S3ObjectStorageTest {
     }
 
     @Test
-    void anUnreadableVersioningStateIsAnnouncedOnceAndReadAgainLater() {
+    void aDeniedVersioningStateIsAnnouncedOnceAndReadAgainOnlyAfterTheRecheck() {
+        MutableClock clock = new MutableClock(Instant.parse("2026-12-01T00:00:00Z"));
+        S3ObjectStorage clocked = new S3ObjectStorage(client, presigner, BUCKET, "http://cdn.example.test/modl", clock, notice);
         when(client.getBucketVersioning(any(GetBucketVersioningRequest.class))).thenThrow(S3Exception.builder()
             .statusCode(403)
             .awsErrorDetails(AwsErrorDetails.builder().errorCode("AccessDenied").build())
             .build());
 
-        assertThat(storage.readVersioningState()).isEqualTo(S3BucketVersioning.State.DENIED);
-        assertThat(storage.deleteAll(List.of("modl_instance/a"))).isEmpty();
-        assertThat(storage.deleteAll(List.of("modl_instance/b"))).isEmpty();
+        assertThat(clocked.readVersioningState()).isEqualTo(S3BucketVersioning.State.DENIED);
+        assertThat(clocked.deleteAll(List.of("modl_instance/a"))).isEmpty();
+        assertThat(clocked.deleteAll(List.of("modl_instance/b"))).isEmpty();
+        verify(client, times(1)).getBucketVersioning(any(GetBucketVersioningRequest.class));
 
-        verify(client, times(3)).getBucketVersioning(any(GetBucketVersioningRequest.class));
+        clock.advance(S3BucketVersioning.DENIED_RECHECK);
+        assertThat(clocked.deleteAll(List.of("modl_instance/c"))).isEmpty();
+
+        verify(client, times(2)).getBucketVersioning(any(GetBucketVersioningRequest.class));
         verify(notice, times(1)).publish(anyString(), any(Object[].class));
         verify(client, never()).listObjectVersions(any(ListObjectVersionsRequest.class));
     }
@@ -279,6 +287,38 @@ class S3ObjectStorageTest {
 
         verify(notice, never()).publish(anyString(), any(Object[].class));
         verify(client, never()).listObjectVersions(any(ListObjectVersionsRequest.class));
+    }
+
+    @Test
+    void aVersioningReadThatFailsOnceIsTriedAgainSoTheVersionsArePurged() {
+        when(client.getBucketVersioning(any(GetBucketVersioningRequest.class)))
+            .thenThrow(SdkClientException.create("connection reset"))
+            .thenReturn(GetBucketVersioningResponse.builder().status(BucketVersioningStatus.ENABLED).build());
+        when(client.listObjectVersions(any(ListObjectVersionsRequest.class))).thenReturn(ListObjectVersionsResponse.builder().isTruncated(false).build());
+
+        assertThat(storage.deleteAll(List.of("modl_instance/a"))).isEmpty();
+
+        verify(client, times(2)).getBucketVersioning(any(GetBucketVersioningRequest.class));
+        verify(client).listObjectVersions(any(ListObjectVersionsRequest.class));
+    }
+
+    @Test
+    void anUnreachableVersioningStateIsNotCached() {
+        when(client.getBucketVersioning(any(GetBucketVersioningRequest.class)))
+            .thenThrow(SdkClientException.create("connect timed out"));
+
+        storage.deleteAll(List.of("modl_instance/a"));
+        storage.deleteAll(List.of("modl_instance/b"));
+
+        verify(client, times(4)).getBucketVersioning(any(GetBucketVersioningRequest.class));
+    }
+
+    @Test
+    void anEmptyDeleteAsksTheBucketNothing() {
+        assertThat(storage.deleteAll(List.of())).isEmpty();
+
+        verify(client, never()).getBucketVersioning(any(GetBucketVersioningRequest.class));
+        verify(client, never()).deleteObjects(any(DeleteObjectsRequest.class));
     }
 
     @Test
