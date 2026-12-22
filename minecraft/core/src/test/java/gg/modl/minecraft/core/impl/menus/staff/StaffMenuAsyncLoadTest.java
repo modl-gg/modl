@@ -204,7 +204,7 @@ class StaffMenuAsyncLoadTest {
         services = TestPluginServices.install(cache);
         return new FakePlatform() {
             @Override
-            public AbstractPlayer getAbstractPlayer(UUID uuid, boolean queryMojang) {
+            public AbstractPlayer getAbstractPlayer(UUID uuid) {
                 return new AbstractPlayer(uuid, "ModlStaff", true);
             }
         }.autoRunMainThread(false);

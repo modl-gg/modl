@@ -8,8 +8,8 @@ import java.util.UUID;
 
 public interface PlayerLookup {
     boolean isOnline(UUID uuid);
-    @Nullable AbstractPlayer getAbstractPlayer(UUID uuid, boolean queryMojang);
-    @Nullable AbstractPlayer getAbstractPlayer(String username, boolean queryMojang);
+    @Nullable AbstractPlayer getAbstractPlayer(UUID uuid);
+    @Nullable AbstractPlayer getAbstractPlayer(String username);
     Collection<AbstractPlayer> getOnlinePlayers();
     @Nullable AbstractPlayer getPlayer(UUID uuid);
 }

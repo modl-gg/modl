@@ -185,7 +185,7 @@ public final class MemberActionExecutor {
         if (kind.carriesTarget() && origin == ActionOrigin.NETWORK && !isOnMember(target, action.getMemberName())) {
             return Optional.empty();
         }
-        return Optional.ofNullable(platform.getAbstractPlayer(target, false));
+        return Optional.ofNullable(platform.getAbstractPlayer(target));
     }
 
     private MemberActionOutcome runProxyCommand(MemberAction action, String commandLine) {

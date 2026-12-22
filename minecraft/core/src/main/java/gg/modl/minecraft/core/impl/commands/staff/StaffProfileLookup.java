@@ -28,7 +28,7 @@ final class StaffProfileLookup {
                 playerQuery,
                 () -> httpClient.lookupPlayerProfile(PlayerLookupRequest.builder().query(playerQuery).build()),
                 httpClient::getPlayerProfile,
-                query -> platform.getAbstractPlayer(query, false)
+                query -> platform.getAbstractPlayer(query)
         );
     }
 

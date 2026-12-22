@@ -272,7 +272,7 @@ public class PluginLoader {
         this.updateNotice = new UpdateNotice(logger);
 
         PlayerLookupService playerLookup = new PlayerLookupService(platform, httpClientHolder,
-                asyncCommandExecutor::executeOrReject, queryMojang);
+                asyncCommandExecutor::executeOrReject, name -> MojangProfiles.client().getSync(name), queryMojang);
         this.playerLookupService = playerLookup;
         PlayerTargets playerTargets = new PlayerTargets(playerLookup, platform, this.localeManager);
 

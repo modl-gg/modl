@@ -16,6 +16,7 @@ import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.command.PlayerTargets;
+import gg.modl.minecraft.core.integration.mojang.WebPlayer;
 import gg.modl.minecraft.core.player.PlayerLookupService;
 import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.staff.action.StaffActionGate;
@@ -91,7 +92,7 @@ class KickCommandTest {
                 .put(ApiFailures.PLAYER_NOT_ONLINE_KEY, NOT_ONLINE);
         HttpClientHolder httpClient = TestHttpClients.connected(client);
         PlayerTargets targets = new PlayerTargets(
-                new PlayerLookupService(platform, httpClient, Runnable::run, false), platform, localeManager);
+                new PlayerLookupService(platform, httpClient, Runnable::run, name -> WebPlayer.invalid(), false), platform, localeManager);
         Lamp<CommandActor> lamp = gatedLamp(cache, localeManager);
         lamp.register(new KickCommand(httpClient, platform, cache, localeManager, targets));
 

@@ -112,21 +112,15 @@ public final class ModdedPlatform implements Platform {
     }
 
     @Override
-    public @Nullable AbstractPlayer getAbstractPlayer(UUID uuid, boolean queryMojang) {
+    public @Nullable AbstractPlayer getAbstractPlayer(UUID uuid) {
         ServerPlayer player = onlinePlayer(uuid);
-        if (player != null) return toAbstractPlayer(player);
-        MinecraftServer running = server.current();
-        if (!queryMojang || running == null) return null;
-        return Profiles.known(running, uuid);
+        return player != null ? toAbstractPlayer(player) : null;
     }
 
     @Override
-    public @Nullable AbstractPlayer getAbstractPlayer(String username, boolean queryMojang) {
-        MinecraftServer running = server.current();
-        if (running == null) return null;
+    public @Nullable AbstractPlayer getAbstractPlayer(String username) {
         ServerPlayer player = server.player(username);
-        if (player != null) return toAbstractPlayer(player);
-        return queryMojang ? Profiles.known(running, username) : null;
+        return player != null ? toAbstractPlayer(player) : null;
     }
 
     @Override
@@ -138,7 +132,7 @@ public final class ModdedPlatform implements Platform {
 
     @Override
     public @Nullable AbstractPlayer getPlayer(UUID uuid) {
-        return getAbstractPlayer(uuid, false);
+        return getAbstractPlayer(uuid);
     }
 
     @Override

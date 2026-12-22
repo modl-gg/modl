@@ -25,7 +25,6 @@ import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
 import lombok.Setter;
 import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import java.util.function.Consumer;
@@ -155,29 +154,15 @@ public class SpigotPlatform implements Platform {
     }
 
     @Override
-    public @Nullable AbstractPlayer getAbstractPlayer(UUID uuid, boolean queryMojang) {
+    public @Nullable AbstractPlayer getAbstractPlayer(UUID uuid) {
         Player player = Bukkit.getPlayer(uuid);
-        if (player != null) return toAbstractPlayer(player);
-
-        if (!queryMojang) return null;
-        return offlineProfile(uuid, Bukkit.getOfflinePlayer(uuid));
+        return player != null ? toAbstractPlayer(player) : null;
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public @Nullable AbstractPlayer getAbstractPlayer(String username, boolean queryMojang) {
+    public @Nullable AbstractPlayer getAbstractPlayer(String username) {
         Player player = Bukkit.getPlayerExact(username);
-        if (player != null) return toAbstractPlayer(player);
-
-        if (!queryMojang) return null;
-        OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(username);
-        if (!offlinePlayer.hasPlayedBefore()) return null;
-        return offlineProfile(offlinePlayer.getUniqueId(), offlinePlayer);
-    }
-
-    private static @Nullable AbstractPlayer offlineProfile(UUID uuid, OfflinePlayer offlinePlayer) {
-        String name = offlinePlayer.getName();
-        return name == null ? null : new AbstractPlayer(uuid, name, false);
+        return player != null ? toAbstractPlayer(player) : null;
     }
 
     @Override
@@ -195,7 +180,7 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public @Nullable AbstractPlayer getPlayer(UUID uuid) {
-        return getAbstractPlayer(uuid, false);
+        return getAbstractPlayer(uuid);
     }
 
     @Override

@@ -52,7 +52,7 @@ public class StaffListCommand {
         }
 
         UUID viewerUuid = actor.uniqueId();
-        AbstractPlayer viewer = platform.getAbstractPlayer(viewerUuid, false);
+        AbstractPlayer viewer = platform.getAbstractPlayer(viewerUuid);
         String viewerName = viewer != null ? viewer.getName() : viewerUuid.toString();
         boolean isAdmin = PermissionUtil.hasAnyPermission(actor, cache,
                 Permissions.SETTINGS_VIEW, Permissions.SETTINGS_MODIFY);

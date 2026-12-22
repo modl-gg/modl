@@ -43,14 +43,14 @@ public class ReportCommand {
             return;
         }
 
-        AbstractPlayer reporter = platform.getAbstractPlayer(actor.uniqueId(), false);
+        AbstractPlayer reporter = platform.getAbstractPlayer(actor.uniqueId());
 
         if (reporter == null) {
             ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
             return;
         }
 
-        AbstractPlayer targetPlayer = platform.getAbstractPlayer(target.value(), false);
+        AbstractPlayer targetPlayer = platform.getAbstractPlayer(target.value());
         if (targetPlayer == null || !targetPlayer.isOnline()) {
             ChatTextActor.reply(actor, localeManager.text("messages.player_not_online"));
             return;

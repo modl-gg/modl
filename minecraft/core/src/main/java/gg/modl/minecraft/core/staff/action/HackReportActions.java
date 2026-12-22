@@ -32,7 +32,7 @@ public final class HackReportActions {
     public void report(StaffActor actor, AbstractPlayer target, @Nullable String details) {
         CommandActor commandActor = actor.commandActor();
         Platform platform = context.getPlatform();
-        AbstractPlayer reporter = platform.getAbstractPlayer(actor.uuid(), false);
+        AbstractPlayer reporter = platform.getAbstractPlayer(actor.uuid());
         if (reporter == null) {
             context.reply(actor, "general.player_not_found");
             return;

@@ -144,13 +144,13 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
-    public @Nullable AbstractPlayer getAbstractPlayer(UUID uuid, boolean queryMojang) {
+    public @Nullable AbstractPlayer getAbstractPlayer(UUID uuid) {
         ProxiedPlayer player = ProxyServer.getInstance().getPlayer(uuid);
         return player != null ? toAbstractPlayer(player) : null;
     }
 
     @Override
-    public @Nullable AbstractPlayer getAbstractPlayer(String username, boolean queryMojang) {
+    public @Nullable AbstractPlayer getAbstractPlayer(String username) {
         ProxiedPlayer player = ProxyServer.getInstance().getPlayer(username);
         return player != null ? toAbstractPlayer(player) : null;
     }
@@ -176,7 +176,7 @@ public class BungeePlatform implements Platform {
 
     @Override
     public @Nullable AbstractPlayer getPlayer(UUID uuid) {
-        return getAbstractPlayer(uuid, false);
+        return getAbstractPlayer(uuid);
     }
 
     @Override

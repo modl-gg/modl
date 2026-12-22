@@ -15,6 +15,7 @@ import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.command.PlayerTargets;
+import gg.modl.minecraft.core.integration.mojang.WebPlayer;
 import gg.modl.minecraft.core.player.PlayerLookupService;
 import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.staff.action.StaffActionGate;
@@ -60,7 +61,7 @@ class PunishCommandTest {
                 .put("general.punishment_issued", "Issued {type} on {target}");
         HttpClientHolder httpClient = TestHttpClients.connected(answering(requests));
         PlayerTargets targets = new PlayerTargets(
-                new PlayerLookupService(platform, httpClient, Runnable::run, false), platform, localeManager);
+                new PlayerLookupService(platform, httpClient, Runnable::run, name -> WebPlayer.invalid(), false), platform, localeManager);
         PunishCommand punishCommand = new PunishCommand(httpClient, platform, cache, localeManager, targets);
         punishCommand.updatePunishmentTypesCache(Collections.singletonList(cheating()));
         Lamp<CommandActor> lamp = gatedLamp(cache, localeManager);

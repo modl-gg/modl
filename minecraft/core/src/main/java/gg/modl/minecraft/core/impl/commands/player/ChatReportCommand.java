@@ -34,7 +34,7 @@ public class ChatReportCommand {
     public void chatReport(CommandActor actor, PlayerName target) {
         if (ticketUtil.checkCooldown(actor, TicketKind.CHAT_REPORT)) return;
 
-        AbstractPlayer reporter = platform.getAbstractPlayer(actor.uniqueId(), false);
+        AbstractPlayer reporter = platform.getAbstractPlayer(actor.uniqueId());
 
         if (reporter == null) {
             ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));

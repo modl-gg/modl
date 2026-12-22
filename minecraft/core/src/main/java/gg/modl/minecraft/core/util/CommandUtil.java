@@ -28,7 +28,7 @@ public final class CommandUtil {
         String panelName = cache.getStaffDisplayName(actor.uniqueId());
         if (panelName != null)
             return panelName;
-        AbstractPlayer player = platform.getAbstractPlayer(actor.uniqueId(), false);
+        AbstractPlayer player = platform.getAbstractPlayer(actor.uniqueId());
         return player != null ? player.getUsername() : actor.name();
     }
 

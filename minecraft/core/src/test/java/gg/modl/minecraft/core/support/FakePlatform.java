@@ -223,12 +223,12 @@ public class FakePlatform implements Platform {
     }
 
     @Override
-    public AbstractPlayer getAbstractPlayer(UUID uuid, boolean queryMojang) {
+    public AbstractPlayer getAbstractPlayer(UUID uuid) {
         return playersByUuid.get(uuid);
     }
 
     @Override
-    public AbstractPlayer getAbstractPlayer(String username, boolean queryMojang) {
+    public AbstractPlayer getAbstractPlayer(String username) {
         return playersByName.get(username);
     }
 
