@@ -330,11 +330,10 @@ public class JooqPlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public Set<String> findOnlineUuids(@Nullable String sessionServerNameOrNull) {
+    public Set<String> findAllOnlineUuids() {
         return Set.copyOf(dsl.select(PLAYERS.MINECRAFT_UUID)
             .from(PLAYERS)
             .where(PLAYERS.IS_ONLINE.eq(true))
-            .and(PlayerSessionRows.ownedBy(sessionServerNameOrNull).orElse(DSL.noCondition()))
             .fetch(PLAYERS.MINECRAFT_UUID));
     }
 

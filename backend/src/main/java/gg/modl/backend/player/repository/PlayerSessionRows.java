@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
@@ -44,16 +43,16 @@ final class PlayerSessionRows {
         Set<String> present = new LinkedHashSet<>();
         report.presentUuids().forEach(uuid -> present.add(PlayerColumns.uuid(uuid)));
         List<SessionChange> changes = new ArrayList<>();
-        ownedBy(report.serverName()).ifPresent(owned -> selectSessions()
+        selectSessions()
             .where(PLAYERS.IS_ONLINE.eq(true))
-            .and(owned)
+            .and(ownedBy(report.serverName()))
             .and(settled(PLAYERS.LAST_LOGIN_AT, report.settledBefore()))
             .fetch()
             .forEach(online -> {
                 if (!present.contains(online.value2())) {
                     changes.add(SessionChange.of(Kind.END, online));
                 }
-            }));
+            });
         changes.addAll(InClauseChunks.collect(present, chunk -> selectSessions()
             .where(PLAYERS.MINECRAFT_UUID.in(chunk))
             .and(PLAYERS.IS_ONLINE.eq(false))
@@ -103,9 +102,9 @@ final class PlayerSessionRows {
             .execute();
     }
 
-    static Optional<Condition> ownedBy(@Nullable String serverName) {
-        return Optional.ofNullable(PlayerColumns.fitOrNull(PLAYERS.SESSION_SERVER_NAME, serverName))
-            .map(PLAYERS.SESSION_SERVER_NAME::eq);
+    private static Condition ownedBy(@Nullable String serverName) {
+        String owner = PlayerColumns.fitOrNull(PLAYERS.SESSION_SERVER_NAME, serverName);
+        return owner == null ? PLAYERS.SESSION_SERVER_NAME.isNull() : PLAYERS.SESSION_SERVER_NAME.eq(owner);
     }
 
     private static Condition settled(Field<Instant> moment, Instant settledBefore) {

@@ -29,7 +29,7 @@ public class ImportedPunishmentEnforcement {
     }
 
     private void enforceOnOnlinePlayers(Server server, List<ImportedPunishment> imported) {
-        Set<String> online = playerRepository.findOnlineUuids(null);
+        Set<String> online = playerRepository.findAllOnlineUuids();
         List<String> ofOnlinePlayers = imported.stream()
             .filter(punishment -> online.contains(punishment.minecraftUuid()))
             .map(ImportedPunishment::punishmentId)

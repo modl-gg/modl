@@ -508,15 +508,15 @@ class PlayerRepositoryContractTest {
 
             assertThat(players.updateLastServer(uuid, "lobby")).isTrue();
 
-            assertThat(players.findOnlineUuids("proxy")).containsExactly(uuid);
-            assertThat(players.findOnlineUuids("lobby")).isEmpty();
+            assertThat(onlineOn(database, "proxy")).containsExactly(uuid);
+            assertThat(onlineOn(database, "lobby")).isEmpty();
             assertThat(header(database, id).getLastServerName()).isEqualTo("lobby");
             assertThat(header(database, id).getSessionServerName()).isEqualTo("proxy");
 
             players.recordLogin(new LoginUpdate(uuid, "Steve", null, null, "proxy-two", null, NOW.plusSeconds(60), Presence.OPEN));
 
-            assertThat(players.findOnlineUuids("proxy")).isEmpty();
-            assertThat(players.findOnlineUuids("proxy-two")).containsExactly(uuid);
+            assertThat(onlineOn(database, "proxy")).isEmpty();
+            assertThat(onlineOn(database, "proxy-two")).containsExactly(uuid);
         }
     }
 
@@ -533,14 +533,14 @@ class PlayerRepositoryContractTest {
             String lobby = uuid("lobby").toString();
             players.recordLogin(new LoginUpdate(lobby, "lobby", null, null, "lobby", null, NOW, Presence.OPEN));
 
-            assertThat(players.findOnlineUuids("hub")).containsExactlyInAnyOrderElementsOf(hub);
-            assertThat(players.findOnlineUuids(null)).hasSize(511);
+            assertThat(onlineOn(database, "hub")).containsExactlyInAnyOrderElementsOf(hub);
+            assertThat(players.findAllOnlineUuids()).hasSize(511);
             assertThat(players.findOnline(null, 5)).hasSize(5);
             assertThat(allOnlineInPagesOf(players, 200)).hasSize(511).doesNotHaveDuplicates();
 
             assertThat(players.reconcileSessions(settled(Set.of(), "hub", NOW.plusSeconds(7)))).hasSize(510);
             assertThat(players.reconcileSessions(settled(Set.of(), "hub", NOW.plusSeconds(20)))).isEmpty();
-            assertThat(players.findOnlineUuids(null)).isEqualTo(Set.of(lobby));
+            assertThat(players.findAllOnlineUuids()).isEqualTo(Set.of(lobby));
             assertThat(players.findByMinecraftUuids(hub.subList(0, 1)).getFirst().data().totalPlaytimeSeconds())
                 .isEqualTo(7L);
         }
@@ -560,14 +560,14 @@ class PlayerRepositoryContractTest {
 
             assertThat(players.reconcileSessions(settled(Set.of(), "hub", NOW.plusSeconds(30)))).hasSize(505);
 
-            assertThat(players.findOnlineUuids(null)).isEmpty();
+            assertThat(players.findAllOnlineUuids()).isEmpty();
             Map<String, Long> playtime = new LinkedHashMap<>();
             players.findByMinecraftUuids(expectedPlaytime.keySet()).forEach(player ->
                 playtime.put(player.getMinecraftUuid().toString(), player.data().totalPlaytimeSeconds().longValue()));
             assertThat(playtime).containsExactlyInAnyOrderEntriesOf(expectedPlaytime);
 
             assertThat(players.reconcileSessions(settled(expectedPlaytime.keySet(), "hub", NOW.plusSeconds(60)))).hasSize(505);
-            assertThat(players.findOnlineUuids("hub")).hasSize(505);
+            assertThat(onlineOn(database, "hub")).hasSize(505);
             assertThat(players.reconcileSessions(settled(Set.of(), "hub", NOW.plusSeconds(90)))).hasSize(505);
 
             Map<String, Long> resumedPlaytime = new LinkedHashMap<>();
@@ -597,7 +597,7 @@ class PlayerRepositoryContractTest {
             assertThat(players.hasSessionChanges(report)).isTrue();
             assertThat(players.reconcileSessions(report)).containsExactlyInAnyOrder(stays, left);
 
-            assertThat(players.findOnlineUuids("proxy")).containsExactly(stays);
+            assertThat(onlineOn(database, "proxy")).containsExactly(stays);
             PlayersRecord resumed = header(database, staysId);
             assertThat(resumed.getSessionServerName()).isEqualTo("proxy");
             assertThat(resumed.getLastLoginAt()).isEqualTo(NOW);
@@ -608,24 +608,29 @@ class PlayerRepositoryContractTest {
     }
 
     @SqlContractTest
-    void aReportWithoutAServerNameEndsNoSessionAndOnlyResumesTheListedPlayers(DialectTarget target) {
+    void aReportWithoutAServerNameOwnsOnlyTheSessionsWithoutAServer(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PlayerRepository players = PlayerRepositories.on(database).players();
             String lobby = uuid("Lobby").toString();
             String survival = uuid("Survival").toString();
             String returning = uuid("Returning").toString();
+            String nameless = uuid("Nameless").toString();
             players.recordLogin(new LoginUpdate(lobby, "Lobby", null, null, "lobby", null, NOW, Presence.OPEN));
             players.recordLogin(new LoginUpdate(survival, "Survival", null, null, "survival", null, NOW, Presence.OPEN));
             players.recordLogin(new LoginUpdate(returning, "Returning", null, null, "lobby", null, NOW, Presence.OPEN));
+            players.recordLogin(new LoginUpdate(nameless, "Nameless", null, null, null, null, NOW, Presence.OPEN));
             assertThat(players.reconcileSessions(settled(Set.of(lobby, survival), "lobby", NOW.plusSeconds(30))))
                 .containsExactly(returning);
 
-            assertThat(players.reconcileSessions(new SessionReport(Set.of(lobby, returning), null,
+            assertThat(players.reconcileSessions(new SessionReport(Set.of(lobby, returning, nameless), null,
                 NOW.plusSeconds(60), NOW.plusSeconds(60)))).containsExactly(returning);
-            assertThat(players.reconcileSessions(new SessionReport(Set.of(lobby), " ",
-                NOW.plusSeconds(90), NOW.plusSeconds(90)))).isEmpty();
+            assertThat(onlineWithoutServer(database)).containsExactlyInAnyOrder(returning, nameless);
 
-            assertThat(players.findOnlineUuids(null)).containsExactlyInAnyOrder(lobby, survival, returning);
+            assertThat(players.reconcileSessions(new SessionReport(Set.of(lobby), " ",
+                NOW.plusSeconds(90), NOW.plusSeconds(90)))).containsExactlyInAnyOrder(returning, nameless);
+
+            assertThat(players.findAllOnlineUuids()).containsExactlyInAnyOrder(lobby, survival);
+            assertThat(onlineWithoutServer(database)).isEmpty();
         }
     }
 
@@ -687,7 +692,7 @@ class PlayerRepositoryContractTest {
             assertThat(players.reconcileSessions(settled(Set.of(), "proxy", NOW.plusSeconds(60)))).isEmpty();
 
             assertThat(header(database, elsewhereId).getSessionServerName()).isEqualTo("proxy-two");
-            assertThat(players.findOnlineUuids("proxy-two")).containsExactly(elsewhere);
+            assertThat(onlineOn(database, "proxy-two")).containsExactly(elsewhere);
         }
     }
 
@@ -944,6 +949,20 @@ class PlayerRepositoryContractTest {
 
     private static SessionReport settled(Set<String> present, String serverName, Instant at) {
         return new SessionReport(present, serverName, at, at);
+    }
+
+    private static Set<String> onlineOn(SqlTestDatabase database, String serverName) {
+        return Set.copyOf(database.dsl().select(PLAYERS.MINECRAFT_UUID).from(PLAYERS)
+            .where(PLAYERS.IS_ONLINE.eq(true))
+            .and(PLAYERS.SESSION_SERVER_NAME.eq(serverName))
+            .fetch(PLAYERS.MINECRAFT_UUID));
+    }
+
+    private static Set<String> onlineWithoutServer(SqlTestDatabase database) {
+        return Set.copyOf(database.dsl().select(PLAYERS.MINECRAFT_UUID).from(PLAYERS)
+            .where(PLAYERS.IS_ONLINE.eq(true))
+            .and(PLAYERS.SESSION_SERVER_NAME.isNull())
+            .fetch(PLAYERS.MINECRAFT_UUID));
     }
 
     private static PlayersRecord header(SqlTestDatabase database, String id) {

@@ -58,7 +58,7 @@ public interface PlayerRepository {
 
     boolean withdrawRefusedLogin(String playerId, Instant loggedInAt);
 
-    Set<String> findOnlineUuids(@Nullable String sessionServerNameOrNull);
+    Set<String> findAllOnlineUuids();
 
     boolean hasSessionChanges(SessionReport report);
 
