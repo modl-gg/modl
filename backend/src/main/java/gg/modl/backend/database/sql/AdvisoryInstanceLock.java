@@ -252,7 +252,8 @@ final class AdvisoryInstanceLock implements InstanceLock {
         if (holder.isEmpty()) {
             return Attempt.RETRY;
         }
-        if (!holder.get().equals(ownSession)) {
+        LockHolder previous = ownSession;
+        if (previous == null || !fresh.isSameSession(previous, holder.get())) {
             return Attempt.HELD_ELSEWHERE;
         }
         log.warn("The database lock is still held by this server's previous lock session; ending that session");

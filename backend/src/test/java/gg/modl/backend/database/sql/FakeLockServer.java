@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.LongStream;
 import javax.sql.DataSource;
 
 final class FakeLockServer {
@@ -22,12 +23,17 @@ final class FakeLockServer {
     private static final String KILL = "KILL ";
     private static final String DATABASE_NAME_QUERY = "SELECT DATABASE(), @@lower_case_table_names";
     private static final String DATABASE = "modl";
+    private static final String UPTIME_QUERY = "SHOW GLOBAL STATUS LIKE 'Uptime'";
+    private static final long UPTIME_SECONDS = 600;
+    private static final long FIRST_START_SECONDS = 1_800_000_000L;
+    private static final long RESTART_GAP_SECONDS = 3_600;
 
     private final AtomicLong sessions = new AtomicLong();
     private final Set<Long> brokenClients = ConcurrentHashMap.newKeySet();
     private final Map<Long, BlockedCheck> blockedOwnershipChecks = new ConcurrentHashMap<>();
     @Nullable
     private volatile Long holder;
+    private final AtomicLong startedSeconds = new AtomicLong(FIRST_START_SECONDS);
 
     DataSource connections() {
         return proxy(DataSource.class, (proxy, method, arguments) -> switch (method.getName()) {
@@ -42,6 +48,12 @@ final class FakeLockServer {
     }
 
     void takeLockFor(long session) {
+        holder = session;
+    }
+
+    void restartWithLockTakenBy(long session) {
+        LongStream.rangeClosed(1, sessions.get()).forEach(brokenClients::add);
+        startedSeconds.addAndGet(RESTART_GAP_SECONDS);
         holder = session;
     }
 
@@ -99,17 +111,22 @@ final class FakeLockServer {
         requireReachable(session);
         return switch (sql) {
             case DATABASE_NAME_QUERY -> databaseName();
-            case "SELECT CONNECTION_ID()" -> row(session);
+            case "SELECT CONNECTION_ID(), UNIX_TIMESTAMP()" -> row(session, now());
+            case UPTIME_QUERY -> row(null, UPTIME_SECONDS);
             case "SELECT GET_LOCK(?, 0)" -> row(grant(session) ? 1L : 0L);
             case OWNERSHIP_QUERY -> {
                 awaitIfBlocked(session);
                 requireReachable(session);
                 yield row(Long.valueOf(session).equals(holder) ? 1L : 0L);
             }
-            case "SELECT IS_USED_LOCK(?)" -> row(holder);
+            case "SELECT IS_USED_LOCK(?), UNIX_TIMESTAMP()" -> row(holder, now());
             case "SELECT RELEASE_LOCK(?)" -> row(release(session) ? 1L : 0L);
             default -> throw new UnsupportedOperationException(sql);
         };
+    }
+
+    private long now() {
+        return startedSeconds.get() + UPTIME_SECONDS;
     }
 
     private synchronized boolean grant(long session) {
@@ -171,6 +188,10 @@ final class FakeLockServer {
     }
 
     private static ResultSet row(@Nullable Long value) {
+        return row(value, null);
+    }
+
+    private static ResultSet row(@Nullable Long value, @Nullable Long second) {
         boolean[] consumed = {false};
         boolean[] lastWasNull = {false};
         return proxy(ResultSet.class, (proxy, method, arguments) -> switch (method.getName()) {
@@ -180,8 +201,9 @@ final class FakeLockServer {
                 yield first;
             }
             case "getLong" -> {
-                lastWasNull[0] = value == null;
-                yield value == null ? 0L : value;
+                Long column = (int) arguments[0] == 1 ? value : second;
+                lastWasNull[0] = column == null;
+                yield column == null ? 0L : column;
             }
             case "getBoolean" -> {
                 lastWasNull[0] = value == null;

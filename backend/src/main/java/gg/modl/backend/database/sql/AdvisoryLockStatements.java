@@ -45,6 +45,10 @@ interface AdvisoryLockStatements {
 
     Optional<LockHolder> holder(Connection connection) throws SQLException;
 
+    default boolean sameSession(LockHolder recorded, LockHolder seen) {
+        return recorded.equals(seen);
+    }
+
     void terminate(Connection connection, LockHolder holder) throws SQLException;
 
     void unlock(Connection connection) throws SQLException;

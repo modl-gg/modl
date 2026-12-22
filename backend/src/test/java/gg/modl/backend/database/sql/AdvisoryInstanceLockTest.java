@@ -78,6 +78,20 @@ class AdvisoryInstanceLockTest {
     }
 
     @Test
+    void aReusedSessionIdAfterADatabaseRestartIsAnotherInstanceAndIsNeverEnded() {
+        AdvisoryInstanceLock lock = acquire();
+        server.restartWithLockTakenBy(FIRST_SESSION);
+
+        lock.heartbeat();
+        lock.heartbeat();
+
+        assertEquals(InstanceFence.State.FENCED, fence.state());
+        assertEquals(FIRST_SESSION, server.holder());
+        verify(notice).publish(AdvisoryInstanceLock.LOST_NOTICE);
+        lock.destroy();
+    }
+
+    @Test
     void destroyReturnsWhileAHeartbeatIsStuckAndTheLockIsReleasedAfterIt() throws Exception {
         CountDownLatch driversReleased = new CountDownLatch(1);
         AdvisoryInstanceLock lock = acquire(new LockRelease(tracker, driversReleased::countDown), TIMING);
