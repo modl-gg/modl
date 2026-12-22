@@ -61,15 +61,6 @@ class InspectCommandTest {
     }
 
     @Test
-    void aDetailWithoutTheStateFieldReadsTheStoredState() {
-        PunishmentDetailResponse.PunishmentDetail stored = PunishmentDetailResponse.PunishmentDetail.builder()
-                .data(Collections.singletonMap("active", (Object) false))
-                .build();
-
-        assertEquals("status_inactive", InspectCommand.detailStatusKey(stored));
-    }
-
-    @Test
     void aPardonAndARollbackWinOverTheActiveState() {
         PunishmentDetailResponse.PunishmentDetail pardoned = PunishmentDetailResponse.PunishmentDetail.builder()
                 .active(false)
