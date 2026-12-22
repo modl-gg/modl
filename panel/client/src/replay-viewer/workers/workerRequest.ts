@@ -44,9 +44,13 @@ export async function requestFromWorker<E extends WorkerEndpoint, M, R>(request:
     worker.addEventListener('messageerror', () => { reply.reject(request.failure('undeliverable')); });
     worker.addEventListener('message', (event) => {
       if (settled) return;
-      const message = event instanceof MessageEvent ? request.parse(event.data) : null;
-      if (message === null) reply.reject(request.failure('unexpected'));
-      else request.receive(message, reply);
+      try {
+        const message = event instanceof MessageEvent ? request.parse(event.data) : null;
+        if (message === null) reply.reject(request.failure('unexpected'));
+        else request.receive(message, reply);
+      } catch {
+        reply.reject(request.failure('unexpected'));
+      }
     });
     request.send(worker);
   });
