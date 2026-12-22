@@ -8,6 +8,7 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import io.github.bucket4j.Bucket;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -27,6 +28,8 @@ public class RateLimitConfig {
 
     private final BucketPool bucketPool;
 
+    private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS");
+    private static final Set<String> TICKET_TRIAGE_METHODS = Set.of("PATCH", "DELETE");
     private static final Set<String> HEAVY_PANEL_WRITE_PATTERNS = Set.of(
         "/staff/invite", "/settings", "/find-linked", "/staff-security"
     );
@@ -207,7 +210,7 @@ public class RateLimitConfig {
 
     private boolean isHeavyOperation(String path, String method, Set<String> writePatterns, Set<String> anyMethodPatterns) {
         if (isWriteMethod(method)) {
-            if (path.contains("/tickets") && !path.contains("/replies")) {
+            if (path.contains("/tickets") && !isTicketTriage(path, method)) {
                 return true;
             }
             for (String pattern : writePatterns) {
@@ -228,8 +231,12 @@ public class RateLimitConfig {
         return "POST".equalsIgnoreCase(method) && REPLAY_SHARES.matches(PathContainer.parsePath(path, DECODED_PATH));
     }
 
-    private boolean isWriteMethod(String method) {
-        return "POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method);
+    private static boolean isWriteMethod(String method) {
+        return !READ_METHODS.contains(method.toUpperCase(Locale.ROOT));
+    }
+
+    private static boolean isTicketTriage(String path, String method) {
+        return path.contains("/replies") || TICKET_TRIAGE_METHODS.contains(method.toUpperCase(Locale.ROOT));
     }
 
     public enum RateLimitTier {
