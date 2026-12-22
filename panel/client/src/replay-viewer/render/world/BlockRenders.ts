@@ -1,5 +1,5 @@
 import type { AtlasSprite } from './Atlas.ts';
-import { type BakedBlock, type BlockLibrary, MISSING_SPRITE } from './BlockLibrary.ts';
+import { type BakedBlock, type BlockLibrary, MISSING_SPRITE, isAirName } from './BlockLibrary.ts';
 import type { BlockState } from '../../format/BlockState.ts';
 import { DIRECTIONS, DIRECTION_INDEX, PLANE_AXES } from './Direction.ts';
 import type { BakedModel, BakedQuad } from './ModelBaker.ts';
@@ -154,7 +154,7 @@ export class BlockRenders {
       fullShape,
       opaque,
       selfCulling: !opaque && fullShape && !name.endsWith('_leaves'),
-      air: name === 'air' || name === 'cave_air' || name === 'void_air',
+      air: isAirName(name),
     };
   }
 }

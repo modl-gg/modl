@@ -11,6 +11,7 @@ import type { Colormaps } from './Tints.ts';
 import { SECTION_BLOCKS_PER_AXIS } from '../../format/ReplayLimits.ts';
 import { blockIndex, sectionOrigin } from '../../format/WorldLayout.ts';
 import { MAX_LIGHT, packedBlock, packedSky } from './PackedLight.ts';
+import { isPaneLike } from './blockShapes.ts';
 
 export interface SectionMesh {
   readonly solid: LayerMesh;
@@ -33,10 +34,6 @@ export interface MesherContext {
 const NETHER_SHADE: Readonly<Record<Direction, number>> = { down: 0.9, up: 0.9, north: 0.8, south: 0.8, west: 0.6, east: 0.6 };
 
 const AXIS_VECTORS: readonly Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-
-function isPaneLike(name: string): boolean {
-  return name.endsWith('_pane') || name === 'iron_bars' || name.endsWith('_bars');
-}
 
 export class SectionMesher {
   private readonly context: MesherContext;
