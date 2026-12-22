@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 class ImportRecoveryTest {
     private static final String ID = "aaaaaaaa-0a53-4b8e-9d1c-0c8f0f0d2a11";
@@ -112,6 +114,35 @@ class ImportRecoveryTest {
         recovery.recover();
 
         verify(states).transition(eq(ID), eq(ImportStatus.RECEIVING), any());
+    }
+
+    @Test
+    void aDownloadThatCannotBeDeletedStillAsksForTheLinkAgain() {
+        ImportJob downloading = receivingJob().withStatus(ImportStatus.DOWNLOADING);
+        when(states.current()).thenReturn(Optional.of(downloading));
+        when(files.archives()).thenReturn(List.of());
+        when(files.pathOf(anyString())).thenAnswer(invocation -> Path.of(invocation.getArgument(0, String.class) + ".zip"));
+        doThrow(new UncheckedIOException(new IOException("busy"))).when(files).delete(ID);
+
+        recovery.recover();
+
+        InOrder order = inOrder(states, files);
+        order.verify(states).transition(eq(ID), eq(ImportStatus.DOWNLOADING), any());
+        order.verify(files).delete(ID);
+    }
+
+    @Test
+    void aFinishedImportWhoseArchiveCannotBeDeletedDoesNotStopTheRecovery() {
+        ImportJob completed = receivingJob().withStatus(ImportStatus.COMPLETED);
+        when(states.current()).thenReturn(Optional.of(completed));
+        when(files.archives()).thenReturn(List.of());
+        when(files.pathOf(anyString())).thenAnswer(invocation -> Path.of(invocation.getArgument(0, String.class) + ".zip"));
+        doThrow(new UncheckedIOException(new IOException("busy"))).when(files).delete(ID);
+
+        recovery.recover();
+
+        verify(files).delete(ID);
+        verify(states, never()).transition(anyString(), any(), any());
     }
 
     @Test

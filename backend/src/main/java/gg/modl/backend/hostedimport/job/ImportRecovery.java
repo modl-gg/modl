@@ -53,15 +53,13 @@ public class ImportRecovery {
         Instant now = clock.instant();
         switch (job.status()) {
             case RECEIVING -> {
-                if (!files.exists(job.id())) {
-                    states.transition(job.id(), ImportStatus.RECEIVING, current -> current.failed(ImportReason.ARCHIVE_MISSING, now));
-                } else if (!trimToReceived(job)) {
+                if (!files.exists(job.id()) || !trimToReceived(job)) {
                     states.transition(job.id(), ImportStatus.RECEIVING, current -> current.failed(ImportReason.ARCHIVE_MISSING, now));
                 }
             }
             case DOWNLOADING -> {
-                files.delete(job.id());
                 states.transition(job.id(), ImportStatus.DOWNLOADING, current -> current.failed(ImportReason.LINK_REENTRY_REQUIRED, now));
+                deleteArchive(job.id());
             }
             case VERIFYING, REVIEW -> {
                 states.transition(job.id(), job.status(), current -> current.withStatus(ImportStatus.VERIFYING).withUpdatedAt(now));
@@ -73,7 +71,7 @@ public class ImportRecovery {
                     states.transition(job.id(), ImportStatus.PAUSED, current -> current.paused(ImportReason.ARCHIVE_MISSING, now));
                 }
             }
-            case NONE, COMPLETED, ABANDONED, FAILED -> files.delete(job.id());
+            case NONE, COMPLETED, ABANDONED, FAILED -> deleteArchive(job.id());
         }
     }
 
@@ -118,14 +116,14 @@ public class ImportRecovery {
     private void deleteForeignArchives(Optional<ImportJob> current) {
         files.archives().stream()
             .filter(archive -> current.map(ImportJob::id).filter(archive.importId()::equals).isEmpty())
-            .forEach(archive -> deleteForeignArchive(archive.importId()));
+            .forEach(archive -> deleteArchive(archive.importId()));
     }
 
-    private void deleteForeignArchive(String importId) {
+    private void deleteArchive(String importId) {
         try {
             files.delete(importId);
         } catch (UncheckedIOException e) {
-            log.warn("The leftover import archive {} could not be deleted", files.pathOf(importId), e);
+            log.warn("The import archive {} could not be deleted", files.pathOf(importId), e);
         }
     }
 }
