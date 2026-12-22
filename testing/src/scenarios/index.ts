@@ -181,6 +181,8 @@ function sameEnvironment(current: UpOptions, wanted: UpOptions): boolean {
     current.line === wanted.line &&
     current.java === wanted.java &&
     current.updateFixture === wanted.updateFixture &&
+    current.deferSetup === wanted.deferSetup &&
+    current.realClient === wanted.realClient &&
     current.fabricLoader === wanted.fabricLoader
   );
 }
