@@ -8,6 +8,7 @@ import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.IdGenerator;
+import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.infrastructure.validation.SafeUrls;
 import gg.modl.backend.log.service.AuditActor;
@@ -191,7 +192,7 @@ public class PunishmentLifecycleService {
             PunishmentTicketLinks.permissionsToAttachAtCreation()
                 .forEach(permission -> issuerAuthorizer.requirePermission(server, issuer, permission));
         }
-        UUID playerUuid = UUID.fromString(request.targetUuid());
+        UUID playerUuid = UuidUtils.requireCanonical(request.targetUuid());
 
         List<CreateNoteRequest> notes = request.notes() == null ? null : request.notes().stream()
             .map(CreateNoteRequest::new)
