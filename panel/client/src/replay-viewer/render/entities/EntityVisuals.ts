@@ -361,3 +361,17 @@ export class BoxVisual implements EntityVisual {
     this.material.dispose();
   }
 }
+
+export class EmptyVisual implements EntityVisual {
+  readonly root = new Group();
+  readonly height = 0;
+
+  update(frame: EntityFrame): void {
+    this.root.visible = true;
+    this.root.position.set(frame.pose.x, frame.pose.y, frame.pose.z);
+  }
+
+  dispose(): void {
+    this.root.clear();
+  }
+}
