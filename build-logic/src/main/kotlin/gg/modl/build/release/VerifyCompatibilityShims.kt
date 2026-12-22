@@ -7,6 +7,7 @@ import org.gradle.api.file.Directory
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.Provider
 import org.gradle.api.provider.ProviderFactory
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
@@ -24,11 +25,11 @@ abstract class VerifyCompatibilityShims : DefaultTask() {
     abstract val shimLists: ConfigurableFileCollection
 
     @get:Input
-    abstract val repositoryPaths: ListProperty<String>
+    abstract val searchedPaths: ListProperty<String>
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val repositoryFiles: ConfigurableFileCollection
+    abstract val searchedFiles: ConfigurableFileCollection
 
     @get:Internal
     abstract val repository: DirectoryProperty
@@ -44,7 +45,7 @@ abstract class VerifyCompatibilityShims : DefaultTask() {
     @TaskAction
     fun verify() {
         val root = repository.get().asFile
-        val present = repositoryPaths.get().filter { root.resolve(it).isFile }
+        val present = searchedPaths.get().filter { root.resolve(it).isFile }
         val read = { path: String -> root.resolve(path).takeIf { it.isFile }?.readBytes() }
         val lists = shimLists.files.sortedBy { it.name }
         val problems = mutableListOf<String>()
@@ -62,21 +63,44 @@ abstract class VerifyCompatibilityShims : DefaultTask() {
     }
 
     fun scan(directory: Directory, providers: ProviderFactory) {
-        val git = providers.exec {
-            commandLine("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
-            workingDir = directory.asFile
-            isIgnoreExitValue = true
+        val tracked = git(directory, providers, listOf("ls-files", "-z", "--cached", "--others", "--exclude-standard"), noMatchAllowed = false)
+        val names = tracked.map { paths -> paths.mapNotNull(CompatibilityShims::listNameOf).sorted() }
+        val mentioning = names.flatMap { listNames ->
+            if (listNames.isEmpty()) {
+                providers.provider { emptyList<String>() }
+            } else {
+                val patterns = listNames.flatMap { listOf("-e", it) }
+                git(directory, providers, listOf("grep", "-l", "-z", "-I", "-i", "-F", "--untracked") + patterns, noMatchAllowed = true)
+            }
         }
-        val paths = git.standardOutput.asText.zip(git.result) { output, result -> trackedPaths(output, result.exitValue) }
+        val searched = tracked.zip(mentioning) { paths, grepped ->
+            val listNames = paths.mapNotNull(CompatibilityShims::listNameOf)
+            val listed = paths.filter { CompatibilityShims.listNameOf(it) != null }
+                .flatMap { CompatibilityShims.listedPaths(directory.file(it).asFile.readText(Charsets.UTF_8)) }
+                .toSet()
+            val named = paths.filter { path -> listNames.any { path.contains(it, ignoreCase = true) } }
+            (paths.filter { it in listed } + named + grepped).distinct().sorted()
+        }
         repository.set(directory)
-        repositoryPaths.set(paths)
-        repositoryFiles.from(paths.map { names -> names.map(directory::file) })
+        searchedPaths.set(searched)
+        searchedFiles.from(searched.map { paths -> paths.map(directory::file) })
     }
 
     private companion object {
-        fun trackedPaths(gitOutput: String, exitValue: Int): List<String> {
-            if (exitValue != 0) throw GradleException("Listing the repository files needs git and a git checkout (git ls-files exited with $exitValue)")
-            return gitOutput.split('\u0000').filter(String::isNotEmpty)
+        fun git(directory: Directory, providers: ProviderFactory, arguments: List<String>, noMatchAllowed: Boolean): Provider<List<String>> {
+            val git = providers.exec {
+                commandLine(listOf("git") + arguments)
+                workingDir = directory.asFile
+                isIgnoreExitValue = true
+            }
+            return git.standardOutput.asText.zip(git.result) { output, result ->
+                val exitValue = result.exitValue
+                when {
+                    exitValue == 0 -> output.split('\u0000').filter(String::isNotEmpty)
+                    exitValue == 1 && noMatchAllowed -> emptyList()
+                    else -> throw GradleException("Listing the repository files needs git and a git checkout (git ${arguments.first()} exited with $exitValue)")
+                }
+            }
         }
     }
 }

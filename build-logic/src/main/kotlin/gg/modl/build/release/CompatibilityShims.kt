@@ -21,8 +21,6 @@ class CompatibilityShims private constructor(private val listPath: String, val s
         return problems
     }
 
-    private fun isLockfile(path: String): Boolean = LOCKFILE_NAMES.any { path == it || path.endsWith("/$it") } || path.endsWith(LOCK_EXTENSION)
-
     private fun isBinary(content: ByteArray): Boolean = content.take(BINARY_SNIFF_BYTES).contains(0)
 
     companion object {
@@ -31,6 +29,16 @@ class CompatibilityShims private constructor(private val listPath: String, val s
         private val LOCKFILE_NAMES = listOf("package-lock.json")
         private const val LOCK_EXTENSION = ".lock"
         private const val BINARY_SNIFF_BYTES = 8000
+
+        fun isLockfile(path: String): Boolean = LOCKFILE_NAMES.any { path == it || path.endsWith("/$it") } || path.endsWith(LOCK_EXTENSION)
+
+        fun listNameOf(repositoryPath: String): String? {
+            val fileName = repositoryPath.removePrefix("${ReleasePolicy.DIRECTORY}/")
+            if (fileName == repositoryPath || '/' in fileName || !fileName.endsWith(LIST_SUFFIX)) return null
+            return fileName.removeSuffix(LIST_SUFFIX)
+        }
+
+        fun listedPaths(text: String): List<String> = text.lines().filter(String::isNotBlank).map { it.trim().substringBefore(' ') }
 
         fun nameOf(listFileName: String): String {
             val name = listFileName.removeSuffix(LIST_SUFFIX)

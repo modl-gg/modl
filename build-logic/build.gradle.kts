@@ -41,6 +41,8 @@ val platformsDirectory = layout.projectDirectory.dir("../minecraft/platforms")
 
 val versionCatalogFile = layout.projectDirectory.file("../gradle/libs.versions.toml")
 
+val compatibilityShimMarkersFixture = layout.projectDirectory.file("../.github/compatibility-shim-markers.txt")
+
 val releaseVersionsFixture =
     layout.projectDirectory.file("../libs/update-protocol/src/test/resources/gg/modl/update/release-versions.txt")
 
@@ -55,6 +57,8 @@ tasks.test {
     inputs.files(fileTree(platformsDirectory) { include("targets.schema.json", "*/targets.json", "*/families/**") })
         .withPropertyName("modTargets").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("modl.platformsDirectory", platformsDirectory.asFile.absolutePath)
+    inputs.file(compatibilityShimMarkersFixture).withPropertyName("compatibilityShimMarkersFixture").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("modl.compatibilityShimMarkersFixture", compatibilityShimMarkersFixture.asFile.absolutePath)
     inputs.file(versionCatalogFile).withPropertyName("versionCatalog").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("modl.versionCatalog", versionCatalogFile.asFile.absolutePath)
 }
