@@ -424,7 +424,7 @@ public class PluginLoader {
         this.chatService = new ChatService(platform, cache, this.localeManager, chatMessageCache,
                 staffChatService, configManager.getStaffChatConfig(), chatManagementService,
                 moderation, chatCommandLogService, networkChatInterceptService, this.punishmentMessageService,
-                staffActionGate);
+                staffActionGate, chatInputManager);
 
         registerIfEnabled(configuredCommandAliases, new StaffChatCommand(platform, cache, this.localeManager, staffChatService, configManager.getStaffChatConfig()));
         registerIfEnabled(configuredCommandAliases, new LocalChatCommand(platform, chatService, this.localeManager, staffChatService));

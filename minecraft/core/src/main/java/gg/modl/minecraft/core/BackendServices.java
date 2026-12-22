@@ -95,6 +95,7 @@ public final class BackendServices {
                 .punishmentMessageService(core.getPunishmentMessageService())
                 .staffPermissionService(core.getStaffPermissionService())
                 .staffAudiences(core.getStaffAudiences())
+                .chatInputManager(core.getPluginServices().getChatInputManager())
                 .reachability(linkWatch)
                 .build());
         teardown.push("stop the sync service", syncService::stop);
@@ -170,6 +171,8 @@ public final class BackendServices {
                 .loginSkins(core.getLoginSkins())
                 .messages(loginMessages)
                 .recorder(sessionRecorder)
+                .chatInput(core.getPluginServices().getChatInputManager())
+                .replays(core.getPluginServices()::getReplayService)
                 .build();
         this.serverSwitchService = new ServerSwitchService(httpClientHolder, core.getCache(), core.getLocaleManager(),
                 platform);

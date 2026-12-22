@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.connection.BackendReachability;
 import gg.modl.minecraft.core.connection.PanelUrl;
+import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.service.ChatCommandLogService;
@@ -32,5 +33,6 @@ public class SyncServiceContext {
     PunishmentMessageService punishmentMessageService;
     StaffPermissionService staffPermissionService;
     StaffAudiences staffAudiences;
+    ChatInputManager chatInputManager;
     @Builder.Default BackendReachability reachability = BackendReachability.UNOBSERVED;
 }

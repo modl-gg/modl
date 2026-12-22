@@ -4,13 +4,13 @@ import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.StaffAudience;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.ConnectedPlayer;
 import gg.modl.minecraft.core.cache.PlayerConnection;
+import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.login.Admission;
 import gg.modl.minecraft.core.login.Admissions;
@@ -29,6 +29,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
@@ -49,6 +50,8 @@ public final class PlayerSessionService {
     private final LoginSkins loginSkins;
     private final LoginMessages messages;
     private final SessionRecorder recorder;
+    private final ChatInputManager chatInput;
+    private final Supplier<@Nullable ReplayService> replays;
 
     public CompletableFuture<Void> handlePlayerJoin(UUID uuid, String playerName, PlayerConnection connection) {
         if (!platform.isOnline(uuid)) return SETTLED;
@@ -101,14 +104,14 @@ public final class PlayerSessionService {
 
         releaseModerationState(playerName, moderation.playerLeftNetwork(uuid));
 
-        ReplayService replayService = PluginServices.replay();
+        ReplayService replayService = replays.get();
         if (replayService != null) {
             replayService.onPlayerDisconnect(uuid);
         }
 
         registry.destroyProfile(uuid, connection);
         cache.setOffline(uuid);
-        PluginServices.chatInput().clearOnDisconnect(uuid);
+        chatInput.clearOnDisconnect(uuid);
     }
 
     private void startStaffVerification(UUID uuid) {

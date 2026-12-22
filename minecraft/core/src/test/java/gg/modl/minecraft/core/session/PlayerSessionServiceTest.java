@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.session;
 
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.ApiClientException;
@@ -87,6 +89,8 @@ class PlayerSessionServiceTest {
     private final Admissions admissions = new Admissions();
     private final ModerationSessionService moderation = new ModerationSessionService();
     private final RecordingClient client = new RecordingClient();
+    private final ChatInputManager chatInput = new ChatInputManager(platform, locale);
+    private @Nullable ReplayService replayService;
     private PluginServices services;
     private SessionRecorder recorder;
 
@@ -146,6 +150,23 @@ class PlayerSessionServiceTest {
         sessions.handlePlayerJoin(player, "Alex", second).join();
 
         assertEquals(NOT_CHECKED, platform.kickReason(second));
+    }
+
+    @Test
+    void aDisconnectReachesTheCurrentReplayServiceAndDropsPendingChatInput() {
+        PlayerSessionService sessions = sessions(false);
+        admit(player, "Alex", null);
+        client.respondWith(joined(Collections.<Map<String, Object>>emptyList()));
+        PlayerConnection connection = PlayerConnection.of(new Object());
+        sessions.handlePlayerJoin(player, "Alex", connection).join();
+        ReplayService replays = mock(ReplayService.class);
+        replayService = replays;
+        chatInput.requestInput(player, ChatText.literal("prompt"), typed -> { }, () -> { });
+
+        sessions.handlePlayerDisconnect(player, "Alex", connection);
+
+        verify(replays).onPlayerDisconnect(player);
+        assertFalse(chatInput.handleChat(player, "answer"));
     }
 
     @Test
@@ -355,7 +376,7 @@ class PlayerSessionServiceTest {
         cache.cacheStaffPermissions(staff, "Mod", "staff-1", "Moderator", new ArrayList<>());
         Staff2faService staff2fa = new Staff2faService(registry, new Staff2faConfig(twoFactor));
         services = new PluginServices(cache, locale, staff2fa, TestPluginServices.runningGate(cache, locale), null,
-                new ChatInputManager(platform, locale), null, null, PanelUrl.of("https://panel.example.com"), null,
+                chatInput, null, null, PanelUrl.of("https://panel.example.com"), null,
                 new ConfigurationReload(Runnable::run, locale, cache, () -> { }));
         PluginServices.install(services);
         LoginMessages messages = new LoginMessages(locale);
@@ -383,6 +404,8 @@ class PlayerSessionServiceTest {
                 .loginSkins(new LoginSkins(uuid -> new CompletableFuture<WebPlayer>()))
                 .messages(messages)
                 .recorder(recorder)
+                .chatInput(chatInput)
+                .replays(() -> replayService)
                 .build();
     }
 

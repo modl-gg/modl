@@ -2,11 +2,11 @@ package gg.modl.minecraft.core.chat;
 
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.SimplePunishment;
-import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.config.ConfigManager.StaffChatConfig;
+import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.service.ChatCommandLogService;
@@ -46,12 +46,14 @@ public final class ChatService {
     private final NetworkChatInterceptService networkChatInterceptService;
     private final PunishmentMessageService punishmentMessageService;
     private final StaffActionGate staffActionGate;
+    private final ChatInputManager chatInput;
 
     public ChatService(Platform platform, Cache cache, LocaleManager localeManager, ChatMessageCache chatMessageCache,
                        StaffChatService staffChatService, StaffChatConfig staffChatConfig,
                        ChatManagementService chatManagementService, ModerationSessionService moderation,
                        ChatCommandLogService chatCommandLogService, NetworkChatInterceptService networkChatInterceptService,
-                       PunishmentMessageService punishmentMessageService, StaffActionGate staffActionGate) {
+                       PunishmentMessageService punishmentMessageService, StaffActionGate staffActionGate,
+                       ChatInputManager chatInput) {
         this.platform = platform;
         this.cache = cache;
         this.localeManager = localeManager;
@@ -64,13 +66,14 @@ public final class ChatService {
         this.networkChatInterceptService = networkChatInterceptService;
         this.punishmentMessageService = punishmentMessageService;
         this.staffActionGate = staffActionGate;
+        this.chatInput = chatInput;
     }
 
     public Result handleChat(ChatSender sender, String message, boolean alreadyCancelled, Consumer<ChatText> sendMessage) {
         if (alreadyCancelled) return Result.CANCELLED;
         UUID senderUuid = sender.getUuid();
         String senderName = sender.getName();
-        if (PluginServices.chatInput().handleChat(senderUuid, message)) return Result.CANCELLED;
+        if (chatInput.handleChat(senderUuid, message)) return Result.CANCELLED;
 
         if (staffChatService.isInStaffChat(senderUuid)) {
             postFromStaffChatMode(senderUuid, senderName, message, sendMessage);
