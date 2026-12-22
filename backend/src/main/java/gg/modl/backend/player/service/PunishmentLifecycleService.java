@@ -42,6 +42,7 @@ import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.data.OffenderLevel;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeIndex;
 import gg.modl.backend.settings.service.PunishmentTypeService;
@@ -213,18 +214,18 @@ public class PunishmentLifecycleService {
         return createPunishment(server, playerUuid, request, null);
     }
 
-    private String createPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request,
     public String createAiPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request) {
         return createPunishment(server, playerUuid, request, null, Map.of(PunishmentData.AI_GENERATED, true));
     }
 
+    private String createPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request,
                                     @Nullable ReportReplyRequest reportReply) {
-        PunishmentCreationLimits.require(request);
         return createPunishment(server, playerUuid, request, reportReply, Map.of());
     }
 
     private String createPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request,
                                     @Nullable ReportReplyRequest reportReply, Map<String, Object> backendDecidedData) {
+        PunishmentCreationLimits.require(request);
         validateReasonLength(request);
         requireDurationWithinLimit(request);
         requireAcceptedSeverity(request);
@@ -246,8 +247,8 @@ public class PunishmentLifecycleService {
             List<Punishment> existing = punishmentRepository.findByPlayer(player.getId());
 
             Map<String, Object> data = filterClientSettableData(request.data());
-            referenceLinkedBan(data);
             data.putAll(backendDecidedData);
+            referenceLinkedBan(data);
             PunishmentDataView view = PunishmentDataView.ofMap(data);
             applyRequestedTerms(server, request, type, existing, view);
             applyRestrictionBlocks(type, player, view);
@@ -363,7 +364,7 @@ public class PunishmentLifecycleService {
             if (requestData.containsKey(key) && kind.accepts(value)) {
                 data.put(key, value);
             }
-        }
+        });
         return data;
     }
 
@@ -388,10 +389,9 @@ public class PunishmentLifecycleService {
             view.removeDurationAndOptions();
             return;
         }
-        String selectedLevel = OffenseLevels.selectedIn(request);
+        OffenderLevel selectedLevel = OffenseLevels.selectedIn(request);
         if (selectedLevel != null) {
-            view.setOffenseLevel(selectedLevel);
-            view.setStatus(PunishmentMapper.offenseDisplayStatus(selectedLevel));
+            recordOffenseLevel(view, selectedLevel);
         }
 
         Long duration = request.duration();
@@ -401,11 +401,8 @@ public class PunishmentLifecycleService {
             PunishmentDurationCalculator.DurationResult derived =
                 durationCalculator.calculate(server, existing, request.typeOrdinal(), view.severity(), selectedLevel);
             duration = derived.duration();
-            if (derived.status() != null) {
-                view.setStatus(derived.status());
-            }
             if (derived.offenseLevel() != null) {
-                view.setOffenseLevel(derived.offenseLevel());
+                recordOffenseLevel(view, derived.offenseLevel());
             }
         }
         if (duration == null) {
@@ -414,6 +411,11 @@ public class PunishmentLifecycleService {
         if (duration != null && duration != 0) {
             view.setDuration(duration);
         }
+    }
+
+    private static void recordOffenseLevel(PunishmentDataView view, OffenderLevel level) {
+        view.setOffenseLevel(level.storedName());
+        view.setStatus(level.statusName());
     }
 
     private static void requireOnlineTargetOfKick(PunishmentType type, Player player) {

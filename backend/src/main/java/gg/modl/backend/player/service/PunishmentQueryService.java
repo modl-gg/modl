@@ -24,6 +24,7 @@ import gg.modl.backend.player.repository.PunishmentSearchRow;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.DurationDetail;
+import gg.modl.backend.settings.data.OffenderLevel;
 import gg.modl.backend.settings.data.OffenderThresholdSettings;
 import gg.modl.backend.settings.data.PunishmentDurationResolver;
 import gg.modl.backend.settings.data.PunishmentType;
@@ -325,20 +326,16 @@ public class PunishmentQueryService {
             punishmentRepository.findByPlayer(player.getId()));
 
         boolean isSocial = punishmentType.isSocial();
-        String historyLevel = OffenseLevels.fromHistory(thresholds, currentStatus, punishmentType);
-        String selectedLevel = OffenseLevels.levelOf(selectedOffenseLevel);
-        String offenseLevel = selectedLevel != null ? selectedLevel : historyLevel;
-        String socialOffenderLevel = thresholds.getSocialOffenderLevel(currentStatus.socialPoints());
-        String gameplayOffenderLevel = thresholds.getGameplayOffenderLevel(currentStatus.gameplayPoints());
-
-        String displayStatus = PunishmentMapper.offenseDisplayStatus(historyLevel);
+        OffenderLevel historyLevel = OffenseLevels.fromHistory(thresholds, currentStatus, punishmentType);
+        OffenderLevel selectedLevel = OffenseLevels.levelOf(selectedOffenseLevel);
+        OffenderLevel offenseLevel = selectedLevel != null ? selectedLevel : historyLevel;
 
         PunishmentPreviewResponse.PunishmentPreviewResponseBuilder builder = PunishmentPreviewResponse.builder()
             .status(200)
             .success(true)
-            .offenderStatus(displayStatus)
-            .socialStatus(socialOffenderLevel)
-            .gameplayStatus(gameplayOffenderLevel)
+            .offenderStatus(historyLevel.statusName())
+            .socialStatus(currentStatus.social().displayName())
+            .gameplayStatus(currentStatus.gameplay().displayName())
             .socialPoints(currentStatus.socialPoints())
             .gameplayPoints(currentStatus.gameplayPoints())
             .singleSeverityPunishment(punishmentType.isSingleSeverityPunishment())
@@ -364,7 +361,7 @@ public class PunishmentQueryService {
     private PunishmentPreviewResponse.SeverityPreview buildSeverityPreview(
         PunishmentType type,
         String severity,
-        String offenseLevel,
+        OffenderLevel offenseLevel,
         PlayerStatusCalculator.PlayerStatus currentStatus,
         boolean isSocial,
         OffenderThresholdSettings thresholds
@@ -372,7 +369,7 @@ public class PunishmentQueryService {
         int points = type.getPointsForSeverity(severity);
         DurationDetail durationDetail = type.restrictsIdentity()
             ? UNTIL_IDENTITY_CHANGE
-            : PunishmentDurationResolver.resolveDetail(type, severity, offenseLevel);
+            : PunishmentDurationResolver.resolveDetail(type, severity, offenseLevel.storedName());
 
         if (points == 0) {
             PunishmentType defaultType = PunishmentTypeIndex.byOrdinal(DefaultPunishmentTypes.getAll()).get(type.getOrdinal());
@@ -398,8 +395,8 @@ public class PunishmentQueryService {
             .durationFormatted(PunishmentMapper.formatDuration(durationMs, permanent))
             .punishmentType(punishmentType)
             .permanent(permanent)
-            .newSocialStatus(thresholds.getSocialOffenderLevel(newSocialPoints))
-            .newGameplayStatus(thresholds.getGameplayOffenderLevel(newGameplayPoints))
+            .newSocialStatus(thresholds.socialLevel(newSocialPoints).displayName())
+            .newGameplayStatus(thresholds.gameplayLevel(newGameplayPoints).displayName())
             .newSocialPoints(newSocialPoints)
             .newGameplayPoints(newGameplayPoints)
             .build();

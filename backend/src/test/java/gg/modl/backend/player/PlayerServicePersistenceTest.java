@@ -22,6 +22,7 @@ import gg.modl.backend.player.service.PlayerStatusCalculator;
 import gg.modl.backend.player.service.PunishmentQueryService;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.data.OffenderLevel;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.proto.modl.v1.PanelResource;
@@ -87,7 +88,7 @@ class PlayerServicePersistenceTest {
         when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString(), PlayerParts.values()))
             .thenReturn(Optional.of(player));
         when(statusCalculator.calculateStatus(server, player.getPunishments()))
-            .thenReturn(new PlayerStatusCalculator.PlayerStatus("low", "low", 0, 0));
+            .thenReturn(new PlayerStatusCalculator.PlayerStatus(OffenderLevel.FIRST, OffenderLevel.FIRST, 0, 0));
         when(staffRepository.findUsernamesByIds(Set.of("staff-1", "staff-gone", "staff-gone-unnamed")))
             .thenReturn(Map.of("staff-1", "Admin"));
 

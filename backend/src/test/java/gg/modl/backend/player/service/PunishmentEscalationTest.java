@@ -11,6 +11,7 @@ import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentStatus;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.DurationDetail;
+import gg.modl.backend.settings.data.OffenderLevel;
 import gg.modl.backend.settings.data.OffenderThresholdSettings;
 import gg.modl.backend.settings.data.OffenseLevelDurations;
 import gg.modl.backend.settings.data.PunishmentDurations;
@@ -59,9 +60,9 @@ class PunishmentEscalationTest {
         PunishmentDurationCalculator.DurationResult result =
             durationCalculator.calculate(server, List.of(), CHEATING_ORDINAL, "lenient", null);
 
-        assertEquals("first", result.offenseLevel());
+        assertEquals("first", result.offenseLevel().storedName());
         assertEquals(FIRST_DURATION_MS, result.duration().longValue());
-        assertEquals("low", result.status());
+        assertEquals("low", result.offenseLevel().statusName());
     }
 
     @Test
@@ -71,7 +72,7 @@ class PunishmentEscalationTest {
         PunishmentDurationCalculator.DurationResult result =
             durationCalculator.calculate(server, priorHistory, CHEATING_ORDINAL, "lenient", null);
 
-        assertEquals("medium", result.offenseLevel());
+        assertEquals("medium", result.offenseLevel().storedName());
         assertEquals(MEDIUM_DURATION_MS, result.duration().longValue());
     }
 
@@ -82,7 +83,7 @@ class PunishmentEscalationTest {
         PunishmentDurationCalculator.DurationResult result =
             durationCalculator.calculate(server, priorHistory, CHEATING_ORDINAL, "lenient", null);
 
-        assertEquals("habitual", result.offenseLevel());
+        assertEquals("habitual", result.offenseLevel().storedName());
         assertEquals(HABITUAL_PERMANENT_MS, result.duration().longValue());
     }
 
@@ -93,7 +94,7 @@ class PunishmentEscalationTest {
         PunishmentDurationCalculator.DurationResult result =
             durationCalculator.calculate(server, List.of(beyondWindow), CHEATING_ORDINAL, "lenient", null);
 
-        assertEquals("first", result.offenseLevel());
+        assertEquals("first", result.offenseLevel().storedName());
         assertEquals(FIRST_DURATION_MS, result.duration().longValue());
     }
 
@@ -104,7 +105,7 @@ class PunishmentEscalationTest {
         PunishmentDurationCalculator.DurationResult result =
             durationCalculator.calculate(server, List.of(ancientPermanent), CHEATING_ORDINAL, "lenient", null);
 
-        assertEquals("medium", result.offenseLevel());
+        assertEquals("medium", result.offenseLevel().storedName());
         assertEquals(MEDIUM_DURATION_MS, result.duration().longValue());
     }
 
@@ -117,7 +118,7 @@ class PunishmentEscalationTest {
         PunishmentDurationCalculator.DurationResult result =
             durationCalculator.calculate(server, List.of(pardoned), CHEATING_ORDINAL, "lenient", null);
 
-        assertEquals("first", result.offenseLevel());
+        assertEquals("first", result.offenseLevel().storedName());
         assertEquals(FIRST_DURATION_MS, result.duration().longValue());
     }
 
@@ -126,7 +127,7 @@ class PunishmentEscalationTest {
         PunishmentDurationCalculator.DurationResult result =
             durationCalculator.calculate(server, List.of(queuedLenientBan()), CHEATING_ORDINAL, "lenient", null);
 
-        assertEquals("medium", result.offenseLevel());
+        assertEquals("medium", result.offenseLevel().storedName());
         assertEquals(MEDIUM_DURATION_MS, result.duration().longValue());
     }
 
@@ -138,7 +139,7 @@ class PunishmentEscalationTest {
         PunishmentDurationCalculator.DurationResult result =
             durationCalculator.calculate(server, burst, CHEATING_ORDINAL, "lenient", null);
 
-        assertEquals("habitual", result.offenseLevel());
+        assertEquals("habitual", result.offenseLevel().storedName());
         assertEquals(HABITUAL_PERMANENT_MS, result.duration().longValue());
     }
 
@@ -150,7 +151,7 @@ class PunishmentEscalationTest {
         PunishmentDurationCalculator.DurationResult result =
             durationCalculator.calculate(server, List.of(queuedLenientBan(List.of(pardon))), CHEATING_ORDINAL, "lenient", null);
 
-        assertEquals("first", result.offenseLevel());
+        assertEquals("first", result.offenseLevel().storedName());
         assertEquals(FIRST_DURATION_MS, result.duration().longValue());
     }
 
@@ -161,7 +162,7 @@ class PunishmentEscalationTest {
         PunishmentDurationCalculator.DurationResult result =
             durationCalculator.calculate(server, List.of(stillActive), CHEATING_ORDINAL, "lenient", null);
 
-        assertEquals("medium", result.offenseLevel());
+        assertEquals("medium", result.offenseLevel().storedName());
         assertEquals(MEDIUM_DURATION_MS, result.duration().longValue());
     }
 
@@ -170,14 +171,14 @@ class PunishmentEscalationTest {
         List<Punishment> habitualHistory = List.of(expiredLenientBan(), expiredLenientBan(), expiredLenientBan());
 
         PunishmentDurationCalculator.DurationResult lowered =
-            durationCalculator.calculate(server, habitualHistory, CHEATING_ORDINAL, "lenient", "first");
+            durationCalculator.calculate(server, habitualHistory, CHEATING_ORDINAL, "lenient", OffenderLevel.FIRST);
         PunishmentDurationCalculator.DurationResult raised =
-            durationCalculator.calculate(server, List.of(), CHEATING_ORDINAL, "lenient", "habitual");
+            durationCalculator.calculate(server, List.of(), CHEATING_ORDINAL, "lenient", OffenderLevel.HABITUAL);
 
         assertEquals(FIRST_DURATION_MS, lowered.duration().longValue());
-        assertEquals("low", lowered.status());
+        assertEquals("low", lowered.offenseLevel().statusName());
         assertEquals(HABITUAL_PERMANENT_MS, raised.duration().longValue());
-        assertEquals("habitual", raised.status());
+        assertEquals("habitual", raised.offenseLevel().statusName());
     }
 
     @Test
@@ -193,7 +194,7 @@ class PunishmentEscalationTest {
         PunishmentDurationCalculator.DurationResult result =
             durationCalculator.calculate(server, List.of(kick), CHEATING_ORDINAL, "lenient", null);
 
-        assertEquals("first", result.offenseLevel());
+        assertEquals("first", result.offenseLevel().storedName());
         assertEquals(FIRST_DURATION_MS, result.duration().longValue());
     }
 
