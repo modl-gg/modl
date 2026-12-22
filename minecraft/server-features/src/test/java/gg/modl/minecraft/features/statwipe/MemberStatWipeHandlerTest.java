@@ -133,9 +133,34 @@ class MemberStatWipeHandlerTest {
         for (String name : Arrays.asList("Steve; op Steve", "a b", "", "abcdefghijklmnopq", "Steve\nop")) {
             assertFalse(handler.execute(name, PLAYER, "punish01"));
         }
-        assertFalse(handler.execute("Steve", PLAYER, "bad id;"));
         assertTrue(mainThread.isEmpty());
-        assertEquals(6, warnings.size());
+        assertEquals(5, warnings.size());
+    }
+
+    @Test
+    void malformedPunishmentIdsAreSkipped() {
+        for (String id : Arrays.asList("", "   ", "bad\nid", "x\u0000y", repeat('a', 65))) {
+            assertFalse(handler.execute("Steve", PLAYER, id));
+        }
+        assertTrue(mainThread.isEmpty());
+        assertEquals(5, warnings.size());
+    }
+
+    @Test
+    void anImportedPunishmentIdIsWipedAndAcknowledged() {
+        assertTrue(handler.execute("Steve", PLAYER, "ab.cd:1"));
+
+        runMainThread();
+
+        assertEquals(Collections.singletonList("eco reset Steve " + PLAYER), commands);
+        assertEquals(1, acknowledged.size());
+        assertEquals("ab.cd:1", acknowledged.get(0).getPunishmentId());
+    }
+
+    private static String repeat(char character, int count) {
+        StringBuilder builder = new StringBuilder();
+        for (int index = 0; index < count; index++) builder.append(character);
+        return builder.toString();
     }
 
     @Test
