@@ -5,7 +5,7 @@ import { formatFileSize } from '@/utils/file-utils';
 import type { LoadedAssets } from '../assets/loadAssets';
 import type { ReplayPlayer } from '../engine/ReplayPlayer';
 import type { PreparedReplay } from '../engine/PreparedReplay';
-import { isRetryable, LOAD_FAILURE_LABELS, loadFailureOf, loadSession, type LoadFailure, type LoadProgress, type SessionSource } from './load/load-session';
+import { isRetryable, LOAD_FAILURE_LABELS, loadFailureOf, loadSession, type LoadFailure, type LoadProgress, sessionSourceKey, type SessionSource } from './load/load-session';
 import { FailureNotice } from './FailureNotice';
 import { LabelPanel } from './labeling/LabelPanel';
 import type { LabelDraftStore } from './labeling/label-drafts';
@@ -54,7 +54,11 @@ function throttledProgress(apply: (progress: LoadProgress) => void): { readonly 
   };
 }
 
-export default function ReplayViewer({ source, shortcutScope, onRetry, labeling }: ReplayViewerProps) {
+export default function ReplayViewer(props: ReplayViewerProps) {
+  return <ReplayViewerSession key={sessionSourceKey(props.source)} {...props} />;
+}
+
+function ReplayViewerSession({ source, shortcutScope, onRetry, labeling }: ReplayViewerProps) {
   const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
   const viewport = useViewport(rootRef);

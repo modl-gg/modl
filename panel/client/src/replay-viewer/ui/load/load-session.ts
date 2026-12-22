@@ -100,6 +100,10 @@ export interface SessionSource {
   readonly formatVersion: number | null;
 }
 
+export function sessionSourceKey(source: SessionSource): string {
+  return JSON.stringify([source.replayUrl, source.access, source.minecraftVersion, source.formatVersion]);
+}
+
 export async function loadSession(source: SessionSource, outerSignal: AbortSignal, onProgress: (progress: LoadProgress) => void): Promise<LoadedSession> {
   const local = new AbortController();
   const signal = AbortSignal.any([outerSignal, local.signal]);
