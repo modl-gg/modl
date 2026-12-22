@@ -1,7 +1,6 @@
 import type React from 'react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { z } from '@/lib/zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ArrowLeft } from 'lucide-react';
@@ -30,6 +29,7 @@ import {
   durationInputValue,
   parseDurationInput,
   punishmentFormIssue,
+  type PunishmentEvidenceEntry,
 } from '@/lib/punishment-request';
 import {
   DURATION_UNITS,
@@ -53,7 +53,7 @@ import { useStableRowKeys } from './stable-keys';
 export interface PlayerPunishmentData extends PunishmentSelection {
   selectedPunishmentCategory?: string | undefined;
   reason?: string | undefined;
-  evidence?: string[] | undefined;
+  evidence?: PunishmentEvidenceEntry[] | undefined;
   staffNotes?: string | undefined;
   altBlocking?: boolean | undefined;
   statWiping?: boolean | undefined;
@@ -107,23 +107,15 @@ const EMPTY_PUNISHMENT_FORM: PlayerPunishmentData = {
   attachReports: [],
 };
 
-const uploadedEvidenceSchema = z.object({ fileName: z.string() });
+const EMPTY_TEXT_EVIDENCE: PunishmentEvidenceEntry = { kind: 'text', text: '' };
 
-function isUploadedEvidence(evidence: string): boolean {
-  return evidence.startsWith('{');
-}
-
-function evidenceDisplayValue(evidence: string): string {
-  if (evidence.startsWith('{')) {
-    try {
-      const parsed: unknown = JSON.parse(evidence);
-      const uploaded = uploadedEvidenceSchema.safeParse(parsed);
-      return uploaded.success ? uploaded.data.fileName : evidence;
-    } catch {
-      return evidence;
-    }
+function evidenceDisplayValue(evidence: PunishmentEvidenceEntry): string {
+  switch (evidence.kind) {
+    case 'file':
+      return evidence.fileName;
+    case 'text':
+      return evidence.text;
   }
-  return evidence;
 }
 
 const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
@@ -233,7 +225,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
     return match?.name ?? String(ordinal);
   };
 
-  const updateEvidenceAt = (index: number, value: string) => {
+  const updateEvidenceAt = (index: number, value: PunishmentEvidenceEntry) => {
     const newEvidence = [...evidence];
     newEvidence[index] = value;
     updateData({ evidence: newEvidence });
@@ -528,7 +520,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
 
       <div className="space-y-2">
         {evidence.map((evidenceItem, index) => {
-          const uploaded = isUploadedEvidence(evidenceItem);
+          const uploaded = evidenceItem.kind === 'file';
           return (
             <div key={evidenceRows.keys[index]} className="flex items-center gap-2">
               <Input
@@ -539,7 +531,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
                 value={evidenceDisplayValue(evidenceItem)}
                 onChange={(e) => {
                   if (uploaded) return;
-                  updateEvidenceAt(index, e.target.value);
+                  updateEvidenceAt(index, { kind: 'text', text: e.target.value });
                 }}
                 readOnly={uploaded}
               />
@@ -548,12 +540,13 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
                 uploadType="evidence"
                 attachedCount={uploaded ? 1 : 0}
                 onUploadComplete={(result, file) => {
-                  updateEvidenceAt(index, JSON.stringify({
+                  updateEvidenceAt(index, {
+                    kind: 'file',
                     url: result.url,
                     fileName: file?.name || t('evidence.unknownFile'),
                     fileType: file?.type || 'application/octet-stream',
-                    fileSize: file?.size ?? 0
-                  }));
+                    fileSize: file?.size ?? 0,
+                  });
                 }}
                 metadata={{
                   playerId: playerId,
@@ -577,7 +570,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
         <Button
           variant="outline"
           size="sm"
-          onClick={() => updateData({ evidence: [...evidence, ''] })}
+          onClick={() => updateData({ evidence: [...evidence, EMPTY_TEXT_EVIDENCE] })}
         >
           {t('player.addEvidence')}
         </Button>
