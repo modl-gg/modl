@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class PunishmentLifecycleServiceLinkedBanTest {
+    private static final PunishmentIssuer MOD = PunishmentIssuer.staff("Mod", null);
     private static final int MANUAL_BAN = 2;
     private static final String PARENT_ID = "PARENT01";
 
@@ -34,7 +35,7 @@ class PunishmentLifecycleServiceLinkedBanTest {
         Map<String, Object> data = new HashMap<>();
         data.put("linkedBanId", linkedBanId);
 
-        assertThatThrownBy(() -> harness.lifecycle.createPunishment(server, PLAYER_UUID, request(Punishment.LINKED_BAN_TYPE_ORDINAL, data)))
+        assertThatThrownBy(() -> harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(Punishment.LINKED_BAN_TYPE_ORDINAL, data)))
             .isInstanceOf(ValidationException.class)
             .extracting(error -> ((ValidationException) error).getMachineCode())
             .isEqualTo("LINKED_BAN_PARENT_REQUIRED");
@@ -45,7 +46,7 @@ class PunishmentLifecycleServiceLinkedBanTest {
 
     @Test
     void aLinkedBanWithoutAnyDataIsRefused() {
-        assertThatThrownBy(() -> harness.lifecycle.createPunishment(server, PLAYER_UUID, request(Punishment.LINKED_BAN_TYPE_ORDINAL, null)))
+        assertThatThrownBy(() -> harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(Punishment.LINKED_BAN_TYPE_ORDINAL, null)))
             .isInstanceOf(ValidationException.class)
             .extracting(error -> ((ValidationException) error).getMachineCode())
             .isEqualTo("LINKED_BAN_PARENT_REQUIRED");
@@ -55,7 +56,7 @@ class PunishmentLifecycleServiceLinkedBanTest {
     void aLinkedBanReferencesTheChosenBan() {
         harness.store(parentBan());
 
-        harness.lifecycle.createPunishment(server, PLAYER_UUID,
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD,
             request(Punishment.LINKED_BAN_TYPE_ORDINAL, new HashMap<>(Map.of("linkedBanId", PARENT_ID))));
 
         assertThat(harness.inserted().getTypeOrdinal()).isEqualTo(Punishment.LINKED_BAN_TYPE_ORDINAL);
@@ -64,7 +65,7 @@ class PunishmentLifecycleServiceLinkedBanTest {
 
     @Test
     void otherTypesNeedNoLinkedBan() {
-        harness.lifecycle.createPunishment(server, PLAYER_UUID, request(MANUAL_BAN, null));
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(MANUAL_BAN, null));
 
         assertThat(harness.inserted().data().linkedBanId()).isNull();
     }

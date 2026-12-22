@@ -91,7 +91,6 @@ public class PunishmentLifecycleService {
         PunishmentData.ALT_BLOCKING, ClientValue.BOOLEAN,
         PunishmentData.WIPE_AFTER_EXPIRY, ClientValue.BOOLEAN,
         PunishmentData.SILENT, ClientValue.BOOLEAN,
-        PunishmentData.PENDING_ACKNOWLEDGEMENT, ClientValue.BOOLEAN,
         PunishmentData.LINKED_BAN_ID, ClientValue.ANY,
         PunishmentData.SEVERITY, ClientValue.ANY,
         PunishmentData.DURATION, ClientValue.ANY,
@@ -191,9 +190,6 @@ public class PunishmentLifecycleService {
             .map(CreateNoteRequest::new)
             .toList();
 
-        Map<String, Object> data = request.data() != null ? new HashMap<>(request.data()) : new HashMap<>();
-        PunishmentDataView.ofMap(data).setPendingAcknowledgement(true);
-
         return createPunishment(server, playerUuid, new CreatePunishmentRequest(
             request.issuerName(),
             issuer.staffId(),
@@ -204,14 +200,10 @@ public class PunishmentLifecycleService {
             request.attachedTicketIds(),
             request.severity(),
             request.status(),
-            data,
+            request.data(),
             request.reason(),
             request.duration()
-        ));
-    }
-
-    public String createPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request) {
-        return createPunishment(server, playerUuid, request, null);
+        ), null, Map.of(PunishmentData.PENDING_ACKNOWLEDGEMENT, true));
     }
 
     public String createAiPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request) {

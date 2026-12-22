@@ -64,6 +64,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.io.TempDir;
 
 class PunishmentLifecycleOwnershipContractTest {
+    private static final PunishmentIssuer MOD = PunishmentIssuer.staff("Mod", null);
     private static final long DAY = Duration.ofDays(1).toMillis();
     private static final PunishmentIssuer OWNER = PunishmentIssuer.staff("Owner", null);
 
@@ -144,7 +145,7 @@ class PunishmentLifecycleOwnershipContractTest {
             PunishmentStore store = services.store();
             String alt = givenAltBlockedParent(store, "main", "alt", "PARENTID");
             store.issue(alt, draft("ALTSBANS", BAN, DAY, NOW, null), ResolvedCategory.BAN);
-            String linkedId = services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(alt), linkedBanTo("PARENTID"));
+            String linkedId = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(alt), MOD, linkedBanTo("PARENTID"));
             assertThat(store.punishment(linkedId).isUnstarted()).isTrue();
 
             services.lifecycle().pardonPunishment(server, "PARENTID", "Moderator", null, "appeal", null);
@@ -169,7 +170,7 @@ class PunishmentLifecycleOwnershipContractTest {
             PunishmentStore store = services.store();
             String alt = givenAltBlockedParent(store, "main", "alt", "PARENTID");
             store.issue(alt, draft("ALTSBANS", BAN, DAY, NOW, null), ResolvedCategory.BAN);
-            String linkedId = services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(alt), linkedBanTo("PARENTID"));
+            String linkedId = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(alt), MOD, linkedBanTo("PARENTID"));
 
             services.mutations().changeDuration(server, "PARENTID", 3 * DAY, "Moderator", null, Shortenings.PERMITTED);
 
@@ -225,10 +226,10 @@ class PunishmentLifecycleOwnershipContractTest {
             PunishmentServices services = services(database);
             String player = services.store().addPlayer("muted");
             UUID uuid = PunishmentStore.uuidOf(player);
-            String current = services.lifecycle().createPunishment(server, uuid, request(MUTE, DAY));
+            String current = services.lifecycle().createPanelPunishment(server, uuid, MOD, request(MUTE, DAY));
             services.lifecycle().acknowledgePunishment(server, uuid, current, true);
 
-            String queued = services.lifecycle().createPunishment(server, uuid, request(MUTE, DAY));
+            String queued = services.lifecycle().createPanelPunishment(server, uuid, MOD, request(MUTE, DAY));
 
             verify(services.realtime(), never()).punishmentIssued(eq(server), argThat(issued -> issued.punishment().getId().equals(queued)));
             verify(services.realtime()).punishmentQueued(eq(server), argThat(issued -> issued.punishment().getId().equals(queued)));
@@ -317,7 +318,7 @@ class PunishmentLifecycleOwnershipContractTest {
             String player = services.store().addPlayer("offline");
             UUID uuid = PunishmentStore.uuidOf(player);
 
-            assertThatThrownBy(() -> services.lifecycle().createPunishment(server, uuid, request(KICK, null)))
+            assertThatThrownBy(() -> services.lifecycle().createPanelPunishment(server, uuid, MOD, request(KICK, null)))
                 .isInstanceOfSatisfying(ConflictException.class,
                     refused -> assertThat(refused.getMachineCode()).isEqualTo(PunishmentLifecycleService.TARGET_OFFLINE));
             assertThat(login(services, player)).isEmpty();
@@ -331,7 +332,7 @@ class PunishmentLifecycleOwnershipContractTest {
             String player = "kicked";
             services.store().addPlayers(List.of(player), true);
             UUID uuid = PunishmentStore.uuidOf(player);
-            String kick = services.lifecycle().createPunishment(server, uuid, request(KICK, null));
+            String kick = services.lifecycle().createPanelPunishment(server, uuid, MOD, request(KICK, null));
 
             assertThat(services.lifecycle().acknowledgePunishment(server, uuid, kick, false).status())
                 .isEqualTo(PunishmentOperationStatus.NO_OP);
@@ -376,7 +377,7 @@ class PunishmentLifecycleOwnershipContractTest {
                 new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, 999, null, null, null, null, null, null, "x", null));
 
             for (CreatePunishmentRequest request : oversized) {
-                assertThatThrownBy(() -> services.lifecycle().createPunishment(server, uuid, request))
+                assertThatThrownBy(() -> services.lifecycle().createPanelPunishment(server, uuid, MOD, request))
                     .isInstanceOf(ValidationException.class);
             }
             assertThat(services.store().punishments().findByPlayer(player)).isEmpty();

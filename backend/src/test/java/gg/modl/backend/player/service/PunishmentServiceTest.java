@@ -68,6 +68,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 class PunishmentServiceTest {
+    private static final PunishmentIssuer MOD = PunishmentIssuer.staff("Mod", null);
     private static final long HOUR = 3_600_000L;
     private static final long OVER_LIMIT = RequestValidationLimits.PUNISHMENT_DURATION_MAX_MS + 1;
     private static final PunishmentIssuer SESSION_ISSUER = PunishmentIssuer.staff("SessionStaff", "staff-session");
@@ -115,7 +116,7 @@ class PunishmentServiceTest {
             })
             .when(harness.punishments).insertIfAbsent(anyString(), any(), any());
 
-        String id = harness.lifecycle.createPunishment(server, PLAYER_UUID, request(BAN, null, null, null));
+        String id = harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(BAN, null, null, null));
 
         verify(harness.punishments, times(2)).insertIfAbsent(eq(PLAYER_ID), any(), any());
         assertThat(id).matches("[A-Z]{8}");
@@ -160,8 +161,9 @@ class PunishmentServiceTest {
         CreatePunishmentRequest forged = new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, BAN, null, null, null, null, status,
             Map.of("status", status), "Cheating", null);
 
-        harness.lifecycle.createPunishment(server, PLAYER_UUID, forged);
-        assertThat(harness.inserted().data().status()).isNull();
+        harness.lifecycle.createMinecraftPunishment(server, new MinecraftCreatePunishmentRequest(
+            PLAYER_UUID.toString(), "Mod", null, BAN, "Cheating", null, Map.of("status", status), null, null, null, status, true));
+        assertThat(harness.inserted().data().status()).isEqualTo(PunishmentStatus.UNSTARTED);
 
         harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, SESSION_ISSUER, forged);
         assertThat(harness.inserted().data().status()).isNull();
@@ -181,8 +183,8 @@ class PunishmentServiceTest {
 
     @Test
     void aMinecraftClientCannotMarkAPunishmentAiGenerated() {
-        harness.lifecycle.createPunishment(server, PLAYER_UUID,
-            request(BAN, null, Map.of(PunishmentData.AI_GENERATED, true, PunishmentData.SILENT, true), null));
+        harness.lifecycle.createMinecraftPunishment(server, new MinecraftCreatePunishmentRequest(PLAYER_UUID.toString(), "Mod", null,
+            BAN, "Cheating", null, Map.of(PunishmentData.AI_GENERATED, true, PunishmentData.SILENT, true), null, null, null, null, true));
 
         assertThat(harness.inserted().data().asMap())
             .doesNotContainKey(PunishmentData.AI_GENERATED)
@@ -198,7 +200,7 @@ class PunishmentServiceTest {
 
     @Test
     void aClientFlagThatIsNotABooleanIsDropped() {
-        harness.lifecycle.createPunishment(server, PLAYER_UUID,
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD,
             request(BAN, null, Map.of(PunishmentData.SILENT, "yes", PunishmentData.WIPE_AFTER_EXPIRY, true), null));
 
         assertThat(harness.inserted().data().asMap())
@@ -243,7 +245,7 @@ class PunishmentServiceTest {
     @ParameterizedTest
     @ValueSource(strings = {"low", "lenient", "regular", "normal", "severe", "aggravated", "single", "LOW", "Lenient"})
     void everySeverityARealClientSendsIsAccepted(String severity) {
-        harness.lifecycle.createPunishment(server, PLAYER_UUID, request(CONFIGURED, severity, null, null));
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(CONFIGURED, severity, null, null));
 
         assertThat(harness.inserted().data().severity()).isEqualTo(severity);
     }
@@ -266,11 +268,11 @@ class PunishmentServiceTest {
         harness.store(draft("PARENTID", BAN, null, NOW, null));
 
         for (Object invalid : List.<Object>of("PARENTID - Steve", "UNKNOWN1", 7.0)) {
-            assertThatThrownBy(() -> harness.lifecycle.createPunishment(server, PLAYER_UUID,
+            assertThatThrownBy(() -> harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD,
                 request(Punishment.LINKED_BAN_TYPE_ORDINAL, null, Map.of("linkedBanId", invalid), null)))
                 .isInstanceOf(ValidationException.class);
         }
-        harness.lifecycle.createPunishment(server, PLAYER_UUID,
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD,
             request(Punishment.LINKED_BAN_TYPE_ORDINAL, null, Map.of("linkedBanId", "PARENTID"), null));
 
         assertThat(harness.inserted().data().linkedBanId()).isEqualTo("PARENTID");
@@ -278,7 +280,7 @@ class PunishmentServiceTest {
 
     @Test
     void aBlankLinkedBanIdMeansNoLink() {
-        harness.lifecycle.createPunishment(server, PLAYER_UUID, request(BAN, null, Map.of("linkedBanId", " "), null));
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(BAN, null, Map.of("linkedBanId", " "), null));
 
         assertThat(harness.inserted().data().linkedBanId()).isNull();
     }
@@ -471,7 +473,7 @@ class PunishmentServiceTest {
             return null;
         }).when(harness.realtime).punishmentIssued(any(), any());
 
-        harness.lifecycle.createPunishment(server, PLAYER_UUID, new CreatePunishmentRequest(
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, new CreatePunishmentRequest(
             "Mod", null, PunishmentIssuerKind.STAFF, BAN, null, null, List.of("T-2", "T-1"), null, null, null, "Cheating", null));
 
         assertThat(harness.unitOfWork.committedWrites()).isEqualTo(1);
@@ -486,7 +488,7 @@ class PunishmentServiceTest {
         doThrow(new IllegalStateException("write failed"))
             .when(harness.tickets).closeTicketForPunishment(any(), anyString(), anyString(), anyString());
 
-        assertThatThrownBy(() -> harness.lifecycle.createPunishment(server, PLAYER_UUID, new CreatePunishmentRequest(
+        assertThatThrownBy(() -> harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, new CreatePunishmentRequest(
             "Mod", null, PunishmentIssuerKind.STAFF, BAN, null, null, List.of("T-1"), null, null, null, "Cheating", null)))
             .isInstanceOf(IllegalStateException.class);
 
@@ -542,7 +544,7 @@ class PunishmentServiceTest {
         when(harness.urls.keyOf(url)).thenReturn(Optional.of("evidence/proof.png"));
         when(harness.storageFiles.markAttached(List.of("evidence/proof.png"))).thenReturn(1);
 
-        harness.lifecycle.createPunishment(server, PLAYER_UUID, new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, BAN, null,
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, BAN, null,
             List.of(new CreateEvidenceRequest("proof.png", "file", url, "proof.png", "image/png", 12L)),
             null, null, null, null, "Cheating", null));
 
@@ -845,28 +847,28 @@ class PunishmentServiceTest {
     @Test
     void theNewPunishmentWebhookLeavesTheDurationOfAKickEmpty() {
         harness.player.data().setOnline(true);
-        harness.lifecycle.createPunishment(server, PLAYER_UUID, request(KICK, null, null, null));
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(KICK, null, null, null));
 
         assertThat(newPunishmentWebhook()).containsEntry("duration", "");
     }
 
     @Test
     void theNewPunishmentWebhookFormatsTheDurationOfATimedBan() {
-        harness.lifecycle.createPunishment(server, PLAYER_UUID, request(BAN, null, null, HOUR));
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(BAN, null, null, HOUR));
 
         assertThat(newPunishmentWebhook()).containsEntry("duration", PunishmentMapper.formatDuration(HOUR, false));
     }
 
     @Test
     void theNewPunishmentWebhookCallsABanWithoutADurationPermanent() {
-        harness.lifecycle.createPunishment(server, PLAYER_UUID, request(BAN, null, null, null));
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(BAN, null, null, null));
 
         assertThat(newPunishmentWebhook()).containsEntry("duration", "Permanent");
     }
 
     @Test
     void theNewPunishmentWebhookReportsTheReasonAndSeverityGivenOnlyInData() {
-        harness.lifecycle.createPunishment(server, PLAYER_UUID, new CreatePunishmentRequest(
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, new CreatePunishmentRequest(
             "Mod", null, PunishmentIssuerKind.STAFF, BAN, null, null, null, null, null,
             Map.of("reason", "Spoken in data", "severity", "severe"), null, null));
 
@@ -883,7 +885,7 @@ class PunishmentServiceTest {
     }
 
     private void assertInvalid(CreatePunishmentRequest request) {
-        assertThatThrownBy(() -> harness.lifecycle.createPunishment(server, PLAYER_UUID, request))
+        assertThatThrownBy(() -> harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request))
             .isInstanceOf(ValidationException.class);
     }
 

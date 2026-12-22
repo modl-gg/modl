@@ -1,12 +1,9 @@
 package gg.modl.backend.player.service;
 
-import gg.modl.backend.player.data.punishment.PunishmentData;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.settings.data.PunishmentType;
 import org.jspecify.annotations.Nullable;
-import java.util.HashMap;
-import java.util.Map;
 
 final class PanelPunishmentRequests {
     private PanelPunishmentRequests() {
@@ -24,7 +21,7 @@ final class PanelPunishmentRequests {
             request.attachedTicketIds(),
             severity(type, request),
             request.status(),
-            staffSettableData(request.data()),
+            request.data(),
             request.reason(),
             request.duration());
     }
@@ -37,15 +34,5 @@ final class PanelPunishmentRequests {
             return request.severity();
         }
         return type.isSingleSeverityPunishment() && OffenseLevels.escalates(type) ? PunishmentSeverities.SINGLE : null;
-    }
-
-    @Nullable
-    private static Map<String, Object> staffSettableData(@Nullable Map<String, Object> data) {
-        if (data == null) {
-            return null;
-        }
-        Map<String, Object> settable = new HashMap<>(data);
-        settable.remove(PunishmentData.PENDING_ACKNOWLEDGEMENT);
-        return settable;
     }
 }

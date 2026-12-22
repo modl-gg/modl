@@ -81,6 +81,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.io.TempDir;
 
 class PunishmentComposerContractTest {
+    private static final PunishmentIssuer MOD = PunishmentIssuer.staff("Mod", null);
     private static final String STAFF_IP = "203.0.113.7";
     private static final long DAY = Duration.ofDays(1).toMillis();
     private static final String OWNER = "owner@example.com";
@@ -98,7 +99,7 @@ class PunishmentComposerContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentServices services = services(database);
             String player = services.store().addPlayer("offline");
-            String id = services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(player),
+            String id = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
                 request(BAN, null, null, DAY));
 
             database.clock().advance(Duration.ofDays(2));
@@ -117,7 +118,7 @@ class PunishmentComposerContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentServices services = services(database);
             String player = services.store().addPlayer("muted");
-            String id = services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(player),
+            String id = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
                 request(MUTE, null, null, DAY));
 
             database.clock().advance(Duration.ofDays(2));
@@ -696,7 +697,7 @@ class PunishmentComposerContractTest {
             String banned = store.addPlayer("banned");
             String alt = store.addPlayer("alt");
             store.link(banned, alt);
-            String id = services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(banned),
+            String id = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(banned), MOD,
                 request(DELETABLE, "lenient", Map.of("altBlocking", true), null));
             Punishment before = store.punishment(id);
             Instant activeUntil = store.activeUntil(id);
@@ -724,7 +725,7 @@ class PunishmentComposerContractTest {
             PunishmentServices services = services(database);
             String player = services.store().addPlayer("p1");
 
-            assertThatThrownBy(() -> services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(player),
+            assertThatThrownBy(() -> services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
                 request(999, null, null, null))).isInstanceOf(ValidationException.class);
             assertThat(services.store().punishments().findByPlayer(player)).isEmpty();
         }
@@ -743,7 +744,7 @@ class PunishmentComposerContractTest {
                     request(BAN, null, null, duration));
                 assertThat(store.activeUntil(created)).isEqualTo(PunishmentState.MAX);
 
-                String timed = services.lifecycle().createPunishment(server, uuid, request(MUTE, null, null, DAY));
+                String timed = services.lifecycle().createPanelPunishment(server, uuid, MOD, request(MUTE, null, null, DAY));
                 Instant startedBefore = store.punishment(timed).getStarted();
                 assertThat(services.mutations().changeDuration(server, timed, duration, "Moderator", null, Shortenings.PERMITTED).success()).isTrue();
                 assertThat(store.activeUntil(timed)).isEqualTo(PunishmentState.MAX);
@@ -759,7 +760,7 @@ class PunishmentComposerContractTest {
             PunishmentServices services = services(database);
             String player = services.store().addPlayer("retried");
 
-            String id = services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(player),
+            String id = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
                 request(BAN, null, null, DAY));
 
             assertThat(retries.injected()).isPositive();

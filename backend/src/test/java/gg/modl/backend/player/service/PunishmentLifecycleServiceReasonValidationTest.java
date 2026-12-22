@@ -16,6 +16,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class PunishmentLifecycleServiceReasonValidationTest {
+    private static final PunishmentIssuer STAFF_ISSUER = PunishmentIssuer.staff("Staff", null);
 
     private static final int BAN_ORDINAL = 2;
 
@@ -28,7 +29,7 @@ class PunishmentLifecycleServiceReasonValidationTest {
         CreatePunishmentRequest request = requestWithReason(overlongReason(), null);
 
         ValidationException exception = assertThrows(ValidationException.class,
-            () -> lifecycleService.createPunishment(server, UUID.randomUUID(), request));
+            () -> lifecycleService.createPanelPunishment(server, UUID.randomUUID(), STAFF_ISSUER, request));
 
         assertEquals("reason must be at most "
             + RequestValidationLimits.PLAYER_PUNISHMENT_REASON_MAX_LENGTH + " characters", exception.getMessage());
@@ -40,7 +41,7 @@ class PunishmentLifecycleServiceReasonValidationTest {
         CreatePunishmentRequest request = requestWithReason(null, Map.of("reason", overlongReason()));
 
         assertThrows(ValidationException.class,
-            () -> lifecycleService.createPunishment(server, UUID.randomUUID(), request));
+            () -> lifecycleService.createPanelPunishment(server, UUID.randomUUID(), STAFF_ISSUER, request));
 
         verifyNoInteractions(harness.players);
     }
@@ -51,7 +52,7 @@ class PunishmentLifecycleServiceReasonValidationTest {
         CreatePunishmentRequest request = requestWithReason(reasonAtLimit, null);
 
         assertThrows(ResourceNotFoundException.class,
-            () -> lifecycleService.createPunishment(server, UUID.randomUUID(), request));
+            () -> lifecycleService.createPanelPunishment(server, UUID.randomUUID(), STAFF_ISSUER, request));
     }
 
     private String overlongReason() {
