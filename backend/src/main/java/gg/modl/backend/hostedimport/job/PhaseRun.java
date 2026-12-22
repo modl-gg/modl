@@ -14,9 +14,14 @@ import gg.modl.backend.server.data.Server;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import lombok.AccessLevel;
 import lombok.Builder;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 @Builder
+@Getter(AccessLevel.PACKAGE)
+@Accessors(fluent = true)
 public final class PhaseRun {
     private static final long DISK_STEP_BYTES = 64L * 1024 * 1024;
 
@@ -26,33 +31,12 @@ public final class PhaseRun {
     private final HostedArchive archive;
     private final ImportPlan plan;
     private final ImportChoices choices;
+    @Getter(AccessLevel.NONE)
     private final RecordUnits units;
+    @Getter(AccessLevel.NONE)
     private final ImportArchiveFiles files;
+    @Getter(AccessLevel.NONE)
     private final BooleanSupplier stopRequested;
-
-    ImportJob job() {
-        return job;
-    }
-
-    Server server() {
-        return server;
-    }
-
-    String ownerEmail() {
-        return ownerEmail;
-    }
-
-    HostedArchive archive() {
-        return archive;
-    }
-
-    ImportPlan plan() {
-        return plan;
-    }
-
-    ImportChoices choices() {
-        return choices;
-    }
 
     long cursor() {
         return job.cursor();
