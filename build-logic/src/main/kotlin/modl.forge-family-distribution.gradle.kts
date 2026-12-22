@@ -9,7 +9,6 @@ import gg.modl.build.forgefamily.ForgeFamilyLoader
 import gg.modl.build.forgefamily.VerifyForgeFamilyMod
 import gg.modl.build.modlArtifact
 import gg.modl.build.mods.ModAdapter
-import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModTargets
 import gg.modl.build.mods.ModlClasspath
@@ -60,13 +59,8 @@ val embeddedServerPayload = configurations.resolvable("embeddedServerPayload") {
 
 dependencies {
     modLoader.outerModules.forEach { implementation(project(modLoader.modulePath(it))) }
-    implementation(project(ModdedLayout.OUTER_PROJECT))
-    implementation(project(":minecraft:core"))
-    implementation(project(":minecraft:server-features"))
-    implementation(project(":libs:cirrus:cirrus-common"))
-    implementation(project(":libs:libby:libby-core"))
-    implementation(project(":proto"))
-    ShadedLibrary.entries.forEach { implementation(catalog.library(it.catalogAlias)) }
+    ModlClasspath.ADAPTER_PROJECTS.forEach { implementation(project(it)) }
+    ModlClasspath.RUNTIME_LIBRARIES.forEach { implementation(catalog.library(it)) }
     targets.forEach { "adapters"(project(it.projectPath)) }
     "embeddedServer"(project(":backend"))
 }
