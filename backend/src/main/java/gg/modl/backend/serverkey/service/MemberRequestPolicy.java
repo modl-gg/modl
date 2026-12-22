@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class MemberRequestPolicy {
     static final String TICKET_REFUSED =
-        "A server behind a proxy may only file anticheat reports about one of its own players";
+        "A server behind a proxy may only file automated anticheat player reports";
     static final String REPLAY_REFUSED =
         "A server behind a proxy may only attach a replay of the player it reports";
 
