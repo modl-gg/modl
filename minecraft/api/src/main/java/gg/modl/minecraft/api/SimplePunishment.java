@@ -24,13 +24,11 @@ public class SimplePunishment {
     private final boolean silent;
 
     public boolean isBan() {
-        if (category != null) return CATEGORY_BAN.equalsIgnoreCase(category);
-        return PunishmentTypeClassifiers.active().isBan(ordinal);
+        return CATEGORY_BAN.equalsIgnoreCase(category);
     }
 
     public boolean isMute() {
-        if (category != null) return CATEGORY_MUTE.equalsIgnoreCase(category);
-        return PunishmentTypeClassifiers.active().isMute(ordinal);
+        return CATEGORY_MUTE.equalsIgnoreCase(category);
     }
 
     public boolean isKick() {
