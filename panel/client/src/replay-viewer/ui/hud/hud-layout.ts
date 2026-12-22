@@ -22,6 +22,10 @@ export interface HeartLayout {
 
 const HEART_SPACING = 8;
 const HEARTS_PER_ROW = 10;
+const MAX_HEALTH_POINTS = 2048;
+const MAX_ABSORPTION_POINTS = 2048;
+const DEFAULT_MAX_HEALTH = 20;
+const MAX_BAR_POINTS = 20;
 const HEART_PREFIX = 'hud/heart/';
 
 function heartSprites(kind: HeartKind | 'absorbing', hardcore: boolean, half: boolean): string[] {
@@ -36,10 +40,16 @@ function containerSprites(hardcore: boolean): string[] {
   return hardcore ? [`${HEART_PREFIX}container_hardcore`, `${HEART_PREFIX}container`] : [`${HEART_PREFIX}container`];
 }
 
+function boundedPoints(value: number, fallback: number, max: number): number {
+  const finite = Number.isFinite(value) ? value : fallback;
+  return Math.min(max, Math.max(0, finite));
+}
+
 export function heartLayout(input: HeartInput, left: number, top: number): HeartLayout {
-  const health = Math.max(0, Math.ceil(input.health));
-  const absorption = Math.max(0, Math.ceil(input.absorption));
-  const healthHearts = Math.ceil(Math.max(input.maxHealth, health) / 2);
+  const maxHealth = boundedPoints(input.maxHealth, DEFAULT_MAX_HEALTH, MAX_HEALTH_POINTS);
+  const health = Math.ceil(boundedPoints(input.health, 0, MAX_HEALTH_POINTS));
+  const absorption = Math.ceil(boundedPoints(input.absorption, 0, MAX_ABSORPTION_POINTS));
+  const healthHearts = Math.ceil(Math.max(maxHealth, health) / 2);
   const absorptionHearts = Math.ceil(absorption / 2);
   const total = healthHearts + absorptionHearts;
   const rows = Math.max(1, Math.ceil(total / HEARTS_PER_ROW));
@@ -63,7 +73,7 @@ export function heartLayout(input: HeartInput, left: number, top: number): Heart
 
 export function foodPlacements(food: number, hungry: boolean, right: number, top: number): SpritePlacement[] {
   const suffix = hungry ? '_hunger' : '';
-  const value = Math.max(0, Math.round(food));
+  const value = Math.round(boundedPoints(food, 0, MAX_BAR_POINTS));
   const placements: SpritePlacement[] = [];
   for (let index = 0; index < 10; index += 1) {
     const x = right - index * HEART_SPACING - 9;
@@ -75,7 +85,7 @@ export function foodPlacements(food: number, hungry: boolean, right: number, top
 }
 
 export function armorPlacements(armor: number, left: number, top: number): SpritePlacement[] {
-  const value = Math.max(0, Math.round(armor));
+  const value = Math.round(boundedPoints(armor, 0, MAX_BAR_POINTS));
   if (value <= 0) return [];
   return Array.from({ length: 10 }, (_, index) => {
     const sprite = index * 2 + 1 < value ? 'hud/armor_full' : index * 2 + 1 === value ? 'hud/armor_half' : 'hud/armor_empty';

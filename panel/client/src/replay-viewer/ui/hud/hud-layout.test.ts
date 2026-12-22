@@ -48,3 +48,22 @@ await test('hotbar geometry matches the vanilla layout', () => {
   assert.equal(experienceProgressWidth(1), 183);
   assert.equal(experienceProgressWidth(0.5), 91);
 });
+
+await test('unbounded recorded health values keep the heart layout bounded', () => {
+  for (const extreme of [3e38, Number.POSITIVE_INFINITY, Number.NaN]) {
+    const layout = heartLayout({ health: extreme, maxHealth: extreme, absorption: extreme, hardcore: false, kind: 'normal' }, 0, 0);
+    assert.ok(layout.placements.length <= 4096);
+    assert.ok(Number.isFinite(layout.rows));
+    assert.ok(layout.placements.every((placement) => Number.isFinite(placement.x) && Number.isFinite(placement.y)));
+  }
+  const nan = heartLayout({ health: Number.NaN, maxHealth: Number.NaN, absorption: Number.NaN, hardcore: false, kind: 'normal' }, 0, 0);
+  assert.equal(nan.placements.length, 10);
+});
+
+await test('unbounded armor and food values stay within ten icons', () => {
+  for (const extreme of [3e38, Number.POSITIVE_INFINITY, Number.NaN, Number.NEGATIVE_INFINITY]) {
+    assert.ok(foodPlacements(extreme, false, 200, 0).length <= 20);
+    assert.ok(armorPlacements(extreme, 0, 0).length <= 10);
+  }
+  assert.equal(foodPlacements(3e38, false, 200, 0).filter((placement) => placement.sprites[0] === 'hud/food_full').length, 10);
+});
