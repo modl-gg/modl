@@ -108,7 +108,7 @@ public final class ConfigUpdater {
         return true;
     }
 
-    private static void backUpOnce(Path target) throws IOException {
+    public static void backUpOnce(Path target) throws IOException {
         Path backup = target.resolveSibling(target.getFileName() + BACKUP_SUFFIX);
         if (!Files.exists(backup)) Files.copy(target, backup, StandardCopyOption.COPY_ATTRIBUTES);
     }
