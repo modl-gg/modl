@@ -218,7 +218,6 @@ public final class SignedRelease {
 
     private static final class SignatureChecks {
         private final Set<String> verified = new LinkedHashSet<String>();
-        private final Set<String> failed = new LinkedHashSet<String>();
         private final Set<String> unverifiable = new LinkedHashSet<String>();
         private final Set<String> unreadable = new LinkedHashSet<String>();
 
@@ -242,13 +241,11 @@ public final class SignedRelease {
                     requireSignature(publicKey, payload, signature.signature());
                     checks.verified.add(signature.keyId());
                 } catch (ReleaseVerificationException invalid) {
-                    checks.failed.add(signature.keyId());
                     if (firstInvalid == null) {
                         firstInvalid = invalid;
                     }
                 }
             }
-            checks.failed.removeAll(checks.verified);
             if (!checks.verified.isEmpty()) {
                 return checks;
             }
@@ -263,9 +260,8 @@ public final class SignedRelease {
 
         Set<String> hostCandidates(Set<String> trusted, Set<String> revoked) {
             Set<String> candidates = new LinkedHashSet<String>(unverifiable);
-            candidates.addAll(trusted);
-            candidates.removeAll(failed);
             candidates.removeAll(revoked);
+            candidates.addAll(trusted);
             return candidates;
         }
     }
