@@ -9,6 +9,7 @@ import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.backend.settings.service.PunishmentTypeIndex;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import java.time.Clock;
@@ -59,7 +60,7 @@ class PunishmentMapperTest {
         data.put("reason", "reported by Alex");
         Punishment punishment = punishment(6, List.of(autoNote()), data);
 
-        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, Map.of());
+        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of());
 
         assertNull(simple.description());
     }
@@ -84,7 +85,7 @@ class PunishmentMapperTest {
             .build());
         Punishment punishment = punishment(typeOrdinal, List.of(autoNote()), data);
 
-        return PunishmentMapper.toSimplePunishment(punishment, described, statusCalculator, Map.of()).description();
+        return PunishmentMapper.toSimplePunishment(punishment, lookupOf(described), statusCalculator, Map.of()).description();
     }
 
     @ParameterizedTest
@@ -94,7 +95,7 @@ class PunishmentMapperTest {
         data.put("reason", " ");
         Punishment punishment = punishment(typeOrdinal, List.of(note("informant is Alex"), autoNote()), data);
 
-        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, Map.of());
+        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of());
 
         assertNull(simple.description());
     }
@@ -105,7 +106,7 @@ class PunishmentMapperTest {
         data.put("duration", 3600_000L);
         Punishment punishment = punishment(6, List.of(autoNote()), data);
 
-        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, Map.of());
+        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of());
 
         assertNull(simple.description());
     }
@@ -115,7 +116,7 @@ class PunishmentMapperTest {
         Punishment punishment = issuedBy(PunishmentIssuerKind.UNKNOWN, null, null);
 
         assertEquals("Unknown", TestPunishmentViews.of(punishment, types).issuerName());
-        assertEquals("Unknown", PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, Map.of()).issuerName());
+        assertEquals("Unknown", PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of()).issuerName());
     }
 
     @Test
@@ -170,5 +171,9 @@ class PunishmentMapperTest {
             new ArrayList<>(),
             data
         );
+    }
+
+    private static PunishmentTypeLookup lookupOf(List<PunishmentType> types) {
+        return PunishmentTypeLookup.ofLiveTypes(PunishmentTypeIndex.byOrdinal(types));
     }
 }
