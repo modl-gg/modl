@@ -23,6 +23,7 @@ import revxrsal.commands.annotation.Subcommand;
 import revxrsal.commands.command.CommandActor;
 
 import java.util.UUID;
+import gg.modl.minecraft.core.util.Permissions;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor @Command("chat") @StaffOnly
@@ -66,7 +67,7 @@ public class ChatCommand {
 
     @Subcommand("toggle")
     @Description("Toggle public chat on or off")
-    @RequiresPermission("staff.chat.toggle")
+    @RequiresPermission(Permissions.STAFF_CHAT_TOGGLE)
     public void toggle(CommandActor actor) {
         boolean newState = chatManagementService.toggleChat();
 
@@ -81,7 +82,7 @@ public class ChatCommand {
 
     @Subcommand("clear")
     @Description("Clear the chat")
-    @RequiresPermission("staff.chat.clear")
+    @RequiresPermission(Permissions.STAFF_CHAT_CLEAR)
     public void clear(CommandActor actor, @Optional @Nullable String countArg) {
         platform.clearChat(chatManagementConfig.linesToClear(countArg));
 
@@ -94,7 +95,7 @@ public class ChatCommand {
 
     @Subcommand("slow")
     @Description("Set or disable slow mode")
-    @RequiresPermission("staff.chat.slow")
+    @RequiresPermission(Permissions.STAFF_CHAT_SLOW)
     public void slow(CommandActor actor, @Optional @Nullable String secondsArg) {
         if (secondsArg == null) secondsArg = "";
         StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.consoleWord(), localeManager.staffWord(), true);
