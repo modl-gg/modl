@@ -23,6 +23,7 @@ import {
   type PublicTheme,
 } from '@/lib/public-theme';
 import type { SettingsWrite, VersionedSettings } from './settings';
+import { toNum } from '@/lib/proto-ui';
 
 export const PUBLIC_THEME_PATH = '/v1/panel/settings/public-theme';
 export const PUBLIC_CUSTOM_CSS_PATH = '/v1/panel/settings/public-css';
@@ -88,7 +89,7 @@ export function usePublicThemeSettings() {
     queryKey: [PUBLIC_THEME_PATH],
     queryFn: async (): Promise<VersionedSettings<PublicTheme>> => {
       const envelope = await protoFetch(PublicThemeEnvelopeSchema, PUBLIC_THEME_PATH);
-      return { value: toPublicTheme(envelope.data), version: Number(envelope.meta?.version ?? 0n) };
+      return { value: toPublicTheme(envelope.data), version: toNum(envelope.meta?.version ?? 0n) };
     },
     refetchOnWindowFocus: false,
   });
@@ -113,7 +114,7 @@ export function useSavePublicTheme() {
     const envelope = await protoSend('PUT', PUBLIC_THEME_PATH, UpdatePublicThemeRequestSchema,
       create(UpdatePublicThemeRequestSchema, { expectedVersion: BigInt(expectedVersion), theme: toPublicThemeInit(value) }),
       PublicThemeEnvelopeSchema);
-    return { value: toPublicTheme(envelope.data), version: Number(envelope.meta?.version ?? 0n) };
+    return { value: toPublicTheme(envelope.data), version: toNum(envelope.meta?.version ?? 0n) };
   });
 }
 
@@ -132,7 +133,7 @@ export function usePublicCustomCss() {
     queryKey: [PUBLIC_CUSTOM_CSS_PATH],
     queryFn: async (): Promise<VersionedSettings<string>> => {
       const envelope = await protoFetch(PublicCustomCssEnvelopeSchema, PUBLIC_CUSTOM_CSS_PATH);
-      return { value: envelope.data?.css ?? '', version: Number(envelope.meta?.version ?? 0n) };
+      return { value: envelope.data?.css ?? '', version: toNum(envelope.meta?.version ?? 0n) };
     },
     refetchOnWindowFocus: false,
   });
@@ -143,6 +144,6 @@ export function useSavePublicCustomCss() {
     const envelope = await protoSend('PUT', PUBLIC_CUSTOM_CSS_PATH, UpdatePublicCustomCssRequestSchema,
       create(UpdatePublicCustomCssRequestSchema, { expectedVersion: BigInt(expectedVersion), css: value }),
       PublicCustomCssEnvelopeSchema);
-    return { value: envelope.data?.css ?? '', version: Number(envelope.meta?.version ?? 0n) };
+    return { value: envelope.data?.css ?? '', version: toNum(envelope.meta?.version ?? 0n) };
   });
 }

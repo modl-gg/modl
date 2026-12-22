@@ -55,7 +55,7 @@ function AttachedTickets({ ticketIds }: { readonly ticketIds: readonly string[] 
 function ModificationItem({ modification }: { readonly modification: PunishmentModificationRecord }) {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
-  const appealTicketId = modification.type.includes('APPEAL') ? modification.appealTicketId ?? '' : '';
+  const appealTicketId = modification.appealTicketId ?? '';
   return (
     <div className="border-l-2 pl-3 text-xs">
       <div className="flex justify-between items-start gap-2">

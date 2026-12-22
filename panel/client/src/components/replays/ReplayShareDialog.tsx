@@ -11,6 +11,7 @@ import { Notice } from '@/components/ui/notice';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { useConfirmation } from '@/hooks/use-confirmation';
+import { useNow } from '@/hooks/use-now';
 import { useToast } from '@/hooks/use-toast';
 import {
   DEFAULT_SHARE_EXPIRY,
@@ -25,6 +26,8 @@ import {
 import { apiErrorCode } from '@/lib/http-error';
 import { isShareActive, isShareRevoked } from '@/lib/replay-share-state';
 import { formatDateWithTime } from '@/utils/date-utils';
+
+const SHARE_EXPIRY_TICK_MS = 30_000;
 
 const EXPIRY_LABEL_KEYS: Readonly<Record<ShareExpiryChoice, string>> = {
   'one-day': 'replayViewer.share.expiry.oneDay',
@@ -101,7 +104,7 @@ function ShareList({ replayId }: { replayId: string }) {
   const shares = useReplayShares(replayId);
   const revoke = useRevokeReplayShare(replayId);
   const confirmation = useConfirmation();
-  const [now] = useState(() => Date.now());
+  const now = useNow(SHARE_EXPIRY_TICK_MS);
 
   const confirmRevoke = async (share: ReplayShare) => {
     const confirmed = await confirmation.confirm({

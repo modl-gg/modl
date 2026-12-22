@@ -6,7 +6,7 @@ import { queryClient } from '../../lib/queryClient';
 import { apiErrorCode, parseJsonOrNull } from '@/lib/http-error';
 import { ProtoHttpError, protoFetch, protoFetchOrNull, protoSend } from '@/lib/proto-fetch';
 import { optionalField } from '@/lib/defined-fields';
-import { tsToDate, tsToIso } from '@/lib/proto-ui';
+import { tsToDate, tsToIso, toNum } from '@/lib/proto-ui';
 import { ticketAttachmentStructs, type TicketAttachmentInput } from '@/lib/ticket-attachments';
 import {
   PaginatedTicketsResponseSchema,
@@ -64,7 +64,6 @@ export function publicTicketQueryKey(id: string) {
   return ['/v1/public/tickets', id] as const;
 }
 
-const millisToNumber = (v: bigint): number => Number(v);
 
 const timestampToIso = (t?: Timestamp): string | undefined => {
   const date = tsToDate(t);
@@ -72,7 +71,7 @@ const timestampToIso = (t?: Timestamp): string | undefined => {
 };
 
 function mapReply(reply: TicketReply) {
-  return { ...reply, created: millisToNumber(reply.created) };
+  return { ...reply, created: toNum(reply.created) };
 }
 
 function readCreatorEmail(data: JsonObject | undefined): string | undefined {
@@ -92,7 +91,7 @@ function accessKeyOfPublicUrl(publicUrl: string): string | null {
 function mapListItem(item: TicketListItemResponse) {
   return {
     ...item,
-    date: millisToNumber(item.date),
+    date: toNum(item.date),
     lastReply: item.lastReply ? mapReply(item.lastReply) : undefined,
   };
 }
@@ -103,7 +102,7 @@ function mapPaginatedTickets(response: PaginatedTicketsResponse) {
   return {
     tickets: response.tickets.map(mapListItem),
     pagination: response.pagination
-      ? { ...response.pagination, totalTickets: Number(response.pagination.totalTickets) }
+      ? { ...response.pagination, totalTickets: toNum(response.pagination.totalTickets) }
       : undefined,
     filters: response.filters,
   };
@@ -453,7 +452,7 @@ function mapPanelReply(reply: TicketReply): PanelTicketReply {
     avatar: reply.avatar,
     content: reply.content,
     type: reply.type,
-    created: millisToNumber(reply.created),
+    created: toNum(reply.created),
     staff: reply.staff,
     action: reply.action,
     attachments: parseAttachments(reply.attachments),
@@ -464,13 +463,13 @@ function mapPanelNote(note: TicketNote): PanelTicketNote {
   return {
     text: note.text,
     issuerName: note.issuerName,
-    date: millisToNumber(note.date),
+    date: toNum(note.date),
     attachments: parseAttachments(note.attachments),
   };
 }
 
 function mapChatLine(message: TicketChatMessage): PanelTicketChatLine {
-  const timestamp = finiteMillisOrNull(millisToNumber(message.timestamp));
+  const timestamp = finiteMillisOrNull(toNum(message.timestamp));
   if (message.sender || !message.content) {
     return { sender: message.sender, text: message.content, timestamp };
   }
@@ -495,7 +494,7 @@ function mapAiAnalysis(analysis: AIAnalysisResult | undefined): PanelTicketAiAna
     wasAppliedAutomatically: analysis.wasAppliedAutomatically,
     appliedBy: analysis.appliedBy,
     dismissed: analysis.dismissed,
-    createdAt: millisToNumber(analysis.createdAt),
+    createdAt: toNum(analysis.createdAt),
   };
 }
 
@@ -514,7 +513,7 @@ function mapPanelTicket(ticket: TicketResponse): PanelTicket {
     reportedBy: ticket.reportedBy,
     reportedPlayer: ticket.reportedPlayer,
     reportedPlayerUuid: ticket.reportedPlayerUuid,
-    date: millisToNumber(ticket.date),
+    date: toNum(ticket.date),
     messages: ticket.messages.map(mapPanelReply),
     notes: ticket.notes.map(mapPanelNote),
     tags: ticket.tags,
@@ -840,7 +839,7 @@ export function useTicketStatusCounts(options?: {
       }
 
       const response = await protoFetch(TicketCountsResponseSchema, `${TICKET_COUNTS_PATH}?${params.toString()}`);
-      return { open: Number(response.open), closed: Number(response.closed) };
+      return { open: toNum(response.open), closed: toNum(response.closed) };
     },
     staleTime: 30000,
     refetchOnWindowFocus: true,

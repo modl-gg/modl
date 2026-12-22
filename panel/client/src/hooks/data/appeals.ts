@@ -6,7 +6,7 @@ import { apiErrorCode } from '@/lib/http-error';
 import { parseAppealFormSettings } from '@/lib/appeal-form';
 import type { AppealFormSettings } from '@/types/forms';
 import { PublicPunishmentAppealInfoResponseSchema, type PublicPunishmentAppealInfoResponse } from '@proto/modl/v1/punishment_pb.ts';
-import { definedJsonFields, tsToIso } from '@/lib/proto-ui';
+import { definedJsonFields, tsToIso, toNum } from '@/lib/proto-ui';
 import {
   AddAppealReplyRequestSchema,
   AddPublicAppealReplyResponseSchema,
@@ -65,7 +65,7 @@ function mapPublicAppealAttachments(attachments: readonly JsonObject[]): PublicA
 }
 
 function epochMillisToIso(millis: bigint): string | null {
-  return millis > 0n ? new Date(Number(millis)).toISOString() : null;
+  return millis > 0n ? new Date(toNum(millis)).toISOString() : null;
 }
 
 function mapPublicAppealReply(reply: TicketReply): PublicAppealReply {
@@ -135,7 +135,7 @@ export type PunishmentAppealLookup =
   | { kind: 'notStarted' };
 
 function epochMillisToDate(millis: bigint | undefined): Date | null {
-  return millis !== undefined && millis > 0n ? new Date(Number(millis)) : null;
+  return millis !== undefined && millis > 0n ? new Date(toNum(millis)) : null;
 }
 
 function mapPunishmentAppealInfo(info: PublicPunishmentAppealInfoResponse): PublicPunishmentAppealInfo {

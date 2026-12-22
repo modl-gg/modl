@@ -34,14 +34,14 @@ const upload = { id: 'k1', url: 'https://cdn.example/a.png', key: 'k1', fileName
 
 const branchingForm: AppealFormSettings = {
   fields: [
-    field('kind', 'dropdown', { options: ['Ban', 'Mute'], sectionId: 'main', optionSectionMapping: { Ban: 'ban' } }),
+    field('kind', 'dropdown', { options: ['Ban', 'Mute'], sectionId: 'main', optionSectionMapping: { Ban: 'ban', Mute: 'mute' } }),
     field('banStory', 'textarea', { label: 'What happened', required: true, sectionId: 'ban' }),
     field('muteStory', 'textarea', { label: 'Which message', required: true, sectionId: 'mute' }),
   ],
   sections: [
     { id: 'main', title: 'Main', order: 0 },
     { id: 'ban', title: 'Ban', order: 1, hideByDefault: true },
-    { id: 'mute', title: 'Mute', order: 2, showIfFieldId: 'kind', showIfValue: 'Mute' },
+    { id: 'mute', title: 'Mute', order: 2, hideByDefault: true },
   ],
 };
 

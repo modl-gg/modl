@@ -13,27 +13,25 @@ export type AppealFormFieldType = (typeof APPEAL_FORM_FIELD_TYPES)[number];
 
 export type TicketFormFieldType = (typeof TICKET_FORM_FIELD_TYPES)[number];
 
-export interface AppealFormField {
+interface FormFieldShape<Type extends TicketFormFieldType> {
   id: string;
-  type: AppealFormFieldType;
+  type: Type;
   label: string;
   description?: string | undefined;
   required: boolean;
   options?: string[] | undefined;
   order: number;
   sectionId?: string | undefined;
-  goToSection?: string | undefined;
   optionSectionMapping?: Record<string, string> | undefined;
 }
+
+export type AppealFormField = FormFieldShape<AppealFormFieldType>;
 
 export interface FormSection {
   id: string;
   title: string;
   description?: string | undefined;
   order: number;
-  showIfFieldId?: string | undefined;
-  showIfValue?: string | undefined;
-  showIfValues?: string[] | undefined;
   hideByDefault?: boolean | undefined;
 }
 
@@ -44,20 +42,15 @@ export interface AppealFormSettings {
   sections: AppealFormSection[];
 }
 
-export interface TicketFormField {
-  id: string;
-  type: TicketFormFieldType;
-  label: string;
-  description?: string | undefined;
-  required: boolean;
-  options?: string[] | undefined;
-  order: number;
-  sectionId?: string | undefined;
+export interface TicketFormField extends FormFieldShape<TicketFormFieldType> {
   goToSection?: string | undefined;
-  optionSectionMapping?: Record<string, string> | undefined;
 }
 
-export type TicketFormSection = FormSection;
+export interface TicketFormSection extends FormSection {
+  showIfFieldId?: string | undefined;
+  showIfValue?: string | undefined;
+  showIfValues?: string[] | undefined;
+}
 
 export interface TicketFormSettings {
   requireEmail?: boolean;

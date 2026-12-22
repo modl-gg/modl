@@ -21,7 +21,7 @@ import {
 } from '@proto/modl/v1/operations_pb.ts';
 import { isConflictError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
-import { tsToIso } from '@/lib/proto-ui';
+import { tsToIso, toNum } from '@/lib/proto-ui';
 import type { QueryGate } from './query-gate';
 
 const STORAGE_PATH = '/v1/panel/settings/storage';
@@ -293,7 +293,7 @@ function toStorageSettings(response: StorageSettingsResponse): StorageSettings {
   const s3 = backend?.s3;
   return {
     limits: response.limits.flatMap(toLimit),
-    limitsVersion: Number(response.limitsVersion),
+    limitsVersion: toNum(response.limitsVersion),
     active: toBackendId(backend?.active ?? StorageBackendKind.LOCAL),
     managed: backend?.managed ?? false,
     s3: {
@@ -308,11 +308,11 @@ function toStorageSettings(response: StorageSettingsResponse): StorageSettings {
     transfer: response.transfer ? toTransfer(response.transfer) : null,
     oldCopies: (backend?.oldCopies ?? []).map(toBackendId),
     removingOldCopies: backend?.removingOldCopies ?? false,
-    usedBytes: Number(response.usedBytes),
-    capacityBytes: Number(response.capacityBytes),
+    usedBytes: toNum(response.usedBytes),
+    capacityBytes: toNum(response.capacityBytes),
     usage: response.usage.flatMap((entry) => {
       const group = USAGE_GROUP_IDS.get(entry.group);
-      return group === undefined ? [] : [{ group, files: Number(entry.files), bytes: Number(entry.bytes) }];
+      return group === undefined ? [] : [{ group, files: toNum(entry.files), bytes: toNum(entry.bytes) }];
     }),
   };
 }
@@ -322,7 +322,7 @@ function toBackendId(kind: StorageBackendKind): StorageBackendId {
 }
 
 function toVersionedLimits(response: OperatorLimitsResponse): VersionedLimits {
-  return { limits: response.limits.flatMap(toLimit), version: Number(response.limitsVersion) };
+  return { limits: response.limits.flatMap(toLimit), version: toNum(response.limitsVersion) };
 }
 
 function toTransfer(transfer: StorageTransferView): StorageTransfer {
@@ -330,10 +330,10 @@ function toTransfer(transfer: StorageTransferView): StorageTransfer {
     state: toTransferState(transfer.state),
     source: toBackendId(transfer.source),
     target: toBackendId(transfer.target),
-    copiedObjects: Number(transfer.copiedObjects),
-    copiedBytes: Number(transfer.copiedBytes),
-    skippedObjects: Number(transfer.skippedObjects),
-    failedObjects: Number(transfer.failedObjects),
+    copiedObjects: toNum(transfer.copiedObjects),
+    copiedBytes: toNum(transfer.copiedBytes),
+    skippedObjects: toNum(transfer.skippedObjects),
+    failedObjects: toNum(transfer.failedObjects),
     lastError: transfer.lastError,
     startedAt: tsToIso(transfer.startedAt),
     updatedAt: tsToIso(transfer.updatedAt),

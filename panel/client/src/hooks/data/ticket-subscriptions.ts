@@ -14,9 +14,10 @@ import {
   assignedTicketUpdatesQueryKey,
   subscribedTicketUpdatesQueryKey,
 } from './ticket-query-keys';
+import { toNum } from '@/lib/proto-ui';
 
 function withIsoReplyAt(update: SubscriptionUpdateResponse) {
-  return { ...update, replyAt: new Date(Number(update.replyAt)).toISOString() };
+  return { ...update, replyAt: new Date(toNum(update.replyAt)).toISOString() };
 }
 
 export type TicketSubscriptionUpdate = ReturnType<typeof withIsoReplyAt>;

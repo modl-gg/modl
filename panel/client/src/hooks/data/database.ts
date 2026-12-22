@@ -16,7 +16,7 @@ import {
 } from '@proto/modl/v1/operations_pb.ts';
 import { isConflictError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
-import { tsToIso } from '@/lib/proto-ui';
+import { tsToIso, toNum } from '@/lib/proto-ui';
 import type { QueryGate } from './query-gate';
 
 const DATABASE_PATH = '/v1/panel/settings/database';
@@ -181,8 +181,8 @@ function toMove(move: DatabaseMoveView): DatabaseMove {
     errorCode: move.errorCode,
     error: move.error,
     errorDetail: move.errorDetail,
-    copiedTables: Number(move.copiedTables),
-    copiedRows: Number(move.copiedRows),
+    copiedTables: toNum(move.copiedTables),
+    copiedRows: toNum(move.copiedRows),
     startedAt: tsToIso(move.startedAt),
     updatedAt: tsToIso(move.updatedAt),
   };

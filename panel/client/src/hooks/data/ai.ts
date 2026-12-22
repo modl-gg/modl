@@ -29,7 +29,7 @@ import {
 } from '@proto/modl/v1/ai_pb.ts';
 import { apiErrorCode, isConflictError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
-import { tsToIso, tsToUtcDay } from '@/lib/proto-ui';
+import { tsToIso, tsToUtcDay, toNum } from '@/lib/proto-ui';
 import { optionalField } from '@/lib/defined-fields';
 
 export const AI_SETTINGS_PATH = '/v1/panel/settings/ai';
@@ -345,7 +345,7 @@ function toSettings(response: AiSettingsResponse): AiSettingsState {
     },
     readiness: READINESS[response.readiness],
     limits: toLimits(response.limits),
-    limitsVersion: Number(response.limitsVersion),
+    limitsVersion: toNum(response.limitsVersion),
     health: toHealth(response.health),
   };
 }
@@ -384,7 +384,7 @@ function toTestResult(response: AiTestResponse): AiTestResult {
     success: response.success,
     failure: FAILURES[response.failure],
     outputMode: OUTPUT_MODES[response.outputMode],
-    latencyMs: Number(response.latencyMs),
+    latencyMs: toNum(response.latencyMs),
   };
 }
 

@@ -59,7 +59,7 @@ import { apiFetch } from '@/lib/api';
 import { ApiHttpError, apiErrorCode, isConflictError, parseJsonOrNull, serverErrorMessage } from '@/lib/http-error';
 import { protoFetch, protoSend, ProtoHttpError } from '@/lib/proto-fetch';
 import { definedFields, optionalField } from '@/lib/defined-fields';
-import { tsToDate } from '@/lib/proto-ui';
+import { tsToDate, toNum } from '@/lib/proto-ui';
 import { PUBLIC_SETTINGS_QUERY_KEY } from '@/lib/public-queries';
 import type { QueryGate } from './query-gate';
 import { PANEL_TICKETS_QUERY_ROOT } from './ticket-query-keys';
@@ -80,7 +80,7 @@ function metaToShape(meta?: SettingsMeta): SettingsMetaShape {
   }
   const updatedAt = tsToDate(meta.updatedAt);
   return {
-    version: Number(meta.version),
+    version: toNum(meta.version),
     updatedAt: updatedAt ? updatedAt.toISOString() : null,
   };
 }
@@ -454,7 +454,7 @@ function toAiModerationConfig(settings: AIModerationSettings): AiModerationConfi
 }
 
 function toVersionedAiModeration(settings: AIModerationSettings): VersionedSettings<AiModerationConfig> {
-  return { value: toAiModerationConfig(settings), version: Number(settings.version) };
+  return { value: toAiModerationConfig(settings), version: toNum(settings.version) };
 }
 
 export function useAiModerationSettings({ enabled = true }: QueryGate = {}) {
@@ -562,7 +562,7 @@ function toWebhookDeliveryFailure(settings: WebhookSettings): WebhookDeliveryFai
   if (event === undefined || reason === undefined) {
     return undefined;
   }
-  return { failedAt: Number(failure.failedAt), event, reason, httpStatus: failure.httpStatus };
+  return { failedAt: toNum(failure.failedAt), event, reason, httpStatus: failure.httpStatus };
 }
 
 function toWebhookEmbedTemplateConfig(template: WebhookEmbedTemplate | undefined): WebhookEmbedTemplateConfig {
@@ -607,7 +607,7 @@ const WEBHOOK_SETTINGS_PATH = '/v1/panel/settings/webhooks';
 const WEBHOOK_SETTINGS_QUERY_KEY = [WEBHOOK_SETTINGS_PATH] as const;
 
 function toVersionedWebhookConfiguration(settings: WebhookSettings): VersionedSettings<WebhookConfiguration> {
-  return { value: toWebhookConfiguration(settings), version: Number(settings.version) };
+  return { value: toWebhookConfiguration(settings), version: toNum(settings.version) };
 }
 
 async function fetchWebhookSettings(): Promise<VersionedSettings<WebhookConfiguration> | null> {
@@ -811,7 +811,7 @@ function toGeneralSettingsSnapshot(envelope: GeneralSettingsEnvelope, fallbackVe
     publicUrl: envelope.data?.publicUrl ?? '',
     publicUrlManagedByConfig: envelope.data?.publicUrlManagedByConfig ?? false,
     serverNameManaged: envelope.data?.serverNameManaged ?? false,
-    version: envelope.meta ? Number(envelope.meta.version) : fallbackVersion,
+    version: envelope.meta ? toNum(envelope.meta.version) : fallbackVersion,
   };
 }
 

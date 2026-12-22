@@ -33,6 +33,7 @@ import { optionalField } from '@/lib/defined-fields';
 import { PUBLIC_SETTINGS_QUERY_KEY } from '@/lib/public-queries';
 import type { EmailChangeProofKind } from '@/lib/reauthentication';
 import type { SecondFactorOption, SignInChallenge } from '@/lib/sign-in-outcome';
+import { toNum } from '@/lib/proto-ui';
 
 export type SignInMethodId = 'email-code' | 'password';
 export type SecondFactorStateId = 'satisfied' | 'enrollment-required' | 'verification-required';
@@ -147,7 +148,7 @@ function toSignInSettings(response: SignInSettingsResponse): SignInSettings {
   return {
     method: toSignInMethod(response.method),
     secondFactorRequired: response.secondFactorRequired,
-    version: Number(response.version),
+    version: toNum(response.version),
     withoutPasswordCount: response.withoutPasswordCount,
     withoutSecondFactorCount: response.withoutSecondFactorCount,
   };

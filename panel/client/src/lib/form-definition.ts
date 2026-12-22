@@ -2,18 +2,21 @@ import { z } from './zod.ts';
 
 const optionalText = z.string().optional().catch(undefined);
 
-export const formSectionSchema = z.object({
+export const appealFormSectionSchema = z.object({
   id: z.string(),
   title: z.string().catch(''),
   description: optionalText,
   order: z.number().catch(0),
-  showIfFieldId: optionalText,
-  showIfValue: optionalText,
-  showIfValues: z.array(z.string()).optional().catch(undefined),
   hideByDefault: z.boolean().optional().catch(undefined),
 });
 
-export function formFieldSchema<const Types extends readonly string[]>(types: Types) {
+export const formSectionSchema = appealFormSectionSchema.extend({
+  showIfFieldId: optionalText,
+  showIfValue: optionalText,
+  showIfValues: z.array(z.string()).optional().catch(undefined),
+});
+
+export function appealFormFieldSchema<const Types extends readonly string[]>(types: Types) {
   return z.object({
     id: z.string(),
     type: z.enum(types),
@@ -23,9 +26,12 @@ export function formFieldSchema<const Types extends readonly string[]>(types: Ty
     options: z.array(z.string()).optional().catch(undefined),
     order: z.number().catch(0),
     sectionId: optionalText,
-    goToSection: optionalText,
     optionSectionMapping: z.record(z.string(), z.string()).optional().catch(undefined),
   });
+}
+
+export function formFieldSchema<const Types extends readonly string[]>(types: Types) {
+  return appealFormFieldSchema(types).extend({ goToSection: optionalText });
 }
 
 export function validEntries<T>(schema: z.ZodType<T>, value: unknown): T[] {

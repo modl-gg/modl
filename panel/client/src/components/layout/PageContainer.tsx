@@ -7,7 +7,6 @@ interface PageContainerProps {
 }
 
 const PageContainer = ({ children, title }: PageContainerProps) => {
-  // Responsive container that adapts to mobile devices
   return (
     <section className={`transition-all duration-300 ${PAGE_GUTTER_X} py-4 md:my-6 md:py-8`}>
       {title && (
