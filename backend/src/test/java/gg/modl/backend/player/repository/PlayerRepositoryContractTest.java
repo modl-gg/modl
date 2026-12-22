@@ -608,6 +608,28 @@ class PlayerRepositoryContractTest {
     }
 
     @SqlContractTest
+    void aReportWithoutAServerNameEndsNoSessionAndOnlyResumesTheListedPlayers(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PlayerRepository players = PlayerRepositories.on(database).players();
+            String lobby = uuid("Lobby").toString();
+            String survival = uuid("Survival").toString();
+            String returning = uuid("Returning").toString();
+            players.recordLogin(new LoginUpdate(lobby, "Lobby", null, null, "lobby", null, NOW, Presence.OPEN));
+            players.recordLogin(new LoginUpdate(survival, "Survival", null, null, "survival", null, NOW, Presence.OPEN));
+            players.recordLogin(new LoginUpdate(returning, "Returning", null, null, "lobby", null, NOW, Presence.OPEN));
+            assertThat(players.reconcileSessions(settled(Set.of(lobby, survival), "lobby", NOW.plusSeconds(30))))
+                .containsExactly(returning);
+
+            assertThat(players.reconcileSessions(new SessionReport(Set.of(lobby, returning), null,
+                NOW.plusSeconds(60), NOW.plusSeconds(60)))).containsExactly(returning);
+            assertThat(players.reconcileSessions(new SessionReport(Set.of(lobby), " ",
+                NOW.plusSeconds(90), NOW.plusSeconds(90)))).isEmpty();
+
+            assertThat(players.findOnlineUuids(null)).containsExactlyInAnyOrder(lobby, survival, returning);
+        }
+    }
+
+    @SqlContractTest
     void aResumedSessionCountsPlaytimeFromWhereTheEndedOneStopped(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PlayerRepository players = PlayerRepositories.on(database).players();

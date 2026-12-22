@@ -334,7 +334,7 @@ public class JooqPlayerRepository implements PlayerRepository {
         return Set.copyOf(dsl.select(PLAYERS.MINECRAFT_UUID)
             .from(PLAYERS)
             .where(PLAYERS.IS_ONLINE.eq(true))
-            .and(PlayerSessionRows.ownedBy(sessionServerNameOrNull))
+            .and(PlayerSessionRows.ownedBy(sessionServerNameOrNull).orElse(DSL.noCondition()))
             .fetch(PLAYERS.MINECRAFT_UUID));
     }
 

@@ -9,13 +9,13 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record4;
 import org.jooq.SelectJoinStep;
-import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
 
 final class PlayerSessionRows {
@@ -44,16 +44,16 @@ final class PlayerSessionRows {
         Set<String> present = new LinkedHashSet<>();
         report.presentUuids().forEach(uuid -> present.add(PlayerColumns.uuid(uuid)));
         List<SessionChange> changes = new ArrayList<>();
-        selectSessions()
+        ownedBy(report.serverName()).ifPresent(owned -> selectSessions()
             .where(PLAYERS.IS_ONLINE.eq(true))
-            .and(ownedBy(report.serverName()))
+            .and(owned)
             .and(settled(PLAYERS.LAST_LOGIN_AT, report.settledBefore()))
             .fetch()
             .forEach(online -> {
                 if (!present.contains(online.value2())) {
                     changes.add(SessionChange.of(Kind.END, online));
                 }
-            });
+            }));
         changes.addAll(InClauseChunks.collect(present, chunk -> selectSessions()
             .where(PLAYERS.MINECRAFT_UUID.in(chunk))
             .and(PLAYERS.IS_ONLINE.eq(false))
@@ -103,9 +103,9 @@ final class PlayerSessionRows {
             .execute();
     }
 
-    static Condition ownedBy(@Nullable String serverNameOrNull) {
-        String serverName = PlayerColumns.fitOrNull(PLAYERS.SESSION_SERVER_NAME, serverNameOrNull);
-        return serverName == null ? DSL.noCondition() : PLAYERS.SESSION_SERVER_NAME.eq(serverName);
+    static Optional<Condition> ownedBy(@Nullable String serverName) {
+        return Optional.ofNullable(PlayerColumns.fitOrNull(PLAYERS.SESSION_SERVER_NAME, serverName))
+            .map(PLAYERS.SESSION_SERVER_NAME::eq);
     }
 
     private static Condition settled(Field<Instant> moment, Instant settledBefore) {
