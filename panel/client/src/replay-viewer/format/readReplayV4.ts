@@ -246,7 +246,6 @@ export function readReplayV4(bytes: Uint8Array): ParsedReplay {
   const infos = new Map<string, PlayerInfoData>();
   let targetUuid: string | null = null;
   const playerId = (uuid: string): number => ids.player(uuid);
-  const sneaking = new Map<number, boolean>();
   while (reader.remaining > 0) {
     const type = reader.u8();
     const timeMs = Math.max(0, reader.i32());
@@ -326,7 +325,6 @@ export function readReplayV4(bytes: Uint8Array): ParsedReplay {
         if (animation === 0) events.push({ kind: 'animation', timeMs, entityId, animation: 'swing_main' });
         else if (animation === 1) events.push({ kind: 'animation', timeMs, entityId, animation: 'swing_off' });
         else if (animation === 2 || animation === 3) {
-          sneaking.set(entityId, animation === 2);
           events.push({ kind: 'metadata', timeMs, entityId, metadata: { flags: { onFire: false, sneaking: animation === 2, sprinting: false, swimming: false, invisible: false, glowing: false, gliding: false } } });
         } else if (animation === 4) events.push({ kind: 'hurt', timeMs, entityId });
         break;
