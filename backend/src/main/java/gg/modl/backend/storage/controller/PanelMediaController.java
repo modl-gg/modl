@@ -59,7 +59,7 @@ public class PanelMediaController {
     ) {
         Server server = RequestUtil.getRequestServer(request);
         String normalizedKey = StorageKeyUtils.stripLeadingSlash(key);
-        validationService.assertKeyOwnedByServer(server, normalizedKey);
+        validationService.assertKeyInNamespace(normalizedKey);
 
         return switch (storageDeletionService.deleteRecordedMedia(server, normalizedKey, MediaCategory.ARTICLE)) {
             case DELETED -> ResponseEntity.ok(Map.of("message", "File deleted"));

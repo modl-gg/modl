@@ -8,7 +8,7 @@ import gg.modl.backend.storage.ServedObject;
 import gg.modl.backend.storage.StorageLocation;
 import gg.modl.backend.storage.StorageWriteTarget;
 import gg.modl.backend.storage.StorageType;
-import gg.modl.backend.storage.StorageFolders;
+import gg.modl.backend.storage.StorageUrlEligibility;
 import gg.modl.backend.storage.StorageUnavailableException;
 import gg.modl.backend.storage.StorageUnreachableException;
 import gg.modl.backend.storage.StoredObject;
@@ -75,7 +75,7 @@ public class SwitchableObjectStorage implements ObjectStorage, StorageLocation, 
 
     @Override
     public String publicUrl(String key) {
-        if (!StorageFolders.servedByStorageUrl(key)) {
+        if (!StorageUrlEligibility.servedByStorageUrl(key)) {
             throw new IllegalArgumentException("The key " + key + " has no public storage URL");
         }
         return StoredObjectRoute.of(key);
@@ -176,7 +176,7 @@ public class SwitchableObjectStorage implements ObjectStorage, StorageLocation, 
 
     @Override
     public ServedObject serve(String key) {
-        if (!StorageFolders.servedByStorageUrl(key)) {
+        if (!StorageUrlEligibility.servedByStorageUrl(key)) {
             return new ServedObject.Missing();
         }
         return holderOf(key).serve(key);

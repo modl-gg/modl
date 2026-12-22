@@ -12,9 +12,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.storage.ListedObject;
+import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.ServedObject;
-import gg.modl.backend.storage.StorageFolders;
 import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.StorageType;
 import gg.modl.backend.storage.StorageUnavailableException;
@@ -68,7 +68,7 @@ class SwitchableObjectStorageTest {
 
     @Test
     void aReplayHasNoPublicStorageUrlOnAnyBackend() {
-        String replay = StorageNamespace.KEY_PREFIX + StorageFolders.REPLAYS + "/r1.modlreplay";
+        String replay = StorageNamespace.KEY_PREFIX + MediaCategory.REPLAY.writeFolder() + "/r1.modlreplay";
 
         assertThatThrownBy(() -> storage.publicUrl(replay)).isInstanceOf(IllegalArgumentException.class);
         storage.use(new StorageRoute.Migrating(StorageType.LOCAL, source, StorageType.S3, target));
@@ -78,7 +78,7 @@ class SwitchableObjectStorageTest {
 
     @Test
     void aStoredReplayIsNeverServedAndOtherFilesAreServedFromTheirHolder() {
-        String replay = StorageNamespace.KEY_PREFIX + StorageFolders.REPLAYS + "/r1.modlreplay";
+        String replay = StorageNamespace.KEY_PREFIX + MediaCategory.REPLAY.writeFolder() + "/r1.modlreplay";
         put(source, replay, "replay");
 
         assertThat(storage.serve(replay)).isEqualTo(new ServedObject.Missing());

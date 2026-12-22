@@ -39,7 +39,7 @@ public class UploadOrchestrationService {
             throw new ValidationException(rejection.get(), UPLOAD_INVALID_CODE);
         }
 
-        String key = StorageKeyUtils.buildKey(server, request.uploadType(), request.fileName(), request.entityId());
+        String key = StorageKeyUtils.buildKey(request.uploadType(), request.fileName(), request.entityId());
         Instant uploadDeadline = storageLimitPolicy.uploadDeadline();
         String publicClientNetwork = request.publicClientNetwork();
         if (publicClientNetwork != null) {
@@ -62,7 +62,7 @@ public class UploadOrchestrationService {
     }
 
     public UploadResponse confirm(Server server, String key) {
-        validationService.assertKeyOwnedByServer(server, key);
+        validationService.assertKeyInNamespace(key);
 
         StoredObject object = objectStorage.stat(key).orElseThrow(UploadOrchestrationService::uploadNotFound);
         UploadConfirmation confirmation = storageMetadataService.confirmUpload(server, key, object.size(), object.contentType());

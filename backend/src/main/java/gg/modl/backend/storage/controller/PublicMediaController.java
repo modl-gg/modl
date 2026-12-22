@@ -79,7 +79,7 @@ public class PublicMediaController {
     ) {
         Server server = RequestUtil.getRequestServer(request);
         String key = confirmRequest.getKey();
-        validationService.assertKeyOwnedByServer(server, key);
+        validationService.assertKeyInNamespace(key);
 
         MediaCategory requested = MediaAccessService.publicCategoryOfKey(key)
             .orElseThrow(() -> new ForbiddenException("Upload type not allowed for public confirmation", TYPE_NOT_ALLOWED_CODE));

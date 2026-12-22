@@ -46,7 +46,7 @@ public class PublicImageUploader {
     public String upload(Server server, MultipartFile file, MediaCategory category, StorageFolder folder, Supplier<String> referencedUrl) {
         ImageFormat format = validatedFormat(file, category);
         String contentType = format.contentType();
-        String key = StorageKeyUtils.uniqueKey(server, folder.folderName(), format.extension());
+        String key = StorageKeyUtils.uniqueKey(folder.folderName(), format.extension());
         storageLimitPolicy.reserve(key, file.getSize(), clock.instant());
         store(server, key, file, contentType);
         if (!storageMetadataService.confirmUpload(server, key, file.getSize(), contentType).recorded()) {
@@ -76,7 +76,7 @@ public class PublicImageUploader {
             Optional<String> referencedKey = storedObjectUrlResolver.keyOf(referencedUrl.get());
             Instant graceCutoff = clock.instant().minus(SUPERSEDED_IMAGE_GRACE);
             List<String> superseded;
-            try (Stream<ListedObject> images = objectStorage.list(StorageKeyUtils.folderPrefix(server, folder.folderName()))) {
+            try (Stream<ListedObject> images = objectStorage.list(StorageKeyUtils.folderPrefix(folder.folderName()))) {
                 superseded = images
                     .filter(image -> !image.key().equals(uploadedKey))
                     .filter(image -> referencedKey.filter(image.key()::equals).isEmpty())

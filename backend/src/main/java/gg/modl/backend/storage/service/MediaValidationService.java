@@ -2,7 +2,6 @@ package gg.modl.backend.storage.service;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.util.ByteFormatUtil;
-import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.StorageKeySegments;
 import gg.modl.backend.storage.StorageLimitPolicy;
@@ -91,7 +90,7 @@ public class MediaValidationService {
         return StorageKeySegments.isCanonical(key);
     }
 
-    public void assertKeyOwnedByServer(Server server, String key) {
+    public void assertKeyInNamespace(String key) {
         if (!isKeyInNamespace(key)) {
             throw new ForbiddenException("Access denied");
         }
