@@ -2638,7 +2638,7 @@
     "error": "Fout: {{message}}",
     "notFound": "Artikel niet gevonden.",
     "backToHome": "Terug naar home",
-    "lastUpdated": "Laatst bijgewerkt",
+    "lastUpdated": "Laatst bijgewerkt: {{date}}",
     "loadFailed": "Artikel kon niet worden geladen."
   },
   "playerTicket": {
@@ -2658,6 +2658,7 @@
     "sending": "Versturen...",
     "sendVerificationCode": "Verificatiecode versturen",
     "enterCode": "Voer de verificatiecode in die naar {{email}} is gestuurd",
+    "codePlaceholder": "000000",
     "verifying": "Verifiëren...",
     "verifyCode": "Code verifiëren",
     "resendCode": "Code opnieuw versturen",

@@ -12,6 +12,14 @@ import { Textarea } from '@/components/ui/textarea';
 import type { QuickResponseAction, QuickResponseCategory } from '@/types/quickResponses';
 import { newSettingsEntryId } from '@/lib/settings-ids';
 import type { QuickResponseActionDraft, QuickResponseCategoryDraft } from '@/lib/quick-response-config';
+import {
+  isReportCategory,
+  offersAppealTools,
+  ticketCategoryLabelKey,
+  ticketCategoryOfName,
+  TICKET_CATEGORIES,
+  type TicketCategory,
+} from '@/lib/ticket-categories';
 
 type AppealAction = NonNullable<QuickResponseAction['appealAction']>;
 
@@ -24,24 +32,24 @@ const APPEAL_ACTION_LABEL_KEYS: Record<AppealAction, string> = {
   reject: 'settings.tickets.appealReject',
 };
 
-const QUICK_RESPONSE_TICKET_TYPES = ['player_report', 'chat_report', 'bug', 'appeal', 'support', 'application'];
-
-const TICKET_TYPE_LABEL_KEYS: Readonly<Record<string, string>> = {
-  chat_report: 'tickets.chatReport',
-  player_report: 'tickets.playerReport',
-  bug: 'tickets.bugReport',
-  appeal: 'tickets.banAppeal',
-  support: 'tickets.support',
-  application: 'tickets.staffApplication',
-};
-
 export function ticketTypeLabel(type: string, t: TFunction): string {
-  const key = TICKET_TYPE_LABEL_KEYS[type];
-  if (key !== undefined) return t(key);
+  const category = ticketCategoryOfName(type);
+  if (category !== undefined) return t(ticketCategoryLabelKey(category));
   return type
     .split('_')
     .map((word) => (word === '' ? word : word.charAt(0).toUpperCase() + word.slice(1)))
     .join(' ');
+}
+
+function coversCategory(ticketTypes: readonly string[], predicate: (category: TicketCategory) => boolean): boolean {
+  return ticketTypes.some((type) => {
+    const category = ticketCategoryOfName(type);
+    return category !== undefined && predicate(category);
+  });
+}
+
+function withoutCategory(ticketTypes: readonly string[], category: TicketCategory): string[] {
+  return ticketTypes.filter((type) => ticketCategoryOfName(type) !== category);
 }
 
 function isAppealAction(value: string): value is AppealAction {
@@ -76,8 +84,8 @@ interface QuickResponseActionDialogProps {
 export function QuickResponseActionDialog({ action, category, onSubmit, onClose }: QuickResponseActionDialogProps) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<ActionDraft>(() => actionDraftOf(action));
-  const isReportCategory = category.ticketTypes.some((type) => type.includes('report'));
-  const isAppealCategory = category.ticketTypes.includes('appeal');
+  const reportCategory = coversCategory(category.ticketTypes, isReportCategory);
+  const appealCategory = coversCategory(category.ticketTypes, offersAppealTools);
   const complete = draft.name !== '' && draft.message !== '';
 
   const submit = () => {
@@ -137,7 +145,7 @@ export function QuickResponseActionDialog({ action, category, onSubmit, onClose 
               <Label htmlFor="close-ticket">{t('settings.tickets.closeTicketOnResponse')}</Label>
             </div>
 
-            {isReportCategory && (
+            {reportCategory && (
               <div className="flex items-center gap-2">
                 <Switch
                   id="show-punishment"
@@ -150,7 +158,7 @@ export function QuickResponseActionDialog({ action, category, onSubmit, onClose 
               </div>
             )}
 
-            {isAppealCategory && (
+            {appealCategory && (
               <div className="space-y-2">
                 <Label htmlFor="appeal-decision">{t('settings.tickets.appealDecision')}</Label>
                 <Select
@@ -235,17 +243,19 @@ export function QuickResponseCategoryDialog({ category, onSubmit, onClose }: Qui
             <div className="space-y-2">
               <span className="text-sm font-medium">{t('settings.tickets.ticketTypes')}</span>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {QUICK_RESPONSE_TICKET_TYPES.map((type) => (
-                  <div key={type} className="flex items-center gap-2">
+                {TICKET_CATEGORIES.map((ticketCategory) => (
+                  <div key={ticketCategory} className="flex items-center gap-2">
                     <Checkbox
-                      id={`quick-response-type-${type}`}
-                      checked={ticketTypes.includes(type)}
+                      id={`quick-response-type-${ticketCategory}`}
+                      checked={coversCategory(ticketTypes, (covered) => covered === ticketCategory)}
                       onCheckedChange={(state) => {
                         const checked = state === true;
-                        setTicketTypes((current) => (checked ? [...current, type] : current.filter((candidate) => candidate !== type)));
+                        setTicketTypes((current) => (checked
+                          ? [...withoutCategory(current, ticketCategory), ticketCategory]
+                          : withoutCategory(current, ticketCategory)));
                       }}
                     />
-                    <Label htmlFor={`quick-response-type-${type}`} className="font-normal">{ticketTypeLabel(type, t)}</Label>
+                    <Label htmlFor={`quick-response-type-${ticketCategory}`} className="font-normal">{t(ticketCategoryLabelKey(ticketCategory))}</Label>
                   </div>
                 ))}
               </div>

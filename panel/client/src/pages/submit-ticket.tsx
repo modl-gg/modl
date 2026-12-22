@@ -23,7 +23,6 @@ import { describeError } from '@/lib/http-error';
 import { toastFailure } from '@/lib/failure-toast';
 import {
   fieldsWithEmail,
-  isApplicationTicketType,
   prepareTicketSubmission,
   ticketEmailField,
   ticketFormFor,
@@ -31,21 +30,14 @@ import {
 } from '@/lib/ticket-form';
 import { useTicketFormDraft, useTicketFormNotices } from '@/hooks/use-ticket-form-draft';
 import type { TicketFormSettings } from '@/types/forms';
+import { ticketCategoryOfName, type TicketCategory } from '@/lib/ticket-categories';
 
-const TYPE_ALIASES: ReadonlyMap<string, string> = new Map([
-  ['support', 'support'],
-  ['bug', 'bug'],
-  ['staff', 'staff'],
-  ['application', 'staff'],
-  ['apply', 'staff'],
-]);
-
-const SELECTABLE_TYPES = ['support', 'bug', 'staff'] as const;
+const SELECTABLE_TYPES = ['support', 'bug', 'application'] as const satisfies readonly TicketCategory[];
 type SelectableTicketType = typeof SELECTABLE_TYPES[number];
 
 const CREATOR_NAME_MAX_LENGTH = 16;
 
-function selectableType(value: string | undefined): SelectableTicketType | undefined {
+function selectableType(value: TicketCategory | undefined): SelectableTicketType | undefined {
   return SELECTABLE_TYPES.find((type) => type === value);
 }
 
@@ -58,7 +50,7 @@ const SubmitTicketPage = () => {
   const ticketTypes = [
     { id: 'support', label: t('submitTicket.supportRequest') },
     { id: 'bug', label: t('submitTicket.bugReport') },
-    { id: 'staff', label: t('submitTicket.staffApplication') },
+    { id: 'application', label: t('submitTicket.staffApplication') },
   ] as const;
 
   const [selectedType, setSelectedType] = useState<SelectableTicketType | null>(null);
@@ -73,9 +65,8 @@ const SubmitTicketPage = () => {
 
   const { data: publicSettings, isLoading: isLoadingSettings } = usePublicSettings();
 
-  const effectiveType = selectedType ?? selectableType(urlType === undefined ? undefined : TYPE_ALIASES.get(urlType.toLowerCase()));
-  const apiTicketType = effectiveType === 'staff' ? 'application' : effectiveType;
-  const isApplication = effectiveType !== undefined && isApplicationTicketType(effectiveType);
+  const effectiveType = selectedType ?? selectableType(urlType === undefined ? undefined : ticketCategoryOfName(urlType));
+  const isApplication = effectiveType === 'application';
   const ticketForms = publicSettings?.ticketForms;
   const formConfig = useMemo(
     () => (effectiveType === undefined ? null : ticketFormFor(ticketForms, effectiveType)),
@@ -116,7 +107,7 @@ const SubmitTicketPage = () => {
   };
 
   const submitForm = async () => {
-    if (effectiveType === undefined || apiTicketType === undefined) return;
+    if (effectiveType === undefined) return;
 
     const creatorName = displayName.trim();
     const finalSubject = isApplication
@@ -161,7 +152,7 @@ const SubmitTicketPage = () => {
 
     setIsSubmitting(true);
     try {
-      await createTicket(formConfig, apiTicketType, finalSubject, creatorName, validation.visibleSections, validation.email, validation.emailAuthSelected);
+      await createTicket(formConfig, effectiveType, finalSubject, creatorName, validation.visibleSections, validation.email, validation.emailAuthSelected);
     } catch (error) {
       toastFailure(error, {
         title: t('toast.error'),
@@ -216,7 +207,7 @@ const SubmitTicketPage = () => {
         onFieldChange={setField}
         pendingFiles={pendingFiles}
         onFileSelected={selectFile}
-        uploadMetadata={{ ticketId: 'new', ticketType: apiTicketType }}
+        uploadMetadata={{ ticketId: 'new', ticketType: effectiveType }}
         isApplication={isApplication}
         emailAuthOptional={renderEmailPolicy.emailAuthOptional}
         isSubmitting={isSubmitting}
@@ -248,7 +239,7 @@ const SubmitTicketPage = () => {
 
   const formTitle = (type: SelectableTicketType) => {
     switch (type) {
-      case 'staff':
+      case 'application':
         return t('submitTicket.staffApplication');
       case 'bug':
         return t('submitTicket.bugReport');

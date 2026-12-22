@@ -3,6 +3,7 @@ import { TICKET_FORM_FIELD_TYPES, type TicketFormField, type TicketFormSection, 
 import { byOrder, formFieldSchema, formSectionSchema, validEntries } from './form-definition.ts';
 import { isFieldVisible, visibleFormSections } from './form-visibility.ts';
 import { optionalField } from './defined-fields.ts';
+import { ticketCategoryOfName } from './ticket-categories.ts';
 import type { TicketAttachmentInput } from './ticket-attachments.ts';
 import { isValidEmail, normalizeEmail } from '../utils/email-validation.ts';
 import { isEmailAuthSelected, type TicketEmailPolicy } from '../utils/ticket-email-policy.ts';
@@ -51,17 +52,13 @@ function parseTicketFormSettings(value: unknown): TicketFormSettings | null {
   };
 }
 
-export function isApplicationTicketType(ticketType: string): boolean {
-  const normalized = ticketType.toLowerCase();
-  return normalized === 'staff' || normalized === 'application';
-}
-
 export function ticketFormFor(ticketForms: unknown, ticketType: string): TicketFormSettings | null {
   const forms = ticketFormsSchema.safeParse(ticketForms).data ?? {};
+  const category = ticketCategoryOfName(ticketType);
   const candidates = [
     forms[ticketType.toLowerCase()],
     forms[ticketType],
-    isApplicationTicketType(ticketType) ? forms['application'] : undefined,
+    category === undefined ? undefined : forms[category],
   ];
   for (const candidate of candidates) {
     const form = parseTicketFormSettings(candidate);

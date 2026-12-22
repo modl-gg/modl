@@ -2776,7 +2776,7 @@
     "error": "Ошибка: {{message}}",
     "notFound": "Статья не найдена.",
     "backToHome": "Назад на главную",
-    "lastUpdated": "Последнее обновление",
+    "lastUpdated": "Последнее обновление: {{date}}",
     "loadFailed": "Не удалось загрузить статью."
   },
   "playerTicket": {
@@ -2796,6 +2796,7 @@
     "sending": "Отправка...",
     "sendVerificationCode": "Отправить код подтверждения",
     "enterCode": "Введите код подтверждения, отправленный на {{email}}",
+    "codePlaceholder": "000000",
     "verifying": "Проверка...",
     "verifyCode": "Проверить код",
     "resendCode": "Отправить код еще раз",

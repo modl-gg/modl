@@ -6,13 +6,13 @@ import type { TicketMessageView } from './ticket-view';
 
 const AVATAR_SIZE = 32;
 
-interface AvatarFallbackProps {
+export interface AvatarFallbackProps {
   initials: string;
   className: string;
   textClassName: string;
 }
 
-function AvatarFallback({ initials, className, textClassName }: AvatarFallbackProps) {
+export function AvatarFallback({ initials, className, textClassName }: AvatarFallbackProps) {
   return (
     <div className={`h-8 w-8 rounded-md flex items-center justify-center shrink-0 ${className}`}>
       <span className={`text-xs font-bold ${textClassName}`}>{initials}</span>
@@ -27,7 +27,7 @@ interface AvatarImageProps {
   fallback: AvatarFallbackProps;
 }
 
-function AvatarImage({ src, alt, initials, fallback }: AvatarImageProps) {
+export function AvatarImage({ src, alt, initials, fallback }: AvatarImageProps) {
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 

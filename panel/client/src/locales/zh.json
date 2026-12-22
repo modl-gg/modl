@@ -2638,7 +2638,7 @@
     "error": "错误: {{message}}",
     "notFound": "未找到文章。",
     "backToHome": "返回首页",
-    "lastUpdated": "最后更新",
+    "lastUpdated": "最后更新：{{date}}",
     "loadFailed": "无法加载文章。"
   },
   "playerTicket": {
@@ -2658,6 +2658,7 @@
     "sending": "正在发送...",
     "sendVerificationCode": "发送验证码",
     "enterCode": "输入发送至 {{email}} 的验证码",
+    "codePlaceholder": "000000",
     "verifying": "正在验证...",
     "verifyCode": "验证验证码",
     "resendCode": "重新发送验证码",

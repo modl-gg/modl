@@ -18,7 +18,7 @@ import { TicketPunishmentPanel } from './TicketPunishmentPanel';
 import { truncateFileName } from './file-names';
 import { appealDecisionNeedsPardon, showsAppealDecision } from '@/lib/punishment-actions';
 import { appealDecisionOf, CLOSE_ACTION, COMMENT_ACTION, fillQuickResponseMessage, isReduceAction, quickActionsFor } from './quick-actions';
-import { isReportCategory, type TicketCategory } from './ticket-view';
+import { isReportCategory, type TicketCategory } from '@/lib/ticket-categories';
 import type { TicketReply } from './use-ticket-reply';
 
 function pendingFileKey(file: File): string {
