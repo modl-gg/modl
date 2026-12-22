@@ -14,20 +14,23 @@ import org.springframework.context.annotation.Configuration;
 public class LogRetentionConfiguration {
 
     @Bean
-    LogRetentionTask chatLogRetention(ChatLogRepository chatLogs, DataRetentionSettingsService settingsService) {
+    LogRetentionTask chatLogRetention(ChatLogRepository chatLogs, DataRetentionSettingsService settingsService,
+        TimedDrain retentionDrain) {
         return new LogRetentionTask("chat logs", chatLogs, DataRetentionSettings::getChatLogDays, settingsService,
-            TimedDrain.DEFAULT);
+            retentionDrain);
     }
 
     @Bean
-    LogRetentionTask commandLogRetention(CommandLogRepository commandLogs, DataRetentionSettingsService settingsService) {
+    LogRetentionTask commandLogRetention(CommandLogRepository commandLogs, DataRetentionSettingsService settingsService,
+        TimedDrain retentionDrain) {
         return new LogRetentionTask("command logs", commandLogs, DataRetentionSettings::getChatLogDays, settingsService,
-            TimedDrain.DEFAULT);
+            retentionDrain);
     }
 
     @Bean
-    LogRetentionTask auditLogRetention(AuditLogRepository auditLogs, DataRetentionSettingsService settingsService) {
+    LogRetentionTask auditLogRetention(AuditLogRepository auditLogs, DataRetentionSettingsService settingsService,
+        TimedDrain retentionDrain) {
         return new LogRetentionTask("audit log entries", auditLogs, DataRetentionSettings::getAuditLogDays, settingsService,
-            TimedDrain.DEFAULT);
+            retentionDrain);
     }
 }

@@ -11,7 +11,8 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.iplookup.repository.IpLookupRepository;
 import gg.modl.backend.player.config.IpHistoryPolicy;
-import gg.modl.backend.retention.RetentionBatches;
+import gg.modl.backend.infrastructure.scheduling.BulkWorkPause;
+import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.support.TestServers;
 import java.time.Duration;
 import java.time.Instant;
@@ -21,7 +22,8 @@ class IpLookupCacheTrimmerTest {
     private static final Instant NOW = Instant.parse("2026-06-01T00:00:00Z");
 
     private final IpLookupRepository repository = mock(IpLookupRepository.class);
-    private final IpLookupCacheTrimmer trimmer = new IpLookupCacheTrimmer(repository, IpHistoryPolicy.ofDays(365));
+    private final IpLookupCacheTrimmer trimmer = new IpLookupCacheTrimmer(repository, IpHistoryPolicy.ofDays(365),
+        TimedDrain.pausedBy(BulkWorkPause.NEVER));
 
     @Test
     void theCacheHoldsAHundredThousandLookups() {
@@ -62,11 +64,14 @@ class IpLookupCacheTrimmerTest {
 
     @Test
     void theCapPassStopsAtTheRetentionBatchBudget() {
+        int maxBatches = 3;
+        IpLookupCacheTrimmer bounded = new IpLookupCacheTrimmer(repository, IpHistoryPolicy.ofDays(365),
+            new TimedDrain(500, maxBatches, Duration.ofMinutes(2), () -> 0L, () -> true));
         when(repository.count()).thenReturn(IpLookupCacheTrimmer.MAX_ENTRIES * 10);
         when(repository.deleteOldest(500)).thenReturn(500);
 
-        assertThat(trimmer.purge(TestServers.server("s", "o@example.com"), NOW)).isEqualTo(100_000);
+        assertThat(bounded.purge(TestServers.server("s", "o@example.com"), NOW)).isEqualTo(1_500);
 
-        verify(repository, times(RetentionBatches.DEFAULT_MAX_BATCHES_PER_RUN)).deleteOldest(500);
+        verify(repository, times(maxBatches)).deleteOldest(500);
     }
 }

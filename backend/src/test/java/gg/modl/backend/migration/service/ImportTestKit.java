@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 
 import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.infrastructure.disk.DiskSpaceFloor;
+import gg.modl.backend.infrastructure.scheduling.BulkWorkPause;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.log.repository.JooqAuditLogRepository;
 import gg.modl.backend.log.service.LogService;
@@ -29,6 +30,7 @@ import gg.modl.backend.player.repository.JooqRetainedIpHistoryRepository;
 import gg.modl.backend.player.repository.PlayerFixtures;
 import gg.modl.backend.player.repository.PlayerRepositories;
 import gg.modl.backend.player.repository.RetainedIpHistoryRepository;
+import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
@@ -70,7 +72,7 @@ final class ImportTestKit implements AutoCloseable {
         this.files = new ImportUploadFiles(uploadDirectory);
         LogService log = new LogService(new JooqAuditLogRepository(database.dsl(), database.unitOfWork(), database.sequencer(),
             database.jsonColumns()), database.unitOfWork(), database.clock());
-        this.release = new RetainedIpHistoryRelease(jobs, retained);
+        this.release = new RetainedIpHistoryRelease(jobs, retained, TimedDrain.pausedBy(BulkWorkPause.NEVER));
         this.maintenance = TestMaintenance.with(new PluginImportActivity(jobs, database.clock()),
             TestMaintenance.activity(MaintenanceKind.STORAGE_MOVE, () -> movingFiles),
             TestMaintenance.activity(MaintenanceKind.DATABASE_MOVE, () -> movingDatabase));

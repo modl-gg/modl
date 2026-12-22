@@ -65,6 +65,6 @@ class LogRetentionTaskTest {
 
     private LogRetentionTask task(ToIntFunction<DataRetentionSettings> retentionDays, int maxBatches) {
         return new LogRetentionTask("records", records, retentionDays, settingsService,
-            new TimedDrain(2, maxBatches, Duration.ofMinutes(2), () -> 0L));
+            new TimedDrain(2, maxBatches, Duration.ofMinutes(2), () -> 0L, () -> true));
     }
 }

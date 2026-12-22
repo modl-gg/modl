@@ -2,7 +2,7 @@ package gg.modl.backend.iplookup.service;
 
 import gg.modl.backend.iplookup.repository.IpLookupRepository;
 import gg.modl.backend.player.config.IpHistoryPolicy;
-import gg.modl.backend.retention.RetentionBatches;
+import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.retention.service.RetentionTask;
 import gg.modl.backend.server.data.Server;
 import java.time.Instant;
@@ -16,6 +16,7 @@ public class IpLookupCacheTrimmer implements RetentionTask {
 
     private final IpLookupRepository repository;
     private final IpHistoryPolicy ipHistory;
+    private final TimedDrain retentionDrain;
 
     @Override
     public String subject() {
@@ -29,8 +30,7 @@ public class IpLookupCacheTrimmer implements RetentionTask {
 
     private long dropOlderThanIpHistory(Instant now) {
         Instant cutoff = ipHistory.cutoff(now);
-        return RetentionBatches.drain(RetentionBatches.DEFAULT_BATCH_SIZE, RetentionBatches.DEFAULT_MAX_BATCHES_PER_RUN,
-            size -> repository.deleteLookedUpBefore(cutoff, size));
+        return retentionDrain.drain(size -> repository.deleteLookedUpBefore(cutoff, size));
     }
 
     private long dropOldestOverTheCap() {
@@ -38,7 +38,6 @@ public class IpLookupCacheTrimmer implements RetentionTask {
         if (excess <= 0) {
             return 0;
         }
-        return RetentionBatches.drainAtMost(excess, RetentionBatches.DEFAULT_BATCH_SIZE,
-            RetentionBatches.DEFAULT_MAX_BATCHES_PER_RUN, repository::deleteOldest);
+        return retentionDrain.drainAtMost(excess, repository::deleteOldest);
     }
 }

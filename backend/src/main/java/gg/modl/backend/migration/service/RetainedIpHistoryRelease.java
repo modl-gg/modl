@@ -4,7 +4,7 @@ import gg.modl.backend.migration.data.ImportState;
 import gg.modl.backend.migration.data.IpHistoryRetention;
 import gg.modl.backend.migration.repository.ImportJobRepository;
 import gg.modl.backend.player.repository.RetainedIpHistoryRepository;
-import gg.modl.backend.retention.RetentionBatches;
+import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.retention.service.RetentionTask;
 import gg.modl.backend.server.data.Server;
 import java.time.Instant;
@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 public class RetainedIpHistoryRelease implements RetentionTask {
     private final ImportJobRepository importJobRepository;
     private final RetainedIpHistoryRepository retainedIpHistory;
+    private final TimedDrain retentionDrain;
 
     @Override
     public String subject() {
@@ -51,8 +52,7 @@ public class RetainedIpHistoryRelease implements RetentionTask {
 
     private synchronized long releasePass() {
         return latestImportEndedHolds()
-            ? RetentionBatches.drain(RetentionBatches.DEFAULT_BATCH_SIZE, RetentionBatches.DEFAULT_MAX_BATCHES_PER_RUN,
-                retainedIpHistory::releaseBatch)
+            ? retentionDrain.drain(retainedIpHistory::releaseBatch)
             : 0;
     }
 

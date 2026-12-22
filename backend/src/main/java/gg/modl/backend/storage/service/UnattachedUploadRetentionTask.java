@@ -1,6 +1,6 @@
 package gg.modl.backend.storage.service;
 
-import gg.modl.backend.retention.RetentionBatches;
+import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.retention.service.RetentionTask;
 import gg.modl.backend.server.data.Server;
 import java.time.Instant;
@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class UnattachedUploadRetentionTask implements RetentionTask {
     private final StorageDeletionService storageDeletionService;
+    private final TimedDrain retentionDrain;
 
     @Override
     public String subject() {
@@ -19,7 +20,6 @@ public class UnattachedUploadRetentionTask implements RetentionTask {
 
     @Override
     public long purge(Server server, Instant now) {
-        return RetentionBatches.drain(RetentionBatches.DEFAULT_BATCH_SIZE, RetentionBatches.DEFAULT_MAX_BATCHES_PER_RUN,
-            limit -> storageDeletionService.deleteUnattachedExpired(server, now, limit));
+        return retentionDrain.drain(limit -> storageDeletionService.deleteUnattachedExpired(server, now, limit));
     }
 }
