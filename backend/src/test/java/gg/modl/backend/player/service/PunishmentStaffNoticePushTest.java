@@ -22,10 +22,12 @@ import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.support.TestServers;
+import gg.modl.proto.fixtures.NoticeFields;
 import gg.modl.proto.modl.v1.SyncStaffNotification;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -67,6 +69,14 @@ class PunishmentStaffNoticePushTest {
         assertThat(notice.getTimestamp()).isEqualTo(ISSUED.toEpochMilli());
         assertThat(fields(notice)).containsOnly(
             entry("issuer", "Mod"), entry("action", "ban"), entry("player", "Steve"), entry("typeName", "Manual Ban"));
+        assertThat(fields(notice).keySet())
+            .containsExactlyInAnyOrderElementsOf(NoticeFields.staffNotice(StaffNoticeType.PUNISHMENT_ISSUED.name()));
+    }
+
+    @Test
+    void theIssuedActionsAreTheOnesThePluginReads() {
+        assertThat(Arrays.stream(StaffNotices.IssuedAction.values()).map(StaffNotices.IssuedAction::wireName))
+            .containsExactlyElementsOf(NoticeFields.issuedActions());
     }
 
     @Test
@@ -90,6 +100,8 @@ class PunishmentStaffNoticePushTest {
         assertThat(notice.getMessage()).isEqualTo("Admin: pardoned Steve's Manual Ban");
         assertThat(fields(notice)).containsOnly(
             entry("issuer", "Admin"), entry("player", "Steve"), entry("typeName", "Manual Ban"));
+        assertThat(fields(notice).keySet())
+            .containsExactlyInAnyOrderElementsOf(NoticeFields.staffNotice(StaffNoticeType.PUNISHMENT_PARDONED.name()));
     }
 
     @Test

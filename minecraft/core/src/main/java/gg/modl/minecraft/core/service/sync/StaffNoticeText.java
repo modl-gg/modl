@@ -8,7 +8,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -73,7 +72,7 @@ final class StaffNoticeText {
         Map<String, Object> values = punishmentValues(data);
         String action = text(data, ACTION);
         if (values == null || action == null) return null;
-        return locale.text(KEY + "punishment_issued." + issuedAction(action), values);
+        return locale.text(KEY + IssuedAction.fromWire(action).localeKey(), values);
     }
 
     private @Nullable ChatText punishmentPardoned(Map<String, Object> data) {
@@ -87,18 +86,6 @@ final class StaffNoticeText {
         String typeName = text(data, TYPE_NAME);
         if (issuer == null || player == null || typeName == null) return null;
         return mapOf("issuer", ChatText.value(issuer), "player", ChatText.value(player), "type", ChatText.value(typeName));
-    }
-
-    private static String issuedAction(String action) {
-        String normalized = action.toLowerCase(Locale.ROOT);
-        switch (normalized) {
-            case "kick":
-            case "ban":
-            case "mute":
-                return normalized;
-            default:
-                return "other";
-        }
     }
 
     static String field(Map<String, Object> data, String key) {

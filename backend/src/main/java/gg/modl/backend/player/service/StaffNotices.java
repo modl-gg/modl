@@ -113,7 +113,7 @@ public class StaffNotices {
         return category == ResolvedCategory.MUTE ? IssuedAction.MUTE : IssuedAction.OTHER;
     }
 
-    private enum IssuedAction {
+    enum IssuedAction {
         KICK("kicked"),
         BAN("banned"),
         MUTE("muted"),

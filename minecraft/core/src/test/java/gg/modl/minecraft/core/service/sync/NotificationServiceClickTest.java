@@ -29,6 +29,7 @@ import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -250,6 +251,112 @@ class NotificationServiceClickTest {
 
         assertEquals(TextClick.openUrl("https://panel.example.com/panel/tickets/CHAT-1"),
                 platform.lastStaffTextBroadcast().runs().get(0).click());
+    }
+
+    @Test
+    void aGameplayReportIsRenderedInTheServerLocaleAndEveryRunTargetsThePlayer() {
+        FakePlatform platform = new FakePlatform();
+        LocaleManager localeManager = new LocaleManager("de_DE");
+        NotificationService service = service(platform, localeManager);
+        Map<String, Object> data = new HashMap<>();
+        data.put("ticketId", "PLAYER-1");
+        data.put("creatorName", "Alex<red>");
+        data.put("createdServer", "lobby");
+        data.put("subject", "Cheating");
+        data.put("ticketType", "player");
+        data.put("category", "player");
+        data.put("reportedPlayer", "Steve");
+
+        service.processStaffNotification(new SyncResponse.StaffNotification(
+                "ticket_PLAYER-1", "TICKET_CREATED", "Alex on lobby: reported Steve (Gameplay)", data, 1L));
+
+        Map<String, Object> creator = new HashMap<>();
+        creator.put("creator", ChatText.value("Alex<red>"));
+        creator.put("server", ChatText.value("lobby"));
+        Map<String, Object> values = new HashMap<>();
+        values.put("creator", localeManager.text("staff_notices.creator_on_server", creator));
+        values.put("player", ChatText.value("Steve"));
+        values.put("kind", localeManager.text("staff_notices.report_kind_gameplay"));
+        ChatText broadcast = platform.lastStaffTextBroadcast();
+        assertEquals(localeManager.text("staff_notices.report_created", values).legacyText(), broadcast.legacyText());
+        assertTrue(broadcast.plainText().contains("Alex<red>"));
+        assertEveryRun(broadcast, TextClick.runCommand("/target Steve"));
+        String targetHint = localeManager.text("staff_notifications.click_to_target",
+                Collections.singletonMap("player", "Steve")).legacyText();
+        for (TextRun run : broadcast.runs()) assertEquals("Cheating\n\n" + targetHint, run.hover().plainText());
+    }
+
+    @Test
+    void aChatReportIsRenderedWithTheChatKind() {
+        FakePlatform platform = new FakePlatform();
+        LocaleManager localeManager = new LocaleManager("de_DE");
+        NotificationService service = service(platform, localeManager);
+        Map<String, Object> data = new HashMap<>();
+        data.put("ticketId", "CHAT-1");
+        data.put("creatorName", "Alex");
+        data.put("ticketType", "chat");
+        data.put("category", "chat");
+        data.put("reportedPlayer", "Steve");
+
+        service.processStaffNotification(new SyncResponse.StaffNotification(
+                "ticket_CHAT-1", "TICKET_CREATED", "Alex: reported Steve (Chat)", data, 1L));
+
+        Map<String, Object> values = new HashMap<>();
+        values.put("creator", ChatText.value("Alex"));
+        values.put("player", ChatText.value("Steve"));
+        values.put("kind", localeManager.text("staff_notices.report_kind_chat"));
+        ChatText broadcast = platform.lastStaffTextBroadcast();
+        assertEquals(localeManager.text("staff_notices.report_created", values).legacyText(), broadcast.legacyText());
+        assertEveryRun(broadcast, TextClick.openUrl("https://panel.example.com/panel/tickets/CHAT-1"));
+    }
+
+    @Test
+    void aSupportTicketIsRenderedAsCreatedAndEveryRunOpensTheStaffTicket() {
+        FakePlatform platform = new FakePlatform();
+        LocaleManager localeManager = new LocaleManager("de_DE");
+        NotificationService service = service(platform, localeManager);
+        Map<String, Object> data = new HashMap<>();
+        data.put("ticketId", "SUPPORT-1");
+        data.put("creatorName", "Alex");
+        data.put("subject", "Lost items");
+        data.put("ticketType", "support");
+
+        service.processStaffNotification(new SyncResponse.StaffNotification(
+                "ticket_SUPPORT-1", "TICKET_CREATED", "Alex: created SUPPORT-1", data, 1L));
+
+        Map<String, Object> values = new HashMap<>();
+        values.put("creator", ChatText.value("Alex"));
+        values.put("ticket", ChatText.value("SUPPORT-1"));
+        ChatText broadcast = platform.lastStaffTextBroadcast();
+        assertEquals(localeManager.text("staff_notices.ticket_created", values).legacyText(), broadcast.legacyText());
+        assertEveryRun(broadcast, TextClick.openUrl("https://panel.example.com/panel/tickets/SUPPORT-1"));
+        for (TextRun run : broadcast.runs()) assertEquals("Lost items", run.hover().plainText());
+    }
+
+    @Test
+    void aPardonIsRenderedFromItsFieldsInTheServerLocale() {
+        FakePlatform platform = new FakePlatform();
+        LocaleManager localeManager = new LocaleManager("de_DE");
+        NotificationService service = service(platform, localeManager);
+        Map<String, Object> data = new HashMap<>();
+        data.put("issuer", "Admin");
+        data.put("player", "Steve");
+        data.put("typeName", "Cheating");
+
+        service.processStaffNotification(new SyncResponse.StaffNotification(
+                "pardon_P1", "PUNISHMENT_PARDONED", "Admin: pardoned Steve's Cheating", data, 1L));
+
+        Map<String, Object> values = new HashMap<>();
+        values.put("issuer", ChatText.value("Admin"));
+        values.put("player", ChatText.value("Steve"));
+        values.put("type", ChatText.value("Cheating"));
+        assertEquals(localeManager.text("staff_notices.punishment_pardoned", values).legacyText(),
+                platform.lastStaffTextBroadcast().legacyText());
+    }
+
+    private static void assertEveryRun(ChatText text, TextClick click) {
+        assertFalse(text.runs().isEmpty());
+        for (TextRun run : text.runs()) assertEquals(click, run.click());
     }
 
     private static NotificationService service(FakePlatform platform, LocaleManager localeManager) {
