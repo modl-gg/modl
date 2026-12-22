@@ -27,6 +27,7 @@ export function problemText(problem: ConsoleProblem): string {
 export class JoinRaceLedger {
   readonly race: KnownJoinRace;
   private readonly paired = new Set<string>();
+  private joinsInStep: string[] = [];
 
   constructor(race: KnownJoinRace) {
     this.race = race;
@@ -39,11 +40,14 @@ export class JoinRaceLedger {
     return evidence;
   }
 
-  joined(username: string, problems: readonly ConsoleProblem[]): void {
-    for (const problem of this.unpaired(problems)) this.pair(problem, `${username} joined; ${problem.server}: ${problem.message}`);
+  joined(username: string): void {
+    this.joinsInStep.push(username);
   }
 
   tolerated(problems: readonly ConsoleProblem[]): ConsoleProblem[] {
+    const joined = this.joinsInStep.join(", ");
+    if (joined !== "") for (const problem of this.unpaired(problems)) this.pair(problem, `${joined} joined; ${problem.server}: ${problem.message}`);
+    this.joinsInStep = [];
     return problems.filter((problem) => this.paired.has(problemKey(problem)));
   }
 

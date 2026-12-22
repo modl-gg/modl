@@ -248,11 +248,6 @@ export class ScenarioContext {
     return undefined;
   }
 
-  private async pairJoinProblems(ledger: JoinRaceLedger, username: string, marks: LogMarks): Promise<void> {
-    await sleep(RACE_EVIDENCE_POLL_MS);
-    ledger.joined(username, await this.env.problems(marks));
-  }
-
   async sendReload(server: string): Promise<void> {
     if (this.current === null) throw new StepFailure("sendReload runs only inside a step, which owns the reload's expected problems");
     this.problemsExpectedInStep.push(PaperProblems.reloadCommandTreeRace);
@@ -317,7 +312,7 @@ export class ScenarioContext {
         await sleep(REJOIN_BACKOFF_MS);
         continue;
       }
-      await this.pairJoinProblems(ledger, username, marks);
+      if (this.current !== null) ledger.joined(username);
       return joined;
     }
   }
