@@ -36,7 +36,7 @@ class PanelMediaUploadServiceTest {
     @Test
     void presignIsAuthorizedForTheRequestedUploadTypeBeforeStorageIsReserved() {
         PresignUploadResponse outcome = new PresignUploadResponse("/v1/storage/objects/x", KEY, Instant.EPOCH, "PUT", Map.of());
-        when(uploadOrchestrationService.presign(SERVER, PRESIGN_REQUEST)).thenReturn(outcome);
+        when(uploadOrchestrationService.presign(PRESIGN_REQUEST)).thenReturn(outcome);
 
         assertSame(outcome, service.presign(SERVER, STAFF_EMAIL, PRESIGN_REQUEST));
 

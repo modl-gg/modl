@@ -19,7 +19,7 @@ public class PanelMediaUploadService {
         UploadOrchestrationService.UploadPresignRequest request
     ) {
         uploadAuthorizer.authorizePresign(server, staffEmail, request.uploadType());
-        return uploadOrchestrationService.presign(server, request);
+        return uploadOrchestrationService.presign(request);
     }
 
     public UploadResponse confirm(Server server, @Nullable String staffEmail, String key) {

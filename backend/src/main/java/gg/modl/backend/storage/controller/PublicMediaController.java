@@ -60,7 +60,7 @@ public class PublicMediaController {
             .orElseThrow(() -> new ValidationException(TYPE_NOT_ALLOWED_MESSAGE, TYPE_NOT_ALLOWED_CODE));
         MediaCategory category = mediaAccessService.publicUploadCategory(server, requested, normalizedEntityId, accessToken);
 
-        PresignUploadResponse upload = uploadOrchestrationService.presign(server,
+        PresignUploadResponse upload = uploadOrchestrationService.presign(
             new UploadOrchestrationService.UploadPresignRequest(
                 category.uploadType(),
                 presignRequest.getFileName(),

@@ -28,7 +28,7 @@ public class UploadOrchestrationService {
     private final StorageMetadataService storageMetadataService;
     private final StorageLimitPolicy storageLimitPolicy;
 
-    public PresignUploadResponse presign(Server server, UploadPresignRequest request) {
+    public PresignUploadResponse presign(UploadPresignRequest request) {
         Optional<String> rejection = validationService.rejectionOf(
             request.fileName(),
             request.contentType(),

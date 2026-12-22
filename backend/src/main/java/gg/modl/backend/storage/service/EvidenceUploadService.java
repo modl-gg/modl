@@ -64,7 +64,7 @@ public class EvidenceUploadService {
 
     public PresignUploadResponse presignUpload(String token, EvidencePresignUploadRequest request) {
         AuthorizedUpload upload = authorize(token);
-        return uploadAllowance.grant(upload.token(), () -> uploadOrchestrationService.presign(upload.server(),
+        return uploadAllowance.grant(upload.token(), () -> uploadOrchestrationService.presign(
             new UploadOrchestrationService.UploadPresignRequest(
                 MediaCategory.EVIDENCE.uploadType(),
                 request.fileName(),

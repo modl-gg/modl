@@ -160,7 +160,7 @@ class EvidenceUploadControllerCharacterizationTest {
     @Test
     void presignStorageFull() throws Exception {
         when(tokenService.validateToken("token-1")).thenReturn(validToken());
-        when(uploadOrchestrationService.presign(eq(server), any()))
+        when(uploadOrchestrationService.presign(any()))
             .thenThrow(new StorageLimitExceededException("The storage limit of 1 GB has been reached"));
 
         expectError(perform("/token-1/presign", PRESIGN_BODY), 507, "The storage limit of 1 GB has been reached",
@@ -170,7 +170,7 @@ class EvidenceUploadControllerCharacterizationTest {
     @Test
     void presignTemporaryLimit() throws Exception {
         when(tokenService.validateToken("token-1")).thenReturn(validToken());
-        when(uploadOrchestrationService.presign(eq(server), any())).thenThrow(new TemporaryUploadLimitExceededException());
+        when(uploadOrchestrationService.presign(any())).thenThrow(new TemporaryUploadLimitExceededException());
 
         perform("/token-1/presign", PRESIGN_BODY)
             .andExpect(status().isBadRequest())
@@ -180,7 +180,7 @@ class EvidenceUploadControllerCharacterizationTest {
     @Test
     void presignValidationFailed() throws Exception {
         when(tokenService.validateToken("token-1")).thenReturn(validToken());
-        when(uploadOrchestrationService.presign(eq(server), any()))
+        when(uploadOrchestrationService.presign(any()))
             .thenThrow(new ValidationException("File too large", UploadOrchestrationService.UPLOAD_INVALID_CODE));
 
         expectError(perform("/token-1/presign", PRESIGN_BODY), 400, "File too large", UploadOrchestrationService.UPLOAD_INVALID_CODE);
@@ -197,7 +197,7 @@ class EvidenceUploadControllerCharacterizationTest {
     @Test
     void presignSuccess() throws Exception {
         when(tokenService.validateToken("token-1")).thenReturn(validToken());
-        when(uploadOrchestrationService.presign(eq(server), any()))
+        when(uploadOrchestrationService.presign(any()))
             .thenReturn(new PresignUploadResponse(
                 "https://upload.example.com",
                 KEY,
