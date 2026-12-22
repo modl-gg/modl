@@ -59,6 +59,12 @@ function notify(sessionKey: string | null): void {
   listeners.forEach((listener) => listener(sessionKey));
 }
 
+function replaceSessionKey(sessionKey: string | null): void {
+  if (sessionKey === readSessionKey()) return;
+  writeSessionKey(sessionKey);
+  notify(sessionKey);
+}
+
 function endSession(): void {
   writeSessionKey(null);
   notify(null);
@@ -124,7 +130,7 @@ export async function observeSessionResponse(
 
   if (response.ok && effect === 'issues') {
     const { sessionKey, awaitsSecondFactor } = await readIssuingResponseBody(response);
-    if (sessionKey !== null || !awaitsSecondFactor) writeSessionKey(sessionKey);
+    if (sessionKey !== null || !awaitsSecondFactor) replaceSessionKey(sessionKey);
     return;
   }
 

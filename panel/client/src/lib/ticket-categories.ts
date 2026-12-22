@@ -8,6 +8,7 @@ interface TicketCategoryTraits {
   readonly report: boolean;
   readonly appeal: boolean;
   readonly aliases: readonly string[];
+  readonly legacyQuickResponseAliases: readonly string[];
 }
 
 const TRAITS = {
@@ -17,6 +18,7 @@ const TRAITS = {
     report: false,
     appeal: false,
     aliases: ['bug_report'],
+    legacyQuickResponseAliases: [],
   },
   player: {
     labelKey: 'tickets.playerReport',
@@ -24,6 +26,7 @@ const TRAITS = {
     report: true,
     appeal: false,
     aliases: ['player_report'],
+    legacyQuickResponseAliases: [],
   },
   chat: {
     labelKey: 'tickets.chatReport',
@@ -31,13 +34,15 @@ const TRAITS = {
     report: true,
     appeal: false,
     aliases: ['chat_report'],
+    legacyQuickResponseAliases: [],
   },
   appeal: {
     labelKey: 'ticket.category.appeal',
     formTitleKey: 'playerTicket.completeTicket',
     report: false,
     appeal: true,
-    aliases: ['ban_appeal', 'punishment_appeal'],
+    aliases: ['ban_appeal'],
+    legacyQuickResponseAliases: ['punishment_appeal'],
   },
   application: {
     labelKey: 'ticket.category.application',
@@ -45,6 +50,7 @@ const TRAITS = {
     report: false,
     appeal: false,
     aliases: ['staff', 'staff_application', 'apply'],
+    legacyQuickResponseAliases: [],
   },
   support: {
     labelKey: 'tickets.support',
@@ -52,6 +58,7 @@ const TRAITS = {
     report: false,
     appeal: false,
     aliases: ['general_support'],
+    legacyQuickResponseAliases: [],
   },
 } as const satisfies Record<TicketCategory, TicketCategoryTraits>;
 
@@ -67,8 +74,12 @@ export function ticketCategoryOfName(name: string): TicketCategory | undefined {
 }
 
 function namesCategory(category: TicketCategory, normalizedName: string): boolean {
-  const aliases: readonly string[] = TRAITS[category].aliases;
-  return aliases.includes(normalizedName);
+  const traits: TicketCategoryTraits = TRAITS[category];
+  return traits.aliases.includes(normalizedName) || traits.legacyQuickResponseAliases.includes(normalizedName);
+}
+
+export function ticketCategoryAliases(category: TicketCategory): readonly string[] {
+  return TRAITS[category].aliases;
 }
 
 export function ticketCategoryLabelKey(category: TicketCategory): string {

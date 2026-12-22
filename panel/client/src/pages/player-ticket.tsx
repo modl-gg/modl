@@ -53,7 +53,7 @@ import {
 import { useTicketFormDraft, useTicketFormNotices } from '@/hooks/use-ticket-form-draft';
 import type { TicketFormSettings } from '@/types/forms';
 import { ticketCategoryOfName, ticketFormTitleKey } from '@/lib/ticket-categories';
-import { AvatarFallback, AvatarImage } from '@/components/tickets/TicketMessageAvatar';
+import { TicketSenderAvatar } from '@/components/tickets/TicketMessageAvatar';
 
 const SENDER_HOOKS: Readonly<Record<TicketSenderType, PublicMessageSender>> = {
   user: 'player',
@@ -125,26 +125,6 @@ function toMessageAttachments(attachments: readonly PublicTicketReplyAttachment[
     fileName: attachment.fileName || attachment.url.split('/').pop() || `attachment-${index + 1}`,
   }));
 }
-
-const MessageAvatar = ({ message }: { message: TicketMessage }) => {
-  const { t } = useTranslation();
-  const alt = t('appeals.avatarAlt', { name: message.sender });
-  const senderInitials = message.sender.substring(0, 2);
-
-  if (message.senderType === 'user') {
-    return <AvatarFallback initials={senderInitials || t('ticket.initials.user')} className="bg-primary/10" textClassName="text-primary" />;
-  }
-
-  if (message.senderType === 'staff' || message.staff) {
-    const initials = senderInitials || t('ticket.initials.staff');
-    const fallback = { initials, className: 'bg-success/10', textClassName: 'text-success' };
-    return message.avatar !== ''
-      ? <AvatarImage key={message.avatar} src={message.avatar} alt={alt} initials={initials} fallback={fallback} />
-      : <AvatarFallback {...fallback} />;
-  }
-
-  return <AvatarFallback initials={t('ticket.initials.system')} className="bg-muted" textClassName="text-muted-foreground" />;
-};
 
 const PlayerTicket = () => {
   const { id } = useParams();
@@ -514,7 +494,13 @@ const PlayerTicket = () => {
                 {messages.map((message) => (
                   <div data-modl="message" data-modl-sender={SENDER_HOOKS[message.senderType]} key={message.id} className="p-4">
                     <div className="flex items-start gap-3">
-                      <MessageAvatar message={message} />
+                      <TicketSenderAvatar
+                        sender={message.sender}
+                        senderType={message.senderType}
+                        staff={message.staff}
+                        userAvatarUrl=""
+                        staffAvatarUrl={message.avatar}
+                      />
                       <div className="flex-1 min-w-0">
                         <MessageHeader sender={message.sender || t('common.unknown')} date={formatDate(message.timestamp)}>
                           {message.senderType === 'staff' && (

@@ -16,7 +16,7 @@ import {
   type SignedInUser,
 } from "@/hooks/data/signed-in-profile";
 import { subscribeToSessionKeyChanges } from "@/lib/panel-session";
-import { DEFAULT_DATE_FORMAT, setDateLocale, setDateFormat } from "@/utils/date-utils";
+import { DEFAULT_DATE_FORMAT, chooseDateFormat } from "@/utils/date-utils";
 import { startAuthentication, type PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { isWebAuthnCancellation, publicKeyRequestOptionsSchema } from "@/utils/webauthn";
 import i18n from "@/lib/i18n";
@@ -83,10 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }), [queryClient]);
 
   useEffect(() => {
-    const lang = user?.language || 'en';
-    const dateFormat = user?.dateFormat ?? DEFAULT_DATE_FORMAT;
-    setDateLocale(lang);
-    setDateFormat(dateFormat);
+    chooseDateFormat(user?.dateFormat ?? DEFAULT_DATE_FORMAT, user?.language || 'en');
   }, [user?.language, user?.dateFormat]);
 
   const requestEmailVerification = useCallback(async (email: string): Promise<boolean> => {

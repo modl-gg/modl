@@ -64,7 +64,6 @@ export function publicTicketQueryKey(id: string) {
   return ['/v1/public/tickets', id] as const;
 }
 
-
 const timestampToIso = (t?: Timestamp): string | undefined => {
   const date = tsToDate(t);
   return date ? date.toISOString() : undefined;

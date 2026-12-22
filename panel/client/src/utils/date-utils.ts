@@ -5,84 +5,100 @@ import { relativeTimeTier } from './relative-time';
 export const PRETTY_DATE_FORMAT = 'MMM D, YYYY';
 export const DEFAULT_DATE_FORMAT = PRETTY_DATE_FORMAT;
 
-let _dateFormat = DEFAULT_DATE_FORMAT;
-let _dateLocale = 'en';
+export interface DateFormatChoice {
+  readonly format: string;
+  readonly locale: string;
+}
 
-export const setDateFormat = (fmt: string) => {
-  _dateFormat = fmt;
+let currentChoice: DateFormatChoice = { format: DEFAULT_DATE_FORMAT, locale: 'en' };
+const choiceListeners = new Set<() => void>();
+
+export const chooseDateFormat = (format: string, locale: string): void => {
+  const next: DateFormatChoice = { format, locale: locale || 'en' };
+  if (next.format === currentChoice.format && next.locale === currentChoice.locale) return;
+  currentChoice = next;
+  choiceListeners.forEach((listener) => listener());
 };
 
-export const setDateLocale = (lang: string) => {
-  _dateLocale = lang || 'en';
+export const subscribeToDateFormat = (listener: () => void): (() => void) => {
+  choiceListeners.add(listener);
+  return () => {
+    choiceListeners.delete(listener);
+  };
 };
+
+export const currentDateFormat = (): DateFormatChoice => currentChoice;
 
 type PrettyVariant = 'date' | 'time';
 
 const prettyFormatterCache = new Map<string, Intl.DateTimeFormat>();
 
-const prettyFormatterOptions = (variant: PrettyVariant): Intl.DateTimeFormatOptions => {
+const prettyFormatterOptions = (variant: PrettyVariant, locale: string): Intl.DateTimeFormatOptions => {
   if (variant === 'date') {
     return { month: 'short', day: 'numeric', year: 'numeric' };
   }
   const timeOptions: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
-  return _dateLocale.startsWith('en') ? { ...timeOptions, hour12: true } : timeOptions;
+  return locale.startsWith('en') ? { ...timeOptions, hour12: true } : timeOptions;
 };
 
-const getPrettyFormatter = (variant: PrettyVariant): Intl.DateTimeFormat => {
-  const key = `${_dateLocale}:${variant}`;
+const getPrettyFormatter = (variant: PrettyVariant, locale: string): Intl.DateTimeFormat => {
+  const key = `${locale}:${variant}`;
   const cached = prettyFormatterCache.get(key);
   if (cached) {
     return cached;
   }
   let formatter: Intl.DateTimeFormat;
   try {
-    formatter = new Intl.DateTimeFormat(_dateLocale, prettyFormatterOptions(variant));
+    formatter = new Intl.DateTimeFormat(locale, prettyFormatterOptions(variant, locale));
   } catch {
-    formatter = new Intl.DateTimeFormat('en', prettyFormatterOptions(variant));
+    formatter = new Intl.DateTimeFormat('en', prettyFormatterOptions(variant, locale));
   }
   prettyFormatterCache.set(key, formatter);
   return formatter;
 };
 
-export const formatPrettyDate = (date: Date): string => getPrettyFormatter('date').format(date);
+const prettyDate = (date: Date, locale: string): string => getPrettyFormatter('date', locale).format(date);
 
 const relativeFormatterCache = new Map<string, Intl.RelativeTimeFormat>();
 
-const getRelativeFormatter = (): Intl.RelativeTimeFormat => {
-  const cached = relativeFormatterCache.get(_dateLocale);
+const getRelativeFormatter = (locale: string): Intl.RelativeTimeFormat => {
+  const cached = relativeFormatterCache.get(locale);
   if (cached) {
     return cached;
   }
   let formatter: Intl.RelativeTimeFormat;
   try {
-    formatter = new Intl.RelativeTimeFormat(_dateLocale, { numeric: 'always', style: 'short' });
+    formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'always', style: 'short' });
   } catch {
     formatter = new Intl.RelativeTimeFormat('en', { numeric: 'always', style: 'short' });
   }
-  relativeFormatterCache.set(_dateLocale, formatter);
+  relativeFormatterCache.set(locale, formatter);
   return formatter;
 };
 
-const formatRelative = (value: number, unit: Intl.RelativeTimeFormatUnit): string => getRelativeFormatter().format(value, unit);
+const formatRelative = (value: number, unit: Intl.RelativeTimeFormatUnit): string =>
+  getRelativeFormatter(currentChoice.locale).format(value, unit);
 
 const unknownDateText = (): string => i18n.t('common.unknown');
 
 const invalidDateText = (): string => i18n.t('common.invalidDate');
 
-const formatPrettyTime = (date: Date): string => getPrettyFormatter('time')
+const prettyTime = (date: Date, locale: string): string => getPrettyFormatter('time', locale)
   .formatToParts(date)
   .map((part) => (part.type === 'dayPeriod' ? part.value.toLowerCase() : part.value))
   .join('');
 
-export const formatPrettyDateTime = (date: Date): string => `${formatPrettyDate(date)} - ${formatPrettyTime(date)}`;
+const prettyDateTime = (date: Date, locale: string): string => `${prettyDate(date, locale)} - ${prettyTime(date, locale)}`;
+
+export const formatPrettyDateTime = (date: Date): string => prettyDateTime(date, currentChoice.locale);
 
 const pad = (n: number): string => n.toString().padStart(2, '0');
 
 const formatClockTime = (date: Date): string => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 
-const formatDateParts = (date: Date, includeTime: boolean): string => {
-  if (_dateFormat === PRETTY_DATE_FORMAT) {
-    return includeTime ? formatPrettyDateTime(date) : formatPrettyDate(date);
+const formatDateParts = (date: Date, includeTime: boolean, choice: DateFormatChoice = currentChoice): string => {
+  if (choice.format === PRETTY_DATE_FORMAT) {
+    return includeTime ? prettyDateTime(date, choice.locale) : prettyDate(date, choice.locale);
   }
 
   const mm = pad(date.getMonth() + 1);
@@ -90,7 +106,7 @@ const formatDateParts = (date: Date, includeTime: boolean): string => {
   const yyyy = date.getFullYear().toString();
 
   let datePart: string;
-  switch (_dateFormat) {
+  switch (choice.format) {
     case 'DD/MM/YYYY':
       datePart = `${dd}/${mm}/${yyyy}`;
       break;
@@ -112,7 +128,7 @@ export const formatTime = (date: Date | number): string => {
   if (isNaN(dateObj.getTime())) {
     return invalidDateText();
   }
-  return _dateFormat === PRETTY_DATE_FORMAT ? formatPrettyTime(dateObj) : formatClockTime(dateObj);
+  return currentChoice.format === PRETTY_DATE_FORMAT ? prettyTime(dateObj, currentChoice.locale) : formatClockTime(dateObj);
 };
 
 export const formatChartDateLabel = (label: string | number): string => {
@@ -156,7 +172,7 @@ export const formatDateOnly = (date: Date | string): string => {
   }
 };
 
-export const formatDateWithTime = (date: Date | string | null | undefined): string => {
+export const formatDateWithTime = (date: Date | string | null | undefined, choice: DateFormatChoice = currentChoice): string => {
   if (date === null || date === undefined || date === '') return unknownDateText();
 
   const dateObj = typeof date === 'string' ? new Date(date) : date;
@@ -165,7 +181,7 @@ export const formatDateWithTime = (date: Date | string | null | undefined): stri
     return invalidDateText();
   }
 
-  return formatDateParts(dateObj, true);
+  return formatDateParts(dateObj, true, choice);
 };
 
 export const formatTimeAgo = (dateString: string | Date): string => {

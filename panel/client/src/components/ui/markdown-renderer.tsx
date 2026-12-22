@@ -8,6 +8,7 @@ import { keyByContent } from './stable-keys';
 import { useMediaTrustPolicy } from '@/hooks/use-media-upload';
 import { getTrustedEvidenceMediaType, type MediaTrustPolicy } from '@/utils/evidence-utils';
 import { formatDateWithTime } from '@/utils/date-utils';
+import { useDateFormat } from '@/hooks/use-date-format';
 
 interface MarkdownRendererProps {
   content: string;
@@ -246,9 +247,14 @@ const MarkdownRenderer = ({ content, className, disableClickablePlayers = false 
   const mediaTrustPolicy = useMediaTrustPolicy();
   const unknownTimeLabel = t('markdown.unknownTime');
 
+  const dateFormat = useDateFormat();
+
   const processedContent = useMemo(
-    () => processMarkdownContent(content, disableClickablePlayers, { unknown: unknownTimeLabel, format: formatDateWithTime }),
-    [content, disableClickablePlayers, unknownTimeLabel]
+    () => processMarkdownContent(content, disableClickablePlayers, {
+      unknown: unknownTimeLabel,
+      format: (date) => formatDateWithTime(date, dateFormat),
+    }),
+    [content, disableClickablePlayers, unknownTimeLabel, dateFormat]
   );
 
   const structuredLines = useMemo(

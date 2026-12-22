@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { attachSessionKey, observeSessionResponse, readSessionKey } from './panel-session.ts';
+import { attachSessionKey, observeSessionResponse, readSessionKey, subscribeToSessionKeyChanges } from './panel-session.ts';
+
+Object.defineProperty(globalThis, 'window', { configurable: true, writable: true, value: new EventTarget() });
 
 const issued = (sessionKey: string) => new Response(JSON.stringify({ success: true, message: '', sessionKey }), { status: 200 });
 
@@ -54,4 +56,14 @@ await test('completing the second factor stores the issued session key', async (
   await signOut();
   await observeSessionResponse('POST', '/v1/panel/auth/sign-in/second-factor', issued('verified-key'), null);
   assert.equal(readSessionKey(), 'verified-key');
+});
+
+await test('a reissued session key reaches every subscriber in the same tab', async () => {
+  await observeSessionResponse('POST', '/v1/panel/auth/password/login', issued('first-key'), null);
+  const received: (string | null)[] = [];
+  const unsubscribe = subscribeToSessionKeyChanges((sessionKey) => received.push(sessionKey));
+  await observeSessionResponse('PATCH', '/v1/panel/auth/email', issued('reissued-key'), 'first-key');
+  await observeSessionResponse('PATCH', '/v1/panel/auth/email', issued('reissued-key'), 'reissued-key');
+  unsubscribe();
+  assert.deepEqual(received, ['reissued-key']);
 });
