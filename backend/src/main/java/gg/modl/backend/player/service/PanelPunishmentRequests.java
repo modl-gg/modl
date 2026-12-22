@@ -7,13 +7,8 @@ import gg.modl.backend.settings.data.PunishmentType;
 import org.jspecify.annotations.Nullable;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 
 final class PanelPunishmentRequests {
-    private static final Set<String> BACKEND_DECIDED_KEYS = Set.of(
-        PunishmentData.PENDING_ACKNOWLEDGEMENT,
-        "aiGenerated");
-
     private PanelPunishmentRequests() {
     }
 
@@ -50,7 +45,7 @@ final class PanelPunishmentRequests {
             return null;
         }
         Map<String, Object> settable = new HashMap<>(data);
-        BACKEND_DECIDED_KEYS.forEach(settable::remove);
+        settable.remove(PunishmentData.PENDING_ACKNOWLEDGEMENT);
         return settable;
     }
 }

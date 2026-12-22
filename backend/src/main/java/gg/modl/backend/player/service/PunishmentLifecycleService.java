@@ -86,23 +86,15 @@ public class PunishmentLifecycleService {
         + " (skins of offline-mode players cannot be checked).";
     private static final String RESTRICTION_HAS_NO_OPTIONS =
         "A ban until a username or skin change has no alt-blocking and no stat wipe";
-    private static final Set<String> CLIENT_SETTABLE_FLAGS = Set.of(
-        PunishmentData.ALT_BLOCKING,
-        PunishmentData.WIPE_AFTER_EXPIRY,
-        PunishmentData.SILENT,
-        "aiGenerated",
-        PunishmentData.PENDING_ACKNOWLEDGEMENT);
-    private static final Set<String> CLIENT_SETTABLE_PUNISHMENT_DATA_KEYS = Set.of(
-        PunishmentData.ALT_BLOCKING,
-        PunishmentData.WIPE_AFTER_EXPIRY,
-        PunishmentData.SILENT,
-        PunishmentData.LINKED_BAN_ID,
-        PunishmentData.SEVERITY,
-        PunishmentData.DURATION,
-        PunishmentData.REASON,
-        "aiGenerated",
-        PunishmentData.PENDING_ACKNOWLEDGEMENT
-    );
+    private static final Map<String, ClientValue> CLIENT_SETTABLE_DATA = Map.of(
+        PunishmentData.ALT_BLOCKING, ClientValue.BOOLEAN,
+        PunishmentData.WIPE_AFTER_EXPIRY, ClientValue.BOOLEAN,
+        PunishmentData.SILENT, ClientValue.BOOLEAN,
+        PunishmentData.PENDING_ACKNOWLEDGEMENT, ClientValue.BOOLEAN,
+        PunishmentData.LINKED_BAN_ID, ClientValue.ANY,
+        PunishmentData.SEVERITY, ClientValue.ANY,
+        PunishmentData.DURATION, ClientValue.ANY,
+        PunishmentData.REASON, ClientValue.ANY);
 
     private final UnitOfWork unitOfWork;
     private final Clock clock;
@@ -222,8 +214,17 @@ public class PunishmentLifecycleService {
     }
 
     private String createPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request,
+    public String createAiPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request) {
+        return createPunishment(server, playerUuid, request, null, Map.of(PunishmentData.AI_GENERATED, true));
+    }
+
                                     @Nullable ReportReplyRequest reportReply) {
         PunishmentCreationLimits.require(request);
+        return createPunishment(server, playerUuid, request, reportReply, Map.of());
+    }
+
+    private String createPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request,
+                                    @Nullable ReportReplyRequest reportReply, Map<String, Object> backendDecidedData) {
         validateReasonLength(request);
         requireDurationWithinLimit(request);
         requireAcceptedSeverity(request);
@@ -246,6 +247,7 @@ public class PunishmentLifecycleService {
 
             Map<String, Object> data = filterClientSettableData(request.data());
             referenceLinkedBan(data);
+            data.putAll(backendDecidedData);
             PunishmentDataView view = PunishmentDataView.ofMap(data);
             applyRequestedTerms(server, request, type, existing, view);
             applyRestrictionBlocks(type, player, view);
@@ -356,16 +358,22 @@ public class PunishmentLifecycleService {
         if (requestData == null) {
             return data;
         }
-        for (String key : CLIENT_SETTABLE_PUNISHMENT_DATA_KEYS) {
-            if (requestData.containsKey(key) && hasExpectedType(key, requestData.get(key))) {
-                data.put(key, requestData.get(key));
+        CLIENT_SETTABLE_DATA.forEach((key, kind) -> {
+            Object value = requestData.get(key);
+            if (requestData.containsKey(key) && kind.accepts(value)) {
+                data.put(key, value);
             }
         }
         return data;
     }
 
-    private static boolean hasExpectedType(String key, @Nullable Object value) {
-        return !CLIENT_SETTABLE_FLAGS.contains(key) || value instanceof Boolean;
+    private enum ClientValue {
+        BOOLEAN,
+        ANY;
+
+        boolean accepts(@Nullable Object value) {
+            return this == ANY || value instanceof Boolean;
+        }
     }
 
     private void applyRequestedTerms(Server server, CreatePunishmentRequest request, @Nullable PunishmentType type,

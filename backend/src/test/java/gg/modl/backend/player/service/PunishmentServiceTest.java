@@ -33,6 +33,7 @@ import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentData;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentState;
@@ -169,13 +170,40 @@ class PunishmentServiceTest {
 
     @Test
     void thePanelCannotMarkAPunishmentAiGeneratedOrPending() {
-        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, SESSION_ISSUER,
-            request(BAN, null, Map.of("aiGenerated", true, "pendingAcknowledgement", true, "silent", true), null));
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, SESSION_ISSUER, request(BAN, null, Map.of(
+            PunishmentData.AI_GENERATED, true, PunishmentData.PENDING_ACKNOWLEDGEMENT, true, PunishmentData.SILENT, true), null));
 
         assertThat(harness.inserted().data().asMap())
-            .doesNotContainKeys("aiGenerated", "pendingAcknowledgement")
-            .containsEntry("silent", true);
+            .doesNotContainKeys(PunishmentData.AI_GENERATED, PunishmentData.PENDING_ACKNOWLEDGEMENT)
+            .containsEntry(PunishmentData.SILENT, true);
         assertThat(harness.inserted().data().status()).isNull();
+    }
+
+    @Test
+    void aMinecraftClientCannotMarkAPunishmentAiGenerated() {
+        harness.lifecycle.createPunishment(server, PLAYER_UUID,
+            request(BAN, null, Map.of(PunishmentData.AI_GENERATED, true, PunishmentData.SILENT, true), null));
+
+        assertThat(harness.inserted().data().asMap())
+            .doesNotContainKey(PunishmentData.AI_GENERATED)
+            .containsEntry(PunishmentData.SILENT, true);
+    }
+
+    @Test
+    void onlyTheAiPathMarksAPunishmentAiGenerated() {
+        harness.lifecycle.createAiPunishment(server, PLAYER_UUID, request(BAN, null, null, null));
+
+        assertThat(harness.inserted().data().asMap()).containsEntry(PunishmentData.AI_GENERATED, true);
+    }
+
+    @Test
+    void aClientFlagThatIsNotABooleanIsDropped() {
+        harness.lifecycle.createPunishment(server, PLAYER_UUID,
+            request(BAN, null, Map.of(PunishmentData.SILENT, "yes", PunishmentData.WIPE_AFTER_EXPIRY, true), null));
+
+        assertThat(harness.inserted().data().asMap())
+            .doesNotContainKey(PunishmentData.SILENT)
+            .containsEntry(PunishmentData.WIPE_AFTER_EXPIRY, true);
     }
 
     @Test
