@@ -139,7 +139,7 @@ function SubjectLabel({ subject, draft, currentTime, dispatch }: SubjectLabelPro
         ))}
       </div>
       {draft.verdict === 'cheating' && (
-        <div className="grid grid-cols-3 gap-1" role="group" aria-label={t(VERDICT_LABELS.cheating)}>
+        <div className="flex flex-wrap gap-1" role="group" aria-label={t(VERDICT_LABELS.cheating)}>
           {CHEAT_TYPES.map((cheat) => {
             const selected = draft.cheats.some((entry) => entry.type === cheat);
             return (
