@@ -69,15 +69,16 @@ const unknownDateText = (): string => i18n.t('common.unknown');
 
 const invalidDateText = (): string => i18n.t('common.invalidDate');
 
-export const formatPrettyDateTime = (date: Date): string => {
-  const time = getPrettyFormatter('time')
-    .formatToParts(date)
-    .map((part) => (part.type === 'dayPeriod' ? part.value.toLowerCase() : part.value))
-    .join('');
-  return `${formatPrettyDate(date)} - ${time}`;
-};
+const formatPrettyTime = (date: Date): string => getPrettyFormatter('time')
+  .formatToParts(date)
+  .map((part) => (part.type === 'dayPeriod' ? part.value.toLowerCase() : part.value))
+  .join('');
+
+export const formatPrettyDateTime = (date: Date): string => `${formatPrettyDate(date)} - ${formatPrettyTime(date)}`;
 
 const pad = (n: number): string => n.toString().padStart(2, '0');
+
+const formatClockTime = (date: Date): string => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 
 const formatDateParts = (date: Date, includeTime: boolean): string => {
   if (_dateFormat === PRETTY_DATE_FORMAT) {
@@ -103,9 +104,15 @@ const formatDateParts = (date: Date, includeTime: boolean): string => {
 
   if (!includeTime) return datePart;
 
-  const hh = pad(date.getHours());
-  const min = pad(date.getMinutes());
-  return `${datePart} ${hh}:${min}`;
+  return `${datePart} ${formatClockTime(date)}`;
+};
+
+export const formatTime = (date: Date | number): string => {
+  const dateObj = typeof date === 'number' ? new Date(date) : date;
+  if (isNaN(dateObj.getTime())) {
+    return invalidDateText();
+  }
+  return _dateFormat === PRETTY_DATE_FORMAT ? formatPrettyTime(dateObj) : formatClockTime(dateObj);
 };
 
 export const formatChartDateLabel = (label: string | number): string => {

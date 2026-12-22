@@ -39,6 +39,7 @@ import {
   type PasskeyCredential,
   type PendingPasskeyRegistration,
 } from '@/hooks/data/passkeys';
+import { formatDateOnly } from '@/utils/date-utils';
 
 interface PasskeySettingsProps {
   readonly security: ProofFactors;
@@ -136,9 +137,7 @@ const PasskeyManager = ({ security }: PasskeySettingsProps) => {
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return t('settings.passkey.never');
-    return new Date(dateStr).toLocaleDateString(undefined, {
-      year: 'numeric', month: 'short', day: 'numeric',
-    });
+    return formatDateOnly(dateStr);
   };
 
   return (

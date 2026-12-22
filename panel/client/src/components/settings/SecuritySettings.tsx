@@ -24,6 +24,7 @@ import PasskeySettings from './PasskeySettings';
 import { AuthenticatorCard } from './AuthenticatorCard';
 import { PasswordCard } from './PasswordCard';
 import { SettingsLoadPlaceholder, SettingsSections } from './layout/SettingsSections';
+import { formatDateOnly } from '@/utils/date-utils';
 
 function AccountSecuritySections() {
   const securityLoad = useAccountSecurity();
@@ -83,9 +84,7 @@ function SessionsSection() {
             const ua = s.userAgent ?? '';
             const browser = detectBrowser(ua) ?? t('settings.sessions.unknownBrowser');
             const os = detectOperatingSystem(ua) ?? t('settings.sessions.unknownOs');
-            const added = s.createdAt
-              ? new Date(s.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
-              : '-';
+            const added = s.createdAt ? formatDateOnly(s.createdAt) : '-';
             return (
               <div key={s.id} className="flex items-center gap-3 rounded-md border px-3 py-2">
                 <div className="flex-1 min-w-0">

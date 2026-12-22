@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { keyByContent } from '@/components/ui/stable-keys';
 import type { PanelTicketChatLine } from '@/hooks/data/tickets';
+import { formatTime } from '@/utils/date-utils';
 
 function chatLineContentKey(line: PanelTicketChatLine): string {
   return `${String(line.timestamp ?? '')}|${line.sender}|${line.text}`;
@@ -9,7 +10,7 @@ function chatLineContentKey(line: PanelTicketChatLine): string {
 
 function ChatLine({ line }: { line: PanelTicketChatLine }) {
   const structured = line.sender !== '';
-  const timeLabel = structured && line.timestamp !== null ? new Date(line.timestamp).toLocaleTimeString() : '';
+  const timeLabel = structured && line.timestamp !== null ? formatTime(line.timestamp) : '';
 
   return (
     <div className="flex gap-2 py-0.5 hover:bg-muted/70 px-1 rounded">
