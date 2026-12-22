@@ -1,6 +1,7 @@
 import { basename, join } from "node:path";
 import { ARTIFACTS, artifactPath, ensureArtifact, jarsUnder, SOFTWARE_NAMES, type ArtifactId, type ArtifactRef, type FillPin, type PaperArtifactId } from "./artifacts";
 import { botsNeedVia, botVersionFor } from "./bot-versions";
+import { patchYamlFile } from "./config-files";
 import { runOneShot } from "./docker";
 import type { ServerConsole } from "./console";
 import { ConnectedPlatforms, type ConnectedPlatform } from "./contract";
@@ -167,7 +168,9 @@ export abstract class PaperBuild implements GameServerBuild {
       motd: install.motd,
       world: this.worldProperties(),
     });
-    await installPlugins(install.dir, [...this.serverPlugins(install.realClient).map(artifactPath), install.pluginJar]);
+    const plugins = this.serverPlugins(install.realClient);
+    await installPlugins(install.dir, [...plugins.map(artifactPath), install.pluginJar]);
+    if (plugins.includes("viaversion")) patchYamlFile(join(install.dir, "plugins", "ViaVersion", "config.yml"), { checkforupdates: false });
   }
 
   private serverPlugins(realClient: boolean): ArtifactId[] {
