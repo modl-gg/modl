@@ -221,17 +221,6 @@ public final class ModdedPlatform implements Platform {
     }
 
     @Override
-    public void dispatchPlayerCommand(UUID uuid, String command) {
-        server.execute(() -> {
-            ServerPlayer player = onlinePlayer(uuid);
-            MinecraftServer running = server.current();
-            if (player != null && running != null) {
-                running.getCommands().performPrefixedCommand(player.createCommandSourceStack(), command);
-            }
-        });
-    }
-
-    @Override
     public void dispatchConsoleCommand(String command) {
         server.execute(() -> {
             MinecraftServer running = server.current();

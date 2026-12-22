@@ -202,7 +202,7 @@ class InspectCommandTest {
         @Override
         public CompletableFuture<PlayerLookupResponse> lookupPlayer(PlayerLookupRequest request) {
             return CompletableFuture.completedFuture(new PlayerLookupResponse(null, new PlayerLookupResponse.PlayerData(
-                    TARGET.toString(), name, null, null, null, null, null, null, null, null, null, null, false), 200));
+                    TARGET.toString(), name, null, null, null, null, null, false), 200));
         }
 
         @Override

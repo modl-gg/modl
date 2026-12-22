@@ -477,25 +477,18 @@ public final class PlayerProtoMapper {
 
         gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupPunishmentStats stats = proto.getPunishmentStats();
         PlayerLookupResponse.PunishmentStats punishmentStats = new PlayerLookupResponse.PunishmentStats(
-            stats.getStatus(),
             stats.getTotalPunishments(),
             stats.getActivePunishments(),
             stats.getBans(),
             stats.getMutes(),
             stats.getKicks(),
-            stats.getWarnings(),
-            stats.getPoints());
+            stats.getWarnings());
 
         return new PlayerLookupResponse.PlayerData(
             proto.getMinecraftUuid(),
             proto.getCurrentUsername(),
             proto.getFirstSeen(),
             proto.getLastSeen(),
-            proto.getCurrentServer(),
-            proto.getIpAddress(),
-            proto.getCountry(),
-            proto.getProfileUrl(),
-            proto.getTicketsUrl(),
             new ArrayList<>(proto.getPreviousUsernamesList()),
             punishmentStats,
             recentTickets,

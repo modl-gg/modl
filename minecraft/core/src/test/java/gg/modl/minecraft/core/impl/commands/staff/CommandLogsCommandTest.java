@@ -61,6 +61,6 @@ class CommandLogsCommandTest {
 
     private static PlayerLookupResponse.PlayerData target() {
         return new PlayerLookupResponse.PlayerData(TARGET.toString(), "LogBot", null, null, null, null, null,
-                null, null, null, null, null, false);
+                false);
     }
 }

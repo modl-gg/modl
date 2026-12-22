@@ -30,6 +30,5 @@ public interface PlatformCommands {
         return null;
     }
 
-    default void dispatchPlayerCommand(UUID uuid, String command) {}
     default void dispatchConsoleCommand(String command) {}
 }
