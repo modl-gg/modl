@@ -92,6 +92,20 @@ class AdvisoryInstanceLockTest {
     }
 
     @Test
+    void aServerThatHidesItsUptimeStillTakesTheLockAndEndsItsOwnStaleSession() {
+        server.hideUptime();
+        AdvisoryInstanceLock lock = acquire();
+        server.breakClientOf(FIRST_SESSION);
+
+        lock.heartbeat();
+
+        assertEquals(InstanceFence.State.SERVING, fence.state());
+        assertTrue(server.holder() != null && server.holder() != FIRST_SESSION, String.valueOf(server.holder()));
+        verify(notice, never()).publish(anyString());
+        lock.destroy();
+    }
+
+    @Test
     void destroyReturnsWhileAHeartbeatIsStuckAndTheLockIsReleasedAfterIt() throws Exception {
         CountDownLatch driversReleased = new CountDownLatch(1);
         AdvisoryInstanceLock lock = acquire(new LockRelease(tracker, driversReleased::countDown), TIMING);

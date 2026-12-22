@@ -15,6 +15,7 @@ final class MysqlAdvisoryLock implements AdvisoryLockStatements {
     private static final int UPTIME_VALUE_COLUMN = 2;
     private static final long MICROS_PER_SECOND = 1_000_000;
     private static final long SERVER_START_TOLERANCE_MICROS = 5 * MICROS_PER_SECOND;
+    private static final long UNKNOWN_SERVER_START = 0;
 
     private final String lockName;
 
@@ -87,7 +88,7 @@ final class MysqlAdvisoryLock implements AdvisoryLockStatements {
     private static long serverStartMicros(Connection connection, long nowSeconds) throws SQLException {
         try (Statement statement = connection.createStatement(); ResultSet result = statement.executeQuery(UPTIME_QUERY)) {
             if (!result.next()) {
-                throw new SQLException("The database did not report its uptime");
+                return UNKNOWN_SERVER_START;
             }
             return (nowSeconds - result.getLong(UPTIME_VALUE_COLUMN)) * MICROS_PER_SECOND;
         }

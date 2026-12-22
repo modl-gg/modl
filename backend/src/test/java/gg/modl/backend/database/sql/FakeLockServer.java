@@ -34,6 +34,7 @@ final class FakeLockServer {
     @Nullable
     private volatile Long holder;
     private final AtomicLong startedSeconds = new AtomicLong(FIRST_START_SECONDS);
+    private volatile boolean uptimeHidden;
 
     DataSource connections() {
         return proxy(DataSource.class, (proxy, method, arguments) -> switch (method.getName()) {
@@ -55,6 +56,10 @@ final class FakeLockServer {
         LongStream.rangeClosed(1, sessions.get()).forEach(brokenClients::add);
         startedSeconds.addAndGet(RESTART_GAP_SECONDS);
         holder = session;
+    }
+
+    void hideUptime() {
+        uptimeHidden = true;
     }
 
     void breakClientOf(long session) {
@@ -112,7 +117,7 @@ final class FakeLockServer {
         return switch (sql) {
             case DATABASE_NAME_QUERY -> databaseName();
             case "SELECT CONNECTION_ID(), UNIX_TIMESTAMP()" -> row(session, now());
-            case UPTIME_QUERY -> row(null, UPTIME_SECONDS);
+            case UPTIME_QUERY -> uptimeHidden ? noRows() : row(null, UPTIME_SECONDS);
             case "SELECT GET_LOCK(?, 0)" -> row(grant(session) ? 1L : 0L);
             case OWNERSHIP_QUERY -> {
                 awaitIfBlocked(session);
@@ -210,6 +215,14 @@ final class FakeLockServer {
                 yield value != null && value != 0;
             }
             case "wasNull" -> lastWasNull[0];
+            case "close" -> null;
+            default -> throw new UnsupportedOperationException(method.getName());
+        });
+    }
+
+    private static ResultSet noRows() {
+        return proxy(ResultSet.class, (proxy, method, arguments) -> switch (method.getName()) {
+            case "next" -> false;
             case "close" -> null;
             default -> throw new UnsupportedOperationException(method.getName());
         });
