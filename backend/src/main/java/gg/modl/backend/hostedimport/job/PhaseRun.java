@@ -17,18 +17,42 @@ import java.util.function.Consumer;
 import lombok.Builder;
 
 @Builder
-public record PhaseRun(
-    ImportJob job,
-    Server server,
-    String ownerEmail,
-    HostedArchive archive,
-    ImportPlan plan,
-    ImportChoices choices,
-    RecordUnits units,
-    ImportArchiveFiles files,
-    BooleanSupplier stopRequested
-) {
+public final class PhaseRun {
     private static final long DISK_STEP_BYTES = 64L * 1024 * 1024;
+
+    private final ImportJob job;
+    private final Server server;
+    private final String ownerEmail;
+    private final HostedArchive archive;
+    private final ImportPlan plan;
+    private final ImportChoices choices;
+    private final RecordUnits units;
+    private final ImportArchiveFiles files;
+    private final BooleanSupplier stopRequested;
+
+    ImportJob job() {
+        return job;
+    }
+
+    Server server() {
+        return server;
+    }
+
+    String ownerEmail() {
+        return ownerEmail;
+    }
+
+    HostedArchive archive() {
+        return archive;
+    }
+
+    ImportPlan plan() {
+        return plan;
+    }
+
+    ImportChoices choices() {
+        return choices;
+    }
 
     long cursor() {
         return job.cursor();

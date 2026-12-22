@@ -48,7 +48,7 @@ public class BeginStep implements PhaseStep {
         Map<String, String> aliases = planFactory.liveTicketCollisions(run.index(), stateRepository.aliases());
         RetentionPlan retention = run.choices().retention();
         String owner = run.ownerEmail();
-        run.units().commitState(run.job().id(), BEGUN, run.issues(), () -> {
+        run.commitState(BEGUN, () -> {
             dataRetention.patchDataRetentionSettings(run.server(), owner,
                 dataRetention.getDataRetentionSettingsState(run.server()).version(), retention.chatLogDays(), retention.auditLogDays());
             replayRetention.patchReplayRetentionSettings(run.server(), owner,
