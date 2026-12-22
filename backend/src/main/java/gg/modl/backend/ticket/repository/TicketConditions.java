@@ -30,11 +30,13 @@ final class TicketConditions {
     }
 
     static Condition search(TicketSearchFilter filter) {
-        return matching(filter, true);
-    }
-
-    static Condition counted(TicketSearchFilter filter) {
-        return matching(filter, false);
+        return DSL.and(
+            lifecycle(filter.status()),
+            text(filter.search()),
+            types(filter.types()),
+            author(filter.author()),
+            labels(filter.labels()),
+            assignees(filter.assignees()));
     }
 
     static Condition notUnfinished() {
@@ -52,16 +54,6 @@ final class TicketConditions {
                 TicketCategory.SUPPORT.getId(), TicketCategory.BUG.getId(), TicketCategory.APPEAL.getId()));
     }
 
-    private static Condition matching(TicketSearchFilter filter, boolean includeReplies) {
-        return DSL.and(
-            lifecycle(filter.status()),
-            text(filter.search(), includeReplies),
-            types(filter.types()),
-            author(filter.author()),
-            labels(filter.labels()),
-            assignees(filter.assignees()));
-    }
-
     private static Condition lifecycle(@Nullable String rawStatus) {
         return requestedStatus(rawStatus)
             .map(status -> status == TicketStatus.UNFINISHED
@@ -70,20 +62,17 @@ final class TicketConditions {
             .orElseGet(TicketConditions::notUnfinished);
     }
 
-    private static Condition text(@Nullable String term, boolean includeReplies) {
-        return present(term).map(value -> matchingText(value, includeReplies)).orElseGet(DSL::noCondition);
+    private static Condition text(@Nullable String term) {
+        return present(term).map(TicketConditions::matchingText).orElseGet(DSL::noCondition);
     }
 
-    private static Condition matchingText(String term, boolean includeReplies) {
-        Condition header = FreeText.contains(TICKETS.ID, term)
+    private static Condition matchingText(String term) {
+        return FreeText.contains(TICKETS.ID, term)
             .or(FreeText.contains(TICKETS.SUBJECT, term))
-            .or(FreeText.contains(TICKETS.CREATOR_NAME, term));
-        if (!includeReplies) {
-            return header;
-        }
-        return header.or(DSL.exists(DSL.selectOne().from(TICKET_REPLIES)
-            .where(TICKET_REPLIES.TICKET_ID.eq(TICKETS.ID))
-            .and(FreeText.contains(TICKET_REPLIES.AUTHOR_NAME, term).or(FreeText.contains(TICKET_REPLIES.CONTENT, term)))));
+            .or(FreeText.contains(TICKETS.CREATOR_NAME, term))
+            .or(DSL.exists(DSL.selectOne().from(TICKET_REPLIES)
+                .where(TICKET_REPLIES.TICKET_ID.eq(TICKETS.ID))
+                .and(FreeText.contains(TICKET_REPLIES.AUTHOR_NAME, term).or(FreeText.contains(TICKET_REPLIES.CONTENT, term)))));
     }
 
     private static Condition types(@Nullable List<String> types) {

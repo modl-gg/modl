@@ -430,7 +430,7 @@ class TicketRepositoryContractTest {
             assertEquals(Set.of("BUG-1"), found(harness, filter("bug-", null, List.of(), null, List.of(), List.of())));
 
             assertEquals(new TicketCounts(2, 1), harness.tickets().count(filter(null, null, List.of(), null, List.of(), List.of())));
-            assertEquals(new TicketCounts(0, 0), harness.tickets().count(filter("needle", null, List.of(), null, List.of(), List.of())));
+            assertEquals(new TicketCounts(1, 0), harness.tickets().count(filter("needle", null, List.of(), null, List.of(), List.of())));
         }
     }
 
