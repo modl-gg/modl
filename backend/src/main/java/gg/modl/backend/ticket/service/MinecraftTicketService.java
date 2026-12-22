@@ -36,6 +36,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -57,7 +58,6 @@ public class MinecraftTicketService {
     private static final String STATUS_FILTER_ALL = "all";
 
     private final TicketRepository ticketRepository;
-    private final TicketNotificationService notificationService;
     private final TicketInserter ticketInserter;
     private final TicketOpenedAnnouncer openedAnnouncer;
     private final TicketPublicLinks ticketPublicLinks;
@@ -65,6 +65,7 @@ public class MinecraftTicketService {
     private final MinecraftIssuerAuthorizer issuerAuthorizer;
     private final TicketMessages ticketMessages;
     private final TicketPanelInvalidation panelInvalidation;
+    private final ReportCloser reportCloser;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -317,35 +318,16 @@ public class MinecraftTicketService {
         String closeMessage,
         BiConsumer<Map<String, Object>, Instant> applyMetadata
     ) {
-        return unitOfWork.write(() -> {
-            Ticket ticket = findReport(ticketId).orElse(null);
-            if (ticket == null) {
-                return new ReportOperationResult(ReportOperationStatus.NOT_FOUND, null);
-            }
-            if (ticket.isLocked() || ticket.getStatus().isTerminal()) {
-                return new ReportOperationResult(ReportOperationStatus.SUCCESS, ticket);
-            }
-
-            Instant now = clock.instant();
-            Map<String, Object> data = ticket.getData() != null ? new HashMap<>(ticket.getData()) : new HashMap<>();
-            applyMetadata.accept(data, now);
-            ticketRepository.updateHeader(ticket.getId(), ticket.getVersion(), TicketHeaderPatch.builder()
-                .updatedAt(now)
-                .status(TicketStatus.CLOSED)
-                .locked(true)
-                .data(data.isEmpty() ? null : data)
-                .build());
-            TicketReply reply = ticketMessages.staffReply(staffName != null ? staffName : "Staff", closeMessage, "close", null, now);
-            ticketRepository.appendReply(ticket.getId(), reply, now);
-
-            Ticket saved = ticketRepository.findById(ticket.getId()).orElseThrow();
-            panelInvalidation.afterCommit(server, saved.getId());
-            unitOfWork.afterCommit(() -> {
-                notificationService.notifyTicketReply(server, saved, reply);
-                notificationService.notifyTicketClosed(server, saved);
-            });
-            return new ReportOperationResult(ReportOperationStatus.SUCCESS, saved);
-        });
+        return unitOfWork.write(() -> findReport(ticketId)
+            .map(ticket -> {
+                Instant now = clock.instant();
+                Map<String, Object> metadata = new LinkedHashMap<>();
+                applyMetadata.accept(metadata, now);
+                TicketReply reply = ticketMessages.staffReply(staffName != null ? staffName : "Staff", closeMessage, "close", null, now);
+                return new ReportOperationResult(ReportOperationStatus.SUCCESS,
+                    reportCloser.close(server, ticket, reply, metadata).orElse(ticket));
+            })
+            .orElseGet(() -> new ReportOperationResult(ReportOperationStatus.NOT_FOUND, null)));
     }
 
     private Optional<Ticket> findReport(String ticketId) {

@@ -241,6 +241,29 @@ class MinecraftTicketServiceTest {
     }
 
     @SqlContractTest
+    void aClosedReportIsLeftAloneByEveryCloserEvenWithoutALock(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("PLAYER-1").type(TicketCategory.PLAYER).reportedPlayerUuid(OTHER).status(TicketStatus.CLOSED));
+
+            var dismissed = harness.minecraftService().dismissMinecraftReport(
+                server, "PLAYER-1", CONSOLE, "Moderator", "Insufficient evidence");
+            var closed = harness.reportCloser().closeForAction(server, "PLAYER-1",
+                TicketMessages.systemReply("Moderator", "Closed", "Close", TicketHarness.NOW));
+            harness.ticketService().closeTicketForPunishment(server, "PLAYER-1", OTHER, "Moderator");
+
+            assertEquals(ReportOperationStatus.SUCCESS, dismissed.status());
+            assertEquals("PLAYER-1", dismissed.ticket().getId());
+            assertTrue(closed.isEmpty());
+            Ticket stored = harness.stored("PLAYER-1");
+            assertTrue(stored.getReplies().isEmpty());
+            assertEquals(0, stored.getVersion());
+            assertTrue(stored.getData() == null || !stored.getData().containsKey("dismissReason"));
+            verifyNoInteractions(harness.notifications());
+            verify(harness.realtime(), never()).invalidatePanel(any(), any(), any());
+        }
+    }
+
+    @SqlContractTest
     void resolveAndDismissRefuseAppealsAndOtherNonReportTickets(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("APPEAL-1").type(TicketCategory.APPEAL), ticket("SUPPORT-1"), ticket("BUG-1").type(TicketCategory.BUG));

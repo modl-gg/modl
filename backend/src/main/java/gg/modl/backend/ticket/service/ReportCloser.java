@@ -8,8 +8,11 @@ import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -22,25 +25,43 @@ public class ReportCloser {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public void closeForAction(Server server, String ticketId, TicketReply reply) {
-        unitOfWork.write(() -> {
-            Optional<Ticket> unlocked = ticketRepository.findById(ticketId).filter(ticket -> !ticket.isLocked());
-            if (unlocked.isEmpty()) {
-                return;
+    public Optional<Ticket> closeForAction(Server server, String ticketId, TicketReply reply) {
+        return unitOfWork.write(() -> ticketRepository.findById(ticketId)
+            .flatMap(ticket -> close(server, ticket, reply, Map.of())));
+    }
+
+    public Optional<Ticket> close(Server server, Ticket loaded, TicketReply reply, Map<String, Object> dataChanges) {
+        return unitOfWork.write(() -> {
+            if (isClosed(loaded)) {
+                return Optional.empty();
             }
-            Ticket ticket = unlocked.get();
+            String ticketId = loaded.getId();
             Instant now = clock.instant();
-            ticketRepository.updateHeader(ticketId, ticket.getVersion(),
-                TicketLifecycle.change(ticket.getType(), ticket.getAppealWorkflowStatus(), TicketStatus.CLOSED, now).build());
+            ticketRepository.updateHeader(ticketId, loaded.getVersion(), TicketLifecycle
+                .change(loaded.getType(), loaded.getAppealWorkflowStatus(), TicketStatus.CLOSED, now)
+                .data(dataChanges.isEmpty() ? null : merged(loaded.getData(), dataChanges))
+                .build());
             TicketReply stored = replyAppender.appendToDecidedTicket(ticketId, reply, now);
+            Ticket closed = ticketRepository.findById(ticketId).orElseThrow();
             panelInvalidation.afterCommit(server, ticketId);
-            if (!ticket.getStatus().isTerminal()) {
-                Ticket closed = ticketRepository.findById(ticketId).orElseThrow();
-                unitOfWork.afterCommit(() -> {
-                    notificationService.notifyTicketReply(server, closed, stored);
-                    notificationService.notifyTicketClosed(server, closed);
-                });
-            }
+            unitOfWork.afterCommit(() -> {
+                notificationService.notifyTicketReply(server, closed, stored);
+                notificationService.notifyTicketClosed(server, closed);
+            });
+            return Optional.of(closed);
         });
+    }
+
+    private static boolean isClosed(Ticket ticket) {
+        return ticket.isLocked() || ticket.getStatus().isTerminal();
+    }
+
+    private static Map<String, Object> merged(@Nullable Map<String, Object> existing, Map<String, Object> changes) {
+        Map<String, Object> merged = new LinkedHashMap<>();
+        if (existing != null) {
+            merged.putAll(existing);
+        }
+        merged.putAll(changes);
+        return merged;
     }
 }

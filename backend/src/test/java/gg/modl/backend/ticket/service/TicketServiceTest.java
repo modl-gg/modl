@@ -17,6 +17,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
@@ -34,6 +35,7 @@ import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketPriority;
+import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.dto.request.AddNoteRequest;
 import gg.modl.backend.ticket.dto.request.AddReplyRequest;
@@ -439,6 +441,72 @@ class TicketServiceTest {
             assertEquals(List.of(UPLOAD_URL), attachedUrls(stored));
             verify(harness.notifications(), times(1)).notifyTicketReply(eq(server), any(), any());
             verify(harness.notifications(), times(1)).notifyTicketClosed(eq(server), any());
+        }
+    }
+
+    @SqlContractTest
+    void aPatchReplyToALockedTicketIsRefusedUnlessThePatchReopensIt(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("A-1").status(TicketStatus.CLOSED).locked(true),
+                ticket("A-2").status(TicketStatus.CLOSED).locked(true));
+            AddReplyRequest reply = new AddReplyRequest("Mod", "late", null, null);
+
+            ConflictException refused = assertThrows(ConflictException.class,
+                () -> harness.ticketService().updateTicket(server, "A-1", update(null, reply, null, null), "mod@example.com"));
+            assertThrows(ConflictException.class,
+                () -> harness.ticketService().updateTicket(server, "A-1", update("closed", reply, null, null), "mod@example.com"));
+            harness.ticketService().updateTicket(server, "A-2", update("open", reply, null, null), "mod@example.com");
+
+            assertEquals(TicketReplyAppender.TICKET_LOCKED, refused.getMessage());
+            assertTrue(harness.stored("A-1").getReplies().isEmpty());
+            assertTrue(harness.stored("A-1").isLocked());
+            Ticket reopened = harness.stored("A-2");
+            assertEquals(TicketStatus.OPEN, reopened.getStatus());
+            assertFalse(reopened.isLocked());
+            assertEquals(List.of("late"), reopened.getReplies().stream().map(TicketReply::getContent).toList());
+            verify(harness.notifications(), times(1)).notifyTicketReply(eq(server), any(), any());
+        }
+    }
+
+    @SqlContractTest
+    void aPatchReplyThatAlsoClosesAnOpenTicketIsStored(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("A-1"));
+
+            harness.ticketService().updateTicket(server, "A-1",
+                update("closed", new AddReplyRequest("Mod", "closing", null, null), null, null), "mod@example.com");
+
+            Ticket stored = harness.stored("A-1");
+            assertTrue(stored.isLocked());
+            assertEquals(List.of("closing"), stored.getReplies().stream().map(TicketReply::getContent).toList());
+        }
+    }
+
+    @SqlContractTest
+    void anEmptyPatchIsRefusedWithoutAuthorizingOrAuditing(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("A-1"));
+            TicketChangeAuthorizer authorizer = mock(TicketChangeAuthorizer.class);
+
+            ValidationException refused = assertThrows(ValidationException.class, () -> harness.ticketService(authorizer)
+                .updateTicket(server, "A-1", update(null, null, null, null), "mod@example.com"));
+
+            assertEquals("INVALID_ARGUMENT", refused.getMachineCode());
+            assertEquals(0, harness.stored("A-1").getVersion());
+            verifyNoInteractions(authorizer, harness.auditor());
+        }
+    }
+
+    @SqlContractTest
+    void theAuditEntryOfAPatchNamesTheChangesItMade(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("A-1"));
+
+            harness.ticketService().updateTicket(server, "A-1", new UpdateTicketRequest(
+                "closed", null, new AddReplyRequest("Mod", "done", null, null), null, List.of("bug"), null, null, null, "Mod"),
+                "mod@example.com");
+
+            verify(harness.auditor(), atLeastOnce()).recordStaffAction(server, "mod@example.com", "Updated ticket A-1 (reply, status, tags)");
         }
     }
 

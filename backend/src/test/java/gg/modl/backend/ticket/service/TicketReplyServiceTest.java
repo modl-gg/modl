@@ -13,6 +13,8 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
@@ -147,7 +149,7 @@ class TicketReplyServiceTest {
     void aMissingTicketIsNotFound(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             assertThrows(ResourceNotFoundException.class, () -> harness.replyService().addPublicReply(server, "A-404", "x", null));
-            assertThrows(ResourceNotFoundException.class, () -> harness.replyService().addTag(server, "A-404", "bug"));
+            assertThrows(ResourceNotFoundException.class, () -> harness.replyService().addTag(server, "A-404", "bug", "mod@example.com"));
         }
     }
 
@@ -181,8 +183,61 @@ class TicketReplyServiceTest {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("A-1").tags(List.of("bug")));
 
-            assertEquals(List.of("bug", "vip"), harness.replyService().addTag(server, "A-1", "vip"));
-            assertEquals(List.of("vip"), harness.replyService().removeTag(server, "A-1", "bug"));
+            assertEquals(List.of("bug", "vip"), harness.replyService().addTag(server, "A-1", "vip", "mod@example.com"));
+            assertEquals(List.of("vip"), harness.replyService().removeTag(server, "A-1", "bug", "mod@example.com"));
+        }
+    }
+
+    @SqlContractTest
+    void onlyATagChangeThatChangesTheTagsIsAudited(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("A-1").tags(List.of("bug")));
+            TicketReplyService service = harness.replyService();
+
+            service.addTag(server, "A-1", "bug", "mod@example.com");
+            service.removeTag(server, "A-1", "vip", "mod@example.com");
+            verifyNoInteractions(harness.auditor());
+
+            service.addTag(server, "A-1", "vip", "mod@example.com");
+            service.removeTag(server, "A-1", "bug", "mod@example.com");
+            verify(harness.auditor(), atLeastOnce()).recordStaffAction(server, "mod@example.com", "Added tag vip to ticket A-1");
+            verify(harness.auditor(), atLeastOnce()).recordStaffAction(server, "mod@example.com", "Removed tag bug from ticket A-1");
+            verifyNoMoreInteractions(harness.auditor());
+        }
+    }
+
+    @SqlContractTest
+    void tagAndReplyWritesAskTheChangeAuthorizerAndWriteNothingWhenRefused(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("A-1").tags(List.of("bug")));
+            TicketChangeAuthorizer authorizer = mock(TicketChangeAuthorizer.class);
+            doThrow(new ForbiddenException("denied"))
+                .when(authorizer).requirePermitted(eq(server), eq("helper@example.com"), any());
+            TicketReplyService service = harness.replyService(authorizer);
+
+            assertThrows(ForbiddenException.class, () -> service.addTag(server, "A-1", "vip", "helper@example.com"));
+            assertThrows(ForbiddenException.class, () -> service.removeTag(server, "A-1", "bug", "helper@example.com"));
+            assertThrows(ForbiddenException.class, () -> service.addReply(server, "A-1",
+                new AddReplyRequest("Helper", "hello", null, null), "helper@example.com"));
+
+            assertEquals(List.of("bug"), harness.stored("A-1").getTags());
+            assertEquals(List.of(), harness.stored("A-1").getReplies());
+            verify(authorizer, times(2)).requirePermitted(server, "helper@example.com", EnumSet.of(TicketChange.TAGS));
+            verify(authorizer).requirePermitted(server, "helper@example.com", EnumSet.of(TicketChange.REPLY));
+            verifyNoInteractions(harness.auditor());
+        }
+    }
+
+    @SqlContractTest
+    void aLockedTicketTakesNoStaffReply(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("A-1").status(TicketStatus.CLOSED).locked(true));
+
+            ConflictException refused = assertThrows(ConflictException.class, () -> harness.replyService()
+                .addReply(server, "A-1", new AddReplyRequest("Mod", "late", null, null), "mod@example.com"));
+
+            assertEquals(TicketReplyAppender.TICKET_LOCKED, refused.getMessage());
+            assertEquals(List.of(), harness.stored("A-1").getReplies());
         }
     }
 
