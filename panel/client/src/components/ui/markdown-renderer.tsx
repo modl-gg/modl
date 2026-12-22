@@ -7,11 +7,11 @@ import { ClickablePlayer } from './clickable-player';
 import { keyByContent } from './stable-keys';
 import { useMediaTrustPolicy } from '@/hooks/use-media-upload';
 import { getTrustedEvidenceMediaType, type MediaTrustPolicy } from '@/utils/evidence-utils';
+import { formatDateWithTime } from '@/utils/date-utils';
 
 interface MarkdownRendererProps {
   content: string;
   className?: string;
-  allowHtml?: boolean;
   disableClickablePlayers?: boolean;
 }
 
@@ -197,7 +197,7 @@ function StructuredLineText({ line, disableClickablePlayers }: { line: string; d
     if (match.index > lastIndex) {
       parts.push(unescapeMarkdownText(line.slice(lastIndex, match.index)));
     }
-    parts.push(<PlayerName key={match.index} username={match[1] ?? ''} />);
+    parts.push(<PlayerName key={match.index} username={unescapeMarkdownText(match[1] ?? '')} />);
     lastIndex = match.index + match[0].length;
   }
   if (lastIndex < line.length) {
@@ -214,7 +214,7 @@ function StructuredLine({ line, disableClickablePlayers }: { line: string; disab
     const playerMatch = PLAYER_MARKER_LABEL.exec(label);
     return (
       <div className="font-semibold mt-2 first:mt-0">
-        {playerMatch && !disableClickablePlayers ? <PlayerName username={playerMatch[1] ?? ''} /> : label}
+        {playerMatch && !disableClickablePlayers ? <PlayerName username={unescapeMarkdownText(playerMatch[1] ?? '')} /> : label}
         :
         {remainder.trim() !== '' && (
           <span className="font-normal">
@@ -241,13 +241,13 @@ function StructuredLine({ line, disableClickablePlayers }: { line: string; disab
   return <div className="h-2" />;
 }
 
-const MarkdownRenderer = ({ content, className, allowHtml = false, disableClickablePlayers = false }: MarkdownRendererProps) => {
+const MarkdownRenderer = ({ content, className, disableClickablePlayers = false }: MarkdownRendererProps) => {
   const { t } = useTranslation();
   const mediaTrustPolicy = useMediaTrustPolicy();
   const unknownTimeLabel = t('markdown.unknownTime');
 
   const processedContent = useMemo(
-    () => processMarkdownContent(content, disableClickablePlayers, unknownTimeLabel),
+    () => processMarkdownContent(content, disableClickablePlayers, { unknown: unknownTimeLabel, format: formatDateWithTime }),
     [content, disableClickablePlayers, unknownTimeLabel]
   );
 
@@ -287,7 +287,7 @@ const MarkdownRenderer = ({ content, className, allowHtml = false, disableClicka
     )}>
       <MediaTrustPolicyContext value={mediaTrustPolicy}>
         <ReactMarkdown
-          skipHtml={!allowHtml}
+          skipHtml
           components={disableClickablePlayers ? plainMarkdownComponents : playerAwareMarkdownComponents}
         >
           {processedContent}

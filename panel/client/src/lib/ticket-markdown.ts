@@ -1,14 +1,20 @@
 import { z } from './zod.ts';
+import { PLAYER_NAME_PATTERN } from './player-names.ts';
+
+export interface ChatTimeFormat {
+  readonly unknown: string;
+  readonly format: (date: Date) => string;
+}
 
 const CHAT_MESSAGES_HEADER = '**Chat Messages:**';
 const CHAT_SECTION_END = /\n[ \t]*\n|\n\*\*[^*]+\*\*:|$/;
-const BACKEND_CHAT_LINE = /^`\[([^\]\n]*)\]` \*\*([^*\n]+)\*\*: (.*)$/;
+const BACKEND_CHAT_LINE = /^`\[([^\]\n]*)\]` \*\*([.*+]?[A-Za-z0-9_]{1,16})\*\*: (.*)$/;
 const EPOCH_MILLIS = /^\d+$/;
 const MARKDOWN_SPECIAL_CHARACTER = /[\\`*_{}[\]()#+\-.!|<>~]/g;
 const MARKDOWN_ESCAPED_CHARACTER = /\\([\\`*_{}[\]()#+\-.!|<>~])/g;
 
 const chatMessageSchema = z.object({
-  username: z.string().regex(/^\.?[A-Za-z0-9_ ]{1,32}$/),
+  username: z.string().regex(PLAYER_NAME_PATTERN),
   message: z.string().min(1),
   timestamp: z.union([z.string(), z.number()]).optional().catch(undefined),
 });
@@ -54,28 +60,29 @@ function chatTimestampDate(timestamp: string | number): Date {
   return new Date(timestamp);
 }
 
-export function formatChatTimestamp(timestamp: string | number | undefined, unknownTimeLabel: string): string {
+export function formatChatTimestamp(timestamp: string | number | undefined, time: ChatTimeFormat): string {
   if (timestamp === undefined || timestamp === '') {
-    return unknownTimeLabel;
+    return time.unknown;
   }
   const date = chatTimestampDate(timestamp);
-  return Number.isNaN(date.getTime()) ? unknownTimeLabel : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? time.unknown : time.format(date);
 }
 
-function formatChatMessageLine(line: string, unknownTimeLabel: string, markPlayers: boolean): string {
+function formatChatMessageLine(line: string, time: ChatTimeFormat, markPlayers: boolean): string {
   const message = parseChatMessageLine(line.trim());
   if (!message) {
-    return `  \n${line}`;
+    return `  \n${escapeMarkdownText(line)}`;
   }
-  const timestamp = formatChatTimestamp(message.timestamp, unknownTimeLabel);
+  const timestamp = formatChatTimestamp(message.timestamp, time);
   return `  \n[${timestamp}] ${chatSpeaker(message.username, markPlayers)}: ${escapeMarkdownText(message.message)}`;
 }
 
 function chatSpeaker(username: string, markPlayers: boolean): string {
-  return markPlayers ? `**[PLAYER:${username}]**` : `**${username}**`;
+  const speaker = escapeMarkdownText(username);
+  return markPlayers ? `**[PLAYER:${speaker}]**` : `**${speaker}**`;
 }
 
-export function formatChatMessagesSection(content: string, unknownTimeLabel: string, markPlayers = false): string {
+export function formatChatMessagesSection(content: string, time: ChatTimeFormat, markPlayers = false): string {
   const chatHeaderIndex = content.indexOf(CHAT_MESSAGES_HEADER);
   if (chatHeaderIndex === -1) {
     return content;
@@ -89,13 +96,13 @@ export function formatChatMessagesSection(content: string, unknownTimeLabel: str
   const formattedMessages = chatSection
     .split('\n')
     .filter((line) => line.trim() !== '')
-    .map((line) => formatChatMessageLine(line, unknownTimeLabel, markPlayers))
+    .map((line) => formatChatMessageLine(line, time, markPlayers))
     .join('');
 
   return beforeChat + CHAT_MESSAGES_HEADER + formattedMessages + afterChat;
 }
 
-export function processMarkdownContent(content: string, disableClickablePlayers: boolean, unknownTimeLabel: string): string {
+export function processMarkdownContent(content: string, disableClickablePlayers: boolean, time: ChatTimeFormat): string {
   if (!content) return '';
-  return formatChatMessagesSection(content, unknownTimeLabel, !disableClickablePlayers);
+  return formatChatMessagesSection(content, time, !disableClickablePlayers);
 }
