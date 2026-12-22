@@ -31,11 +31,11 @@ class ModlClasspath private constructor(val dependencies: Provider<DependencySco
 
         val ADAPTER_PROJECTS = ADAPTER_MODULES + PROTO_PROJECT
 
-        val RUNTIME_LIBRARIES = ShadedLibrary.entries.map(ShadedLibrary::catalogAlias)
+        val MOD_LIBRARIES = ShadedLibrary.entries.map(ShadedLibrary::catalogAlias)
 
         val PLATFORM_LIBRARIES = listOf("packetevents-api", "adventure-api")
 
-        val ADAPTER_LIBRARIES = RUNTIME_LIBRARIES + PLATFORM_LIBRARIES
+        val ADAPTER_LIBRARIES = MOD_LIBRARIES + PLATFORM_LIBRARIES
 
         private val LOADER_PROVIDED = listOf(
             mapOf("group" to "org.slf4j"),

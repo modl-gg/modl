@@ -60,7 +60,7 @@ val embeddedServerPayload = configurations.resolvable("embeddedServerPayload") {
 dependencies {
     modLoader.outerModules.forEach { implementation(project(modLoader.modulePath(it))) }
     ModlClasspath.ADAPTER_PROJECTS.forEach { implementation(project(it)) }
-    ModlClasspath.RUNTIME_LIBRARIES.forEach { implementation(catalog.library(it)) }
+    ModlClasspath.MOD_LIBRARIES.forEach { implementation(catalog.library(it)) }
     targets.forEach { "adapters"(project(it.projectPath)) }
     "embeddedServer"(project(":backend"))
 }

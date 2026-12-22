@@ -93,7 +93,7 @@ dependencies {
     ModlClasspath.ADAPTER_MODULES.forEach { "outerMod"(project(it)) }
     "outerMod"(project(ModlClasspath.PROTO_PROJECT)) { isTransitive = false }
     "runtimeLoadedLibraries"(project(ModlClasspath.PROTO_PROJECT))
-    ModlClasspath.RUNTIME_LIBRARIES.forEach {
+    ModlClasspath.MOD_LIBRARIES.forEach {
         compileOnly(catalog.library(it))
         testImplementation(catalog.library(it))
     }
