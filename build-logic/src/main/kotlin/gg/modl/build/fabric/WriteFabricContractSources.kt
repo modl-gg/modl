@@ -1,5 +1,6 @@
 package gg.modl.build.fabric
 
+import gg.modl.build.JavaConstantsSource
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.tasks.CacheableTask
@@ -41,23 +42,16 @@ abstract class WriteFabricContractSources : DefaultTask() {
             |}
             |""".trimMargin()
 
-        fun modIdsSource(): String {
-            val simpleName = simpleNameOf(MOD_IDS_CLASS)
-            return """
-                |package ${packageOf(MOD_IDS_CLASS)};
-                |
-                |public final class $simpleName {
-                |    public static final String MINECRAFT = "${FabricModLayout.MINECRAFT_MOD}";
-                |    public static final String LOADER = "${FabricModLayout.LOADER_MOD}";
-                |    public static final String PACKET_EVENTS = "${FabricModLayout.PACKET_EVENTS_MOD}";
-                |    public static final String FABRIC_PROXY_LITE = "${FabricModLayout.FABRIC_PROXY_LITE_MOD}";
-                |    public static final String FABRIC_PROXY_LITE_NAME = "${FabricModLayout.FABRIC_PROXY_LITE_NAME}";
-                |
-                |    private $simpleName() {
-                |    }
-                |}
-                |""".trimMargin()
-        }
+        fun modIdsSource(): String = JavaConstantsSource.render(
+            MOD_IDS_CLASS,
+            mapOf(
+                "MINECRAFT" to FabricModLayout.MINECRAFT_MOD,
+                "LOADER" to FabricModLayout.LOADER_MOD,
+                "PACKET_EVENTS" to FabricModLayout.PACKET_EVENTS_MOD,
+                "FABRIC_PROXY_LITE" to FabricModLayout.FABRIC_PROXY_LITE_MOD,
+                "FABRIC_PROXY_LITE_NAME" to FabricModLayout.FABRIC_PROXY_LITE_NAME,
+            ),
+        )
 
         private fun packageOf(className: String): String = className.substringBeforeLast('.')
 

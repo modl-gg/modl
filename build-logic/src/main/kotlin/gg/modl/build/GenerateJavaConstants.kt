@@ -25,28 +25,8 @@ abstract class GenerateJavaConstants : DefaultTask() {
         val qualifiedName = className.get()
         val output = outputDirectory.get().asFile
         output.deleteRecursively()
-        val source = output.resolve("${qualifiedName.replace('.', '/')}.java")
+        val source = output.resolve(JavaConstantsSource.path(qualifiedName))
         source.parentFile.mkdirs()
-        source.writeText(source(qualifiedName, constants.get()))
-    }
-
-    internal companion object {
-        fun source(qualifiedName: String, constants: Map<String, String>): String {
-            val simpleName = qualifiedName.substringAfterLast('.')
-            return buildString {
-                appendLine("package ${qualifiedName.substringBeforeLast('.')};")
-                appendLine()
-                appendLine("public final class $simpleName {")
-                constants.toSortedMap().forEach { (name, value) ->
-                    appendLine("    public static final String $name = ${javaString(value)};")
-                }
-                appendLine()
-                appendLine("    private $simpleName() {}")
-                appendLine("}")
-            }
-        }
-
-        private fun javaString(value: String): String =
-            "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+        source.writeText(JavaConstantsSource.render(qualifiedName, constants.get()))
     }
 }
