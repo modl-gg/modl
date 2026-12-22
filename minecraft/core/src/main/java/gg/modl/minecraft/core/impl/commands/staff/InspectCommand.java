@@ -105,7 +105,7 @@ public class InspectCommand {
             }
 
             PunishmentDetailResponse.PunishmentDetail p = found.get();
-            String typeName = getPunishmentTypeName(p.getTypeOrdinal());
+            ChatText typeName = getPunishmentTypeName(p.getTypeOrdinal());
             Object playerName = localeManager.orUnknown(p.getPlayerName());
             Object issuerName = localeManager.orUnknown(p.getIssuerName());
             Object issued = localeManager.formatDate(p.getIssued());
@@ -319,8 +319,8 @@ public class InspectCommand {
         }
     }
 
-    private String getPunishmentTypeName(int typeOrdinal) {
-        return punishmentTypeCache.getNameByOrdinal(typeOrdinal);
+    private ChatText getPunishmentTypeName(int typeOrdinal) {
+        return punishmentTypeCache.getNameByOrdinal(typeOrdinal, localeManager);
     }
 
 }

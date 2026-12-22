@@ -79,7 +79,7 @@ class PunishmentProtoMapperTest {
 
         assertEquals("ABCDEFGH", punishment.getId());
         assertEquals(8, punishment.getTypeOrdinal());
-        assertEquals("Chat Abuse", punishment.getTypeCategory());
+        assertEquals("Chat Abuse", punishment.getTypeName());
         assertEquals("Spam", punishment.getIssuedReason());
         assertEquals(Instant.ofEpochMilli(ISSUED_AT), punishment.getStarted());
         Note mappedNote = punishment.getNotes().get(0);

@@ -18,7 +18,7 @@ public class Punishment {
     public static final String DATA_KEY_WIPE_AFTER_EXPIRY = "wipeAfterExpiry", DATA_KEY_STATUS = "status",
             DATA_KEY_TYPE_NAME = "typeName", STATUS_UNSTARTED = "Unstarted";
 
-    private static final String UNKNOWN = "Unknown", DATA_KEY_ACTIVE = "active",
+    private static final String DATA_KEY_ACTIVE = "active",
             DATA_KEY_EXPIRES = "expires", DATA_KEY_DURATION = "duration", DATA_KEY_REASON = "reason";
 
     private @SerializedName("id") String id;
@@ -77,14 +77,9 @@ public class Punishment {
         return PunishmentTypeClassifiers.active().isKick(getTypeOrdinal());
     }
 
-    public String getTypeCategory() {
+    public @Nullable String getTypeName() {
         Object typeName = getDataMap().get(DATA_KEY_TYPE_NAME);
-        if (typeName instanceof String && !((String) typeName).isEmpty()) return (String) typeName;
-
-        if (isBanType()) return "Ban";
-        if (isMuteType()) return "Mute";
-        if (isKickType()) return "Kick";
-        return UNKNOWN;
+        return typeName instanceof String && !((String) typeName).isEmpty() ? (String) typeName : null;
     }
 
     public @Nullable String getPlayerFacingReason(@Nullable String typeDescription) {

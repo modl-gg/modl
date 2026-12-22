@@ -9,11 +9,13 @@ import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.impl.http.proto.PlayerNotificationProtoMapper;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.text.TextRun;
 import org.junit.jupiter.api.Test;
@@ -53,8 +55,9 @@ class NotificationServiceClickTest {
 
         service.processStaffNotification(notification);
 
-        TextRun link = platform.lastStaffTextBroadcast().runs().get(0);
-        assertEquals("[New \"ticket\"\\noticenext]", link.text());
+        ChatText broadcast = platform.lastStaffTextBroadcast();
+        TextRun link = broadcast.runs().get(0);
+        assertEquals("[New \"ticket\"\\noticenext]", broadcast.plainText());
         assertEquals(TextClick.Action.OPEN_URL, link.click().action());
         assertEquals("Report \"subject\"\\line\nnext\n\nFirst reply \"quoted\"\\line\nnext",
                 link.hover().plainText());
@@ -91,7 +94,7 @@ class NotificationServiceClickTest {
         NotificationService service = new NotificationService(platform, TestHttpClients.connected(new AcknowledgingClient()),
                 new Cache(registry), new RecordingPluginLogger(), localeManager, PanelUrl.of("https://panel.example.com"),
                 new StaffAudiences(uuid -> true, new Cache(registry)), false);
-        SyncResponse.PlayerNotification notification = new SyncResponse.PlayerNotification(
+        SyncResponse.PlayerNotification notification = PlayerNotificationProtoMapper.toPlayerNotification(
                 "reply-1", "Staff replied to your ticket", "TICKET_REPLY", playerUuid.toString(), null, 1L);
 
         service.processPlayerNotification(notification);
@@ -124,8 +127,8 @@ class NotificationServiceClickTest {
         Map<String, Object> data = new HashMap<>();
         data.put("issuer", "Moderator");
         data.put("reason", "&cspam <red>now");
-        SyncResponse.PlayerNotification notification = new SyncResponse.PlayerNotification(
-                "warning-1", "You have received a warning", NotificationService.WARNING_TYPE, playerUuid.toString(), data, 1L);
+        SyncResponse.PlayerNotification notification = PlayerNotificationProtoMapper.toPlayerNotification(
+                "warning-1", "You have received a warning", "PLAYER_WARNING", playerUuid.toString(), data, 1L);
 
         service.processPlayerNotification(notification);
         registry.createProfile(playerUuid, PlayerConnection.of(new Object())).addNotification(notification);
@@ -157,14 +160,64 @@ class NotificationServiceClickTest {
                 new Cache(registry), new RecordingPluginLogger(), new LocaleManager(), PanelUrl.of("https://panel.example.com"),
                 new StaffAudiences(uuid -> true, new Cache(registry)), false);
 
-        service.processPlayerNotification(new SyncResponse.PlayerNotification(
+        service.processPlayerNotification(PlayerNotificationProtoMapper.toPlayerNotification(
                 "broadcast-1", "Hello everyone", "TICKET_REPLY", "", null, 1L));
-        service.processPlayerNotification(new SyncResponse.PlayerNotification(
+        service.processPlayerNotification(PlayerNotificationProtoMapper.toPlayerNotification(
                 "broadcast-2", "Hello everyone", "TICKET_REPLY", null, null, 1L));
 
         assertTrue(platform.sentMessages().isEmpty());
         assertTrue(platform.sentTexts().isEmpty());
         assertTrue(profile.getPendingNotifications().isEmpty());
+    }
+
+    @Test
+    void anIssuedPunishmentIsRenderedFromItsFieldsInTheServerLocale() {
+        FakePlatform platform = new FakePlatform();
+        LocaleManager localeManager = new LocaleManager("de_DE");
+        NotificationService service = service(platform, localeManager);
+        Map<String, Object> data = new HashMap<>();
+        data.put("issuer", "Mod<red>");
+        data.put("action", "ban");
+        data.put("player", "Steve");
+        data.put("typeName", "Cheating");
+
+        service.processStaffNotification(new SyncResponse.StaffNotification(
+                "punishment_P1", "PUNISHMENT_ISSUED", "Mod: banned Steve (Cheating)", data, 1L));
+
+        Map<String, Object> values = new HashMap<>();
+        values.put("issuer", ChatText.value("Mod<red>"));
+        values.put("player", ChatText.value("Steve"));
+        values.put("type", ChatText.value("Cheating"));
+        assertEquals(localeManager.text("staff_notices.punishment_issued.ban", values).legacyText(),
+                platform.lastStaffTextBroadcast().legacyText());
+    }
+
+    @Test
+    void aNoticeWithoutFieldsFallsBackToTheBackendMessage() {
+        FakePlatform platform = new FakePlatform();
+        NotificationService service = service(platform, new LocaleManager());
+
+        service.processStaffNotification(new SyncResponse.StaffNotification(
+                "pardon_P1", "PUNISHMENT_PARDONED", "Admin: pardoned Steve's Cheating", null, 1L));
+
+        assertEquals("[Admin: pardoned Steve's Cheating]", platform.lastStaffTextBroadcast().plainText());
+    }
+
+    @Test
+    void anUnknownPlayerNotificationTypeShowsItsMessage() throws Exception {
+        UUID playerUuid = UUID.randomUUID();
+        FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
+        LocaleManager localeManager = new LocaleManager();
+        CachedProfileRegistry registry = new CachedProfileRegistry();
+        NotificationService service = new NotificationService(platform, TestHttpClients.connected(new AcknowledgingClient()),
+                new Cache(registry), new RecordingPluginLogger(), localeManager, PanelUrl.of("https://panel.example.com"),
+                new StaffAudiences(uuid -> true, new Cache(registry)), false);
+
+        service.processPlayerNotification(PlayerNotificationProtoMapper.toPlayerNotification(
+                "imported-1", "Welcome back", "IMPORTED_KIND", playerUuid.toString(), null, 1L));
+
+        assertEquals(localeManager.text("notification.notice",
+                Collections.singletonMap("message", "Welcome back")).legacyText(), platform.lastMessage());
     }
 
     private static void awaitMessages(FakePlatform platform, int count) throws InterruptedException {

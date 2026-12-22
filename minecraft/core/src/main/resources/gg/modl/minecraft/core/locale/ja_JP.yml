@@ -396,11 +396,10 @@ punishment_types:
 notification:
   ticket_reply: "&6[チケット] &f{message}"
   ticket_prefix: "[チケット] "
+  notice: "&f{message}"
 
 iammuted:
-  only_players: "&cこのコマンドはプレイヤーのみ使用できます。"
   not_muted: "&cこのコマンドはミュート中のみ使用できます。"
-  player_not_online: "&cそのプレイヤーはオンラインではありません。"
   cannot_message_self: "&c自分自身にこのメッセージを送ることはできません。"
   cooldown_message: "&cこのコマンドを再度使用するには{minutes}分{seconds}秒お待ちください。"
   notification_to_target: "&6[ミュート中のプレイヤー] &f{sender}&7は現在ミュートされているため、チャットで返答できません。"
@@ -412,15 +411,6 @@ standing:
 
 player_lookup:
   error: "&cプレイヤーの検索中にエラーが発生しました: {error}"
-  uuid: "&7UUID: &f{uuid}"
-  currently_banned: "&7現在BAN中: {status}"
-  currently_muted: "&7現在ミュート中: {status}"
-  total_punishments: "&7処罰の合計: &f{count}"
-  linked_accounts_label: "&7関連アカウント:"
-  linked_account_more: "  &8... 他{count}件"
-  no_linked_accounts: "  &8関連アカウントはありません"
-  total_tickets: "&7チケットの合計: &f{count}"
-  profile_fallback: "&6プロフィール: &b{url}"
 
   status:
     banned_and_muted: " &c(現在BAN・ミュート中)"
@@ -1093,10 +1083,18 @@ menus:
     select_all_lore:
       - "&7現在絞り込まれているすべての通報を切り替え"
 
+  report_actions:
+    resolution_accepted: "報告を承認し、処罰を実行しました"
+    dismissal_reason: "証拠不十分"
+    hack_report_subject: "チート: {player}"
+
   punishment_kind:
     kick: "キック"
     ban: "BAN"
     mute: "ミュート"
+    security_ban: "セキュリティBAN"
+    linked_ban: "リンクBAN"
+    blacklist: "ブラックリスト"
     details: " &f({details})"
 
   # Chat input prompts opened from menus. {cancel} is the literal word that cancels the prompt; keep it as is
@@ -1251,6 +1249,20 @@ staff_notifications:
   leave: "&7&o[{staff}: 退出]"
   switch: "&7&o[{staff}: {server}に接続]"
   click_to_target: "クリックして{player}をターゲットに設定"
+
+staff_notices:
+  fallback: "&7&o[{message}]"
+  ticket_created: "&7&o[{creator}: {ticket}を作成]"
+  report_created: "&7&o[{creator}: {player}を報告 ({kind})]"
+  creator_on_server: "{server}の{creator}"
+  report_kind_chat: "チャット"
+  report_kind_gameplay: "ゲームプレイ"
+  punishment_issued:
+    kick: "&7&o[{issuer}: {player}をキック ({type})]"
+    ban: "&7&o[{issuer}: {player}をBAN ({type})]"
+    mute: "&7&o[{issuer}: {player}をミュート ({type})]"
+    other: "&7&o[{issuer}: {player}を処罰 ({type})]"
+  punishment_pardoned: "&7&o[{issuer}: {player}の{type}を解除]"
 
 staff_2fa:
   not_verified: "&cスタッフコマンドを使用する前に本人確認が必要です。&f/verify&cを使用してください"

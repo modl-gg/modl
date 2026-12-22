@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.CommandUtil;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.command.CommandActor;
@@ -22,7 +23,7 @@ public final class PunishmentIssuer {
     }
 
     public void issue(CommandActor actor, CompletableFuture<PunishmentCreateResponse> future,
-                      String typeName, String targetName, @Nullable Long confirmedDuration) {
+                      ChatText typeName, String targetName, @Nullable Long confirmedDuration) {
         future.thenAccept(response -> {
             if (response.isSuccess()) {
                 LocaleManager.PunishmentMessageBuilder builder = localeManager.punishment()

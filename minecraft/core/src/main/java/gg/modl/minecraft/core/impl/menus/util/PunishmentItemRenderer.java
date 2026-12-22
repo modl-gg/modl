@@ -8,6 +8,7 @@ import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.punishment.ModificationLines;
+import gg.modl.minecraft.core.punishment.PunishmentKindText;
 import gg.modl.minecraft.core.text.ChatText;
 
 import java.time.Instant;
@@ -28,14 +29,15 @@ public final class PunishmentItemRenderer {
     private PunishmentItemRenderer() {}
 
     public static CirrusItem renderSubject(Punishment punishment) {
-        return render(punishment, punishment.getTypeCategory(), "menus.history_item", Collections.emptyMap(), false);
+        return render(punishment, PunishmentKindText.typeName(PluginServices.locale(), punishment), "menus.history_item",
+                Collections.emptyMap(), false);
     }
 
-    public static CirrusItem render(Punishment punishment, String typeName, String loreKeyPrefix, Map<String, ?> extraVars) {
+    public static CirrusItem render(Punishment punishment, ChatText typeName, String loreKeyPrefix, Map<String, ?> extraVars) {
         return render(punishment, typeName, loreKeyPrefix, extraVars, true);
     }
 
-    private static CirrusItem render(Punishment punishment, String typeName, String loreKeyPrefix,
+    private static CirrusItem render(Punishment punishment, ChatText typeName, String loreKeyPrefix,
                                      Map<String, ?> extraVars, boolean clickable) {
         LocaleManager locale = PluginServices.locale();
         boolean isKick = punishment.isKickType();
@@ -103,10 +105,10 @@ public final class PunishmentItemRenderer {
         return anyPlaceholder;
     }
 
-    private static ChatText titleDetails(LocaleManager locale, Punishment punishment, String typeName, boolean isKick) {
+    private static ChatText titleDetails(LocaleManager locale, Punishment punishment, ChatText typeName, boolean isKick) {
         ChatText details = isKick ? ChatText.empty() : initialDuration(locale, punishment);
-        ChatText kind = kindWord(locale, punishment, isKick);
-        if (!kind.isEmpty() && !namesKind(typeName, kind.plainText().trim())) {
+        ChatText kind = PunishmentKindText.kindOf(locale, punishment);
+        if (!kind.isEmpty() && !namesKind(typeName.plainText(), kind.plainText().trim())) {
             details = details.isEmpty() ? kind : details.append(ChatText.literal(" ")).append(kind);
         }
         if (details.isEmpty()) return ChatText.empty();
@@ -124,13 +126,6 @@ public final class PunishmentItemRenderer {
         Long duration = punishment.getDuration();
         if (duration == null || duration <= 0) return locale.text("general.permanent");
         return MenuItems.formatDuration(duration);
-    }
-
-    private static ChatText kindWord(LocaleManager locale, Punishment punishment, boolean isKick) {
-        if (isKick) return locale.text("menus.punishment_kind.kick");
-        if (punishment.isBanType()) return locale.text("menus.punishment_kind.ban");
-        if (punishment.isMuteType()) return locale.text("menus.punishment_kind.mute");
-        return ChatText.empty();
     }
 
     static ChatText buildStatusLine(LocaleManager locale, Punishment punishment, boolean isKick,

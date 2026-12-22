@@ -30,16 +30,19 @@ class ReportResolutionTest {
             .put("menus.punish_severity.reports_resolved", "resolved {count}")
             .put("menus.punish_severity.reports_not_resolved", "not resolved {count}: {reports}")
             .put("menus.punish_severity.reports_resolve_error", "error")
-            .put("general.no_permission", "no permission");
+            .put("general.no_permission", "no permission")
+            .put("menus.report_actions.resolution_accepted", "&aAngenommen");
     private final PluginServices services = TestPluginServices.install(new Cache(new CachedProfileRegistry()), locale);
     private final Map<String, CompletableFuture<Void>> calls = new HashMap<>();
     private final List<ActionIssuer> issuers = new ArrayList<>();
+    private final List<String> resolutions = new ArrayList<>();
     private final List<String> messages = new ArrayList<>();
     private final FakeModlHttpClient client = new FakeModlHttpClient() {
         @Override
         public CompletableFuture<Void> resolveReport(String reportId, String resolvedBy, String resolution, String punishmentId,
                                                      ActionIssuer issuer) {
             issuers.add(issuer);
+            resolutions.add(resolution);
             return calls.computeIfAbsent(reportId, id -> new CompletableFuture<>());
         }
     };
@@ -60,6 +63,15 @@ class ReportResolutionTest {
         assertTrue(done.isDone());
         assertEquals(Collections.singletonList("resolved 2"), messages);
         assertEquals(Arrays.asList(ISSUER, ISSUER), issuers);
+    }
+
+    @Test
+    void theResolutionIsStoredInTheServerLocaleWithoutFormatting() {
+        CompletableFuture<Void> resolution = resolve("R1");
+        calls.get("R1").complete(null);
+
+        assertTrue(resolution.isDone());
+        assertEquals(Collections.singletonList("Angenommen"), resolutions);
     }
 
     @Test

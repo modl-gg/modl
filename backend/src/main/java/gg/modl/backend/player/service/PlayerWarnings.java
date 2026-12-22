@@ -5,6 +5,7 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNotification;
+import gg.modl.backend.player.data.PlayerNotificationType;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
@@ -18,7 +19,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class PlayerWarnings {
-    public static final String NOTIFICATION_TYPE = "PLAYER_WARNING";
+    public static final String NOTIFICATION_TYPE = PlayerNotificationType.PLAYER_WARNING.name();
     public static final String ISSUER = "issuer";
     public static final String REASON = "reason";
 

@@ -28,7 +28,6 @@ public class BlacklistCommand extends AbstractManualPunishmentCommand {
     }
 
     @Override protected int getOrdinal() { return PunishmentTypeClassifier.ORDINAL_BLACKLIST; }
-    @Override protected String getTypeName() { return "blacklist"; }
     @Override protected long getDefaultDuration() { return 0; }
     @Override protected Set<Flag> getSupportedFlags() { return setOf(Flag.ALT_BLOCKING, Flag.STAT_WIPE); }
 

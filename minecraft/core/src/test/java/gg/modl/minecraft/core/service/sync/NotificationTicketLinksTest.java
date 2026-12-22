@@ -1,9 +1,7 @@
 package gg.modl.minecraft.core.service.sync;
 
+import gg.modl.minecraft.api.http.response.TicketNotice;
 import org.junit.jupiter.api.Test;
-
-import java.util.HashMap;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -11,21 +9,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class NotificationTicketLinksTest {
     @Test
     void playerLinksUseTheBackendProvidedPublicUrl() {
-        Map<String, Object> data = new HashMap<>();
-        data.put("ticketId", "123456");
-        data.put("ticketUrl", "https://panel.example.com/ticket/123456?key=abc");
+        TicketNotice ticket = new TicketNotice("123456", "https://panel.example.com/ticket/123456?key=abc");
 
-        assertEquals("https://panel.example.com/ticket/123456?key=abc", NotificationService.playerTicketUrl(data));
+        assertEquals("https://panel.example.com/ticket/123456?key=abc", NotificationService.playerTicketUrl(ticket));
     }
 
     @Test
     void playersGetNoLinkWithoutAnAbsoluteBackendUrl() {
-        Map<String, Object> relative = new HashMap<>();
-        relative.put("ticketUrl", "/ticket/123456");
-        Map<String, Object> idOnly = new HashMap<>();
-        idOnly.put("ticketId", "123456");
-
-        assertNull(NotificationService.playerTicketUrl(relative));
-        assertNull(NotificationService.playerTicketUrl(idOnly));
+        assertNull(NotificationService.playerTicketUrl(new TicketNotice("123456", "/ticket/123456")));
+        assertNull(NotificationService.playerTicketUrl(new TicketNotice("123456", null)));
     }
 }

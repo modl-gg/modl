@@ -396,11 +396,10 @@ punishment_types:
 notification:
   ticket_reply: "&6[工单] &f{message}"
   ticket_prefix: "[工单] "
+  notice: "&f{message}"
 
 iammuted:
-  only_players: "&c此命令只能由玩家使用。"
   not_muted: "&c你只能在被禁言期间使用此命令。"
-  player_not_online: "&c该玩家不在线。"
   cannot_message_self: "&c你不能把这条消息发送给自己。"
   cooldown_message: "&c你需要等待 {minutes} 分 {seconds} 秒后才能再次使用此命令。"
   notification_to_target: "&6[被禁言的玩家] &f{sender} &7当前处于禁言状态，无法在聊天中回复。"
@@ -412,15 +411,6 @@ standing:
 
 player_lookup:
   error: "&c查询玩家时出错: {error}"
-  uuid: "&7UUID: &f{uuid}"
-  currently_banned: "&7当前封禁: {status}"
-  currently_muted: "&7当前禁言: {status}"
-  total_punishments: "&7处罚总数: &f{count}"
-  linked_accounts_label: "&7关联账号:"
-  linked_account_more: "  &8... 还有 {count} 个"
-  no_linked_accounts: "  &8无关联账号"
-  total_tickets: "&7工单总数: &f{count}"
-  profile_fallback: "&6档案: &b{url}"
 
   status:
     banned_and_muted: " &c(当前处于封禁与禁言状态)"
@@ -1092,10 +1082,18 @@ menus:
     select_all_lore:
       - "&7切换当前筛选出的所有举报"
 
+  report_actions:
+    resolution_accepted: "举报已受理，已执行处罚"
+    dismissal_reason: "证据不足"
+    hack_report_subject: "作弊：{player}"
+
   punishment_kind:
     kick: "踢出"
     ban: "封禁"
     mute: "禁言"
+    security_ban: "安全封禁"
+    linked_ban: "关联封禁"
+    blacklist: "黑名单"
     details: " &f({details})"
 
   # Chat input prompts opened from menus. {cancel} is the literal word that cancels the prompt; keep it as is
@@ -1250,6 +1248,20 @@ staff_notifications:
   leave: "&7&o[{staff}: 已下线]"
   switch: "&7&o[{staff}: 已连接至 {server}]"
   click_to_target: "点击以选定 {player}"
+
+staff_notices:
+  fallback: "&7&o[{message}]"
+  ticket_created: "&7&o[{creator}: 创建了 {ticket}]"
+  report_created: "&7&o[{creator}: 举报了 {player} ({kind})]"
+  creator_on_server: "{server} 上的 {creator}"
+  report_kind_chat: "聊天"
+  report_kind_gameplay: "游戏"
+  punishment_issued:
+    kick: "&7&o[{issuer}: 踢出了 {player} ({type})]"
+    ban: "&7&o[{issuer}: 封禁了 {player} ({type})]"
+    mute: "&7&o[{issuer}: 禁言了 {player} ({type})]"
+    other: "&7&o[{issuer}: 处罚了 {player} ({type})]"
+  punishment_pardoned: "&7&o[{issuer}: 撤销了 {player} 的 {type}]"
 
 staff_2fa:
   not_verified: "&c使用管理命令前必须先验证身份。请使用 &f/verify"

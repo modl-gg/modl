@@ -364,11 +364,10 @@ punishment_types:
 notification:
   ticket_reply: "&6[Ticket] &f{message}"
   ticket_prefix: "[Ticket] "
+  notice: "&f{message}"
 
 iammuted:
-  only_players: "&cDieser Befehl kann nur von Spielern verwendet werden."
   not_muted: "&cDu kannst diesen Befehl nur verwenden, während du stummgeschaltet bist."
-  player_not_online: "&cDieser Spieler ist nicht online."
   cannot_message_self: "&cDu kannst diese Nachricht nicht an dich selbst senden."
   cooldown_message: "&cDu musst {minutes} Minuten und {seconds} Sekunden warten, bevor du diesen Befehl erneut verwenden kannst."
   notification_to_target: "&6[Stummgeschalteter Spieler] &f{sender} &7ist derzeit stummgeschaltet und kann nicht im Chat antworten."
@@ -380,15 +379,6 @@ standing:
 
 player_lookup:
   error: "&cFehler beim Nachschlagen des Spielers: {error}"
-  uuid: "&7UUID: &f{uuid}"
-  currently_banned: "&7Derzeit gebannt: {status}"
-  currently_muted: "&7Derzeit stummgeschaltet: {status}"
-  total_punishments: "&7Strafen insgesamt: &f{count}"
-  linked_accounts_label: "&7Verknüpfte Konten:"
-  linked_account_more: "  &8... und {count} weitere"
-  no_linked_accounts: "  &8Keine verknüpften Konten"
-  total_tickets: "&7Tickets insgesamt: &f{count}"
-  profile_fallback: "&6Profil: &b{url}"
   status:
     banned_and_muted: " &c(derzeit gebannt & stummgeschaltet)"
     banned: " &c(derzeit gebannt)"
@@ -1047,10 +1037,18 @@ menus:
     select_all_lore:
       - "&7Alle aktuell gefilterten Meldungen umschalten"
 
+  report_actions:
+    resolution_accepted: "Meldung angenommen, Strafe verhängt"
+    dismissal_reason: "Unzureichende Beweise"
+    hack_report_subject: "Cheating: {player}"
+
   punishment_kind:
     kick: "Kick"
     ban: "Bann"
     mute: "Stummschaltung"
+    security_ban: "Sicherheitsbann"
+    linked_ban: "Verknüpfter Bann"
+    blacklist: "Blacklist"
     details: " &f({details})"
 
   # Chat-Eingaben aus Menüs. {cancel} ist das wörtliche Wort, das die Eingabe abbricht; unverändert lassen
@@ -1276,6 +1274,20 @@ staff_notifications:
   leave: "&7&o[{staff}: gegangen]"
   switch: "&7&o[{staff}: verbunden mit {server}]"
   click_to_target: "Klicke, um {player} zum Ziel zu machen"
+
+staff_notices:
+  fallback: "&7&o[{message}]"
+  ticket_created: "&7&o[{creator}: hat {ticket} erstellt]"
+  report_created: "&7&o[{creator}: hat {player} gemeldet ({kind})]"
+  creator_on_server: "{creator} auf {server}"
+  report_kind_chat: "Chat"
+  report_kind_gameplay: "Gameplay"
+  punishment_issued:
+    kick: "&7&o[{issuer}: hat {player} gekickt ({type})]"
+    ban: "&7&o[{issuer}: hat {player} gebannt ({type})]"
+    mute: "&7&o[{issuer}: hat {player} stummgeschaltet ({type})]"
+    other: "&7&o[{issuer}: hat {player} bestraft ({type})]"
+  punishment_pardoned: "&7&o[{issuer}: hat {type} von {player} aufgehoben]"
 
 staff_2fa:
   not_verified: "&cDu musst deine Identität bestätigen, bevor du Teambefehle verwenden kannst. Verwende &f/verify"

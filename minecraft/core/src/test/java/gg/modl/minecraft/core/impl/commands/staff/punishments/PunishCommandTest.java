@@ -28,17 +28,19 @@ import revxrsal.commands.command.CommandActor;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PunishCommandTest {
     private static final UUID TARGET_UUID = UUID.fromString("123e4567-e89b-12d3-a456-426614174778");
-    private static final int CHEATING_ORDINAL = 12;
+    private static final int CHEATING_ORDINAL = 12, BAD_SKIN_ORDINAL = 13;
 
     @Test
     void theReasonIsSentOnlyAsTheReasonAndNotAsAStaffNote() {
@@ -53,6 +55,17 @@ class PunishCommandTest {
         assertTrue(request.getNotes().isEmpty());
     }
 
+    @Test
+    void aSkinRestrictedTypeLeavesTheBlockedIdentityToTheBackend() {
+        List<PunishmentCreateRequest> requests = new ArrayList<>();
+
+        punishFromConsole(requests, "punish Steve Bad Skin");
+
+        assertEquals(1, requests.size());
+        assertFalse(requests.get(0).getData().containsKey("blockedSkin"));
+        assertFalse(requests.get(0).getData().containsKey("blockedName"));
+    }
+
     private static void punishFromConsole(List<PunishmentCreateRequest> requests, String command) {
         FakePlatform platform = new FakePlatform();
         Cache cache = new Cache(new CachedProfileRegistry());
@@ -61,9 +74,11 @@ class PunishCommandTest {
         HttpClientHolder httpClient = TestHttpClients.connected(answering(requests));
         PlayerTargets targets = new PlayerTargets(
                 new PlayerLookupService(platform, httpClient, Runnable::run, false), platform, localeManager);
-        PunishCommand punishCommand = new PunishCommand(httpClient, platform, cache, localeManager, targets);
-        punishCommand.updatePunishmentTypesCache(Collections.singletonList(cheating()));
-        Lamp<CommandActor> lamp = gatedLamp(cache, localeManager);
+        StaffActionGate gate = new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null,
+                new CommandOriginPolicy(CommandSourceSettings.NONE));
+        PunishCommand punishCommand = new PunishCommand(httpClient, platform, cache, localeManager, targets, gate);
+        punishCommand.updatePunishmentTypesCache(Arrays.asList(cheating(), badSkin()));
+        Lamp<CommandActor> lamp = gatedLamp(gate);
         lamp.register(punishCommand);
 
         lamp.dispatch(FakeCommandActor.console(), command);
@@ -72,6 +87,11 @@ class PunishCommandTest {
     private static PunishmentTypesResponse.PunishmentTypeData cheating() {
         return new PunishmentTypesResponse.PunishmentTypeData("Cheating", "GAMEPLAY", "", "", null, null, null,
                 null, null, null, null, null, CHEATING_ORDINAL, CHEATING_ORDINAL, true);
+    }
+
+    private static PunishmentTypesResponse.PunishmentTypeData badSkin() {
+        return new PunishmentTypesResponse.PunishmentTypeData("Bad Skin", "SOCIAL", "", "", null, null, null,
+                null, null, null, true, null, BAD_SKIN_ORDINAL, BAD_SKIN_ORDINAL, true);
     }
 
     private static FakeModlHttpClient answering(List<PunishmentCreateRequest> requests) {
@@ -92,9 +112,8 @@ class PunishCommandTest {
         };
     }
 
-    private static Lamp<CommandActor> gatedLamp(Cache cache, MapLocaleManager localeManager) {
-        CommandAccessPolicy policy = new CommandAccessPolicy(
-                new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null, new CommandOriginPolicy(CommandSourceSettings.NONE)));
+    private static Lamp<CommandActor> gatedLamp(StaffActionGate gate) {
+        CommandAccessPolicy policy = new CommandAccessPolicy(gate);
         Lamp.Builder<CommandActor> builder = Lamp.builder();
         policy.install(builder);
         builder.parameterTypes(types -> types.addParameterType(PlayerName.class,

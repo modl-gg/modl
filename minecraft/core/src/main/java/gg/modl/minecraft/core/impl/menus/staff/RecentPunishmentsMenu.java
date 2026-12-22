@@ -27,6 +27,8 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 import java.util.function.Consumer;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.punishment.PunishmentKindText;
 
 public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMenu.PunishmentWithPlayer> {
     @Value
@@ -96,8 +98,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
     protected CirrusItem mapItem(PunishmentWithPlayer pwp) {
         Punishment punishment = pwp.getPunishment();
 
-        Object typeNameObj = punishment.getDataMap().get(Punishment.DATA_KEY_TYPE_NAME);
-        String typeName = typeNameObj != null ? typeNameObj.toString() : punishment.getTypeCategory();
+        ChatText typeName = PunishmentKindText.typeName(localeManager(), punishment);
 
         Map<String, Object> extraVars = mapOf("player", localeManager().orUnknown(pwp.getPlayerName()));
 

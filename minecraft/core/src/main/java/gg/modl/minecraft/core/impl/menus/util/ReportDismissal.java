@@ -10,7 +10,7 @@ import gg.modl.minecraft.core.util.ApiFailures;
 import java.util.UUID;
 
 public final class ReportDismissal {
-    private static final String REASON = "Insufficient evidence";
+    private static final String REASON_KEY = "menus.report_actions.dismissal_reason";
 
     private ReportDismissal() {}
 
@@ -23,7 +23,8 @@ public final class ReportDismissal {
     private static void dismiss(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                                 String reportId, AuthorizedStaff issuer, Runnable onDismissed) {
         platform.sendMessage(viewerUuid, PluginServices.locale().text("menus.common.dismissing_report"));
-        httpClient.dismissReport(reportId, viewerName, REASON, issuer.actionIssuer()).thenAccept(v -> {
+        String reason = PluginServices.locale().text(REASON_KEY).plainText();
+        httpClient.dismissReport(reportId, viewerName, reason, issuer.actionIssuer()).thenAccept(v -> {
             platform.sendMessage(viewerUuid, PluginServices.locale().text("menus.common.report_dismissed"));
             onDismissed.run();
         }).exceptionally(e -> {

@@ -23,16 +23,15 @@ import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.impl.menus.inspect.PunishMenu;
 import gg.modl.minecraft.core.impl.menus.util.InspectProfiles;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
-import gg.modl.minecraft.core.integration.mojang.MojangProfiles;
-import gg.modl.minecraft.core.integration.mojang.WebPlayer;
 import gg.modl.minecraft.core.punishment.PunishmentFlagParser;
 import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.punishment.PunishmentIssuer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.CommandUtil;
-import gg.modl.minecraft.core.util.Constants;
-import gg.modl.minecraft.core.staff.PermissionUtil;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
+import gg.modl.minecraft.core.staff.action.StaffActionGate;
+import gg.modl.minecraft.core.staff.action.StaffActors;
+import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
@@ -47,7 +46,6 @@ import java.util.stream.Collectors;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 import static gg.modl.minecraft.core.util.Java8Collections.setOf;
 import java.util.Optional;
-import java.util.logging.Logger;
 
 @RequiredArgsConstructor
 @Command("punish")
@@ -61,6 +59,7 @@ public class PunishCommand {
     private final Cache cache;
     private final LocaleManager localeManager;
     private final PlayerTargets targets;
+    private final StaffActionGate staffActionGate;
 
     private volatile List<PunishmentTypesResponse.PunishmentTypeData> cachedPunishmentTypes = new ArrayList<>();
     private volatile boolean cacheInitialized = false;
@@ -102,8 +101,7 @@ public class PunishCommand {
         }
 
         final PunishmentTypesResponse.PunishmentTypeData punishmentType = parsed.punishmentType;
-        String punishmentPermission = PermissionUtil.punishmentApplyPermission(punishmentType.getOrdinal());
-        if (!PermissionUtil.hasPermission(actor, cache, punishmentPermission)) {
+        if (!staffActionGate.allows(StaffActors.of(actor), StaffRequirements.applyPunishment(punishmentType.getOrdinal()))) {
             ChatTextActor.reply(actor, localeManager.getPunishmentMessage("general.no_permission_punishment",
                 mapOf("type", punishmentType.getName())));
             return;
@@ -126,7 +124,7 @@ public class PunishCommand {
         String requestedSeverity = punishmentArgs.getSeverity();
         String severity = requestedSeverity != null ? requestedSeverity : DEFAULT_SEVERITY;
         final String issuerName = CommandUtil.resolveActorName(actor, cache, platform);
-        Map<String, Object> data = buildPunishmentData(punishmentArgs, punishmentType, target);
+        Map<String, Object> data = buildPunishmentData(punishmentArgs, punishmentType);
 
         data.put("issuedServer", CommandUtil.resolveIssuingServer(actor, platform));
 
@@ -144,7 +142,7 @@ public class PunishCommand {
             new ArrayList<>()
         );
 
-        final String punishmentTypeName = punishmentType.getName();
+        final ChatText punishmentTypeName = ChatText.literal(punishmentType.getName());
         final String targetName = target.currentUsernameOr(target.getMinecraftUuid().toString());
 
         CompletableFuture<PunishmentCreateResponse> future = httpClientHolder.getClient().createPunishmentWithResponse(request);
@@ -177,11 +175,9 @@ public class PunishCommand {
         cacheInitialized = true;
     }
 
-    private Map<String, Object> buildPunishmentData(PunishmentFlagParser.Flags args, PunishmentTypesResponse.PunishmentTypeData punishmentType, Account target) {
+    private Map<String, Object> buildPunishmentData(PunishmentFlagParser.Flags args, PunishmentTypesResponse.PunishmentTypeData punishmentType) {
         Map<String, Object> data = new HashMap<>();
         data.put("duration", 0L);
-        data.put("blockedName", resolveBlockedName(punishmentType, target));
-        data.put("blockedSkin", resolveBlockedSkin(punishmentType, target));
         data.put("linkedBanId", null);
         data.put("linkedBanExpiry", null);
         data.put("chatLog", null);
@@ -192,23 +188,6 @@ public class PunishCommand {
         if (args.getDuration() > 0) data.put("duration", args.getDuration());
 
         return data;
-    }
-
-    private @Nullable String resolveBlockedName(PunishmentTypesResponse.PunishmentTypeData punishmentType, Account target) {
-        if (!Boolean.TRUE.equals(punishmentType.getPermanentUntilUsernameChange())) return null;
-        return target.currentUsernameOr(Constants.UNKNOWN);
-    }
-
-    private @Nullable String resolveBlockedSkin(PunishmentTypesResponse.PunishmentTypeData punishmentType, Account target) {
-        if (!Boolean.TRUE.equals(punishmentType.getPermanentUntilSkinChange())) return null;
-        try {
-            WebPlayer webPlayer = MojangProfiles.client().getSync(target.getMinecraftUuid());
-            return (webPlayer != null && webPlayer.isValid()) ? webPlayer.getSkin() : null;
-        } catch (Exception e) {
-            Logger.getLogger("modl").warning(
-                "Failed to get skin hash for " + target.currentUsernameOr(target.getMinecraftUuid().toString()) + ": " + e.getMessage());
-            return null;
-        }
     }
 
     private @Nullable ChatText validatePunishmentCompatibility(PunishmentFlagParser.Flags args, PunishmentTypesResponse.PunishmentTypeData punishmentType) {

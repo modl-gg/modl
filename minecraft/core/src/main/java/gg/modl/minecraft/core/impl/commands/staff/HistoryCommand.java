@@ -12,6 +12,7 @@ import gg.modl.minecraft.core.impl.menus.inspect.HistoryMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.Placeholders;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Pagination;
@@ -89,7 +90,7 @@ public class HistoryCommand {
     }
 
     private void replyHistoryEntry(CommandActor actor, Punishment punishment, int ordinal) {
-        String type = punishmentTypeCache.getNameByOrdinal(punishment.getTypeOrdinal());
+        ChatText type = punishmentTypeCache.getNameByOrdinal(punishment.getTypeOrdinal(), localeManager);
         boolean isKick = punishment.isKickType();
 
         Long effectiveDuration = punishment.getEffectiveDuration();

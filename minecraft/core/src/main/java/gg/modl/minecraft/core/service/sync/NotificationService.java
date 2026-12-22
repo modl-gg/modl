@@ -7,6 +7,8 @@ import gg.modl.minecraft.api.PlayerNames;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.NotificationAcknowledgeRequest;
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.api.http.response.TicketNotice;
+import gg.modl.minecraft.api.http.response.WarningNotice;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.StaffAudience;
@@ -36,8 +38,6 @@ import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 class NotificationService {
-    static final String WARNING_TYPE = "PLAYER_WARNING";
-    private static final String GAMEPLAY_REPORT_TYPE = "player";
     private static final int MAX_HOVER_TEXT_LENGTH = 200;
     private static final long NOTIFICATION_INITIAL_DELAY_MS = 2000, NOTIFICATION_INTER_DELAY_MS = 1500;
     private static final int MAX_ACK_BATCH_SIZE = 100;
@@ -50,6 +50,7 @@ class NotificationService {
     private final LocaleManager localeManager;
     private final PanelUrl panelUrl;
     private final StaffAudiences staffAudiences;
+    private final StaffNoticeText staffNoticeText;
     private final boolean debugMode;
     private final RecentIds announcedStaffNotifications = new RecentIds(ANNOUNCED_STAFF_NOTIFICATION_CAPACITY);
 
@@ -65,6 +66,7 @@ class NotificationService {
         this.localeManager = localeManager;
         this.panelUrl = panelUrl;
         this.staffAudiences = staffAudiences;
+        this.staffNoticeText = new StaffNoticeText(localeManager);
         this.debugMode = debugMode;
     }
 
@@ -80,38 +82,30 @@ class NotificationService {
         }
         StaffAudience audience = type.audienceIn(staffAudiences);
         try {
+            ChatText text = staffNoticeText.of(type, notification);
             Map<String, Object> data = notification.getData();
-            if (type == StaffNoticeType.TICKET_CREATED && data != null) {
-                processTicketCreatedNotification(notification, data, audience);
-            } else {
-                platform.staffBroadcast(ChatText.value("[" + notification.getMessage() + "]")
-                        .colored(NamedColor.GRAY).decorated(Decoration.ITALIC), audience);
-            }
+            if (type == StaffNoticeType.TICKET_CREATED && data != null) text = withTicketActions(text, data);
+            platform.staffBroadcast(text, audience);
             if (debugMode) logger.info("Processed staff notification: " + notification.getMessage());
         } catch (Exception e) {
             logger.warning("Error processing staff notification: " + e.getMessage());
         }
     }
 
-    private void processTicketCreatedNotification(SyncResponse.StaffNotification notification, Map<String, Object> data,
-                                                  StaffAudience audience) {
+    private ChatText withTicketActions(ChatText text, Map<String, Object> data) {
         String ticketUrl = staffTicketUrl(data);
-        String subject = extractString(data, "subject");
-        String firstReply = extractString(data, "firstReplyContent");
-        String ticketType = extractString(data, "ticketType");
-        String reportedPlayer = extractString(data, "reportedPlayer");
+        String subject = StaffNoticeText.field(data, StaffNoticeText.SUBJECT);
+        String firstReply = StaffNoticeText.field(data, StaffNoticeText.FIRST_REPLY);
+        String ticketType = StaffNoticeText.field(data, StaffNoticeText.TICKET_TYPE);
+        String reportedPlayer = StaffNoticeText.field(data, StaffNoticeText.REPORTED_PLAYER);
 
         List<ChatText> hoverParagraphs = ticketHoverParagraphs(subject, firstReply);
-        boolean targetable = GAMEPLAY_REPORT_TYPE.equals(ticketType) && PlayerNames.isValid(reportedPlayer);
+        boolean targetable = StaffNoticeText.GAMEPLAY_REPORT_TYPE.equals(ticketType) && PlayerNames.isValid(reportedPlayer);
         if (targetable) hoverParagraphs.add(localeManager.text("staff_notifications.click_to_target", mapOf("player", reportedPlayer)));
         ChatText hover = ChatText.joinLines(withBlankLinesBetween(hoverParagraphs));
 
-        ChatText link = ChatText.value("[" + notification.getMessage() + "]")
-                .colored(NamedColor.GRAY)
-                .decorated(Decoration.ITALIC)
-                .withHover(hover)
+        return text.withHover(hover)
                 .onClick(targetable ? TextClick.runCommand("/target " + reportedPlayer) : TextClick.openUrl(ticketUrl));
-        platform.staffBroadcast(link, audience);
     }
 
     void processPlayerNotification(SyncResponse.PlayerNotification notification) {
@@ -148,26 +142,47 @@ class NotificationService {
             return false;
         }
 
-        deliver(playerUuid, notification.getType(), notification.getMessage(), notification.getData());
+        deliver(playerUuid, notification);
         if (debugMode) logger.info("Delivered notification " + notification.getId() + " to " + player.getName());
         return true;
     }
 
-    private void deliver(UUID playerUuid, @Nullable String type, String message, @Nullable Map<String, Object> data) {
-        if (WARNING_TYPE.equals(type) && data != null) {
-            ChatText text = localeManager.text("warn.player_message", mapOf("issuer", extractString(data, "issuer"),"reason", extractString(data, "reason")));
-            platform.runOnMainThread(() -> platform.sendMessage(playerUuid, text));
-            return;
+    private void deliver(UUID playerUuid, SyncResponse.PlayerNotification notification) {
+        ChatText text = render(notification);
+        if (debugMode) logger.info("Sending notification: " + text.plainText());
+        platform.runOnMainThread(() -> platform.sendMessage(playerUuid, text));
+    }
+
+    private ChatText render(SyncResponse.PlayerNotification notification) {
+        switch (notification.getType()) {
+            case PLAYER_WARNING:
+                return warningText(notification);
+            case TICKET_REPLY:
+            case TICKET_CLOSED:
+                return ticketText(notification);
+            case NOTICE:
+                return noticeText(notification);
         }
-        String ticketUrl = data == null ? null : playerTicketUrl(data);
-        if (data != null && ticketUrl != null) {
-            ChatText text = buildClickableTicketText(message, ticketUrl, extractString(data, "ticketId"));
-            if (debugMode) logger.info("Sending clickable notification: " + text.plainText());
-            platform.runOnMainThread(() -> platform.sendMessage(playerUuid, text));
-        } else {
-            ChatText text = localeManager.text("notification.ticket_reply", mapOf("message", message));
-            platform.runOnMainThread(() -> platform.sendMessage(playerUuid, text));
+        return noticeText(notification);
+    }
+
+    private ChatText warningText(SyncResponse.PlayerNotification notification) {
+        WarningNotice warning = notification.getWarning();
+        if (warning == null) return noticeText(notification);
+        return localeManager.text("warn.player_message", mapOf("issuer", warning.getIssuer(), "reason", warning.getReason()));
+    }
+
+    private ChatText ticketText(SyncResponse.PlayerNotification notification) {
+        TicketNotice ticket = notification.getTicket();
+        String ticketUrl = ticket == null ? null : playerTicketUrl(ticket);
+        if (ticket == null || ticketUrl == null) {
+            return localeManager.text("notification.ticket_reply", mapOf("message", ChatText.value(notification.getMessage())));
         }
+        return buildClickableTicketText(notification.getMessage(), ticketUrl, ticket.getTicketId());
+    }
+
+    private ChatText noticeText(SyncResponse.PlayerNotification notification) {
+        return localeManager.text("notification.notice", mapOf("message", ChatText.value(notification.getMessage())));
     }
 
     void deliverPendingNotifications(UUID playerUuid) {
@@ -219,7 +234,7 @@ class NotificationService {
                     finalizePendingNotificationDelivery(playerUuid, deliveredIds, expiredIds);
                     return;
                 }
-                deliver(playerUuid, pending.getType(), pending.getMessage(), pending.getData());
+                deliver(playerUuid, pending.getNotification());
                 deliveredIds.add(pending.getId());
                 if (debugMode) logger.info("Delivered pending notification " + pending.getId() + " to " + playerUuid);
             }
@@ -318,18 +333,13 @@ class NotificationService {
     }
 
     private String staffTicketUrl(Map<String, Object> data) {
-        String ticketId = extractString(data, "ticketId");
+        String ticketId = StaffNoticeText.field(data, StaffNoticeText.TICKET_ID);
         return ticketId.isEmpty() ? panelUrl.get() : panelUrl.staffTicket(ticketId);
     }
 
-    static @Nullable String playerTicketUrl(Map<String, Object> data) {
-        String ticketUrl = extractString(data, "ticketUrl");
-        return HttpUrl.isAbsolute(ticketUrl) ? ticketUrl : null;
-    }
-
-    private static String extractString(Map<String, Object> data, String key) {
-        Object val = data.get(key);
-        return val instanceof String ? (String) val : "";
+    static @Nullable String playerTicketUrl(TicketNotice ticket) {
+        String ticketUrl = ticket.getTicketUrl();
+        return ticketUrl != null && HttpUrl.isAbsolute(ticketUrl) ? ticketUrl : null;
     }
 
 }

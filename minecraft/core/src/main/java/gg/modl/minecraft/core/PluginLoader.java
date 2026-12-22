@@ -366,7 +366,8 @@ public class PluginLoader {
         PunishmentTypeClassifiers.install(classifier);
         teardown.pushFinal("uninstall the punishment type classifier",
                 () -> PunishmentTypeClassifiers.uninstall(classifier));
-        PunishCommand punish = new PunishCommand(httpClientHolder, platform, cache, this.localeManager, playerTargets);
+        PunishCommand punish = new PunishCommand(httpClientHolder, platform, cache, this.localeManager, playerTargets,
+                staffActionGate);
         this.punishCommand = registerIfEnabled(configuredCommandAliases, punish) ? punish : null;
 
         registerIfEnabled(configuredCommandAliases, new ModlHelpCommand(cache, this.localeManager));

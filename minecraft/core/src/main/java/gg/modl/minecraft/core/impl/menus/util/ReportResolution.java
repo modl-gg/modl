@@ -17,16 +17,17 @@ import java.util.function.Consumer;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public final class ReportResolution {
-    private static final String RESOLUTION = "Report accepted - punishment issued";
+    private static final String RESOLUTION_KEY = "menus.report_actions.resolution_accepted";
     private static final String KEY = "menus.punish_severity.";
 
     private ReportResolution() {}
 
     public static CompletableFuture<Void> resolveLinked(ModlHttpClient httpClient, List<String> reportIds, String viewerName,
                                                        String punishmentId, ActionIssuer issuer, Consumer<ChatText> sendMessage) {
+        String resolution = PluginServices.locale().text(RESOLUTION_KEY).plainText();
         List<CompletableFuture<Throwable>> failures = new ArrayList<>();
         for (String reportId : reportIds) {
-            failures.add(httpClient.resolveReport(reportId, viewerName, RESOLUTION, punishmentId, issuer)
+            failures.add(httpClient.resolveReport(reportId, viewerName, resolution, punishmentId, issuer)
                     .<Throwable>thenApply(resolved -> null)
                     .exceptionally(failure -> failure));
         }

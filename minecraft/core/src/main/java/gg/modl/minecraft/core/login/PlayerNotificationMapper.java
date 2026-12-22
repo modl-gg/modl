@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.login;
 
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.core.impl.http.proto.PlayerNotificationProtoMapper;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.jspecify.annotations.Nullable;
 
@@ -33,11 +34,12 @@ public final class PlayerNotificationMapper {
                 dataMap = casted;
             }
 
-            return new SyncResponse.PlayerNotification(
+            Object target = data.get("targetPlayerUuid");
+            return PlayerNotificationProtoMapper.toPlayerNotification(
                     (String) id,
                     (String) message,
                     (String) type,
-                    (String) data.get("targetPlayerUuid"),
+                    target instanceof String ? (String) target : null,
                     dataMap,
                     timestamp);
         } catch (Exception e) {
