@@ -2,6 +2,8 @@ package gg.modl.minecraft.features.config;
 
 import gg.modl.minecraft.features.resource.FeaturesYamlResource;
 import gg.modl.minecraft.core.config.UnreadableConfigFile;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.MarkupTemplate;
 import gg.modl.minecraft.core.util.PluginLogger;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -142,11 +144,13 @@ public final class StaffModeConfig {
     }
 
     private static ScoreboardConfig parseScoreboard(String key, Map<?, ?> raw) {
+        List<MarkupTemplate> lines = new ArrayList<>();
+        for (String line : lines(raw, key, "lines")) lines.add(MarkupTemplate.parse(line));
         return new ScoreboardConfig(
                 Boolean.TRUE.equals(raw.get("enabled")),
-                text(raw, key, "title", ""),
-                text(raw, key, "vanish", ""),
-                lines(raw, key, "lines"));
+                MarkupTemplate.parse(text(raw, key, "title", "")),
+                ChatText.fromMarkup(text(raw, key, "vanish", "")),
+                Collections.unmodifiableList(lines));
     }
 
     private static String text(Map<?, ?> section, String path, String key, String fallback) {
@@ -215,8 +219,8 @@ public final class StaffModeConfig {
     @AllArgsConstructor(access = AccessLevel.PRIVATE)
     public static class ScoreboardConfig {
         boolean enabled;
-        String title;
-        String vanish;
-        List<String> lines;
+        MarkupTemplate title;
+        ChatText vanish;
+        List<MarkupTemplate> lines;
     }
 }

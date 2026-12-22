@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.network.MemberActionKind;
 import gg.modl.minecraft.core.network.MemberActionOutcome;
 import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.MarkupTemplate;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.FeatureTask;
@@ -595,24 +596,23 @@ public class StaffModeCore {
     }
 
     private ScoreboardContent buildContent(UUID uuid, ScoreboardConfig config) {
-        Map<String, Object> values = scoreboardValues(uuid);
-        List<String> configLines = config.getLines();
+        Map<String, Object> values = scoreboardValues(uuid, config);
+        List<MarkupTemplate> configLines = config.getLines();
         List<ScoreboardContent.Line> lines = new ArrayList<>();
         int score = configLines.size();
-        for (String line : configLines) lines.add(new ScoreboardContent.Line(ChatText.fromMarkup(line, values), score--));
-        return new ScoreboardContent(ChatText.fromMarkup(config.getTitle(), values), lines);
+        for (MarkupTemplate line : configLines) lines.add(new ScoreboardContent.Line(line.render(values), score--));
+        return new ScoreboardContent(config.getTitle().render(values), lines);
     }
 
-    private Map<String, Object> scoreboardValues(UUID uuid) {
+    private Map<String, Object> scoreboardValues(UUID uuid, ScoreboardConfig config) {
         boolean isVanished = vanished.contains(uuid);
-        ScoreboardConfig config = getScoreboardConfig(uuid);
         Map<String, Object> values = new HashMap<>();
         values.put("player_name", displayName(uuid));
         values.put("server", serverName.get());
         values.put("online", String.valueOf(ops.onlinePlayerCount()));
         values.put("max_players", String.valueOf(ops.maxPlayerCount()));
         values.put("date", LocalDate.now(ZoneId.systemDefault()).format(DATE_FORMAT));
-        values.put("vanish", isVanished ? localeManager.markup(config.getVanish()) : ChatText.empty());
+        values.put("vanish", isVanished ? config.getVanish() : ChatText.empty());
         values.put("vanish_status", scoreboardWord(isVanished ? "vanish_on" : "vanish_off"));
         values.put("vanished", scoreboardWord(isVanished ? "vanished" : "visible"));
         values.put("staff_online", String.valueOf(staffModeActive.size()));

@@ -2,6 +2,8 @@ package gg.modl.minecraft.features.config;
 
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.config.UnreadableConfigFile;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.MarkupTemplate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -9,6 +11,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -54,7 +57,10 @@ class StaffModeConfigTest {
         assertEquals("&7Line one", config.getStaffHotbar().get(2).getLore().get(0));
         assertEquals("minecraft:book", config.getTargetHotbar().get(5).getItem());
         assertTrue(config.getStaffScoreboard().isEnabled());
-        assertEquals("&bStaff", config.getStaffScoreboard().getTitle());
+        assertEquals(MarkupTemplate.parse("&bStaff"), config.getStaffScoreboard().getTitle());
+        assertEquals(ChatText.fromMarkup(" &7[V]"), config.getStaffScoreboard().getVanish());
+        assertEquals(Collections.singletonList(MarkupTemplate.parse("&fPlayers: &a{online}")),
+                config.getStaffScoreboard().getLines());
     }
 
     @Test
