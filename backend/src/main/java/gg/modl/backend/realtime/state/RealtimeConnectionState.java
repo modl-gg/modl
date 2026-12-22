@@ -118,7 +118,6 @@ public class RealtimeConnectionState {
         lastHeartbeat = clock.instant();
     }
 
-    /** Sequence for the next unsolicited server -> client heartbeat on this connection. */
     public long nextOutboundHeartbeatSequence() {
         return outboundHeartbeatSequence.incrementAndGet();
     }
