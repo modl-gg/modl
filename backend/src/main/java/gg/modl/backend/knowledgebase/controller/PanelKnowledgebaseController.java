@@ -6,6 +6,7 @@ import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.service.KnowledgebaseArticleService;
 import gg.modl.backend.knowledgebase.service.KnowledgebaseCategoryService;
+import gg.modl.backend.knowledgebase.service.KnowledgebaseNotFound;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
