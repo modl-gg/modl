@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { allAreas, fileAreas, readAreaTable } from "./areas";
-import { REPO_ROOT } from "./paths";
+import { allAreas, fileAreas, isDocsOnly, isLockfile, mentionsShim, readAreaTable, shimMarker } from "./areas";
+import { HARNESS_ROOT, REPO_ROOT } from "./paths";
 
 const SCRIPT = join(REPO_ROOT, ".github", "scripts", "changed-areas.sh");
+const MARKER_FIXTURE = join(REPO_ROOT, ".github", "compatibility-shim-markers.txt");
+const DOCS_ONLY_FILE = join(HARNESS_ROOT, "docs-only-paths.txt");
 
 const SAMPLES: Readonly<Record<string, string>> = {
   "wiki/Home.md": "harness wiki",
@@ -42,7 +44,9 @@ const SAMPLES: Readonly<Record<string, string>> = {
   "gradle/wrapper/gradle-wrapper.properties": "build-logic",
   "gradle/gradle-daemon-jvm.properties": "build-logic sql",
   "releases/3.0.0.properties": "build-logic image",
-  "releases/README.md": "build-logic image",
+  "releases/README.md": "",
+  "releases/rc9-compat.txt": "build-logic image",
+  ".github/compatibility-shim-markers.txt": "build-logic harness",
   "backend/build.gradle.kts": "backend sql",
   "minecraft/core/build.gradle.kts": "minecraft",
   "libs/address-scope/build.gradle.kts": "lib",
@@ -67,7 +71,7 @@ const SAMPLES: Readonly<Record<string, string>> = {
 
 const CONTENTS: Readonly<Record<string, string>> = {
   "releases/beta7-compat.txt": "",
-  "panel/client/src/legacy.ts": "readsBETA7Envelope();\n",
+  "panel/client/src/legacy.ts": "readsBeta7Envelope();\n",
   "testing/src/plain.ts": "const plain = true;\n",
 };
 
@@ -145,4 +149,64 @@ await test("a mention counts apart from the path areas, so it never maps a file 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+interface MarkerSample {
+  kind: string;
+  sample: string;
+}
+
+function markerSamples(): { name: string; samples: MarkerSample[] } {
+  const samples = readFileSync(MARKER_FIXTURE, "utf8")
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => {
+      const separator = line.indexOf(" ");
+      return { kind: line.slice(0, separator), sample: line.slice(separator + 1) };
+    });
+  const name = samples.find((entry) => entry.kind === "marker")?.sample;
+  assert.ok(name !== undefined, `${MARKER_FIXTURE} names no marker`);
+  return { name, samples: samples.filter((entry) => entry.kind !== "marker") };
+}
+
+await test("a mention follows the shared marker samples: whole words or identifier parts, never inside a lockfile", () => {
+  const { name, samples } = markerSamples();
+  const marker = shimMarker(name);
+  const root = mkdtempSync(join(tmpdir(), "modl-markers-"));
+  try {
+    for (const { kind, sample } of samples) {
+      switch (kind) {
+        case "match":
+          assert.ok(marker.test(sample), `the marker of ${name} misses '${sample}'`);
+          break;
+        case "miss":
+          assert.ok(!marker.test(sample), `the marker of ${name} finds '${sample}'`);
+          break;
+        case "lockfile":
+        case "searched":
+          mkdirSync(join(root, dirname(sample)), { recursive: true });
+          writeFileSync(join(root, sample), `uses ${name}\n`);
+          assert.equal(isLockfile(sample), kind === "lockfile", sample);
+          assert.equal(mentionsShim(sample, name, root), kind === "searched", sample);
+          break;
+        default:
+          assert.fail(`${MARKER_FIXTURE} has the unknown kind '${kind}'`);
+      }
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+await test("the shell reader holds the shared marker samples too", () => {
+  const output = execFileSync("bash", [SCRIPT, "--self-test"], { encoding: "utf8", env: { PATH: process.env["PATH"] ?? "" } });
+  assert.match(output, /marker samples .* hold/);
+});
+
+await test("docs-only-paths.txt lists exactly the path rules of the area table that select no area", () => {
+  const table = readAreaTable(REPO_ROOT);
+  const listed = readFileSync(DOCS_ONLY_FILE, "utf8").split("\n").map((line) => line.trim()).filter((line) => line !== "" && !line.startsWith("!"));
+  const noArea = table.paths.filter((rule) => rule.areas.length === 0).map((rule) => rule.glob);
+  assert.deepEqual([...listed].sort(), [...noArea].sort());
+  for (const glob of listed) assert.ok(isDocsOnly(glob, table), `${glob} selects an area`);
 });
