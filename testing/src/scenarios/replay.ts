@@ -38,7 +38,7 @@ const NOT_AVAILABLE = new RegExp(NOT_AVAILABLE_TEXT);
 
 export const replay = defineScenario({
   name: "replay",
-  description: "a recorded player sees the reference scene, another player, mobs, items, block changes and chat; the captured file holds them with names and properties; a share link opens it logged out until it is revoked and no storage URL serves it; on standalone and network the panel switches replays off and on live, the recording is started on demand with /replay record (auto-record and record-on-flag off) and ended with /replay stop",
+  description: "a recorded player sees the reference scene, another player, mobs, items, block changes, and chat; the captured file holds them with names and properties; a share link opens it logged out until it is revoked and no storage URL serves it; on standalone and network the panel switches replays off and on live, the recording is started on demand with /replay record (auto-record and record-on-flag off) and ended with /replay stop",
   topologies: ["standalone", "network", "network-bungee", "remote"],
   coverage: COVERAGE.everywhere,
   unsupportedBy: notOnMods("the mods have no replay recorder; mod-replays-unavailable checks that they report replays as unavailable"),

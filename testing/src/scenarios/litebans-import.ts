@@ -60,7 +60,7 @@ async function verifyFirstImport(t: ScenarioContext, seed: LiteBansSeed): Promis
 
 export const litebansImport = defineScenario({
   name: "litebans-import",
-  description: "the console-only LiteBans import: refusals, preview, choices, a restart while processing, one file per job, a second run and cancel",
+  description: "the console-only LiteBans import: refusals, preview, choices, a restart while processing, one file per job, a second run, and cancel",
   topologies: ["standalone", "remote"],
   coverage: COVERAGE.referenceLinePerBackend,
   lines: ["latest"],
