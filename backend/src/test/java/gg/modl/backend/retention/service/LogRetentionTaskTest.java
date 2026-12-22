@@ -6,6 +6,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.retention.repository.AgeRetainedRecords;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.DataRetentionSettings;
@@ -63,6 +64,7 @@ class LogRetentionTaskTest {
     }
 
     private LogRetentionTask task(ToIntFunction<DataRetentionSettings> retentionDays, int maxBatches) {
-        return new LogRetentionTask("records", records, retentionDays, settingsService, 2, maxBatches);
+        return new LogRetentionTask("records", records, retentionDays, settingsService,
+            new TimedDrain(2, maxBatches, Duration.ofMinutes(2), () -> 0L));
     }
 }
