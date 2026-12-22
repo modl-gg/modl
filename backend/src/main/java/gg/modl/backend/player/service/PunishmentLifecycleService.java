@@ -707,7 +707,7 @@ public class PunishmentLifecycleService {
             List<PunishmentRecord> affected = punishmentRepository.findLinkedBans(parentPunishmentId).stream()
                 .filter(linkedBan -> linkedBan.punishment().getTypeOrdinal() == Punishment.LINKED_BAN_TYPE_ORDINAL)
                 .filter(linkedBan -> included.test(linkedBan.punishment()))
-                .filter(linkedBan -> statusCalculator.isPunishmentActive(linkedBan.punishment()))
+                .filter(linkedBan -> statusCalculator.isPunishmentActiveOrUnstarted(linkedBan.punishment()))
                 .toList();
             if (affected.isEmpty()) {
                 return 0;

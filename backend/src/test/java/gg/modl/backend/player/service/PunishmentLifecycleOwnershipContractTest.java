@@ -26,6 +26,9 @@ import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.PunishmentStore;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentData;
+import gg.modl.backend.player.data.punishment.PunishmentModification;
+import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.PunishmentState;
 import gg.modl.backend.player.data.punishment.PunishmentStatus;
@@ -49,7 +52,9 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -129,6 +134,52 @@ class PunishmentLifecycleOwnershipContractTest {
                     .allSatisfy(linked -> assertThat(services.statusCalculator().isPunishmentActive(linked.punishment())).isFalse());
                 assertThat(login(services, alt)).isEmpty();
             }
+        }
+    }
+
+    @SqlContractTest
+    void aParentPardonAlsoPardonsTheLinkedBanQueuedBehindTheAltsOwnBan(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            PunishmentServices services = services(database);
+            PunishmentStore store = services.store();
+            String alt = givenAltBlockedParent(store, "main", "alt", "PARENTID");
+            store.issue(alt, draft("ALTSBANS", BAN, DAY, NOW, null), ResolvedCategory.BAN);
+            String linkedId = services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(alt), linkedBanTo("PARENTID"));
+            assertThat(store.punishment(linkedId).isUnstarted()).isTrue();
+
+            services.lifecycle().pardonPunishment(server, "PARENTID", "Moderator", null, "appeal", null);
+
+            Punishment linked = store.punishment(linkedId);
+            assertThat(linked.isPardoned()).isTrue();
+            assertThat(linked.getModifications()).extracting(PunishmentModification::type)
+                .containsExactly(PunishmentModificationType.SYSTEM_PARDON.name());
+
+            services.lifecycle().pardonPunishment(server, "ALTSBANS", "Moderator", null, "served", null);
+
+            assertThat(store.punishment(linkedId).isPardoned()).isTrue();
+            assertThat(store.punishment(linkedId).getStarted()).isNull();
+            assertThat(login(services, alt)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void aParentDurationChangeReachesTheLinkedBanQueuedBehindTheAltsOwnBan(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            PunishmentServices services = services(database);
+            PunishmentStore store = services.store();
+            String alt = givenAltBlockedParent(store, "main", "alt", "PARENTID");
+            store.issue(alt, draft("ALTSBANS", BAN, DAY, NOW, null), ResolvedCategory.BAN);
+            String linkedId = services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(alt), linkedBanTo("PARENTID"));
+
+            services.mutations().changeDuration(server, "PARENTID", 3 * DAY, "Moderator", null, Shortenings.PERMITTED);
+
+            Punishment linked = store.punishment(linkedId);
+            assertThat(linked.getModifications()).singleElement().satisfies(change -> {
+                assertThat(change.type()).isEqualTo(PunishmentModificationType.MANUAL_DURATION_CHANGE.name());
+                assertThat(change.effectiveDuration()).isEqualTo(3 * DAY);
+            });
+            assertThat(linked.isUnstarted()).isTrue();
+            assertThat(linked.getStarted()).isNull();
         }
     }
 
@@ -399,6 +450,11 @@ class PunishmentLifecycleOwnershipContractTest {
 
     private static CreatePunishmentRequest request(int ordinal, Long duration) {
         return new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, ordinal, null, null, null, null, null, null, "Rule broken", duration);
+    }
+
+    private static CreatePunishmentRequest linkedBanTo(String parentId) {
+        return new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, Punishment.LINKED_BAN_TYPE_ORDINAL, null, null,
+            null, null, null, new HashMap<>(Map.of(PunishmentData.LINKED_BAN_ID, parentId)), "Ban evasion", null);
     }
 
     private static List<String> ids(List<PunishmentRecord> records) {
