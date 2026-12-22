@@ -406,7 +406,7 @@ class ModlBackendReplayUploaderTest {
         uploader.close();
 
         File replayFile = Files.write(tempDir.resolve("closed.replay"), "replay".getBytes(StandardCharsets.UTF_8)).toFile();
-        assertThrows(RejectedExecutionException.class, () -> uploader.uploadAsync(replayFile, "1.21.11"));
+        assertRefused(uploader.uploadAsync(replayFile, "1.21.11"), "Replay uploader is closed");
     }
 
     @Test
@@ -457,7 +457,7 @@ class ModlBackendReplayUploaderTest {
 
             uploader.close();
 
-            assertThrows(RejectedExecutionException.class, () -> uploader.uploadAsync(secondReplayFile, "1.21.11"));
+            assertRefused(uploader.uploadAsync(secondReplayFile, "1.21.11"), "Replay uploader is closed");
             assertFalse(firstUpload.isDone());
             releaseFirstUpload.countDown();
             assertEquals("replay-close", firstUpload.get(5, TimeUnit.SECONDS));
@@ -621,7 +621,7 @@ class ModlBackendReplayUploaderTest {
             List<CompletableFuture<String>> waiting = new ArrayList<>();
             for (int i = 0; i < ModlBackendReplayUploader.MAX_PENDING_UPLOADS; i++) waiting.add(uploader.uploadAsync(replayFile, "1.21.11"));
 
-            assertThrows(RejectedExecutionException.class, () -> uploader.uploadAsync(replayFile, "1.21.11"));
+            assertRefused(uploader.uploadAsync(replayFile, "1.21.11"), "Too many replay uploads are waiting");
             assertEquals(ModlBackendReplayUploader.MAX_PENDING_UPLOADS, waiting.size());
         } finally {
             blocker.countDown();
@@ -652,5 +652,11 @@ class ModlBackendReplayUploaderTest {
 
     private static void awaitExecutorDrained(ExecutorService executor) throws Exception {
         executor.submit(() -> {}).get(5, TimeUnit.SECONDS);
+    }
+
+    private static void assertRefused(CompletableFuture<String> upload, String reason) {
+        ExecutionException refused = assertThrows(ExecutionException.class, () -> upload.get(5, TimeUnit.SECONDS));
+        assertTrue(refused.getCause() instanceof RejectedExecutionException, String.valueOf(refused.getCause()));
+        assertEquals(reason, refused.getCause().getMessage());
     }
 }

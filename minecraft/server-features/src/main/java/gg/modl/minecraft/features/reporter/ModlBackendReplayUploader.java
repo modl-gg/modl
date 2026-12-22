@@ -82,11 +82,10 @@ public class ModlBackendReplayUploader implements AutoCloseable {
         pendingUploads.put(uploadId, future);
         if (!accepting.get() || pendingUploads.size() > MAX_PENDING_UPLOADS) {
             pendingUploads.remove(uploadId);
-            RejectedExecutionException exception = accepting.get()
+            future.completeExceptionally(accepting.get()
                     ? new RejectedExecutionException("Too many replay uploads are waiting")
-                    : closedException();
-            future.completeExceptionally(exception);
-            throw exception;
+                    : closedException());
+            return future;
         }
 
         Runnable uploadTask = () -> {
@@ -112,7 +111,6 @@ public class ModlBackendReplayUploader implements AutoCloseable {
         } catch (RejectedExecutionException e) {
             pendingUploads.remove(uploadId);
             future.completeExceptionally(e);
-            throw e;
         }
 
         return future;

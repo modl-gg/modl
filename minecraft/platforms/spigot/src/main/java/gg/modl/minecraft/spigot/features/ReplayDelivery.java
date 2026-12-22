@@ -10,7 +10,6 @@ import org.jspecify.annotations.Nullable;
 import java.io.File;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Supplier;
 
 final class ReplayDelivery {
@@ -40,16 +39,12 @@ final class ReplayDelivery {
         File file = replay.getFile();
         ModlBackendReplayUploader current = uploader.get();
         if (current == null) return discarded(file, targetName, "the replay uploader is not connected");
-        try {
-            return current.uploadAsync(file, minecraftVersion, targetUuid, targetName).handle((replayId, failure) -> {
-                delete(file);
-                if (failure == null) return ReplayCaptureResult.ok(replayId);
-                logger.warning("[replay] Replay upload failed for " + targetName + ": " + failure.getMessage());
-                return ReplayCaptureResult.error();
-            });
-        } catch (RejectedExecutionException e) {
-            return discarded(file, targetName, "the replay uploader is closed");
-        }
+        return current.uploadAsync(file, minecraftVersion, targetUuid, targetName).handle((replayId, failure) -> {
+            delete(file);
+            if (failure == null) return ReplayCaptureResult.ok(replayId);
+            logger.warning("[replay] Replay upload failed for " + targetName + ": " + failure.getMessage());
+            return ReplayCaptureResult.error();
+        });
     }
 
     private CompletableFuture<ReplayCaptureResult> discarded(File file, String targetName, String reason) {
