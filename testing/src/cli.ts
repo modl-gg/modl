@@ -22,19 +22,23 @@ const logger = createLogger("modl-testing");
 
 const BOOLEAN_FLAGS = new Set(["fresh", "keep-data", "down", "since-mark", "without-proxy-packetevents", "defer-setup", "update-fixture", "file", "help", "retry-failed", "real-client", "plan"]);
 
+function chosenFlag(flags: ParsedArgs["flags"], key: string): true | undefined {
+  return flagSet(flags, key) ? true : undefined;
+}
+
 function upRequestFrom(flags: ParsedArgs["flags"]): Omit<UpRequest, "topology"> {
   return upRequestOf(
     UP_REQUEST_FIELDS.parse({
-      fresh: flagSet(flags, "fresh"),
+      fresh: chosenFlag(flags, "fresh"),
       adminEmail: flagText(flags, "admin-email"),
       backend: flagText(flags, "backend"),
-      proxyPacketEvents: !flagSet(flags, "without-proxy-packetevents"),
+      proxyPacketEvents: flagSet(flags, "without-proxy-packetevents") ? false : undefined,
       line: flagText(flags, "line"),
       java: flagText(flags, "java"),
       fabricLoader: flagText(flags, "fabric-loader"),
-      deferSetup: flagSet(flags, "defer-setup"),
-      updateFixture: flagSet(flags, "update-fixture"),
-      realClient: flagSet(flags, "real-client"),
+      deferSetup: chosenFlag(flags, "defer-setup"),
+      updateFixture: chosenFlag(flags, "update-fixture"),
+      realClient: chosenFlag(flags, "real-client"),
     }),
   );
 }

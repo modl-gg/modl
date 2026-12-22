@@ -159,9 +159,8 @@ export function resolveScenarios(names: readonly string[], options: UpOptions): 
 
 export async function suiteAutoUp(topology: string | undefined, request: Omit<UpRequest, "topology">, logger: Logger): Promise<UpOptions | null> {
   if (topology !== undefined) return resolvedUpOptions({ ...request, topology }, logger);
-  if (request.line !== undefined || request.java !== undefined || request.fabricLoader !== undefined) {
-    throw new Error("--line, --java, and --fabric-loader choose what --up boots; add --up <topology>");
-  }
+  const chosen = Object.entries(request).filter(([, value]) => value !== undefined).map(([field]) => field);
+  if (chosen.length > 0) throw new Error(`the up fields ${chosen.join(", ")} need a topology to boot (--up <topology>, or up in mc_scenario)`);
   return null;
 }
 
