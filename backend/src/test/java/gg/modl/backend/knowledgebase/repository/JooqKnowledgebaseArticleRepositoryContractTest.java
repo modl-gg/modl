@@ -38,8 +38,6 @@ class JooqKnowledgebaseArticleRepositoryContractTest {
             database.unitOfWork().write(() -> repository.insert(article));
 
             assertThat(repository.findById("article")).contains(article);
-            assertThat(repository.findBySlug("article")).contains(article);
-            assertThat(repository.findBySlug("missing")).isEmpty();
         }
     }
 
@@ -206,18 +204,17 @@ class JooqKnowledgebaseArticleRepositoryContractTest {
     }
 
     @SqlContractTest
-    void deletesRemoveArticlesSinglyByCategoryAndWithTheirCategory(DialectTarget target) {
+    void deletesRemoveArticlesSinglyAndWithTheirCategory(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqKnowledgebaseArticleRepository repository = repository(database);
-            List.of("one", "two", "three").forEach(id -> insertCategory(database, id));
+            List.of("one", "two").forEach(id -> insertCategory(database, id));
             database.unitOfWork().write(() -> {
                 repository.insert(article("single", "one", 0, NOW, true));
-                repository.insert(article("by-category", "two", 0, NOW, true));
-                repository.insert(article("cascaded", "three", 0, NOW, true));
+                repository.insert(article("cascaded", "two", 0, NOW, true));
             });
 
             assertThat(database.unitOfWork().write(() -> repository.deleteInCategory("one", "single")).booleanValue()).isTrue();
-            assertThat(database.unitOfWork().write(() -> repository.deleteByCategoryId("two")).longValue()).isEqualTo(1);
+            assertThat(repository.findAll()).extracting(KnowledgebaseArticle::getId).containsExactly("cascaded");
             database.unitOfWork().write(() -> database.dsl().deleteFrom(KNOWLEDGEBASE_CATEGORIES).execute());
 
             assertThat(repository.findAll()).isEmpty();

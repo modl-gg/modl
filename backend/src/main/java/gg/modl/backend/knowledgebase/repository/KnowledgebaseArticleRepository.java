@@ -23,8 +23,6 @@ public interface KnowledgebaseArticleRepository {
 
     Optional<KnowledgebaseArticle> findInCategory(String categoryId, String id);
 
-    Optional<KnowledgebaseArticle> findBySlug(String slug);
-
     int findMaxOrdinalInCategory(String categoryId);
 
     boolean existsBySlug(String slug, @Nullable String excludedId);
@@ -32,8 +30,6 @@ public interface KnowledgebaseArticleRepository {
     Optional<KnowledgebaseArticle> update(String categoryId, String id, KnowledgebaseArticlePatch patch);
 
     boolean deleteInCategory(String categoryId, String id);
-
-    long deleteByCategoryId(String categoryId);
 
     List<KnowledgebaseArticle> searchPublic(String searchQuery, int limit);
 

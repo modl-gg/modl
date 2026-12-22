@@ -35,10 +35,6 @@ public class KnowledgebaseCategoryService {
         return categoryRepository.findVisibleOrdered();
     }
 
-    public Optional<KnowledgebaseCategory> getCategoryById(Server server, String id) {
-        return categoryRepository.findById(id);
-    }
-
     public KnowledgebaseCategory createCategory(Server server, CreateCategoryRequest request) {
         return unitOfWork.write(() -> insertCategory(request));
     }
