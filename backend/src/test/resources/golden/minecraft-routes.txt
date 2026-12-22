@@ -1,3 +1,8 @@
+GET /v1/minecraft/migration/jobs/latest
+GET /v1/minecraft/migration/jobs/{jobId}
+GET /v1/minecraft/players/{uuid}/chat-logs
+GET /v1/minecraft/players/{uuid}/command-logs
+GET /v1/minecraft/players/{uuid}/standing
 GET /v2/minecraft/compatibility
 GET /v3/minecraft/dashboard/stats
 GET /v3/minecraft/players
@@ -22,6 +27,14 @@ GET /v3/minecraft/status
 GET /v3/minecraft/tickets
 GET /v3/minecraft/tickets/player/{uuid}
 GET /v3/minecraft/tickets/{id}
+POST /v1/minecraft/migration/jobs
+POST /v1/minecraft/migration/jobs/{jobId}/end
+POST /v1/minecraft/migration/jobs/{jobId}/progress
+POST /v1/minecraft/panel/link-account
+POST /v1/minecraft/panel/login-link
+POST /v1/minecraft/replays/confirm/{replayId}
+POST /v1/minecraft/replays/upload
+POST /v1/minecraft/staff/2fa/generate
 POST /v2/minecraft/players/sync
 POST /v2/minecraft/startup
 POST /v3/minecraft/notifications/acknowledge
@@ -54,8 +67,17 @@ POST /v3/minecraft/tickets
 POST /v3/minecraft/tickets/by-ids
 POST /v3/minecraft/tickets/unfinished
 POST /v3/minecraft/tickets/{id}/claim
+PUT /v1/minecraft/migration/jobs/{jobId}/file
 PUT /v3/minecraft/roles/{id}/permissions
 PUT /v3/minecraft/staff/{id}/role
+RESPONSE POST /v1/minecraft/replays/upload method
+RESPONSE POST /v1/minecraft/replays/upload replayId
+RESPONSE POST /v1/minecraft/replays/upload requiredHeaders
+RESPONSE POST /v1/minecraft/replays/upload status
+RESPONSE POST /v1/minecraft/replays/upload uploadUrl
+RESPONSE POST /v1/minecraft/replays/confirm/{replayId} message
+RESPONSE POST /v1/minecraft/replays/confirm/{replayId} status
+RESPONSE POST /v1/minecraft/replays/confirm/{replayId} success
 TOPIC SERVER_ROLE_CORE TOPIC_MINECRAFT_PERMISSIONS 10
 TOPIC SERVER_ROLE_CORE TOPIC_MINECRAFT_PUNISHMENT_TYPES 11
 TOPIC SERVER_ROLE_CORE TOPIC_MINECRAFT_STAFF_NOTIFICATIONS 12
