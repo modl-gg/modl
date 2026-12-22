@@ -205,6 +205,7 @@ export class ModelVisual implements EntityVisual {
   private readonly uniforms: SharedUniforms;
   private armor: { model: BuiltModel; material: RawShaderMaterial }[] = [];
   private heldKey = '';
+  private heldEquipment: EquipmentState | null = null;
   private lastNetHeadYaw = 0;
 
   constructor(uniforms: SharedUniforms, options: MobOptions) {
@@ -234,10 +235,12 @@ export class ModelVisual implements EntityVisual {
   }
 
   attachHeldItems(factory: ItemMeshFactory | null, equipment: EquipmentState): void {
+    if (equipment === this.heldEquipment || factory === null) return;
+    this.heldEquipment = equipment;
     const main = equipment.mainhand ?? null;
     const off = equipment.offhand ?? null;
     const key = `${main?.item ?? ''}|${off?.item ?? ''}`;
-    if (key === this.heldKey || factory === null) return;
+    if (key === this.heldKey) return;
     this.heldKey = key;
     for (const item of this.items) {
       item.object.removeFromParent();

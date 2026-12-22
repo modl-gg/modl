@@ -218,6 +218,8 @@ export class ReplayTimeline {
   readonly markers: readonly ReplayMarker[];
   readonly targetEntityId: number | null;
   readonly targetUuid: string | null;
+  private equipmentSource: TargetSnapshot | null = null;
+  private equipmentOfSource: EquipmentState = {};
 
   constructor(data: TimelineData) {
     this.durationMs = data.durationMs;
@@ -253,10 +255,18 @@ export class ReplayTimeline {
 
   targetEquipment(time: number): EquipmentState {
     const snapshot = this.targetAt(time);
-    const equipment: Partial<Record<EquipmentSlotName, ItemStackData | null>> = {};
-    for (const [slot, name] of MENU_ARMOR) equipment[name] = snapshot.inventory.get(slot) ?? null;
-    const selected = snapshot.selectedSlot;
-    if (selected !== null) equipment.mainhand = snapshot.inventory.get(36 + selected) ?? null;
-    return equipment;
+    if (snapshot !== this.equipmentSource) {
+      this.equipmentSource = snapshot;
+      this.equipmentOfSource = equipmentOf(snapshot);
+    }
+    return this.equipmentOfSource;
   }
+}
+
+function equipmentOf(snapshot: TargetSnapshot): EquipmentState {
+  const equipment: Partial<Record<EquipmentSlotName, ItemStackData | null>> = {};
+  for (const [slot, name] of MENU_ARMOR) equipment[name] = snapshot.inventory.get(slot) ?? null;
+  const selected = snapshot.selectedSlot;
+  if (selected !== null) equipment.mainhand = snapshot.inventory.get(36 + selected) ?? null;
+  return equipment;
 }

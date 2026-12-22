@@ -102,7 +102,27 @@ interface Instance {
   customText: string;
   standInLabel: string | null;
   armorKey: string;
+  armorEquipment: EquipmentState | null;
   disposed: boolean;
+}
+
+class TargetEquipmentMerge {
+  private recorded: EquipmentState | null = null;
+  private target: EquipmentState | null = null;
+  private merged: EquipmentState = NO_EQUIPMENT;
+
+  of(recorded: EquipmentState, target: EquipmentState): EquipmentState {
+    if (recorded !== this.recorded || target !== this.target) {
+      this.recorded = recorded;
+      this.target = target;
+      const merged: Record<string, ItemStackData | null> = { ...recorded };
+      for (const [slot, stack] of Object.entries(target)) {
+        if (stack !== null) merged[slot] = stack;
+      }
+      this.merged = merged;
+    }
+    return this.merged;
+  }
 }
 
 function armorTint(stack: ItemStackData): number {
@@ -120,6 +140,7 @@ export class EntityRenderer {
   private readonly instances = new Map<number, Instance>();
   private readonly seen = new Set<number>();
   private readonly frame = new FrameScratch();
+  private readonly targetMerge = new TargetEquipmentMerge();
   private readonly modernSkins: boolean;
   private items: ItemMeshFactory | null = null;
   private library: BlockLibrary | null = null;
@@ -170,7 +191,7 @@ export class EntityRenderer {
       let instance = this.instances.get(track.id);
       if (instance?.track !== track) {
         if (instance !== undefined) this.discard(instance);
-        instance = { shadow: null, visual: null, track, nameTag: null, customName: null, customText: '', standInLabel: null, armorKey: '', disposed: false };
+        instance = { shadow: null, visual: null, track, nameTag: null, customName: null, customText: '', standInLabel: null, armorKey: '', armorEquipment: null, disposed: false };
         this.instances.set(track.id, instance);
         this.build(instance);
       }
@@ -210,12 +231,7 @@ export class EntityRenderer {
   private equipmentFor(track: EntityTrack, time: number): EquipmentState {
     const recorded = track.equipment.at(time) ?? NO_EQUIPMENT;
     if (track.id !== this.timeline.targetEntityId) return recorded;
-    const target = this.timeline.targetEquipment(time);
-    const merged: Record<string, ItemStackData | null> = { ...recorded };
-    for (const [slot, stack] of Object.entries(target)) {
-      if (stack !== null) merged[slot] = stack;
-    }
-    return merged;
+    return this.targetMerge.of(recorded, this.timeline.targetEquipment(time));
   }
 
   private updateShadow(instance: Instance, visual: EntityVisual, track: EntityTrack, grounded: boolean): void {
@@ -271,18 +287,24 @@ export class EntityRenderer {
 
   private updateArmor(instance: Instance, visual: ModelVisual, equipment: EquipmentState, frame: EntityFrame): void {
     if (!visual.wearsArmor) return;
-    const pieces = ARMOR_SLOTS.map((slot) => equipment[slot] ?? null);
-    const key = pieces.map((stack) => `${stack?.item ?? ''}:${String(stack?.dyeColor ?? '')}`).join('|');
-    if (key !== instance.armorKey) {
-      instance.armorKey = key;
-      visual.setArmor([]);
-      void this.loadArmor(pieces).then((layers) => {
-        if (instance.disposed || instance.armorKey !== key) return;
-        visual.setArmor(layers);
-        this.onChange();
-      }, () => undefined);
+    if (equipment !== instance.armorEquipment) {
+      instance.armorEquipment = equipment;
+      this.changeArmor(instance, visual, equipment);
     }
     visual.updateArmor(frame);
+  }
+
+  private changeArmor(instance: Instance, visual: ModelVisual, equipment: EquipmentState): void {
+    const pieces = ARMOR_SLOTS.map((slot) => equipment[slot] ?? null);
+    const key = pieces.map((stack) => `${stack?.item ?? ''}:${String(stack?.dyeColor ?? '')}`).join('|');
+    if (key === instance.armorKey) return;
+    instance.armorKey = key;
+    visual.setArmor([]);
+    void this.loadArmor(pieces).then((layers) => {
+      if (instance.disposed || instance.armorKey !== key) return;
+      visual.setArmor(layers);
+      this.onChange();
+    }, () => undefined);
   }
 
   private async loadArmor(pieces: readonly (ItemStackData | null)[]): Promise<ArmorLayer[]> {
