@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
 import gg.modl.minecraft.core.PluginServices;
+import gg.modl.minecraft.core.report.AnticheatReportLayout;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import gg.modl.minecraft.api.Account;
@@ -253,21 +254,8 @@ public final class ReportRenderUtil {
     }
 
     public static String extractReportDetails(String content, String subject) {
-        String first = cleanReportLine(content != null ? content : subject);
-        if ("Automated anticheat report.".equals(first) && content != null) {
-            String third = nthReportLine(content, 3);
-            if (third != null) return third;
-        }
-        return first;
-    }
-
-    private static @Nullable String nthReportLine(String text, int n) {
-        String[] lines = text.split("\n");
-        for (int i = 0, found = 0; i < lines.length; i++) {
-            String trimmed = lines[i].trim();
-            if (!trimmed.isEmpty() && ++found == n) return cleanReportLine(trimmed);
-        }
-        return null;
+        String trigger = AnticheatReportLayout.triggerLine(content);
+        return trigger != null ? cleanReportLine(trigger) : cleanReportLine(content != null ? content : subject);
     }
 
     private static String cleanReportLine(String text) {
