@@ -3,8 +3,6 @@ package gg.modl.minecraft.core.impl.http.proto;
 import gg.modl.minecraft.api.http.request.SyncRequest;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.proto.modl.v1.SyncActiveStaffMember;
-import gg.modl.proto.modl.v1.SyncChatLogEntry;
-import gg.modl.proto.modl.v1.SyncCommandLogEntry;
 import gg.modl.proto.modl.v1.SyncData;
 import gg.modl.proto.modl.v1.SyncInForce;
 import gg.modl.proto.modl.v1.SyncModifiedPunishment;
@@ -35,26 +33,6 @@ public final class SyncProtoMapper {
             request.getOnlinePlayers().forEach(player -> builder.addOnlinePlayers(toProto(player)));
         }
 
-        if (request.getChatLogs() != null) {
-            request.getChatLogs().forEach(log -> builder.addChatLogs(SyncChatLogEntry.newBuilder()
-                .setUuid(ProtoConversions.nullToEmpty(log.getUuid()))
-                .setUsername(ProtoConversions.nullToEmpty(log.getUsername()))
-                .setMessage(ProtoConversions.nullToEmpty(log.getMessage()))
-                .setServer(ProtoConversions.nullToEmpty(log.getServer()))
-                .setTimestamp(log.getTimestamp())
-                .build()));
-        }
-
-        if (request.getCommandLogs() != null) {
-            request.getCommandLogs().forEach(log -> builder.addCommandLogs(SyncCommandLogEntry.newBuilder()
-                .setUuid(ProtoConversions.nullToEmpty(log.getUuid()))
-                .setUsername(ProtoConversions.nullToEmpty(log.getUsername()))
-                .setCommand(ProtoConversions.nullToEmpty(log.getCommand()))
-                .setServer(ProtoConversions.nullToEmpty(log.getServer()))
-                .setTimestamp(log.getTimestamp())
-                .build()));
-        }
-
         return builder.build();
     }
 
@@ -75,9 +53,6 @@ public final class SyncProtoMapper {
         List<SyncResponse.PendingPunishment> pending = new ArrayList<>();
         proto.getPendingPunishmentsList().forEach(p -> pending.add(toPendingPunishment(p)));
 
-        List<SyncResponse.PendingPunishment> recentlyStarted = new ArrayList<>();
-        proto.getRecentlyStartedPunishmentsList().forEach(p -> recentlyStarted.add(toPendingPunishment(p)));
-
         List<SyncResponse.ModifiedPunishment> recentlyModified = new ArrayList<>();
         proto.getRecentlyModifiedPunishmentsList().forEach(p -> recentlyModified.add(toModifiedPunishment(p)));
 
@@ -95,7 +70,6 @@ public final class SyncProtoMapper {
 
         return SyncResponse.SyncData.builder()
             .pendingPunishments(pending)
-            .recentlyStartedPunishments(recentlyStarted)
             .recentlyModifiedPunishments(recentlyModified)
             .playerNotifications(playerNotifications)
             .activeStaffMembers(activeStaff)

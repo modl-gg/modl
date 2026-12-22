@@ -1,7 +1,5 @@
 package gg.modl.minecraft.api.http.request;
 
-import gg.modl.minecraft.api.http.ChatLogEntry;
-import gg.modl.minecraft.api.http.CommandLogEntry;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
@@ -13,8 +11,6 @@ public class SyncRequest {
     List<OnlinePlayer> onlinePlayers;
     @Nullable String serverName;
     @Nullable String serverInstanceId;
-    @Nullable List<ChatLogEntry> chatLogs;
-    @Nullable List<CommandLogEntry> commandLogs;
 
     @Value
     public static class OnlinePlayer {

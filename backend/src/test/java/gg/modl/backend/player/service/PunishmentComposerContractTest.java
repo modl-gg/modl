@@ -77,6 +77,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.jooq.DSLContext;
 import org.jooq.ExecuteContext;
 import org.jooq.ExecuteListener;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.io.TempDir;
 
 class PunishmentComposerContractTest {
@@ -332,11 +333,13 @@ class PunishmentComposerContractTest {
                 players.add("p" + index);
             }
             services.store().addPlayers(players, true);
+            database.unitOfWork().write(() -> database.dsl().update(PLAYERS).set(PLAYERS.SESSION_SERVER_NAME, "lobby").execute());
+            MinecraftSyncService sync = syncService(database, services, mock(StaffRepository.class));
 
-            sync(database, services, players);
+            runSync(sync, database, players, "lobby");
             assertThat(database.dsl().fetchCount(PLAYERS, PLAYERS.IS_ONLINE.eq(false))).isZero();
 
-            sync(database, services, players.subList(0, players.size() - 1));
+            runSync(sync, database, players.subList(0, players.size() - 1), "lobby");
             assertThat(database.dsl().select(PLAYERS.ID).from(PLAYERS).where(PLAYERS.IS_ONLINE.eq(false)).fetch(PLAYERS.ID))
                 .containsExactly("p1199");
         }
@@ -805,10 +808,15 @@ class PunishmentComposerContractTest {
     }
 
     private SyncResult runSync(MinecraftSyncService sync, SqlTestDatabase database, List<String> online) {
+        return runSync(sync, database, online, null);
+    }
+
+    private SyncResult runSync(MinecraftSyncService sync, SqlTestDatabase database, List<String> online,
+                               @Nullable String serverName) {
         List<OnlinePlayerInput> inputs = online.stream()
             .map(player -> new OnlinePlayerInput(PunishmentStore.uuidOf(player).toString(), "Player", null))
             .toList();
-        return sync.sync(server, database.clock().instant().minusSeconds(30).toString(), inputs, null, List.of(), List.of());
+        return sync.sync(server, database.clock().instant().minusSeconds(30).toString(), inputs, serverName);
     }
 
     private MinecraftSyncService syncService(SqlTestDatabase database, PunishmentServices services, StaffRepository staff) {
@@ -821,7 +829,6 @@ class PunishmentComposerContractTest {
             services.statusCalculator(),
             types.types(),
             services.lifecycle(),
-            mock(MinecraftChatLogService.class),
             services.issuerNameResolver(),
             mock(SyncStaffEventService.class),
             mock(SyncActiveStaffService.class),

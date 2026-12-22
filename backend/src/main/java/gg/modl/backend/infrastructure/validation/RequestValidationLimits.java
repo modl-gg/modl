@@ -17,6 +17,7 @@ public final class RequestValidationLimits {
     public static final int ID_MAX_LENGTH = 64;
     public static final int TIMESTAMP_MAX_LENGTH = 64;
     public static final int CHAT_LOG_BATCH_MAX_ENTRIES = 500;
+    public static final int SYNC_ONLINE_PLAYERS_MAX = 10_000;
     public static final int CHAT_LOG_MESSAGE_MAX_LENGTH = 512;
     public static final int COMMAND_LOG_MAX_LENGTH = 512;
     public static final int LOG_USERNAME_MAX_LENGTH = 16;

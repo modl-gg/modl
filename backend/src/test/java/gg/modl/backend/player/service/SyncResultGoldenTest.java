@@ -52,7 +52,6 @@ class SyncResultGoldenTest {
         SyncResult view = new SyncResult("2026-01-01T00:00:00Z", new SyncDataView(
             List.of(new SyncPunishmentEntry("uuid-1", "Byteful", punishment)),
             List.of(),
-            List.of(),
             List.of(new PlayerNotificationView("n-1", "PLAYER_WARNING", "warned", 1_600_000_000_000L, "uuid-1",
                 Map.of("reason", "spam"))),
             List.of(new StaffNoticeView("ticket_1", StaffNoticeType.TICKET_CREATED, "created", 1_600_000_000_000L,
@@ -66,7 +65,6 @@ class SyncResultGoldenTest {
 
         Map<String, Object> legacyData = new LinkedHashMap<>();
         legacyData.put("pendingPunishments", List.of(Map.of("minecraftUuid", "uuid-1", "username", "Byteful", "punishment", punishment)));
-        legacyData.put("recentlyStartedPunishments", List.of());
         legacyData.put("recentlyModifiedPunishments", List.of());
         legacyData.put("playerNotifications", List.of(playerNotification));
         legacyData.put("staffNotifications", List.of(staffNotification));
@@ -84,12 +82,11 @@ class SyncResultGoldenTest {
     @Test
     void syncResultWithAbsentOptionalSectionsOmitsThoseKeys() throws Exception {
         SyncResult view = new SyncResult("2026-01-01T00:00:00Z", new SyncDataView(
-            List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
+            List.of(), List.of(), List.of(), List.of(), List.of(),
             null, null, null, "https://panel.example.com", List.of()));
 
         Map<String, Object> legacyData = new LinkedHashMap<>();
         legacyData.put("pendingPunishments", List.of());
-        legacyData.put("recentlyStartedPunishments", List.of());
         legacyData.put("recentlyModifiedPunishments", List.of());
         legacyData.put("playerNotifications", List.of());
         legacyData.put("staffNotifications", List.of());
