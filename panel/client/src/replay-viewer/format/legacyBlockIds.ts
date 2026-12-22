@@ -1,4 +1,4 @@
-import type { BlockState } from './BlockState.ts';
+import { AIR_NAME, type BlockState } from './BlockState.ts';
 
 type LegacyMapping = (meta: number) => BlockState;
 
@@ -20,7 +20,7 @@ function plain(name: string, properties: Record<string, string> = {}): LegacyMap
 }
 
 function variants(names: readonly string[], mask = 15): LegacyMapping {
-  return (meta) => state(names[meta & mask] ?? names[0] ?? 'air');
+  return (meta) => state(names[meta & mask] ?? names[0] ?? AIR_NAME);
 }
 
 function colored(suffix: string): LegacyMapping {

@@ -1,4 +1,4 @@
-import type { BlockProperties, BlockState } from '../../format/BlockState.ts';
+import { type BlockProperties, type BlockState, isAirName } from '../../format/BlockState.ts';
 import { isPaneLike } from './blockShapes.ts';
 
 export type NeighborLookup = (dx: number, dy: number, dz: number) => BlockState | null;
@@ -132,7 +132,7 @@ export function deriveLegacyState(state: BlockState, neighbor: NeighborLookup, s
     const sides = connections((other, direction) => isWall(other.name) || gateConnects(other, direction) || isPaneLike(other.name) || solid(other), neighbor);
     const straight = (sides.north && sides.south && !sides.east && !sides.west) || (sides.east && sides.west && !sides.north && !sides.south);
     const above = neighbor(0, 1, 0);
-    return withProperties(state, { ...asBooleans(sides), up: String(!straight || (above !== null && above.name !== 'air')) });
+    return withProperties(state, { ...asBooleans(sides), up: String(!straight || (above !== null && !isAirName(above.name))) });
   }
   if (name.endsWith('_door')) {
     const upper = state.properties['half'] === 'upper';

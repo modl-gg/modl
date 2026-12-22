@@ -1,4 +1,4 @@
-import { AIR_NAME, type BlockState } from './BlockState.ts';
+import { AIR_NAME, type BlockState, isAirName } from './BlockState.ts';
 import { atLeast, parseVersion } from './MinecraftVersion.ts';
 import { StatePalette } from './StatePalette.ts';
 import { UNKNOWN_BLOCK, legacyBlockState } from './legacyBlockIds.ts';
@@ -161,7 +161,7 @@ function namespaced(name: string): string {
 }
 
 function itemStack(name: string, count: number, enchanted: boolean): ItemStackData | null {
-  if (name === '' || name.toLowerCase() === 'air') return null;
+  if (name === '' || isAirName(name.toLowerCase())) return null;
   return { item: namespaced(name), count, enchanted, dyeColor: null, customName: null, damage: 0, maxDamage: 0 };
 }
 
