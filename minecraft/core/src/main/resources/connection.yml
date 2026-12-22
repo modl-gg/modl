@@ -1,7 +1,7 @@
 # Restart the server after editing.
 #   embedded      run the panel inside this server or proxy
 #   remote        use a panel hosted elsewhere (Docker or modl-server.jar)
-#   behind-proxy  Paper server behind a proxy that runs modl; uses remote: below
+#   behind-proxy  Paper or mod server behind a proxy that runs modl; uses remote: below
 mode: embedded
 
 embedded:
