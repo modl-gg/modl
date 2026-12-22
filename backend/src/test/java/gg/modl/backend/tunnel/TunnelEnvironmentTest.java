@@ -24,7 +24,7 @@ class TunnelEnvironmentTest {
 
         assertThat(environment.getProperty("server.address")).isEqualTo("0.0.0.0");
         assertThat(environment.getProperty("modl.instance.trust-proxy-headers")).isEqualTo("false");
-        assertThat(environment.containsProperty("server.forward-headers-strategy")).isFalse();
+        assertThat(environment.containsProperty("server.request.header.forwarded.strategy")).isFalse();
     }
 
     @Test
@@ -34,7 +34,7 @@ class TunnelEnvironmentTest {
         assertThat(environment.getProperty("server.address")).isEqualTo("127.0.0.1");
         assertThat(environment.getProperty("modl.instance.trust-proxy-headers")).isEqualTo("true");
         assertThat(environment.getProperty("modl.instance.trusted-proxy")).isEqualTo("loopback");
-        assertThat(environment.getProperty("server.forward-headers-strategy")).isEqualTo("native");
+        assertThat(environment.getProperty("server.request.header.forwarded.strategy")).isEqualTo("web-server");
         assertThat("127.0.0.1").matches(environment.getProperty("server.tomcat.remoteip.internal-proxies"));
         assertThat("172.17.0.2").doesNotMatch(environment.getProperty("server.tomcat.remoteip.internal-proxies"));
     }
