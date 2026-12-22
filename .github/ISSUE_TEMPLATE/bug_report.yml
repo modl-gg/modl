@@ -7,7 +7,7 @@ body:
     attributes:
       label: modl version
       description: Shown by `/modl status` and in Settings > System > Updates.
-      placeholder: 3.0.0-rc.1
+      placeholder: 3.0.0
     validations:
       required: true
   - type: dropdown
@@ -22,6 +22,9 @@ body:
         - Plugin on Spigot
         - Plugin on Velocity
         - Plugin on BungeeCord
+        - Mod on Fabric
+        - Mod on NeoForge
+        - Mod on Forge
         - Docker
         - Server jar (modl-server)
     validations:
@@ -30,7 +33,7 @@ body:
     id: minecraft
     attributes:
       label: Minecraft server software and version
-      placeholder: Paper 1.21.11, Velocity 3.5.1
+      placeholder: Paper 1.21.11, Velocity 3.5.1, or Fabric 1.21.11 with Fabric API
     validations:
       required: true
   - type: dropdown
