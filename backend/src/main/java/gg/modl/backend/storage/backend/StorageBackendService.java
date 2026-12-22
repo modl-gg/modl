@@ -152,6 +152,7 @@ public class StorageBackendService implements StorageOrigins {
             if (current.usesS3()) {
                 storage.use(StorageRoutes.initial(environment, saved, backends));
             }
+            storage.recognizeFormerUrls(StorageRoutes.formerUrlParsers(saved));
             backends.retireUnused(storage.route());
         }
         return view();
