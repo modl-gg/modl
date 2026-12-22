@@ -34,7 +34,7 @@ export interface TeaserMaterial {
 export const TEASER_SECONDS = 60;
 const MONTAGE_BEATS = 32;
 const LISTS = [
-  { heading: "Platforms", items: ["Paper", "Folia", "Spigot", "Velocity", "BungeeCord"], beats: 5 },
+  { heading: "Platforms", items: ["Paper", "Folia", "Spigot", "Velocity", "BungeeCord", "Fabric", "NeoForge", "Forge"], beats: 8 },
   { heading: "Databases", items: ["SQLite", "MySQL", "MariaDB", "PostgreSQL"], beats: 5 },
   { heading: "Imports", items: ["LiteBans", "AdvancedBan", "LibertyBans", "BanManager", "BanSystem"], beats: 6 },
 ] as const;
