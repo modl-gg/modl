@@ -73,7 +73,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
@@ -305,18 +304,18 @@ class DatabaseMoveServiceTest {
     void aContainerExitsOnlyAfterTheNewDatabaseIsRecordedWithWritesPaused(DialectTarget target) throws Exception {
         when(restart.mode()).thenReturn(Mode.EXIT);
         DatabaseConnection connection = connectionTo(TestDialects.freshDatabase(target), target.dialect());
-        List<Boolean> recordedAtExit = new CopyOnWriteArrayList<>();
+        CompletableFuture<Boolean> recordedAtExit = new CompletableFuture<>();
         doAnswer(invocation -> {
             PanelDatabaseChoice stored = new DatabaseChoiceFile(dataDirectory.root()).read().orElseThrow();
-            recordedAtExit.add(stored.pending() && stored.selected().equals(connection) && !writesAdmitted());
+            recordedAtExit.complete(stored.pending() && stored.selected().equals(connection) && !writesAdmitted());
             return null;
         }).when(restart).restart();
 
         service.move(server, OWNER, connection, true);
 
         assertThat(settled().phase()).isEqualTo(DatabaseMovePhase.RESTARTING);
-        verify(restart, timeout(SETTLED.toMillis())).restart();
-        assertThat(recordedAtExit).containsExactly(true);
+        assertThat(recordedAtExit.get(SETTLED.toMillis(), TimeUnit.MILLISECONDS)).isTrue();
+        verify(restart).restart();
         assertThat(service.view().restartMode()).isEqualTo(Mode.EXIT);
     }
 
