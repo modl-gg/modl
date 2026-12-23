@@ -120,9 +120,7 @@ public final class OggOpusReader {
             return;
         }
         if (sequence < 2) throw stream("audio on a header page");
-        if (length > maxPacketBytes) throw new VoiceFormatException(VoiceRefusal.OPUS_PACKET_TOO_LARGE);
-        int packetSamples = OpusPacket.samples(source, offset, length);
-        if (OpusPacket.stereo(source[offset] & 0xFF) && channels == 1) throw new VoiceFormatException(VoiceRefusal.INVALID_OPUS_PACKET, "stereo packet in a mono track");
+        int packetSamples = OpusPacket.check(source, offset, length, channels, maxPacketBytes);
         sink.packet(samples, source, offset, length);
         samples += packetSamples;
         audioPackets++;

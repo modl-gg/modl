@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -202,6 +203,35 @@ class VoiceClipScanTest {
         crafted.put(VoiceRefusal.ZIP_COMMENT_PRESENT, () -> standardStored(manifest, track0, track1).comment("hidden").bytes());
         crafted.put(VoiceRefusal.ZIP64_NOT_SUPPORTED, () -> entryChanged(manifest, track0, track1, entry -> entry.versionNeeded = StoredZip.ZIP64_VERSION));
         return crafted;
+    }
+
+    @Test
+    void everyBoundedUnsignedFieldIsRefusedAtTheTopOfItsRange() throws IOException {
+        TestClips.Clip clip = TestClips.valid();
+        VoiceClipManifest base = clip.manifest;
+        int max = 0xFFFFFFFF;
+        Map<String, VoiceClipManifest> crafted = new LinkedHashMap<>();
+        crafted.put("duration", base.toBuilder().setDurationMs(max).build());
+        crafted.put("track index", base.toBuilder().setTracks(1, base.getTracks(1).toBuilder().setIndex(max)).build());
+        crafted.put("channels", base.toBuilder().setTracks(1, base.getTracks(1).toBuilder().setChannels(max)).build());
+        crafted.put("speech", base.toBuilder().setTracks(1, base.getTracks(1).toBuilder().setSpeechMs(max)).build());
+        crafted.put("first packet", base.toBuilder().setTracks(1, base.getTracks(1).toBuilder().setFirstPacketMs(max).setLastPacketMs(max)).build());
+        crafted.put("last packet", base.toBuilder().setTracks(1, base.getTracks(1).toBuilder().setLastPacketMs(max)).build());
+        crafted.put("span start", base.toBuilder().setTracks(1, base.getTracks(1).toBuilder()
+                .setSpans(0, VoiceSpan.newBuilder().setStartMs(max).setEndMs(max))).build());
+        crafted.put("span end", base.toBuilder().setTracks(1, base.getTracks(1).toBuilder()
+                .setSpans(0, VoiceSpan.newBuilder().setStartMs(1_000).setEndMs(max))).build());
+        crafted.put("audience speaker", base.toBuilder().addAudience(VoiceAudience.newBuilder().setSpeakerIndex(max).setListenerTracks(2)).build());
+        crafted.put("audience time", base.toBuilder().addAudience(VoiceAudience.newBuilder().setAtMs(max).setListenerTracks(2)).build());
+        crafted.put("audience listeners", base.toBuilder().addAudience(VoiceAudience.newBuilder().setListenerTracks(max)).build());
+        crafted.put("audience outside", base.toBuilder().addAudience(VoiceAudience.newBuilder().setListenerTracks(2).setOutsideListeners(max)).build());
+        crafted.put("attempt speaker", base.toBuilder().addMutedAttempts(MutedAttempt.newBuilder().setSpeakerIndex(max).setDurationMs(1)).build());
+        crafted.put("attempt start", base.toBuilder().addMutedAttempts(MutedAttempt.newBuilder().setStartMs(max).setDurationMs(1)).build());
+        crafted.put("attempt duration", base.toBuilder().addMutedAttempts(MutedAttempt.newBuilder().setStartMs(1).setDurationMs(max)).build());
+        for (Map.Entry<String, VoiceClipManifest> entry : crafted.entrySet()) {
+            byte[] archive = clip.withManifest(entry.getValue()).archive();
+            assertThrows(VoiceFormatException.class, () -> VoiceClipScan.scan(archive), entry.getKey());
+        }
     }
 
     @Test

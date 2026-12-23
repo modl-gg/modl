@@ -25,8 +25,7 @@ public final class OggOpusTrackWriter {
     public boolean packet(long arrivalMs, byte[] data, int offset, int length) throws IOException {
         int samples;
         try {
-            if (length > maxPacketBytes) throw new VoiceFormatException(VoiceRefusal.OPUS_PACKET_TOO_LARGE);
-            samples = OpusPacket.samples(data, offset, length);
+            samples = OpusPacket.check(data, offset, length, stream.channels(), maxPacketBytes);
         } catch (VoiceFormatException invalid) {
             invalidPackets++;
             return false;

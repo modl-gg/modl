@@ -47,8 +47,7 @@ public final class OggOpusStream {
     }
 
     public int append(byte[] data, int offset, int length) throws IOException {
-        if (length > MAX_PACKET_BYTES) throw new VoiceFormatException(VoiceRefusal.OPUS_PACKET_TOO_LARGE);
-        int samples = OpusPacket.samples(data, offset, length);
+        int samples = OpusPacket.check(data, offset, length, channels, MAX_PACKET_BYTES);
         flushSilence();
         addPacket(data, offset, length, samples);
         return samples;

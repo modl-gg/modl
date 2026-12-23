@@ -27,6 +27,13 @@ public final class OpusPacket {
         return (toc & STEREO_BIT) != 0;
     }
 
+    public static int check(byte[] data, int offset, int length, int channels, int maxPacketBytes) throws VoiceFormatException {
+        if (length > maxPacketBytes) throw new VoiceFormatException(VoiceRefusal.OPUS_PACKET_TOO_LARGE);
+        int samples = samples(data, offset, length);
+        if (channels == 1 && stereo(data[offset] & 0xFF)) throw invalid("stereo packet in a mono track");
+        return samples;
+    }
+
     public static int samples(byte[] data, int offset, int length) throws VoiceFormatException {
         if (length < 1) throw invalid("empty packet");
         int toc = data[offset] & 0xFF;
