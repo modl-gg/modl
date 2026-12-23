@@ -45,14 +45,14 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
         private final String id;
         private final @Nullable UUID uuid;
         private final String username, currentRole;
-        private final @Nullable String currentRoleId;
+        private final @Nullable Boolean superAdmin;
 
-        public StaffMember(String id, @Nullable UUID uuid, String username, String currentRole, @Nullable String currentRoleId) {
+        public StaffMember(String id, @Nullable UUID uuid, String username, String currentRole, @Nullable Boolean superAdmin) {
             this.id = id;
             this.uuid = uuid;
             this.username = username;
             this.currentRole = currentRole;
-            this.currentRoleId = currentRoleId;
+            this.superAdmin = superAdmin;
         }
 
     }
@@ -107,9 +107,10 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
 
             availableRoles.clear();
             for (RolesListResponse.RoleEntry role : response.getRoles()) {
-                roles.add(RoleListMenu.Role.of(role));
-                if (!SuperAdminRole.is(role.getId(), role.getName()))
-                    availableRoles.add(role.getName());
+                RoleListMenu.Role listed = RoleListMenu.Role.of(role);
+                roles.add(listed);
+                if (!listed.isSuperAdmin())
+                    availableRoles.add(listed.getName());
             }
         });
 
@@ -127,7 +128,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
                     } catch (Exception ignored) {}
                 }
                 String displayName = entry.getMinecraftUsername() != null ? entry.getMinecraftUsername() : entry.getUsername();
-                staffMembers.add(new StaffMember(entry.getId(), uuid, displayName, entry.getRole(), entry.getRoleId()));
+                staffMembers.add(new StaffMember(entry.getId(), uuid, displayName, entry.getRole(), entry.getSuperAdmin()));
 
                 if (uuid != null && uuid.equals(viewerUuid)) {
                     viewerRole.set(entry.getRole());
@@ -144,7 +145,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
     }
 
     private boolean isSuperAdmin(StaffMember staff) {
-        return SuperAdminRole.is(staff.getCurrentRoleId(), staff.getCurrentRole());
+        return SuperAdminRole.is(staff.getSuperAdmin(), staff.getCurrentRole());
     }
 
     private boolean isViewerSelf(StaffMember staff) {

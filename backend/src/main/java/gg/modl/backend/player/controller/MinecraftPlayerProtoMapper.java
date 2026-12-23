@@ -10,6 +10,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptiona
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalString;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
+import com.google.protobuf.Struct;
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
@@ -54,8 +55,10 @@ import gg.modl.proto.modl.v1.PunishmentListEntry;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import gg.modl.proto.modl.v1.ReportsResponse;
 import gg.modl.proto.modl.v1.SimpleResponse;
+import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import gg.modl.proto.modl.v1.UsernameEntry;
 import java.util.List;
+import java.util.function.Consumer;
 
 public final class MinecraftPlayerProtoMapper {
     private MinecraftPlayerProtoMapper() {
@@ -72,19 +75,11 @@ public final class MinecraftPlayerProtoMapper {
         return response.build();
     }
 
-    @SuppressWarnings("deprecation")
-    private static void addNotifications(PlayerJoinResponse.Builder response, List<PlayerNotificationView> notifications) {
+    private static void addNotifications(List<PlayerNotificationView> notifications, Consumer<SyncPlayerNotification> typed,
+                                         Consumer<Struct> legacy) {
         for (PlayerNotificationView notification : notifications) {
-            response.addPlayerNotifications(PlayerNotificationProto.of(notification));
-            response.addPendingNotifications(legacyStruct(notification.asMap()));
-        }
-    }
-
-    @SuppressWarnings("deprecation")
-    private static void addNotifications(Account.Builder account, List<PlayerNotificationView> notifications) {
-        for (PlayerNotificationView notification : notifications) {
-            account.addPlayerNotifications(PlayerNotificationProto.of(notification));
-            account.addPendingNotifications(legacyStruct(notification.asMap()));
+            typed.accept(PlayerNotificationProto.of(notification));
+            legacy.accept(legacyStruct(notification.asMap()));
         }
     }
 
@@ -93,7 +88,9 @@ public final class MinecraftPlayerProtoMapper {
         result.activePunishments().stream()
             .map(SimplePunishmentProto::of)
             .forEach(response::addActivePunishments);
-        addNotifications(response, result.pendingNotifications());
+        @SuppressWarnings("deprecation")
+        Consumer<Struct> legacyNotifications = response::addPendingNotifications;
+        addNotifications(result.pendingNotifications(), response::addPlayerNotifications, legacyNotifications);
         if (result.sessionStartedAt() != null) {
             response.setSessionStartedAt(result.sessionStartedAt().toEpochMilli());
         }
@@ -250,7 +247,9 @@ public final class MinecraftPlayerProtoMapper {
         account.punishments().stream()
             .map(MinecraftPlayerProtoMapper::toPunishmentResponse)
             .forEach(builder::addPunishments);
-        addNotifications(builder, account.pendingNotifications());
+        @SuppressWarnings("deprecation")
+        Consumer<Struct> legacyNotifications = builder::addPendingNotifications;
+        addNotifications(account.pendingNotifications(), builder::addPlayerNotifications, legacyNotifications);
         if (account.data() != null) {
             builder.setData(legacyStruct(account.data()));
         }

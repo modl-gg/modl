@@ -125,7 +125,7 @@ public class SyncProtoFactory {
             .setMinecraftUsername(staff.minecraftUsername())
             .setStaffUsername(staff.staffUsername())
             .setStaffRole(staff.staffRole())
-            .setStaffRoleId(staff.staffRoleId())
+            .setSuperAdmin(staff.superAdmin())
             .setStaffId(staff.staffId())
             .addAllPermissions(staff.permissions())
             .setTwoFactorSessionValid(staff.twoFactorSessionValid())

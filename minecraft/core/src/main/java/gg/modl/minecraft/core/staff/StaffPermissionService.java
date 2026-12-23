@@ -39,7 +39,7 @@ public final class StaffPermissionService {
                     try {
                         UUID uuid = UUID.fromString(staffMember.getMinecraftUuid());
                         cache.cacheStaffPermissions(uuid, staffMember.getStaffUsername(), staffMember.getStaffId(),
-                                staffMember.getStaffRole(), staffMember.getStaffRoleId(), staffMember.getPermissions());
+                                staffMember.getStaffRole(), staffMember.getSuperAdmin(), staffMember.getPermissions());
                         currentStaff.add(uuid);
                     } catch (IllegalArgumentException e) {
                         logger.warning("Invalid UUID for staff member: " + staffMember.getMinecraftUuid());

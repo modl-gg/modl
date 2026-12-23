@@ -21,6 +21,6 @@ public class StaffPermissionsResponse {
     public static class StaffMember {
         private String minecraftUuid, minecraftUsername, staffUsername, staffId, staffRole;
         private List<String> permissions;
-        private @Nullable String staffRoleId;
+        private @Nullable Boolean superAdmin;
     }
 }

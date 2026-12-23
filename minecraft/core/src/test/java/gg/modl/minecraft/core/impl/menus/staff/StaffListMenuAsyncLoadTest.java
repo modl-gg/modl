@@ -295,7 +295,7 @@ class StaffListMenuAsyncLoadTest {
 
         private static RolesListResponse.RoleEntry role(String name, int order) {
             return new RolesListResponse.RoleEntry(name.toLowerCase(Locale.ROOT).replace(' ', '-'), name, "",
-                    Collections.emptyList(), false, order);
+                    Collections.emptyList(), false, order, null);
         }
     }
 

@@ -115,6 +115,6 @@ class RoleEditorTest {
     }
 
     private static RoleListMenu.Role role(String id, String name, int order) {
-        return new RoleListMenu.Role(id, name, "", Collections.<String>emptyList(), order);
+        return new RoleListMenu.Role(id, name, "", Collections.<String>emptyList(), order, false);
     }
 }

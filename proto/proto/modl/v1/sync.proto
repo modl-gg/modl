@@ -109,7 +109,7 @@ message SyncActiveStaffMember {
   string staff_id = 6;
   repeated string permissions = 7;
   optional bool two_factor_session_valid = 8;
-  string staff_role_id = 9;
+  optional bool super_admin = 9;
 }
 
 message SyncStaffNotification {

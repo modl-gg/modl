@@ -92,7 +92,7 @@ public class Cache {
         if (profile == null) return null;
         SyncResponse.ActiveStaffMember staff = profile.getStaffMember();
         if (staff == null) return null;
-        return new StaffPermissions(staff.getStaffUsername(), staff.getStaffId(), staff.getStaffRole(), staff.getStaffRoleId(),
+        return new StaffPermissions(staff.getStaffUsername(), staff.getStaffId(), staff.getStaffRole(), staff.getSuperAdmin(),
             staff.getPermissions());
     }
 
@@ -143,9 +143,9 @@ public class Cache {
     }
 
     public void cacheStaffPermissions(UUID playerUuid, String staffUsername, String staffId, String staffRole,
-                                      @Nullable String staffRoleId, List<String> permissions) {
+                                      @Nullable Boolean superAdmin, List<String> permissions) {
         List<String> cachedPermissions = Collections.unmodifiableList(new ArrayList<>(permissions));
-        staffPermissionsCache.put(playerUuid, new StaffPermissions(staffUsername, staffId, staffRole, staffRoleId, cachedPermissions));
+        staffPermissionsCache.put(playerUuid, new StaffPermissions(staffUsername, staffId, staffRole, superAdmin, cachedPermissions));
     }
 
     public void removeStaffPermissions(UUID playerUuid) {
@@ -176,11 +176,11 @@ public class Cache {
     @Getter @RequiredArgsConstructor
     public static class StaffPermissions {
         private final String staffUsername, staffId, staffRole;
-        private final @Nullable String staffRoleId;
+        private final @Nullable Boolean superAdmin;
         private final List<String> permissions;
 
         public boolean isSuperAdmin() {
-            return SuperAdminRole.is(staffRoleId, staffRole);
+            return SuperAdminRole.is(superAdmin, staffRole);
         }
     }
 

@@ -6,6 +6,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptiona
 
 import gg.modl.backend.role.data.Permission;
 import gg.modl.backend.role.dto.response.RoleResponse;
+import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.proto.modl.v1.MinecraftPermission;
 import gg.modl.proto.modl.v1.MinecraftRole;
 import gg.modl.proto.modl.v1.MinecraftRoleDetailResponse;
@@ -54,7 +55,8 @@ final class MinecraftRolesProtoMapper {
     private static MinecraftRole toMinecraftRole(RoleResponse role) {
         MinecraftRole.Builder builder = MinecraftRole.newBuilder()
             .setIsDefault(role.isDefault())
-            .setOrder(role.order());
+            .setOrder(role.order())
+            .setSuperAdmin(RoleAuthorization.isSuperAdminRoleId(role.id()));
 
         setOptionalString(builder::setId, role.id());
         setOptionalString(builder::setName, role.name());

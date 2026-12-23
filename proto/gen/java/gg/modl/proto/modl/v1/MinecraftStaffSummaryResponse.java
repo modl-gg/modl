@@ -34,7 +34,6 @@ private static final long serialVersionUID = 0L;
     minecraftUuid_ = "";
     minecraftUsername_ = "";
     lastServer_ = "";
-    roleId_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -55,6 +54,7 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.MinecraftStaffSummaryResponse.class, gg.modl.proto.modl.v1.MinecraftStaffSummaryResponse.Builder.class);
   }
 
+  private int bitField0_;
   public static final int ID_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private volatile java.lang.Object id_ = "";
@@ -344,43 +344,23 @@ private static final long serialVersionUID = 0L;
     return updatedAt_;
   }
 
-  public static final int ROLE_ID_FIELD_NUMBER = 14;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object roleId_ = "";
+  public static final int SUPER_ADMIN_FIELD_NUMBER = 14;
+  private boolean superAdmin_ = false;
   /**
-   * <code>string role_id = 14 [json_name = "roleId"];</code>
-   * @return The roleId.
+   * <code>optional bool super_admin = 14 [json_name = "superAdmin"];</code>
+   * @return Whether the superAdmin field is set.
    */
   @java.lang.Override
-  public java.lang.String getRoleId() {
-    java.lang.Object ref = roleId_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      roleId_ = s;
-      return s;
-    }
+  public boolean hasSuperAdmin() {
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
-   * <code>string role_id = 14 [json_name = "roleId"];</code>
-   * @return The bytes for roleId.
+   * <code>optional bool super_admin = 14 [json_name = "superAdmin"];</code>
+   * @return The superAdmin.
    */
   @java.lang.Override
-  public com.google.protobuf.ByteString
-      getRoleIdBytes() {
-    java.lang.Object ref = roleId_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      roleId_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
+  public boolean getSuperAdmin() {
+    return superAdmin_;
   }
 
   private byte memoizedIsInitialized = -1;
@@ -430,8 +410,8 @@ private static final long serialVersionUID = 0L;
     if (updatedAt_ != 0L) {
       output.writeInt64(13, updatedAt_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(roleId_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 14, roleId_);
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeBool(14, superAdmin_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -475,8 +455,9 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(13, updatedAt_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(roleId_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(14, roleId_);
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(14, superAdmin_);
     }
     return size;
   }
@@ -524,8 +505,11 @@ private static final long serialVersionUID = 0L;
         != other.getCreatedAt()) return false;
     if (getUpdatedAt()
         != other.getUpdatedAt()) return false;
-    if (!getRoleId()
-        .equals(other.getRoleId())) return false;
+    if (hasSuperAdmin() != other.hasSuperAdmin()) return false;
+    if (hasSuperAdmin()) {
+      if (getSuperAdmin()
+          != other.getSuperAdmin()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -563,8 +547,11 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + UPDATED_AT_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getUpdatedAt());
-    hash = (37 * hash) + ROLE_ID_FIELD_NUMBER;
-    hash = (53 * hash) + getRoleId().hashCode();
+    if (hasSuperAdmin()) {
+      hash = (37 * hash) + SUPER_ADMIN_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getSuperAdmin());
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -707,7 +694,7 @@ private static final long serialVersionUID = 0L;
       punishmentsIssuedCount_ = 0;
       createdAt_ = 0L;
       updatedAt_ = 0L;
-      roleId_ = "";
+      superAdmin_ = false;
       return this;
     }
 
@@ -774,9 +761,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000400) != 0)) {
         result.updatedAt_ = updatedAt_;
       }
+      int to_bitField0_ = 0;
       if (((from_bitField0_ & 0x00000800) != 0)) {
-        result.roleId_ = roleId_;
+        result.superAdmin_ = superAdmin_;
+        to_bitField0_ |= 0x00000001;
       }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -836,10 +826,8 @@ private static final long serialVersionUID = 0L;
       if (other.getUpdatedAt() != 0L) {
         setUpdatedAt(other.getUpdatedAt());
       }
-      if (!other.getRoleId().isEmpty()) {
-        roleId_ = other.roleId_;
-        bitField0_ |= 0x00000800;
-        onChanged();
+      if (other.hasSuperAdmin()) {
+        setSuperAdmin(other.getSuperAdmin());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -920,11 +908,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000400;
               break;
             } // case 104
-            case 114: {
-              roleId_ = input.readStringRequireUtf8();
+            case 112: {
+              superAdmin_ = input.readBool();
               bitField0_ |= 0x00000800;
               break;
-            } // case 114
+            } // case 112
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1534,74 +1522,42 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object roleId_ = "";
+    private boolean superAdmin_ ;
     /**
-     * <code>string role_id = 14 [json_name = "roleId"];</code>
-     * @return The roleId.
+     * <code>optional bool super_admin = 14 [json_name = "superAdmin"];</code>
+     * @return Whether the superAdmin field is set.
      */
-    public java.lang.String getRoleId() {
-      java.lang.Object ref = roleId_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        roleId_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
+    @java.lang.Override
+    public boolean hasSuperAdmin() {
+      return ((bitField0_ & 0x00000800) != 0);
     }
     /**
-     * <code>string role_id = 14 [json_name = "roleId"];</code>
-     * @return The bytes for roleId.
+     * <code>optional bool super_admin = 14 [json_name = "superAdmin"];</code>
+     * @return The superAdmin.
      */
-    public com.google.protobuf.ByteString
-        getRoleIdBytes() {
-      java.lang.Object ref = roleId_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        roleId_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
+    @java.lang.Override
+    public boolean getSuperAdmin() {
+      return superAdmin_;
     }
     /**
-     * <code>string role_id = 14 [json_name = "roleId"];</code>
-     * @param value The roleId to set.
+     * <code>optional bool super_admin = 14 [json_name = "superAdmin"];</code>
+     * @param value The superAdmin to set.
      * @return This builder for chaining.
      */
-    public Builder setRoleId(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      roleId_ = value;
+    public Builder setSuperAdmin(boolean value) {
+
+      superAdmin_ = value;
       bitField0_ |= 0x00000800;
       onChanged();
       return this;
     }
     /**
-     * <code>string role_id = 14 [json_name = "roleId"];</code>
+     * <code>optional bool super_admin = 14 [json_name = "superAdmin"];</code>
      * @return This builder for chaining.
      */
-    public Builder clearRoleId() {
-      roleId_ = getDefaultInstance().getRoleId();
+    public Builder clearSuperAdmin() {
       bitField0_ = (bitField0_ & ~0x00000800);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string role_id = 14 [json_name = "roleId"];</code>
-     * @param value The bytes for roleId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRoleIdBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      roleId_ = value;
-      bitField0_ |= 0x00000800;
+      superAdmin_ = false;
       onChanged();
       return this;
     }

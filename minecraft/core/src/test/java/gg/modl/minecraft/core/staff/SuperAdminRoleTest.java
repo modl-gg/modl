@@ -13,16 +13,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SuperAdminRoleTest {
 
     @Test
-    void theRoleIdDecidesWhateverTheRoleIsCalled() {
-        assertTrue(SuperAdminRole.is("super-admin", "Owner"));
-        assertFalse(SuperAdminRole.is("custom-role", "Super Admin"));
-        assertFalse(SuperAdminRole.is("super-admin-helper", "Helper"));
+    void theBackendFlagDecidesWhateverTheRoleIsCalled() {
+        assertTrue(SuperAdminRole.is(true, "Owner"));
+        assertFalse(SuperAdminRole.is(false, "Super Admin"));
     }
 
     @Test
-    void theNameDecidesOnlyWhenAnOlderBackendSendsNoRoleId() {
+    void theNameDecidesOnlyWhenAnOlderBackendSendsNoFlag() {
         assertTrue(SuperAdminRole.is(null, "Super Admin"));
-        assertTrue(SuperAdminRole.is("", "super admin"));
+        assertTrue(SuperAdminRole.is(null, "super admin"));
         assertFalse(SuperAdminRole.is(null, "Admin"));
         assertFalse(SuperAdminRole.is(null, null));
     }
@@ -32,8 +31,8 @@ class SuperAdminRoleTest {
         Cache cache = new Cache(new CachedProfileRegistry());
         UUID owner = UUID.randomUUID();
         UUID impostor = UUID.randomUUID();
-        cache.cacheStaffPermissions(owner, "Owner", "staff-0", "Owner", SuperAdminRole.ID, Collections.<String>emptyList());
-        cache.cacheStaffPermissions(impostor, "Mod", "staff-1", "Super Admin", "moderator", Collections.<String>emptyList());
+        cache.cacheStaffPermissions(owner, "Owner", "staff-0", "Owner", true, Collections.<String>emptyList());
+        cache.cacheStaffPermissions(impostor, "Mod", "staff-1", "Super Admin", false, Collections.<String>emptyList());
 
         assertTrue(cache.hasPermission(owner, "modl.admin"));
         assertFalse(cache.hasPermission(impostor, "modl.admin"));

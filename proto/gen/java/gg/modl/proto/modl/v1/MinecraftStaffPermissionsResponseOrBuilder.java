@@ -96,14 +96,13 @@ public interface MinecraftStaffPermissionsResponseOrBuilder extends
       getPermissionsBytes(int index);
 
   /**
-   * <code>string staff_role_id = 8 [json_name = "staffRoleId"];</code>
-   * @return The staffRoleId.
+   * <code>optional bool super_admin = 8 [json_name = "superAdmin"];</code>
+   * @return Whether the superAdmin field is set.
    */
-  java.lang.String getStaffRoleId();
+  boolean hasSuperAdmin();
   /**
-   * <code>string staff_role_id = 8 [json_name = "staffRoleId"];</code>
-   * @return The bytes for staffRoleId.
+   * <code>optional bool super_admin = 8 [json_name = "superAdmin"];</code>
+   * @return The superAdmin.
    */
-  com.google.protobuf.ByteString
-      getStaffRoleIdBytes();
+  boolean getSuperAdmin();
 }

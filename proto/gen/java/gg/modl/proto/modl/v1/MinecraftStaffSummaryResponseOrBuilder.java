@@ -113,14 +113,13 @@ public interface MinecraftStaffSummaryResponseOrBuilder extends
   long getUpdatedAt();
 
   /**
-   * <code>string role_id = 14 [json_name = "roleId"];</code>
-   * @return The roleId.
+   * <code>optional bool super_admin = 14 [json_name = "superAdmin"];</code>
+   * @return Whether the superAdmin field is set.
    */
-  java.lang.String getRoleId();
+  boolean hasSuperAdmin();
   /**
-   * <code>string role_id = 14 [json_name = "roleId"];</code>
-   * @return The bytes for roleId.
+   * <code>optional bool super_admin = 14 [json_name = "superAdmin"];</code>
+   * @return The superAdmin.
    */
-  com.google.protobuf.ByteString
-      getRoleIdBytes();
+  boolean getSuperAdmin();
 }

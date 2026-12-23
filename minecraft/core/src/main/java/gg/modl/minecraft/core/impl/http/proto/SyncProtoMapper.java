@@ -154,7 +154,7 @@ public final class SyncProtoMapper {
             proto.getStaffId(),
             new ArrayList<>(proto.getPermissionsList()),
             proto.hasTwoFactorSessionValid() ? proto.getTwoFactorSessionValid() : null,
-            proto.getStaffRoleId());
+            proto.hasSuperAdmin() ? proto.getSuperAdmin() : null);
     }
 
     private static SyncResponse.StaffNotification toStaffNotification(SyncStaffNotification proto) {

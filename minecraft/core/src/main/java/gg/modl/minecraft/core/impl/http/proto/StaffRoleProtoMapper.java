@@ -62,7 +62,7 @@ public final class StaffRoleProtoMapper {
             ProtoConversions.instantFromMillis(proto.getLastSeen()),
             proto.getTotalPlaytimeMs(),
             proto.getPunishmentsIssuedCount(),
-            proto.getRoleId());
+            proto.hasSuperAdmin() ? proto.getSuperAdmin() : null);
     }
 
     public static StaffPermissionsResponse toStaffPermissionsResponse(
@@ -82,7 +82,7 @@ public final class StaffRoleProtoMapper {
             proto.getStaffId(),
             proto.getStaffRole(),
             new ArrayList<>(proto.getPermissionsList()),
-            proto.getStaffRoleId());
+            proto.hasSuperAdmin() ? proto.getSuperAdmin() : null);
     }
 
     public static RolesListResponse toRolesListResponse(gg.modl.proto.modl.v1.MinecraftRoleListResponse proto) {
@@ -109,7 +109,8 @@ public final class StaffRoleProtoMapper {
             proto.getDescription(),
             new ArrayList<>(proto.getPermissionsList()),
             proto.getIsDefault(),
-            proto.getOrder());
+            proto.getOrder(),
+            proto.hasSuperAdmin() ? proto.getSuperAdmin() : null);
     }
 
     public static DashboardStatsResponse toDashboardStatsResponse(gg.modl.proto.modl.v1.MinecraftDashboardResponse proto) {

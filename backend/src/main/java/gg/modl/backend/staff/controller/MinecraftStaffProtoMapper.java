@@ -59,7 +59,7 @@ final class MinecraftStaffProtoMapper {
         setOptionalString(staffBuilder::setId, staff.id());
         setOptionalString(staffBuilder::setUsername, staff.username());
         setOptionalString(staffBuilder::setRole, staff.role());
-        setOptionalString(staffBuilder::setRoleId, staff.roleId());
+        staffBuilder.setSuperAdmin(staff.superAdmin());
         setOptionalString(staffBuilder::setMinecraftUuid, staff.minecraftUuid());
         setOptionalString(staffBuilder::setMinecraftUsername, staff.minecraftUsername());
         setOptionalString(staffBuilder::setLastServer, staff.lastServer());
@@ -76,7 +76,7 @@ final class MinecraftStaffProtoMapper {
         setOptionalString(staffBuilder::setStaffUsername, staff.staffUsername());
         setOptionalString(staffBuilder::setStaffId, staff.staffId());
         setOptionalString(staffBuilder::setStaffRole, staff.staffRole());
-        setOptionalString(staffBuilder::setStaffRoleId, staff.staffRoleId());
+        staffBuilder.setSuperAdmin(staff.superAdmin());
         setOptionalStrings(staffBuilder::addAllPermissions, staff.permissions());
     }
 }

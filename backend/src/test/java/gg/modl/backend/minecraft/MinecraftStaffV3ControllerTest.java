@@ -92,7 +92,7 @@ class MinecraftStaffV3ControllerTest {
                 "staff-1",
                 "Moderator",
                 "Admin",
-                "admin",
+                false,
                 "11111111-2222-3333-4444-555555555555",
                 "ModMc",
                 Instant.ofEpochMilli(1_700_000_000_000L),
@@ -106,7 +106,7 @@ class MinecraftStaffV3ControllerTest {
                 "staff-2",
                 "Helper",
                 "Helper",
-                "helper",
+                false,
                 "22222222-3333-4444-5555-666666666666",
                 "HelperMc",
                 null,
@@ -131,7 +131,8 @@ class MinecraftStaffV3ControllerTest {
         assertEquals("Moderator", response.getStaff(0).getUsername());
         assertNull(response.getStaff(0).getDescriptorForType().findFieldByName("email"));
         assertEquals("Admin", response.getStaff(0).getRole());
-        assertEquals("admin", response.getStaff(0).getRoleId());
+        assertTrue(response.getStaff(0).hasSuperAdmin());
+        assertFalse(response.getStaff(0).getSuperAdmin());
         assertEquals("11111111-2222-3333-4444-555555555555", response.getStaff(0).getMinecraftUuid());
         assertEquals("ModMc", response.getStaff(0).getMinecraftUsername());
         assertNull(response.getStaff(0).getDescriptorForType().findFieldByName("permissions"));
@@ -155,7 +156,7 @@ class MinecraftStaffV3ControllerTest {
                 "Moderator",
                 "staff-1",
                 "Admin",
-                "super-admin",
+                true,
                 List.of("first", "second")
             )
         ));
@@ -174,7 +175,7 @@ class MinecraftStaffV3ControllerTest {
         assertEquals("Moderator", response.getData().getStaff(0).getStaffUsername());
         assertEquals("staff-1", response.getData().getStaff(0).getStaffId());
         assertEquals("Admin", response.getData().getStaff(0).getStaffRole());
-        assertEquals("super-admin", response.getData().getStaff(0).getStaffRoleId());
+        assertTrue(response.getData().getStaff(0).getSuperAdmin());
         assertEquals(List.of("first", "second"), response.getData().getStaff(0).getPermissionsList());
         assertNull(response.getData().getStaff(0).getDescriptorForType().findFieldByName("email"));
         verify(staffService).getMinecraftStaffPermissions(same(server));
@@ -459,7 +460,7 @@ class MinecraftStaffV3ControllerTest {
                 "staff-1",
                 "Moderator",
                 "Admin",
-                "admin",
+                false,
                 "11111111-2222-3333-4444-555555555555",
                 "ModMc",
                 Instant.ofEpochMilli(1_700_000_000_000L),

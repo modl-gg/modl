@@ -10,7 +10,7 @@ public record MinecraftStaffPermissionsResponse(
     String staffUsername,
     String staffId,
     String staffRole,
-    String staffRoleId,
+    boolean superAdmin,
     List<String> permissions
 ) {
 }
