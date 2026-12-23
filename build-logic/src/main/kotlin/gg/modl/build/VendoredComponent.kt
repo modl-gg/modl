@@ -1,8 +1,5 @@
 package gg.modl.build
 
-import org.gradle.api.artifacts.result.ResolvedArtifactResult
-import org.gradle.api.attributes.Attribute
-
 enum class VendoredComponent(val packageName: String, val license: String) {
     CIRRUS("dev.simplix.cirrus", "cirrus-MIT.txt"),
     LIBBY("com.alessiodp.libby", "libby-MIT.txt"),
@@ -15,16 +12,6 @@ enum class VendoredComponent(val packageName: String, val license: String) {
     operator fun contains(entry: String): Boolean = entry.startsWith(packagePath)
 
     companion object {
-        val ATTRIBUTE: Attribute<String> = Attribute.of("gg.modl.module.vendored", String::class.java)
-
-        private const val SEPARATOR = ","
-
-        fun encode(components: Set<VendoredComponent>): String = components.map { it.name }.sorted().joinToString(SEPARATOR)
-
-        fun decode(value: String?): Set<VendoredComponent> =
-            value.orEmpty().split(SEPARATOR).filter(String::isNotEmpty).map(::valueOf).toSortedSet()
-
-        fun declaredBy(artifacts: Collection<ResolvedArtifactResult>): Set<VendoredComponent> =
-            artifacts.flatMap { decode(it.variant.attributes.getAttribute(ATTRIBUTE)) }.toSortedSet()
+        val ATTRIBUTE = EnumSetAttribute("gg.modl.module.vendored", ::valueOf)
     }
 }

@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":libs:command-redaction"))
     implementation(project(":libs:update-protocol"))
     implementation(project(":libs:replay-format"))
+    implementation(project(":libs:chat-rules"))
     compileOnly(project(":proto")) { isTransitive = false }
     protoLibrary(project(":proto"))
     implementation(project(":libs:cirrus:cirrus-api"))
@@ -86,6 +87,7 @@ val runtimeLibraries = mapOf<String, Pair<Provider<MinimalExternalModuleDependen
     "SLF4J_API" to (libs.slf4j.api to null),
     "SLF4J_SIMPLE" to (libs.slf4j.simple to null),
     "PROTOBUF_JAVA" to (libs.protobuf.java.asProvider() to null),
+    "RE2J" to (libs.re2j to null),
     "IMPORT_HSQLDB" to (libs.import.hsqldb to "jdk8"),
     "IMPORT_H2_LEGACY" to (libs.import.h2.legacy to null),
     "IMPORT_SQLITE" to (libs.sqlite.jdbc to null),

@@ -9,6 +9,7 @@ data class PackedModule(
     val component: String,
     val host: ModuleHost?,
     val vendored: Set<VendoredComponent>,
+    val thirdPartyData: Set<ThirdPartyData>,
 ) : Serializable {
     companion object {
         fun of(artifacts: Collection<ResolvedArtifactResult>): List<PackedModule> = artifacts.map { artifact ->
@@ -19,10 +20,11 @@ data class PackedModule(
                     artifact.file.name,
                     id.buildTreePath,
                     attributes.getAttribute(ModuleHost.ATTRIBUTE)?.let(ModuleHost::valueOf),
-                    VendoredComponent.decode(attributes.getAttribute(VendoredComponent.ATTRIBUTE)),
+                    VendoredComponent.ATTRIBUTE.decode(attributes.getAttribute(VendoredComponent.ATTRIBUTE.attribute)),
+                    ThirdPartyData.ATTRIBUTE.decode(attributes.getAttribute(ThirdPartyData.ATTRIBUTE.attribute)),
                 )
             } else {
-                PackedModule(artifact.file.name, id.displayName, null, emptySet())
+                PackedModule(artifact.file.name, id.displayName, null, emptySet(), emptySet())
             }
         }.sortedBy(PackedModule::component)
     }

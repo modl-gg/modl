@@ -184,6 +184,17 @@ class DistributionJarCheckTest {
     }
 
     @Test
+    fun packedThirdPartyDataNeedsItsLicenseText() {
+        val license = "${LegalNotices.JAR_LICENSE_TEXTS}/${ThirdPartyData.UNICODE_DATA.license}"
+        val rules = DistributionJarCheck.Module(":libs:chat-rules", ModuleHost.ANY, emptySet(),
+            ArchiveEntries.read("chat-rules.jar", zip(mapOf(CHAT_RULES_DATA to TEXT))), setOf(ThirdPartyData.UNICODE_DATA))
+
+        assertContains(problems(jar(extra = mapOf(CHAT_RULES_DATA to TEXT)), modules = listOf(core, spigot, rules)),
+            "missing the license text $license of the packed data of :libs:chat-rules")
+        assertEquals(emptyList<String>(), problems(jar(extra = mapOf(CHAT_RULES_DATA to TEXT, license to TEXT)), modules = listOf(core, spigot, rules)))
+    }
+
+    @Test
     fun vendoredCodeThatIsNotPackedNeedsNoLicenseText() {
         val problems = problems(jar())
 
@@ -309,6 +320,7 @@ class DistributionJarCheckTest {
         const val BUNGEE_CHAT_CLASS = "gg/modl/minecraft/bungeechat/ChatComponents.class"
         const val CIRRUS_CLASS = "dev/simplix/cirrus/common/Menu.class"
         const val LIBBY_CLASS = "com/alessiodp/libby/LibraryManager.class"
+        const val CHAT_RULES_DATA = "gg/modl/chat/text/unicode-tables.bin"
         val CORE_VENDORED = setOf(VendoredComponent.SIGNED_VELOCITY)
         val TEXT = "text".toByteArray()
         val CIRRUS_RELOCATION = PackageRelocation(VendoredComponent.CIRRUS.packageName, "gg.modl.libs.cirrus", providedBy = "TEST")

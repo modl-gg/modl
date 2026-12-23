@@ -1,5 +1,6 @@
 import gg.modl.build.DistributionJarLayout
 import gg.modl.build.ModlArtifacts
+import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModuleHost
 import gg.modl.build.PackageRelocation
 import gg.modl.build.PluginJarContents
@@ -120,6 +121,10 @@ val verifyPluginJarSize = tasks.register<VerifyArchiveSize>("verifyPluginJarSize
     report = layout.buildDirectory.file("verify-plugin-jar-size/report.txt")
 }
 
+val oldestPluginJava = ModlJavaExtension.minecraftJava(providers).get()
+
+val chatRuleRoots = listOf("gg.modl.chat.rules.RuleSetCompiler", "gg.modl.chat.rules.SpamGuard")
+
 val verifyPlatformLinkage = tasks.register<VerifyPlatformLinkage>("verifyPlatformLinkage") {
     group = "verification"
     description = "Verifies that every plugin class reachable on a platform loads on its oldest supported Java and " +
@@ -128,20 +133,23 @@ val verifyPlatformLinkage = tasks.register<VerifyPlatformLinkage>("verifyPlatfor
     runtimeLoadedLibraries.from(runtimeLoadedLibraryFiles)
     report = layout.buildDirectory.file("verify-platform-linkage/report.txt")
     runtimeLoadedPackages.addAll(PluginRelocations.ALL.map(PackageRelocation::destination))
-    platform(ModuleHost.SPIGOT.requiredDescriptor(), javaVersion = 8) {
+    platform(ModuleHost.SPIGOT.requiredDescriptor(), javaVersion = oldestPluginJava) {
         runtimeGates.add("gg.modl.minecraft.spigot.boot.SignedVelocityBootstrap")
+        additionalRoots.addAll(chatRuleRoots)
         serverLibraryPackages.addAll("com.google.gson", "com.google.common", "org.yaml.snakeyaml", "io.netty")
         serverLibraryPackages.addAll(adventurePackages)
         unavailableServerPackages.addAll(adventurePackagesPacketEventsRelocates)
         serverLibraries.from(legacySpigotServerLibraryFiles, legacyAdventureLibraryFiles)
     }
-    platform(ModuleHost.BUNGEECORD.requiredDescriptor(), javaVersion = 8) {
+    platform(ModuleHost.BUNGEECORD.requiredDescriptor(), javaVersion = oldestPluginJava) {
+        additionalRoots.addAll(chatRuleRoots)
         serverLibraryPackages.add("com.google.common")
         serverLibraryPackages.addAll(adventurePackages)
         unavailableServerPackages.addAll(adventurePackagesPacketEventsRelocates)
         serverLibraries.from(legacyBungeeServerLibraryFiles, legacyAdventureLibraryFiles)
     }
     platform(ModuleHost.VELOCITY.requiredDescriptor(), javaVersion = 17) {
+        additionalRoots.addAll(chatRuleRoots)
         serverLibraryPackages.add("com.google.common")
         serverLibraries.from(legacyVelocityServerLibraryFiles)
     }

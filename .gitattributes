@@ -10,3 +10,4 @@
 *.ico binary
 *.woff2 binary
 *.modlvoice binary
+*.gz binary

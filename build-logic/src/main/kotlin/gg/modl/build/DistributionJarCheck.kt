@@ -13,9 +13,21 @@ class DistributionJarCheck(private val expected: Expectations) {
         val shadedLibraries: Set<ShadedLibrary> = emptySet(),
     )
 
-    class Module(val component: String, val host: ModuleHost?, val vendored: Set<VendoredComponent>, val entries: ArchiveEntries)
+    class Module(
+        val component: String,
+        val host: ModuleHost?,
+        val vendored: Set<VendoredComponent>,
+        val entries: ArchiveEntries,
+        val thirdPartyData: Set<ThirdPartyData> = emptySet(),
+    )
 
-    class BundledLibrary(val component: String, val vendored: Set<VendoredComponent>, val sha256: String, val entries: ArchiveEntries)
+    class BundledLibrary(
+        val component: String,
+        val vendored: Set<VendoredComponent>,
+        val sha256: String,
+        val entries: ArchiveEntries,
+        val thirdPartyData: Set<ThirdPartyData> = emptySet(),
+    )
 
     private val relocations = (expected.runtimeLoaded + expected.shaded).map { pathOf(it.pattern) to pathOf(it.destination) }
     private val unrelocatedPackages = relocations.map { it.first }
@@ -124,9 +136,11 @@ class DistributionJarCheck(private val expected: Expectations) {
     private fun licenseProblems(jar: ArchiveEntries): List<String> {
         val vendored = (expected.modules.flatMap { it.vendored } + expected.bundledLibraries.flatMap { it.vendored }).toSortedSet()
             .map { it.license to it.packageName }
+        val data = expected.modules.flatMap { module -> module.thirdPartyData.map { it.license to "data of ${module.component}" } } +
+            expected.bundledLibraries.flatMap { library -> library.thirdPartyData.map { it.license to "data of ${library.component}" } }
         val shadedLibraries = expected.modules.filter { it.host == null }.mapNotNull { ShadedLibrary.of(it.component) }
             .map { it.license to it.module }
-        return (vendored + shadedLibraries)
+        return (vendored + data + shadedLibraries).distinct()
             .filterNot { (license, _) -> jar.has("${LegalNotices.JAR_LICENSE_TEXTS}/$license") }
             .map { (license, packed) -> "missing the license text ${LegalNotices.JAR_LICENSE_TEXTS}/$license of the packed $packed " +
                 "(add it under ${LegalNotices.LICENSE_TEXTS}/ at the repository root)" }
