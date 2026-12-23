@@ -10,5 +10,6 @@ public interface PlayerLookup {
     boolean isOnline(UUID uuid);
     @Nullable AbstractPlayer getAbstractPlayer(UUID uuid);
     @Nullable AbstractPlayer getAbstractPlayer(String username);
+    @Nullable AbstractPlayer knownProfile(String name);
     Collection<AbstractPlayer> getOnlinePlayers();
 }

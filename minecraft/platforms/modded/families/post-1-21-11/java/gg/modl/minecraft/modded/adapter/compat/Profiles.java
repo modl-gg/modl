@@ -2,6 +2,8 @@ package gg.modl.minecraft.modded.adapter.compat;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
+import gg.modl.minecraft.api.AbstractPlayer;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.players.NameAndId;
@@ -32,5 +34,11 @@ public final class Profiles {
 
     public static @Nullable Component vanillaRefusal(MinecraftServer server, SocketAddress address, GameProfile profile) {
         return server.getPlayerList().canPlayerLogin(address, new NameAndId(profile));
+    }
+
+    public static @Nullable AbstractPlayer knownOffline(@Nullable MinecraftServer server, String name) {
+        if (server == null) return null;
+        return server.services().nameToIdCache().get(UUIDUtil.createOfflinePlayerUUID(name))
+                .map(found -> new AbstractPlayer(found.id(), found.name(), false)).orElse(null);
     }
 }

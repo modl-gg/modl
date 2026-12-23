@@ -98,7 +98,7 @@ class MojangProfileClientTest {
         try {
             assertFalse(client.get("../../session/minecraft/profile/abc").get(2, TimeUnit.SECONDS).isValid());
             assertFalse(client.get("a b").get(2, TimeUnit.SECONDS).isValid());
-            assertFalse(client.getSync("name?x=1").isValid());
+            assertFalse(client.get("name?x=1").get(2, TimeUnit.SECONDS).isValid());
 
             assertEquals(0, opener.openCount());
         } finally {

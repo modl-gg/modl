@@ -16,7 +16,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 
 public final class MojangProfileClient {
@@ -26,7 +25,6 @@ public final class MojangProfileClient {
     private static final String MOJANG_SESSION_URL = "https://sessionserver.mojang.com/session/minecraft/profile/";
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
-    private static final long SYNC_TIMEOUT_MS = 10_000;
     private static final int LOOKUP_QUEUE_CAPACITY = 64;
 
     private final BoundedLookupExecutor lookupExecutor =
@@ -49,24 +47,6 @@ public final class MojangProfileClient {
     public CompletableFuture<WebPlayer> get(UUID uuid) {
         if (!isMojangAccountUuid(uuid)) return CompletableFuture.completedFuture(WebPlayer.invalid());
         return fromUrl(MOJANG_SESSION_URL + uuid.toString().replace("-", ""));
-    }
-
-    public WebPlayer getSync(String username) {
-        try {
-            return get(username).get(SYNC_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-        } catch (Exception e) {
-            logger.warning("Synchronous MojangProfileClient.get() failed for username " + username + ": " + e.getMessage());
-            return WebPlayer.invalid();
-        }
-    }
-
-    public WebPlayer getSync(UUID uuid) {
-        try {
-            return get(uuid).get(SYNC_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-        } catch (Exception e) {
-            logger.warning("Synchronous MojangProfileClient.get() failed for UUID " + uuid + ": " + e.getMessage());
-            return WebPlayer.invalid();
-        }
     }
 
     public void shutdown() {

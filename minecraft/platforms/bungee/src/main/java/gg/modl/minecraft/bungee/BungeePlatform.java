@@ -156,6 +156,11 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
+    public @Nullable AbstractPlayer knownProfile(String name) {
+        return null;
+    }
+
+    @Override
     public boolean areMenusAvailable() {
         return menusAvailable;
     }
