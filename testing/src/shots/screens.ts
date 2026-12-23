@@ -31,7 +31,7 @@ export const SETTINGS_PAGES = [
   "profile", "security",
   "panel", "minecraft-servers", "email", "webhooks",
   "members", "roles", "sign-in",
-  "punishment-types", "escalation", "player-addresses", "replays",
+  "punishment-types", "escalation", "player-addresses", "replays", "voice-chat",
   "forms", "labels", "quick-replies", "ai-moderation",
   "homepage", "knowledgebase", "theme", "custom-css",
   "storage", "database", "data-retention", "updates", "status",

@@ -37,6 +37,7 @@ import {
   vanillaImportOnMods,
 } from "./plugin-import";
 import { muteChat } from "./mute-chat";
+import { voiceMuteRuleChange } from "./voice-mute-rule-change";
 import { embeddedNeedsJava21, invalidDateSettings, missingPacketEvents, panelPortInUse, wrongMemberApiKey, wrongRemoteApiKey } from "./negative";
 import { memberKeyScope } from "./member-key-scope";
 import { memberReloadResyncsFreeze } from "./member-reload-resyncs-freeze";
@@ -77,6 +78,7 @@ export const SCENARIOS: readonly Scenario[] = [
   banKick,
   whitelist,
   muteChat,
+  voiceMuteRuleChange,
   gui,
   report,
   commandErrors,

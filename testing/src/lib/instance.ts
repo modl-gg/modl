@@ -42,6 +42,19 @@ export interface NoticeHost {
   restartForNewSetupCode(): Promise<void>;
 }
 
+const HARNESS_MUTE = { value: 1, unit: "hours", type: "mute" } as const;
+const HARNESS_MUTE_LEVELS = { first: HARNESS_MUTE, medium: HARNESS_MUTE, habitual: HARNESS_MUTE } as const;
+
+function muteTypeBody(name: string, voiceScope: string) {
+  return {
+    name,
+    category: "Social",
+    durations: { low: HARNESS_MUTE_LEVELS, regular: HARNESS_MUTE_LEVELS, severe: HARNESS_MUTE_LEVELS },
+    points: { low: 1, regular: 1, severe: 1 },
+    voiceScope,
+  };
+}
+
 export const SETUP_CODE_SOURCES = ["console", "file"] as const;
 export type SetupCodeSource = (typeof SETUP_CODE_SOURCES)[number];
 
@@ -333,6 +346,25 @@ export class InstanceClient {
     });
     if (result.status !== HttpStatus.ok) throw new InstanceError("saving the replay settings failed", result);
     return settings;
+  }
+
+  async ensureMuteType(name: string, voiceScope: string): Promise<number> {
+    const listed = await this.apiWithCredentials(Endpoints.punishmentTypes);
+    if (listed.status !== HttpStatus.ok) throw new InstanceError("reading the punishment types failed", listed);
+    const existing = jsonArray(listed.json, "punishmentTypes").find((type) => jsonString(type, "name") === name);
+    if (existing !== undefined) {
+      const ordinal = Number(jsonField(existing, "ordinal"));
+      if (jsonString(existing, "voiceScope") !== voiceScope) await this.setMuteTypeScope(ordinal, name, voiceScope);
+      return ordinal;
+    }
+    const created = await this.apiWithCredentials(Endpoints.punishmentTypes, { method: "POST", json: muteTypeBody(name, voiceScope) });
+    if (created.status !== HttpStatus.ok) throw new InstanceError(`creating the punishment type ${name} failed`, created);
+    return Number(jsonField(created.json, "ordinal"));
+  }
+
+  async setMuteTypeScope(ordinal: number, name: string, voiceScope: string): Promise<void> {
+    const result = await this.apiWithCredentials(Endpoints.punishmentType(ordinal), { method: "PATCH", json: muteTypeBody(name, voiceScope) });
+    if (result.status !== HttpStatus.ok) throw new InstanceError(`changing the mutes of ${name} failed`, result);
   }
 
   private async chooseNoAddressLookups(): Promise<void> {

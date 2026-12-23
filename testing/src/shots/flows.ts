@@ -684,6 +684,7 @@ const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "escalation", role: "slider", label: "settings.punishment.pointExpiry" },
   { page: "player-addresses", role: "spinbutton", label: "settings.playerAddresses.sharedLimitLabel", value: "12" },
   { page: "replays", role: "switch", label: "settings.replays.enabled" },
+  { page: "voice-chat", role: "switch", label: "voice.mutes.enforce" },
   { page: "forms", role: "switch", label: "settings.tickets.requireEmailForCreation" },
   { page: "labels", role: "dialog", open: "settings.tickets.editLabel", label: "settings.tickets.name", value: "Flow label", saveBar: true },
   { page: "quick-replies", role: "dialog", open: "settings.tickets.editCategory", label: "settings.tickets.categoryName", value: "Flow category", saveBar: true },
