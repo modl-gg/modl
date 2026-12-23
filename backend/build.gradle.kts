@@ -79,6 +79,7 @@ dependencies {
     compileOnly(libs.jackson2.core)
 
     implementation(project(":proto"))
+    implementation(project(":proto:proto-panel"))
     implementation(project(":libs:address-scope"))
     implementation(project(":libs:command-redaction"))
     implementation(project(":libs:update-protocol"))

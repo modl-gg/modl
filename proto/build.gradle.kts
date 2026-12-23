@@ -1,36 +1,38 @@
 import gg.modl.build.VendoredComponent
-import net.ltgt.gradle.errorprone.errorprone
-
+import gg.modl.build.proto.ProtoAudience
+import gg.modl.build.proto.ProtoAudiences
+import gg.modl.build.proto.VerifyProtoAudiences
 
 plugins {
-    id("modl.java")
+    id("modl.proto-module")
     `java-test-fixtures`
 }
-
-group = "gg.modl"
 
 modlJava {
     vendored.add(VendoredComponent.PROTOVALIDATE)
 }
 
-sourceSets {
-    main {
-        java {
-            srcDir("gen/java")
-        }
-    }
+modlProto {
+    audience = ProtoAudience.WIRE
 }
 
 dependencies {
-    api(libs.protobuf.java)
     testFixturesApi(libs.protobuf.java)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-tasks.compileJava {
-    options.errorprone.enabled = false
+val verifyProtoAudiences = tasks.register<VerifyProtoAudiences>("verifyProtoAudiences") {
+    group = "verification"
+    description = "Fails when ${ProtoAudiences.WIRE_FILES} names a missing file or a wire proto file imports a panel proto file"
+    protoSources = layout.settingsDirectory.dir(ProtoAudiences.PROTO_SOURCES)
+    wireFiles = layout.settingsDirectory.file(ProtoAudiences.WIRE_FILES)
+    report = layout.buildDirectory.file("proto-audiences/report.txt")
+}
+
+tasks.check {
+    dependsOn(verifyProtoAudiences)
 }
 
 tasks.register<JavaExec>("regenerateNetworkFixtures") {
@@ -42,7 +44,6 @@ tasks.register<JavaExec>("regenerateNetworkFixtures") {
 }
 
 tasks.jar {
-    entryCompression = ZipEntryCompression.STORED
     from(layout.settingsDirectory.file("licenses/protovalidate-Apache-2.0.txt")) {
         into("META-INF/licenses")
     }

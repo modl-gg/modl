@@ -2,7 +2,7 @@ package gg.modl.build
 
 import gg.modl.build.release.ReleaseKeysResource
 object PluginJarContents {
-    const val UPLOAD_BUDGET_BYTES = 16_700_000L
+    const val UPLOAD_BUDGET_BYTES = 15_300_000L
     const val MANIFEST = "META-INF/MANIFEST.MF"
     const val BUNDLED_LIBRARIES_DIRECTORY = "modl-libs"
     const val EMBEDDED_PAYLOAD_DIRECTORY = "modl-server"

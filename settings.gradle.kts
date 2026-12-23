@@ -23,6 +23,8 @@ plugins {
 rootProject.name = "modl"
 
 include(":proto")
+include(":proto:proto-panel")
+project(":proto:proto-panel").projectDir = file("proto/panel")
 
 include(":backend")
 
