@@ -121,6 +121,73 @@ class MuteLedgerTest {
     }
 
     @Test
+    void aReconcileDoesNotUndoADurationChangeMadeDuringTheRequest() {
+        MuteLedger ledger = unscheduled().create(player);
+        long weekAway = System.currentTimeMillis() + 7 * 24 * ONE_HOUR;
+        SimplePunishment admitted = mute("muted", true, true, weekAway);
+        ledger.admit(Collections.singletonList(admitted));
+        List<SimplePunishment> heldAtRequest = ledger.heldMutes();
+        ledger.changeDuration("muted", System.currentTimeMillis() + ONE_HOUR);
+        SimplePunishment shortened = ledger.chat();
+
+        List<SimplePunishment> arriving = ledger.reconcile(heldAtRequest,
+            Collections.singletonList(mute("muted", true, true, weekAway)));
+
+        assertTrue(arriving.isEmpty());
+        assertSame(shortened, ledger.chat());
+    }
+
+    @Test
+    void aReconcileDoesNotReplaceAMutePushedDuringTheRequest() {
+        MuteLedger ledger = unscheduled().create(player);
+        List<SimplePunishment> heldAtRequest = ledger.heldMutes();
+        SimplePunishment pushed = mute("pushed", true, false, null);
+        ledger.apply(pushed);
+
+        List<SimplePunishment> arriving = ledger.reconcile(heldAtRequest,
+            Collections.singletonList(mute("pushed", true, true, null)));
+
+        assertTrue(arriving.isEmpty());
+        assertSame(pushed, ledger.chat());
+        assertNull(ledger.voice());
+    }
+
+    @Test
+    void aMuteHeldEarlierInTheSessionDoesNotArriveAgain() {
+        MuteLedger ledger = unscheduled().create(player);
+        SimplePunishment voiceOnly = mute("voice", false, true, null);
+        ledger.admit(Collections.singletonList(voiceOnly));
+
+        ledger.reconcile(ledger.heldMutes(), Collections.<SimplePunishment>emptyList());
+        assertNull(ledger.voice());
+
+        List<SimplePunishment> arriving = ledger.reconcile(ledger.heldMutes(),
+            Collections.singletonList(mute("voice", false, true, null)));
+
+        assertTrue(arriving.isEmpty());
+        assertEquals("voice", ledger.voice().getId());
+    }
+
+    @Test
+    void closingEndsEveryHeldSlotAndIgnoresLaterChanges() {
+        MuteLedgers ledgers = unscheduled();
+        MuteLedger ledger = ledgers.create(player);
+        ledger.apply(mute("both", true, true, null));
+        List<MuteTransition> transitions = record(ledgers);
+
+        ledger.close();
+        ledger.apply(mute("late", true, false, null));
+
+        assertEquals(2, transitions.size());
+        for (MuteTransition transition : transitions) {
+            assertTrue(transition.ended());
+            assertEquals(MuteTransition.Cause.CLOSED, transition.getCause());
+        }
+        assertNull(ledger.chat());
+        assertTrue(ledger.heldMutes().isEmpty());
+    }
+
+    @Test
     void theEarliestIssuedStartedMuteHoldsEachSlot() {
         MuteLedger ledger = unscheduled().create(player);
         SimplePunishment later = issued("later", true, true, null, 2_000L);

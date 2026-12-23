@@ -81,7 +81,8 @@ class PunishmentExecutor {
         CachedProfile profile = cache.getPlayerProfile(uuid);
         if (profile == null) return;
         for (SimplePunishment mute : profile.mutes().reconcile(heldMutes.heldBy(uuid), inForce.heldMutes())) {
-            if (executed.markIfNew(mute.getId())) notifyMuted(uuid, inForce.getUsername(), mute);
+            executed.markIfNew(mute.getId());
+            notifyMuted(uuid, inForce.getUsername(), mute);
         }
     }
 

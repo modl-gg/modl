@@ -23,6 +23,7 @@ public final class MuteLedger {
     private final Map<String, SimplePunishment> mutes = new LinkedHashMap<>();
     private final Map<String, MuteExpiryClock.Ticket> expiries = new HashMap<>();
     private final Map<MuteSlot, SimplePunishment> holders = new EnumMap<>(MuteSlot.class);
+    private final Set<String> everHeld = new HashSet<>();
     private boolean closed;
 
     MuteLedger(UUID player, MuteLedgers ledgers) {
@@ -81,7 +82,7 @@ public final class MuteLedger {
     public void admit(Collection<SimplePunishment> admitted) {
         change(MuteTransition.Cause.ENDED, () -> {
             for (SimplePunishment punishment : admitted) {
-                if (coversASlot(punishment) && !punishment.isExpired()) put(punishment);
+                if (enforceable(punishment)) put(punishment);
             }
         });
     }
@@ -89,22 +90,20 @@ public final class MuteLedger {
     public List<SimplePunishment> reconcile(Collection<SimplePunishment> heldAtRequest, Collection<SimplePunishment> delivered) {
         List<SimplePunishment> arriving = new ArrayList<>();
         change(MuteTransition.Cause.ENDED, () -> {
-            Set<String> deliveredIds = new HashSet<>();
-            for (SimplePunishment punishment : delivered) deliveredIds.add(punishment.getId());
-            Set<String> requestedIds = new HashSet<>();
-            for (SimplePunishment punishment : heldAtRequest) {
-                requestedIds.add(punishment.getId());
-                if (!deliveredIds.contains(punishment.getId()) && mutes.get(punishment.getId()) == punishment) {
-                    remove(punishment.getId());
-                }
+            Map<String, SimplePunishment> requested = byId(heldAtRequest);
+            Map<String, SimplePunishment> answered = byId(delivered);
+            for (String id : requested.keySet()) {
+                if (!answered.containsKey(id) && unchangedSince(requested, id)) remove(id);
             }
-            for (SimplePunishment punishment : delivered) {
-                if (!coversASlot(punishment) || punishment.isExpired()) continue;
-                if (mutes.containsKey(punishment.getId())) {
+            for (SimplePunishment punishment : answered.values()) {
+                String id = punishment.getId();
+                if (requested.containsKey(id)) {
+                    if (!unchangedSince(requested, id)) continue;
+                    if (enforceable(punishment)) put(punishment);
+                    else remove(id);
+                } else if (!mutes.containsKey(id) && enforceable(punishment)) {
+                    if (!everHeld.contains(id)) arriving.add(punishment);
                     put(punishment);
-                } else if (!requestedIds.contains(punishment.getId())) {
-                    put(punishment);
-                    arriving.add(punishment);
                 }
             }
         });
@@ -129,11 +128,10 @@ public final class MuteLedger {
     }
 
     public void close() {
-        synchronized (lock) {
+        change(MuteTransition.Cause.CLOSED, () -> {
+            for (String id : new ArrayList<>(mutes.keySet())) remove(id);
             closed = true;
-            for (MuteExpiryClock.Ticket ticket : expiries.values()) ticket.cancel();
-            expiries.clear();
-        }
+        });
     }
 
     void expire(SimplePunishment expired) {
@@ -153,6 +151,7 @@ public final class MuteLedger {
     private void change(MuteTransition.Cause endingCause, Runnable mutation) {
         List<MuteTransition> transitions = new ArrayList<>(2);
         synchronized (lock) {
+            if (closed) return;
             Map<MuteSlot, SimplePunishment> before = new EnumMap<>(MuteSlot.class);
             before.putAll(holders);
             mutation.run();
@@ -168,9 +167,9 @@ public final class MuteLedger {
 
     private void put(SimplePunishment punishment) {
         SimplePunishment previous = mutes.put(punishment.getId(), punishment);
+        everHeld.add(punishment.getId());
         if (previous == punishment) return;
         cancelExpiry(punishment.getId());
-        if (closed) return;
         MuteExpiryClock.Ticket ticket = ledgers.clock().schedule(this, punishment);
         if (ticket != null) expiries.put(punishment.getId(), ticket);
     }
@@ -209,6 +208,21 @@ public final class MuteLedger {
     private static long issuedAt(SimplePunishment punishment) {
         Long issuedAt = punishment.getIssuedAt();
         return issuedAt != null ? issuedAt : Long.MAX_VALUE;
+    }
+
+    private boolean unchangedSince(Map<String, SimplePunishment> requested, String id) {
+        SimplePunishment held = mutes.get(id);
+        return held != null && held == requested.get(id);
+    }
+
+    private static Map<String, SimplePunishment> byId(Collection<SimplePunishment> punishments) {
+        Map<String, SimplePunishment> indexed = new LinkedHashMap<>();
+        for (SimplePunishment punishment : punishments) indexed.put(punishment.getId(), punishment);
+        return indexed;
+    }
+
+    private static boolean enforceable(SimplePunishment punishment) {
+        return coversASlot(punishment) && !punishment.isExpired();
     }
 
     private static boolean coversASlot(SimplePunishment punishment) {

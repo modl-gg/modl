@@ -23,6 +23,7 @@ public class MuteTransition {
         APPLIED,
         CHANGED,
         ENDED,
-        EXPIRED
+        EXPIRED,
+        CLOSED
     }
 }
