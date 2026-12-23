@@ -1,4 +1,4 @@
-import { create } from '@bufbuild/protobuf';
+import { create, getOption, type DescField } from '@bufbuild/protobuf';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ReplaySettingsEnvelopeSchema,
@@ -6,6 +6,7 @@ import {
   UpdateReplaySettingsRequestSchema,
   type ReplaySettingsEnvelope,
 } from '@proto/modl/v1/replay_pb.ts';
+import { field as validateRules } from '@proto/buf/validate/validate_pb.ts';
 import { ApiHttpError, isConflictError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
@@ -19,13 +20,27 @@ const HTTP_FORBIDDEN = 403;
 
 export type ReplayNumberSetting = 'windowSeconds' | 'radiusBlocks' | 'memoryBudgetMb';
 
+function inclusiveRangeOf(descriptor: DescField): WholeNumberRange {
+  const rules = getOption(descriptor, validateRules).type;
+  if (rules.case !== 'uint32') throw new Error(`${descriptor.name} has no uint32 rules`);
+  const { greaterThan, lessThan } = rules.value;
+  if (greaterThan.case !== 'gte' || lessThan.case !== 'lte') throw new Error(`${descriptor.name} has no inclusive range`);
+  return { min: greaterThan.value, max: lessThan.value };
+}
+
+function maxLengthOf(descriptor: DescField): number {
+  const rules = getOption(descriptor, validateRules).type;
+  if (rules.case !== 'string') throw new Error(`${descriptor.name} has no string rules`);
+  return Number(rules.value.maxLen);
+}
+
 export const REPLAY_SETTING_RANGES: Readonly<Record<ReplayNumberSetting, WholeNumberRange>> = {
-  windowSeconds: { min: 10, max: 300 },
-  radiusBlocks: { min: 16, max: 128 },
-  memoryBudgetMb: { min: 16, max: 1024 },
+  windowSeconds: inclusiveRangeOf(ReplaySettingsSchema.field.windowSeconds),
+  radiusBlocks: inclusiveRangeOf(ReplaySettingsSchema.field.radiusBlocks),
+  memoryBudgetMb: inclusiveRangeOf(ReplaySettingsSchema.field.memoryBudgetMb),
 };
 
-export const ANTICHEAT_NAME_MAX_LENGTH = 32;
+export const ANTICHEAT_NAME_MAX_LENGTH = maxLengthOf(ReplaySettingsSchema.field.anticheatName);
 
 export interface ReplaySettings {
   enabled: boolean;
