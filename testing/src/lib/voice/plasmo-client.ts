@@ -1,4 +1,4 @@
-import { createHash, generateKeyPairSync } from "node:crypto";
+import { constants, createCipheriv, createHash, generateKeyPairSync, privateDecrypt, randomBytes, type KeyObject } from "node:crypto";
 import { createSocket, type Socket } from "node:dgram";
 import type { PluginChannelLink } from "../bots/bot";
 import type { Logger } from "../log";
@@ -16,6 +16,8 @@ const PROXIMITY_DISTANCE = 16;
 const RETRY_MS = 1000;
 const PING_MS = 1000;
 const PLAYER_SOURCE = "PLAYER";
+const AES_IV_BYTES = 16;
+const AES_ALGORITHM = "AES/CBC/PKCS5Padding";
 
 export const PlasmoTcpType = {
   connection: 1,
@@ -96,6 +98,38 @@ export function playerOfSourceInfo(body: ByteReader): { source: string; player: 
   return { source, player: body.uuid() };
 }
 
+export interface PlasmoEncryption {
+  algorithm: string;
+  keyData: Buffer;
+}
+
+export function configEncryption(body: ByteReader): PlasmoEncryption | null {
+  body.uuid();
+  body.int();
+  body.int();
+  if (body.boolean()) {
+    body.javaUtf();
+    const params = body.int();
+    for (let index = 0; index < params; index += 1) {
+      body.javaUtf();
+      body.javaUtf();
+    }
+  }
+  if (!body.boolean()) return null;
+  const algorithm = body.javaUtf();
+  return { algorithm, keyData: body.intBytes() };
+}
+
+export function unwrapAesKey(encryption: PlasmoEncryption, privateKey: KeyObject): Buffer {
+  if (encryption.algorithm !== AES_ALGORITHM) throw new Error(`Plasmo Voice offered the unknown encryption ${encryption.algorithm}`);
+  return privateDecrypt({ key: privateKey, padding: constants.RSA_PKCS1_PADDING }, encryption.keyData);
+}
+
+export function encryptAudio(key: Buffer, frame: Buffer, iv: Buffer = randomBytes(AES_IV_BYTES)): Buffer {
+  const cipher = createCipheriv(`aes-${String(key.length * 8)}-cbc`, key, iv);
+  return Buffer.concat([iv, cipher.update(frame), cipher.final()]);
+}
+
 type Phase = "waiting-connection" | "pinging" | "connected" | "closed";
 
 export class PlasmoClient implements VoiceClient {
@@ -103,6 +137,8 @@ export class PlasmoClient implements VoiceClient {
   private readonly logger: Logger;
   private readonly modVersion: string;
   private readonly publicKey: Buffer;
+  private readonly privateKey: KeyObject;
+  private audioKey: Buffer | null = null;
   private readonly heard = new HeardLog();
   private readonly sources = new Map<string, string>();
   private readonly requested = new Set<string>();
@@ -119,7 +155,9 @@ export class PlasmoClient implements VoiceClient {
     this.link = link;
     this.modVersion = modVersion;
     this.logger = logger;
-    this.publicKey = generateKeyPairSync("rsa", { modulusLength: RSA_BITS }).publicKey.export({ type: "spki", format: "der" });
+    const keys = generateKeyPairSync("rsa", { modulusLength: RSA_BITS });
+    this.publicKey = keys.publicKey.export({ type: "spki", format: "der" });
+    this.privateKey = keys.privateKey;
   }
 
   get username(): string {
@@ -159,7 +197,8 @@ export class PlasmoClient implements VoiceClient {
     let last = 0n;
     const frames = await playFrames(sample, maxFrames, (frame, sequence) => {
       last = sequence;
-      this.sendUdp(PlasmoUdpType.playerAudio, playerAudioBody(frame, sequence));
+      const key = this.audioKey;
+      this.sendUdp(PlasmoUdpType.playerAudio, playerAudioBody(key === null ? frame : encryptAudio(key, frame), sequence));
     });
     this.link.send(PLASMO_CHANNEL, new ByteWriter().byte(PlasmoTcpType.playerAudioEnd).long(last).uuid(PROXIMITY_ACTIVATION_ID).short(PROXIMITY_DISTANCE).bytes());
     return frames;
@@ -188,14 +227,18 @@ export class PlasmoClient implements VoiceClient {
       const type = reader.unsignedByte();
       if (type === PlasmoTcpType.playerInfoRequest) this.sendPlayerInfo();
       if (type === PlasmoTcpType.connection) this.onConnection(parseConnection(reader, this.link.host));
-      if (type === PlasmoTcpType.config && this.phase === "pinging") {
-        this.phase = "connected";
-        this.configAt = Date.now();
-      }
+      if (type === PlasmoTcpType.config && this.phase === "pinging") this.onConfig(reader);
       if (type === PlasmoTcpType.sourceInfo) this.onSourceInfo(reader);
     } catch (error) {
       this.lastProblem = `unreadable Plasmo Voice packet: ${errorMessage(error)}`;
     }
+  }
+
+  private onConfig(reader: ByteReader): void {
+    const encryption = configEncryption(reader);
+    this.audioKey = encryption === null ? null : unwrapAesKey(encryption, this.privateKey);
+    this.phase = "connected";
+    this.configAt = Date.now();
   }
 
   private onConnection(connection: PlasmoConnection): void {

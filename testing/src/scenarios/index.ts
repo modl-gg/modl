@@ -40,6 +40,7 @@ import {
 import { muteChat } from "./mute-chat";
 import { voiceMute, voiceMuteExpiry, voiceMuteNative, voiceMuteReload } from "./voice-mute";
 import { voiceMuteRuleChange } from "./voice-mute-rule-change";
+import { voiceEvidence, voiceEvidenceBudget, voiceEvidenceNetwork, voiceNotice, voiceStaffCapture } from "./voice-evidence";
 import { embeddedNeedsJava21, invalidDateSettings, missingPacketEvents, panelPortInUse, wrongMemberApiKey, wrongRemoteApiKey } from "./negative";
 import { memberKeyScope } from "./member-key-scope";
 import { memberReloadResyncsFreeze } from "./member-reload-resyncs-freeze";
@@ -52,7 +53,7 @@ import { reloadTwice } from "./reload-twice";
 import { remoteBackendOutage } from "./remote-backend-outage";
 import { remoteLateBackend } from "./remote-late-backend";
 import { replay } from "./replay";
-import { replayLoad } from "./replay-load";
+import { replayLoad, voiceLoad } from "./replay-load";
 import { report } from "./report";
 import { setupConfigClaim, setupNoConsole, setupWizard } from "./setup";
 import { suiteCounts, type KnownBreakageNote, type KnownBreakageResult, type SuiteResult, type SuiteSummary, type Teardown } from "./suite-summary";
@@ -85,6 +86,11 @@ export const SCENARIOS: readonly Scenario[] = [
   voiceMuteExpiry,
   voiceMuteNative,
   voiceMuteReload,
+  voiceNotice,
+  voiceEvidence,
+  voiceEvidenceNetwork,
+  voiceEvidenceBudget,
+  voiceStaffCapture,
   gui,
   report,
   commandErrors,
@@ -97,6 +103,7 @@ export const SCENARIOS: readonly Scenario[] = [
   alts,
   replay,
   replayLoad,
+  voiceLoad,
   modReplaysUnavailable,
   menusUnavailable,
   fabricWithoutPacketEvents,

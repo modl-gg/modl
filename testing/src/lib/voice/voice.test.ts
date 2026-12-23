@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { constants, createDecipheriv, generateKeyPairSync, publicEncrypt } from "node:crypto";
 import test from "node:test";
 import { lineOf, lineTopologies } from "../lines";
 import { DEFAULT_LINE, LINE_NAMES, TOPOLOGY_NAMES, VOICE_HOSTS, type LineName, type TopologyName, type UpOptions, type VoiceHost } from "../state";
 import { nativeVoiceMuteUnsupported, versionAtLeast, voiceEnvironment, voiceHostUnavailable, voicePluginVersion, voiceProxyArtifacts, voiceServerArtifacts } from "./hosts";
-import { nameUuid, parseConnection, playerAudioBody, playerOfSourceInfo, PROXIMITY_ACTIVATION_ID, udpDatagram } from "./plasmo-client";
+import { configEncryption, encryptAudio, nameUuid, parseConnection, playerAudioBody, playerOfSourceInfo, PROXIMITY_ACTIVATION_ID, udpDatagram, unwrapAesKey } from "./plasmo-client";
 import { opusSample, splitLengthPrefixed, VOICE_SAMPLE_NAMES } from "./samples";
 import { clientDatagram, decryptSvc, encryptSvc, micBody, parseSecret, readServerDatagram, requestSecretPayload, svcChannel, svcVoiceAddress, SVC_PROTOCOL_VERSION } from "./svc-client";
 import { ByteReader, ByteWriter, uuidBytes, uuidText } from "./wire";
@@ -136,6 +137,47 @@ await test("Plasmo Voice datagrams carry the magic, type, secret, and audio fiel
   assert.equal(reader.uuid(), PROXIMITY_ACTIVATION_ID);
   assert.equal(reader.short(), 16);
   assert.equal(reader.boolean(), false);
+});
+
+await test("a Plasmo Voice config hands the client the AES key wrapped with its public key", () => {
+  const keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const aes = Buffer.alloc(16, 7);
+  const wrapped = publicEncrypt({ key: keys.publicKey, padding: constants.RSA_PKCS1_PADDING }, aes);
+  const config = new ByteWriter()
+    .uuid(PLAYER)
+    .int(48_000)
+    .int(1024)
+    .boolean(true)
+    .javaUtf("opus")
+    .int(1)
+    .javaUtf("bitrate")
+    .javaUtf("-1000")
+    .boolean(true)
+    .javaUtf("AES/CBC/PKCS5Padding")
+    .intBytes(wrapped)
+    .bytes();
+
+  const encryption = configEncryption(new ByteReader(config));
+  assert.notEqual(encryption, null);
+  if (encryption === null) return;
+  assert.deepEqual(unwrapAesKey(encryption, keys.privateKey), aes);
+});
+
+await test("a Plasmo Voice config without encryption leaves audio plain", () => {
+  const config = new ByteWriter().uuid(PLAYER).int(48_000).int(1024).boolean(false).boolean(false).bytes();
+  assert.equal(configEncryption(new ByteReader(config)), null);
+});
+
+await test("encrypted Plasmo Voice audio is the IV followed by the AES-CBC ciphertext", () => {
+  const key = Buffer.alloc(16, 3);
+  const iv = Buffer.alloc(16, 9);
+  const frame = Buffer.from("opus frame bytes");
+
+  const sealed = encryptAudio(key, frame, iv);
+
+  assert.deepEqual(sealed.subarray(0, 16), iv);
+  const decipher = createDecipheriv("aes-128-cbc", key, iv);
+  assert.deepEqual(Buffer.concat([decipher.update(sealed.subarray(16)), decipher.final()]), frame);
 });
 
 await test("a Plasmo Voice connection on every address points at the game host", () => {

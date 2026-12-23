@@ -3491,6 +3491,7 @@
         "targetOnly": "Eine vom Team gestartete Aufnahme speichert nur die Stimme des aufgenommenen Spielers.",
         "contextIncluded": "Eine vom Team gestartete Aufnahme kann auch die Stimmen der Spieler speichern, die mit dem aufgenommenen Spieler sprechen."
       },
+      "liveFlag": "Ein von der Live-Moderation gespeicherter Clip enthält nur die Stimme des markierten Spielers.",
       "clipRetention_one": "Sprachclips werden {{count}} Tag aufbewahrt, oder länger, solange eine offene Meldung oder Strafe sie braucht.",
       "clipRetention_other": "Sprachclips werden {{count}} Tage aufbewahrt, oder länger, solange eine offene Meldung oder Strafe sie braucht.",
       "kept": "Ein von einem Administrator behaltener Clip wird gespeichert, bis er freigegeben wird, und ein geteilter Clip, bis sein Link abläuft oder widerrufen wird.",

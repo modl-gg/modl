@@ -3491,6 +3491,7 @@
         "targetOnly": "Een opname die het team start, slaat alleen de stem van de opgenomen speler op.",
         "contextIncluded": "Een opname die het team start, kan ook de stemmen opslaan van spelers die met de opgenomen speler praten."
       },
+      "liveFlag": "Een clip die door live moderatie is opgeslagen, bevat alleen de stem van de gemarkeerde speler.",
       "clipRetention_one": "Spraakclips worden {{count}} dag bewaard, of langer zolang een open melding of straf ze nodig heeft.",
       "clipRetention_other": "Spraakclips worden {{count}} dagen bewaard, of langer zolang een open melding of straf ze nodig heeft.",
       "kept": "Een clip die een beheerder bewaart, wordt opgeslagen tot hij wordt vrijgegeven, en een gedeelde clip tot de link verloopt of wordt ingetrokken.",

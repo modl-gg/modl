@@ -138,6 +138,9 @@ export const ConsolePatterns = {
   voiceIntegrationFailed: /Voice chat integration failed: (?:Simple Voice Chat|Plasmo Voice)(?: \S+)? is not supported \(.+\)\./,
   voiceRuntimeWarnings:
     /\[voice\] (?:More than \d+ online players are voice muted; members enforce the first \d+ until fewer are muted|Could not apply the voice settings from the panel: |Could not detach a voice chat integration: )/,
+  voiceClipNotDelivered:
+    /\[voice\] (?:Could not capture the voice of .+|Voice clip upload failed for .+|A network voice capture failed(?:: .+)?|Could not attach a late voice clip to ticket \S+: .+)$/m,
+  plasmoEncryptionUnavailable: /Plasmo Voice encryption is unavailable; voice evidence is off on this server\./,
   replayNotDelivered: /\[replay\] (?:No replay of .+ was captured: |Replay upload failed for .+: |The replay of .+ was not (?:uploaded: |captured: the replay uploader is not connected))/,
   staffCustodySetAside:
     /\[staff-mode\] The custody record of [0-9a-f-]{36} (?:is not marked in their saved player data, which keeps its own inventory|cannot be read and is not marked in their saved player data(?: \(.+\))?); nothing was restored and the record is kept as \S+\.kept/,
@@ -469,7 +472,30 @@ export const PlayerNotices = {
   muted: /You (?:are|have been) (?:temporarily |permanently )?muted/i,
   warned: /You have received a warning from /,
   voiceMuted: /You are muted in voice chat/,
+  voiceProcessingNotice: /Voice chat on this server can be recorded for moderation\./,
 } as const;
+
+export const VoiceClipLines = {
+  buffered: (player: string) => new RegExp(`The voice of ${player} is buffered(?: on the network's servers)?\\.`),
+  notBuffered: (player: string) => new RegExp(`The voice of ${player} is not buffered\\.`),
+  exempt: (player: string) => new RegExp(`${player} is exempt from voice evidence\\.`),
+  evidenceOff: (player: string) => new RegExp(`Voice evidence is off for ${player}\\.`),
+  state: (player: string) => new RegExp(`(?:The voice of ${player} is (?:not )?buffered|${player} is exempt from voice evidence|Voice evidence is off for ${player})`),
+  ticketCreated: (player: string) => new RegExp(`Voice of ${player} saved to ticket ([A-Za-z0-9_-]+)\\.`),
+  attached: (player: string, ticket: string) => new RegExp(`Voice of ${player} attached to ticket ${ticket}\\.`),
+  nothingCaptured: (player: string) => new RegExp(`No voice of ${player} was captured\\.`),
+  outcome: (player: string) => new RegExp(`(?:Voice of ${player} (?:saved to|attached to) ticket|No voice of ${player} was captured|Could not capture voice: )`),
+} as const;
+
+export const VoiceTrackRoles = {
+  target: "VOICE_TRACK_ROLE_TARGET",
+  reporter: "VOICE_TRACK_ROLE_REPORTER",
+  context: "VOICE_TRACK_ROLE_CONTEXT",
+} as const;
+
+export const MEDIA_KIND_VOICE = "MEDIA_KIND_VOICE";
+export const VOICE_EVIDENCE_ACKNOWLEDGEMENT = { kind: "PROCESSING_ACKNOWLEDGEMENT_KIND_VOICE_EVIDENCE", textRevision: 1 } as const;
+export const VOICE_STAFF_CAPTURE_AUDIT = /Captured the voice of /;
 
 export const CommandSourceMessages = {
   commandBlocksOff: /Command blocks cannot run modl commands\./,
@@ -526,6 +552,7 @@ export const PlayerCommands = {
   panelLogin: "/modl panel",
   standing: "/standing",
   report: (target: string) => `/report ${target}`,
+  voiceClipCapture: (target: string, reason: string) => `/voiceclip capture ${target} ${reason}`,
   reportWithoutTarget: "/report",
   punish: (target: string) => `/punish ${target}`,
   mute: (target: string, reason: string) => `/mute ${target} ${reason}`,
@@ -565,6 +592,8 @@ export const CommandErrorMessages = {
 
 export const ConsoleCommands = {
   ban: (player: string, reason: string) => `ban ${player} ${reason}`,
+  voiceClipStatus: (player: string) => `voiceclip status ${player}`,
+  voiceClipAttach: (ticket: string, player: string, reason: string) => `voiceclip attach ${ticket} ${player} ${reason}`,
   banWithoutTarget: "ban",
   unknownModlSubcommand: "modl hlep",
   modlHelpWithExtraInput: (extra: string) => `modl help 1 ${extra}`,
@@ -671,6 +700,11 @@ export const Endpoints = {
   sharedReplay: (token: string) => `/v1/public/replays/shared/${encodeURIComponent(token)}`,
   sharedReplayFile: (token: string) => `/v1/public/replays/shared/${encodeURIComponent(token)}/file`,
   replaySettings: "/v1/panel/settings/replays",
+  voiceChatSettings: "/v1/panel/settings/voice-chat",
+  voiceChatDataFlow: "/v1/panel/settings/voice-chat/data-flow",
+  voiceClip: (id: string) => `/v1/panel/voice-clips/${encodeURIComponent(id)}`,
+  playerVoiceExempt: (uuid: string) => `/v1/panel/players/${encodeURIComponent(uuid)}/voice-exempt`,
+  auditLogs: "/v1/panel/logs?limit=100",
   punishmentTypes: "/v1/panel/settings/punishment-types",
   punishmentType: (ordinal: number) => `/v1/panel/settings/punishment-types/${ordinal}`,
   storageObject: (key: string) => `/v1/storage/objects/${key}`,
