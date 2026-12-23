@@ -105,6 +105,17 @@ export function voiceHostUnavailable(options: UpOptions): string | null {
   return "unavailable" in relay ? relay.unavailable : null;
 }
 
+const BUKKIT_RELOAD_REFUSALS: Record<VoicePlugin, string | null> = {
+  svc: null,
+  plasmo:
+    "Plasmo Voice for Paper registers its commands through Paper's lifecycle API, so Paper refuses /reload (A lifecycle event handler has been registered which makes reloading plugins not possible)",
+};
+
+export function voiceReloadRefusal(options: Pick<UpOptions, "line" | "voice">): string | null {
+  if (options.voice === "none" || lineOf(options).paper.voicePlatform !== "bukkit") return null;
+  return BUKKIT_RELOAD_REFUSALS[options.voice];
+}
+
 function resolved(result: Resolved): ArtifactId {
   if ("unavailable" in result) throw new Error(result.unavailable);
   return result.artifact;
