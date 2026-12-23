@@ -25,12 +25,6 @@ message MediaShare {
 }
 
 message CreateMediaShareRequest {
-  option (buf.validate.message).cel = {
-    id: "media_share.voice_expires"
-    message: "a voice clip link must expire"
-    expression: "this.kind != 2 || this.expiry != 4"
-  };
-
   MediaKind kind = 1 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
@@ -49,6 +43,7 @@ message CreateMediaShareResponse {
 
 message MediaSharesResponse {
   repeated MediaShare shares = 1;
+  repeated MediaShareExpiry expiries = 2;
 }
 
 enum MediaAccessKind {

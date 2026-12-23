@@ -79,37 +79,36 @@ public final class MediaPanelProto extends com.google.protobuf.GeneratedFile {
       "E\n\016last_viewed_at\030\010 \001(\0132\032.google.protobu" +
       "f.TimestampH\002R\014lastViewedAt\210\001\001B\r\n\013_expir" +
       "es_atB\r\n\013_revoked_atB\021\n\017_last_viewed_at\"" +
-      "\361\001\n\027CreateMediaShareRequest\0222\n\004kind\030\001 \001(" +
+      "\214\001\n\027CreateMediaShareRequest\0222\n\004kind\030\001 \001(" +
       "\0162\022.modl.v1.MediaKindB\n\272H\007\202\001\004\020\001 \000R\004kind\022" +
       "=\n\006expiry\030\002 \001(\0162\031.modl.v1.MediaShareExpi" +
-      "ryB\n\272H\007\202\001\004\020\001 \000R\006expiry:c\272H`\032^\n\031media_sha" +
-      "re.voice_expires\022\035a voice clip link must" +
-      " expire\032\"this.kind != 2 || this.expiry !" +
-      "= 4\"m\n\030CreateMediaShareResponse\022)\n\005share" +
-      "\030\001 \001(\0132\023.modl.v1.MediaShareR\005share\022\024\n\005to" +
-      "ken\030\002 \001(\tR\005token\022\020\n\003url\030\003 \001(\tR\003url\"B\n\023Me" +
-      "diaSharesResponse\022+\n\006shares\030\001 \003(\0132\023.modl" +
-      ".v1.MediaShareR\006shares\"\273\001\n\020MediaAccessEn" +
-      "try\022\031\n\010staff_id\030\001 \001(\tR\007staffId\022\035\n\nstaff_" +
-      "name\030\002 \001(\tR\tstaffName\0220\n\006access\030\003 \001(\0162\030." +
-      "modl.v1.MediaAccessKindR\006access\022;\n\013acces" +
-      "sed_at\030\004 \001(\0132\032.google.protobuf.Timestamp" +
-      "R\naccessedAt\"\233\001\n\023MediaAccessResponse\0223\n\007" +
-      "entries\030\001 \003(\0132\031.modl.v1.MediaAccessEntry" +
-      "R\007entries\022\031\n\010has_more\030\002 \001(\010R\007hasMore\022$\n\013" +
-      "next_cursor\030\003 \001(\tH\000R\nnextCursor\210\001\001B\016\n\014_n" +
-      "ext_cursor*\273\001\n\020MediaShareExpiry\022\"\n\036MEDIA" +
-      "_SHARE_EXPIRY_UNSPECIFIED\020\000\022\036\n\032MEDIA_SHA" +
-      "RE_EXPIRY_ONE_DAY\020\001\022!\n\035MEDIA_SHARE_EXPIR" +
-      "Y_SEVEN_DAYS\020\002\022\"\n\036MEDIA_SHARE_EXPIRY_THI" +
-      "RTY_DAYS\020\003\022\034\n\030MEDIA_SHARE_EXPIRY_NEVER\020\004" +
-      "*\222\001\n\017MediaAccessKind\022!\n\035MEDIA_ACCESS_KIN" +
-      "D_UNSPECIFIED\020\000\022\032\n\026MEDIA_ACCESS_KIND_PLA" +
-      "Y\020\001\022\036\n\032MEDIA_ACCESS_KIND_DOWNLOAD\020\002\022 \n\034M" +
-      "EDIA_ACCESS_KIND_TRANSCRIPT\020\003Be\n\025gg.modl" +
-      ".proto.modl.v1B\017MediaPanelProtoP\001\242\002\003MXX\252" +
-      "\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadat" +
-      "a\352\002\010Modl::V1b\006proto3"
+      "ryB\n\272H\007\202\001\004\020\001 \000R\006expiry\"m\n\030CreateMediaSha" +
+      "reResponse\022)\n\005share\030\001 \001(\0132\023.modl.v1.Medi" +
+      "aShareR\005share\022\024\n\005token\030\002 \001(\tR\005token\022\020\n\003u" +
+      "rl\030\003 \001(\tR\003url\"y\n\023MediaSharesResponse\022+\n\006" +
+      "shares\030\001 \003(\0132\023.modl.v1.MediaShareR\006share" +
+      "s\0225\n\010expiries\030\002 \003(\0162\031.modl.v1.MediaShare" +
+      "ExpiryR\010expiries\"\273\001\n\020MediaAccessEntry\022\031\n" +
+      "\010staff_id\030\001 \001(\tR\007staffId\022\035\n\nstaff_name\030\002" +
+      " \001(\tR\tstaffName\0220\n\006access\030\003 \001(\0162\030.modl.v" +
+      "1.MediaAccessKindR\006access\022;\n\013accessed_at" +
+      "\030\004 \001(\0132\032.google.protobuf.TimestampR\nacce" +
+      "ssedAt\"\233\001\n\023MediaAccessResponse\0223\n\007entrie" +
+      "s\030\001 \003(\0132\031.modl.v1.MediaAccessEntryR\007entr" +
+      "ies\022\031\n\010has_more\030\002 \001(\010R\007hasMore\022$\n\013next_c" +
+      "ursor\030\003 \001(\tH\000R\nnextCursor\210\001\001B\016\n\014_next_cu" +
+      "rsor*\273\001\n\020MediaShareExpiry\022\"\n\036MEDIA_SHARE" +
+      "_EXPIRY_UNSPECIFIED\020\000\022\036\n\032MEDIA_SHARE_EXP" +
+      "IRY_ONE_DAY\020\001\022!\n\035MEDIA_SHARE_EXPIRY_SEVE" +
+      "N_DAYS\020\002\022\"\n\036MEDIA_SHARE_EXPIRY_THIRTY_DA" +
+      "YS\020\003\022\034\n\030MEDIA_SHARE_EXPIRY_NEVER\020\004*\222\001\n\017M" +
+      "ediaAccessKind\022!\n\035MEDIA_ACCESS_KIND_UNSP" +
+      "ECIFIED\020\000\022\032\n\026MEDIA_ACCESS_KIND_PLAY\020\001\022\036\n" +
+      "\032MEDIA_ACCESS_KIND_DOWNLOAD\020\002\022 \n\034MEDIA_A" +
+      "CCESS_KIND_TRANSCRIPT\020\003Be\n\025gg.modl.proto" +
+      ".modl.v1B\017MediaPanelProtoP\001\242\002\003MXX\252\002\007Modl" +
+      ".V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Mo" +
+      "dl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -141,7 +140,7 @@ public final class MediaPanelProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_MediaSharesResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_MediaSharesResponse_descriptor,
-        new java.lang.String[] { "Shares", });
+        new java.lang.String[] { "Shares", "Expiries", });
     internal_static_modl_v1_MediaAccessEntry_descriptor =
       getDescriptor().getMessageType(4);
     internal_static_modl_v1_MediaAccessEntry_fieldAccessorTable = new
@@ -161,7 +160,6 @@ public final class MediaPanelProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.ExtensionRegistry registry =
         com.google.protobuf.ExtensionRegistry.newInstance();
     registry.add(com.buf.validate.ValidateProto.field);
-    registry.add(com.buf.validate.ValidateProto.message);
     com.google.protobuf.Descriptors.FileDescriptor
         .internalUpdateFileDescriptor(descriptor, registry);
   }

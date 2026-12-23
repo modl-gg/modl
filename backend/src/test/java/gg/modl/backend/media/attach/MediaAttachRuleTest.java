@@ -6,6 +6,7 @@ import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.serverkey.ServerKeyScope;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -17,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class MediaAttachRuleTest {
     private static final String TARGET = "00000000-0000-4000-8000-000000000001";
     private static final String OTHER = "00000000-0000-4000-8000-000000000002";
-    private static final AttachCandidate.Summary SUMMARY = new AttachCandidate.Summary("Target", 2_000, 1);
+    private static final AttachCandidate.Summary SUMMARY = new AttachCandidate.Summary("Target", 2_000, 1, Instant.EPOCH);
     private static final MinecraftCredential MEMBER = new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby");
 
     private final Map<String, AttachCandidate> clips = Map.of(

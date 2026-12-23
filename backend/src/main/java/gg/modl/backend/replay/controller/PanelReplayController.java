@@ -1,11 +1,11 @@
 package gg.modl.backend.replay.controller;
 
-import gg.modl.backend.media.controller.MediaFileResponses;
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
+import gg.modl.backend.media.controller.MediaFileResponses;
 import gg.modl.backend.replay.service.ReplayService;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.proto.modl.v1.PanelReplayResponse;

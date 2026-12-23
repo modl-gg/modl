@@ -15,8 +15,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.database.DatabaseUnavailableException.Reason;
+import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.hold.MediaHold;
 import gg.modl.backend.media.share.MediaShareRepository;
@@ -29,7 +29,6 @@ import gg.modl.backend.storage.service.StorageDeletion;
 import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
-import gg.modl.backend.ticket.repository.TicketRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -45,7 +44,6 @@ class MediaDeletionServiceTest {
     private final Server server = TestServers.server("server", "admin@example.com");
     private final List<String> heldInsideTheUnit = new ArrayList<>();
     private ReplayRepository replayRepository;
-    private TicketRepository ticketRepository;
     private TicketMediaRepository ticketMedia;
     private MediaShareRepository shares;
     private StorageDeletionService storageDeletionService;
@@ -55,7 +53,6 @@ class MediaDeletionServiceTest {
     @BeforeEach
     void setUp() {
         replayRepository = mock(ReplayRepository.class);
-        ticketRepository = mock(TicketRepository.class);
         ticketMedia = mock(TicketMediaRepository.class);
         shares = mock(MediaShareRepository.class);
         when(shares.deleteFor(any(), anyList())).thenReturn(0L);
@@ -66,7 +63,7 @@ class MediaDeletionServiceTest {
             Set<String> held = Set.copyOf(heldInsideTheUnit);
             return ids.stream().filter(held::contains).collect(Collectors.toSet());
         };
-        service = new MediaDeletionService(List.of(new ReplayRecords(replayRepository, ticketRepository)), ticketMedia, shares,
+        service = new MediaDeletionService(List.of(new ReplayRecords(replayRepository)), ticketMedia, shares,
             List.of(lateHold), storageDeletionService, unitOfWork);
     }
 
@@ -82,10 +79,9 @@ class MediaDeletionServiceTest {
         long deleted = service.deleteUnheld(server, MediaKind.REPLAY, List.of("r1", "r2"));
 
         assertEquals(2L, deleted);
-        InOrder order = inOrder(replayRepository, ticketMedia, ticketRepository, shares, storageDeletionService);
+        InOrder order = inOrder(replayRepository, ticketMedia, shares, storageDeletionService);
         order.verify(replayRepository).lockForDeletion(List.of("r1", "r2"));
         order.verify(ticketMedia).clear(MediaKind.REPLAY, List.of("r1", "r2"));
-        order.verify(ticketRepository).clearReplayReferences(List.of("r1", "r2"));
         order.verify(shares).deleteFor(MediaKind.REPLAY, List.of("r1", "r2"));
         order.verify(replayRepository).deleteByIds(List.of("r1", "r2"));
         order.verify(storageDeletionService).delete(server, List.of(R1_KEY, R2_KEY));
@@ -102,7 +98,7 @@ class MediaDeletionServiceTest {
         assertEquals(1L, service.deleteUnheld(server, MediaKind.REPLAY, List.of("r1", "r2")));
 
         verify(replayRepository).deleteByIds(List.of("r1"));
-        verify(ticketRepository).clearReplayReferences(List.of("r1"));
+        verify(ticketMedia).clear(MediaKind.REPLAY, List.of("r1"));
         verify(storageDeletionService).delete(server, List.of(R1_KEY));
     }
 
@@ -143,14 +139,14 @@ class MediaDeletionServiceTest {
         assertEquals(0L, service.deleteUnheld(server, MediaKind.REPLAY, List.of("gone")));
 
         verify(replayRepository, never()).deleteByIds(anyCollection());
-        verifyNoInteractions(ticketRepository, storageDeletionService);
+        verifyNoInteractions(storageDeletionService);
     }
 
     @Test
     void anEmptyBatchDoesNothing() {
         assertEquals(0L, service.deleteUnheld(server, MediaKind.REPLAY, List.of()));
 
-        verifyNoInteractions(storageDeletionService, replayRepository, ticketRepository);
+        verifyNoInteractions(storageDeletionService, replayRepository);
     }
 
     private static ReplayDocument replay(String id, String storageKey) {

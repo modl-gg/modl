@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -98,7 +99,7 @@ class HeldClipMinimizerTest {
         assertThat(minimizer.minimize(server, clip().build())).isFalse();
 
         verify(deletions, never()).delete(server, List.of(SOURCE_KEY));
-        verify(deletions).discard(eq(server), anyString());
+        verify(deletions).delete(eq(server), argThat(keys -> !keys.contains(SOURCE_KEY)));
     }
 
     private VoiceClip.VoiceClipBuilder clip() {

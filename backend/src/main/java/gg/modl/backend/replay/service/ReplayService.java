@@ -1,6 +1,5 @@
 package gg.modl.backend.replay.service;
 
-import gg.modl.backend.media.StoredMediaFile;
 import static gg.modl.backend.database.jooq.Tables.REPLAYS;
 
 import gg.modl.backend.content.CappedText;
@@ -11,6 +10,7 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.util.ByteFormatUtil;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
+import gg.modl.backend.media.StoredMediaFile;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
 import gg.modl.backend.replay.dto.InitReplayUploadResponse;

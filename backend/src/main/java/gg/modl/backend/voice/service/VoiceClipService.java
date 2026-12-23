@@ -63,16 +63,21 @@ public class VoiceClipService {
         }
         String targetUuid = UuidUtils.normalize(upload.targetUuid());
         String serverName = storable(credential.serverName(upload.serverName()), UNNAMED_SERVER);
-        String storageKey = StorageKeyUtils.buildKey(MediaCategory.VOICE, FILE_NAME, null);
-        storagePressure.reserve(server, storageKey, upload.sizeBytes());
-        UploadTarget target = presignReserved(storageKey, upload.sizeBytes());
         Optional<CaptureGrant> grant = requestId == null ? Optional.empty()
             : captureGrants.claim(MediaKind.VOICE, requestId, serverName, targetUuid);
         if (credential.isMemberOnly() && grant.isEmpty()) {
-            storageLimitPolicy.cancel(storageKey);
             throw VoiceFailures.captureRequestInvalid();
         }
+        String storageKey = StorageKeyUtils.buildKey(MediaCategory.VOICE, FILE_NAME, null);
         VoiceClip clip = pending(credential, upload, targetUuid, serverName, storageKey, grant);
+        UploadTarget target;
+        try {
+            storagePressure.reserve(server, storageKey, upload.sizeBytes());
+            target = presignReserved(storageKey, upload.sizeBytes());
+        } catch (RuntimeException e) {
+            grant.ifPresent(captureGrants::restore);
+            throw e;
+        }
         try {
             unitOfWork.write(() -> clips.insert(clip));
         } catch (RuntimeException e) {

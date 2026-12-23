@@ -22,6 +22,7 @@ public final class VoiceFailures {
     public static final String VOICE_EVIDENCE_DISABLED = "VOICE_EVIDENCE_DISABLED";
     public static final String VOICE_CLIP_NOT_PRESERVABLE = "VOICE_CLIP_NOT_PRESERVABLE";
     public static final String VOICE_CLIP_NOT_PRESERVED = "VOICE_CLIP_NOT_PRESERVED";
+    public static final String VOICE_CLIP_PRESERVED = "VOICE_CLIP_PRESERVED";
 
     private VoiceFailures() {
     }
@@ -64,6 +65,10 @@ public final class VoiceFailures {
 
     public static ConflictException notPreserved() {
         return new ConflictException("The voice clip is not preserved", VOICE_CLIP_NOT_PRESERVED);
+    }
+
+    public static ConflictException clipPreserved() {
+        return new ConflictException("A kept voice clip must be released before it is deleted", VOICE_CLIP_PRESERVED);
     }
 
     public static ResourceNotFoundException shareNotFound() {

@@ -13,10 +13,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.replay.data.ReplayDocument;
-import gg.modl.backend.replay.repository.JooqReplayRepository;
 import gg.modl.backend.media.upload.MediaConfirmation;
 import gg.modl.backend.media.upload.MediaValidationGate;
+import gg.modl.backend.replay.data.ReplayDocument;
+import gg.modl.backend.replay.repository.JooqReplayRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;

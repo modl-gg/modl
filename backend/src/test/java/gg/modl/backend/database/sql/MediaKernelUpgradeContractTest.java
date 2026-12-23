@@ -46,6 +46,8 @@ class MediaKernelUpgradeContractTest {
         assertThat(rows("SELECT ticket_id, media_kind, media_id, attached_at FROM modl_ticket_media WHERE ticket_id = 'T-20'"))
             .containsExactly("T-20|REPLAY|R-20|" + (CREATED + 20));
         assertThat(rows("SELECT COUNT(*) FROM modl_ticket_media WHERE ticket_id = 'T-21'")).containsExactly("0");
+        assertThat(rows("SELECT COUNT(*) FROM modl_tickets WHERE replay_url IS NOT NULL"))
+            .containsExactly("0");
         assertThat(rows("SELECT id, kind, media_id, token_hash, view_count FROM modl_media_shares ORDER BY id"))
             .containsExactly("S-1|REPLAY|R-1|" + "a".repeat(64) + "|3", "S-2|REPLAY|R-2|" + "b".repeat(64) + "|0");
     }
@@ -56,9 +58,10 @@ class MediaKernelUpgradeContractTest {
         for (int digit = 0; digit < 10; digit++) {
             statements.add("INSERT INTO modl_test_digits (n) VALUES (" + digit + ")");
         }
-        statements.add("INSERT INTO modl_tickets (id, type, status, public_access_key, replay_id, created_at, updated_at) SELECT "
+        statements.add("INSERT INTO modl_tickets (id, type, status, public_access_key, replay_id, replay_url, created_at, updated_at) SELECT "
             + "CONCAT('T-', " + NUMBER + "), 'player', 'open', CONCAT('key-', " + NUMBER + "), "
             + "CASE WHEN " + NUMBER + " % " + REPLAY_EVERY + " = 0 THEN CONCAT('R-', " + NUMBER + ") ELSE NULL END, "
+            + "CASE WHEN " + NUMBER + " % " + REPLAY_EVERY + " = 0 THEN CONCAT('/replay?id=R-', " + NUMBER + ") ELSE NULL END, "
             + CREATED + " + " + NUMBER + ", " + CREATED + " FROM "
             + "modl_test_digits d0 CROSS JOIN modl_test_digits d1 CROSS JOIN modl_test_digits d2 CROSS JOIN modl_test_digits d3 "
             + "CROSS JOIN modl_test_digits d4 CROSS JOIN modl_test_digits d5");

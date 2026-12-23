@@ -67,4 +67,19 @@ public interface TicketMediaOrBuilder extends
    * @return The trackCount.
    */
   int getTrackCount();
+
+  /**
+   * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+   * @return Whether the capturedAt field is set.
+   */
+  boolean hasCapturedAt();
+  /**
+   * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+   * @return The capturedAt.
+   */
+  com.google.protobuf.Timestamp getCapturedAt();
+  /**
+   * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+   */
+  com.google.protobuf.TimestampOrBuilder getCapturedAtOrBuilder();
 }

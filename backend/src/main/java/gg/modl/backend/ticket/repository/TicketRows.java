@@ -27,10 +27,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 import org.jooq.Field;
 import org.jooq.TableField;
 import org.jooq.impl.DSL;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.core.type.TypeReference;
 
 final class TicketRows {
@@ -68,7 +68,6 @@ final class TicketRows {
             TextLimits.requireIfPresent(TICKETS.APPEAL_WORKFLOW_STATUS, idOf(ticket.getAppealWorkflowStatus())));
         row.setAppealPunishmentId(appealPunishmentId(ticket.getData()));
         row.setReplayUrl(ticket.getReplayUrl());
-        row.setReplayId(reference(TICKETS.REPLAY_ID, ticket.getReplayId()));
         row.setPublicAccessKey(TextLimits.require(TICKETS.PUBLIC_ACCESS_KEY, ticket.getPublicAccessKey()));
         row.setFormDataJson(json.writeIfPresent(ticket.getFormData()));
         row.setDataJson(json.writeIfPresent(ticket.getData()));
@@ -160,7 +159,6 @@ final class TicketRows {
             .emailAuthEnabled(row.getEmailAuthEnabled())
             .appealWorkflowStatus(workflowStatus(row.getAppealWorkflowStatus()))
             .replayUrl(row.getReplayUrl())
-            .replayId(row.getReplayId())
             .publicAccessKey(row.getPublicAccessKey())
             .formData(json.read(row.getFormDataJson(), MAP))
             .data(json.read(row.getDataJson(), MAP))
@@ -194,7 +192,6 @@ final class TicketRows {
             .hidden(row.getIsHidden())
             .appealWorkflowStatus(workflowStatus(row.getAppealWorkflowStatus()))
             .appealPunishmentId(row.getAppealPunishmentId())
-            .replayId(row.getReplayId())
             .publicAccessKey(row.getPublicAccessKey())
             .replyCount(row.getReplyCount())
             .lastReply(lastReply == null ? null : reply(lastReply))

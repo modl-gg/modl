@@ -22,7 +22,6 @@ import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketAttachmentLimits;
 import gg.modl.backend.ticket.service.TicketMessages;
-import org.jspecify.annotations.Nullable;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -38,6 +37,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 
 public final class TicketMapper {
     private static final String IMPORTED_ORIGINAL = "importedOriginal";
@@ -51,13 +51,11 @@ public final class TicketMapper {
 
     private final ImportContext context;
     private final ImportFit fit;
-    private final Function<String, String> replayLinks;
     private final Function<Ticket, String> accessKeys;
 
-    public TicketMapper(ImportContext context, Function<String, String> replayLinks, Function<Ticket, String> accessKeys) {
+    public TicketMapper(ImportContext context, Function<Ticket, String> accessKeys) {
         this.context = context;
         this.fit = context.fit();
-        this.replayLinks = replayLinks;
         this.accessKeys = accessKeys;
     }
 
@@ -115,8 +113,6 @@ public final class TicketMapper {
             .updatedAt(Objects.requireNonNullElse(source.instant("updatedAt"), created))
             .formData(source.document("formData").map(document -> context.urls().rewriteUntrustedMap(document.fields())).orElse(null))
             .data(data)
-            .replayId(replayId)
-            .replayUrl(replayId == null ? null : replayLinks.apply(replayId))
             .replies(replies(threadReplies(source.documents("replies")), id, created))
             .notes(notes(source.documents("notes"), staffNoteReplies(source.documents("replies")), created))
             .chatMessages(chatMessages(source.list("chatMessages")))
@@ -124,7 +120,7 @@ public final class TicketMapper {
             .build();
         ticket.setPublicAccessKey(accessKeys.apply(ticket));
         context.issues().imported(ImportSubject.TICKETS);
-        return Optional.of(new SourcedTicket(sourceId, id, ticket));
+        return Optional.of(new SourcedTicket(sourceId, id, ticket, replayId));
     }
 
     private void mapPunishmentReferences(Map<String, Object> data) {
@@ -320,6 +316,6 @@ public final class TicketMapper {
         return uuid == null ? null : uuid.toString();
     }
 
-    public record SourcedTicket(String sourceId, String mappedId, Ticket ticket) {
+    public record SourcedTicket(String sourceId, String mappedId, Ticket ticket, @Nullable String replayId) {
     }
 }

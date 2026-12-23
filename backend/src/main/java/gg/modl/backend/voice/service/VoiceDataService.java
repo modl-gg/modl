@@ -78,8 +78,15 @@ public class VoiceDataService {
     public VoiceDataPurge purge(Server server, @Nullable String actorEmail, String playerUuid, String reason) {
         String uuid = UuidUtils.normalize(playerUuid);
         PurgeTally tally = new PurgeTally();
-        forEachInvolvedPage(uuid, page -> purgePage(server, uuid, page, tally));
-        auditor.recordModerationAction(server, actorEmail, "Purged the voice data of " + uuid + ": " + reason);
+        boolean finished = false;
+        try {
+            forEachInvolvedPage(uuid, page -> purgePage(server, uuid, page, tally));
+            finished = true;
+        } finally {
+            auditor.recordModerationAction(server, actorEmail, (finished ? "Purged" : "Partly purged") + " the voice data of " + uuid
+                + " (" + tally.deleted + " deleted, " + tally.rewritten + " rewritten, " + tally.preserved + " kept, "
+                + tally.failed + " failed): " + reason);
+        }
         return new VoiceDataPurge(tally.deleted, tally.rewritten, tally.preserved, tally.failed);
     }
 

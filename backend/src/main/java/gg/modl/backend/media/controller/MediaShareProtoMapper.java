@@ -14,6 +14,7 @@ import gg.modl.proto.modl.v1.CreateMediaShareResponse;
 import gg.modl.proto.modl.v1.MediaSharesResponse;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 public final class MediaShareProtoMapper {
     private MediaShareProtoMapper() {
@@ -40,10 +41,20 @@ public final class MediaShareProtoMapper {
             .build();
     }
 
-    public static MediaSharesResponse toList(List<MediaShare> shares) {
+    public static MediaSharesResponse toList(List<MediaShare> shares, Set<MediaShareExpiry> expiries) {
         MediaSharesResponse.Builder response = MediaSharesResponse.newBuilder();
         shares.forEach(share -> response.addShares(toProto(share)));
+        expiries.stream().sorted().forEach(expiry -> response.addExpiries(toProto(expiry)));
         return response.build();
+    }
+
+    public static gg.modl.proto.modl.v1.MediaShareExpiry toProto(MediaShareExpiry expiry) {
+        return switch (expiry) {
+            case ONE_DAY -> gg.modl.proto.modl.v1.MediaShareExpiry.MEDIA_SHARE_EXPIRY_ONE_DAY;
+            case SEVEN_DAYS -> gg.modl.proto.modl.v1.MediaShareExpiry.MEDIA_SHARE_EXPIRY_SEVEN_DAYS;
+            case THIRTY_DAYS -> gg.modl.proto.modl.v1.MediaShareExpiry.MEDIA_SHARE_EXPIRY_THIRTY_DAYS;
+            case NEVER -> gg.modl.proto.modl.v1.MediaShareExpiry.MEDIA_SHARE_EXPIRY_NEVER;
+        };
     }
 
     public static gg.modl.proto.modl.v1.MediaKind toProto(MediaKind kind) {

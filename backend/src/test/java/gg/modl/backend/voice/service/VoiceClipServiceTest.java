@@ -24,6 +24,7 @@ import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.StorageLimitExceededException;
 import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.UploadTarget;
 import gg.modl.backend.support.ImmediateUnitOfWork;
@@ -56,6 +57,7 @@ class VoiceClipServiceTest {
     private CaptureGrants captureGrants;
     private StorageLimitPolicy limits;
     private VoiceChatSettingsStore voiceChat;
+    private VoiceStoragePressure pressure;
     private VoiceClipService service;
 
     @BeforeEach
@@ -70,7 +72,8 @@ class VoiceClipServiceTest {
         ObjectStorage storage = mock(ObjectStorage.class);
         when(storage.presignUpload(anyString(), anyString(), anyLong()))
             .thenReturn(new UploadTarget("https://storage.example/upload", "PUT", Map.of(), NOW.plus(UploadTarget.VALIDITY)));
-        service = new VoiceClipService(clips, captureGrants, voiceChat, mock(VoiceStoragePressure.class), limits, storage,
+        pressure = mock(VoiceStoragePressure.class);
+        service = new VoiceClipService(clips, captureGrants, voiceChat, pressure, limits, storage,
             new ImmediateUnitOfWork(), clock);
     }
 
@@ -115,10 +118,24 @@ class VoiceClipServiceTest {
     }
 
     @Test
-    void aRefusedGrantReleasesTheReservedSpace() {
+    void aRefusedGrantReservesNoSpace() {
         assertThatThrownBy(() -> service.initUpload(server, MEMBER, upload("request-1"))).isInstanceOf(ForbiddenException.class);
 
-        verify(limits).cancel(anyString());
+        verify(pressure, never()).reserve(any(), anyString(), anyLong());
+        verify(clips, never()).insert(any());
+    }
+
+    @Test
+    void aFailedReservationRestoresTheGrant() {
+        CaptureGrant grant = new CaptureGrant(MediaKind.VOICE, "request-1", "lobby", VoiceTestClips.TARGET,
+            CaptureRequesterKind.CORE, "staff-uuid");
+        when(captureGrants.claim(MediaKind.VOICE, "request-1", "lobby", VoiceTestClips.TARGET)).thenReturn(Optional.of(grant));
+        doThrow(new StorageLimitExceededException("full")).when(pressure).reserve(any(), anyString(), anyLong());
+
+        assertThatThrownBy(() -> service.initUpload(server, MEMBER, upload("request-1")))
+            .isInstanceOf(StorageLimitExceededException.class);
+
+        verify(captureGrants).restore(grant);
         verify(clips, never()).insert(any());
     }
 

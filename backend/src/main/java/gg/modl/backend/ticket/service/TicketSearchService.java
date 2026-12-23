@@ -1,7 +1,9 @@
 package gg.modl.backend.ticket.service;
 
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.PaginationHelper;
 import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
@@ -13,8 +15,6 @@ import gg.modl.backend.ticket.repository.TicketSearchFilter;
 import gg.modl.backend.ticket.repository.TicketSearchPage;
 import gg.modl.backend.ticket.repository.TicketSortOption;
 import gg.modl.backend.ticket.repository.TicketSummary;
-import gg.modl.backend.infrastructure.exception.ValidationException;
-import gg.modl.backend.media.MediaKind;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;

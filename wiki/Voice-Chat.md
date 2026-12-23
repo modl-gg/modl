@@ -38,7 +38,7 @@ Listen on a ticket opens the clip: one lane per speaker on a shared timeline, th
 | Keep clip, release clip | owner |
 | Delete clip | `punishment.modify` |
 
-Keep, release, and delete take a reason and are audited. Only a fully uploaded clip can be kept. A kept clip is never deleted or reduced by retention until it is released.
+Keep, release, and delete take a reason and are audited. Only a fully uploaded clip can be kept. A kept clip cannot be deleted, by staff or by retention, and is never reduced until it is released.
 
 ## Sharing
 

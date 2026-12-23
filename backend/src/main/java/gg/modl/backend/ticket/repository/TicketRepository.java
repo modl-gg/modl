@@ -4,13 +4,13 @@ import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
-import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 public interface TicketRepository {
     boolean insertIfAbsent(Ticket ticket);
@@ -33,7 +33,7 @@ public interface TicketRepository {
 
     List<Ticket> findRecentByCreator(String creatorUuid, int limit);
 
-    List<Ticket> findPlayerTicketsWithReplayUrl(String playerUuid, int limit);
+    List<Ticket> findPlayerTicketsWithReplay(String playerUuid, int limit);
 
     List<Ticket> findAppealsByPunishmentId(String punishmentId);
 
@@ -65,7 +65,6 @@ public interface TicketRepository {
 
     void updateHeader(String id, int expectedVersion, TicketHeaderPatch patch);
 
-    long clearReplayReferences(Collection<String> replayIds);
 
     Map<String, TicketReply> firstReplies(Collection<String> ticketIds);
 

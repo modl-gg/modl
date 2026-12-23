@@ -101,13 +101,13 @@ public class PanelVoiceClipController {
     @GetMapping("/shares")
     @RequiresPanelPermission(rule = PanelAccessRule.PLAYER_VIEW_WITH_PERMISSION, value = PermissionService.VOICE_SHARE)
     public MediaSharesResponse listShares(@PathVariable String clipId) {
-        return MediaShareProtoMapper.toList(shares.list(clipId));
+        return MediaShareProtoMapper.toList(shares.list(clipId), shares.expiries());
     }
 
     @DeleteMapping("/shares/{shareId}")
     @RequiresPanelPermission(rule = PanelAccessRule.PLAYER_VIEW_WITH_PERMISSION, value = PermissionService.VOICE_SHARE)
     public MediaSharesResponse revokeShare(@PathVariable String clipId, @PathVariable String shareId, HttpServletRequest request) {
         return MediaShareProtoMapper.toList(shares.revoke(RequestUtil.getRequestServer(request),
-            RequestUtil.requireSessionEmail(request), clipId, shareId));
+            RequestUtil.requireSessionEmail(request), clipId, shareId), shares.expiries());
     }
 }

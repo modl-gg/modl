@@ -1,14 +1,14 @@
 package gg.modl.backend.infrastructure.filter;
 
-import gg.modl.backend.auth.controller.PanelAuthController;
-import gg.modl.backend.auth.controller.PasswordAuthController;
-import gg.modl.backend.auth.controller.SecondFactorSignInController;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.auth.controller.PanelAuthController;
+import gg.modl.backend.auth.controller.PasswordAuthController;
+import gg.modl.backend.auth.controller.SecondFactorSignInController;
 import gg.modl.backend.auth.controller.WebAuthnController;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.infrastructure.authorization.PanelAccessPolicyResolver;

@@ -1,7 +1,5 @@
 package gg.modl.backend.ticket.service;
 
-import gg.modl.backend.ticket.service.TicketMediaViews;
-import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -18,6 +16,8 @@ import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
+import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.service.TicketMediaViews;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;

@@ -56,6 +56,10 @@ CREATE INDEX modl_idx_ticket_media_media ON modl_ticket_media (media_kind, media
 INSERT INTO modl_ticket_media (ticket_id, media_kind, media_id, attached_at)
 SELECT id, 'REPLAY', replay_id, created_at FROM modl_tickets WHERE replay_id IS NOT NULL AND replay_id <> '';
 
+UPDATE modl_tickets SET replay_url = NULL WHERE replay_id IS NOT NULL AND replay_id <> '';
+DROP INDEX modl_idx_tickets_replay;
+ALTER TABLE modl_tickets DROP COLUMN replay_id;
+
 CREATE TABLE modl_media_shares (
     id VARCHAR(36) COLLATE "C" NOT NULL PRIMARY KEY,
     kind VARCHAR(16) COLLATE "C" NOT NULL CHECK (kind IN ('REPLAY', 'VOICE')),

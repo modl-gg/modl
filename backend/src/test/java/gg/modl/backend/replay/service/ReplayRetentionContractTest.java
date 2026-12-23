@@ -20,22 +20,21 @@ import gg.modl.backend.database.jooq.tables.records.PunishmentModificationsRecor
 import gg.modl.backend.database.jooq.tables.records.PunishmentTicketsRecord;
 import gg.modl.backend.database.jooq.tables.records.PunishmentsRecord;
 import gg.modl.backend.database.jooq.tables.records.ReplaysRecord;
-import gg.modl.backend.database.jooq.tables.records.TicketsRecord;
-import gg.modl.backend.player.data.punishment.PunishmentModificationType;
-import gg.modl.backend.player.data.punishment.PunishmentState;
-import gg.modl.backend.player.repository.JooqPunishmentRepository;
-import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.database.jooq.tables.records.TicketMediaRecord;
+import gg.modl.backend.database.jooq.tables.records.TicketsRecord;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.deletion.MediaDeletionService;
 import gg.modl.backend.media.hold.ActivePunishmentMediaHold;
 import gg.modl.backend.media.hold.MediaHold;
 import gg.modl.backend.media.hold.OpenShareMediaHold;
 import gg.modl.backend.media.hold.OpenTicketMediaHold;
-import gg.modl.backend.media.share.MediaShare;
-import gg.modl.backend.ticket.repository.JooqTicketMediaRepository;
-import gg.modl.backend.replay.repository.JooqReplayRepository;
 import gg.modl.backend.media.share.JooqMediaShareRepository;
+import gg.modl.backend.media.share.MediaShare;
+import gg.modl.backend.player.data.punishment.PunishmentModificationType;
+import gg.modl.backend.player.data.punishment.PunishmentState;
+import gg.modl.backend.player.repository.JooqPunishmentRepository;
+import gg.modl.backend.replay.data.ReplayDocument;
+import gg.modl.backend.replay.repository.JooqReplayRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.ReplayRetentionSettings;
 import gg.modl.backend.settings.service.ReplayRetentionSettingsService;
@@ -46,7 +45,7 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
-import gg.modl.backend.ticket.repository.JooqTicketRepository;
+import gg.modl.backend.ticket.repository.JooqTicketMediaRepository;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -160,8 +159,7 @@ class ReplayRetentionContractTest {
             assertThat(task(database).purge(server, NOW)).isEqualTo(1);
 
             assertThat(storedReplayIds(database)).isEmpty();
-            assertThat(database.dsl().select(TICKETS.REPLAY_ID).from(TICKETS).fetchSingle().value1()).isNull();
-            assertThat(database.dsl().select(TICKETS.REPLAY_URL).from(TICKETS).fetchSingle().value1()).isNull();
+            assertThat(database.dsl().fetchCount(TICKET_MEDIA)).isZero();
             assertThat(deletedObjects).isEmpty();
         }
     }
@@ -193,8 +191,6 @@ class ReplayRetentionContractTest {
 
     private ReplayRetentionTask task(SqlTestDatabase database) {
         JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows());
-        JooqTicketRepository tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(),
-            database.childRows(), database.jsonColumns());
         JooqPunishmentRepository punishments = new JooqPunishmentRepository(database.dsl(), database.unitOfWork(),
             database.insertIfAbsent(), database.childRows(), database.jsonColumns());
         ReplayRetentionSettingsService settings = mock(ReplayRetentionSettingsService.class);
@@ -211,7 +207,7 @@ class ReplayRetentionContractTest {
         List<MediaHold> holds = List.of(new OpenTicketMediaHold(ticketMedia),
             new ActivePunishmentMediaHold(ticketMedia, punishments, database.clock()),
             new OpenShareMediaHold(shares, database.clock()));
-        MediaDeletionService deletion = new MediaDeletionService(List.of(new ReplayRecords(replays, tickets)), ticketMedia, shares,
+        MediaDeletionService deletion = new MediaDeletionService(List.of(new ReplayRecords(replays)), ticketMedia, shares,
             holds, storage, database.unitOfWork());
         return new ReplayRetentionTask(settings, replays, deletion);
     }
@@ -256,8 +252,6 @@ class ReplayRetentionContractTest {
             ticket.setId("ticket-" + id);
             ticket.setType("report");
             ticket.setStatus(ticketStatus);
-            ticket.setReplayId(id);
-            ticket.setReplayUrl("/replay?id=" + id);
             ticket.setPublicAccessKey("access-" + id);
             ticket.setCreatedAt(EXPIRED);
             ticket.setUpdatedAt(EXPIRED);

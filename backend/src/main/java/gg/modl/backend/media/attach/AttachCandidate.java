@@ -1,6 +1,7 @@
 package gg.modl.backend.media.attach;
 
 import gg.modl.backend.media.MediaStatus;
+import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 public record AttachCandidate(String mediaId, MediaStatus status, @Nullable String targetUuid, Provenance provenance,
@@ -15,6 +16,6 @@ public record AttachCandidate(String mediaId, MediaStatus status, @Nullable Stri
     public record Captured(@Nullable String uploaderKeyId, @Nullable String captureRequestId) implements Provenance {
     }
 
-    public record Summary(@Nullable String targetName, int durationMs, int trackCount) {
+    public record Summary(@Nullable String targetName, int durationMs, int trackCount, Instant capturedAt) {
     }
 }

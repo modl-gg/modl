@@ -47,9 +47,9 @@ import gg.modl.proto.modl.v1.TicketMedia;
 import gg.modl.proto.modl.v1.TicketSubscriptionsResponse;
 import gg.modl.proto.modl.v1.TicketTagsResponse;
 import gg.modl.proto.modl.v1.VoiceEvidenceQuote;
-import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 public final class PanelTicketProtoMapper {
     private PanelTicketProtoMapper() {
@@ -102,6 +102,7 @@ public final class PanelTicketProtoMapper {
             .setTargetName(media.targetName() == null ? "" : media.targetName())
             .setDurationMs(media.durationMs())
             .setTrackCount(media.trackCount())
+            .setCapturedAt(toTimestamp(media.capturedAt()))
             .build();
     }
 

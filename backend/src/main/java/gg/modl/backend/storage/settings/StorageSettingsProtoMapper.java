@@ -18,9 +18,9 @@ import gg.modl.proto.modl.v1.StorageTransferView;
 import gg.modl.proto.modl.v1.StorageUsageGroupKind;
 import gg.modl.proto.modl.v1.StorageUsageGroupView;
 import gg.modl.proto.modl.v1.TestS3ConnectionResponse;
-import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 final class StorageSettingsProtoMapper {
     private StorageSettingsProtoMapper() {

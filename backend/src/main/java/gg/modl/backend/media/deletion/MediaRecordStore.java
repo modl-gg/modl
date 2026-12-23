@@ -15,7 +15,4 @@ public interface MediaRecordStore {
     long deleteByIds(Collection<String> mediaIds);
 
     List<String> idsByStorageKeys(Collection<String> storageKeys);
-
-    default void detachFromTickets(Collection<String> mediaIds) {
-    }
 }

@@ -1,13 +1,13 @@
 package gg.modl.backend.replay.repository;
 
+import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
-import gg.modl.backend.media.upload.MediaUploadClaim;
-import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 public interface ReplayRepository {
     void insert(ReplayDocument replay);

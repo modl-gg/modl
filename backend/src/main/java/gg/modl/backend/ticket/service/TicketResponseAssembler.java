@@ -1,5 +1,6 @@
 package gg.modl.backend.ticket.service;
 
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
@@ -35,7 +36,10 @@ public class TicketResponseAssembler {
 
     public List<TicketResponse> toTicketResponses(Server server, List<Ticket> tickets) {
         Map<String, String> staffAvatars = staffAvatars(tickets);
-        return tickets.stream().map(ticket -> toTicketResponse(ticket, staffAvatars, List.of())).toList();
+        Map<String, List<TicketMediaView>> media = mediaViews.ofTickets(tickets.stream().map(Ticket::getId).toList());
+        return tickets.stream()
+            .map(ticket -> toTicketResponse(ticket, staffAvatars, media.getOrDefault(ticket.getId(), List.of())))
+            .toList();
     }
 
     private static TicketCategory typeOrSupport(Ticket ticket) {
@@ -75,11 +79,16 @@ public class TicketResponseAssembler {
             ticket.getAiAnalysis(),
             ticket.isEmailAuthEnabled(),
             ticket.isHidden(),
-            ticketPublicLinks.replay(ticket),
+            ticketPublicLinks.replay(ticket, firstReplayId(media)),
             ticket.getAssignedTo(),
             ticketPublicLinks.of(ticket),
             media
         );
+    }
+
+    @Nullable
+    private static String firstReplayId(List<TicketMediaView> media) {
+        return media.stream().filter(view -> view.kind() == MediaKind.REPLAY).map(TicketMediaView::id).findFirst().orElse(null);
     }
 
     @Nullable

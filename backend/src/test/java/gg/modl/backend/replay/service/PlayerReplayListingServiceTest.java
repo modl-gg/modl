@@ -16,6 +16,7 @@ import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.service.StorageMetadataService;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.service.TicketPublicLinks;
 import java.time.Instant;
@@ -55,7 +56,7 @@ class PlayerReplayListingServiceTest {
             objectStorage,
             storageMetadataService,
             ticketRepository,
-            new TicketPublicLinks(mock(PublicUrls.class))
+            new TicketPublicLinks(mock(PublicUrls.class), mock(TicketMediaRepository.class))
         );
         server = TestServers.server("server", "admin@example.com");
     }
@@ -108,7 +109,7 @@ class PlayerReplayListingServiceTest {
         when(storageMetadataService.existingKeys(eq(server), any())).thenReturn(Set.of(REPLAY_1_KEY));
         when(objectStorage.keyFromPublicUrl(REPLAY_1_URL))
             .thenReturn(Optional.of(REPLAY_1_KEY));
-        when(ticketRepository.findPlayerTicketsWithReplayUrl(normalizedPlayerUuid, 100))
+        when(ticketRepository.findPlayerTicketsWithReplay(normalizedPlayerUuid, 100))
             .thenReturn(List.of(duplicateUrlTicket, duplicateRawIdTicket, duplicateQueryIdTicket, fallbackTicket));
 
         List<PlayerReplayResponse> replays = listingService.listPlayerReplays(server, requestedPlayerUuid);
@@ -128,7 +129,7 @@ class PlayerReplayListingServiceTest {
 
         when(replayRepository.findByTargetUuid(playerUuid, 100)).thenReturn(List.of(orphaned));
         when(storageMetadataService.existingKeys(eq(server), any())).thenReturn(Set.of());
-        when(ticketRepository.findPlayerTicketsWithReplayUrl(playerUuid, 100)).thenReturn(List.of());
+        when(ticketRepository.findPlayerTicketsWithReplay(playerUuid, 100)).thenReturn(List.of());
 
         List<PlayerReplayResponse> replays = listingService.listPlayerReplays(server, playerUuid);
 
@@ -142,7 +143,7 @@ class PlayerReplayListingServiceTest {
 
         when(replayRepository.findByTargetUuid(playerUuid, 100)).thenReturn(List.of(replay));
         when(storageMetadataService.existingKeys(eq(server), any())).thenReturn(Set.of(REPLAY_1_KEY));
-        when(ticketRepository.findPlayerTicketsWithReplayUrl(playerUuid, 100)).thenReturn(List.of());
+        when(ticketRepository.findPlayerTicketsWithReplay(playerUuid, 100)).thenReturn(List.of());
 
         List<PlayerReplayResponse> replays = listingService.listPlayerReplays(server, playerUuid);
 
@@ -164,7 +165,7 @@ class PlayerReplayListingServiceTest {
 
         when(replayRepository.findByTargetUuid(playerUuid, 100)).thenReturn(List.of(orphaned));
         when(storageMetadataService.existingKeys(eq(server), any())).thenReturn(Set.of());
-        when(ticketRepository.findPlayerTicketsWithReplayUrl(playerUuid, 100)).thenReturn(List.of(ticket));
+        when(ticketRepository.findPlayerTicketsWithReplay(playerUuid, 100)).thenReturn(List.of(ticket));
 
         List<PlayerReplayResponse> replays = listingService.listPlayerReplays(server, playerUuid);
 

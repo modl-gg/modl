@@ -1,8 +1,8 @@
 package gg.modl.backend.ticket.repository;
 
 import gg.modl.backend.media.MediaKind;
-import org.jspecify.annotations.Nullable;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 public record TicketSearchFilter(
     @Nullable String search,

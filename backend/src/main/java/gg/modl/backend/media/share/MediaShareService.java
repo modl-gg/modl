@@ -109,6 +109,10 @@ public class MediaShareService {
         }
     }
 
+    public Set<MediaShareExpiry> expiries(MediaKind kind) {
+        return media(kind).expiries();
+    }
+
     public List<MediaShare> list(MediaKind kind, String mediaId, Supplier<RuntimeException> notFound) {
         ShareSubject subject = media(kind).shareable(mediaId).orElseThrow(notFound);
         return shares.listFor(kind, subject.mediaId());

@@ -19,19 +19,17 @@ import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
-import gg.modl.backend.ticket.repository.TicketRepository;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
-import org.springframework.beans.factory.ObjectProvider;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 
 class MediaRecordPurgerTest {
     private static final String R1_KEY = StorageNamespace.KEY_PREFIX + "replays/r1.modlreplay";
     private static final String EVIDENCE_KEY = StorageNamespace.KEY_PREFIX + "evidence/e1.png";
 
     private ReplayRepository replayRepository;
-    private TicketRepository ticketRepository;
     private TicketMediaRepository ticketMedia;
     private StorageDeletionService storageDeletion;
     private MediaDeletionService deletion;
@@ -42,13 +40,12 @@ class MediaRecordPurgerTest {
     @BeforeEach
     void setUp() {
         replayRepository = mock(ReplayRepository.class);
-        ticketRepository = mock(TicketRepository.class);
         ticketMedia = mock(TicketMediaRepository.class);
         MediaShareRepository shares = mock(MediaShareRepository.class);
         when(shares.deleteFor(any(), anyList())).thenReturn(0L);
         unitOfWork = new ImmediateUnitOfWork();
         storageDeletion = mock(StorageDeletionService.class);
-        deletion = new MediaDeletionService(List.of(new ReplayRecords(replayRepository, ticketRepository)), ticketMedia, shares,
+        deletion = new MediaDeletionService(List.of(new ReplayRecords(replayRepository)), ticketMedia, shares,
             List.of(), storageDeletion, unitOfWork);
         ObjectProvider<MediaDeletionService> provider = mock();
         when(provider.getObject()).thenReturn(deletion);
@@ -66,7 +63,6 @@ class MediaRecordPurgerTest {
 
         verify(replayRepository).findByStorageKeys(List.of(R1_KEY));
         verify(replayRepository).deleteByIds(List.of("r1"));
-        verify(ticketRepository).clearReplayReferences(List.of("r1"));
         verify(ticketMedia).clear(MediaKind.REPLAY, List.of("r1"));
         verify(storageDeletion, never()).delete(any(), anyList());
     }
@@ -105,7 +101,7 @@ class MediaRecordPurgerTest {
         purger.onStoredObjectsDeleted(server, List.of(R1_KEY));
 
         verify(replayRepository, never()).deleteByIds(any());
-        verify(ticketRepository, never()).clearReplayReferences(any());
+        verify(ticketMedia, never()).clear(any(), any());
     }
 
     @Test

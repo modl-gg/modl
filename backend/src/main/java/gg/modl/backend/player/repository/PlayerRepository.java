@@ -3,13 +3,13 @@ package gg.modl.backend.player.repository;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNotification;
-import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 public interface PlayerRepository {
     Optional<Player> findByMinecraftUuid(String uuid, PlayerParts... parts);

@@ -646,7 +646,6 @@ table modl_tickets
   column appeal_workflow_status VARCHAR(32) String null
   column appeal_punishment_id VARCHAR(64) String null
   column replay_url CLOB String null
-  column replay_id VARCHAR(64) String null
   column public_access_key VARCHAR(128) String not null
   column form_data_json CLOB String null
   column data_json CLOB String null
@@ -663,7 +662,6 @@ table modl_tickets
   index modl_idx_tickets_created (created_at)
   index modl_idx_tickets_creator_created (creator_uuid, created_at)
   index modl_idx_tickets_locked_created (is_locked, created_at)
-  index modl_idx_tickets_replay (replay_id)
   index modl_idx_tickets_reported_created (reported_player_uuid, created_at)
   index modl_idx_tickets_status_created (status, created_at)
   index modl_idx_tickets_type_created (type, created_at)

@@ -4,6 +4,7 @@ import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import static gg.modl.backend.database.jooq.Tables.TICKET_MEDIA;
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.mapping;
+import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toSet;
 
 import gg.modl.backend.database.InClauseChunks;
@@ -14,6 +15,7 @@ import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.ticket.data.TicketMedia;
 import gg.modl.backend.ticket.data.TicketStatus;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -40,14 +42,19 @@ public class JooqTicketMediaRepository implements TicketMediaRepository {
 
     @Override
     public List<TicketMedia> listByTicket(String ticketId) {
-        if (!TextLimits.canMatch(TICKET_MEDIA.TICKET_ID, ticketId)) {
-            return List.of();
-        }
-        return dsl.selectFrom(TICKET_MEDIA)
-            .where(TICKET_MEDIA.TICKET_ID.eq(ticketId))
-            .orderBy(TICKET_MEDIA.ATTACHED_AT, TICKET_MEDIA.MEDIA_KIND, TICKET_MEDIA.MEDIA_ID)
-            .fetch(row -> new TicketMedia(row.getTicketId(), MediaKind.fromId(row.getMediaKind()).orElseThrow(), row.getMediaId(),
-                row.getAttachedAt()));
+        return listByTickets(List.of(ticketId)).getOrDefault(ticketId, List.of());
+    }
+
+    @Override
+    public Map<String, List<TicketMedia>> listByTickets(Collection<String> ticketIds) {
+        List<String> keys = ticketIds.stream().filter(id -> TextLimits.canMatch(TICKET_MEDIA.TICKET_ID, id)).distinct().sorted().toList();
+        return InClauseChunks.<String, TicketMedia>collect(keys, chunk -> dsl.selectFrom(TICKET_MEDIA)
+                .where(TICKET_MEDIA.TICKET_ID.in(chunk))
+                .orderBy(TICKET_MEDIA.TICKET_ID, TICKET_MEDIA.ATTACHED_AT, TICKET_MEDIA.MEDIA_KIND, TICKET_MEDIA.MEDIA_ID)
+                .fetch(row -> new TicketMedia(row.getTicketId(), MediaKind.fromId(row.getMediaKind()).orElseThrow(), row.getMediaId(),
+                    row.getAttachedAt())))
+            .stream()
+            .collect(groupingBy(TicketMedia::ticketId, LinkedHashMap::new, toList()));
     }
 
     @Override

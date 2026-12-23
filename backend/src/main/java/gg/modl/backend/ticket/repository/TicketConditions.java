@@ -16,9 +16,9 @@ import gg.modl.backend.ticket.util.TicketAssigneeUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 import org.jooq.Condition;
 import org.jooq.impl.DSL;
+import org.jspecify.annotations.Nullable;
 
 final class TicketConditions {
     private static final String FILTER_ALL = "all";
@@ -42,7 +42,7 @@ final class TicketConditions {
             media(filter.media()));
     }
 
-    private static Condition media(List<MediaKind> kinds) {
+    static Condition media(List<MediaKind> kinds) {
         if (kinds.isEmpty()) {
             return DSL.noCondition();
         }

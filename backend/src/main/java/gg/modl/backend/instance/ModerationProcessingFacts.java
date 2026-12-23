@@ -29,7 +29,7 @@ public class ModerationProcessingFacts {
         String transcriptionProvider = voice.processingActive()
             ? transcription.usable().map(connection -> connection.provider().displayName()).orElse(null)
             : null;
-        return new Facts(voice.processingActive(), voice.windowSeconds(), retention.getVoiceClipDays(),
+        return new Facts(voice.processingActive(), voice.windowSeconds(), voice.clipSeconds(), retention.getVoiceClipDays(),
             retention.getVoiceLogDays(), retention.getChatLogDays(), voice.contextSpeakers(), voice.privacyContact(),
             transcriptionProvider, analysisProvider(server));
     }
@@ -45,6 +45,7 @@ public class ModerationProcessingFacts {
     public record Facts(
         boolean voiceEvidence,
         int voiceWindowSeconds,
+        int voiceClipSeconds,
         int voiceClipDays,
         int voiceLogDays,
         int chatLogDays,

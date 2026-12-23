@@ -386,6 +386,17 @@ private static final long serialVersionUID = 0L;
     return result == null ? gg.modl.proto.modl.v1.VoiceContextPolicy.UNRECOGNIZED : result;
   }
 
+  public static final int VOICE_CLIP_SECONDS_FIELD_NUMBER = 16;
+  private int voiceClipSeconds_ = 0;
+  /**
+   * <code>uint32 voice_clip_seconds = 16 [json_name = "voiceClipSeconds"];</code>
+   * @return The voiceClipSeconds.
+   */
+  @java.lang.Override
+  public int getVoiceClipSeconds() {
+    return voiceClipSeconds_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -444,6 +455,9 @@ private static final long serialVersionUID = 0L;
     }
     if (voiceContext_ != gg.modl.proto.modl.v1.VoiceContextPolicy.VOICE_CONTEXT_POLICY_UNSPECIFIED.getNumber()) {
       output.writeEnum(15, voiceContext_);
+    }
+    if (voiceClipSeconds_ != 0) {
+      output.writeUInt32(16, voiceClipSeconds_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -505,6 +519,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(15, voiceContext_);
     }
+    if (voiceClipSeconds_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeUInt32Size(16, voiceClipSeconds_);
+    }
     return size;
   }
   @java.lang.Override
@@ -564,6 +582,8 @@ private static final long serialVersionUID = 0L;
     if (!getPrivacyContact()
         .equals(other.getPrivacyContact())) return false;
     if (voiceContext_ != other.voiceContext_) return false;
+    if (getVoiceClipSeconds()
+        != other.getVoiceClipSeconds()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -614,6 +634,8 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getPrivacyContact().hashCode();
     hash = (37 * hash) + VOICE_CONTEXT_FIELD_NUMBER;
     hash = (53 * hash) + voiceContext_;
+    hash = (37 * hash) + VOICE_CLIP_SECONDS_FIELD_NUMBER;
+    hash = (53 * hash) + getVoiceClipSeconds();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -760,6 +782,7 @@ private static final long serialVersionUID = 0L;
       screeningProvider_ = "";
       privacyContact_ = "";
       voiceContext_ = 0;
+      voiceClipSeconds_ = 0;
       return this;
     }
 
@@ -842,6 +865,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00004000) != 0)) {
         result.voiceContext_ = voiceContext_;
       }
+      if (((from_bitField0_ & 0x00008000) != 0)) {
+        result.voiceClipSeconds_ = voiceClipSeconds_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -909,6 +935,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.voiceContext_ != 0) {
         setVoiceContextValue(other.getVoiceContextValue());
+      }
+      if (other.getVoiceClipSeconds() != 0) {
+        setVoiceClipSeconds(other.getVoiceClipSeconds());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1009,6 +1038,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00004000;
               break;
             } // case 120
+            case 128: {
+              voiceClipSeconds_ = input.readUInt32();
+              bitField0_ |= 0x00008000;
+              break;
+            } // case 128
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1763,6 +1797,38 @@ private static final long serialVersionUID = 0L;
     public Builder clearVoiceContext() {
       bitField0_ = (bitField0_ & ~0x00004000);
       voiceContext_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private int voiceClipSeconds_ ;
+    /**
+     * <code>uint32 voice_clip_seconds = 16 [json_name = "voiceClipSeconds"];</code>
+     * @return The voiceClipSeconds.
+     */
+    @java.lang.Override
+    public int getVoiceClipSeconds() {
+      return voiceClipSeconds_;
+    }
+    /**
+     * <code>uint32 voice_clip_seconds = 16 [json_name = "voiceClipSeconds"];</code>
+     * @param value The voiceClipSeconds to set.
+     * @return This builder for chaining.
+     */
+    public Builder setVoiceClipSeconds(int value) {
+
+      voiceClipSeconds_ = value;
+      bitField0_ |= 0x00008000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>uint32 voice_clip_seconds = 16 [json_name = "voiceClipSeconds"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearVoiceClipSeconds() {
+      bitField0_ = (bitField0_ & ~0x00008000);
+      voiceClipSeconds_ = 0;
       onChanged();
       return this;
     }

@@ -31,6 +31,7 @@ import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
+import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import gg.modl.proto.fixtures.NoticeFields;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import java.util.List;
@@ -58,7 +59,7 @@ class TicketNotificationServiceTest {
         PublicUrls urls = mock(PublicUrls.class);
         when(urls.ticket(any(), any())).thenReturn("https://panel.example.com/ticket/A-1");
         TicketNotificationService service = new TicketNotificationService(players, unitOfWork, new MutableClock(NOW),
-            mock(EmailService.class), urls, new TicketPublicLinks(urls), mock(RealtimeEventPublisher.class),
+            mock(EmailService.class), urls, new TicketPublicLinks(urls, mock(TicketMediaRepository.class)), mock(RealtimeEventPublisher.class),
             new SyncProtoFactory(), new PlayerNotificationLinks(urls));
 
         service.notifyTicketClosed(TestServers.server("server", "admin@example.com"),
@@ -85,7 +86,7 @@ class TicketNotificationServiceTest {
         PublicUrls urls = new PublicUrls(new InstanceProperties("https://panel.example.com", null, null, null, null, null),
             mock(InstanceContext.class), 8080);
         TicketNotificationService service = new TicketNotificationService(players, unitOfWork, new MutableClock(NOW),
-            mock(EmailService.class), urls, new TicketPublicLinks(urls), realtime, new SyncProtoFactory(),
+            mock(EmailService.class), urls, new TicketPublicLinks(urls, mock(TicketMediaRepository.class)), realtime, new SyncProtoFactory(),
             new PlayerNotificationLinks(urls));
 
         service.notifyTicketClosed(TestServers.server("server", "admin@example.com"),
@@ -114,7 +115,7 @@ class TicketNotificationServiceTest {
         PublicUrls urls = new PublicUrls(new InstanceProperties("https://panel.example.com", null, null, null, null, null),
             mock(InstanceContext.class), 8080);
         TicketNotificationService service = new TicketNotificationService(players, unitOfWork, new MutableClock(NOW),
-            mock(EmailService.class), urls, new TicketPublicLinks(urls), realtime, new SyncProtoFactory(),
+            mock(EmailService.class), urls, new TicketPublicLinks(urls, mock(TicketMediaRepository.class)), realtime, new SyncProtoFactory(),
             new PlayerNotificationLinks(urls));
         Ticket ticket = TicketHarness.ticket("A-1").creatorUuid(CREATOR).build();
 
@@ -201,6 +202,6 @@ class TicketNotificationServiceTest {
         PublicUrls urls = mock(PublicUrls.class);
         when(urls.ticket(any(), any())).thenReturn("https://panel.example.com/ticket/A-1");
         return new TicketNotificationService(players, mock(UnitOfWork.class), new MutableClock(NOW), emails, urls,
-            new TicketPublicLinks(urls), realtime, new SyncProtoFactory(), new PlayerNotificationLinks(urls));
+            new TicketPublicLinks(urls, mock(TicketMediaRepository.class)), realtime, new SyncProtoFactory(), new PlayerNotificationLinks(urls));
     }
 }

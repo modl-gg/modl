@@ -11,7 +11,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -29,7 +29,12 @@ public class MediaAccessLog {
     private final AuditActors auditActors;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
-    private final Map<Access, Instant> recorded = new HashMap<>();
+    private final Map<Access, Instant> recorded = new LinkedHashMap<>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Access, Instant> eldest) {
+            return size() > MAX_TRACKED;
+        }
+    };
 
     public MediaAccessLog(MediaAccessRepository repository, StaffLookupCache staffLookup, AuditActors auditActors,
                           UnitOfWork unitOfWork, Clock clock) {
@@ -69,12 +74,13 @@ public class MediaAccessLog {
         if (previous != null && previous.plus(DEDUPLICATION_WINDOW).isAfter(now)) {
             return false;
         }
-        if (previous == null && recorded.size() >= MAX_TRACKED) {
-            Instant oldestKept = now.minus(DEDUPLICATION_WINDOW);
-            recorded.values().removeIf(at -> !at.isAfter(oldestKept));
-        }
+        recorded.remove(access);
         recorded.put(access, now);
         return true;
+    }
+
+    synchronized int tracked() {
+        return recorded.size();
     }
 
     private synchronized void release(Access access, Instant claimedAt) {

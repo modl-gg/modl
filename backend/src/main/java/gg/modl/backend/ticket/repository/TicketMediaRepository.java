@@ -12,6 +12,8 @@ public interface TicketMediaRepository {
 
     List<TicketMedia> listByTicket(String ticketId);
 
+    Map<String, List<TicketMedia>> listByTickets(Collection<String> ticketIds);
+
     Map<String, Set<String>> ticketIdsByMediaId(MediaKind kind, Collection<String> mediaIds);
 
     Set<String> findHeldByUnresolvedTicket(MediaKind kind, Collection<String> mediaIds);

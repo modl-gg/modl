@@ -6,7 +6,6 @@ import gg.modl.backend.media.deletion.StoredMedia;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.storage.MediaCategory;
-import gg.modl.backend.ticket.repository.TicketRepository;
 import java.util.Collection;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ReplayRecords implements MediaRecordStore {
     private final ReplayRepository replays;
-    private final TicketRepository tickets;
 
     @Override
     public MediaKind kind() {
@@ -41,10 +39,5 @@ public class ReplayRecords implements MediaRecordStore {
     @Override
     public List<String> idsByStorageKeys(Collection<String> storageKeys) {
         return replays.findByStorageKeys(storageKeys).stream().map(ReplayDocument::getId).toList();
-    }
-
-    @Override
-    public void detachFromTickets(Collection<String> mediaIds) {
-        tickets.clearReplayReferences(mediaIds);
     }
 }

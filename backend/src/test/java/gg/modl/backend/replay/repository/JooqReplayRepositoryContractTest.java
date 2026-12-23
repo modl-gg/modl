@@ -6,11 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.replay.data.ReplayDocument;
-import gg.modl.backend.replay.data.ReplayLabel;
 import gg.modl.backend.replay.data.ReplayLabel.CheatDetail;
 import gg.modl.backend.replay.data.ReplayLabel.TimeRange;
-import gg.modl.backend.media.upload.MediaUploadClaim;
+import gg.modl.backend.replay.data.ReplayLabel;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;

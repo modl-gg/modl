@@ -1,5 +1,6 @@
 package gg.modl.backend.media.access;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -72,5 +73,14 @@ class MediaAccessLogTest {
         log.record(server, STAFF, MediaKind.VOICE, "clip", MediaAccessKind.PLAY);
 
         verify(repository, times(2)).insert(any());
+    }
+
+    @Test
+    void theDeduplicationMapNeverHoldsMoreThanItsCap() {
+        for (int i = 0; i <= MediaAccessLog.MAX_TRACKED; i++) {
+            log.record(server, STAFF, MediaKind.VOICE, "clip-" + i, MediaAccessKind.PLAY);
+        }
+
+        assertThat(log.tracked()).isEqualTo(MediaAccessLog.MAX_TRACKED);
     }
 }

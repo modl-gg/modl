@@ -100,10 +100,16 @@ public class VoiceClipStaffService {
     }
 
     public void delete(Server server, @Nullable String actorEmail, String clipId, String reason) {
-        VoiceClip clip = requireClip(clipId);
-        if (deletions.delete(server, MediaKind.VOICE, List.of(clip.id())) > 0) {
-            auditor.recordModerationAction(server, actorEmail, "Deleted the voice clip of " + clip.targetUuid() + ": " + reason);
-        }
+        unitOfWork.write(() -> {
+            VoiceClip clip = clips.lockForDeletion(List.of(clipId)).stream().findFirst().orElseThrow(VoiceFailures::clipNotFound);
+            if (clip.preserved()) {
+                throw VoiceFailures.clipPreserved();
+            }
+            if (deletions.delete(server, MediaKind.VOICE, List.of(clip.id())) > 0) {
+                unitOfWork.afterCommit(() -> auditor.recordModerationAction(server, actorEmail,
+                    "Deleted the voice clip of " + clip.targetUuid() + ": " + reason));
+            }
+        });
     }
 
     private VoiceClip requireClip(String clipId) {

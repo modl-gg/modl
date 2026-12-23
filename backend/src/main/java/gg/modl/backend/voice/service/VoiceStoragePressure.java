@@ -19,6 +19,7 @@ import gg.modl.backend.voice.repository.VoiceClipRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
@@ -76,14 +77,21 @@ public class VoiceStoragePressure implements StatusContributor {
             VoiceClip last = oldest.getLast();
             cursor = new VoiceClipCursor(last.createdAt(), last.id());
             Set<String> held = deletion.heldAmong(server, MediaKind.VOICE, oldest.stream().map(VoiceClip::id).toList());
+            List<VoiceClip> chosen = new ArrayList<>();
+            long chosenBytes = 0L;
             for (VoiceClip clip : oldest) {
-                if (freedBytes >= wantedBytes) {
+                if (freedBytes + chosenBytes >= wantedBytes) {
                     break;
                 }
-                if (!held.contains(clip.id()) && deletion.deleteUnheld(server, MediaKind.VOICE, List.of(clip.id())) > 0) {
-                    freedBytes += clip.fileSize();
-                    removed++;
+                if (!held.contains(clip.id())) {
+                    chosen.add(clip);
+                    chosenBytes += clip.fileSize();
                 }
+            }
+            long deleted = deletion.deleteUnheld(server, MediaKind.VOICE, chosen.stream().map(VoiceClip::id).toList());
+            removed += deleted;
+            if (deleted == chosen.size()) {
+                freedBytes += chosenBytes;
             }
         }
         if (removed > 0) {

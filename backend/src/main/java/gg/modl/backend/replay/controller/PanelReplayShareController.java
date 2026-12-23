@@ -37,12 +37,12 @@ public class PanelReplayShareController {
 
     @GetMapping
     public MediaSharesResponse list(@PathVariable String replayId) {
-        return MediaShareProtoMapper.toList(shareService.list(replayId));
+        return MediaShareProtoMapper.toList(shareService.list(replayId), shareService.expiries());
     }
 
     @DeleteMapping("/{shareId}")
     public MediaSharesResponse revoke(@PathVariable String replayId, @PathVariable String shareId, HttpServletRequest request) {
         return MediaShareProtoMapper.toList(shareService.revoke(RequestUtil.getRequestServer(request),
-            RequestUtil.requireSessionEmail(request), replayId, shareId));
+            RequestUtil.requireSessionEmail(request), replayId, shareId), shareService.expiries());
     }
 }

@@ -1,10 +1,10 @@
 package gg.modl.backend.infrastructure.ratelimit;
 
 import gg.modl.backend.infrastructure.rest.ClassifiedRoute;
-import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RESTMappingV2;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
+import gg.modl.backend.instance.MinecraftCredential;
 import io.github.bucket4j.Bucket;
 import java.time.Duration;
 import java.util.List;

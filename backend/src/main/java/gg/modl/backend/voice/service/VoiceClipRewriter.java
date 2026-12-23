@@ -51,7 +51,7 @@ public class VoiceClipRewriter {
         if (rewritten.isEmpty()) {
             return Outcome.UNCHANGED;
         }
-        return swap(server, clip, sourceKey.get(), rewritten.get(), minimizedAt) ? Outcome.REWRITTEN : Outcome.FAILED;
+        return swap(server, clip, sourceKey.get(), rewritten.get(), minimizedAt);
     }
 
     private Optional<byte[]> read(String sourceKey, VoiceClip clip) throws IOException {
@@ -72,33 +72,60 @@ public class VoiceClipRewriter {
         }
     }
 
-    private boolean swap(Server server, VoiceClip clip, String sourceKey, RewrittenArchive rewritten, @Nullable Instant minimizedAt) {
+    private Outcome swap(Server server, VoiceClip clip, String sourceKey, RewrittenArchive rewritten, @Nullable Instant minimizedAt) {
         byte[] archive = rewritten.archive();
         String rewrittenKey = StorageKeyUtils.buildKey(MediaCategory.VOICE, REWRITTEN_FILE_NAME, null);
-        storageLimitPolicy.reserve(rewrittenKey, archive.length, storageLimitPolicy.uploadDeadline());
-        try {
-            objectStorage.write(rewrittenKey, new ByteArrayInputStream(archive), archive.length, VoiceClipService.CONTENT_TYPE);
-        } catch (RuntimeException e) {
-            storageLimitPolicy.cancel(rewrittenKey);
-            throw e;
-        }
-        if (!storageMetadataService.confirmUpload(server, rewrittenKey, archive.length, VoiceClipService.CONTENT_TYPE).recorded()) {
-            storageDeletionService.discard(server, rewrittenKey);
-            return false;
+        if (!store(clip, rewrittenKey, archive)) {
+            return Outcome.FAILED;
         }
         VoiceArchiveSwap change = new VoiceArchiveSwap(clip.id(), sourceKey, rewrittenKey, archive.length, rewritten.sha256(),
             rewritten.durationMs(), rewritten.speakers(), minimizedAt);
-        boolean swapped = unitOfWork.write(() -> {
-            boolean done = clips.swapArchive(change);
-            if (done) {
-                unitOfWork.afterCommit(() -> storageDeletionService.delete(server, List.of(sourceKey)));
-            }
-            return done;
-        });
-        if (!swapped) {
+        boolean recorded;
+        try {
+            recorded = storageMetadataService.confirmUpload(server, rewrittenKey, archive.length, VoiceClipService.CONTENT_TYPE).recorded();
+        } catch (RuntimeException e) {
             storageDeletionService.discard(server, rewrittenKey);
+            throw e;
         }
-        return swapped;
+        if (!recorded) {
+            storageDeletionService.discard(server, rewrittenKey);
+            return Outcome.FAILED;
+        }
+        boolean swapped;
+        try {
+            swapped = unitOfWork.write(() -> {
+                boolean done = clips.swapArchive(change);
+                if (done) {
+                    unitOfWork.afterCommit(() -> storageDeletionService.delete(server, List.of(sourceKey)));
+                }
+                return done;
+            });
+        } catch (RuntimeException e) {
+            storageDeletionService.delete(server, List.of(rewrittenKey));
+            throw e;
+        }
+        if (!swapped) {
+            storageDeletionService.delete(server, List.of(rewrittenKey));
+            return Outcome.FAILED;
+        }
+        return Outcome.REWRITTEN;
+    }
+
+    private boolean store(VoiceClip clip, String rewrittenKey, byte[] archive) {
+        try {
+            storageLimitPolicy.reserve(rewrittenKey, archive.length, storageLimitPolicy.uploadDeadline());
+        } catch (RuntimeException e) {
+            log.warn("Voice clip {} could not be rewritten: {}", clip.id(), e.toString());
+            return false;
+        }
+        try {
+            objectStorage.write(rewrittenKey, new ByteArrayInputStream(archive), archive.length, VoiceClipService.CONTENT_TYPE);
+            return true;
+        } catch (RuntimeException e) {
+            storageLimitPolicy.cancel(rewrittenKey);
+            log.warn("Voice clip {} could not be rewritten: {}", clip.id(), e.toString());
+            return false;
+        }
     }
 
     @FunctionalInterface

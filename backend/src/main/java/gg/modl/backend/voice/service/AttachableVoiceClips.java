@@ -34,6 +34,6 @@ class AttachableVoiceClips implements AttachableMedia {
     private static AttachCandidate candidateOf(VoiceClip clip) {
         return new AttachCandidate(clip.id(), clip.status(), clip.targetUuid(),
             new AttachCandidate.Captured(clip.uploaderKeyId(), clip.captureRequestId()),
-            new AttachCandidate.Summary(clip.targetName(), clip.durationMs(), clip.trackCount()));
+            new AttachCandidate.Summary(clip.targetName(), clip.durationMs(), clip.trackCount(), clip.createdAt()));
     }
 }

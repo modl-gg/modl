@@ -3,17 +3,18 @@ package gg.modl.backend.replay.share;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.StoredMediaFile;
 import gg.modl.backend.media.share.CreatedMediaShare;
 import gg.modl.backend.media.share.MediaShare;
 import gg.modl.backend.media.share.MediaShareExpiry;
 import gg.modl.backend.media.share.MediaShareService;
 import gg.modl.backend.replay.repository.ReplayRepository;
-import gg.modl.backend.media.StoredMediaFile;
 import gg.modl.backend.replay.service.ReplayService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.GeneralSettingsService;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,10 @@ public class ReplayShareService {
 
     public CreatedMediaShare create(Server server, @Nullable String actorEmail, String replayId, MediaShareExpiry expiry) {
         return mediaShares.create(server, actorEmail, MediaKind.REPLAY, replayId, expiry, ReplayShareService::notFound);
+    }
+
+    public Set<MediaShareExpiry> expiries() {
+        return mediaShares.expiries(MediaKind.REPLAY);
     }
 
     public List<MediaShare> list(String replayId) {

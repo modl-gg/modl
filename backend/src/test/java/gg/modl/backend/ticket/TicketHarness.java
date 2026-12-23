@@ -1,11 +1,5 @@
 package gg.modl.backend.ticket;
 
-import gg.modl.backend.media.attach.MediaAttachRule;
-import gg.modl.backend.ticket.repository.JooqTicketMediaRepository;
-import gg.modl.backend.ticket.service.TicketEvidenceService;
-import java.util.List;
-import gg.modl.backend.ticket.service.TicketMediaViews;
-import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -15,6 +9,7 @@ import gg.modl.backend.email.EmailCapability;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.media.attach.MediaAttachRule;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.PlayerStatusCalculator;
 import gg.modl.backend.player.service.StaffNotices;
@@ -36,8 +31,10 @@ import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
+import gg.modl.backend.ticket.repository.JooqTicketMediaRepository;
 import gg.modl.backend.ticket.repository.JooqTicketRepository;
 import gg.modl.backend.ticket.repository.JooqTicketVerificationRepository;
+import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import gg.modl.backend.ticket.service.AppealWorkflowTransitionService;
 import gg.modl.backend.ticket.service.ContactEmailPolicy;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
@@ -47,7 +44,9 @@ import gg.modl.backend.ticket.service.TicketAccessKeys;
 import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
 import gg.modl.backend.ticket.service.TicketContentService;
 import gg.modl.backend.ticket.service.TicketEmailVerificationService;
+import gg.modl.backend.ticket.service.TicketEvidenceService;
 import gg.modl.backend.ticket.service.TicketInserter;
+import gg.modl.backend.ticket.service.TicketMediaViews;
 import gg.modl.backend.ticket.service.TicketMessages;
 import gg.modl.backend.ticket.service.TicketNotificationService;
 import gg.modl.backend.ticket.service.TicketOpenedAnnouncer;
@@ -60,11 +59,12 @@ import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.ticket.service.TicketSubscriptionService;
 import gg.modl.backend.ticket.service.TicketUploads;
 import gg.modl.backend.webhook.WebhookPublisher;
-import org.springframework.context.ApplicationEventPublisher;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
+import org.springframework.context.ApplicationEventPublisher;
 
 public record TicketHarness(
     SqlTestDatabase database,
@@ -161,7 +161,7 @@ public record TicketHarness(
         PublicUrls urls = mock(PublicUrls.class);
         when(urls.ticket(any(), any())).thenAnswer(invocation ->
             "https://panel.example.com/ticket/" + invocation.getArgument(0) + "?key=" + invocation.getArgument(1));
-        return new TicketPublicLinks(urls);
+        return new TicketPublicLinks(urls, new JooqTicketMediaRepository(database.dsl(), database.insertIfAbsent()));
     }
 
     public TicketHarness withTickets(JooqTicketRepository replacement) {

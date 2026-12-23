@@ -14,8 +14,8 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.player.repository.LoginRecord;
 import gg.modl.backend.player.repository.LoginUpdate;
-import gg.modl.backend.player.repository.Presence;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.repository.Presence;
 import gg.modl.backend.player.repository.SessionReport;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;

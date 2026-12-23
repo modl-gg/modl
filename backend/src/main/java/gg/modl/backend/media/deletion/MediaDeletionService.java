@@ -6,8 +6,8 @@ import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.hold.MediaHold;
 import gg.modl.backend.media.share.MediaShareRepository;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.storage.service.StorageDeletionService;
+import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import java.util.Collection;
 import java.util.EnumMap;
@@ -120,7 +120,6 @@ public class MediaDeletionService {
 
     private void detach(MediaKind kind, List<String> mediaIds) {
         ticketMedia.clear(kind, mediaIds);
-        store(kind).detachFromTickets(mediaIds);
         shares.deleteFor(kind, mediaIds);
     }
 }

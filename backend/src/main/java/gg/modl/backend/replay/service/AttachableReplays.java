@@ -40,6 +40,6 @@ public class AttachableReplays implements AttachableMedia {
 
     private static AttachCandidate candidateOf(ReplayDocument replay) {
         return new AttachCandidate(replay.getId(), MediaStatus.fromId(replay.getStatus()).orElse(MediaStatus.FAILED),
-            replay.getTargetUuid(), new AttachCandidate.Unrecorded(), new AttachCandidate.Summary(replay.getTargetName(), 0, 0));
+            replay.getTargetUuid(), new AttachCandidate.Unrecorded(), new AttachCandidate.Summary(replay.getTargetName(), 0, 0, replay.getCreatedAt()));
     }
 }

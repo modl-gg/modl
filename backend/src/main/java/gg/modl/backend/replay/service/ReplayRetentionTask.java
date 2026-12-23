@@ -1,8 +1,8 @@
 package gg.modl.backend.replay.service;
 
+import gg.modl.backend.infrastructure.scheduling.KeysetDrainer;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.deletion.MediaDeletionService;
-import gg.modl.backend.infrastructure.scheduling.KeysetDrainer;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayCursor;
 import gg.modl.backend.replay.repository.ReplayRepository;
