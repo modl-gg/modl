@@ -2646,7 +2646,7 @@
     "error": "エラー: {{message}}",
     "notFound": "記事が見つかりません。",
     "backToHome": "ホームに戻る",
-    "lastUpdated": "最終更新日",
+    "lastUpdated": "最終更新日：{{date}}",
     "loadFailed": "記事を読み込めませんでした。"
   },
   "playerTicket": {
@@ -2666,6 +2666,7 @@
     "sending": "送信中...",
     "sendVerificationCode": "認証コードを送信",
     "enterCode": "{{email}} に送信された認証コードを入力してください",
+    "codePlaceholder": "000000",
     "verifying": "認証中...",
     "verifyCode": "コードを検証",
     "resendCode": "コードを再送信",

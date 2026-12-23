@@ -1,7 +1,7 @@
 import { z } from './zod.ts';
 import type { JsonObject, JsonValue } from '@bufbuild/protobuf';
 import { APPEAL_FORM_FIELD_TYPES, type AppealFormField, type AppealFormSection, type AppealFormSettings } from '../types/forms.ts';
-import { formFieldSchema, formSectionSchema, validEntries } from './form-definition.ts';
+import { appealFormFieldSchema, appealFormSectionSchema, validEntries } from './form-definition.ts';
 import { CHECKED_VALUE, chosenValues } from './form-field-editing.ts';
 import { joinedCheckboxValues, visibleFormFields, visibleFormSections } from './form-visibility.ts';
 
@@ -32,7 +32,7 @@ const hiddenAnswerSchema: AppealFieldSchema = z.union([
   z.array(appealFieldFileSchema),
 ]).optional();
 
-const appealFormFieldSchema = formFieldSchema(APPEAL_FORM_FIELD_TYPES);
+const appealFieldEntrySchema = appealFormFieldSchema(APPEAL_FORM_FIELD_TYPES);
 
 const receivedAppealFormSchema = z.object({
   fields: z.unknown(),
@@ -42,8 +42,8 @@ const receivedAppealFormSchema = z.object({
 export function parseAppealFormSettings(received: unknown): AppealFormSettings {
   const form = receivedAppealFormSchema.safeParse(received).data;
   return {
-    fields: validEntries<AppealFormField>(appealFormFieldSchema, form?.fields),
-    sections: validEntries<AppealFormSection>(formSectionSchema, form?.sections),
+    fields: validEntries<AppealFormField>(appealFieldEntrySchema, form?.fields),
+    sections: validEntries<AppealFormSection>(appealFormSectionSchema, form?.sections),
   };
 }
 

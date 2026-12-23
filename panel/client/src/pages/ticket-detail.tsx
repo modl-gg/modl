@@ -31,6 +31,7 @@ import { keyByContent } from '@/components/ui/stable-keys';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { usePermissions } from '@/hooks/use-permissions';
 import { ticketNoteAccess } from '@/lib/permissions';
+import { offersAppealTools } from '@/lib/ticket-categories';
 import { usePanelTicket, type PanelTicket } from '@/hooks/data/tickets';
 import { invalidateQueryKeys } from '@/hooks/data/invalidating-mutation';
 import { TICKET_UPDATES_QUERY_ROOTS } from '@/hooks/data/ticket-query-keys';
@@ -172,13 +173,13 @@ function TicketWorkspace({ ticket }: { ticket: PanelTicket }) {
     <>
       <TicketSummaryCard ticket={ticket} category={category} />
 
-      {category === 'appeal' && ticket.appealPunishmentId !== undefined && (
+      {offersAppealTools(category) && ticket.appealPunishmentId !== undefined && (
         <AppealPunishmentCard punishmentId={ticket.appealPunishmentId} />
       )}
 
       {ticket.replayUrl && <TicketReplayCard replayUrl={ticket.replayUrl} />}
 
-      {category === 'chat_report' && ticket.chatMessages.length > 0 && <TicketChatLog lines={ticket.chatMessages} />}
+      {category === 'chat' && ticket.chatMessages.length > 0 && <TicketChatLog lines={ticket.chatMessages} />}
 
       {ticket.aiAnalysis !== null && (
         <TicketAiAnalysis

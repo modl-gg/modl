@@ -70,7 +70,7 @@ export function ModifyPunishmentForm({ playerId, entry, modifications, now, onCl
       uuid: playerId,
       punishmentId: entry.punishment.id,
       modificationType,
-      reason,
+      reason: reason.trim(),
       newDuration: newDuration ?? undefined,
     }, {
       onSuccess: () => {

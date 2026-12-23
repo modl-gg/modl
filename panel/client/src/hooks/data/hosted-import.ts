@@ -25,6 +25,7 @@ import {
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { optionalField } from '@/lib/defined-fields';
 import { importSettled } from '@/lib/import-settlement';
+import { toNum } from '@/lib/proto-ui';
 
 export const IMPORT_PATH = '/v1/panel/setup/import';
 const IMPORT_QUERY_KEY = [IMPORT_PATH] as const;
@@ -201,12 +202,12 @@ function toState(state: HostedImportState): ImportState {
     eligible: state.eligible,
     blockedBy: [...state.blockedBy],
     phase: PHASES.get(state.phase) ?? 'verify',
-    receivedBytes: Number(state.receivedBytes),
-    totalBytes: Number(state.totalBytes),
-    phaseDone: Number(state.phaseDone),
-    phaseTotal: Number(state.phaseTotal),
+    receivedBytes: toNum(state.receivedBytes),
+    totalBytes: toNum(state.totalBytes),
+    phaseDone: toNum(state.phaseDone),
+    phaseTotal: toNum(state.phaseTotal),
     reason: state.reason,
-    requiredBytes: Number(state.requiredBytes),
+    requiredBytes: toNum(state.requiredBytes),
     archiveSha256: state.archiveSha256,
     canDiscard: state.canDiscard,
     canResume: state.canResume,
@@ -220,10 +221,10 @@ function toState(state: HostedImportState): ImportState {
 function toCount(count: HostedImportCount): ImportCount {
   return {
     subject: count.subject,
-    total: Number(count.total),
-    imported: Number(count.imported),
-    changed: Number(count.changed),
-    skipped: Number(count.skipped),
+    total: toNum(count.total),
+    imported: toNum(count.imported),
+    changed: toNum(count.changed),
+    skipped: toNum(count.skipped),
   };
 }
 
@@ -234,7 +235,7 @@ function isImportIssueCode(code: HostedImportIssueCode): code is ImportIssueCode
 function toIssues(issue: HostedImportIssue): ImportIssue[] {
   const { code } = issue;
   if (!isImportIssueCode(code)) return [];
-  return [{ code, severity: SEVERITIES.get(issue.severity) ?? 'info', count: Number(issue.count), samples: [...issue.samples] }];
+  return [{ code, severity: SEVERITIES.get(issue.severity) ?? 'info', count: toNum(issue.count), samples: [...issue.samples] }];
 }
 
 export function issueCodeName(code: ImportIssueCode): string {
@@ -251,10 +252,10 @@ function toRetention(plan: HostedImportRetentionPlan): RetentionOption | null {
     auditLogDays: plan.auditLogDays,
     replayRetentionEnabled: plan.replayRetentionEnabled,
     replayDays: plan.replayDays,
-    rowsNotKept: Number(plan.rowsNotKept),
-    replaysNotKept: Number(plan.replaysNotKept),
+    rowsNotKept: toNum(plan.rowsNotKept),
+    replaysNotKept: toNum(plan.replaysNotKept),
     keepsIpHistory: plan.keepsIpHistory,
-    requiredBytes: Number(plan.requiredBytes),
+    requiredBytes: toNum(plan.requiredBytes),
   };
 }
 
@@ -308,7 +309,7 @@ export function useHostedImportPreview(enabled: boolean) {
         counts: preview.counts.map(toCount),
         issues: preview.issues.flatMap(toIssues),
         retention: preview.retention.map(toRetention).filter((option): option is RetentionOption => option !== null),
-        availableBytes: Number(preview.availableBytes),
+        availableBytes: toNum(preview.availableBytes),
         staffTotal: preview.staffTotal,
       };
     },
@@ -361,8 +362,8 @@ export function useHostedImportReport(enabled: boolean) {
         finishedAt: isoOf(report.finishedAt),
         counts: report.counts.map(toCount),
         issues: report.issues.flatMap(toIssues),
-        excluded: report.excludedCollections.map((value) => ({ name: value.name, reason: value.reason, count: Number(value.approximateCount) })),
-        skippedObjects: report.skippedObjects.map((value) => ({ reason: value.reason, count: Number(value.approximateCount) })),
+        excluded: report.excludedCollections.map((value) => ({ name: value.name, reason: value.reason, count: toNum(value.approximateCount) })),
+        skippedObjects: report.skippedObjects.map((value) => ({ reason: value.reason, count: toNum(value.approximateCount) })),
         retention: report.retention === HostedImportRetention.KEEP_HISTORY ? 'keepHistory'
           : report.retention === HostedImportRetention.STANDARD ? 'standard' : null,
       };

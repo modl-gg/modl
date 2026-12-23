@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { PunishmentStatusBadge } from '@/components/ui/punishment-status-badge';
 import { TicketStatusBadge } from '@/components/ui/ticket-status-badge';
-import { Kpi, KpiStrip } from '@/components/report/KpiStrip';
+import { Figure, FigureList } from '@/components/report/FigureList';
 import { ReportColumns, ReportSection } from '@/components/report/ReportSection';
 import { ReportEmptyRow, ReportHeaderCell, ReportTable } from '@/components/report/ReportTable';
 import { ReportQueryGate } from '@/components/report/ReportQueryGate';
@@ -17,6 +17,7 @@ import { useStaffDetails, type StaffDetailPunishment, type StaffDetailTicket, ty
 import { useNow } from '@/hooks/use-now';
 import { usePermissions } from '@/hooks/use-permissions';
 import { normalizeTicketStatus } from '@/lib/ticket-enums';
+import { ticketRoutePath } from '@/components/tickets/ticket-view';
 import { formatChartDateLabel, formatDateOnly } from '@/utils/date-utils';
 import type { PunishmentStatusKind } from '@/utils/punishment-status';
 import { AuditPeriodSelect } from './AuditPeriodSelect';
@@ -127,7 +128,7 @@ function RecentTicketsTable({ tickets }: { tickets: readonly StaffDetailTicket[]
         <tr key={ticket.id} className="border-b">
           <td className="p-2 font-medium">
             <Button variant="link" className="h-auto p-0 text-left font-medium" asChild>
-              <a href={`/panel/tickets/${encodeURIComponent(ticket.id)}`} target="_blank" rel="noopener noreferrer">
+              <a href={ticketRoutePath(ticket.id)} target="_blank" rel="noopener noreferrer">
                 #{ticket.id}
               </a>
             </Button>
@@ -193,12 +194,12 @@ export function StaffDetailModal({ staff, onClose, initialPeriod }: StaffDetailM
 
           <ReportQueryGate queries={[staffDetailsQuery]}>
             {staffDetails !== undefined && (
-              <KpiStrip>
-                <Kpi label={t('audit.statPunishmentsIssued')} value={staffDetails.summary.totalPunishments} />
-                <Kpi label={t('audit.colTicketResponses')} value={staffDetails.summary.totalTickets} />
-                <Kpi label={t('audit.statEvidenceUploaded')} value={staffDetails.summary.evidenceUploads} />
-                <Kpi label={t('audit.statAvgResponseTime')} value={t('audit.minutesValue', { value: staffDetails.summary.avgResponseMinutes })} />
-              </KpiStrip>
+              <FigureList>
+                <Figure label={t('audit.statPunishmentsIssued')} value={staffDetails.summary.totalPunishments} />
+                <Figure label={t('audit.colTicketResponses')} value={staffDetails.summary.totalTickets} />
+                <Figure label={t('audit.statEvidenceUploaded')} value={staffDetails.summary.evidenceUploads} />
+                <Figure label={t('audit.statAvgResponseTime')} value={t('audit.minutesValue', { value: staffDetails.summary.avgResponseMinutes })} />
+              </FigureList>
             )}
 
             <ReportColumns>

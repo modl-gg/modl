@@ -50,3 +50,17 @@ await test('only an action with the reduce decision asks for a reduced duration'
   assert.equal(isReduceAction(action('Reduce the ban', true)), false);
   assert.equal(isReduceAction(undefined), false);
 });
+
+await test('a quick response category stored with an alias of the ticket category still applies', () => {
+  const settings: QuickResponseSettings = {
+    $typeName: 'modl.v1.QuickResponseSettings',
+    categories: [
+      { $typeName: 'modl.v1.QuickResponseCategory', id: 'reports', name: 'Reports', ticketTypes: ['player_report'], actions: [action('Accept', false)] },
+      { $typeName: 'modl.v1.QuickResponseCategory', id: 'chat', name: 'Chat', ticketTypes: ['chat'], actions: [action('Warn', false)] },
+    ],
+  };
+
+  assert.deepEqual(quickActionsFor(settings, 'player', () => true, true).map((quickAction) => quickAction.name), ['Accept']);
+  assert.deepEqual(quickActionsFor(settings, 'chat', () => true, true).map((quickAction) => quickAction.name), ['Warn']);
+  assert.deepEqual(quickActionsFor(settings, 'support', () => true, true), []);
+});

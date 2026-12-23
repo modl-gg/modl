@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Kpi, KpiStrip } from '@/components/report/KpiStrip';
+import { Figure, FigureList } from '@/components/report/FigureList';
 import { ReportColumns, ReportSection } from '@/components/report/ReportSection';
 import type { PlayerActivity } from '@/hooks/data/audit';
 import { formatChartDateLabel } from '@/utils/date-utils';
@@ -57,14 +57,14 @@ export function AuditPlayersSection({ activity }: { activity: PlayerActivity | u
       </ReportColumns>
 
       <ReportSection title={t('audit.securityAlerts')}>
-        <KpiStrip>
-          <Kpi
+        <FigureList>
+          <Figure
             label={t('audit.vpnAddresses')}
             value={activity?.vpnYesCount ?? 0}
             detail={t('audit.vpnBreakdown', { clean: activity?.vpnNoCount ?? 0, unknown: activity?.vpnUnknownCount ?? 0 })}
           />
-          <Kpi label={t('audit.hostingIps')} value={activity?.hostingCount ?? 0} />
-        </KpiStrip>
+          <Figure label={t('audit.hostingIps')} value={activity?.hostingCount ?? 0} />
+        </FigureList>
       </ReportSection>
     </div>
   );

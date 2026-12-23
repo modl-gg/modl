@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { PieLabelRenderProps } from 'recharts';
-import { Kpi, KpiStrip } from '@/components/report/KpiStrip';
+import { Figure, FigureList } from '@/components/report/FigureList';
 import { ReportColumns, ReportSection } from '@/components/report/ReportSection';
-import { TICKET_CATEGORY_LABEL_KEYS, ticketCategoryOfType } from '@/components/tickets/ticket-view';
+import { ticketCategoryLabelKey, ticketCategoryOfId } from '@/lib/ticket-categories';
 import type { TicketAnalytics } from '@/hooks/data/audit';
 import { formatChartDateLabel } from '@/utils/date-utils';
 import { CHART_AXIS_PROPS, CHART_BAR_STYLE, CHART_GRID_PROPS, ChartEmpty, ChartTooltip, formatPieSliceLabel, withPaletteFill } from './chart-kit';
@@ -22,8 +22,8 @@ function ticketStatusLabel(status: string, t: TFunction): string {
 }
 
 function ticketCategoryLabel(category: string, t: TFunction): string {
-  const known = ticketCategoryOfType(category);
-  return known === undefined ? t('audit.unknown') : t(TICKET_CATEGORY_LABEL_KEYS[known]);
+  const known = ticketCategoryOfId(category);
+  return known === undefined ? t('audit.unknown') : t(ticketCategoryLabelKey(known));
 }
 
 export function AuditTicketsSection({ analytics }: { analytics: TicketAnalytics | undefined }) {
@@ -45,11 +45,11 @@ export function AuditTicketsSection({ analytics }: { analytics: TicketAnalytics 
 
   return (
     <div className="space-y-10">
-      <KpiStrip>
-        <Kpi label={t('audit.totalTickets')} value={totalTickets} />
-        <Kpi label={t('audit.avgResolutionTime')} value={t('audit.hoursValue', { value: Math.round(analytics?.avgResolutionHours ?? 0) })} />
-        <Kpi label={t('audit.categories')} value={byCategory.length} />
-      </KpiStrip>
+      <FigureList>
+        <Figure label={t('audit.totalTickets')} value={totalTickets} />
+        <Figure label={t('audit.avgResolutionTime')} value={t('audit.hoursValue', { value: Math.round(analytics?.avgResolutionHours ?? 0) })} />
+        <Figure label={t('audit.categories')} value={byCategory.length} />
+      </FigureList>
 
       <ReportColumns>
         <ReportSection title={t('audit.ticketsByStatus')}>

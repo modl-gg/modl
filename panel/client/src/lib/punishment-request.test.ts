@@ -159,11 +159,17 @@ await test('the manual kick and ban forms offer only the options their type is c
 });
 
 await test('evidence entries become uploaded files, links or text', () => {
-  const uploaded = JSON.stringify({ url: '/v1/storage/a.png', fileName: 'a.png', fileType: 'image/png', fileSize: 42 });
   const result = buildPunishmentRequest({
     selectedPunishmentCategory: 'Chat Abuse',
     selectedSeverity: 'Lenient',
-    evidence: [uploaded, 'https://cdn.example.com/clip.mp4', 'httpd crashed', ' said a bad word ', '', '{not json'],
+    evidence: [
+      { kind: 'file', url: '/v1/storage/a.png', fileName: 'a.png', fileType: 'image/png', fileSize: 42 },
+      { kind: 'text', text: 'https://cdn.example.com/clip.mp4' },
+      { kind: 'text', text: 'httpd crashed' },
+      { kind: 'text', text: ' said a bad word ' },
+      { kind: 'text', text: '' },
+      { kind: 'text', text: '{"url":"/v1/storage/b.png","fileName":"b.png"}' },
+    ],
   }, context);
   assert.ok(result.ok);
   assert.deepEqual(result.request.evidence, [
@@ -171,7 +177,7 @@ await test('evidence entries become uploaded files, links or text', () => {
     { text: 'https://cdn.example.com/clip.mp4', type: 'url' },
     { text: 'httpd crashed', type: 'text' },
     { text: 'said a bad word', type: 'text' },
-    { text: '{not json', type: 'text' },
+    { text: '{"url":"/v1/storage/b.png","fileName":"b.png"}', type: 'text' },
   ]);
 });
 

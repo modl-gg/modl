@@ -2,6 +2,7 @@ import type { TicketFormField, TicketFormSettings } from '../types/forms.ts';
 import type { PublishedTicketForms } from '../hooks/data/ticket-forms.ts';
 import { byOrder } from './form-definition.ts';
 import { isFieldVisible, visibleFormSections } from './form-visibility.ts';
+import { ticketCategoryOfName, type TicketCategory } from './ticket-categories.ts';
 import type { TicketAttachmentInput } from './ticket-attachments.ts';
 import { isValidEmail, normalizeEmail } from '../utils/email-validation.ts';
 import { isEmailAuthSelected, type TicketEmailPolicy } from '../utils/ticket-email-policy.ts';
@@ -24,19 +25,13 @@ export interface TicketFormFileAttachment {
 
 export type TicketFormUploader = (file: File, field: TicketFormField) => Promise<{ url: string; key: string }>;
 
-export function isApplicationTicketType(ticketType: string): boolean {
-  const normalized = ticketType.toLowerCase();
-  return normalized === 'staff' || normalized === 'application';
-}
-
-const PUBLISHED_FORM_NAMES: readonly (keyof PublishedTicketForms)[] = ['bug', 'support', 'application', 'player', 'chat'];
+const PUBLISHED_FORM_CATEGORIES = ['bug', 'support', 'application', 'player', 'chat'] as const satisfies readonly (keyof PublishedTicketForms & TicketCategory)[];
 
 export function ticketFormFor(ticketForms: PublishedTicketForms | undefined, ticketType: string): TicketFormSettings | null {
   if (ticketForms === undefined) return null;
-  const name = ticketType.toLowerCase();
-  const published = PUBLISHED_FORM_NAMES.find((candidate) => candidate === name);
-  const form = published === undefined ? undefined : ticketForms[published];
-  return form ?? (isApplicationTicketType(name) ? ticketForms.application ?? null : null);
+  const category = ticketCategoryOfName(ticketType);
+  const published = PUBLISHED_FORM_CATEGORIES.find((candidate) => candidate === category);
+  return published === undefined ? null : ticketForms[published] ?? null;
 }
 
 function sameSection(first: TicketFormField, second: TicketFormField): boolean {

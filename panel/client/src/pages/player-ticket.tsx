@@ -1,4 +1,4 @@
-import { useState, useMemo, type ReactElement } from 'react';
+import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'wouter';
 import { Loader2 } from 'lucide-react';
@@ -45,7 +45,6 @@ import type { PublicMessageSender } from '@/lib/public-style-hooks';
 import { optionalField } from '@/lib/defined-fields';
 import {
   fieldsWithEmail,
-  isApplicationTicketType,
   prepareTicketSubmission,
   ticketEmailField,
   ticketFormFor,
@@ -53,6 +52,8 @@ import {
 } from '@/lib/ticket-form';
 import { useTicketFormDraft, useTicketFormNotices } from '@/hooks/use-ticket-form-draft';
 import type { TicketFormSettings } from '@/types/forms';
+import { ticketCategoryOfName, ticketFormTitleKey } from '@/lib/ticket-categories';
+import { TicketSenderAvatar } from '@/components/tickets/TicketMessageAvatar';
 
 const SENDER_HOOKS: Readonly<Record<TicketSenderType, PublicMessageSender>> = {
   user: 'player',
@@ -98,7 +99,7 @@ function toTicketDetails(ticket: PublicTicket): TicketDetails {
     creatorName: ticket.creatorName || ticket.reportedBy,
     date: ticket.created ?? ticket.date ?? new Date().toISOString(),
     category: ticket.category,
-    type: (ticket.type || 'bug').toLowerCase(),
+    type: ticket.type.toLowerCase(),
     locked: ticket.locked,
     messages: ticket.replies.map((reply, index) => {
       const id = reply.id || `reply-${index}`;
@@ -124,59 +125,6 @@ function toMessageAttachments(attachments: readonly PublicTicketReplyAttachment[
     fileName: attachment.fileName || attachment.url.split('/').pop() || `attachment-${index + 1}`,
   }));
 }
-
-const AvatarFallback = ({ initials, className, textClassName }: { initials: string; className: string; textClassName: string }) => (
-  <div className={`h-8 w-8 rounded-md flex items-center justify-center shrink-0 ${className}`}>
-    <span className={`text-xs font-bold ${textClassName}`}>{initials}</span>
-  </div>
-);
-
-const AvatarImage = ({ src, alt, initials, fallback }: { src: string; alt: string; initials: string; fallback: ReactElement }) => {
-  const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  if (failed) return fallback;
-
-  return (
-    <div className="relative h-8 w-8 bg-muted rounded-md flex items-center justify-center overflow-hidden shrink-0">
-      <img
-        src={src}
-        alt={alt}
-        className={`w-full h-full object-cover transition-opacity duration-200 ${loading ? 'opacity-0' : 'opacity-100'}`}
-        onError={() => {
-          setFailed(true);
-          setLoading(false);
-        }}
-        onLoad={() => setLoading(false)}
-      />
-      {loading && (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-xs font-bold text-primary">{initials}</span>
-        </div>
-      )}
-    </div>
-  );
-};
-
-const MessageAvatar = ({ message }: { message: TicketMessage }) => {
-  const { t } = useTranslation();
-  const alt = t('appeals.avatarAlt', { name: message.sender });
-  const senderInitials = message.sender.substring(0, 2);
-
-  if (message.senderType === 'user') {
-    return <AvatarFallback initials={senderInitials || 'U'} className="bg-primary/10" textClassName="text-primary" />;
-  }
-
-  if (message.senderType === 'staff' || message.staff) {
-    const initials = senderInitials || 'S';
-    const fallback = <AvatarFallback initials={initials} className="bg-success/15" textClassName="text-success" />;
-    return message.avatar !== ''
-      ? <AvatarImage key={message.avatar} src={message.avatar} alt={alt} initials={initials} fallback={fallback} />
-      : fallback;
-  }
-
-  return <AvatarFallback initials="SY" className="bg-muted" textClassName="text-muted-foreground" />;
-};
 
 const PlayerTicket = () => {
   const { id } = useParams();
@@ -306,14 +254,13 @@ const PlayerTicket = () => {
                   <Input
                     id="verificationCode"
                     type="text"
-                    placeholder="000000"
+                    placeholder={t('playerTicket.codePlaceholder')}
                     value={verificationCode}
-                    onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    maxLength={6}
+                    onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
                     className="text-center text-lg tracking-widest"
                   />
                 </div>
-                <Button onClick={handleVerifyCode} disabled={verifyCodeMutation.isPending || verificationCode.length !== 6} className="w-full">
+                <Button onClick={handleVerifyCode} disabled={verifyCodeMutation.isPending || verificationCode === ''} className="w-full">
                   {verifyCodeMutation.isPending ? (
                     <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> {t('playerTicket.verifying')}</>
                   ) : (
@@ -333,7 +280,8 @@ const PlayerTicket = () => {
 
   const ticketDetails = loadedTicketDetails ?? toTicketDetails(ticketData);
   const messages = [...ticketDetails.messages, ...pendingMessages];
-  const isApplication = isApplicationTicketType(ticketDetails.type);
+  const ticketCategory = ticketCategoryOfName(ticketDetails.type);
+  const isApplication = ticketCategory === 'application';
 
   const sendReply = async (content: string, attachments: UploadedTicketAttachment[]) => {
     const timestamp = new Date().toISOString();
@@ -496,22 +444,6 @@ const PlayerTicket = () => {
     );
   };
 
-  const formTitleKey = (): string => {
-    if (isApplication) return 'playerTicket.staffApplication';
-    switch (ticketDetails.type) {
-      case 'bug':
-        return 'playerTicket.completeBugReport';
-      case 'player':
-        return 'playerTicket.completePlayerReport';
-      case 'chat':
-        return 'playerTicket.completeChatReport';
-      case 'support':
-        return 'playerTicket.completeSupportRequest';
-      default:
-        return 'playerTicket.completeTicket';
-    }
-  };
-
   return (
       <div className="min-h-screen p-6">
         <div className="max-w-5xl mx-auto">
@@ -524,7 +456,7 @@ const PlayerTicket = () => {
         {ticketDetails.status === 'unfinished' ? (
           <Card data-modl="form-card" className="mb-6 shadow-card">
             <CardHeader>
-              <CardTitle data-modl="form-title">{t(formTitleKey(), { type: ticketDetails.type })}</CardTitle>
+              <CardTitle data-modl="form-title">{t(ticketFormTitleKey(ticketCategory), { type: ticketDetails.type })}</CardTitle>
             </CardHeader>
             <CardContent>
               {renderTicketForm()}
@@ -562,7 +494,13 @@ const PlayerTicket = () => {
                 {messages.map((message) => (
                   <div data-modl="message" data-modl-sender={SENDER_HOOKS[message.senderType]} key={message.id} className="p-4">
                     <div className="flex items-start gap-3">
-                      <MessageAvatar message={message} />
+                      <TicketSenderAvatar
+                        sender={message.sender}
+                        senderType={message.senderType}
+                        staff={message.staff}
+                        userAvatarUrl=""
+                        staffAvatarUrl={message.avatar}
+                      />
                       <div className="flex-1 min-w-0">
                         <MessageHeader sender={message.sender || t('common.unknown')} date={formatDate(message.timestamp)}>
                           {message.senderType === 'staff' && (

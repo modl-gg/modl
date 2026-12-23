@@ -15,7 +15,8 @@ import { useTicketLabels } from '@/hooks/data/settings';
 import { useAddTicketTag, useRemoveTicketTag, useUpdateTicket, type PanelTicket } from '@/hooks/data/tickets';
 import { formatDate } from '@/utils/date-utils';
 import { ClaimTicketNotice } from './ClaimTicketNotice';
-import { isReportCategory, TICKET_CATEGORY_LABEL_KEYS, ticketOpenStateOf, type TicketCategory } from './ticket-view';
+import { isReportCategory, ticketCategoryLabelKey, type TicketCategory } from '@/lib/ticket-categories';
+import { ticketOpenStateOf } from './ticket-view';
 
 interface TicketSummaryCardProps {
   ticket: PanelTicket;
@@ -162,7 +163,7 @@ export function TicketSummaryCard({ ticket, category }: TicketSummaryCardProps) 
           <h1 className="text-xl font-semibold">{ticket.subject || t('ticket.noSubject')}</h1>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline">
-              {t(TICKET_CATEGORY_LABEL_KEYS[category])}
+              {t(ticketCategoryLabelKey(category))}
             </Badge>
             <TicketStatusBadge status={openState === 'Open' ? 'open' : 'closed'} />
             {ticket.hidden && (

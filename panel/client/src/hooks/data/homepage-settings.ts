@@ -26,6 +26,7 @@ import {
 } from './homepage-query-keys';
 import { invalidateQueryKeys } from './invalidating-mutation';
 import type { SettingsWrite, VersionedSettings } from './settings';
+import { toNum } from '@/lib/proto-ui';
 
 export const FOOTER_LINK_KINDS = ['discord', 'store', 'website', 'vote', 'other'] as const;
 
@@ -158,7 +159,7 @@ export function useHomepageSettings() {
     queryKey: PANEL_HOMEPAGE_SETTINGS_QUERY_KEY,
     queryFn: async (): Promise<VersionedSettings<HomepageSettings>> => {
       const envelope = await protoFetch(HomepageSettingsEnvelopeSchema, PANEL_HOMEPAGE_SETTINGS_PATH);
-      return { value: toHomepageSettings(envelope.data), version: Number(envelope.meta?.version ?? 0n) };
+      return { value: toHomepageSettings(envelope.data), version: toNum(envelope.meta?.version ?? 0n) };
     },
     refetchOnWindowFocus: false,
   });
@@ -171,7 +172,7 @@ export function useSaveHomepageSettings() {
       const envelope = await protoSend('PUT', PANEL_HOMEPAGE_SETTINGS_PATH, UpdateHomepageSettingsRequestSchema,
         create(UpdateHomepageSettingsRequestSchema, { expectedVersion: BigInt(expectedVersion), settings: toHomepageSettingsInit(value) }),
         HomepageSettingsEnvelopeSchema);
-      return { value: toHomepageSettings(envelope.data), version: Number(envelope.meta?.version ?? 0n) };
+      return { value: toHomepageSettings(envelope.data), version: toNum(envelope.meta?.version ?? 0n) };
     },
     onSuccess: async (saved) => {
       queryClient.setQueryData(PANEL_HOMEPAGE_SETTINGS_QUERY_KEY, saved);

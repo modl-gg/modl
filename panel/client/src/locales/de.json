@@ -2646,7 +2646,7 @@
     "error": "Fehler: {{message}}",
     "notFound": "Artikel nicht gefunden.",
     "backToHome": "Zurück zur Startseite",
-    "lastUpdated": "Zuletzt aktualisiert",
+    "lastUpdated": "Zuletzt aktualisiert: {{date}}",
     "loadFailed": "Artikel konnte nicht geladen werden."
   },
   "playerTicket": {
@@ -2666,6 +2666,7 @@
     "sending": "Wird gesendet...",
     "sendVerificationCode": "Bestätigungscode senden",
     "enterCode": "Gib den an {{email}} gesendeten Bestätigungscode ein",
+    "codePlaceholder": "000000",
     "verifying": "Wird verifiziert...",
     "verifyCode": "Code verifizieren",
     "resendCode": "Code erneut senden",

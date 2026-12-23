@@ -26,6 +26,7 @@ path gradle/* build-logic
 path gradle/gradle-daemon-jvm.properties sql
 path releases/* build-logic image
 path backend/* backend sql
+path backend/src/main/java/gg/modl/backend/ticket/data/TicketCategory.java panel
 path minecraft/* minecraft
 path libs/*/* lib
 path proto/* proto

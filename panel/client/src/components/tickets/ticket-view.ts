@@ -1,35 +1,9 @@
 import { isClosedTicketStatus } from '@/lib/ticket-enums';
+import { ticketCategoryOfId, type TicketCategory } from '@/lib/ticket-categories';
 import type { PanelTicket, PanelTicketReply, TicketAttachment } from '@/hooks/data/tickets';
 import { closingActionOf, senderTypeOfReplyType, type TicketSenderType } from './ticket-reply-kind';
 
-export type TicketCategory = 'player_report' | 'chat_report' | 'bug_report' | 'appeal' | 'support' | 'application';
-
 export type TicketOpenState = 'Open' | 'Closed';
-
-export const TICKET_CATEGORY_LABEL_KEYS = {
-  player_report: 'tickets.playerReport',
-  chat_report: 'tickets.chatReport',
-  bug_report: 'tickets.bugReport',
-  appeal: 'ticket.category.appeal',
-  support: 'tickets.support',
-  application: 'ticket.category.application',
-} as const satisfies Record<TicketCategory, string>;
-
-const CATEGORY_BY_TYPE: ReadonlyMap<string, TicketCategory> = new Map([
-  ['bug', 'bug_report'],
-  ['chat', 'chat_report'],
-  ['player', 'player_report'],
-  ['appeal', 'appeal'],
-  ['support', 'support'],
-  ['application', 'application'],
-  ['staff', 'application'],
-]);
-
-const TYPE_BY_ID_PREFIX: readonly (readonly [string, string])[] = [
-  ['BUG', 'bug'],
-  ['PLAYER', 'player'],
-  ['APPEAL', 'appeal'],
-];
 
 export interface TicketMessageView {
   id: string;
@@ -43,21 +17,8 @@ export interface TicketMessageView {
   closedAs: string | undefined;
 }
 
-function inferredTicketType(ticket: PanelTicket): string {
-  if (ticket.type) return ticket.type.toLowerCase();
-  return TYPE_BY_ID_PREFIX.find(([prefix]) => ticket.id.startsWith(prefix))?.[1] ?? 'support';
-}
-
 export function ticketCategoryOf(ticket: PanelTicket): TicketCategory {
-  return CATEGORY_BY_TYPE.get(inferredTicketType(ticket)) ?? 'support';
-}
-
-export function ticketCategoryOfType(type: string): TicketCategory | undefined {
-  return CATEGORY_BY_TYPE.get(type);
-}
-
-export function isReportCategory(category: TicketCategory): boolean {
-  return category === 'player_report' || category === 'chat_report';
+  return ticketCategoryOfId(ticket.type) ?? 'support';
 }
 
 export function ticketOpenStateOf(ticket: PanelTicket): TicketOpenState {

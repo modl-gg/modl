@@ -1,4 +1,3 @@
-import { z } from './zod.ts';
 import { hasStaffChosenDuration, isManualPunishment, playerFacingReason, punishmentOptionsLayout } from './manual-punishments.ts';
 import {
   DURATION_UNIT_MILLIS,
@@ -50,7 +49,7 @@ export interface PunishmentRequestForm {
   readonly duration?: PunishmentFormDuration | undefined;
   readonly isPermanent?: boolean | undefined;
   readonly reason?: string | undefined;
-  readonly evidence?: readonly string[] | undefined;
+  readonly evidence?: readonly PunishmentEvidenceEntry[] | undefined;
   readonly staffNotes?: string | undefined;
   readonly altBlocking?: boolean | undefined;
   readonly statWiping?: boolean | undefined;
@@ -77,6 +76,16 @@ export interface PunishmentNoteInit {
 }
 
 export type PunishmentEvidenceType = 'file' | 'url' | 'text';
+
+export type PunishmentEvidenceEntry =
+  | { readonly kind: 'text'; readonly text: string }
+  | {
+    readonly kind: 'file';
+    readonly url: string;
+    readonly fileName: string;
+    readonly fileType: string;
+    readonly fileSize: number;
+  };
 
 export interface PunishmentEvidenceInit {
   readonly text: string;
@@ -118,15 +127,7 @@ const SEVERITY_REQUEST_VALUES = {
 
 const SINGLE_SEVERITY = 'single';
 const NEW_TICKET_PLACEHOLDER = 'ticket-new';
-const DEFAULT_FILE_TYPE = 'application/octet-stream';
 const WEB_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
-
-const uploadedEvidenceSchema = z.object({
-  url: z.string().min(1),
-  fileName: z.string().min(1),
-  fileType: z.string().min(1).catch(DEFAULT_FILE_TYPE),
-  fileSize: z.number().int().nonnegative().catch(0),
-});
 
 export function durationToMilliseconds(duration: PunishmentFormDuration): number | null {
   const multiplier = DURATION_UNIT_MILLIS.get(duration.unit);
@@ -208,37 +209,30 @@ function attachedTicketIds(contextTicketIds: readonly string[], reports: readonl
   return [...new Set(ids.filter((id) => id !== ''))];
 }
 
-function parseUploadedEvidence(text: string): z.infer<typeof uploadedEvidenceSchema> | null {
-  try {
-    const parsed: unknown = JSON.parse(text);
-    return uploadedEvidenceSchema.safeParse(parsed).data ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function uploadedEvidence(text: string): PunishmentEvidenceInit | null {
-  if (!text.startsWith('{')) return null;
-  const uploaded = parseUploadedEvidence(text);
-  return uploaded === null ? null : {
-    text: uploaded.fileName,
-    type: 'file',
-    fileUrl: uploaded.url,
-    fileName: uploaded.fileName,
-    fileType: uploaded.fileType,
-    fileSize: uploaded.fileSize,
-  };
-}
-
 export function textEvidenceType(text: string): 'url' | 'text' {
   return isWebUrl(text) ? 'url' : 'text';
 }
 
-function punishmentEvidence(entries: readonly string[]): PunishmentEvidenceInit[] {
-  return entries
-    .map((entry) => entry.trim())
-    .filter((entry) => entry !== '')
-    .map((text) => uploadedEvidence(text) ?? { text, type: textEvidenceType(text) });
+function evidenceInit(entry: PunishmentEvidenceEntry): PunishmentEvidenceInit[] {
+  switch (entry.kind) {
+    case 'file':
+      return [{
+        text: entry.fileName,
+        type: 'file',
+        fileUrl: entry.url,
+        fileName: entry.fileName,
+        fileType: entry.fileType,
+        fileSize: entry.fileSize,
+      }];
+    case 'text': {
+      const text = entry.text.trim();
+      return text === '' ? [] : [{ text, type: textEvidenceType(text) }];
+    }
+  }
+}
+
+function punishmentEvidence(entries: readonly PunishmentEvidenceEntry[]): PunishmentEvidenceInit[] {
+  return entries.flatMap(evidenceInit);
 }
 
 function staffNotes(staffNotesText: string | undefined): PunishmentNoteInit[] {

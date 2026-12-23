@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { QueryClient} from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
@@ -20,7 +20,7 @@ import {
 } from '@proto/modl/v1/realtime_pb.ts';
 import { useAuth } from '@/hooks/use-auth';
 import { SIGNED_IN_PROFILE_QUERY_KEY } from '@/hooks/data/signed-in-profile';
-import { readSessionKey } from '@/lib/panel-session';
+import { readSessionKey, subscribeToSessionKeyChanges } from '@/lib/panel-session';
 import {
   AUDIT_TARGETS,
   DASHBOARD_TARGETS,
@@ -342,10 +342,15 @@ function markEventId(eventIds: string[], eventId: string): boolean {
   return true;
 }
 
+function noSessionKey(): null {
+  return null;
+}
+
 export function useRealtimeInvalidation(): void {
   const queryClient = useQueryClient();
   const { user, isLoading } = useAuth();
-  const authKey = user?.secondFactor === 'satisfied' ? user.id : null;
+  const sessionKey = useSyncExternalStore(subscribeToSessionKeyChanges, readSessionKey, noSessionKey);
+  const authKey = user?.secondFactor === 'satisfied' && sessionKey !== null ? `${user.id}:${sessionKey}` : null;
   const stoppedAuthKeyRef = useRef<string | null>(null);
 
   useEffect(() => {

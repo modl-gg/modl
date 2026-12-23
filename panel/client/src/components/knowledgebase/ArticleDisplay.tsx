@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useTranslation } from 'react-i18next';
+import { formatDateOnly } from '@/utils/date-utils';
 
 interface ArticleDisplayProps {
   title: string;
@@ -15,7 +16,7 @@ const ArticleDisplay: React.FC<ArticleDisplayProps> = ({ title, content, updated
       <h1 data-modl="article-title" className="text-2xl font-semibold mb-1 text-foreground">{title}</h1>
       {updatedAt !== '' && (
         <p data-modl="article-updated" className="not-prose text-sm text-muted-foreground mb-6">
-          {t('article.lastUpdated')}: {new Date(updatedAt).toLocaleDateString()}
+          {t('article.lastUpdated', { date: formatDateOnly(updatedAt) })}
         </p>
       )}
       <div data-modl="article-body">

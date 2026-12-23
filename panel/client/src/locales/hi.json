@@ -2646,7 +2646,7 @@
     "error": "त्रुटि: {{message}}",
     "notFound": "लेख नहीं मिला।",
     "backToHome": "होम पर वापस जाएँ",
-    "lastUpdated": "अंतिम अद्यतन",
+    "lastUpdated": "अंतिम अद्यतन: {{date}}",
     "loadFailed": "लेख लोड नहीं हो सका।"
   },
   "playerTicket": {
@@ -2666,6 +2666,7 @@
     "sending": "भेजा जा रहा है...",
     "sendVerificationCode": "सत्यापन कोड भेजें",
     "enterCode": "{{email}} पर भेजा गया सत्यापन कोड दर्ज करें",
+    "codePlaceholder": "000000",
     "verifying": "सत्यापित किया जा रहा है...",
     "verifyCode": "कोड सत्यापित करें",
     "resendCode": "कोड दोबारा भेजें",

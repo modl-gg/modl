@@ -1,5 +1,5 @@
 import type { QuickResponseAction, QuickResponseSettings } from '@proto/modl/v1/settings_pb.ts';
-import type { TicketCategory } from './ticket-view';
+import { ticketCategoryOfName, type TicketCategory } from '../../lib/ticket-categories.ts';
 
 export type AppealDecision = 'pardon' | 'reduce' | 'reject';
 
@@ -8,15 +8,6 @@ export const CLOSE_ACTION = 'Close';
 export const REOPEN_ACTION = 'Reopen';
 
 const REPORTED_PLAYER_PLACEHOLDER = '{reported-player}';
-
-const QUICK_RESPONSE_TICKET_TYPES = {
-  player_report: ['player_report', 'player'],
-  chat_report: ['chat_report', 'chat'],
-  bug_report: ['bug', 'bug_report'],
-  appeal: ['appeal', 'punishment_appeal'],
-  support: ['support'],
-  application: ['application', 'staff'],
-} as const satisfies Record<TicketCategory, readonly string[]>;
 
 const APPEAL_DECISIONS: ReadonlyMap<string, AppealDecision> = new Map([
   ['pardon', 'pardon'],
@@ -34,9 +25,8 @@ export function quickActionsFor(
   showsDecision: (decision: AppealDecision) => boolean,
   mayClose: boolean,
 ): QuickResponseAction[] {
-  const ticketTypes: readonly string[] = QUICK_RESPONSE_TICKET_TYPES[category];
   return (settings?.categories ?? [])
-    .filter((quickCategory) => quickCategory.ticketTypes.some((type) => ticketTypes.includes(type.toLowerCase())))
+    .filter((quickCategory) => quickCategory.ticketTypes.some((type) => ticketCategoryOfName(type) === category))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
     .flatMap((quickCategory) => quickCategory.actions)
     .filter((action) => {
