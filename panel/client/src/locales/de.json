@@ -343,7 +343,8 @@
         "player": "Spieler",
         "ticket": "Ticket",
         "admin": "Admin",
-        "staff": "Personal"
+        "staff": "Personal",
+        "voice": "Sprachchat"
       },
       "permissionName": {
         "adminSettingsView": "Einstellungen ansehen",
@@ -380,6 +381,11 @@
         "staffIntercept": "Chat mitlesen",
         "staffChatlogs": "Chatprotokolle",
         "staffCommandlogs": "Befehlsprotokolle",
+        "voiceListen": "Sprachclips anhören",
+        "voiceCapture": "Sprachchat aufzeichnen",
+        "voiceWatch": "Spieler live beobachten",
+        "voiceShare": "Sprachclips teilen",
+        "staffVoicelogs": "Sprachprotokolle ansehen",
         "ticketViewAll": "Alle Tickets ansehen",
         "ticketViewAllNotes": "Personalnotizen ansehen",
         "ticketReplyAll": "Auf alle Tickets antworten",
@@ -424,6 +430,11 @@
         "staffIntercept": "Den gesamten Netzwerk-Chat mitlesen",
         "staffChatlogs": "Chatverlauf von Spielern ansehen",
         "staffCommandlogs": "Befehlsverlauf von Spielern ansehen",
+        "voiceListen": "Sprachclips abspielen und ihre Transkripte lesen",
+        "voiceCapture": "Den letzten Sprachchat eines Spielers aufzeichnen",
+        "voiceWatch": "Spieler zur Beobachtungsliste der Live-Moderation hinzufügen",
+        "voiceShare": "Öffentliche Links zu Sprachclips erstellen und widerrufen",
+        "staffVoicelogs": "Markierte Sprachtranskripte und störende Mikrofonaktivität von Spielern ansehen",
         "ticketViewAll": "Alle Tickets ansehen, ohne ihre internen Personalnotizen",
         "ticketViewAllNotes": "Interne Personalnotizen zu Tickets ansehen (wird einzeln vergeben)",
         "ticketReplyAll": "Auf alle Ticketarten antworten, ohne interne Personalnotizen hinzuzufügen",

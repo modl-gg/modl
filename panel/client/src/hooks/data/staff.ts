@@ -66,7 +66,7 @@ export interface RolesResult {
   roles: StaffRole[];
 }
 
-export const STAFF_PERMISSION_CATEGORIES = ['punishment', 'player', 'ticket', 'admin', 'staff'] as const;
+export const STAFF_PERMISSION_CATEGORIES = ['punishment', 'player', 'ticket', 'admin', 'staff', 'voice'] as const;
 
 export type StaffPermissionCategory = (typeof STAFF_PERMISSION_CATEGORIES)[number];
 

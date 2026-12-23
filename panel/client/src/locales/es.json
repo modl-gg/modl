@@ -343,7 +343,8 @@
         "player": "Jugador",
         "ticket": "Ticket",
         "admin": "Admin",
-        "staff": "Staff"
+        "staff": "Staff",
+        "voice": "Voz"
       },
       "permissionName": {
         "adminSettingsView": "Ver ajustes",
@@ -380,6 +381,11 @@
         "staffIntercept": "Interceptar el chat",
         "staffChatlogs": "Registros de chat",
         "staffCommandlogs": "Registros de comandos",
+        "voiceListen": "Escuchar clips de voz",
+        "voiceCapture": "Capturar voz",
+        "voiceWatch": "Vigilar jugadores en directo",
+        "voiceShare": "Compartir clips de voz",
+        "staffVoicelogs": "Ver registros de voz",
         "ticketViewAll": "Ver todos los tickets",
         "ticketViewAllNotes": "Ver notas del staff",
         "ticketReplyAll": "Responder a todos los tickets",
@@ -424,6 +430,11 @@
         "staffIntercept": "Interceptar y ver todo el chat de la red",
         "staffChatlogs": "Ver el historial de chat de los jugadores",
         "staffCommandlogs": "Ver el historial de comandos de los jugadores",
+        "voiceListen": "Reproducir clips de voz y leer sus transcripciones",
+        "voiceCapture": "Capturar el chat de voz reciente de un jugador",
+        "voiceWatch": "Añadir jugadores a la lista de vigilancia de la moderación en directo",
+        "voiceShare": "Crear y revocar enlaces públicos a clips de voz",
+        "staffVoicelogs": "Ver las transcripciones de voz marcadas y la actividad molesta del micrófono de los jugadores",
         "ticketViewAll": "Ver todos los tickets, sin sus notas internas del staff",
         "ticketViewAllNotes": "Ver las notas internas del staff en los tickets (se concede por separado)",
         "ticketReplyAll": "Responder a todos los tipos de ticket, sin añadir notas internas del staff",

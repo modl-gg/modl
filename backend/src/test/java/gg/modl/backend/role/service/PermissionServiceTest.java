@@ -70,6 +70,31 @@ class PermissionServiceTest {
     }
 
     @Test
+    void voicePermissionsStandAloneAndOnlySuperAdminHoldsThemByDefault() {
+        PermissionService service = newService(mock(StaffRoleRepository.class));
+        List<String> voicePermissions = List.of(PermissionService.VOICE_LISTEN, PermissionService.VOICE_CAPTURE,
+            PermissionService.VOICE_WATCH, PermissionService.VOICE_SHARE, PermissionService.STAFF_VOICELOGS);
+
+        assertEquals("Voice Permissions", service.getPermissionCategories().get("voice"));
+        assertEquals(voicePermissions.subList(0, 4), service.getBasePermissions().stream()
+            .filter(permission -> "voice".equals(permission.category()))
+            .map(permission -> permission.id())
+            .toList());
+        assertTrue(service.getBasePermissions().stream()
+            .filter(permission -> voicePermissions.contains(permission.id()))
+            .allMatch(permission -> permission.parentId() == null && !permission.superAdminOnly()));
+        assertEquals("staff", service.getBasePermissions().stream()
+            .filter(permission -> PermissionService.STAFF_VOICELOGS.equals(permission.id()))
+            .map(permission -> permission.category())
+            .findFirst().orElseThrow());
+        StaffRole everythingElse = role("broad", "Broad", 2, List.of("admin.settings.modify", "admin.staff.manage",
+            "punishment.modify", "ticket.manage", "staff.chatlogs", "replay.share"));
+        assertTrue(voicePermissions.stream().noneMatch(permission -> RoleAuthorization.roleGrants(everythingElse, permission)));
+        StaffRole superAdmin = role(RoleAuthorization.SUPER_ADMIN_ROLE_ID, "Super Admin", 0, List.of());
+        assertTrue(voicePermissions.stream().allMatch(permission -> RoleAuthorization.roleGrants(superAdmin, permission)));
+    }
+
+    @Test
     void hasPermissionSurvivesRoleRename() {
         StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
         PermissionService service = newService(roleRepository);
