@@ -1,6 +1,6 @@
 package gg.modl.backend.voice.data;
 
-public enum VoiceClipVerdict {
+public enum VoiceLabelVerdict {
     ABUSIVE,
     CLEAN,
     UNSURE

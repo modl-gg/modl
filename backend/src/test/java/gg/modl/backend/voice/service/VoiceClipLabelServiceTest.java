@@ -24,7 +24,7 @@ import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.VoiceTestClips;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipLabel;
-import gg.modl.backend.voice.data.VoiceClipVerdict;
+import gg.modl.backend.voice.data.VoiceLabelVerdict;
 import gg.modl.backend.voice.repository.VoiceClipLabelRepository;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
 import java.time.Instant;
@@ -38,7 +38,7 @@ class VoiceClipLabelServiceTest {
     private static final String STAFF = "mod@example.com";
     private static final String ROLE = "moderator";
     private static final List<VoiceClipLabelService.LabelInput> ABUSIVE =
-        List.of(new VoiceClipLabelService.LabelInput(0, VoiceClipVerdict.ABUSIVE, "slur"));
+        List.of(new VoiceClipLabelService.LabelInput(0, VoiceLabelVerdict.ABUSIVE, "slur"));
 
     private final Server server = TestServers.server("server", "owner@example.com");
     private final VoiceClipRepository clips = mock(VoiceClipRepository.class);
@@ -65,7 +65,7 @@ class VoiceClipLabelServiceTest {
 
         service.submit(server, STAFF, "clip", ABUSIVE);
 
-        verify(labels).save(new VoiceClipLabel("clip", 0, VoiceClipVerdict.ABUSIVE, "slur", "Mod", NOW));
+        verify(labels).save(new VoiceClipLabel("clip", 0, VoiceLabelVerdict.ABUSIVE, "slur", "Mod", NOW));
         verify(auditor).recordModerationAction(eq(server), eq(STAFF), anyString());
     }
 
@@ -91,7 +91,7 @@ class VoiceClipLabelServiceTest {
         assertThatThrownBy(() -> service.submit(server, STAFF, "clip", List.of()))
             .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_LABEL_INVALID);
         assertThatThrownBy(() -> service.submit(server, STAFF, "clip",
-            List.of(new VoiceClipLabelService.LabelInput(2, VoiceClipVerdict.CLEAN, ""))))
+            List.of(new VoiceClipLabelService.LabelInput(2, VoiceLabelVerdict.CLEAN, ""))))
             .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_LABEL_INVALID);
 
         verify(labels, never()).save(any());

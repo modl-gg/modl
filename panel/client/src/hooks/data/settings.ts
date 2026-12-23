@@ -398,6 +398,10 @@ export type ReportTranscriptionModeId = 'off' | 'onOpen' | 'auto';
 
 export const REPORT_TRANSCRIPTION_MODES: readonly ReportTranscriptionModeId[] = ['off', 'onOpen', 'auto'];
 
+export function turnsReportTranscriptionOn(persistedMode: ReportTranscriptionModeId, nextMode: ReportTranscriptionModeId): boolean {
+  return nextMode !== 'off' && nextMode !== persistedMode;
+}
+
 export interface AiVoiceReportsConfig {
   reportTranscription: ReportTranscriptionModeId;
   analyzeVoiceReports: boolean;
@@ -508,7 +512,11 @@ async function patchAiModerationPolicy(expectedVersion: number, value: AiModerat
   ));
 }
 
-async function patchAiModerationDataFlow(current: VersionedAiModeration, value: AiModerationConfig): Promise<VersionedAiModeration> {
+async function patchAiModerationDataFlow(
+  expectedVersion: number,
+  current: VersionedAiModeration,
+  value: AiModerationConfig,
+): Promise<VersionedAiModeration> {
   const acknowledgements = value.acknowledgeReportTranscription
     ? acknowledgementInputs([acknowledgementRequest(current.readiness.acknowledgementRequirements, 'reportTranscription')])
     : [];
@@ -517,7 +525,7 @@ async function patchAiModerationDataFlow(current: VersionedAiModeration, value: 
     AI_MODERATION_DATA_FLOW_PATH,
     UpdateAIModerationSettingsRequestSchema,
     create(UpdateAIModerationSettingsRequestSchema, {
-      expectedVersion: BigInt(current.version),
+      expectedVersion: BigInt(expectedVersion),
       reportTranscription: WIRE_TRANSCRIPTION_MODES[value.voice.reportTranscription],
       analyzeVoiceReports: value.voice.analyzeVoiceReports,
       acknowledgements,
@@ -531,9 +539,12 @@ export function useSaveAiModerationSettings() {
   return useMutation({
     mutationFn: async ({ expectedVersion, value }: SettingsWrite<AiModerationConfig>): Promise<{ saved: VersionedAiModeration }> => {
       const base = queryClient.getQueryData<VersionedAiModeration>(AI_MODERATION_QUERY_KEY);
-      const afterPolicy = base === undefined || !samePolicy(value, base.value) ? await patchAiModerationPolicy(expectedVersion, value) : base;
-      const dataFlowChanged = value.acknowledgeReportTranscription || !sameDataFlow(value.voice, afterPolicy.value.voice);
-      return { saved: dataFlowChanged ? await patchAiModerationDataFlow(afterPolicy, value) : afterPolicy };
+      const dataFlowChanged = base !== undefined && (value.acknowledgeReportTranscription || !sameDataFlow(value.voice, base.value.voice));
+      const afterDataFlow = dataFlowChanged ? await patchAiModerationDataFlow(expectedVersion, base, value) : base;
+      if (afterDataFlow !== undefined && samePolicy(value, afterDataFlow.value)) {
+        return { saved: afterDataFlow };
+      }
+      return { saved: await patchAiModerationPolicy(afterDataFlow?.version ?? expectedVersion, value) };
     },
     onSuccess: ({ saved }) => {
       queryClient.setQueryData(AI_MODERATION_QUERY_KEY, saved);

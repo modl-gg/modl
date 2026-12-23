@@ -740,7 +740,7 @@ table modl_transcription_jobs
   column attempts INTEGER Integer not null default 0
   column lease_expires_at BIGINT Instant null
   column provider VARCHAR(64) String null
-  column model VARCHAR(128) String null
+  column model VARCHAR(200) String null
   column requested_by VARCHAR(8) String not null
   column requested_by_id VARCHAR(64) String null
   column full_track BOOLEAN Boolean not null default FALSE
@@ -824,7 +824,7 @@ table modl_voice_transcripts
   column clip_id VARCHAR(64) String not null
   column track_index INTEGER Integer not null
   column provider VARCHAR(64) String not null
-  column model VARCHAR(128) String not null
+  column model VARCHAR(200) String not null
   column language VARCHAR(16) String null
   column segment_timestamps BOOLEAN Boolean not null
   column speech_probability BOOLEAN Boolean not null

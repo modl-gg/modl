@@ -15,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { PunishmentType } from '@proto/modl/v1/settings_pb.ts';
-import { REPORT_TRANSCRIPTION_MODES, type AiModerationConfig, type AiVoiceReadiness, type ReportTranscriptionModeId } from '@/hooks/data/settings';
+import { REPORT_TRANSCRIPTION_MODES, turnsReportTranscriptionOn, type AiModerationConfig, type AiVoiceReadiness, type ReportTranscriptionModeId } from '@/hooks/data/settings';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { AiProviderSettings } from './ai/AiProviderSettings';
@@ -39,7 +39,7 @@ const TicketAiModerationSettings = () => {
   const { t } = useTranslation();
   const { canLoadSettingsData, isSuperAdmin } = usePermissions();
   const { data: punishmentTypes = NO_PUNISHMENT_TYPES } = usePunishmentTypes({ enabled: canLoadSettingsData('punishmentTypes') });
-  const { draft, load, readiness } = useAiModerationDraft();
+  const { draft, load, readiness, persistedMode } = useAiModerationDraft();
   const { data: aiStatus } = useAiStatus(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editedConfig, setEditedConfig] = useState<AIPunishmentConfig | null>(null);
@@ -146,6 +146,7 @@ const TicketAiModerationSettings = () => {
           <VoiceReportsSection
             value={aiModerationSettings}
             readiness={readiness}
+            persistedMode={persistedMode}
             dataFlowEditable={canModify && isSuperAdmin}
             policyEditable={canModify}
             onChange={setAiModerationSettings}
@@ -205,12 +206,13 @@ const TRANSCRIPTION_MODE_KEYS: Readonly<Record<ReportTranscriptionModeId, string
 interface VoiceReportsSectionProps {
   readonly value: AiModerationConfig;
   readonly readiness: AiVoiceReadiness;
+  readonly persistedMode: ReportTranscriptionModeId;
   readonly dataFlowEditable: boolean;
   readonly policyEditable: boolean;
   readonly onChange: (update: (previous: AiModerationConfig) => AiModerationConfig) => void;
 }
 
-const VoiceReportsSection = ({ value, readiness, dataFlowEditable, policyEditable, onChange }: VoiceReportsSectionProps) => {
+const VoiceReportsSection = ({ value, readiness, persistedMode, dataFlowEditable, policyEditable, onChange }: VoiceReportsSectionProps) => {
   const { t } = useTranslation();
   const { voice } = value;
   const transcribing = voice.reportTranscription !== 'off';
@@ -243,7 +245,7 @@ const VoiceReportsSection = ({ value, readiness, dataFlowEditable, policyEditabl
           </Select>
         )}
       </Field>
-      {transcribing && !readiness.reportTranscriptionAcknowledged && (
+      {turnsReportTranscriptionOn(persistedMode, voice.reportTranscription) && !readiness.reportTranscriptionAcknowledged && (
         <Notice variant="warning">
           <div className="space-y-2">
             <p>{t('settings.tickets.voice.warning')}</p>

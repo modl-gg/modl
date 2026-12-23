@@ -166,6 +166,31 @@ class TranscriptionJobsContractTest {
         }
     }
 
+    @SqlContractTest
+    void allTracksWidensAContextTrackThatIsStillQueuedNearTheTarget(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture fixture = new Fixture(database);
+            fixture.complete("clip");
+            database.unitOfWork().write(() -> {
+                fixture.jobs.enqueue(TranscriptionJobs.queued("context", "clip", 1, TranscriptionLane.REPORT, TranscriptionRequester.REPORT,
+                    REPORTER, false, NOW));
+                fixture.transcripts.save(transcript(0, true));
+            });
+            TranscriptionJob stale = fixture.jobs.findById("context").orElseThrow();
+
+            fixture.service.requestManual("clip", STAFF, true);
+
+            assertThat(fixture.jobs.findById("context").orElseThrow()).satisfies(job -> {
+                assertThat(job.status()).isEqualTo(TranscriptionJobStatus.QUEUED);
+                assertThat(job.fullTrack()).isTrue();
+            });
+            assertThat(database.unitOfWork().write(() -> fixture.jobs.claim(stale, NOW.plusSeconds(300), NOW))).isFalse();
+            TranscriptionJob widened = fixture.jobs.findById("context").orElseThrow();
+            assertThat(database.unitOfWork().write(() -> fixture.jobs.claim(widened, NOW.plusSeconds(300), NOW))).isTrue();
+            assertThat(database.unitOfWork().write(() -> fixture.jobs.widen("context", NOW))).isFalse();
+        }
+    }
+
     private static VoiceTranscript transcript(int track, boolean fullTrack) {
         return new VoiceTranscript("clip", track, "speaches", "whisper", "en", true, true, false, fullTrack,
             List.of(new TranscriptLine(0, 0, 500, "words", 0.1, false, false)), NOW);

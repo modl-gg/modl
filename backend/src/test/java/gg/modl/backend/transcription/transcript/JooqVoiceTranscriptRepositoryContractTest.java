@@ -9,10 +9,11 @@ import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
+import gg.modl.backend.transcription.settings.TranscriptionCredentialRules;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipLabel;
 import gg.modl.backend.voice.data.VoiceClipReason;
-import gg.modl.backend.voice.data.VoiceClipVerdict;
+import gg.modl.backend.voice.data.VoiceLabelVerdict;
 import gg.modl.backend.voice.data.VoicePluginName;
 import gg.modl.backend.voice.repository.JooqVoiceClipLabelRepository;
 import gg.modl.backend.voice.repository.JooqVoiceClipRepository;
@@ -50,6 +51,19 @@ class JooqVoiceTranscriptRepositoryContractTest {
     }
 
     @SqlContractTest
+    void aModelNameAsLongAsTheModelRuleAllowsIsStored(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqVoiceTranscriptRepository transcripts = transcripts(database, "clip");
+            String model = "m".repeat(TranscriptionCredentialRules.MAX_MODEL_LENGTH);
+            VoiceTranscript transcript = new VoiceTranscript("clip", 0, "speaches", model, "en", true, true, false, true,
+                List.of(new TranscriptLine(0, 0, 1_500, "words", null, false, false)), NOW);
+            database.unitOfWork().write(() -> transcripts.save(transcript));
+
+            assertThat(transcripts.findByClip("clip").getFirst().model()).isEqualTo(model);
+        }
+    }
+
+    @SqlContractTest
     void tracksAreDroppedAndRenumberedTogetherWithTheirLabels(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqVoiceTranscriptRepository transcripts = transcripts(database, "clip");
@@ -58,8 +72,8 @@ class JooqVoiceTranscriptRepositoryContractTest {
                 transcripts.save(transcript("clip", 0, "target", null));
                 transcripts.save(transcript("clip", 1, "bystander", null));
                 transcripts.save(transcript("clip", 2, "reporter", null));
-                labels.save(new VoiceClipLabel("clip", 1, VoiceClipVerdict.CLEAN, "", "staff", NOW));
-                labels.save(new VoiceClipLabel("clip", 2, VoiceClipVerdict.ABUSIVE, "shouting", "staff", NOW));
+                labels.save(new VoiceClipLabel("clip", 1, VoiceLabelVerdict.CLEAN, "", "staff", NOW));
+                labels.save(new VoiceClipLabel("clip", 2, VoiceLabelVerdict.ABUSIVE, "shouting", "staff", NOW));
             });
 
             database.unitOfWork().write(() -> {
@@ -73,7 +87,7 @@ class JooqVoiceTranscriptRepositoryContractTest {
                 .extracting(VoiceTranscript::trackIndex).containsExactly(0, 1);
             assertThat(transcripts.findByClip("clip").get(1).lines().getFirst().text()).isEqualTo("reporter");
             assertThat(labels.findByClip("clip")).extracting(VoiceClipLabel::trackIndex, VoiceClipLabel::verdict)
-                .containsExactly(tuple(1, VoiceClipVerdict.ABUSIVE));
+                .containsExactly(tuple(1, VoiceLabelVerdict.ABUSIVE));
         }
     }
 

@@ -90,7 +90,8 @@ message VoiceTrackSummary {
   string speaker_name = 3 [json_name = "speakerName"];
   VoiceTrackRole role = 4;
   uint32 speech_ms = 5 [json_name = "speechMs"];
-  TranscriptStatus transcript = 6;
+  reserved 6;
+  reserved "transcript";
 }
 
 message VoiceClipProvenance {

@@ -51,7 +51,6 @@ export interface VoiceTrackInfo {
   readonly speakerName: string;
   readonly role: VoiceTrackRoleId;
   readonly speechMs: number;
-  readonly transcript: TranscriptStatusId;
 }
 
 export interface VoiceTranscriptLine {
@@ -67,8 +66,6 @@ export interface VoiceTranscriptLine {
 export interface VoiceTranscriptTrackInfo {
   readonly trackIndex: number;
   readonly status: TranscriptStatusId;
-  readonly providerName: string;
-  readonly model: string;
   readonly fullTrack: boolean;
 }
 
@@ -184,7 +181,6 @@ function trackOf(track: VoiceTrackSummary): VoiceTrackInfo {
     speakerName: track.speakerName,
     role: ROLES[track.role],
     speechMs: track.speechMs,
-    transcript: TRANSCRIPT_STATUSES[track.transcript],
   };
 }
 
@@ -255,8 +251,6 @@ function transcriptOf(response: VoiceTranscriptResponse): VoiceClipTranscript {
     tracks: response.tracks.map((track) => ({
       trackIndex: track.trackIndex,
       status: TRANSCRIPT_STATUSES[track.status],
-      providerName: track.providerName,
-      model: track.model,
       fullTrack: track.fullTrack,
     })),
     lines: linesOf(response.segments),

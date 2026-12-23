@@ -104,7 +104,19 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
             .where(TRANSCRIPTION_JOBS.ID.eq(job.id()))
             .and(TRANSCRIPTION_JOBS.ATTEMPTS.eq(job.attempts()))
             .and(TRANSCRIPTION_JOBS.ATTEMPTS.lt(TranscriptionJob.MAX_ATTEMPTS))
+            .and(TRANSCRIPTION_JOBS.FULL_TRACK.eq(job.fullTrack()))
             .and(claimable(now))
+            .execute() == 1;
+    }
+
+    @Override
+    public boolean widen(String jobId, Instant now) {
+        return dsl.update(TRANSCRIPTION_JOBS)
+            .set(TRANSCRIPTION_JOBS.FULL_TRACK, true)
+            .set(TRANSCRIPTION_JOBS.UPDATED_AT, now)
+            .where(TRANSCRIPTION_JOBS.ID.eq(jobId))
+            .and(TRANSCRIPTION_JOBS.STATUS.eq(TranscriptionJobStatus.QUEUED.name()))
+            .and(TRANSCRIPTION_JOBS.FULL_TRACK.isFalse())
             .execute() == 1;
     }
 
@@ -125,8 +137,8 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
         return dsl.update(TRANSCRIPTION_JOBS)
             .set(TRANSCRIPTION_JOBS.STATUS, settlement.status().name())
             .set(TRANSCRIPTION_JOBS.LEASE_EXPIRES_AT, (Instant) null)
-            .set(TRANSCRIPTION_JOBS.PROVIDER, TextLimits.canMatch(TRANSCRIPTION_JOBS.PROVIDER, settlement.provider()) ? settlement.provider() : null)
-            .set(TRANSCRIPTION_JOBS.MODEL, TextLimits.canMatch(TRANSCRIPTION_JOBS.MODEL, settlement.model()) ? settlement.model() : null)
+            .set(TRANSCRIPTION_JOBS.PROVIDER, TextLimits.requireIfPresent(TRANSCRIPTION_JOBS.PROVIDER, settlement.provider()))
+            .set(TRANSCRIPTION_JOBS.MODEL, TextLimits.requireIfPresent(TRANSCRIPTION_JOBS.MODEL, settlement.model()))
             .set(TRANSCRIPTION_JOBS.ERROR_CODE, TextLimits.requireIfPresent(TRANSCRIPTION_JOBS.ERROR_CODE, settlement.errorCode()))
             .set(TRANSCRIPTION_JOBS.SUBMITTED_MS, TRANSCRIPTION_JOBS.SUBMITTED_MS.plus(Math.max(0, settlement.newlySubmittedMs())))
             .set(TRANSCRIPTION_JOBS.UPDATED_AT, now)

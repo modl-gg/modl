@@ -21,6 +21,8 @@ public interface TranscriptionJobRepository {
 
     boolean claim(TranscriptionJob job, Instant leaseExpiresAt, Instant now);
 
+    boolean widen(String jobId, Instant now);
+
     boolean renew(String jobId, int attempts, Instant leaseExpiresAt, Instant now);
 
     boolean finish(String jobId, int attempts, Settlement settlement, Instant now);

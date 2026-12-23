@@ -4,8 +4,8 @@ import type { VoiceTrackInfo, VoiceTranscriptLine } from '@/hooks/data/voice-cli
 import { matchVoiceQuote } from './voice-quote-match.ts';
 
 const TRACKS: readonly VoiceTrackInfo[] = [
-  { index: 0, speakerUuid: 'target', speakerName: 'Target', role: 'target', speechMs: 2_000, transcript: 'done' },
-  { index: 1, speakerUuid: 'context', speakerName: 'Bystander', role: 'context', speechMs: 2_000, transcript: 'done' },
+  { index: 0, speakerUuid: 'target', speakerName: 'Target', role: 'target', speechMs: 2_000 },
+  { index: 1, speakerUuid: 'context', speakerName: 'Bystander', role: 'context', speechMs: 2_000 },
 ];
 
 function line(trackIndex: number, segmentIndex: number, lineKey: string, text: string, startMs: number): VoiceTranscriptLine {

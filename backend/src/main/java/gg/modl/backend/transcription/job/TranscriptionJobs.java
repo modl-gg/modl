@@ -131,6 +131,8 @@ public class TranscriptionJobs {
                         TranscriptionRequester.STAFF, staffId, fullTrack, now));
                 } else if (current.status().settled()) {
                     jobs.requeue(current.id(), TranscriptionRequester.STAFF, staffId, fullTrack, now);
+                } else if (fullTrack && !current.fullTrack()) {
+                    jobs.widen(current.id(), now);
                 }
             }
             return null;

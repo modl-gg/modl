@@ -41,7 +41,7 @@ class ReportTranscriptionTriggerTest {
     private final TranscriptionJobs jobs = mock(TranscriptionJobs.class);
     private final RoleAuthorization roles = mock(RoleAuthorization.class);
     private final PermissionService permissions = mock(PermissionService.class);
-    private final DeferredReportTranscription deferred = spy(new DeferredReportTranscription(moderation, jobs, roles, permissions,
+    private final DeferredReportTranscription deferred = spy(new DeferredReportTranscription(jobs, roles, permissions,
         mock(ScheduledDatabaseJobs.class)));
     private final ReportTranscriptionTrigger trigger = new ReportTranscriptionTrigger(moderation, media, jobs, deferred,
         new ImmediateUnitOfWork());
@@ -57,9 +57,9 @@ class ReportTranscriptionTriggerTest {
         when(permissions.hasPermission(SERVER, ROLE, PermissionService.PUNISHMENT_VIEW)).thenReturn(true);
         when(permissions.hasPermission(SERVER, ROLE, PermissionService.VOICE_LISTEN)).thenReturn(true);
         doAnswer(call -> {
-            deferred.requestOnOpen(call.getArgument(0), call.getArgument(1), call.getArgument(2), call.getArgument(3));
+            deferred.requestOnOpen(call.getArgument(0), call.getArgument(1), call.getArgument(2), call.getArgument(3), call.getArgument(4));
             return null;
-        }).when(deferred).opened(any(), any(), any(), any());
+        }).when(deferred).opened(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -79,7 +79,7 @@ class ReportTranscriptionTriggerTest {
         verify(jobs, never()).requestAutomatic(any(), any(), any());
 
         trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), MEDIA);
-        verify(deferred).opened(SERVER, STAFF, REPORTER, List.of("clip"));
+        verify(deferred).opened(SERVER, STAFF, REPORTER, List.of("clip"), ReportTranscriptionMode.ON_OPEN);
         verify(jobs).requestAutomatic(List.of("clip"), TranscriptionRequester.ON_OPEN, REPORTER);
     }
 
@@ -99,8 +99,20 @@ class ReportTranscriptionTriggerTest {
 
         trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), List.of(view(MediaKind.REPLAY, "replay")));
 
-        verify(deferred, never()).opened(any(), any(), any(), any());
+        verify(deferred, never()).opened(any(), any(), any(), any(), any());
         verify(moderation, never()).getAIModerationSettings(any());
+    }
+
+    @Test
+    void openingAReportInOffModeOrWithOnlyUnfinishedClipsHandsNothingOff() {
+        mode(ReportTranscriptionMode.OFF);
+        trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), MEDIA);
+
+        mode(ReportTranscriptionMode.ON_OPEN);
+        trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN),
+            List.of(new TicketMediaView(MediaKind.VOICE, "clip", MediaStatus.PENDING, null, 0, 0, Instant.EPOCH)));
+
+        verify(deferred, never()).opened(any(), any(), any(), any(), any());
     }
 
     @Test

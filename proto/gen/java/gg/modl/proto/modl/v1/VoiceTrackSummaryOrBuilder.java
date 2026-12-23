@@ -56,15 +56,4 @@ public interface VoiceTrackSummaryOrBuilder extends
    * @return The speechMs.
    */
   int getSpeechMs();
-
-  /**
-   * <code>.modl.v1.TranscriptStatus transcript = 6 [json_name = "transcript"];</code>
-   * @return The enum numeric value on the wire for transcript.
-   */
-  int getTranscriptValue();
-  /**
-   * <code>.modl.v1.TranscriptStatus transcript = 6 [json_name = "transcript"];</code>
-   * @return The transcript.
-   */
-  gg.modl.proto.modl.v1.TranscriptStatus getTranscript();
 }

@@ -6,12 +6,12 @@ import gg.modl.backend.media.capture.CaptureRequesterKind;
 import gg.modl.backend.media.controller.MediaShareProtoMapper;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.transcription.controller.VoiceTranscriptProtoMapper;
-import gg.modl.backend.transcription.transcript.ClipTranscription;
 import gg.modl.backend.transcription.transcript.VoiceTranscript;
 import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipLabel;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
+import gg.modl.backend.voice.data.VoiceLabelVerdict;
 import gg.modl.backend.voice.service.VoiceClipDetails;
 import gg.modl.backend.voice.service.VoiceClipLabelService;
 import gg.modl.backend.voice.service.VoiceDataService.VoiceDataExport;
@@ -39,7 +39,7 @@ final class VoiceClipProtoMapper {
     private VoiceClipProtoMapper() {
     }
 
-    static VoiceClipResponse toResponse(VoiceClipDetails details, ClipTranscription transcription, List<VoiceClipLabel> labels) {
+    static VoiceClipResponse toResponse(VoiceClipDetails details, List<VoiceClipLabel> labels) {
         VoiceClip clip = details.clip();
         VoiceClipResponse.Builder response = VoiceClipResponse.newBuilder()
             .setClipId(clip.id())
@@ -53,7 +53,7 @@ final class VoiceClipProtoMapper {
             .setFormatVersion(clip.formatVersion() == null ? 0 : clip.formatVersion())
             .setStatus(MediaShareProtoMapper.toProto(clip.status()))
             .setProvenance(provenanceOf(details));
-        details.speakers().forEach(speaker -> response.addTracks(trackOf(speaker, details, transcription)));
+        details.speakers().forEach(speaker -> response.addTracks(trackOf(speaker, details)));
         labels.forEach(label -> response.addLabels(labelOf(label)));
         if (clip.preservedAt() != null) {
             response.setPreserved(VoiceClipPreservation.newBuilder()
@@ -98,7 +98,7 @@ final class VoiceClipProtoMapper {
             .build();
     }
 
-    static VoiceClipVerdict verdictOf(gg.modl.backend.voice.data.VoiceClipVerdict verdict) {
+    static VoiceClipVerdict verdictOf(VoiceLabelVerdict verdict) {
         return switch (verdict) {
             case ABUSIVE -> VoiceClipVerdict.VOICE_CLIP_VERDICT_ABUSIVE;
             case CLEAN -> VoiceClipVerdict.VOICE_CLIP_VERDICT_CLEAN;
@@ -109,9 +109,9 @@ final class VoiceClipProtoMapper {
     static List<VoiceClipLabelService.LabelInput> labelInputs(SubmitVoiceClipLabelsRequest request) {
         return request.getLabelsList().stream()
             .map(label -> new VoiceClipLabelService.LabelInput(label.getTrackIndex(), switch (label.getVerdict()) {
-                case VOICE_CLIP_VERDICT_ABUSIVE -> gg.modl.backend.voice.data.VoiceClipVerdict.ABUSIVE;
-                case VOICE_CLIP_VERDICT_CLEAN -> gg.modl.backend.voice.data.VoiceClipVerdict.CLEAN;
-                case VOICE_CLIP_VERDICT_UNSURE -> gg.modl.backend.voice.data.VoiceClipVerdict.UNSURE;
+                case VOICE_CLIP_VERDICT_ABUSIVE -> VoiceLabelVerdict.ABUSIVE;
+                case VOICE_CLIP_VERDICT_CLEAN -> VoiceLabelVerdict.CLEAN;
+                case VOICE_CLIP_VERDICT_UNSURE -> VoiceLabelVerdict.UNSURE;
                 case VOICE_CLIP_VERDICT_UNSPECIFIED, UNRECOGNIZED -> throw VoiceFailures.labelInvalid();
             }, label.getNotes()))
             .toList();
@@ -127,7 +127,7 @@ final class VoiceClipProtoMapper {
             .build();
     }
 
-    private static VoiceTrackSummary trackOf(VoiceClipSpeaker speaker, VoiceClipDetails details, ClipTranscription transcription) {
+    private static VoiceTrackSummary trackOf(VoiceClipSpeaker speaker, VoiceClipDetails details) {
         return VoiceTrackSummary.newBuilder()
             .setIndex(speaker.trackIndex())
             .setSpeakerUuid(speaker.speakerUuid())
@@ -138,7 +138,6 @@ final class VoiceClipProtoMapper {
                 case CONTEXT -> VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT;
             })
             .setSpeechMs(speaker.speechMs())
-            .setTranscript(VoiceTranscriptProtoMapper.status(transcription.state(speaker.trackIndex())))
             .build();
     }
 

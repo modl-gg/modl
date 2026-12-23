@@ -79,6 +79,7 @@ Each clip modl transcribes is sent to the connected provider, together with the 
 | What | Rule |
 |---|---|
 | When | set by Transcribe report voice clips in [AI Moderation](AI-Moderation#voice-reports): when staff open the report, or when it arrives |
+| Per reporter | at most the automatic transcriptions per reporter per hour (default 5) in both modes; clips past it wait for a later open or report change |
 | Order | the reported player's track first; other speakers only within 5 seconds of the reported player's speech, and only when that track produced text |
 | What is sent | only the speech of a track, joined with short silences; timestamps are mapped back onto the clip |
 | Dropped lines | no-speech probability 0.6 or higher, known filler such as "thanks for watching", text far outside the track's speech, mostly vocabulary terms, or a language outside the list with low confidence |

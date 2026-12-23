@@ -11,7 +11,6 @@ import gg.modl.backend.media.access.MediaAccessLog;
 import gg.modl.backend.media.controller.MediaFileResponses;
 import gg.modl.backend.media.controller.MediaShareProtoMapper;
 import gg.modl.backend.role.service.PermissionService;
-import gg.modl.backend.transcription.transcript.ClipTranscripts;
 import gg.modl.backend.voice.service.VoiceClipDetails;
 import gg.modl.backend.voice.service.VoiceClipLabelService;
 import gg.modl.backend.voice.service.VoiceClipService;
@@ -46,7 +45,6 @@ public class PanelVoiceClipController {
     private final VoiceClipStaffService clips;
     private final VoiceShareService shares;
     private final VoiceClipLabelService labels;
-    private final ClipTranscripts transcripts;
 
     @GetMapping
     @RequiresPanelPermission(rule = PanelAccessRule.PLAYER_VIEW_WITH_PERMISSION, value = PermissionService.VOICE_LISTEN)
@@ -128,6 +126,6 @@ public class PanelVoiceClipController {
 
     private VoiceClipResponse response(VoiceClipDetails details) {
         String clipId = details.clip().id();
-        return VoiceClipProtoMapper.toResponse(details, transcripts.of(clipId), labels.labels(clipId));
+        return VoiceClipProtoMapper.toResponse(details, labels.labels(clipId));
     }
 }

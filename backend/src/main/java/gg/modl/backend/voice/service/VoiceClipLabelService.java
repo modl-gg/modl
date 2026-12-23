@@ -11,7 +11,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipLabel;
-import gg.modl.backend.voice.data.VoiceClipVerdict;
+import gg.modl.backend.voice.data.VoiceLabelVerdict;
 import gg.modl.backend.voice.repository.VoiceClipLabelRepository;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
 import java.time.Clock;
@@ -70,6 +70,6 @@ public class VoiceClipLabelService {
         }
     }
 
-    public record LabelInput(int trackIndex, VoiceClipVerdict verdict, String notes) {
+    public record LabelInput(int trackIndex, VoiceLabelVerdict verdict, String notes) {
     }
 }

@@ -172,95 +172,94 @@ public final class VoicePanelProto extends com.google.protobuf.GeneratedFile {
       "oneB\021\n\017_window_secondsB\023\n\021_context_speak" +
       "ersB\027\n\025_max_context_speakersB\022\n\020_memory_" +
       "share_mbB\017\n\r_clip_secondsB\022\n\020_privacy_co" +
-      "ntact\"\364\001\n\021VoiceTrackSummary\022\024\n\005index\030\001 \001" +
+      "ntact\"\313\001\n\021VoiceTrackSummary\022\024\n\005index\030\001 \001" +
       "(\rR\005index\022!\n\014speaker_uuid\030\002 \001(\tR\013speaker" +
       "Uuid\022!\n\014speaker_name\030\003 \001(\tR\013speakerName\022" +
       "+\n\004role\030\004 \001(\0162\027.modl.v1.VoiceTrackRoleR\004" +
-      "role\022\033\n\tspeech_ms\030\005 \001(\rR\010speechMs\0229\n\ntra" +
-      "nscript\030\006 \001(\0162\031.modl.v1.TranscriptStatus" +
-      "R\ntranscript\"\360\003\n\023VoiceClipProvenance\022\026\n\006" +
-      "sha256\030\001 \001(\tR\006sha256\022\'\n\017uploader_server\030" +
-      "\002 \001(\tR\016uploaderServer\022*\n\021uploader_key_na" +
-      "me\030\003 \001(\tR\017uploaderKeyName\022*\n\021full_trust_" +
-      "upload\030\004 \001(\010R\017fullTrustUpload\0223\n\006reason\030" +
-      "\005 \001(\0162\033.modl.v1.VoiceCaptureReasonR\006reas" +
-      "on\022I\n\016requester_kind\030\006 \001(\0162\".modl.v1.Voi" +
-      "ceCaptureRequesterKindR\rrequesterKind\022*\n" +
-      "\016requester_name\030\007 \001(\tH\000R\rrequesterName\210\001" +
-      "\001\0221\n\022capture_request_id\030\010 \001(\tH\001R\020capture" +
-      "RequestId\210\001\001\0227\n\014voice_plugin\030\t \001(\0132\024.mod" +
-      "l.v1.VoicePluginR\013voicePluginB\021\n\017_reques" +
-      "ter_nameB\025\n\023_capture_request_id\"\221\001\n\025Voic" +
-      "eClipPreservation\022!\n\014preserved_by\030\001 \001(\tR" +
-      "\013preservedBy\022\026\n\006reason\030\002 \001(\tR\006reason\022=\n\014" +
-      "preserved_at\030\003 \001(\0132\032.google.protobuf.Tim" +
-      "estampR\013preservedAt\"\200\006\n\021VoiceClipRespons" +
-      "e\022\027\n\007clip_id\030\001 \001(\tR\006clipId\022\037\n\013target_uui" +
-      "d\030\002 \001(\tR\ntargetUuid\022\037\n\013target_name\030\003 \001(\t" +
-      "R\ntargetName\022\037\n\013server_name\030\004 \001(\tR\nserve" +
-      "rName\022\035\n\nmc_version\030\005 \001(\tR\tmcVersion\0229\n\n" +
-      "created_at\030\006 \001(\0132\032.google.protobuf.Times" +
-      "tampR\tcreatedAt\022\037\n\013duration_ms\030\007 \001(\rR\ndu" +
-      "rationMs\022\033\n\tfile_size\030\010 \001(\003R\010fileSize\022%\n" +
-      "\016format_version\030\t \001(\rR\rformatVersion\022,\n\006" +
-      "status\030\n \001(\0162\024.modl.v1.MediaStatusR\006stat" +
-      "us\0222\n\006tracks\030\013 \003(\0132\032.modl.v1.VoiceTrackS" +
-      "ummaryR\006tracks\022<\n\nprovenance\030\014 \001(\0132\034.mod" +
-      "l.v1.VoiceClipProvenanceR\nprovenance\022A\n\t" +
-      "preserved\030\r \001(\0132\036.modl.v1.VoiceClipPrese" +
-      "rvationH\000R\tpreserved\210\001\001\022B\n\014minimized_at\030" +
-      "\016 \001(\0132\032.google.protobuf.TimestampH\001R\013min" +
-      "imizedAt\210\001\001\0221\n\006access\030\017 \003(\0132\031.modl.v1.Me" +
-      "diaAccessEntryR\006access\0227\n\006labels\030\020 \003(\0132\037" +
-      ".modl.v1.RecordedVoiceClipLabelR\006labelsB" +
-      "\014\n\n_preservedB\017\n\r_minimized_at\"\342\001\n\026Recor" +
-      "dedVoiceClipLabel\022\037\n\013track_index\030\001 \001(\rR\n" +
-      "trackIndex\0223\n\007verdict\030\002 \001(\0162\031.modl.v1.Vo" +
-      "iceClipVerdictR\007verdict\022\024\n\005notes\030\003 \001(\tR\005" +
-      "notes\022\037\n\013labelled_by\030\004 \001(\tR\nlabelledBy\022;" +
-      "\n\013labelled_at\030\005 \001(\0132\032.google.protobuf.Ti" +
-      "mestampR\nlabelledAt\"\233\001\n\016VoiceClipLabel\022(" +
-      "\n\013track_index\030\001 \001(\rB\007\272H\004*\002\020\020R\ntrackIndex" +
-      "\022?\n\007verdict\030\002 \001(\0162\031.modl.v1.VoiceClipVer" +
-      "dictB\n\272H\007\202\001\004\020\001 \000R\007verdict\022\036\n\005notes\030\003 \001(\t" +
-      "B\010\272H\005r\003\030\320\017R\005notes\"[\n\034SubmitVoiceClipLabe" +
-      "lsRequest\022;\n\006labels\030\001 \003(\0132\027.modl.v1.Voic" +
-      "eClipLabelB\n\272H\007\222\001\004\010\001\020\020R\006labels\"J\n\030Preser" +
-      "veVoiceClipRequest\022.\n\006reason\030\001 \001(\tB\026\272H\023r" +
-      "\021\020\001\030\364\0032\n(?s).*\\S.*R\006reason\"H\n\026DeleteVoic" +
-      "eClipRequest\022.\n\006reason\030\001 \001(\tB\026\272H\023r\021\020\001\030\364\003" +
-      "2\n(?s).*\\S.*R\006reason\"B\n\020VoiceDataRequest" +
-      "\022.\n\006reason\030\001 \001(\tB\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S.*" +
-      "R\006reason\"\266\001\n\027VoiceDataExportResponse\022\037\n\013" +
-      "player_uuid\030\001 \001(\tR\nplayerUuid\022\037\n\013archive" +
-      "_url\030\004 \001(\tR\narchiveUrl\0229\n\nexpires_at\030\005 \001" +
-      "(\0132\032.google.protobuf.TimestampR\texpiresA" +
-      "tJ\004\010\002\020\003J\004\010\003\020\004R\005clipsR\013transcripts\"\224\002\n\026Vo" +
-      "iceDataPurgeResponse\022#\n\rdeleted_clips\030\001 " +
-      "\001(\005R\014deletedClips\022\'\n\017rewritten_clips\030\002 \001" +
-      "(\005R\016rewrittenClips\022\'\n\017preserved_clips\030\003 " +
-      "\001(\005R\016preservedClips\022,\n\022deleted_voice_log" +
-      "s\030\004 \001(\005R\020deletedVoiceLogs\0222\n\025deleted_wat" +
-      "ch_entries\030\005 \001(\005R\023deletedWatchEntries\022!\n" +
-      "\014failed_clips\030\006 \001(\005R\013failedClips\"_\n\025SetV" +
-      "oiceExemptRequest\022\026\n\006exempt\030\001 \001(\010R\006exemp" +
-      "t\022.\n\006reason\030\002 \001(\tB\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S." +
-      "*R\006reason\"-\n\023VoiceExemptResponse\022\026\n\006exem" +
-      "pt\030\001 \001(\010R\006exempt\"\260\002\n\027SharedVoiceClipResp" +
-      "onse\022\037\n\013target_name\030\001 \001(\tR\ntargetName\022\037\n" +
-      "\013server_name\030\002 \001(\tR\nserverName\0229\n\ncreate" +
-      "d_at\030\003 \001(\0132\032.google.protobuf.TimestampR\t" +
-      "createdAt\022\037\n\013duration_ms\030\004 \001(\rR\nduration" +
-      "Ms\022\033\n\tfile_size\030\005 \001(\003R\010fileSize\022\031\n\010file_" +
-      "url\030\006 \001(\tR\007fileUrl\022?\n\ntranscript\030\007 \003(\0132\037" +
-      ".modl.v1.VoiceTranscriptSegmentR\ntranscr" +
-      "ipt*\223\001\n\020VoiceClipVerdict\022\"\n\036VOICE_CLIP_V" +
-      "ERDICT_UNSPECIFIED\020\000\022\036\n\032VOICE_CLIP_VERDI" +
-      "CT_ABUSIVE\020\001\022\034\n\030VOICE_CLIP_VERDICT_CLEAN" +
-      "\020\002\022\035\n\031VOICE_CLIP_VERDICT_UNSURE\020\003Be\n\025gg." +
-      "modl.proto.modl.v1B\017VoicePanelProtoP\001\242\002\003" +
-      "MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMet" +
-      "adata\352\002\010Modl::V1b\006proto3"
+      "role\022\033\n\tspeech_ms\030\005 \001(\rR\010speechMsJ\004\010\006\020\007R" +
+      "\ntranscript\"\360\003\n\023VoiceClipProvenance\022\026\n\006s" +
+      "ha256\030\001 \001(\tR\006sha256\022\'\n\017uploader_server\030\002" +
+      " \001(\tR\016uploaderServer\022*\n\021uploader_key_nam" +
+      "e\030\003 \001(\tR\017uploaderKeyName\022*\n\021full_trust_u" +
+      "pload\030\004 \001(\010R\017fullTrustUpload\0223\n\006reason\030\005" +
+      " \001(\0162\033.modl.v1.VoiceCaptureReasonR\006reaso" +
+      "n\022I\n\016requester_kind\030\006 \001(\0162\".modl.v1.Voic" +
+      "eCaptureRequesterKindR\rrequesterKind\022*\n\016" +
+      "requester_name\030\007 \001(\tH\000R\rrequesterName\210\001\001" +
+      "\0221\n\022capture_request_id\030\010 \001(\tH\001R\020captureR" +
+      "equestId\210\001\001\0227\n\014voice_plugin\030\t \001(\0132\024.modl" +
+      ".v1.VoicePluginR\013voicePluginB\021\n\017_request" +
+      "er_nameB\025\n\023_capture_request_id\"\221\001\n\025Voice" +
+      "ClipPreservation\022!\n\014preserved_by\030\001 \001(\tR\013" +
+      "preservedBy\022\026\n\006reason\030\002 \001(\tR\006reason\022=\n\014p" +
+      "reserved_at\030\003 \001(\0132\032.google.protobuf.Time" +
+      "stampR\013preservedAt\"\200\006\n\021VoiceClipResponse" +
+      "\022\027\n\007clip_id\030\001 \001(\tR\006clipId\022\037\n\013target_uuid" +
+      "\030\002 \001(\tR\ntargetUuid\022\037\n\013target_name\030\003 \001(\tR" +
+      "\ntargetName\022\037\n\013server_name\030\004 \001(\tR\nserver" +
+      "Name\022\035\n\nmc_version\030\005 \001(\tR\tmcVersion\0229\n\nc" +
+      "reated_at\030\006 \001(\0132\032.google.protobuf.Timest" +
+      "ampR\tcreatedAt\022\037\n\013duration_ms\030\007 \001(\rR\ndur" +
+      "ationMs\022\033\n\tfile_size\030\010 \001(\003R\010fileSize\022%\n\016" +
+      "format_version\030\t \001(\rR\rformatVersion\022,\n\006s" +
+      "tatus\030\n \001(\0162\024.modl.v1.MediaStatusR\006statu" +
+      "s\0222\n\006tracks\030\013 \003(\0132\032.modl.v1.VoiceTrackSu" +
+      "mmaryR\006tracks\022<\n\nprovenance\030\014 \001(\0132\034.modl" +
+      ".v1.VoiceClipProvenanceR\nprovenance\022A\n\tp" +
+      "reserved\030\r \001(\0132\036.modl.v1.VoiceClipPreser" +
+      "vationH\000R\tpreserved\210\001\001\022B\n\014minimized_at\030\016" +
+      " \001(\0132\032.google.protobuf.TimestampH\001R\013mini" +
+      "mizedAt\210\001\001\0221\n\006access\030\017 \003(\0132\031.modl.v1.Med" +
+      "iaAccessEntryR\006access\0227\n\006labels\030\020 \003(\0132\037." +
+      "modl.v1.RecordedVoiceClipLabelR\006labelsB\014" +
+      "\n\n_preservedB\017\n\r_minimized_at\"\342\001\n\026Record" +
+      "edVoiceClipLabel\022\037\n\013track_index\030\001 \001(\rR\nt" +
+      "rackIndex\0223\n\007verdict\030\002 \001(\0162\031.modl.v1.Voi" +
+      "ceClipVerdictR\007verdict\022\024\n\005notes\030\003 \001(\tR\005n" +
+      "otes\022\037\n\013labelled_by\030\004 \001(\tR\nlabelledBy\022;\n" +
+      "\013labelled_at\030\005 \001(\0132\032.google.protobuf.Tim" +
+      "estampR\nlabelledAt\"\233\001\n\016VoiceClipLabel\022(\n" +
+      "\013track_index\030\001 \001(\rB\007\272H\004*\002\020\020R\ntrackIndex\022" +
+      "?\n\007verdict\030\002 \001(\0162\031.modl.v1.VoiceClipVerd" +
+      "ictB\n\272H\007\202\001\004\020\001 \000R\007verdict\022\036\n\005notes\030\003 \001(\tB" +
+      "\010\272H\005r\003\030\320\017R\005notes\"[\n\034SubmitVoiceClipLabel" +
+      "sRequest\022;\n\006labels\030\001 \003(\0132\027.modl.v1.Voice" +
+      "ClipLabelB\n\272H\007\222\001\004\010\001\020\020R\006labels\"J\n\030Preserv" +
+      "eVoiceClipRequest\022.\n\006reason\030\001 \001(\tB\026\272H\023r\021" +
+      "\020\001\030\364\0032\n(?s).*\\S.*R\006reason\"H\n\026DeleteVoice" +
+      "ClipRequest\022.\n\006reason\030\001 \001(\tB\026\272H\023r\021\020\001\030\364\0032" +
+      "\n(?s).*\\S.*R\006reason\"B\n\020VoiceDataRequest\022" +
+      ".\n\006reason\030\001 \001(\tB\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S.*R" +
+      "\006reason\"\266\001\n\027VoiceDataExportResponse\022\037\n\013p" +
+      "layer_uuid\030\001 \001(\tR\nplayerUuid\022\037\n\013archive_" +
+      "url\030\004 \001(\tR\narchiveUrl\0229\n\nexpires_at\030\005 \001(" +
+      "\0132\032.google.protobuf.TimestampR\texpiresAt" +
+      "J\004\010\002\020\003J\004\010\003\020\004R\005clipsR\013transcripts\"\224\002\n\026Voi" +
+      "ceDataPurgeResponse\022#\n\rdeleted_clips\030\001 \001" +
+      "(\005R\014deletedClips\022\'\n\017rewritten_clips\030\002 \001(" +
+      "\005R\016rewrittenClips\022\'\n\017preserved_clips\030\003 \001" +
+      "(\005R\016preservedClips\022,\n\022deleted_voice_logs" +
+      "\030\004 \001(\005R\020deletedVoiceLogs\0222\n\025deleted_watc" +
+      "h_entries\030\005 \001(\005R\023deletedWatchEntries\022!\n\014" +
+      "failed_clips\030\006 \001(\005R\013failedClips\"_\n\025SetVo" +
+      "iceExemptRequest\022\026\n\006exempt\030\001 \001(\010R\006exempt" +
+      "\022.\n\006reason\030\002 \001(\tB\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S.*" +
+      "R\006reason\"-\n\023VoiceExemptResponse\022\026\n\006exemp" +
+      "t\030\001 \001(\010R\006exempt\"\260\002\n\027SharedVoiceClipRespo" +
+      "nse\022\037\n\013target_name\030\001 \001(\tR\ntargetName\022\037\n\013" +
+      "server_name\030\002 \001(\tR\nserverName\0229\n\ncreated" +
+      "_at\030\003 \001(\0132\032.google.protobuf.TimestampR\tc" +
+      "reatedAt\022\037\n\013duration_ms\030\004 \001(\rR\ndurationM" +
+      "s\022\033\n\tfile_size\030\005 \001(\003R\010fileSize\022\031\n\010file_u" +
+      "rl\030\006 \001(\tR\007fileUrl\022?\n\ntranscript\030\007 \003(\0132\037." +
+      "modl.v1.VoiceTranscriptSegmentR\ntranscri" +
+      "pt*\223\001\n\020VoiceClipVerdict\022\"\n\036VOICE_CLIP_VE" +
+      "RDICT_UNSPECIFIED\020\000\022\036\n\032VOICE_CLIP_VERDIC" +
+      "T_ABUSIVE\020\001\022\034\n\030VOICE_CLIP_VERDICT_CLEAN\020" +
+      "\002\022\035\n\031VOICE_CLIP_VERDICT_UNSURE\020\003Be\n\025gg.m" +
+      "odl.proto.modl.v1B\017VoicePanelProtoP\001\242\002\003M" +
+      "XX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMeta" +
+      "data\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -296,7 +295,7 @@ public final class VoicePanelProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_VoiceTrackSummary_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceTrackSummary_descriptor,
-        new java.lang.String[] { "Index", "SpeakerUuid", "SpeakerName", "Role", "SpeechMs", "Transcript", });
+        new java.lang.String[] { "Index", "SpeakerUuid", "SpeakerName", "Role", "SpeechMs", });
     internal_static_modl_v1_VoiceClipProvenance_descriptor =
       getDescriptor().getMessageType(4);
     internal_static_modl_v1_VoiceClipProvenance_fieldAccessorTable = new

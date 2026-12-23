@@ -6,7 +6,7 @@ import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.Upserts;
 import gg.modl.backend.database.jooq.tables.records.VoiceClipLabelsRecord;
 import gg.modl.backend.voice.data.VoiceClipLabel;
-import gg.modl.backend.voice.data.VoiceClipVerdict;
+import gg.modl.backend.voice.data.VoiceLabelVerdict;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +44,7 @@ public class JooqVoiceClipLabelRepository implements VoiceClipLabelRepository {
         return dsl.selectFrom(VOICE_CLIP_LABELS)
             .where(VOICE_CLIP_LABELS.CLIP_ID.eq(clipId))
             .orderBy(VOICE_CLIP_LABELS.TRACK_INDEX)
-            .fetch(row -> new VoiceClipLabel(row.getClipId(), row.getTrackIndex(), VoiceClipVerdict.valueOf(row.getVerdict()),
+            .fetch(row -> new VoiceClipLabel(row.getClipId(), row.getTrackIndex(), VoiceLabelVerdict.valueOf(row.getVerdict()),
                 row.getNotes(), row.getLabelledBy(), row.getLabelledAt()));
     }
 

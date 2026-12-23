@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useAiModerationSettings, useSaveAiModerationSettings, type AiModerationConfig } from '@/hooks/data/settings';
+import { turnsReportTranscriptionOn, useAiModerationSettings, useSaveAiModerationSettings, type AiModerationConfig } from '@/hooks/data/settings';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { isAiPunishmentTypeIneligible } from '@/lib/ai-moderation';
 import { useVersionedSettingsDraft } from './save/use-settings-draft';
@@ -18,13 +18,15 @@ export function useAiModerationDraft() {
   const query = useAiModerationSettings({ enabled: hasPermission(PERMISSIONS.ADMIN_SETTINGS_VIEW) });
   const saveSettings = useSaveAiModerationSettings();
   const acknowledged = query.data?.readiness.reportTranscriptionAcknowledged ?? false;
+  const persistedMode = query.data?.value.voice.reportTranscription ?? 'off';
 
   const draft = useVersionedSettingsDraft({
     persisted: query.data,
     fallback: DEFAULT_AI_MODERATION_SETTINGS,
     save: saveSettings.mutateAsync,
-    isValid: (value) => value.voice.reportTranscription === 'off' || acknowledged || value.acknowledgeReportTranscription,
+    isValid: (value) => !turnsReportTranscriptionOn(persistedMode, value.voice.reportTranscription) || acknowledged
+      || value.acknowledgeReportTranscription,
     describeRejection: (error) => (isAiPunishmentTypeIneligible(error) ? t('settings.tickets.aiPunishmentTypeIneligible') : null),
   });
-  return { draft, load: query, readiness: query.data?.readiness ?? null };
+  return { draft, load: query, readiness: query.data?.readiness ?? null, persistedMode };
 }

@@ -79,7 +79,7 @@ The owner sets these under Voice reports on the same page. They need a [transcri
 
 | Setting (default) | Choices |
 |---|---|
-| Transcribe report voice clips (Off) | Off; When staff open the report (the first staff member with `voice.listen` who opens it starts the transcription); When the report arrives |
+| Transcribe report voice clips (Off) | Off; When staff open the report (the first staff member who may view players and has `voice.listen` starts the transcription by opening it); When the report arrives |
 | Analyze voice transcripts (off) | on or off; needs AI review and a connected AI provider |
 | Allow automated actions from voice (off) | on or off; offered only with a provider that reports segment timestamps and speech probability and is not a language model |
 

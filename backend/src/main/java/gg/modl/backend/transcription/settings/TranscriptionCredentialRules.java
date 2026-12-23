@@ -1,7 +1,10 @@
 package gg.modl.backend.transcription.settings;
 
+import static gg.modl.backend.database.jooq.Tables.VOICE_TRANSCRIPTS;
+
 import gg.modl.backend.ai.connection.AiCredentialRules;
 import gg.modl.backend.ai.protocol.GeminiGenerateContentClient;
+import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.transcription.provider.TranscriptionProtocol;
 import gg.modl.backend.transcription.provider.TranscriptionProviderDefinition;
@@ -12,8 +15,9 @@ import org.jspecify.annotations.Nullable;
 public final class TranscriptionCredentialRules {
     public static final String LANGUAGE_INVALID = "TRANSCRIPTION_LANGUAGE_INVALID";
     public static final int MAX_LANGUAGES = 4;
+    public static final int MAX_MODEL_LENGTH = TextLimits.limit(VOICE_TRANSCRIPTS.MODEL);
 
-    private static final Pattern MODEL_ID = Pattern.compile("[\\x21-\\x7E]{1,200}");
+    private static final Pattern MODEL_ID = Pattern.compile("[\\x21-\\x7E]{1," + MAX_MODEL_LENGTH + "}");
     private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2,3}");
 
     private TranscriptionCredentialRules() {

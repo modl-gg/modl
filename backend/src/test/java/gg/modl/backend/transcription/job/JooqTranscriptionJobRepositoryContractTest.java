@@ -10,6 +10,7 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.transcription.job.TranscriptionJobRepository.Settlement;
+import gg.modl.backend.transcription.settings.TranscriptionCredentialRules;
 import gg.modl.backend.transcription.usage.TranscriptionLane;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipReason;
@@ -191,6 +192,21 @@ class JooqTranscriptionJobRepositoryContractTest {
             assertThat(jobs.findByClips(List.of("clip", "missing")).get("clip"))
                 .extracting(TranscriptionJob::id, TranscriptionJob::trackIndex)
                 .containsExactly(tuple("a", 0), tuple("c", 1));
+        }
+    }
+
+    @SqlContractTest
+    void aModelNameAsLongAsTheModelRuleAllowsIsStored(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqTranscriptionJobRepository jobs = prepare(database, "clip");
+            String model = "m".repeat(TranscriptionCredentialRules.MAX_MODEL_LENGTH);
+            database.unitOfWork().write(() -> {
+                jobs.enqueue(queued("job", "clip", 0, NOW));
+                jobs.claim(jobs.findById("job").orElseThrow(), NOW.plus(LEASE), NOW);
+                jobs.finish("job", 1, new Settlement(TranscriptionJobStatus.DONE, "speaches", model, null, 1_000), NOW);
+            });
+
+            assertThat(jobs.findById("job").orElseThrow().model()).isEqualTo(model);
         }
     }
 

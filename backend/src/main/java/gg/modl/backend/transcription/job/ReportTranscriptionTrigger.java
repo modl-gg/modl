@@ -2,6 +2,7 @@ package gg.modl.backend.transcription.job;
 
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.ReportTranscriptionMode;
 import gg.modl.backend.settings.service.AIModerationSettingsService;
@@ -38,12 +39,16 @@ public class ReportTranscriptionTrigger {
 
     public void reportOpened(Server server, @Nullable String staffEmail, Ticket ticket, List<TicketMediaView> media) {
         List<String> clipIds = media.stream()
-            .filter(view -> view.kind() == MediaKind.VOICE)
+            .filter(view -> view.kind() == MediaKind.VOICE && view.status() == MediaStatus.COMPLETE)
             .map(TicketMediaView::id)
             .distinct()
             .toList();
-        if (transcribable(ticket) && !clipIds.isEmpty()) {
-            deferred.opened(server, staffEmail, ticket.getCreatorUuid(), clipIds);
+        if (!transcribable(ticket) || clipIds.isEmpty()) {
+            return;
+        }
+        ReportTranscriptionMode mode = moderationSettings.getAIModerationSettings(server).getReportTranscription();
+        if (mode != ReportTranscriptionMode.OFF) {
+            deferred.opened(server, staffEmail, ticket.getCreatorUuid(), clipIds, mode);
         }
     }
 

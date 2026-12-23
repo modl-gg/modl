@@ -6,7 +6,6 @@ import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.ReportTranscriptionMode;
-import gg.modl.backend.settings.service.AIModerationSettingsService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -16,19 +15,19 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class DeferredReportTranscription {
-    private final AIModerationSettingsService moderationSettings;
     private final TranscriptionJobs jobs;
     private final RoleAuthorization roleAuthorization;
     private final PermissionService permissionService;
     private final ScheduledDatabaseJobs scheduled;
 
     @Async
-    public void opened(Server server, @Nullable String staffEmail, @Nullable String reporterId, List<String> clipIds) {
-        scheduled.run("report transcription on open", () -> requestOnOpen(server, staffEmail, reporterId, clipIds));
+    public void opened(Server server, @Nullable String staffEmail, @Nullable String reporterId, List<String> clipIds,
+                       ReportTranscriptionMode mode) {
+        scheduled.run("report transcription on open", () -> requestOnOpen(server, staffEmail, reporterId, clipIds, mode));
     }
 
-    void requestOnOpen(Server server, @Nullable String staffEmail, @Nullable String reporterId, List<String> clipIds) {
-        ReportTranscriptionMode mode = moderationSettings.getAIModerationSettings(server).getReportTranscription();
+    void requestOnOpen(Server server, @Nullable String staffEmail, @Nullable String reporterId, List<String> clipIds,
+                       ReportTranscriptionMode mode) {
         if (mode == ReportTranscriptionMode.OFF || !mayListen(server, staffEmail)) {
             return;
         }
