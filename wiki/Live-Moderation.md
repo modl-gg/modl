@@ -13,7 +13,7 @@ Settings > Moderation > Live moderation. Viewing needs `admin.settings.view`, ru
 | Observe | findings go onto automod tickets for staff to review |
 | Act | as Observe, and outcomes set to Act mute on their own |
 
-Chat logging must be on (`logging.chat` in `config.yml`); the page warns while no server logs chat. Live moderation checks the logged chat lines, which reach the panel in batches every 3 seconds.
+Chat logging must be on (`logging.chat` in `config.yml`); the chat modes other than Off are unavailable while no server logs chat. Live moderation checks the logged chat lines, which reach the panel in batches every 3 seconds.
 
 ## Chat rules
 
@@ -23,7 +23,7 @@ Rules run on the server that runs the core (the proxy on a network) before the m
 |---|---|
 | Block | the message is not sent; `live.blocked` |
 | Warn | the message is sent; `live.warned` |
-| Flag | nothing; the line is marked for screening |
+| Flag | nothing; the line counts toward an episode for its outcome |
 | Off | the rule is ignored |
 
 | Rule | Limit |
@@ -31,8 +31,16 @@ Rules run on the server that runs the core (the proxy on a network) before the m
 | Term lists, each with a match (whole word, anywhere, word start, or word end), an action, and an outcome | 20 lists, 1,000 terms of 64 characters in all |
 | Allowed terms, never matched | part of the 1,000 terms |
 | Patterns (RE2 regular expressions), each with an action and an outcome | 50 patterns of 256 characters |
-| Heuristics: message rate, repeated and similar messages, capital letters, links outside the allowed hosts, IP addresses, and new accounts | each with an action, a threshold, and a window |
+| Heuristics: message rate, repeated and similar messages, capital letters, links outside the allowed hosts, IP addresses, and new accounts | each with an action and the values of the table below |
 | Allowed link hosts | 200 hosts |
+
+| Heuristic | Values (range) |
+|---|---|
+| Message rate | messages (2 to 30) within a window (1 to 60 seconds) |
+| Repeated messages, similar messages | repeats (2 to 6) within a window (1 to 3,600 seconds) |
+| Capital letters | share of capitals (50 to 100%) |
+| Links, IP addresses | none |
+| New accounts | account age under (1 to 720 hours); when another rule hits a line of a player first seen within that time, the new-account action applies too and the strongest action wins |
 
 Matching ignores case, accents, and common letter swaps (`h3ll0` matches `hello`). Test (10 per minute) runs a line through the rules on the page, without saving. A message that another plugin changed after modl checked it keeps its delivery but loses its rule hits.
 
@@ -55,7 +63,7 @@ Findings of one server are escalated together, up to 5 in one call. Report analy
 
 ## Outcomes
 
-Each AI punishment type of [AI Moderation](AI-Moderation) gets a row: Flag (a ticket for staff, the default) or Act (a mute of 5 to 60 minutes, chat only). Act can be chosen only after staff decided at least 50 episodes of that outcome in the last 30 days and at least 90% of them agreed (Wilson lower bound). An Act outcome mutes only when the model is confident and quotes the player's own chat. A change to the rules, the screening connection or its thresholds, the window, or the live model starts the count again, and until it is met again findings wait for staff. A row that falls below the bar is set back to Flag with a console line and an audit entry. The decided and agreed counts show on the row.
+Each AI punishment type of [AI Moderation](AI-Moderation) gets a row: Flag (a ticket for staff, the default) or Act (a mute of 5 to 60 minutes, chat only). Act can be chosen only after staff decided at least 50 episodes of that outcome in the last 30 days and at least 90% of them agreed (Wilson lower bound). An Act outcome mutes only when the model is confident and quotes the player's own chat. A change to the rules, the screening connection or its thresholds, the window, or the live model starts the count again, and until it is met again findings wait for staff. A row that falls below the bar is set back to Flag with a console line and an audit entry. The decided and agreed counts show on the row, with the number of flags that were counted but not ticketed.
 
 - Self-harm and threats send an alert to staff with `ticket.view.all` (in game, and to the webhook when automod tickets go there), at most once per player per hour, with the player name and the server only.
 - Automod tickets per day: 50 (1 to 1,000) new tickets. Beyond it, new findings are counted, not ticketed.
@@ -64,7 +72,7 @@ Each AI punishment type of [AI Moderation](AI-Moderation) gets a row: Flag (a ti
 
 ## Automod tickets
 
-Each player has one open automod ticket per outcome, a chat ticket named `Automod: <player>`; it closes after 14 days without a new finding. Every finding is an episode on it, with the chat lines, the model's reason, and the suggested outcome. Staff with `ticket.close.all` and the type's `punishment.apply.<ordinal>` Apply an episode, which issues the punishment; Dismiss needs `ticket.reply.all`. On an episode that already muted, Apply confirms the mute (`punishment.modify`) and Dismiss pardons it (`punishment.modify.pardon`). Applying counts as agreed, dismissing as disagreed, and so does closing the ticket with episodes left undecided. An episode left alone until its ticket closes after 14 days is not reviewed and does not count. A ticket holds up to 50 episodes; later ones are counted on the ticket. No in-game report alert is sent for automod tickets.
+Each player has one open automod ticket per outcome, a chat ticket named `Automod: <player>`; it closes after 14 days without a new finding. Every finding is an episode on it, with the chat lines, the model's reason, and the suggested outcome. Staff with `ticket.close.all` and the type's `punishment.apply.<ordinal>` Apply an episode, which issues the punishment; Dismiss needs `ticket.reply.all`. Apply is offered only on an episode the model suggested a punishment for. On an episode that already muted, Apply confirms the mute (`punishment.modify`) and Dismiss pardons it (`punishment.modify.pardon`); after the ticket closes, confirming or pardoning that mute from the punishment still decides the episode. Applying counts as agreed, dismissing as disagreed, and so does closing the ticket with episodes left undecided. An episode left alone until its ticket closes after 14 days is not reviewed and does not count, except one that muted, which waits for its confirm or pardon. A ticket holds up to 50 episodes; later ones are counted on the ticket. No in-game report alert is sent for automod tickets.
 
 ## Raids
 
