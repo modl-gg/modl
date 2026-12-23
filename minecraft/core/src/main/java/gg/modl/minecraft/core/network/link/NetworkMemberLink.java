@@ -1,9 +1,11 @@
 package gg.modl.minecraft.core.network.link;
 
 import gg.modl.minecraft.api.http.response.StartupResponse;
+import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.connection.PanelLocations;
 import gg.modl.minecraft.core.member.MemberSession;
 import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
+import gg.modl.minecraft.core.impl.http.proto.StatWipeProtoMapper;
 import gg.modl.minecraft.core.network.MemberAction;
 import gg.modl.minecraft.core.network.MemberActionKind;
 import gg.modl.minecraft.core.network.MemberActionOutcome;
@@ -176,7 +178,8 @@ public final class NetworkMemberLink implements MemberActionSender {
     }
 
     void onStatWipes(StatWipePushEvent push) {
-        for (SyncPendingStatWipe wipe : push.getStatWipesList()) {
+        for (SyncPendingStatWipe pushed : push.getStatWipesList()) {
+            SyncResponse.PendingStatWipe wipe = StatWipeProtoMapper.fromNetwork(pushed);
             UUID uuid = Uuids.parse(wipe.getMinecraftUuid());
             if (uuid == null) {
                 logger.warning("[stat-wipe] Ignored a stat wipe for an invalid player id from the modl network");

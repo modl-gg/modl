@@ -16,6 +16,7 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
+import gg.modl.minecraft.core.staff.SuperAdminRole;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.NamedColor;
@@ -86,7 +87,7 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
                 catalog = RolePermissionCatalog.of(response.getPermissionCatalog());
                 roles.clear();
                 for (RolesListResponse.RoleEntry entry : response.getRoles()) {
-                    if (entry.getId() != null && entry.getId().contains("super-admin")) {
+                    if (SuperAdminRole.is(entry.getId(), entry.getName())) {
                         continue;
                     }
                     roles.add(Role.of(entry));

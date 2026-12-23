@@ -114,9 +114,9 @@ class PardonCommandTest {
         lamp.register(new UnmuteCommand(httpClient, new FakePlatform(), cache, localeManager));
         UUID pardoner = UUID.randomUUID();
         UUID durationOnly = UUID.randomUUID();
-        cache.cacheStaffPermissions(pardoner, "Pardoner", "staff-1", "Helper",
+        cache.cacheStaffPermissions(pardoner, "Pardoner", "staff-1", "Helper", null,
                 Collections.singletonList(Permissions.PUNISHMENT_MODIFY_PARDON));
-        cache.cacheStaffPermissions(durationOnly, "Timer", "staff-2", "Helper",
+        cache.cacheStaffPermissions(durationOnly, "Timer", "staff-2", "Helper", null,
                 Collections.singletonList(Permissions.PUNISHMENT_MODIFY_DURATION));
 
         for (String root : Arrays.asList("pardon", "unban", "unmute")) {
@@ -219,7 +219,7 @@ class PardonCommandTest {
     }
 
     private static FakeCommandActor pardoner(Cache cache, UUID uuid, String staffId) {
-        cache.cacheStaffPermissions(uuid, "Staff", staffId, "Helper",
+        cache.cacheStaffPermissions(uuid, "Staff", staffId, "Helper", null,
                 Collections.singletonList(Permissions.PUNISHMENT_MODIFY_PARDON));
         return new FakeCommandActor(uuid, "Staff");
     }

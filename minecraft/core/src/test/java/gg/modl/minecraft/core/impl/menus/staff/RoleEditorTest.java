@@ -111,7 +111,7 @@ class RoleEditorTest {
     }
 
     private void staff(String role, String... permissions) {
-        cache.cacheStaffPermissions(viewer, "Viewer", "staff-1", role, Arrays.asList(permissions));
+        cache.cacheStaffPermissions(viewer, "Viewer", "staff-1", role, null, Arrays.asList(permissions));
     }
 
     private static RoleListMenu.Role role(String id, String name, int order) {

@@ -72,9 +72,9 @@ class StaffActionGateTest {
         StaffActor anonymous = player();
         StaffActor identified = StaffActors.of(new FakeCommandActor(UUID.randomUUID(), "Identified"));
         StaffRequirement pardon = StaffRequirement.builder().staffOnly(true).permission(Permissions.PUNISHMENT_MODIFY_PARDON).build();
-        cache.cacheStaffPermissions(anonymous.uuid(), "Anonymous", null, "Helper",
+        cache.cacheStaffPermissions(anonymous.uuid(), "Anonymous", null, "Helper", null,
                 Collections.singletonList(Permissions.PUNISHMENT_MODIFY_PARDON));
-        cache.cacheStaffPermissions(identified.uuid(), "Identified", "staff-9", "Helper",
+        cache.cacheStaffPermissions(identified.uuid(), "Identified", "staff-9", "Helper", null,
                 Collections.singletonList(Permissions.PUNISHMENT_MODIFY_PARDON));
 
         assertEquals("No permission", denial(gate, anonymous, pardon));
@@ -128,7 +128,7 @@ class StaffActionGateTest {
         StaffActionGate gate = new StaffActionGate(RUNNING, cache, locale, null, noSources());
         StaffActor stranger = player();
         UUID moderatorUuid = UUID.randomUUID();
-        cache.cacheStaffPermissions(moderatorUuid, "Mod", "mod", "Moderator",
+        cache.cacheStaffPermissions(moderatorUuid, "Mod", "mod", "Moderator", null,
                 Collections.singletonList(Permissions.MOD_ACTIONS));
         StaffActor moderator = StaffActors.of(new FakeCommandActor(moderatorUuid, "Mod"));
 
@@ -151,7 +151,7 @@ class StaffActionGateTest {
                 return reads++ == 0 ? super.getStaffId(playerUuid) : null;
             }
         };
-        refreshedAfterAuthorization.cacheStaffPermissions(staffUuid, "Mod", "staff-7", "Moderator",
+        refreshedAfterAuthorization.cacheStaffPermissions(staffUuid, "Mod", "staff-7", "Moderator", null,
                 Collections.singletonList(Permissions.PUNISHMENT_MODIFY_PARDON));
         StaffActionGate gate = new StaffActionGate(RUNNING, refreshedAfterAuthorization, locale, null, noSources());
 
@@ -242,7 +242,7 @@ class StaffActionGateTest {
     @Test
     void executeAsRunsWithTheTargetsRoleAndTwoFactorState() throws StaffActionDenied {
         UUID moderator = UUID.randomUUID();
-        cache.cacheStaffPermissions(moderator, "Mod", "staff-3", "Moderator", Collections.singletonList(Permissions.MOD_ACTIONS));
+        cache.cacheStaffPermissions(moderator, "Mod", "staff-3", "Moderator", null, Collections.singletonList(Permissions.MOD_ACTIONS));
         StaffRequirement modActions = StaffRequirement.builder().staffOnly(true).permission(Permissions.MOD_ACTIONS)
                 .staff2fa(true).build();
         CommandOriginPolicy executeAs = sources(true, true);
@@ -315,7 +315,7 @@ class StaffActionGateTest {
 
     private StaffActor staffHolding(String role, String permission) {
         UUID uuid = UUID.randomUUID();
-        cache.cacheStaffPermissions(uuid, "Staff", "staff-" + uuid, role, Collections.singletonList(permission));
+        cache.cacheStaffPermissions(uuid, "Staff", "staff-" + uuid, role, null, Collections.singletonList(permission));
         return StaffActors.of(new FakeCommandActor(uuid, "Staff"));
     }
 

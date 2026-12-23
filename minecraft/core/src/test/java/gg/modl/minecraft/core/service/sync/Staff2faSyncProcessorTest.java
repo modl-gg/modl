@@ -60,7 +60,7 @@ class Staff2faSyncProcessorTest {
         StaffSyncProcessor processor = new StaffSyncProcessor(platform, cache, new RecordingPluginLogger(), locale,
                 twoFactor, false);
         SyncResponse.ActiveStaffMember member = new SyncResponse.ActiveStaffMember(staff.toString(), "Mod", "Mod",
-                "Moderator", "staff-1", Collections.<String>emptyList(), true);
+                "Moderator", "staff-1", Collections.<String>emptyList(), true, null);
 
         processor.processActiveStaffMember(member, Collections.singletonMap(staff, "198.51.100.9"));
         assertEquals(AuthState.PENDING, profile.getAuthState());
@@ -111,7 +111,7 @@ class Staff2faSyncProcessorTest {
     private void trustedSessionSync(boolean sessionValid) {
         new StaffSyncProcessor(platform, cache, new RecordingPluginLogger(), locale, twoFactor, false)
                 .processActiveStaffMember(new SyncResponse.ActiveStaffMember(staff.toString(), "Mod", "Mod",
-                        "Moderator", "staff-1", Collections.<String>emptyList(), sessionValid),
+                        "Moderator", "staff-1", Collections.<String>emptyList(), sessionValid, null),
                         Collections.singletonMap(staff, CONNECTION_IP));
     }
 

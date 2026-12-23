@@ -131,7 +131,7 @@ class RolePermissionEditMenuTest {
     }
 
     private void grant(String... permissions) {
-        cache.cacheStaffPermissions(viewer, "Admin", "staff-1", "Admin", Arrays.asList(permissions));
+        cache.cacheStaffPermissions(viewer, "Admin", "staff-1", "Admin", null, Arrays.asList(permissions));
     }
 
     private static RolePermissionEditMenu.Permission permission(RolePermissionEditMenu menu, String node) {

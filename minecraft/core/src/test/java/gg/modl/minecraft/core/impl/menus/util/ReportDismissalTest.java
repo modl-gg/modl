@@ -62,6 +62,6 @@ class ReportDismissalTest {
     }
 
     private void grant(String permission) {
-        cache.cacheStaffPermissions(staff, "Staff", "staff-1", "Helper", Collections.singletonList(permission));
+        cache.cacheStaffPermissions(staff, "Staff", "staff-1", "Helper", null, Collections.singletonList(permission));
     }
 }

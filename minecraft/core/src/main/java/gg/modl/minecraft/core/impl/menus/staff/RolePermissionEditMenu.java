@@ -18,6 +18,7 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
+import gg.modl.minecraft.core.staff.SuperAdminRole;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.NamedColor;
@@ -64,7 +65,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         this.catalog = catalog;
         this.editor = editor;
 
-        this.editableRole = role.getId() != null && !role.getId().contains("super-admin") && editor.mayEdit(role);
+        this.editableRole = role.getId() != null && !SuperAdminRole.is(role.getId(), role.getName()) && editor.mayEdit(role);
         this.viewer = new StaffViewer(platform, viewerUuid);
         this.hasPermission = editableRole && viewer.allows(StaffRequirements.MANAGE_ROLES);
 

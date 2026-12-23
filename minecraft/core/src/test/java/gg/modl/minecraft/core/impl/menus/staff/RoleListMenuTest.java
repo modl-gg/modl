@@ -38,7 +38,7 @@ class RoleListMenuTest {
 
     @Test
     void theViewersOwnRoleAndRolesAtOrAboveItsRankAreShownLocked() {
-        cache.cacheStaffPermissions(viewer, "Viewer", "staff-1", "Admin",
+        cache.cacheStaffPermissions(viewer, "Viewer", "staff-1", "Admin", null,
                 Collections.singletonList(Permissions.STAFF_MANAGE_ROLES));
         RoleListMenu menu = menu();
 
@@ -53,7 +53,7 @@ class RoleListMenuTest {
 
     @Test
     void theSuperAdminSeesEveryListedRoleEditable() {
-        cache.cacheStaffPermissions(viewer, "Owner", "staff-0", "Super Admin", Collections.<String>emptyList());
+        cache.cacheStaffPermissions(viewer, "Owner", "staff-0", "Super Admin", null, Collections.<String>emptyList());
         RoleListMenu menu = menu();
 
         assertEquals(Arrays.asList("Head Admin", "Admin", "Moderator"), names(menu));

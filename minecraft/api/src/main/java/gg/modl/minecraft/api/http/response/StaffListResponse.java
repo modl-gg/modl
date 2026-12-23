@@ -19,5 +19,6 @@ public class StaffListResponse extends StatusResponse {
         private @Nullable Instant lastSeen;
         private Long totalPlaytimeMs;
         private int punishmentsIssuedCount;
+        private @Nullable String roleId;
     }
 }

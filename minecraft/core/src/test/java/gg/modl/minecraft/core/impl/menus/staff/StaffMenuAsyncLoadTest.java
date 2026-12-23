@@ -45,7 +45,7 @@ class StaffMenuAsyncLoadTest {
     void staffListDataFutureWaitsForStaffAndRolesBeforeCompleting() {
         UUID viewerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174300");
         Cache cache = new Cache(new CachedProfileRegistry());
-        cache.cacheStaffPermissions(viewerUuid, "ModlStaff", "staff-1", "Admin",
+        cache.cacheStaffPermissions(viewerUuid, "ModlStaff", "staff-1", "Admin", null,
                 Arrays.asList(Permissions.STAFF_MANAGE, Permissions.STAFF_MANAGE_MEMBERS, Permissions.STAFF_MANAGE_ROLES));
         FakePlatform platform = platform(cache);
         CompletableFuture<RolesListResponse> rolesFuture = new CompletableFuture<>();
@@ -70,7 +70,7 @@ class StaffMenuAsyncLoadTest {
     void staffListDataFutureFailsWhenRolesFetchIsNotSuccessful() {
         UUID viewerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174303");
         Cache cache = new Cache(new CachedProfileRegistry());
-        cache.cacheStaffPermissions(viewerUuid, "ModlStaff", "staff-1", "Admin",
+        cache.cacheStaffPermissions(viewerUuid, "ModlStaff", "staff-1", "Admin", null,
                 Arrays.asList(Permissions.STAFF_MANAGE, Permissions.STAFF_MANAGE_MEMBERS, Permissions.STAFF_MANAGE_ROLES));
         FakePlatform platform = platform(cache);
 
@@ -86,7 +86,7 @@ class StaffMenuAsyncLoadTest {
     void staffListDataFutureFailsWhenStaffFetchFails() {
         UUID viewerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174304");
         Cache cache = new Cache(new CachedProfileRegistry());
-        cache.cacheStaffPermissions(viewerUuid, "ModlStaff", "staff-1", "Admin",
+        cache.cacheStaffPermissions(viewerUuid, "ModlStaff", "staff-1", "Admin", null,
                 Arrays.asList(Permissions.STAFF_MANAGE, Permissions.STAFF_MANAGE_MEMBERS, Permissions.STAFF_MANAGE_ROLES));
         FakePlatform platform = platform(cache);
         CompletableFuture<StaffListResponse> staffFuture = new CompletableFuture<>();

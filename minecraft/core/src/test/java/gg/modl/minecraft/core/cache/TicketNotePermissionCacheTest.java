@@ -15,7 +15,7 @@ class TicketNotePermissionCacheTest {
 
     @Test
     void onlyTheEffectivePermissionsTheBackendSentAreGranted() {
-        cache.cacheStaffPermissions(staff, "Helper", "staff-1", "Helper",
+        cache.cacheStaffPermissions(staff, "Helper", "staff-1", "Helper", null,
                 Arrays.asList(Permissions.TICKET_VIEW_ALL, Permissions.TICKET_REPLY_ALL, Permissions.TICKET_MANAGE));
 
         assertFalse(cache.hasPermission(staff, Permissions.TICKET_VIEW_ALL_NOTES));
@@ -26,7 +26,7 @@ class TicketNotePermissionCacheTest {
 
     @Test
     void theNotePermissionsAreGrantedWhenHeld() {
-        cache.cacheStaffPermissions(staff, "Mod", "staff-2", "Moderator",
+        cache.cacheStaffPermissions(staff, "Mod", "staff-2", "Moderator", null,
                 Arrays.asList(Permissions.TICKET_VIEW_ALL_NOTES, Permissions.TICKET_REPLY_ALL_NOTES));
 
         assertTrue(cache.hasPermission(staff, Permissions.TICKET_VIEW_ALL_NOTES));

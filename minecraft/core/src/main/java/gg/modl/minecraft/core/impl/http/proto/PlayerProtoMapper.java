@@ -28,6 +28,7 @@ import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.PlayerLookupResponse;
 import gg.modl.minecraft.api.http.response.PlayerNameResponse;
 import gg.modl.minecraft.api.http.response.PlayerNoteCreateResponse;
+import gg.modl.minecraft.api.http.response.PlayerNotifications;
 import gg.modl.minecraft.api.http.response.PlayerProfileResponse;
 import gg.modl.minecraft.api.http.response.PaginatedNotesResponse;
 import gg.modl.minecraft.api.http.response.PaginatedPunishmentsResponse;
@@ -35,7 +36,6 @@ import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.proto.modl.v1.IPEntry;
 import gg.modl.proto.modl.v1.NoteEntry;
-import gg.modl.proto.modl.v1.PendingStatWipe;
 import gg.modl.proto.modl.v1.PlayerLoginCheckResponse;
 import gg.modl.proto.modl.v1.PunishmentEvidence;
 import gg.modl.proto.modl.v1.PunishmentListEntry;
@@ -170,13 +170,14 @@ public final class PlayerProtoMapper {
 
     public static LoginCheckResponse toLoginCheckResponse(PlayerLoginCheckResponse proto) {
         List<SyncResponse.PendingStatWipe> statWipes = new ArrayList<>();
-        proto.getPendingStatWipesList().forEach(w -> statWipes.add(toPendingStatWipe(w)));
+        proto.getPendingStatWipesList().forEach(w -> statWipes.add(StatWipeProtoMapper.fromLogin(w)));
         return new LoginCheckResponse(activePunishments(proto.getActivePunishmentsList()), statWipes);
     }
 
+    @SuppressWarnings("deprecation")
     public static PlayerJoinResponse toPlayerJoinResponse(gg.modl.proto.modl.v1.PlayerJoinResponse proto) {
-        List<Map<String, Object>> notifications = new ArrayList<>();
-        proto.getPendingNotificationsList().forEach(s -> notifications.add(ProtoConversions.structToMap(s)));
+        PlayerNotifications notifications = PlayerNotificationProtoMapper.read(proto.getPlayerNotificationsList(),
+            proto.getPendingNotificationsList());
         return new PlayerJoinResponse(activePunishments(proto.getActivePunishmentsList()), notifications,
             proto.hasSessionStartedAt() ? proto.getSessionStartedAt() : null);
     }
@@ -200,13 +201,6 @@ public final class PlayerProtoMapper {
             proto.getStarted(),
             proto.getOrdinal(),
             proto.getSilent());
-    }
-
-    private static SyncResponse.PendingStatWipe toPendingStatWipe(PendingStatWipe proto) {
-        return new SyncResponse.PendingStatWipe(
-            proto.getMinecraftUuid(),
-            proto.getUsername(),
-            proto.getPunishmentId());
     }
 
     public static OnlinePlayersResponse toOnlinePlayersResponse(gg.modl.proto.modl.v1.OnlinePlayersResponse proto) {
@@ -273,6 +267,7 @@ public final class PlayerProtoMapper {
         return new PardonResponse(proto.getMessage(), proto.getStatus(), proto.getPardonedCount(), proto.getSuccess());
     }
 
+    @SuppressWarnings("deprecation")
     private static Account toAccount(gg.modl.proto.modl.v1.Account proto) {
         List<Account.Username> usernames = new ArrayList<>();
         proto.getUsernamesList().forEach(u -> usernames.add(
@@ -287,8 +282,8 @@ public final class PlayerProtoMapper {
         List<Punishment> punishments = new ArrayList<>();
         proto.getPunishmentsList().forEach(p -> punishments.add(toPunishmentFromFlatResponse(p)));
 
-        List<Map<String, Object>> notifications = new ArrayList<>();
-        proto.getPendingNotificationsList().forEach(s -> notifications.add(ProtoConversions.structToMap(s)));
+        List<SyncResponse.PlayerNotification> notifications = PlayerNotificationProtoMapper.read(
+            proto.getPlayerNotificationsList(), proto.getPendingNotificationsList()).getNotifications();
 
         Map<String, Object> data = proto.hasData() ? ProtoConversions.structToMap(proto.getData()) : null;
 

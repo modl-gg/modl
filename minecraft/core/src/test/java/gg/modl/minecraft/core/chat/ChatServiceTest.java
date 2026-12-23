@@ -289,7 +289,7 @@ class ChatServiceTest {
     }
 
     private void grant(UUID uuid, String permission) {
-        cache.cacheStaffPermissions(uuid, "Staff", "staff-" + uuid, "Helper", Collections.singletonList(permission));
+        cache.cacheStaffPermissions(uuid, "Staff", "staff-" + uuid, "Helper", null, Collections.singletonList(permission));
     }
 
     private static final class TwoFactor extends Staff2faService {

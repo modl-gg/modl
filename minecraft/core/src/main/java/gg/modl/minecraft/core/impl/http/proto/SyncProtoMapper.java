@@ -10,7 +10,6 @@ import gg.modl.proto.modl.v1.SyncInForce;
 import gg.modl.proto.modl.v1.SyncModifiedPunishment;
 import gg.modl.proto.modl.v1.SyncOnlinePlayer;
 import gg.modl.proto.modl.v1.SyncPendingPunishment;
-import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import gg.modl.proto.modl.v1.SyncPunishmentModification;
 import gg.modl.proto.modl.v1.SyncPunishmentWithModifications;
 import gg.modl.proto.modl.v1.SyncStaff2faVerification;
@@ -82,7 +81,7 @@ public final class SyncProtoMapper {
         proto.getRecentlyModifiedPunishmentsList().forEach(p -> recentlyModified.add(toModifiedPunishment(p)));
 
         List<SyncResponse.PlayerNotification> playerNotifications = new ArrayList<>();
-        proto.getPlayerNotificationsList().forEach(n -> playerNotifications.add(toPlayerNotification(n)));
+        proto.getPlayerNotificationsList().forEach(n -> playerNotifications.add(PlayerNotificationProtoMapper.fromProto(n)));
 
         List<SyncResponse.ActiveStaffMember> activeStaff = new ArrayList<>();
         proto.getActiveStaffMembersList().forEach(s -> activeStaff.add(toActiveStaffMember(s)));
@@ -146,16 +145,6 @@ public final class SyncProtoMapper {
             proto.hasEffectiveDuration() ? proto.getEffectiveDuration() : null);
     }
 
-    private static SyncResponse.PlayerNotification toPlayerNotification(SyncPlayerNotification proto) {
-        return new SyncResponse.PlayerNotification(
-            proto.getId(),
-            proto.getMessage(),
-            proto.getType(),
-            proto.hasTargetPlayerUuid() ? proto.getTargetPlayerUuid() : null,
-            proto.hasData() ? ProtoConversions.structToMap(proto.getData()) : null,
-            proto.hasTimestamp() ? proto.getTimestamp() : null);
-    }
-
     private static SyncResponse.ActiveStaffMember toActiveStaffMember(SyncActiveStaffMember proto) {
         return new SyncResponse.ActiveStaffMember(
             proto.getMinecraftUuid(),
@@ -164,7 +153,8 @@ public final class SyncProtoMapper {
             proto.getStaffRole(),
             proto.getStaffId(),
             new ArrayList<>(proto.getPermissionsList()),
-            proto.hasTwoFactorSessionValid() ? proto.getTwoFactorSessionValid() : null);
+            proto.hasTwoFactorSessionValid() ? proto.getTwoFactorSessionValid() : null,
+            proto.getStaffRoleId());
     }
 
     private static SyncResponse.StaffNotification toStaffNotification(SyncStaffNotification proto) {

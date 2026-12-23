@@ -283,7 +283,7 @@ class PunishmentModificationActionsTest {
     }
 
     private void grant(String... permissions) {
-        cache.cacheStaffPermissions(staff, "Staff", "staff-1", "Helper", Arrays.asList(permissions));
+        cache.cacheStaffPermissions(staff, "Staff", "staff-1", "Helper", null, Arrays.asList(permissions));
     }
 
     private void changeDuration(String punishmentId) {

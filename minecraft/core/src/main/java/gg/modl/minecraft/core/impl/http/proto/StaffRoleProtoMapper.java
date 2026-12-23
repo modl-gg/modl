@@ -61,7 +61,8 @@ public final class StaffRoleProtoMapper {
             proto.getLastServer(),
             ProtoConversions.instantFromMillis(proto.getLastSeen()),
             proto.getTotalPlaytimeMs(),
-            proto.getPunishmentsIssuedCount());
+            proto.getPunishmentsIssuedCount(),
+            proto.getRoleId());
     }
 
     public static StaffPermissionsResponse toStaffPermissionsResponse(
@@ -80,7 +81,8 @@ public final class StaffRoleProtoMapper {
             proto.getStaffUsername(),
             proto.getStaffId(),
             proto.getStaffRole(),
-            new ArrayList<>(proto.getPermissionsList()));
+            new ArrayList<>(proto.getPermissionsList()),
+            proto.getStaffRoleId());
     }
 
     public static RolesListResponse toRolesListResponse(gg.modl.proto.modl.v1.MinecraftRoleListResponse proto) {

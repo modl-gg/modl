@@ -108,7 +108,7 @@ class StaffNotificationRecipientsTest {
         UUID uuid = UUID.randomUUID();
         platform.register(new AbstractPlayer(uuid, name, null, true));
         if (permissions.length > 0) {
-            cache.cacheStaffPermissions(uuid, name, "staff-" + name, "Role", Arrays.asList(permissions));
+            cache.cacheStaffPermissions(uuid, name, "staff-" + name, "Role", null, Arrays.asList(permissions));
         }
         return uuid;
     }

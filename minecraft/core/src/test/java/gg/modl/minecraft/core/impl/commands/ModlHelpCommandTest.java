@@ -65,7 +65,7 @@ class ModlHelpCommandTest {
     @Test
     void aStaffMemberIsShownThePanelLogin() {
         UUID uuid = UUID.randomUUID();
-        loader.getCache().cacheStaffPermissions(uuid, "Helper", "helper", "Helper", Collections.<String>emptyList());
+        loader.getCache().cacheStaffPermissions(uuid, "Helper", "helper", "Helper", null, Collections.<String>emptyList());
         FakeCommandActor staff = new FakeCommandActor(uuid, "Helper");
 
         platform.lamp().dispatch(staff, "modl help 1");

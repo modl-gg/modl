@@ -72,6 +72,7 @@ public class SyncResponse {
         private String minecraftUuid, minecraftUsername, staffUsername, staffRole, staffId;
         private List<String> permissions;
         private @Nullable Boolean twoFactorSessionValid;
+        private @Nullable String staffRoleId;
     }
 
     @Getter @NoArgsConstructor @AllArgsConstructor

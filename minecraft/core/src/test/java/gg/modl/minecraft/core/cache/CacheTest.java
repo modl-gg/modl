@@ -26,7 +26,7 @@ class CacheTest {
         List<String> permissions = new ArrayList<>();
         permissions.add("modl.reports");
 
-        cache.cacheStaffPermissions(playerUuid, "staff", "staff-id", "Moderator", permissions);
+        cache.cacheStaffPermissions(playerUuid, "staff", "staff-id", "Moderator", null, permissions);
         permissions.clear();
 
         assertTrue(cache.hasPermission(playerUuid, "modl.reports"));
@@ -39,7 +39,7 @@ class CacheTest {
         List<String> sourcePermissions = new ArrayList<>();
         sourcePermissions.add("modl.reports");
 
-        cache.cacheStaffPermissions(playerUuid, "staff", "staff-id", "Moderator", sourcePermissions);
+        cache.cacheStaffPermissions(playerUuid, "staff", "staff-id", "Moderator", null, sourcePermissions);
 
         List<String> cachedPermissions = reflectCachedPermissions(cache, playerUuid);
 
@@ -55,7 +55,7 @@ class CacheTest {
         UUID playerUuid = UUID.randomUUID();
         registry.createProfile(playerUuid, PlayerConnection.of(new Object())).setStaffMember(activeStaff(playerUuid, "Helper"));
 
-        cache.cacheStaffPermissions(playerUuid, "mod", "staff-id", "Moderator", Collections.<String>emptyList());
+        cache.cacheStaffPermissions(playerUuid, "mod", "staff-id", "Moderator", null, Collections.<String>emptyList());
 
         assertEquals("Moderator", cache.getStaffRole(playerUuid));
     }
@@ -77,14 +77,14 @@ class CacheTest {
 
         assertNull(cache.getStaffRole(playerUuid));
 
-        cache.cacheStaffPermissions(playerUuid, "staff", "staff-id", "", Collections.<String>emptyList());
+        cache.cacheStaffPermissions(playerUuid, "staff", "staff-id", "", null, Collections.<String>emptyList());
 
         assertNull(cache.getStaffRole(playerUuid));
     }
 
     private static SyncResponse.ActiveStaffMember activeStaff(UUID playerUuid, String role) {
         return new SyncResponse.ActiveStaffMember(playerUuid.toString(), "Staff", "staff", role, "staff-id",
-                Collections.<String>emptyList(), true);
+                Collections.<String>emptyList(), true, null);
     }
 
     @Test

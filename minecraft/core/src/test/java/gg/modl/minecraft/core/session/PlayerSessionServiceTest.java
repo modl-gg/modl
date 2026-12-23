@@ -7,6 +7,8 @@ import gg.modl.minecraft.api.http.request.PlayerDisconnectRequest;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.api.http.response.ActivePunishments;
 import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
+import gg.modl.minecraft.api.http.response.PlayerNotifications;
+import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
@@ -23,7 +25,6 @@ import gg.modl.minecraft.core.login.Admission;
 import gg.modl.minecraft.core.login.Admissions;
 import gg.modl.minecraft.core.login.LoginMessages;
 import gg.modl.minecraft.core.login.LoginSkins;
-import gg.modl.minecraft.core.login.PlayerNotificationMapper;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.service.Staff2faService;
@@ -39,9 +40,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
@@ -103,7 +102,7 @@ class PlayerSessionServiceTest {
         PlayerLoginRequest request = admit(player, "Alex", mute);
         client.respondWith(CompletableFuture.completedFuture(new PlayerJoinResponse(
                 new ActivePunishments(Collections.singletonList(mute)),
-                Collections.singletonList(notification("notification-1")), SESSION_STARTED_AT)));
+                new PlayerNotifications(Collections.singletonList(notification("notification-1")), 0), SESSION_STARTED_AT)));
         AtomicInteger pendingAtDelivery = new AtomicInteger(-1);
         doAnswer(invocation -> {
             pendingAtDelivery.set(registry.getProfile(player).getPendingNotifications().size());
@@ -153,7 +152,7 @@ class PlayerSessionServiceTest {
         PlayerSessionService sessions = sessions(false);
         admit(player, "Alex", null);
         client.respondWith(CompletableFuture.completedFuture(
-                new PlayerJoinResponse(ActivePunishments.none(), Collections.<Map<String, Object>>emptyList(), null)));
+                new PlayerJoinResponse(ActivePunishments.none(), PlayerNotifications.none(), null)));
         PlayerConnection connection = PlayerConnection.of(new Object());
 
         sessions.handlePlayerJoin(player, "Alex", connection).join();
@@ -170,7 +169,7 @@ class PlayerSessionServiceTest {
         CompletableFuture<PlayerJoinResponse> unavailable = new CompletableFuture<>();
         unavailable.completeExceptionally(new IllegalStateException("panel unavailable"));
         client.respondWith(unavailable);
-        client.respondWith(joined(Collections.<Map<String, Object>>emptyList()));
+        client.respondWith(joined());
 
         sessions.handlePlayerJoin(player, "Alex", PlayerConnection.of(new Object())).join();
 
@@ -202,7 +201,7 @@ class PlayerSessionServiceTest {
         PlayerSessionService sessions = sessions(false);
         SimplePunishment mute = mute();
         admit(player, "Alex", mute);
-        client.respondWith(joined(Collections.<Map<String, Object>>emptyList()));
+        client.respondWith(joined());
 
         sessions.handlePlayerJoin(player, "Alex", PlayerConnection.of(new Object())).join();
 
@@ -220,7 +219,7 @@ class PlayerSessionServiceTest {
 
         sessions.handlePlayerDisconnect(player, "Alex", connection);
         assertTrue(client.disconnects.isEmpty());
-        pending.complete(joined(Collections.<Map<String, Object>>emptyList()).join());
+        pending.complete(joined().join());
         joining.join();
 
         assertEquals(Collections.singletonList(player + "@" + SESSION_STARTED_AT), client.disconnects);
@@ -352,7 +351,7 @@ class PlayerSessionServiceTest {
     }
 
     private PlayerSessionService sessions(boolean twoFactor) {
-        cache.cacheStaffPermissions(staff, "Mod", "staff-1", "Moderator", new ArrayList<>());
+        cache.cacheStaffPermissions(staff, "Mod", "staff-1", "Moderator", null, new ArrayList<>());
         Staff2faService staff2fa = new Staff2faService(registry, new Staff2faConfig(twoFactor));
         services = new PluginServices(cache, locale, staff2fa, TestPluginServices.runningGate(cache, locale), null,
                 new ChatInputManager(platform, locale), null, null, PanelUrl.of("https://panel.example.com"), null,
@@ -366,7 +365,6 @@ class PlayerSessionServiceTest {
                 .syncService(syncService)
                 .messages(messages)
                 .punishmentMessages(new PunishmentMessageService(locale, PanelUrl.of("https://panel.example.com")))
-                .notificationMapper(new PlayerNotificationMapper(new RecordingPluginLogger()))
                 .logger(new RecordingPluginLogger())
                 .build();
         return PlayerSessionService.builder()
@@ -390,17 +388,13 @@ class PlayerSessionServiceTest {
         return new SimplePunishment("MUTE", "MUTE", null, "Spam", "mute-1", null, null, null, true, 1, false);
     }
 
-    private static CompletableFuture<PlayerJoinResponse> joined(List<Map<String, Object>> notifications) {
+    private static CompletableFuture<PlayerJoinResponse> joined() {
         return CompletableFuture.completedFuture(
-                new PlayerJoinResponse(ActivePunishments.none(), notifications, SESSION_STARTED_AT));
+                new PlayerJoinResponse(ActivePunishments.none(), PlayerNotifications.none(), SESSION_STARTED_AT));
     }
 
-    private static Map<String, Object> notification(String id) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("id", id);
-        data.put("message", "Staff replied to your ticket");
-        data.put("type", "TICKET_REPLY");
-        return data;
+    private static SyncResponse.PlayerNotification notification(String id) {
+        return new SyncResponse.PlayerNotification(id, "Staff replied to your ticket", "TICKET_REPLY", null, null, null);
     }
 
     private static final class RecordingClient extends FakeModlHttpClient {
@@ -419,7 +413,7 @@ class PlayerSessionServiceTest {
             joins.add(request);
             CompletableFuture<PlayerJoinResponse> response = responses.poll();
             CompletableFuture<PlayerJoinResponse> answer = response == null
-                    ? joined(Collections.<Map<String, Object>>emptyList()) : response;
+                    ? joined() : response;
             return answer.whenComplete((joined, failure) -> answered.add(request));
         }
 

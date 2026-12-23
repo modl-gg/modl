@@ -39,7 +39,7 @@ public final class StaffActionFixture {
 
     public AbstractPlayer moderator(String name) {
         AbstractPlayer player = player(name);
-        cache.cacheStaffPermissions(player.getUuid(), name, "staff-" + name, "Moderator",
+        cache.cacheStaffPermissions(player.getUuid(), name, "staff-" + name, "Moderator", null,
                 Collections.singletonList(Permissions.MOD_ACTIONS));
         return player;
     }
