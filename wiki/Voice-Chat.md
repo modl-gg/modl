@@ -1,0 +1,11 @@
+# Voice Chat
+
+## Voice mutes
+
+Settings > Moderation > Voice chat (view `admin.settings.view`, change `admin.settings.modify`; changes are audited).
+
+| Setting | Default | Meaning |
+|---|---|---|
+| Enforce voice mutes | On | Mutes whose type covers voice chat also mute the player in voice chat. Off leaves voice chat open, and mute messages name chat only. Every connected server picks up a change at once. |
+
+Which channels a mute covers comes from its punishment type ([Permissions](Permissions#punishment-types)): Chat, Chat and voice (the default), or Voice, plus the Voice option staff set when they apply it. A change to a type or to this setting reaches players who are online without a reconnect. `/iammuted` and the mute message name the channels; the player window shows them next to each mute.

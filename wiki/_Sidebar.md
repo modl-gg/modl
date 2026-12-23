@@ -18,6 +18,7 @@
 - [Database and Storage](Database-and-Storage)
 - [AI Moderation](AI-Moderation)
 - [Replays](Replays)
+- [Voice Chat](Voice-Chat)
 - [Customizing the Public Pages](Customizing-the-Public-Pages)
 - [Custom CSS](Custom-CSS)
 
