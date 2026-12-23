@@ -9,12 +9,15 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class LiveChatRules {
     private final AtomicReference<@Nullable Loaded> loaded = new AtomicReference<>();
     private final SpamGuard spamGuard = new SpamGuard();
+    private final Map<UUID, List<String>> heldHits = new ConcurrentHashMap<>();
 
     public void use(String revision, ChatRuleEngine engine) {
         loaded.set(new Loaded(revision, engine));
@@ -31,6 +34,20 @@ public final class LiveChatRules {
 
     public void forget(UUID speaker) {
         spamGuard.forget(speaker);
+        heldHits.remove(speaker);
+    }
+
+    public void hold(UUID speaker, List<String> hits) {
+        if (hits.isEmpty()) {
+            heldHits.remove(speaker);
+        } else {
+            heldHits.put(speaker, hits);
+        }
+    }
+
+    public List<String> takeHeld(UUID speaker) {
+        List<String> held = heldHits.remove(speaker);
+        return held != null ? held : Collections.<String>emptyList();
     }
 
     public Outcome evaluate(UUID speaker, String message) {

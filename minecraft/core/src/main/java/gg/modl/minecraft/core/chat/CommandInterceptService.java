@@ -11,8 +11,14 @@ import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.redaction.CredentialCommandRedactor;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Function;
 
 public final class CommandInterceptService {
     public enum CommandResult { ALLOWED, BLOCKED_FROZEN, BLOCKED_MUTED, BLOCKED_BY_RULES }
@@ -40,9 +46,13 @@ public final class CommandInterceptService {
         this.mutedCommands = Objects.requireNonNull(mutedCommands, "mutedCommands");
     }
 
-    public void setPrivateMessages(CommandMatcher commands, CredentialCommandRedactor credentials) {
-        this.privateMessages = new PrivateMessages(Objects.requireNonNull(commands, "commands"),
-                Objects.requireNonNull(credentials, "credentials"));
+    public void setPrivateMessages(PrivateMessageCommands commands, Function<String, Collection<String>> platformNames,
+                                   CredentialCommandRedactor credentials) {
+        Map<Integer, CommandMatcher> matchers = new TreeMap<>();
+        for (Map.Entry<Integer, List<String>> group : commands.commandsByTextWord().entrySet()) {
+            matchers.put(group.getKey(), CommandMatcher.of(group.getValue(), platformNames));
+        }
+        this.privateMessages = new PrivateMessages(matchers, Objects.requireNonNull(credentials, "credentials"));
     }
 
     public CommandResult check(UUID uuid, String commandLine) {
@@ -74,22 +84,29 @@ public final class CommandInterceptService {
     }
 
     private static final class PrivateMessages {
-        private static final PrivateMessages NONE = new PrivateMessages(CommandMatcher.none(), CredentialCommandRedactor.builtIn());
-        private static final int TEXT_ARGUMENT = 2;
+        private static final PrivateMessages NONE = new PrivateMessages(Collections.<Integer, CommandMatcher>emptyMap(),
+                CredentialCommandRedactor.builtIn());
 
-        private final CommandMatcher commands;
+        private final Map<Integer, CommandMatcher> matchersByTextWord;
         private final CredentialCommandRedactor credentials;
 
-        private PrivateMessages(CommandMatcher commands, CredentialCommandRedactor credentials) {
-            this.commands = commands;
+        private PrivateMessages(Map<Integer, CommandMatcher> matchersByTextWord, CredentialCommandRedactor credentials) {
+            this.matchersByTextWord = matchersByTextWord;
             this.credentials = credentials;
         }
 
         private @Nullable String textOf(String commandLine) {
-            if (!credentials.redact(commandLine).equals(commandLine) || !commands.matches(commandLine)) return null;
+            if (matchersByTextWord.isEmpty() || !credentials.redact(commandLine).equals(commandLine)) return null;
+            for (Map.Entry<Integer, CommandMatcher> group : matchersByTextWord.entrySet()) {
+                if (group.getValue().matches(commandLine)) return wordsFrom(commandLine, group.getKey());
+            }
+            return null;
+        }
+
+        private static @Nullable String wordsFrom(String commandLine, int textWord) {
             String trimmed = commandLine.trim();
-            String[] parts = (trimmed.startsWith("/") ? trimmed.substring(1) : trimmed).split("\\s+", TEXT_ARGUMENT + 1);
-            return parts.length > TEXT_ARGUMENT && !parts[TEXT_ARGUMENT].isEmpty() ? parts[TEXT_ARGUMENT] : null;
+            String[] parts = (trimmed.startsWith("/") ? trimmed.substring(1) : trimmed).split("\\s+", textWord + 1);
+            return parts.length > textWord && !parts[textWord].isEmpty() ? parts[textWord] : null;
         }
     }
 }

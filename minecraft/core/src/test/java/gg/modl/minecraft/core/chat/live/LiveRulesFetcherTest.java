@@ -8,6 +8,7 @@ import gg.modl.proto.modl.v1.LiveSettingsSummary;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -18,12 +19,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LiveRulesFetcherTest {
     private final List<CompletableFuture<LiveRuleSet>> requests = new ArrayList<>();
+    private final List<Long> waits = new ArrayList<>();
+    private final List<CompletableFuture<Void>> retries = new ArrayList<>();
     private final LiveChatRules rules = new LiveChatRules();
+    private final SilentLogger logger = new SilentLogger();
     private final LiveRulesFetcher fetcher = new LiveRulesFetcher(() -> {
         CompletableFuture<LiveRuleSet> request = new CompletableFuture<>();
         requests.add(request);
         return request;
-    }, rules, new SilentLogger());
+    }, rules, logger, millis -> {
+        CompletableFuture<Void> retry = new CompletableFuture<>();
+        waits.add(millis);
+        retries.add(retry);
+        return retry;
+    });
 
     @Test
     void aNewRevisionIsFetchedOnceAndCompiled() {
@@ -51,14 +60,41 @@ class LiveRulesFetcherTest {
     }
 
     @Test
-    void aFailedFetchIsRetriedOnTheNextSummary() {
+    void aFailedFetchIsRetriedWithBackoffWhileTheSummaryAsksForTheRevision() {
         fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_MEASURE, "r2"));
         requests.get(0).completeExceptionally(new IllegalStateException("offline"));
 
+        assertEquals(1, logger.warnings.size());
+        assertEquals(Collections.singletonList(LiveRulesFetcher.FIRST_RETRY_MILLIS), waits);
         fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_MEASURE, "r2"));
+        assertEquals(1, requests.size());
 
+        retries.get(0).complete(null);
         assertEquals(2, requests.size());
-        assertNull(rules.revision());
+        requests.get(1).completeExceptionally(new IllegalStateException("offline"));
+        assertEquals(LiveRulesFetcher.FIRST_RETRY_MILLIS * 2, waits.get(1));
+        assertEquals(1, logger.warnings.size());
+
+        retries.get(1).complete(null);
+        requests.get(2).complete(ruleSet("r2"));
+        assertEquals("r2", rules.revision());
+        assertEquals(2, retries.size());
+    }
+
+    @Test
+    void theBackoffIsCappedAndStopsWhenChatModerationTurnsOff() {
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OBSERVE, "r3"));
+        for (int attempt = 0; attempt < 10; attempt++) {
+            requests.get(attempt).completeExceptionally(new IllegalStateException("offline"));
+            retries.get(attempt).complete(null);
+        }
+        assertEquals(LiveRulesFetcher.MAX_RETRY_MILLIS, waits.get(waits.size() - 1));
+
+        requests.get(10).completeExceptionally(new IllegalStateException("offline"));
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OFF, "r3"));
+
+        assertTrue(retries.get(10).isCancelled());
+        assertEquals(11, requests.size());
     }
 
     private static LiveSettingsSummary summary(LiveChatMode mode, String revision) {
@@ -72,8 +108,10 @@ class LiveRulesFetcherTest {
     }
 
     private static final class SilentLogger implements PluginLogger {
+        private final List<String> warnings = new ArrayList<>();
+
         @Override public void info(String message) {}
-        @Override public void warning(String message) {}
+        @Override public void warning(String message) { warnings.add(message); }
         @Override public void severe(String message) {}
     }
 }

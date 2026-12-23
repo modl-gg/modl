@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core;
 
+import gg.modl.minecraft.core.chat.PrivateMessageCommands;
 import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.core.config.PackagedConfig;
 import gg.modl.minecraft.core.config.RuntimeConfigSource;
@@ -89,15 +90,34 @@ public final class PluginConfiguration {
         return commandList(config, MUTED_COMMANDS, logger);
     }
 
-    static List<String> loadPrivateMessageCommands(Map<String, Object> config, PluginLogger logger) {
-        Map<String, Object> defaults = PackagedConfig.section(LIVE_MODERATION);
+    static PrivateMessageCommands loadPrivateMessageCommands(Map<String, Object> config, PluginLogger logger) {
+        String key = LIVE_MODERATION + "." + PRIVATE_MESSAGE_COMMANDS;
+        Object packaged = PackagedConfig.section(LIVE_MODERATION).get(PRIVATE_MESSAGE_COMMANDS);
+        if (!(packaged instanceof Map)) throw new IllegalStateException("The plugin jar's config.yml has no " + key);
         Object configured = config.get(LIVE_MODERATION);
-        Map<?, ?> live = configured instanceof Map ? (Map<?, ?>) configured : Collections.emptyMap();
         if (configured != null && !(configured instanceof Map)) {
             logger.warning(LIVE_MODERATION + " in config.yml must be a section; private messages keep the default commands.");
         }
-        return commandList(live.containsKey(PRIVATE_MESSAGE_COMMANDS) ? live.get(PRIVATE_MESSAGE_COMMANDS)
-                : defaults.get(PRIVATE_MESSAGE_COMMANDS), LIVE_MODERATION + "." + PRIVATE_MESSAGE_COMMANDS, logger);
+        Map<?, ?> live = configured instanceof Map ? (Map<?, ?>) configured : Collections.emptyMap();
+        Object commands = live.containsKey(PRIVATE_MESSAGE_COMMANDS) ? live.get(PRIVATE_MESSAGE_COMMANDS) : packaged;
+        if (commands == null) return PrivateMessageCommands.NONE;
+        if (!(commands instanceof Map)) {
+            logger.warning(key + " in config.yml must map each command to the word where its message starts; "
+                    + "private messages keep the default commands.");
+            commands = packaged;
+        }
+        Map<String, Integer> textWords = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : ((Map<?, ?>) commands).entrySet()) {
+            String command = String.valueOf(entry.getKey()).trim();
+            int textWord = YamlValues.toInt(entry.getValue(), 0);
+            if (command.isEmpty() || !PrivateMessageCommands.acceptsTextWord(textWord)) {
+                logger.warning(key + "." + command + " in config.yml must be a word number from "
+                        + PrivateMessageCommands.MIN_TEXT_WORD + " to " + PrivateMessageCommands.MAX_TEXT_WORD + "; it is skipped.");
+                continue;
+            }
+            textWords.put(command, textWord);
+        }
+        return PrivateMessageCommands.of(textWords);
     }
 
     static LoggingConfig loadLoggingConfig(Map<String, Object> config, PluginLogger logger) {

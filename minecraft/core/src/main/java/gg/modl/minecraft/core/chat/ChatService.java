@@ -26,9 +26,7 @@ import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.text.ChatText;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -52,9 +50,7 @@ public final class ChatService {
     private final PunishmentMessageService punishmentMessageService;
     private final StaffActionGate staffActionGate;
     private final ChatInputManager chatInput;
-    private static final int MAX_PENDING_HITS = 10_000;
     private final LiveChatRules liveRules;
-    private final Map<UUID, PendingHits> pendingHits = new ConcurrentHashMap<>();
 
     public ChatService(Platform platform, Cache cache, LocaleManager localeManager, ChatMessageCache chatMessageCache,
                        StaffChatService staffChatService, StaffChatConfig staffChatConfig,
@@ -109,7 +105,7 @@ public final class ChatService {
                 platform.sendMessage(recipient.getUuid(), line);
             }
         }
-        record(senderUuid, senderName, message, serverName);
+        record(senderUuid, senderName, message, serverName, liveRules.takeHeld(senderUuid));
     }
 
     private Result gatePublicChat(UUID senderUuid, String senderName, String message, boolean isStaff,
@@ -148,35 +144,25 @@ public final class ChatService {
     private Result checkLiveRules(UUID senderUuid, String senderName, String message, Consumer<ChatText> sendMessage) {
         LiveChatRules.Outcome outcome = liveRules.evaluate(senderUuid, message);
         if (outcome.blocks()) {
-            pendingHits.remove(senderUuid);
+            liveRules.hold(senderUuid, Collections.<String>emptyList());
             chatCommandLogService.addChatMessage(senderUuid.toString(), senderName, message, platform.getPlayerServer(senderUuid),
                     true, outcome.hits());
             sendMessage.accept(localeManager.text("live.blocked"));
             return Result.CANCELLED;
         }
-        if (outcome.hits().isEmpty()) {
-            pendingHits.remove(senderUuid);
-        } else {
-            if (pendingHits.size() >= MAX_PENDING_HITS) pendingHits.clear();
-            pendingHits.put(senderUuid, new PendingHits(message, outcome.hits()));
-        }
+        liveRules.hold(senderUuid, outcome.hits());
         if (outcome.warns()) sendMessage.accept(localeManager.text("live.warned"));
         return Result.ALLOWED;
     }
 
-    private List<String> takeHits(UUID senderUuid, String message) {
-        PendingHits pending = pendingHits.remove(senderUuid);
-        return pending != null && pending.message.equals(message) ? pending.hits : Collections.<String>emptyList();
-    }
-
     public void recordChat(ChatSender sender, String message, String serverName, boolean cancelled) {
-        if (!cancelled) record(sender.getUuid(), sender.getName(), message, serverName);
+        List<String> hits = liveRules.takeHeld(sender.getUuid());
+        if (!cancelled) record(sender.getUuid(), sender.getName(), message, serverName, hits);
     }
 
-    private void record(UUID senderUuid, String senderName, String message, String serverName) {
+    private void record(UUID senderUuid, String senderName, String message, String serverName, List<String> hits) {
         chatMessageCache.addMessage(serverName, senderUuid.toString(), senderName, message);
-        chatCommandLogService.addChatMessage(senderUuid.toString(), senderName, message, serverName, false,
-                takeHits(senderUuid, message));
+        chatCommandLogService.addChatMessage(senderUuid.toString(), senderName, message, serverName, false, hits);
 
         ChatText intercepted = null;
         for (UUID interceptor : networkChatInterceptService.getInterceptors()) {
@@ -220,16 +206,6 @@ public final class ChatService {
         String panelName = cache.getStaffDisplayName(senderUuid);
         platform.staffBroadcast(staffChatConfig.formatMessage(ChatText.value(senderName),
                 panelName != null ? ChatText.value(panelName) : null, message));
-    }
-
-    private static final class PendingHits {
-        private final String message;
-        private final List<String> hits;
-
-        private PendingHits(String message, List<String> hits) {
-            this.message = message;
-            this.hits = hits;
-        }
     }
 
     private void sendSlowModeWait(UUID senderUuid, Consumer<ChatText> sendMessage) {

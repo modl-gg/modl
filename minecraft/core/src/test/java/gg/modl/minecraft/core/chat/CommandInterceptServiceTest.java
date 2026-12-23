@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,8 +32,12 @@ class CommandInterceptServiceTest {
 
     CommandInterceptServiceTest() {
         liveRules.use("r1", LiveRuleSets.terms("slurs", LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "badword"));
-        intercept.setPrivateMessages(CommandMatcher.of(Arrays.asList("msg", "login"), Collections::singleton),
-                CredentialCommandRedactor.builtIn());
+        Map<String, Integer> textWords = new LinkedHashMap<>();
+        textWords.put("msg", 2);
+        textWords.put("login", 2);
+        textWords.put("r", 1);
+        textWords.put("reply", 1);
+        intercept.setPrivateMessages(PrivateMessageCommands.of(textWords), Collections::singleton, CredentialCommandRedactor.builtIn());
     }
 
     @Test
@@ -84,6 +90,16 @@ class CommandInterceptServiceTest {
         assertEquals(CommandInterceptService.CommandResult.BLOCKED_BY_RULES, intercept.check(player, "/msg Notch you badword"));
         assertEquals(CommandInterceptService.CommandResult.BLOCKED_BY_RULES, intercept.check(player, "/essentials:msg Notch badword"));
         assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/msg Notch hello"));
+    }
+
+    @Test
+    void aReplyIsCheckedFromItsFirstWord() {
+        registry.createProfile(player, PlayerConnection.of(new Object()));
+
+        assertEquals(CommandInterceptService.CommandResult.BLOCKED_BY_RULES, intercept.check(player, "/r badword"));
+        assertEquals(CommandInterceptService.CommandResult.BLOCKED_BY_RULES, intercept.check(player, "/reply you badword"));
+        assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/r hello"));
+        assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/r"));
     }
 
     @Test

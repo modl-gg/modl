@@ -169,6 +169,26 @@ class ChatServiceTest {
     }
 
     @Test
+    void hitsFollowTheSpeakerWhenAnotherPluginRewritesTheMessage() {
+        liveRules.use("r1", LiveRuleSets.terms("rude", LiveRuleAction.LIVE_RULE_ACTION_WARN, "rude"));
+
+        assertEquals(ChatService.Result.ALLOWED, handle("so rude", false));
+        chat.recordChat(sender, "[VIP] so rude", SERVER, false);
+
+        assertEquals(Collections.singletonList("term:rude"), chatLogs.drainChatBuffer().get(0).getRuleHits());
+    }
+
+    @Test
+    void aCancelledDeliveryDropsTheHeldHits() {
+        liveRules.use("r1", LiveRuleSets.terms("rude", LiveRuleAction.LIVE_RULE_ACTION_WARN, "rude"));
+
+        assertEquals(ChatService.Result.ALLOWED, handle("so rude", false));
+        chat.recordChat(sender, "so rude", SERVER, true);
+
+        assertTrue(liveRules.takeHeld(sender.getUuid()).isEmpty());
+    }
+
+    @Test
     void staffChatIsNeverCheckedByTheRules() {
         liveRules.use("r1", LiveRuleSets.terms("slurs", LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "badword"));
         UUID member = staff(Permissions.INTERCEPT);

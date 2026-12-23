@@ -27,6 +27,7 @@ import gg.modl.minecraft.core.staff.PermissionUtil;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Futures;
 import lombok.Builder;
+import gg.modl.minecraft.core.chat.live.LiveChatRules;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -56,6 +57,7 @@ public final class PlayerSessionService {
     private final ChatInputManager chatInput;
     private final Supplier<@Nullable ReplayService> replays;
     private final @Nullable ChatScreeningNotice screeningNotice;
+    private final LiveChatRules liveRules;
 
     public CompletableFuture<Void> handlePlayerJoin(UUID uuid, String playerName, PlayerConnection connection) {
         if (!platform.isOnline(uuid)) return SETTLED;
@@ -118,6 +120,7 @@ public final class PlayerSessionService {
         registry.destroyProfile(uuid, connection);
         cache.setOffline(uuid);
         chatInput.clearOnDisconnect(uuid);
+        liveRules.forget(uuid);
     }
 
     private void startStaffVerification(UUID uuid) {

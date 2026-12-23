@@ -602,8 +602,8 @@ public class PluginLoader {
         CredentialCommandRedactor redactor = ConfiguredRedaction.redactor(
                 commandAliases, PluginConfiguration.loadRedactedCommands(config, logger), platform::commandNames);
         chatCommandLogService.setCommandRedactor(redactor);
-        commandInterceptService.setPrivateMessages(
-                commandMatcher(PluginConfiguration.loadPrivateMessageCommands(config, logger)), redactor);
+        commandInterceptService.setPrivateMessages(PluginConfiguration.loadPrivateMessageCommands(config, logger),
+                platform::commandNames, redactor);
         PluginConfiguration.LoggingConfig logging = PluginConfiguration.loadLoggingConfig(config, logger);
         chatCommandLogService.setPolicy(new ChatCommandLogPolicy(logging.chat, logging.commands,
                 commandMatcher(logging.neverLoggedCommands)));

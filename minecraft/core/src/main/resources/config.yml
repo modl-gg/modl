@@ -63,16 +63,19 @@ muted_commands:
   - "tm"
 
 # Live moderation chat rules from the panel also check private messages sent with these commands, without the slash.
-# The first word after the command is the recipient. Private messages are checked here only, never uploaded.
+# Each command maps to the word where its message starts: 2 when the first word is the recipient, 1 for replies.
+# Private messages are checked here only, never uploaded.
 live_moderation:
   private_message_commands:
-    - "msg"
-    - "tell"
-    - "w"
-    - "whisper"
-    - "m"
-    - "pm"
-    - "message"
+    msg: 2
+    tell: 2
+    w: 2
+    whisper: 2
+    m: 2
+    pm: 2
+    message: 2
+    r: 1
+    reply: 1
 
 # Extra commands whose arguments are hidden from command logs, without the slash, such as "bank setpin".
 # Auth plugin commands, /modl link, and /tclaim are always hidden.

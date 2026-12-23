@@ -3,62 +3,133 @@ package gg.modl.minecraft.core.chat.live;
 import gg.modl.chat.rules.InvalidRuleSetException;
 import gg.modl.chat.rules.RuleSetCompiler;
 import gg.modl.minecraft.core.util.Futures;
+import gg.modl.minecraft.core.util.Java8Collections;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.proto.modl.v1.LiveChatMode;
 import gg.modl.proto.modl.v1.LiveRuleSet;
 import gg.modl.proto.modl.v1.LiveSettingsSummary;
 import org.jspecify.annotations.Nullable;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongFunction;
+
 public final class LiveRulesFetcher {
+    static final long FIRST_RETRY_MILLIS = 5_000;
+    static final long MAX_RETRY_MILLIS = 300_000;
+    static final String FETCH_FAILED = "Could not load the live moderation chat rules from the panel; modl keeps retrying.";
+    private static final int MAX_DOUBLINGS = 6;
+
     private final LiveModerationClient client;
     private final LiveChatRules rules;
     private final PluginLogger logger;
+    private final LongFunction<CompletableFuture<Void>> delay;
+    private @Nullable String wanted;
     private @Nullable String requested;
+    private @Nullable CompletableFuture<Void> retry;
+    private int failures;
 
     public LiveRulesFetcher(LiveModerationClient client, LiveChatRules rules, PluginLogger logger) {
+        this(client, rules, logger, millis -> Java8Collections.delay(millis, TimeUnit.MILLISECONDS));
+    }
+
+    LiveRulesFetcher(LiveModerationClient client, LiveChatRules rules, PluginLogger logger,
+                     LongFunction<CompletableFuture<Void>> delay) {
         this.client = client;
         this.rules = rules;
         this.logger = logger;
+        this.delay = delay;
     }
 
     public synchronized void apply(LiveSettingsSummary live) {
         if (!checksChat(live.getChatMode())) {
-            requested = null;
-            rules.clear();
+            forget();
             return;
         }
         String revision = live.getRulesRevision();
-        if (revision.equals(rules.revision()) || revision.equals(requested)) return;
+        wanted = revision;
+        if (revision.equals(rules.revision())) {
+            settled();
+            return;
+        }
+        if (revision.equals(requested) || retry != null) return;
+        fetch(revision);
+    }
+
+    public synchronized void stop() {
+        forget();
+    }
+
+    private void forget() {
+        wanted = null;
+        requested = null;
+        settled();
+        rules.clear();
+    }
+
+    private void settled() {
+        failures = 0;
+        CompletableFuture<Void> pending = retry;
+        retry = null;
+        if (pending != null) pending.cancel(false);
+    }
+
+    private void fetch(String revision) {
         requested = revision;
         Futures.whenComplete(client.liveRules(), (ruleSet, failure) -> {
             if (failure != null || ruleSet == null) {
                 fetchFailed(revision, failure);
             } else {
-                compile(ruleSet);
+                compile(revision, ruleSet);
             }
         }, logger);
     }
 
-    public synchronized void stop() {
-        requested = null;
-        rules.clear();
-    }
-
-    private void compile(LiveRuleSet ruleSet) {
+    private void compile(String revision, LiveRuleSet ruleSet) {
         try {
             rules.use(ruleSet.getRevision(), RuleSetCompiler.compile(ruleSet.getRules()));
         } catch (InvalidRuleSetException invalid) {
             logger.debug("[live] The chat rules from the panel could not be compiled: " + invalid.getMessage());
-        } finally {
-            synchronized (this) {
-                requested = null;
+        }
+        synchronized (this) {
+            if (revision.equals(requested)) requested = null;
+            String current = wanted;
+            if (current != null && current.equals(rules.revision())) {
+                settled();
+            } else if (current != null) {
+                scheduleRetry();
             }
         }
     }
 
     private synchronized void fetchFailed(String revision, @Nullable Throwable failure) {
         if (revision.equals(requested)) requested = null;
+        if (wanted == null) return;
+        failures++;
+        if (failures == 1) {
+            logger.warning(FETCH_FAILED);
+        }
         logger.debug("[live] Could not fetch the chat rules: " + failure);
+        scheduleRetry();
+    }
+
+    private void scheduleRetry() {
+        if (retry != null) return;
+        long wait = Math.min(MAX_RETRY_MILLIS, FIRST_RETRY_MILLIS << Math.min(Math.max(failures - 1, 0), MAX_DOUBLINGS));
+        CompletableFuture<Void> scheduled = delay.apply(wait);
+        retry = scheduled;
+        Futures.whenComplete(scheduled, (elapsed, cancelled) -> {
+            if (cancelled == null) retryNow(scheduled);
+        }, logger);
+    }
+
+    private synchronized void retryNow(CompletableFuture<Void> scheduled) {
+        if (retry != scheduled) return;
+        retry = null;
+        String current = wanted;
+        if (current != null && requested == null && !current.equals(rules.revision())) {
+            fetch(current);
+        }
     }
 
     static boolean checksChat(LiveChatMode mode) {

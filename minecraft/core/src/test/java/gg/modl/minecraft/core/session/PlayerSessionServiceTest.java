@@ -11,6 +11,7 @@ import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.PlayerNotificationType;
 import gg.modl.minecraft.api.http.response.PlayerNotifications;
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.core.chat.live.LiveChatRules;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
@@ -73,6 +74,7 @@ class PlayerSessionServiceTest {
     private static final long SESSION_STARTED_AT = 1_700_000_000_000L;
     private static final long WAIT_SECONDS = 10;
 
+    private final LiveChatRules liveRules = new LiveChatRules();
     private final UUID player = UUID.randomUUID();
     private final UUID staff = UUID.randomUUID();
     private final FakePlatform platform = new FakePlatform()
@@ -425,6 +427,7 @@ class PlayerSessionServiceTest {
                 .recorder(recorder)
                 .chatInput(chatInput)
                 .replays(() -> replayService)
+                .liveRules(liveRules)
                 .build();
     }
 

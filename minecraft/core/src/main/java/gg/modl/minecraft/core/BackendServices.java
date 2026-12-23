@@ -176,6 +176,7 @@ public final class BackendServices {
                 .chatInput(core.getPluginServices().getChatInputManager())
                 .replays(core.getPluginServices()::getReplayService)
                 .screeningNotice(new ChatScreeningNotice(platform, core.getLocaleManager(), featureSettings::liveSettings))
+                .liveRules(core.getLiveChatRules())
                 .build();
         this.serverSwitchService = new ServerSwitchService(httpClientHolder, core.getCache(), core.getLocaleManager(),
                 platform);
