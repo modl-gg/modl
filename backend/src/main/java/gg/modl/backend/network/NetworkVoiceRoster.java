@@ -25,6 +25,7 @@ public class NetworkVoiceRoster {
     private final VoiceMuteRosterCache rosters;
     private final PlayerPlacementIndex placements;
     private final Map<String, Map<String, Long>> sent = new HashMap<>();
+    private final Object delivery = new Object();
     private final String epoch;
     private long revision;
     private boolean dirty;
@@ -60,28 +61,35 @@ public class NetworkVoiceRoster {
 
     synchronized void memberWelcomed(NetworkSession member) {
         sent.remove(member.connectionId());
-        if (settled()) {
-            publishTo(member, placements.byServer(rosters.merged()));
-        } else {
-            dirty = true;
-        }
+        dirty = true;
     }
 
     synchronized void memberClosed(String memberConnectionId) {
         sent.remove(memberConnectionId);
     }
 
-    synchronized void publishIfChanged() {
+    void publishIfChanged() {
+        synchronized (delivery) {
+            for (Delivery page : changedPages()) {
+                outbound.sendLatest(page.member(), SLOT + page.event().getPage(),
+                    outbound.prepare(RealtimeEnvelope.newBuilder().setVoiceMuteRoster(page.event()).build()));
+            }
+        }
+    }
+
+    private synchronized List<Delivery> changedPages() {
         dirty |= rosters.retireDue();
         dirty |= placements.retireDue();
         if (!dirty || !settled()) {
-            return;
+            return List.of();
         }
         dirty = false;
         Map<String, Map<String, Long>> byServer = placements.byServer(rosters.merged());
+        List<Delivery> deliveries = new ArrayList<>();
         for (NetworkSession member : registry.members()) {
-            publishTo(member, byServer);
+            changedPagesFor(member, byServer).forEach(page -> deliveries.add(new Delivery(member, page)));
         }
+        return List.copyOf(deliveries);
     }
 
     private boolean settled() {
@@ -94,21 +102,17 @@ public class NetworkVoiceRoster {
         return voiceCores.stream().allMatch(core -> placements.isSettled(core.instanceId()) && rosters.hasRoster(core.instanceId()));
     }
 
-    private void publishTo(NetworkSession member, Map<String, Map<String, Long>> byServer) {
+    private List<VoiceMuteRosterEvent> changedPagesFor(NetworkSession member, Map<String, Map<String, Long>> byServer) {
         if (!member.subscribedTo(Topic.TOPIC_NETWORK_VOICE)) {
-            return;
+            return List.of();
         }
         Map<String, Long> entries = byServer.getOrDefault(PlayerPlacementIndex.normalized(member.name()), Map.of());
         if (entries.equals(sent.get(member.connectionId()))) {
-            return;
+            return List.of();
         }
         sent.put(member.connectionId(), entries);
         published = true;
-        long round = ++revision;
-        for (VoiceMuteRosterEvent page : pages(entries, round)) {
-            outbound.sendLatest(member, SLOT + page.getPage(),
-                outbound.prepare(RealtimeEnvelope.newBuilder().setVoiceMuteRoster(page).build()));
-        }
+        return pages(entries, ++revision);
     }
 
     private List<VoiceMuteRosterEvent> pages(Map<String, Long> entries, long revision) {
@@ -143,5 +147,8 @@ public class NetworkVoiceRoster {
                 .build());
         }
         return pages;
+    }
+
+    private record Delivery(NetworkSession member, VoiceMuteRosterEvent event) {
     }
 }

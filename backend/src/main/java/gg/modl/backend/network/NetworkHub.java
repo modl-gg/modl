@@ -146,6 +146,7 @@ public class NetworkHub {
                 voiceRoster.memberWelcomed(session);
                 return true;
             });
+            voiceRoster.publishIfChanged();
             rosterChanged.set(true);
         });
     }
