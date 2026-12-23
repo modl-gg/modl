@@ -20,7 +20,7 @@ public final class TargetPlayerAction {
         PluginServices services = installed.get();
         StaffActor viewer = StaffActors.player(viewerUuid, platform);
         if (!services.getStaffActionGate().authorize(viewer, TargetActions.REQUIREMENT)) return;
-        AbstractPlayer target = platform.getPlayer(targetUuid);
+        AbstractPlayer target = platform.getAbstractPlayer(targetUuid);
         if (target == null) {
             viewer.reply(services.getLocaleManager().text("target.not_online"));
             return;

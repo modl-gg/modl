@@ -34,7 +34,7 @@ class Staff2faSyncProcessor {
         for (SyncResponse.Staff2faVerification verification : verifications) {
             try {
                 UUID uuid = UUID.fromString(verification.getMinecraftUuid());
-                AbstractPlayer player = platform.getPlayer(uuid);
+                AbstractPlayer player = platform.getAbstractPlayer(uuid);
                 if (player == null || !staff2faService.verifyConnection(uuid, verification.getIp(), player.getIpAddress())) {
                     continue;
                 }

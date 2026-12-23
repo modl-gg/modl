@@ -45,7 +45,7 @@ public class VerifyCommand {
             return;
         }
 
-        AbstractPlayer player = platform.getPlayer(senderUuid);
+        AbstractPlayer player = platform.getAbstractPlayer(senderUuid);
         if (player == null) {
             ChatTextActor.reply(actor, localeManager.text("verify.only_players"));
             return;

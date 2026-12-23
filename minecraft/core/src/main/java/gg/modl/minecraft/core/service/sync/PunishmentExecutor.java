@@ -87,7 +87,7 @@ class PunishmentExecutor {
     }
 
     private boolean isOnline(UUID uuid) {
-        AbstractPlayer player = platform.getPlayer(uuid);
+        AbstractPlayer player = platform.getAbstractPlayer(uuid);
         return player != null && player.isOnline();
     }
 
@@ -147,7 +147,7 @@ class PunishmentExecutor {
         try {
             CachedProfile profile = cache.getPlayerProfile(uuid);
             if (profile != null) profile.setActiveMute(punishment);
-            AbstractPlayer player = platform.getPlayer(uuid);
+            AbstractPlayer player = platform.getAbstractPlayer(uuid);
             if (player != null && player.isOnline()) {
                 platform.sendMessage(uuid, punishmentMessages.formatMuteMessage(punishment, PunishmentMessageContext.SYNC));
             }
@@ -162,7 +162,7 @@ class PunishmentExecutor {
 
     private boolean executeBan(UUID uuid, String username, SimplePunishment punishment) {
         try {
-            AbstractPlayer player = platform.getPlayer(uuid);
+            AbstractPlayer player = platform.getAbstractPlayer(uuid);
             if (player != null && player.isOnline()) {
                 platform.kickPlayer(player, punishmentMessages.formatBanMessage(punishment, PunishmentMessageContext.SYNC));
             }
@@ -177,7 +177,7 @@ class PunishmentExecutor {
 
     private boolean executeKick(UUID uuid, String username, SimplePunishment punishment) {
         try {
-            AbstractPlayer player = platform.getPlayer(uuid);
+            AbstractPlayer player = platform.getAbstractPlayer(uuid);
             if (player == null || !player.isOnline()) {
                 if (debugMode) logger.info("Player " + username + " is not online, kick ignored");
                 return true;

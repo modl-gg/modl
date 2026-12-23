@@ -175,11 +175,6 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
-    public @Nullable AbstractPlayer getPlayer(UUID uuid) {
-        return getAbstractPlayer(uuid);
-    }
-
-    @Override
     public int getMaxPlayers() {
         return ProxyServer.getInstance().getConfig().getPlayerLimit();
     }

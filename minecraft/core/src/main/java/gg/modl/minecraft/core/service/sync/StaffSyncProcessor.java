@@ -50,7 +50,7 @@ class StaffSyncProcessor {
     void processActiveStaffMember(SyncResponse.ActiveStaffMember staffMember, Map<UUID, @Nullable String> reportedIps) {
         try {
             UUID uuid = UUID.fromString(staffMember.getMinecraftUuid());
-            AbstractPlayer player = platform.getPlayer(uuid);
+            AbstractPlayer player = platform.getAbstractPlayer(uuid);
 
             if (player != null && player.isOnline()) {
                 handle2faForStaffMember(uuid, player, staffMember, reportedIps.get(uuid));

@@ -247,11 +247,6 @@ public class FakePlatform implements Platform {
     }
 
     @Override
-    public AbstractPlayer getPlayer(UUID uuid) {
-        return playersByUuid.get(uuid);
-    }
-
-    @Override
     public Lamp<? extends CommandActor> buildLamp(Consumer<Lamp.Builder<? extends CommandActor>> configurator) {
         Lamp.Builder<CommandActor> builder = Lamp.builder();
         configurator.accept(builder);

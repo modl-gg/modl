@@ -11,5 +11,4 @@ public interface PlayerLookup {
     @Nullable AbstractPlayer getAbstractPlayer(UUID uuid);
     @Nullable AbstractPlayer getAbstractPlayer(String username);
     Collection<AbstractPlayer> getOnlinePlayers();
-    @Nullable AbstractPlayer getPlayer(UUID uuid);
 }

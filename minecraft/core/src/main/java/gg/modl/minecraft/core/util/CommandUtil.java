@@ -40,7 +40,7 @@ public final class CommandUtil {
         String name = cache.getStaffDisplayName(uuid);
         if (name != null)
             return name;
-        AbstractPlayer player = platform.getPlayer(uuid);
+        AbstractPlayer player = platform.getAbstractPlayer(uuid);
         if (player != null)
             return player.getUsername();
         return Constants.DEFAULT_STAFF_NAME;

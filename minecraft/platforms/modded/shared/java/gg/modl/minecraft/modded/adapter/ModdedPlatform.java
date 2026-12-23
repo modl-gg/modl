@@ -131,11 +131,6 @@ public final class ModdedPlatform implements Platform {
     }
 
     @Override
-    public @Nullable AbstractPlayer getPlayer(UUID uuid) {
-        return getAbstractPlayer(uuid);
-    }
-
-    @Override
     public @Nullable CirrusPlayerWrapper getPlayerWrapper(UUID uuid) {
         ServerPlayer player = onlinePlayer(uuid);
         return player == null ? null : menus.wrap(player);

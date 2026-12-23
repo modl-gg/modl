@@ -46,7 +46,7 @@ public class LocalChatCommand {
     }
 
     private void sendLocalMessage(CommandActor actor, UUID senderUuid, String message) {
-        AbstractPlayer player = platform.getPlayer(senderUuid);
+        AbstractPlayer player = platform.getAbstractPlayer(senderUuid);
         if (player == null) return;
         chatService.sendLocalChat(senderUuid, player.getName(), message, text -> ChatTextActor.reply(actor, text));
     }

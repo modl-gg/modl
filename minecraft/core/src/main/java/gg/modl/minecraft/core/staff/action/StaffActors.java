@@ -67,7 +67,7 @@ public final class StaffActors {
 
         @Override
         public String name() {
-            AbstractPlayer player = platform.getPlayer(uuid);
+            AbstractPlayer player = platform.getAbstractPlayer(uuid);
             return player != null ? player.getUsername() : uuid.toString();
         }
 

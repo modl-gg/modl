@@ -144,7 +144,7 @@ public final class MemberActionExecutor {
         if (!platform.isOnline(actorUuid)) return MemberActionOutcome.DENIED;
         StaffActor actor = StaffActors.player(actorUuid, platform);
         if (origin == ActionOrigin.NETWORK && !isOnMember(actorUuid, action.getMemberName())) {
-            AbstractPlayer player = platform.getPlayer(actorUuid);
+            AbstractPlayer player = platform.getAbstractPlayer(actorUuid);
             logger.warning("[network] Refused a staff action from " + action.getMemberName() + ": "
                     + (player != null ? player.getUsername() : actorUuid) + " is on "
                     + platform.getPlayerServer(actorUuid)

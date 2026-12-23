@@ -236,19 +236,6 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public @Nullable AbstractPlayer getPlayer(UUID uuid) {
-        Player player = server.getPlayer(uuid).orElse(null);
-        if (player == null) return null;
-
-        return new AbstractPlayer(
-                player.getUniqueId(),
-                player.getUsername(),
-                player.getRemoteAddress().getAddress().getHostAddress(),
-                true
-        );
-    }
-
-    @Override
     public int getMaxPlayers() {
         return server.getConfiguration().getShowMaxPlayers();
     }
