@@ -1,14 +1,20 @@
 package gg.modl.backend.screening.controller;
 
+import gg.modl.backend.ai.catalog.OpenAiModelListing;
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.screening.probe.ScreeningProbeService;
+import gg.modl.backend.screening.settings.ScreeningConnection;
 import gg.modl.backend.screening.settings.ScreeningSettingsService;
 import gg.modl.backend.screening.settings.ScreeningSettingsView;
 import gg.modl.backend.screening.usage.ScreeningUsage;
 import gg.modl.backend.settings.controller.AcknowledgementProtoMapper;
+import gg.modl.backend.settings.controller.AiSettingsProtoMapper;
+import gg.modl.backend.settings.controller.ChangesNoSettings;
+import gg.modl.proto.modl.v1.AiModelsResponse;
+import gg.modl.proto.modl.v1.ListAiModelsRequest;
 import gg.modl.proto.modl.v1.SaveScreeningConnectionRequest;
 import gg.modl.proto.modl.v1.ScreeningSettingsResponse;
 import gg.modl.proto.modl.v1.ScreeningTestResponse;
@@ -32,6 +38,7 @@ public class PanelScreeningSettingsController {
     private final ScreeningSettingsService settingsService;
     private final ScreeningProbeService probeService;
     private final ScreeningUsage usage;
+    private final OpenAiModelListing modelListing;
 
     @GetMapping
     public ScreeningSettingsResponse getSettings() {
@@ -59,10 +66,17 @@ public class PanelScreeningSettingsController {
     @PostMapping("/test")
     public ScreeningTestResponse testConnection(@RequestBody TestScreeningConnectionRequest body) {
         return ScreeningSettingsProtoMapper.toResponse(probeService.test(
-            settingsService.draft(ScreeningSettingsProtoMapper.toInput(body.getConnection()))));
+            settingsService.draft(ScreeningSettingsProtoMapper.toInput(body.getConnection()), true)));
+    }
+
+    @PostMapping("/models")
+    @ChangesNoSettings
+    public AiModelsResponse listModels(@RequestBody ListAiModelsRequest body) {
+        ScreeningConnection connection = settingsService.draft(ScreeningSettingsProtoMapper.toListingInput(body.getConnection()), false);
+        return AiSettingsProtoMapper.toResponse(modelListing.list(connection.baseUrl(), connection.apiKey(), body.getRefresh()));
     }
 
     private ScreeningSettingsResponse toResponse(ScreeningSettingsView view) {
-        return ScreeningSettingsProtoMapper.toResponse(view, usage);
+        return ScreeningSettingsProtoMapper.toResponse(view, usage.health());
     }
 }

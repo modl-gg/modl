@@ -1,7 +1,7 @@
 package gg.modl.backend.ai.connection;
 
 import gg.modl.backend.ai.http.AiResolvedScope;
-import gg.modl.backend.ai.model.AiConnectionState.Managed;
+import gg.modl.backend.ai.capability.CapabilityEnvironment.Managed;
 import gg.modl.backend.ai.model.AiConnectionState.Readiness;
 import gg.modl.backend.ai.model.AiProviderDefinition;
 import gg.modl.backend.ai.model.AiRequestShape.OutputMode;

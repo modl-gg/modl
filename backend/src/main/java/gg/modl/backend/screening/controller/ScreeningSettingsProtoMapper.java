@@ -4,16 +4,17 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestam
 
 import gg.modl.backend.ai.capability.CapabilityEnvironment;
 import gg.modl.backend.ai.capability.CapabilityLane;
-import gg.modl.backend.ai.capability.UsageMetric;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.screening.probe.ScreeningProbeResult;
 import gg.modl.backend.screening.settings.ScreenUsageLimits;
 import gg.modl.backend.screening.settings.ScreeningConnectionInput;
 import gg.modl.backend.screening.settings.ScreeningKind;
 import gg.modl.backend.screening.settings.ScreeningLimitsWrite;
 import gg.modl.backend.screening.settings.ScreeningSettingsView;
-import gg.modl.backend.screening.usage.ScreeningUsage;
+import gg.modl.backend.screening.usage.ScreeningHealthView;
 import gg.modl.backend.settings.controller.AcknowledgementProtoMapper;
 import gg.modl.backend.settings.controller.AiSettingsProtoMapper;
+import gg.modl.proto.modl.v1.AiConnectionDraft;
 import gg.modl.proto.modl.v1.SaveScreeningConnectionRequest;
 import gg.modl.proto.modl.v1.ScreeningConnectionInfo;
 import gg.modl.proto.modl.v1.ScreeningHealth;
@@ -24,20 +25,19 @@ import gg.modl.proto.modl.v1.ScreeningSettingsResponse;
 import gg.modl.proto.modl.v1.ScreeningTestResponse;
 
 final class ScreeningSettingsProtoMapper {
-    private static final String KIND_PREFIX = "SCREENING_KIND_";
-
     private ScreeningSettingsProtoMapper() {
     }
 
-    static ScreeningSettingsResponse toResponse(ScreeningSettingsView view, ScreeningUsage usage) {
+    static ScreeningSettingsResponse toResponse(ScreeningSettingsView view, ScreeningHealthView health) {
         return ScreeningSettingsResponse.newBuilder()
             .setConnection(connection(view))
             .setManaged(managed(view.managed()))
             .setReadiness(AiSettingsProtoMapper.readiness(view.readiness()))
             .setLimits(limits(view.limits()))
             .setLimitsVersion(view.limitsVersion())
-            .setHealth(health(usage))
+            .setHealth(health(health))
             .addAllAcknowledgements(AcknowledgementProtoMapper.toProto(view.acknowledgements()))
+            .addAllAcknowledgementRequirements(AcknowledgementProtoMapper.requirements(view.acknowledgementKinds()))
             .addAllCategories(view.categories())
             .build();
     }
@@ -64,6 +64,16 @@ final class ScreeningSettingsProtoMapper {
             request.hasGuardModel() ? request.getGuardModel() : null);
     }
 
+    static ScreeningConnectionInput toListingInput(AiConnectionDraft draft) {
+        if (ScreeningKind.ofProvider(draft.getProvider()) != ScreeningKind.GUARD_MODEL) {
+            throw new ValidationException("Only a guard model lists its models");
+        }
+        return new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null,
+            draft.hasBaseUrl() ? draft.getBaseUrl() : null,
+            draft.hasApiKey() ? draft.getApiKey() : null,
+            draft.hasModel() ? draft.getModel() : null);
+    }
+
     static ScreeningLimitsWrite toLimitsUpdate(ScreeningLimitsUpdate update) {
         ScreeningLimits limits = update.getLimits();
         return new ScreeningLimitsWrite(update.getExpectedVersion(),
@@ -74,13 +84,22 @@ final class ScreeningSettingsProtoMapper {
         return switch (kind) {
             case SCREENING_KIND_MODERATION_API -> ScreeningKind.MODERATION_API;
             case SCREENING_KIND_GUARD_MODEL -> ScreeningKind.GUARD_MODEL;
-            case SCREENING_KIND_NONE, SCREENING_KIND_UNSPECIFIED, UNRECOGNIZED -> ScreeningKind.NONE;
+            case SCREENING_KIND_NONE -> ScreeningKind.NONE;
+            case SCREENING_KIND_UNSPECIFIED, UNRECOGNIZED -> throw new ValidationException("Choose a screening kind");
+        };
+    }
+
+    private static gg.modl.proto.modl.v1.ScreeningKind kind(ScreeningKind kind) {
+        return switch (kind) {
+            case NONE -> gg.modl.proto.modl.v1.ScreeningKind.SCREENING_KIND_NONE;
+            case MODERATION_API -> gg.modl.proto.modl.v1.ScreeningKind.SCREENING_KIND_MODERATION_API;
+            case GUARD_MODEL -> gg.modl.proto.modl.v1.ScreeningKind.SCREENING_KIND_GUARD_MODEL;
         };
     }
 
     private static ScreeningConnectionInfo connection(ScreeningSettingsView view) {
         ScreeningConnectionInfo.Builder info = ScreeningConnectionInfo.newBuilder()
-            .setKind(gg.modl.proto.modl.v1.ScreeningKind.valueOf(KIND_PREFIX + view.kind().name()))
+            .setKind(kind(view.kind()))
             .setHasModerationApiKey(view.hasModerationApiKey())
             .setGuardBaseUrl(view.guardBaseUrl() == null ? "" : view.guardBaseUrl())
             .setHasGuardKey(view.hasGuardKey())
@@ -111,12 +130,12 @@ final class ScreeningSettingsProtoMapper {
             .build();
     }
 
-    private static ScreeningHealth health(ScreeningUsage usage) {
-        CapabilityLane.LaneView lane = usage.view();
+    private static ScreeningHealth health(ScreeningHealthView view) {
+        CapabilityLane.LaneView lane = view.lane();
         ScreeningHealth.Builder health = ScreeningHealth.newBuilder()
-            .setLinesToday(usage.usedToday(UsageMetric.LINES))
-            .setTokensToday(usage.usedToday(UsageMetric.TOKENS))
-            .setRequestsToday(usage.usedToday(UsageMetric.REQUESTS));
+            .setLinesToday(view.linesToday())
+            .setTokensToday(view.tokensToday())
+            .setRequestsToday(view.requestsToday());
         if (lane.lastSuccessAt() != null) {
             health.setLastSuccessAt(toTimestamp(lane.lastSuccessAt()));
         }

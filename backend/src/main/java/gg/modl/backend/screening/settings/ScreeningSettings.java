@@ -1,27 +1,36 @@
 package gg.modl.backend.screening.settings;
 
+import gg.modl.backend.ai.capability.EndpointVerification;
+import gg.modl.backend.ai.capability.StoredEndpoint;
 import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 public record ScreeningSettings(
-    @Nullable ScreeningKind kind,
-    @Nullable String moderationApiKey,
-    @Nullable String guardBaseUrl,
-    @Nullable String guardKey,
-    @Nullable String guardModel,
+    @Nullable String activeProvider,
+    Map<String, StoredScreeningConnection> connections,
+    Map<String, EndpointVerification> verifications,
     @Nullable ScreenUsageLimits limits,
     long limitsVersion,
-    @Nullable ProcessingAcknowledgements acknowledgements,
-    @Nullable Long verifiedAt,
-    @Nullable String verifiedFingerprint,
-    @Nullable AiResolvedScope resolvedScope
+    @Nullable ProcessingAcknowledgements acknowledgements
 ) {
-    public static final ScreeningSettings EMPTY = new ScreeningSettings(null, null, null, null, null, null, 0L, null, null, null, null);
+    public static final ScreeningSettings EMPTY = new ScreeningSettings(null, Map.of(), Map.of(), null, 0L, null);
 
-    public ScreeningKind effectiveKind() {
-        return kind == null ? ScreeningKind.NONE : kind;
+    public ScreeningSettings {
+        connections = connections == null ? Map.of() : Map.copyOf(connections);
+        verifications = verifications == null ? Map.of() : Map.copyOf(verifications);
+    }
+
+    public Optional<StoredScreeningConnection> connection(String providerId) {
+        return Optional.ofNullable(connections.get(providerId));
+    }
+
+    public Optional<EndpointVerification> verification(String providerId) {
+        return Optional.ofNullable(verifications.get(providerId));
     }
 
     public ScreenUsageLimits effectiveLimits() {
@@ -32,30 +41,51 @@ public record ScreeningSettings(
         return acknowledgements == null ? ProcessingAcknowledgements.NONE : acknowledgements;
     }
 
-    public ScreeningSettings withConnection(ScreeningKind nextKind, @Nullable String nextModerationKey, @Nullable String nextGuardUrl,
-                                            @Nullable String nextGuardKey, @Nullable String nextGuardModel) {
-        return new ScreeningSettings(nextKind, nextModerationKey, nextGuardUrl, nextGuardKey, nextGuardModel, limits, limitsVersion,
-            acknowledgements, verifiedAt, verifiedFingerprint, Objects.equals(nextGuardUrl, guardBaseUrl) ? resolvedScope : null);
+    public ScreeningSettings withConnection(String providerId, StoredScreeningConnection connection) {
+        Map<String, StoredScreeningConnection> next = new LinkedHashMap<>(connections);
+        next.put(providerId, connection);
+        return new ScreeningSettings(activeProvider, next, verifications, limits, limitsVersion, acknowledgements);
+    }
+
+    public ScreeningSettings withoutConnections() {
+        return new ScreeningSettings(null, Map.of(), Map.of(), limits, limitsVersion, acknowledgements);
+    }
+
+    public ScreeningSettings withActiveProvider(@Nullable String providerId) {
+        return new ScreeningSettings(providerId, connections, verifications, limits, limitsVersion, acknowledgements);
+    }
+
+    public ScreeningSettings withVerification(String providerId, EndpointVerification verification) {
+        Map<String, EndpointVerification> next = new LinkedHashMap<>(verifications);
+        next.put(providerId, verification);
+        return new ScreeningSettings(activeProvider, connections, next, limits, limitsVersion, acknowledgements);
     }
 
     public ScreeningSettings withLimits(ScreenUsageLimits next) {
-        return next.equals(effectiveLimits()) ? this : new ScreeningSettings(kind, moderationApiKey, guardBaseUrl, guardKey, guardModel,
-            next, limitsVersion + 1, acknowledgements, verifiedAt, verifiedFingerprint, resolvedScope);
+        return next.equals(effectiveLimits()) ? this
+            : new ScreeningSettings(activeProvider, connections, verifications, next, limitsVersion + 1, acknowledgements);
     }
 
     public ScreeningSettings withAcknowledgements(ProcessingAcknowledgements next) {
-        return new ScreeningSettings(kind, moderationApiKey, guardBaseUrl, guardKey, guardModel, limits, limitsVersion, next, verifiedAt,
-            verifiedFingerprint, resolvedScope);
+        return new ScreeningSettings(activeProvider, connections, verifications, limits, limitsVersion, next);
     }
 
-    public ScreeningSettings verified(String fingerprint, long at, @Nullable AiResolvedScope scope) {
-        return new ScreeningSettings(kind, moderationApiKey, guardBaseUrl, guardKey, guardModel, limits, limitsVersion, acknowledgements,
-            at, fingerprint, scope == null ? resolvedScope : scope);
-    }
+    public record StoredScreeningConnection(@Nullable String baseUrl, @Nullable String apiKey, @Nullable String model,
+                                            @Nullable AiResolvedScope resolvedScope) implements StoredEndpoint {
+        public static final StoredScreeningConnection EMPTY = new StoredScreeningConnection(null, null, null, null);
 
-    @Override
-    public String toString() {
-        return "ScreeningSettings[kind=" + kind + ", moderationApiKey=" + (moderationApiKey == null ? "none" : "set") + ", guardBaseUrl="
-            + guardBaseUrl + ", guardKey=" + (guardKey == null ? "none" : "set") + ", guardModel=" + guardModel + "]";
+        public StoredScreeningConnection withValues(@Nullable String url, @Nullable String key, @Nullable String chosenModel) {
+            return new StoredScreeningConnection(url, key, chosenModel, Objects.equals(url, baseUrl) ? resolvedScope : null);
+        }
+
+        public StoredScreeningConnection withResolvedScope(AiResolvedScope scope) {
+            return new StoredScreeningConnection(baseUrl, apiKey, model, scope);
+        }
+
+        @Override
+        public String toString() {
+            return "StoredScreeningConnection[baseUrl=" + baseUrl + ", apiKey=" + (apiKey == null ? "none" : "set") + ", model=" + model
+                + "]";
+        }
     }
 }

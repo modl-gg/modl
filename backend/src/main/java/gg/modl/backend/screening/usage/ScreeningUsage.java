@@ -33,12 +33,12 @@ public class ScreeningUsage implements ScreeningSettingsListener {
         return guard.admit(ScreeningLane.SCREENING, budget(), charge);
     }
 
-    public CapabilityLane.LaneView view() {
-        return guard.view(ScreeningLane.SCREENING, budget().concurrency());
-    }
-
-    public long usedToday(UsageMetric metric) {
-        return guard.used(ScreeningLane.SCREENING, metric, UsageWindow.DAY);
+    public ScreeningHealthView health() {
+        UsageGuard.Usage usage = guard.usage();
+        return new ScreeningHealthView(guard.view(ScreeningLane.SCREENING, budget().concurrency()),
+            usage.used(ScreeningLane.SCREENING, UsageMetric.LINES, UsageWindow.DAY),
+            usage.used(ScreeningLane.SCREENING, UsageMetric.TOKENS, UsageWindow.DAY),
+            usage.used(ScreeningLane.SCREENING, UsageMetric.REQUESTS, UsageWindow.DAY));
     }
 
     public UsageBudget budget() {
@@ -49,7 +49,7 @@ public class ScreeningUsage implements ScreeningSettingsListener {
     }
 
     @Override
-    public void screeningSettingsChanged() {
+    public void screeningConnectionChanged() {
         guard.reset();
     }
 }

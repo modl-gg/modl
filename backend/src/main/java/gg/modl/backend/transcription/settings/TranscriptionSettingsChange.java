@@ -1,7 +1,6 @@
 package gg.modl.backend.transcription.settings;
 
 import gg.modl.backend.ai.capability.CapabilityAudit;
-import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
 import gg.modl.backend.transcription.provider.TranscriptionProviderDefinition;
 import gg.modl.backend.transcription.settings.TranscriptionSettings.StoredTranscriptionConnection;
 import java.util.ArrayList;
@@ -24,6 +23,7 @@ record TranscriptionSettingsChange(TranscriptionSettings before, TranscriptionSe
         if (activated(provider)) {
             parts.add("made the active provider");
         }
+        parts.addAll(acknowledged());
         return CapabilityAudit.sentence("Changed the " + provider.displayName() + " transcription connection", parts);
     }
 
@@ -41,10 +41,14 @@ record TranscriptionSettingsChange(TranscriptionSettings before, TranscriptionSe
         if (!before.hintTerms().equals(after.hintTerms())) {
             parts.add("changed the hint terms");
         }
-        for (AcknowledgementKind kind : after.effectiveAcknowledgements().addedSince(before.effectiveAcknowledgements())) {
-            parts.add("acknowledged the " + kind.description() + " warning");
-        }
+        parts.addAll(acknowledged());
         return CapabilityAudit.sentence("Changed the transcription settings", parts);
+    }
+
+    private List<String> acknowledged() {
+        return after.effectiveAcknowledgements().addedSince(before.effectiveAcknowledgements()).stream()
+            .map(added -> "acknowledged the " + added.description() + " warning")
+            .toList();
     }
 
     boolean removed(String providerId) {

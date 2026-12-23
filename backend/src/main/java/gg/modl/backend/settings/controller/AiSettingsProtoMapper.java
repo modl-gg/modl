@@ -229,15 +229,6 @@ public final class AiSettingsProtoMapper {
             .build();
     }
 
-    private static AiManagedFields managed(AiConnectionState.Managed managed) {
-        return AiManagedFields.newBuilder()
-            .setProvider(managed.provider())
-            .setApiKey(managed.apiKey())
-            .setModel(managed.model())
-            .setBaseUrl(managed.baseUrl())
-            .build();
-    }
-
     private static AiLimits limits(AiUsageLimits limits) {
         return AiLimits.newBuilder()
             .setCallsPerHour(limits.callsPerHour())

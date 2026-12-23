@@ -25,10 +25,6 @@ public record TranscriptionConnection(
         return CapabilityDigest.of(provider.id(), baseUrl.toString(), model == null ? "" : model, apiKey == null ? "" : apiKey);
     }
 
-    public String credentialFingerprint() {
-        return CapabilityDigest.of(provider.id(), baseUrl.toString(), apiKey == null ? "" : apiKey);
-    }
-
     @Override
     public String toString() {
         return "TranscriptionConnection[provider=" + provider.id() + ", baseUrl=" + baseUrl + ", apiKey="

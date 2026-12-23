@@ -1,5 +1,6 @@
 package gg.modl.backend.ai.model;
 
+import gg.modl.backend.ai.capability.CapabilityEnvironment.Managed;
 import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 
@@ -22,13 +23,5 @@ public record AiConnectionState(
         BASE_URL_INVALID,
         CONFIG_PROVIDER_MISSING,
         CONFIG_PROVIDER_UNKNOWN
-    }
-
-    public record Managed(boolean provider, boolean apiKey, boolean model, boolean baseUrl) {
-        public static final Managed NONE = new Managed(false, false, false, false);
-
-        public boolean any() {
-            return provider || apiKey || model || baseUrl;
-        }
     }
 }

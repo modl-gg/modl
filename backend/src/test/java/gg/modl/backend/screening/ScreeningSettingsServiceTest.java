@@ -4,13 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.ai.capability.CapabilityEnvironmentReader;
+import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
 import gg.modl.backend.ai.http.AiAddressPolicy;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
 import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.http.AiProviderCallFactory;
+import gg.modl.backend.ai.http.AiScopeResolvers;
 import gg.modl.backend.ai.http.LocalAiServer;
 import gg.modl.backend.ai.model.AiConnectionState.Readiness;
 import gg.modl.backend.ai.model.AiFailureKind;
@@ -27,6 +31,9 @@ import gg.modl.backend.screening.settings.ScreeningCatalog;
 import gg.modl.backend.screening.settings.ScreeningConnection;
 import gg.modl.backend.screening.settings.ScreeningConnectionInput;
 import gg.modl.backend.screening.settings.ScreeningKind;
+import gg.modl.backend.screening.settings.ScreeningLimitsWrite;
+import gg.modl.backend.screening.settings.ScreeningSettingsListener;
+import gg.modl.backend.screening.settings.ScreenUsageLimits;
 import gg.modl.backend.screening.settings.ScreeningSettingsService;
 import gg.modl.backend.screening.settings.ScreeningSettingsStore;
 import gg.modl.backend.settings.SettingsFailures;
@@ -45,6 +52,7 @@ import org.springframework.mock.env.MockEnvironment;
 
 class ScreeningSettingsServiceTest {
     private static final String OWNER = "owner@example.com";
+    private static final String INVALID_ARGUMENT = "INVALID_ARGUMENT";
 
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final AuditActors actors = mock(AuditActors.class);
@@ -115,15 +123,49 @@ class ScreeningSettingsServiceTest {
     }
 
     @SqlContractTest
-    void onlyThePublicScreeningAcknowledgementIsAccepted(DialectTarget target) {
+    void onlyThePublicScreeningAcknowledgementIsAcceptedAndItNamesTheHost(DialectTarget target) {
+        int revision = AcknowledgementKind.PUBLIC_SCREENING.textRevision();
         run(target, new MockEnvironment(), service -> {
             assertCode(() -> service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.VOICE_EVIDENCE, 1))),
-                SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
+                INVALID_ARGUMENT);
+            assertCode(() -> service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING,
+                revision))), INVALID_ARGUMENT);
+            assertCode(() -> service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING,
+                revision - 1, "guard.example"))), SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
 
-            service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING,
-                AcknowledgementKind.PUBLIC_SCREENING.textRevision())));
+            service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING, revision,
+                "guard.example")));
 
-            assertThat(service.view().acknowledgements().holds(AcknowledgementKind.PUBLIC_SCREENING)).isTrue();
+            assertThat(service.view().acknowledgements().holds(AcknowledgementKind.PUBLIC_SCREENING, "guard.example")).isTrue();
+            assertThat(service.view().acknowledgements().holds(AcknowledgementKind.PUBLIC_SCREENING, "other.example")).isFalse();
+            assertThat(service.view().acknowledgementKinds()).containsExactly(AcknowledgementKind.PUBLIC_SCREENING);
+        });
+    }
+
+    @SqlContractTest
+    void anEnvironmentGuardKeyIsNeverSentToADraftUrl(DialectTarget target) {
+        MockEnvironment environment = new MockEnvironment()
+            .withProperty("modl.screening.kind", "guard-model")
+            .withProperty("modl.screening.api-key", "env-guard-key")
+            .withProperty("modl.screening.base-url", "http://10.0.0.5:8000/v1")
+            .withProperty("modl.screening.model", "guard");
+        run(target, environment, service -> {
+            assertThat(service.draft(new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, null, null, null), true).apiKey())
+                .isEqualTo("env-guard-key");
+            assertThat(service.draft(new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "http://10.0.0.9:8000/v1", null, null),
+                true).apiKey()).isNull();
+        });
+    }
+
+    @SqlContractTest
+    void onlyAConnectionChangeNotifiesTheListeners(DialectTarget target) {
+        ScreeningSettingsListener listener = mock(ScreeningSettingsListener.class);
+        run(target, new MockEnvironment(), List.of(listener), service -> {
+            service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "http://10.0.0.5:8000/v1", null,
+                "guard"));
+            service.updateSettings(OWNER, new ScreeningLimitsWrite(0, new ScreenUsageLimits(10, 1000, 1)), List.of());
+
+            verify(listener, times(1)).screeningConnectionChanged();
         });
     }
 
@@ -141,6 +183,10 @@ class ScreeningSettingsServiceTest {
 
                 assertThat(result.success()).isTrue();
                 assertThat(service.view().verifiedAt()).isNotNull();
+
+                service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, null, null, "guard-2"));
+
+                assertThat(service.view().verifiedAt()).isNull();
             }
         });
     }
@@ -163,11 +209,17 @@ class ScreeningSettingsServiceTest {
     }
 
     private void run(DialectTarget target, MockEnvironment environment, ServiceConsumer test) {
+        run(target, environment, List.of(), test);
+    }
+
+    private void run(DialectTarget target, MockEnvironment environment, List<ScreeningSettingsListener> listeners,
+                     ServiceConsumer test) {
         when(actors.account(any(), any())).thenReturn(AuditActor.named("Admin"));
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory.resolve("instance"))) {
-            test.accept(new ScreeningSettingsService(new ScreeningSettingsStore(kit.documents(), kit.unitOfWork()),
-                new AiBaseUrlPolicy(new AiAddressPolicy()), new CapabilityEnvironmentReader(environment), kit.unitOfWork(), auditor, actors,
-                kit.instanceContext(), scopes, List.of(), Clock.systemUTC()));
+            test.accept(new ScreeningSettingsService(new ScreeningSettingsStore(kit.documents(), kit.unitOfWork()), new ScreeningCatalog(),
+                new AiBaseUrlPolicy(new AiAddressPolicy()), new CapabilityEnvironmentReader(environment),
+                new CapabilitySettingsWrites(kit.unitOfWork(), auditor, kit.instanceContext()), actors, kit.instanceContext(),
+                AiScopeResolvers.offline(scopes), listeners, Clock.systemUTC()));
         } catch (Exception failure) {
             throw new IllegalStateException(failure);
         }

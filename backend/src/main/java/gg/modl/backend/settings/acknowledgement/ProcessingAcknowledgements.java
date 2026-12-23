@@ -1,14 +1,14 @@
 package gg.modl.backend.settings.acknowledgement;
 
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.settings.SettingsFailures;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 public record ProcessingAcknowledgements(List<ProcessingAcknowledgement> recorded) {
     public static final ProcessingAcknowledgements NONE = new ProcessingAcknowledgements(List.of());
@@ -18,40 +18,46 @@ public record ProcessingAcknowledgements(List<ProcessingAcknowledgement> recorde
     }
 
     public boolean holds(AcknowledgementKind kind) {
-        return find(kind).filter(ProcessingAcknowledgement::current).isPresent();
+        return holds(kind, null);
     }
 
-    public void require(AcknowledgementKind kind) {
-        if (!holds(kind)) {
+    public boolean holds(AcknowledgementKind kind, @Nullable String subject) {
+        return find(kind, subject).filter(ProcessingAcknowledgement::current).isPresent();
+    }
+
+    public void require(AcknowledgementKind kind, @Nullable String subject) {
+        if (!holds(kind, subject)) {
             throw SettingsFailures.acknowledgementRequired(kind.description());
         }
     }
 
-    public Optional<ProcessingAcknowledgement> find(AcknowledgementKind kind) {
-        return recorded.stream().filter(acknowledgement -> acknowledgement.kind() == kind).findFirst();
+    public Optional<ProcessingAcknowledgement> find(AcknowledgementKind kind, @Nullable String subject) {
+        return recorded.stream().filter(acknowledgement -> acknowledgement.covers(kind, subject)).findFirst();
     }
 
     public ProcessingAcknowledgements with(Collection<AcknowledgementInput> inputs, Set<AcknowledgementKind> accepted,
                                            String acknowledgedBy, Instant now) {
-        Map<AcknowledgementKind, ProcessingAcknowledgement> next = new EnumMap<>(AcknowledgementKind.class);
-        recorded.forEach(acknowledgement -> next.put(acknowledgement.kind(), acknowledgement));
+        List<ProcessingAcknowledgement> next = new ArrayList<>(recorded);
         for (AcknowledgementInput input : inputs) {
-            if (!accepted.contains(input.kind()) || input.textRevision() < input.kind().textRevision()) {
+            if (!accepted.contains(input.kind()) || !input.kind().subject().accepts(input.subject())) {
+                throw new ValidationException("This acknowledgement is not accepted here");
+            }
+            if (input.textRevision() < input.kind().textRevision()) {
                 throw SettingsFailures.acknowledgementRequired(input.kind().description());
             }
-            if (!holds(input.kind())) {
-                next.put(input.kind(), new ProcessingAcknowledgement(input.kind(), input.textRevision(), acknowledgedBy,
-                    now.toEpochMilli()));
+            if (!holds(input.kind(), input.subject())) {
+                next.removeIf(acknowledgement -> acknowledgement.covers(input.kind(), input.subject()));
+                next.add(new ProcessingAcknowledgement(input.kind(), input.textRevision(), acknowledgedBy, now.toEpochMilli(),
+                    input.subject()));
             }
         }
-        return new ProcessingAcknowledgements(new ArrayList<>(next.values()));
+        return new ProcessingAcknowledgements(next);
     }
 
-    public List<AcknowledgementKind> addedSince(ProcessingAcknowledgements before) {
+    public List<ProcessingAcknowledgement> addedSince(ProcessingAcknowledgements before) {
         return recorded.stream()
             .filter(ProcessingAcknowledgement::current)
-            .map(ProcessingAcknowledgement::kind)
-            .filter(kind -> !before.holds(kind))
+            .filter(acknowledgement -> !before.holds(acknowledgement.kind(), acknowledgement.subject()))
             .toList();
     }
 }

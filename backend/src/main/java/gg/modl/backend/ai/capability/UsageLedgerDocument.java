@@ -18,6 +18,10 @@ public record UsageLedgerDocument(Map<String, Pool> pools) {
         return pools.getOrDefault(name, Pool.EMPTY);
     }
 
+    public long used(String pool, UsageMetric metric, UsageWindow window, Instant now) {
+        return pool(pool).used(metric, window, now);
+    }
+
     Optional<UsageRefusal> refusal(String pool, UsageUnit unit, List<UsageCeiling> ceilings, Instant now) {
         Pool counters = pool(pool);
         for (UsageCeiling ceiling : ceilings) {
@@ -71,7 +75,7 @@ public record UsageLedgerDocument(Map<String, Pool> pools) {
     public record Counter(long hour, long hourAmount, long day, long dayAmount) {
         public static final Counter EMPTY = new Counter(0, 0, 0, 0);
 
-        long used(UsageWindow window, Instant now) {
+        public long used(UsageWindow window, Instant now) {
             return switch (window) {
                 case HOUR -> UsageWindow.HOUR.bucketOf(now) == hour ? hourAmount : 0;
                 case DAY -> UsageWindow.DAY.bucketOf(now) == day ? dayAmount : 0;

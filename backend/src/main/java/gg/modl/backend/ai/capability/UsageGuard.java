@@ -4,6 +4,7 @@ import gg.modl.backend.ai.model.AiFailureKind;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -24,15 +25,58 @@ public final class UsageGuard<L extends Enum<L>> {
     }
 
     public Admission admit(L lane, UsageBudget budget, UsageUnit charge) {
+        return admit(lane, budget, Optional.of(charge));
+    }
+
+    public Admission admitMetered(L lane, UsageBudget budget) {
+        return admit(lane, budget, Optional.empty());
+    }
+
+    public Optional<UsageRefusal> meter(L lane, List<UsageCeiling> ceilings, UsageUnit charge) {
+        return ledger.tryCharge(lane.name(), charge, ceilings, clock.instant());
+    }
+
+    public void succeeded(L lane) {
+        lane(lane).succeeded(clock.instant());
+    }
+
+    public boolean failed(L lane, AiFailureKind kind) {
+        return lane(lane).failed(kind, clock.instant());
+    }
+
+    public CapabilityLane.LaneView view(L lane, int configuredConcurrency) {
+        return lane(lane).view(configuredConcurrency, clock.instant());
+    }
+
+    public long used(L lane, UsageMetric metric, UsageWindow window) {
+        return usage().used(lane, metric, window);
+    }
+
+    public Usage usage() {
+        return new Usage(ledger.read(), clock.instant());
+    }
+
+    public void reset() {
+        lanes.values().forEach(CapabilityLane::reset);
+    }
+
+    public static AiFailureKind budgetFailure(UsageRefusal refusal) {
+        return refusal.ceiling().window() == UsageWindow.DAY ? AiFailureKind.DAILY_BUDGET : AiFailureKind.HOURLY_BUDGET;
+    }
+
+    private Admission admit(L lane, UsageBudget budget, Optional<UsageUnit> charge) {
         Instant now = clock.instant();
-        CapabilityLane.Admission laneAdmission = lane(lane).admit(budget.concurrency(), now);
+        CapabilityLane.Admission laneAdmission = lane(lane).admit(budget.concurrency(), budget.queueWait(), now);
         Optional<CapabilityLane.Pass> pass = laneAdmission.admitted();
         if (pass.isEmpty()) {
             return Admission.refused(laneAdmission.refusal(), laneAdmission.paused(), null);
         }
+        if (charge.isEmpty()) {
+            return new Admission(new Admitted(ledger, clock, lane.name(), pass.get(), null, now), null, false, null);
+        }
         Optional<UsageRefusal> refusal;
         try {
-            refusal = ledger.tryCharge(lane.name(), charge, budget.ceilings(), now);
+            refusal = ledger.tryCharge(lane.name(), charge.get(), budget.ceilings(), now);
         } catch (RuntimeException failure) {
             pass.get().close();
             throw failure;
@@ -41,19 +85,7 @@ public final class UsageGuard<L extends Enum<L>> {
             pass.get().close();
             return Admission.refused(budgetFailure(refusal.get()), false, refusal.get());
         }
-        return new Admission(new Admitted(ledger, clock, lane.name(), pass.get(), charge, now), null, false, null);
-    }
-
-    public CapabilityLane.LaneView view(L lane, int configuredConcurrency) {
-        return lane(lane).view(configuredConcurrency, clock.instant());
-    }
-
-    public long used(L lane, UsageMetric metric, UsageWindow window) {
-        return ledger.used(lane.name(), metric, window, clock.instant());
-    }
-
-    public void reset() {
-        lanes.values().forEach(CapabilityLane::reset);
+        return new Admission(new Admitted(ledger, clock, lane.name(), pass.get(), charge.get(), now), null, false, null);
     }
 
     private CapabilityLane lane(L lane) {
@@ -64,8 +96,10 @@ public final class UsageGuard<L extends Enum<L>> {
         return found;
     }
 
-    private static AiFailureKind budgetFailure(UsageRefusal refusal) {
-        return refusal.ceiling().window() == UsageWindow.DAY ? AiFailureKind.DAILY_BUDGET : AiFailureKind.HOURLY_BUDGET;
+    public record Usage(UsageLedgerDocument document, Instant at) {
+        public <L extends Enum<L>> long used(L lane, UsageMetric metric, UsageWindow window) {
+            return document.used(lane.name(), metric, window, at);
+        }
     }
 
     public record Admission(@Nullable Admitted admitted, @Nullable AiFailureKind refusal, boolean paused,
@@ -84,11 +118,13 @@ public final class UsageGuard<L extends Enum<L>> {
         private final Clock clock;
         private final String pool;
         private final CapabilityLane.Pass pass;
+        @Nullable
         private final UsageUnit charge;
         private final Instant chargedAt;
         private boolean settled;
 
-        private Admitted(UsageLedger ledger, Clock clock, String pool, CapabilityLane.Pass pass, UsageUnit charge, Instant chargedAt) {
+        private Admitted(UsageLedger ledger, Clock clock, String pool, CapabilityLane.Pass pass, @Nullable UsageUnit charge,
+                         Instant chargedAt) {
             this.ledger = ledger;
             this.clock = clock;
             this.pool = pool;
@@ -107,7 +143,7 @@ public final class UsageGuard<L extends Enum<L>> {
             if (!settle()) {
                 return false;
             }
-            ledger.refund(pool, charge, chargedAt);
+            refund();
             return pass.failed(kind, clock.instant());
         }
 
@@ -115,10 +151,16 @@ public final class UsageGuard<L extends Enum<L>> {
         public void close() {
             try {
                 if (settle()) {
-                    ledger.refund(pool, charge, chargedAt);
+                    refund();
                 }
             } finally {
                 pass.close();
+            }
+        }
+
+        private void refund() {
+            if (charge != null) {
+                ledger.refund(pool, charge, chargedAt);
             }
         }
 

@@ -1,8 +1,9 @@
 package gg.modl.backend.transcription.settings;
 
 import gg.modl.backend.ai.capability.AiCapability;
-import gg.modl.backend.ai.capability.CapabilityConnectionStore;
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.settings.service.CachedSettingsDocument;
+import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.settings.service.SettingsWrite;
 import java.util.function.UnaryOperator;
@@ -10,22 +11,22 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class TranscriptionSettingsStore {
-    private final CapabilityConnectionStore<TranscriptionSettings> store;
+    private final CachedSettingsDocument<TranscriptionSettings> document;
 
     public TranscriptionSettingsStore(SettingsDocumentService documents, UnitOfWork unitOfWork) {
-        this.store = new CapabilityConnectionStore<>(AiCapability.TRANSCRIPTION, TranscriptionSettings.class,
-            () -> TranscriptionSettings.EMPTY, documents, unitOfWork);
+        this.document = new CachedSettingsDocument<>(AiCapability.TRANSCRIPTION.connectionDocument(),
+            SettingsCodec.of(TranscriptionSettings.class, () -> TranscriptionSettings.EMPTY), documents, unitOfWork);
     }
 
     public TranscriptionSettings current() {
-        return store.current();
+        return document.current();
     }
 
     public TranscriptionSettings update(UnaryOperator<TranscriptionSettings> change) {
-        return store.update(change);
+        return document.update(change);
     }
 
     public SettingsWrite<TranscriptionSettings> change(UnaryOperator<TranscriptionSettings> change) {
-        return store.change(change);
+        return document.change(change);
     }
 }

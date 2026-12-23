@@ -1,5 +1,6 @@
 package gg.modl.backend.ai.connection;
 
+import gg.modl.backend.ai.capability.StoredEndpoint;
 import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.model.AiRequestShape;
 import gg.modl.backend.ai.model.AiRequestShape.OutputMode;
@@ -63,7 +64,7 @@ public record AiProviderSettings(
         @Nullable AiTokenPrices prices,
         @Nullable AiTokenPrices livePrices,
         @Nullable AiResolvedScope resolvedScope
-    ) {
+    ) implements StoredEndpoint {
         public static final StoredConnection EMPTY = new StoredConnection(null, null, null, null, null, null);
 
         public StoredConnection(@Nullable String baseUrl, @Nullable String apiKey, @Nullable String model,

@@ -1,5 +1,6 @@
 package gg.modl.backend.ai.usage;
 
+import gg.modl.backend.ai.capability.UsageGuard;
 import gg.modl.backend.ai.model.AiAttemptGate;
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.model.AiUsageLimits;
@@ -14,30 +15,23 @@ import org.springframework.stereotype.Component;
 public class AiUsageGuard {
     private final AiRuntimeState runtime;
     private final AiReporterLimiter reporterLimiter;
-    private final AiConcurrencyLimiter concurrencyLimiter;
-    private final AiBudgetLedger ledger;
     private final Clock clock;
 
     public Admission admit(@Nullable String reporterUuid, AiUsageLimits limits) {
-        Optional<AiCircuitBreaker.Pass> pass = runtime.admitCall();
-        if (pass.isEmpty()) {
-            return Admission.paused();
+        UsageGuard.Admission admission = runtime.admit(limits);
+        Optional<UsageGuard.Admitted> admitted = admission.granted();
+        if (admitted.isEmpty()) {
+            return admission.paused() ? Admission.paused() : Admission.refused(AiFailureKind.BUSY);
         }
-        Optional<AiConcurrencyLimiter.Permit> permit = concurrencyLimiter.acquire(limits.concurrentCalls());
-        if (permit.isEmpty()) {
-            runtime.release(pass.get());
-            return Admission.refused(AiFailureKind.BUSY);
-        }
-        Admitted admitted = new Admitted(permit.get(), pass.get());
         if (!reporterLimiter.tryAcquire(reporterUuid, limits.reportsPerReporterPerHour(), clock.instant())) {
-            admitted.close();
+            admitted.get().close();
             return Admission.refused(AiFailureKind.REPORTER_LIMIT);
         }
-        return Admission.admitted(admitted);
+        return Admission.admitted(new Admitted(admitted.get()));
     }
 
     public AiAttemptGate meteredSends(AiUsageLimits limits) {
-        return () -> ledger.tryConsume(limits, clock.instant());
+        return () -> runtime.meter(limits);
     }
 
     public record Admission(Optional<Admitted> admitted, @Nullable AiFailureKind refusal) {
@@ -54,19 +48,16 @@ public class AiUsageGuard {
         }
     }
 
-    public final class Admitted implements AutoCloseable {
-        private final AiConcurrencyLimiter.Permit permit;
-        private final AiCircuitBreaker.Pass pass;
+    public static final class Admitted implements AutoCloseable {
+        private final UsageGuard.Admitted admitted;
 
-        private Admitted(AiConcurrencyLimiter.Permit permit, AiCircuitBreaker.Pass pass) {
-            this.permit = permit;
-            this.pass = pass;
+        private Admitted(UsageGuard.Admitted admitted) {
+            this.admitted = admitted;
         }
 
         @Override
         public void close() {
-            permit.close();
-            runtime.release(pass);
+            admitted.close();
         }
     }
 }

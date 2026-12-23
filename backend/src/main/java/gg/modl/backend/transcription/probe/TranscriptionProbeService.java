@@ -73,7 +73,7 @@ public class TranscriptionProbeService {
             if (text.isEmpty()) {
                 return failed(AiCallFailure.of(AiFailureKind.INVALID_RESPONSE), elapsed(started), scope);
             }
-            settings.recordVerified(connection, scope);
+            settings.recordVerified(connection);
             return new TranscriptionProbeResult(true, null, bounded(text), elapsed(started), null, scope);
         } catch (AiCallFailedException failure) {
             return failed(failure.failure(), elapsed(started), scopes.latest(connection.baseUrl()).orElse(null));

@@ -2,6 +2,7 @@ package gg.modl.backend.ai.capability;
 
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.usage.AiCircuitBreaker;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -9,25 +10,45 @@ import org.jspecify.annotations.Nullable;
 public final class CapabilityLane {
     private final AiCircuitBreaker breaker = new AiCircuitBreaker();
     private final AdaptiveConcurrency concurrency = new AdaptiveConcurrency();
+    private volatile int configuredConcurrency = 1;
     private volatile Outcome lastSuccess = Outcome.NONE;
     private volatile Outcome lastFailure = Outcome.NONE;
 
     public Admission admit(int configuredConcurrency, Instant now) {
+        return admit(configuredConcurrency, Duration.ZERO, now);
+    }
+
+    public Admission admit(int configured, Duration queueWait, Instant now) {
+        configuredConcurrency = configured;
         Optional<AiCircuitBreaker.Pass> pass = breaker.admit(now);
         if (pass.isEmpty()) {
             return Admission.refused(AiFailureKind.BUSY, true);
         }
-        Optional<AdaptiveConcurrency.Permit> permit = concurrency.tryAcquire(configuredConcurrency);
+        Optional<AdaptiveConcurrency.Permit> permit = concurrency.acquire(configured, queueWait);
         if (permit.isEmpty()) {
             breaker.release(pass.get());
             return Admission.refused(AiFailureKind.BUSY, false);
         }
-        return new Admission(new Pass(pass.get(), permit.get(), configuredConcurrency), null, false);
+        return new Admission(new Pass(pass.get(), permit.get()), null, false);
     }
 
-    public LaneView view(int configuredConcurrency, Instant now) {
-        return new LaneView(lastSuccess.at(), lastFailure.kind(), lastFailure.at(), breaker.pausedUntil(now),
-            concurrency.limit(configuredConcurrency));
+    public void succeeded(Instant now) {
+        lastSuccess = new Outcome(null, now);
+        breaker.recordSuccess();
+        concurrency.recover(configuredConcurrency);
+    }
+
+    public boolean failed(AiFailureKind kind, Instant now) {
+        lastFailure = new Outcome(kind, now);
+        if (kind == AiFailureKind.RATE_LIMITED) {
+            concurrency.backOff(configuredConcurrency);
+            return false;
+        }
+        return breaker.recordFailure(kind, now);
+    }
+
+    public LaneView view(int configured, Instant now) {
+        return new LaneView(lastSuccess.at(), lastFailure.kind(), lastFailure.at(), breaker.pausedUntil(now), concurrency.limit(configured));
     }
 
     public void reset() {
@@ -56,27 +77,18 @@ public final class CapabilityLane {
     public final class Pass implements AutoCloseable {
         private final AiCircuitBreaker.Pass breakerPass;
         private final AdaptiveConcurrency.Permit permit;
-        private final int configuredConcurrency;
 
-        private Pass(AiCircuitBreaker.Pass breakerPass, AdaptiveConcurrency.Permit permit, int configuredConcurrency) {
+        private Pass(AiCircuitBreaker.Pass breakerPass, AdaptiveConcurrency.Permit permit) {
             this.breakerPass = breakerPass;
             this.permit = permit;
-            this.configuredConcurrency = configuredConcurrency;
         }
 
         public void succeeded(Instant now) {
-            lastSuccess = new Outcome(null, now);
-            breaker.recordSuccess();
-            concurrency.recover(configuredConcurrency);
+            CapabilityLane.this.succeeded(now);
         }
 
         public boolean failed(AiFailureKind kind, Instant now) {
-            lastFailure = new Outcome(kind, now);
-            if (kind == AiFailureKind.RATE_LIMITED) {
-                concurrency.backOff(configuredConcurrency);
-                return false;
-            }
-            return breaker.recordFailure(kind, now);
+            return CapabilityLane.this.failed(kind, now);
         }
 
         @Override

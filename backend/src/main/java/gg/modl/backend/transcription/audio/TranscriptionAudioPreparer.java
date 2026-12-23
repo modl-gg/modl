@@ -21,10 +21,18 @@ public class TranscriptionAudioPreparer {
             throw new AudioDecodeException(AiFailureKind.INVALID_REQUEST);
         }
         if (provider.input() == TranscriptionInput.WAV_ONLY) {
-            byte[] wav = opusToWav.convert(oggOpus, provider.limits().maxRequestSeconds());
+            long wavSeconds = wavSeconds(provider);
+            if (durationMs > wavSeconds * 1000L) {
+                throw new AudioDecodeException(AiFailureKind.INVALID_REQUEST);
+            }
+            byte[] wav = opusToWav.convert(oggOpus, wavSeconds, durationMs);
             return fitting(provider, new TranscriptionAudio(TranscriptionAudio.WAV, name + ".wav", BinaryContent.of(wav), durationMs));
         }
         return fitting(provider, new TranscriptionAudio(TranscriptionAudio.OGG, name + ".ogg", BinaryContent.of(oggOpus), durationMs));
+    }
+
+    static long wavSeconds(TranscriptionProviderDefinition provider) {
+        return Math.min(provider.limits().maxRequestSeconds(), WavWriter.secondsFitting(provider.limits().maxRequestBytes()));
     }
 
     private static TranscriptionAudio fitting(TranscriptionProviderDefinition provider, TranscriptionAudio audio)

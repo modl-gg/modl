@@ -48,6 +48,15 @@ public class TranscriptionUsage implements TranscriptionSettingsListener {
         return guard.used(lane, UsageMetric.AUDIO_SECONDS, window);
     }
 
+    public TranscriptionUsageSnapshot snapshot() {
+        UsageGuard.Usage usage = guard.usage();
+        return new TranscriptionUsageSnapshot(view(TranscriptionLane.REPORT),
+            usage.used(TranscriptionLane.REPORT, UsageMetric.AUDIO_SECONDS, UsageWindow.HOUR),
+            usage.used(TranscriptionLane.REPORT, UsageMetric.AUDIO_SECONDS, UsageWindow.DAY),
+            usage.used(TranscriptionLane.LIVE, UsageMetric.AUDIO_SECONDS, UsageWindow.HOUR),
+            usage.used(TranscriptionLane.LIVE, UsageMetric.AUDIO_SECONDS, UsageWindow.DAY));
+    }
+
     public UsageBudget budget(TranscriptionLane lane) {
         TranscriptionSettings settings = store.current();
         return switch (lane) {
@@ -63,7 +72,7 @@ public class TranscriptionUsage implements TranscriptionSettingsListener {
     }
 
     @Override
-    public void transcriptionSettingsChanged() {
+    public void transcriptionConnectionChanged() {
         guard.reset();
     }
 

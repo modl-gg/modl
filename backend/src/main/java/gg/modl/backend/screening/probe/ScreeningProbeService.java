@@ -37,7 +37,7 @@ public class ScreeningProbeService {
         try (CapabilityProbeGate.Entry ignored = entry.get()) {
             call.probe(connection, AiDeadline.after(PROBE_DEADLINE));
             AiResolvedScope scope = scopes.latest(connection.baseUrl()).orElse(null);
-            settings.recordVerified(connection, scope);
+            settings.recordVerified(connection);
             return new ScreeningProbeResult(true, null, elapsed(started), null, scope);
         } catch (AiCallFailedException failure) {
             return new ScreeningProbeResult(false, failure.failure().kind(), elapsed(started), failure.failure().status(),

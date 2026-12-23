@@ -1,5 +1,6 @@
 package gg.modl.backend.ai.probe;
 
+import gg.modl.backend.ai.capability.CapabilityProbeGate;
 import gg.modl.backend.ai.connection.AiConnectionService;
 import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.model.AiAttemptGate;
@@ -17,13 +18,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.concurrent.Semaphore;
 import org.springframework.stereotype.Service;
 
 @Service
 public class AiProbeService {
     static final Duration PROBE_DEADLINE = Duration.ofSeconds(45);
-    static final int CONCURRENT_PROBES = 2;
 
     private final AiConnectionService connections;
     private final NegotiatingAiCompleter completer;
@@ -33,7 +32,7 @@ public class AiProbeService {
     private final AiRuntime runtime;
     private final Clock clock;
     private final AiConnectScopes scopes;
-    private final Semaphore probes = new Semaphore(CONCURRENT_PROBES);
+    private final CapabilityProbeGate probes = new CapabilityProbeGate();
 
     public AiProbeService(AiConnectionService connections, NegotiatingAiCompleter completer, AiProbeSample sample,
                           AiAnalysisResponseParser parser, AiShapeMemory shapeMemory, AiRuntime runtime, Clock clock,
@@ -49,14 +48,12 @@ public class AiProbeService {
     }
 
     public AiProbeResult test(AiConnection connection) {
-        if (!probes.tryAcquire()) {
+        Optional<CapabilityProbeGate.Entry> entry = probes.tryEnter();
+        if (entry.isEmpty()) {
             return new AiProbeResult(false, AiFailureKind.BUSY, null, Duration.ZERO, null, false);
         }
-        long started = System.nanoTime();
-        try {
-            return probe(connection, started);
-        } finally {
-            probes.release();
+        try (CapabilityProbeGate.Entry ignored = entry.get()) {
+            return probe(connection, System.nanoTime());
         }
     }
 

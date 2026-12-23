@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.transcription.TranscriptionFixtures;
+import gg.modl.backend.transcription.provider.TranscriptionProviderDefinition;
 import gg.modl.backend.transcription.protocol.TranscriptionAudio;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -32,7 +33,7 @@ class OggOpusReaderTest {
 
     @Test
     void theDecoderWritesSixteenKilohertzMonoWav() throws Exception {
-        byte[] wav = OpusToWav.decode(TranscriptionFixtures.probeSample(), 60);
+        byte[] wav = OpusToWav.decode(TranscriptionFixtures.probeSample(), 60, 0);
         ByteBuffer header = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN);
 
         assertThat(new String(wav, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("RIFF");
@@ -46,7 +47,7 @@ class OggOpusReaderTest {
 
     @Test
     void theDecoderStopsAtTheProvidersLimit() {
-        assertThatThrownBy(() -> OpusToWav.decode(TranscriptionFixtures.probeSample(), 1)).isInstanceOf(AudioFormatException.class);
+        assertThatThrownBy(() -> OpusToWav.decode(TranscriptionFixtures.probeSample(), 1, 0)).isInstanceOf(AudioFormatException.class);
     }
 
     @Test
@@ -63,6 +64,23 @@ class OggOpusReaderTest {
             assertThat(ollama.fileName()).isEqualTo("clip.wav");
             assertThat(groq.contentType()).isEqualTo(TranscriptionAudio.OGG);
             assertThat(groq.content().length()).isEqualTo(sample.length);
+        } finally {
+            decoder.destroy();
+        }
+    }
+
+    @Test
+    void wavAudioIsCappedByTheRequestSizeBeforeDecoding() {
+        TranscriptionProviderDefinition ollama = TranscriptionFixtures.CATALOG.find("ollama").orElseThrow();
+        long wavSeconds = TranscriptionAudioPreparer.wavSeconds(ollama);
+        OpusToWav decoder = new OpusToWav();
+        try {
+            TranscriptionAudioPreparer preparer = new TranscriptionAudioPreparer(decoder);
+
+            assertThat(wavSeconds).isLessThanOrEqualTo(ollama.limits().maxRequestSeconds());
+            assertThat(WavWriter.HEADER_BYTES + wavSeconds * WavWriter.BYTES_PER_SECOND).isLessThanOrEqualTo(ollama.limits().maxRequestBytes());
+            assertThatThrownBy(() -> preparer.prepare(ollama, new byte[0], (wavSeconds + 1) * 1000, "clip"))
+                .isInstanceOfSatisfying(AudioDecodeException.class, failure -> assertThat(failure.kind()).isEqualTo(AiFailureKind.INVALID_REQUEST));
         } finally {
             decoder.destroy();
         }

@@ -13,6 +13,7 @@ import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.model.AiCallFailure;
 import gg.modl.backend.ai.model.AiCompletionRequest;
 import gg.modl.backend.ai.model.AiConnection;
+import gg.modl.backend.ai.capability.CapabilityEnvironment;
 import gg.modl.backend.ai.model.AiConnectionState;
 import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.model.AiFailureKind;
@@ -56,7 +57,7 @@ class AiProbeServiceTest {
     @BeforeEach
     void setUp() {
         when(connections.state()).thenReturn(new AiConnectionState(AiConnectionState.Readiness.READY, CONNECTION.provider(),
-            Optional.of(CONNECTION), AiConnectionState.Managed.NONE, AiUsageLimits.DEFAULTS));
+            Optional.of(CONNECTION), CapabilityEnvironment.Managed.NONE, AiUsageLimits.DEFAULTS));
         AiProtocolClient client = new AiProtocolClient() {
             @Override
             public AiProtocol protocol() {

@@ -49,7 +49,7 @@ class TranscriptionProbeServiceTest {
             assertThat(result.success()).isTrue();
             assertThat(result.text()).isEqualTo("the probe phrase");
             assertThat(result.resolvedScope()).isEqualTo(AiResolvedScope.LOCAL);
-            verify(settings).recordVerified(eq(connection), eq(AiResolvedScope.LOCAL));
+            verify(settings).recordVerified(eq(connection));
         }
     }
 
@@ -107,7 +107,7 @@ class TranscriptionProbeServiceTest {
 
             assertThat(result.success()).isFalse();
             assertThat(result.failure()).isEqualTo(AiFailureKind.INVALID_RESPONSE);
-            verify(settings, never()).recordVerified(any(), any());
+            verify(settings, never()).recordVerified(any());
         }
     }
 

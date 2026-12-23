@@ -16,6 +16,7 @@ import gg.modl.backend.transcription.settings.TranscriptionPrices;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsUpdate;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsView;
 import gg.modl.backend.transcription.settings.TranscriptionUsageLimits;
+import gg.modl.backend.transcription.usage.TranscriptionUsageSnapshot;
 import gg.modl.proto.modl.v1.AiConnectionDraft;
 import gg.modl.proto.modl.v1.SaveTranscriptionConnectionRequest;
 import gg.modl.proto.modl.v1.TranscriptionConnectionDraft;
@@ -33,7 +34,7 @@ final class TranscriptionSettingsProtoMapper {
     private TranscriptionSettingsProtoMapper() {
     }
 
-    static TranscriptionSettingsResponse toResponse(TranscriptionSettingsView view, TranscriptionUsageReport usage) {
+    static TranscriptionSettingsResponse toResponse(TranscriptionSettingsView view, TranscriptionUsageSnapshot usage) {
         TranscriptionSettingsResponse.Builder response = TranscriptionSettingsResponse.newBuilder()
             .setManaged(AiSettingsProtoMapper.managed(view.managed()))
             .setReadiness(AiSettingsProtoMapper.readiness(view.readiness()))
@@ -43,6 +44,7 @@ final class TranscriptionSettingsProtoMapper {
             .setLimitsVersion(view.limitsVersion())
             .setPrices(prices(view.prices()))
             .addAllAcknowledgements(AcknowledgementProtoMapper.toProto(view.acknowledgements()))
+            .addAllAcknowledgementRequirements(AcknowledgementProtoMapper.requirements(view.acknowledgementKinds()))
             .addAllHintTerms(view.hintTerms());
         view.providers().forEach(provider -> response.addProviders(provider(provider)));
         view.connections().forEach(connection -> response.addConnections(connection(connection)));
@@ -73,7 +75,8 @@ final class TranscriptionSettingsProtoMapper {
             request.hasApiKey() ? request.getApiKey() : null,
             request.hasModel() ? request.getModel() : null,
             request.getLanguagesList(),
-            request.getActivate());
+            request.getActivate(),
+            AcknowledgementProtoMapper.toInputs(request.getAcknowledgementsList()));
     }
 
     static TranscriptionDraft toDraft(TranscriptionConnectionDraft draft) {
@@ -117,7 +120,7 @@ final class TranscriptionSettingsProtoMapper {
             .setId(provider.id())
             .setDisplayName(provider.displayName())
             .setGroup(AiSettingsProtoMapper.group(provider.group()))
-            .setDefaultBaseUrl(provider.baseUrl().map(Object::toString).orElse(""))
+            .setDefaultBaseUrl(provider.defaultBaseUrl().map(Object::toString).orElse(""))
             .setBaseUrlEditable(provider.editableBaseUrl())
             .setApiKeyRequired(provider.requiresKey())
             .setListsModels(provider.listsModels())
@@ -175,7 +178,7 @@ final class TranscriptionSettingsProtoMapper {
         return proto.build();
     }
 
-    private static TranscriptionHealth health(TranscriptionUsageReport usage) {
+    private static TranscriptionHealth health(TranscriptionUsageSnapshot usage) {
         CapabilityLane.LaneView report = usage.report();
         TranscriptionHealth.Builder health = TranscriptionHealth.newBuilder()
             .setReportSecondsThisHour(usage.reportSecondsThisHour())

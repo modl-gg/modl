@@ -1,4 +1,4 @@
-package gg.modl.backend.ai.usage;
+package gg.modl.backend.ai.capability;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -10,13 +10,13 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
-class AiConcurrencyLimiterTest {
-    private final AiConcurrencyLimiter limiter = new AiConcurrencyLimiter();
+class AdaptiveConcurrencyTest {
+    private final AdaptiveConcurrency limiter = new AdaptiveConcurrency();
 
     @Test
     void callsBeyondTheLimitWaitForASlot() throws Exception {
-        AiConcurrencyLimiter.Permit first = limiter.acquire(1).orElseThrow();
-        CompletableFuture<Optional<AiConcurrencyLimiter.Permit>> waiting =
+        AdaptiveConcurrency.Permit first = limiter.tryAcquire(1).orElseThrow();
+        CompletableFuture<Optional<AdaptiveConcurrency.Permit>> waiting =
             CompletableFuture.supplyAsync(() -> limiter.acquire(1, Duration.ofSeconds(10)));
         Thread.sleep(100);
         assertThat(waiting).isNotDone();
@@ -28,7 +28,7 @@ class AiConcurrencyLimiterTest {
 
     @Test
     void aWaitThatTimesOutIsBusy() {
-        AiConcurrencyLimiter.Permit held = limiter.acquire(1).orElseThrow();
+        AdaptiveConcurrency.Permit held = limiter.tryAcquire(1).orElseThrow();
 
         assertThat(limiter.acquire(1, Duration.ofMillis(50))).isEmpty();
         held.close();
@@ -36,8 +36,8 @@ class AiConcurrencyLimiterTest {
 
     @Test
     void raisingTheLimitAdmitsMoreCallsAndClosingTwiceReleasesOnce() {
-        AiConcurrencyLimiter.Permit first = limiter.acquire(1).orElseThrow();
-        AiConcurrencyLimiter.Permit second = limiter.acquire(2, Duration.ZERO).orElseThrow();
+        AdaptiveConcurrency.Permit first = limiter.tryAcquire(1).orElseThrow();
+        AdaptiveConcurrency.Permit second = limiter.acquire(2, Duration.ZERO).orElseThrow();
         assertThat(limiter.active()).isEqualTo(2);
 
         first.close();
@@ -48,15 +48,15 @@ class AiConcurrencyLimiterTest {
 
     @Test
     void theQueueIsCapped() throws Exception {
-        AiConcurrencyLimiter.Permit held = limiter.acquire(1).orElseThrow();
+        AdaptiveConcurrency.Permit held = limiter.tryAcquire(1).orElseThrow();
         List<CompletableFuture<Boolean>> queued = new ArrayList<>();
-        for (int caller = 0; caller < AiConcurrencyLimiter.MAX_WAITING; caller++) {
+        for (int caller = 0; caller < AdaptiveConcurrency.MAX_WAITING; caller++) {
             queued.add(CompletableFuture.supplyAsync(this::acquireAndRelease, runnable -> Thread.ofVirtual().start(runnable)));
         }
-        awaitWaiting(AiConcurrencyLimiter.MAX_WAITING);
+        awaitWaiting(AdaptiveConcurrency.MAX_WAITING);
 
         long started = System.nanoTime();
-        Optional<AiConcurrencyLimiter.Permit> refused = limiter.acquire(1, Duration.ofSeconds(30));
+        Optional<AdaptiveConcurrency.Permit> refused = limiter.acquire(1, Duration.ofSeconds(30));
         Duration elapsed = Duration.ofNanos(System.nanoTime() - started);
 
         assertThat(refused).isEmpty();
@@ -69,8 +69,8 @@ class AiConcurrencyLimiterTest {
     }
 
     private boolean acquireAndRelease() {
-        Optional<AiConcurrencyLimiter.Permit> permit = limiter.acquire(1, Duration.ofSeconds(30));
-        permit.ifPresent(AiConcurrencyLimiter.Permit::close);
+        Optional<AdaptiveConcurrency.Permit> permit = limiter.acquire(1, Duration.ofSeconds(30));
+        permit.ifPresent(AdaptiveConcurrency.Permit::close);
         return permit.isPresent();
     }
 

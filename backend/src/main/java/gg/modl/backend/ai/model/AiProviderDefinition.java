@@ -1,5 +1,6 @@
 package gg.modl.backend.ai.model;
 
+import gg.modl.backend.ai.capability.CapabilityProvider;
 import org.jspecify.annotations.Nullable;
 import java.net.URI;
 import java.util.List;
@@ -17,7 +18,7 @@ public record AiProviderDefinition(
     AiRequestShape initialShape,
     List<AiRequestShape.OutputMode> ladder,
     OpenAiChatDialect dialect
-) {
+) implements CapabilityProvider {
     public AiProviderDefinition {
         endpoints = List.copyOf(endpoints);
         ladder = List.copyOf(ladder);
@@ -26,14 +27,17 @@ public record AiProviderDefinition(
         }
     }
 
+    @Override
     public boolean requiresKey() {
         return keyPolicy == KeyPolicy.REQUIRED;
     }
 
+    @Override
     public Optional<URI> defaultBaseUrl() {
         return endpoints.stream().findFirst().map(Endpoint::baseUrl);
     }
 
+    @Override
     public boolean offers(URI baseUrl) {
         return endpoints.stream().anyMatch(endpoint -> endpoint.baseUrl().equals(baseUrl));
     }

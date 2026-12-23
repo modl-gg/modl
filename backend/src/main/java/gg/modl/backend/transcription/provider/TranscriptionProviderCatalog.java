@@ -1,7 +1,9 @@
 package gg.modl.backend.transcription.provider;
 
+import gg.modl.backend.ai.capability.CapabilityCatalog;
 import gg.modl.backend.ai.model.AiProviderDefinition.Group;
 import gg.modl.backend.ai.model.AiProviderDefinition.KeyPolicy;
+import gg.modl.backend.transcription.settings.TranscriptionCredentialRules;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
@@ -9,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
-public class TranscriptionProviderCatalog {
+public class TranscriptionProviderCatalog implements CapabilityCatalog<TranscriptionProviderDefinition> {
     public static final String CUSTOM = "custom";
 
     private static final TranscriptionCapabilities WHISPER_WITH_PROBABILITY = new TranscriptionCapabilities(true, true, false, false);
@@ -53,10 +55,12 @@ public class TranscriptionProviderCatalog {
             TranscriptionProtocol.OPENAI_TRANSCRIPTIONS, null, true, KeyPolicy.OPTIONAL, null, TEXT_ONLY, TranscriptionInput.OGG_OPUS,
             TranscriptionResponseShape.JSON_TEXT, TranscriptionHintSupport.NONE, LOCAL_UPLOAD, true));
 
+    @Override
     public List<TranscriptionProviderDefinition> all() {
         return providers;
     }
 
+    @Override
     public Optional<TranscriptionProviderDefinition> find(@Nullable String id) {
         if (id == null) {
             return Optional.empty();
@@ -77,5 +81,10 @@ public class TranscriptionProviderCatalog {
                                                          TranscriptionHintSupport hints, boolean listsModels) {
         return new TranscriptionProviderDefinition(id, name, Group.LOCAL, TranscriptionProtocol.OPENAI_TRANSCRIPTIONS,
             URI.create(baseUrl), true, KeyPolicy.OPTIONAL, null, capabilities, input, shape, hints, LOCAL_UPLOAD, listsModels);
+    }
+
+    @Override
+    public boolean acceptsModel(TranscriptionProviderDefinition provider, String model) {
+        return TranscriptionCredentialRules.validModel(provider, model);
     }
 }

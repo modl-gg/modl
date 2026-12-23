@@ -913,6 +913,12 @@ message ProcessingAcknowledgement {
   uint32 text_revision = 2 [json_name = "textRevision"];
   string acknowledged_by = 3 [json_name = "acknowledgedBy"];
   google.protobuf.Timestamp acknowledged_at = 4 [json_name = "acknowledgedAt"];
+  string subject = 5;
+}
+
+message AcknowledgementRequirement {
+  ProcessingAcknowledgementKind kind = 1;
+  uint32 text_revision = 2 [json_name = "textRevision"];
 }
 
 message ProcessingAcknowledgementInput {
@@ -924,4 +930,5 @@ message ProcessingAcknowledgementInput {
     json_name = "textRevision",
     (buf.validate.field).uint32.gte = 1
   ];
+  string subject = 3 [(buf.validate.field).string.max_len = 253];
 }

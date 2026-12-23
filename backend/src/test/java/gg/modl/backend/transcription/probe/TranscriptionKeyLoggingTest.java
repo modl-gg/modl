@@ -20,10 +20,12 @@ import gg.modl.backend.transcription.TranscriptionFixtures;
 import gg.modl.backend.transcription.audio.OpusToWav;
 import gg.modl.backend.transcription.audio.TranscriptionAudioPreparer;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
+import java.io.InputStream;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,8 +33,10 @@ import org.slf4j.LoggerFactory;
 
 class TranscriptionKeyLoggingTest {
     private static final String KEY = "gsk-never-logged-4815162342";
+    private static final String WIRE_LOGGER = "org.apache.hc.client5.http.wire";
+    private static final String HEADERS_LOGGER = "org.apache.hc.client5.http.headers";
     private static final Map<String, Level> LEVELS = Map.of("gg.modl.backend", Level.TRACE, "org.apache.hc", Level.DEBUG,
-        "org.apache.hc.client5.http.wire", Level.OFF, "org.apache.hc.client5.http.headers", Level.OFF);
+        WIRE_LOGGER, Level.OFF, HEADERS_LOGGER, Level.OFF);
 
     private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
     private final Map<String, Level> previous = new HashMap<>();
@@ -55,6 +59,20 @@ class TranscriptionKeyLoggingTest {
         ((Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME)).detachAppender(appender);
         previous.forEach((name, level) -> ((Logger) LoggerFactory.getLogger(name)).setLevel(level));
         decoder.destroy();
+    }
+
+    @Test
+    void theShippedConfigurationKeepsTheHeaderAndWireLoggersQuiet() throws Exception {
+        Properties shipped = new Properties();
+        try (InputStream input = getClass().getClassLoader().getResourceAsStream("application.properties")) {
+            assertThat(input).isNotNull();
+            shipped.load(input);
+        }
+
+        for (String logger : List.of(WIRE_LOGGER, HEADERS_LOGGER)) {
+            assertThat(Level.toLevel(shipped.getProperty("logging.level." + logger), Level.DEBUG).isGreaterOrEqual(Level.INFO))
+                .as(logger).isTrue();
+        }
     }
 
     @Test

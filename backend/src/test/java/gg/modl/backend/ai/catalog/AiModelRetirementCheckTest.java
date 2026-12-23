@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.ai.model.AiConnection;
+import gg.modl.backend.ai.capability.CapabilityEnvironment;
 import gg.modl.backend.ai.model.AiConnectionState;
 import gg.modl.backend.ai.model.AiConnections;
 import gg.modl.backend.ai.model.AiFailureKind;
@@ -113,7 +114,7 @@ class AiModelRetirementCheckTest {
 
         private void connect(AiConnection connection) {
             when(connections.state()).thenReturn(new AiConnectionState(AiConnectionState.Readiness.READY, connection.provider(),
-                Optional.of(connection), AiConnectionState.Managed.NONE, AiUsageLimits.DEFAULTS));
+                Optional.of(connection), CapabilityEnvironment.Managed.NONE, AiUsageLimits.DEFAULTS));
             when(settings.getAIModerationSettings(any())).thenReturn(AIModerationSettings.builder().enableAIReview(true).build());
             when(catalog.list(any(AiConnection.class), eq(true))).thenReturn(catalog(true, model("m1", true, null)));
         }

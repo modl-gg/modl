@@ -139,6 +139,7 @@ message TranscriptionSettingsResponse {
   TranscriptionPrices prices = 10;
   repeated ProcessingAcknowledgement acknowledgements = 11;
   repeated string hint_terms = 12 [json_name = "hintTerms"];
+  repeated AcknowledgementRequirement acknowledgement_requirements = 13 [json_name = "acknowledgementRequirements"];
 }
 
 message TranscriptionLimitsUpdate {
@@ -198,6 +199,7 @@ message SaveTranscriptionConnectionRequest {
     }
   }];
   bool activate = 5;
+  repeated ProcessingAcknowledgementInput acknowledgements = 6 [(buf.validate.field).repeated.max_items = 8];
 }
 
 message TranscriptionConnectionDraft {

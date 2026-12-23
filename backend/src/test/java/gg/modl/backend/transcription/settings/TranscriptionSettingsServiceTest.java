@@ -4,13 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.ai.capability.CapabilityEnvironmentReader;
+import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
 import gg.modl.backend.ai.http.AiAddressPolicy;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
 import gg.modl.backend.ai.http.AiConnectScopes;
-import gg.modl.backend.ai.http.AiResolvedScope;
+import gg.modl.backend.ai.http.AiScopeResolvers;
 import gg.modl.backend.ai.model.AiConnectionState.Readiness;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
@@ -63,15 +66,84 @@ class TranscriptionSettingsServiceTest {
                 SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
             assertThat(service.view().activeProvider()).isNull();
 
-            service.updateSettings(OWNER, new TranscriptionSettingsUpdate("mistral", null,
-                List.of(new AcknowledgementInput(AcknowledgementKind.PROVIDER_TRAINING, AcknowledgementKind.PROVIDER_TRAINING.textRevision())),
-                null));
+            service.updateSettings(OWNER, new TranscriptionSettingsUpdate(null, null, List.of(training("groq")), null));
+            assertCode(() -> service.updateSettings(OWNER, new TranscriptionSettingsUpdate("mistral", null, List.of(), null)),
+                SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
+
+            service.updateSettings(OWNER, new TranscriptionSettingsUpdate("mistral", null, List.of(training("mistral")), null));
 
             assertThat(service.view().activeProvider()).isEqualTo("mistral");
             assertThat(service.usable()).isPresent();
-            assertThat(service.view().acknowledgements().find(AcknowledgementKind.PROVIDER_TRAINING))
+            assertThat(service.view().acknowledgements().find(AcknowledgementKind.PROVIDER_TRAINING, "mistral"))
                 .hasValueSatisfying(recorded -> assertThat(recorded.acknowledgedBy()).isEqualTo("Admin"));
         });
+    }
+
+    @SqlContractTest
+    void aTrainingProviderIsSavedAndActivatedInOneRequest(DialectTarget target) {
+        run(target, new MockEnvironment(), (kit, service) -> {
+            assertCode(() -> service.saveConnection(OWNER, "mistral", new TranscriptionConnectionInput(null, "ms-secret-key",
+                "voxtral-mini-latest", List.of(), true)), SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
+
+            service.saveConnection(OWNER, "mistral", new TranscriptionConnectionInput(null, "ms-secret-key", "voxtral-mini-latest",
+                List.of(), true, List.of(training("mistral"))));
+
+            assertThat(service.view().activeProvider()).isEqualTo("mistral");
+            assertThat(service.usable()).isPresent();
+            assertThat(service.view().acknowledgementKinds()).contains(AcknowledgementKind.PROVIDER_TRAINING);
+        });
+    }
+
+    @SqlContractTest
+    void anAcknowledgementThisPageDoesNotTakeIsAnInvalidArgument(DialectTarget target) {
+        run(target, new MockEnvironment(), (kit, service) -> {
+            assertCode(() -> service.updateSettings(OWNER, new TranscriptionSettingsUpdate(null, null,
+                List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING, 1, "host.example")), null)), "INVALID_ARGUMENT");
+            assertCode(() -> service.updateSettings(OWNER, new TranscriptionSettingsUpdate(null, null,
+                List.of(new AcknowledgementInput(AcknowledgementKind.PROVIDER_TRAINING, 1)), null)), "INVALID_ARGUMENT");
+        });
+    }
+
+    @SqlContractTest
+    void anEnvironmentKeyIsNeverSentToADraftUrl(DialectTarget target) {
+        MockEnvironment environment = new MockEnvironment()
+            .withProperty("modl.transcription.provider", "speaches")
+            .withProperty("modl.transcription.api-key", "env-key-12345")
+            .withProperty("modl.transcription.base-url", "http://10.0.0.5:8000/v1");
+        run(target, environment, (kit, service) -> {
+            assertThat(service.draft(new TranscriptionDraft("speaches", null, null, "tiny", List.of()), true).apiKey())
+                .isEqualTo("env-key-12345");
+            assertThat(service.draft(new TranscriptionDraft("speaches", "http://10.0.0.9:8000/v1", null, "tiny", List.of()), true)
+                .apiKey()).isNull();
+        });
+    }
+
+    @SqlContractTest
+    void aConfiguredConnectionKeepsItsVerificationWithoutAStoredEntry(DialectTarget target) {
+        MockEnvironment environment = new MockEnvironment()
+            .withProperty("modl.transcription.provider", "speaches")
+            .withProperty("modl.transcription.model", "tiny");
+        run(target, environment, (kit, service) -> {
+            service.recordVerified(service.state().ready().orElseThrow());
+
+            assertThat(service.view().connections()).singleElement()
+                .satisfies(info -> assertThat(info.verifiedAt()).isNotNull());
+            assertThat(service.settings().connections()).isEmpty();
+        });
+    }
+
+    @SqlContractTest
+    void onlyAConnectionChangeNotifiesTheListeners(DialectTarget target) {
+        TranscriptionSettingsListener listener = mock(TranscriptionSettingsListener.class);
+        when(actors.account(any(), any())).thenReturn(AuditActor.named("Admin"));
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory.resolve("instance"))) {
+            TranscriptionSettingsService service = service(kit, new MockEnvironment(), List.of(listener));
+            service.saveConnection(OWNER, "speaches", new TranscriptionConnectionInput(null, null, "tiny", List.of(), true));
+            service.updateSettings(OWNER, new TranscriptionSettingsUpdate(null, null, List.of(), List.of("modl")));
+            service.saveConnection(OWNER, "speaches", new TranscriptionConnectionInput(null, null, null, List.of("en"), false));
+
+            verify(listener, times(1)).transcriptionConnectionChanged();
+        }
     }
 
     @SqlContractTest
@@ -145,12 +217,14 @@ class TranscriptionSettingsServiceTest {
             TranscriptionConnection tested = service.state().ready().orElseThrow();
             service.saveConnection(OWNER, "speaches", new TranscriptionConnectionInput(null, null, "small", List.of(), false));
 
-            service.recordVerified(tested, AiResolvedScope.LOCAL);
+            service.recordVerified(tested);
             assertThat(service.view().connections().getFirst().verifiedAt()).isNull();
 
-            service.recordVerified(service.state().ready().orElseThrow(), AiResolvedScope.LOCAL);
+            service.recordVerified(service.state().ready().orElseThrow());
             assertThat(service.view().connections().getFirst().verifiedAt()).isNotNull();
-            assertThat(service.view().connections().getFirst().resolvedScope()).isEqualTo(AiResolvedScope.LOCAL);
+
+            service.saveConnection(OWNER, "speaches", new TranscriptionConnectionInput(null, null, "tiny", List.of(), false));
+            assertThat(service.view().connections().getFirst().verifiedAt()).isNull();
         });
     }
 
@@ -182,9 +256,19 @@ class TranscriptionSettingsServiceTest {
     }
 
     private TranscriptionSettingsService service(InstanceTestKit kit, MockEnvironment environment) {
+        return service(kit, environment, List.of());
+    }
+
+    private TranscriptionSettingsService service(InstanceTestKit kit, MockEnvironment environment,
+                                                 List<TranscriptionSettingsListener> listeners) {
         return new TranscriptionSettingsService(new TranscriptionSettingsStore(kit.documents(), kit.unitOfWork()),
             new TranscriptionProviderCatalog(), new AiBaseUrlPolicy(new AiAddressPolicy()), new CapabilityEnvironmentReader(environment),
-            kit.unitOfWork(), auditor, actors, kit.instanceContext(), new AiConnectScopes(), List.of(), Clock.systemUTC());
+            new CapabilitySettingsWrites(kit.unitOfWork(), auditor, kit.instanceContext()), actors, kit.instanceContext(),
+            AiScopeResolvers.offline(new AiConnectScopes()), listeners, Clock.systemUTC());
+    }
+
+    private static AcknowledgementInput training(String provider) {
+        return new AcknowledgementInput(AcknowledgementKind.PROVIDER_TRAINING, AcknowledgementKind.PROVIDER_TRAINING.textRevision(), provider);
     }
 
     private static void assertCode(ThrowingCallable call, String code) {

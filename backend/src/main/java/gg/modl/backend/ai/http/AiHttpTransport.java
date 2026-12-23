@@ -19,7 +19,6 @@ import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
 import org.apache.hc.client5.http.config.ConnectionConfig;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.entity.mime.HttpMultipartMode;
-import org.apache.hc.client5.http.entity.mime.InputStreamBody;
 import org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
@@ -30,7 +29,6 @@ import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.EndpointDetails;
 import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.HttpEntity;
-import org.apache.hc.core5.http.io.entity.InputStreamEntity;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.util.TimeValue;
 import org.apache.hc.core5.util.Timeout;
@@ -123,24 +121,23 @@ public class AiHttpTransport implements DisposableBean {
         }
     }
 
-    private static HttpEntity entity(AiRequestBody body) throws IOException {
+    private static HttpEntity entity(AiRequestBody body) {
         return switch (body) {
             case AiRequestBody.JsonBody json -> new StringEntity(json.json(), ContentType.APPLICATION_JSON);
-            case AiRequestBody.BinaryBody binary -> new InputStreamEntity(binary.content().open(), binary.content().length(),
-                ContentType.parse(binary.contentType()));
+            case AiRequestBody.BinaryBody binary -> new LazyBinaryEntity(binary.content(), ContentType.parse(binary.contentType()));
             case AiRequestBody.MultipartBody multipart -> multipart(multipart);
         };
     }
 
-    private static HttpEntity multipart(AiRequestBody.MultipartBody body) throws IOException {
+    private static HttpEntity multipart(AiRequestBody.MultipartBody body) {
         MultipartEntityBuilder builder = MultipartEntityBuilder.create().setMode(HttpMultipartMode.STRICT)
             .setContentType(ContentType.create("multipart/form-data"));
         for (AiRequestBody.Part part : body.parts()) {
             switch (part) {
                 case AiRequestBody.TextPart text -> builder.addTextBody(text.name(), text.value(),
                     ContentType.TEXT_PLAIN.withCharset(StandardCharsets.UTF_8));
-                case AiRequestBody.FilePart file -> builder.addPart(file.name(), new InputStreamBody(file.content().open(),
-                    ContentType.parse(file.contentType()), file.fileName(), file.content().length()));
+                case AiRequestBody.FilePart file -> builder.addPart(file.name(),
+                    new LazyBinaryBody(file.content(), ContentType.parse(file.contentType()), file.fileName()));
             }
         }
         return builder.build();

@@ -1,21 +1,21 @@
 package gg.modl.backend.transcription.settings;
 
 import gg.modl.backend.ai.capability.AiCapability;
+import gg.modl.backend.ai.capability.CapabilityEndpoints;
 import gg.modl.backend.ai.capability.CapabilityEnvironmentReader;
-import gg.modl.backend.ai.capability.CapabilityEnvironment.Managed;
-import gg.modl.backend.ai.connection.AiCredentialRules;
+import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
+import gg.modl.backend.ai.capability.EndpointInput;
+import gg.modl.backend.ai.capability.EndpointValues;
+import gg.modl.backend.ai.capability.EndpointVerification;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
-import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.http.AiResolvedScope;
+import gg.modl.backend.ai.http.AiScopeResolver;
 import gg.modl.backend.database.StaleClientVersionException;
-import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.log.service.AuditActors;
-import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
-import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.transcription.provider.TranscriptionConnection;
 import gg.modl.backend.transcription.provider.TranscriptionProviderCatalog;
 import gg.modl.backend.transcription.provider.TranscriptionProviderDefinition;
@@ -36,9 +36,9 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class TranscriptionSettingsService {
-    public static final String PROVIDER_UNKNOWN = "TRANSCRIPTION_PROVIDER_UNKNOWN";
-    public static final String NOT_READY = "TRANSCRIPTION_NOT_READY";
-    public static final String MANAGED_BY_CONFIG = "TRANSCRIPTION_MANAGED_BY_CONFIG";
+    public static final String PROVIDER_UNKNOWN = AiCapability.TRANSCRIPTION.providerUnknownCode();
+    public static final String NOT_READY = AiCapability.TRANSCRIPTION.notReadyCode();
+    public static final String MANAGED_BY_CONFIG = AiCapability.TRANSCRIPTION.managedByConfigCode();
     public static final String LIMITS_INVALID = "TRANSCRIPTION_LIMITS_INVALID";
     static final Set<AcknowledgementKind> ACCEPTED_ACKNOWLEDGEMENTS = EnumSet.of(AcknowledgementKind.PROVIDER_TRAINING,
         AcknowledgementKind.REPORT_TRANSCRIPTION, AcknowledgementKind.LIVE_TRANSCRIPTION);
@@ -46,26 +46,24 @@ public class TranscriptionSettingsService {
 
     private final TranscriptionSettingsStore store;
     private final TranscriptionProviderCatalog catalog;
-    private final AiBaseUrlPolicy baseUrlPolicy;
     private final TranscriptionConnectionResolver resolver;
-    private final UnitOfWork unitOfWork;
-    private final PanelActionAuditor auditor;
+    private final CapabilityEndpoints<TranscriptionProviderDefinition> endpoints;
+    private final CapabilitySettingsWrites writes;
     private final AuditActors auditActors;
     private final InstanceContext instance;
-    private final AiConnectScopes scopes;
+    private final AiScopeResolver scopes;
     private final List<TranscriptionSettingsListener> listeners;
     private final Clock clock;
 
     public TranscriptionSettingsService(TranscriptionSettingsStore store, TranscriptionProviderCatalog catalog,
-                                        AiBaseUrlPolicy baseUrlPolicy, CapabilityEnvironmentReader environment, UnitOfWork unitOfWork,
-                                        PanelActionAuditor auditor, AuditActors auditActors, InstanceContext instance,
-                                        AiConnectScopes scopes, List<TranscriptionSettingsListener> listeners, Clock clock) {
+                                        AiBaseUrlPolicy baseUrlPolicy, CapabilityEnvironmentReader environment,
+                                        CapabilitySettingsWrites writes, AuditActors auditActors, InstanceContext instance,
+                                        AiScopeResolver scopes, List<TranscriptionSettingsListener> listeners, Clock clock) {
         this.store = store;
         this.catalog = catalog;
-        this.baseUrlPolicy = baseUrlPolicy;
         this.resolver = new TranscriptionConnectionResolver(environment.read(AiCapability.TRANSCRIPTION), catalog, baseUrlPolicy);
-        this.unitOfWork = unitOfWork;
-        this.auditor = auditor;
+        this.endpoints = resolver.endpoints();
+        this.writes = writes;
         this.auditActors = auditActors;
         this.instance = instance;
         this.scopes = scopes;
@@ -79,8 +77,7 @@ public class TranscriptionSettingsService {
 
     public Optional<TranscriptionConnection> usable() {
         TranscriptionSettings stored = store.current();
-        return resolver.resolve(stored).ready().filter(connection -> !connection.provider().capabilities().trainsOnDataByDefault()
-            || stored.effectiveAcknowledgements().holds(AcknowledgementKind.PROVIDER_TRAINING));
+        return resolver.resolve(stored).ready().filter(connection -> trainingAcknowledged(stored, connection.provider()));
     }
 
     public TranscriptionSettings settings() {
@@ -90,38 +87,41 @@ public class TranscriptionSettingsService {
     public TranscriptionSettingsView view() {
         TranscriptionSettings stored = store.current();
         TranscriptionConnectionState state = resolver.resolve(stored);
-        String environmentProvider = resolver.environmentProvider();
+        String environmentProvider = endpoints.environmentProvider();
+        String active = environmentProvider != null ? environmentProvider
+            : catalog.find(stored.activeProvider()).map(TranscriptionProviderDefinition::id).orElse(null);
         List<TranscriptionSettingsView.ConnectionInfo> connections = new ArrayList<>();
         for (TranscriptionProviderDefinition provider : catalog.all()) {
             if (stored.connection(provider.id()).isPresent() || provider.id().equals(environmentProvider)) {
-                resolver.effective(provider, stored).connection().ifPresent(connection -> connections.add(info(connection, stored)));
+                resolver.effective(provider, stored).connection()
+                    .ifPresent(connection -> connections.add(info(connection, stored, provider.id().equals(active))));
             }
         }
-        String active = environmentProvider != null ? environmentProvider
-            : catalog.find(stored.activeProvider()).map(TranscriptionProviderDefinition::id).orElse(null);
         return new TranscriptionSettingsView(catalog.all(), active, connections, state.managed(), state.readiness(),
             stored.effectiveLimits(), stored.effectiveLiveLimits(), stored.effectivePrices(), stored.effectiveAcknowledgements(),
-            stored.hintTerms(), stored.limitsVersion());
+            ACCEPTED_ACKNOWLEDGEMENTS, stored.hintTerms(), stored.limitsVersion());
     }
 
     public TranscriptionSettingsView saveConnection(String actorEmail, String providerId, TranscriptionConnectionInput input) {
-        TranscriptionProviderDefinition provider = provider(providerId);
-        String givenBaseUrl = blankToNull(input.baseUrl());
-        requireWritable(provider, givenBaseUrl != null, input.apiKey() != null, input.model() != null);
-        String baseUrl = givenBaseUrl == null ? null : providerUrl(provider, givenBaseUrl).toString();
-        String apiKey = input.apiKey() == null ? null : validatedKey(input.apiKey().trim());
-        String model = input.model() == null ? null : validatedModel(provider, input.model().trim());
+        TranscriptionProviderDefinition provider = endpoints.provider(providerId);
         List<String> languages = TranscriptionCredentialRules.languages(input.languages());
+        String acknowledgedBy = acknowledger(actorEmail, input.acknowledgements());
+        Instant now = clock.instant();
+        EndpointInput endpoint = input.endpoint();
         mutate(actorEmail, current -> {
-            TranscriptionSettings saved = withSavedConnection(current, provider, baseUrl, apiKey, model, languages);
-            return input.activate() ? activated(saved, provider) : saved;
+            EndpointValues values = endpoints.saved(provider, current.connection(provider.id()), endpoint);
+            StoredTranscriptionConnection saved = current.connection(provider.id()).orElse(StoredTranscriptionConnection.EMPTY);
+            TranscriptionSettings next = acknowledged(current, input.acknowledgements(), acknowledgedBy, now)
+                .withConnection(provider.id(), saved.withValues(values.baseUrl(), values.apiKey(), values.model(), languages));
+            return input.activate() ? activated(next, provider) : next;
         }, change -> change.describeConnection(provider));
+        recordScopeOf(provider);
         return view();
     }
 
     public TranscriptionSettingsView deleteConnection(String actorEmail, String providerId) {
-        TranscriptionProviderDefinition provider = provider(providerId);
-        requireNoConfiguredProvider();
+        TranscriptionProviderDefinition provider = endpoints.provider(providerId);
+        endpoints.requireUnmanaged();
         mutate(actorEmail, current -> current.withoutConnection(provider.id()), change -> change.removed(provider.id())
             ? Optional.of("Removed the " + provider.displayName() + " transcription connection")
             : Optional.empty());
@@ -130,20 +130,19 @@ public class TranscriptionSettingsService {
 
     public TranscriptionSettingsView updateSettings(String actorEmail, TranscriptionSettingsUpdate update) {
         Optional<TranscriptionProviderDefinition> activating = Optional.ofNullable(blankToNull(update.activeProvider()))
-            .map(this::provider);
+            .map(endpoints::provider);
         if (update.activeProvider() != null) {
-            requireNoConfiguredProvider();
+            endpoints.requireUnmanaged();
         }
         TranscriptionLimitsWrite limits = update.limits();
         if (limits != null && (!limits.limits().withinBounds() || !limits.liveLimits().withinBounds() || !limits.prices().valid())) {
             throw new ValidationException("The transcription limits are outside their allowed ranges", LIMITS_INVALID);
         }
         List<String> hintTerms = update.hintTerms() == null ? null : TranscriptionHintTerms.validated(update.hintTerms());
-        String acknowledgedBy = auditActors.account(instance.instance(), actorEmail).displayName();
+        String acknowledgedBy = acknowledger(actorEmail, update.acknowledgements());
         Instant now = clock.instant();
         mutate(actorEmail, current -> {
-            TranscriptionSettings next = current.withAcknowledgements(current.effectiveAcknowledgements()
-                .with(update.acknowledgements(), ACCEPTED_ACKNOWLEDGEMENTS, acknowledgedBy, now));
+            TranscriptionSettings next = acknowledged(current, update.acknowledgements(), acknowledgedBy, now);
             if (limits != null) {
                 next = withLimits(next, limits);
             }
@@ -160,49 +159,47 @@ public class TranscriptionSettingsService {
     }
 
     public TranscriptionConnection draft(TranscriptionDraft draft, boolean requireModel) {
-        TranscriptionProviderDefinition provider = provider(draft.provider());
-        TranscriptionSettings stored = store.current();
-        Optional<TranscriptionConnection> base = resolver.effective(provider, stored).connection();
-        String draftBaseUrl = blankToNull(draft.baseUrl());
-        String draftApiKey = blankToNull(draft.apiKey());
-        String draftModel = blankToNull(draft.model());
-        URI baseUrl = draftBaseUrl != null
-            ? draftUrl(provider, draftBaseUrl, base)
-            : base.map(TranscriptionConnection::baseUrl).or(provider::baseUrl)
-                .orElseThrow(() -> new ValidationException("Enter a base URL", AiBaseUrlPolicy.INVALID));
-        String apiKey = draftApiKey != null
-            ? validatedKey(draftApiKey.trim())
-            : base.filter(connection -> connection.baseUrl().equals(baseUrl)).map(TranscriptionConnection::apiKey).orElse(null);
-        String model = draftModel != null ? validatedModel(provider, draftModel.trim())
-            : base.map(TranscriptionConnection::model).orElse(null);
-        List<String> languages = TranscriptionCredentialRules.languages(draft.languages());
-        if ((provider.requiresKey() && apiKey == null) || (requireModel && model == null)) {
-            throw new ValidationException("Add the required key and choose a model first", NOT_READY);
-        }
-        return new TranscriptionConnection(provider, baseUrl, apiKey, model, languages);
+        TranscriptionProviderDefinition provider = endpoints.provider(draft.provider());
+        return TranscriptionConnectionResolver.connectionOf(endpoints.draft(provider, store.current().connection(provider.id()),
+            new EndpointInput(draft.baseUrl(), draft.apiKey(), draft.model()), requireModel),
+            TranscriptionCredentialRules.languages(draft.languages()));
     }
 
-    public void recordVerified(TranscriptionConnection used, @Nullable AiResolvedScope scope) {
+    public void recordVerified(TranscriptionConnection used) {
         long now = clock.millis();
         store.update(current -> {
             Optional<TranscriptionConnection> effective = resolver.effective(used.provider(), current).connection();
             if (effective.isEmpty() || !effective.get().fingerprint().equals(used.fingerprint())) {
                 return current;
             }
-            StoredTranscriptionConnection saved = current.connection(used.provider().id()).orElse(StoredTranscriptionConnection.EMPTY);
-            return current.withConnection(used.provider().id(), saved.verified(now, scope));
+            return current.withVerification(used.provider().id(), new EndpointVerification(used.fingerprint(), now));
         });
     }
 
-    private TranscriptionSettings withSavedConnection(TranscriptionSettings current, TranscriptionProviderDefinition provider,
-                                                      @Nullable String baseUrl, @Nullable String apiKey, @Nullable String model,
-                                                      List<String> languages) {
-        StoredTranscriptionConnection saved = current.connection(provider.id()).orElse(StoredTranscriptionConnection.EMPTY);
-        String url = baseUrl != null ? baseUrl : saved.baseUrl() != null ? saved.baseUrl()
-            : provider.baseUrl().map(URI::toString).orElse(null);
-        String key = apiKey == null ? (Objects.equals(saved.baseUrl(), url) ? saved.apiKey() : null) : blankToNull(apiKey);
-        String chosenModel = model == null ? saved.model() : blankToNull(model);
-        return current.withConnection(provider.id(), saved.withValues(url, key, chosenModel, languages));
+    private void recordScopeOf(TranscriptionProviderDefinition provider) {
+        resolver.effective(provider, store.current()).connection().ifPresent(connection -> scopes.resolve(connection.baseUrl())
+            .ifPresent(scope -> store.update(current -> current.connection(provider.id())
+                .filter(saved -> Objects.equals(saved.baseUrl(), connection.baseUrl().toString()) && saved.resolvedScope() != scope)
+                .map(saved -> current.withConnection(provider.id(), saved.withResolvedScope(scope)))
+                .orElse(current))));
+    }
+
+    private static boolean trainingAcknowledged(TranscriptionSettings settings, TranscriptionProviderDefinition provider) {
+        return !provider.capabilities().trainsOnDataByDefault()
+            || settings.effectiveAcknowledgements().holds(AcknowledgementKind.PROVIDER_TRAINING, provider.id());
+    }
+
+    private String acknowledger(String actorEmail, List<AcknowledgementInput> inputs) {
+        return inputs.isEmpty() ? "" : auditActors.account(instance.instance(), actorEmail).displayName();
+    }
+
+    private static TranscriptionSettings acknowledged(TranscriptionSettings current, List<AcknowledgementInput> inputs,
+                                                      String acknowledgedBy, Instant now) {
+        if (inputs.isEmpty()) {
+            return current;
+        }
+        return current.withAcknowledgements(current.effectiveAcknowledgements()
+            .with(inputs, ACCEPTED_ACKNOWLEDGEMENTS, acknowledgedBy, now));
     }
 
     private static TranscriptionSettings withLimits(TranscriptionSettings current, TranscriptionLimitsWrite update) {
@@ -213,91 +210,38 @@ public class TranscriptionSettingsService {
     }
 
     private TranscriptionSettings activated(TranscriptionSettings settings, TranscriptionProviderDefinition provider) {
-        TranscriptionSettings next = resolver.environmentProvider() == null ? settings.withActiveProvider(provider.id()) : settings;
+        TranscriptionSettings next = endpoints.environmentProvider() == null ? settings.withActiveProvider(provider.id()) : settings;
         TranscriptionConnectionState state = resolver.resolve(next);
         if (state.ready().isEmpty() || state.provider() == null || !state.provider().id().equals(provider.id())) {
-            throw new ValidationException("Add the required key and choose a model first", NOT_READY);
+            throw endpoints.notReady();
         }
         if (provider.capabilities().trainsOnDataByDefault()) {
-            next.effectiveAcknowledgements().require(AcknowledgementKind.PROVIDER_TRAINING);
+            next.effectiveAcknowledgements().require(AcknowledgementKind.PROVIDER_TRAINING, provider.id());
         }
         return next;
     }
 
     private void mutate(String actorEmail, UnaryOperator<TranscriptionSettings> change,
                         Function<TranscriptionSettingsChange, Optional<String>> audit) {
-        unitOfWork.write(() -> {
-            SettingsWrite<TranscriptionSettings> write = store.change(change);
-            audit.apply(new TranscriptionSettingsChange(write.before(), write.after().data()))
-                .ifPresent(description -> auditor.recordStaffAction(instance.instance(), actorEmail, description));
-            unitOfWork.afterCommit(() -> listeners.forEach(TranscriptionSettingsListener::transcriptionSettingsChanged));
-        });
+        writes.write(store::change, actorEmail, change, (before, after) -> audit.apply(new TranscriptionSettingsChange(before, after)),
+            this::usableFingerprint, () -> listeners.forEach(TranscriptionSettingsListener::transcriptionConnectionChanged));
     }
 
-    private void requireWritable(TranscriptionProviderDefinition provider, boolean baseUrl, boolean apiKey, boolean model) {
-        Managed managed = resolver.managed();
-        String environmentProvider = resolver.environmentProvider();
-        if (environmentProvider == null) {
-            if (managed.any()) {
-                throw managedByConfig();
-            }
-            return;
-        }
-        if (!environmentProvider.equals(provider.id()) || (baseUrl && managed.baseUrl()) || (apiKey && managed.apiKey())
-            || (model && managed.model())) {
-            throw managedByConfig();
-        }
+    private Optional<String> usableFingerprint(TranscriptionSettings settings) {
+        return resolver.resolve(settings).ready().filter(connection -> trainingAcknowledged(settings, connection.provider()))
+            .map(TranscriptionConnection::fingerprint);
     }
 
-    private void requireNoConfiguredProvider() {
-        if (resolver.managed().any()) {
-            throw managedByConfig();
-        }
-    }
-
-    private TranscriptionProviderDefinition provider(String providerId) {
-        return catalog.find(providerId)
-            .orElseThrow(() -> new ValidationException("This transcription provider is not supported", PROVIDER_UNKNOWN));
-    }
-
-    private URI draftUrl(TranscriptionProviderDefinition provider, String raw, Optional<TranscriptionConnection> base) {
-        URI url = baseUrlPolicy.require(raw.trim());
-        return base.map(TranscriptionConnection::baseUrl).filter(url::equals).orElseGet(() -> providerUrl(provider, raw));
-    }
-
-    private URI providerUrl(TranscriptionProviderDefinition provider, String raw) {
-        URI url = baseUrlPolicy.require(raw.trim());
-        if (!provider.editableBaseUrl() && !provider.offers(url)) {
-            throw new ValidationException("This provider accepts only its listed endpoints", AiBaseUrlPolicy.INVALID);
-        }
-        return url;
-    }
-
-    private static String validatedKey(String key) {
-        if (!key.isEmpty() && !TranscriptionCredentialRules.validKey(key)) {
-            throw new ValidationException("The API key contains characters that are not allowed", AiCredentialRules.KEY_INVALID);
-        }
-        return key;
-    }
-
-    private static String validatedModel(TranscriptionProviderDefinition provider, String model) {
-        if (!model.isEmpty() && !TranscriptionCredentialRules.validModel(provider, model)) {
-            throw new ValidationException("The model ID is not valid", AiCredentialRules.MODEL_INVALID);
-        }
-        return model;
-    }
-
-    private TranscriptionSettingsView.ConnectionInfo info(TranscriptionConnection connection, TranscriptionSettings stored) {
+    private TranscriptionSettingsView.ConnectionInfo info(TranscriptionConnection connection, TranscriptionSettings stored,
+                                                          boolean active) {
         StoredTranscriptionConnection saved = stored.connection(connection.provider().id()).orElse(StoredTranscriptionConnection.EMPTY);
-        boolean sameUrl = Objects.equals(saved.baseUrl(), connection.baseUrl().toString());
-        AiResolvedScope scope = scopes.latest(connection.baseUrl()).orElse(sameUrl ? saved.resolvedScope() : null);
-        Instant verifiedAt = sameUrl && saved.verifiedAt() != null ? Instant.ofEpochMilli(saved.verifiedAt()) : null;
-        return new TranscriptionSettingsView.ConnectionInfo(connection.provider().id(), connection.baseUrl().toString(),
+        URI baseUrl = connection.baseUrl();
+        Optional<AiResolvedScope> live = active ? scopes.resolve(baseUrl) : scopes.known(baseUrl);
+        AiResolvedScope scope = live.orElse(Objects.equals(saved.baseUrl(), baseUrl.toString()) ? saved.resolvedScope() : null);
+        Instant verifiedAt = stored.verification(connection.provider().id())
+            .flatMap(verification -> verification.verifiedFor(Optional.of(connection.fingerprint()))).orElse(null);
+        return new TranscriptionSettingsView.ConnectionInfo(connection.provider().id(), baseUrl.toString(),
             connection.apiKey() != null, connection.model(), connection.languages(), verifiedAt, scope);
-    }
-
-    private static ConflictException managedByConfig() {
-        return new ConflictException("This setting is managed by the server configuration", MANAGED_BY_CONFIG);
     }
 
     @Nullable

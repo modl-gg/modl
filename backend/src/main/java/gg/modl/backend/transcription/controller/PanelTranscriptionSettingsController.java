@@ -1,5 +1,6 @@
 package gg.modl.backend.transcription.controller;
 
+import gg.modl.backend.ai.catalog.OpenAiModelListing;
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
@@ -7,7 +8,6 @@ import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.settings.controller.AiSettingsProtoMapper;
 import gg.modl.backend.settings.controller.ChangesNoSettings;
 import gg.modl.backend.transcription.probe.TranscriptionProbeService;
-import gg.modl.backend.transcription.protocol.TranscriptionModelCatalog;
 import gg.modl.backend.transcription.provider.TranscriptionConnection;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsView;
@@ -36,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class PanelTranscriptionSettingsController {
     private final TranscriptionSettingsService settingsService;
-    private final TranscriptionModelCatalog modelCatalog;
+    private final OpenAiModelListing modelListing;
     private final TranscriptionProbeService probeService;
     private final TranscriptionUsage usage;
 
@@ -69,7 +69,9 @@ public class PanelTranscriptionSettingsController {
     @ChangesNoSettings
     public AiModelsResponse listModels(@RequestBody ListAiModelsRequest body) {
         TranscriptionConnection connection = settingsService.draft(TranscriptionSettingsProtoMapper.toListingDraft(body.getConnection()), false);
-        return AiSettingsProtoMapper.toResponse(modelCatalog.list(connection, body.getRefresh()));
+        return AiSettingsProtoMapper.toResponse(connection.provider().listsModels()
+            ? modelListing.list(connection.baseUrl(), connection.apiKey(), body.getRefresh())
+            : modelListing.unsupported());
     }
 
     @PostMapping("/test")
@@ -79,6 +81,6 @@ public class PanelTranscriptionSettingsController {
     }
 
     private TranscriptionSettingsResponse toResponse(TranscriptionSettingsView view) {
-        return TranscriptionSettingsProtoMapper.toResponse(view, TranscriptionUsageReport.of(usage));
+        return TranscriptionSettingsProtoMapper.toResponse(view, usage.snapshot());
     }
 }

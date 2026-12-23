@@ -1,22 +1,24 @@
 package gg.modl.backend.screening.settings;
 
 import gg.modl.backend.ai.capability.AiCapability;
+import gg.modl.backend.ai.capability.CapabilityEndpoint;
+import gg.modl.backend.ai.capability.CapabilityEndpoints;
 import gg.modl.backend.ai.capability.CapabilityEnvironmentReader;
-import gg.modl.backend.ai.capability.CapabilityEnvironment.Managed;
-import gg.modl.backend.ai.connection.AiCredentialRules;
+import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
+import gg.modl.backend.ai.capability.EndpointInput;
+import gg.modl.backend.ai.capability.EndpointResolution;
+import gg.modl.backend.ai.capability.EndpointValues;
+import gg.modl.backend.ai.capability.EndpointVerification;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
-import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.http.AiResolvedScope;
+import gg.modl.backend.ai.http.AiScopeResolver;
 import gg.modl.backend.database.StaleClientVersionException;
-import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.log.service.AuditActors;
-import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
-import gg.modl.backend.settings.service.SettingsWrite;
+import gg.modl.backend.screening.settings.ScreeningSettings.StoredScreeningConnection;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
@@ -32,31 +34,29 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class ScreeningSettingsService {
-    public static final String NOT_READY = "SCREENING_NOT_READY";
-    public static final String MANAGED_BY_CONFIG = "SCREENING_MANAGED_BY_CONFIG";
+    public static final String NOT_READY = AiCapability.SCREENING.notReadyCode();
+    public static final String MANAGED_BY_CONFIG = AiCapability.SCREENING.managedByConfigCode();
     public static final String LIMITS_INVALID = "SCREENING_LIMITS_INVALID";
     static final Set<AcknowledgementKind> ACCEPTED_ACKNOWLEDGEMENTS = EnumSet.of(AcknowledgementKind.PUBLIC_SCREENING);
     private static final String LIMITS_CHANGED = "The screening limits were changed by another user. Reload and retry.";
 
     private final ScreeningSettingsStore store;
-    private final AiBaseUrlPolicy baseUrlPolicy;
-    private final ScreeningConnectionResolver resolver;
-    private final UnitOfWork unitOfWork;
-    private final PanelActionAuditor auditor;
+    private final CapabilityEndpoints<ScreeningProvider> endpoints;
+    private final CapabilitySettingsWrites writes;
     private final AuditActors auditActors;
     private final InstanceContext instance;
-    private final AiConnectScopes scopes;
+    private final AiScopeResolver scopes;
     private final List<ScreeningSettingsListener> listeners;
     private final Clock clock;
 
-    public ScreeningSettingsService(ScreeningSettingsStore store, AiBaseUrlPolicy baseUrlPolicy, CapabilityEnvironmentReader environment,
-                                    UnitOfWork unitOfWork, PanelActionAuditor auditor, AuditActors auditActors, InstanceContext instance,
-                                    AiConnectScopes scopes, List<ScreeningSettingsListener> listeners, Clock clock) {
+    public ScreeningSettingsService(ScreeningSettingsStore store, ScreeningCatalog catalog, AiBaseUrlPolicy baseUrlPolicy,
+                                    CapabilityEnvironmentReader environment, CapabilitySettingsWrites writes, AuditActors auditActors,
+                                    InstanceContext instance, AiScopeResolver scopes, List<ScreeningSettingsListener> listeners,
+                                    Clock clock) {
         this.store = store;
-        this.baseUrlPolicy = baseUrlPolicy;
-        this.resolver = new ScreeningConnectionResolver(environment.read(AiCapability.SCREENING), baseUrlPolicy);
-        this.unitOfWork = unitOfWork;
-        this.auditor = auditor;
+        this.endpoints = new CapabilityEndpoints<>(AiCapability.SCREENING, environment.read(AiCapability.SCREENING), catalog,
+            baseUrlPolicy);
+        this.writes = writes;
         this.auditActors = auditActors;
         this.instance = instance;
         this.scopes = scopes;
@@ -65,7 +65,7 @@ public class ScreeningSettingsService {
     }
 
     public ScreeningConnectionState state() {
-        return resolver.resolve(store.current());
+        return ScreeningConnectionState.of(resolve(store.current()));
     }
 
     public ScreeningSettings settings() {
@@ -74,49 +74,54 @@ public class ScreeningSettingsService {
 
     public ScreeningSettingsView view() {
         ScreeningSettings stored = store.current();
-        ScreeningConnectionState state = resolver.resolve(stored);
-        Optional<ScreeningConnection> connection = state.connection();
-        Long verifiedMillis = stored.verifiedAt();
-        Instant verifiedAt = verifiedMillis != null && connection.filter(used -> used.fingerprint().equals(stored.verifiedFingerprint()))
-            .isPresent() ? Instant.ofEpochMilli(verifiedMillis) : null;
-        AiResolvedScope scope = connection.flatMap(used -> scopes.latest(used.baseUrl()))
-            .or(() -> Optional.ofNullable(stored.resolvedScope())).orElse(null);
-        String guardUrl = state.kind() == ScreeningKind.GUARD_MODEL
-            ? connection.map(ScreeningConnection::baseUrl).map(URI::toString).orElse(stored.guardBaseUrl())
-            : stored.guardBaseUrl();
-        boolean moderationKey = state.kind() == ScreeningKind.MODERATION_API
-            ? connection.flatMap(ScreeningConnection::key).isPresent() : stored.moderationApiKey() != null;
-        boolean guardKey = state.kind() == ScreeningKind.GUARD_MODEL
-            ? connection.flatMap(ScreeningConnection::key).isPresent() : stored.guardKey() != null;
-        String guardModel = state.kind() == ScreeningKind.GUARD_MODEL
-            ? connection.map(ScreeningConnection::model).orElse(stored.guardModel()) : stored.guardModel();
-        return new ScreeningSettingsView(state.kind(), moderationKey, guardUrl, guardKey, guardModel, verifiedAt, scope, state.managed(),
-            state.readiness(), stored.effectiveLimits(), stored.limitsVersion(), stored.effectiveAcknowledgements(),
-            ScreeningCatalog.categories(state.kind()));
+        EndpointResolution<ScreeningProvider> resolution = resolve(stored);
+        ScreeningConnectionState state = ScreeningConnectionState.of(resolution);
+        Optional<CapabilityEndpoint<ScreeningProvider>> endpoint = resolution.endpoint();
+        Instant verifiedAt = endpoint.flatMap(effective -> stored.verification(effective.provider().id())
+            .flatMap(verification -> verification.verifiedFor(Optional.of(effective.fingerprint())))).orElse(null);
+        AiResolvedScope scope = endpoint.flatMap(effective -> scopes.resolve(effective.baseUrl())
+            .or(() -> storedScope(stored, effective))).orElse(null);
+        Optional<CapabilityEndpoint<ScreeningProvider>> guard = effectiveOf(ScreeningCatalog.GUARD_MODEL, stored);
+        Optional<CapabilityEndpoint<ScreeningProvider>> moderation = effectiveOf(ScreeningCatalog.MODERATION_API, stored);
+        return new ScreeningSettingsView(state.kind(),
+            moderation.map(CapabilityEndpoint::apiKey).isPresent(),
+            guard.map(CapabilityEndpoint::baseUrl).map(URI::toString).orElse(null),
+            guard.map(CapabilityEndpoint::apiKey).isPresent(),
+            guard.map(CapabilityEndpoint::model).orElse(null),
+            verifiedAt, scope, state.managed(), state.readiness(), stored.effectiveLimits(), stored.limitsVersion(),
+            stored.effectiveAcknowledgements(), ACCEPTED_ACKNOWLEDGEMENTS, ScreeningCatalog.categories(state.kind()));
     }
 
     public ScreeningSettingsView saveConnection(String actorEmail, ScreeningConnectionInput input) {
-        requireNoConfiguredKind();
-        Values values = values(input);
+        Optional<ScreeningProvider> chosen = ScreeningCatalog.of(input.kind());
+        if (chosen.isEmpty()) {
+            endpoints.requireUnmanaged();
+            mutate(actorEmail, current -> current.withActiveProvider(null), ScreeningSettingsChange::describeConnection);
+            return view();
+        }
+        ScreeningProvider provider = chosen.get();
+        EndpointInput endpoint = input.endpoint();
         mutate(actorEmail, current -> {
-            String moderationKey = values.moderationKey() != null ? blankToNull(values.moderationKey()) : current.moderationApiKey();
-            String guardUrl = values.guardUrl() != null ? blankToNull(values.guardUrl()) : current.guardBaseUrl();
-            String guardKey = values.guardKey() != null ? blankToNull(values.guardKey())
-                : Objects.equals(guardUrl, current.guardBaseUrl()) ? current.guardKey() : null;
-            String guardModel = values.guardModel() != null ? blankToNull(values.guardModel()) : current.guardModel();
-            ScreeningSettings next = current.withConnection(input.kind(), moderationKey, guardUrl, guardKey, guardModel);
-            if (input.kind() != ScreeningKind.NONE && resolver.resolve(next).ready().isEmpty()) {
-                throw new ValidationException("Add the required key and model first", NOT_READY);
+            EndpointValues values = endpoints.saved(provider, current.connection(provider.id()), endpoint);
+            StoredScreeningConnection saved = current.connection(provider.id()).orElse(StoredScreeningConnection.EMPTY);
+            ScreeningSettings next = current.withConnection(provider.id(), saved.withValues(values.baseUrl(), values.apiKey(),
+                values.model()));
+            if (endpoints.environmentProvider() == null) {
+                next = next.withActiveProvider(provider.id());
+            }
+            EndpointResolution<ScreeningProvider> resolution = resolve(next);
+            if (resolution.ready().filter(ready -> ready.provider().equals(provider)).isEmpty()) {
+                throw endpoints.notReady();
             }
             return next;
         }, ScreeningSettingsChange::describeConnection);
+        recordScopeOf(provider);
         return view();
     }
 
     public ScreeningSettingsView deleteConnection(String actorEmail) {
-        requireNoConfiguredKind();
-        mutate(actorEmail, current -> current.withConnection(ScreeningKind.NONE, null, null, null, null),
-            ScreeningSettingsChange::describeConnection);
+        endpoints.requireUnmanaged();
+        mutate(actorEmail, ScreeningSettings::withoutConnections, ScreeningSettingsChange::describeConnection);
         return view();
     }
 
@@ -141,85 +146,49 @@ public class ScreeningSettingsService {
         return view();
     }
 
-    public ScreeningConnection draft(ScreeningConnectionInput input) {
-        Values values = values(input);
-        ScreeningSettings stored = store.current();
-        String moderationKey = values.moderationKey() != null ? blankToNull(values.moderationKey()) : stored.moderationApiKey();
-        String guardUrl = values.guardUrl() != null ? blankToNull(values.guardUrl()) : stored.guardBaseUrl();
-        String guardKey = values.guardKey() != null ? blankToNull(values.guardKey())
-            : Objects.equals(guardUrl, stored.guardBaseUrl()) ? stored.guardKey() : null;
-        String guardModel = values.guardModel() != null ? blankToNull(values.guardModel()) : stored.guardModel();
-        ScreeningSettings drafted = stored.withConnection(input.kind(), moderationKey, guardUrl, guardKey, guardModel);
-        ScreeningConnectionState state = resolver.environmentKind().isPresent()
-            ? resolver.resolve(drafted) : resolver.effective(input.kind(), drafted);
-        return state.ready().orElseThrow(() -> new ValidationException("Add the required key and model first", NOT_READY));
+    public ScreeningConnection draft(ScreeningConnectionInput input, boolean requireModel) {
+        ScreeningProvider provider = ScreeningCatalog.of(input.kind()).orElseThrow(endpoints::notReady);
+        return ScreeningConnection.of(endpoints.draft(provider, store.current().connection(provider.id()), input.endpoint(),
+            requireModel));
     }
 
-    public void recordVerified(ScreeningConnection used, @Nullable AiResolvedScope scope) {
+    public void recordVerified(ScreeningConnection used) {
         long now = clock.millis();
-        store.update(current -> resolver.resolve(current).ready()
+        store.update(current -> resolve(current).ready()
             .filter(effective -> effective.fingerprint().equals(used.fingerprint()))
-            .map(effective -> current.verified(used.fingerprint(), now, scope))
+            .map(effective -> current.withVerification(effective.provider().id(), new EndpointVerification(used.fingerprint(), now)))
             .orElse(current));
     }
 
-    private Values values(ScreeningConnectionInput input) {
-        String rawUrl = input.guardBaseUrl();
-        String guardUrl = rawUrl == null || rawUrl.isBlank() ? rawUrl : baseUrlPolicy.require(rawUrl.trim()).toString();
-        return new Values(key(input.moderationApiKey()), guardUrl, key(input.guardKey()), model(input.guardModel()));
+    private void recordScopeOf(ScreeningProvider provider) {
+        effectiveOf(provider, store.current()).ifPresent(endpoint -> scopes.resolve(endpoint.baseUrl())
+            .ifPresent(scope -> store.update(current -> current.connection(provider.id())
+                .filter(saved -> Objects.equals(saved.baseUrl(), endpoint.baseUrl().toString()) && saved.resolvedScope() != scope)
+                .map(saved -> current.withConnection(provider.id(), saved.withResolvedScope(scope)))
+                .orElse(current))));
+    }
+
+    private EndpointResolution<ScreeningProvider> resolve(ScreeningSettings stored) {
+        return endpoints.resolve(stored.activeProvider(), stored::connection);
+    }
+
+    private Optional<CapabilityEndpoint<ScreeningProvider>> effectiveOf(ScreeningProvider provider, ScreeningSettings stored) {
+        if (stored.connection(provider.id()).isEmpty() && !endpoints.manages(provider)) {
+            return Optional.empty();
+        }
+        return endpoints.effective(provider, stored.connection(provider.id())).endpoint();
+    }
+
+    private static Optional<AiResolvedScope> storedScope(ScreeningSettings stored, CapabilityEndpoint<ScreeningProvider> endpoint) {
+        return stored.connection(endpoint.provider().id())
+            .filter(saved -> Objects.equals(saved.baseUrl(), endpoint.baseUrl().toString()))
+            .map(StoredScreeningConnection::resolvedScope);
     }
 
     private void mutate(String actorEmail, UnaryOperator<ScreeningSettings> change,
                         Function<ScreeningSettingsChange, Optional<String>> audit) {
-        unitOfWork.write(() -> {
-            SettingsWrite<ScreeningSettings> write = store.change(change);
-            audit.apply(new ScreeningSettingsChange(write.before(), write.after().data()))
-                .ifPresent(description -> auditor.recordStaffAction(instance.instance(), actorEmail, description));
-            unitOfWork.afterCommit(() -> listeners.forEach(ScreeningSettingsListener::screeningSettingsChanged));
-        });
-    }
-
-    private void requireNoConfiguredKind() {
-        Managed managed = resolver.managed();
-        if (managed.any()) {
-            throw new ConflictException("This setting is managed by the server configuration", MANAGED_BY_CONFIG);
-        }
-    }
-
-    @Nullable
-    private static String key(@Nullable String raw) {
-        if (raw == null) {
-            return null;
-        }
-        String key = raw.trim();
-        if (!key.isEmpty() && !AiCredentialRules.validKey(key)) {
-            throw new ValidationException("The API key contains characters that are not allowed", AiCredentialRules.KEY_INVALID);
-        }
-        return key;
-    }
-
-    @Nullable
-    private static String model(@Nullable String raw) {
-        if (raw == null) {
-            return null;
-        }
-        String model = raw.trim();
-        if (!model.isEmpty() && !ScreeningConnectionResolver.validModel(model)) {
-            throw new ValidationException("The model ID is not valid", AiCredentialRules.MODEL_INVALID);
-        }
-        return model;
-    }
-
-    @Nullable
-    private static String blankToNull(@Nullable String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
-
-    private record Values(@Nullable String moderationKey, @Nullable String guardUrl, @Nullable String guardKey,
-                          @Nullable String guardModel) {
-        @Override
-        public String toString() {
-            return "Values[guardUrl=" + guardUrl + ", guardModel=" + guardModel + "]";
-        }
+        writes.write(store::change, actorEmail, change, (before, after) -> audit.apply(new ScreeningSettingsChange(before, after)),
+            settings -> resolve(settings).fingerprint(),
+            () -> listeners.forEach(ScreeningSettingsListener::screeningConnectionChanged));
     }
 }

@@ -1,5 +1,6 @@
 package gg.modl.backend.transcription.provider;
 
+import gg.modl.backend.ai.capability.CapabilityProvider;
 import gg.modl.backend.ai.model.AiProviderDefinition.Group;
 import gg.modl.backend.ai.model.AiProviderDefinition.KeyPolicy;
 import java.net.URI;
@@ -11,7 +12,7 @@ public record TranscriptionProviderDefinition(
     String displayName,
     Group group,
     TranscriptionProtocol protocol,
-    @Nullable URI defaultBaseUrl,
+    @Nullable URI baseUrlPreset,
     boolean editableBaseUrl,
     KeyPolicy keyPolicy,
     @Nullable URI keyPage,
@@ -21,16 +22,19 @@ public record TranscriptionProviderDefinition(
     TranscriptionHintSupport hintSupport,
     TranscriptionLimitsOfProvider limits,
     boolean listsModels
-) {
+) implements CapabilityProvider {
+    @Override
     public boolean requiresKey() {
         return keyPolicy == KeyPolicy.REQUIRED;
     }
 
-    public Optional<URI> baseUrl() {
-        return Optional.ofNullable(defaultBaseUrl);
+    @Override
+    public Optional<URI> defaultBaseUrl() {
+        return Optional.ofNullable(baseUrlPreset);
     }
 
+    @Override
     public boolean offers(URI url) {
-        return url.equals(defaultBaseUrl);
+        return url.equals(baseUrlPreset);
     }
 }

@@ -26,10 +26,10 @@ public class OpusToWav implements DisposableBean {
         new ArrayBlockingQueue<>(QUEUE), runnable -> Thread.ofPlatform().name("transcription-decode").daemon().unstarted(runnable),
         new ThreadPoolExecutor.AbortPolicy());
 
-    public byte[] convert(byte[] oggOpus, int maxSeconds) throws AudioDecodeException {
+    public byte[] convert(byte[] oggOpus, long maxSeconds, long durationMs) throws AudioDecodeException {
         Future<byte[]> decoding;
         try {
-            decoding = decoder.submit(() -> decode(oggOpus, maxSeconds));
+            decoding = decoder.submit(() -> decode(oggOpus, maxSeconds, durationMs));
         } catch (RejectedExecutionException busy) {
             throw new AudioDecodeException(AiFailureKind.BUSY);
         }
@@ -47,12 +47,14 @@ public class OpusToWav implements DisposableBean {
         }
     }
 
-    static byte[] decode(byte[] oggOpus, int maxSeconds) throws AudioFormatException, OpusException, InterruptedException {
+    static byte[] decode(byte[] oggOpus, long maxSeconds, long durationMs)
+        throws AudioFormatException, OpusException, InterruptedException {
         OggOpusStream stream = OggOpusReader.read(oggOpus);
         OpusDecoder opus = new OpusDecoder(WavWriter.SAMPLE_RATE, stream.channels());
-        long maxSamples = (long) WavWriter.SAMPLE_RATE * maxSeconds;
+        long maxSamples = WavWriter.SAMPLE_RATE * maxSeconds;
         short[] frame = new short[MAX_FRAME_SAMPLES * stream.channels()];
-        short[] mono = new short[WavWriter.SAMPLE_RATE * 10];
+        long expected = Math.ceilDiv(Math.max(0, durationMs) * WavWriter.SAMPLE_RATE, 1000L) + MAX_FRAME_SAMPLES;
+        short[] mono = new short[(int) Math.max(1, Math.min(maxSamples, expected))];
         int count = 0;
         int skip = stream.preSkip() / OPUS_TO_WAV_RATE;
         for (byte[] packet : stream.packets()) {
@@ -69,7 +71,7 @@ public class OpusToWav implements DisposableBean {
                     throw new AudioFormatException("audio longer than the provider accepts");
                 }
                 if (count == mono.length) {
-                    mono = Arrays.copyOf(mono, (int) Math.min(maxSamples, (long) mono.length * 2));
+                    mono = Arrays.copyOf(mono, (int) Math.min(maxSamples, Math.max(1L, (long) mono.length * 2)));
                 }
                 mono[count++] = mix(frame, sample, stream.channels());
             }

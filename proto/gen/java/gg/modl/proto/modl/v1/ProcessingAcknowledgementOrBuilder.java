@@ -53,4 +53,16 @@ public interface ProcessingAcknowledgementOrBuilder extends
    * <code>.google.protobuf.Timestamp acknowledged_at = 4 [json_name = "acknowledgedAt"];</code>
    */
   com.google.protobuf.TimestampOrBuilder getAcknowledgedAtOrBuilder();
+
+  /**
+   * <code>string subject = 5 [json_name = "subject"];</code>
+   * @return The subject.
+   */
+  java.lang.String getSubject();
+  /**
+   * <code>string subject = 5 [json_name = "subject"];</code>
+   * @return The bytes for subject.
+   */
+  com.google.protobuf.ByteString
+      getSubjectBytes();
 }

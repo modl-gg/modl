@@ -6,12 +6,17 @@ import java.nio.charset.StandardCharsets;
 
 public final class WavWriter {
     public static final int SAMPLE_RATE = 16_000;
-    private static final int HEADER_BYTES = 44;
+    public static final int HEADER_BYTES = 44;
+    public static final int BYTES_PER_SECOND = SAMPLE_RATE * 2;
     private static final short PCM = 1;
     private static final short MONO = 1;
     private static final short BITS = 16;
 
     private WavWriter() {
+    }
+
+    public static long secondsFitting(long maxBytes) {
+        return Math.max(0, (maxBytes - HEADER_BYTES) / BYTES_PER_SECOND);
     }
 
     public static byte[] mono16(short[] samples, int count) {
