@@ -41,6 +41,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 final class LiveModerationProtoMapper {
     private static final LiveHeuristicLimits HEURISTIC_LIMITS = heuristicLimits();
@@ -51,18 +52,21 @@ final class LiveModerationProtoMapper {
     private static LiveHeuristicLimits heuristicLimits() {
         LiveHeuristicLimits.Builder limits = LiveHeuristicLimits.newBuilder();
         for (Heuristic heuristic : Heuristic.values()) {
-            LiveHeuristicBounds bounds = boundsOf(heuristic);
-            switch (heuristic) {
-                case MESSAGE_RATE -> limits.setMessageRate(bounds);
-                case REPETITION -> limits.setRepetition(bounds);
-                case SIMILARITY -> limits.setSimilarity(bounds);
-                case CAPS -> limits.setCaps(bounds);
-                case LINKS -> limits.setLinks(bounds);
-                case IP_ADDRESSES -> limits.setIpAddresses(bounds);
-                case NEW_ACCOUNTS -> limits.setNewAccounts(bounds);
-            }
+            boundsField(heuristic).accept(limits, boundsOf(heuristic));
         }
         return limits.build();
+    }
+
+    private static BiConsumer<LiveHeuristicLimits.Builder, LiveHeuristicBounds> boundsField(Heuristic heuristic) {
+        return switch (heuristic) {
+            case MESSAGE_RATE -> LiveHeuristicLimits.Builder::setMessageRate;
+            case REPETITION -> LiveHeuristicLimits.Builder::setRepetition;
+            case SIMILARITY -> LiveHeuristicLimits.Builder::setSimilarity;
+            case CAPS -> LiveHeuristicLimits.Builder::setCaps;
+            case LINKS -> LiveHeuristicLimits.Builder::setLinks;
+            case IP_ADDRESSES -> LiveHeuristicLimits.Builder::setIpAddresses;
+            case NEW_ACCOUNTS -> LiveHeuristicLimits.Builder::setNewAccounts;
+        };
     }
 
     private static LiveHeuristicBounds boundsOf(Heuristic heuristic) {

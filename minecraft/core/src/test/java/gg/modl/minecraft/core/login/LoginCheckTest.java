@@ -53,7 +53,7 @@ class LoginCheckTest {
     void aPlayerWithoutABanIsAdmittedWithTheCheckedRequestAndPunishments() {
         SimplePunishment mute = punishment("MUTE");
         client.answer(new LoginCheckResponse(new ActivePunishments(Collections.singletonList(mute)),
-                Collections.<SyncResponse.PendingStatWipe>emptyList()));
+                Collections.<SyncResponse.PendingStatWipe>emptyList(), null));
 
         LoginVerdict verdict = check(TestHttpClients.connected(client)).check(ATTEMPT).join();
 
@@ -74,7 +74,7 @@ class LoginCheckTest {
         assertNotNull(known);
         assertEquals(Long.valueOf(1_700_000_000_000L), known.getFirstSeenAt());
 
-        client.answer(new LoginCheckResponse(ActivePunishments.none(), Collections.<SyncResponse.PendingStatWipe>emptyList()));
+        client.answer(new LoginCheckResponse(ActivePunishments.none(), Collections.<SyncResponse.PendingStatWipe>emptyList(), null));
         check(TestHttpClients.connected(client)).check(ATTEMPT).join();
         Admission unknown = admissions.take(PLAYER);
         assertNotNull(unknown);
@@ -86,7 +86,7 @@ class LoginCheckTest {
         SimplePunishment ban = punishment("BAN");
         when(punishmentMessages.formatBanMessage(ban, PunishmentMessageContext.LOGIN)).thenReturn(ChatText.literal(BANNED));
         client.answer(new LoginCheckResponse(new ActivePunishments(Collections.singletonList(ban)),
-                Collections.<SyncResponse.PendingStatWipe>emptyList()));
+                Collections.<SyncResponse.PendingStatWipe>emptyList(), null));
 
         LoginVerdict verdict = check(TestHttpClients.connected(client)).check(ATTEMPT).join();
 
@@ -100,7 +100,7 @@ class LoginCheckTest {
         List<SyncResponse.PendingStatWipe> wipes =
                 Collections.singletonList(new SyncResponse.PendingStatWipe(PLAYER.toString(), "modltester", "wipe-1"));
         when(syncService.startStatWipesAtLogin(anyCollection())).thenReturn(true);
-        client.answer(new LoginCheckResponse(ActivePunishments.none(), wipes));
+        client.answer(new LoginCheckResponse(ActivePunishments.none(), wipes, null));
 
         LoginVerdict verdict = check(TestHttpClients.connected(client)).check(ATTEMPT).join();
 

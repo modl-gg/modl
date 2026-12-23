@@ -47,9 +47,9 @@ public class AutomodTicketCloser {
         List<String> idle = unitOfWork.read(() -> episodes.findIdleOpenTickets(now.minus(IDLE), BATCH));
         for (String ticketId : idle) {
             unitOfWork.write(() -> {
-                episodes.markUnreviewedWithoutAction(ticketId, now);
                 closer.closeForAction(instanceContext.instance(), ticketId,
                     TicketMessages.systemReply(AiAnalysisWriter.AI_MODERATOR, CLOSE_REPLY, "Close", now));
+                episodes.markUnreviewedWithoutAction(ticketId, now);
                 return null;
             });
         }

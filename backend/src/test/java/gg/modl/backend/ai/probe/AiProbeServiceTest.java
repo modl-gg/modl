@@ -51,7 +51,7 @@ class AiProbeServiceTest {
     private final AiRuntime runtime = mock(AiRuntime.class);
     private final AiShapeMemory memory = new AiShapeMemory();
     private final List<AiRequestShape> sent = new ArrayList<>();
-    private Function<AiRequestShape, AiOutcome> reply = shape -> new AiOutcome.Completed(VALID, shape);
+    private Function<AiRequestShape, AiOutcome> reply = shape -> new AiOutcome.Completed(VALID, shape, null);
     private AiProbeService probe;
 
     @BeforeEach
@@ -105,7 +105,7 @@ class AiProbeServiceTest {
 
     @Test
     void anInvalidAnswerStepsDownTheLadderEvenFromAStoredShape() {
-        reply = shape -> new AiOutcome.Completed(shape.outputMode() == OutputMode.SCHEMA ? "not json" : VALID, shape);
+        reply = shape -> new AiOutcome.Completed(shape.outputMode() == OutputMode.SCHEMA ? "not json" : VALID, shape, null);
 
         AiProbeResult result = probe.test(CONNECTION.withShape(new AiRequestShape(OutputMode.PROMPT_ONLY,
             AiRequestShape.TokenField.MAX_TOKENS, false)));
@@ -129,7 +129,7 @@ class AiProbeServiceTest {
 
     @Test
     void anAnswerThatNeverParsesFailsAsInvalid() {
-        reply = shape -> new AiOutcome.Completed("{\"analysis\":\"x\"}", shape);
+        reply = shape -> new AiOutcome.Completed("{\"analysis\":\"x\"}", shape, null);
 
         AiProbeResult result = probe.test(CONNECTION);
 

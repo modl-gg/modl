@@ -6,9 +6,6 @@ public sealed interface AiOutcome {
     AiRequestShape shape();
 
     record Completed(String text, AiRequestShape shape, @Nullable AiTokenUsage usage) implements AiOutcome {
-        public Completed(String text, AiRequestShape shape) {
-            this(text, shape, null);
-        }
     }
 
     record Failed(AiCallFailure failure, AiRequestShape shape) implements AiOutcome {

@@ -85,7 +85,7 @@ class LiveEscalatorTest {
     @Test
     void oneCallJudgesEveryEpisodeAndAlignsTheVerdictsToTheirEpisodes() {
         ModerationVerdict verdict = verdict(EVIDENCE);
-        when(completer.complete(any(), any(), any(), any())).thenReturn(new AiOutcome.Completed("{}", mock(AiRequestShape.class)));
+        when(completer.complete(any(), any(), any(), any())).thenReturn(new AiOutcome.Completed("{}", mock(AiRequestShape.class), null));
         when(parser.parseEpisodes(any(), anyList(), anyMap(), any())).thenReturn(Map.of("E2", verdict));
 
         List<Optional<LiveVerdict>> verdicts = escalator.escalate(List.of(OTHER, EVIDENCE), OFFERED, LiveUsageLimits.DEFAULTS);
@@ -113,7 +113,7 @@ class LiveEscalatorTest {
     @Test
     void withoutReportedUsageTheOutputIsEstimatedFromTheAnswerNotTheReservation() {
         String answer = "x".repeat(400);
-        when(completer.complete(any(), any(), any(), any())).thenReturn(new AiOutcome.Completed(answer, mock(AiRequestShape.class)));
+        when(completer.complete(any(), any(), any(), any())).thenReturn(new AiOutcome.Completed(answer, mock(AiRequestShape.class), null));
         when(parser.parseEpisodes(any(), anyList(), anyMap(), any())).thenReturn(Map.of("E1", verdict(EVIDENCE)));
 
         escalator.escalate(List.of(EVIDENCE, OTHER), OFFERED, LiveUsageLimits.DEFAULTS);
@@ -143,7 +143,7 @@ class LiveEscalatorTest {
 
     @Test
     void anUnparsableAnswerIsAnInvalidResponse() {
-        when(completer.complete(any(), any(), any(), any())).thenReturn(new AiOutcome.Completed("nonsense", mock(AiRequestShape.class)));
+        when(completer.complete(any(), any(), any(), any())).thenReturn(new AiOutcome.Completed("nonsense", mock(AiRequestShape.class), null));
         when(parser.parseEpisodes(any(), anyList(), anyMap(), any())).thenReturn(Map.of());
 
         assertThat(escalator.escalate(List.of(EVIDENCE), OFFERED, LiveUsageLimits.DEFAULTS)).containsExactly(Optional.empty());
@@ -175,7 +175,7 @@ class LiveEscalatorTest {
 
     @Test
     void reportAnalysisInProgressGoesFirst() throws Exception {
-        when(completer.complete(any(), any(), any(), any())).thenReturn(new AiOutcome.Completed("{}", mock(AiRequestShape.class)));
+        when(completer.complete(any(), any(), any(), any())).thenReturn(new AiOutcome.Completed("{}", mock(AiRequestShape.class), null));
         when(parser.parseEpisodes(any(), anyList(), anyMap(), any())).thenReturn(Map.of("E1", verdict(EVIDENCE)));
         ReportAnalysisPriority.Claim report = priority.claim();
         CompletableFuture<List<Optional<LiveVerdict>>> live = CompletableFuture.supplyAsync(

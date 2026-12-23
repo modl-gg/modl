@@ -174,7 +174,7 @@ public class LiveScreening {
     }
 
     private static String cacheKey(ScreeningConnection connection, ScreenItem item) {
-        return CapabilityDigest.of(connection.kind().name(), connection.model() == null ? "" : connection.model(), item.joined());
+        return CapabilityDigest.of(connection.kind().name(), connection.fingerprint(), item.joined());
     }
 
     private record ChunkResult(Map<String, ScreenScores> scores, @Nullable AiFailureKind refusal) {

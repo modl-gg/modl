@@ -668,7 +668,7 @@ class AITicketAnalysisServiceTest {
         try (TicketHarness harness = chatReport(target, null)) {
             enable();
             AiRequestShape lowered = CONNECTION.provider().initialShape().withOutputMode(AiRequestShape.OutputMode.JSON_OBJECT);
-            when(completer.complete(any(), any(), any(), any())).thenReturn(new AiOutcome.Completed(response("0.1"), lowered));
+            when(completer.complete(any(), any(), any(), any())).thenReturn(new AiOutcome.Completed(response("0.1"), lowered, null));
 
             service(harness).analyzeTicketAsync(server, REPORT);
 
@@ -851,7 +851,7 @@ class AITicketAnalysisServiceTest {
     }
 
     private static AiOutcome completed(String text) {
-        return new AiOutcome.Completed(text, CONNECTION.provider().initialShape());
+        return new AiOutcome.Completed(text, CONNECTION.provider().initialShape(), null);
     }
 
     private static AiConnectionState readyState() {

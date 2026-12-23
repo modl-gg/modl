@@ -123,7 +123,7 @@ class MinecraftPlayerV3ControllerTest {
         when(playerLoginService.check(same(server), eq(login()))).thenReturn(new LoginCheckResult(
             List.of(ban()),
             List.of(new PendingStatWipeView(PLAYER_UUID.toString(), "Byteful", "punishment-1")),
-            false));
+            false, null));
 
         MvcResult result = postBinary("/players/login-check", loginRequest().toByteArray())
             .andExpect(status().isOk())

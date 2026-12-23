@@ -10,7 +10,4 @@ public record LoginCheckResult(
     boolean voiceExempt,
     @Nullable Instant firstSeen
 ) {
-    public LoginCheckResult(List<SimplePunishmentView> activePunishments, List<PendingStatWipeView> pendingStatWipes) {
-        this(activePunishments, pendingStatWipes, false, null);
-    }
 }

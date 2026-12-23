@@ -174,7 +174,7 @@ class NegotiatingAiCompleterTest {
     }
 
     private static AiOutcome completed(AiRequestShape shape) {
-        return new AiOutcome.Completed("{}", shape);
+        return new AiOutcome.Completed("{}", shape, null);
     }
 
     private static AiOutcome rejected(AiShapeRejection rejection) {

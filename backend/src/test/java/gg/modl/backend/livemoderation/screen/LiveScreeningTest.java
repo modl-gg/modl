@@ -78,6 +78,29 @@ class LiveScreeningTest {
     }
 
     @Test
+    void aVerdictIsNotReusedForAnotherConnection() throws AiCallFailedException {
+        screening.screen(items(10));
+        ScreeningConnection moved = new ScreeningConnection(ScreeningKind.MODERATION_API,
+            URI.create("https://other.example.com/v1"), "key", "omni-moderation-latest");
+        when(settings.state()).thenReturn(new ScreeningConnectionState(AiConnectionState.Readiness.READY, ScreeningKind.MODERATION_API,
+            Optional.of(moved), CapabilityEnvironment.Managed.NONE));
+
+        screening.screen(items(10));
+
+        verify(call, times(2)).moderate(any(), anyList(), any());
+    }
+
+    @Test
+    void aConnectionChangeClearsTheCachedVerdicts() throws AiCallFailedException {
+        screening.screen(items(10));
+
+        new LiveScreeningReset(cache, event -> { }).screeningConnectionChanged();
+        screening.screen(items(10));
+
+        verify(call, times(2)).moderate(any(), anyList(), any());
+    }
+
+    @Test
     void aDailyRefusalStopsTheWindowAndMarksItLimited() throws AiCallFailedException {
         when(usage.admit(any())).thenReturn(granted(), refused(AiFailureKind.DAILY_BUDGET));
 
