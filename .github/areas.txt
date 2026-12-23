@@ -17,6 +17,7 @@ path gradle/libs.versions.toml harness sql
 path libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt panel harness
 path libs/voice-format/src/test/resources/gg/modl/voice/format/voice-limits.txt panel harness
 path libs/voice-format/src/test/resources/gg/modl/voice/format/voice-refusals.txt panel harness
+path libs/voice-format/src/test/resources/gg/modl/voice/format/golden-v1.modlvoice panel harness
 path build.gradle.kts build-logic
 path settings.gradle.kts build-logic sql
 path gradle.properties build-logic sql
