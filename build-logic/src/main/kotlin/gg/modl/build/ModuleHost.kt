@@ -16,6 +16,8 @@ enum class ModuleHost(val descriptor: String?) {
     NEOFORGE(NeoForgeModLayout.MOD_METADATA),
     FORGE(ForgeModLayout.MOD_METADATA),
     MODDED(null),
+    GAME_SERVER(null),
+    PROXY(null),
     SERVER(null),
     COMPILE_ONLY(null);
 
@@ -24,6 +26,8 @@ enum class ModuleHost(val descriptor: String?) {
         BUNGEE_CHAT -> SPIGOT in hosts || BUNGEECORD in hosts
         ADVENTURE_CHAT -> SPIGOT in hosts || VELOCITY in hosts
         MODDED -> FABRIC in hosts || NEOFORGE in hosts || FORGE in hosts
+        GAME_SERVER -> SPIGOT in hosts || MODDED.isServedBy(hosts)
+        PROXY -> VELOCITY in hosts || BUNGEECORD in hosts
         else -> this in hosts
     }
 

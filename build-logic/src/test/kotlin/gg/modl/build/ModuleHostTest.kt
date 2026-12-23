@@ -22,6 +22,23 @@ class ModuleHostTest {
     }
 
     @Test
+    fun gameServerModulesAreServedByPaperAndEveryModLoader() {
+        assertTrue(ModuleHost.GAME_SERVER.isServedBy(setOf(ModuleHost.SPIGOT)))
+        assertTrue(ModuleHost.GAME_SERVER.isServedBy(setOf(ModuleHost.FABRIC)))
+        assertTrue(ModuleHost.GAME_SERVER.isServedBy(setOf(ModuleHost.NEOFORGE)))
+        assertTrue(ModuleHost.GAME_SERVER.isServedBy(setOf(ModuleHost.FORGE)))
+        assertFalse(ModuleHost.GAME_SERVER.isServedBy(setOf(ModuleHost.VELOCITY, ModuleHost.BUNGEECORD)))
+    }
+
+    @Test
+    fun proxyModulesAreServedOnlyByTheProxies() {
+        assertTrue(ModuleHost.PROXY.isServedBy(setOf(ModuleHost.VELOCITY)))
+        assertTrue(ModuleHost.PROXY.isServedBy(setOf(ModuleHost.BUNGEECORD)))
+        assertFalse(ModuleHost.PROXY.isServedBy(setOf(ModuleHost.SPIGOT)))
+        assertFalse(ModuleHost.PROXY.isServedBy(setOf(ModuleHost.FABRIC, ModuleHost.NEOFORGE, ModuleHost.FORGE)))
+    }
+
+    @Test
     fun aPlatformModuleIsServedOnlyByItsOwnHost() {
         assertTrue(ModuleHost.SPIGOT.isServedBy(setOf(ModuleHost.SPIGOT, ModuleHost.VELOCITY)))
         assertFalse(ModuleHost.SPIGOT.isServedBy(setOf(ModuleHost.FABRIC)))

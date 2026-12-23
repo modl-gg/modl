@@ -39,6 +39,10 @@ class ModlRepositories : Plugin<Settings> {
         modLoaderRepositories(settings, repositories)
         repositories.exclusive(listOf(repositories.named("grim", "https://repo.grim.ac/snapshots")), groups = listOf("ac.grim.grimac"))
         repositories.exclusive(listOf(repositories.named("polar", "https://repo.polar.top/repository/polar/")), groups = listOf("top.polar"))
+        repositories.exclusive(listOf(repositories.releases("maxhenkel", "https://maven.maxhenkel.de/repository/public/")),
+            groups = listOf("de.maxhenkel.voicechat"))
+        repositories.exclusive(listOf(repositories.releases("plasmoverse", "https://repo.plasmoverse.com/releases/")),
+            groups = listOf("su.plo.slib"), groupTrees = listOf("su.plo.voice"))
         repositories.matching { it != mavenCentral }.configureEach {
             content {
                 notForConfigurations(EMBEDDED_RUNTIME_CLASSPATH)
