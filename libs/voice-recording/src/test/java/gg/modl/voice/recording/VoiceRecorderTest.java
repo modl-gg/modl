@@ -1,0 +1,331 @@
+package gg.modl.voice.recording;
+
+import gg.modl.evidence.budget.EvidenceShare;
+import gg.modl.proto.modl.v1.VoiceClipManifest;
+import gg.modl.proto.modl.v1.VoiceTrack;
+import gg.modl.proto.modl.v1.VoiceTrackRole;
+import gg.modl.voice.format.ScannedVoiceClip;
+import gg.modl.voice.format.VoiceClipScan;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.logging.Logger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class VoiceRecorderTest {
+    private static final UUID TARGET = TestVoice.uuid(1);
+    private static final UUID REPORTER = TestVoice.uuid(2);
+    private static final UUID BYSTANDER = TestVoice.uuid(3);
+    private static final UUID FAR_AWAY = TestVoice.uuid(4);
+
+    @TempDir
+    Path directory;
+    private final AtomicLong clock = new AtomicLong(TestVoice.START_MS);
+    private VoiceRecorder recorder;
+
+    @AfterEach
+    void close() {
+        if (recorder != null) recorder.close();
+    }
+
+    @Test
+    void aReporterCaptureHoldsTheTargetSpansTheReporterHeardTheirOwnTrackAndContextTheyHeard() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        for (UUID uuid : new UUID[] {TARGET, REPORTER, BYSTANDER, FAR_AWAY}) recorder.noticed(uuid, TestVoice.name(uuid));
+        TestVoice.speak(recorder, TARGET, t + 1_000, t + 4_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, TARGET, t + 1_000, t + 2_500, REPORTER, BYSTANDER);
+        TestVoice.sample(recorder, TARGET, t + 3_000, t + 4_000, BYSTANDER);
+        TestVoice.speak(recorder, TARGET, t + 6_000, t + 7_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, TARGET, t + 6_000, t + 7_000, FAR_AWAY);
+        TestVoice.speak(recorder, REPORTER, t + 8_000, t + 9_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, REPORTER, t + 8_000, t + 9_000, TARGET);
+        TestVoice.speak(recorder, BYSTANDER, t + 10_000, t + 11_000, VoicePacketFlags.WHISPER);
+        TestVoice.sample(recorder, BYSTANDER, t + 10_000, t + 11_000, REPORTER, TARGET);
+        TestVoice.speak(recorder, FAR_AWAY, t + 12_000, t + 13_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, FAR_AWAY, t + 12_000, t + 13_000, TARGET);
+        long until = t + 20_000;
+
+        assertTrue(recorder.offersCapture(REPORTER, TARGET, until));
+        assertFalse(recorder.offersCapture(FAR_AWAY, REPORTER, until));
+        VoiceCapture capture = recorder.capture(TestVoice.spec(TARGET, CaptureView.REPORTER, until, 30).reporter(REPORTER).build()).get(10, TimeUnit.SECONDS);
+
+        CapturedVoiceClip clip = capture.getClip();
+        assertNotNull(clip, String.valueOf(capture.getRefusal()));
+        ScannedVoiceClip scanned = VoiceClipScan.scan(Files.readAllBytes(clip.getFile()));
+        VoiceClipManifest manifest = scanned.manifest();
+        assertEquals(manifest, clip.getManifest());
+        assertEquals(3, manifest.getTracksCount());
+        VoiceTrack target = manifest.getTracks(0);
+        assertEquals(VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, target.getRole());
+        assertEquals(1, target.getSpansCount());
+        assertEquals(11_000, target.getSpans(0).getStartMs());
+        assertEquals(13_000, target.getSpans(0).getEndMs());
+        assertEquals(100, target.getPacketCount());
+        assertEquals(VoiceTrackRole.VOICE_TRACK_ROLE_REPORTER, manifest.getTracks(1).getRole());
+        assertEquals(REPORTER.toString(), manifest.getTracks(1).getSpeakerUuid());
+        VoiceTrack context = manifest.getTracks(2);
+        assertEquals(BYSTANDER.toString(), context.getSpeakerUuid());
+        assertTrue(context.getSpans(0).getWhisper());
+        assertEquals(30_000, manifest.getDurationMs());
+        assertEquals(until - 30_000, manifest.getClipStartedAtMs());
+        assertFalse(Files.exists(clip.getFile().resolveSibling(clip.getClipId() + ".modlvoice.partial")));
+    }
+
+    @Test
+    void aReporterWhoHeardNothingGetsNoClip() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        recorder.noticed(REPORTER, "Reporter");
+        TestVoice.speak(recorder, TARGET, t, t + 2_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, TARGET, t, t + 2_000, BYSTANDER);
+
+        assertFalse(recorder.offersCapture(REPORTER, TARGET, t + 3_000));
+        VoiceCapture capture = recorder.capture(TestVoice.spec(TARGET, CaptureView.REPORTER, t + 3_000, 30).reporter(REPORTER).build()).get(10, TimeUnit.SECONDS);
+        assertEquals(VoiceCapture.Refusal.NOT_HEARD, capture.getRefusal());
+    }
+
+    @Test
+    void aConversationCaptureTakesTheWholeTargetTrackAndTheSpeakersAroundTheTarget() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        for (UUID uuid : new UUID[] {TARGET, REPORTER, BYSTANDER, FAR_AWAY}) recorder.noticed(uuid, TestVoice.name(uuid));
+        TestVoice.speak(recorder, TARGET, t, t + 2_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, TARGET, t, t + 2_000, BYSTANDER);
+        TestVoice.speak(recorder, BYSTANDER, t + 3_000, t + 4_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, BYSTANDER, t + 3_000, t + 4_000, TARGET);
+        TestVoice.speak(recorder, REPORTER, t + 5_000, t + 6_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, REPORTER, t + 5_000, t + 6_000, FAR_AWAY);
+        TestVoice.speak(recorder, FAR_AWAY, t + 7_000, t + 8_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, FAR_AWAY, t + 7_000, t + 8_000, REPORTER);
+
+        VoiceCapture capture = recorder.capture(TestVoice.spec(TARGET, CaptureView.CONVERSATION, t + 10_000, 15).build()).get(10, TimeUnit.SECONDS);
+
+        CapturedVoiceClip clip = capture.getClip();
+        assertNotNull(clip, String.valueOf(capture.getRefusal()));
+        VoiceClipManifest manifest = clip.getManifest();
+        assertEquals(2, manifest.getTracksCount());
+        assertEquals(TARGET.toString(), manifest.getTracks(0).getSpeakerUuid());
+        assertEquals(2_000, manifest.getTracks(0).getSpeechMs());
+        assertEquals(BYSTANDER.toString(), manifest.getTracks(1).getSpeakerUuid());
+        assertEquals(VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT, manifest.getTracks(1).getRole());
+        assertTrue(manifest.getAudienceCount() > 0);
+        assertEquals(0b10, manifest.getAudience(0).getListenerTracks());
+    }
+
+    @Test
+    void mutedSpeakersKeepOnlyTheirAttemptsAndNoAudio() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
+        TestVoice.speak(recorder, TARGET, t + 2_000, t + 3_000, VoicePacketFlags.MUTED);
+
+        VoiceCapture capture = recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 5_000, 10).build()).get(10, TimeUnit.SECONDS);
+
+        VoiceClipManifest manifest = capture.getClip().getManifest();
+        assertEquals(1_000, manifest.getTracks(0).getSpeechMs());
+        assertEquals(50, manifest.getTracks(0).getPacketCount());
+        assertEquals(1, manifest.getMutedAttemptsCount());
+        assertEquals(7_000, manifest.getMutedAttempts(0).getStartMs());
+        assertEquals(1_000, manifest.getMutedAttempts(0).getDurationMs());
+    }
+
+    @Test
+    void playersWithoutTheNoticeOrWithAnExemptionAreNeverBuffered() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
+        assertEquals(0, recorder.bufferedSpeakers());
+
+        recorder.noticed(REPORTER, "Reporter");
+        recorder.exempt(REPORTER, true);
+        TestVoice.speak(recorder, REPORTER, t, t + 1_000, VoicePacketFlags.NONE);
+        assertEquals(0, recorder.bufferedSpeakers());
+        assertEquals(VoiceCapture.Refusal.EXEMPT,
+                recorder.capture(TestVoice.spec(REPORTER, CaptureView.TARGET_ONLY, t + 2_000, 10).build()).get().getRefusal());
+        assertEquals(VoiceCapture.Refusal.NOT_BUFFERED,
+                recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 2_000, 10).build()).get().getRefusal());
+    }
+
+    @Test
+    void withEvidenceOffOnlyWatchedSpeakersAreBufferedAndNothingIsCaptured() throws Exception {
+        VoicePolicy off = VoicePolicy.builder().evidenceEnabled(false).bufferEveryone(true).windowSeconds(60).build();
+        recorder = TestVoice.recorder(off, TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        recorder.noticed(REPORTER, "Reporter");
+        recorder.watched(Collections.singleton(TARGET));
+        TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
+        TestVoice.speak(recorder, REPORTER, t, t + 1_000, VoicePacketFlags.NONE);
+
+        assertEquals(1, recorder.bufferedSpeakers());
+        assertEquals(VoiceCapture.Refusal.DISABLED,
+                recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 2_000, 10).build()).get().getRefusal());
+    }
+
+    @Test
+    void aDepartedSpeakerIsStillCapturedWithinTheWindowAndForgottenAfterIt() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(60), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
+        recorder.departed(TARGET, t + 1_000);
+        recorder.maintain(t + 30_000);
+
+        assertNotNull(recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 30_000, 60).build()).get().getClip());
+
+        recorder.maintain(t + 62_000);
+        assertEquals(0, recorder.bufferedSpeakers());
+        assertEquals(VoiceCapture.Refusal.NOT_BUFFERED,
+                recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 62_000, 60).build()).get().getRefusal());
+    }
+
+    @Test
+    void departedRingsAreShedFirstWhenANewSpeakerNeedsRoom() {
+        EvidenceShare share = TestVoice.share(3L * Slab.BYTES);
+        recorder = TestVoice.recorder(TestVoice.evidence(60), share, directory, clock);
+        long t = TestVoice.START_MS;
+        UUID departed = TestVoice.uuid(10);
+        UUID quiet = TestVoice.uuid(11);
+        UUID staff = TestVoice.uuid(12);
+        UUID newcomer = TestVoice.uuid(13);
+        for (UUID uuid : new UUID[] {departed, quiet, staff, newcomer}) recorder.noticed(uuid, TestVoice.name(uuid));
+        recorder.rank(staff, BufferRank.STAFF);
+        TestVoice.speak(recorder, quiet, t, t + 200, VoicePacketFlags.NONE);
+        TestVoice.speak(recorder, departed, t + 200, t + 400, VoicePacketFlags.NONE);
+        TestVoice.speak(recorder, staff, t + 400, t + 600, VoicePacketFlags.NONE);
+        recorder.departed(departed, t + 600);
+        recorder.rank(newcomer, BufferRank.REPORTED);
+
+        TestVoice.speak(recorder, newcomer, t + 700, t + 800, VoicePacketFlags.NONE);
+
+        assertNull(recorder.speaker(departed).ring());
+        assertNotNull(recorder.speaker(quiet).ring());
+        assertNotNull(recorder.speaker(staff).ring());
+        assertNotNull(recorder.speaker(newcomer).ring());
+        assertTrue(share.usedBytes() <= share.limitBytes());
+    }
+
+    @Test
+    void aLowerLimitShedsTheLowestRanksWhole() {
+        EvidenceShare share = TestVoice.share(8L * Slab.BYTES);
+        recorder = TestVoice.recorder(TestVoice.evidence(60), share, directory, clock);
+        long t = TestVoice.START_MS;
+        UUID everyone = TestVoice.uuid(20);
+        UUID staff = TestVoice.uuid(21);
+        recorder.noticed(everyone, "Everyone");
+        recorder.noticed(staff, "Staff");
+        recorder.rank(staff, BufferRank.STAFF);
+        TestVoice.speak(recorder, everyone, t, t + 1_000, VoicePacketFlags.NONE);
+        TestVoice.speak(recorder, staff, t, t + 1_000, VoicePacketFlags.NONE);
+
+        share.request(Slab.BYTES);
+        recorder.maintain(t + 1_000);
+
+        assertNull(recorder.speaker(everyone).ring());
+        assertNotNull(recorder.speaker(staff).ring());
+        assertTrue(share.usedBytes() <= share.limitBytes());
+    }
+
+    @Test
+    void theWriterAcceptsAtMostTwoPendingCaptures() throws Exception {
+        CountDownLatch release = new CountDownLatch(1);
+        VoiceOutput blocking = new VoiceOutput() {
+            @Override
+            public Path directory() {
+                return directory;
+            }
+
+            @Override
+            public OutputStream create(Path file) throws IOException {
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return Files.newOutputStream(file);
+            }
+        };
+        recorder = new VoiceRecorder(TestVoice.evidence(120), TestVoice.share(64 * TestVoice.MIB), blocking, Logger.getAnonymousLogger(), clock::get);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        TestVoice.speak(recorder, TARGET, t, t + 60_000, VoicePacketFlags.NONE);
+        List<CompletableFuture<VoiceCapture>> captures = new ArrayList<>();
+        for (int i = 0; i < 8; i++) captures.add(recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 60_000, 60).build()));
+        release.countDown();
+        int written = 0;
+        int busy = 0;
+        for (CompletableFuture<VoiceCapture> capture : captures) {
+            VoiceCapture result = capture.get(10, TimeUnit.SECONDS);
+            if (result.getClip() != null) written++;
+            if (result.getRefusal() == VoiceCapture.Refusal.WRITER_BUSY) busy++;
+        }
+        assertEquals(VoiceRecorder.MAX_PENDING_CAPTURES, written);
+        assertEquals(8 - VoiceRecorder.MAX_PENDING_CAPTURES, busy);
+    }
+
+    @Test
+    void stereoPacketsOfASpeakerGoToTheirOwnStereoTrack() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
+        for (long at = t + 2_000; at < t + 3_000; at += 20) {
+            byte[] packet = TestVoice.packet((int) at, 60);
+            packet[0] = (byte) 0xFC;
+            recorder.onPacket(TARGET, packet, 0, packet.length, VoicePacketFlags.STEREO, at);
+        }
+
+        VoiceClipManifest manifest = recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 4_000, 10).build()).get().getClip().getManifest();
+
+        assertEquals(2, manifest.getTracksCount());
+        assertEquals(1, manifest.getTracks(0).getChannels());
+        assertEquals(2, manifest.getTracks(1).getChannels());
+        assertEquals(VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, manifest.getTracks(1).getRole());
+    }
+
+    @Test
+    void encryptedPacketsAreDecryptedOnlyWhenTheClipIsComposed() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        AtomicLong decrypted = new AtomicLong();
+        recorder.decryptor((data, offset, length) -> {
+            decrypted.incrementAndGet();
+            byte[] plain = new byte[length];
+            for (int i = 0; i < length; i++) plain[i] = (byte) (data[offset + i] ^ 0x5A);
+            return plain;
+        });
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        for (long at = t; at < t + 1_000; at += 20) {
+            byte[] packet = TestVoice.packet((int) at, 60);
+            for (int i = 0; i < packet.length; i++) packet[i] ^= 0x5A;
+            recorder.onPacket(TARGET, packet, 0, packet.length, VoicePacketFlags.ENCRYPTED, at);
+        }
+        assertEquals(0, decrypted.get());
+
+        VoiceClipManifest manifest = recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 2_000, 10).build()).get().getClip().getManifest();
+
+        assertEquals(50, decrypted.get());
+        assertEquals(50, manifest.getTracks(0).getPacketCount());
+    }
+}
