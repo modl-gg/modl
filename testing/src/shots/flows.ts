@@ -679,7 +679,6 @@ type SettingsEdit =
 
 const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "profile", role: "textbox", label: "settings.panelDisplayName", value: "Flow Admin" },
-  { page: "panel", role: "textbox", label: "settings.general.serverDisplayName", value: "Flow Network" },
   { page: "webhooks", role: "textbox", label: "settings.webhook.botName", value: "modl flow" },
   { page: "punishment-types", role: "dialog", open: "common.configure", label: "settings.page.staffDescription", value: "Flow staff description", saveBar: false },
   { page: "escalation", role: "slider", label: "settings.punishment.pointExpiry" },
