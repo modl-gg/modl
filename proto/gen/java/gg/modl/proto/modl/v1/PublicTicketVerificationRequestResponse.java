@@ -50,6 +50,7 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.PublicTicketVerificationRequestResponse.class, gg.modl.proto.modl.v1.PublicTicketVerificationRequestResponse.Builder.class);
   }
 
+  private int bitField0_;
   public static final int SUCCESS_FIELD_NUMBER = 1;
   private boolean success_ = false;
   /**
@@ -139,6 +140,25 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int CODE_LENGTH_FIELD_NUMBER = 4;
+  private int codeLength_ = 0;
+  /**
+   * <code>optional int32 code_length = 4 [json_name = "codeLength"];</code>
+   * @return Whether the codeLength field is set.
+   */
+  @java.lang.Override
+  public boolean hasCodeLength() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>optional int32 code_length = 4 [json_name = "codeLength"];</code>
+   * @return The codeLength.
+   */
+  @java.lang.Override
+  public int getCodeLength() {
+    return codeLength_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -162,6 +182,9 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(emailHint_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 3, emailHint_);
     }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeInt32(4, codeLength_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -175,6 +198,10 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(emailHint_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(3, emailHint_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt32Size(4, codeLength_);
     }
     return size;
   }
@@ -206,6 +233,11 @@ private static final long serialVersionUID = 0L;
         .equals(other.getMessage())) return false;
     if (!getEmailHint()
         .equals(other.getEmailHint())) return false;
+    if (hasCodeLength() != other.hasCodeLength()) return false;
+    if (hasCodeLength()) {
+      if (getCodeLength()
+          != other.getCodeLength()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -224,6 +256,10 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getMessage().hashCode();
     hash = (37 * hash) + EMAIL_HINT_FIELD_NUMBER;
     hash = (53 * hash) + getEmailHint().hashCode();
+    if (hasCodeLength()) {
+      hash = (37 * hash) + CODE_LENGTH_FIELD_NUMBER;
+      hash = (53 * hash) + getCodeLength();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -358,6 +394,7 @@ private static final long serialVersionUID = 0L;
       success_ = false;
       message_ = "";
       emailHint_ = "";
+      codeLength_ = 0;
       return this;
     }
 
@@ -400,6 +437,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000004) != 0)) {
         result.emailHint_ = emailHint_;
       }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.codeLength_ = codeLength_;
+        to_bitField0_ |= 0x00000001;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -426,6 +469,9 @@ private static final long serialVersionUID = 0L;
         emailHint_ = other.emailHint_;
         bitField0_ |= 0x00000004;
         onChanged();
+      }
+      if (other.hasCodeLength()) {
+        setCodeLength(other.getCodeLength());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -466,6 +512,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 26
+            case 32: {
+              codeLength_ = input.readInt32();
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 32
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -655,6 +706,46 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       emailHint_ = value;
       bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+
+    private int codeLength_ ;
+    /**
+     * <code>optional int32 code_length = 4 [json_name = "codeLength"];</code>
+     * @return Whether the codeLength field is set.
+     */
+    @java.lang.Override
+    public boolean hasCodeLength() {
+      return ((bitField0_ & 0x00000008) != 0);
+    }
+    /**
+     * <code>optional int32 code_length = 4 [json_name = "codeLength"];</code>
+     * @return The codeLength.
+     */
+    @java.lang.Override
+    public int getCodeLength() {
+      return codeLength_;
+    }
+    /**
+     * <code>optional int32 code_length = 4 [json_name = "codeLength"];</code>
+     * @param value The codeLength to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCodeLength(int value) {
+
+      codeLength_ = value;
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional int32 code_length = 4 [json_name = "codeLength"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCodeLength() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      codeLength_ = 0;
       onChanged();
       return this;
     }

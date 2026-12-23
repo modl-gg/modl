@@ -27,6 +27,7 @@ import gg.modl.backend.database.jooq.tables.records.TicketRepliesRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketTagsRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketsRecord;
 import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.staff.data.StaffNameKey;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketNote;
@@ -99,7 +100,7 @@ public class JooqTicketRepository implements TicketRepository {
         }
         String id = header.getId();
         insertTags(id, sortedValues(TICKET_TAGS.TAG, ticket.getTags()));
-        insertAssignees(id, sortedValues(TICKET_ASSIGNEES.ASSIGNEE, ticket.getAssignedTo()));
+        insertAssignees(id, assigneeKeys(ticket.getAssignedTo()));
         int replySeq = 0;
         for (TicketReply reply : Objects.requireNonNullElse(ticket.getReplies(), List.<TicketReply>of())) {
             TicketRepliesRecord row = rows.reply(id, reply, ticket.getCreated());
@@ -308,7 +309,7 @@ public class JooqTicketRepository implements TicketRepository {
     @Override
     public void reassignReplies(String id, Collection<String> replyIds, String authorName, @Nullable String creatorIdentifier) {
         String name = TextLimits.require(TICKET_REPLIES.AUTHOR_NAME, authorName);
-        String nameLower = TextLimits.require(TICKET_REPLIES.AUTHOR_NAME_LOWER, TicketRows.lowerCase(authorName));
+        String nameLower = TextLimits.require(TICKET_REPLIES.AUTHOR_NAME_LOWER, StaffNameKey.of(authorName));
         String identifier = TextLimits.requireIfPresent(TICKET_REPLIES.CREATOR_IDENTIFIER, creatorIdentifier);
         List<String> replies = ColumnLookups.matchable(TICKET_REPLIES.ID, replyIds);
         unitOfWork.write(() -> {
@@ -398,7 +399,7 @@ public class JooqTicketRepository implements TicketRepository {
     @Override
     public void replaceAssignees(String id, Collection<String> assignees, Instant now) {
         String ticketId = TextLimits.require(TICKET_ASSIGNEES.TICKET_ID, id);
-        List<String> replacement = sortedValues(TICKET_ASSIGNEES.ASSIGNEE, assignees);
+        List<String> replacement = assigneeKeys(assignees);
         unitOfWork.write(() -> {
             touch(ticketId, now);
             dsl.deleteFrom(TICKET_ASSIGNEES).where(TICKET_ASSIGNEES.TICKET_ID.eq(ticketId)).execute();
@@ -665,6 +666,11 @@ public class JooqTicketRepository implements TicketRepository {
     private static List<String> replayKeys(Collection<String> replayIds) {
         return ColumnLookups.matchable(
             TICKETS.REPLAY_ID, replayIds.stream().filter(id -> id != null && !id.isBlank()).toList());
+    }
+
+    private static List<String> assigneeKeys(@Nullable Collection<String> assignees) {
+        return sortedValues(TICKET_ASSIGNEES.ASSIGNEE,
+            assignees == null ? null : assignees.stream().filter(Objects::nonNull).map(StaffNameKey::of).toList());
     }
 
     private static List<String> sortedValues(TableField<?, String> field, @Nullable Collection<String> values) {

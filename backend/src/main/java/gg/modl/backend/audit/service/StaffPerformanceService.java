@@ -14,6 +14,7 @@ import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.staff.data.StaffNameKey;
 import gg.modl.backend.staff.dto.response.StaffResponse;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.service.StaffService;
@@ -26,7 +27,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -106,7 +106,7 @@ public class StaffPerformanceService {
         String staffId = staff.map(StaffResponse::id).orElse(null);
         List<String> names = new ArrayList<>(List.of(username));
         staff.map(StaffResponse::assignedMinecraftUsername)
-            .filter(assigned -> !assigned.isEmpty() && !assigned.equalsIgnoreCase(username))
+            .filter(assigned -> !assigned.isEmpty() && !normalized(assigned).equals(normalized(username)))
             .ifPresent(names::add);
 
         List<StaffDetailsResponse.PunishmentDetail> punishments =
@@ -175,7 +175,7 @@ public class StaffPerformanceService {
     }
 
     private static String normalized(String name) {
-        return name.toLowerCase(Locale.ROOT);
+        return StaffNameKey.of(name);
     }
 
     private record LoggedActivity(long actions, Instant lastActiveAt) {

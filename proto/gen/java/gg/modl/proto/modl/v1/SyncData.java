@@ -104,39 +104,39 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private java.util.List<gg.modl.proto.modl.v1.SyncPendingPunishment> recentlyStartedPunishments_;
   /**
-   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
    */
   @java.lang.Override
-  public java.util.List<gg.modl.proto.modl.v1.SyncPendingPunishment> getRecentlyStartedPunishmentsList() {
+  @java.lang.Deprecated public java.util.List<gg.modl.proto.modl.v1.SyncPendingPunishment> getRecentlyStartedPunishmentsList() {
     return recentlyStartedPunishments_;
   }
   /**
-   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
    */
   @java.lang.Override
-  public java.util.List<? extends gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder> 
+  @java.lang.Deprecated public java.util.List<? extends gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder> 
       getRecentlyStartedPunishmentsOrBuilderList() {
     return recentlyStartedPunishments_;
   }
   /**
-   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
    */
   @java.lang.Override
-  public int getRecentlyStartedPunishmentsCount() {
+  @java.lang.Deprecated public int getRecentlyStartedPunishmentsCount() {
     return recentlyStartedPunishments_.size();
   }
   /**
-   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
    */
   @java.lang.Override
-  public gg.modl.proto.modl.v1.SyncPendingPunishment getRecentlyStartedPunishments(int index) {
+  @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishment getRecentlyStartedPunishments(int index) {
     return recentlyStartedPunishments_.get(index);
   }
   /**
-   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+   * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
    */
   @java.lang.Override
-  public gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder getRecentlyStartedPunishmentsOrBuilder(
+  @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder getRecentlyStartedPunishmentsOrBuilder(
       int index) {
     return recentlyStartedPunishments_.get(index);
   }
@@ -1785,9 +1785,9 @@ private static final long serialVersionUID = 0L;
         gg.modl.proto.modl.v1.SyncPendingPunishment, gg.modl.proto.modl.v1.SyncPendingPunishment.Builder, gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder> recentlyStartedPunishmentsBuilder_;
 
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public java.util.List<gg.modl.proto.modl.v1.SyncPendingPunishment> getRecentlyStartedPunishmentsList() {
+    @java.lang.Deprecated public java.util.List<gg.modl.proto.modl.v1.SyncPendingPunishment> getRecentlyStartedPunishmentsList() {
       if (recentlyStartedPunishmentsBuilder_ == null) {
         return java.util.Collections.unmodifiableList(recentlyStartedPunishments_);
       } else {
@@ -1795,9 +1795,9 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public int getRecentlyStartedPunishmentsCount() {
+    @java.lang.Deprecated public int getRecentlyStartedPunishmentsCount() {
       if (recentlyStartedPunishmentsBuilder_ == null) {
         return recentlyStartedPunishments_.size();
       } else {
@@ -1805,9 +1805,9 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public gg.modl.proto.modl.v1.SyncPendingPunishment getRecentlyStartedPunishments(int index) {
+    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishment getRecentlyStartedPunishments(int index) {
       if (recentlyStartedPunishmentsBuilder_ == null) {
         return recentlyStartedPunishments_.get(index);
       } else {
@@ -1815,9 +1815,9 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public Builder setRecentlyStartedPunishments(
+    @java.lang.Deprecated public Builder setRecentlyStartedPunishments(
         int index, gg.modl.proto.modl.v1.SyncPendingPunishment value) {
       if (recentlyStartedPunishmentsBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
@@ -1830,9 +1830,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public Builder setRecentlyStartedPunishments(
+    @java.lang.Deprecated public Builder setRecentlyStartedPunishments(
         int index, gg.modl.proto.modl.v1.SyncPendingPunishment.Builder builderForValue) {
       if (recentlyStartedPunishmentsBuilder_ == null) {
         ensureRecentlyStartedPunishmentsIsMutable();
@@ -1844,9 +1844,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public Builder addRecentlyStartedPunishments(gg.modl.proto.modl.v1.SyncPendingPunishment value) {
+    @java.lang.Deprecated public Builder addRecentlyStartedPunishments(gg.modl.proto.modl.v1.SyncPendingPunishment value) {
       if (recentlyStartedPunishmentsBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
         ensureRecentlyStartedPunishmentsIsMutable();
@@ -1858,9 +1858,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public Builder addRecentlyStartedPunishments(
+    @java.lang.Deprecated public Builder addRecentlyStartedPunishments(
         int index, gg.modl.proto.modl.v1.SyncPendingPunishment value) {
       if (recentlyStartedPunishmentsBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
@@ -1873,9 +1873,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public Builder addRecentlyStartedPunishments(
+    @java.lang.Deprecated public Builder addRecentlyStartedPunishments(
         gg.modl.proto.modl.v1.SyncPendingPunishment.Builder builderForValue) {
       if (recentlyStartedPunishmentsBuilder_ == null) {
         ensureRecentlyStartedPunishmentsIsMutable();
@@ -1887,9 +1887,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public Builder addRecentlyStartedPunishments(
+    @java.lang.Deprecated public Builder addRecentlyStartedPunishments(
         int index, gg.modl.proto.modl.v1.SyncPendingPunishment.Builder builderForValue) {
       if (recentlyStartedPunishmentsBuilder_ == null) {
         ensureRecentlyStartedPunishmentsIsMutable();
@@ -1901,9 +1901,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public Builder addAllRecentlyStartedPunishments(
+    @java.lang.Deprecated public Builder addAllRecentlyStartedPunishments(
         java.lang.Iterable<? extends gg.modl.proto.modl.v1.SyncPendingPunishment> values) {
       if (recentlyStartedPunishmentsBuilder_ == null) {
         ensureRecentlyStartedPunishmentsIsMutable();
@@ -1916,9 +1916,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public Builder clearRecentlyStartedPunishments() {
+    @java.lang.Deprecated public Builder clearRecentlyStartedPunishments() {
       if (recentlyStartedPunishmentsBuilder_ == null) {
         recentlyStartedPunishments_ = java.util.Collections.emptyList();
         bitField0_ = (bitField0_ & ~0x00000002);
@@ -1929,9 +1929,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public Builder removeRecentlyStartedPunishments(int index) {
+    @java.lang.Deprecated public Builder removeRecentlyStartedPunishments(int index) {
       if (recentlyStartedPunishmentsBuilder_ == null) {
         ensureRecentlyStartedPunishmentsIsMutable();
         recentlyStartedPunishments_.remove(index);
@@ -1942,16 +1942,16 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public gg.modl.proto.modl.v1.SyncPendingPunishment.Builder getRecentlyStartedPunishmentsBuilder(
+    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishment.Builder getRecentlyStartedPunishmentsBuilder(
         int index) {
       return internalGetRecentlyStartedPunishmentsFieldBuilder().getBuilder(index);
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder getRecentlyStartedPunishmentsOrBuilder(
+    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder getRecentlyStartedPunishmentsOrBuilder(
         int index) {
       if (recentlyStartedPunishmentsBuilder_ == null) {
         return recentlyStartedPunishments_.get(index);  } else {
@@ -1959,9 +1959,9 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public java.util.List<? extends gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder> 
+    @java.lang.Deprecated public java.util.List<? extends gg.modl.proto.modl.v1.SyncPendingPunishmentOrBuilder> 
          getRecentlyStartedPunishmentsOrBuilderList() {
       if (recentlyStartedPunishmentsBuilder_ != null) {
         return recentlyStartedPunishmentsBuilder_.getMessageOrBuilderList();
@@ -1970,24 +1970,24 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public gg.modl.proto.modl.v1.SyncPendingPunishment.Builder addRecentlyStartedPunishmentsBuilder() {
+    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishment.Builder addRecentlyStartedPunishmentsBuilder() {
       return internalGetRecentlyStartedPunishmentsFieldBuilder().addBuilder(
           gg.modl.proto.modl.v1.SyncPendingPunishment.getDefaultInstance());
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public gg.modl.proto.modl.v1.SyncPendingPunishment.Builder addRecentlyStartedPunishmentsBuilder(
+    @java.lang.Deprecated public gg.modl.proto.modl.v1.SyncPendingPunishment.Builder addRecentlyStartedPunishmentsBuilder(
         int index) {
       return internalGetRecentlyStartedPunishmentsFieldBuilder().addBuilder(
           index, gg.modl.proto.modl.v1.SyncPendingPunishment.getDefaultInstance());
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments"];</code>
+     * <code>repeated .modl.v1.SyncPendingPunishment recently_started_punishments = 2 [json_name = "recentlyStartedPunishments", deprecated = true];</code>
      */
-    public java.util.List<gg.modl.proto.modl.v1.SyncPendingPunishment.Builder> 
+    @java.lang.Deprecated public java.util.List<gg.modl.proto.modl.v1.SyncPendingPunishment.Builder> 
          getRecentlyStartedPunishmentsBuilderList() {
       return internalGetRecentlyStartedPunishmentsFieldBuilder().getBuilderList();
     }

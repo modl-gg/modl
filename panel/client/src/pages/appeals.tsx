@@ -77,6 +77,7 @@ import { ApiHttpError, describeError, serverErrorMessage } from '@/lib/http-erro
 import { toastFailure } from '@/lib/failure-toast';
 import { isThreadFullError } from '@/lib/public-reply';
 import { ticketAttachmentInput, ticketAttachmentStructs, type UploadedTicketAttachment } from '@/lib/ticket-attachments';
+import { isCompleteVerificationCode, verificationCodeInput } from '@/lib/verification-code';
 import { PublicReplyInput } from '@/components/public/PublicReplyInput';
 
 const BAN_ID_MIN_LENGTH = 6;
@@ -218,6 +219,7 @@ const AppealsPage = () => {
   const [verificationEmailHint, setVerificationEmailHint] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
   const [verificationCodeSent, setVerificationCodeSent] = useState(false);
+  const [verificationCodeLength, setVerificationCodeLength] = useState<number | null>(null);
   const [replyAttachments, setReplyAttachments] = useState<UploadedTicketAttachment[]>([]);
   const [isSendingReply, setIsSendingReply] = useState(false);
   const [appealFormSettings, setAppealFormSettings] = useState<AppealFormSettings | undefined>(undefined);
@@ -457,6 +459,7 @@ const AppealsPage = () => {
     requestVerificationMutation.mutate(appealInfo.id, {
       onSuccess: (result) => {
         setVerificationEmailHint(result.emailHint || verificationEmailHint);
+        setVerificationCodeLength(result.codeLength);
         setVerificationCodeSent(true);
         toast({
           title: t('playerTicket.codeSent'),
@@ -473,7 +476,7 @@ const AppealsPage = () => {
   };
 
   const handleVerifyAppealCode = () => {
-    if (!appealInfo || verificationCode.length !== 6) return;
+    if (!appealInfo || !isCompleteVerificationCode(verificationCode, verificationCodeLength)) return;
     const { id, banId } = appealInfo;
     verifyCodeMutation.mutate({ appealId: id, code: verificationCode }, {
       onSuccess: (result) => {
@@ -981,14 +984,14 @@ const AppealsPage = () => {
                             <Input
                               id="appealVerificationCode"
                               type="text"
-                              placeholder="000000"
+                              placeholder={t('playerTicket.codePlaceholder')}
                               value={verificationCode}
-                              onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                              maxLength={6}
+                              onChange={(e) => setVerificationCode(verificationCodeInput(e.target.value, verificationCodeLength))}
+                              maxLength={verificationCodeLength ?? undefined}
                               className="text-center text-lg tracking-widest"
                             />
                           </div>
-                          <Button onClick={handleVerifyAppealCode} disabled={verifyCodeMutation.isPending || verificationCode.length !== 6} className="w-full">
+                          <Button onClick={handleVerifyAppealCode} disabled={verifyCodeMutation.isPending || !isCompleteVerificationCode(verificationCode, verificationCodeLength)} className="w-full">
                             {verifyCodeMutation.isPending ? t('playerTicket.verifying') : t('playerTicket.verifyCode')}
                           </Button>
                           <Button variant="ghost" size="sm" onClick={handleRequestVerificationCode} disabled={requestVerificationMutation.isPending} className="w-full">

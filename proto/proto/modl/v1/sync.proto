@@ -17,8 +17,14 @@ message SyncRequest {
     (buf.validate.field).repeated.max_items = 10000
   ];
   optional string server_name = 3 [json_name = "serverName"];
-  repeated SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs"];
-  repeated SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs"];
+  repeated SyncChatLogEntry chat_logs = 4 [
+    json_name = "chatLogs",
+    deprecated = true
+  ];
+  repeated SyncCommandLogEntry command_logs = 5 [
+    json_name = "commandLogs",
+    deprecated = true
+  ];
   optional string server_instance_id = 7 [json_name = "serverInstanceId"];
 }
 
@@ -56,7 +62,7 @@ message SyncData {
   reserved 6;
   reserved "migration_task";
   repeated SyncPendingPunishment pending_punishments = 1;
-  repeated SyncPendingPunishment recently_started_punishments = 2;
+  repeated SyncPendingPunishment recently_started_punishments = 2 [deprecated = true];
   repeated SyncModifiedPunishment recently_modified_punishments = 3;
   repeated SyncPlayerNotification player_notifications = 4;
   repeated SyncActiveStaffMember active_staff_members = 5;

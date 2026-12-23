@@ -168,28 +168,4 @@ public interface AccountOrBuilder extends
    * <code>.google.protobuf.Struct data = 8 [json_name = "data"];</code>
    */
   com.google.protobuf.StructOrBuilder getDataOrBuilder();
-
-  /**
-   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
-   */
-  java.util.List<gg.modl.proto.modl.v1.SyncPlayerNotification> 
-      getPlayerNotificationsList();
-  /**
-   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
-   */
-  gg.modl.proto.modl.v1.SyncPlayerNotification getPlayerNotifications(int index);
-  /**
-   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
-   */
-  int getPlayerNotificationsCount();
-  /**
-   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
-   */
-  java.util.List<? extends gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder> 
-      getPlayerNotificationsOrBuilderList();
-  /**
-   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
-   */
-  gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder getPlayerNotificationsOrBuilder(
-      int index);
 }

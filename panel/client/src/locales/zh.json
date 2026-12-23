@@ -154,6 +154,7 @@
     "profileRejected": {
       "displayNameInvalid": "显示名称不能包含控制字符或不可见字符。",
       "displayNameTaken": "其他工作人员已在使用此显示名称。",
+      "displayNameReserved": "此显示名称已被保留。请选择其他名称。",
       "languageUnsupported": "不支持此语言。",
       "dateFormatUnsupported": "不支持此日期格式。"
     },

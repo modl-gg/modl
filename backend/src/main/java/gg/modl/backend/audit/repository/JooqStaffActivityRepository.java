@@ -18,6 +18,7 @@ import gg.modl.backend.player.repository.IssuerConditions;
 import gg.modl.backend.player.repository.IssuerMatch;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.staff.data.StaffNameKey;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketStatus;
 import java.math.BigDecimal;
@@ -27,7 +28,6 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -88,7 +88,7 @@ public class JooqStaffActivityRepository implements StaffActivityRepository {
     @Override
     public int averageResponseMinutesOf(String username, Instant startDate) {
         return unitOfWork.report(() -> averageResponseMinutes(repliedBy(username, startDate)))
-            .getOrDefault(username.toLowerCase(Locale.ROOT), 0);
+            .getOrDefault(StaffNameKey.of(username), 0);
     }
 
     private Map<String, Integer> averageResponseMinutes(Condition replies) {
@@ -197,7 +197,7 @@ public class JooqStaffActivityRepository implements StaffActivityRepository {
 
     private static Condition repliedBy(String username, Instant startDate) {
         return staffRepliesSince(startDate)
-            .and(ColumnLookups.matches(TICKET_REPLIES.AUTHOR_NAME_LOWER, username.toLowerCase(Locale.ROOT)));
+            .and(ColumnLookups.matches(TICKET_REPLIES.AUTHOR_NAME_LOWER, StaffNameKey.of(username)));
     }
 
     private static Condition staffRepliesSince(Instant startDate) {

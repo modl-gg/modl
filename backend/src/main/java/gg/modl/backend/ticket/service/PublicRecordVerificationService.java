@@ -23,7 +23,7 @@ public class PublicRecordVerificationService {
         return record;
     }
 
-    public String sendVerificationCode(Server server, Ticket record) {
+    public VerificationCodeSent sendVerificationCode(Server server, Ticket record) {
         if (!emailCapability.isDeliveryEnabled()) {
             throw new ValidationException("Email verification is not available on this server; open the link you received when you created this record");
         }

@@ -247,9 +247,6 @@ public final class MinecraftPlayerProtoMapper {
         account.punishments().stream()
             .map(MinecraftPlayerProtoMapper::toPunishmentResponse)
             .forEach(builder::addPunishments);
-        @SuppressWarnings("deprecation")
-        Consumer<Struct> legacyNotifications = builder::addPendingNotifications;
-        addNotifications(account.pendingNotifications(), builder::addPlayerNotifications, legacyNotifications);
         if (account.data() != null) {
             builder.setData(legacyStruct(account.data()));
         }

@@ -105,6 +105,7 @@ export function staffTwoFactorLinkFailureOf(code: string | null): StaffTwoFactor
 const PROFILE_REJECTION_KEYS: ReadonlyMap<string, string> = new Map<string, string>([
   ['STAFF_USERNAME_INVALID', 'settings.profileRejected.displayNameInvalid'],
   ['STAFF_USERNAME_TAKEN', 'settings.profileRejected.displayNameTaken'],
+  ['STAFF_USERNAME_RESERVED', 'settings.profileRejected.displayNameReserved'],
   ['PROFILE_LANGUAGE_UNSUPPORTED', 'settings.profileRejected.languageUnsupported'],
   ['PROFILE_DATE_FORMAT_UNSUPPORTED', 'settings.profileRejected.dateFormatUnsupported'],
 ]);

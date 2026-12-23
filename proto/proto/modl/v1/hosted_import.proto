@@ -148,13 +148,16 @@ message HostedImportState {
   HostedImportStatus status = 1;
   string import_id = 2 [json_name = "importId"];
   bool eligible = 3;
-  repeated string blockers = 4;
+  repeated string blockers = 4 [deprecated = true];
   HostedImportPhase phase = 5;
   int64 received_bytes = 6 [json_name = "receivedBytes"];
   int64 total_bytes = 7 [json_name = "totalBytes"];
   int64 phase_done = 8 [json_name = "phaseDone"];
   int64 phase_total = 9 [json_name = "phaseTotal"];
-  string reason_code = 10 [json_name = "reasonCode"];
+  string reason_code = 10 [
+    json_name = "reasonCode",
+    deprecated = true
+  ];
   int64 required_bytes = 11 [json_name = "requiredBytes"];
   string archive_sha256 = 12 [json_name = "archiveSha256"];
   bool can_discard = 13 [json_name = "canDiscard"];

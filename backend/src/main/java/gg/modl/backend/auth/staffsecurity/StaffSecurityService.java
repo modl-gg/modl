@@ -13,6 +13,7 @@ import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.StaffFailures;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
 import java.util.ArrayList;
@@ -70,7 +71,7 @@ public class StaffSecurityService {
     }
 
     private Staff requireResettableStaff(Server server, String staffId) {
-        Staff staff = staffRepository.findById(staffId).orElseThrow(AuthFailures::staffNotFound);
+        Staff staff = staffRepository.findById(staffId).orElseThrow(StaffFailures::staffNotFound);
         if (RoleAuthorization.isSuperAdminEmail(server, staff.getEmail())) {
             throw AuthFailures.ownerAccountProtected();
         }

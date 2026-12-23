@@ -39,8 +39,6 @@ public final class AuthFailures {
     public static final String PASSKEY_REGISTRATION_FAILED = "PASSKEY_REGISTRATION_FAILED";
     public static final String PASSKEY_NOT_RECOGNIZED = "PASSKEY_NOT_RECOGNIZED";
     public static final String PASSKEY_ACCOUNT_NOT_AUTHORIZED = "PASSKEY_ACCOUNT_NOT_AUTHORIZED";
-    public static final String STAFF_NOT_FOUND = "STAFF_NOT_FOUND";
-    public static final String STAFF_NOT_FOUND_MESSAGE = "Staff member not found";
     public static final String LOGIN_LINK_INVALID = "LOGIN_LINK_INVALID";
     public static final String TWO_FACTOR_LINK_INVALID = "TWO_FACTOR_LINK_INVALID";
 
@@ -126,10 +124,6 @@ public final class AuthFailures {
 
     public static ValidationException invitationInvalid() {
         return new ValidationException("Invalid or expired invitation token.", INVITATION_INVALID);
-    }
-
-    public static ResourceNotFoundException staffNotFound() {
-        return new ResourceNotFoundException(STAFF_NOT_FOUND_MESSAGE, STAFF_NOT_FOUND);
     }
 
     public static UnauthorizedException loginLinkInvalid() {

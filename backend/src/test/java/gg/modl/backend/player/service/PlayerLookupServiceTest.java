@@ -1,11 +1,9 @@
 package gg.modl.backend.player.service;
 
-import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.PublicUrls;
-import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.player.data.PlayerNoteKind;
@@ -92,7 +90,6 @@ class PlayerLookupServiceTest {
             playerService,
             accountLinkingService,
             urls,
-            new PlayerNotificationLinks(urls),
             new MinecraftPunishmentViews(statusCalculator,
                 new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), urls)),
             Clock.fixed(NOW, ZoneOffset.UTC)
@@ -102,31 +99,12 @@ class PlayerLookupServiceTest {
 
     @Test
     void getPlayerByUuidLowercasesUuidBeforeQueryingPlayerRepository() {
-        when(playerRepository.findByMinecraftUuid("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", PlayerParts.values()))
+        when(playerRepository.findByMinecraftUuid("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", PlayerLookupFixture.PROFILE_PARTS))
             .thenReturn(Optional.empty());
 
         service.getPlayerByUuid(server, "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE", null, null);
 
-        verify(playerRepository).findByMinecraftUuid("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", PlayerParts.values());
-    }
-
-    @Test
-    void theProfileDeliversPendingTicketNotificationsWithAnAbsoluteTicketLink() {
-        PlayerNotification stored = new PlayerNotification("n-1", "TICKET_REPLY", "Staff replied",
-            Map.of("ticketId", "T-1", PlayerNotificationLinks.TICKET_PATH, "/ticket/T-1?key=abc"), Instant.ofEpochMilli(5_000L));
-        Player player = Player.builder()
-            .id("player-id")
-            .minecraftUuid(UUID.randomUUID())
-            .usernames(List.of(new UsernameEntry("Byteful", Instant.ofEpochMilli(1_000L))))
-            .pendingNotifications(List.of(stored))
-            .build();
-
-        PlayerAccountView profile = service.toPlayerProfile(server, player, PunishmentTypeLookup.ofLiveTypes(Map.of()), null, null);
-
-        assertEquals(new PlayerNotificationView("n-1", "TICKET_REPLY", "Staff replied", 5_000L,
-            player.getMinecraftUuid().toString(),
-            Map.of("ticketId", "T-1", PlayerNotificationLinks.TICKET_URL, PANEL + "/ticket/T-1?key=abc")),
-            profile.pendingNotifications().getFirst());
+        verify(playerRepository).findByMinecraftUuid("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", PlayerLookupFixture.PROFILE_PARTS);
     }
 
     @Test
@@ -268,7 +246,7 @@ class PlayerLookupServiceTest {
         when(accountLinkingService.linkableAddresses("self")).thenReturn(List.of("203.0.113.7"));
         when(playerRepository.findRecentByIps(List.of("203.0.113.7"), "self", 20))
             .thenReturn(new AddressSharers(List.of(first, second), true));
-        when(playerRepository.findByIds(List.of("second"), PlayerParts.values())).thenReturn(List.of(second));
+        when(playerRepository.findByIds(List.of("second"), PlayerLookupFixture.PROFILE_PARTS)).thenReturn(List.of(second));
 
         LinkedAccountsResult.Found found =
             (LinkedAccountsResult.Found) service.getLinkedAccounts(server, uuid.toString(), 2, 1);
@@ -276,7 +254,7 @@ class PlayerLookupServiceTest {
         assertEquals(2, found.totalCount().intValue());
         assertTrue(found.truncated());
         assertEquals("second", found.linkedAccounts().getFirst().id());
-        verify(playerRepository).findByIds(List.of("second"), PlayerParts.values());
+        verify(playerRepository).findByIds(List.of("second"), PlayerLookupFixture.PROFILE_PARTS);
     }
 
     @Test
@@ -289,7 +267,7 @@ class PlayerLookupServiceTest {
         when(playerRepository.findByMinecraftUuid(uuid.toString(), PlayerParts.LINKS)).thenReturn(Optional.of(player));
         when(accountLinkingService.linkableAddresses("self")).thenReturn(List.of());
         when(playerRepository.findByMinecraftUuids(List.of(storedUuid.toString()))).thenReturn(List.of(stored));
-        when(playerRepository.findByIds(List.of("stored"), PlayerParts.values())).thenReturn(List.of(stored));
+        when(playerRepository.findByIds(List.of("stored"), PlayerLookupFixture.PROFILE_PARTS)).thenReturn(List.of(stored));
 
         LinkedAccountsResult.Found found =
             (LinkedAccountsResult.Found) service.getLinkedAccounts(server, uuid.toString(), null, null);

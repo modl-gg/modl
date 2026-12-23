@@ -1,6 +1,5 @@
 package gg.modl.backend.staff.controller;
 
-import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
@@ -9,6 +8,7 @@ import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.StaffFailures;
 import gg.modl.backend.staff.dto.request.AssignMinecraftPlayerRequest;
 import gg.modl.backend.staff.dto.request.InviteStaffRequest;
 import gg.modl.backend.staff.dto.response.InviteResultResponse;
@@ -64,7 +64,7 @@ public class PanelStaffController {
                 return ResponseEntity.ok(
                     PanelStaffProtoMapper.toStaffMutationResponse("Role updated successfully.", staff));
             })
-            .orElseThrow(AuthFailures::staffNotFound);
+            .orElseThrow(StaffFailures::staffNotFound);
     }
 
     @DeleteMapping("/{id}")
@@ -82,7 +82,7 @@ public class PanelStaffController {
             return ResponseEntity.ok(
                 PanelStaffProtoMapper.toStaffMutationResponse("Removed successfully.", null));
         }
-        throw AuthFailures.staffNotFound();
+        throw StaffFailures.staffNotFound();
     }
 
     @PostMapping("/invite")
@@ -139,7 +139,7 @@ public class PanelStaffController {
                     : "Minecraft player assigned successfully";
                 return ResponseEntity.ok(PanelStaffProtoMapper.toStaffMutationResponse(message, staff));
             })
-            .orElseThrow(AuthFailures::staffNotFound);
+            .orElseThrow(StaffFailures::staffNotFound);
     }
 
     private void invalidateStaff(Server server) {

@@ -25,6 +25,7 @@ import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.SupportedLanguages;
+import gg.modl.backend.staff.StaffFailures;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.service.StaffLookupCache;
 import gg.modl.backend.staff.service.StaffProfileService;
@@ -147,7 +148,7 @@ public class PanelAuthController {
                 return superAdminProfileResponse(email, SuperAdminStaffSynthesizer.SUPER_ADMIN_USERNAME,
                     SupportedLanguages.DEFAULT, Staff.DEFAULT_DATE_FORMAT);
             }
-            throw AuthFailures.staffNotFound();
+            throw StaffFailures.staffNotFound();
         }
         return staffProfileResponse(server, result.get(), isSuperAdmin);
     }
@@ -204,7 +205,7 @@ public class PanelAuthController {
                 SupportedLanguages.DEFAULT, Staff.DEFAULT_DATE_FORMAT).toBuilder().setSecondFactorState(state).build());
         }
 
-        throw AuthFailures.staffNotFound();
+        throw StaffFailures.staffNotFound();
     }
 
     @GetMapping("/sessions")

@@ -6,7 +6,6 @@ import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_MODIFICATIONS;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_NOTES;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_TICKETS;
 
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.database.JsonColumns;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.PunishmentEvidenceRecord;
@@ -18,17 +17,18 @@ import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentData;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.PunishmentState;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
+import gg.modl.backend.staff.data.StaffNameKey;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -46,7 +46,7 @@ final class PunishmentRows {
         row.setPlayerId(TextLimits.require(PUNISHMENTS.PLAYER_ID, playerId));
         row.setTypeOrdinal(punishment.getTypeOrdinal());
         row.setIssuerName(TextLimits.requireIfPresent(PUNISHMENTS.ISSUER_NAME, punishment.getIssuerName()));
-        row.setIssuerNameLower(TextLimits.requireIfPresent(PUNISHMENTS.ISSUER_NAME_LOWER, lowerCase(punishment.getIssuerName())));
+        row.setIssuerNameLower(TextLimits.requireIfPresent(PUNISHMENTS.ISSUER_NAME_LOWER, StaffNameKey.ofNullable(punishment.getIssuerName())));
         row.setIssuerId(TextLimits.requireIfPresent(PUNISHMENTS.ISSUER_ID, punishment.getIssuerId()));
         row.setIssuerKind(TextLimits.require(PUNISHMENTS.ISSUER_KIND, punishment.getIssuerKind().name()));
         row.setIssuedAt(punishment.getIssued());
@@ -185,11 +185,6 @@ final class PunishmentRows {
             .filter(Objects::nonNull)
             .max(Comparator.naturalOrder())
             .orElse(null);
-    }
-
-    @Nullable
-    static String lowerCase(@Nullable String value) {
-        return value == null ? null : value.toLowerCase(Locale.ROOT);
     }
 
     @Nullable

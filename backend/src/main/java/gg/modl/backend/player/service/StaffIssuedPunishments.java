@@ -3,9 +3,9 @@ package gg.modl.backend.player.service;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.repository.IssuerCount;
 import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.staff.data.StaffNameKey;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -43,6 +43,6 @@ public final class StaffIssuedPunishments {
     }
 
     private static String normalized(String name) {
-        return name.strip().toLowerCase(Locale.ROOT);
+        return StaffNameKey.of(name.strip());
     }
 }

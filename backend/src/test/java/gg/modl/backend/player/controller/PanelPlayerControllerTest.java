@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
+import gg.modl.backend.infrastructure.web.CanonicalUuidBinding;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
@@ -212,15 +213,18 @@ class PanelPlayerControllerTest {
     }
 
     @Test
-    void aMalformedPlayerUuidInThePathIsABadRequestThatReachesNoService() throws Exception {
+    void aMalformedOrNonCanonicalPlayerUuidInThePathIsABadRequestThatReachesNoService() throws Exception {
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller)
-            .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()))
+            .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()), new CanonicalUuidBinding())
             .defaultRequest(get("/").requestAttr(RequestAttribute.SERVER, server))
             .build();
 
-        mvc.perform(get(RESTMappingV1.PANEL_PLAYERS + "/not-a-uuid"))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.code").value("INVALID_ARGUMENT"));
+        for (String uuid : List.of("not-a-uuid", "1-1-1-1-1")) {
+            mvc.perform(get(RESTMappingV1.PANEL_PLAYERS + "/" + uuid))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_ARGUMENT"))
+                .andExpect(jsonPath("$.message").value("A valid player UUID is required"));
+        }
 
         verifyNoInteractions(players);
     }

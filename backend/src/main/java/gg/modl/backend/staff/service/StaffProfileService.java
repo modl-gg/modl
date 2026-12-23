@@ -66,7 +66,7 @@ public class StaffProfileService {
             return null;
         }
         if (ReservedStaffNames.isReservedFor(newUsername, UsernameHolder.of(server, staff.getEmail()))) {
-            throw new ValidationException(ReservedStaffNames.RESERVED_MESSAGE);
+            throw new ValidationException(ReservedStaffNames.RESERVED_MESSAGE, ReservedStaffNames.RESERVED_CODE);
         }
         if (staffRepository.existsByUsernameExcludingId(newUsername, staff.requireId())) {
             throw new ConflictException("Username already in use", StaffUsernames.TAKEN_CODE);

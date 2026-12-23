@@ -1,12 +1,12 @@
 package gg.modl.backend.ticket.util;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.staff.data.StaffNameKey;
 import org.jspecify.annotations.Nullable;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 public final class TicketAssigneeUtil {
@@ -64,7 +64,7 @@ public final class TicketAssigneeUtil {
             return null;
         }
 
-        return trimmed.toLowerCase(Locale.ROOT);
+        return StaffNameKey.of(trimmed);
     }
 
     public static String toDisplayString(@Nullable List<String> assignedTo) {

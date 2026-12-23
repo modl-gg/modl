@@ -38,6 +38,7 @@ import gg.modl.backend.ticket.service.TicketAccessKeys;
 import gg.modl.backend.ticket.service.TicketEmailVerificationService;
 import gg.modl.backend.ticket.service.TicketPublicLinks;
 import gg.modl.backend.ticket.service.TicketResponseAssembler;
+import gg.modl.backend.ticket.service.VerificationCodeSent;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
@@ -182,12 +183,13 @@ class PublicAppealControllerTest {
     void requestVerificationSendsCodeAndReturnsEmailHint() throws Exception {
         Ticket appeal = appealWithContactEmail();
         when(appealService.getAppealRaw(server, "APPEAL-1")).thenReturn(Optional.of(appeal));
-        when(verificationService.sendVerificationCode(server, appeal)).thenReturn("p***@example.com");
+        when(verificationService.sendVerificationCode(server, appeal)).thenReturn(new VerificationCodeSent("p***@example.com", 6));
 
         mockMvc.perform(post(RESTMappingV1.PUBLIC_APPEALS + "/APPEAL-1/request-verification"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.success").value(true))
-            .andExpect(jsonPath("$.emailHint").value("p***@example.com"));
+            .andExpect(jsonPath("$.emailHint").value("p***@example.com"))
+            .andExpect(jsonPath("$.codeLength").value(6));
     }
 
     @Test

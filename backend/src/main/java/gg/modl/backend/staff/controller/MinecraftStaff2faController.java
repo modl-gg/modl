@@ -1,9 +1,9 @@
 package gg.modl.backend.staff.controller;
 
-import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.StaffFailures;
 import gg.modl.backend.staff.service.StaffTwoFactorService;
 import jakarta.servlet.http.HttpServletRequest;
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
@@ -34,7 +34,7 @@ public class MinecraftStaff2faController {
         Server server = RequestUtil.getRequestServer(httpRequest);
         StaffTwoFactorService.TwoFactorTokenResult tokenResult = staffTwoFactorService
             .generateToken(server, request.minecraftUuid(), request.ip())
-            .orElseThrow(AuthFailures::staffNotFound);
+            .orElseThrow(StaffFailures::staffNotFound);
 
         return ResponseEntity.ok(Map.of(
             "token", tokenResult.token(),

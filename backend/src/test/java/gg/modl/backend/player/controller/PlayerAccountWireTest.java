@@ -29,7 +29,6 @@ import gg.modl.proto.modl.v1.PunishmentModification;
 import gg.modl.proto.modl.v1.PunishmentNote;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import gg.modl.proto.modl.v1.ReportEntry;
-import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import gg.modl.proto.modl.v1.UsernameEntry;
 import java.time.Instant;
 import java.util.List;
@@ -40,9 +39,7 @@ import org.junit.jupiter.api.Test;
 class PlayerAccountWireTest {
     private static final String UUID = PlayerLookupFixture.PLAYER_UUID.toString();
     private static final Instant NOW = PlayerLookupFixture.NOW;
-    private static final Map<String, Object> DELIVERED_NOTIFICATION = Map.of("id", "n-1", "type", "ticket_reply",
-        "message", "Staff replied", "timestamp", 10_000L, "targetPlayerUuid", UUID,
-        "data", Map.of("ticketId", "T-1", "ticketUrl", PlayerLookupFixture.PANEL + "/ticket/T-1?key=abc"));
+    private static final Set<String> ACCOUNT_FIELDS_NEVER_SENT = Set.of("pending_notifications");
     private static final Set<String> PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS =
         Set.of("player_uuid", "player_username", "duration", "silent");
     private static final Set<String> ADDRESS_FIELDS_NEVER_SENT = Set.of("ip_address", "vpn_status");
@@ -63,7 +60,7 @@ class PlayerAccountWireTest {
 
         assertEquals(expectedProfile(), response);
         assertEveryFieldSet(response, Set.of());
-        assertEveryFieldSet(response.getProfile(), Set.of());
+        assertEveryFieldSet(response.getProfile(), ACCOUNT_FIELDS_NEVER_SENT);
         assertEveryFieldSet(response.getProfile().getUsernames(0), Set.of());
         assertEveryFieldSet(response.getProfile().getNotes(0), Set.of());
         assertEveryFieldSet(response.getProfile().getIpAddresses(0), ADDRESS_FIELDS_NEVER_SENT);
@@ -116,7 +113,6 @@ class PlayerAccountWireTest {
         assertEquals("Current", entry.getReportedPlayerName());
     }
 
-    @SuppressWarnings("deprecation")
     private static PlayerProfileResponse expectedProfile() {
         return PlayerProfileResponse.newBuilder()
             .setStatus(200)
@@ -148,14 +144,6 @@ class PlayerAccountWireTest {
                 .addPunishments(unstartedResponse())
                 .addPunishments(runningResponse())
                 .addPunishments(expiredResponse())
-                .addPendingNotifications(legacyStruct(DELIVERED_NOTIFICATION))
-                .addPlayerNotifications(SyncPlayerNotification.newBuilder()
-                    .setId("n-1")
-                    .setType("ticket_reply")
-                    .setMessage("Staff replied")
-                    .setTimestamp(10_000L)
-                    .setTargetPlayerUuid(UUID)
-                    .setData(legacyStruct(Map.of("ticketId", "T-1", "ticketUrl", PlayerLookupFixture.PANEL + "/ticket/T-1?key=abc"))))
                 .setData(legacyStruct(Map.of("skinHash", "abc123"))))
             .build();
     }

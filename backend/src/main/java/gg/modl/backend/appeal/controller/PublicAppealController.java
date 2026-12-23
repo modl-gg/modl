@@ -14,6 +14,7 @@ import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.backend.ticket.service.PublicRecordAccessService;
 import gg.modl.backend.ticket.service.PublicRecordVerificationService;
+import gg.modl.backend.ticket.service.VerificationCodeSent;
 import gg.modl.proto.modl.v1.AddAppealReplyRequest;
 import gg.modl.proto.modl.v1.AddPublicAppealReplyResponse;
 import gg.modl.proto.modl.v1.CreateAppealRequest;
@@ -95,8 +96,8 @@ public class PublicAppealController {
         Server server = RequestUtil.getRequestServer(request);
         Ticket appeal = recordVerificationService.requireVerifiableRecord(appealService.getAppealRaw(server, id).orElse(null));
 
-        String emailHint = recordVerificationService.sendVerificationCode(server, appeal);
-        return ResponseEntity.ok(PublicVerificationProtoMapper.toRequestVerificationResponse(emailHint));
+        VerificationCodeSent sent = recordVerificationService.sendVerificationCode(server, appeal);
+        return ResponseEntity.ok(PublicVerificationProtoMapper.toRequestVerificationResponse(sent));
     }
 
     @PostMapping("/{id}/verify")

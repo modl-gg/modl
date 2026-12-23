@@ -39,4 +39,15 @@ public interface PublicTicketVerificationRequestResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getEmailHintBytes();
+
+  /**
+   * <code>optional int32 code_length = 4 [json_name = "codeLength"];</code>
+   * @return Whether the codeLength field is set.
+   */
+  boolean hasCodeLength();
+  /**
+   * <code>optional int32 code_length = 4 [json_name = "codeLength"];</code>
+   * @return The codeLength.
+   */
+  int getCodeLength();
 }

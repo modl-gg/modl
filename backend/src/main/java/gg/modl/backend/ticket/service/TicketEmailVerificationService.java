@@ -43,7 +43,7 @@ public class TicketEmailVerificationService {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public String sendVerificationCode(Server server, Ticket ticket) {
+    public VerificationCodeSent sendVerificationCode(Server server, Ticket ticket) {
         String email = resolveDeliverableEmail(ticket);
         if (email == null) {
             log.warn("Skipping ticket verification email for {} due to a missing or invalid contact email", ticket.getId());
@@ -77,7 +77,7 @@ public class TicketEmailVerificationService {
             throw new ExternalServiceException("Failed to send verification email", e);
         }
 
-        return EmailAddressUtil.mask(email);
+        return new VerificationCodeSent(EmailAddressUtil.mask(email), CODE_LENGTH);
     }
 
     private Optional<VerificationFailures> spentFailureBudget(String ticketId, Instant now) {

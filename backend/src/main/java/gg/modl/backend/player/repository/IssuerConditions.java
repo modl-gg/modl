@@ -4,9 +4,9 @@ import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 
 import gg.modl.backend.database.ColumnLookups;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.staff.data.StaffNameKey;
 import java.util.Collection;
 import java.util.List;
-import java.util.Locale;
 import org.jooq.Condition;
 import org.jspecify.annotations.Nullable;
 
@@ -31,7 +31,7 @@ public final class IssuerConditions {
     }
 
     private static Condition byName(Collection<String> names) {
-        List<String> lowered = names.stream().map(name -> name.toLowerCase(Locale.ROOT)).toList();
+        List<String> lowered = names.stream().map(StaffNameKey::of).toList();
         return ColumnLookups.matchesAny(PUNISHMENTS.ISSUER_NAME_LOWER, lowered);
     }
 

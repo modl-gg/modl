@@ -68,7 +68,7 @@ export const ConsolePatterns = {
   statWipeExecuted: /Executed (\d+) stat-wipe command\(s\) for (\w+) \(punishment: ([\w-]+)\)/,
   statWipeCommandRefused: /Stat-wipe command '.+' is unknown or was refused; check stat-wipe-commands in server-features\.yml/,
   statWipeNotDone:
-    /\[stat-wipe\] (?:Failed for \S+(?:; it stays pending without keeping the player out|, will retry at the player's next login)|Failed to acknowledge for \S+: |Skipped a stat wipe with an invalid player id)|Refused a stat wipe(?: with an invalid punishment id|: the player name is not safe to put in a console command)|No stat-wipe-commands configured/,
+    /\[stat-wipe\] (?:Failed for \S+(?:; it stays pending without keeping the player out|, will retry at the player's next login)|Failed to acknowledge for \S+: |Skipped a stat wipe with an invalid player id|Ignored a stat wipe for an invalid player id from the modl network)|Refused a stat wipe(?: with an invalid punishment id|: the player name is not safe to put in a console command)|No stat-wipe-commands configured/,
   realtimeHandshakeTimeout: /\[Realtime\] No answer from the backend within \d+s; reconnecting/,
   realtimeEnded:
     /\[Realtime\] The modl server ended live updates \([^)]+\); this server falls back to periodic sync until the plugin restarts\./,
@@ -190,7 +190,16 @@ export const HostedImportErrors = {
   linkNotAllowed: "IMPORT_LINK_NOT_ALLOWED",
   uploadOffset: "IMPORT_UPLOAD_OFFSET",
   active: "IMPORT_ACTIVE",
-  alreadyImported: "ALREADY_IMPORTED",
+} as const;
+
+export const HostedImportBlockers = {
+  alreadyImported: "HOSTED_IMPORT_BLOCKER_ALREADY_IMPORTED",
+} as const;
+
+export const HostedImportReasons = {
+  archiveUnreadable: /^HOSTED_IMPORT_REASON_ARCHIVE_(?:NOT_ZIP|DAMAGED|INCOMPLETE)$/,
+  archiveChecksum: /^HOSTED_IMPORT_REASON_ARCHIVE_CHECKSUM$/,
+  archiveFormat: /^HOSTED_IMPORT_REASON_ARCHIVE_FORMAT$/,
 } as const;
 
 export const ImportMessages = {

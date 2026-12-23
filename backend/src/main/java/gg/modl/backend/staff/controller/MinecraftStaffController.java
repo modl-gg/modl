@@ -1,11 +1,11 @@
 package gg.modl.backend.staff.controller;
 
-import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.StaffFailures;
 import gg.modl.backend.staff.dto.response.MinecraftStaffPermissionsResponse;
 import gg.modl.backend.staff.dto.response.MinecraftStaffSummaryResponse;
 import gg.modl.backend.staff.service.MinecraftStaffService;
@@ -69,7 +69,7 @@ public class MinecraftStaffController {
             MinecraftIssuer.of(request.issuerId(), request.console()));
 
         if (!staffService.updateMinecraftStaffRole(server, id, request.role(), performer)) {
-            throw AuthFailures.staffNotFound();
+            throw StaffFailures.staffNotFound();
         }
 
         return ResponseEntity.ok(Map.of(
@@ -86,7 +86,7 @@ public class MinecraftStaffController {
         Server server = RequestUtil.getRequestServer(httpRequest);
 
         if (!staffService.markStaffDisconnected(server, request.minecraftUuid())) {
-            throw AuthFailures.staffNotFound();
+            throw StaffFailures.staffNotFound();
         }
 
         return ResponseEntity.ok(Map.of(

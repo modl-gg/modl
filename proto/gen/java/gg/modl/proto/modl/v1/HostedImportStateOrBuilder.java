@@ -40,28 +40,36 @@ public interface HostedImportStateOrBuilder extends
   boolean getEligible();
 
   /**
-   * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+   *     See modl/v1/hosted_import.proto;l=150
    * @return A list containing the blockers.
    */
-  java.util.List<java.lang.String>
+  @java.lang.Deprecated java.util.List<java.lang.String>
       getBlockersList();
   /**
-   * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+   *     See modl/v1/hosted_import.proto;l=150
    * @return The count of blockers.
    */
-  int getBlockersCount();
+  @java.lang.Deprecated int getBlockersCount();
   /**
-   * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+   *     See modl/v1/hosted_import.proto;l=150
    * @param index The index of the element to return.
    * @return The blockers at the given index.
    */
-  java.lang.String getBlockers(int index);
+  @java.lang.Deprecated java.lang.String getBlockers(int index);
   /**
-   * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+   *     See modl/v1/hosted_import.proto;l=150
    * @param index The index of the value to return.
    * @return The bytes of the blockers at the given index.
    */
-  com.google.protobuf.ByteString
+  @java.lang.Deprecated com.google.protobuf.ByteString
       getBlockersBytes(int index);
 
   /**
@@ -100,15 +108,19 @@ public interface HostedImportStateOrBuilder extends
   long getPhaseTotal();
 
   /**
-   * <code>string reason_code = 10 [json_name = "reasonCode"];</code>
+   * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
+   * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
+   *     See modl/v1/hosted_import.proto;l=156
    * @return The reasonCode.
    */
-  java.lang.String getReasonCode();
+  @java.lang.Deprecated java.lang.String getReasonCode();
   /**
-   * <code>string reason_code = 10 [json_name = "reasonCode"];</code>
+   * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
+   * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
+   *     See modl/v1/hosted_import.proto;l=156
    * @return The bytes for reasonCode.
    */
-  com.google.protobuf.ByteString
+  @java.lang.Deprecated com.google.protobuf.ByteString
       getReasonCodeBytes();
 
   /**

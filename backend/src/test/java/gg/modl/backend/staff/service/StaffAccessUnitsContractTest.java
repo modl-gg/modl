@@ -212,7 +212,7 @@ class StaffAccessUnitsContractTest {
 
             Staff joined = access.invitationService.acceptInvitation(server, TOKEN, null);
 
-            assertThat(joined.getUsername()).isEqualTo("a".repeat(63) + "1");
+            assertThat(joined.getUsername()).isEqualTo("a".repeat(62) + "_2");
         }
     }
 
@@ -347,7 +347,7 @@ class StaffAccessUnitsContractTest {
             assertThat(outcome).isEqualTo(MinecraftLinkOutcome.LINKED);
             assertThat(access.ports.staff().findByAssignedMinecraftUuid(MINECRAFT_UUID)).get().satisfies(owner -> {
                 assertThat(owner.getEmail()).isEqualTo(OWNER_EMAIL);
-                assertThat(owner.getUsername()).isEqualTo("Admin1");
+                assertThat(owner.getUsername()).isEqualTo("Admin_2");
                 assertThat(owner.getRoleId()).isEqualTo(RoleAuthorization.SUPER_ADMIN_ROLE_ID);
             });
             assertThat(access.minecraftStaffService.linkOwnMinecraftAccount(server, EMAIL, MINECRAFT_UUID, "Other"))
@@ -508,9 +508,9 @@ class StaffAccessUnitsContractTest {
             Fixture access = fixture(database);
 
             assertThat(access.staffService.createInvitedStaff(server, "admin@guild.example", "helper"))
-                .get().extracting(Staff::getUsername).isEqualTo("admin1");
+                .get().extracting(Staff::getUsername).isEqualTo("admin_2");
             assertThat(access.staffService.createInvitedStaff(server, "console@guild.example", "helper"))
-                .get().extracting(Staff::getUsername).isEqualTo("console1");
+                .get().extracting(Staff::getUsername).isEqualTo("console_2");
         }
     }
 

@@ -13,10 +13,10 @@ export interface HostedImportState {
   importId: string;
   phase: string;
   eligible: boolean;
-  blockers: string[];
+  blockedBy: string[];
   receivedBytes: number;
   phaseDone: number;
-  reasonCode: string;
+  reason: string;
 }
 
 function parseState(json: unknown): HostedImportState {
@@ -25,10 +25,10 @@ function parseState(json: unknown): HostedImportState {
     importId: jsonString(json, "importId") ?? "",
     phase: jsonString(json, "phase") ?? "",
     eligible: jsonField(json, "eligible") === true,
-    blockers: jsonArray(json, "blockers").filter((blocker): blocker is string => typeof blocker === "string"),
+    blockedBy: jsonArray(json, "blockedBy").filter((blocker): blocker is string => typeof blocker === "string"),
     receivedBytes: Number(jsonField(json, "receivedBytes") ?? 0),
     phaseDone: Number(jsonField(json, "phaseDone") ?? 0),
-    reasonCode: jsonString(json, "reasonCode") ?? "",
+    reason: jsonString(json, "reason") ?? "",
   };
 }
 

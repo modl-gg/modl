@@ -2,6 +2,7 @@ package gg.modl.backend.ticket.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
+import gg.modl.backend.ticket.service.VerificationCodeSent;
 import gg.modl.proto.modl.v1.PublicTicketVerificationRequestResponse;
 import gg.modl.proto.modl.v1.PublicTicketVerificationResponse;
 import gg.modl.proto.modl.v1.TicketVerificationRequiredResponse;
@@ -20,11 +21,12 @@ public final class PublicVerificationProtoMapper {
             .build();
     }
 
-    public static PublicTicketVerificationRequestResponse toRequestVerificationResponse(String emailHint) {
+    public static PublicTicketVerificationRequestResponse toRequestVerificationResponse(VerificationCodeSent sent) {
         return PublicTicketVerificationRequestResponse.newBuilder()
             .setSuccess(true)
             .setMessage("Verification code sent")
-            .setEmailHint(stringValue(emailHint))
+            .setEmailHint(stringValue(sent.emailHint()))
+            .setCodeLength(sent.codeLength())
             .build();
     }
 

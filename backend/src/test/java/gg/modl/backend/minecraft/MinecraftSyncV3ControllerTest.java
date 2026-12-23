@@ -139,6 +139,7 @@ class MinecraftSyncV3ControllerTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     void v3SyncIgnoresLogsAnOlderPluginStillSends() throws Exception {
         when(minecraftSyncService.sync(same(server), any(), any(), eq("hub"))).thenReturn(new SyncResult(
             "2026-05-12T00:00:01Z",

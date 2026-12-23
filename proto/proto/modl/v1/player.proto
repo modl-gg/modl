@@ -64,7 +64,9 @@ message Account {
     deprecated = true
   ];
   google.protobuf.Struct data = 8;
-  repeated SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];
+
+  reserved 9;
+  reserved "player_notifications";
 }
 
 message SyncPlayerNotification {

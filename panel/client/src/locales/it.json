@@ -154,6 +154,7 @@
     "profileRejected": {
       "displayNameInvalid": "Un nome visualizzato non può contenere caratteri di controllo o invisibili.",
       "displayNameTaken": "Un altro membro dello staff usa già questo nome visualizzato.",
+      "displayNameReserved": "Questo nome visualizzato è riservato. Scegline un altro.",
       "languageUnsupported": "Questa lingua non è supportata.",
       "dateFormatUnsupported": "Questo formato data non è supportato."
     },
