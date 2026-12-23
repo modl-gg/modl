@@ -82,6 +82,30 @@ class TermRulesTest {
     }
 
     @Test
+    void decorativeMarksDoNotSplitWordsOfScriptsThatKeepTheirMarks() {
+        ChatRuleEngine engine = compile(withTerms(terms("words", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD,
+                LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "\u3070\u304b", "\u0915\u093e\u0932\u093e", "\u0e04\u0e27\u0e22")));
+
+        for (String message : Arrays.asList("\u3070\u0334\u304b", "\u3070\u0301\u304b\u0301", "\u0915\u093e\u0332\u0932\u093e",
+                "\u0e04\u0334\u0e27\u0e22")) {
+            assertTrue(evaluate(engine, message).blocks(), message);
+        }
+        assertFalse(evaluate(engine, "\u306f\u0334\u304b").blocks());
+    }
+
+    @Test
+    void excludedPrecompositionsMatchTheirNormalForm() {
+        ChatRuleEngine precomposed = compile(withTerms(terms("words", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD,
+                LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "\u0958\u093e\u0932")));
+        ChatRuleEngine normalForm = compile(withTerms(terms("words", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD,
+                LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "\u0915\u093c\u093e\u0932")));
+
+        assertTrue(evaluate(precomposed, "\u0915\u093c\u093e\u0932").blocks());
+        assertTrue(evaluate(normalForm, "\u0958\u093e\u0932").blocks());
+        assertFalse(evaluate(normalForm, "\u0915\u093e\u0932").blocks());
+    }
+
+    @Test
     void aMentionIsNotALeetSpelling() {
         ChatRuleEngine engine = compile(withTerms(terms("words", LiveMatchMode.LIVE_MATCH_MODE_PREFIX,
                 LiveRuleAction.LIVE_RULE_ACTION_FLAG, "abo")));

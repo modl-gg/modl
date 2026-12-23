@@ -67,6 +67,24 @@ class GenerateUnicodeTablesTest {
     }
 
     @Test
+    fun aMarkKeepsOnlyTheScriptsItBelongsTo() {
+        val tables = NormalizationTables.build(UnicodeCharacterDatabase.parse(FILES))
+
+        assertTrue(scriptSet(tables, 0x3099).any { it != 0L })
+        assertTrue(scriptSet(tables, 0x0334).all { it == 0L })
+        assertTrue(scriptSet(tables, 0x3099).zip(scriptSet(tables, 0x304B)).any { (mark, base) -> mark and base != 0L })
+        assertTrue(scriptSet(tables, 0x3099).zip(scriptSet(tables, 0x4E00)).all { (mark, base) -> mark and base == 0L })
+    }
+
+    @Test
+    fun excludedPrecompositionsAlwaysDecompose() {
+        val tables = NormalizationTables.build(UnicodeCharacterDatabase.parse(FILES))
+
+        assertArrayEquals(intArrayOf(0x0915, 0x093C), tables.folds[0x0958])
+        assertNull(tables.folds[0x0929])
+    }
+
+    @Test
     fun skeletonsMapOnlyForeignLettersOntoAscii() {
         val tables = NormalizationTables.build(UnicodeCharacterDatabase.parse(FILES))
 
@@ -84,8 +102,9 @@ class GenerateUnicodeTablesTest {
         assertEquals(NormalizationTables.CLASS_LETTER, tables.properties['a'.code] and mask)
         assertEquals(NormalizationTables.CLASS_DIGIT, tables.properties['1'.code] and mask)
         assertEquals(NormalizationTables.CLASS_SEPARATOR, tables.properties[' '.code] and mask)
-        assertEquals(NormalizationTables.CLASS_LETTER, tables.properties[0x0301] and mask)
-        assertEquals(NormalizationTables.CLASS_LETTER, tables.properties[0x093E] and mask)
+        assertEquals(NormalizationTables.CLASS_MARK, tables.properties[0x0301] and mask)
+        assertEquals(NormalizationTables.CLASS_MARK, tables.properties[0x093E] and mask)
+        assertEquals(NormalizationTables.CLASS_SEPARATOR, tables.properties[0x034F] and mask)
         assertEquals(NormalizationTables.EVERY_SCRIPT, tables.properties['1'.code] shr NormalizationTables.SCRIPT_SHIFT)
         assertTrue(tables.properties['a'.code] shr NormalizationTables.SCRIPT_SHIFT != tables.properties[0x0430] shr NormalizationTables.SCRIPT_SHIFT)
     }
@@ -116,6 +135,9 @@ class GenerateUnicodeTablesTest {
         assertThrows<GradleException> { UnicodeSource.readPinned(directory, checksums() - UnicodeSource.CASE_FOLDING) }
     }
 
+    private fun scriptSet(tables: NormalizationTables, codePoint: Int): LongArray =
+        tables.scriptSets[tables.properties[codePoint] ushr NormalizationTables.SCRIPT_SHIFT]
+
     private fun store(source: UnicodeSource, text: String) {
         GZIPOutputStream(directory.resolve(source.storedName).outputStream()).use { it.write(text.toByteArray()) }
     }
@@ -140,9 +162,16 @@ class GenerateUnicodeTablesTest {
                 "00C9;LATIN CAPITAL LETTER E WITH ACUTE;Lu;0;L;0045 0301;;;;N;;;;00E9;",
                 "0131;LATIN SMALL LETTER DOTLESS I;Ll;0;L;;;;;N;;;0049;;0049",
                 "0301;COMBINING ACUTE ACCENT;Mn;230;NSM;;;;;N;;;;;",
+                "0334;COMBINING TILDE OVERLAY;Mn;1;NSM;;;;;N;;;;;",
+                "034F;COMBINING GRAPHEME JOINER;Mn;0;NSM;;;;;N;;;;;",
                 "0430;CYRILLIC SMALL LETTER A;Ll;0;L;;;;;N;;;0410;;0410",
                 "0436;CYRILLIC SMALL LETTER ZHE;Ll;0;L;;;;;N;;;0416;;0416",
+                "0915;DEVANAGARI LETTER KA;Lo;0;L;;;;;N;;;;;",
+                "0928;DEVANAGARI LETTER NA;Lo;0;L;;;;;N;;;;;",
+                "0929;DEVANAGARI LETTER NNNA;Lo;0;L;0928 093C;;;;N;;;;;",
+                "093C;DEVANAGARI SIGN NUKTA;Mn;7;NSM;;;;;N;;;;;",
                 "093E;DEVANAGARI VOWEL SIGN AA;Mc;0;L;;;;;N;;;;;",
+                "0958;DEVANAGARI LETTER QA;Lo;0;L;0915 093C;;;;N;;;;;",
                 "200B;ZERO WIDTH SPACE;Cf;0;BN;;;;;N;;;;;",
                 "304B;HIRAGANA LETTER KA;Lo;0;L;;;;;N;;;;;",
                 "304C;HIRAGANA LETTER GA;Lo;0;L;304B 3099;;;;N;;;;;",
@@ -161,7 +190,10 @@ class GenerateUnicodeTablesTest {
                 "0020          ; White_Space # Zs       SPACE",
                 "00A0          ; White_Space # Zs       NO-BREAK SPACE",
             ).joinToString("\n"),
-            UnicodeSource.DERIVED_CORE_PROPERTIES to "200B          ; Default_Ignorable_Code_Point # Cf       ZERO WIDTH SPACE",
+            UnicodeSource.DERIVED_CORE_PROPERTIES to listOf(
+                "034F          ; Default_Ignorable_Code_Point # Mn       COMBINING GRAPHEME JOINER",
+                "200B          ; Default_Ignorable_Code_Point # Cf       ZERO WIDTH SPACE",
+            ).joinToString("\n"),
             UnicodeSource.SCRIPTS to listOf(
                 "0000..0040    ; Common",
                 "0041..005A    ; Latin",
@@ -169,13 +201,27 @@ class GenerateUnicodeTablesTest {
                 "00C9          ; Latin",
                 "0131          ; Latin",
                 "0301          ; Inherited",
+                "0334          ; Inherited",
+                "034F          ; Inherited",
                 "0430..0436    ; Cyrillic",
-                "093E          ; Devanagari",
+                "0915..0958    ; Devanagari",
                 "304B..304C    ; Hiragana",
                 "3099          ; Inherited",
                 "4E00..4E05    ; Han",
                 "FB01          ; Latin",
             ).joinToString("\n"),
+            UnicodeSource.SCRIPT_EXTENSIONS to listOf(
+                "0301          ; Cyrl Latn                      # Mn       COMBINING ACUTE ACCENT",
+                "3099          ; Hira Kana                      # Mn       COMBINING KATAKANA-HIRAGANA VOICED SOUND MARK",
+            ).joinToString("\n"),
+            UnicodeSource.PROPERTY_VALUE_ALIASES to listOf(
+                "sc ; Cyrl                             ; Cyrillic",
+                "sc ; Hira                             ; Hiragana",
+                "sc ; Kana                             ; Katakana",
+                "sc ; Latn                             ; Latin",
+                "sc ; Zinh                             ; Inherited                        ; Qaai",
+            ).joinToString("\n"),
+            UnicodeSource.COMPOSITION_EXCLUSIONS to "0958    #  DEVANAGARI LETTER QA",
             UnicodeSource.CONFUSABLES to listOf(
                 "\uFEFF0430 ;\t0061 ;\tMA\t# ( a -> a )",
                 "0131 ;\t0069 ;\tMA\t# ( i -> i )",

@@ -36,6 +36,7 @@ final class RegexLiterals {
     private int position;
     private boolean caseInsensitive = (RegexRule.FLAGS & Pattern.CASE_INSENSITIVE) != 0;
     private int unmatchable = TextNormalizer.NO_SINGLE_CODE_POINT;
+    private int literalBase = TextNormalizer.NO_BASE;
     private final List<String> requiredAtoms;
 
     private RegexLiterals(String pattern) {
@@ -88,6 +89,7 @@ final class RegexLiterals {
 
     private Info concatenation() throws Unsupported {
         List<Info> parts = new ArrayList<>();
+        literalBase = TextNormalizer.NO_BASE;
         while (position < pattern.length() && !at('|') && !at(')')) {
             Info atom = atom();
             if (atom != null) {
@@ -104,14 +106,14 @@ final class RegexLiterals {
                 return group();
             case '[':
                 skipClass();
-                return Info.ANY;
+                return withoutBase(Info.ANY);
             case '.':
                 position++;
-                return Info.ANY;
+                return withoutBase(Info.ANY);
             case '^':
             case '$':
                 position++;
-                return Info.EMPTY;
+                return withoutBase(Info.EMPTY);
             case '\\':
                 return escape();
             case '*':
@@ -158,7 +160,7 @@ final class RegexLiterals {
         Info inner = alternation();
         expect(')');
         caseInsensitive = enclosing;
-        return inner;
+        return withoutBase(inner);
     }
 
     private void skipGroupName() throws Unsupported {
@@ -179,13 +181,13 @@ final class RegexLiterals {
             char operator = pattern.charAt(position);
             if (operator == '*') {
                 position++;
-                result = Info.ANY;
+                result = withoutBase(Info.ANY);
             } else if (operator == '+') {
                 position++;
                 result = result.atLeastOnce();
             } else if (operator == '?') {
                 position++;
-                result = result.optional();
+                result = withoutBase(result.optional());
             } else if (operator == '{') {
                 result = repeated(result);
             } else {
@@ -208,7 +210,7 @@ final class RegexLiterals {
         }
         expect('}');
         if (min == 0) {
-            return max == 1 ? atom.optional() : Info.ANY;
+            return withoutBase(max == 1 ? atom.optional() : Info.ANY);
         }
         return min == 1 && max == 1 ? atom : atom.atLeastOnce();
     }
@@ -236,14 +238,14 @@ final class RegexLiterals {
         }
         char letter = (char) escaped;
         if (EMPTY_WIDTH_ESCAPES.indexOf(letter) >= 0) {
-            return Info.EMPTY;
+            return withoutBase(Info.EMPTY);
         }
         if (CLASS_ESCAPES.indexOf(letter) >= 0) {
-            return Info.ANY;
+            return withoutBase(Info.ANY);
         }
         if (CLASS_ESCAPES_WITH_NAMES.indexOf(letter) >= 0) {
             skipClassName();
-            return Info.ANY;
+            return withoutBase(Info.ANY);
         }
         if (letter == 'Q') {
             return quoted();
@@ -365,13 +367,27 @@ final class RegexLiterals {
 
     private Info literal(int codePoint) {
         int folded = TextNormalizer.foldedCodePoint(codePoint);
-        if (folded != TextNormalizer.NO_SINGLE_CODE_POINT && (folded == codePoint || (caseInsensitive && sameIgnoringCase(codePoint, folded)))) {
+        if (folded != TextNormalizer.NO_SINGLE_CODE_POINT && (folded == codePoint || (caseInsensitive && sameIgnoringCase(codePoint, folded)))
+                && survivesFolding(folded)) {
             return Info.of(folded);
         }
         if (unmatchable == TextNormalizer.NO_SINGLE_CODE_POINT) {
             unmatchable = codePoint;
         }
-        return Info.ANY;
+        return withoutBase(Info.ANY);
+    }
+
+    private boolean survivesFolding(int folded) {
+        if (TextNormalizer.isCombiningMark(folded)) {
+            return TextNormalizer.keepsMark(literalBase, folded);
+        }
+        literalBase = folded;
+        return true;
+    }
+
+    private Info withoutBase(Info info) {
+        literalBase = TextNormalizer.NO_BASE;
+        return info;
     }
 
     private static boolean sameIgnoringCase(int codePoint, int folded) {

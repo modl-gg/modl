@@ -3,6 +3,7 @@ package gg.modl.chat.text;
 public final class TextNormalizer {
     public static final int MAX_CODE_POINTS = 2048;
     public static final int NO_SINGLE_CODE_POINT = -1;
+    public static final int NO_BASE = -1;
 
     private static final UnicodeTables TABLES = UnicodeTables.INSTANCE;
     private static final int SPACE = NormalizedText.WORD_SEPARATOR;
@@ -21,6 +22,15 @@ public final class TextNormalizer {
             return codePoint;
         }
         return UnicodeTables.mappingLength(entry) == 1 ? TABLES.mappingAt(entry, 0) : NO_SINGLE_CODE_POINT;
+    }
+
+    public static boolean isCombiningMark(int codePoint) {
+        return TABLES.isMark(codePoint);
+    }
+
+    public static boolean keepsMark(int base, int mark) {
+        return base != NO_BASE && TABLES.isMark(mark) && !TABLES.isMark(base) && !TABLES.takesOptionalMarks(base)
+                && TABLES.shareScript(base, mark);
     }
 
     public static NormalizedText normalize(String text) {
@@ -46,19 +56,19 @@ public final class TextNormalizer {
 
     private static CodePointBuffer folded(String text) {
         CodePointBuffer folded = new CodePointBuffer(MAX_CODE_POINTS);
-        boolean marksOptional = true;
+        int base = NO_BASE;
         int index = 0;
         while (index < text.length() && !folded.isFull()) {
             int codePoint = text.codePointAt(index);
             index += Character.charCount(codePoint);
             int entry = TABLES.foldEntry(codePoint);
             if (entry == UnicodeTables.IDENTITY) {
-                marksOptional = appendFolded(folded, codePoint, marksOptional);
+                base = appendFolded(folded, codePoint, base);
                 continue;
             }
             int length = UnicodeTables.mappingLength(entry);
             for (int i = 0; i < length; i++) {
-                marksOptional = appendFolded(folded, TABLES.mappingAt(entry, i), marksOptional);
+                base = appendFolded(folded, TABLES.mappingAt(entry, i), base);
             }
         }
         if (!folded.isEmpty() && folded.last() == SPACE) {
@@ -67,17 +77,17 @@ public final class TextNormalizer {
         return folded;
     }
 
-    private static boolean appendFolded(CodePointBuffer folded, int codePoint, boolean marksOptional) {
+    private static int appendFolded(CodePointBuffer folded, int codePoint, int base) {
         if (TABLES.isMark(codePoint)) {
-            if (!marksOptional) {
+            if (keepsMark(base, codePoint)) {
                 folded.add(codePoint);
             }
-            return marksOptional;
+            return base;
         }
         if (codePoint != SPACE || !(folded.isEmpty() || folded.last() == SPACE)) {
             folded.add(codePoint);
         }
-        return TABLES.takesOptionalMarks(codePoint);
+        return codePoint;
     }
 
     private static boolean inRun(int codePoint) {

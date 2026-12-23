@@ -9,6 +9,8 @@ class UnicodeCharacterDatabase private constructor(
     private val whiteSpace: BitSet,
     private val defaultIgnorable: BitSet,
     private val scripts: Array<String?>,
+    private val scriptExtensions: Map<Int, Set<String>>,
+    private val compositionExclusions: BitSet,
     private val confusables: Map<Int, IntArray>,
 ) {
     fun category(codePoint: Int): String = categories[codePoint]
@@ -23,9 +25,13 @@ class UnicodeCharacterDatabase private constructor(
 
     fun script(codePoint: Int): String? = scripts[codePoint]
 
+    fun scriptExtensions(codePoint: Int): Set<String> = scriptExtensions[codePoint] ?: setOfNotNull(scripts[codePoint])
+
+    fun isCompositionExcluded(codePoint: Int): Boolean = compositionExclusions[codePoint]
+
     fun prototype(codePoint: Int): IntArray? = confusables[codePoint]
 
-    fun scriptNames(): List<String> = scripts.filterNotNull().distinct().sorted()
+    fun scriptNames(): List<String> = (scripts.filterNotNull() + scriptExtensions.values.flatten()).distinct().sorted()
 
     companion object {
         const val CODE_POINTS = 0x110000
@@ -35,6 +41,7 @@ class UnicodeCharacterDatabase private constructor(
         private const val WHITE_SPACE = "White_Space"
         private const val DEFAULT_IGNORABLE = "Default_Ignorable_Code_Point"
         private val CASE_FOLDING_STATUSES = setOf("C", "F")
+        private const val SCRIPT_PROPERTY = "sc"
 
         fun parse(files: Map<UnicodeSource, String>): UnicodeCharacterDatabase {
             val categories = Array(CODE_POINTS) { UNASSIGNED }
@@ -51,6 +58,11 @@ class UnicodeCharacterDatabase private constructor(
                 whiteSpace = property(files.getValue(UnicodeSource.PROP_LIST), WHITE_SPACE),
                 defaultIgnorable = property(files.getValue(UnicodeSource.DERIVED_CORE_PROPERTIES), DEFAULT_IGNORABLE),
                 scripts = scripts,
+                scriptExtensions = scriptExtensions(
+                    files.getValue(UnicodeSource.SCRIPT_EXTENSIONS),
+                    scriptNames(files.getValue(UnicodeSource.PROPERTY_VALUE_ALIASES)),
+                ),
+                compositionExclusions = members(files.getValue(UnicodeSource.COMPOSITION_EXCLUSIONS)),
                 confusables = confusables(files.getValue(UnicodeSource.CONFUSABLES)),
             )
         }
@@ -88,6 +100,26 @@ class UnicodeCharacterDatabase private constructor(
         private fun property(text: String, name: String): BitSet {
             val members = BitSet(CODE_POINTS)
             records(text).filter { it[1] == name }.forEach { fields -> range(fields[0]).forEach(members::set) }
+            return members
+        }
+
+        private fun scriptNames(text: String): Map<String, String> =
+            records(text).filter { it[0] == SCRIPT_PROPERTY }.associate { it[1] to it[2] }
+
+        private fun scriptExtensions(text: String, names: Map<String, String>): Map<Int, Set<String>> {
+            val extensions = sortedMapOf<Int, Set<String>>()
+            records(text).forEach { fields ->
+                val scripts = fields[1].split(' ').filter(String::isNotEmpty).map { alias ->
+                    names[alias] ?: throw IllegalArgumentException("ScriptExtensions.txt names the unknown script $alias")
+                }.toSortedSet()
+                range(fields[0]).forEach { extensions[it] = scripts }
+            }
+            return extensions
+        }
+
+        private fun members(text: String): BitSet {
+            val members = BitSet(CODE_POINTS)
+            records(text).forEach { fields -> range(fields[0]).forEach(members::set) }
             return members
         }
 

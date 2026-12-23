@@ -122,7 +122,9 @@ class RegexLiteralsTest {
 
     @ParameterizedTest
     @CsvSource({"caf\u00e9, 233", "(?i)CAF\u00c9, 201", "(?-i)x\\x{41}y, 65", "\uff47old, 65351", "\ufb01re, 64257", "a\\tb, 9",
-            "(?:e|\u00e8)t\u00e9, 232"})
+            "(?:e|\u00e8)t\u00e9, 232", "cafe\u0301, 769", "\u0645\u064e\u0631\u062d\u0628\u0627, 1614",
+            "\u05e9\u05b8\u05dc\u05d5\u05b9\u05dd, 1464", "\u3099x, 12441", "(\u304b)\u3099, 12441", "\u3070\u0334\u304b, 820",
+            "\u0915\u0301, 769"})
     void literalsThatFoldingAlwaysChangesAreRefused(String pattern, int codePoint) {
         assertEquals(OptionalInt.of(codePoint), RegexLiterals.of(pattern).unmatchableCodePoint(), pattern);
 
@@ -140,7 +142,8 @@ class RegexLiteralsTest {
 
     @Test
     void literalsThatFoldingKeepsAreAccepted() {
-        for (String pattern : Arrays.asList("Discord", "(?i)\u0414\u0420\u0423\u0413", "\u212Aill", "\\p{Lu}x", "\u0434\u0440\u0443\u0433")) {
+        for (String pattern : Arrays.asList("Discord", "(?i)\u0414\u0420\u0423\u0413", "\u212Aill", "\\p{Lu}x", "\u0434\u0440\u0443\u0433",
+                "\u304b\u3099", "\u0915\u093c\u093e", "\u0e2a\u0e27\u0e31\u0e2a")) {
             assertEquals(OptionalInt.empty(), RegexLiterals.of(pattern).unmatchableCodePoint(), pattern);
         }
     }

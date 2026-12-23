@@ -45,6 +45,18 @@ class TextNormalizerTest {
     }
 
     @Test
+    void marksSurviveOnlyAfterABaseOfTheirOwnScript() {
+        assertTrue(TextNormalizer.keepsMark(0x304B, 0x3099));
+        assertTrue(TextNormalizer.keepsMark(0x0915, 0x093C));
+        assertFalse(TextNormalizer.keepsMark('e', 0x0301));
+        assertFalse(TextNormalizer.keepsMark(0x304B, 0x0334));
+        assertFalse(TextNormalizer.keepsMark(0x6F22, 0x3099));
+        assertFalse(TextNormalizer.keepsMark(0x0915, 0x0301));
+        assertFalse(TextNormalizer.keepsMark(TextNormalizer.NO_BASE, 0x3099));
+        assertFalse(TextNormalizer.keepsMark(0x304B, 'a'));
+    }
+
+    @Test
     void loneSurrogatesAreDropped() {
         assertEquals("ab", TextNormalizer.fold("a\ud800b\udc00"));
     }

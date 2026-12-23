@@ -125,10 +125,11 @@ final class LinkScanner {
         int index = 0;
         while (index < label.length()) {
             int codePoint = label.codePointAt(index);
-            if (!CharacterClasses.isLetter(codePoint)) {
+            if (CharacterClasses.isLetter(codePoint)) {
+                letters++;
+            } else if (!CharacterClasses.isMark(codePoint)) {
                 return false;
             }
-            letters++;
             index += Character.charCount(codePoint);
         }
         return letters >= MIN_TOP_LEVEL_LETTERS;

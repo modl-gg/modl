@@ -15,6 +15,10 @@ public final class CharacterClasses {
         return TABLES.characterClass(codePoint) == UnicodeTables.CLASS_UPPER_LETTER;
     }
 
+    public static boolean isMark(int codePoint) {
+        return TABLES.characterClass(codePoint) == UnicodeTables.CLASS_MARK;
+    }
+
     public static boolean isDigit(int codePoint) {
         return TABLES.characterClass(codePoint) == UnicodeTables.CLASS_DIGIT;
     }

@@ -12,7 +12,7 @@ final class ScriptMix {
         int second = NO_SET;
         for (int i = start; i < end; i++) {
             int codePoint = text.get(i);
-            if (!CharacterClasses.isWordCharacter(codePoint)) {
+            if (!hasOwnScript(codePoint)) {
                 continue;
             }
             int set = TABLES.scriptSet(codePoint);
@@ -29,12 +29,16 @@ final class ScriptMix {
         return second != NO_SET && !intersects(text, start, end, first);
     }
 
+    private static boolean hasOwnScript(int codePoint) {
+        return CharacterClasses.isWordCharacter(codePoint) && !TABLES.isMark(codePoint);
+    }
+
     private static boolean intersects(CodePointBuffer text, int start, int end, int first) {
         for (int word = 0; word < TABLES.scriptWords(); word++) {
             long common = TABLES.scriptWord(first, word);
             for (int i = start; i < end && common != 0; i++) {
                 int codePoint = text.get(i);
-                if (CharacterClasses.isWordCharacter(codePoint)) {
+                if (hasOwnScript(codePoint)) {
                     int set = TABLES.scriptSet(codePoint);
                     if (set != UnicodeTables.EVERY_SCRIPT) {
                         common &= TABLES.scriptWord(set, word);

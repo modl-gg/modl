@@ -11,6 +11,9 @@ enum class UnicodeSource(val fileName: String) : Serializable {
     PROP_LIST("PropList.txt"),
     DERIVED_CORE_PROPERTIES("DerivedCoreProperties.txt"),
     SCRIPTS("Scripts.txt"),
+    SCRIPT_EXTENSIONS("ScriptExtensions.txt"),
+    PROPERTY_VALUE_ALIASES("PropertyValueAliases.txt"),
+    COMPOSITION_EXCLUSIONS("CompositionExclusions.txt"),
     CONFUSABLES("confusables.txt");
 
     val storedName: String

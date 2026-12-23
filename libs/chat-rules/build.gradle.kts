@@ -62,6 +62,9 @@ val generateUnicodeTables = tasks.register<GenerateUnicodeTables>("generateUnico
         UnicodeSource.PROP_LIST to "f438f532e8737bb8a2702126cdf9c4af5e357c58c7acf9d9eb2fc7c1a1d955d6",
         UnicodeSource.DERIVED_CORE_PROPERTIES to "09c928886a178fcafd93c29e4bd59073a058e5a100b716d425cb563ab50f68c9",
         UnicodeSource.SCRIPTS to "0071fd81b6aeae25f6e8bce8efec3066a6476a91b49bdb2f52dc76e817862a6a",
+        UnicodeSource.SCRIPT_EXTENSIONS to "5c9d34a922f687726f2a8bcf57d49f905987e51f1b21b58c95a00fbe255cec23",
+        UnicodeSource.PROPERTY_VALUE_ALIASES to "06c4c8eaf7b0bf34abe73b113da1215bd784ac254d4c223600b90267caa4bbbd",
+        UnicodeSource.COMPOSITION_EXCLUSIONS to "c759b100e9ae8960ae6b50fc5765950a7581fd9f30d4ef95f68f25a6d97e818e",
         UnicodeSource.CONFUSABLES to "6ed3ee967c9dfdf6677d563c9985182fbc50a2efb7d6059cd57b2e2ce18f5b92",
     )
     resourcePath = "gg/modl/chat/text/unicode-tables.bin"

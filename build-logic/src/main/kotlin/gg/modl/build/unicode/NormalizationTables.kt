@@ -12,7 +12,8 @@ class NormalizationTables private constructor(
         const val CLASS_LETTER = 1
         const val CLASS_UPPER_LETTER = 2
         const val CLASS_DIGIT = 3
-        const val CLASS_BITS = 2
+        const val CLASS_MARK = 4
+        const val CLASS_BITS = 3
         const val FLAG_MARK = 1 shl CLASS_BITS
         const val FLAG_OPTIONAL_MARKS = 1 shl (CLASS_BITS + 1)
         const val SCRIPT_SHIFT = CLASS_BITS + 2
@@ -53,12 +54,16 @@ class NormalizationTables private constructor(
             val scriptSets = mutableListOf(LongArray(scriptWords(scriptBits)) { -1L })
             val setIndex = mutableMapOf<List<Long>, Int>()
             val properties = IntArray(UnicodeCharacterDatabase.CODE_POINTS) { codePoint ->
-                val scripts = scriptSetOf(database.script(codePoint), scriptBits)
+                val scripts = if (isMark(database, codePoint)) {
+                    markScriptSet(database, codePoint, scriptBits)
+                } else {
+                    scriptSetOf(database.script(codePoint), scriptBits)
+                }
                 val index = if (scripts == null) EVERY_SCRIPT else setIndex.getOrPut(scripts.toList()) {
                     scriptSets.add(scripts)
                     scriptSets.size - 1
                 }
-                characterClass(database.category(codePoint)) or markFlags(database, codePoint) or (index shl SCRIPT_SHIFT)
+                characterClass(database, codePoint) or markFlags(database, codePoint) or (index shl SCRIPT_SHIFT)
             }
             val skeletons = arrayOfNulls<IntArray>(UnicodeCharacterDatabase.CODE_POINTS)
             for (codePoint in 0 until UnicodeCharacterDatabase.CODE_POINTS) {
@@ -71,14 +76,19 @@ class NormalizationTables private constructor(
 
         private fun foreignWordCharacter(database: UnicodeCharacterDatabase, codePoint: Int): Boolean {
             val script = database.script(codePoint) ?: return false
-            return script != LATIN && script !in SCRIPT_FREE && characterClass(database.category(codePoint)) != CLASS_SEPARATOR
+            return script != LATIN && script !in SCRIPT_FREE && characterClass(database, codePoint) != CLASS_SEPARATOR
         }
 
-        private fun characterClass(category: String): Int = when {
-            category in UPPER_CATEGORIES -> CLASS_UPPER_LETTER
-            category.startsWith("L") || category in WORD_MARK_CATEGORIES -> CLASS_LETTER
-            category == DIGIT_CATEGORY -> CLASS_DIGIT
-            else -> CLASS_SEPARATOR
+        private fun characterClass(database: UnicodeCharacterDatabase, codePoint: Int): Int {
+            val category = database.category(codePoint)
+            return when {
+                database.isDefaultIgnorable(codePoint) -> CLASS_SEPARATOR
+                category in UPPER_CATEGORIES -> CLASS_UPPER_LETTER
+                category.startsWith("L") -> CLASS_LETTER
+                category in WORD_MARK_CATEGORIES -> CLASS_MARK
+                category == DIGIT_CATEGORY -> CLASS_DIGIT
+                else -> CLASS_SEPARATOR
+            }
         }
 
         private fun markFlags(database: UnicodeCharacterDatabase, codePoint: Int): Int = when {
@@ -92,9 +102,25 @@ class NormalizationTables private constructor(
         private fun takesOptionalMarks(database: UnicodeCharacterDatabase, codePoint: Int): Boolean =
             database.script(codePoint)?.let { it in OPTIONAL_MARK_SCRIPTS } ?: true
 
+        private fun markScripts(database: UnicodeCharacterDatabase, mark: Int): Set<String> =
+            database.scriptExtensions(mark) - SCRIPT_FREE
+
+        private fun keepsMark(database: UnicodeCharacterDatabase, base: Int, mark: Int): Boolean =
+            !takesOptionalMarks(database, base) && database.script(base)?.let { it in markScripts(database, mark) } ?: false
+
         private fun scriptBits(database: UnicodeCharacterDatabase): Map<String, Int> {
             val names = database.scriptNames().filterNot { it in SCRIPT_FREE } + listOf(JAPANESE, KOREAN, HAN_WITH_BOPOMOFO)
             return names.withIndex().associate { (index, name) -> name to index }
+        }
+
+        private fun markScriptSet(database: UnicodeCharacterDatabase, mark: Int, bits: Map<String, Int>): LongArray {
+            val words = LongArray(scriptWords(bits))
+            markScripts(database, mark).forEach { name -> setBit(words, bits.getValue(name)) }
+            return words
+        }
+
+        private fun setBit(words: LongArray, bit: Int) {
+            words[bit / Long.SIZE_BITS] = words[bit / Long.SIZE_BITS] or (1L shl (bit % Long.SIZE_BITS))
         }
 
         private fun scriptWords(bits: Map<String, Int>): Int = (bits.size + Long.SIZE_BITS - 1) / Long.SIZE_BITS
@@ -104,10 +130,7 @@ class NormalizationTables private constructor(
                 return null
             }
             val words = LongArray(scriptWords(bits))
-            (listOf(script) + AUGMENTED[script].orEmpty()).forEach { name ->
-                val bit = bits.getValue(name)
-                words[bit / Long.SIZE_BITS] = words[bit / Long.SIZE_BITS] or (1L shl (bit % Long.SIZE_BITS))
-            }
+            (listOf(script) + AUGMENTED[script].orEmpty()).forEach { name -> setBit(words, bits.getValue(name)) }
             return words
         }
     }
@@ -125,7 +148,7 @@ class NormalizationTables private constructor(
 
         fun asciiLookalike(codePoint: Int, alphanumeric: Boolean): IntArray? {
             val prototype = database.prototype(codePoint) ?: return null
-            val folded = withoutOptionalMarks(prototype.flatMap { fold(it).asList() }.toIntArray())
+            val folded = withoutDroppedMarks(prototype.flatMap { fold(it).asList() }.toIntArray())
             val ascii = folded.isNotEmpty() && folded.all { isAsciiLetter(it) || (alphanumeric && isAsciiDigit(it)) }
             return folded.takeIf { ascii && !(it.size == 1 && it[0] == codePoint) }
         }
@@ -135,28 +158,28 @@ class NormalizationTables private constructor(
 
         private fun asciiLetters(codePoint: Int): IntArray? {
             val prototype = database.prototype(codePoint) ?: return null
-            val folded = withoutOptionalMarks(prototype.flatMap { base(it).asList() }.toIntArray())
+            val folded = withoutDroppedMarks(prototype.flatMap { base(it).asList() }.toIntArray())
             return folded.takeIf { it.isNotEmpty() && it.all(::isAsciiLetter) }
         }
 
-        private fun withoutOptionalMarks(sequence: IntArray): IntArray {
-            var optional = false
+        private fun withoutDroppedMarks(sequence: IntArray): IntArray {
+            var base: Int? = null
             val kept = sequence.filter { current ->
                 if (isMark(database, current)) {
-                    !optional
+                    base?.let { keepsMark(database, it, current) } ?: true
                 } else {
-                    optional = takesOptionalMarks(database, current)
+                    base = current
                     true
                 }
             }
             return if (kept.size == sequence.size) sequence else kept.toIntArray()
         }
 
-        private fun keepsMarks(sequence: IntArray): Boolean {
+        private fun keepsAMark(sequence: IntArray): Boolean {
             var base: Int? = null
             return sequence.any { current ->
                 if (isMark(database, current)) {
-                    base?.let { !takesOptionalMarks(database, it) } ?: false
+                    base?.let { keepsMark(database, it, current) } ?: false
                 } else {
                     base = current
                     false
@@ -182,7 +205,7 @@ class NormalizationTables private constructor(
                     check(sequence.size <= MAX_SEQUENCE) { "U+%04X folds to more than $MAX_SEQUENCE code points".format(codePoint) }
                     return sequence
                 }
-                sequence = withoutOptionalMarks(next.toIntArray())
+                sequence = withoutDroppedMarks(next.toIntArray())
             }
             throw IllegalStateException("U+%04X does not reach a fixed point within $MAX_ROUNDS rounds".format(codePoint))
         }
@@ -199,7 +222,7 @@ class NormalizationTables private constructor(
         }
 
         private fun decomposition(codePoint: Int): IntArray? =
-            database.decomposition(codePoint)?.takeUnless { keepsMarks(it) }
+            database.decomposition(codePoint)?.takeUnless { keepsAMark(it) && !database.isCompositionExcluded(codePoint) }
 
         private fun isAsciiLetter(codePoint: Int): Boolean = codePoint in 'a'.code..'z'.code
 

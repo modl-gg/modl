@@ -80,6 +80,21 @@ class HeuristicsTest {
         assertEquals(RuleAction.NONE, evaluate(engine, "Why is nobody HELPING").action());
     }
 
+    @Test
+    void marksAndInvisibleCharactersDoNotDiluteCaps() {
+        ChatRuleEngine engine = compile(withHeuristics(LiveHeuristics.newBuilder().setCaps(heuristic(WARN, 70, 0)).build()));
+        StringBuilder invisible = new StringBuilder();
+        StringBuilder decorated = new StringBuilder();
+        for (char letter : "SHUT UP NOOB TEAM".toCharArray()) {
+            invisible.append(letter).append(letter == ' ' ? "" : "\u034f\ufe0f\u3164");
+            decorated.append(letter).append(letter == ' ' ? "" : "\u0334\u0335\u0336");
+        }
+
+        assertEquals(RuleAction.WARN, evaluate(engine, "SHUT UP NOOB TEAM").action());
+        assertEquals(RuleAction.WARN, evaluate(engine, invisible.toString()).action());
+        assertEquals(RuleAction.WARN, evaluate(engine, decorated.toString()).action());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"join discord.gg/abcdef", "https://evil.example/path", "visit WWW.Example.ORG now", "free-ranks.shop!",
             "\uff44\uff49\uff53\uff43\uff4f\uff52\uff44\uff0e\uff47\uff47", "http://ok.thanks", "www.ok.thanks", "see ok.thanks/rules",
