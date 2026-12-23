@@ -3,6 +3,7 @@ package gg.modl.backend.player.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -12,6 +13,7 @@ import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentData;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.SyncInForceView;
 import gg.modl.backend.player.dto.response.SyncResult;
@@ -100,6 +102,20 @@ class VoiceMuteDeliveryTest {
     }
 
     @Test
+    void voiceToggleModificationsStayOffTheMinecraftWire() {
+        givenTypes();
+        Punishment toggled = mute("TOGL0001", CHAT_TYPE, 60);
+        toggled.getModifications().add(new PunishmentModification("MOD00001", "SET_VOICE_MUTE_FALSE", NOW, "Mod", null,
+            "", null, null, null));
+        toggled.getModifications().add(new PunishmentModification("MOD00002", "MANUAL_DURATION_CHANGE", NOW, "Mod", null,
+            "", 3_600_000L, null, null));
+
+        assertThat(delivered(List.of(toggled)).getFirst().modifications())
+            .extracting(SimplePunishmentView.Modification::type)
+            .containsExactly("MANUAL_DURATION_CHANGE");
+    }
+
+    @Test
     void syncReportsTheChatMuteFirstAndTheVoiceMuteApart() {
         givenTypes();
         Punishment voice = mute("VOICE001", VOICE_TYPE, 900);
@@ -125,20 +141,34 @@ class VoiceMuteDeliveryTest {
     }
 
     @Test
-    void aVoiceOnlyMuteWhileVoiceMutesAreOffIsPushedWithNoChannelInsteadOfAsAChatMute() {
+    void aVoiceOnlyMuteWhileVoiceMutesAreOffIsNotPushedSoItWaitsUnstartedAsForAnOfflinePlayer() {
+        givenTypes();
+        when(issuers.resolveForPunishments(any(), any())).thenReturn(Map.of());
+        Punishment voice = mute("VOICE001", VOICE_TYPE, 60);
+        PunishmentRealtimePublisher publisher = publisher(new MuteChannelRules(calculator, () -> false));
+        PunishmentRecord record = new PunishmentRecord(PLAYER_ID, PLAYER.toString(), "Steve", voice, 1);
+
+        publisher.punishmentIssued(server, record);
+        publisher.punishmentsTookEffect(server, List.of(record));
+
+        verify(realtime, never()).pushPunishments(any(), any(), any());
+        verify(realtime).pushStaffNotifications(any(), any());
+    }
+
+    @Test
+    void aVoiceOnlyMuteWhileVoiceMutesAreOnIsPushedWithVoiceOnly() {
         givenTypes();
         when(issuers.resolveForPunishments(any(), any())).thenReturn(Map.of());
         Punishment voice = mute("VOICE001", VOICE_TYPE, 60);
 
-        publisher(new MuteChannelRules(calculator, () -> false)).punishmentIssued(server,
+        publisher(TestMuteChannelRules.enforcing(calculator)).punishmentIssued(server,
             new PunishmentRecord(PLAYER_ID, PLAYER.toString(), "Steve", voice, 1));
 
         ArgumentCaptor<List<SyncPendingPunishment>> pushed = ArgumentCaptor.captor();
         verify(realtime).pushPunishments(any(), pushed.capture(), any());
         SimplePunishment wire = pushed.getValue().getFirst().getPunishment();
-        assertThat(wire.hasMutesChat()).isTrue();
         assertThat(wire.getMutesChat()).isFalse();
-        assertThat(wire.getMutesVoice()).isFalse();
+        assertThat(wire.getMutesVoice()).isTrue();
     }
 
     @Test
@@ -162,8 +192,8 @@ class VoiceMuteDeliveryTest {
         chat.data().setVoiceMute(false);
         Punishment both = mute("BOTH0001", CHAT_TYPE, 60);
 
-        publisher(TestMuteChannelRules.enforcing(calculator)).inForceChanged(server, PLAYER.toString(), "Steve",
-            List.of(chat, both));
+        publisher(TestMuteChannelRules.enforcing(calculator)).muteChannelsChanged(server,
+            new PunishmentRecord(PLAYER_ID, PLAYER.toString(), "Steve", both, 1), List.of(chat, both));
 
         ArgumentCaptor<SyncInForce> pushed = ArgumentCaptor.captor();
         verify(realtime).pushInForce(any(), pushed.capture());

@@ -28,6 +28,10 @@ public final class MuteChannelResolver {
         return covered(punishment).enforcedWhen(voiceMutesEnforced);
     }
 
+    public boolean takesEffect(Punishment punishment) {
+        return !isMute(punishment) || enforced(punishment).any();
+    }
+
     public MuteStanding standing(Punishment punishment) {
         return new MuteStanding(enforced(punishment), offersVoiceChoice(punishment) ? covered(punishment).voice() : null);
     }

@@ -24,6 +24,7 @@ import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.ticket.service.AppealWorkflowTransitionService;
 import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
 import gg.modl.backend.ticket.service.TicketService;
+import gg.modl.backend.voice.settings.VoiceMutePolicy;
 import gg.modl.backend.webhook.WebhookPublisher;
 import java.util.Optional;
 
@@ -34,11 +35,18 @@ public record PunishmentServices(
     PunishmentRealtimePublisher realtime,
     PunishmentLifecycleService lifecycle,
     PunishmentMutationService mutations,
-    PlayerLoginService logins
+    PlayerLoginService logins,
+    MuteChannelRules muteChannelRules
 ) {
     public static PunishmentServices on(SqlTestDatabase database, PunishmentStore store, PunishmentTypeService types,
                                         OffenderThresholdSettingsService thresholds) {
+        return on(database, store, types, thresholds, () -> true);
+    }
+
+    public static PunishmentServices on(SqlTestDatabase database, PunishmentStore store, PunishmentTypeService types,
+                                        OffenderThresholdSettingsService thresholds, VoiceMutePolicy voiceMutes) {
         PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(types, thresholds, database.clock());
+        MuteChannelRules muteChannelRules = new MuteChannelRules(statusCalculator, voiceMutes);
         IssuerNameResolver issuers = new IssuerNameResolver(mock(StaffRepository.class));
         StoredObjectUrlResolver urls = mock(StoredObjectUrlResolver.class);
         when(urls.keyOf(any())).thenReturn(Optional.empty());
@@ -64,7 +72,7 @@ public record PunishmentServices(
             realtime,
             mock(LogService.class),
             new PunishmentPromotion(database.unitOfWork(), database.clock(), store.punishments(), store.lock(), statusCalculator,
-                realtime, types, TestMuteChannelRules.enforcing(statusCalculator)),
+                realtime, types, muteChannelRules),
             mock(MinecraftIssuerAuthorizer.class),
             altBlockingParents);
         PunishmentMutationService mutations = new PunishmentMutationService(
@@ -86,12 +94,13 @@ public record PunishmentServices(
             store.players(),
             statusCalculator,
             altBlockingParents,
-            new DeliveredPunishments(statusCalculator, types, issuers, TestMuteChannelRules.enforcing(statusCalculator)),
+            new DeliveredPunishments(statusCalculator, types, issuers, muteChannelRules),
             new LoginEnforcement(database.clock(), presence, store.punishments(), lifecycle, mock(AccountLinkingService.class),
                 mock(IpLookupService.class), mock(AddressForwardingMonitor.class)),
             lifecycle,
             presence,
             new PlayerNotificationLinks(mock(PublicUrls.class)));
-        return new PunishmentServices(store, statusCalculator, issuers, realtime, lifecycle, mutations, logins);
+        return new PunishmentServices(store, statusCalculator, issuers, realtime, lifecycle, mutations, logins,
+            muteChannelRules);
     }
 }

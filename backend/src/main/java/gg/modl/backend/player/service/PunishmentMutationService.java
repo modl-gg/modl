@@ -98,12 +98,12 @@ public class PunishmentMutationService {
                 .map(decision -> change.withAppealDecision(decision.outcome(), decision.appealTicketId()))
                 .orElse(change);
             punishmentRepository.appendModification(punishmentId, target.version(), modification, patch, List.of());
-            if (optionChange == null) {
-                punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
-            }
             if (optionChange != null) {
-                cascadeOptionChange(server, punishmentId, optionChange, shortening);
-            } else if (target.punishment().data().altBlocking()) {
+                afterOptionChange(server, target, optionChange, shortening);
+                return;
+            }
+            punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
+            if (target.punishment().data().altBlocking()) {
                 cascadeToLinkedBans(server, punishmentId, request.type(), effectiveDuration, shortening);
             }
             syncLinkedAppealOutcome(server, punishmentId, request);
@@ -241,12 +241,7 @@ public class PunishmentMutationService {
                 clock.instant(), PunishmentMapper.storedName(issuerId, issuerName), issuerId, "", null);
             punishmentRepository.appendModification(punishmentId, target.version(), modification,
                 optionPatch(change), List.of());
-            cascadeOptionChange(server, punishmentId, change, shortening);
-            publishModified(server, punishmentId);
-            if (change.changesMuteChannels()) {
-                publishInForce(server, target);
-                punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
-            }
+            afterOptionChange(server, target, change, shortening);
             return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Option toggled", true, 1);
         });
     }
@@ -259,10 +254,17 @@ public class PunishmentMutationService {
         };
     }
 
-    private void cascadeOptionChange(Server server, String punishmentId, PunishmentOptionChange change,
-                                     PunishmentShortening shortening) {
+    private void afterOptionChange(Server server, PunishmentRecord target, PunishmentOptionChange change,
+                                   PunishmentShortening shortening) {
+        String punishmentId = target.punishment().getId();
         if (change.endsAltBlocking()) {
             punishmentLifecycleService.liftAutomaticLinkedBans(server, punishmentId, shortening);
+        }
+        if (change.changesMuteChannels()) {
+            publishMuteChannelsChanged(server, target);
+            punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
+        } else {
+            publishModified(server, punishmentId);
         }
     }
 
@@ -366,10 +368,9 @@ public class PunishmentMutationService {
         });
     }
 
-    private void publishInForce(Server server, PunishmentRecord target) {
+    private void publishMuteChannelsChanged(Server server, PunishmentRecord target) {
         List<Punishment> enforcementRelevant = punishmentRepository.findEnforcementRelevant(target.playerId(), clock.instant());
-        unitOfWork.afterCommit(() -> realtimePublisher.inForceChanged(server, target.playerMinecraftUuid(),
-            target.playerUsername(), enforcementRelevant));
+        unitOfWork.afterCommit(() -> realtimePublisher.muteChannelsChanged(server, target, enforcementRelevant));
     }
 
     private void publishModified(Server server, String punishmentId) {

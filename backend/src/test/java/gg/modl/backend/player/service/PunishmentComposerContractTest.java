@@ -18,6 +18,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -78,6 +79,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jooq.DSLContext;
 import org.jooq.ExecuteContext;
@@ -886,6 +888,67 @@ class PunishmentComposerContractTest {
             services.mutations().toggleOption(server, holder, "voice", false, "Moderator", null, Shortenings.PERMITTED);
 
             assertThat(services.store().punishment(voiceOnly).isUnstarted()).isFalse();
+            verifyMuteChannelsPushed(services, holder);
+        }
+    }
+
+    @SqlContractTest
+    void turningVoiceOffOnTheHolderFromThePanelStartsAQueuedVoiceOnlyMute(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentServices services = services(database);
+            services.store().addPlayers(List.of("panel"), true);
+            String player = "panel";
+            String holder = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
+                request(MUTE, null, null, 7 * DAY));
+            database.clock().advance(Duration.ofSeconds(1));
+            String voiceOnly = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
+                request(VOICE_MUTE, null, null, DAY));
+            assertThat(services.store().punishment(voiceOnly).isUnstarted()).isTrue();
+
+            services.mutations().addModification(server, PunishmentStore.uuidOf(player), holder,
+                new AddModificationRequest("SET_VOICE_MUTE_FALSE", "Moderator", "staff-1", null, "Reviewed", null),
+                Shortenings.PERMITTED);
+
+            assertThat(services.store().punishment(holder).data().voiceMuteOverride()).contains(false);
+            assertThat(services.store().punishment(voiceOnly).isUnstarted()).isFalse();
+            verifyMuteChannelsPushed(services, holder);
+        }
+    }
+
+    private void verifyMuteChannelsPushed(PunishmentServices services, String holder) {
+        verify(services.realtime()).muteChannelsChanged(eq(server),
+            argThat(changed -> changed.punishment().getId().equals(holder)), any());
+        verify(services.realtime(), never()).punishmentModified(eq(server),
+            argThat(changed -> changed.punishment().getId().equals(holder)));
+    }
+
+    @SqlContractTest
+    void aVoiceOnlyMuteWaitsUnstartedWhileVoiceMutesAreOffWhetherThePlayerIsOnlineOrNot(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            AtomicBoolean voiceMutes = new AtomicBoolean(false);
+            PunishmentServices services = PunishmentServices.on(database, PunishmentStore.on(database), types.types(),
+                types.thresholds(), voiceMutes::get);
+            services.store().addPlayers(List.of("present"), true);
+            String offline = services.store().addPlayer("absent");
+            String online = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf("present"), MOD,
+                request(VOICE_MUTE, null, null, DAY));
+            String waiting = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(offline), MOD,
+                request(VOICE_MUTE, null, null, DAY));
+
+            SyncResult whileOff = sync(database, services, List.of("present"));
+            assertThat(idsOf(whileOff.data().pendingPunishments())).doesNotContain(online);
+            assertThat(whileOff.data().inForce()).allSatisfy(inForce -> assertThat(inForce.mutes()).isEmpty());
+            assertThat(login(services, offline)).isEmpty();
+            database.clock().advance(Duration.ofDays(2));
+            assertThat(services.store().punishment(online).getStarted()).isNull();
+            assertThat(services.store().punishment(waiting).getStarted()).isNull();
+
+            voiceMutes.set(true);
+
+            assertThat(idsOf(sync(database, services, List.of("present")).data().pendingPunishments())).contains(online);
+            assertThat(login(services, offline)).extracting(SimplePunishmentView::id).containsExactly(waiting);
+            services.lifecycle().acknowledgePunishment(server, PunishmentStore.uuidOf("present"), online, true);
+            assertThat(services.store().activeUntil(online)).isEqualTo(database.clock().instant().plusMillis(DAY));
         }
     }
 
@@ -1000,7 +1063,7 @@ class PunishmentComposerContractTest {
             mock(SyncActiveStaffService.class),
             mock(PublicUrls.class),
             new PlayerNotificationLinks(mock(PublicUrls.class)),
-            presence(database, services), TestMuteChannelRules.enforcing(services.statusCalculator()));
+            presence(database, services), services.muteChannelRules());
     }
 
     private static PlayerPresence presence(SqlTestDatabase database, PunishmentServices services) {

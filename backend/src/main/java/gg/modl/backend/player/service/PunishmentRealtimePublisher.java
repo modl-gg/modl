@@ -32,9 +32,7 @@ public class PunishmentRealtimePublisher {
         guard(() -> {
             invalidatePanelViews(server, List.of(issued));
             Resolution resolution = resolve(server, List.of(issued));
-            publisher.pushPunishments(server,
-                toEntries(resolution, List.of(issued)).stream().map(syncProtoFactory::toPendingPunishment).toList(),
-                List.of());
+            pushTakingEffect(server, resolution, List.of(issued));
             pushIssuedNotice(server, issued, resolution);
         });
     }
@@ -52,10 +50,19 @@ public class PunishmentRealtimePublisher {
         }
         guard(() -> {
             invalidatePanelViews(server, started);
-            publisher.pushPunishments(server,
-                toEntries(resolve(server, started), started).stream().map(syncProtoFactory::toPendingPunishment).toList(),
-                List.of());
+            pushTakingEffect(server, resolve(server, started), started);
         });
+    }
+
+    private void pushTakingEffect(Server server, Resolution resolution, List<PunishmentRecord> candidates) {
+        List<PunishmentRecord> takingEffect = candidates.stream()
+            .filter(candidate -> resolution.channels().takesEffect(candidate.punishment()))
+            .toList();
+        if (!takingEffect.isEmpty()) {
+            publisher.pushPunishments(server,
+                toEntries(resolution, takingEffect).stream().map(syncProtoFactory::toPendingPunishment).toList(),
+                List.of());
+        }
     }
 
     public void punishmentModified(Server server, PunishmentRecord modified) {
@@ -145,8 +152,9 @@ public class PunishmentRealtimePublisher {
             issuerNameResolver.resolveForPunishments(server, changed.stream().map(PunishmentRecord::punishment).toList()));
     }
 
-    public void inForceChanged(Server server, String minecraftUuid, String username, List<Punishment> enforcementRelevant) {
+    public void muteChannelsChanged(Server server, PunishmentRecord changed, List<Punishment> enforcementRelevant) {
         guard(() -> {
+            invalidatePanelViews(server, List.of(changed));
             PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
             MuteChannelResolver channels = muteChannelRules.forRequest(types);
             Map<String, String> issuers = issuerNameResolver.resolveForPunishments(server, enforcementRelevant);
@@ -155,7 +163,8 @@ public class PunishmentRealtimePublisher {
                 .map(enforced -> new InForceEntries.Delivered(enforced, PunishmentMapper.toSimplePunishment(
                     enforced.punishment(), types, statusCalculator, issuers, enforced.channels())))
                 .toList();
-            publisher.pushInForce(server, syncProtoFactory.toInForce(InForceEntries.of(minecraftUuid, username, delivered)));
+            publisher.pushInForce(server, syncProtoFactory.toInForce(
+                InForceEntries.of(changed.playerMinecraftUuid(), changed.playerUsername(), delivered)));
         });
     }
 

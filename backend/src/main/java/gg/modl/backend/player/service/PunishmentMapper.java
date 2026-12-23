@@ -7,6 +7,7 @@ import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
+import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.PunishmentEvidenceView;
@@ -140,6 +141,7 @@ public final class PunishmentMapper {
         String reason = PlayerFacingReason.of(punishment.getTypeOrdinal(), data.reason(), playerDescription);
         List<SimplePunishmentView.Modification> modifications = punishment.getModifications()
             .stream()
+            .filter(m -> !PunishmentModificationType.changesMuteChannels(m.type()))
             .map(m -> new SimplePunishmentView.Modification(
                 m.type(),
                 m.date() != null ? m.date().toEpochMilli() : null,

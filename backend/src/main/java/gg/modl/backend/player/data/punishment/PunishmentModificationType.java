@@ -37,6 +37,11 @@ public enum PunishmentModificationType {
         return value != null ? value.optionChange() : null;
     }
 
+    public static boolean changesMuteChannels(String type) {
+        PunishmentOptionChange change = optionChange(type);
+        return change != null && change.changesMuteChannels();
+    }
+
     public boolean isPardon() {
         return this == MANUAL_PARDON || this == APPEAL_ACCEPT || this == SYSTEM_PARDON;
     }
