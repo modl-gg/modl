@@ -12,6 +12,7 @@ import gg.modl.proto.modl.v1.MinecraftRole;
 import gg.modl.proto.modl.v1.MinecraftStaffPermissionsResponse;
 import gg.modl.proto.modl.v1.MinecraftStaffSummaryResponse;
 import gg.modl.proto.modl.v1.MinecraftUpdateStaffRoleRequest;
+import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.proto.modl.v1.PunishmentTypesResponse.PunishmentTypeData;
 import gg.modl.proto.modl.v1.StaffDisconnectRequest;
 import gg.modl.proto.modl.v1.UpdateRolePermissionsRequest;
@@ -150,6 +151,20 @@ public final class StaffRoleProtoMapper {
             proto.hasPermanentUntilUsernameChange() ? proto.getPermanentUntilUsernameChange() : null,
             proto.getId(),
             proto.getOrdinal(),
-            proto.getIsCustomizable());
+            proto.getIsCustomizable(),
+            voiceScopeOf(proto.getVoiceScope()));
+    }
+
+    private static VoiceScope voiceScopeOf(gg.modl.proto.modl.v1.VoiceScope scope) {
+        switch (scope) {
+            case VOICE_SCOPE_CHAT:
+                return VoiceScope.CHAT;
+            case VOICE_SCOPE_CHAT_AND_VOICE:
+                return VoiceScope.CHAT_AND_VOICE;
+            case VOICE_SCOPE_VOICE:
+                return VoiceScope.VOICE;
+            default:
+                return VoiceScope.UNKNOWN;
+        }
     }
 }

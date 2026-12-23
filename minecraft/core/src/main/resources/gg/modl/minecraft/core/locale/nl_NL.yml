@@ -235,7 +235,7 @@ punishment_types:
     public_notification: "&c{target} is gedempt."
     player_notification:
       - ""
-      - "&cJe {tense} {temp} gedempt{for_duration}"
+      - "&cJe {tense} {temp} gedempt {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{reason}"
       - ""
@@ -275,7 +275,7 @@ punishment_types:
     public_notification: "&c{target} is gedempt wegens chatmisbruik."
     player_notification:
       - ""
-      - "&cJe {tense} {temp} gedempt{for_duration}"
+      - "&cJe {tense} {temp} gedempt {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -283,7 +283,7 @@ punishment_types:
     public_notification: "&c{target} is gedempt wegens antisociaal gedrag."
     player_notification:
       - ""
-      - "&cJe {tense} {temp} gedempt{for_duration}"
+      - "&cJe {tense} {temp} gedempt {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -391,6 +391,16 @@ iammuted:
   cooldown_message: "&cJe moet {minutes} minuten en {seconds} seconden wachten voordat je dit commando opnieuw kunt gebruiken."
   notification_to_target: "&6[Gedempte Speler] &f{sender} &7is momenteel gedempt en kan niet reageren in de chat."
   success_message: "&aJe gedempte status is doorgegeven aan &f{target}&a."
+  voice_line: "&6[Gedempte Speler] &f{sender} &7is momenteel gedempt in de voicechat en kan niet praten."
+
+mute:
+  channels:
+    chat: "in de chat"
+    voice: "in de voicechat"
+    both: "in de chat en in de voicechat"
+
+voice:
+  muted_notice: "&cJe bent gedempt in de voicechat{for_duration}."
 
 standing:
   error: "&cKon je standing niet laden. Probeer het later opnieuw."
@@ -411,6 +421,7 @@ print:
     uuid: "&fInfo van {player} &7({uuid})"
     currently_banned: "&eVerbannen: {status}"
     currently_muted: "&eGedempt: {status}"
+    muted_channels: "{status} &7({channels})"
     notes_label: "&ePersoneelsnotities:"
     note_entry: "&6{ordinal}. &f{text} &edoor {issuer}"
     no_notes: "&7Geen personeelsnotities"
@@ -914,6 +925,14 @@ menus:
       enabled: "&aAlt-blokkering ingeschakeld."
       disabled: "&aAlt-blokkering uitgeschakeld."
       failed: "&cKon alt-blokkering niet wijzigen: {error}"
+    voice_mute:
+      name: "&6Voicechat dempen aan/uit"
+      name_locked: "&7Voicechat dempen aan/uit"
+      enable_lore: "&7Demp de voicechat voor deze demping"
+      disable_lore: "&7Laat de voicechat open voor deze demping"
+      enabled: "&aVoicechat dempen ingeschakeld."
+      disabled: "&aVoicechat dempen uitgeschakeld."
+      failed: "&cKon voicechat dempen niet wijzigen: {error}"
 
   settings:
     title: "Instellingen"
@@ -1007,6 +1026,9 @@ menus:
     stat_wipe: "&6Stat-reset: {state}"
     stat_wipe_on: "&aStatistieken worden gereset"
     stat_wipe_off: "&7Statistieken blijven behouden"
+    voice_mute: "&6Voicechat dempen: {state}"
+    voice_mute_on: "&aDe voicechat wordt gedempt"
+    voice_mute_off: "&7De voicechat blijft open"
     reason_prompt: "Voer de strafreden in voor {player}:"
     reports_resolved: "&a{count} gekoppelde rapport(en) afgehandeld."
     reports_not_resolved: "&c{count} gekoppelde rapport(en) konden niet worden afgehandeld: {reports}"
@@ -1157,7 +1179,7 @@ punishments:
   mute_fallback: "&cJe bent gedempt."
   player_notification:
     ban_default: "&cJe {tense} verbannen (#{id})."
-    mute_default: "&cJe {tense} gedempt (#{id})."
+    mute_default: "&cJe {tense} gedempt {channels} (#{id})."
     kick_default: "&cJe bent gekickt (#{id})."
     default: "&cJe {tense} bestraft (#{id})."
 
@@ -1271,6 +1293,8 @@ punishment_modifications:
     set_alt_blocking_false: "Alt-blokkering uitgeschakeld"
     set_wiping_true: "Stat-reset ingeschakeld"
     set_wiping_false: "Stat-reset uitgeschakeld"
+    set_voice_mute_true: "Voicechat dempen ingeschakeld"
+    set_voice_mute_false: "Voicechat dempen uitgeschakeld"
 
 stat_wipe:
   kick_message: "&cLog alsjeblieft even opnieuw in. Je statistieken worden gereset vanwege een recent verlopen ban."

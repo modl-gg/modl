@@ -23,6 +23,7 @@ import gg.modl.minecraft.core.config.ConfigurationReload;
 import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.impl.commands.staff.AltsCommand;
 import gg.modl.minecraft.core.impl.commands.staff.ChatCommand;
 import gg.modl.minecraft.core.impl.commands.staff.ChatLogsCommand;
@@ -148,6 +149,7 @@ public class PluginLoader {
     private final Lamp<? extends CommandActor> lamp;
     private final HttpClientHolder httpClientHolder;
     private final CachedProfileRegistry cachedProfileRegistry;
+    private final MuteLedgers muteLedgers;
     private final Cache cache;
     private final UpdateNotice updateNotice;
     private final ChatMessageCache chatMessageCache;
@@ -234,7 +236,10 @@ public class PluginLoader {
         this.queryMojang = queryMojang;
         this.asyncCommandExecutor = new AsyncCommandExecutor(platform.getLogger());
         teardown.push("stop the async command executor", asyncCommandExecutor::shutdown);
-        cachedProfileRegistry = new CachedProfileRegistry();
+        PluginLogger startupLogger = platform.getLogger();
+        muteLedgers = MuteLedgers.started(failure -> startupLogger.warning("A mute change could not be applied: " + failure));
+        teardown.push("stop the mute expiry clock", muteLedgers::close);
+        cachedProfileRegistry = new CachedProfileRegistry(muteLedgers);
         cache = new Cache(cachedProfileRegistry);
         cache.setQueryMojang(queryMojang);
 

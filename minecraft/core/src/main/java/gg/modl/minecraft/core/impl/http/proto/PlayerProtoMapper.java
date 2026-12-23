@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.http.proto;
 
+import gg.modl.minecraft.api.MuteSlot;
+import gg.modl.proto.modl.v1.MuteChannel;
 import gg.modl.minecraft.core.impl.http.WireTimestamps;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.Evidence;
@@ -200,7 +202,9 @@ public final class PlayerProtoMapper {
             proto.hasPlayerDescription() ? proto.getPlayerDescription() : null,
             proto.getStarted(),
             proto.getOrdinal(),
-            proto.getSilent());
+            proto.getSilent(),
+            !proto.hasMutesChat() || proto.getMutesChat(),
+            proto.getMutesVoice());
     }
 
     public static OnlinePlayersResponse toOnlinePlayersResponse(gg.modl.proto.modl.v1.OnlinePlayersResponse proto) {
@@ -348,6 +352,7 @@ public final class PlayerProtoMapper {
             .evidence(toEvidenceList(proto.getEvidenceList()))
             .attachedTicketIds(new ArrayList<>(proto.getAttachedTicketIdsList()))
             .dataMap(data)
+            .channels(muteSlots(proto.getChannelsList()))
             .build();
         if (proto.hasExpires()) data.put("duration", durationUntil(proto.getExpires(), punishment.getDurationStart()));
         return punishment;
@@ -380,7 +385,17 @@ public final class PlayerProtoMapper {
             .evidence(toEvidenceList(proto.getEvidenceList()))
             .attachedTicketIds(new ArrayList<>(proto.getAttachedTicketIdsList()))
             .dataMap(data)
+            .channels(muteSlots(proto.getChannelsList()))
             .build();
+    }
+
+    private static List<MuteSlot> muteSlots(List<MuteChannel> channels) {
+        List<MuteSlot> slots = new ArrayList<>();
+        for (MuteChannel channel : channels) {
+            if (channel == MuteChannel.MUTE_CHANNEL_CHAT) slots.add(MuteSlot.CHAT);
+            else if (channel == MuteChannel.MUTE_CHANNEL_VOICE) slots.add(MuteSlot.VOICE);
+        }
+        return slots;
     }
 
     private static List<Note> toNotes(List<PunishmentNote> protos) {

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.service.sync;
 
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.request.PunishmentAcknowledgeRequest;
@@ -58,34 +59,34 @@ class HeldMutesTest {
 
     @Test
     void aHeldMuteMissingFromTheSnapshotIsLifted() {
-        profile.setActiveMute(mute("MUTE0001", null));
+        profile.mutes().apply(mute("MUTE0001", null));
 
         reconcile(snapshot(null, null));
 
-        assertNull(profile.getActiveMute());
+        assertNull(profile.mutes().held(MuteSlot.CHAT));
         assertEquals(Collections.emptyList(), platform.broadcasts());
     }
 
     @Test
     void aHeldMuteStillInForceTakesItsNewExpiry() {
-        profile.setActiveMute(mute("MUTE0001", null));
+        profile.mutes().apply(mute("MUTE0001", null));
         long expiry = System.currentTimeMillis() + HOUR;
 
         reconcile(snapshot(null, mute("MUTE0001", expiry)));
 
-        assertEquals(expiry, profile.getActiveMute().getExpiration());
+        assertEquals(expiry, profile.mutes().held(MuteSlot.CHAT).getExpiration());
         assertEquals(Collections.emptyList(), platform.sentMessages());
         assertEquals(Collections.emptyList(), platform.broadcasts());
     }
 
     @Test
     void aDifferentMuteInForceReplacesTheHeldOneThroughDelivery() {
-        profile.setActiveMute(mute("NEWMUTE1", null));
+        profile.mutes().apply(mute("NEWMUTE1", null));
         SimplePunishment older = mute("OLDMUTE1", null);
 
         reconcile(snapshot(null, older));
 
-        assertSame(older, profile.getActiveMute());
+        assertSame(older, profile.mutes().held(MuteSlot.CHAT));
         assertEquals(1, platform.sentMessages().size());
         assertEquals(1, platform.broadcasts().size());
     }
@@ -94,7 +95,7 @@ class HeldMutesTest {
     void aMuteInForceThatThisServerMissedIsDelivered() {
         reconcile(snapshot(null, mute("MUTE0001", null)));
 
-        assertNotNull(profile.getActiveMute());
+        assertNotNull(profile.mutes().held(MuteSlot.CHAT));
         assertEquals(1, platform.sentMessages().size());
     }
 
@@ -102,20 +103,20 @@ class HeldMutesTest {
     void aMuteThatAlreadyExpiredHereIsNotAnnouncedAgain() {
         reconcile(snapshot(null, mute("MUTE0001", System.currentTimeMillis() - 1)));
 
-        assertNull(profile.getActiveMute());
+        assertNull(profile.mutes().held(MuteSlot.CHAT));
         assertEquals(Collections.emptyList(), platform.broadcasts());
     }
 
     @Test
     void aMuteThatArrivedDuringTheSyncIsKept() {
-        profile.setActiveMute(mute("MUTE0001", null));
+        profile.mutes().apply(mute("MUTE0001", null));
         HeldMutes held = HeldMutes.of(Collections.singletonList(player), new Cache(registry));
         SimplePunishment arrived = mute("MUTE0002", null);
-        profile.setActiveMute(arrived);
+        profile.mutes().apply(arrived);
 
         executor.reconcileInForce(Collections.singletonList(snapshot(null, null)), held);
 
-        assertSame(arrived, profile.getActiveMute());
+        assertSame(arrived, profile.mutes().held(MuteSlot.CHAT));
     }
 
     @Test
@@ -151,6 +152,54 @@ class HeldMutesTest {
         assertEquals(before + 1, platform.mainThreadScheduleCount());
     }
 
+    @Test
+    void aVoiceOnlyMuteInForceFillsOnlyTheVoiceSlot() {
+        SimplePunishment voiceOnly = channelMute("VOICE001", false, true);
+
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, voiceOnly, voiceOnly));
+
+        assertNull(profile.mutes().held(MuteSlot.CHAT));
+        assertSame(voiceOnly, profile.mutes().held(MuteSlot.VOICE));
+        assertEquals(1, platform.sentMessages().size());
+    }
+
+    @Test
+    void aWiderScopeMovesTheHeldMuteIntoTheChatSlotWithoutAnnouncingItAgain() {
+        profile.mutes().apply(channelMute("MUTE0001", false, true));
+        SimplePunishment widened = channelMute("MUTE0001", true, true);
+
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, widened, widened));
+
+        assertSame(widened, profile.mutes().held(MuteSlot.CHAT));
+        assertSame(widened, profile.mutes().held(MuteSlot.VOICE));
+        assertEquals(Collections.emptyList(), platform.sentMessages());
+        assertEquals(Collections.emptyList(), platform.broadcasts());
+    }
+
+    @Test
+    void aNarrowerScopeReleasesTheChatSlotAndKeepsVoice() {
+        profile.mutes().apply(channelMute("MUTE0001", true, true));
+        SimplePunishment narrowed = channelMute("MUTE0001", false, true);
+
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, narrowed, narrowed));
+
+        assertNull(profile.mutes().held(MuteSlot.CHAT));
+        assertSame(narrowed, profile.mutes().held(MuteSlot.VOICE));
+        assertEquals(Collections.emptyList(), platform.sentMessages());
+    }
+
+    @Test
+    void overlappingMutesInForceResolvePerSlot() {
+        SimplePunishment chat = channelMute("CHAT0001", true, false);
+        SimplePunishment voice = channelMute("VOICE001", false, true);
+
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, chat, voice));
+
+        assertSame(chat, profile.mutes().held(MuteSlot.CHAT));
+        assertSame(voice, profile.mutes().held(MuteSlot.VOICE));
+        assertEquals(2, platform.sentMessages().size());
+    }
+
     private void reconcile(SyncResponse.InForce inForce) {
         executor.reconcileInForce(Collections.singletonList(inForce), HeldMutes.of(Collections.singletonList(player), new Cache(registry)));
     }
@@ -161,6 +210,10 @@ class HeldMutesTest {
 
     private static SimplePunishment mute(String id, @Nullable Long expiration) {
         return new SimplePunishment("MUTE", "MUTE", expiration, "Spam", id, null, null, null, true, 1, false);
+    }
+
+    private static SimplePunishment channelMute(String id, boolean chat, boolean voice) {
+        return new SimplePunishment("MUTE", "MUTE", null, "Spam", id, null, null, null, true, 1, false, chat, voice);
     }
 
     private static SimplePunishment ban(String id) {

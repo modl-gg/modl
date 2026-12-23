@@ -5,16 +5,25 @@ import gg.modl.minecraft.core.realtime.RealtimeConnection;
 import gg.modl.minecraft.core.realtime.RealtimeInbound;
 import gg.modl.minecraft.core.realtime.TerminationReason;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
+import gg.modl.proto.modl.v1.VoiceSettings;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 public final class FeatureSettingsChannel implements RealtimeInbound {
     private final PluginLogger logger;
     private @Nullable FeatureSettingsTarget target;
     private @Nullable RealtimeConnection connection;
+    private final List<Consumer<VoiceSettings>> voiceListeners = new CopyOnWriteArrayList<>();
     private @Nullable FeatureSettings received;
     private long receivedVersion = Long.MIN_VALUE;
+    private @Nullable VoiceSettings receivedVoice;
+    private long receivedVoiceVersion = Long.MIN_VALUE;
     private @Nullable FeatureStatus reported;
 
     public FeatureSettingsChannel(PluginLogger logger) {
@@ -24,7 +33,7 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
     public synchronized void attachTo(RealtimeConnection attached) {
         connection = attached;
         reported = null;
-        receivedVersion = Long.MIN_VALUE;
+        forgetVersions();
         attached.register(PayloadCase.FEATURE_SETTINGS, this);
         attached.addListener(new Reconnects(attached));
     }
@@ -41,12 +50,40 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         target = null;
     }
 
+    public synchronized @Nullable VoiceSettings voiceSettings() {
+        return receivedVoice;
+    }
+
+    public Runnable onVoiceSettings(Consumer<VoiceSettings> listener) {
+        voiceListeners.add(listener);
+        return () -> voiceListeners.remove(listener);
+    }
+
     @Override
-    public synchronized void receive(RealtimeEnvelope envelope) {
-        FeatureSettings settings = FeatureSettings.fromProto(envelope.getFeatureSettings().getReplays());
-        long version = envelope.getFeatureSettings().getVersion();
-        if (version < receivedVersion) return;
-        receivedVersion = version;
+    public void receive(RealtimeEnvelope envelope) {
+        FeatureSettingsEvent event = envelope.getFeatureSettings();
+        VoiceSettings voice = receiveSections(event);
+        if (voice == null) return;
+        for (Consumer<VoiceSettings> listener : voiceListeners) {
+            try {
+                listener.accept(voice);
+            } catch (RuntimeException failure) {
+                logger.warning("[voice] Could not apply the voice settings from the panel: " + failure.getMessage());
+            }
+        }
+    }
+
+    private synchronized @Nullable VoiceSettings receiveSections(FeatureSettingsEvent event) {
+        if (event.hasReplays() && event.getVersion() >= receivedVersion) applyReplays(event);
+        if (!event.hasVoice() || event.getVoice().getVersion() < receivedVoiceVersion) return null;
+        receivedVoiceVersion = event.getVoice().getVersion();
+        receivedVoice = event.getVoice();
+        return receivedVoice;
+    }
+
+    private void applyReplays(FeatureSettingsEvent event) {
+        FeatureSettings settings = FeatureSettings.fromProto(event.getReplays());
+        receivedVersion = event.getVersion();
         received = settings;
         FeatureSettingsTarget current = target;
         if (current == null) return;
@@ -55,6 +92,11 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         } catch (RuntimeException failure) {
             logger.warning("[replay] Could not apply the replay settings from the panel: " + failure.getMessage());
         }
+    }
+
+    private void forgetVersions() {
+        receivedVersion = Long.MIN_VALUE;
+        receivedVoiceVersion = Long.MIN_VALUE;
     }
 
     public void statusChanged() {
@@ -77,7 +119,7 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
     private synchronized void connected(RealtimeConnection which) {
         if (which != connection) return;
         reported = null;
-        receivedVersion = Long.MIN_VALUE;
+        forgetVersions();
         report();
     }
 

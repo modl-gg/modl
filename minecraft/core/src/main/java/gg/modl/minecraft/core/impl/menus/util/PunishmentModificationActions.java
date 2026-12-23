@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.model.CirrusClickType;
 import dev.simplix.cirrus.model.Click;
@@ -78,6 +79,7 @@ public final class PunishmentModificationActions {
         registrar.accept("linkedTickets", click -> handleLinkedTickets(click, chrome, target, reopenMenu));
         registrar.accept("toggleStatWipe", this::handleToggleStatWipe);
         registrar.accept("toggleAltBlock", this::handleToggleAltBlock);
+        registrar.accept("toggleVoiceMute", this::handleToggleVoiceMute);
     }
 
     private static ChatText text(String key) {
@@ -255,6 +257,25 @@ public final class PunishmentModificationActions {
             refreshMenu.accept(click);
         }).exceptionally(e -> {
             sendMessage.accept(error(KEY + "alt_block.failed", e));
+            return null;
+        });
+    }
+
+    public void handleToggleVoiceMute(Click click) {
+        viewer.authorizeAs(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS).ifPresent(issuer -> toggleVoiceMute(click, issuer));
+    }
+
+    private void toggleVoiceMute(Click click, AuthorizedStaff issuer) {
+        boolean currentStatus = punishment.mutes(MuteSlot.VOICE);
+
+        TogglePunishmentOptionRequest request = new TogglePunishmentOptionRequest(
+                punishment.getId(), viewerName, issuer.actionIssuer(), "VOICE", !currentStatus);
+
+        httpClient.togglePunishmentOption(request).thenAccept(v -> {
+            sendMessage.accept(text(KEY + (currentStatus ? "voice_mute.disabled" : "voice_mute.enabled")));
+            refreshMenu.accept(click);
+        }).exceptionally(e -> {
+            sendMessage.accept(error(KEY + "voice_mute.failed", e));
             return null;
         });
     }

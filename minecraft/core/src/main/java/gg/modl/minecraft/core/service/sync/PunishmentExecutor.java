@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.service.sync;
 
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.Modification;
 import gg.modl.minecraft.api.SimplePunishment;
@@ -11,11 +12,14 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
+import gg.modl.minecraft.core.mute.MuteLedger;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.RecentIds;
@@ -80,10 +84,19 @@ class PunishmentExecutor {
         }
         CachedProfile profile = cache.getPlayerProfile(uuid);
         if (profile == null) return;
-        SimplePunishment mute = reconcileHeldMute(profile, heldMutes.heldBy(uuid), inForce.getMute());
-        if (mute != null && !mute.isExpired() && !isCached(profile.getActiveMute(), mute)) {
-            if (executeMute(uuid, inForce.getUsername(), mute)) executed.markIfNew(mute.getId());
+        Map<String, SimplePunishment> arriving = new LinkedHashMap<>();
+        for (MuteSlot slot : MuteSlot.values()) {
+            SimplePunishment mute = reconcileHeldMute(profile.mutes(), slot, heldMutes.heldBy(uuid, slot), inForceIn(inForce, slot));
+            if (mute != null && !mute.isExpired() && !isCached(profile.mutes().held(slot), mute)) arriving.put(mute.getId(), mute);
         }
+        for (SimplePunishment mute : arriving.values()) {
+            if (profile.mutes().holds(mute.getId())) profile.mutes().apply(mute);
+            else if (executeMute(uuid, inForce.getUsername(), mute)) executed.markIfNew(mute.getId());
+        }
+    }
+
+    private static @Nullable SimplePunishment inForceIn(SyncResponse.InForce inForce, MuteSlot slot) {
+        return slot == MuteSlot.CHAT ? inForce.chatMute() : inForce.getVoiceMute();
     }
 
     private boolean isOnline(UUID uuid) {
@@ -91,24 +104,24 @@ class PunishmentExecutor {
         return player != null && player.isOnline();
     }
 
-    private static @Nullable SimplePunishment reconcileHeldMute(CachedProfile profile,
+    private static @Nullable SimplePunishment reconcileHeldMute(MuteLedger mutes, MuteSlot slot,
                                                                @Nullable SimplePunishment heldAtRequest,
                                                                @Nullable SimplePunishment inForce) {
-        SimplePunishment held = profile.getActiveMute();
+        SimplePunishment held = mutes.held(slot);
         if (heldAtRequest == null) return held == null ? inForce : null;
         if (held != heldAtRequest) return null;
         if (inForce != null && inForce.getId().equals(held.getId())) {
-            profile.replaceMuteIfStill(held, inForce);
+            mutes.replaceIfStill(slot, held, inForce);
             return null;
         }
-        profile.replaceMuteIfStill(held, null);
+        mutes.replaceIfStill(slot, held, null);
         return inForce;
     }
 
     private boolean isAlreadyEnforced(String playerUuid, SimplePunishment punishment) {
         if (executed.contains(punishment.getId())) return true;
         CachedProfile profile = cache.getPlayerProfile(UUID.fromString(playerUuid));
-        return profile != null && (isCached(profile.getActiveMute(), punishment) || isCached(profile.getActiveBan(), punishment));
+        return profile != null && (profile.mutes().holds(punishment.getId()) || isCached(profile.getActiveBan(), punishment));
     }
 
     private static boolean isCached(@Nullable SimplePunishment cached, SimplePunishment delivered) {
@@ -146,7 +159,7 @@ class PunishmentExecutor {
     private boolean executeMute(UUID uuid, String username, SimplePunishment punishment) {
         try {
             CachedProfile profile = cache.getPlayerProfile(uuid);
-            if (profile != null) profile.setActiveMute(punishment);
+            if (profile != null) profile.mutes().apply(punishment);
             AbstractPlayer player = platform.getAbstractPlayer(uuid);
             if (player != null && player.isOnline()) {
                 platform.sendMessage(uuid, punishmentMessages.formatMuteMessage(punishment, PunishmentMessageContext.SYNC));

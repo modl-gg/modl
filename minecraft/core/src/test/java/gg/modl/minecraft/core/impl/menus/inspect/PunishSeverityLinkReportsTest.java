@@ -148,7 +148,7 @@ class PunishSeverityLinkReportsTest {
         PunishmentTypesResponse.PunishmentTypeData type = new PunishmentTypesResponse.PunishmentTypeData(
                 "Spam", "Social", "", "", null, null, null, null, null, null, null, null, ORDINAL, ORDINAL, true);
         return new PunishSeverityMenu(platform, client, viewer, "Staff", target, type, null, null,
-                new PunishSeverityMenu.PunishmentOptions(false, false, false, new ArrayList<>(linkedReportIds)));
+                new PunishSeverityMenu.PunishmentOptions(false, false, false, new ArrayList<>(linkedReportIds), null));
     }
 
     private void grant(String... permissions) {

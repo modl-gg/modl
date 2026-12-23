@@ -231,7 +231,7 @@ punishments:
   mute_fallback: "&cSei mutato."
   player_notification:
     ban_default: "&c{tense} bannato (#{id})."
-    mute_default: "&c{tense} mutato (#{id})."
+    mute_default: "&c{tense} mutato {channels} (#{id})."
     kick_default: "&cSei stato kickato (#{id})."
     default: "&c{tense} punito (#{id})."
 
@@ -248,7 +248,7 @@ punishment_types:
     public_notification: "&c{target} è stato mutato."
     player_notification:
       - ""
-      - "&c{tense} mutato {temp}{for_duration}"
+      - "&c{tense} mutato {temp} {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{reason}"
       - ""
@@ -288,7 +288,7 @@ punishment_types:
     public_notification: "&c{target} è stato mutato per abuso della chat."
     player_notification:
       - ""
-      - "&c{tense} mutato {temp}{for_duration}"
+      - "&c{tense} mutato {temp} {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -296,7 +296,7 @@ punishment_types:
     public_notification: "&c{target} è stato mutato per comportamento antisociale."
     player_notification:
       - ""
-      - "&c{tense} mutato {temp}{for_duration}"
+      - "&c{tense} mutato {temp} {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -404,6 +404,16 @@ iammuted:
   cooldown_message: "&cDevi aspettare {minutes} minuti e {seconds} secondi prima di usare di nuovo questo comando."
   notification_to_target: "&6[Giocatore mutato] &f{sender} &7è attualmente mutato e non può rispondere in chat."
   success_message: "&aIl tuo stato di mute è stato comunicato a &f{target}&a."
+  voice_line: "&6[Giocatore mutato] &f{sender} &7è attualmente mutato nella chat vocale e non può parlare."
+
+mute:
+  channels:
+    chat: "in chat"
+    voice: "nella chat vocale"
+    both: "in chat e nella chat vocale"
+
+voice:
+  muted_notice: "&cSei mutato nella chat vocale{for_duration}."
 
 standing:
   error: "&cImpossibile caricare la tua reputazione. Riprova più tardi."
@@ -424,6 +434,7 @@ print:
     uuid: "&fInfo di {player} &7({uuid})"
     currently_banned: "&eBannato: {status}"
     currently_muted: "&eMutato: {status}"
+    muted_channels: "{status} &7({channels})"
     notes_label: "&eNote dello staff:"
     note_entry: "&6{ordinal}. &f{text} &eda {issuer}"
     no_notes: "&7Nessuna nota dello staff"
@@ -910,6 +921,14 @@ menus:
       enabled: "&aBlocco degli alt attivato."
       disabled: "&aBlocco degli alt disattivato."
       failed: "&cImpossibile modificare il blocco degli alt: {error}"
+    voice_mute:
+      name: "&6Attiva/disattiva mute vocale"
+      name_locked: "&7Attiva/disattiva mute vocale"
+      enable_lore: "&7Silenzia la chat vocale per questo mute"
+      disable_lore: "&7Lascia aperta la chat vocale per questo mute"
+      enabled: "&aMute vocale attivato."
+      disabled: "&aMute vocale disattivato."
+      failed: "&cImpossibile modificare il mute vocale: {error}"
 
   online_players:
     title: "&6{player_name}"
@@ -1021,6 +1040,9 @@ menus:
     stat_wipe: "&6Azzeramento statistiche: {state}"
     stat_wipe_on: "&aLe statistiche verranno azzerate"
     stat_wipe_off: "&7Le statistiche verranno mantenute"
+    voice_mute: "&6Mute vocale: {state}"
+    voice_mute_on: "&aLa chat vocale verrà silenziata"
+    voice_mute_off: "&7La chat vocale resta aperta"
     reason_prompt: "Inserisci il motivo della punizione per {player}:"
     reports_resolved: "&aSegnalazioni collegate risolte: {count}."
     reports_not_resolved: "&cSegnalazioni collegate non risolte ({count}): {reports}"
@@ -1214,6 +1236,8 @@ punishment_modifications:
     set_alt_blocking_false: "Blocco degli alt disattivato"
     set_wiping_true: "Azzeramento delle statistiche attivato"
     set_wiping_false: "Azzeramento delle statistiche disattivato"
+    set_voice_mute_true: "Mute vocale attivato"
+    set_voice_mute_false: "Mute vocale disattivato"
 
 stat_wipe:
   kick_message: "&cRientra tra un momento. Le tue statistiche vengono azzerate a causa di un ban scaduto di recente."

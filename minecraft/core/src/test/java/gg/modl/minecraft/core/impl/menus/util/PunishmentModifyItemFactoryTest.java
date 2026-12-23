@@ -1,7 +1,10 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
 import dev.simplix.cirrus.item.CirrusItem;
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.Punishment;
+import gg.modl.minecraft.api.VoiceScope;
+import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
@@ -107,6 +110,38 @@ class PunishmentModifyItemFactoryTest {
 
         assertFalse(slots.contains(MenuSlots.MODIFY_STAT_WIPE));
         assertFalse(slots.contains(MenuSlots.MODIFY_ALT_BLOCK));
+    }
+
+    @Test
+    void aMuteWhoseTypeOffersVoiceShowsTheVoiceToggleInItsCurrentState() {
+        cache.replacePunishmentTypes(Collections.singletonList(muteType(VoiceScope.CHAT_AND_VOICE)));
+        Punishment voiceMuted = Punishment.builder().id("MUTE0001").typeOrdinal(1).started(Instant.now())
+                .channels(Arrays.asList(MuteSlot.CHAT, MuteSlot.VOICE)).build();
+
+        CirrusItem toggle = itemAt(voiceMuted, only(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS), MenuSlots.MODIFY_VOICE_MUTE);
+
+        assertEquals("toggleVoiceMute", toggle.actionHandler());
+        assertTrue(loreContains(toggle, PluginServices.locale().text("menus.modify_punishment.voice_mute.disable_lore").legacyText()));
+        assertEquals("noAction", itemAt(voiceMuted, only(), MenuSlots.MODIFY_VOICE_MUTE).actionHandler());
+    }
+
+    @Test
+    void aMuteWhoseTypeIsVoiceOnlyOrUnknownHasNoVoiceToggle() {
+        for (VoiceScope scope : new VoiceScope[]{VoiceScope.VOICE, VoiceScope.UNKNOWN}) {
+            cache.replacePunishmentTypes(Collections.singletonList(muteType(scope)));
+
+            List<String> handlers = new PunishmentModifyItemFactory(oneHour())
+                    .itemsFor(only(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS)).stream()
+                    .map(CirrusItem::actionHandler)
+                    .collect(Collectors.toList());
+
+            assertFalse(handlers.contains("toggleVoiceMute"), scope.name());
+        }
+    }
+
+    private static PunishmentTypesResponse.PunishmentTypeData muteType(VoiceScope scope) {
+        return new PunishmentTypesResponse.PunishmentTypeData("Manual Mute", "ADMINISTRATIVE", "", "", null, null, null,
+                null, null, null, null, null, 1, 1, false, scope);
     }
 
     private static CirrusItem durationItem(Punishment punishment, Predicate<StaffRequirement> allows) {

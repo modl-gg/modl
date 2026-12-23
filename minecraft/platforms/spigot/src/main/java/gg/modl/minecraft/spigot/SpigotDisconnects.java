@@ -4,7 +4,6 @@ import gg.modl.minecraft.adventurechat.AdventureComponents;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.PublicMethods;
-import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.jspecify.annotations.Nullable;
@@ -21,7 +20,7 @@ public final class SpigotDisconnects {
     }
 
     public static SpigotDisconnects detect(PluginLogger logger) {
-        Class<?> component = adventureComponent();
+        Class<?> component = AdventureComponentClass.find();
         Method kick = component == null ? null
                 : PublicMethods.instanceWithParameters(Player.class, "kick", component).orElse(null);
         Method refusal = component == null ? null
@@ -52,14 +51,6 @@ public final class SpigotDisconnects {
             return true;
         } catch (ReflectiveOperationException | RuntimeException unsupported) {
             return false;
-        }
-    }
-
-    private static @Nullable Class<?> adventureComponent() {
-        try {
-            return Component.class;
-        } catch (LinkageError missing) {
-            return null;
         }
     }
 }

@@ -59,13 +59,27 @@ class PunishmentMessageServiceTest {
         assertTrue(shown.contains("banned for:"), shown);
     }
 
+    @Test
+    void theMuteNoticeNamesTheChannelsTheMuteCovers() {
+        assertTrue(muteNotice(true, false).contains("muted in chat ("), muteNotice(true, false));
+        assertTrue(muteNotice(false, true).contains("muted in voice chat ("), muteNotice(false, true));
+        assertTrue(muteNotice(true, true).contains("muted in chat and voice chat ("), muteNotice(true, true));
+    }
+
+    private String muteNotice(boolean chat, boolean voice) {
+        SimplePunishment mute = new SimplePunishment("Custom Type", "MUTE", null, "", ID, "Admin", null, null,
+                true, CUSTOM_ORDINAL, false, chat, voice);
+        return messages.formatMuteMessage(mute, PunishmentMessageContext.SYNC).legacyText();
+    }
+
     private String publicDefault(String suffix) {
         return locale.text("punishments.public_notification." + suffix, mapOf("target", TARGET)).legacyText();
     }
 
     private String playerDefault(String suffix) {
         return locale.text("punishments.player_notification." + suffix,
-                mapOf("tense", locale.text("punishment_words.tense_active").legacyText(), "id", ID)).legacyText();
+                mapOf("tense", locale.text("punishment_words.tense_active").legacyText(), "id", ID,
+                        "channels", locale.text("mute.channels.chat").legacyText())).legacyText();
     }
 
     private static SimplePunishment punishment(int ordinal, String category) {

@@ -10,6 +10,7 @@ import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
 import gg.modl.minecraft.api.http.response.PunishmentPreviewResponse;
+import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.LinkReportsMenu;
@@ -65,9 +66,14 @@ public class PunishSeverityMenu extends BaseInspectMenu {
         boolean altBlocking;
         boolean statWipe;
         List<String> linkedReportIds;
+        @Nullable Boolean voiceMute;
 
         static PunishmentOptions defaults() {
-            return new PunishmentOptions(false, false, false, new ArrayList<>());
+            return new PunishmentOptions(false, false, false, new ArrayList<>(), null);
+        }
+
+        boolean mutesVoice(VoiceScope scope) {
+            return voiceMute != null ? voiceMute : scope.mutesVoiceByDefault();
         }
     }
 
@@ -230,6 +236,13 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                     "stat_wipe_on", "stat_wipe_off")
                     .slot(MenuSlots.SEVERITY_STAT_WIPE).actionHandler("toggleStatWipe"));
         }
+
+        if (punishmentType.getVoiceScope().offersVoiceToggle()) {
+            boolean voiceMute = options.mutesVoice(punishmentType.getVoiceScope());
+            set(toggleItem(locale, "voice_mute", voiceMute,
+                    voiceMute ? CirrusItemType.REDSTONE : CirrusItemType.GRAY_DYE, "voice_mute_on", "voice_mute_off")
+                    .slot(MenuSlots.SEVERITY_VOICE_MUTE).actionHandler("toggleVoiceMute"));
+        }
     }
 
     private void buildLinkReportsButton(LocaleManager locale) {
@@ -292,6 +305,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
         registerActionHandler("toggleSilent", this::handleToggleSilent);
         registerActionHandler("toggleAltBlock", this::handleToggleAltBlock);
         registerActionHandler("toggleStatWipe", this::handleToggleStatWipe);
+        registerActionHandler("toggleVoiceMute", this::handleToggleVoiceMute);
 
         registerActionHandler("linkReports", click -> {
             handleLinkReports(click);
@@ -323,6 +337,9 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                     data.put(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY, statWipe);
                     data.put("silent", silentMode);
                     data.put("issuedServer", platform.getPlayerServer(viewerUuid));
+                    if (punishmentType.getVoiceScope().offersVoiceToggle()) {
+                        data.put(Punishment.DATA_KEY_VOICE_MUTE, options.mutesVoice(punishmentType.getVoiceScope()));
+                    }
 
                     PunishmentCreateRequest request = new PunishmentCreateRequest(
                             targetUuid.toString(),
@@ -382,6 +399,10 @@ public class PunishSeverityMenu extends BaseInspectMenu {
 
     private void handleToggleStatWipe(Click click) {
         rebuildWith(click.player(), options.withStatWipe(!options.isStatWipe()));
+    }
+
+    private void handleToggleVoiceMute(Click click) {
+        rebuildWith(click.player(), options.withVoiceMute(!options.mutesVoice(punishmentType.getVoiceScope())));
     }
 
     private void rebuildWith(CirrusPlayerWrapper player, PunishmentOptions options) {

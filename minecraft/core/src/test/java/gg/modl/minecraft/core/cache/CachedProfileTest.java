@@ -1,6 +1,8 @@
 package gg.modl.minecraft.core.cache;
 
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.SimplePunishment;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -15,20 +17,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CachedProfileTest {
     private static final long ONE_HOUR = 60L * 60L * 1000L;
 
-    private final CachedProfile profile = new CachedProfile(UUID.randomUUID(), PlayerConnection.of(new Object()));
+    private final UUID uuid = UUID.randomUUID();
+    private final CachedProfile profile = new CachedProfile(uuid, PlayerConnection.of(new Object()),
+            MuteLedgers.unscheduled().create(uuid));
 
     @Test
     void anExpiredMuteIsClearedAndAnUnexpiredOneIsKept() {
-        profile.setActiveMute(mute("expired", System.currentTimeMillis() - ONE_HOUR));
+        profile.mutes().apply(mute("expired", System.currentTimeMillis() - ONE_HOUR));
 
-        assertNull(profile.currentMute());
-        assertNull(profile.getActiveMute());
+        assertNull(profile.mutes().chat());
+        assertNull(profile.mutes().held(MuteSlot.CHAT));
 
         SimplePunishment active = mute("active", System.currentTimeMillis() + ONE_HOUR);
-        profile.setActiveMute(active);
+        profile.mutes().apply(active);
 
-        assertSame(active, profile.currentMute());
-        assertTrue(profile.isMuted());
+        assertSame(active, profile.mutes().chat());
+        assertTrue(profile.mutes().isChatMuted());
     }
 
     @Test
@@ -46,38 +50,39 @@ class CachedProfileTest {
     @Test
     void aMuteSetWhileAnExpiredOneIsBeingClearedSurvives() {
         SimplePunishment replacement = mute("new", System.currentTimeMillis() + ONE_HOUR);
-        profile.setActiveMute(new ReplacedWhileChecked(() -> profile.setActiveMute(replacement)));
+        profile.mutes().apply(new ReplacedWhileChecked(() -> profile.mutes().apply(replacement)));
 
-        assertNull(profile.currentMute());
-        assertSame(replacement, profile.getActiveMute());
-        assertTrue(profile.isMuted());
+        assertNull(profile.mutes().chat());
+        assertSame(replacement, profile.mutes().held(MuteSlot.CHAT));
+        assertTrue(profile.mutes().isChatMuted());
     }
 
     @Test
     void endingAPunishmentLeavesAMuteSetMeanwhileInPlace() {
         SimplePunishment replacement = mute("new", System.currentTimeMillis() + ONE_HOUR);
-        profile.setActiveMute(new ReplacedWhileChecked(() -> profile.setActiveMute(replacement)));
+        profile.mutes().apply(mute(ReplacedWhileChecked.ID, System.currentTimeMillis() + ONE_HOUR));
+        profile.mutes().apply(replacement);
 
         profile.endPunishment(ReplacedWhileChecked.ID);
 
-        assertSame(replacement, profile.getActiveMute());
+        assertSame(replacement, profile.mutes().held(MuteSlot.CHAT));
     }
 
     @Test
     void endingAnotherPunishmentLeavesTheCachedOnesAlone() {
         SimplePunishment active = mute("mute-id", null);
         SimplePunishment banned = ban("ban-id", null);
-        profile.setActiveMute(active);
+        profile.mutes().apply(active);
         profile.setActiveBan(banned);
 
         profile.endPunishment("other-id");
 
-        assertSame(active, profile.getActiveMute());
+        assertSame(active, profile.mutes().held(MuteSlot.CHAT));
         assertSame(banned, profile.getActiveBan());
 
         profile.endPunishment("mute-id");
 
-        assertNull(profile.getActiveMute());
+        assertNull(profile.mutes().held(MuteSlot.CHAT));
         assertSame(banned, profile.getActiveBan());
     }
 
@@ -86,13 +91,13 @@ class CachedProfileTest {
         Long originalExpiry = System.currentTimeMillis() + ONE_HOUR;
         SimplePunishment active = mute("mute-id", originalExpiry);
         SimplePunishment banned = ban("ban-id", null);
-        profile.setActiveMute(active);
+        profile.mutes().apply(active);
         profile.setActiveBan(banned);
         long changedAt = System.currentTimeMillis();
 
         profile.changePunishmentDuration("mute-id", 2 * ONE_HOUR, changedAt);
 
-        SimplePunishment changed = profile.getActiveMute();
+        SimplePunishment changed = profile.mutes().held(MuteSlot.CHAT);
         assertNotSame(active, changed);
         assertEquals(changedAt + 2 * ONE_HOUR, changed.getExpiration());
         assertEquals("mute-id", changed.getId());
@@ -104,7 +109,7 @@ class CachedProfileTest {
     void aDurationChangeToPermanentClearsTheBanExpiryAndLeavesOtherIdsAlone() {
         SimplePunishment active = mute("mute-id", System.currentTimeMillis() + ONE_HOUR);
         SimplePunishment banned = ban("ban-id", System.currentTimeMillis() + ONE_HOUR);
-        profile.setActiveMute(active);
+        profile.mutes().apply(active);
         profile.setActiveBan(banned);
 
         profile.changePunishmentDuration("ban-id", 0L, System.currentTimeMillis());
@@ -112,11 +117,11 @@ class CachedProfileTest {
         assertNotSame(banned, profile.getActiveBan());
         assertNull(profile.getActiveBan().getExpiration());
         assertTrue(profile.isBanned());
-        assertSame(active, profile.getActiveMute());
+        assertSame(active, profile.mutes().held(MuteSlot.CHAT));
 
         profile.changePunishmentDuration("other-id", ONE_HOUR, System.currentTimeMillis());
 
-        assertSame(active, profile.getActiveMute());
+        assertSame(active, profile.mutes().held(MuteSlot.CHAT));
         assertNull(profile.getActiveBan().getExpiration());
     }
 
@@ -132,6 +137,7 @@ class CachedProfileTest {
         private static final String ID = "old";
 
         private final Runnable concurrentWrite;
+        private boolean written;
 
         private ReplacedWhileChecked(Runnable concurrentWrite) {
             super("MUTE", "MUTE", 1L, "Spam", ID, null, null, null, true, 1, false);
@@ -140,14 +146,11 @@ class CachedProfileTest {
 
         @Override
         public boolean isExpired() {
-            concurrentWrite.run();
+            if (!written) {
+                written = true;
+                concurrentWrite.run();
+            }
             return true;
-        }
-
-        @Override
-        public String getId() {
-            concurrentWrite.run();
-            return ID;
         }
     }
 }

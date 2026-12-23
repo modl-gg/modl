@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.cache;
 
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.core.mute.MuteLedger;
 import gg.modl.minecraft.core.service.StaffChatService;
 import gg.modl.minecraft.core.service.Staff2faService;
 import lombok.AccessLevel;
@@ -26,7 +27,7 @@ public class CachedProfile {
     @Getter(AccessLevel.NONE) private final PlayerConnection connection;
     private final long joinTime = System.currentTimeMillis();
 
-    @Getter(AccessLevel.NONE) private final AtomicReference<@Nullable SimplePunishment> mute = new AtomicReference<>();
+    @Getter(AccessLevel.NONE) private final MuteLedger mutes;
     @Getter(AccessLevel.NONE) private final AtomicReference<@Nullable SimplePunishment> ban = new AtomicReference<>();
     @Setter private volatile SyncResponse.@Nullable ActiveStaffMember staffMember;
 
@@ -41,9 +42,14 @@ public class CachedProfile {
     private final AtomicLong lastChatMessageTime = new AtomicLong(0L);
     private final CooldownTracker cooldowns = new CooldownTracker();
 
-    public CachedProfile(UUID uuid, PlayerConnection connection) {
+    public CachedProfile(UUID uuid, PlayerConnection connection, MuteLedger mutes) {
         this.uuid = uuid;
         this.connection = connection;
+        this.mutes = mutes;
+    }
+
+    public MuteLedger mutes() {
+        return mutes;
     }
 
     public boolean belongsTo(PlayerConnection connection) {
@@ -72,44 +78,20 @@ public class CachedProfile {
         return System.currentTimeMillis() - joinTime;
     }
 
-    public @Nullable SimplePunishment getActiveMute() {
-        return mute.get();
-    }
-
     public @Nullable SimplePunishment getActiveBan() {
         return ban.get();
-    }
-
-    public void setActiveMute(SimplePunishment punishment) {
-        mute.set(punishment);
     }
 
     public void setActiveBan(SimplePunishment punishment) {
         ban.set(punishment);
     }
 
-    public void clearMute() {
-        mute.set(null);
-    }
-
-    public void replaceMuteIfStill(@Nullable SimplePunishment expected, @Nullable SimplePunishment replacement) {
-        mute.compareAndSet(expected, replacement);
-    }
-
     public void clearBan() {
         ban.set(null);
     }
 
-    public @Nullable SimplePunishment currentMute() {
-        return unexpired(mute);
-    }
-
     public @Nullable SimplePunishment currentBan() {
         return unexpired(ban);
-    }
-
-    public boolean isMuted() {
-        return currentMute() != null;
     }
 
     public boolean isBanned() {
@@ -117,13 +99,13 @@ public class CachedProfile {
     }
 
     public void endPunishment(String punishmentId) {
-        clearIfMatches(mute, punishmentId);
+        mutes.end(punishmentId);
         clearIfMatches(ban, punishmentId);
     }
 
     public void changePunishmentDuration(String punishmentId, @Nullable Long duration, long changedAt) {
         Long expiration = duration != null && duration > 0 ? changedAt + duration : null;
-        replaceExpirationIfMatches(mute, punishmentId, expiration);
+        mutes.changeDuration(punishmentId, expiration);
         replaceExpirationIfMatches(ban, punishmentId, expiration);
     }
 

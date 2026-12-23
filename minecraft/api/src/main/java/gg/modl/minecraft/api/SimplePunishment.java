@@ -1,5 +1,6 @@
 package gg.modl.minecraft.api;
 
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.With;
@@ -22,6 +23,15 @@ public class SimplePunishment {
     private final boolean started;
     private final int ordinal;
     private final boolean silent;
+    @Getter(AccessLevel.NONE) private final boolean chatChannel;
+    @Getter(AccessLevel.NONE) private final boolean voiceChannel;
+
+    public SimplePunishment(String type, @Nullable String category, @Nullable Long expiration, String description, String id,
+                            @Nullable String issuerName, @Nullable Long issuedAt, @Nullable String playerDescription,
+                            boolean started, int ordinal, boolean silent) {
+        this(type, category, expiration, description, id, issuerName, issuedAt, playerDescription, started, ordinal, silent,
+                true, false);
+    }
 
     public boolean isBan() {
         return CATEGORY_BAN.equalsIgnoreCase(category);
@@ -29,6 +39,14 @@ public class SimplePunishment {
 
     public boolean isMute() {
         return CATEGORY_MUTE.equalsIgnoreCase(category);
+    }
+
+    public boolean mutesChat() {
+        return isMute() && chatChannel;
+    }
+
+    public boolean mutesVoice() {
+        return isMute() && voiceChannel;
     }
 
     public boolean isKick() {

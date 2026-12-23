@@ -1,12 +1,12 @@
 package gg.modl.minecraft.core.session;
 
-import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.StaffAudience;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
+import gg.modl.minecraft.core.mute.MuteSnapshot;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.ConnectedPlayer;
 import gg.modl.minecraft.core.cache.PlayerConnection;
@@ -64,13 +64,13 @@ public final class PlayerSessionService {
         }
 
         CachedProfile profile = registry.createProfile(uuid, connection);
-        SimplePunishment mute = admission.getPunishments().mute();
-        if (mute != null) profile.setActiveMute(mute);
+        MuteSnapshot admitted = MuteSnapshot.of(admission.getPunishments());
+        profile.mutes().admit(admitted);
         startStaffSession(uuid, playerName);
         cacheSkinTexture(uuid);
         syncService.deliverPendingNotifications(uuid);
         return recorder.recordJoin(new SessionRecorder.Joining(uuid, playerName, connection, profile,
-                admission.getRequest(), mute));
+                admission.getRequest(), admitted));
     }
 
     public void adoptConnectedPlayers() {
@@ -83,7 +83,7 @@ public final class PlayerSessionService {
                     player.getIpAddress(), loginSkins.skinHashAtLogin(uuid, platform.getPlayerSkinTexture(uuid)),
                     platform.getServerName());
             Futures.ignoreResult(recorder.recordJoin(new SessionRecorder.Joining(uuid, player.getUsername(),
-                    player.getConnection(), profile, request, null)), platform.getLogger());
+                    player.getConnection(), profile, request, MuteSnapshot.none())), platform.getLogger());
         }
     }
 

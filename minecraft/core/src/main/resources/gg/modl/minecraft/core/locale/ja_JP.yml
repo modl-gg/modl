@@ -231,7 +231,7 @@ punishments:
   mute_fallback: "&cあなたはミュートされています。"
   player_notification:
     ban_default: "&cあなたはBAN{tense}（#{id}）。"
-    mute_default: "&cあなたはミュート{tense}（#{id}）。"
+    mute_default: "&cあなたは{channels}ミュート{tense}（#{id}）。"
     kick_default: "&cあなたはキックされました（#{id}）。"
     default: "&cあなたは処罰{tense}（#{id}）。"
 
@@ -248,7 +248,7 @@ punishment_types:
     public_notification: "&c{target}がミュートされました。"
     player_notification:
       - ""
-      - "&cあなたは{temp}ミュート{tense}{for_duration}"
+      - "&cあなたは{channels}{temp}ミュート{tense}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{reason}"
       - ""
@@ -288,7 +288,7 @@ punishment_types:
     public_notification: "&c{target}がチャットの悪用によりミュートされました。"
     player_notification:
       - ""
-      - "&cあなたは{temp}ミュート{tense}{for_duration}"
+      - "&cあなたは{channels}{temp}ミュート{tense}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -296,7 +296,7 @@ punishment_types:
     public_notification: "&c{target}が迷惑行為によりミュートされました。"
     player_notification:
       - ""
-      - "&cあなたは{temp}ミュート{tense}{for_duration}"
+      - "&cあなたは{channels}{temp}ミュート{tense}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -404,6 +404,16 @@ iammuted:
   cooldown_message: "&cこのコマンドを再度使用するには{minutes}分{seconds}秒お待ちください。"
   notification_to_target: "&6[ミュート中のプレイヤー] &f{sender}&7は現在ミュートされているため、チャットで返答できません。"
   success_message: "&aあなたがミュート中であることを&f{target}&aに伝えました。"
+  voice_line: "&6[ミュート中のプレイヤー] &f{sender}&7は現在ボイスチャットでミュートされているため、話すことができません。"
+
+mute:
+  channels:
+    chat: "チャットで"
+    voice: "ボイスチャットで"
+    both: "チャットとボイスチャットで"
+
+voice:
+  muted_notice: "&cあなたはボイスチャットでミュートされています{for_duration}。"
 
 standing:
   error: "&c素行状況の読み込みに失敗しました。後ほど再度お試しください。"
@@ -424,6 +434,7 @@ print:
     uuid: "&f{player}の情報 &7({uuid})"
     currently_banned: "&eBAN: {status}"
     currently_muted: "&eミュート: {status}"
+    muted_channels: "{status} &7({channels})"
     notes_label: "&eスタッフメモ:"
     note_entry: "&6{ordinal}. &f{text} &e記入者: {issuer}"
     no_notes: "&7スタッフメモはありません"
@@ -910,6 +921,14 @@ menus:
       enabled: "&aサブアカウントのブロックを有効にしました。"
       disabled: "&aサブアカウントのブロックを無効にしました。"
       failed: "&cサブアカウントブロックの切り替えに失敗しました: {error}"
+    voice_mute:
+      name: "&6ボイスミュートの切り替え"
+      name_locked: "&7ボイスミュートの切り替え"
+      enable_lore: "&7このミュートでボイスチャットもミュートする"
+      disable_lore: "&7このミュートではボイスチャットを使用可能にする"
+      enabled: "&aボイスミュートを有効にしました。"
+      disabled: "&aボイスミュートを無効にしました。"
+      failed: "&cボイスミュートの切り替えに失敗しました: {error}"
 
   online_players:
     title: "&6{player_name}"
@@ -1021,6 +1040,9 @@ menus:
     stat_wipe: "&6統計データの初期化: {state}"
     stat_wipe_on: "&a統計データは初期化されます"
     stat_wipe_off: "&7統計データは保持されます"
+    voice_mute: "&6ボイスミュート: {state}"
+    voice_mute_on: "&aボイスチャットもミュートされます"
+    voice_mute_off: "&7ボイスチャットは使用できます"
     reason_prompt: "{player}への処罰の理由を入力してください:"
     reports_resolved: "&a紐付けられた通報を{count}件解決しました。"
     reports_not_resolved: "&c紐付けられた通報{count}件を解決できませんでした: {reports}"
@@ -1214,6 +1236,8 @@ punishment_modifications:
     set_alt_blocking_false: "サブアカウントのブロックを無効化"
     set_wiping_true: "統計データの初期化を有効化"
     set_wiping_false: "統計データの初期化を無効化"
+    set_voice_mute_true: "ボイスミュートを有効化"
+    set_voice_mute_false: "ボイスミュートを無効化"
 
 stat_wipe:
   kick_message: "&c少々お待ちいただき、再度ログインしてください。期限切れとなったBANに伴い、統計データを初期化しています。"

@@ -86,7 +86,8 @@ public final class SyncProtoMapper {
         for (SyncInForce proto : protos) {
             inForce.add(new SyncResponse.InForce(proto.getMinecraftUuid(), proto.getUsername(),
                 proto.hasBan() ? PlayerProtoMapper.toSimplePunishment(proto.getBan()) : null,
-                proto.hasMute() ? PlayerProtoMapper.toSimplePunishment(proto.getMute()) : null));
+                proto.hasMute() ? PlayerProtoMapper.toSimplePunishment(proto.getMute()) : null,
+                proto.hasVoiceMute() ? PlayerProtoMapper.toSimplePunishment(proto.getVoiceMute()) : null));
         }
         return inForce;
     }

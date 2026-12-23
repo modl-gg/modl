@@ -5,6 +5,7 @@ import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ReplaySettings;
+import gg.modl.proto.modl.v1.VoiceSettings;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -135,6 +136,59 @@ class FeatureSettingsChannelTest {
 
         assertEquals(FeatureStatus.MAX_DETECTED, status.getDetectedAnticheats().size());
         assertEquals("GrimAC", status.toProto().getDetectedAnticheats(0));
+    }
+
+    @Test
+    void aVoiceChangeWithoutReplaySettingsKeepsTheReplaySettingsTheServerHas() {
+        FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
+        RecordingTarget target = new RecordingTarget();
+        channel.bind(target);
+
+        channel.receive(versioned(3, ReplaySettings.newBuilder().setEnabled(true).build()));
+        channel.receive(voiceOnly(VoiceSettings.newBuilder().setVersion(7).setEvidenceEnabled(true).build()));
+
+        assertEquals(1, target.applied.size());
+        assertTrue(target.applied.get(0).isReplaysEnabled());
+        assertTrue(channel.voiceSettings().getEvidenceEnabled());
+    }
+
+    @Test
+    void eachSectionIsVersionedOnItsOwn() {
+        FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
+        RecordingTarget target = new RecordingTarget();
+        List<Long> voiceVersions = new ArrayList<>();
+        channel.bind(target);
+        channel.onVoiceSettings(voice -> voiceVersions.add(voice.getVersion()));
+
+        channel.receive(RealtimeEnvelope.newBuilder().setFeatureSettings(FeatureSettingsEvent.newBuilder().setVersion(9)
+                .setReplays(ReplaySettings.newBuilder().setEnabled(true)).setVoice(VoiceSettings.newBuilder().setVersion(2)))
+                .build());
+        channel.receive(voiceOnly(VoiceSettings.newBuilder().setVersion(1).build()));
+        channel.receive(RealtimeEnvelope.newBuilder().setFeatureSettings(FeatureSettingsEvent.newBuilder().setVersion(4)
+                .setReplays(ReplaySettings.getDefaultInstance()).setVoice(VoiceSettings.newBuilder().setVersion(3)))
+                .build());
+
+        assertEquals(1, target.applied.size());
+        assertTrue(target.applied.get(0).isReplaysEnabled());
+        assertEquals(Arrays.asList(2L, 3L), voiceVersions);
+    }
+
+    @Test
+    void voiceListenersRunOutsideTheChannelLockAndAStoppedListenerHearsNothing() {
+        FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
+        List<Boolean> lockHeld = new ArrayList<>();
+        Runnable stop = channel.onVoiceSettings(voice -> lockHeld.add(Thread.holdsLock(channel)));
+
+        channel.receive(voiceOnly(VoiceSettings.newBuilder().setVersion(1).build()));
+        stop.run();
+        channel.receive(voiceOnly(VoiceSettings.newBuilder().setVersion(2).build()));
+
+        assertEquals(Collections.singletonList(false), lockHeld);
+        assertEquals(2L, channel.voiceSettings().getVersion());
+    }
+
+    private static RealtimeEnvelope voiceOnly(VoiceSettings voice) {
+        return RealtimeEnvelope.newBuilder().setFeatureSettings(FeatureSettingsEvent.newBuilder().setVoice(voice)).build();
     }
 
     private static RealtimeEnvelope versioned(long version, ReplaySettings replays) {

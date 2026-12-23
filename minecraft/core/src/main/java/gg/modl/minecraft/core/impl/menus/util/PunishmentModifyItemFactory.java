@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.impl.menus.util;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import gg.modl.minecraft.api.Evidence;
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -40,6 +41,9 @@ public final class PunishmentModifyItemFactory {
             boolean canChangeOptions = allows.test(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS);
             items.add(statWipe(canChangeOptions));
             items.add(altBlock(canChangeOptions));
+        }
+        if (punishment.isMuteType() && PluginServices.cache().voiceScopeOf(punishment.getTypeOrdinal()).offersVoiceToggle()) {
+            items.add(voiceMute(allows.test(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS)));
         }
         return items;
     }
@@ -165,6 +169,13 @@ public final class PunishmentModifyItemFactory {
         CirrusItemType itemType = altBlock ? CirrusItemType.TORCH : CirrusItemType.REDSTONE_TORCH;
         CirrusItem item = optionToggle(KEY + "alt_block.", altBlock, itemType, canModify).slot(MenuSlots.MODIFY_ALT_BLOCK);
         return canModify ? item.actionHandler("toggleAltBlock") : item;
+    }
+
+    private CirrusItem voiceMute(boolean canModify) {
+        boolean voiceMute = punishment.mutes(MuteSlot.VOICE);
+        CirrusItemType itemType = voiceMute ? CirrusItemType.REDSTONE : CirrusItemType.GRAY_DYE;
+        CirrusItem item = optionToggle(KEY + "voice_mute.", voiceMute, itemType, canModify).slot(MenuSlots.MODIFY_VOICE_MUTE);
+        return canModify ? item.actionHandler("toggleVoiceMute") : item;
     }
 
     private CirrusItem optionToggle(String optionKey, boolean enabled, CirrusItemType itemType, boolean canModify) {

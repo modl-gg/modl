@@ -56,8 +56,16 @@ class CommandInterceptServiceTest {
         assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/msg Notch hi"));
     }
 
+    @Test
+    void aVoiceOnlyMuteLeavesMutedCommandsOpen() {
+        registry.createProfile(player, PlayerConnection.of(new Object())).mutes().apply(
+                new SimplePunishment("MUTE", "MUTE", null, "Spam", "VOICE001", null, null, null, true, 1, false, false, true));
+
+        assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/msg Notch hi"));
+    }
+
     private void mute() {
-        registry.createProfile(player, PlayerConnection.of(new Object())).setActiveMute(
+        registry.createProfile(player, PlayerConnection.of(new Object())).mutes().apply(
                 new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0001", null, null, null, true, 1, false));
     }
 }

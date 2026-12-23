@@ -22,8 +22,12 @@ public class ActivePunishments {
         return first(SimplePunishment::isBan);
     }
 
-    public @Nullable SimplePunishment mute() {
-        return first(SimplePunishment::isMute);
+    public @Nullable SimplePunishment chatMute() {
+        return first(SimplePunishment::mutesChat);
+    }
+
+    public @Nullable SimplePunishment voiceMute() {
+        return first(SimplePunishment::mutesVoice);
     }
 
     private @Nullable SimplePunishment first(Predicate<SimplePunishment> kind) {

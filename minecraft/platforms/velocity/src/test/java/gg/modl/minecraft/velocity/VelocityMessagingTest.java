@@ -13,10 +13,12 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -45,6 +47,26 @@ class VelocityMessagingTest {
                 .clickEvent(ClickEvent.runCommand("/tickets"))
                 .hoverEvent(HoverEvent.showText(Component.text("Open tickets")))
                 .build()));
+    }
+
+    @Test
+    void anActionBarReachesThePlayerAsAnAdventureActionBar() {
+        platform.sendActionBar(playerId, ChatText.literal("Muted in voice chat"));
+
+        verify(player).sendActionBar(Component.text("Muted in voice chat"));
+        verify(player, never()).sendMessage(any(Component.class));
+    }
+
+    @Test
+    void aPlayerTaskRunsOnTheCallingThreadOnlyWhileThePlayerIsConnected() {
+        UUID gone = UUID.randomUUID();
+        when(server.getPlayer(gone)).thenReturn(Optional.empty());
+        List<String> ran = new ArrayList<>();
+
+        platform.runForPlayer(playerId, () -> ran.add(Thread.currentThread().getName()));
+        platform.runForPlayer(gone, () -> ran.add("gone"));
+
+        assertEquals(List.of(Thread.currentThread().getName()), ran);
     }
 
     @Test

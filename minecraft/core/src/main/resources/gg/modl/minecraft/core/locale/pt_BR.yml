@@ -231,7 +231,7 @@ punishments:
   mute_fallback: "&cVocê está mutado."
   player_notification:
     ban_default: "&cVocê {tense} banido (#{id})."
-    mute_default: "&cVocê {tense} mutado (#{id})."
+    mute_default: "&cVocê {tense} mutado {channels} (#{id})."
     kick_default: "&cVocê foi expulso (#{id})."
     default: "&cVocê {tense} punido (#{id})."
 
@@ -248,7 +248,7 @@ punishment_types:
     public_notification: "&c{target} foi mutado."
     player_notification:
       - ""
-      - "&cVocê {tense} {temp} mutado{for_duration}"
+      - "&cVocê {tense} {temp} mutado {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{reason}"
       - ""
@@ -288,7 +288,7 @@ punishment_types:
     public_notification: "&c{target} foi mutado por abuso no chat."
     player_notification:
       - ""
-      - "&cVocê {tense} {temp} mutado{for_duration}"
+      - "&cVocê {tense} {temp} mutado {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -296,7 +296,7 @@ punishment_types:
     public_notification: "&c{target} foi mutado por comportamento antissocial."
     player_notification:
       - ""
-      - "&cVocê {tense} {temp} mutado{for_duration}"
+      - "&cVocê {tense} {temp} mutado {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -404,6 +404,16 @@ iammuted:
   cooldown_message: "&cVocê precisa esperar {minutes} minutos e {seconds} segundos antes de usar este comando novamente."
   notification_to_target: "&6[Jogador Mutado] &f{sender} &7está mutado no momento e não pode responder no chat."
   success_message: "&aSeu status de mutado foi informado a &f{target}&a."
+  voice_line: "&6[Jogador Mutado] &f{sender} &7está mutado no chat de voz no momento e não pode falar."
+
+mute:
+  channels:
+    chat: "no chat"
+    voice: "no chat de voz"
+    both: "no chat e no chat de voz"
+
+voice:
+  muted_notice: "&cVocê está mutado no chat de voz{for_duration}."
 
 standing:
   error: "&cFalha ao carregar sua situação. Tente novamente mais tarde."
@@ -424,6 +434,7 @@ print:
     uuid: "&fInformações de {player} &7({uuid})"
     currently_banned: "&eBanido: {status}"
     currently_muted: "&eMutado: {status}"
+    muted_channels: "{status} &7({channels})"
     notes_label: "&eNotas da staff:"
     note_entry: "&6{ordinal}. &f{text} &epor {issuer}"
     no_notes: "&7Sem notas da staff"
@@ -910,6 +921,14 @@ menus:
       enabled: "&aBloqueio de alts ativado."
       disabled: "&aBloqueio de alts desativado."
       failed: "&cFalha ao alternar o bloqueio de alts: {error}"
+    voice_mute:
+      name: "&6Alternar Mute de Voz"
+      name_locked: "&7Alternar Mute de Voz"
+      enable_lore: "&7Mutar o chat de voz para este mute"
+      disable_lore: "&7Deixar o chat de voz aberto para este mute"
+      enabled: "&aMute de voz ativado."
+      disabled: "&aMute de voz desativado."
+      failed: "&cFalha ao alternar o mute de voz: {error}"
 
   online_players:
     title: "&6{player_name}"
@@ -1021,6 +1040,9 @@ menus:
     stat_wipe: "&6Limpar Estatísticas: {state}"
     stat_wipe_on: "&aAs estatísticas serão limpas"
     stat_wipe_off: "&7As estatísticas serão mantidas"
+    voice_mute: "&6Mute de Voz: {state}"
+    voice_mute_on: "&aO chat de voz será mutado"
+    voice_mute_off: "&7O chat de voz continua aberto"
     reason_prompt: "Digite o motivo da punição de {player}:"
     reports_resolved: "&a{count} denúncia(s) vinculada(s) resolvida(s)."
     reports_not_resolved: "&cNão foi possível resolver {count} denúncia(s) vinculada(s): {reports}"
@@ -1214,6 +1236,8 @@ punishment_modifications:
     set_alt_blocking_false: "Bloqueio de alts desativado"
     set_wiping_true: "Limpeza de estatísticas ativada"
     set_wiping_false: "Limpeza de estatísticas desativada"
+    set_voice_mute_true: "Mute de voz ativado"
+    set_voice_mute_false: "Mute de voz desativado"
 
 stat_wipe:
   kick_message: "&cPor favor, entre novamente em instantes. Suas estatísticas estão sendo redefinidas por causa de um banimento que expirou recentemente."

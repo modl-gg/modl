@@ -19,6 +19,7 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.impl.menus.util.PlayerHeadItemBuilder;
+import gg.modl.minecraft.core.mute.MuteSnapshot;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.Decoration;
@@ -211,10 +212,13 @@ public class InspectCommand {
     private void replyPunishmentStatus(CommandActor actor, UUID playerUuid, @Nullable Account profile) {
         CachedProfile cachedProfile = cache.getPlayerProfile(playerUuid);
         boolean cachedBan = cachedProfile != null && cachedProfile.isBanned();
-        boolean cachedMute = cachedProfile != null && cachedProfile.isMuted();
+        MuteSnapshot cachedMutes = cachedProfile != null ? cachedProfile.mutes().active() : MuteSnapshot.none();
 
         ChatText bannedStatus = standingStatus(cachedBan, profile, Account::hasActiveBan);
-        ChatText mutedStatus = standingStatus(cachedMute, profile, Account::hasActiveMute);
+        ChatText mutedStatus = cachedMutes.isEmpty()
+                ? standingStatus(false, profile, Account::hasActiveMute)
+                : localeManager.text("print.inspect.muted_channels", mapOf("status", yesNoStatus(true),
+                        "channels", localeManager.muteChannels(cachedMutes.getChat() != null, cachedMutes.getVoice() != null)));
         ChatTextActor.reply(actor, localeManager.text("print.inspect.currently_banned", mapOf("status", bannedStatus)));
         ChatTextActor.reply(actor, localeManager.text("print.inspect.currently_muted", mapOf("status", mutedStatus)));
     }

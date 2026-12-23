@@ -7,8 +7,6 @@ import java.util.concurrent.TimeUnit;
 
 public interface FeatureScheduler extends Scheduler {
 
-    void runForPlayer(UUID playerUuid, Runnable task);
-
     void runForPlayer(UUID playerUuid, Runnable task, Runnable gone);
 
     void runLater(Runnable task, long delayTicks);

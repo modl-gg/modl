@@ -18,6 +18,7 @@ import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
 import gg.modl.minecraft.core.text.ChatText;
 import lombok.Setter;
+import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.chat.TextComponent;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
@@ -102,6 +103,12 @@ public class BungeePlatform implements Platform {
     public void sendMessage(UUID uuid, ChatText message) {
         ProxiedPlayer player = ProxyServer.getInstance().getPlayer(uuid);
         if (player != null && player.isConnected()) player.sendMessage(chat.component(message));
+    }
+
+    @Override
+    public void sendActionBar(UUID uuid, ChatText message) {
+        ProxiedPlayer player = ProxyServer.getInstance().getPlayer(uuid);
+        if (player != null && player.isConnected()) player.sendMessage(ChatMessageType.ACTION_BAR, chat.component(message));
     }
 
     @Override
@@ -197,6 +204,11 @@ public class BungeePlatform implements Platform {
     @Override
     public void runOnMainThread(Runnable task) {
         task.run();
+    }
+
+    @Override
+    public void runForPlayer(UUID player, Runnable task) {
+        if (isOnline(player)) task.run();
     }
 
     @Override

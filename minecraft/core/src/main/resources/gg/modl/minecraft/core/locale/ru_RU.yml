@@ -231,7 +231,7 @@ punishments:
   mute_fallback: "&cВы замучены."
   player_notification:
     ban_default: "&cВы {tense} забанены (#{id})."
-    mute_default: "&cВы {tense} замучены (#{id})."
+    mute_default: "&cВы {tense} замучены {channels} (#{id})."
     kick_default: "&cВы были кикнуты (#{id})."
     default: "&cВы {tense} наказаны (#{id})."
 
@@ -248,7 +248,7 @@ punishment_types:
     public_notification: "&cИгрок {target} замучен."
     player_notification:
       - ""
-      - "&cВы {tense} {temp} замучены{for_duration}"
+      - "&cВы {tense} {temp} замучены {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{reason}"
       - ""
@@ -288,7 +288,7 @@ punishment_types:
     public_notification: "&cИгрок {target} замучен за нарушения в чате."
     player_notification:
       - ""
-      - "&cВы {tense} {temp} замучены{for_duration}"
+      - "&cВы {tense} {temp} замучены {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -296,7 +296,7 @@ punishment_types:
     public_notification: "&cИгрок {target} замучен за антисоциальное поведение."
     player_notification:
       - ""
-      - "&cВы {tense} {temp} замучены{for_duration}"
+      - "&cВы {tense} {temp} замучены {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -404,6 +404,16 @@ iammuted:
   cooldown_message: "&cПодождите {minutes} мин. и {seconds} сек., прежде чем снова использовать эту команду."
   notification_to_target: "&6[Замученный игрок] &f{sender} &7сейчас замучен и не может отвечать в чате."
   success_message: "&aИгрок &f{target}&a уведомлён о том, что вы замучены."
+  voice_line: "&6[Замученный игрок] &f{sender} &7сейчас замучен в голосовом чате и не может говорить."
+
+mute:
+  channels:
+    chat: "в чате"
+    voice: "в голосовом чате"
+    both: "в чате и в голосовом чате"
+
+voice:
+  muted_notice: "&cВы замучены в голосовом чате{for_duration}."
 
 standing:
   error: "&cНе удалось загрузить ваш статус. Попробуйте позже."
@@ -424,6 +434,7 @@ print:
     uuid: "&fИнформация об игроке {player} &7({uuid})"
     currently_banned: "&eЗабанен: {status}"
     currently_muted: "&eЗамучен: {status}"
+    muted_channels: "{status} &7({channels})"
     notes_label: "&eЗаметки персонала:"
     note_entry: "&6{ordinal}. &f{text} &eот {issuer}"
     no_notes: "&7Заметок персонала нет"
@@ -909,6 +920,14 @@ menus:
       enabled: "&aБлокировка альт-аккаунтов включена."
       disabled: "&aБлокировка альт-аккаунтов выключена."
       failed: "&cНе удалось переключить блокировку альт-аккаунтов: {error}"
+    voice_mute:
+      name: "&6Переключить мут голосового чата"
+      name_locked: "&7Переключить мут голосового чата"
+      enable_lore: "&7Замутить голосовой чат для этого мута"
+      disable_lore: "&7Оставить голосовой чат доступным для этого мута"
+      enabled: "&aМут голосового чата включён."
+      disabled: "&aМут голосового чата выключен."
+      failed: "&cНе удалось переключить мут голосового чата: {error}"
 
   online_players:
     title: "&6{player_name}"
@@ -1020,6 +1039,9 @@ menus:
     stat_wipe: "&6Сброс статистики: {state}"
     stat_wipe_on: "&aСтатистика будет сброшена"
     stat_wipe_off: "&7Статистика будет сохранена"
+    voice_mute: "&6Мут голосового чата: {state}"
+    voice_mute_on: "&aГолосовой чат будет замучен"
+    voice_mute_off: "&7Голосовой чат останется доступен"
     reason_prompt: "Введите причину наказания для игрока {player}:"
     reports_resolved: "&aРассмотрено привязанных жалоб: {count}."
     reports_not_resolved: "&cНе удалось рассмотреть привязанные жалобы ({count}): {reports}"
@@ -1213,6 +1235,8 @@ punishment_modifications:
     set_alt_blocking_false: "Блокировка альт-аккаунтов выключена"
     set_wiping_true: "Сброс статистики включён"
     set_wiping_false: "Сброс статистики выключен"
+    set_voice_mute_true: "Мут голосового чата включён"
+    set_voice_mute_false: "Мут голосового чата выключен"
 
 stat_wipe:
   kick_message: "&cПожалуйста, перезайдите на сервер. Ваша статистика сбрасывается в связи с недавно истёкшим баном."

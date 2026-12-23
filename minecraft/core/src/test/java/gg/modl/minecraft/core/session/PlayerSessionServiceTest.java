@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.session;
 
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.ApiClientException;
@@ -118,7 +119,7 @@ class PlayerSessionServiceTest {
 
         CachedProfile profile = registry.getProfile(player);
         assertNotNull(profile);
-        assertSame(mute, profile.getActiveMute());
+        assertSame(mute, profile.mutes().held(MuteSlot.CHAT));
         assertEquals(Collections.singletonList(request), client.joins);
         assertEquals(1, pendingAtDelivery.get());
         assertTrue(platform.kickedNobody());
@@ -227,7 +228,7 @@ class PlayerSessionServiceTest {
 
         sessions.handlePlayerJoin(player, "Alex", PlayerConnection.of(new Object())).join();
 
-        assertNull(registry.getProfile(player).getActiveMute());
+        assertNull(registry.getProfile(player).mutes().held(MuteSlot.CHAT));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.commands.player;
 
+import gg.modl.minecraft.api.MuteSlot;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.SimplePunishment;
@@ -99,13 +100,13 @@ class StandingCommandTest {
         UUID playerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174107");
         CachedProfile profile = registry.createProfile(playerUuid, PlayerConnection.of(new Object()));
         SimplePunishment mute = new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0001", null, null, null, true, 1, false);
-        profile.setActiveMute(mute);
+        profile.mutes().apply(mute);
         TestStandingCommand command = command(platform(playerUuid, true), httpClient(CompletableFuture.completedFuture(standing())));
 
         command.standing(new TestActor(playerUuid));
 
         assertSame(profile, registry.getProfile(playerUuid));
-        assertSame(mute, profile.getActiveMute());
+        assertSame(mute, profile.mutes().held(MuteSlot.CHAT));
         assertTrue(profile.getCooldowns().isOnCooldown("standing", 60_000));
     }
 

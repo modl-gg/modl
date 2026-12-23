@@ -115,7 +115,7 @@ public final class ChatService {
         }
 
         CachedProfile senderProfile = cache.getPlayerProfile(senderUuid);
-        SimplePunishment mute = senderProfile != null ? senderProfile.currentMute() : null;
+        SimplePunishment mute = senderProfile != null ? senderProfile.mutes().chat() : null;
         if (mute != null) {
             sendMessage.accept(punishmentMessageService.getMuteMessage(mute));
             return Result.CANCELLED;

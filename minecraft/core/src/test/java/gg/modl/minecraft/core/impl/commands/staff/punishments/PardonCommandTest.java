@@ -97,8 +97,8 @@ class PardonCommandTest {
 
         lamp.dispatch(pardoner(cache, UUID.randomUUID(), "staff-1"), "pardon " + PUNISHMENT_ID);
 
-        assertFalse(pardoned.isMuted());
-        assertTrue(unrelated.isMuted());
+        assertFalse(pardoned.mutes().isChatMuted());
+        assertTrue(unrelated.mutes().isChatMuted());
         assertSame(unrelated, registry.getProfile(unrelated.getUuid()));
     }
 
@@ -226,7 +226,7 @@ class PardonCommandTest {
 
     private static CachedProfile muted(CachedProfileRegistry registry, String punishmentId) {
         CachedProfile profile = registry.createProfile(UUID.randomUUID(), PlayerConnection.of(new Object()));
-        profile.setActiveMute(new SimplePunishment("MUTE", "MUTE", null, "Spam", punishmentId, null, null, null, true, 1, false));
+        profile.mutes().apply(new SimplePunishment("MUTE", "MUTE", null, "Spam", punishmentId, null, null, null, true, 1, false));
         return profile;
     }
 

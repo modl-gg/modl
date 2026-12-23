@@ -36,7 +36,7 @@ public final class CommandInterceptService {
         if (moderation.isFrozen(uuid)) return CommandResult.BLOCKED_FROZEN;
 
         CachedProfile profile = cache.getPlayerProfile(uuid);
-        if (profile != null && profile.isMuted() && mutedCommands.matches(commandLine)) {
+        if (profile != null && profile.mutes().isChatMuted() && mutedCommands.matches(commandLine)) {
             return CommandResult.BLOCKED_MUTED;
         }
         return CommandResult.ALLOWED;
@@ -48,7 +48,7 @@ public final class CommandInterceptService {
                 return localeManager.text("freeze.command_blocked");
             case BLOCKED_MUTED:
                 CachedProfile profile = cache.getPlayerProfile(uuid);
-                return punishmentMessageService.getMuteMessage(profile != null ? profile.currentMute() : null);
+                return punishmentMessageService.getMuteMessage(profile != null ? profile.mutes().chat() : null);
             default:
                 throw new IllegalArgumentException("An allowed command has no block message");
         }

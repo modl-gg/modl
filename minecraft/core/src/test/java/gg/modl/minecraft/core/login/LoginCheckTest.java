@@ -62,7 +62,7 @@ class LoginCheckTest {
         assertNotNull(admission);
         assertEquals(client.requests.get(0), admission.getRequest());
         assertEquals("hub", admission.getRequest().getServerName());
-        assertEquals(mute, admission.getPunishments().mute());
+        assertEquals(mute, admission.getPunishments().chatMute());
     }
 
     @Test

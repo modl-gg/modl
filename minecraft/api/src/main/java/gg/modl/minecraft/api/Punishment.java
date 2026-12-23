@@ -16,7 +16,7 @@ import java.util.function.Predicate;
 @Getter @Builder @NoArgsConstructor @AllArgsConstructor
 public class Punishment {
     public static final String DATA_KEY_WIPE_AFTER_EXPIRY = "wipeAfterExpiry", DATA_KEY_STATUS = "status",
-            DATA_KEY_TYPE_NAME = "typeName", STATUS_UNSTARTED = "Unstarted";
+            DATA_KEY_TYPE_NAME = "typeName", DATA_KEY_VOICE_MUTE = "voiceMute", STATUS_UNSTARTED = "Unstarted";
 
     private static final String DATA_KEY_ACTIVE = "active",
             DATA_KEY_EXPIRES = "expires", DATA_KEY_DURATION = "duration", DATA_KEY_REASON = "reason";
@@ -32,6 +32,7 @@ public class Punishment {
     private @Nullable @SerializedName("evidence") List<Evidence> evidence;
     private @Nullable @SerializedName("attachedTicketIds") List<String> attachedTicketIds;
     private @Nullable @SerializedName("data") Map<String, Object> dataMap;
+    private @Nullable @SerializedName("channels") List<MuteSlot> channels;
 
     public Map<String, Object> getDataMap() {
         return dataMap != null ? dataMap : Collections.emptyMap();
@@ -144,6 +145,14 @@ public class Punishment {
 
     private @Nullable Modification getLastDurationChange() {
         return getLastModification(Modification.Type::isDurationChange);
+    }
+
+    public List<MuteSlot> getChannels() {
+        return channels != null ? channels : Collections.emptyList();
+    }
+
+    public boolean mutes(MuteSlot slot) {
+        return getChannels().contains(slot);
     }
 
     public boolean isWipeAfterExpiry() {

@@ -108,6 +108,12 @@ public class SpigotPlatform implements Platform {
     }
 
     @Override
+    public void sendActionBar(UUID uuid, ChatText message) {
+        Player player = Bukkit.getPlayer(uuid);
+        if (player != null && player.isOnline()) chat.sendActionBar(player, message);
+    }
+
+    @Override
     public boolean isOnline(UUID uuid) {
         Player player = Bukkit.getPlayer(uuid);
         return player != null && player.isOnline();
@@ -215,6 +221,24 @@ public class SpigotPlatform implements Platform {
             return;
         }
         Bukkit.getScheduler().runTask(plugin, task);
+    }
+
+    @Override
+    public void runForPlayer(UUID uuid, Runnable task) {
+        if (!plugin.isEnabled()) return;
+        Player player = Bukkit.getPlayer(uuid);
+        if (player == null) return;
+        if (FoliaScheduler.isFolia()) {
+            foliaScheduler.runForEntity(player, task, null);
+            return;
+        }
+        if (Bukkit.isPrimaryThread()) {
+            task.run();
+            return;
+        }
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (player.isOnline()) task.run();
+        });
     }
 
     @Override

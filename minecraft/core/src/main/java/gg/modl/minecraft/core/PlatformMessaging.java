@@ -15,5 +15,6 @@ public interface PlatformMessaging {
     void staffBroadcast(ChatText text);
     void staffBroadcast(ChatText text, StaffAudience audience);
     void sendMessage(UUID uuid, ChatText message);
+    void sendActionBar(UUID uuid, ChatText message);
     void setStaffAudience(StaffAudience staffAudience);
 }
