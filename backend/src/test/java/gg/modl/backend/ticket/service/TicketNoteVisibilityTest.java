@@ -65,6 +65,6 @@ class TicketNoteVisibilityTest {
         TicketNote note = TicketNote.builder().text("internal").issuerName("Mod").date(Instant.EPOCH).build();
         return new TicketResponse("SUPPORT-1", "support", "Support", "Help", "open", null, "Steve", null, "Steve", null, null,
             Instant.EPOCH, false, List.of(), List.of(note), List.of(), Map.of(), Map.of(), List.of(), null, false, false,
-            null, List.of(), null);
+            null, List.of(), null, List.of());
     }
 }

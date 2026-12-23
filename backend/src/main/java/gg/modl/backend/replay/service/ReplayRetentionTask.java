@@ -1,5 +1,7 @@
 package gg.modl.backend.replay.service;
 
+import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.deletion.MediaDeletionService;
 import gg.modl.backend.infrastructure.scheduling.KeysetDrainer;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayCursor;
@@ -25,7 +27,7 @@ public class ReplayRetentionTask implements RetentionTask {
 
     private final ReplayRetentionSettingsService replayRetentionSettingsService;
     private final ReplayRepository replayRepository;
-    private final ReplayDeletionService replayDeletionService;
+    private final MediaDeletionService mediaDeletionService;
 
     @Override
     public String subject() {
@@ -49,7 +51,7 @@ public class ReplayRetentionTask implements RetentionTask {
         return KeysetDrainer.drain(UNTIL_EXHAUSTED, PAGE_SIZE,
             (cursor, limit) -> finder.find(cutoff, cursor, limit),
             ReplayRetentionTask::cursorAfter,
-            page -> replayDeletionService.deleteUnheld(server,
+            page -> mediaDeletionService.deleteUnheld(server, MediaKind.REPLAY,
                 page.stream().map(ReplayDocument::getId).filter(Objects::nonNull).toList()));
     }
 

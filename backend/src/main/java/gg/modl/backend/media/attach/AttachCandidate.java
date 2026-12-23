@@ -1,0 +1,16 @@
+package gg.modl.backend.media.attach;
+
+import gg.modl.backend.media.MediaStatus;
+import org.jspecify.annotations.Nullable;
+
+public record AttachCandidate(String mediaId, MediaStatus status, @Nullable String targetUuid, Provenance provenance) {
+
+    public sealed interface Provenance {
+    }
+
+    public record Unrecorded() implements Provenance {
+    }
+
+    public record Captured(@Nullable String uploaderKeyId, @Nullable String captureRequestId) implements Provenance {
+    }
+}

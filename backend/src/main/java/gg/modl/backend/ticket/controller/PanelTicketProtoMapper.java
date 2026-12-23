@@ -27,6 +27,8 @@ import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
 import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
 import gg.modl.backend.ticket.dto.response.PlayerTicketResponse;
 import gg.modl.backend.ticket.dto.response.TicketListItemResponse;
+import gg.modl.backend.media.controller.MediaShareProtoMapper;
+import gg.modl.backend.ticket.dto.response.TicketMediaView;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.proto.modl.v1.AiEvidenceQuote;
 import gg.modl.proto.modl.v1.ChatEvidenceQuote;
@@ -77,6 +79,7 @@ public final class PanelTicketProtoMapper {
         addAll(ticket.tags(), value -> value, builder::addTags);
         addAll(ticket.chatMessages(), PanelTicketProtoMapper::toChatMessage, builder::addChatMessages);
         addAll(ticket.assignedTo(), value -> value, builder::addAssignedTo);
+        addAll(ticket.media(), PanelTicketProtoMapper::toTicketMedia, builder::addMedia);
 
         if (ticket.formData() != null) {
             builder.setFormData(toStruct(ticket.formData()));
@@ -88,6 +91,14 @@ public final class PanelTicketProtoMapper {
             builder.setAiAnalysis(toAiAnalysis(ticket.aiAnalysis()));
         }
         return builder.build();
+    }
+
+    private static gg.modl.proto.modl.v1.TicketMedia toTicketMedia(TicketMediaView media) {
+        return gg.modl.proto.modl.v1.TicketMedia.newBuilder()
+            .setKind(MediaShareProtoMapper.toProto(media.kind()))
+            .setId(media.id())
+            .setStatus(MediaShareProtoMapper.toProto(media.status()))
+            .build();
     }
 
     static gg.modl.proto.modl.v1.PaginatedTicketsResponse toPaginatedTicketsResponse(PaginatedTicketsResponse response) {

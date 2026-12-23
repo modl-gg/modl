@@ -21,7 +21,7 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.replay.data.ReplayDocument;
-import gg.modl.backend.replay.service.ReplayFile;
+import gg.modl.backend.media.StoredMediaFile;
 import gg.modl.backend.replay.share.ReplayShareService;
 import gg.modl.backend.replay.share.SharedReplay;
 import gg.modl.backend.support.TestServers;
@@ -84,7 +84,7 @@ class PublicSharedReplayControllerTest {
 
     @Test
     void theFileIsAPureReadThatServesRanges() throws Exception {
-        ReplayFile file = ReplayFiles.served("0123456789");
+        StoredMediaFile file = ReplayFiles.served("0123456789");
         when(shares.openFile(TOKEN)).thenReturn(Optional.of(file));
 
         mockMvc.perform(get(BASE + "/file").header(HttpHeaders.RANGE, "bytes=2-5"))

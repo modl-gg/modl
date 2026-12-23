@@ -1,5 +1,6 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.voice.repository.JooqVoiceExemptionRepository;
 import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_IPS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_LINKS;
@@ -547,7 +548,8 @@ class PlayerLoginServiceContractTest {
             enforcement,
             lifecycle,
             presence,
-            notificationLinks);
+            notificationLinks,
+            new JooqVoiceExemptionRepository(database.dsl()));
         MinecraftPlayerService players = new MinecraftPlayerService(
             mock(PlayerService.class),
             repositories.players(),

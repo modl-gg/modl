@@ -1,6 +1,7 @@
 package gg.modl.backend.storage;
 
 import gg.modl.minecraft.replay.format.ReplayLimits;
+import gg.modl.voice.format.VoiceLimits;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -14,7 +15,8 @@ public enum MediaCategory {
     APPEAL("appeal", "appeals", "appeal", Formats.ATTACHMENTS, OptionalLong.empty()),
     ARTICLE("article", "articles", "article", Formats.ARTICLE_MEDIA, OptionalLong.of(50L * Formats.MEGABYTE)),
     SERVER_ICON("server-icon", "server-icons", "server-icon", Formats.IMAGES, OptionalLong.of(10L * Formats.MEGABYTE)),
-    REPLAY("replay", "replays", "replays", Set.of("application/octet-stream"), OptionalLong.of(ReplayLimits.MAX_COMPRESSED_BYTES));
+    REPLAY("replay", "replays", "replays", Set.of("application/octet-stream"), OptionalLong.of(ReplayLimits.MAX_COMPRESSED_BYTES)),
+    VOICE("voice", "voice-clips", "voice", Set.of("application/zip"), OptionalLong.of(VoiceLimits.MAX_COMPRESSED_BYTES));
 
     private static final String TICKET_ENTITY_FOLDER = "tickets";
 
@@ -66,6 +68,10 @@ public enum MediaCategory {
 
     public boolean allows(String contentType) {
         return contentTypes.contains(contentType);
+    }
+
+    public boolean staffOnly() {
+        return this == REPLAY || this == VOICE;
     }
 
     public boolean attachedOnSubmission() {

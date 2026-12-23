@@ -16,6 +16,7 @@ public final class VoiceFailures {
     public static final String VOICE_VALIDATION_UNAVAILABLE = "VOICE_VALIDATION_UNAVAILABLE";
     public static final String VOICE_CAPTURE_REQUEST_INVALID = "VOICE_CAPTURE_REQUEST_INVALID";
     public static final String VOICE_SHARE_NOT_FOUND = "VOICE_SHARE_NOT_FOUND";
+    public static final String VOICE_EXPORT_NOT_FOUND = "VOICE_EXPORT_NOT_FOUND";
     public static final String VOICE_SEGMENT_INVALID = "VOICE_SEGMENT_INVALID";
     public static final String VOICE_SEGMENT_SPEAKER_REFUSED = "VOICE_SEGMENT_SPEAKER_REFUSED";
 
@@ -52,6 +53,10 @@ public final class VoiceFailures {
 
     public static ResourceNotFoundException shareNotFound() {
         return new ResourceNotFoundException("Voice clip not found", VOICE_SHARE_NOT_FOUND);
+    }
+
+    public static ResourceNotFoundException exportNotFound() {
+        return new ResourceNotFoundException("The voice data export expired", VOICE_EXPORT_NOT_FOUND);
     }
 
     public static ValidationException segmentInvalid() {

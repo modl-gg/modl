@@ -67,7 +67,7 @@ class OlderArchiveRestoreContractTest {
 
     private static List<String> auditLogColumns(Connection connection) throws SQLException {
         List<String> columns = new ArrayList<>();
-        try (ResultSet found = connection.getMetaData().getColumns(connection.getCatalog(), connection.getSchema(), "%", "%")) {
+        try (ResultSet found = connection.getMetaData().getColumns(connection.getCatalog(), connection.getSchema(), AUDIT_LOGS.getName(), "%")) {
             while (found.next()) {
                 if (AUDIT_LOGS.getName().equalsIgnoreCase(found.getString("TABLE_NAME"))) {
                     columns.add(found.getString("COLUMN_NAME").toLowerCase(Locale.ROOT));

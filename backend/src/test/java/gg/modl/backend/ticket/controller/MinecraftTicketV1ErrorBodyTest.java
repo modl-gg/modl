@@ -1,5 +1,7 @@
 package gg.modl.backend.ticket.controller;
 
+import java.util.List;
+import gg.modl.backend.media.attach.MediaAttachRule;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -13,7 +15,6 @@ import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
-import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.serverkey.service.MemberRequestPolicy;
 import gg.modl.backend.support.TestServers;
@@ -48,7 +49,7 @@ class MinecraftTicketV1ErrorBodyTest {
         mockMvc = MockMvcBuilders
             .standaloneSetup(
                 new MinecraftTicketsController(ticketService,
-                    new MemberRequestPolicy(mock(ReplayRepository.class))),
+                    new MemberRequestPolicy(new MediaAttachRule(List.of()))),
                 new MinecraftReportsController(ticketService))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()))
             .defaultRequest(get("/").requestAttr(RequestAttribute.SERVER, server))

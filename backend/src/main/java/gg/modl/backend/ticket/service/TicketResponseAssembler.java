@@ -10,6 +10,7 @@ import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
+import gg.modl.backend.ticket.dto.response.TicketMediaView;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import java.util.List;
 import java.util.Map;
@@ -26,14 +27,15 @@ public class TicketResponseAssembler {
     private final StaffRepository staffRepository;
     private final TicketPublicLinks ticketPublicLinks;
     private final StoredMediaLinks mediaLinks;
+    private final TicketMediaViews mediaViews;
 
     public TicketResponse toTicketResponse(Server server, Ticket ticket) {
-        return toTicketResponse(ticket, staffAvatars(List.of(ticket)));
+        return toTicketResponse(ticket, staffAvatars(List.of(ticket)), mediaViews.of(ticket.getId()));
     }
 
     public List<TicketResponse> toTicketResponses(Server server, List<Ticket> tickets) {
         Map<String, String> staffAvatars = staffAvatars(tickets);
-        return tickets.stream().map(ticket -> toTicketResponse(ticket, staffAvatars)).toList();
+        return tickets.stream().map(ticket -> toTicketResponse(ticket, staffAvatars, List.of())).toList();
     }
 
     private static TicketCategory typeOrSupport(Ticket ticket) {
@@ -46,7 +48,7 @@ public class TicketResponseAssembler {
         return status != null ? status : TicketStatus.OPEN;
     }
 
-    private TicketResponse toTicketResponse(Ticket ticket, Map<String, String> staffAvatars) {
+    private TicketResponse toTicketResponse(Ticket ticket, Map<String, String> staffAvatars, List<TicketMediaView> media) {
         List<TicketReply> processedReplies = processRepliesWithNames(ticket, staffAvatars);
         String creatorName = ticket.getCreatorName() != null ? ticket.getCreatorName() : "Unknown";
 
@@ -75,7 +77,8 @@ public class TicketResponseAssembler {
             ticket.isHidden(),
             ticketPublicLinks.replay(ticket),
             ticket.getAssignedTo(),
-            ticketPublicLinks.of(ticket)
+            ticketPublicLinks.of(ticket),
+            media
         );
     }
 

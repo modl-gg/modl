@@ -1,5 +1,7 @@
 package gg.modl.backend.ticket.service;
 
+import gg.modl.backend.ticket.service.TicketMediaViews;
+import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -42,7 +44,8 @@ class TicketResponseAssemblerTest {
                 new LocalObjectStorage(root, new UploadSigner(() -> "signing-key"), Clock.systemUTC())),
             List.of(FORMER_BASE)));
         TicketResponseAssembler assembler = new TicketResponseAssembler(mock(StaffRepository.class),
-            mock(TicketPublicLinks.class), links);
+            mock(TicketPublicLinks.class), links,
+            new TicketMediaViews(mock(TicketMediaRepository.class), List.of()));
         Map<String, Object> attachment = new LinkedHashMap<>();
         attachment.put("url", FORMER_LINK);
         attachment.put("name", "shot.png");

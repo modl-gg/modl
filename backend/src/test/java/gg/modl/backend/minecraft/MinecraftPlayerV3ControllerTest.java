@@ -122,7 +122,8 @@ class MinecraftPlayerV3ControllerTest {
     void v3LoginCheckAcceptsBinaryRequestAndReturnsBinaryResponse() throws Exception {
         when(playerLoginService.check(same(server), eq(login()))).thenReturn(new LoginCheckResult(
             List.of(ban()),
-            List.of(new PendingStatWipeView(PLAYER_UUID.toString(), "Byteful", "punishment-1"))));
+            List.of(new PendingStatWipeView(PLAYER_UUID.toString(), "Byteful", "punishment-1")),
+            false));
 
         MvcResult result = postBinary("/players/login-check", loginRequest().toByteArray())
             .andExpect(status().isOk())
@@ -153,7 +154,8 @@ class MinecraftPlayerV3ControllerTest {
             List.of(),
             List.of(new PlayerNotificationView("notification-1", "PLAYER_WARNING", "Warned", 1_700_000_000_000L,
                 PLAYER_UUID.toString(), Map.of("count", 2, "read", false))),
-            Instant.ofEpochMilli(1_700_000_000_123L)));
+            Instant.ofEpochMilli(1_700_000_000_123L),
+            false));
 
         MvcResult result = postBinary("/players/join", loginRequest().toByteArray())
             .andExpect(status().isCreated())
@@ -179,7 +181,7 @@ class MinecraftPlayerV3ControllerTest {
     @Test
     void v3JoinOfARefusedPlayerAnswersWithoutASessionStart() throws Exception {
         when(playerLoginService.join(same(server), eq(login())))
-            .thenReturn(new PlayerJoinResult(false, List.of(ban()), List.of(), null));
+            .thenReturn(new PlayerJoinResult(false, List.of(ban()), List.of(), null, false));
 
         MvcResult result = postBinary("/players/join", loginRequest().toByteArray())
             .andExpect(status().isOk())

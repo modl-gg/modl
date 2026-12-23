@@ -1,5 +1,6 @@
 package gg.modl.backend.replay.controller;
 
+import gg.modl.backend.media.controller.MediaFileResponses;
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.exception.ConflictException;
@@ -42,7 +43,7 @@ public class PanelReplayController {
     @RequiresPanelPermission(rule = PanelAccessRule.PLAYER_ACCESS)
     public ResponseEntity<Resource> getReplayFile(@PathVariable String replayId) {
         return replayService.completedFile(replayId)
-            .map(ReplayFileResponses::serve)
+            .map(file -> MediaFileResponses.serve(file, ReplayService.REPLAY_FILE_NAME))
             .orElseThrow(() -> new ResourceNotFoundException("Replay not found", NOT_FOUND_CODE));
     }
 

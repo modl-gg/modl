@@ -73,6 +73,7 @@ public final class MinecraftPlayerProtoMapper {
         result.pendingStatWipes().stream()
             .map(MinecraftPlayerProtoMapper::toPendingStatWipe)
             .forEach(response::addPendingStatWipes);
+        response.setVoiceExempt(result.voiceExempt());
         return response.build();
     }
 
@@ -95,6 +96,7 @@ public final class MinecraftPlayerProtoMapper {
         if (result.sessionStartedAt() != null) {
             response.setSessionStartedAt(result.sessionStartedAt().toEpochMilli());
         }
+        response.setVoiceExempt(result.voiceExempt());
         return response.build();
     }
 

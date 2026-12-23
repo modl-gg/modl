@@ -9,6 +9,6 @@ public final class StorageUrlEligibility {
     public static boolean servedByStorageUrl(String key) {
         return key.startsWith(StorageNamespace.KEY_PREFIX)
             && StorageKeySegments.isCanonical(key)
-            && !StorageKeyUtils.belongsTo(key, MediaCategory.REPLAY);
+            && StorageKeyUtils.categoryOf(key).filter(MediaCategory::staffOnly).isEmpty();
     }
 }

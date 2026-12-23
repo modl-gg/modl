@@ -6,3 +6,6 @@ POST /v1/minecraft/tickets
 POST /v2/minecraft/startup
 POST /v3/minecraft/punishments/{punishmentId}/stat-wipe-acknowledge
 POST /v3/minecraft/tickets
+POST /v3/minecraft/tickets/{ticketId}/evidence
+POST /v3/minecraft/voice-clips/upload
+POST /v3/minecraft/voice-clips/{clipId}/confirm

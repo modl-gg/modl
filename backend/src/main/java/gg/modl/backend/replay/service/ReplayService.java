@@ -1,5 +1,6 @@
 package gg.modl.backend.replay.service;
 
+import gg.modl.backend.media.StoredMediaFile;
 import static gg.modl.backend.database.jooq.Tables.REPLAYS;
 
 import gg.modl.backend.content.CappedText;
@@ -35,7 +36,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @RequiredArgsConstructor
 public class ReplayService {
-    private static final String REPLAY_FILE_NAME = "replay.modlreplay";
+    public static final String REPLAY_FILE_NAME = "replay.modlreplay";
     private static final String REPLAY_CONTENT_TYPE = "application/octet-stream";
 
     private final ReplayRepository replayRepository;
@@ -130,12 +131,12 @@ public class ReplayService {
             ));
     }
 
-    public Optional<ReplayFile> completedFile(String replayId) {
+    public Optional<StoredMediaFile> completedFile(String replayId) {
         if (!TextLimits.canMatch(REPLAYS.ID, replayId)) return Optional.empty();
         return replayRepository.findById(replayId)
             .flatMap(ReplayDocument::completedStorageKey)
             .flatMap(objectStorage::stat)
-            .map(object -> new ReplayFile(objectStorage, object));
+            .map(object -> new StoredMediaFile(objectStorage, object));
     }
 
     public static String panelFileUrl(String replayId) {

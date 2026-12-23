@@ -23,6 +23,7 @@ import gg.modl.backend.settings.data.WebhookSettingsChange;
 import gg.modl.backend.settings.dto.request.UpdateQuickResponsesRequest;
 import gg.modl.backend.settings.service.AIModerationSettingsService;
 import gg.modl.backend.settings.service.AiModerationSettingsChange;
+import gg.modl.backend.settings.service.DataRetentionChange;
 import gg.modl.backend.settings.service.DataRetentionSettingsService;
 import gg.modl.backend.settings.service.GeneralSettingsService;
 import gg.modl.backend.settings.service.IconUploadService;
@@ -193,8 +194,11 @@ public class PanelSettingsController {
             server,
             RequestUtil.requireSessionEmail(request),
             body.getExpectedVersion(),
-            body.hasChatLogDays() ? body.getChatLogDays() : null,
-            body.hasAuditLogDays() ? body.getAuditLogDays() : null
+            new DataRetentionChange(
+                body.hasChatLogDays() ? body.getChatLogDays() : null,
+                body.hasAuditLogDays() ? body.getAuditLogDays() : null,
+                body.hasVoiceClipDays() ? body.getVoiceClipDays() : null,
+                body.hasVoiceLogDays() ? body.getVoiceLogDays() : null)
         );
         return PanelSettingsProtoMapper.toDataRetentionSettingsEnvelope(updated);
     }

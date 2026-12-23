@@ -2,7 +2,7 @@ package gg.modl.backend.replay.repository;
 
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
-import gg.modl.backend.replay.data.ReplayUploadClaim;
+import gg.modl.backend.media.upload.MediaUploadClaim;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.Collection;
@@ -12,15 +12,15 @@ import java.util.Optional;
 public interface ReplayRepository {
     void insert(ReplayDocument replay);
 
-    boolean claimUpload(ReplayUploadClaim claim, Instant now);
+    boolean claimUpload(MediaUploadClaim claim, Instant now);
 
-    boolean holdClaim(ReplayUploadClaim claim);
+    boolean holdClaim(MediaUploadClaim claim);
 
-    boolean completeUpload(ReplayUploadClaim claim, long fileSize, int formatVersion);
+    boolean completeUpload(MediaUploadClaim claim, long fileSize, int formatVersion);
 
-    boolean failUpload(ReplayUploadClaim claim);
+    boolean failUpload(MediaUploadClaim claim);
 
-    boolean releaseUpload(ReplayUploadClaim claim);
+    boolean releaseUpload(MediaUploadClaim claim);
 
     Optional<ReplayDocument> findById(String replayId);
 

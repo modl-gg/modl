@@ -41,6 +41,7 @@ class MinecraftTicketProjectionWireTest {
     private final MinecraftTicketService service = new MinecraftTicketService(
         ticketRepository,
         mock(TicketInserter.class),
+        mock(TicketEvidenceService.class),
         mock(TicketOpenedAnnouncer.class),
         new TicketPublicLinks(publicUrls()),
         mock(PublicRecordAccessService.class),

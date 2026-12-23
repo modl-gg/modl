@@ -90,7 +90,9 @@ final class PanelSettingsProtoMapper {
         return DataRetentionSettingsEnvelope.newBuilder()
             .setData(gg.modl.proto.modl.v1.DataRetentionSettings.newBuilder()
                 .setChatLogDays(data.getChatLogDays())
-                .setAuditLogDays(data.getAuditLogDays()))
+                .setAuditLogDays(data.getAuditLogDays())
+                .setVoiceClipDays(data.getVoiceClipDays())
+                .setVoiceLogDays(data.getVoiceLogDays()))
             .setMeta(toSettingsMeta(settings))
             .build();
     }

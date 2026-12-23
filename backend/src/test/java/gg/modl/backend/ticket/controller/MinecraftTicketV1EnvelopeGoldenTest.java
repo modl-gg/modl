@@ -1,5 +1,6 @@
 package gg.modl.backend.ticket.controller;
 
+import gg.modl.backend.media.attach.MediaAttachRule;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -22,7 +23,6 @@ import gg.modl.backend.ticket.dto.response.MinecraftV1Response;
 import gg.modl.backend.ticket.repository.ListedTicket;
 import gg.modl.backend.ticket.repository.ThreadDigest;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
-import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.serverkey.service.MemberRequestPolicy;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
@@ -44,7 +44,7 @@ class MinecraftTicketV1EnvelopeGoldenTest {
     @BeforeEach
     void setUp() {
         ticketService = mock(MinecraftTicketService.class);
-        ticketsController = new MinecraftTicketsController(ticketService, new MemberRequestPolicy(mock(ReplayRepository.class)));
+        ticketsController = new MinecraftTicketsController(ticketService, new MemberRequestPolicy(new MediaAttachRule(List.of())));
         reportsController = new MinecraftReportsController(ticketService);
         request = mock(HttpServletRequest.class);
         when(request.getAttribute(RequestAttribute.SERVER)).thenReturn(mock(Server.class));

@@ -20,7 +20,7 @@ import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.replay.dto.InitReplayUploadResponse;
-import gg.modl.backend.replay.service.ReplayConfirmation;
+import gg.modl.backend.media.upload.MediaConfirmation;
 import gg.modl.backend.replay.service.ReplayConfirmationService;
 import gg.modl.backend.replay.service.ReplayService;
 import gg.modl.backend.server.data.Server;
@@ -104,7 +104,7 @@ class MinecraftReplayControllerTest {
 
     @Test
     void v1ConfirmReturnsJsonContract() throws Exception {
-        when(confirmations.confirmUpload(same(server), eq("replay-1"))).thenReturn(ReplayConfirmation.CONFIRMED);
+        when(confirmations.confirmUpload(same(server), eq("replay-1"))).thenReturn(MediaConfirmation.CONFIRMED);
 
         mockMvc.perform(post(RESTMappingV1.MINECRAFT_REPLAYS + "/confirm/replay-1")
                 .accept(MediaType.APPLICATION_JSON))
@@ -112,14 +112,14 @@ class MinecraftReplayControllerTest {
             .andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.message").value("Upload confirmed"));
 
-        when(confirmations.confirmUpload(same(server), eq("replay-1"))).thenReturn(ReplayConfirmation.FILE_INVALID);
+        when(confirmations.confirmUpload(same(server), eq("replay-1"))).thenReturn(MediaConfirmation.FILE_INVALID);
 
         mockMvc.perform(post(RESTMappingV1.MINECRAFT_REPLAYS + "/confirm/replay-1")
                 .accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("REPLAY_FILE_INVALID"));
 
-        when(confirmations.confirmUpload(same(server), eq("replay-1"))).thenReturn(ReplayConfirmation.NOT_FOUND);
+        when(confirmations.confirmUpload(same(server), eq("replay-1"))).thenReturn(MediaConfirmation.NOT_FOUND);
 
         mockMvc.perform(post(RESTMappingV1.MINECRAFT_REPLAYS + "/confirm/replay-1")
                 .accept(MediaType.APPLICATION_JSON))
@@ -129,7 +129,7 @@ class MinecraftReplayControllerTest {
 
     @Test
     void aConfirmThatCannotBeCheckedNowAsksThePluginToRetry() throws Exception {
-        when(confirmations.confirmUpload(same(server), eq("replay-1"))).thenReturn(ReplayConfirmation.TRY_AGAIN);
+        when(confirmations.confirmUpload(same(server), eq("replay-1"))).thenReturn(MediaConfirmation.TRY_AGAIN);
 
         mockMvc.perform(post(RESTMappingV1.MINECRAFT_REPLAYS + "/confirm/replay-1")
                 .accept(MediaType.APPLICATION_JSON))
@@ -137,7 +137,7 @@ class MinecraftReplayControllerTest {
             .andExpect(header().string(HttpHeaders.RETRY_AFTER, "5"))
             .andExpect(jsonPath("$.code").value("REPLAY_VALIDATION_UNAVAILABLE"));
 
-        when(confirmations.confirmUpload(same(server), eq("replay-1"))).thenReturn(ReplayConfirmation.ALREADY_FAILED);
+        when(confirmations.confirmUpload(same(server), eq("replay-1"))).thenReturn(MediaConfirmation.ALREADY_FAILED);
 
         mockMvc.perform(post(RESTMappingV1.MINECRAFT_REPLAYS + "/confirm/replay-1")
                 .accept(MediaType.APPLICATION_JSON))

@@ -1,0 +1,122 @@
+package gg.modl.backend.voice.service;
+
+import static gg.modl.backend.database.jooq.Tables.VOICE_CLIPS;
+
+import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.content.CappedText;
+import gg.modl.backend.database.StorableText;
+import gg.modl.backend.infrastructure.util.ByteFormatUtil;
+import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.instance.MinecraftCredential;
+import gg.modl.backend.media.MediaStatus;
+import gg.modl.backend.media.StoredMediaFile;
+import gg.modl.backend.server.data.Server;
+import gg.modl.backend.storage.MediaCategory;
+import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.StorageLimitPolicy;
+import gg.modl.backend.storage.UploadTarget;
+import gg.modl.backend.storage.service.StorageKeyUtils;
+import gg.modl.backend.voice.VoiceFailures;
+import gg.modl.backend.voice.data.VoiceClip;
+import gg.modl.backend.voice.data.VoiceRequesterKind;
+import gg.modl.backend.voice.repository.VoiceClipRepository;
+import java.time.Clock;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class VoiceClipService {
+    public static final String CONTENT_TYPE = "application/zip";
+    public static final String FILE_NAME = "clip.modlvoice";
+    private static final String UNNAMED_SERVER = "unknown";
+
+    private final VoiceClipRepository clips;
+    private final VoiceCaptureRequests captureRequests;
+    private final VoiceStoragePressure storagePressure;
+    private final StorageLimitPolicy storageLimitPolicy;
+    private final ObjectStorage objectStorage;
+    private final UnitOfWork unitOfWork;
+    private final Clock clock;
+
+    public VoiceClipUploadTarget initUpload(Server server, MinecraftCredential credential, VoiceClipUpload upload) {
+        long maxFileSize = storageLimitPolicy.maxUploadBytes(MediaCategory.VOICE);
+        if (upload.sizeBytes() <= 0 || upload.sizeBytes() > maxFileSize) {
+            throw new ValidationException("A voice clip must be between 1 byte and " + ByteFormatUtil.formatCompact(maxFileSize));
+        }
+        String targetUuid = UuidUtils.normalize(upload.targetUuid());
+        String serverName = storable(credential.serverName(upload.serverName()), UNNAMED_SERVER);
+        Optional<VoiceCaptureGrant> grant = grantFor(credential, upload, serverName, targetUuid);
+        String clipId = UUID.randomUUID().toString();
+        String storageKey = StorageKeyUtils.buildKey(MediaCategory.VOICE, FILE_NAME, null);
+        storagePressure.reserve(server, storageKey, upload.sizeBytes());
+        UploadTarget target = presignReserved(storageKey, upload.sizeBytes());
+        VoiceClip clip = VoiceClip.builder()
+            .id(clipId)
+            .targetUuid(targetUuid)
+            .serverName(serverName)
+            .mcVersion(CappedText.of(StorableText.strip(upload.mcVersion() == null ? "" : upload.mcVersion()),
+                TextLimits.limit(VOICE_CLIPS.MC_VERSION)))
+            .fileSize(upload.sizeBytes())
+            .durationMs(upload.durationMs())
+            .trackCount(upload.trackCount())
+            .storageKey(storageKey)
+            .status(MediaStatus.PENDING)
+            .uploaderKeyId(credential.keyId())
+            .uploaderScope(credential.scope())
+            .captureRequestId(grant.map(VoiceCaptureGrant::requestId).orElse(upload.captureRequestId()))
+            .reason(upload.reason())
+            .requesterKind(grant.map(VoiceCaptureGrant::requesterKind).orElse(VoiceRequesterKind.CORE))
+            .requesterId(grant.map(VoiceCaptureGrant::requesterId).orElse(null))
+            .voicePlugin(upload.voicePlugin())
+            .voicePluginVersion(TextLimits.canMatch(VOICE_CLIPS.VOICE_PLUGIN_VERSION, upload.voicePluginVersion())
+                ? upload.voicePluginVersion() : null)
+            .createdAt(clock.instant())
+            .build();
+        unitOfWork.write(() -> clips.insert(clip));
+        return new VoiceClipUploadTarget(clipId, target);
+    }
+
+    private Optional<VoiceCaptureGrant> grantFor(MinecraftCredential credential, VoiceClipUpload upload, String serverName,
+                                                 String targetUuid) {
+        String requestId = upload.captureRequestId();
+        Optional<VoiceCaptureGrant> grant = requestId == null ? Optional.empty()
+            : captureRequests.consume(requestId, serverName, targetUuid);
+        if (credential.isMemberOnly() && grant.isEmpty()) {
+            throw VoiceFailures.captureRequestInvalid();
+        }
+        return grant;
+    }
+
+    public Optional<VoiceClip> find(String clipId) {
+        return clips.findById(clipId);
+    }
+
+    public Optional<StoredMediaFile> completedFile(String clipId) {
+        return clips.findById(clipId)
+            .flatMap(VoiceClip::completedStorageKey)
+            .flatMap(objectStorage::stat)
+            .map(object -> new StoredMediaFile(objectStorage, object));
+    }
+
+    private UploadTarget presignReserved(String storageKey, long fileSize) {
+        try {
+            return objectStorage.presignUpload(storageKey, CONTENT_TYPE, fileSize);
+        } catch (RuntimeException e) {
+            storageLimitPolicy.cancel(storageKey);
+            throw e;
+        }
+    }
+
+    private static String storable(@Nullable String value, String fallback) {
+        if (value == null || value.isBlank()) {
+            return fallback;
+        }
+        return CappedText.of(StorableText.strip(value), TextLimits.limit(VOICE_CLIPS.SERVER_NAME));
+    }
+}

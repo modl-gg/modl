@@ -4,6 +4,8 @@ import static gg.modl.backend.database.jooq.Tables.DATABASE_DEPARTURE;
 import static gg.modl.backend.database.jooq.Tables.INSTANCE_SECRETS;
 import static gg.modl.backend.database.jooq.Tables.INSTANCE_STATE;
 import static gg.modl.backend.database.jooq.Tables.IP_LOOKUPS;
+import static gg.modl.backend.database.jooq.Tables.MEDIA_ACCESS;
+import static gg.modl.backend.database.jooq.Tables.MEDIA_SHARES;
 import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_NOTES;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
@@ -12,6 +14,9 @@ import static gg.modl.backend.database.jooq.Tables.SERVER_KEYS;
 import static gg.modl.backend.database.jooq.Tables.SETUP_STEPS;
 import static gg.modl.backend.database.jooq.Tables.STORAGE_TRANSFERS;
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
+import static gg.modl.backend.database.jooq.Tables.TICKET_MEDIA;
+import static gg.modl.backend.database.jooq.Tables.VOICE_CLIPS;
+import static gg.modl.backend.database.jooq.Tables.VOICE_CLIP_SPEAKERS;
 import static gg.modl.backend.support.sql.SqlTestDatabase.START;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -64,7 +69,8 @@ class SchemaEqualsModelTest {
     private static final Set<String> NON_TIME_BIGINT_COLUMNS = Set.of(
         "modl_settings.version", "modl_players.total_playtime_seconds", "modl_player_ips.login_count",
         "modl_punishments.duration_ms", "modl_punishment_modifications.effective_duration_ms", "modl_punishment_evidence.file_size",
-        "modl_webauthn_credentials.signature_count", "modl_replays.file_size", "modl_replay_shares.view_count",
+        "modl_webauthn_credentials.signature_count", "modl_replays.file_size", "modl_media_shares.view_count",
+        "modl_voice_clips.file_size",
         "modl_storage_files.size_bytes",
         "modl_storage_reservations.reserved_bytes", "modl_chat_logs.id", "modl_command_logs.id", "modl_audit_logs.id",
         "modl_staff_totp.last_used_step", "modl_storage_transfers.copied_objects", "modl_storage_transfers.copied_bytes",
@@ -111,6 +117,34 @@ class SchemaEqualsModelTest {
             .set(IP_LOOKUPS.IP, "203.0.113.1").set(IP_LOOKUPS.PROVIDER, "test").set(IP_LOOKUPS.VPN, "MAYBE")
             .set(IP_LOOKUPS.LOOKED_UP_AT, START)
             .execute()),
+        Map.entry("modl_voice_clips: status IN ('PENDING', 'COMPLETE', 'FAILED')",
+            dsl -> voiceClip(dsl, "v1", "LOST", "FULL", "REPORT", "CORE")),
+        Map.entry("modl_voice_clips: uploader_scope IN ('FULL', 'BEHIND_PROXY')",
+            dsl -> voiceClip(dsl, "v2", "PENDING", "MEMBER", "REPORT", "CORE")),
+        Map.entry("modl_voice_clips: reason IN ('REPORT', 'STAFF', 'LIVE_FLAG')",
+            dsl -> voiceClip(dsl, "v3", "PENDING", "FULL", "APPEAL", "CORE")),
+        Map.entry("modl_voice_clips: requester_kind IN ('CORE', 'BACKEND')",
+            dsl -> voiceClip(dsl, "v4", "PENDING", "FULL", "REPORT", "PANEL")),
+        Map.entry("modl_voice_clip_speakers: role IN ('TARGET', 'REPORTER', 'CONTEXT')", dsl -> {
+            voiceClip(dsl, "v5", "PENDING", "FULL", "REPORT", "CORE");
+            dsl.insertInto(VOICE_CLIP_SPEAKERS)
+                .set(VOICE_CLIP_SPEAKERS.CLIP_ID, "v5").set(VOICE_CLIP_SPEAKERS.TRACK_INDEX, 0)
+                .set(VOICE_CLIP_SPEAKERS.SPEAKER_UUID, "00000000-0000-0000-0000-000000000001").set(VOICE_CLIP_SPEAKERS.ROLE, "BYSTANDER")
+                .execute();
+        }),
+        Map.entry("modl_ticket_media: media_kind IN ('REPLAY', 'VOICE')", dsl -> {
+            ticket(dsl, "open", "normal");
+            dsl.insertInto(TICKET_MEDIA)
+                .set(TICKET_MEDIA.TICKET_ID, "t-open-normal").set(TICKET_MEDIA.MEDIA_KIND, "VIDEO")
+                .set(TICKET_MEDIA.MEDIA_ID, "m1").set(TICKET_MEDIA.ATTACHED_AT, START)
+                .execute();
+        }),
+        Map.entry("modl_media_shares: kind IN ('REPLAY', 'VOICE')", dsl -> dsl.insertInto(MEDIA_SHARES)
+            .set(MEDIA_SHARES.ID, "s1").set(MEDIA_SHARES.KIND, "VIDEO").set(MEDIA_SHARES.MEDIA_ID, "m1")
+            .set(MEDIA_SHARES.TOKEN_HASH, "h").set(MEDIA_SHARES.CREATED_BY, "staff").set(MEDIA_SHARES.CREATED_AT, START)
+            .execute()),
+        Map.entry("modl_media_access: media_kind IN ('REPLAY', 'VOICE')", dsl -> mediaAccess(dsl, "a1", "VIDEO", "PLAY")),
+        Map.entry("modl_media_access: access_kind IN ('PLAY', 'DOWNLOAD', 'TRANSCRIPT')", dsl -> mediaAccess(dsl, "a2", "VOICE", "SHARE")),
         Map.entry("modl_storage_transfers: source_backend IN ('LOCAL', 'S3')", dsl -> transfer(dsl, "t1", "FTP", "S3", "RUNNING")),
         Map.entry("modl_storage_transfers: target_backend IN ('LOCAL', 'S3')", dsl -> transfer(dsl, "t2", "LOCAL", "FTP", "RUNNING")),
         Map.entry("modl_storage_transfers: state IN ('RUNNING', 'FAILED', 'DONE')", dsl -> transfer(dsl, "t3", "LOCAL", "S3", "LOST")));
@@ -377,6 +411,32 @@ class SchemaEqualsModelTest {
             .set(STORAGE_TRANSFERS.STATE, state)
             .set(STORAGE_TRANSFERS.STARTED_AT, START)
             .set(STORAGE_TRANSFERS.UPDATED_AT, START)
+            .execute();
+    }
+
+    private static void voiceClip(DSLContext dsl, String id, String status, String scope, String reason, String requester) {
+        dsl.insertInto(VOICE_CLIPS)
+            .set(VOICE_CLIPS.ID, id)
+            .set(VOICE_CLIPS.TARGET_UUID, "00000000-0000-0000-0000-000000000001")
+            .set(VOICE_CLIPS.SERVER_NAME, "lobby")
+            .set(VOICE_CLIPS.STATUS, status)
+            .set(VOICE_CLIPS.UPLOADER_SCOPE, scope)
+            .set(VOICE_CLIPS.REASON, reason)
+            .set(VOICE_CLIPS.REQUESTER_KIND, requester)
+            .set(VOICE_CLIPS.VOICE_PLUGIN, "SIMPLE_VOICE_CHAT")
+            .set(VOICE_CLIPS.CREATED_AT, START)
+            .execute();
+    }
+
+    private static void mediaAccess(DSLContext dsl, String id, String mediaKind, String accessKind) {
+        dsl.insertInto(MEDIA_ACCESS)
+            .set(MEDIA_ACCESS.ID, id)
+            .set(MEDIA_ACCESS.STAFF_ID, "staff")
+            .set(MEDIA_ACCESS.STAFF_NAME, "Staff")
+            .set(MEDIA_ACCESS.MEDIA_KIND, mediaKind)
+            .set(MEDIA_ACCESS.MEDIA_ID, "m1")
+            .set(MEDIA_ACCESS.ACCESS_KIND, accessKind)
+            .set(MEDIA_ACCESS.ACCESSED_AT, START)
             .execute();
     }
 

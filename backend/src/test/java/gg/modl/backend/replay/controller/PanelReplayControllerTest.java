@@ -17,7 +17,7 @@ import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.replay.dto.PanelReplayView;
-import gg.modl.backend.replay.service.ReplayFile;
+import gg.modl.backend.media.StoredMediaFile;
 import gg.modl.backend.replay.service.ReplayService;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
@@ -60,7 +60,7 @@ class PanelReplayControllerTest {
 
     @Test
     void theReplayFileStreamsWithRangesAndIsNeverCached() throws Exception {
-        ReplayFile file = ReplayFiles.served("0123456789");
+        StoredMediaFile file = ReplayFiles.served("0123456789");
         when(replayService.completedFile("r1")).thenReturn(Optional.of(file));
 
         mockMvc.perform(get(RESTMappingV1.PANEL_REPLAYS + "/r1/file"))

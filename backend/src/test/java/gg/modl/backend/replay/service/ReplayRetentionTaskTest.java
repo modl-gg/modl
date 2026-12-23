@@ -10,6 +10,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.deletion.MediaDeletionService;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayCursor;
 import gg.modl.backend.replay.repository.ReplayRepository;
@@ -33,14 +35,14 @@ class ReplayRetentionTaskTest {
     private final Server server = TestServers.server("server", "admin@example.com");
     private ReplayRetentionSettingsService settingsService;
     private ReplayRepository replayRepository;
-    private ReplayDeletionService deletionService;
+    private MediaDeletionService deletionService;
     private ReplayRetentionTask task;
 
     @BeforeEach
     void setUp() {
         settingsService = mock(ReplayRetentionSettingsService.class);
         replayRepository = mock(ReplayRepository.class);
-        deletionService = mock(ReplayDeletionService.class);
+        deletionService = mock(MediaDeletionService.class);
         task = new ReplayRetentionTask(settingsService, replayRepository, deletionService);
     }
 
@@ -56,10 +58,10 @@ class ReplayRetentionTaskTest {
         ReplayDocument abandoned = replay("abandoned");
         when(replayRepository.findAbandonedUploads(eq(NOW.minus(ReplayRetentionTask.ABANDONED_UPLOAD_AGE)), isNull(), anyInt()))
             .thenReturn(List.of(abandoned));
-        when(deletionService.deleteUnheld(eq(server), any())).thenReturn(1L);
+        when(deletionService.deleteUnheld(eq(server), eq(MediaKind.REPLAY), any())).thenReturn(1L);
 
         assertThat(task.purge(server, NOW)).isEqualTo(1);
-        verify(deletionService).deleteUnheld(server, List.of("abandoned"));
+        verify(deletionService).deleteUnheld(server, MediaKind.REPLAY, List.of("abandoned"));
         verify(replayRepository, never()).findExpiredWithStorageKey(any(), any(), anyInt());
         verify(replayRepository, never()).findExpiredWithMissingStorageKey(any(), any(), anyInt());
     }
@@ -71,8 +73,8 @@ class ReplayRetentionTaskTest {
             .thenReturn(List.of(replay("stored"), replay("attached"), replay("evidence")));
         when(replayRepository.findExpiredWithMissingStorageKey(eq(CUTOFF), isNull(), anyInt()))
             .thenReturn(List.of(replay("without-file")));
-        when(deletionService.deleteUnheld(server, List.of("stored", "attached", "evidence"))).thenReturn(1L);
-        when(deletionService.deleteUnheld(server, List.of("without-file"))).thenReturn(1L);
+        when(deletionService.deleteUnheld(server, MediaKind.REPLAY, List.of("stored", "attached", "evidence"))).thenReturn(1L);
+        when(deletionService.deleteUnheld(server, MediaKind.REPLAY, List.of("without-file"))).thenReturn(1L);
 
         assertThat(task.purge(server, NOW)).isEqualTo(2);
     }
@@ -88,11 +90,11 @@ class ReplayRetentionTaskTest {
             int from = cursor == null ? 0 : Integer.parseInt(cursor.id()) + 1;
             return from < held.size() ? held.subList(from, Math.min(from + limit, held.size())) : List.of(free);
         });
-        when(deletionService.deleteUnheld(eq(server), any()))
-            .thenAnswer(invocation -> invocation.<List<String>>getArgument(1).contains("free") ? 1L : 0L);
+        when(deletionService.deleteUnheld(eq(server), eq(MediaKind.REPLAY), any()))
+            .thenAnswer(invocation -> invocation.<List<String>>getArgument(2).contains("free") ? 1L : 0L);
 
         assertThat(task.purge(server, NOW)).isEqualTo(1);
-        verify(deletionService).deleteUnheld(server, List.of("free"));
+        verify(deletionService).deleteUnheld(server, MediaKind.REPLAY, List.of("free"));
     }
 
     private static ReplayDocument replay(String id) {

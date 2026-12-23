@@ -50,8 +50,8 @@ class StorageUsageReportTest {
         StorageUsage usage = report(UploadLimits.of(100, 0)).current(StorageType.S3);
 
         assertThat(usage.groups()).extracting(StorageUsage.GroupUsage::group).containsExactly(StorageUsageGroup.values());
-        assertThat(usage.groups()).extracting(StorageUsage.GroupUsage::bytes).containsExactly(100L, 20L, 30L, 40L, 50L, 760L);
-        assertThat(usage.groups()).extracting(StorageUsage.GroupUsage::files).containsExactly(1L, 2L, 3L, 4L, 5L, 25L);
+        assertThat(usage.groups()).extracting(StorageUsage.GroupUsage::bytes).containsExactly(100L, 60L, 20L, 30L, 40L, 50L, 700L);
+        assertThat(usage.groups()).extracting(StorageUsage.GroupUsage::files).containsExactly(1L, 6L, 2L, 3L, 4L, 5L, 19L);
         assertThat(usage.usedBytes()).isEqualTo(1_000L);
     }
 
@@ -80,9 +80,9 @@ class StorageUsageReportTest {
 
         verify(files, times(2 * groupQueries)).usageUnder(anyCollection());
         assertThat(cached.usedBytes()).isEqualTo(1_000L);
-        assertThat(cached.groups().getLast().bytes()).isEqualTo(760L);
+        assertThat(cached.groups().getLast().bytes()).isEqualTo(700L);
         assertThat(refreshed.usedBytes()).isEqualTo(2_000L);
-        assertThat(refreshed.groups().getLast().bytes()).isEqualTo(1_760L);
+        assertThat(refreshed.groups().getLast().bytes()).isEqualTo(1_700L);
     }
 
     @Test
@@ -133,6 +133,7 @@ class StorageUsageReportTest {
             .orElseThrow();
         return switch (group) {
             case REPLAYS -> new PrefixUsage(1, 100);
+            case VOICE -> new PrefixUsage(6, 60);
             case EVIDENCE -> new PrefixUsage(2, 20);
             case TICKETS -> new PrefixUsage(3, 30);
             case ARTICLES -> new PrefixUsage(4, 40);

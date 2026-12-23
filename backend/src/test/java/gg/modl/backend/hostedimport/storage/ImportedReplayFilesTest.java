@@ -15,7 +15,7 @@ import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.hostedimport.storage.ImportedKeyPlan.PlannedObject;
 import gg.modl.backend.replay.service.ReplayFileValidator;
-import gg.modl.backend.replay.service.ReplayValidationGate;
+import gg.modl.backend.media.upload.MediaValidationGate;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ConfirmedStorageTotal;
 import gg.modl.backend.storage.ObjectStorage;
@@ -44,7 +44,7 @@ class ImportedReplayFilesTest {
     private final ObjectStorage storage = mock(ObjectStorage.class);
     private final StorageDeletionService deletions = mock(StorageDeletionService.class);
     private final Server server = mock(Server.class);
-    private final ReplayValidationGate gate = new ReplayValidationGate();
+    private final MediaValidationGate gate = new MediaValidationGate();
     private final ImportedFileWriter writer = new ImportedFileWriter(storage, mock(UploadLimits.class), mock(ConfirmedStorageTotal.class));
     private final ImportedReplayFiles files = new ImportedReplayFiles(writer, new ReplayFileValidator(), gate, deletions);
 
@@ -105,7 +105,7 @@ class ImportedReplayFilesTest {
     @Test
     void anImportScanWaitsForTheValidationGateAndReleasesIt() throws Exception {
         PlannedObject planned = stored(KEY, REPLAY);
-        List<ReplayValidationGate.Permit> held = List.of(gate.tryEnter().orElseThrow(), gate.tryEnter().orElseThrow());
+        List<MediaValidationGate.Permit> held = List.of(gate.tryEnter().orElseThrow(), gate.tryEnter().orElseThrow());
         CompletableFuture<ReplayFileVerdict> waiting = CompletableFuture.supplyAsync(() -> files.check(server, planned));
 
         Thread.sleep(100);

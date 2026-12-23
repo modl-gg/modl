@@ -100,7 +100,7 @@ public class PanelAccessPolicyResolver {
             case PUNISHMENT_MODIFICATION -> PunishmentModificationAccessPolicy.INSTANCE;
             case PUNISHMENT_TYPE_ACCESS -> PunishmentTypeAccessPolicy.INSTANCE;
             case TICKET_WORKFLOW_ACCESS -> TicketWorkflowAccessPolicy.INSTANCE;
-            case REPLAY_SHARING -> ReplaySharingPolicy.INSTANCE;
+            case PLAYER_VIEW_WITH_PERMISSION -> new PlayerViewWithPermissionPolicy(annotation.value());
             case SUPER_ADMIN -> SuperAdminOnlyPolicy.INSTANCE;
             case REQUIRE_PERMISSION -> new ReadWritePermissionPolicy(viewPermission(annotation), modifyPermission(annotation));
         };

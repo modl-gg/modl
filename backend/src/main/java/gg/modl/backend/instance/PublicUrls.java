@@ -83,6 +83,10 @@ public class PublicUrls {
         return origin() + "/replay/" + encode(token);
     }
 
+    public String sharedVoiceClip(String token) {
+        return origin() + "/voice/" + encode(token);
+    }
+
     public String staffAuditLog() {
         return origin() + "/panel/audit";
     }

@@ -1,5 +1,7 @@
 package gg.modl.backend.serverkey.service;
 
+import gg.modl.backend.media.attach.MediaAttachRule;
+import gg.modl.backend.replay.service.AttachableReplays;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -25,7 +27,7 @@ class MemberRequestPolicyTest {
     private static final String OTHER = "1f8fad5b-d9cb-469f-a165-70867728950e";
 
     private final ReplayRepository replays = mock(ReplayRepository.class);
-    private final MemberRequestPolicy policy = new MemberRequestPolicy(replays);
+    private final MemberRequestPolicy policy = new MemberRequestPolicy(new MediaAttachRule(List.of(new AttachableReplays(replays))));
 
     @Test
     void anAnticheatReportFromAMemberIsStampedWithTheKeyName() {
@@ -76,8 +78,8 @@ class MemberRequestPolicyTest {
 
     @Test
     void aMemberMayAttachOnlyAReplayOfTheReportedPlayer() {
-        when(replays.findById("replay-own")).thenReturn(Optional.of(replayOf(PLAYER.toUpperCase(Locale.ROOT))));
-        when(replays.findById("replay-other")).thenReturn(Optional.of(replayOf(OTHER)));
+        when(replays.findById("replay-own")).thenReturn(Optional.of(replayOf("replay-own", PLAYER.toUpperCase(Locale.ROOT))));
+        when(replays.findById("replay-other")).thenReturn(Optional.of(replayOf("replay-other", OTHER)));
 
         assertThat(policy.admitTicket(member(), withReplay("replay-own")).replayUrl()).isEqualTo("replay-own");
         for (String refused : List.of("replay-other", "replay-missing")) {
@@ -109,8 +111,10 @@ class MemberRequestPolicyTest {
             List.of(), "normal", null, replayId, "Grim");
     }
 
-    private static ReplayDocument replayOf(String targetUuid) {
+    private static ReplayDocument replayOf(String id, String targetUuid) {
         ReplayDocument replay = new ReplayDocument();
+        replay.setId(id);
+        replay.setStatus(ReplayDocument.STATUS_COMPLETE);
         replay.setTargetUuid(targetUuid);
         return replay;
     }

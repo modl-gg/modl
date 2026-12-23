@@ -68,9 +68,7 @@ public interface TicketRepository {
 
     long clearReplayReferences(Collection<String> replayIds);
 
-    Map<String, String> findReplayIdsByTicketId(Collection<String> replayIds);
 
-    Set<String> findReplayIdsReferencedByUnresolvedTicket(Collection<String> replayIds);
 
     Map<String, TicketReply> firstReplies(Collection<String> ticketIds);
 

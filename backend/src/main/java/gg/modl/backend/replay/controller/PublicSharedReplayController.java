@@ -1,5 +1,7 @@
 package gg.modl.backend.replay.controller;
 
+import gg.modl.backend.media.controller.MediaFileResponses;
+import gg.modl.backend.replay.service.ReplayService;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
@@ -32,7 +34,7 @@ public class PublicSharedReplayController {
     @GetMapping("/file")
     public ResponseEntity<Resource> sharedReplayFile(@PathVariable String token) {
         return shareService.openFile(token)
-            .map(ReplayFileResponses::serve)
+            .map(file -> MediaFileResponses.serve(file, ReplayService.REPLAY_FILE_NAME))
             .orElseThrow(PublicSharedReplayController::notFound);
     }
 

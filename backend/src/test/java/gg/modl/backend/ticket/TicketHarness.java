@@ -1,5 +1,11 @@
 package gg.modl.backend.ticket;
 
+import gg.modl.backend.media.attach.MediaAttachRule;
+import gg.modl.backend.ticket.repository.JooqTicketMediaRepository;
+import gg.modl.backend.ticket.service.TicketEvidenceService;
+import java.util.List;
+import gg.modl.backend.ticket.service.TicketMediaViews;
+import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -130,6 +136,11 @@ public record TicketHarness(
         return new TicketUploads(localUrls(), storageFiles);
     }
 
+    public TicketEvidenceService evidence() {
+        return new TicketEvidenceService(tickets, new JooqTicketMediaRepository(database.dsl(), database.insertIfAbsent()),
+            new MediaAttachRule(List.of()), database.unitOfWork(), database.clock());
+    }
+
     public TicketInserter inserter() {
         IdGenerator ids = new IdGenerator();
         return new TicketInserter(ids, new TicketAccessKeys(ids), tickets, database.unitOfWork());
@@ -159,7 +170,8 @@ public record TicketHarness(
     }
 
     public TicketResponseAssembler assembler() {
-        return new TicketResponseAssembler(staff, links(), new StoredMediaLinks(mock(ObjectStorage.class)));
+        return new TicketResponseAssembler(staff, links(), new StoredMediaLinks(mock(ObjectStorage.class)),
+            new TicketMediaViews(mock(TicketMediaRepository.class), List.of()));
     }
 
     public TicketService ticketService() {
@@ -207,7 +219,7 @@ public record TicketHarness(
     public MinecraftTicketService minecraftService(MinecraftIssuerAuthorizer issuerAuthorizer, ApplicationEventPublisher events) {
         PublicRecordAccessService access = new PublicRecordAccessService(
             new TicketAccessKeys(new IdGenerator()), verificationService, DELIVERY);
-        return new MinecraftTicketService(tickets, inserter(), announcer(), links(), access, issuerAuthorizer,
+        return new MinecraftTicketService(tickets, inserter(), evidence(), announcer(), links(), access, issuerAuthorizer,
             messages(), panelInvalidation(), reportCloser(), events, database.unitOfWork(), database.clock());
     }
 

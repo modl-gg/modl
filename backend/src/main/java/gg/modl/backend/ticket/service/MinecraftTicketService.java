@@ -41,6 +41,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import gg.modl.backend.instance.MinecraftCredential;
+import gg.modl.backend.media.MediaKind;
 import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -60,6 +62,7 @@ public class MinecraftTicketService {
 
     private final TicketRepository ticketRepository;
     private final TicketInserter ticketInserter;
+    private final TicketEvidenceService evidence;
     private final TicketOpenedAnnouncer openedAnnouncer;
     private final TicketPublicLinks ticketPublicLinks;
     private final PublicRecordAccessService recordAccessService;
@@ -72,7 +75,17 @@ public class MinecraftTicketService {
     private final Clock clock;
 
     public Ticket createMinecraftTicket(Server server, MinecraftCreateTicketRequest request) {
-        return unitOfWork.write(() -> createMinecraftTicketInternal(server, request, false));
+        return createMinecraftTicket(server, request, List.of(), Optional.empty());
+    }
+
+    public Ticket createMinecraftTicket(Server server, MinecraftCreateTicketRequest request, List<String> voiceClipIds,
+                                       Optional<MinecraftCredential> member) {
+        return unitOfWork.write(() -> {
+            Ticket created = createMinecraftTicketInternal(server, request, false);
+            evidence.attachAdmitted(created.getId(), created.getReportedPlayerUuid(),
+                voiceClipIds.stream().map(id -> new TicketEvidenceService.MediaRef(MediaKind.VOICE, id)).toList(), member);
+            return created;
+        });
     }
 
     private Ticket createMinecraftTicketInternal(Server server, MinecraftCreateTicketRequest request, boolean unfinished) {

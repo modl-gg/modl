@@ -98,7 +98,7 @@ class PlayerAccountWireTest {
             fixture.punishmentTypeService, mock(IssuerNameResolver.class), TestMuteChannelRules.enforcing(fixture.statusCalculator)).pendingStatWipes(player, "Current");
 
         PendingStatWipe loginWipe = MinecraftPlayerProtoMapper
-            .toLoginCheckResponse(new LoginCheckResult(List.of(), wipes))
+            .toLoginCheckResponse(new LoginCheckResult(List.of(), wipes, false))
             .getPendingStatWipes(0);
 
         assertEquals(List.of(new PendingStatWipeView(UUID, "Current", "p-1")), wipes);

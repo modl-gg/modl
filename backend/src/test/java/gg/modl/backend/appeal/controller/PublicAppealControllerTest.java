@@ -1,5 +1,8 @@
 package gg.modl.backend.appeal.controller;
 
+import java.util.List;
+import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.service.TicketMediaViews;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -67,7 +70,7 @@ class PublicAppealControllerTest {
         when(publicUrls.ticket(any(), any())).thenAnswer(invocation ->
             "https://panel.example.com/ticket/" + invocation.getArgument(0) + "?key=" + invocation.getArgument(1));
         assembler = new TicketResponseAssembler(mock(StaffRepository.class), new TicketPublicLinks(publicUrls),
-            new StoredMediaLinks(mock(ObjectStorage.class)));
+            new StoredMediaLinks(mock(ObjectStorage.class)), new TicketMediaViews(mock(TicketMediaRepository.class), List.of()));
         PublicRecordAccessService recordAccessService = new PublicRecordAccessService(
             new TicketAccessKeys(new IdGenerator()), verificationService, () -> true);
         PublicRecordVerificationService recordVerificationService =

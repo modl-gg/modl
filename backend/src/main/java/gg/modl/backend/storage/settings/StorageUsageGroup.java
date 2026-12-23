@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 
 public enum StorageUsageGroup {
     REPLAYS(List.of()),
+    VOICE(List.of()),
     EVIDENCE(List.of()),
     TICKETS(List.of()),
     ARTICLES(List.of()),
@@ -28,6 +29,7 @@ public enum StorageUsageGroup {
             case ARTICLE -> ARTICLES;
             case SERVER_ICON -> ICONS;
             case REPLAY -> REPLAYS;
+            case VOICE -> VOICE;
         };
     }
 

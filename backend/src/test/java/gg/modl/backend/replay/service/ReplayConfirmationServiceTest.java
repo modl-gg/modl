@@ -13,8 +13,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.replay.data.ReplayDocument;
-import gg.modl.backend.replay.data.ReplayUploadClaim;
+import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.replay.repository.ReplayRepository;
+import gg.modl.backend.media.upload.MediaConfirmation;
+import gg.modl.backend.media.upload.MediaValidationGate;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageNamespace;
@@ -42,7 +44,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class ReplayConfirmationServiceTest {
     private static final Instant NOW = Instant.parse("2026-05-18T11:00:00Z");
     private static final String KEY = StorageNamespace.KEY_PREFIX + "replays/replay-1.modlreplay";
-    private static final ReplayUploadClaim CLAIM = new ReplayUploadClaim("replay-1", NOW.plus(ReplayConfirmationService.VALIDATION_LEASE));
+    private static final MediaUploadClaim CLAIM = new MediaUploadClaim("replay-1", NOW.plus(ReplayConfirmationService.VALIDATION_LEASE));
 
     @Mock
     private ReplayRepository replayRepository;
@@ -57,7 +59,7 @@ class ReplayConfirmationServiceTest {
     private StorageDeletionService storageDeletionService;
 
     private final Server server = TestServers.server("server", "admin@example.com");
-    private final ReplayValidationGate gate = new ReplayValidationGate();
+    private final MediaValidationGate gate = new MediaValidationGate();
     private ReplayConfirmationService service;
 
     @BeforeEach
@@ -76,7 +78,7 @@ class ReplayConfirmationServiceTest {
         stored(ReplayFiles.minimal());
         when(storageMetadataService.confirmUpload(server, KEY, 1500L, "application/octet-stream")).thenReturn(UploadConfirmation.RECORDED);
 
-        assertEquals(ReplayConfirmation.CONFIRMED, service.confirmUpload(server, "replay-1"));
+        assertEquals(MediaConfirmation.CONFIRMED, service.confirmUpload(server, "replay-1"));
         verify(replayRepository).completeUpload(CLAIM, 1500L, 5);
         verify(storageDeletionService, never()).discard(any(), anyString());
     }
@@ -85,7 +87,7 @@ class ReplayConfirmationServiceTest {
     void aRepeatedConfirmOfACompletedReplayIsConfirmedWithoutValidating() {
         when(replayRepository.findById("replay-1")).thenReturn(Optional.of(replay(ReplayDocument.STATUS_COMPLETE)));
 
-        assertEquals(ReplayConfirmation.CONFIRMED, service.confirmUpload(server, "replay-1"));
+        assertEquals(MediaConfirmation.CONFIRMED, service.confirmUpload(server, "replay-1"));
         verify(replayRepository, never()).claimUpload(any(), any());
         verifyNoInteractions(objectStorage);
     }
@@ -94,7 +96,7 @@ class ReplayConfirmationServiceTest {
     void aConfirmOfARefusedUploadStaysRefused() {
         when(replayRepository.findById("replay-1")).thenReturn(Optional.of(replay(ReplayDocument.STATUS_FAILED)));
 
-        assertEquals(ReplayConfirmation.ALREADY_FAILED, service.confirmUpload(server, "replay-1"));
+        assertEquals(MediaConfirmation.ALREADY_FAILED, service.confirmUpload(server, "replay-1"));
         verifyNoInteractions(objectStorage);
     }
 
@@ -102,7 +104,7 @@ class ReplayConfirmationServiceTest {
     void anUploadAnotherConfirmIsValidatingIsLeftToItAndRetriedLater() {
         when(replayRepository.claimUpload(CLAIM, NOW)).thenReturn(false);
 
-        assertEquals(ReplayConfirmation.TRY_AGAIN, service.confirmUpload(server, "replay-1"));
+        assertEquals(MediaConfirmation.TRY_AGAIN, service.confirmUpload(server, "replay-1"));
         verifyNoInteractions(objectStorage, storageDeletionService);
     }
 
@@ -111,7 +113,7 @@ class ReplayConfirmationServiceTest {
         stored(ReplayFiles.minimal());
         when(replayRepository.holdClaim(CLAIM)).thenReturn(false);
 
-        assertEquals(ReplayConfirmation.TRY_AGAIN, service.confirmUpload(server, "replay-1"));
+        assertEquals(MediaConfirmation.TRY_AGAIN, service.confirmUpload(server, "replay-1"));
         verify(storageMetadataService, never()).confirmUpload(any(), anyString(), anyLong(), anyString());
         verify(replayRepository, never()).completeUpload(any(), anyLong(), anyInt());
         verifyNoInteractions(storageDeletionService);
@@ -121,7 +123,7 @@ class ReplayConfirmationServiceTest {
     void aFormatErrorFailsTheReplayAndDiscardsTheObject() {
         stored(new byte[]{1, 2, 3, 4});
 
-        assertEquals(ReplayConfirmation.FILE_INVALID, service.confirmUpload(server, "replay-1"));
+        assertEquals(MediaConfirmation.FILE_INVALID, service.confirmUpload(server, "replay-1"));
         verify(replayRepository).failUpload(CLAIM);
         verify(storageDeletionService).discard(server, KEY);
         verify(storageMetadataService, never()).confirmUpload(any(), anyString(), anyLong(), anyString());
@@ -132,7 +134,7 @@ class ReplayConfirmationServiceTest {
         stored(new byte[]{1, 2, 3, 4});
         when(replayRepository.failUpload(CLAIM)).thenReturn(false);
 
-        assertEquals(ReplayConfirmation.TRY_AGAIN, service.confirmUpload(server, "replay-1"));
+        assertEquals(MediaConfirmation.TRY_AGAIN, service.confirmUpload(server, "replay-1"));
         verify(storageDeletionService, never()).discard(any(), anyString());
     }
 
@@ -141,7 +143,7 @@ class ReplayConfirmationServiceTest {
         when(objectStorage.stat(KEY)).thenReturn(Optional.of(new StoredObject(KEY, 1500L, "application/octet-stream", NOW)));
         when(objectStorage.read(KEY)).thenReturn(failingAfter(ReplayFiles.minimal(), 10));
 
-        assertEquals(ReplayConfirmation.TRY_AGAIN, service.confirmUpload(server, "replay-1"));
+        assertEquals(MediaConfirmation.TRY_AGAIN, service.confirmUpload(server, "replay-1"));
         verify(replayRepository).releaseUpload(CLAIM);
         verify(replayRepository, never()).failUpload(any());
         verifyNoInteractions(storageDeletionService);
@@ -151,17 +153,17 @@ class ReplayConfirmationServiceTest {
     void aStorageOutageLeavesTheObjectAndReleasesTheClaim() {
         when(objectStorage.stat(KEY)).thenThrow(new UncheckedIOException(new IOException("bucket unreachable")));
 
-        assertEquals(ReplayConfirmation.TRY_AGAIN, service.confirmUpload(server, "replay-1"));
+        assertEquals(MediaConfirmation.TRY_AGAIN, service.confirmUpload(server, "replay-1"));
         verify(replayRepository).releaseUpload(CLAIM);
         verifyNoInteractions(storageDeletionService);
     }
 
     @Test
     void aFullValidationGateAnswersTryAgainWithoutClaiming() {
-        Optional<ReplayValidationGate.Permit> first = gate.tryEnter();
-        Optional<ReplayValidationGate.Permit> second = gate.tryEnter();
+        Optional<MediaValidationGate.Permit> first = gate.tryEnter();
+        Optional<MediaValidationGate.Permit> second = gate.tryEnter();
 
-        assertEquals(ReplayConfirmation.TRY_AGAIN, service.confirmUpload(server, "replay-1"));
+        assertEquals(MediaConfirmation.TRY_AGAIN, service.confirmUpload(server, "replay-1"));
         verify(replayRepository, never()).claimUpload(any(), any());
 
         first.orElseThrow().close();
@@ -174,7 +176,7 @@ class ReplayConfirmationServiceTest {
         stored(ReplayFiles.minimal());
         when(storageMetadataService.confirmUpload(server, KEY, 1500L, "application/octet-stream")).thenReturn(UploadConfirmation.EXPIRED);
 
-        assertEquals(ReplayConfirmation.RESERVATION_LAPSED, service.confirmUpload(server, "replay-1"));
+        assertEquals(MediaConfirmation.RESERVATION_LAPSED, service.confirmUpload(server, "replay-1"));
         verify(replayRepository).failUpload(CLAIM);
         verify(storageDeletionService).discard(server, KEY);
     }
@@ -183,14 +185,14 @@ class ReplayConfirmationServiceTest {
     void aMissingObjectFailsTheReplay() {
         when(objectStorage.stat(KEY)).thenReturn(Optional.empty());
 
-        assertEquals(ReplayConfirmation.UPLOAD_MISSING, service.confirmUpload(server, "replay-1"));
+        assertEquals(MediaConfirmation.UPLOAD_MISSING, service.confirmUpload(server, "replay-1"));
         verify(replayRepository).failUpload(CLAIM);
         verifyNoInteractions(storageDeletionService);
     }
 
     @Test
     void anIdBeyondTheColumnMatchesNothing() {
-        assertEquals(ReplayConfirmation.NOT_FOUND, service.confirmUpload(server, "x".repeat(65)));
+        assertEquals(MediaConfirmation.NOT_FOUND, service.confirmUpload(server, "x".repeat(65)));
         verify(replayRepository, never()).findById(anyString());
     }
 

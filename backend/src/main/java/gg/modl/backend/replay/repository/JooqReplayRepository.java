@@ -10,7 +10,7 @@ import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.jooq.tables.records.ReplaysRecord;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
-import gg.modl.backend.replay.data.ReplayUploadClaim;
+import gg.modl.backend.media.upload.MediaUploadClaim;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -59,17 +59,17 @@ public class JooqReplayRepository implements ReplayRepository {
     }
 
     @Override
-    public boolean claimUpload(ReplayUploadClaim claim, Instant now) {
+    public boolean claimUpload(MediaUploadClaim claim, Instant now) {
         return dsl.update(REPLAYS)
             .set(REPLAYS.VALIDATION_LEASE_EXPIRES_AT, claim.leaseExpiresAt())
-            .where(REPLAYS.ID.eq(claim.replayId()))
+            .where(REPLAYS.ID.eq(claim.mediaId()))
             .and(REPLAYS.STATUS.eq(ReplayDocument.STATUS_PENDING))
             .and(REPLAYS.VALIDATION_LEASE_EXPIRES_AT.isNull().or(REPLAYS.VALIDATION_LEASE_EXPIRES_AT.le(now)))
             .execute() == 1;
     }
 
     @Override
-    public boolean holdClaim(ReplayUploadClaim claim) {
+    public boolean holdClaim(MediaUploadClaim claim) {
         return dsl.update(REPLAYS)
             .set(REPLAYS.VALIDATION_LEASE_EXPIRES_AT, claim.leaseExpiresAt())
             .where(heldBy(claim))
@@ -77,7 +77,7 @@ public class JooqReplayRepository implements ReplayRepository {
     }
 
     @Override
-    public boolean completeUpload(ReplayUploadClaim claim, long fileSize, int formatVersion) {
+    public boolean completeUpload(MediaUploadClaim claim, long fileSize, int formatVersion) {
         return dsl.update(REPLAYS)
             .set(REPLAYS.STATUS, ReplayDocument.STATUS_COMPLETE)
             .set(REPLAYS.FILE_SIZE, fileSize)
@@ -88,7 +88,7 @@ public class JooqReplayRepository implements ReplayRepository {
     }
 
     @Override
-    public boolean failUpload(ReplayUploadClaim claim) {
+    public boolean failUpload(MediaUploadClaim claim) {
         return dsl.update(REPLAYS)
             .set(REPLAYS.STATUS, ReplayDocument.STATUS_FAILED)
             .setNull(REPLAYS.VALIDATION_LEASE_EXPIRES_AT)
@@ -97,15 +97,15 @@ public class JooqReplayRepository implements ReplayRepository {
     }
 
     @Override
-    public boolean releaseUpload(ReplayUploadClaim claim) {
+    public boolean releaseUpload(MediaUploadClaim claim) {
         return dsl.update(REPLAYS)
             .setNull(REPLAYS.VALIDATION_LEASE_EXPIRES_AT)
             .where(heldBy(claim))
             .execute() == 1;
     }
 
-    private static Condition heldBy(ReplayUploadClaim claim) {
-        return REPLAYS.ID.eq(claim.replayId())
+    private static Condition heldBy(MediaUploadClaim claim) {
+        return REPLAYS.ID.eq(claim.mediaId())
             .and(REPLAYS.STATUS.eq(ReplayDocument.STATUS_PENDING))
             .and(REPLAYS.VALIDATION_LEASE_EXPIRES_AT.eq(claim.leaseExpiresAt()));
     }

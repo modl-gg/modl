@@ -320,7 +320,7 @@ class SettingsVersioningContractTest {
 
             assertThat(shown.data()).isEqualTo(DataRetentionSettings.defaults());
             assertThat(shown.version()).isEqualTo(version);
-            assertThatThrownBy(() -> service.patchDataRetentionSettings(kit.server(), "owner@example.com", version, 33, null))
+            assertThatThrownBy(() -> service.patchDataRetentionSettings(kit.server(), "owner@example.com", version, new DataRetentionChange(33, null, null, null)))
                 .isInstanceOfSatisfying(UnreadableSettingsException.class,
                     refused -> assertThat(refused.getMachineCode()).isEqualTo(UnreadableSettingsException.CODE));
             assertThat(kit.storedText(type)).isEqualTo(MALFORMED);

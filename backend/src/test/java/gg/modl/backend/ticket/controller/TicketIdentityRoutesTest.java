@@ -1,5 +1,6 @@
 package gg.modl.backend.ticket.controller;
 
+import gg.modl.backend.media.attach.MediaAttachRule;
 import static gg.modl.backend.ticket.TicketHarness.ACCESS_KEY;
 import static gg.modl.backend.ticket.TicketHarness.NOW;
 import static gg.modl.backend.ticket.TicketHarness.ticket;
@@ -62,7 +63,6 @@ import gg.modl.backend.ticket.service.PublicRecordVerificationService;
 import gg.modl.backend.ticket.service.TicketAccessKeys;
 import gg.modl.backend.ticket.service.TicketNoteVisibility;
 import gg.modl.backend.ticket.service.TicketSearchService;
-import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.serverkey.service.MemberRequestPolicy;
 import gg.modl.proto.modl.v1.DismissReportRequest;
 import gg.modl.proto.modl.v1.MinecraftCreateTicketRequest;
@@ -309,8 +309,8 @@ class TicketIdentityRoutesTest {
                 new PublicTicketController(harness.ticketService(), harness.replyService(), access, verification, realtime,
                     new ClientIpResolver()),
                 new PublicAppealController(appeals, access, verification, realtime, new ClientIpResolver()),
-                new MinecraftTicketsController(minecraft, new MemberRequestPolicy(mock(ReplayRepository.class))),
-                new MinecraftTicketsV3Controller(minecraft, new MemberRequestPolicy(mock(ReplayRepository.class))),
+                new MinecraftTicketsController(minecraft, new MemberRequestPolicy(new MediaAttachRule(List.of()))),
+                new MinecraftTicketsV3Controller(minecraft, new MemberRequestPolicy(new MediaAttachRule(List.of()))),
                 new MinecraftReportsController(minecraft),
                 new MinecraftReportsV3Controller(minecraft))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()), new ProtoValidationAdvice())

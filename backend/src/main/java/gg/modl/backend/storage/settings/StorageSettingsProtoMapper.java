@@ -45,6 +45,7 @@ final class StorageSettingsProtoMapper {
     private static StorageUsageGroupKind toUsageGroup(StorageUsageGroup group) {
         return switch (group) {
             case REPLAYS -> StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_REPLAYS;
+            case VOICE -> StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_VOICE;
             case EVIDENCE -> StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_EVIDENCE;
             case TICKETS -> StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_TICKETS;
             case ARTICLES -> StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_ARTICLES;
