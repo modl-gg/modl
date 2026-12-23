@@ -2,7 +2,6 @@ package gg.modl.minecraft.spigot.features.handler;
 
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.config.StaffModeConfig;
-import gg.modl.minecraft.features.freeze.FreezeCore;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.staffmode.StaffModeCore;
 import gg.modl.minecraft.features.staffmode.StaffModePersistence;
@@ -51,7 +50,6 @@ public class StaffModeHandler implements Listener {
     private final FeaturesLocaleManager localeManager;
     private final PluginLogger pluginLogger;
     private final StaffModeCore core;
-    private final FreezeCore freeze;
     private final SilentContainerGuard silentContainerGuard = new SilentContainerGuard();
 
     public StaffModeHandler(JavaPlugin plugin, FreezeHandler freezeHandler, FeaturesLocaleManager localeManager,
@@ -60,9 +58,8 @@ public class StaffModeHandler implements Listener {
         this.plugin = plugin;
         this.localeManager = localeManager;
         this.pluginLogger = pluginLogger;
-        this.freeze = freezeHandler.getFreezeCore();
         this.core = new StaffModeCore(staffModeConfig, localeManager, pluginLogger, scheduler,
-                freeze,
+                freezeHandler.getFreezeCore(),
                 new SpigotStaffModeOps(plugin.getLogger(), new AsyncTeleporter(pluginLogger), scheduler, localeManager, chat),
                 new SpigotBelongings(plugin), StaffModePersistence.in(plugin.getDataFolder().toPath(), pluginLogger),
                 actions, serverName);
@@ -73,7 +70,7 @@ public class StaffModeHandler implements Listener {
         Bukkit.getPluginManager().registerEvents(silentContainerGuard, plugin);
         AdvancementAnnouncements.detect(core::announcesAdvancements, pluginLogger)
                 .ifPresent(announcements -> announcements.registerWith(plugin, this));
-        HandSwapGuard.detect(this::locksInventory).ifPresent(guard -> guard.registerWith(plugin, this));
+        HandSwapGuard.detect(core::locksInventory).ifPresent(guard -> guard.registerWith(plugin, this));
         core.start();
     }
 
@@ -252,15 +249,7 @@ public class StaffModeHandler implements Listener {
     }
 
     private boolean isRestricted(Player player) {
-        return isRestricted(player.getUniqueId());
-    }
-
-    private boolean isRestricted(UUID uuid) {
-        return core.isInStaffMode(uuid) || core.holdsBelongings(uuid);
-    }
-
-    private boolean locksInventory(UUID uuid) {
-        return isRestricted(uuid) || freeze.isFrozen(uuid);
+        return core.isRestricted(player.getUniqueId());
     }
 
     private void cancelIfRestricted(Player player, Cancellable event) {

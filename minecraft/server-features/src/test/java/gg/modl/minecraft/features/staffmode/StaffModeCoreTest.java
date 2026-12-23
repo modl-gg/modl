@@ -52,9 +52,9 @@ class StaffModeCoreTest {
     private final RecordingActionSender actions = new RecordingActionSender();
     private final InMemoryStartingLocationStore store = new InMemoryStartingLocationStore();
     private final InMemoryCustodyStore custodyStore = new InMemoryCustodyStore();
+    private final FreezeCore freezeCore = new FreezeCore(localeManager, new NoOpFreezeOps());
 
     private StaffModeCore newCore(StaffModeConfig config) {
-        FreezeCore freezeCore = new FreezeCore(localeManager, new NoOpFreezeOps());
         StaffModeCore core = new StaffModeCore(config, localeManager, logger, scheduler, freezeCore, ops, ops,
                 new StaffModePersistence(store, custodyStore), actions, () -> "Lobby");
         core.start();
@@ -131,6 +131,55 @@ class StaffModeCoreTest {
         assertTrue(ops.saved.isEmpty());
         assertTrue(ops.gameModes.isEmpty());
         assertTrue(ops.restored.isEmpty());
+    }
+
+    @Test
+    void staffModeRestrictsAndLocksTheInventory() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+
+        core.enterStaffMode(staff);
+
+        assertTrue(core.isRestricted(staff));
+        assertTrue(core.locksInventory(staff));
+    }
+
+    @Test
+    void heldBelongingsRestrictAndLockTheInventoryAfterStaffModeEnds() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        core.enterStaffMode(staff);
+        ops.online.remove(staff);
+
+        core.exitStaffMode(staff);
+
+        assertFalse(core.isInStaffMode(staff));
+        assertTrue(core.isRestricted(staff));
+        assertTrue(core.locksInventory(staff));
+    }
+
+    @Test
+    void freezingLocksTheInventoryWithoutRestricting() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID player = UUID.randomUUID();
+        ops.connect(player, "Player");
+
+        freezeCore.freeze(player, UUID.randomUUID());
+
+        assertFalse(core.isRestricted(player));
+        assertTrue(core.locksInventory(player));
+    }
+
+    @Test
+    void anUnaffectedPlayerIsNeitherRestrictedNorLocked() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID player = UUID.randomUUID();
+        ops.connect(player, "Player");
+
+        assertFalse(core.isRestricted(player));
+        assertFalse(core.locksInventory(player));
     }
 
     @Test

@@ -52,15 +52,8 @@ public final class FeatureHooks {
     }
 
     public static boolean allowsPlayerAction(ServerPlayer player, ServerboundPlayerActionPacket.Action action) {
-        if (action == ServerboundPlayerActionPacket.Action.DROP_ITEM || action == ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS) {
-            return allowsItemDrop(player);
-        }
-        return action != ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND || allowsInventoryChange(player);
-    }
-
-    private static boolean allowsItemDrop(ServerPlayer player) {
         PlayerGuards guards = guards();
-        return guards == null || !(guards.isFrozen(player.getUUID()) || guards.holdsBelongings(player.getUUID()));
+        return guards == null || guards.allowsAction(player.getUUID(), action);
     }
 
     public static @Nullable Packet<?> playerInfoFor(ServerPlayer viewer, Packet<?> packet, PlayerList players) {
