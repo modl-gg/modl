@@ -1,7 +1,7 @@
 import { DIRECTIONS } from './Direction.ts';
 import { type BakedModel, bakeModel, NO_VARIANT_TRANSFORM } from './ModelBaker.ts';
 import { type ModelLookup, ModelResolver } from './ModelResolver.ts';
-import type { BlockState } from '../../format/BlockState.ts';
+import { type BlockState, isAirName } from '../../format/BlockState.ts';
 import {
   type BlockStateDefinition,
   type ModelVariant,
@@ -37,7 +37,6 @@ const RENAMES: readonly (readonly [string, string])[] = [
   ['zombified_piglin_spawn_egg', 'zombie_pigman_spawn_egg'],
 ];
 
-const AIR = new Set(['air', 'cave_air', 'void_air']);
 const UNKNOWN_BLOCK = 'modl_unknown';
 export const MISSING_SPRITE = 'modl:missing';
 export const UNKNOWN_SPRITE = 'modl:unknown';
@@ -76,11 +75,11 @@ export class BlockLibrary {
     const { fluid, level } = fluidOf(state);
     const definition = this.definition(state.name);
     if (definition === null) {
-      const placeholder = fluid === null && !AIR.has(state.name);
+      const placeholder = fluid === null && !isAirName(state.name);
       return { state, parts: placeholder ? [[{ model: this.placeholder(state.name), weight: 1 }]] : [], fluid, fluidLevel: level };
     }
     const parts = definition.parts(state.properties).map((variants) => variants.map((variant) => ({ model: this.bakeVariant(variant), weight: variant.weight })));
-    if (parts.length === 0 && fluid === null && !AIR.has(state.name) && !definition.multipart) {
+    if (parts.length === 0 && fluid === null && !isAirName(state.name) && !definition.multipart) {
       return { state, parts: [[{ model: this.placeholder(state.name), weight: 1 }]], fluid, fluidLevel: level };
     }
     return { state, parts, fluid, fluidLevel: level };

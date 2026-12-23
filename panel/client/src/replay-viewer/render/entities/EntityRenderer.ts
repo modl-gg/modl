@@ -33,6 +33,7 @@ import { type EntityTextures, type LoadedTexture, defaultSkin } from './EntityTe
 import {
   type ArmorLayer,
   BoxVisual,
+  EmptyVisual,
   type EntityFrame,
   type EntityVisual,
   type MobOptions,
@@ -47,6 +48,7 @@ import {
 import { type AtlasView, ItemMeshFactory } from './ItemMeshes.ts';
 import { armorAssets } from './armorAssets.ts';
 import { NameTag } from './NameTag.ts';
+import { hasNoModel, shadowRadius, showsNameWhileInvisible } from './entityKinds.ts';
 import { decodeSkin } from '../../assets/Skins.ts';
 import { MAX_LIGHT, packedBlock, packedSky } from '../world/PackedLight.ts';
 
@@ -74,12 +76,6 @@ const DYE_COLORS = [0xf9fffe, 0xf9801d, 0xc74ebd, 0x3ab3da, 0xfed83d, 0x80c71f, 
 const HORSE_COLORS = ['white', 'creamy', 'chestnut', 'brown', 'black', 'gray', 'darkbrown'];
 const ARMOR_SLOTS = ['head', 'chest', 'legs', 'feet'] as const;
 
-const SHADOW_RADIUS: ReadonlyMap<string, number> = new Map([
-  ['player', 0.5], ['zombie', 0.5], ['husk', 0.5], ['drowned', 0.5], ['skeleton', 0.5], ['stray', 0.5], ['wither_skeleton', 0.7], ['creeper', 0.5], ['spider', 1], ['cave_spider', 0.7],
-  ['enderman', 0.5], ['villager', 0.5], ['wandering_trader', 0.5], ['cow', 0.7], ['mooshroom', 0.7], ['pig', 0.7], ['sheep', 0.7], ['chicken', 0.3], ['horse', 0.75], ['donkey', 0.75],
-  ['mule', 0.75], ['armor_stand', 0], ['item', 0.15], ['falling_block', 0.5], ['tnt', 0.5],
-]);
-
 function shadowMap(): Texture {
   const canvas = new OffscreenCanvas(32, 32);
   const context = canvas.getContext('2d');
@@ -104,8 +100,29 @@ interface Instance {
   nameTag: NameTag | null;
   customName: string | null;
   customText: string;
+  standInLabel: string | null;
   armorKey: string;
+  armorEquipment: EquipmentState | null;
   disposed: boolean;
+}
+
+class TargetEquipmentMerge {
+  private recorded: EquipmentState | null = null;
+  private target: EquipmentState | null = null;
+  private merged: EquipmentState = NO_EQUIPMENT;
+
+  of(recorded: EquipmentState, target: EquipmentState): EquipmentState {
+    if (recorded !== this.recorded || target !== this.target) {
+      this.recorded = recorded;
+      this.target = target;
+      const merged: Record<string, ItemStackData | null> = { ...recorded };
+      for (const [slot, stack] of Object.entries(target)) {
+        if (stack !== null) merged[slot] = stack;
+      }
+      this.merged = merged;
+    }
+    return this.merged;
+  }
 }
 
 function armorTint(stack: ItemStackData): number {
@@ -123,6 +140,7 @@ export class EntityRenderer {
   private readonly instances = new Map<number, Instance>();
   private readonly seen = new Set<number>();
   private readonly frame = new FrameScratch();
+  private readonly targetMerge = new TargetEquipmentMerge();
   private readonly modernSkins: boolean;
   private items: ItemMeshFactory | null = null;
   private library: BlockLibrary | null = null;
@@ -173,7 +191,7 @@ export class EntityRenderer {
       let instance = this.instances.get(track.id);
       if (instance?.track !== track) {
         if (instance !== undefined) this.discard(instance);
-        instance = { shadow: null, visual: null, track, nameTag: null, customName: null, customText: '', armorKey: '', disposed: false };
+        instance = { shadow: null, visual: null, track, nameTag: null, customName: null, customText: '', standInLabel: null, armorKey: '', armorEquipment: null, disposed: false };
         this.instances.set(track.id, instance);
         this.build(instance);
       }
@@ -200,7 +218,7 @@ export class EntityRenderer {
         visual.attachHeldItems(this.items, equipment);
         this.updateArmor(instance, visual, equipment, frame);
       }
-      this.updateNameTag(instance, visual, track, time, metadata.customName ?? null, metadata.customNameVisible === true);
+      this.updateNameTag(instance, visual, time, metadata);
       this.updateShadow(instance, visual, track, pose.onGround && frame.deathMs === null);
     }
     for (const [id, instance] of this.instances) {
@@ -213,16 +231,11 @@ export class EntityRenderer {
   private equipmentFor(track: EntityTrack, time: number): EquipmentState {
     const recorded = track.equipment.at(time) ?? NO_EQUIPMENT;
     if (track.id !== this.timeline.targetEntityId) return recorded;
-    const target = this.timeline.targetEquipment(time);
-    const merged: Record<string, ItemStackData | null> = { ...recorded };
-    for (const [slot, stack] of Object.entries(target)) {
-      if (stack !== null) merged[slot] = stack;
-    }
-    return merged;
+    return this.targetMerge.of(recorded, this.timeline.targetEquipment(time));
   }
 
   private updateShadow(instance: Instance, visual: EntityVisual, track: EntityTrack, grounded: boolean): void {
-    const radius = SHADOW_RADIUS.get(bareName(track.type)) ?? 0.5;
+    const radius = shadowRadius(bareName(track.type));
     if (radius <= 0) return;
     if (instance.shadow === null) {
       instance.shadow = new Mesh(this.shadowGeometry, this.shadowMaterial);
@@ -234,12 +247,9 @@ export class EntityRenderer {
     instance.shadow.position.set(visual.root.position.x, Math.floor(visual.root.position.y + 0.01) + 0.015, visual.root.position.z);
   }
 
-  private updateNameTag(instance: Instance, visual: EntityVisual, track: EntityTrack, time: number, customName: string | null, customVisible: boolean): void {
-    let text: string | null = null;
-    if (track.type === 'minecraft:player' && track.uuid !== null) text = this.timeline.playerInfo(track.uuid, time)?.name ?? null;
-    else if (customName !== null && customVisible) text = this.customText(instance, customName);
-    else if (visual instanceof BoxVisual) text = this.assets.lang(`entity.minecraft.${bareName(track.type)}`) ?? bareName(track.type);
-    if (text === null || text === '' || !visual.root.visible || track.id === this.hiddenNameTag) {
+  private updateNameTag(instance: Instance, visual: EntityVisual, time: number, metadata: EntityMetadataData): void {
+    const text = this.nameTagText(instance, time, metadata);
+    if (text === null || text === '' || !this.showsName(instance.track, metadata)) {
       if (instance.nameTag !== null) instance.nameTag.sprite.visible = false;
       return;
     }
@@ -254,6 +264,19 @@ export class EntityRenderer {
     sprite.position.set(visual.root.position.x, visual.root.position.y + visual.height + 0.5, visual.root.position.z);
   }
 
+  private nameTagText(instance: Instance, time: number, metadata: EntityMetadataData): string | null {
+    const track = instance.track;
+    if (track.type === 'minecraft:player' && track.uuid !== null) return this.timeline.playerInfo(track.uuid, time)?.name ?? null;
+    const customName = metadata.customName ?? null;
+    if (customName !== null && metadata.customNameVisible === true) return this.customText(instance, customName);
+    return instance.standInLabel;
+  }
+
+  private showsName(track: EntityTrack, metadata: EntityMetadataData): boolean {
+    if (track.id === this.hiddenEntity || track.id === this.hiddenNameTag) return false;
+    return !flagsOf(metadata).invisible || showsNameWhileInvisible(bareName(track.type));
+  }
+
   private customText(instance: Instance, customName: string): string {
     if (instance.customName !== customName) {
       instance.customName = customName;
@@ -264,18 +287,24 @@ export class EntityRenderer {
 
   private updateArmor(instance: Instance, visual: ModelVisual, equipment: EquipmentState, frame: EntityFrame): void {
     if (!visual.wearsArmor) return;
-    const pieces = ARMOR_SLOTS.map((slot) => equipment[slot] ?? null);
-    const key = pieces.map((stack) => `${stack?.item ?? ''}:${String(stack?.dyeColor ?? '')}`).join('|');
-    if (key !== instance.armorKey) {
-      instance.armorKey = key;
-      visual.setArmor([]);
-      void this.loadArmor(pieces).then((layers) => {
-        if (instance.disposed || instance.armorKey !== key) return;
-        visual.setArmor(layers);
-        this.onChange();
-      }, () => undefined);
+    if (equipment !== instance.armorEquipment) {
+      instance.armorEquipment = equipment;
+      this.changeArmor(instance, visual, equipment);
     }
     visual.updateArmor(frame);
+  }
+
+  private changeArmor(instance: Instance, visual: ModelVisual, equipment: EquipmentState): void {
+    const pieces = ARMOR_SLOTS.map((slot) => equipment[slot] ?? null);
+    const key = pieces.map((stack) => `${stack?.item ?? ''}:${String(stack?.dyeColor ?? '')}`).join('|');
+    if (key === instance.armorKey) return;
+    instance.armorKey = key;
+    visual.setArmor([]);
+    void this.loadArmor(pieces).then((layers) => {
+      if (instance.disposed || instance.armorKey !== key) return;
+      visual.setArmor(layers);
+      this.onChange();
+    }, () => undefined);
   }
 
   private async loadArmor(pieces: readonly (ItemStackData | null)[]): Promise<ArmorLayer[]> {
@@ -326,8 +355,14 @@ export class EntityRenderer {
       return;
     }
     instance.visual = visual ?? new BoxVisual(0.6, 1.8, 0xff00ff);
+    instance.standInLabel = instance.visual instanceof BoxVisual ? this.typeLabel(instance.track) : null;
     this.group.add(instance.visual.root);
     this.onChange();
+  }
+
+  private typeLabel(track: EntityTrack): string {
+    const name = bareName(track.type);
+    return this.assets.lang(`entity.minecraft.${name}`) ?? name;
   }
 
   private mob(options: Omit<MobOptions, 'texture'>, texture: LoadedTexture | null, expectedWidth: number, fallback: [number, number]): EntityVisual {
@@ -362,6 +397,7 @@ export class EntityRenderer {
     const name = bareName(track.type);
     const textures = this.textures;
     const metadata = track.metadata.valueAt(0) ?? {};
+    if (hasNoModel(name)) return new EmptyVisual();
     switch (name) {
       case 'player':
         return this.playerVisual(track);

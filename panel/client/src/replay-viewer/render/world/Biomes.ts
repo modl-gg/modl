@@ -129,9 +129,12 @@ const LEGACY_BIOME_KEYS: Readonly<Record<string, string>> = {
 const DEFAULT_KEY = 'plains';
 
 export const DEFAULT_SKY_COLOR = 0x78a7ff;
+export const OVERWORLD_FOG_COLOR = 0xc0d8ff;
+export const NETHER_FOG_COLOR = 0x330808;
+export const END_FOG_COLOR = 0x0f0c14;
 
-const NETHER_FOG: Readonly<Record<string, number>> = {
-  nether_wastes: 0x330808,
+const NETHER_BIOME_FOG: Readonly<Record<string, number>> = {
+  nether_wastes: NETHER_FOG_COLOR,
   crimson_forest: 0x330303,
   warped_forest: 0x1a051a,
   soul_sand_valley: 0x1b4745,
@@ -147,7 +150,7 @@ function rowBiome(key: string, row: BiomeRow): Biome {
     waterColor: row[4],
     grassModifier: row[5],
     skyColor: row[6],
-    fogColor: NETHER_FOG[key] ?? null,
+    fogColor: NETHER_BIOME_FOG[key] ?? null,
   };
 }
 

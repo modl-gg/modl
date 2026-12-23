@@ -1,6 +1,6 @@
 import type { AtlasSprite } from './Atlas.ts';
 import { type BakedBlock, type BlockLibrary, MISSING_SPRITE } from './BlockLibrary.ts';
-import type { BlockState } from '../../format/BlockState.ts';
+import { AIR_NAME, type BlockState, isAirName } from '../../format/BlockState.ts';
 import { DIRECTIONS, DIRECTION_INDEX, PLANE_AXES } from './Direction.ts';
 import type { BakedModel, BakedQuad } from './ModelBaker.ts';
 import { type TintRule, tintRule } from './Tints.ts';
@@ -102,7 +102,7 @@ export class BlockRenders {
   get(index: number): BlockRender {
     const cached = this.renders[index];
     if (cached !== undefined) return cached;
-    const state = this.states[index] ?? { name: 'air', properties: {} };
+    const state = this.states[index] ?? { name: AIR_NAME, properties: {} };
     const render = this.build(this.library.bake(state));
     this.renders[index] = render;
     return render;
@@ -154,7 +154,7 @@ export class BlockRenders {
       fullShape,
       opaque,
       selfCulling: !opaque && fullShape && !name.endsWith('_leaves'),
-      air: name === 'air' || name === 'cave_air' || name === 'void_air',
+      air: isAirName(name),
     };
   }
 }

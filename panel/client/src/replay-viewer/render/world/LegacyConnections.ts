@@ -1,4 +1,5 @@
-import type { BlockProperties, BlockState } from '../../format/BlockState.ts';
+import { type BlockProperties, type BlockState, isAirName } from '../../format/BlockState.ts';
+import { isPaneLike } from './blockShapes.ts';
 
 export type NeighborLookup = (dx: number, dy: number, dz: number) => BlockState | null;
 
@@ -31,10 +32,6 @@ function isStairs(state: BlockState | null): state is BlockState {
 
 function isFence(name: string): boolean {
   return name.endsWith('_fence');
-}
-
-function isPane(name: string): boolean {
-  return name.endsWith('_pane') || name === 'iron_bars';
 }
 
 function isWall(name: string): boolean {
@@ -127,15 +124,15 @@ export function deriveLegacyState(state: BlockState, neighbor: NeighborLookup, s
     const sides = connections((other, direction) => (isFence(other.name) && (other.name === 'nether_brick_fence') === nether) || gateConnects(other, direction) || solid(other), neighbor);
     return withProperties(state, asBooleans(sides));
   }
-  if (isPane(name)) {
-    const sides = connections((other) => isPane(other.name) || isGlass(other.name) || isWall(other.name) || solid(other), neighbor);
+  if (isPaneLike(name)) {
+    const sides = connections((other) => isPaneLike(other.name) || isGlass(other.name) || isWall(other.name) || solid(other), neighbor);
     return withProperties(state, asBooleans(sides));
   }
   if (isWall(name)) {
-    const sides = connections((other, direction) => isWall(other.name) || gateConnects(other, direction) || isPane(other.name) || solid(other), neighbor);
+    const sides = connections((other, direction) => isWall(other.name) || gateConnects(other, direction) || isPaneLike(other.name) || solid(other), neighbor);
     const straight = (sides.north && sides.south && !sides.east && !sides.west) || (sides.east && sides.west && !sides.north && !sides.south);
     const above = neighbor(0, 1, 0);
-    return withProperties(state, { ...asBooleans(sides), up: String(!straight || (above !== null && above.name !== 'air')) });
+    return withProperties(state, { ...asBooleans(sides), up: String(!straight || (above !== null && !isAirName(above.name))) });
   }
   if (name.endsWith('_door')) {
     const upper = state.properties['half'] === 'upper';
@@ -166,5 +163,5 @@ export function deriveLegacyState(state: BlockState, neighbor: NeighborLookup, s
 }
 
 export function needsLegacyDerivation(name: string): boolean {
-  return name.endsWith('_stairs') || isFence(name) || isPane(name) || isWall(name) || name.endsWith('_door') || name === 'redstone_wire' || SNOWY_BLOCKS.has(name);
+  return name.endsWith('_stairs') || isFence(name) || isPaneLike(name) || isWall(name) || name.endsWith('_door') || name === 'redstone_wire' || SNOWY_BLOCKS.has(name);
 }

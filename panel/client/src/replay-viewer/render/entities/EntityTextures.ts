@@ -66,8 +66,12 @@ export class EntityTextures {
     return promise;
   }
 
+  has(path: string): boolean {
+    return this.assets.pack.file(path) !== null;
+  }
+
   async first(paths: readonly string[]): Promise<LoadedTexture | null> {
-    const available = paths.find((path) => this.assets.pack.file(path) !== null);
+    const available = paths.find((path) => this.has(path));
     return available === undefined ? null : this.request(available);
   }
 

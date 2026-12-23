@@ -148,3 +148,17 @@ void test('timeline data survives a structured clone and validates', () => {
   assert.equal(parsed.tracks.length, 1);
   assert.equal(parseTimelineData({ ...data, tracks: [{ id: 'x' }] }), null);
 });
+
+void test('target equipment is rebuilt only when the target snapshot changes', () => {
+  const diamond = { item: 'minecraft:diamond', count: 3, enchanted: false, dyeColor: null, customName: null, damage: 0, maxDamage: 0 };
+  const timeline = timelineOf([
+    { kind: 'target_inventory', timeMs: 10, replaceAll: true, slots: [{ slot: 36, item: diamond }] },
+    { kind: 'target_slot', timeMs: 20, slot: 0 },
+  ]);
+  const before = timeline.targetEquipment(15);
+  assert.equal(before.mainhand, undefined);
+  const held = timeline.targetEquipment(25);
+  assert.equal(held.mainhand?.item, 'minecraft:diamond');
+  assert.equal(timeline.targetEquipment(30), held);
+  assert.notEqual(timeline.targetEquipment(15), held);
+});

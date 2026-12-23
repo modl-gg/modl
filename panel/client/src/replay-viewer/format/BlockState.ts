@@ -7,6 +7,12 @@ export interface BlockState {
 
 export const AIR_NAME = 'air';
 
+const AIR_NAMES: ReadonlySet<string> = new Set([AIR_NAME, 'cave_air', 'void_air']);
+
+export function isAirName(name: string): boolean {
+  return AIR_NAMES.has(name);
+}
+
 export function propertiesKey(properties: BlockProperties): string {
   return Object.keys(properties).sort().map((key) => `${key}=${properties[key] ?? ''}`).join(',');
 }

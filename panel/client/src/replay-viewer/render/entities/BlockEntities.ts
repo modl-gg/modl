@@ -6,10 +6,8 @@ import { createEntityMaterial, setEntityLight } from './EntityMaterial.ts';
 import type { EntityTextures, LoadedTexture } from './EntityTextures.ts';
 import { type ModelDef, buildModel, cube, part } from './ModelParts.ts';
 import type { LightProbe } from './EntityRenderer.ts';
-import { chestTexture } from './blockEntityStates.ts';
+import { type ChestKind, chestSkin, chestTexture } from './blockEntityStates.ts';
 import { packedBlock, packedSky } from '../world/PackedLight.ts';
-
-type ChestKind = 'single' | 'left' | 'right';
 
 const FACING_ANGLE: ReadonlyMap<string, number> = new Map([['south', 0], ['west', 90], ['north', 180], ['east', 270]]);
 
@@ -71,12 +69,11 @@ export class BlockEntities {
     if (existing?.key === key) return;
     if (existing !== undefined) this.remove(position, existing);
     if (state === null || base === null) return;
-    const kind = chestKind(state);
-    const legacy = kind === 'single' ? [] : [`textures/entity/chest/${base}_double.png`];
-    void this.textures.first([`textures/entity/chest/${base}${kind === 'single' ? '' : `_${kind}`}.png`, ...legacy]).then((texture) => {
+    const skin = chestSkin(base, chestKind(state), (path) => this.textures.has(path));
+    if (skin === null) return;
+    void this.textures.request(skin.path).then((texture) => {
       if (texture === null || this.wanted.get(position) !== key || this.placed.has(position)) return;
-      if (kind !== 'single' && texture.width !== 64) return;
-      this.place(position, key, x, y, z, state, kind, texture);
+      this.place(position, key, x, y, z, state, skin.model, texture);
       this.onChange();
     }, () => undefined);
   }

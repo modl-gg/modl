@@ -13,11 +13,12 @@ import { legacySprite, modernSpritePath, nineSliceOf } from './GuiSprites.ts';
 import { ItemIcons } from './ItemIcons.ts';
 import type { MinecraftVersion } from '../format/MinecraftVersion.ts';
 import { unpackFiles } from './jar/FileBundle.ts';
-import { parseLoaderMessage } from './jar/workerProtocol.ts';
+import { type LoaderMessage, parseLoaderMessage } from './jar/workerProtocol.ts';
 import { isRecord } from './json.ts';
 import { type Files, ResourcePack } from './ResourcePack.ts';
 import { fetchSkin } from './Skins.ts';
 import { SPECIAL_ITEM_TEXTURES } from './SpecialItemModels.ts';
+import { type WorkerFailure, type WorkerReply, requestFromWorker } from '../workers/workerRequest.ts';
 
 const DECODED_PREFIXES = [
   'textures/gui/',
@@ -202,60 +203,58 @@ function startWorker(): Worker {
   return new Worker(new URL('./jar/assetLoader.worker.ts', import.meta.url), { type: 'module', name: 'modl-replay-assets' });
 }
 
-async function loadBundles(version: string, onProgress: AssetProgressListener, signal: AbortSignal): Promise<{ primary: Files; models: Files | null }> {
-  return new Promise((resolve, reject) => {
-    const worker = startWorker();
-    const abort = (): void => {
-      worker.terminate();
-      reject(new AssetLoadError('aborted', 'aborted'));
-    };
-    signal.addEventListener('abort', abort, { once: true });
-    const finish = (): void => {
-      signal.removeEventListener('abort', abort);
-      worker.terminate();
-    };
-    worker.addEventListener('error', () => {
-      finish();
-      reject(new AssetLoadError('corrupt', 'asset worker failed'));
-    });
-    worker.addEventListener('message', (event: MessageEvent<unknown>) => {
-      const message = parseLoaderMessage(event.data);
-      if (message === null) return;
-      switch (message.type) {
-        case 'progress':
-          onProgress(message.loaded, message.total);
-          return;
-        case 'failure':
-          finish();
-          reject(new AssetLoadError(message.kind, message.message));
-          return;
-        case 'done': {
-          finish();
-          let primary: Files | null = null;
-          let models: Files | null = null;
-          for (const bundle of message.bundles) {
-            const files = unpackFiles(bundle.bytes);
-            if (files === null) {
-              reject(new AssetLoadError('corrupt', 'cached assets are unreadable'));
-              return;
-            }
-            if (bundle.role === 'primary') primary = files;
-            else models = files;
-          }
-          if (primary === null) {
-            reject(new AssetLoadError('corrupt', 'missing primary assets'));
-            return;
-          }
-          resolve({ primary, models });
+function bundleFailure(reason: WorkerFailure): AssetLoadError {
+  switch (reason) {
+    case 'aborted':
+      return new AssetLoadError('aborted', 'aborted');
+    case 'crashed':
+      return new AssetLoadError('corrupt', 'asset worker failed');
+    case 'undeliverable':
+      return new AssetLoadError('corrupt', 'asset worker message failed');
+    case 'unexpected':
+      return new AssetLoadError('corrupt', 'unexpected asset worker message');
+  }
+}
+
+interface LoadedBundles {
+  readonly primary: Files;
+  readonly models: Files | null;
+}
+
+function receiveBundles(message: LoaderMessage, onProgress: AssetProgressListener, reply: WorkerReply<LoadedBundles>): void {
+  switch (message.type) {
+    case 'progress':
+      onProgress(message.loaded, message.total);
+      return;
+    case 'failure':
+      reply.reject(new AssetLoadError(message.kind, message.message));
+      return;
+    case 'done': {
+      let primary: Files | null = null;
+      let models: Files | null = null;
+      for (const bundle of message.bundles) {
+        const files = unpackFiles(bundle.bytes);
+        if (files === null) {
+          reply.reject(new AssetLoadError('corrupt', 'cached assets are unreadable'));
           return;
         }
+        if (bundle.role === 'primary') primary = files;
+        else models = files;
       }
-    });
-    if (signal.aborted) {
-      abort();
-      return;
+      if (primary === null) reply.reject(new AssetLoadError('corrupt', 'missing primary assets'));
+      else reply.resolve({ primary, models });
     }
-    worker.postMessage({ version });
+  }
+}
+
+async function loadBundles(version: string, onProgress: AssetProgressListener, signal: AbortSignal): Promise<LoadedBundles> {
+  return requestFromWorker({
+    start: startWorker,
+    signal,
+    send: (worker) => { worker.postMessage({ version }); },
+    parse: parseLoaderMessage,
+    receive: (message, reply) => { receiveBundles(message, onProgress, reply); },
+    failure: bundleFailure,
   });
 }
 

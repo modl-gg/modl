@@ -626,6 +626,9 @@ class ReplayPlayerImpl implements ReplayPlayer {
     this.entityTextures.dispose();
     this.world.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.canvas.width = 0;
+    this.canvas.height = 0;
   }
 }
 

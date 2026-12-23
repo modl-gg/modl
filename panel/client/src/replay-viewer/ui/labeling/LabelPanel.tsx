@@ -139,22 +139,20 @@ function SubjectLabel({ subject, draft, currentTime, dispatch }: SubjectLabelPro
         ))}
       </div>
       {draft.verdict === 'cheating' && (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1" role="group" aria-label={t(VERDICT_LABELS.cheating)}>
           {CHEAT_TYPES.map((cheat) => {
             const selected = draft.cheats.some((entry) => entry.type === cheat);
             return (
-              <button
+              <Button
                 key={cheat}
                 type="button"
+                size="sm"
+                variant={selected ? 'default' : 'outline'}
                 aria-pressed={selected}
-                className={cn(
-                  'rounded-full border px-2.5 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground',
-                )}
                 onClick={() => { dispatch({ kind: 'toggle-cheat', uuid, cheat }); }}
               >
                 {t(CHEAT_LABELS[cheat])}
-              </button>
+              </Button>
             );
           })}
         </div>

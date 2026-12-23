@@ -1,6 +1,7 @@
 import type { EffectData, EntityMetadataData, EquipmentSlotName, ItemStackData, PlayerInfoData } from '../format/ReplayModel.ts';
 import type { ReplayMarker } from './ReplayPlayer.ts';
 import { Timeline, searchTimes } from './Timeline.ts';
+import { angleDelta } from './angles.ts';
 import {
   BLOCK_STRIDE,
   type BlockChangeData,
@@ -61,9 +62,7 @@ export const EMPTY_TARGET: TargetSnapshot = {
 const MENU_ARMOR: readonly (readonly [number, EquipmentSlotName])[] = [[5, 'head'], [6, 'chest'], [7, 'legs'], [8, 'feet'], [45, 'offhand']];
 
 export function lerpAngle(from: number, to: number, t: number): number {
-  let delta = ((to - from) % 360 + 540) % 360 - 180;
-  if (!Number.isFinite(delta)) delta = 0;
-  return from + delta * t;
+  return from + angleDelta(from, to) * t;
 }
 
 function recentProgress(times: Float64Array, time: number, duration: number): number | null {
@@ -219,6 +218,8 @@ export class ReplayTimeline {
   readonly markers: readonly ReplayMarker[];
   readonly targetEntityId: number | null;
   readonly targetUuid: string | null;
+  private equipmentSource: TargetSnapshot | null = null;
+  private equipmentOfSource: EquipmentState = {};
 
   constructor(data: TimelineData) {
     this.durationMs = data.durationMs;
@@ -254,10 +255,18 @@ export class ReplayTimeline {
 
   targetEquipment(time: number): EquipmentState {
     const snapshot = this.targetAt(time);
-    const equipment: Partial<Record<EquipmentSlotName, ItemStackData | null>> = {};
-    for (const [slot, name] of MENU_ARMOR) equipment[name] = snapshot.inventory.get(slot) ?? null;
-    const selected = snapshot.selectedSlot;
-    if (selected !== null) equipment.mainhand = snapshot.inventory.get(36 + selected) ?? null;
-    return equipment;
+    if (snapshot !== this.equipmentSource) {
+      this.equipmentSource = snapshot;
+      this.equipmentOfSource = equipmentOf(snapshot);
+    }
+    return this.equipmentOfSource;
   }
+}
+
+function equipmentOf(snapshot: TargetSnapshot): EquipmentState {
+  const equipment: Partial<Record<EquipmentSlotName, ItemStackData | null>> = {};
+  for (const [slot, name] of MENU_ARMOR) equipment[name] = snapshot.inventory.get(slot) ?? null;
+  const selected = snapshot.selectedSlot;
+  if (selected !== null) equipment.mainhand = snapshot.inventory.get(36 + selected) ?? null;
+  return equipment;
 }

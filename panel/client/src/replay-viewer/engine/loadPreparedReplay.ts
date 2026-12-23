@@ -1,6 +1,7 @@
 import { ReplayFormatError } from '../format/ReplayModel.ts';
 import type { PreparedReplay } from './PreparedReplay.ts';
 import { type PreparationRequest, type PreparationResponse, parsePreparationResponse } from './preparationProtocol.ts';
+import { type WorkerFailure, type WorkerReply, requestFromWorker } from '../workers/workerRequest.ts';
 
 export class ReplayPreparationError extends Error {
   constructor(message: string) {
@@ -9,47 +10,44 @@ export class ReplayPreparationError extends Error {
   }
 }
 
-function settle(response: PreparationResponse, resolve: (replay: PreparedReplay) => void, reject: (error: Error) => void): void {
+function settle(response: PreparationResponse, reply: WorkerReply<PreparedReplay>): void {
   switch (response.type) {
     case 'prepared':
-      resolve(response.replay);
+      reply.resolve(response.replay);
       return;
     case 'refused':
-      reject(new ReplayFormatError(response.refusal));
+      reply.reject(new ReplayFormatError(response.refusal));
       return;
     case 'failure':
-      reject(new ReplayPreparationError(response.message));
+      reply.reject(new ReplayPreparationError(response.message));
   }
 }
 
+function preparationFailure(reason: WorkerFailure): Error {
+  switch (reason) {
+    case 'aborted':
+      return new DOMException('aborted', 'AbortError');
+    case 'crashed':
+      return new ReplayPreparationError('replay preparation worker failed');
+    case 'undeliverable':
+      return new ReplayPreparationError('replay preparation message failed');
+    case 'unexpected':
+      return new ReplayPreparationError('unexpected replay preparation message');
+  }
+}
+
+function startWorker(): Worker {
+  return new Worker(new URL('./prepareReplay.worker.ts', import.meta.url), { type: 'module', name: 'modl-replay-prepare' });
+}
+
 export async function loadPreparedReplay(buffer: ArrayBuffer, formatVersion: number | null, signal: AbortSignal): Promise<PreparedReplay> {
-  signal.throwIfAborted();
-  const worker = new Worker(new URL('./prepareReplay.worker.ts', import.meta.url), { type: 'module', name: 'modl-replay-prepare' });
-  return new Promise<PreparedReplay>((resolve, reject) => {
-    const finish = (): void => {
-      signal.removeEventListener('abort', abort);
-      worker.terminate();
-    };
-    const abort = (): void => {
-      finish();
-      reject(new DOMException('aborted', 'AbortError'));
-    };
-    signal.addEventListener('abort', abort, { once: true });
-    worker.addEventListener('error', () => {
-      finish();
-      reject(new ReplayPreparationError('replay preparation worker failed'));
-    });
-    worker.addEventListener('messageerror', () => {
-      finish();
-      reject(new ReplayPreparationError('replay preparation message failed'));
-    });
-    worker.addEventListener('message', (event: MessageEvent<unknown>) => {
-      finish();
-      const response = parsePreparationResponse(event.data);
-      if (response === null) reject(new ReplayPreparationError('unexpected replay preparation message'));
-      else settle(response, resolve, reject);
-    });
-    const request: PreparationRequest = { buffer, formatVersion };
-    worker.postMessage(request, [buffer]);
+  const request: PreparationRequest = { buffer, formatVersion };
+  return requestFromWorker({
+    start: startWorker,
+    signal,
+    send: (worker) => { worker.postMessage(request, [buffer]); },
+    parse: parsePreparationResponse,
+    receive: settle,
+    failure: preparationFailure,
   });
 }
