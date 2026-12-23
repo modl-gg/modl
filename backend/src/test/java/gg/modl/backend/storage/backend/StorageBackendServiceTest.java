@@ -246,6 +246,22 @@ class StorageBackendServiceTest {
     }
 
     @Test
+    void aNewPublicUrlForTheBucketInUseKeepsTheOldLinksWorking() {
+        StorageProperties.S3 oldCdn = new StorageProperties.S3("https://s3.invalid", "eu-1", "modl", "AKID", "secret",
+            "https://old-cdn.example.com/files");
+        StorageProperties.S3 newCdn = new StorageProperties.S3("https://s3.invalid", "eu-1", "modl", "AKID", null,
+            "https://new-cdn.example.com/files");
+        settings.update(stored -> stored.withS3(oldCdn).migrating(StorageType.LOCAL, StorageType.S3).migrated(null));
+        service = service();
+
+        service.saveS3(kit.server(), OWNER, newCdn);
+
+        assertThat(service.origins()).contains("https://old-cdn.example.com", "https://new-cdn.example.com");
+        assertThat(storage.keyFromPublicUrl("https://old-cdn.example.com/files/modl_instance/tickets/a.png"))
+            .contains("modl_instance/tickets/a.png");
+    }
+
+    @Test
     void aStoredSecretIsNotSentToAnotherEndpoint() {
         settings.update(stored -> stored.withS3(BUCKET));
         S3ConnectionTester tester = mock(S3ConnectionTester.class);

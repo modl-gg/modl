@@ -44,6 +44,22 @@ class RateLimitConfigTest {
     }
 
     @Test
+    void patchAndDeleteWritesCountAsHeavyPanelWrites() {
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_HEAVY, tierFor("/v1/panel/settings/webhooks", "PATCH"));
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_HEAVY, tierFor("/v1/panel/staff-security/staff-1/second-factor", "DELETE"));
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_STANDARD, tierFor("/v1/panel/settings/webhooks", "GET"));
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_STANDARD, tierFor("/v1/panel/settings/webhooks", "OPTIONS"));
+    }
+
+    @Test
+    void ticketTriageStaysInTheStandardTier() {
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_STANDARD, tierFor("/v1/panel/tickets/ticket-1", "PATCH"));
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_STANDARD, tierFor("/v1/panel/tickets/ticket-1/tags/bug", "DELETE"));
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_STANDARD, tierFor("/v1/panel/tickets/ticket-1/replies", "POST"));
+        assertEquals(RateLimitConfig.RateLimitTier.PANEL_HEAVY, tierFor("/v1/panel/tickets/ticket-1/tags", "POST"));
+    }
+
+    @Test
     void publicMediaReadRemainsStandardTier() {
         assertEquals(
             RateLimitConfig.RateLimitTier.PUBLIC_STANDARD,

@@ -71,7 +71,7 @@ class PublicMediaControllerTest {
     @Test
     void theTemporaryLimitAnswersWithItsOwnCodeAndMessage() throws Exception {
         TemporaryUploadLimitExceededException limit = new TemporaryUploadLimitExceededException();
-        when(uploads.presign(eq(server), any())).thenThrow(limit);
+        when(uploads.presign(any())).thenThrow(limit);
 
         expectError(presign(TICKET_PRESIGN_BODY), 400, TemporaryUploadLimitExceededException.CODE)
             .andExpect(jsonPath("$.message").value(limit.getMessage()));
@@ -79,7 +79,7 @@ class PublicMediaControllerTest {
 
     @Test
     void fullStorageAnswersStorageFull() throws Exception {
-        when(uploads.presign(eq(server), any())).thenThrow(new StorageLimitExceededException("Storage is full"));
+        when(uploads.presign(any())).thenThrow(new StorageLimitExceededException("Storage is full"));
 
         expectError(presign(TICKET_PRESIGN_BODY), 507, StorageLimitExceededException.CODE)
             .andExpect(jsonPath("$.message").value("Storage is full"));
@@ -88,14 +88,14 @@ class PublicMediaControllerTest {
     @Test
     void aPresignStoresTheUploadUnderTheCategoryOfTheRecord() throws Exception {
         when(access.publicUploadCategory(server, MediaCategory.TICKET, "T-1", "token")).thenReturn(MediaCategory.APPEAL);
-        when(uploads.presign(eq(server), any())).thenReturn(
+        when(uploads.presign(any())).thenReturn(
             new PresignUploadResponse("/upload", "modl_instance/appeal/T-1/shot.png", Instant.EPOCH, "PUT", Map.of()));
 
         presign(TICKET_PRESIGN_BODY).andExpect(status().isOk());
 
         ArgumentCaptor<UploadOrchestrationService.UploadPresignRequest> request =
             ArgumentCaptor.forClass(UploadOrchestrationService.UploadPresignRequest.class);
-        verify(uploads).presign(eq(server), request.capture());
+        verify(uploads).presign(request.capture());
         assertThat(request.getValue().uploadType()).isEqualTo(MediaCategory.APPEAL.uploadType());
     }
 

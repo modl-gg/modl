@@ -61,7 +61,10 @@ public record StorageBackendSettings(
     }
 
     StorageBackendSettings withS3(StorageProperties.S3 connection) {
-        return new StorageBackendSettings(active, migratingTo, connection, formerPublicBaseUrls, oldCopies);
+        boolean movesTheBaseOfTheBucketInUse = usesS3() && s3.bucket() != null && s3.sameBucket(connection)
+            && !s3.publicBaseUrl().equals(connection.publicBaseUrl());
+        List<String> former = movesTheBaseOfTheBucketInUse ? remembering(s3.publicBaseUrl()) : formerPublicBaseUrls;
+        return new StorageBackendSettings(active, migratingTo, connection, former, oldCopies);
     }
 
     StorageBackendSettings migrating(StorageType source, StorageType target) {
@@ -73,18 +76,21 @@ public record StorageBackendSettings(
         if (target == null) {
             return this;
         }
-        List<String> former = new ArrayList<>(formerPublicBaseUrls);
-        if (previousPublicBaseUrl != null && !previousPublicBaseUrl.isEmpty() && !former.contains(previousPublicBaseUrl)) {
-            former.addFirst(previousPublicBaseUrl);
-        }
         StorageBackendAddress moved = StorageBackendAddress.of(target, s3);
         StorageBackendAddress left = activeAddress();
         List<StorageBackendAddress> copies = new ArrayList<>(oldCopies.stream()
             .filter(copy -> !copy.sameBackend(moved) && !copy.sameBackend(left))
             .toList());
         copies.addFirst(left);
-        return new StorageBackendSettings(target, null, s3, former.subList(0, Math.min(former.size(), MAX_FORMER_PUBLIC_BASE_URLS)),
-            copies);
+        return new StorageBackendSettings(target, null, s3, remembering(previousPublicBaseUrl), copies);
+    }
+
+    private List<String> remembering(@Nullable String previousPublicBaseUrl) {
+        List<String> former = new ArrayList<>(formerPublicBaseUrls);
+        if (previousPublicBaseUrl != null && !previousPublicBaseUrl.isEmpty() && !former.contains(previousPublicBaseUrl)) {
+            former.addFirst(previousPublicBaseUrl);
+        }
+        return former.subList(0, Math.min(former.size(), MAX_FORMER_PUBLIC_BASE_URLS));
     }
 
     StorageBackendSettings withoutOldCopy(StorageBackendAddress removed) {

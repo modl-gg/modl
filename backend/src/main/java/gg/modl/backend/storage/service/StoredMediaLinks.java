@@ -1,7 +1,7 @@
 package gg.modl.backend.storage.service;
 
 import gg.modl.backend.storage.ObjectStorage;
-import gg.modl.backend.storage.StorageFolders;
+import gg.modl.backend.storage.StorageUrlEligibility;
 import gg.modl.backend.storage.StoredObjectRoute;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -27,7 +27,7 @@ public class StoredMediaLinks {
             return url;
         }
         return objectStorage.keyFromPublicUrl(url)
-            .filter(StorageFolders::servedByStorageUrl)
+            .filter(StorageUrlEligibility::servedByStorageUrl)
             .map(StoredObjectRoute::of)
             .orElse(url);
     }

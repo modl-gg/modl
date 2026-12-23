@@ -19,7 +19,6 @@ import gg.modl.backend.replay.util.ReplayReferenceUtil;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
-import gg.modl.backend.storage.StorageFolders;
 import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.UploadTarget;
 import gg.modl.backend.storage.service.StorageKeyUtils;
@@ -62,7 +61,7 @@ public class ReplayService {
         String storableMcVersion = storableMcVersion(mcVersion);
 
         String replayId = UUID.randomUUID().toString();
-        String storageKey = StorageKeyUtils.buildKey(server, StorageFolders.REPLAYS, REPLAY_FILE_NAME, null);
+        String storageKey = StorageKeyUtils.buildKey(MediaCategory.REPLAY, REPLAY_FILE_NAME, null);
         storageLimitPolicy.reserve(storageKey, fileSize, storageLimitPolicy.uploadDeadline());
         UploadTarget target = presignReserved(storageKey, fileSize);
 

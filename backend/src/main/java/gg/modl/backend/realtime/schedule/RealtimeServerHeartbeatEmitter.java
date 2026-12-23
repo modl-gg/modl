@@ -59,7 +59,7 @@ public class RealtimeServerHeartbeatEmitter {
         RealtimeConnectionState state = snapshot.state();
         try {
             sessionOperations.deliver(
-                snapshot.session(), state, codec.heartbeat(state.nextOutboundHeartbeatSequence()));
+                snapshot.session(), state, codec.heartbeatWithoutEventId(state.nextOutboundHeartbeatSequence()));
         } catch (RuntimeException exception) {
             log.warn("Failed to send realtime heartbeat connection={}", state.getConnectionId(), exception);
         }

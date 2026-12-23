@@ -13,6 +13,7 @@ import org.springframework.web.socket.BinaryMessage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RealtimeCodecErrorTest {
     private static final Instant NOW = Instant.parse("2026-11-22T12:00:00.250Z");
@@ -21,13 +22,22 @@ class RealtimeCodecErrorTest {
     @Test
     void framesAreStampedWithTheInjectedClock() throws InvalidProtocolBufferException {
         RealtimeEnvelope hello = parse(codec.serverHello("connection", List.of()));
-        RealtimeEnvelope heartbeat = parse(codec.heartbeat(1));
+        RealtimeEnvelope heartbeat = parse(codec.heartbeatWithoutEventId(1));
 
         assertEquals(NOW.toString(), hello.getServerHello().getServerTime());
         assertEquals(NOW.getEpochSecond(), hello.getTimestamp().getSeconds());
         assertEquals(NOW.getNano(), hello.getTimestamp().getNanos());
         assertEquals(NOW.getEpochSecond(), heartbeat.getTimestamp().getSeconds());
         assertEquals(NOW.getNano(), heartbeat.getTimestamp().getNanos());
+    }
+
+    @Test
+    void aHeartbeatCarriesNoEventIdSoClientsDoNotAcknowledgeIt() throws InvalidProtocolBufferException {
+        RealtimeEnvelope heartbeat = parse(codec.heartbeatWithoutEventId(7));
+
+        assertTrue(heartbeat.hasHeartbeat());
+        assertEquals(7, heartbeat.getHeartbeat().getSequence());
+        assertEquals("", heartbeat.getEventId());
     }
 
     @Test

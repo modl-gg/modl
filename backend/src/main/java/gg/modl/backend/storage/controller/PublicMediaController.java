@@ -60,7 +60,7 @@ public class PublicMediaController {
             .orElseThrow(() -> new ValidationException(TYPE_NOT_ALLOWED_MESSAGE, TYPE_NOT_ALLOWED_CODE));
         MediaCategory category = mediaAccessService.publicUploadCategory(server, requested, normalizedEntityId, accessToken);
 
-        PresignUploadResponse upload = uploadOrchestrationService.presign(server,
+        PresignUploadResponse upload = uploadOrchestrationService.presign(
             new UploadOrchestrationService.UploadPresignRequest(
                 category.uploadType(),
                 presignRequest.getFileName(),
@@ -79,7 +79,7 @@ public class PublicMediaController {
     ) {
         Server server = RequestUtil.getRequestServer(request);
         String key = confirmRequest.getKey();
-        validationService.assertKeyOwnedByServer(server, key);
+        validationService.assertKeyInNamespace(key);
 
         MediaCategory requested = MediaAccessService.publicCategoryOfKey(key)
             .orElseThrow(() -> new ForbiddenException("Upload type not allowed for public confirmation", TYPE_NOT_ALLOWED_CODE));

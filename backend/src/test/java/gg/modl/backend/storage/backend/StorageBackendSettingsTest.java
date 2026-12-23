@@ -67,6 +67,25 @@ class StorageBackendSettingsTest {
     }
 
     @Test
+    void aNewPublicUrlForTheBucketInUseRemembersThePreviousBase() {
+        StorageBackendSettings inUse = new StorageBackendSettings(StorageType.S3, null, CONNECTION, null, null);
+        StorageProperties.S3 behindCdn = new StorageProperties.S3("https://s3.example.com", "eu-1", "modl", "AKID", SECRET_KEY,
+            "https://cdn.example.com/files");
+
+        StorageBackendSettings saved = inUse.withS3(behindCdn).withS3(behindCdn);
+
+        assertThat(saved.formerPublicBaseUrls()).containsExactly("https://s3.example.com/modl");
+    }
+
+    @Test
+    void aBucketThatHoldsNoFilesLeavesNoFormerBase() {
+        StorageProperties.S3 behindCdn = new StorageProperties.S3("https://s3.example.com", "eu-1", "modl", "AKID", SECRET_KEY,
+            "https://cdn.example.com/files");
+
+        assertThat(StorageBackendSettings.DEFAULTS.withS3(CONNECTION).withS3(behindCdn).formerPublicBaseUrls()).isEmpty();
+    }
+
+    @Test
     void theRememberedBucketsAreBounded() {
         StorageBackendSettings settings = StorageBackendSettings.DEFAULTS;
         for (int bucket = 0; bucket < 20; bucket++) {

@@ -38,6 +38,10 @@ final class LockSession implements AutoCloseable {
         return statements.holder(connection);
     }
 
+    boolean isSameSession(LockHolder recorded, LockHolder seen) {
+        return statements.sameSession(recorded, seen);
+    }
+
     void terminate(LockHolder holder) throws SQLException {
         statements.terminate(connection, holder);
     }

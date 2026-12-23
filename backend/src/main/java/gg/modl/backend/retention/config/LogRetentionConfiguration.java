@@ -3,7 +3,7 @@ package gg.modl.backend.retention.config;
 import gg.modl.backend.log.repository.AuditLogRepository;
 import gg.modl.backend.log.repository.ChatLogRepository;
 import gg.modl.backend.log.repository.CommandLogRepository;
-import gg.modl.backend.retention.RetentionBatches;
+import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.retention.service.LogRetentionTask;
 import gg.modl.backend.settings.data.DataRetentionSettings;
 import gg.modl.backend.settings.service.DataRetentionSettingsService;
@@ -14,20 +14,23 @@ import org.springframework.context.annotation.Configuration;
 public class LogRetentionConfiguration {
 
     @Bean
-    LogRetentionTask chatLogRetention(ChatLogRepository chatLogs, DataRetentionSettingsService settingsService) {
+    LogRetentionTask chatLogRetention(ChatLogRepository chatLogs, DataRetentionSettingsService settingsService,
+        TimedDrain retentionDrain) {
         return new LogRetentionTask("chat logs", chatLogs, DataRetentionSettings::getChatLogDays, settingsService,
-            RetentionBatches.DEFAULT_BATCH_SIZE, RetentionBatches.DEFAULT_MAX_BATCHES_PER_RUN);
+            retentionDrain);
     }
 
     @Bean
-    LogRetentionTask commandLogRetention(CommandLogRepository commandLogs, DataRetentionSettingsService settingsService) {
+    LogRetentionTask commandLogRetention(CommandLogRepository commandLogs, DataRetentionSettingsService settingsService,
+        TimedDrain retentionDrain) {
         return new LogRetentionTask("command logs", commandLogs, DataRetentionSettings::getChatLogDays, settingsService,
-            RetentionBatches.DEFAULT_BATCH_SIZE, RetentionBatches.DEFAULT_MAX_BATCHES_PER_RUN);
+            retentionDrain);
     }
 
     @Bean
-    LogRetentionTask auditLogRetention(AuditLogRepository auditLogs, DataRetentionSettingsService settingsService) {
+    LogRetentionTask auditLogRetention(AuditLogRepository auditLogs, DataRetentionSettingsService settingsService,
+        TimedDrain retentionDrain) {
         return new LogRetentionTask("audit log entries", auditLogs, DataRetentionSettings::getAuditLogDays, settingsService,
-            RetentionBatches.DEFAULT_BATCH_SIZE, RetentionBatches.DEFAULT_MAX_BATCHES_PER_RUN);
+            retentionDrain);
     }
 }

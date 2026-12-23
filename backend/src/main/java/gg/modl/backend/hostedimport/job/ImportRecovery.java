@@ -2,12 +2,14 @@ package gg.modl.backend.hostedimport.job;
 
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
+import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportJob;
 import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.hostedimport.model.ImportStatus;
 import gg.modl.backend.hostedimport.repository.HostedImportStateRepository;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -40,24 +42,24 @@ public class ImportRecovery {
 
     @EventListener(InstanceCommittedEvent.class)
     public void recover() {
-        Optional<ImportJob> current = states.current();
-        deleteForeignArchives(current);
-        current.ifPresent(this::recover);
+        databaseJobs.run("Recovering the modl.gg import", () -> {
+            Optional<ImportJob> current = states.current();
+            deleteForeignArchives(current);
+            current.ifPresent(this::recover);
+        });
     }
 
     private void recover(ImportJob job) {
         Instant now = clock.instant();
         switch (job.status()) {
             case RECEIVING -> {
-                if (!files.exists(job.id())) {
+                if (!files.exists(job.id()) || !trimToReceived(job)) {
                     states.transition(job.id(), ImportStatus.RECEIVING, current -> current.failed(ImportReason.ARCHIVE_MISSING, now));
-                } else if (files.size(job.id()) > job.receivedBytes()) {
-                    files.truncate(job.id(), job.receivedBytes());
                 }
             }
             case DOWNLOADING -> {
-                files.delete(job.id());
                 states.transition(job.id(), ImportStatus.DOWNLOADING, current -> current.failed(ImportReason.LINK_REENTRY_REQUIRED, now));
+                deleteArchive(job.id());
             }
             case VERIFYING, REVIEW -> {
                 states.transition(job.id(), job.status(), current -> current.withStatus(ImportStatus.VERIFYING).withUpdatedAt(now));
@@ -69,7 +71,7 @@ public class ImportRecovery {
                     states.transition(job.id(), ImportStatus.PAUSED, current -> current.paused(ImportReason.ARCHIVE_MISSING, now));
                 }
             }
-            case NONE, COMPLETED, ABANDONED, FAILED -> files.delete(job.id());
+            case NONE, COMPLETED, ABANDONED, FAILED -> deleteArchive(job.id());
         }
     }
 
@@ -99,9 +101,29 @@ public class ImportRecovery {
         });
     }
 
+    private boolean trimToReceived(ImportJob job) {
+        try {
+            if (files.size(job.id()) > job.receivedBytes()) {
+                files.truncate(job.id(), job.receivedBytes());
+            }
+            return true;
+        } catch (ImportFailure | UncheckedIOException e) {
+            log.warn("The received part of the modl.gg import {} could not be read", files.pathOf(job.id()), e);
+            return false;
+        }
+    }
+
     private void deleteForeignArchives(Optional<ImportJob> current) {
         files.archives().stream()
             .filter(archive -> current.map(ImportJob::id).filter(archive.importId()::equals).isEmpty())
-            .forEach(archive -> files.delete(archive.importId()));
+            .forEach(archive -> deleteArchive(archive.importId()));
+    }
+
+    private void deleteArchive(String importId) {
+        try {
+            files.delete(importId);
+        } catch (UncheckedIOException e) {
+            log.warn("The import archive {} could not be deleted", files.pathOf(importId), e);
+        }
     }
 }

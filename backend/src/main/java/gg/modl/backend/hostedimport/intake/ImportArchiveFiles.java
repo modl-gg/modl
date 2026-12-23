@@ -12,6 +12,7 @@ import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.FileStore;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.FileAttribute;
@@ -185,16 +186,18 @@ public class ImportArchiveFiles {
                 .filter(name -> name.endsWith(SUFFIX))
                 .map(name -> name.substring(0, name.length() - SUFFIX.length()))
                 .filter(id -> IMPORT_ID.matcher(id).matches())
-                .map(this::storedArchive)
+                .flatMap(this::storedArchive)
                 .toList();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
-    private StoredArchive storedArchive(String importId) {
+    private Stream<StoredArchive> storedArchive(String importId) {
         try {
-            return new StoredArchive(importId, Files.getLastModifiedTime(pathOf(importId)).toInstant());
+            return Stream.of(new StoredArchive(importId, Files.getLastModifiedTime(pathOf(importId)).toInstant()));
+        } catch (NoSuchFileException e) {
+            return Stream.empty();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

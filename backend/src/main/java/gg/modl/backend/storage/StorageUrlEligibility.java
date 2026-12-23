@@ -2,10 +2,8 @@ package gg.modl.backend.storage;
 
 import gg.modl.backend.storage.service.StorageKeyUtils;
 
-public final class StorageFolders {
-    public static final String REPLAYS = "replays";
-
-    private StorageFolders() {
+public final class StorageUrlEligibility {
+    private StorageUrlEligibility() {
     }
 
     public static boolean servedByStorageUrl(String key) {

@@ -11,6 +11,11 @@ import java.util.Optional;
 final class MysqlAdvisoryLock implements AdvisoryLockStatements {
     private static final String LOCK_PREFIX = "modl:";
     private static final int NAME_HEX_CHARACTERS = 32;
+    private static final String UPTIME_QUERY = "SHOW GLOBAL STATUS LIKE 'Uptime'";
+    private static final int UPTIME_VALUE_COLUMN = 2;
+    private static final long MICROS_PER_SECOND = 1_000_000;
+    private static final long SERVER_START_TOLERANCE_MICROS = 5 * MICROS_PER_SECOND;
+    private static final long UNKNOWN_SERVER_START = 0;
 
     private final String lockName;
 
@@ -31,12 +36,23 @@ final class MysqlAdvisoryLock implements AdvisoryLockStatements {
 
     @Override
     public LockHolder self(Connection connection) throws SQLException {
-        try (Statement statement = connection.createStatement(); ResultSet result = statement.executeQuery("SELECT CONNECTION_ID()")) {
+        long sessionId;
+        long now;
+        try (Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery("SELECT CONNECTION_ID(), UNIX_TIMESTAMP()")) {
             if (!result.next()) {
                 throw new SQLException("The database did not report its connection id");
             }
-            return new LockHolder(result.getLong(1), 0);
+            sessionId = result.getLong(1);
+            now = result.getLong(2);
         }
+        return new LockHolder(sessionId, serverStartMicros(connection, now));
+    }
+
+    @Override
+    public boolean sameSession(LockHolder recorded, LockHolder seen) {
+        return recorded.sessionId() == seen.sessionId()
+            && Math.abs(recorded.startedMicros() - seen.startedMicros()) <= SERVER_START_TOLERANCE_MICROS;
     }
 
     @Override
@@ -51,15 +67,30 @@ final class MysqlAdvisoryLock implements AdvisoryLockStatements {
 
     @Override
     public Optional<LockHolder> holder(Connection connection) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement("SELECT IS_USED_LOCK(?)")) {
+        long holder;
+        long now;
+        try (PreparedStatement statement = connection.prepareStatement("SELECT IS_USED_LOCK(?), UNIX_TIMESTAMP()")) {
             statement.setString(1, lockName);
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) {
                     return Optional.empty();
                 }
-                long holder = result.getLong(1);
-                return result.wasNull() ? Optional.empty() : Optional.of(new LockHolder(holder, 0));
+                holder = result.getLong(1);
+                if (result.wasNull()) {
+                    return Optional.empty();
+                }
+                now = result.getLong(2);
             }
+        }
+        return Optional.of(new LockHolder(holder, serverStartMicros(connection, now)));
+    }
+
+    private static long serverStartMicros(Connection connection, long nowSeconds) throws SQLException {
+        try (Statement statement = connection.createStatement(); ResultSet result = statement.executeQuery(UPTIME_QUERY)) {
+            if (!result.next()) {
+                return UNKNOWN_SERVER_START;
+            }
+            return (nowSeconds - result.getLong(UPTIME_VALUE_COLUMN)) * MICROS_PER_SECOND;
         }
     }
 

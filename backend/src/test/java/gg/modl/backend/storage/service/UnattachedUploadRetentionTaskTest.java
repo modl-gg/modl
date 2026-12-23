@@ -8,7 +8,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.retention.RetentionBatches;
+import gg.modl.backend.infrastructure.scheduling.BulkWorkPause;
+import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.storage.StorageContractFixture;
 import gg.modl.backend.storage.local.LocalObjectStorage;
 import gg.modl.backend.storage.local.UploadSigner;
@@ -39,7 +40,7 @@ class UnattachedUploadRetentionTaskTest {
             storage.files().markAttached(List.of(attached));
             when(storage.objectStorage().deleteAll(anyCollection()))
                 .thenAnswer(invocation -> objects.deleteAll(invocation.<Collection<String>>getArgument(0)));
-            UnattachedUploadRetentionTask task = new UnattachedUploadRetentionTask(storage.deletion());
+            UnattachedUploadRetentionTask task = new UnattachedUploadRetentionTask(storage.deletion(), TimedDrain.pausedBy(BulkWorkPause.NEVER));
             Instant expiry = START.plus(StorageContractFixture.UNATTACHED_TTL);
 
             assertThat(task.purge(storage.server(), expiry)).isZero();
@@ -59,13 +60,13 @@ class UnattachedUploadRetentionTaskTest {
     @SqlContractTest
     void theSweepWorksInBatchesAndFreesTheQuota(DialectTarget target) {
         try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
-            int expired = RetentionBatches.DEFAULT_BATCH_SIZE + 1;
+            int expired = TimedDrain.DEFAULT_BATCH_SIZE + 1;
             storage.database().unitOfWork().write(() -> IntStream.range(0, expired)
                 .forEach(index -> storage.file("modl_instance/tickets/new/" + index, 2, START, START.minusSeconds(1))));
             storage.file("modl_instance/article/kept.png", 5);
             assertThat(storage.total().bytes()).isEqualTo(expired * 2L + 5);
 
-            assertThat(new UnattachedUploadRetentionTask(storage.deletion()).purge(storage.server(), START)).isEqualTo(expired);
+            assertThat(new UnattachedUploadRetentionTask(storage.deletion(), TimedDrain.pausedBy(BulkWorkPause.NEVER)).purge(storage.server(), START)).isEqualTo(expired);
 
             verify(storage.objectStorage(), times(2)).deleteAll(anyCollection());
             assertThat(storage.database().dsl().fetchCount(STORAGE_FILES)).isEqualTo(1);
@@ -78,7 +79,7 @@ class UnattachedUploadRetentionTaskTest {
         try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
             storage.file("modl_instance/evidence/PUN-1/a.png", 1, START.minusSeconds(999_999), null);
 
-            assertThat(new UnattachedUploadRetentionTask(storage.deletion()).purge(storage.server(), START)).isZero();
+            assertThat(new UnattachedUploadRetentionTask(storage.deletion(), TimedDrain.pausedBy(BulkWorkPause.NEVER)).purge(storage.server(), START)).isZero();
             verify(storage.objectStorage(), never()).deleteAll(anyCollection());
         }
     }

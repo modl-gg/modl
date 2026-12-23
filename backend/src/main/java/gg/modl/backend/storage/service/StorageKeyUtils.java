@@ -1,6 +1,5 @@
 package gg.modl.backend.storage.service;
 
-import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.StorageFolder;
 import gg.modl.backend.storage.StorageKeySegments;
@@ -19,7 +18,11 @@ public final class StorageKeyUtils {
     private StorageKeyUtils() {
     }
 
-    public static String buildKey(Server server, String uploadType, String fileName, @Nullable String entityId) {
+    public static String buildKey(MediaCategory category, String fileName, @Nullable String entityId) {
+        return buildKey(category.writeFolder(), fileName, entityId);
+    }
+
+    public static String buildKey(String uploadType, String fileName, @Nullable String entityId) {
         String safeUploadType = sanitizeSegment(uploadType, "other");
         String safeFileName = sanitizeFileName(fileName);
 
@@ -31,14 +34,14 @@ public final class StorageKeyUtils {
         }
 
         int dotIndex = safeFileName.lastIndexOf('.');
-        return uniqueKey(server, uploadType, dotIndex >= 0 ? safeFileName.substring(dotIndex) : "");
+        return uniqueKey(uploadType, dotIndex >= 0 ? safeFileName.substring(dotIndex) : "");
     }
 
-    public static String uniqueKey(Server server, String uploadType, String extension) {
-        return folderPrefix(server, uploadType) + UUID.randomUUID() + extension;
+    public static String uniqueKey(String uploadType, String extension) {
+        return folderPrefix(uploadType) + UUID.randomUUID() + extension;
     }
 
-    public static String folderPrefix(Server server, String uploadType) {
+    public static String folderPrefix(String uploadType) {
         return StorageNamespace.KEY_PREFIX + sanitizeSegment(uploadType, "other") + "/";
     }
 

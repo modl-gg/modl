@@ -1,12 +1,11 @@
 package gg.modl.backend.backup;
 
+import gg.modl.backend.infrastructure.disk.DurableFiles;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -15,6 +14,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -72,17 +72,17 @@ public final class BackupFiles {
 
     public static void writeAtomically(Path target, ArchiveWriter writer) throws IOException {
         Path absoluteTarget = target.toAbsolutePath();
-        Files.createDirectories(absoluteTarget.getParent());
-        Path partial = Files.createTempFile(absoluteTarget.getParent(), PARTIAL_PREFIX, PARTIAL_SUFFIX);
+        Path directory = Objects.requireNonNull(absoluteTarget.getParent(), "A backup file needs a parent directory");
+        Files.createDirectories(directory);
+        Path partial = Files.createTempFile(directory, PARTIAL_PREFIX, PARTIAL_SUFFIX);
         try {
             removeAbandonedPartials(partial);
             try (OutputStream output = Files.newOutputStream(partial)) {
                 writer.writeTo(output);
             }
-            try (FileChannel channel = FileChannel.open(partial, StandardOpenOption.WRITE)) {
-                channel.force(true);
-            }
+            DurableFiles.forceFile(partial);
             Files.move(partial, absoluteTarget, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            DurableFiles.forceDirectory(directory);
         } finally {
             Files.deleteIfExists(partial);
         }

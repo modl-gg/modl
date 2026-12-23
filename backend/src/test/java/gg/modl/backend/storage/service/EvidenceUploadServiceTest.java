@@ -187,7 +187,7 @@ class EvidenceUploadServiceTest {
 
     @Test
     void presignUploadPassesAFullStorageOn() {
-        when(uploadOrchestrationService.presign(eq(server), any()))
+        when(uploadOrchestrationService.presign(any()))
             .thenThrow(new StorageLimitExceededException("The storage limit of 1 GB has been reached"));
         EvidencePresignUploadRequest request = new EvidencePresignUploadRequest("file.png", "image/png", 42L);
 
@@ -196,7 +196,7 @@ class EvidenceUploadServiceTest {
 
     @Test
     void oneTokenGrantsAtMostItsUploadAllowance() {
-        when(uploadOrchestrationService.presign(eq(server), any())).thenReturn(presigned());
+        when(uploadOrchestrationService.presign(any())).thenReturn(presigned());
         EvidencePresignUploadRequest request = new EvidencePresignUploadRequest("file.png", "image/png", 42L);
         for (int i = 0; i < EvidenceUploadAllowance.UPLOADS_PER_TOKEN; i++) {
             evidenceUploadService.presignUpload("token-1", request);
@@ -206,12 +206,12 @@ class EvidenceUploadServiceTest {
             () -> evidenceUploadService.presignUpload("token-1", request));
 
         assertEquals(EvidenceUploadAllowance.LIMIT_CODE, refused.getMachineCode());
-        verify(uploadOrchestrationService, times(EvidenceUploadAllowance.UPLOADS_PER_TOKEN)).presign(eq(server), any());
+        verify(uploadOrchestrationService, times(EvidenceUploadAllowance.UPLOADS_PER_TOKEN)).presign(any());
     }
 
     @Test
     void aRefusedPresignDoesNotSpendTheTokenAllowance() {
-        when(uploadOrchestrationService.presign(eq(server), any()))
+        when(uploadOrchestrationService.presign(any()))
             .thenThrow(new StorageLimitExceededException("The storage limit of 1 GB has been reached"))
             .thenReturn(presigned());
         EvidencePresignUploadRequest request = new EvidencePresignUploadRequest("file.png", "image/png", 42L);
@@ -221,14 +221,14 @@ class EvidenceUploadServiceTest {
             evidenceUploadService.presignUpload("token-1", request);
         }
 
-        verify(uploadOrchestrationService, times(EvidenceUploadAllowance.UPLOADS_PER_TOKEN + 1)).presign(eq(server), any());
+        verify(uploadOrchestrationService, times(EvidenceUploadAllowance.UPLOADS_PER_TOKEN + 1)).presign(any());
     }
 
     @Test
     void eachTokenHasItsOwnUploadAllowance() {
         when(tokenService.validateToken("token-2")).thenReturn(
             new EvidenceUploadTokenService.UploadToken("token-2", "PUN-1", "player-1", "Moderator", Instant.now()));
-        when(uploadOrchestrationService.presign(eq(server), any())).thenReturn(presigned());
+        when(uploadOrchestrationService.presign(any())).thenReturn(presigned());
         EvidencePresignUploadRequest request = new EvidencePresignUploadRequest("file.png", "image/png", 42L);
         for (int i = 0; i < EvidenceUploadAllowance.UPLOADS_PER_TOKEN; i++) {
             evidenceUploadService.presignUpload("token-1", request);
@@ -246,7 +246,7 @@ class EvidenceUploadServiceTest {
             () -> evidenceUploadService.presignUpload("expired", request));
 
         assertEquals(EvidenceUploadService.TOKEN_INVALID_CODE, refused.getMachineCode());
-        verify(uploadOrchestrationService, never()).presign(any(), any());
+        verify(uploadOrchestrationService, never()).presign(any());
     }
 
     @Test

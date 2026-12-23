@@ -13,7 +13,8 @@ import gg.modl.backend.player.config.IpHistoryPolicy;
 import gg.modl.backend.player.repository.IpHistoryKey;
 import gg.modl.backend.player.repository.IpPruneBatch;
 import gg.modl.backend.player.repository.PlayerRepository;
-import gg.modl.backend.retention.RetentionBatches;
+import gg.modl.backend.infrastructure.scheduling.BulkWorkPause;
+import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.support.TestServers;
 import java.time.Duration;
 import java.time.Instant;
@@ -21,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 class IpHistoryRetentionTaskTest {
     private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
-    private static final int BATCH = RetentionBatches.DEFAULT_BATCH_SIZE;
+    private static final int BATCH = TimedDrain.DEFAULT_BATCH_SIZE;
 
     private final PlayerRepository players = mock(PlayerRepository.class);
 
@@ -44,7 +45,7 @@ class IpHistoryRetentionTaskTest {
     }
 
     private long purge() {
-        return new IpHistoryRetentionTask(players, IpHistoryPolicy.ofDays(365))
+        return new IpHistoryRetentionTask(players, IpHistoryPolicy.ofDays(365), TimedDrain.pausedBy(BulkWorkPause.NEVER))
             .purge(TestServers.server("server", "admin@example.com"), NOW);
     }
 }

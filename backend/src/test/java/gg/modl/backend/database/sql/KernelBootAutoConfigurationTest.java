@@ -8,7 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gg.modl.backend.database.DataDirectoryProperties;
+import gg.modl.backend.database.ExpiringRows;
 import gg.modl.backend.database.ExpiringRowsConfiguration;
+import gg.modl.backend.database.ShortLivedCredentials;
 import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.scheduling.BulkWorkPause;
@@ -111,6 +113,11 @@ class KernelBootAutoConfigurationTest {
 
             assertEquals(Status.DOWN, health.health().getStatus());
         });
+    }
+
+    @Test
+    void everyShortLivedCredentialTableIsSweptForExpiredRows() {
+        runner().run(context -> assertTrue(context.getBeansOfType(ExpiringRows.class).values().containsAll(ShortLivedCredentials.ROWS)));
     }
 
     private ApplicationContextRunner runner() {
