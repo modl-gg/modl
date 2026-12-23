@@ -1,7 +1,11 @@
 package gg.modl.backend.hostedimport.job;
 
+import static gg.modl.backend.database.jooq.Tables.TICKET_MEDIA;
+
+import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.hostedimport.archive.ArchiveDocument;
 import gg.modl.backend.hostedimport.mapping.ArchiveCollection;
+import gg.modl.backend.hostedimport.mapping.ImportedIds.IdKind;
 import gg.modl.backend.hostedimport.mapping.LogMapper;
 import gg.modl.backend.hostedimport.mapping.LogMapper.PendingAudit;
 import gg.modl.backend.hostedimport.mapping.LogMapper.PendingPlayerLog;
@@ -10,7 +14,6 @@ import gg.modl.backend.hostedimport.mapping.PlayerMapper.MappedPlayer;
 import gg.modl.backend.hostedimport.mapping.ReplayMapper;
 import gg.modl.backend.hostedimport.mapping.TicketMapper;
 import gg.modl.backend.hostedimport.mapping.TicketMapper.SourcedTicket;
-import gg.modl.backend.hostedimport.mapping.ImportedIds.IdKind;
 import gg.modl.backend.hostedimport.model.ImportChoices;
 import gg.modl.backend.hostedimport.model.ImportPhase;
 import gg.modl.backend.hostedimport.model.ImportSubject;
@@ -25,6 +28,7 @@ import gg.modl.backend.log.repository.CommandLogRow;
 import gg.modl.backend.log.repository.ImportedAuditEntry;
 import gg.modl.backend.log.repository.ImportedLogRepository;
 import gg.modl.backend.log.repository.ImportedLogTable;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.player.data.PlayerDataKeys;
 import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.repository.ImportedAddressRetention;
@@ -35,6 +39,8 @@ import gg.modl.backend.player.service.ImportedPunishmentEnforcement;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.data.TicketMedia;
+import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.service.TicketAccessKeys;
 import java.util.ArrayList;
@@ -60,6 +66,7 @@ public class RecordSteps {
     private final PlayerRepository players;
     private final StoredPlayerIds storedIds;
     private final TicketRepository tickets;
+    private final TicketMediaRepository ticketMedia;
     private final TicketAccessKeys accessKeys;
     private final ReplayRepository replays;
     private final ImportedReplayFiles replayFiles;
@@ -193,11 +200,13 @@ public class RecordSteps {
             Ticket ticket = sourced.ticket();
             ticket.setId(sourced.mappedId());
             if (tickets.insertIfAbsent(ticket)) {
+                linkReplay(ticket);
                 continue;
             }
             String alias = run.context().ticketIds().collisionAlias(sourced.sourceId());
             ticket.setId(alias);
             if (tickets.insertIfAbsent(ticket)) {
+                linkReplay(ticket);
                 aliases.put(sourced.sourceId(), alias);
                 run.issues().report(IssueCode.ID_ALIASED, sourced.sourceId());
                 aliased = true;
@@ -207,6 +216,13 @@ public class RecordSteps {
         }
         if (aliased) {
             stateRepository.saveAliases(aliases);
+        }
+    }
+
+    private void linkReplay(Ticket ticket) {
+        String replayId = ticket.getReplayId();
+        if (replayId != null && TextLimits.canMatch(TICKET_MEDIA.MEDIA_ID, replayId)) {
+            ticketMedia.attach(new TicketMedia(ticket.getId(), MediaKind.REPLAY, replayId, ticket.getCreated()));
         }
     }
 

@@ -193,6 +193,7 @@ message VoiceDataPurgeResponse {
   int32 preserved_clips = 3 [json_name = "preservedClips"];
   int32 deleted_voice_logs = 4 [json_name = "deletedVoiceLogs"];
   int32 deleted_watch_entries = 5 [json_name = "deletedWatchEntries"];
+  int32 failed_clips = 6 [json_name = "failedClips"];
 }
 
 message SetVoiceExemptRequest {

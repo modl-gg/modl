@@ -14,9 +14,7 @@ public record MediaShare(
     @Nullable Instant expiresAt,
     @Nullable Instant revokedAt,
     long viewCount,
-    @Nullable Instant lastViewedAt,
-    @Nullable String derivedStorageKey,
-    @Nullable String derivedSha256
+    @Nullable Instant lastViewedAt
 ) {
     public boolean opensAt(Instant now) {
         return revokedAt == null && (expiresAt == null || now.isBefore(expiresAt));

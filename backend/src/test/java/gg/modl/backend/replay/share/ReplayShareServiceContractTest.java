@@ -187,7 +187,7 @@ class ReplayShareServiceContractTest {
             call.<Runnable>getArgument(1).run();
             return true;
         }).when(jobs).run(anyString(), any());
-        return new MediaShareViews(new JooqMediaShareRepository(database.dsl(), database.childRows()), database.unitOfWork(), jobs,
+        return new MediaShareViews(new JooqMediaShareRepository(database.dsl()), database.unitOfWork(), jobs,
             database.clock());
     }
 
@@ -198,9 +198,9 @@ class ReplayShareServiceContractTest {
         when(actors.account(any(), any())).thenReturn(AuditActor.named("Moderator"));
         PublicUrls urls = mock(PublicUrls.class);
         when(urls.sharedReplay(anyString())).thenAnswer(call -> "https://panel.example/replay/" + call.getArgument(0));
-        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect());
+        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows());
         MediaShareService mediaShares = new MediaShareService(List.of(new ShareableReplays(replays, urls)),
-            new JooqMediaShareRepository(database.dsl(), database.childRows()), new MediaShareTokens(), actors, auditor, views,
+            new JooqMediaShareRepository(database.dsl()), new MediaShareTokens(), actors, auditor, views,
             mock(StorageDeletionService.class), database.unitOfWork(), database.clock());
         return new ReplayShareService(replays, replayService, general, mediaShares);
     }
@@ -212,7 +212,7 @@ class ReplayShareServiceContractTest {
         replay.setTargetName("Target");
         replay.setCreatedAt(SqlTestDatabase.START);
         replay.setStorageKey("modl_instance/replays/" + id + ".modlreplay");
-        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect());
+        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows());
         database.unitOfWork().write(() -> replays.insert(replay));
     }
 }

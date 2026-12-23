@@ -2,7 +2,6 @@ package gg.modl.backend.minecraft;
 
 import static org.mockito.Mockito.anyList;
 import static org.mockito.Mockito.any;
-import gg.modl.backend.media.attach.MediaAttachRule;
 import gg.modl.backend.support.TestServers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -76,7 +75,7 @@ class MinecraftTicketV3ControllerTest {
         ticketService = mock(MinecraftTicketService.class);
         server = TestServers.server("Demo", "admin@example.com");
 
-        mockMvc = MockMvcBuilders.standaloneSetup(new MinecraftTicketsV3Controller(ticketService, new MemberRequestPolicy(new MediaAttachRule(List.of()))))
+        mockMvc = MockMvcBuilders.standaloneSetup(new MinecraftTicketsV3Controller(ticketService, new MemberRequestPolicy()))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()), new ProtoValidationAdvice())
             .setMessageConverters(new ProtoBinaryHttpMessageConverter(), new ProtoJsonHttpMessageConverter())
             .defaultRequest(get("/").requestAttr(RequestAttribute.SERVER, server))

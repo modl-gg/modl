@@ -6,24 +6,27 @@ import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.serverkey.ServerKeyScope;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class MediaAttachRuleTest {
     private static final String TARGET = "00000000-0000-4000-8000-000000000001";
     private static final String OTHER = "00000000-0000-4000-8000-000000000002";
+    private static final AttachCandidate.Summary SUMMARY = new AttachCandidate.Summary("Target", 2_000, 1);
     private static final MinecraftCredential MEMBER = new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby");
 
     private final Map<String, AttachCandidate> clips = Map.of(
-        "pending", new AttachCandidate("pending", MediaStatus.PENDING, TARGET, captured("key-1", "request")),
-        "complete", new AttachCandidate("complete", MediaStatus.COMPLETE, TARGET.toUpperCase(Locale.ROOT), captured("key-1", "request")),
-        "failed", new AttachCandidate("failed", MediaStatus.FAILED, TARGET, captured("key-1", "request")),
-        "other-target", new AttachCandidate("other-target", MediaStatus.COMPLETE, OTHER, captured("key-1", "request")),
-        "other-key", new AttachCandidate("other-key", MediaStatus.COMPLETE, TARGET, captured("key-2", "request")),
-        "uncaptured", new AttachCandidate("uncaptured", MediaStatus.COMPLETE, TARGET, captured("key-1", null)));
+        "pending", new AttachCandidate("pending", MediaStatus.PENDING, TARGET, captured("key-1", "request"), SUMMARY),
+        "complete", new AttachCandidate("complete", MediaStatus.COMPLETE, TARGET.toUpperCase(Locale.ROOT), captured("key-1", "request"), SUMMARY),
+        "failed", new AttachCandidate("failed", MediaStatus.FAILED, TARGET, captured("key-1", "request"), SUMMARY),
+        "other-target", new AttachCandidate("other-target", MediaStatus.COMPLETE, OTHER, captured("key-1", "request"), SUMMARY),
+        "other-key", new AttachCandidate("other-key", MediaStatus.COMPLETE, TARGET, captured("key-2", "request"), SUMMARY),
+        "uncaptured", new AttachCandidate("uncaptured", MediaStatus.COMPLETE, TARGET, captured("key-1", null), SUMMARY));
     private final MediaAttachRule rule = new MediaAttachRule(List.of(new AttachableMedia() {
         @Override
         public MediaKind kind() {
@@ -33,6 +36,11 @@ class MediaAttachRuleTest {
         @Override
         public Optional<AttachCandidate> find(String mediaId) {
             return Optional.ofNullable(clips.get(mediaId));
+        }
+
+        @Override
+        public List<AttachCandidate> findAll(Collection<String> mediaIds) {
+            return mediaIds.stream().map(clips::get).filter(Objects::nonNull).toList();
         }
     }));
 

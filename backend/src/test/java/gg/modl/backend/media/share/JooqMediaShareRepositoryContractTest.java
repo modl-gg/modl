@@ -31,7 +31,7 @@ class JooqMediaShareRepositoryContractTest {
             insertReplay(database, "replay");
             MediaShare share = share("s1", "replay", "a".repeat(64), NOW, NOW.plusSeconds(86_400));
 
-            assertThat(database.unitOfWork().write(() -> shares.insertWithinLimit(share, 25, 25, NOW)).inserted()).isTrue();
+            assertThat(database.unitOfWork().write(() -> shares.insertWithinLimit(share, 25, 25, NOW))).isTrue();
 
             assertThat(shares.findByTokenHash("a".repeat(64))).contains(share);
             assertThat(shares.findFor(MediaKind.REPLAY, "replay", "s1")).contains(share);
@@ -80,20 +80,39 @@ class JooqMediaShareRepositoryContractTest {
     }
 
     @SqlContractTest
-    void deletingTheSharesOfMediaReturnsTheirDerivedFiles(DialectTarget target) {
+    void deletingTheSharesOfMediaCountsThemAndLeavesOtherKindsAlone(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqMediaShareRepository shares = shares(database);
             insertReplay(database, "replay");
             database.unitOfWork().write(() -> {
                 insert(shares, share("s1", "replay", "a".repeat(64), NOW, null));
-                insert(shares, derived("s2", "replay", "b".repeat(64), "modl_instance/voice-clips/s2.shared.modlvoice"));
+                insert(shares, share("s2", "replay", "b".repeat(64), NOW, null));
+                insert(shares, voiceShare("v1", "replay", "c".repeat(64)));
             });
 
-            List<String> derived = database.unitOfWork().write(() -> shares.deleteFor(MediaKind.REPLAY, List.of("replay")));
+            long deleted = database.unitOfWork().write(() -> shares.deleteFor(MediaKind.REPLAY, List.of("replay")));
 
-            assertThat(derived).containsExactly("modl_instance/voice-clips/s2.shared.modlvoice");
-            assertThat(shares.findByTokenHash("a".repeat(64))).isEmpty();
+            assertThat(deleted).isEqualTo(2);
             assertThat(shares.listFor(MediaKind.REPLAY, "replay")).isEmpty();
+            assertThat(shares.listFor(MediaKind.VOICE, "replay")).extracting(MediaShare::id).containsExactly("v1");
+        }
+    }
+
+    @SqlContractTest
+    void voiceSharesCountTowardTheirOwnClipOnly(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqMediaShareRepository shares = shares(database);
+            insertReplay(database, "clip");
+            database.unitOfWork().write(() -> insert(shares, share("r1", "clip", "a".repeat(64), NOW, null)));
+
+            assertThat(database.unitOfWork().write(() -> shares.insertWithinLimit(voiceShare("v1", "clip", "b".repeat(64)), 1, 25, NOW)))
+                .isTrue();
+            assertThat(database.unitOfWork().write(() -> shares.insertWithinLimit(voiceShare("v2", "clip", "c".repeat(64)), 1, 25, NOW)))
+                .isFalse();
+
+            assertThat(shares.findByTokenHash("b".repeat(64))).map(MediaShare::kind).contains(MediaKind.VOICE);
+            assertThat(shares.findFor(MediaKind.VOICE, "clip", "r1")).isEmpty();
+            assertThat(shares.findMediaIdsWithOpenShare(MediaKind.VOICE, List.of("clip"), NOW)).containsExactly("clip");
         }
     }
 
@@ -125,9 +144,9 @@ class JooqMediaShareRepositoryContractTest {
             });
 
             assertThat(database.unitOfWork().write(() -> shares.insertWithinLimit(share("full", "replay", "d".repeat(64), later, null),
-                1, 5, later)).inserted()).isFalse();
+                1, 5, later))).isFalse();
             assertThat(database.unitOfWork().write(() -> shares.insertWithinLimit(share("next", "replay", "e".repeat(64), later, null),
-                2, 1, later)).inserted()).isTrue();
+                2, 1, later))).isTrue();
 
             assertThat(shares.listFor(MediaKind.REPLAY, "replay")).extracting(MediaShare::id).containsExactly("next", "revoked", "open");
         }
@@ -157,11 +176,11 @@ class JooqMediaShareRepositoryContractTest {
     }
 
     private static void insert(JooqMediaShareRepository shares, MediaShare share) {
-        assertThat(shares.insertWithinLimit(share, Integer.MAX_VALUE, Integer.MAX_VALUE, share.createdAt()).inserted()).isTrue();
+        assertThat(shares.insertWithinLimit(share, Integer.MAX_VALUE, Integer.MAX_VALUE, share.createdAt())).isTrue();
     }
 
     private static JooqMediaShareRepository shares(SqlTestDatabase database) {
-        return new JooqMediaShareRepository(database.dsl(), database.childRows());
+        return new JooqMediaShareRepository(database.dsl());
     }
 
     private static void insertReplay(SqlTestDatabase database, String id) {
@@ -170,16 +189,15 @@ class JooqMediaShareRepositoryContractTest {
         replay.setStatus(ReplayDocument.STATUS_COMPLETE);
         replay.setCreatedAt(NOW);
         replay.setStorageKey("modl_instance/replays/" + id + ".modlreplay");
-        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect());
+        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows());
         database.unitOfWork().write(() -> replays.insert(replay));
     }
 
     private static MediaShare share(String id, String replayId, String tokenHash, Instant createdAt, @Nullable Instant expiresAt) {
-        return new MediaShare(id, MediaKind.REPLAY, replayId, tokenHash, "Moderator", createdAt, expiresAt, null, 0L, null, null, null);
+        return new MediaShare(id, MediaKind.REPLAY, replayId, tokenHash, "Moderator", createdAt, expiresAt, null, 0L, null);
     }
 
-    private static MediaShare derived(String id, String replayId, String tokenHash, String derivedKey) {
-        return new MediaShare(id, MediaKind.REPLAY, replayId, tokenHash, "Moderator", NOW, null, null, 0L, null, derivedKey,
-            "f".repeat(64));
+    private static MediaShare voiceShare(String id, String clipId, String tokenHash) {
+        return new MediaShare(id, MediaKind.VOICE, clipId, tokenHash, "Moderator", NOW, NOW.plusSeconds(86_400), null, 0L, null);
     }
 }

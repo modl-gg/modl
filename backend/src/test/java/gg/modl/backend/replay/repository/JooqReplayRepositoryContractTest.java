@@ -303,7 +303,7 @@ class JooqReplayRepositoryContractTest {
     }
 
     private static JooqReplayRepository repository(SqlTestDatabase database) {
-        return new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect());
+        return new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows());
     }
 
     private static ReplayLabel label() {

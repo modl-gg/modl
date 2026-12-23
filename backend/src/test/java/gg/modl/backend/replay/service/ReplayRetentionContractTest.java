@@ -172,13 +172,13 @@ class ReplayRetentionContractTest {
             Seed seed = new Seed(database);
             seed.replay("shared", EXPIRED);
             seed.replay("lapsed-link", EXPIRED);
-            JooqMediaShareRepository shares = new JooqMediaShareRepository(database.dsl(), database.childRows());
+            JooqMediaShareRepository shares = new JooqMediaShareRepository(database.dsl());
             database.unitOfWork().write(() -> {
                 shares.insertWithinLimit(new MediaShare("s1", MediaKind.REPLAY, "shared", "a".repeat(64), "Moderator", EXPIRED, null, null, 0L,
-                    null, null, null),
+                    null),
                     25, 25, EXPIRED);
                 shares.insertWithinLimit(new MediaShare("s2", MediaKind.REPLAY, "lapsed-link", "b".repeat(64), "Moderator",
-                    EXPIRED, NOW.minusSeconds(1), null, 0L, null, null, null), 25, 25, EXPIRED);
+                    EXPIRED, NOW.minusSeconds(1), null, 0L, null), 25, 25, EXPIRED);
             });
 
             assertThat(task(database).purge(server, NOW)).isEqualTo(1);
@@ -192,7 +192,7 @@ class ReplayRetentionContractTest {
     }
 
     private ReplayRetentionTask task(SqlTestDatabase database) {
-        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect());
+        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows());
         JooqTicketRepository tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(),
             database.childRows(), database.jsonColumns());
         JooqPunishmentRepository punishments = new JooqPunishmentRepository(database.dsl(), database.unitOfWork(),
@@ -207,7 +207,7 @@ class ReplayRetentionContractTest {
             return StorageDeletion.NOTHING;
         }).when(storage).delete(any(), anyCollection());
         JooqTicketMediaRepository ticketMedia = new JooqTicketMediaRepository(database.dsl(), database.insertIfAbsent());
-        JooqMediaShareRepository shares = new JooqMediaShareRepository(database.dsl(), database.childRows());
+        JooqMediaShareRepository shares = new JooqMediaShareRepository(database.dsl());
         List<MediaHold> holds = List.of(new OpenTicketMediaHold(ticketMedia),
             new ActivePunishmentMediaHold(ticketMedia, punishments, database.clock()),
             new OpenShareMediaHold(shares, database.clock()));

@@ -41,7 +41,6 @@ import org.mockito.InOrder;
 class MediaDeletionServiceTest {
     private static final String R1_KEY = StorageNamespace.KEY_PREFIX + "replays/r1.modlreplay";
     private static final String R2_KEY = StorageNamespace.KEY_PREFIX + "replays/r2.modlreplay";
-    private static final String DERIVED_KEY = StorageNamespace.KEY_PREFIX + "voice-clips/r1.shared.modlvoice";
 
     private final Server server = TestServers.server("server", "admin@example.com");
     private final List<String> heldInsideTheUnit = new ArrayList<>();
@@ -59,7 +58,7 @@ class MediaDeletionServiceTest {
         ticketRepository = mock(TicketRepository.class);
         ticketMedia = mock(TicketMediaRepository.class);
         shares = mock(MediaShareRepository.class);
-        when(shares.deleteFor(any(), anyList())).thenReturn(List.of());
+        when(shares.deleteFor(any(), anyList())).thenReturn(0L);
         storageDeletionService = mock(StorageDeletionService.class);
         unitOfWork = new CommittingUnitOfWork();
         MediaHold lateHold = (target, kind, ids) -> {
@@ -85,22 +84,11 @@ class MediaDeletionServiceTest {
         assertEquals(2L, deleted);
         InOrder order = inOrder(replayRepository, ticketMedia, ticketRepository, shares, storageDeletionService);
         order.verify(replayRepository).lockForDeletion(List.of("r1", "r2"));
-        order.verify(replayRepository).deleteByIds(List.of("r1", "r2"));
         order.verify(ticketMedia).clear(MediaKind.REPLAY, List.of("r1", "r2"));
         order.verify(ticketRepository).clearReplayReferences(List.of("r1", "r2"));
         order.verify(shares).deleteFor(MediaKind.REPLAY, List.of("r1", "r2"));
+        order.verify(replayRepository).deleteByIds(List.of("r1", "r2"));
         order.verify(storageDeletionService).delete(server, List.of(R1_KEY, R2_KEY));
-    }
-
-    @Test
-    void derivedShareFilesAreDeletedWithTheMedia() {
-        when(replayRepository.lockForDeletion(List.of("r1"))).thenReturn(List.of(replay("r1", R1_KEY)));
-        when(replayRepository.deleteByIds(List.of("r1"))).thenReturn(1L);
-        when(shares.deleteFor(MediaKind.REPLAY, List.of("r1"))).thenReturn(List.of(DERIVED_KEY));
-
-        service.delete(server, MediaKind.REPLAY, List.of("r1"));
-
-        verify(storageDeletionService).delete(server, List.of(DERIVED_KEY, R1_KEY));
     }
 
     @Test

@@ -7,7 +7,10 @@ import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.attach.AttachCandidate;
 import gg.modl.backend.media.attach.AttachableMedia;
+import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayRepository;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -27,8 +30,16 @@ public class AttachableReplays implements AttachableMedia {
         if (!TextLimits.canMatch(REPLAYS.ID, mediaId)) {
             return Optional.empty();
         }
-        return replays.findById(mediaId).map(replay -> new AttachCandidate(replay.getId(),
-            MediaStatus.fromId(replay.getStatus()).orElse(MediaStatus.FAILED), replay.getTargetUuid(),
-            new AttachCandidate.Unrecorded()));
+        return replays.findById(mediaId).map(AttachableReplays::candidateOf);
+    }
+
+    @Override
+    public List<AttachCandidate> findAll(Collection<String> mediaIds) {
+        return replays.findByIds(mediaIds).stream().map(AttachableReplays::candidateOf).toList();
+    }
+
+    private static AttachCandidate candidateOf(ReplayDocument replay) {
+        return new AttachCandidate(replay.getId(), MediaStatus.fromId(replay.getStatus()).orElse(MediaStatus.FAILED),
+            replay.getTargetUuid(), new AttachCandidate.Unrecorded(), new AttachCandidate.Summary(replay.getTargetName(), 0, 0));
     }
 }

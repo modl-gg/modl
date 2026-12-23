@@ -2,15 +2,15 @@ package gg.modl.backend.voice.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
 
+import gg.modl.backend.media.capture.CaptureRequesterKind;
 import gg.modl.backend.media.controller.MediaShareProtoMapper;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
-import gg.modl.backend.voice.data.VoiceRequesterKind;
 import gg.modl.backend.voice.service.VoiceClipDetails;
 import gg.modl.backend.voice.service.VoiceDataService.VoiceDataExport;
-import gg.modl.backend.voice.service.VoiceShareService.SharedVoiceClip;
 import gg.modl.backend.voice.service.VoiceDataService.VoiceDataPurge;
+import gg.modl.backend.voice.service.VoiceShareService.SharedVoiceClip;
 import gg.modl.proto.modl.v1.SharedVoiceClipResponse;
 import gg.modl.proto.modl.v1.TranscriptStatus;
 import gg.modl.proto.modl.v1.VoiceCaptureReason;
@@ -58,10 +58,9 @@ final class VoiceClipProtoMapper {
     }
 
     static SharedVoiceClipResponse toShared(SharedVoiceClip shared) {
-        VoiceClipDetails details = shared.details();
-        VoiceClip clip = details.clip();
+        VoiceClip clip = shared.clip();
         return SharedVoiceClipResponse.newBuilder()
-            .setTargetName(details.targetName())
+            .setTargetName(shared.targetName())
             .setServerName(clip.serverName())
             .setCreatedAt(toTimestamp(clip.createdAt()))
             .setDurationMs(clip.durationMs())
@@ -84,6 +83,7 @@ final class VoiceClipProtoMapper {
             .setDeletedClips(purge.deletedClips())
             .setRewrittenClips(purge.rewrittenClips())
             .setPreservedClips(purge.preservedClips())
+            .setFailedClips(purge.failedClips())
             .build();
     }
 
@@ -114,7 +114,7 @@ final class VoiceClipProtoMapper {
                 case STAFF -> VoiceCaptureReason.VOICE_CAPTURE_REASON_STAFF;
                 case LIVE_FLAG -> VoiceCaptureReason.VOICE_CAPTURE_REASON_LIVE_FLAG;
             })
-            .setRequesterKind(clip.requesterKind() == VoiceRequesterKind.BACKEND
+            .setRequesterKind(clip.requesterKind() == CaptureRequesterKind.BACKEND
                 ? VoiceCaptureRequesterKind.VOICE_CAPTURE_REQUESTER_KIND_BACKEND
                 : VoiceCaptureRequesterKind.VOICE_CAPTURE_REQUESTER_KIND_CORE)
             .setVoicePlugin(VoicePlugin.newBuilder()

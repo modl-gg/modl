@@ -48,10 +48,13 @@ public class VoiceRetentionTask implements RetentionTask {
     }
 
     private long expire(Server server, List<VoiceClip> page) {
-        Set<String> held = deletion.heldAmong(server, MediaKind.VOICE, ids(page));
-        long removed = deletion.deleteUnheld(server, MediaKind.VOICE, page.stream()
+        List<VoiceClip> complete = page.stream().filter(VoiceClip::isComplete).toList();
+        List<String> unusable = page.stream().filter(clip -> !clip.isComplete()).map(VoiceClip::id).toList();
+        long removed = unusable.isEmpty() ? 0 : deletion.delete(server, MediaKind.VOICE, unusable);
+        Set<String> held = deletion.heldAmong(server, MediaKind.VOICE, ids(complete));
+        removed += deletion.deleteUnheld(server, MediaKind.VOICE, complete.stream()
             .map(VoiceClip::id).filter(id -> !held.contains(id)).toList());
-        page.stream().filter(clip -> held.contains(clip.id())).forEach(clip -> minimizer.minimize(server, clip));
+        complete.stream().filter(clip -> held.contains(clip.id())).forEach(clip -> minimizer.minimize(server, clip));
         return removed;
     }
 

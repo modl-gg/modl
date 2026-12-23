@@ -43,12 +43,12 @@ final class TicketConditions {
     }
 
     private static Condition media(List<MediaKind> kinds) {
-        return DSL.and(kinds.stream()
-            .distinct()
-            .map(kind -> DSL.exists(DSL.selectOne().from(TICKET_MEDIA)
-                .where(TICKET_MEDIA.TICKET_ID.eq(TICKETS.ID))
-                .and(TICKET_MEDIA.MEDIA_KIND.eq(kind.id()))))
-            .toList());
+        if (kinds.isEmpty()) {
+            return DSL.noCondition();
+        }
+        return DSL.exists(DSL.selectOne().from(TICKET_MEDIA)
+            .where(TICKET_MEDIA.TICKET_ID.eq(TICKETS.ID))
+            .and(TICKET_MEDIA.MEDIA_KIND.in(kinds.stream().distinct().map(MediaKind::id).toList())));
     }
 
     static Condition notUnfinished() {

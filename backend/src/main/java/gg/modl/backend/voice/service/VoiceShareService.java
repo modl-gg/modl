@@ -11,6 +11,8 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.voice.VoiceFailures;
+import gg.modl.backend.voice.data.VoiceClip;
+import gg.modl.backend.voice.repository.VoiceClipRepository;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,7 @@ import org.springframework.stereotype.Service;
 public class VoiceShareService {
     private final MediaShareService mediaShares;
     private final VoiceClipStaffService staffClips;
+    private final VoiceClipRepository clips;
     private final ObjectStorage objectStorage;
 
     public CreatedMediaShare create(Server server, @Nullable String actorEmail, String clipId, MediaShareExpiry expiry) {
@@ -38,21 +41,22 @@ public class VoiceShareService {
 
     public Optional<SharedVoiceClip> open(String token, String clientNetwork) {
         return mediaShares.open(MediaKind.VOICE, token, clientNetwork)
-            .flatMap(share -> derivedObject(share).map(object -> new SharedVoiceClip(
-                staffClips.details(share.mediaId()), object.size(),
-                RESTMappingV1.PUBLIC_SHARED_VOICE_CLIPS + "/" + token + "/file")));
+            .flatMap(share -> clips.findById(share.mediaId()))
+            .flatMap(clip -> publicObject(clip).map(object -> new SharedVoiceClip(clip, staffClips.targetNameOf(clip),
+                object.size(), RESTMappingV1.PUBLIC_SHARED_VOICE_CLIPS + "/" + token + "/file")));
     }
 
     public Optional<StoredMediaFile> openFile(String token) {
         return mediaShares.openFile(MediaKind.VOICE, token)
-            .flatMap(this::derivedObject)
+            .flatMap(share -> clips.findById(share.mediaId()))
+            .flatMap(this::publicObject)
             .map(object -> new StoredMediaFile(objectStorage, object));
     }
 
-    private Optional<StoredObject> derivedObject(MediaShare share) {
-        return Optional.ofNullable(share.derivedStorageKey()).flatMap(objectStorage::stat);
+    private Optional<StoredObject> publicObject(VoiceClip clip) {
+        return Optional.ofNullable(clip.shareStorageKey()).flatMap(objectStorage::stat);
     }
 
-    public record SharedVoiceClip(VoiceClipDetails details, long fileSize, String fileUrl) {
+    public record SharedVoiceClip(VoiceClip clip, String targetName, long fileSize, String fileUrl) {
     }
 }

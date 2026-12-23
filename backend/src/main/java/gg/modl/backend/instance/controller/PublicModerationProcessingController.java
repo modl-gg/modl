@@ -30,6 +30,9 @@ public class PublicModerationProcessingController {
         if (current.transcriptionProvider() != null) {
             response.setTranscriptionProvider(current.transcriptionProvider());
         }
+        if (current.analysisProvider() != null) {
+            response.setChatReportAnalysis(true).setAiProvider(current.analysisProvider());
+        }
         return response.build();
     }
 }

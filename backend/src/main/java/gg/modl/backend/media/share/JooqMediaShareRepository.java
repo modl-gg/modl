@@ -1,56 +1,43 @@
 package gg.modl.backend.media.share;
 
 import static gg.modl.backend.database.jooq.Tables.MEDIA_SHARES;
-import static gg.modl.backend.database.jooq.Tables.REPLAYS;
-import static gg.modl.backend.database.jooq.Tables.VOICE_CLIPS;
 
-import gg.modl.backend.database.ChildRows;
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.jooq.tables.records.MediaSharesRecord;
 import gg.modl.backend.media.MediaKind;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
-import org.jooq.Record2;
 import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
 public class JooqMediaShareRepository implements MediaShareRepository {
     private final DSLContext dsl;
-    private final ChildRows childRows;
 
     @Override
-    public InsertedShare insertWithinLimit(MediaShare share, int openLimit, int closedKept, Instant now) {
-        lockParent(share.kind(), share.mediaId());
+    public boolean insertWithinLimit(MediaShare share, int openLimit, int closedKept, Instant now) {
+        UnitFrame.requireWrite();
         Condition ofMedia = ofMedia(share.kind(), share.mediaId());
         Condition open = openAt(now);
         if (dsl.fetchCount(MEDIA_SHARES, ofMedia.and(open)) >= openLimit) {
-            return InsertedShare.refused();
+            return false;
         }
         insert(share);
-        List<Record2<String, String>> pruned = dsl.select(MEDIA_SHARES.ID, MEDIA_SHARES.DERIVED_STORAGE_KEY).from(MEDIA_SHARES)
+        List<String> pruned = dsl.select(MEDIA_SHARES.ID).from(MEDIA_SHARES)
             .where(ofMedia.andNot(open))
             .orderBy(MEDIA_SHARES.CREATED_AT.desc(), MEDIA_SHARES.ID.desc())
             .offset(closedKept)
-            .fetch();
-        List<String> prunedIds = pruned.stream().map(Record2::value1).toList();
-        InClauseChunks.sum(prunedIds, chunk -> dsl.deleteFrom(MEDIA_SHARES).where(MEDIA_SHARES.ID.in(chunk)).execute());
-        return new InsertedShare(true, pruned.stream().map(Record2::value2).filter(Objects::nonNull).toList());
-    }
-
-    private void lockParent(MediaKind kind, String mediaId) {
-        switch (kind) {
-            case REPLAY -> childRows.lockRow(REPLAYS, REPLAYS.ID, TextLimits.require(REPLAYS.ID, mediaId));
-            case VOICE -> childRows.lockRow(VOICE_CLIPS, VOICE_CLIPS.ID, TextLimits.require(VOICE_CLIPS.ID, mediaId));
-        }
+            .fetch(MEDIA_SHARES.ID);
+        InClauseChunks.sum(pruned, chunk -> dsl.deleteFrom(MEDIA_SHARES).where(MEDIA_SHARES.ID.in(chunk)).execute());
+        return true;
     }
 
     private void insert(MediaShare share) {
@@ -65,8 +52,6 @@ public class JooqMediaShareRepository implements MediaShareRepository {
         row.setRevokedAt(share.revokedAt());
         row.setViewCount(share.viewCount());
         row.setLastViewedAt(share.lastViewedAt());
-        row.setDerivedStorageKey(TextLimits.requireIfPresent(MEDIA_SHARES.DERIVED_STORAGE_KEY, share.derivedStorageKey()));
-        row.setDerivedSha256(TextLimits.requireIfPresent(MEDIA_SHARES.DERIVED_SHA256, share.derivedSha256()));
         dsl.insertInto(MEDIA_SHARES).set(row).execute();
     }
 
@@ -133,20 +118,11 @@ public class JooqMediaShareRepository implements MediaShareRepository {
     }
 
     @Override
-    public List<String> deleteFor(MediaKind kind, Collection<String> mediaIds) {
-        List<String> ids = matchable(mediaIds);
-        List<String> derived = InClauseChunks.<String, String>collect(ids, chunk -> dsl.select(MEDIA_SHARES.DERIVED_STORAGE_KEY)
-                .from(MEDIA_SHARES)
-                .where(MEDIA_SHARES.KIND.eq(kind.id()))
-                .and(MEDIA_SHARES.MEDIA_ID.in(chunk))
-                .and(MEDIA_SHARES.DERIVED_STORAGE_KEY.isNotNull())
-                .fetch(MEDIA_SHARES.DERIVED_STORAGE_KEY))
-            .stream().filter(Objects::nonNull).toList();
-        InClauseChunks.<String>sum(ids, chunk -> dsl.deleteFrom(MEDIA_SHARES)
+    public long deleteFor(MediaKind kind, Collection<String> mediaIds) {
+        return InClauseChunks.<String>sum(matchable(mediaIds), chunk -> dsl.deleteFrom(MEDIA_SHARES)
             .where(MEDIA_SHARES.KIND.eq(kind.id()))
             .and(MEDIA_SHARES.MEDIA_ID.in(chunk))
             .execute());
-        return derived;
     }
 
     private static List<String> matchable(Collection<String> mediaIds) {
@@ -165,7 +141,6 @@ public class JooqMediaShareRepository implements MediaShareRepository {
     private static MediaShare toShare(MediaSharesRecord row) {
         return new MediaShare(row.getId(), MediaKind.fromId(row.getKind()).orElseThrow(), row.getMediaId(), row.getTokenHash(),
             row.getCreatedBy(), row.getCreatedAt(), row.getExpiresAt(), row.getRevokedAt(),
-            row.getViewCount() == null ? 0L : row.getViewCount(), row.getLastViewedAt(), row.getDerivedStorageKey(),
-            row.getDerivedSha256());
+            row.getViewCount() == null ? 0L : row.getViewCount(), row.getLastViewedAt());
     }
 }

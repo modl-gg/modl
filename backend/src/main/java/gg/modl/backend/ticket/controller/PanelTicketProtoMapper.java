@@ -16,6 +16,7 @@ import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.ai.data.AnalysisQuote;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
+import gg.modl.backend.media.controller.MediaShareProtoMapper;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
@@ -27,14 +28,12 @@ import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
 import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
 import gg.modl.backend.ticket.dto.response.PlayerTicketResponse;
 import gg.modl.backend.ticket.dto.response.TicketListItemResponse;
-import gg.modl.backend.media.controller.MediaShareProtoMapper;
 import gg.modl.backend.ticket.dto.response.TicketMediaView;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
-import gg.modl.proto.modl.v1.AiEvidenceQuote;
-import gg.modl.proto.modl.v1.ChatEvidenceQuote;
-import gg.modl.proto.modl.v1.VoiceEvidenceQuote;
 import gg.modl.proto.modl.v1.AddTicketReplyResponse;
+import gg.modl.proto.modl.v1.AiEvidenceQuote;
 import gg.modl.proto.modl.v1.BulkTicketUpdateResponse;
+import gg.modl.proto.modl.v1.ChatEvidenceQuote;
 import gg.modl.proto.modl.v1.DeleteTicketSubscriptionResponse;
 import gg.modl.proto.modl.v1.MarkSubscriptionUpdateReadResponse;
 import gg.modl.proto.modl.v1.MarkTicketSubscriptionReadResponse;
@@ -44,8 +43,10 @@ import gg.modl.proto.modl.v1.PublicTicketReply;
 import gg.modl.proto.modl.v1.SubscriptionUpdatesResponse;
 import gg.modl.proto.modl.v1.TicketChatMessage;
 import gg.modl.proto.modl.v1.TicketCountsResponse;
+import gg.modl.proto.modl.v1.TicketMedia;
 import gg.modl.proto.modl.v1.TicketSubscriptionsResponse;
 import gg.modl.proto.modl.v1.TicketTagsResponse;
+import gg.modl.proto.modl.v1.VoiceEvidenceQuote;
 import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
@@ -93,11 +94,14 @@ public final class PanelTicketProtoMapper {
         return builder.build();
     }
 
-    private static gg.modl.proto.modl.v1.TicketMedia toTicketMedia(TicketMediaView media) {
-        return gg.modl.proto.modl.v1.TicketMedia.newBuilder()
+    private static TicketMedia toTicketMedia(TicketMediaView media) {
+        return TicketMedia.newBuilder()
             .setKind(MediaShareProtoMapper.toProto(media.kind()))
             .setId(media.id())
             .setStatus(MediaShareProtoMapper.toProto(media.status()))
+            .setTargetName(media.targetName() == null ? "" : media.targetName())
+            .setDurationMs(media.durationMs())
+            .setTrackCount(media.trackCount())
             .build();
     }
 

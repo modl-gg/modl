@@ -33,7 +33,7 @@ public class MediaRecordPurger implements StoredObjectDeletionListener {
 
     private static void purge(MediaDeletionService deletion, Server server, MediaKind kind, List<String> storageKeys) {
         List<String> mediaIds = deletion.store(kind).idsByStorageKeys(storageKeys).stream().distinct().collect(Collectors.toList());
-        long removed = deletion.purgeRecords(server, kind, mediaIds);
+        long removed = deletion.purgeRecords(server, kind, mediaIds, storageKeys);
         if (removed > 0) {
             log.info("Removed {} {} record(s) whose stored file was deleted", removed, kind.id().toLowerCase(Locale.ROOT));
         }

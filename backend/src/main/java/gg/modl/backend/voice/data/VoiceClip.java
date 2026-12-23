@@ -1,6 +1,7 @@
 package gg.modl.backend.voice.data;
 
 import gg.modl.backend.media.MediaStatus;
+import gg.modl.backend.media.capture.CaptureRequesterKind;
 import gg.modl.backend.media.upload.PendingUpload;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import java.time.Instant;
@@ -26,7 +27,7 @@ public record VoiceClip(
     ServerKeyScope uploaderScope,
     @Nullable String captureRequestId,
     VoiceClipReason reason,
-    VoiceRequesterKind requesterKind,
+    CaptureRequesterKind requesterKind,
     @Nullable String requesterId,
     VoicePluginName voicePlugin,
     @Nullable String voicePluginVersion,
@@ -34,6 +35,7 @@ public record VoiceClip(
     @Nullable String preservedReason,
     @Nullable Instant preservedAt,
     @Nullable Instant minimizedAt,
+    @Nullable String shareStorageKey,
     Instant createdAt
 ) implements PendingUpload {
 
@@ -44,6 +46,10 @@ public record VoiceClip(
 
     public Optional<String> completedStorageKey() {
         return status == MediaStatus.COMPLETE ? Optional.ofNullable(storageKey) : Optional.empty();
+    }
+
+    public boolean isComplete() {
+        return status == MediaStatus.COMPLETE;
     }
 
     public boolean preserved() {

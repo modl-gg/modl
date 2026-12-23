@@ -38,14 +38,25 @@ public class TicketEvidenceService {
 
     List<MediaRef> attachAdmitted(String ticketId, @Nullable String reportedUuid, List<MediaRef> media,
                                   Optional<MinecraftCredential> member) {
-        List<MediaRef> attached = new ArrayList<>();
+        List<MediaRef> admitted = admitted(reportedUuid, media, member);
+        link(ticketId, admitted);
+        return admitted;
+    }
+
+    List<MediaRef> admitted(@Nullable String reportedUuid, List<MediaRef> media, Optional<MinecraftCredential> member) {
+        List<MediaRef> admitted = new ArrayList<>();
         for (MediaRef ref : media) {
-            if (attachRule.admits(ref.kind(), ref.id(), reportedUuid, member)) {
-                ticketMedia.attach(new TicketMedia(ticketId, ref.kind(), ref.id(), clock.instant()));
-                attached.add(ref);
+            if (!admitted.contains(ref) && attachRule.admits(ref.kind(), ref.id(), reportedUuid, member)) {
+                admitted.add(ref);
             }
         }
-        return attached;
+        return admitted;
+    }
+
+    void link(String ticketId, List<MediaRef> admitted) {
+        for (MediaRef ref : admitted) {
+            ticketMedia.attach(new TicketMedia(ticketId, ref.kind(), ref.id(), clock.instant()));
+        }
     }
 
     public record MediaRef(MediaKind kind, String id) {

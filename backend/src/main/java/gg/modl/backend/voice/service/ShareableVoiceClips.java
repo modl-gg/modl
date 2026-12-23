@@ -7,6 +7,9 @@ import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.share.MediaShareExpiry;
 import gg.modl.backend.media.share.ShareableMedia;
+import gg.modl.backend.media.share.ShareableMedia.PublicFile;
+import gg.modl.backend.media.share.ShareableMedia.PublicFileState;
+import gg.modl.backend.media.share.ShareableMedia.ShareSubject;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
@@ -22,9 +25,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -47,8 +52,7 @@ public class ShareableVoiceClips implements ShareableMedia {
 
     @Override
     public Optional<ShareSubject> shareable(String mediaId) {
-        return completed(mediaId).map(clip -> new ShareSubject(clip.id(),
-            "the voice clip of " + names.nameOf(clip.targetUuid(), UNKNOWN_TARGET)));
+        return completed(mediaId).map(clip -> new ShareSubject(clip.id(), "the voice clip of " + targetOf(clip)));
     }
 
     @Override
@@ -62,32 +66,65 @@ public class ShareableVoiceClips implements ShareableMedia {
     }
 
     @Override
-    public Optional<DerivedShareFile> derive(Server server, ShareSubject subject) {
+    public void lockForShare(String mediaId) {
+        clips.lockForShare(mediaId);
+    }
+
+    @Override
+    public Optional<PublicFile> preparePublicFile(Server server, ShareSubject subject) {
         VoiceClip clip = completed(subject.mediaId()).orElseThrow(VoiceFailures::clipNotFound);
+        String existing = clip.shareStorageKey();
+        if (existing != null && objectStorage.stat(existing).isPresent()) {
+            return Optional.of(new PublicFile(existing, false));
+        }
         String sourceKey = clip.completedStorageKey().orElseThrow(VoiceFailures::clipNotFound);
-        VoiceArchives.TargetOnly targetOnly = targetOnly(sourceKey, clip.fileSize());
-        byte[] archive = targetOnly.archive();
-        String derivedKey = StorageKeyUtils.buildKey(MediaCategory.VOICE, SHARE_FILE_NAME, null);
-        storageLimitPolicy.reserve(derivedKey, archive.length, storageLimitPolicy.uploadDeadline());
+        byte[] archive = publicArchive(sourceKey, clip.fileSize());
+        String publicKey = StorageKeyUtils.buildKey(MediaCategory.VOICE, SHARE_FILE_NAME, null);
+        storageLimitPolicy.reserve(publicKey, archive.length, storageLimitPolicy.uploadDeadline());
         try {
-            objectStorage.write(derivedKey, new ByteArrayInputStream(archive), archive.length, VoiceClipService.CONTENT_TYPE);
+            objectStorage.write(publicKey, new ByteArrayInputStream(archive), archive.length, VoiceClipService.CONTENT_TYPE);
         } catch (RuntimeException e) {
-            storageLimitPolicy.cancel(derivedKey);
+            storageLimitPolicy.cancel(publicKey);
             throw e;
         }
         UploadConfirmation confirmation =
-            storageMetadataService.confirmUpload(server, derivedKey, archive.length, VoiceClipService.CONTENT_TYPE);
+            storageMetadataService.confirmUpload(server, publicKey, archive.length, VoiceClipService.CONTENT_TYPE);
         if (!confirmation.recorded()) {
-            objectStorage.delete(derivedKey);
+            objectStorage.delete(publicKey);
             throw VoiceFailures.uploadExpired();
         }
-        return Optional.of(new DerivedShareFile(derivedKey, targetOnly.sha256()));
+        return Optional.of(new PublicFile(publicKey, true));
     }
 
-    private VoiceArchives.TargetOnly targetOnly(String sourceKey, long size) {
+    @Override
+    public PublicFileState adoptPublicFile(String mediaId, PublicFile file) {
+        String current = clips.findById(mediaId).map(VoiceClip::shareStorageKey).orElse(null);
+        if (file.written()) {
+            return current == null && clips.setShareStorageKey(mediaId, file.storageKey())
+                ? PublicFileState.IN_PLACE : PublicFileState.SUPERSEDED;
+        }
+        return current == null ? PublicFileState.MISSING : PublicFileState.IN_PLACE;
+    }
+
+    @Override
+    public Optional<String> releasePublicFile(String mediaId) {
+        return clips.clearShareStorageKey(mediaId);
+    }
+
+    @Override
+    public List<String> mediaWithPublicFiles(@Nullable String afterId, int limit) {
+        return clips.findIdsWithShareFile(afterId, limit);
+    }
+
+    private String targetOf(VoiceClip clip) {
+        String stored = clip.targetName();
+        return stored != null ? stored : names.nameOf(clip.targetUuid(), UNKNOWN_TARGET);
+    }
+
+    private byte[] publicArchive(String sourceKey, long size) {
         try (InputStream source = objectStorage.read(sourceKey)) {
             byte[] data = VoiceArchives.readBounded(source, size).orElseThrow(VoiceFailures::fileInvalid);
-            return VoiceArchives.targetOnly(data);
+            return VoiceArchives.publicShare(data).archive();
         } catch (IOException e) {
             throw new UncheckedIOException("The voice clip could not be read", e);
         }

@@ -3,6 +3,7 @@ package gg.modl.backend.voice.controller;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
 
 import gg.modl.backend.infrastructure.authorization.MemberAccessible;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
@@ -90,14 +91,16 @@ public class MinecraftVoiceClipController {
         return switch (reason) {
             case VOICE_CAPTURE_REASON_STAFF -> VoiceClipReason.STAFF;
             case VOICE_CAPTURE_REASON_LIVE_FLAG -> VoiceClipReason.LIVE_FLAG;
-            case VOICE_CAPTURE_REASON_REPORT, VOICE_CAPTURE_REASON_UNSPECIFIED, UNRECOGNIZED -> VoiceClipReason.REPORT;
+            case VOICE_CAPTURE_REASON_REPORT -> VoiceClipReason.REPORT;
+            case VOICE_CAPTURE_REASON_UNSPECIFIED, UNRECOGNIZED -> throw new ValidationException("The capture reason is not known");
         };
     }
 
     static VoicePluginName pluginOf(VoicePluginKind kind) {
         return switch (kind) {
             case VOICE_PLUGIN_KIND_PLASMO_VOICE -> VoicePluginName.PLASMO_VOICE;
-            case VOICE_PLUGIN_KIND_SIMPLE_VOICE_CHAT, VOICE_PLUGIN_KIND_UNSPECIFIED, UNRECOGNIZED -> VoicePluginName.SIMPLE_VOICE_CHAT;
+            case VOICE_PLUGIN_KIND_SIMPLE_VOICE_CHAT -> VoicePluginName.SIMPLE_VOICE_CHAT;
+            case VOICE_PLUGIN_KIND_UNSPECIFIED, UNRECOGNIZED -> throw new ValidationException("The voice plugin is not known");
         };
     }
 }

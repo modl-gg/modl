@@ -1,6 +1,5 @@
 package gg.modl.backend.ticket.controller;
 
-import gg.modl.backend.media.attach.MediaAttachRule;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -44,7 +43,7 @@ class MinecraftTicketV1EnvelopeGoldenTest {
     @BeforeEach
     void setUp() {
         ticketService = mock(MinecraftTicketService.class);
-        ticketsController = new MinecraftTicketsController(ticketService, new MemberRequestPolicy(new MediaAttachRule(List.of())));
+        ticketsController = new MinecraftTicketsController(ticketService, new MemberRequestPolicy());
         reportsController = new MinecraftReportsController(ticketService);
         request = mock(HttpServletRequest.class);
         when(request.getAttribute(RequestAttribute.SERVER)).thenReturn(mock(Server.class));

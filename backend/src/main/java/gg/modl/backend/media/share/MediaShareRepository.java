@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 
 public interface MediaShareRepository {
-    InsertedShare insertWithinLimit(MediaShare share, int openLimit, int closedKept, Instant now);
+    boolean insertWithinLimit(MediaShare share, int openLimit, int closedKept, Instant now);
 
     List<MediaShare> listFor(MediaKind kind, String mediaId);
 
@@ -22,11 +22,5 @@ public interface MediaShareRepository {
 
     Set<String> findMediaIdsWithOpenShare(MediaKind kind, Collection<String> mediaIds, Instant now);
 
-    List<String> deleteFor(MediaKind kind, Collection<String> mediaIds);
-
-    record InsertedShare(boolean inserted, List<String> prunedDerivedKeys) {
-        public static InsertedShare refused() {
-            return new InsertedShare(false, List.of());
-        }
-    }
+    long deleteFor(MediaKind kind, Collection<String> mediaIds);
 }

@@ -42,7 +42,7 @@ class PanelReplayShareControllerTest {
     private static final String STAFF_EMAIL = "staff@example.com";
     private static final Instant CREATED = Instant.parse("2026-11-24T10:00:00Z");
     private static final MediaShare OPEN = new MediaShare("s1", MediaKind.REPLAY, "r1", "hash", "Moderator", CREATED, null, null,
-        3L, CREATED.plusSeconds(60), null, null);
+        3L, CREATED.plusSeconds(60));
 
     private final Server server = TestServers.server("server", "owner@example.com");
     private ReplayShareService shares;
@@ -96,7 +96,7 @@ class PanelReplayShareControllerTest {
     @Test
     void revokingALinkAnswersWithTheRemainingList() throws Exception {
         MediaShare revoked = new MediaShare("s1", MediaKind.REPLAY, "r1", "hash", "Moderator", CREATED, null,
-            CREATED.plusSeconds(120), 3L, null, null, null);
+            CREATED.plusSeconds(120), 3L, null);
         when(shares.revoke(server, STAFF_EMAIL, "r1", "s1")).thenReturn(List.of(revoked));
 
         mockMvc.perform(signedIn(delete(SHARES + "/s1")))

@@ -48,6 +48,11 @@ public class ShareableReplays implements ShareableMedia {
         return publicUrls.sharedReplay(token);
     }
 
+    @Override
+    public void lockForShare(String mediaId) {
+        replays.lockForShare(mediaId);
+    }
+
     private static String targetOf(ReplayDocument replay) {
         String name = replay.getTargetName();
         return name == null || name.isBlank() ? UNKNOWN_TARGET : name;

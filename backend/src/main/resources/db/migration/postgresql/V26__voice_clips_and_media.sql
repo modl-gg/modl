@@ -17,20 +17,20 @@ CREATE TABLE modl_voice_clips (
     reason VARCHAR(16) COLLATE "C" NOT NULL CHECK (reason IN ('REPORT', 'STAFF', 'LIVE_FLAG')),
     requester_kind VARCHAR(16) COLLATE "C" NOT NULL CHECK (requester_kind IN ('CORE', 'BACKEND')),
     requester_id VARCHAR(64) COLLATE "C",
-    voice_plugin VARCHAR(32) COLLATE "C" NOT NULL,
+    voice_plugin VARCHAR(32) COLLATE "C" NOT NULL CHECK (voice_plugin IN ('SIMPLE_VOICE_CHAT', 'PLASMO_VOICE')),
     voice_plugin_version VARCHAR(32) COLLATE "C",
     preserved_by VARCHAR(64) COLLATE "C",
     preserved_reason VARCHAR(500) COLLATE "C",
     preserved_at BIGINT,
     minimized_at BIGINT,
     validation_lease_expires_at BIGINT,
-    labels_json TEXT COLLATE "C",
+    share_storage_key VARCHAR(512) COLLATE "C",
     created_at BIGINT NOT NULL
 );
 CREATE INDEX modl_idx_voice_clips_status_created ON modl_voice_clips (status, created_at, id);
 CREATE INDEX modl_idx_voice_clips_target_created ON modl_voice_clips (target_uuid, created_at, id);
-CREATE INDEX modl_idx_voice_clips_preserved ON modl_voice_clips (preserved_at, id);
 CREATE INDEX modl_idx_voice_clips_storage_key ON modl_voice_clips (storage_key);
+CREATE INDEX modl_idx_voice_clips_share_storage_key ON modl_voice_clips (share_storage_key);
 
 CREATE TABLE modl_voice_clip_speakers (
     clip_id VARCHAR(64) COLLATE "C" NOT NULL,
@@ -66,9 +66,7 @@ CREATE TABLE modl_media_shares (
     expires_at BIGINT,
     revoked_at BIGINT,
     view_count BIGINT NOT NULL DEFAULT 0,
-    last_viewed_at BIGINT,
-    derived_storage_key VARCHAR(512) COLLATE "C",
-    derived_sha256 VARCHAR(64) COLLATE "C"
+    last_viewed_at BIGINT
 );
 CREATE UNIQUE INDEX modl_uq_media_shares_token_hash ON modl_media_shares (token_hash);
 CREATE INDEX modl_idx_media_shares_media ON modl_media_shares (kind, media_id, created_at, id);

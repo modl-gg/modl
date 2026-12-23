@@ -36,11 +36,14 @@ class RateLimitConfigTest {
     }
 
     @Test
-    void creatingReplayShareLinksHasItsOwnAccountTier() {
-        assertEquals(RateLimitConfig.RateLimitTier.REPLAY_SHARE_CREATE, tierFor("/v1/panel/replays/r1/shares", "POST"));
+    void mediaShareLinksAndSharedFilesHaveTheirOwnTiers() {
+        assertEquals(RateLimitConfig.RateLimitTier.MEDIA_SHARE_CREATE, tierFor("/v1/panel/replays/r1/shares", "POST"));
+        assertEquals(RateLimitConfig.RateLimitTier.MEDIA_SHARE_CREATE, tierFor("/v1/panel/voice-clips/c1/shares", "POST"));
+        assertEquals(RateLimitConfig.RateLimitTier.PUBLIC_SHARED_FILE, tierFor("/v1/public/replays/shared/token/file", "GET"));
+        assertEquals(RateLimitConfig.RateLimitTier.PUBLIC_SHARED_FILE, tierFor("/v1/public/voice-clips/shared/token/file", "GET"));
+        assertEquals(RateLimitConfig.RateLimitTier.PUBLIC_STANDARD, tierFor("/v1/public/voice-clips/shared/token", "GET"));
         assertEquals(RateLimitConfig.RateLimitTier.PANEL_STANDARD, tierFor("/v1/panel/replays/r1/shares", "GET"));
         assertEquals(RateLimitConfig.RateLimitTier.PANEL_STANDARD, tierFor("/v1/panel/replays/r1/shares/s1", "DELETE"));
-        assertEquals(RateLimitConfig.RateLimitTier.PUBLIC_STANDARD, tierFor("/v1/public/replays/shared/token/file", "GET"));
     }
 
     @Test

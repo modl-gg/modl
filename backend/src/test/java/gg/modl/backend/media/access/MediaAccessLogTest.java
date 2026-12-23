@@ -1,6 +1,8 @@
 package gg.modl.backend.media.access;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -59,5 +61,16 @@ class MediaAccessLogTest {
         log.record(server, STAFF, MediaKind.VOICE, "other", MediaAccessKind.PLAY);
 
         verify(repository, times(3)).insert(any());
+    }
+
+    @Test
+    void aFailedWriteLeavesTheNextReadToBeRecorded() {
+        doThrow(new IllegalStateException("database unavailable")).doNothing().when(repository).insert(any());
+
+        assertThatThrownBy(() -> log.record(server, STAFF, MediaKind.VOICE, "clip", MediaAccessKind.PLAY))
+            .isInstanceOf(IllegalStateException.class);
+        log.record(server, STAFF, MediaKind.VOICE, "clip", MediaAccessKind.PLAY);
+
+        verify(repository, times(2)).insert(any());
     }
 }

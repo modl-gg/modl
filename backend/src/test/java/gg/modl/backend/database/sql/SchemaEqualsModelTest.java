@@ -125,6 +125,8 @@ class SchemaEqualsModelTest {
             dsl -> voiceClip(dsl, "v3", "PENDING", "FULL", "APPEAL", "CORE")),
         Map.entry("modl_voice_clips: requester_kind IN ('CORE', 'BACKEND')",
             dsl -> voiceClip(dsl, "v4", "PENDING", "FULL", "REPORT", "PANEL")),
+        Map.entry("modl_voice_clips: voice_plugin IN ('SIMPLE_VOICE_CHAT', 'PLASMO_VOICE')",
+            dsl -> voiceClip(dsl, "v6", "PENDING", "FULL", "REPORT", "CORE", "MUMBLE")),
         Map.entry("modl_voice_clip_speakers: role IN ('TARGET', 'REPORTER', 'CONTEXT')", dsl -> {
             voiceClip(dsl, "v5", "PENDING", "FULL", "REPORT", "CORE");
             dsl.insertInto(VOICE_CLIP_SPEAKERS)
@@ -415,6 +417,11 @@ class SchemaEqualsModelTest {
     }
 
     private static void voiceClip(DSLContext dsl, String id, String status, String scope, String reason, String requester) {
+        voiceClip(dsl, id, status, scope, reason, requester, "SIMPLE_VOICE_CHAT");
+    }
+
+    private static void voiceClip(DSLContext dsl, String id, String status, String scope, String reason, String requester,
+                                  String plugin) {
         dsl.insertInto(VOICE_CLIPS)
             .set(VOICE_CLIPS.ID, id)
             .set(VOICE_CLIPS.TARGET_UUID, "00000000-0000-0000-0000-000000000001")
@@ -423,7 +430,7 @@ class SchemaEqualsModelTest {
             .set(VOICE_CLIPS.UPLOADER_SCOPE, scope)
             .set(VOICE_CLIPS.REASON, reason)
             .set(VOICE_CLIPS.REQUESTER_KIND, requester)
-            .set(VOICE_CLIPS.VOICE_PLUGIN, "SIMPLE_VOICE_CHAT")
+            .set(VOICE_CLIPS.VOICE_PLUGIN, plugin)
             .set(VOICE_CLIPS.CREATED_AT, START)
             .execute();
     }

@@ -1,7 +1,6 @@
 package gg.modl.backend.ticket.repository;
 
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
-import static gg.modl.backend.database.jooq.Tables.TICKET_MEDIA;
 import static gg.modl.backend.database.jooq.Tables.TICKET_ASSIGNEES;
 import static gg.modl.backend.database.jooq.Tables.TICKET_NOTES;
 import static gg.modl.backend.database.jooq.Tables.TICKET_REPLIES;
@@ -11,7 +10,6 @@ import static java.util.stream.Collectors.mapping;
 import static java.util.stream.Collectors.toCollection;
 import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toMap;
-import static java.util.stream.Collectors.toSet;
 
 import gg.modl.backend.database.ChildRows;
 import gg.modl.backend.database.ColumnLookups;
@@ -21,13 +19,11 @@ import gg.modl.backend.database.InsertIfAbsent;
 import gg.modl.backend.database.JsonColumns;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.database.jooq.tables.TicketReplies;
 import gg.modl.backend.database.jooq.tables.records.TicketAssigneesRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketNotesRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketRepliesRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketTagsRecord;
-import gg.modl.backend.database.jooq.tables.records.TicketMediaRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketsRecord;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.staff.data.StaffNameKey;
@@ -102,7 +98,6 @@ public class JooqTicketRepository implements TicketRepository {
             return false;
         }
         String id = header.getId();
-        linkReplay(header);
         insertTags(id, sortedValues(TICKET_TAGS.TAG, ticket.getTags()));
         insertAssignees(id, assigneeKeys(ticket.getAssignedTo()));
         int replySeq = 0;
@@ -614,19 +609,6 @@ public class JooqTicketRepository implements TicketRepository {
             .fetch());
         return found.stream()
             .collect(groupingBy(TicketAssigneesRecord::getTicketId, mapping(TicketAssigneesRecord::getAssignee, toList())));
-    }
-
-    private void linkReplay(TicketsRecord header) {
-        String replayId = header.getReplayId();
-        if (replayId == null || replayId.isBlank()) {
-            return;
-        }
-        TicketMediaRecord row = new TicketMediaRecord();
-        row.setTicketId(header.getId());
-        row.setMediaKind(MediaKind.REPLAY.id());
-        row.setMediaId(replayId);
-        row.setAttachedAt(header.getCreatedAt());
-        insertIfAbsent.onPrimaryKey(TICKET_MEDIA).insert(row);
     }
 
     private void insertTags(String ticketId, List<String> tags) {

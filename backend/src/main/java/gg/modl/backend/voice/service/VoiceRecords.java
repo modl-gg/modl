@@ -27,7 +27,7 @@ class VoiceRecords implements MediaRecordStore {
 
     @Override
     public List<StoredMedia> lockForDeletion(Collection<String> mediaIds) {
-        return clips.lockForDeletion(mediaIds).stream().map(clip -> new StoredMedia(clip.id(), clip.storageKey())).toList();
+        return clips.lockForDeletion(mediaIds).stream().map(clip -> StoredMedia.of(clip.id(), clip.storageKey(), clip.shareStorageKey())).toList();
     }
 
     @Override

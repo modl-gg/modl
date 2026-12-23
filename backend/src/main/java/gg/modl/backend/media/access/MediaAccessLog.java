@@ -44,11 +44,20 @@ public class MediaAccessLog {
         String staffId = actorEmail == null ? OWNER_ID
             : staffLookup.findByEmail(server, actorEmail).map(Staff::getId).filter(id -> !id.isBlank()).orElse(OWNER_ID);
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-        if (!claim(new Access(staffId, kind, mediaId, access), now)) {
+        Access claimed = new Access(staffId, kind, mediaId, access);
+        if (!claim(claimed, now)) {
             return;
         }
-        String staffName = auditActors.account(server, actorEmail).displayName();
-        unitOfWork.write(() -> repository.insert(new MediaAccessEntry(EntityIds.next(), staffId, staffName, kind, mediaId, access, now)));
+        boolean written = false;
+        try {
+            String staffName = auditActors.account(server, actorEmail).displayName();
+            unitOfWork.write(() -> repository.insert(new MediaAccessEntry(EntityIds.next(), staffId, staffName, kind, mediaId, access, now)));
+            written = true;
+        } finally {
+            if (!written) {
+                release(claimed, now);
+            }
+        }
     }
 
     public List<MediaAccessEntry> list(MediaKind kind, String mediaId, @Nullable MediaAccessCursor before, int limit) {
@@ -66,6 +75,10 @@ public class MediaAccessLog {
         }
         recorded.put(access, now);
         return true;
+    }
+
+    private synchronized void release(Access access, Instant claimedAt) {
+        recorded.remove(access, claimedAt);
     }
 
     private record Access(String staffId, MediaKind kind, String mediaId, MediaAccessKind access) {

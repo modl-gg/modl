@@ -10,6 +10,8 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -23,16 +25,17 @@ public class TicketMediaViews {
     }
 
     public List<TicketMediaView> of(String ticketId) {
-        return ticketMedia.listByTicket(ticketId).stream()
-            .map(this::view)
+        List<TicketMedia> attached = ticketMedia.listByTicket(ticketId);
+        Map<MediaKind, Map<String, AttachCandidate>> found = new EnumMap<>(MediaKind.class);
+        attached.stream().collect(Collectors.groupingBy(TicketMedia::kind, () -> new EnumMap<>(MediaKind.class),
+                Collectors.mapping(TicketMedia::mediaId, Collectors.toList())))
+            .forEach((kind, ids) -> Optional.ofNullable(kinds.get(kind)).ifPresent(media -> found.put(kind,
+                media.findAll(ids).stream().collect(Collectors.toMap(AttachCandidate::mediaId, Function.identity())))));
+        return attached.stream()
+            .map(media -> Optional.ofNullable(found.getOrDefault(media.kind(), Map.of()).get(media.mediaId()))
+                .map(candidate -> new TicketMediaView(media.kind(), media.mediaId(), candidate.status(),
+                    candidate.summary().targetName(), candidate.summary().durationMs(), candidate.summary().trackCount())))
             .flatMap(Optional::stream)
             .toList();
-    }
-
-    private Optional<TicketMediaView> view(TicketMedia media) {
-        return Optional.ofNullable(kinds.get(media.kind()))
-            .flatMap(kind -> kind.find(media.mediaId()))
-            .map(AttachCandidate::status)
-            .map(status -> new TicketMediaView(media.kind(), media.mediaId(), status));
     }
 }

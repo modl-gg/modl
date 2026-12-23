@@ -1,7 +1,6 @@
 package gg.modl.backend.ticket.controller;
 
 import java.util.List;
-import gg.modl.backend.media.attach.MediaAttachRule;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -49,7 +48,7 @@ class MinecraftTicketV1ErrorBodyTest {
         mockMvc = MockMvcBuilders
             .standaloneSetup(
                 new MinecraftTicketsController(ticketService,
-                    new MemberRequestPolicy(new MediaAttachRule(List.of()))),
+                    new MemberRequestPolicy()),
                 new MinecraftReportsController(ticketService))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()))
             .defaultRequest(get("/").requestAttr(RequestAttribute.SERVER, server))

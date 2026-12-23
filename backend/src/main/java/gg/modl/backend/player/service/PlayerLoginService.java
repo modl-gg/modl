@@ -11,10 +11,10 @@ import gg.modl.backend.player.dto.response.LoginCheckResult;
 import gg.modl.backend.player.dto.response.PlayerJoinResult;
 import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
+import gg.modl.backend.player.repository.LoginIdentity;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.Presence;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.voice.repository.VoiceExemptionRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -37,7 +37,6 @@ public class PlayerLoginService {
     private final PunishmentLifecycleService punishmentLifecycleService;
     private final PlayerPresence playerPresence;
     private final PlayerNotificationLinks playerNotificationLinks;
-    private final VoiceExemptionRepository voiceExemptions;
 
     public LoginCheckResult check(Server server, MinecraftLogin login) {
         if (maintenance.active(MaintenanceKind.DATABASE_MOVE)) {
@@ -66,8 +65,8 @@ public class PlayerLoginService {
             Delivered delivered = startRefusingBan(server, login, enforced.player(), views);
             return new PlayerJoinResult(created, delivered.views(), List.of(), null, false);
         }
-        boolean voiceExempt = unitOfWork.read(() -> voiceExemptions.isExempt(login.playerUuid().toString()));
-        return new PlayerJoinResult(created, views, pendingNotifications(playerId, login.playerUuid().toString()), now, voiceExempt);
+        return new PlayerJoinResult(created, views, pendingNotifications(playerId, login.playerUuid().toString()), now,
+            enforced.record().voiceExempt());
     }
 
     public void disconnect(Server server, String minecraftUuid, @Nullable Instant sessionStartedAt) {
@@ -75,16 +74,16 @@ public class PlayerLoginService {
     }
 
     private Standing standing(MinecraftLogin login, Instant now) {
-        Optional<String> playerId = playerRepository.findByMinecraftUuid(login.playerUuid().toString()).map(Player::getId);
-        if (playerId.isEmpty()) {
+        Optional<LoginIdentity> identity = playerRepository.findLoginIdentity(login.playerUuid().toString());
+        if (identity.isEmpty()) {
             Player unknown = Player.builder().minecraftUuid(login.playerUuid()).build();
             return new Standing(unknown, !altBlockingParents.atAddress(null, login.ip(), now).isEmpty(), false);
         }
-        Player player = loginEnforcement.standing(playerId.get(), login.playerUuid(), login.username());
+        Player player = loginEnforcement.standing(identity.get().playerId(), login.playerUuid(), login.username());
         boolean mayRefuse = holdsBan(player.getPunishments())
             || !altBlockingParents.amongLinked(player.getId(), now).isEmpty()
             || !altBlockingParents.atAddress(player.getId(), login.ip(), now).isEmpty();
-        return new Standing(player, mayRefuse, voiceExemptions.isExempt(login.playerUuid().toString()));
+        return new Standing(player, mayRefuse, identity.get().voiceExempt());
     }
 
     private boolean holdsBan(List<Punishment> punishments) {

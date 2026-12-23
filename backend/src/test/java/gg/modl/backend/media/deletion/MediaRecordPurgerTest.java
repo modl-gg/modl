@@ -33,6 +33,7 @@ class MediaRecordPurgerTest {
     private ReplayRepository replayRepository;
     private TicketRepository ticketRepository;
     private TicketMediaRepository ticketMedia;
+    private StorageDeletionService storageDeletion;
     private MediaDeletionService deletion;
     private MediaRecordPurger purger;
     private ImmediateUnitOfWork unitOfWork;
@@ -44,10 +45,11 @@ class MediaRecordPurgerTest {
         ticketRepository = mock(TicketRepository.class);
         ticketMedia = mock(TicketMediaRepository.class);
         MediaShareRepository shares = mock(MediaShareRepository.class);
-        when(shares.deleteFor(any(), anyList())).thenReturn(List.of());
+        when(shares.deleteFor(any(), anyList())).thenReturn(0L);
         unitOfWork = new ImmediateUnitOfWork();
+        storageDeletion = mock(StorageDeletionService.class);
         deletion = new MediaDeletionService(List.of(new ReplayRecords(replayRepository, ticketRepository)), ticketMedia, shares,
-            List.of(), mock(StorageDeletionService.class), unitOfWork);
+            List.of(), storageDeletion, unitOfWork);
         ObjectProvider<MediaDeletionService> provider = mock();
         when(provider.getObject()).thenReturn(deletion);
         purger = new MediaRecordPurger(provider);
@@ -57,6 +59,7 @@ class MediaRecordPurgerTest {
     @Test
     void deletedReplayFilesPurgeTheirRecordsAndTicketReferences() {
         when(replayRepository.findByStorageKeys(List.of(R1_KEY))).thenReturn(List.of(replay("r1", R1_KEY)));
+        when(replayRepository.lockForDeletion(List.of("r1"))).thenReturn(List.of(replay("r1", R1_KEY)));
         when(replayRepository.deleteByIds(List.of("r1"))).thenReturn(1L);
 
         purger.onStoredObjectsDeleted(server, List.of(R1_KEY, EVIDENCE_KEY));
@@ -65,12 +68,14 @@ class MediaRecordPurgerTest {
         verify(replayRepository).deleteByIds(List.of("r1"));
         verify(ticketRepository).clearReplayReferences(List.of("r1"));
         verify(ticketMedia).clear(MediaKind.REPLAY, List.of("r1"));
+        verify(storageDeletion, never()).delete(any(), anyList());
     }
 
     @Test
     void aDeletedReplayInTheSingularReplayFolderPurgesItsRecord() {
         String key = StorageNamespace.KEY_PREFIX + "replay/R-2/r2.modlreplay";
         when(replayRepository.findByStorageKeys(List.of(key))).thenReturn(List.of(replay("r2", key)));
+        when(replayRepository.lockForDeletion(List.of("r2"))).thenReturn(List.of(replay("r2", key)));
         when(replayRepository.deleteByIds(List.of("r2"))).thenReturn(1L);
 
         purger.onStoredObjectsDeleted(server, List.of(key));
@@ -105,17 +110,18 @@ class MediaRecordPurgerTest {
 
     @Test
     void purgeReturnsTheNumberOfRemovedRecords() {
+        when(replayRepository.lockForDeletion(List.of("r1"))).thenReturn(List.of(replay("r1", R1_KEY)));
         when(replayRepository.deleteByIds(List.of("r1"))).thenReturn(1L);
 
-        assertEquals(1L, deletion.purgeRecords(server, MediaKind.REPLAY, List.of("r1")));
-        assertEquals(0L, deletion.purgeRecords(server, MediaKind.REPLAY, List.of()));
+        assertEquals(1L, deletion.purgeRecords(server, MediaKind.REPLAY, List.of("r1"), List.of(R1_KEY)));
+        assertEquals(0L, deletion.purgeRecords(server, MediaKind.REPLAY, List.of(), List.of()));
     }
 
     @Test
     void recordsAndTicketReferencesChangeInOneUnitPerFiveHundredReplays() {
         List<String> ids = IntStream.range(0, 501).mapToObj(index -> "r" + index).toList();
 
-        deletion.purgeRecords(server, MediaKind.REPLAY, ids);
+        deletion.purgeRecords(server, MediaKind.REPLAY, ids, List.of());
 
         assertEquals(2, unitOfWork.writes());
     }

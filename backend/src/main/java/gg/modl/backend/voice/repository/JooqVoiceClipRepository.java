@@ -6,6 +6,7 @@ import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.mapping;
 import static java.util.stream.Collectors.toList;
 
+import gg.modl.backend.database.ChildRows;
 import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.TextLimits;
@@ -13,14 +14,14 @@ import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.jooq.tables.records.VoiceClipSpeakersRecord;
 import gg.modl.backend.database.jooq.tables.records.VoiceClipsRecord;
 import gg.modl.backend.media.MediaStatus;
+import gg.modl.backend.media.capture.CaptureRequesterKind;
 import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.voice.data.ValidatedVoiceClip;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipReason;
-import gg.modl.backend.voice.data.VoicePluginName;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
-import gg.modl.backend.voice.data.VoiceRequesterKind;
+import gg.modl.backend.voice.data.VoicePluginName;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import java.time.Instant;
 import java.util.Collection;
@@ -44,6 +45,7 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
 
     private final DSLContext dsl;
     private final DatabaseDialect dialect;
+    private final ChildRows childRows;
 
     @Override
     public void insert(VoiceClip clip) {
@@ -115,6 +117,7 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
             .set(VOICE_CLIPS.SHA256, validated.sha256())
             .set(VOICE_CLIPS.DURATION_MS, validated.durationMs())
             .set(VOICE_CLIPS.TRACK_COUNT, validated.trackCount())
+            .set(VOICE_CLIPS.TARGET_NAME, storableName(validated.targetName()))
             .setNull(VOICE_CLIPS.VALIDATION_LEASE_EXPIRES_AT)
             .where(heldBy(claim))
             .execute() == 1;
@@ -183,27 +186,20 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
     }
 
     @Override
-    public List<VoiceClip> findByTargetUuid(String targetUuid, int limit) {
-        if (!TextLimits.canMatch(VOICE_CLIPS.TARGET_UUID, targetUuid)) {
-            return List.of();
-        }
-        return dsl.selectFrom(VOICE_CLIPS)
-            .where(VOICE_CLIPS.TARGET_UUID.eq(targetUuid))
-            .and(VOICE_CLIPS.STATUS.ne(MediaStatus.FAILED.id()))
-            .orderBy(VOICE_CLIPS.CREATED_AT.desc(), VOICE_CLIPS.ID.desc())
-            .limit(Math.clamp(limit, 1, MAX_PAGE))
-            .fetch(JooqVoiceClipRepository::toClip);
-    }
-
-    @Override
-    public List<String> findIdsInvolving(String playerUuid, int limit) {
+    public List<String> findIdsInvolving(String playerUuid, @Nullable String afterId, int limit) {
         if (!TextLimits.canMatch(VOICE_CLIPS.TARGET_UUID, playerUuid)) {
             return List.of();
         }
+        Condition asTarget = VOICE_CLIPS.TARGET_UUID.eq(playerUuid);
+        Condition asSpeaker = VOICE_CLIP_SPEAKERS.SPEAKER_UUID.eq(playerUuid);
+        if (afterId != null) {
+            asTarget = asTarget.and(VOICE_CLIPS.ID.gt(afterId));
+            asSpeaker = asSpeaker.and(VOICE_CLIP_SPEAKERS.CLIP_ID.gt(afterId));
+        }
         return dsl.select(VOICE_CLIPS.ID).from(VOICE_CLIPS)
-            .where(VOICE_CLIPS.TARGET_UUID.eq(playerUuid))
+            .where(asTarget)
             .union(DSL.select(VOICE_CLIP_SPEAKERS.CLIP_ID).from(VOICE_CLIP_SPEAKERS)
-                .where(VOICE_CLIP_SPEAKERS.SPEAKER_UUID.eq(playerUuid)))
+                .where(asSpeaker))
             .orderBy(DSL.field(VOICE_CLIPS.ID.getUnqualifiedName()))
             .limit(Math.clamp(limit, 1, MAX_PAGE))
             .fetch(0, String.class);
@@ -289,24 +285,67 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
     }
 
     @Override
-    public boolean swapToMinimized(String clipId, String expectedStorageKey, String storageKey, long fileSize, String sha256,
-                                   int durationMs, VoiceClipSpeaker target, Instant minimizedAt) {
-        boolean swapped = dsl.update(VOICE_CLIPS)
-            .set(VOICE_CLIPS.STORAGE_KEY, TextLimits.require(VOICE_CLIPS.STORAGE_KEY, storageKey))
-            .set(VOICE_CLIPS.FILE_SIZE, fileSize)
-            .set(VOICE_CLIPS.SHA256, sha256)
-            .set(VOICE_CLIPS.DURATION_MS, durationMs)
-            .set(VOICE_CLIPS.TRACK_COUNT, 1)
-            .set(VOICE_CLIPS.MINIMIZED_AT, minimizedAt)
-            .where(VOICE_CLIPS.ID.eq(clipId))
-            .and(VOICE_CLIPS.STORAGE_KEY.eq(expectedStorageKey))
-            .and(VOICE_CLIPS.MINIMIZED_AT.isNull())
-            .and(VOICE_CLIPS.STATUS.eq(MediaStatus.COMPLETE.id()))
-            .execute() == 1;
+    public boolean swapArchive(VoiceArchiveSwap swap) {
+        var update = dsl.update(VOICE_CLIPS)
+            .set(VOICE_CLIPS.STORAGE_KEY, TextLimits.require(VOICE_CLIPS.STORAGE_KEY, swap.storageKey()))
+            .set(VOICE_CLIPS.FILE_SIZE, swap.fileSize())
+            .set(VOICE_CLIPS.SHA256, swap.sha256())
+            .set(VOICE_CLIPS.DURATION_MS, swap.durationMs())
+            .set(VOICE_CLIPS.TRACK_COUNT, swap.speakers().size());
+        Condition current = VOICE_CLIPS.ID.eq(swap.clipId())
+            .and(VOICE_CLIPS.STORAGE_KEY.eq(swap.expectedStorageKey()))
+            .and(VOICE_CLIPS.STATUS.eq(MediaStatus.COMPLETE.id()));
+        Instant minimizedAt = swap.minimizedAt();
+        boolean swapped = minimizedAt == null
+            ? update.where(current).execute() == 1
+            : update.set(VOICE_CLIPS.MINIMIZED_AT, minimizedAt).where(current.and(VOICE_CLIPS.MINIMIZED_AT.isNull())).execute() == 1;
         if (swapped) {
-            replaceSpeakers(clipId, List.of(new VoiceClipSpeaker(0, target.speakerUuid(), target.role(), target.speechMs())));
+            replaceSpeakers(swap.clipId(), swap.speakers());
         }
         return swapped;
+    }
+
+    @Override
+    public void lockForShare(String clipId) {
+        childRows.lockRow(VOICE_CLIPS, VOICE_CLIPS.ID, TextLimits.require(VOICE_CLIPS.ID, clipId));
+    }
+
+    @Override
+    public boolean setShareStorageKey(String clipId, String storageKey) {
+        return dsl.update(VOICE_CLIPS)
+            .set(VOICE_CLIPS.SHARE_STORAGE_KEY, TextLimits.require(VOICE_CLIPS.SHARE_STORAGE_KEY, storageKey))
+            .where(VOICE_CLIPS.ID.eq(clipId))
+            .and(VOICE_CLIPS.SHARE_STORAGE_KEY.isNull())
+            .execute() == 1;
+    }
+
+    @Override
+    public Optional<String> clearShareStorageKey(String clipId) {
+        UnitFrame.requireWrite();
+        Optional<String> current = findById(clipId).map(VoiceClip::shareStorageKey);
+        if (current.isEmpty()) {
+            return Optional.empty();
+        }
+        boolean cleared = dsl.update(VOICE_CLIPS)
+            .setNull(VOICE_CLIPS.SHARE_STORAGE_KEY)
+            .where(VOICE_CLIPS.ID.eq(clipId))
+            .and(VOICE_CLIPS.SHARE_STORAGE_KEY.eq(current.get()))
+            .execute() == 1;
+        return cleared ? current : Optional.empty();
+    }
+
+    @Override
+    public List<String> findIdsWithShareFile(@Nullable String afterId, int limit) {
+        Condition withFile = VOICE_CLIPS.SHARE_STORAGE_KEY.isNotNull();
+        return dsl.select(VOICE_CLIPS.ID).from(VOICE_CLIPS)
+            .where(afterId == null ? withFile : withFile.and(VOICE_CLIPS.ID.gt(afterId)))
+            .orderBy(VOICE_CLIPS.ID)
+            .limit(Math.clamp(limit, 1, MAX_PAGE))
+            .fetch(VOICE_CLIPS.ID);
+    }
+
+    private static @Nullable String storableName(@Nullable String name) {
+        return TextLimits.canMatch(VOICE_CLIPS.TARGET_NAME, name) ? name : null;
     }
 
     private static List<String> matchable(Collection<String> clipIds) {
@@ -336,7 +375,7 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
             .uploaderScope(ServerKeyScope.valueOf(row.getUploaderScope()))
             .captureRequestId(row.getCaptureRequestId())
             .reason(VoiceClipReason.valueOf(row.getReason()))
-            .requesterKind(VoiceRequesterKind.valueOf(row.getRequesterKind()))
+            .requesterKind(CaptureRequesterKind.valueOf(row.getRequesterKind()))
             .requesterId(row.getRequesterId())
             .voicePlugin(VoicePluginName.valueOf(row.getVoicePlugin()))
             .voicePluginVersion(row.getVoicePluginVersion())
@@ -344,6 +383,7 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
             .preservedReason(row.getPreservedReason())
             .preservedAt(row.getPreservedAt())
             .minimizedAt(row.getMinimizedAt())
+            .shareStorageKey(row.getShareStorageKey())
             .createdAt(row.getCreatedAt())
             .build();
     }

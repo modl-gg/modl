@@ -27,7 +27,6 @@ public interface TicketRepository {
 
     List<Ticket> findByPlayer(String playerUuid);
 
-
     List<ListedTicket> findMinecraftTickets(@Nullable TicketStatus status, @Nullable String type, int limit);
 
     List<ListedTicket> findReports(@Nullable TicketStatus status, @Nullable String playerUuid, int limit);
@@ -68,10 +67,7 @@ public interface TicketRepository {
 
     long clearReplayReferences(Collection<String> replayIds);
 
-
-
     Map<String, TicketReply> firstReplies(Collection<String> ticketIds);
-
 
     Optional<ThreadSize> lockThreadSize(String id);
 

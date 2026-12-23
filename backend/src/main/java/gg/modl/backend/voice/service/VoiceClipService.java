@@ -2,16 +2,20 @@ package gg.modl.backend.voice.service;
 
 import static gg.modl.backend.database.jooq.Tables.VOICE_CLIPS;
 
+import gg.modl.backend.content.CappedText;
+import gg.modl.backend.database.StorableText;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ValidationException;
-import gg.modl.backend.content.CappedText;
-import gg.modl.backend.database.StorableText;
 import gg.modl.backend.infrastructure.util.ByteFormatUtil;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.instance.MinecraftCredential;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.StoredMediaFile;
+import gg.modl.backend.media.capture.CaptureGrant;
+import gg.modl.backend.media.capture.CaptureGrants;
+import gg.modl.backend.media.capture.CaptureRequesterKind;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
@@ -20,8 +24,8 @@ import gg.modl.backend.storage.UploadTarget;
 import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.data.VoiceClip;
-import gg.modl.backend.voice.data.VoiceRequesterKind;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
+import gg.modl.backend.voice.settings.VoiceChatSettingsStore;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,7 +41,8 @@ public class VoiceClipService {
     private static final String UNNAMED_SERVER = "unknown";
 
     private final VoiceClipRepository clips;
-    private final VoiceCaptureRequests captureRequests;
+    private final CaptureGrants captureGrants;
+    private final VoiceChatSettingsStore voiceChat;
     private final VoiceStoragePressure storagePressure;
     private final StorageLimitPolicy storageLimitPolicy;
     private final ObjectStorage objectStorage;
@@ -45,19 +50,43 @@ public class VoiceClipService {
     private final Clock clock;
 
     public VoiceClipUploadTarget initUpload(Server server, MinecraftCredential credential, VoiceClipUpload upload) {
+        if (!voiceChat.versioned().data().processingActive()) {
+            throw VoiceFailures.evidenceDisabled();
+        }
         long maxFileSize = storageLimitPolicy.maxUploadBytes(MediaCategory.VOICE);
         if (upload.sizeBytes() <= 0 || upload.sizeBytes() > maxFileSize) {
             throw new ValidationException("A voice clip must be between 1 byte and " + ByteFormatUtil.formatCompact(maxFileSize));
         }
+        String requestId = upload.captureRequestId();
+        if (credential.isMemberOnly() && requestId == null) {
+            throw VoiceFailures.captureRequestInvalid();
+        }
         String targetUuid = UuidUtils.normalize(upload.targetUuid());
         String serverName = storable(credential.serverName(upload.serverName()), UNNAMED_SERVER);
-        Optional<VoiceCaptureGrant> grant = grantFor(credential, upload, serverName, targetUuid);
-        String clipId = UUID.randomUUID().toString();
         String storageKey = StorageKeyUtils.buildKey(MediaCategory.VOICE, FILE_NAME, null);
         storagePressure.reserve(server, storageKey, upload.sizeBytes());
         UploadTarget target = presignReserved(storageKey, upload.sizeBytes());
-        VoiceClip clip = VoiceClip.builder()
-            .id(clipId)
+        Optional<CaptureGrant> grant = requestId == null ? Optional.empty()
+            : captureGrants.claim(MediaKind.VOICE, requestId, serverName, targetUuid);
+        if (credential.isMemberOnly() && grant.isEmpty()) {
+            storageLimitPolicy.cancel(storageKey);
+            throw VoiceFailures.captureRequestInvalid();
+        }
+        VoiceClip clip = pending(credential, upload, targetUuid, serverName, storageKey, grant);
+        try {
+            unitOfWork.write(() -> clips.insert(clip));
+        } catch (RuntimeException e) {
+            grant.ifPresent(captureGrants::restore);
+            storageLimitPolicy.cancel(storageKey);
+            throw e;
+        }
+        return new VoiceClipUploadTarget(clip.id(), target);
+    }
+
+    private VoiceClip pending(MinecraftCredential credential, VoiceClipUpload upload, String targetUuid, String serverName,
+                              String storageKey, Optional<CaptureGrant> grant) {
+        return VoiceClip.builder()
+            .id(UUID.randomUUID().toString())
             .targetUuid(targetUuid)
             .serverName(serverName)
             .mcVersion(CappedText.of(StorableText.strip(upload.mcVersion() == null ? "" : upload.mcVersion()),
@@ -69,28 +98,15 @@ public class VoiceClipService {
             .status(MediaStatus.PENDING)
             .uploaderKeyId(credential.keyId())
             .uploaderScope(credential.scope())
-            .captureRequestId(grant.map(VoiceCaptureGrant::requestId).orElse(upload.captureRequestId()))
+            .captureRequestId(grant.map(CaptureGrant::requestId).orElse(upload.captureRequestId()))
             .reason(upload.reason())
-            .requesterKind(grant.map(VoiceCaptureGrant::requesterKind).orElse(VoiceRequesterKind.CORE))
-            .requesterId(grant.map(VoiceCaptureGrant::requesterId).orElse(null))
+            .requesterKind(grant.map(CaptureGrant::requesterKind).orElse(CaptureRequesterKind.CORE))
+            .requesterId(grant.map(CaptureGrant::requesterId).orElse(null))
             .voicePlugin(upload.voicePlugin())
             .voicePluginVersion(TextLimits.canMatch(VOICE_CLIPS.VOICE_PLUGIN_VERSION, upload.voicePluginVersion())
                 ? upload.voicePluginVersion() : null)
             .createdAt(clock.instant())
             .build();
-        unitOfWork.write(() -> clips.insert(clip));
-        return new VoiceClipUploadTarget(clipId, target);
-    }
-
-    private Optional<VoiceCaptureGrant> grantFor(MinecraftCredential credential, VoiceClipUpload upload, String serverName,
-                                                 String targetUuid) {
-        String requestId = upload.captureRequestId();
-        Optional<VoiceCaptureGrant> grant = requestId == null ? Optional.empty()
-            : captureRequests.consume(requestId, serverName, targetUuid);
-        if (credential.isMemberOnly() && grant.isEmpty()) {
-            throw VoiceFailures.captureRequestInvalid();
-        }
-        return grant;
     }
 
     public Optional<VoiceClip> find(String clipId) {

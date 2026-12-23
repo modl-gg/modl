@@ -9,7 +9,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
-import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
@@ -62,15 +62,16 @@ public class MediaDeletionService {
         return held;
     }
 
-    public long purgeRecords(Server server, MediaKind kind, List<String> mediaIds) {
+    public long purgeRecords(Server server, MediaKind kind, List<String> mediaIds, Collection<String> deletedKeys) {
+        Set<String> gone = Set.copyOf(deletedKeys);
         long removed = 0L;
         for (List<String> chunk : InClauseChunks.<String>of(mediaIds.stream().sorted().toList())) {
             removed += unitOfWork.write(() -> {
-                long deleted = store(kind).deleteByIds(chunk);
-                List<String> derived = detach(kind, chunk);
-                if (!derived.isEmpty()) {
-                    unitOfWork.afterCommit(() -> storageDeletionService.delete(server, derived));
-                }
+                List<StoredMedia> locked = store(kind).lockForDeletion(chunk);
+                List<String> ids = locked.stream().map(StoredMedia::id).toList();
+                detach(kind, ids);
+                long deleted = store(kind).deleteByIds(ids);
+                deleteFilesAfterCommit(server, locked, gone);
                 return deleted;
             });
         }
@@ -101,18 +102,25 @@ public class MediaDeletionService {
             return 0L;
         }
         List<String> releasedIds = released.stream().map(StoredMedia::id).toList();
+        detach(kind, releasedIds);
         long removed = store.deleteByIds(releasedIds);
-        List<String> storageKeys = new ArrayList<>(detach(kind, releasedIds));
-        released.stream().filter(StoredMedia::hasStoredFile).map(StoredMedia::storageKey).forEach(storageKeys::add);
-        if (!storageKeys.isEmpty()) {
-            unitOfWork.afterCommit(() -> storageDeletionService.delete(server, storageKeys));
-        }
+        deleteFilesAfterCommit(server, released, Set.of());
         return removed;
     }
 
-    private List<String> detach(MediaKind kind, List<String> mediaIds) {
+    private void deleteFilesAfterCommit(Server server, List<StoredMedia> media, Set<String> alreadyDeleted) {
+        List<String> storageKeys = media.stream()
+            .flatMap(stored -> stored.storageKeys().stream())
+            .filter(key -> !alreadyDeleted.contains(key))
+            .toList();
+        if (!storageKeys.isEmpty()) {
+            unitOfWork.afterCommit(() -> storageDeletionService.delete(server, storageKeys));
+        }
+    }
+
+    private void detach(MediaKind kind, List<String> mediaIds) {
         ticketMedia.clear(kind, mediaIds);
         store(kind).detachFromTickets(mediaIds);
-        return shares.deleteFor(kind, mediaIds);
+        shares.deleteFor(kind, mediaIds);
     }
 }

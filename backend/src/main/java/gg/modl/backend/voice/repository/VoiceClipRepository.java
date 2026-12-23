@@ -33,9 +33,7 @@ public interface VoiceClipRepository {
 
     Map<String, List<VoiceClipSpeaker>> speakersOf(Collection<String> clipIds);
 
-    List<VoiceClip> findByTargetUuid(String targetUuid, int limit);
-
-    List<String> findIdsInvolving(String playerUuid, int limit);
+    List<String> findIdsInvolving(String playerUuid, @Nullable String afterId, int limit);
 
     List<VoiceClip> findSettledBefore(Instant cutoff, @Nullable VoiceClipCursor after, int limit);
 
@@ -53,6 +51,13 @@ public interface VoiceClipRepository {
 
     boolean setPreserved(String clipId, @Nullable String preservedBy, @Nullable String reason, @Nullable Instant preservedAt);
 
-    boolean swapToMinimized(String clipId, String expectedStorageKey, String storageKey, long fileSize, String sha256,
-                            int durationMs, VoiceClipSpeaker target, Instant minimizedAt);
+    boolean swapArchive(VoiceArchiveSwap swap);
+
+    void lockForShare(String clipId);
+
+    boolean setShareStorageKey(String clipId, String storageKey);
+
+    Optional<String> clearShareStorageKey(String clipId);
+
+    List<String> findIdsWithShareFile(@Nullable String afterId, int limit);
 }

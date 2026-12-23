@@ -2,6 +2,7 @@ package gg.modl.backend.replay.repository;
 
 import static gg.modl.backend.database.jooq.Tables.REPLAYS;
 
+import gg.modl.backend.database.ChildRows;
 import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.JsonColumns;
@@ -41,6 +42,7 @@ public class JooqReplayRepository implements ReplayRepository {
     private final DSLContext dsl;
     private final JsonColumns jsonColumns;
     private final DatabaseDialect dialect;
+    private final ChildRows childRows;
 
     @Override
     public void insert(ReplayDocument replay) {
@@ -56,6 +58,11 @@ public class JooqReplayRepository implements ReplayRepository {
         row.setLabelsJson(jsonColumns.writeIfPresent(replay.getLabels()));
         row.setCreatedAt(replay.getCreatedAt());
         dsl.insertInto(REPLAYS).set(row).execute();
+    }
+
+    @Override
+    public void lockForShare(String replayId) {
+        childRows.lockRow(REPLAYS, REPLAYS.ID, TextLimits.require(REPLAYS.ID, replayId));
     }
 
     @Override
@@ -116,6 +123,21 @@ public class JooqReplayRepository implements ReplayRepository {
             .where(REPLAYS.ID.eq(replayId))
             .fetchOptional()
             .map(this::toReplayWithLabels);
+    }
+
+    @Override
+    public List<ReplayDocument> findByIds(Collection<String> replayIds) {
+        List<String> matchable = replayIds.stream()
+            .filter(id -> TextLimits.canMatch(REPLAYS.ID, id))
+            .distinct()
+            .sorted()
+            .toList();
+        return InClauseChunks.<String, ReplayDocument>collect(matchable, chunk -> dsl.select(COLUMNS_WITHOUT_LABELS)
+            .from(REPLAYS)
+            .where(REPLAYS.ID.in(chunk))
+            .orderBy(REPLAYS.ID)
+            .fetch()
+            .map(JooqReplayRepository::toReplay));
     }
 
     @Override

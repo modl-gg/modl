@@ -24,6 +24,8 @@ public interface ReplayRepository {
 
     Optional<ReplayDocument> findById(String replayId);
 
+    List<ReplayDocument> findByIds(Collection<String> replayIds);
+
     boolean labelIfUnlabeled(String replayId, List<ReplayLabel> labels);
 
     List<ReplayDocument> findByTargetUuid(String targetUuid, int limit);
@@ -37,6 +39,8 @@ public interface ReplayRepository {
     List<ReplayDocument> findByStorageKeys(Collection<String> storageKeys);
 
     List<ReplayDocument> lockForDeletion(Collection<String> replayIds);
+
+    void lockForShare(String replayId);
 
     long deleteByIds(Collection<String> replayIds);
 }

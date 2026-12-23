@@ -70,7 +70,7 @@ class ReplayUploadContractTest {
             storedBySubmitted.put(SUPPLEMENTARY.repeat(limit + 1), SUPPLEMENTARY.repeat(limit));
             storedBySubmitted.put("1.21\u0000.11", "1.21.11");
             ReplayService service = service(database);
-            JooqReplayRepository repository = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect());
+            JooqReplayRepository repository = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows());
 
             storedBySubmitted.forEach((submitted, stored) -> {
                 String replayId = service.initUpload(server, submitted, FILE_SIZE, null, null).replayId();
@@ -108,7 +108,7 @@ class ReplayUploadContractTest {
             }
             assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(MediaConfirmation.CONFIRMED);
             assertThat(reads.get()).isEqualTo(1);
-            assertThat(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect()).findById(replayId)).get()
+            assertThat(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows()).findById(replayId)).get()
                 .extracting(ReplayDocument::getStatus).isEqualTo(ReplayDocument.STATUS_COMPLETE);
         }
     }
@@ -158,7 +158,7 @@ class ReplayUploadContractTest {
             String replayId = pendingReplay(database);
 
             assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(MediaConfirmation.TRY_AGAIN);
-            assertThat(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect()).findById(replayId)).get()
+            assertThat(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows()).findById(replayId)).get()
                 .extracting(ReplayDocument::getStatus).isEqualTo(ReplayDocument.STATUS_PENDING);
             verifyNoInteractions(deletions);
 
@@ -177,7 +177,7 @@ class ReplayUploadContractTest {
             assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(MediaConfirmation.FILE_INVALID);
             assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(MediaConfirmation.ALREADY_FAILED);
 
-            assertThat(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect()).findById(replayId)).get()
+            assertThat(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows()).findById(replayId)).get()
                 .extracting(ReplayDocument::getStatus).isEqualTo(ReplayDocument.STATUS_FAILED);
             verify(deletions, times(1)).discard(eq(server), anyString());
         }
@@ -189,7 +189,7 @@ class ReplayUploadContractTest {
         ObjectStorage storage = mock(ObjectStorage.class);
         when(storage.presignUpload(anyString(), anyString(), anyLong()))
             .thenReturn(new UploadTarget("/upload", "PUT", Map.of(), SqlTestDatabase.START.plusSeconds(600)));
-        return new ReplayService(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect()), storage, limits,
+        return new ReplayService(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows()), storage, limits,
             database.unitOfWork(), database.clock());
     }
 
@@ -206,7 +206,7 @@ class ReplayUploadContractTest {
 
     private static ReplayConfirmationService confirmations(SqlTestDatabase database, ObjectStorage storage,
                                                            StorageDeletionService deletions, StorageMetadataService metadata) {
-        return new ReplayConfirmationService(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect()), storage, metadata,
+        return new ReplayConfirmationService(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows()), storage, metadata,
             deletions, new ReplayFileValidator(), new MediaValidationGate(), database.unitOfWork(), database.clock());
     }
 

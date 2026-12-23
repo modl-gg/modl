@@ -2,8 +2,10 @@ package gg.modl.backend.media.share;
 
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 public interface ShareableMedia {
     MediaKind kind();
@@ -14,13 +16,33 @@ public interface ShareableMedia {
 
     String publicUrl(String token);
 
-    default Optional<DerivedShareFile> derive(Server server, ShareSubject subject) {
+    void lockForShare(String mediaId);
+
+    default Optional<PublicFile> preparePublicFile(Server server, ShareSubject subject) {
         return Optional.empty();
+    }
+
+    default PublicFileState adoptPublicFile(String mediaId, PublicFile file) {
+        return PublicFileState.IN_PLACE;
+    }
+
+    default Optional<String> releasePublicFile(String mediaId) {
+        return Optional.empty();
+    }
+
+    default List<String> mediaWithPublicFiles(@Nullable String afterId, int limit) {
+        return List.of();
     }
 
     record ShareSubject(String mediaId, String description) {
     }
 
-    record DerivedShareFile(String storageKey, String sha256) {
+    record PublicFile(String storageKey, boolean written) {
+    }
+
+    enum PublicFileState {
+        IN_PLACE,
+        SUPERSEDED,
+        MISSING
     }
 }

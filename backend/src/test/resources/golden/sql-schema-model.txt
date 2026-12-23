@@ -208,8 +208,6 @@ table modl_media_shares
   column revoked_at BIGINT Instant null
   column view_count BIGINT Long not null default 0
   column last_viewed_at BIGINT Instant null
-  column derived_storage_key VARCHAR(512) String null
-  column derived_sha256 VARCHAR(64) String null
   primary key pk_modl_media_shares (id)
   index modl_idx_media_shares_media (kind, media_id, created_at, id)
   unique index modl_uq_media_shares_token_hash (token_hash)
@@ -706,14 +704,14 @@ table modl_voice_clips
   column preserved_at BIGINT Instant null
   column minimized_at BIGINT Instant null
   column validation_lease_expires_at BIGINT Instant null
-  column labels_json CLOB String null
+  column share_storage_key VARCHAR(512) String null
   column created_at BIGINT Instant not null
   primary key pk_modl_voice_clips (id)
-  index modl_idx_voice_clips_preserved (preserved_at, id)
+  index modl_idx_voice_clips_share_storage_key (share_storage_key)
   index modl_idx_voice_clips_status_created (status, created_at, id)
   index modl_idx_voice_clips_storage_key (storage_key)
   index modl_idx_voice_clips_target_created (target_uuid, created_at, id)
-  check (requester_kind in ('CORE', 'BACKEND'))
+  check (voice_plugin in ('SIMPLE_VOICE_CHAT', 'PLASMO_VOICE'))
 table modl_webauthn_challenges
   column id VARCHAR(255) String not null
   column challenge_json CLOB String not null

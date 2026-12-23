@@ -674,6 +674,11 @@ class TicketRepositoryContractTest {
 
             JooqTicketMediaRepository media = new JooqTicketMediaRepository(harness.database().dsl(),
                 harness.database().insertIfAbsent());
+            harness.database().unitOfWork().write(() -> {
+                media.attach(new TicketMedia("A-1", MediaKind.REPLAY, "open-replay", NOW));
+                media.attach(new TicketMedia("A-2", MediaKind.REPLAY, "closed-replay", NOW));
+                media.attach(new TicketMedia("A-3", MediaKind.REPLAY, "draft-replay", NOW));
+            });
             assertEquals(Set.of("open-replay", "draft-replay"), media.findHeldByUnresolvedTicket(MediaKind.REPLAY, replays));
             assertEquals(Map.of("open-replay", Set.of("A-1"), "closed-replay", Set.of("A-2"), "draft-replay", Set.of("A-3")),
                 media.ticketIdsByMediaId(MediaKind.REPLAY, replays));
@@ -694,13 +699,15 @@ class TicketRepositoryContractTest {
                 harness.database().insertIfAbsent());
             harness.database().unitOfWork().write(() -> {
                 media.attach(new TicketMedia("VOICE-1", MediaKind.VOICE, "clip-1", NOW));
+                media.attach(new TicketMedia("REPLAY-1", MediaKind.REPLAY, "replay-1", NOW));
                 media.attach(new TicketMedia("BOTH-1", MediaKind.VOICE, "clip-2", NOW));
                 media.attach(new TicketMedia("BOTH-1", MediaKind.REPLAY, "replay-2", NOW));
             });
 
             assertEquals(Set.of("VOICE-1", "BOTH-1"), found(harness, mediaFilter(List.of(MediaKind.VOICE))));
             assertEquals(Set.of("REPLAY-1", "BOTH-1"), found(harness, mediaFilter(List.of(MediaKind.REPLAY))));
-            assertEquals(Set.of("BOTH-1"), found(harness, mediaFilter(List.of(MediaKind.VOICE, MediaKind.REPLAY))));
+            assertEquals(Set.of("VOICE-1", "REPLAY-1", "BOTH-1"),
+                found(harness, mediaFilter(List.of(MediaKind.VOICE, MediaKind.REPLAY))));
             assertEquals(Set.of("VOICE-1", "REPLAY-1", "BOTH-1", "NONE-1"), found(harness, mediaFilter(List.of())));
         }
     }

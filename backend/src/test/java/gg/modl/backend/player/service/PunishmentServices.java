@@ -1,6 +1,5 @@
 package gg.modl.backend.player.service;
 
-import gg.modl.backend.voice.repository.JooqVoiceExemptionRepository;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -104,8 +103,7 @@ public record PunishmentServices(
                 mock(IpLookupService.class), mock(AddressForwardingMonitor.class)),
             lifecycle,
             presence,
-            new PlayerNotificationLinks(mock(PublicUrls.class)),
-            new JooqVoiceExemptionRepository(database.dsl()));
+            new PlayerNotificationLinks(mock(PublicUrls.class)));
         return new PunishmentServices(store, statusCalculator, issuers, realtime, lifecycle, mutations, logins,
             muteChannelRules);
     }

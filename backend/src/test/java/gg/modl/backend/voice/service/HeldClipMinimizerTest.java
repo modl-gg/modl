@@ -2,7 +2,6 @@ package gg.modl.backend.voice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -13,6 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.media.MediaStatus;
+import gg.modl.backend.media.capture.CaptureRequesterKind;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.storage.ObjectStorage;
@@ -28,18 +28,19 @@ import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipReason;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.data.VoicePluginName;
-import gg.modl.backend.voice.data.VoiceRequesterKind;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
+import gg.modl.backend.voice.repository.VoiceArchiveSwap;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
 import java.io.ByteArrayInputStream;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class HeldClipMinimizerTest {
     private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
-    private static final String SOURCE_KEY = "modl_instance/voice-clips/clip.modlvoice";
+    private static final String SOURCE_KEY = "modl_instance/voice/clip.modlvoice";
 
     private final Server server = TestServers.server("server", "owner@example.com");
     private final byte[] archive = VoiceTestClips.twoSpeakers();
@@ -56,20 +57,21 @@ class HeldClipMinimizerTest {
         StorageMetadataService metadata = mock(StorageMetadataService.class);
         when(metadata.confirmUpload(any(), anyString(), anyLong(), anyString())).thenReturn(UploadConfirmation.RECORDED);
         deletions = mock(StorageDeletionService.class);
-        when(clips.speakers("clip")).thenReturn(List.of(new VoiceClipSpeaker(0, VoiceTestClips.TARGET, VoiceSpeakerRole.TARGET, 500),
-            new VoiceClipSpeaker(1, VoiceTestClips.REPORTER, VoiceSpeakerRole.REPORTER, 400)));
-        when(clips.swapToMinimized(eq("clip"), eq(SOURCE_KEY), anyString(), anyLong(), anyString(), anyInt(), any(), any()))
-            .thenReturn(true);
-        minimizer = new HeldClipMinimizer(clips, storage, mock(StorageLimitPolicy.class), metadata, deletions,
-            new ImmediateUnitOfWork(), new MutableClock(NOW));
+        when(clips.swapArchive(any())).thenReturn(true);
+        VoiceClipRewriter rewriter = new VoiceClipRewriter(clips, storage, mock(StorageLimitPolicy.class), metadata, deletions,
+            new ImmediateUnitOfWork());
+        minimizer = new HeldClipMinimizer(rewriter, new MutableClock(NOW));
     }
 
     @Test
     void aHeldClipIsRewrittenToTheTargetTrackAndTheOldFileIsDeleted() {
         assertThat(minimizer.minimize(server, clip().build())).isTrue();
 
-        verify(clips).swapToMinimized(eq("clip"), eq(SOURCE_KEY), anyString(), anyLong(), anyString(), anyInt(),
-            eq(new VoiceClipSpeaker(0, VoiceTestClips.TARGET, VoiceSpeakerRole.TARGET, 500)), eq(NOW));
+        ArgumentCaptor<VoiceArchiveSwap> swap = ArgumentCaptor.forClass(VoiceArchiveSwap.class);
+        verify(clips).swapArchive(swap.capture());
+        assertThat(swap.getValue().expectedStorageKey()).isEqualTo(SOURCE_KEY);
+        assertThat(swap.getValue().minimizedAt()).isEqualTo(NOW);
+        assertThat(swap.getValue().speakers()).containsExactly(new VoiceClipSpeaker(0, VoiceTestClips.TARGET, VoiceSpeakerRole.TARGET, 500));
         verify(deletions).delete(server, List.of(SOURCE_KEY));
     }
 
@@ -79,7 +81,7 @@ class HeldClipMinimizerTest {
             .isFalse();
 
         verifyNoInteractions(storage, deletions);
-        verify(clips, never()).swapToMinimized(any(), any(), any(), anyLong(), any(), anyInt(), any(), any());
+        verify(clips, never()).swapArchive(any());
     }
 
     @Test
@@ -87,6 +89,16 @@ class HeldClipMinimizerTest {
         assertThat(minimizer.minimize(server, clip().minimizedAt(NOW).build())).isFalse();
 
         verifyNoInteractions(storage);
+    }
+
+    @Test
+    void aClipThatChangedMeanwhileKeepsItsFileAndTheNewOneIsDiscarded() {
+        when(clips.swapArchive(any())).thenReturn(false);
+
+        assertThat(minimizer.minimize(server, clip().build())).isFalse();
+
+        verify(deletions, never()).delete(server, List.of(SOURCE_KEY));
+        verify(deletions).discard(eq(server), anyString());
     }
 
     private VoiceClip.VoiceClipBuilder clip() {
@@ -101,7 +113,7 @@ class HeldClipMinimizerTest {
             .status(MediaStatus.COMPLETE)
             .uploaderScope(ServerKeyScope.FULL)
             .reason(VoiceClipReason.REPORT)
-            .requesterKind(VoiceRequesterKind.CORE)
+            .requesterKind(CaptureRequesterKind.CORE)
             .voicePlugin(VoicePluginName.SIMPLE_VOICE_CHAT)
             .createdAt(NOW);
     }

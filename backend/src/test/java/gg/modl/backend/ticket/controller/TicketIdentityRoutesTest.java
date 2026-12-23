@@ -1,6 +1,5 @@
 package gg.modl.backend.ticket.controller;
 
-import gg.modl.backend.media.attach.MediaAttachRule;
 import static gg.modl.backend.ticket.TicketHarness.ACCESS_KEY;
 import static gg.modl.backend.ticket.TicketHarness.NOW;
 import static gg.modl.backend.ticket.TicketHarness.ticket;
@@ -309,8 +308,8 @@ class TicketIdentityRoutesTest {
                 new PublicTicketController(harness.ticketService(), harness.replyService(), access, verification, realtime,
                     new ClientIpResolver()),
                 new PublicAppealController(appeals, access, verification, realtime, new ClientIpResolver()),
-                new MinecraftTicketsController(minecraft, new MemberRequestPolicy(new MediaAttachRule(List.of()))),
-                new MinecraftTicketsV3Controller(minecraft, new MemberRequestPolicy(new MediaAttachRule(List.of()))),
+                new MinecraftTicketsController(minecraft, new MemberRequestPolicy()),
+                new MinecraftTicketsV3Controller(minecraft, new MemberRequestPolicy()),
                 new MinecraftReportsController(minecraft),
                 new MinecraftReportsV3Controller(minecraft))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()), new ProtoValidationAdvice())

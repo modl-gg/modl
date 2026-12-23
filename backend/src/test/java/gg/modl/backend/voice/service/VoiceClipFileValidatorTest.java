@@ -1,8 +1,12 @@
 package gg.modl.backend.voice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import gg.modl.backend.media.MediaStatus;
+import gg.modl.backend.media.capture.CaptureRequesterKind;
 import gg.modl.backend.media.upload.MediaFileCheck;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.voice.VoiceTestClips;
@@ -10,19 +14,26 @@ import gg.modl.backend.voice.data.ValidatedVoiceClip;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipReason;
 import gg.modl.backend.voice.data.VoicePluginName;
-import gg.modl.backend.voice.data.VoiceRequesterKind;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
 
 class VoiceClipFileValidatorTest {
-    private final VoiceClipFileValidator validator = new VoiceClipFileValidator();
+    private final VoicePlayerNames names = names();
+    private final VoiceClipFileValidator validator = new VoiceClipFileValidator(names);
+
+    private static VoicePlayerNames names() {
+        VoicePlayerNames names = mock(VoicePlayerNames.class);
+        when(names.namesOf(anyCollection())).thenReturn(Map.of(VoiceTestClips.TARGET, "Target"));
+        return names;
+    }
 
     @Test
     void aWellFormedClipOfTheTargetIsAcceptedWithItsSpeakers() throws IOException {
@@ -36,6 +47,7 @@ class VoiceClipFileValidatorTest {
         assertThat(validated.speakers()).extracting(speaker -> speaker.role())
             .containsExactly(VoiceSpeakerRole.TARGET, VoiceSpeakerRole.REPORTER);
         assertThat(validated.speakers().get(1).speakerUuid()).isEqualTo(VoiceTestClips.REPORTER);
+        assertThat(validated.targetName()).isEqualTo("Target");
     }
 
     @Test
@@ -99,7 +111,7 @@ class VoiceClipFileValidatorTest {
             .status(MediaStatus.PENDING)
             .uploaderScope(ServerKeyScope.FULL)
             .reason(VoiceClipReason.REPORT)
-            .requesterKind(VoiceRequesterKind.CORE)
+            .requesterKind(CaptureRequesterKind.CORE)
             .voicePlugin(VoicePluginName.SIMPLE_VOICE_CHAT)
             .createdAt(Instant.EPOCH)
             .build();

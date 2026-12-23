@@ -1,9 +1,11 @@
 package gg.modl.backend.instance;
 
+import gg.modl.backend.ai.model.AiConnectionState;
+import gg.modl.backend.ai.model.AiConnections;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.DataRetentionSettings;
+import gg.modl.backend.settings.service.AIModerationSettingsService;
 import gg.modl.backend.settings.service.DataRetentionSettingsService;
-import gg.modl.backend.transcription.provider.TranscriptionProviderDefinition;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
 import gg.modl.backend.voice.settings.VoiceChatSettings;
 import gg.modl.backend.voice.settings.VoiceChatSettingsService;
@@ -18,15 +20,26 @@ public class ModerationProcessingFacts {
     private final VoiceChatSettingsService voiceChat;
     private final DataRetentionSettingsService dataRetention;
     private final TranscriptionSettingsService transcription;
+    private final AiConnections aiConnections;
+    private final AIModerationSettingsService aiModeration;
 
     public Facts of(Server server) {
         VoiceChatSettings voice = voiceChat.view().data();
         DataRetentionSettings retention = dataRetention.getDataRetentionSettings(server);
-        TranscriptionProviderDefinition provider = transcription.state().provider();
-        String transcriptionProvider = provider == null ? null : provider.displayName();
+        String transcriptionProvider = voice.processingActive()
+            ? transcription.usable().map(connection -> connection.provider().displayName()).orElse(null)
+            : null;
         return new Facts(voice.processingActive(), voice.windowSeconds(), retention.getVoiceClipDays(),
             retention.getVoiceLogDays(), retention.getChatLogDays(), voice.contextSpeakers(), voice.privacyContact(),
-            transcriptionProvider);
+            transcriptionProvider, analysisProvider(server));
+    }
+
+    private @Nullable String analysisProvider(Server server) {
+        if (!aiModeration.getAIModerationSettings(server).isEnableAIReview()) {
+            return null;
+        }
+        AiConnectionState state = aiConnections.state();
+        return state.ready().isPresent() && state.provider() != null ? state.provider().displayName() : null;
     }
 
     public record Facts(
@@ -37,7 +50,8 @@ public class ModerationProcessingFacts {
         int chatLogDays,
         VoiceContextSpeakers voiceContext,
         String privacyContact,
-        @Nullable String transcriptionProvider
+        @Nullable String transcriptionProvider,
+        @Nullable String analysisProvider
     ) {
     }
 }

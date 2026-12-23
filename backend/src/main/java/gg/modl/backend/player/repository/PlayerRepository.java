@@ -14,6 +14,8 @@ import java.util.Set;
 public interface PlayerRepository {
     Optional<Player> findByMinecraftUuid(String uuid, PlayerParts... parts);
 
+    Optional<LoginIdentity> findLoginIdentity(String minecraftUuid);
+
     List<Player> findByMinecraftUuids(Collection<String> uuids, PlayerParts... parts);
 
     List<Player> findByIds(Collection<String> playerIds, PlayerParts... parts);
