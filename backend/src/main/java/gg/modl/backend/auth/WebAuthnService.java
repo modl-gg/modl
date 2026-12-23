@@ -36,7 +36,6 @@ import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ExternalServiceException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
-import gg.modl.backend.infrastructure.exception.UnauthorizedException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.auth.data.WebAuthnChallenge;
 import gg.modl.backend.auth.data.WebAuthnCredential;
@@ -213,7 +212,7 @@ public class WebAuthnService {
 
         String normalizedEmail = normalizeEmail(email);
         if (!normalizedEmail.equals(challenge.getEmail())) {
-            throw new ValidationException("Email mismatch");
+            throw AuthFailures.passkeyRegistrationFailed();
         }
 
         PublicKeyCredentialCreationOptions options = storedRegistrationOptions(challenge);
@@ -227,7 +226,8 @@ public class WebAuthnService {
                     .build()
             );
         } catch (RegistrationFailedException e) {
-            throw new ValidationException("Registration verification failed: " + e.getMessage(), e);
+            log.debug("Passkey registration was not verified: {}", e.getMessage());
+            throw AuthFailures.passkeyRegistrationFailed();
         }
 
         Instant now = clock.instant();
@@ -302,34 +302,33 @@ public class WebAuthnService {
                     .build()
             );
         } catch (AssertionFailedException e) {
-            throw new UnauthorizedException("Authentication verification failed: " + e.getMessage(), e);
+            log.debug("Passkey assertion was not verified: {}", e.getMessage());
+            throw AuthFailures.passkeyVerificationFailed();
         }
 
         if (!result.isSuccess()) {
-            throw new UnauthorizedException("Authentication failed");
+            throw AuthFailures.passkeyVerificationFailed();
         }
 
         if (!result.isSignatureCounterValid()) {
             log.warn("WebAuthn signature counter invalid for credential {}: possible cloned authenticator",
                 result.getCredential().getCredentialId().getBase64Url());
-            throw new UnauthorizedException("Authentication failed: possible cloned authenticator");
+            throw AuthFailures.passkeyVerificationFailed();
         }
 
         String email = challenge.getEmail();
         if (email == null || email.isBlank()) {
             ByteArray userHandle = result.getCredential().getUserHandle();
             if (userHandle == null) {
-                throw new ResourceNotFoundException("Could not determine user identity");
+                throw AuthFailures.passkeyNotRecognized();
             }
-            WebAuthnCredential cred = credentialRepository.findByUserHandle(userHandle.getBase64Url()).orElse(null);
-            if (cred == null) {
-                throw new ResourceNotFoundException("Could not determine user identity");
-            }
-            email = cred.getEmail();
+            email = credentialRepository.findByUserHandle(userHandle.getBase64Url())
+                .orElseThrow(AuthFailures::passkeyNotRecognized)
+                .getEmail();
         }
 
         if (!isAuthorized.test(email)) {
-            throw new ValidationException("Not authorized");
+            throw AuthFailures.passkeyAccountNotAuthorized();
         }
         if (pendingAccount != null
             && !Objects.equals(EmailAddressUtil.normalize(pendingAccount), EmailAddressUtil.normalize(email))) {
@@ -339,7 +338,7 @@ public class WebAuthnService {
         String credentialId = result.getCredential().getCredentialId().getBase64Url();
         boolean updated = credentialRepository.updateUsage(credentialId, result.getSignatureCount(), clock.instant());
         if (!updated) {
-            throw new UnauthorizedException("Authentication failed: credential not found");
+            throw AuthFailures.passkeyNotRecognized();
         }
 
         return email;

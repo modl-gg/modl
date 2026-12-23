@@ -12,7 +12,6 @@ import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.email.EmailHTMLTemplate;
 import gg.modl.backend.email.EmailService;
 import gg.modl.backend.infrastructure.exception.ConflictException;
-import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.InstanceService;
@@ -23,12 +22,10 @@ import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.service.StaffProfileService;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class EmailChangeService {
     private final PermissionService permissionService;
     private final AuthService authService;
@@ -57,12 +54,12 @@ public class EmailChangeService {
         boolean isSuperAdmin = permissionService.isSuperAdmin(server, currentEmail);
         String normalizedNewEmail = validateTarget(server, currentEmail, newEmail, isSuperAdmin);
         if (!authService.matchesCode(normalizedNewEmail, code)) {
-            throw invalidNewAddressCode();
+            throw AuthFailures.loginCodeInvalid();
         }
         reauthentication.requireForEmailChange(server, session, proof, client);
 
         if (!authService.verifyCode(server, normalizedNewEmail, code)) {
-            throw invalidNewAddressCode();
+            throw AuthFailures.loginCodeInvalid();
         }
 
         IssuedSession newSession = unitOfWork.write(
@@ -77,7 +74,7 @@ public class EmailChangeService {
         String currentEmail = session.getEmail();
         Optional<Staff> staff = staffProfileService.applyStaffEmailChange(server, currentEmail, newEmail);
         if (staff.isEmpty() && !isSuperAdmin) {
-            throw new ResourceNotFoundException("Staff member not found");
+            throw AuthFailures.staffNotFound();
         }
         accountOffboarding.transferIdentity(server, currentEmail, newEmail);
         IssuedSession newSession = signInCompletion.continueAfterIdentityMove(server, session, newEmail, client);
@@ -105,16 +102,8 @@ public class EmailChangeService {
         return normalizedNewEmail;
     }
 
-    private static ValidationException invalidNewAddressCode() {
-        return new ValidationException("Invalid or expired verification code.");
-    }
-
     private void notifyPreviousAddress(Server server, String previousEmail, String newEmail) {
-        try {
-            emailService.send(previousEmail,
-                EmailHTMLTemplate.EMAIL_CHANGED_NOTICE.build(server.getServerName(), EmailAddressUtil.mask(newEmail)));
-        } catch (Exception e) {
-            log.warn("Failed to send email-change notice to the previous address", e);
-        }
+        emailService.send(previousEmail,
+            EmailHTMLTemplate.EMAIL_CHANGED_NOTICE.build(server.getServerName(), EmailAddressUtil.mask(newEmail)));
     }
 }

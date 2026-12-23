@@ -1,6 +1,6 @@
 package gg.modl.backend.staff.controller;
 
-import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.service.MinecraftIssuer;
@@ -33,8 +33,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(RESTMappingV1.MINECRAFT_STAFF)
 @RequiredArgsConstructor
 public class MinecraftStaffController {
-    private static final String STAFF_NOT_FOUND = "Staff member not found";
-
     private final MinecraftStaffService staffService;
     private final RoleAuthorization roleAuthorization;
 
@@ -71,7 +69,7 @@ public class MinecraftStaffController {
             MinecraftIssuer.of(request.issuerId(), request.console()));
 
         if (!staffService.updateMinecraftStaffRole(server, id, request.role(), performer)) {
-            throw new ResourceNotFoundException(STAFF_NOT_FOUND);
+            throw AuthFailures.staffNotFound();
         }
 
         return ResponseEntity.ok(Map.of(
@@ -88,7 +86,7 @@ public class MinecraftStaffController {
         Server server = RequestUtil.getRequestServer(httpRequest);
 
         if (!staffService.markStaffDisconnected(server, request.minecraftUuid())) {
-            throw new ResourceNotFoundException(STAFF_NOT_FOUND);
+            throw AuthFailures.staffNotFound();
         }
 
         return ResponseEntity.ok(Map.of(

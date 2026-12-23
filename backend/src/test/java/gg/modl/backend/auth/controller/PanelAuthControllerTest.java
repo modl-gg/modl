@@ -197,7 +197,7 @@ class PanelAuthControllerTest {
 
         ResourceNotFoundException missing = assertThrows(ResourceNotFoundException.class,
             () -> controller.updateProfile(request, PanelUpdateProfileRequest.getDefaultInstance()));
-        assertEquals("NOT_FOUND", missing.getMachineCode());
+        assertEquals("STAFF_NOT_FOUND", missing.getMachineCode());
     }
 
     @Test

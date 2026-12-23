@@ -35,6 +35,14 @@ public final class AuthFailures {
     public static final String PASSKEY_OTHER_ACCOUNT = "PASSKEY_OTHER_ACCOUNT";
     public static final String OWNER_EMAIL_MANAGED_BY_CONFIG = "OWNER_EMAIL_MANAGED_BY_CONFIG";
     public static final String PASSKEY_ADDRESS_UNSUPPORTED = "PASSKEY_ADDRESS_UNSUPPORTED";
+    public static final String PASSKEY_VERIFICATION_FAILED = "PASSKEY_VERIFICATION_FAILED";
+    public static final String PASSKEY_REGISTRATION_FAILED = "PASSKEY_REGISTRATION_FAILED";
+    public static final String PASSKEY_NOT_RECOGNIZED = "PASSKEY_NOT_RECOGNIZED";
+    public static final String PASSKEY_ACCOUNT_NOT_AUTHORIZED = "PASSKEY_ACCOUNT_NOT_AUTHORIZED";
+    public static final String STAFF_NOT_FOUND = "STAFF_NOT_FOUND";
+    public static final String STAFF_NOT_FOUND_MESSAGE = "Staff member not found";
+    public static final String LOGIN_LINK_INVALID = "LOGIN_LINK_INVALID";
+    public static final String TWO_FACTOR_LINK_INVALID = "TWO_FACTOR_LINK_INVALID";
 
     private static final Duration HASHING_RETRY_AFTER = Duration.ofSeconds(2);
 
@@ -121,7 +129,16 @@ public final class AuthFailures {
     }
 
     public static ResourceNotFoundException staffNotFound() {
-        return new ResourceNotFoundException("Staff member not found");
+        return new ResourceNotFoundException(STAFF_NOT_FOUND_MESSAGE, STAFF_NOT_FOUND);
+    }
+
+    public static UnauthorizedException loginLinkInvalid() {
+        return new UnauthorizedException("The login link is invalid or has expired", LOGIN_LINK_INVALID);
+    }
+
+    public static ResourceNotFoundException twoFactorLinkInvalid() {
+        return new ResourceNotFoundException(
+            "This verification link is invalid, expired, already used, or belongs to another staff account", TWO_FACTOR_LINK_INVALID);
     }
 
     public static ValidationException loginCodeInvalid() {
@@ -143,6 +160,22 @@ public final class AuthFailures {
 
     public static ConflictException passkeyLimitReached(int limit) {
         return new ConflictException("An account can have at most " + limit + " passkeys; remove one first", PASSKEY_LIMIT_REACHED);
+    }
+
+    public static UnauthorizedException passkeyVerificationFailed() {
+        return new UnauthorizedException("The passkey could not be verified", PASSKEY_VERIFICATION_FAILED);
+    }
+
+    public static ValidationException passkeyRegistrationFailed() {
+        return new ValidationException("The passkey could not be registered", PASSKEY_REGISTRATION_FAILED);
+    }
+
+    public static UnauthorizedException passkeyNotRecognized() {
+        return new UnauthorizedException("This passkey is not registered on this panel", PASSKEY_NOT_RECOGNIZED);
+    }
+
+    public static ForbiddenException passkeyAccountNotAuthorized() {
+        return new ForbiddenException("The account of this passkey has no access to the panel", PASSKEY_ACCOUNT_NOT_AUTHORIZED);
     }
 
     public static ConflictException passkeyAddressUnsupported() {

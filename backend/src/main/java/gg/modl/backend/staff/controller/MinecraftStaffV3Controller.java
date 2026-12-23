@@ -3,6 +3,7 @@ package gg.modl.backend.staff.controller;
 import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.error;
 import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.optionalString;
 
+import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
@@ -107,6 +108,6 @@ public class MinecraftStaffV3Controller {
     }
 
     private static ResponseEntity<ApiError> staffMemberNotFound() {
-        return error(HttpStatus.NOT_FOUND, "NOT_FOUND", "Staff member not found");
+        return error(HttpStatus.NOT_FOUND, AuthFailures.STAFF_NOT_FOUND, AuthFailures.STAFF_NOT_FOUND_MESSAGE);
     }
 }
