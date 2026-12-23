@@ -17,6 +17,7 @@ final class RealtimeEventMappers {
         return toSyncData(SyncData.newBuilder()
             .addAllPendingPunishments(event.getPendingList())
             .addAllRecentlyModifiedPunishments(event.getModifiedList())
+            .addAllInForce(event.getInForceList())
             .build());
     }
 

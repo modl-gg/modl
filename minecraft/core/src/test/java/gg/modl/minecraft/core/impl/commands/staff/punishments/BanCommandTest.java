@@ -14,6 +14,7 @@ import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.command.PlayerTargets;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.player.PlayerLookupService;
 import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.staff.action.StaffActionGate;
@@ -67,7 +68,7 @@ class BanCommandTest {
     private static void banFromConsole(Account target, List<PunishmentCreateRequest> requests,
                                        FakeCommandActor console, String command) {
         FakePlatform platform = new FakePlatform();
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         MapLocaleManager localeManager = new MapLocaleManager()
                 .put("config.default_reason", "No reason")
                 .put("general.punishment_issued", "Issued {type} on {target}")

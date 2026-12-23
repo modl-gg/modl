@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.support.TestPluginServices;
 import org.junit.jupiter.api.Test;
@@ -74,7 +75,7 @@ class DateFormatterTest {
     @Test
     void menuDatesUseTheFormatterOfTheLocale() {
         LocaleManager locale = new LocaleManager();
-        TestPluginServices.install(new Cache(new CachedProfileRegistry()), locale);
+        TestPluginServices.install(new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), locale);
         DateFormatter formatter = DateFormatter.configured("yyyy-MM-dd HH:mm z", "UTC", logger);
         locale.applyDateFormat(formatter);
 

@@ -353,6 +353,7 @@ public final class PlayerProtoMapper {
             .attachedTicketIds(new ArrayList<>(proto.getAttachedTicketIdsList()))
             .dataMap(data)
             .channels(muteSlots(proto.getChannelsList()))
+            .voiceChoice(proto.hasVoiceMute() ? proto.getVoiceMute() : null)
             .build();
         if (proto.hasExpires()) data.put("duration", durationUntil(proto.getExpires(), punishment.getDurationStart()));
         return punishment;
@@ -386,6 +387,7 @@ public final class PlayerProtoMapper {
             .attachedTicketIds(new ArrayList<>(proto.getAttachedTicketIdsList()))
             .dataMap(data)
             .channels(muteSlots(proto.getChannelsList()))
+            .voiceChoice(proto.hasVoiceMute() ? proto.getVoiceMute() : null)
             .build();
     }
 

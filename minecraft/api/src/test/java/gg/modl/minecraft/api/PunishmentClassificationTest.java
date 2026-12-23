@@ -70,7 +70,7 @@ class PunishmentClassificationTest {
     }
 
     private static SimplePunishment simple(String type, @Nullable String category, int ordinal) {
-        return new SimplePunishment(type, category, null, "", "P", null, null, null, true, ordinal, false);
+        return new SimplePunishment(type, category, null, "", "P", null, null, null, true, ordinal, false, true, false);
     }
 
     private static Punishment named(String typeName, int ordinal) {

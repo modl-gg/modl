@@ -3,12 +3,11 @@ package gg.modl.minecraft.core.impl.menus.util;
 import dev.simplix.cirrus.item.CirrusItem;
 import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.Punishment;
-import gg.modl.minecraft.api.VoiceScope;
-import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.staff.action.StaffRequirement;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.support.TestPluginServices;
@@ -31,7 +30,7 @@ class PunishmentModifyItemFactoryTest {
     private static final long ONE_HOUR = 3_600_000L;
     private static final String CHANGE_DURATION = "changeDuration";
 
-    private final Cache cache = new Cache(new CachedProfileRegistry());
+    private final Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
     private PluginServices services;
 
     @BeforeEach
@@ -88,17 +87,17 @@ class PunishmentModifyItemFactoryTest {
         Punishment ban = Punishment.builder().id("BAN00001").typeOrdinal(2).started(Instant.now()).build();
 
         assertEquals("toggleStatWipe",
-                itemAt(ban, only(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS), MenuSlots.MODIFY_STAT_WIPE).actionHandler());
+                itemAt(ban, only(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS), MenuSlots.MODIFY_FIRST_TYPE_OPTION).actionHandler());
         assertEquals("toggleAltBlock",
-                itemAt(ban, only(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS), MenuSlots.MODIFY_ALT_BLOCK).actionHandler());
+                itemAt(ban, only(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS), MenuSlots.MODIFY_SECOND_TYPE_OPTION).actionHandler());
     }
 
     @Test
     void banTogglesAreLockedWithoutTheOptionsRequirement() {
         Punishment ban = Punishment.builder().id("BAN00001").typeOrdinal(2).started(Instant.now()).build();
 
-        assertEquals("noAction", itemAt(ban, only(), MenuSlots.MODIFY_STAT_WIPE).actionHandler());
-        assertEquals("noAction", itemAt(ban, only(), MenuSlots.MODIFY_ALT_BLOCK).actionHandler());
+        assertEquals("noAction", itemAt(ban, only(), MenuSlots.MODIFY_FIRST_TYPE_OPTION).actionHandler());
+        assertEquals("noAction", itemAt(ban, only(), MenuSlots.MODIFY_SECOND_TYPE_OPTION).actionHandler());
     }
 
     @Test
@@ -108,40 +107,31 @@ class PunishmentModifyItemFactoryTest {
                 .map(item -> item.slot())
                 .collect(Collectors.toList());
 
-        assertFalse(slots.contains(MenuSlots.MODIFY_STAT_WIPE));
-        assertFalse(slots.contains(MenuSlots.MODIFY_ALT_BLOCK));
+        assertFalse(slots.contains(MenuSlots.MODIFY_FIRST_TYPE_OPTION));
+        assertFalse(slots.contains(MenuSlots.MODIFY_SECOND_TYPE_OPTION));
     }
 
     @Test
-    void aMuteWhoseTypeOffersVoiceShowsTheVoiceToggleInItsCurrentState() {
-        cache.replacePunishmentTypes(Collections.singletonList(muteType(VoiceScope.CHAT_AND_VOICE)));
-        Punishment voiceMuted = Punishment.builder().id("MUTE0001").typeOrdinal(1).started(Instant.now())
-                .channels(Arrays.asList(MuteSlot.CHAT, MuteSlot.VOICE)).build();
+    void aMuteShowsTheVoiceToggleInTheStaffChoiceEvenWhenVoiceIsNotEnforced() {
+        Punishment chatOnlyForNow = Punishment.builder().id("MUTE0001").typeOrdinal(1).started(Instant.now())
+                .channels(Collections.singletonList(MuteSlot.CHAT)).voiceChoice(true).build();
 
-        CirrusItem toggle = itemAt(voiceMuted, only(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS), MenuSlots.MODIFY_VOICE_MUTE);
+        CirrusItem toggle = itemAt(chatOnlyForNow, only(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS),
+                MenuSlots.MODIFY_FIRST_TYPE_OPTION);
 
         assertEquals("toggleVoiceMute", toggle.actionHandler());
         assertTrue(loreContains(toggle, PluginServices.locale().text("menus.modify_punishment.voice_mute.disable_lore").legacyText()));
-        assertEquals("noAction", itemAt(voiceMuted, only(), MenuSlots.MODIFY_VOICE_MUTE).actionHandler());
+        assertEquals("noAction", itemAt(chatOnlyForNow, only(), MenuSlots.MODIFY_FIRST_TYPE_OPTION).actionHandler());
     }
 
     @Test
-    void aMuteWhoseTypeIsVoiceOnlyOrUnknownHasNoVoiceToggle() {
-        for (VoiceScope scope : new VoiceScope[]{VoiceScope.VOICE, VoiceScope.UNKNOWN}) {
-            cache.replacePunishmentTypes(Collections.singletonList(muteType(scope)));
+    void aMuteWithoutAVoiceChoiceHasNoVoiceToggle() {
+        List<String> handlers = new PunishmentModifyItemFactory(oneHour())
+                .itemsFor(only(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS)).stream()
+                .map(CirrusItem::actionHandler)
+                .collect(Collectors.toList());
 
-            List<String> handlers = new PunishmentModifyItemFactory(oneHour())
-                    .itemsFor(only(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS)).stream()
-                    .map(CirrusItem::actionHandler)
-                    .collect(Collectors.toList());
-
-            assertFalse(handlers.contains("toggleVoiceMute"), scope.name());
-        }
-    }
-
-    private static PunishmentTypesResponse.PunishmentTypeData muteType(VoiceScope scope) {
-        return new PunishmentTypesResponse.PunishmentTypeData("Manual Mute", "ADMINISTRATIVE", "", "", null, null, null,
-                null, null, null, null, null, 1, 1, false, scope);
+        assertFalse(handlers.contains("toggleVoiceMute"));
     }
 
     private static CirrusItem durationItem(Punishment punishment, Predicate<StaffRequirement> allows) {

@@ -152,7 +152,7 @@ class LoginCheckTest {
 
     private static SimplePunishment punishment(String category) {
         return new SimplePunishment(category, category, null, "Rule violation", category + "-1",
-                null, null, null, true, 1, false);
+                null, null, null, true, 1, false, true, false);
     }
 
     private static final class RecordingClient extends FakeModlHttpClient {

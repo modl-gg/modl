@@ -13,6 +13,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeCirrusPlayerWrapper;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -48,7 +49,7 @@ class StaffListMenuAsyncLoadTest {
 
     @Test
     void onlinePlayersDataFutureWaitsForOnlineAndReportsBeforeCompleting() {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         cache.cacheStaffPermissions(VIEWER, "Staff", "staff-1", "Admin", null,
                 Collections.singletonList(Permissions.TICKET_VIEW_ALL));
         Platform platform = platform(cache);
@@ -79,7 +80,7 @@ class StaffListMenuAsyncLoadTest {
 
     @Test
     void staffReportsDataFutureCompletesNormallyEvenOnUnsuccessfulResponse() {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         Platform platform = platform(cache);
         CompletableFuture<ReportsResponse> reports = new CompletableFuture<>();
 
@@ -100,7 +101,7 @@ class StaffListMenuAsyncLoadTest {
 
     @Test
     void recentPunishmentsDataFutureCompletesAfterFetch() {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         Platform platform = platform(cache);
         CompletableFuture<RecentPunishmentsResponse> punishments = new CompletableFuture<>();
 
@@ -120,7 +121,7 @@ class StaffListMenuAsyncLoadTest {
 
     @Test
     void ticketsDataFutureCompletesAfterFetch() {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         Platform platform = platform(cache);
         CompletableFuture<TicketsResponse> tickets = new CompletableFuture<>();
 
@@ -140,7 +141,7 @@ class StaffListMenuAsyncLoadTest {
 
     @Test
     void roleListDataFutureCompletesAfterFetchWithPermission() {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         cache.cacheStaffPermissions(VIEWER, "Staff", "staff-1", "Admin", null,
                 Collections.singletonList(Permissions.STAFF_MANAGE_ROLES));
         Platform platform = platform(cache);
@@ -162,7 +163,7 @@ class StaffListMenuAsyncLoadTest {
 
     @Test
     void roleListWithoutPermissionHasCompletedDataFuture() {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         Platform platform = platform(cache);
 
         RoleListMenu menu = new RoleListMenu(platform, new FakeModlHttpClient(), VIEWER, "Staff",
@@ -210,7 +211,7 @@ class StaffListMenuAsyncLoadTest {
     }
 
     private FakePlatform staffManagerPlatform(String... extraPermissions) {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         List<String> permissions = new ArrayList<>(Arrays.asList(extraPermissions));
         permissions.add(Permissions.STAFF_MANAGE_MEMBERS);
         cache.cacheStaffPermissions(VIEWER, "Staff", "staff-1", "Admin", null, permissions);

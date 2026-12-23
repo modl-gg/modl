@@ -33,10 +33,6 @@ public class SyncResponse {
         private String minecraftUuid, username;
         private @Nullable SimplePunishment ban, mute, voiceMute;
 
-        public InForce(String minecraftUuid, String username, @Nullable SimplePunishment ban, @Nullable SimplePunishment mute) {
-            this(minecraftUuid, username, ban, mute, null);
-        }
-
         public @Nullable SimplePunishment chatMute() {
             return mute != null && mute.mutesChat() ? mute : null;
         }

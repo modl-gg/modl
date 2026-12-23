@@ -157,6 +157,10 @@ class PunishmentExecutor {
     }
 
     private boolean executeMute(UUID uuid, String username, SimplePunishment punishment) {
+        if (!punishment.mutesChat() && !punishment.mutesVoice()) {
+            announce(username, punishment);
+            return true;
+        }
         try {
             CachedProfile profile = cache.getPlayerProfile(uuid);
             if (profile != null) profile.mutes().apply(punishment);

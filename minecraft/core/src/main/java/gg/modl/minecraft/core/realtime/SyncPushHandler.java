@@ -117,6 +117,7 @@ public final class SyncPushHandler implements RealtimeInbound, ConnectionListene
         for (SyncResponse.PendingPunishment pending : data.getPendingPunishments()) {
             syncService.applyPendingPunishment(pending);
         }
+        if (data.getInForce() != null && !data.getInForce().isEmpty()) syncService.applyInForce(data.getInForce());
     }
 
     private void applyPlayerNotificationPush(PlayerNotificationPushEvent event) {

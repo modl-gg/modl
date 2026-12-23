@@ -13,6 +13,7 @@ import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.config.ConfigManager.StaffChatConfig;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.service.ChatCommandLogPolicy;
@@ -51,7 +52,7 @@ class ChatServiceTest {
     private final UUID player = UUID.randomUUID();
     private final ChatSender sender = connected(player);
     private final FakePlatform platform = new FakePlatform();
-    private final CachedProfileRegistry registry = new CachedProfileRegistry();
+    private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
     private final Cache cache = new Cache(registry);
     private final MapLocaleManager locale = new MapLocaleManager().withFallback(path -> path);
     private final ChatMessageCache chatMessages = new ChatMessageCache();

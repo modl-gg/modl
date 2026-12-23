@@ -131,6 +131,6 @@ class PlayerFacingReasonMessagesTest {
 
     private static SimplePunishment punishment(int ordinal, String description, String typeDescription) {
         return new SimplePunishment("Punishment", null, null, description, "ABCD1234", "Admin", null, typeDescription,
-                true, ordinal, false);
+                true, ordinal, false, true, false);
     }
 }

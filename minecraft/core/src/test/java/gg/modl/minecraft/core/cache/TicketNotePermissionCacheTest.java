@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.cache;
 
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.Test;
 
@@ -10,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TicketNotePermissionCacheTest {
-    private final Cache cache = new Cache(new CachedProfileRegistry());
+    private final Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
     private final UUID staff = UUID.randomUUID();
 
     @Test

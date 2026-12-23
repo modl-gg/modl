@@ -11,6 +11,7 @@ import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.impl.menus.base.BaseListMenu;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TestAccounts;
@@ -31,7 +32,7 @@ class ModifyPunishmentMenuTest {
     private static final UUID VIEWER = UUID.fromString("123e4567-e89b-12d3-a456-426614174621");
     private static final UUID TARGET = UUID.fromString("123e4567-e89b-12d3-a456-426614174622");
 
-    private final PluginServices services = TestPluginServices.install(new Cache(new CachedProfileRegistry()), new LocaleManager());
+    private final PluginServices services = TestPluginServices.install(new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), new LocaleManager());
     private final FakePlatform platform = new FakePlatform();
     private final FakeModlHttpClient client = new FakeModlHttpClient() {
         @Override

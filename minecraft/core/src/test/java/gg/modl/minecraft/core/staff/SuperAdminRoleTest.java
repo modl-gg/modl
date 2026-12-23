@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.staff;
 
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
@@ -28,7 +29,7 @@ class SuperAdminRoleTest {
 
     @Test
     void aRenamedSuperAdminRoleKeepsEveryPermission() {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         UUID owner = UUID.randomUUID();
         UUID impostor = UUID.randomUUID();
         cache.cacheStaffPermissions(owner, "Owner", "staff-0", "Owner", true, Collections.<String>emptyList());

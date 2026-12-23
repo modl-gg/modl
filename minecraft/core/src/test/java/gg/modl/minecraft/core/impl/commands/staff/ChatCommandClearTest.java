@@ -6,6 +6,7 @@ import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.config.ConfigManager.ChatManagementConfig;
 import gg.modl.minecraft.core.config.ConfigManager.StaffChatConfig;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.service.ChatManagementService;
 import gg.modl.minecraft.core.service.StaffChatService;
 import gg.modl.minecraft.core.support.FakeCommandActor;
@@ -21,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChatCommandClearTest {
     private final FakePlatform platform = new FakePlatform();
-    private final CachedProfileRegistry registry = new CachedProfileRegistry();
+    private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
     private final ChatCommand command = new ChatCommand(platform, new Cache(registry), new LocaleManager(),
             new StaffChatService(registry), new ChatManagementService(registry),
             StaffChatConfig.packagedDefaults(), ChatManagementConfig.packagedDefaults());

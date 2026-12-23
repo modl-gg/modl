@@ -6,6 +6,7 @@ import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
@@ -16,7 +17,7 @@ import java.util.UUID;
 
 public final class StaffActionFixture {
     public final FakePlatform platform;
-    public final Cache cache = new Cache(new CachedProfileRegistry());
+    public final Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
     public final MapLocaleManager locale = new MapLocaleManager().withFallback(path -> path);
     public final ModerationSessionService moderation = new ModerationSessionService();
     public final StaffActionContext context;

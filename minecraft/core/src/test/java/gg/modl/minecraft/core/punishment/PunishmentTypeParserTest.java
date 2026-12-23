@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.punishment;
 import gg.modl.minecraft.api.PunishmentTypeClassification;
 import gg.modl.minecraft.api.PunishmentTypeClassifier;
 import gg.modl.minecraft.api.RegistryPunishmentTypeClassifier;
+import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -81,6 +82,6 @@ class PunishmentTypeParserTest {
     private static PunishmentTypesResponse.PunishmentTypeData type(int ordinal, @Nullable Object durations,
                                                                    @Nullable Boolean untilSkinChange) {
         return new PunishmentTypesResponse.PunishmentTypeData("Type " + ordinal, "GAMEPLAY", "", "", durations, null,
-                null, null, null, null, untilSkinChange, null, ordinal, ordinal, true);
+                null, null, null, null, untilSkinChange, null, ordinal, ordinal, true, VoiceScope.UNKNOWN);
     }
 }

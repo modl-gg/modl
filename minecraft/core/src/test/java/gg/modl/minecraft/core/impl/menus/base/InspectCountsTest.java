@@ -20,6 +20,7 @@ import gg.modl.minecraft.core.impl.menus.inspect.HistoryMenu;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeCirrusPlayerWrapper;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
@@ -53,7 +54,7 @@ class InspectCountsTest {
     private static final UUID TARGET = UUID.fromString("123e4567-e89b-12d3-a456-426614174602");
     private static final int PRELOADED = 14, PUNISHMENTS = 40, NOTES = 3, PAGE = 7;
 
-    private final Cache cache = new Cache(new CachedProfileRegistry());
+    private final Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
     private final PluginServices services = TestPluginServices.install(cache, new LocaleManager());
     private final FakePlatform platform = new FakePlatform();
     private final List<Integer> requestedPages = new ArrayList<>();

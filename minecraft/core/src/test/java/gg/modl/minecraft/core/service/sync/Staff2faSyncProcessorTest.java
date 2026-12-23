@@ -6,6 +6,7 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.service.Staff2faService.AuthState;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -24,7 +25,7 @@ class Staff2faSyncProcessorTest {
     private final UUID staff = UUID.randomUUID();
     private final FakePlatform platform = new FakePlatform()
             .register(new AbstractPlayer(staff, "Mod", CONNECTION_IP, true));
-    private final CachedProfileRegistry registry = new CachedProfileRegistry();
+    private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
     private final Cache cache = new Cache(registry);
     private final MapLocaleManager locale = new MapLocaleManager().withFallback(path -> path);
     private final Staff2faService twoFactor = new EnabledTwoFactor(registry);

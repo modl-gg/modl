@@ -26,13 +26,6 @@ public class SimplePunishment {
     @Getter(AccessLevel.NONE) private final boolean chatChannel;
     @Getter(AccessLevel.NONE) private final boolean voiceChannel;
 
-    public SimplePunishment(String type, @Nullable String category, @Nullable Long expiration, String description, String id,
-                            @Nullable String issuerName, @Nullable Long issuedAt, @Nullable String playerDescription,
-                            boolean started, int ordinal, boolean silent) {
-        this(type, category, expiration, description, id, issuerName, issuedAt, playerDescription, started, ordinal, silent,
-                true, false);
-    }
-
     public boolean isBan() {
         return CATEGORY_BAN.equalsIgnoreCase(category);
     }

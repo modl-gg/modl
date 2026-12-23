@@ -11,6 +11,7 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.connection.PanelUrl;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -37,7 +38,7 @@ class HeldMutesTest {
 
     private final UUID uuid = UUID.randomUUID();
     private final AbstractPlayer player = new AbstractPlayer(uuid, "Muted", true);
-    private final CachedProfileRegistry registry = new CachedProfileRegistry();
+    private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
     private final CachedProfile profile = registry.createProfile(uuid, PlayerConnection.of(new Object()));
     private final FakePlatform platform = new FakePlatform().register(player);
     private final List<PunishmentAcknowledgeRequest> acknowledgements = new ArrayList<>();
@@ -136,7 +137,7 @@ class HeldMutesTest {
         platform.register(joining);
 
         executor.reconcileInForce(Collections.singletonList(
-                new SyncResponse.InForce(joining.getUuid().toString(), "Joining", ban("BAN00001"), null)),
+                new SyncResponse.InForce(joining.getUuid().toString(), "Joining", ban("BAN00001"), null, null)),
             HeldMutes.of(Collections.singletonList(joining), new Cache(registry)));
 
         assertNotNull(platform.kickReason(joining.getUuid()));
@@ -205,11 +206,11 @@ class HeldMutesTest {
     }
 
     private SyncResponse.InForce snapshot(@Nullable SimplePunishment ban, @Nullable SimplePunishment mute) {
-        return new SyncResponse.InForce(uuid.toString(), "Muted", ban, mute);
+        return new SyncResponse.InForce(uuid.toString(), "Muted", ban, mute, null);
     }
 
     private static SimplePunishment mute(String id, @Nullable Long expiration) {
-        return new SimplePunishment("MUTE", "MUTE", expiration, "Spam", id, null, null, null, true, 1, false);
+        return new SimplePunishment("MUTE", "MUTE", expiration, "Spam", id, null, null, null, true, 1, false, true, false);
     }
 
     private static SimplePunishment channelMute(String id, boolean chat, boolean voice) {
@@ -217,6 +218,6 @@ class HeldMutesTest {
     }
 
     private static SimplePunishment ban(String id) {
-        return new SimplePunishment("BAN", "BAN", null, "Cheating", id, null, null, null, true, 2, false);
+        return new SimplePunishment("BAN", "BAN", null, "Cheating", id, null, null, null, true, 2, false, true, false);
     }
 }

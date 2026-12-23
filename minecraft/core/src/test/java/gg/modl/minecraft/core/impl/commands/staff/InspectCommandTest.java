@@ -14,6 +14,7 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
@@ -177,7 +178,7 @@ class InspectCommandTest {
                 .put("print.punishment_detail.not_found", "Punishment #{id} not found.")
                 .withFallback(path -> path);
         return new InspectCommand(TestHttpClients.connected(client), new FakePlatform(),
-                new Cache(new CachedProfileRegistry()), localeManager, PanelUrl.of("https://panel.example.com"),
+                new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), localeManager, PanelUrl.of("https://panel.example.com"),
                 new PunishmentTypeCacheManager(), null);
     }
 

@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core;
 
 import gg.modl.minecraft.api.AbstractPlayer;
+import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.minecraft.api.http.request.PlayerNameRequest;
 import gg.modl.minecraft.api.http.response.PlayerNameResponse;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
@@ -278,7 +279,7 @@ class PluginLoaderCommandsTest {
             verify(syncService, atLeastOnce()).addPunishmentTypesListener(listeners.capture());
             List<PunishmentTypesResponse.PunishmentTypeData> refreshed = singletonList(
                     new PunishmentTypesResponse.PunishmentTypeData("Chat Abuse", "GAMEPLAY", "", "", null, null,
-                            null, null, null, null, null, null, 12, 12, true));
+                            null, null, null, null, null, null, 12, 12, true, VoiceScope.UNKNOWN));
 
             for (SyncService.PunishmentTypesRefreshListener listener : listeners.getAllValues())
                 listener.onPunishmentTypesRefreshed(refreshed);

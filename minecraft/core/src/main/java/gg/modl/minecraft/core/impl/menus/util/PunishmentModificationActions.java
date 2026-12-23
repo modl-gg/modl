@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
-import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.model.CirrusClickType;
 import dev.simplix.cirrus.model.Click;
@@ -266,7 +265,7 @@ public final class PunishmentModificationActions {
     }
 
     private void toggleVoiceMute(Click click, AuthorizedStaff issuer) {
-        boolean currentStatus = punishment.mutes(MuteSlot.VOICE);
+        boolean currentStatus = Boolean.TRUE.equals(punishment.getVoiceChoice());
 
         TogglePunishmentOptionRequest request = new TogglePunishmentOptionRequest(
                 punishment.getId(), viewerName, issuer.actionIssuer(), "VOICE", !currentStatus);

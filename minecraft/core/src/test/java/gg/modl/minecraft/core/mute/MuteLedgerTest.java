@@ -63,7 +63,7 @@ class MuteLedgerTest {
     @Test
     void aMuteOfAnOlderBackendMutesOnlyChat() {
         MuteLedger ledger = unscheduled().create(player);
-        SimplePunishment legacy = new SimplePunishment("MUTE", "MUTE", null, "Spam", "legacy", null, null, null, true, 1, false);
+        SimplePunishment legacy = new SimplePunishment("MUTE", "MUTE", null, "Spam", "legacy", null, null, null, true, 1, false, true, false);
 
         ledger.apply(legacy);
 

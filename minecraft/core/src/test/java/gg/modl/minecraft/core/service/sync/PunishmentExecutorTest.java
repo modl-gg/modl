@@ -12,6 +12,7 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.connection.PanelUrl;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -39,14 +40,14 @@ class PunishmentExecutorTest {
     private static final long DURATION = 3_600_000L;
 
     private final UUID player = UUID.randomUUID();
-    private final CachedProfileRegistry registry = new CachedProfileRegistry();
+    private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
     private final CachedProfile profile = registry.createProfile(player, PlayerConnection.of(new Object()));
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
     private final PunishmentExecutor executor = new PunishmentExecutor(new FakePlatform(), null, new Cache(registry),
             logger, null, false);
 
     PunishmentExecutorTest() {
-        profile.mutes().apply(new SimplePunishment("MUTE", "MUTE", null, "Spam", MUTE_ID, null, null, null, true, 1, false));
+        profile.mutes().apply(new SimplePunishment("MUTE", "MUTE", null, "Spam", MUTE_ID, null, null, null, true, 1, false, true, false));
     }
 
     @ParameterizedTest
@@ -117,7 +118,7 @@ class PunishmentExecutorTest {
         List<PunishmentAcknowledgeRequest> acknowledgements = new ArrayList<>();
         PunishmentExecutor enforcing = enforcingExecutor(platform, acknowledgements);
         SyncResponse.PendingPunishment ban = new SyncResponse.PendingPunishment(player.toString(), "Player",
-                new SimplePunishment("BAN", "BAN", null, "Cheating", "BAN00001", null, null, null, false, 2, false));
+                new SimplePunishment("BAN", "BAN", null, "Cheating", "BAN00001", null, null, null, false, 2, false, true, false));
 
         enforcing.processPendingPunishment(ban);
         enforcing.processPendingPunishment(ban);
@@ -136,7 +137,7 @@ class PunishmentExecutorTest {
 
         enforcingExecutor(platform, acknowledgements).processPendingPunishment(new SyncResponse.PendingPunishment(
                 muted.toString(), "Quiet", new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0002",
-                        null, null, null, true, 1, true)));
+                        null, null, null, true, 1, true, true, false)));
 
         assertTrue(mutedProfile.mutes().isChatMuted());
         assertEquals(Collections.emptyList(), platform.broadcasts());
@@ -151,7 +152,7 @@ class PunishmentExecutorTest {
 
         enforcingExecutor(platform, new ArrayList<>()).processPendingPunishment(new SyncResponse.PendingPunishment(
                 muted.toString(), "Loud", new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0003",
-                        null, null, null, true, 1, true)));
+                        null, null, null, true, 1, true, true, false)));
 
         assertEquals(1, platform.sentMessages().size());
         assertEquals(muted, platform.sentMessages().get(0).uuid());
@@ -165,9 +166,39 @@ class PunishmentExecutorTest {
 
         enforcingExecutor(platform, new ArrayList<>()).processPendingPunishment(new SyncResponse.PendingPunishment(
                 muted.toString(), "Away", new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0004",
-                        null, null, null, true, 1, true)));
+                        null, null, null, true, 1, true, true, false)));
 
         assertEquals(Collections.emptyList(), platform.sentMessages());
+    }
+
+    @Test
+    void aMuteThatCoversNoEnforcedChannelIsAcknowledgedWithoutMutingChatOrTellingThePlayer() {
+        UUID muted = UUID.randomUUID();
+        FakePlatform platform = new FakePlatform().register(new AbstractPlayer(muted, "Quiet", true));
+        CachedProfile mutedProfile = registry.createProfile(muted, PlayerConnection.of(new Object()));
+        List<PunishmentAcknowledgeRequest> acknowledgements = new ArrayList<>();
+
+        enforcingExecutor(platform, acknowledgements).processPendingPunishment(new SyncResponse.PendingPunishment(
+                muted.toString(), "Quiet", new SimplePunishment("MUTE", "MUTE", null, "Voice", "MUTE0005",
+                        null, null, null, true, 1, true, false, false)));
+
+        assertFalse(mutedProfile.mutes().isChatMuted());
+        assertNull(mutedProfile.mutes().held(MuteSlot.VOICE));
+        assertEquals(Collections.emptyList(), platform.sentMessages());
+        assertTrue(acknowledgements.get(0).isSuccess());
+    }
+
+    @Test
+    void aPushedInForceEntryAppliesTheVoiceSlotWithoutAFullSync() {
+        SimplePunishment voiceOnly = new SimplePunishment("MUTE", "MUTE", null, "Voice", "MUTE0006",
+                null, null, null, true, 1, false, false, true);
+        List<SyncResponse.InForce> pushed = Collections.singletonList(
+                new SyncResponse.InForce(player.toString(), "Player", null, null, voiceOnly));
+
+        enforcingExecutor(new FakePlatform(), new ArrayList<>())
+                .reconcileInForce(pushed, HeldMutes.ofInForce(pushed, new Cache(registry)));
+
+        assertEquals("MUTE0006", profile.mutes().held(MuteSlot.VOICE).getId());
     }
 
     @Test

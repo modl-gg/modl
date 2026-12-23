@@ -27,6 +27,7 @@ import gg.modl.minecraft.core.login.Admission;
 import gg.modl.minecraft.core.login.Admissions;
 import gg.modl.minecraft.core.login.LoginMessages;
 import gg.modl.minecraft.core.login.LoginSkins;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.service.ReplayService;
@@ -77,7 +78,7 @@ class PlayerSessionServiceTest {
     private final FakePlatform platform = new FakePlatform()
             .register(new AbstractPlayer(player, "Alex", true))
             .register(new AbstractPlayer(staff, "Mod", true));
-    private final CachedProfileRegistry registry = new CachedProfileRegistry();
+    private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
     private final Cache cache = new Cache(registry);
     private final MapLocaleManager locale = new MapLocaleManager()
             .put("staff_notifications.join", JOIN)
@@ -410,7 +411,7 @@ class PlayerSessionServiceTest {
     }
 
     private static SimplePunishment mute() {
-        return new SimplePunishment("MUTE", "MUTE", null, "Spam", "mute-1", null, null, null, true, 1, false);
+        return new SimplePunishment("MUTE", "MUTE", null, "Spam", "mute-1", null, null, null, true, 1, false, true, false);
     }
 
     private static CompletableFuture<PlayerJoinResponse> joined() {

@@ -20,6 +20,7 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TestPluginServices;
@@ -51,7 +52,7 @@ class PunishmentModificationActionsTest {
     private final UUID staff = UUID.randomUUID();
     private final UUID target = UUID.randomUUID();
     private final FakePlatform platform = new FakePlatform();
-    private final CachedProfileRegistry registry = new CachedProfileRegistry();
+    private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
     private final Cache cache = new Cache(registry);
     private final CachedProfile profile = registry.createProfile(target, PlayerConnection.of(new Object()));
     private final RecordingClient client = new RecordingClient();
@@ -62,7 +63,7 @@ class PunishmentModificationActionsTest {
         LocaleManager locale = new LocaleManager();
         services = TestPluginServices.install(cache, locale, TestPluginServices.runningGate(cache, locale),
                 new ChatInputManager(platform, locale));
-        profile.mutes().apply(new SimplePunishment("MUTE", "MUTE", null, "Spam", MUTE_ID, null, null, null, true, 1, false));
+        profile.mutes().apply(new SimplePunishment("MUTE", "MUTE", null, "Spam", MUTE_ID, null, null, null, true, 1, false, true, false));
     }
 
     @AfterEach
@@ -134,10 +135,10 @@ class PunishmentModificationActionsTest {
     }
 
     @Test
-    void theVoiceToggleFlipsTheVoiceChannelOfTheMute() {
+    void theVoiceToggleFlipsTheStaffVoiceChoiceOfTheMute() {
         grant(Permissions.PUNISHMENT_MODIFY_OPTIONS);
         Punishment voiceMuted = Punishment.builder().id(MUTE_ID)
-                .channels(Arrays.asList(MuteSlot.CHAT, MuteSlot.VOICE)).build();
+                .channels(Collections.singletonList(MuteSlot.CHAT)).voiceChoice(true).build();
 
         actionsFor(voiceMuted, new ArrayList<>()).handleToggleVoiceMute(click());
         actions(MUTE_ID).handleToggleVoiceMute(click());

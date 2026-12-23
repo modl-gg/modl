@@ -10,6 +10,7 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -91,7 +92,7 @@ class NotificationServiceClickTest {
         UUID playerUuid = UUID.randomUUID();
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
         LocaleManager localeManager = new LocaleManager();
-        CachedProfileRegistry registry = new CachedProfileRegistry();
+        CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
         NotificationService service = new NotificationService(platform, TestHttpClients.connected(new AcknowledgingClient()),
                 new Cache(registry), new RecordingPluginLogger(), localeManager, PanelUrl.of("https://panel.example.com"),
                 new StaffAudiences(uuid -> true, new Cache(registry)), false);
@@ -121,7 +122,7 @@ class NotificationServiceClickTest {
         UUID playerUuid = UUID.randomUUID();
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
         LocaleManager localeManager = new LocaleManager();
-        CachedProfileRegistry registry = new CachedProfileRegistry();
+        CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
         NotificationService service = new NotificationService(platform, TestHttpClients.connected(new AcknowledgingClient()),
                 new Cache(registry), new RecordingPluginLogger(), localeManager, PanelUrl.of("https://panel.example.com"),
                 new StaffAudiences(uuid -> true, new Cache(registry)), false);
@@ -155,7 +156,7 @@ class NotificationServiceClickTest {
     void aPlayerNotificationWithoutTargetIsNeitherDeliveredNorQueued() {
         UUID playerUuid = UUID.randomUUID();
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
-        CachedProfileRegistry registry = new CachedProfileRegistry();
+        CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
         CachedProfile profile = registry.createProfile(playerUuid, PlayerConnection.of(new Object()));
         NotificationService service = new NotificationService(platform, TestHttpClients.connected(new AcknowledgingClient()),
                 new Cache(registry), new RecordingPluginLogger(), new LocaleManager(), PanelUrl.of("https://panel.example.com"),
@@ -209,7 +210,7 @@ class NotificationServiceClickTest {
         UUID playerUuid = UUID.randomUUID();
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
         LocaleManager localeManager = new LocaleManager();
-        CachedProfileRegistry registry = new CachedProfileRegistry();
+        CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
         NotificationService service = new NotificationService(platform, TestHttpClients.connected(new AcknowledgingClient()),
                 new Cache(registry), new RecordingPluginLogger(), localeManager, PanelUrl.of("https://panel.example.com"),
                 new StaffAudiences(uuid -> true, new Cache(registry)), false);
@@ -367,7 +368,7 @@ class NotificationServiceClickTest {
                 null,
                 localeManager,
                 PanelUrl.of("https://panel.example.com"),
-                new StaffAudiences(uuid -> true, new Cache(new CachedProfileRegistry())),
+                new StaffAudiences(uuid -> true, new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()))),
                 false
         );
     }

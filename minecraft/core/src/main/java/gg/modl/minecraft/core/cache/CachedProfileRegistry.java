@@ -15,10 +15,6 @@ public class CachedProfileRegistry {
     private final Map<UUID, CachedProfile> profiles = new ConcurrentHashMap<>();
     private final MuteLedgers muteLedgers;
 
-    public CachedProfileRegistry() {
-        this(MuteLedgers.unscheduled());
-    }
-
     public CachedProfileRegistry(MuteLedgers muteLedgers) {
         this.muteLedgers = muteLedgers;
     }

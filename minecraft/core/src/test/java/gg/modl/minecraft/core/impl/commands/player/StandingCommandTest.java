@@ -17,6 +17,7 @@ import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.config.ConfigManager;
 import gg.modl.minecraft.core.impl.menus.StandingMenu;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeCirrusPlayerWrapper;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
@@ -48,7 +49,7 @@ class StandingCommandTest {
     @TempDir
     Path tempDir;
 
-    private final CachedProfileRegistry registry = new CachedProfileRegistry();
+    private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
 
     @Test
     void standingReturnsWithoutWaitingForTheStandingRequest() {
@@ -99,7 +100,7 @@ class StandingCommandTest {
     void standingOnlySetsItsCooldownOnTheSessionProfile() {
         UUID playerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174107");
         CachedProfile profile = registry.createProfile(playerUuid, PlayerConnection.of(new Object()));
-        SimplePunishment mute = new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0001", null, null, null, true, 1, false);
+        SimplePunishment mute = new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0001", null, null, null, true, 1, false, true, false);
         profile.mutes().apply(mute);
         TestStandingCommand command = command(platform(playerUuid, true), httpClient(CompletableFuture.completedFuture(standing())));
 

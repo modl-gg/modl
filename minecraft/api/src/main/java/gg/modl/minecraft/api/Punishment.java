@@ -33,6 +33,7 @@ public class Punishment {
     private @Nullable @SerializedName("attachedTicketIds") List<String> attachedTicketIds;
     private @Nullable @SerializedName("data") Map<String, Object> dataMap;
     private @Nullable @SerializedName("channels") List<MuteSlot> channels;
+    private @Nullable @SerializedName("voiceChoice") Boolean voiceChoice;
 
     public Map<String, Object> getDataMap() {
         return dataMap != null ? dataMap : Collections.emptyMap();

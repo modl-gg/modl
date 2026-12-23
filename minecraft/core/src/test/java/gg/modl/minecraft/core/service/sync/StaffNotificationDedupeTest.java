@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.support.FakePlatform;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class StaffNotificationDedupeTest {
     private final FakePlatform platform = new FakePlatform();
     private final NotificationService service = new NotificationService(platform, null, null, null, new LocaleManager(),
-            PanelUrl.of("https://panel.example.com"), new StaffAudiences(uuid -> true, new Cache(new CachedProfileRegistry())), false);
+            PanelUrl.of("https://panel.example.com"), new StaffAudiences(uuid -> true, new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()))), false);
 
     @Test
     void aNotificationRedeliveredByTheSyncOverlapIsBroadcastOnce() {

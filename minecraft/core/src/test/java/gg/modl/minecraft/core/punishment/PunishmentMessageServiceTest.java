@@ -46,7 +46,7 @@ class PunishmentMessageServiceTest {
     @Test
     void aTypeNamedKickOnAnotherOrdinalIsNotAnnouncedAsAKick() {
         SimplePunishment namedKick = new SimplePunishment("KICK", "OTHER", null, "", ID, "Admin", null, null,
-                true, CUSTOM_ORDINAL, false);
+                true, CUSTOM_ORDINAL, false, true, false);
 
         assertEquals(publicDefault("default"), messages.formatPunishmentBroadcast(TARGET, namedKick).legacyText());
         assertEquals(playerDefault("default"), messages.formatKickMessage(namedKick, PunishmentMessageContext.SYNC).legacyText());
@@ -84,6 +84,6 @@ class PunishmentMessageServiceTest {
 
     private static SimplePunishment punishment(int ordinal, String category) {
         return new SimplePunishment("Custom Type", category, null, "", ID, "Admin", null, null,
-                true, ordinal, false);
+                true, ordinal, false, true, false);
     }
 }

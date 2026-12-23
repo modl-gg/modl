@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.punishment;
 
 import gg.modl.minecraft.api.PunishmentTypeClassifier;
+import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,6 @@ class PunishmentTypeCacheManagerTest {
 
     private static PunishmentTypesResponse.PunishmentTypeData type(String name, int ordinal) {
         return new PunishmentTypesResponse.PunishmentTypeData(name, "GAMEPLAY", "", "", null, null, null, null, null,
-                null, null, null, ordinal, ordinal, true);
+                null, null, null, ordinal, ordinal, true, VoiceScope.UNKNOWN);
     }
 }

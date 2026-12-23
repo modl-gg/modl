@@ -363,6 +363,10 @@ public class SyncService {
         punishmentExecutor.processModifiedPunishment(modified);
     }
 
+    public void applyInForce(List<SyncResponse.InForce> snapshot) {
+        punishmentExecutor.reconcileInForce(snapshot, HeldMutes.ofInForce(snapshot, cache));
+    }
+
     public void applyPlayerNotification(SyncResponse.PlayerNotification notification) {
         notificationService.processPlayerNotification(notification);
     }

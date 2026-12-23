@@ -106,6 +106,7 @@ public final class MuteExpiryClock implements AutoCloseable {
 
         @Override
         public int compareTo(Delayed other) {
+            if (other instanceof Expiry) return Long.compare(dueAt, ((Expiry) other).dueAt);
             return Long.compare(getDelay(TimeUnit.MILLISECONDS), other.getDelay(TimeUnit.MILLISECONDS));
         }
 

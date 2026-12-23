@@ -4,6 +4,7 @@ import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.CirrusClickType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.service.MenuBuildService;
+import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.minecraft.api.http.request.ActionIssuer;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
 import gg.modl.minecraft.api.http.response.PunishmentCreateResponse;
@@ -17,6 +18,7 @@ import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.staff.PermissionUtil;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -48,7 +50,7 @@ class PunishSeverityLinkReportsTest {
     private final UUID viewer = UUID.randomUUID();
     private final InspectContext target = new InspectContext(TestAccounts.account(UUID.randomUUID(), "Target"), 0, 0);
     private final FakePlatform platform = new FakePlatform();
-    private final Cache cache = new Cache(new CachedProfileRegistry());
+    private final Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
     private final LocaleManager locale = new LocaleManager();
     private final List<PunishmentCreateRequest> created = new ArrayList<>();
     private final List<String> resolved = new ArrayList<>();
@@ -146,7 +148,7 @@ class PunishSeverityLinkReportsTest {
 
     private PunishSeverityMenu severityMenu(List<String> linkedReportIds) {
         PunishmentTypesResponse.PunishmentTypeData type = new PunishmentTypesResponse.PunishmentTypeData(
-                "Spam", "Social", "", "", null, null, null, null, null, null, null, null, ORDINAL, ORDINAL, true);
+                "Spam", "Social", "", "", null, null, null, null, null, null, null, null, ORDINAL, ORDINAL, true, VoiceScope.UNKNOWN);
         return new PunishSeverityMenu(platform, client, viewer, "Staff", target, type, null, null,
                 new PunishSeverityMenu.PunishmentOptions(false, false, false, new ArrayList<>(linkedReportIds), null));
     }

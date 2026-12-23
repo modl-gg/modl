@@ -10,6 +10,7 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.impl.commands.staff.StaffListCommand;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeCirrusPlayerWrapper;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
@@ -44,7 +45,7 @@ class StaffMenuAsyncLoadTest {
     @Test
     void staffListDataFutureWaitsForStaffAndRolesBeforeCompleting() {
         UUID viewerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174300");
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         cache.cacheStaffPermissions(viewerUuid, "ModlStaff", "staff-1", "Admin", null,
                 Arrays.asList(Permissions.STAFF_MANAGE, Permissions.STAFF_MANAGE_MEMBERS, Permissions.STAFF_MANAGE_ROLES));
         FakePlatform platform = platform(cache);
@@ -69,7 +70,7 @@ class StaffMenuAsyncLoadTest {
     @Test
     void staffListDataFutureFailsWhenRolesFetchIsNotSuccessful() {
         UUID viewerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174303");
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         cache.cacheStaffPermissions(viewerUuid, "ModlStaff", "staff-1", "Admin", null,
                 Arrays.asList(Permissions.STAFF_MANAGE, Permissions.STAFF_MANAGE_MEMBERS, Permissions.STAFF_MANAGE_ROLES));
         FakePlatform platform = platform(cache);
@@ -85,7 +86,7 @@ class StaffMenuAsyncLoadTest {
     @Test
     void staffListDataFutureFailsWhenStaffFetchFails() {
         UUID viewerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174304");
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         cache.cacheStaffPermissions(viewerUuid, "ModlStaff", "staff-1", "Admin", null,
                 Arrays.asList(Permissions.STAFF_MANAGE, Permissions.STAFF_MANAGE_MEMBERS, Permissions.STAFF_MANAGE_ROLES));
         FakePlatform platform = platform(cache);
@@ -103,7 +104,7 @@ class StaffMenuAsyncLoadTest {
     @Test
     void displayWhenLoadedSchedulesTheDisplayOnTheMainThread() {
         UUID viewerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174301");
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         FakePlatform platform = platform(cache);
         CompletableFuture<Void> dataFuture = new CompletableFuture<>();
         AtomicInteger displayCount = new AtomicInteger();
@@ -127,7 +128,7 @@ class StaffMenuAsyncLoadTest {
     @Test
     void displayWhenLoadedDoesNotDisplayWhenTheLoadFails() {
         UUID viewerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174305");
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         FakePlatform platform = platform(cache);
         CompletableFuture<Void> dataFuture = new CompletableFuture<>();
         AtomicInteger displayCount = new AtomicInteger();
@@ -149,7 +150,7 @@ class StaffMenuAsyncLoadTest {
     @Test
     void staffListCommandSchedulesMenuDisplayOnPlatformMainThreadAfterDataLoads() {
         UUID viewerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174302");
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         FakePlatform platform = platform(cache);
         CompletableFuture<StaffListResponse> staffFuture = new CompletableFuture<>();
         StaffListCommand command = new StaffListCommand(platform, cache, null, null,
@@ -170,7 +171,7 @@ class StaffMenuAsyncLoadTest {
     @Test
     void staffListCommandDoesNotScheduleMenuDisplayWhenStaffLoadIsNotSuccessful() {
         UUID viewerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174306");
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         FakePlatform platform = platform(cache);
         StaffListCommand command = new StaffListCommand(platform, cache, null, null,
                 TestHttpClients.connected(httpClient(

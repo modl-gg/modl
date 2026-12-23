@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
+import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.minecraft.core.command.CommandOriginPolicy;
 import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.api.Account;
@@ -15,6 +16,7 @@ import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.command.PlayerTargets;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.player.PlayerLookupService;
 import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.staff.action.StaffActionGate;
@@ -68,7 +70,7 @@ class PunishCommandTest {
 
     private static void punishFromConsole(List<PunishmentCreateRequest> requests, String command) {
         FakePlatform platform = new FakePlatform();
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         MapLocaleManager localeManager = new MapLocaleManager()
                 .put("general.punishment_issued", "Issued {type} on {target}");
         HttpClientHolder httpClient = TestHttpClients.connected(answering(requests));
@@ -86,12 +88,12 @@ class PunishCommandTest {
 
     private static PunishmentTypesResponse.PunishmentTypeData cheating() {
         return new PunishmentTypesResponse.PunishmentTypeData("Cheating", "GAMEPLAY", "", "", null, null, null,
-                null, null, null, null, null, CHEATING_ORDINAL, CHEATING_ORDINAL, true);
+                null, null, null, null, null, CHEATING_ORDINAL, CHEATING_ORDINAL, true, VoiceScope.UNKNOWN);
     }
 
     private static PunishmentTypesResponse.PunishmentTypeData badSkin() {
         return new PunishmentTypesResponse.PunishmentTypeData("Bad Skin", "SOCIAL", "", "", null, null, null,
-                null, null, null, true, null, BAD_SKIN_ORDINAL, BAD_SKIN_ORDINAL, true);
+                null, null, null, true, null, BAD_SKIN_ORDINAL, BAD_SKIN_ORDINAL, true, VoiceScope.UNKNOWN);
     }
 
     private static FakeModlHttpClient answering(List<PunishmentCreateRequest> requests) {

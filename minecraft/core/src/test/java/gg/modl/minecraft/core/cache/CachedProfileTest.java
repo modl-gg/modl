@@ -126,11 +126,11 @@ class CachedProfileTest {
     }
 
     private static SimplePunishment mute(String id, Long expiration) {
-        return new SimplePunishment("MUTE", "MUTE", expiration, "Spam", id, null, null, null, true, 1, false);
+        return new SimplePunishment("MUTE", "MUTE", expiration, "Spam", id, null, null, null, true, 1, false, true, false);
     }
 
     private static SimplePunishment ban(String id, Long expiration) {
-        return new SimplePunishment("BAN", "BAN", expiration, "Cheating", id, null, null, null, true, 2, false);
+        return new SimplePunishment("BAN", "BAN", expiration, "Cheating", id, null, null, null, true, 2, false, true, false);
     }
 
     private static final class ReplacedWhileChecked extends SimplePunishment {
@@ -140,7 +140,7 @@ class CachedProfileTest {
         private boolean written;
 
         private ReplacedWhileChecked(Runnable concurrentWrite) {
-            super("MUTE", "MUTE", 1L, "Spam", ID, null, null, null, true, 1, false);
+            super("MUTE", "MUTE", 1L, "Spam", ID, null, null, null, true, 1, false, true, false);
             this.concurrentWrite = concurrentWrite;
         }
 

@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.cache;
 
-import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.staff.SuperAdminRole;
@@ -188,15 +187,6 @@ public class Cache {
     public void replacePunishmentTypes(@Nullable List<PunishmentTypesResponse.PunishmentTypeData> types) {
         if (types == null) return;
         this.punishmentTypes = Collections.unmodifiableList(new ArrayList<>(types));
-    }
-
-    public VoiceScope voiceScopeOf(int ordinal) {
-        List<PunishmentTypesResponse.PunishmentTypeData> types = punishmentTypes;
-        if (types == null) return VoiceScope.UNKNOWN;
-        for (PunishmentTypesResponse.PunishmentTypeData type : types) {
-            if (type.getOrdinal() == ordinal) return type.getVoiceScope();
-        }
-        return VoiceScope.UNKNOWN;
     }
 
     public void clearPunishmentTypes() {

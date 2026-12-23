@@ -6,6 +6,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TestAccounts;
@@ -26,7 +27,7 @@ class InspectMenuAsyncLoadTest {
 
     @Test
     void reportsMenuDataFutureWaitsForFetch() {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         Platform platform = platform(cache);
         CompletableFuture<ReportsResponse> reports = new CompletableFuture<>();
 
@@ -42,7 +43,7 @@ class InspectMenuAsyncLoadTest {
 
     @Test
     void reportsMenuDataFutureCompletesNormallyOnUnsuccessfulResponse() {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         Platform platform = platform(cache);
         CompletableFuture<ReportsResponse> reports = new CompletableFuture<>();
 

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.menus.inspect;
 
+import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse.PunishmentTypeData;
 import gg.modl.minecraft.core.config.PunishGuiConfig;
 import gg.modl.minecraft.core.config.PunishGuiConfig.PunishSlotConfig;
@@ -171,6 +172,6 @@ class PunishMenuLayoutTest {
 
     private static PunishmentTypeData type(String name, String category, int ordinal) {
         return new PunishmentTypeData(name, category, "", "", null, null, null, null, null,
-                null, null, null, ordinal, ordinal, true);
+                null, null, null, ordinal, ordinal, true, VoiceScope.UNKNOWN);
     }
 }

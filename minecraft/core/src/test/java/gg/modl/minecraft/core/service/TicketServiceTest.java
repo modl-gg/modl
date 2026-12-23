@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -39,7 +40,7 @@ class TicketServiceTest {
                 .put("messages.click_to_view", clickText)
                 .put("messages.click_to_view_hover", "Hover " + ticketId);
         FakePlatform platform = new FakePlatform();
-        TicketService service = new TicketService(new Cache(new CachedProfileRegistry()), null, platform, localeManager);
+        TicketService service = new TicketService(new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), null, platform, localeManager);
 
         service.sendTicketLink(new FakeCommandActor(senderUuid, "Reporter"), ChatText.fromLegacy(message), ticketId, ticketUrl);
 
@@ -54,7 +55,7 @@ class TicketServiceTest {
     @Test
     void aReservationArmsTheCooldownTheReportEntryChecks() {
         UUID reporter = UUID.fromString("123e4567-e89b-12d3-a456-426614174305");
-        CachedProfileRegistry registry = new CachedProfileRegistry();
+        CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
         registry.createProfile(reporter, PlayerConnection.of(new Object()));
         MapLocaleManager localeManager = new MapLocaleManager().put("messages.ticket_cooldown", "Wait {seconds}s");
         TicketService service = new TicketService(new Cache(registry), null, new FakePlatform(), localeManager);
@@ -74,7 +75,7 @@ class TicketServiceTest {
         UUID reporter = UUID.fromString("123e4567-e89b-12d3-a456-426614174307");
         AbstractPlayer reporterPlayer = new AbstractPlayer(reporter, "Reporter", true);
         AbstractPlayer target = new AbstractPlayer(UUID.fromString("123e4567-e89b-12d3-a456-426614174308"), "Target", true);
-        CachedProfileRegistry registry = new CachedProfileRegistry();
+        CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
         registry.createProfile(reporter, PlayerConnection.of(new Object()));
         MapLocaleManager localeManager = new MapLocaleManager().put("messages.ticket_cooldown", "Wait {seconds}s");
         TicketService service = new TicketService(new Cache(registry), null, new FakePlatform(), localeManager);
@@ -139,7 +140,7 @@ class TicketServiceTest {
     }
 
     private static TicketService formTicketService(UUID reporter, TicketBackend backend) {
-        CachedProfileRegistry registry = new CachedProfileRegistry();
+        CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
         registry.createProfile(reporter, PlayerConnection.of(new Object()));
         MapLocaleManager localeManager = new MapLocaleManager()
                 .put("messages.ticket_cooldown", "Wait {seconds}s")
@@ -162,7 +163,7 @@ class TicketServiceTest {
     @Test
     void sendsNoLinkWhenTheBackendProvidedNoPublicUrl() {
         FakePlatform platform = new FakePlatform();
-        TicketService service = new TicketService(new Cache(new CachedProfileRegistry()), null, platform, new MapLocaleManager());
+        TicketService service = new TicketService(new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), null, platform, new MapLocaleManager());
 
         service.sendTicketLink(new FakeCommandActor(UUID.randomUUID(), "Reporter"), ChatText.literal("View"), "123456", null);
 

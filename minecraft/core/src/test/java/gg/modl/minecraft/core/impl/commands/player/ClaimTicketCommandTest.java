@@ -8,6 +8,7 @@ import gg.modl.minecraft.api.http.response.ClaimTicketResponse;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -50,7 +51,7 @@ class ClaimTicketCommandTest {
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(PLAYER, "modlplayer", true));
         MapLocaleManager locale = new MapLocaleManager().withFallback(path -> path);
         ClaimTicketCommand command = new ClaimTicketCommand(platform, TestHttpClients.connected(httpClient), locale,
-                null, new Cache(new CachedProfileRegistry()));
+                null, new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())));
         FakeCommandActor actor = new FakeCommandActor(PLAYER, "modlplayer");
 
         command.claimTicket(actor, "ABC-123456", "key");
