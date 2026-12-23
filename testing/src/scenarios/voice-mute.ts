@@ -132,7 +132,7 @@ async function proxyFeatures(t: ScenarioContext): Promise<unknown> {
 export const voiceMute = defineScenario({
   name: "voice-mute",
   description:
-    "a chat and voice mute silences the player in voice chat and tells them on the action bar, unmute restores voice, voice-only and chat-only types close only their own channel, a type changed to chat and voice applies to a muted player at once, and on networks the mute follows the player to another member",
+    "a chat and voice mute silences the player in voice chat and tells them on the action bar, unmute restores voice, voice-only and chat-only types close only their own channel, a chat-only type changed to voice only applies to a muted player at once, and on networks the mute follows the player to another member",
   topologies: VOICE_TOPOLOGIES,
   coverage: COVERAGE.perVoiceHost,
   voice: ["svc", "plasmo"],
@@ -182,11 +182,13 @@ export const voiceMute = defineScenario({
       t.check("the listener still hears the speaker", await hearsOnce(t, pair));
     });
 
-    await t.step("changing the chat-only type to chat and voice silences the muted speaker without a reconnect", async () => {
-      await t.instance.setMuteTypeScope(types.chat, CHAT_ONLY_TYPE, VoiceScopes.chatAndVoice);
+    await t.step("changing the chat-only type to voice only silences the muted speaker and reopens chat without a reconnect", async () => {
+      await t.instance.setMuteTypeScope(types.chat, CHAT_ONLY_TYPE, VoiceScopes.voice);
       t.check("the listener no longer hears the speaker", await settlesTo(t, pair, false));
+      t.check("the speaker's chat reaches the listener again", await chatSettlesTo(t, pair, true));
       await t.instance.setMuteTypeScope(types.chat, CHAT_ONLY_TYPE, VoiceScopes.chat);
       t.check("changing it back reopens voice", await settlesTo(t, pair, true));
+      t.check("changing it back blocks chat again", await chatSettlesTo(t, pair, false));
       await unmute(t, pair);
     });
 

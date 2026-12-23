@@ -7,7 +7,7 @@ import { compose, containerState, dockerAvailability, forceRemoveProject, harnes
 import { Environment, secondsSince, type StopReport } from "./environment";
 import { lineOf } from "./lines";
 import type { Logger } from "./log";
-import { busyPorts, hostPortText, tcpPorts, udpPorts, type HostPort } from "./ports";
+import { busyPorts, hostPortText, tcpPorts, type HostPort } from "./ports";
 import { activeReleaseDir, HARNESS_LANE, HARNESS_ROOT, MARKS_FILE, RELEASE_MIRROR_DIR, RUNTIME_DIR, serverDataDir, topologyRuntimeDir } from "./paths";
 import { requirePluginJar, requireServerJar } from "./product";
 import { activateBaseRelease, prepareReleaseFixtures } from "./release-fixtures";
@@ -34,6 +34,7 @@ import { budgetedContainers, containerCpus, helperContainers } from "./topologie
 import { publishedPorts, TOPOLOGIES } from "./topologies/index";
 import { BOT_GATEWAY_SERVICE, botGatewayVersion, waitForBotGateway } from "./topologies/bot-gateway";
 import { RELEASE_MIRROR_SERVICE, ReleaseMirror } from "./topologies/release-mirror";
+import { runsVoiceRelay, VOICE_RELAY_SERVICE, voiceHostPorts, waitForVoiceRelay } from "./topologies/voice-relay";
 import { loadPluginResources } from "./topologies/server-files";
 import type { BootStep, PrepareContext, TopologyDefinition } from "./topologies/types";
 import { errorMessage, randomSecret, removePath, sleep, writeText } from "./util";
@@ -48,7 +49,7 @@ async function portsNotHeldByThisEnvironment(definition: TopologyDefinition, opt
     definition.servers(options).map(async (spec) => {
       if (await runs(definition.name, spec.name)) return [];
       const game = gatewayHoldsEntry && spec.name === definition.roles.entry ? undefined : spec.ports.game;
-      return [...tcpPorts([game, spec.ports.rcon, spec.ports.http]), ...udpPorts([spec.ports.voice])];
+      return [...tcpPorts([game, spec.ports.rcon, spec.ports.http]), ...voiceHostPorts(spec.ports.voice)];
     }),
   );
   return ports.flat();
@@ -79,6 +80,7 @@ function buildState(
         gamePort: spec.ports.game ?? null,
         rconPort: spec.ports.rcon ?? null,
         httpPort: spec.ports.http ?? null,
+        voicePort: spec.ports.voice ?? null,
         hasConsole: isMinecraftKind(spec.kind),
         cpus: cpus.get(spec.name) ?? null,
       } satisfies ServerState,
@@ -208,6 +210,10 @@ export async function up(options: UpOptions, logger: Logger): Promise<UpReport> 
   if (botGatewayVersion(options) !== null) {
     await environment.composeUp([BOT_GATEWAY_SERVICE]);
     await waitForBotGateway(containerName(options.topology, BOT_GATEWAY_SERVICE));
+  }
+  if (runsVoiceRelay(options)) {
+    await environment.composeUp([VOICE_RELAY_SERVICE]);
+    await waitForVoiceRelay(containerName(options.topology, VOICE_RELAY_SERVICE));
   }
   state.bootedAt = new Date().toISOString();
   environment.save();

@@ -4,6 +4,7 @@ import { BOT_GATEWAY_MEMORY_MB, BOT_GATEWAY_SERVICE, botGatewayVersion } from ".
 import { memoryMegabytes } from "./compose";
 import { RELEASE_MIRROR_MEMORY_MB, RELEASE_MIRROR_SERVICE } from "./release-mirror";
 import type { ServerSpec } from "./types";
+import { runsVoiceRelay, VOICE_RELAY_MEMORY_MB, VOICE_RELAY_SERVICE } from "./voice-relay";
 
 const UNCAPPED_SERVER_HEADROOM_MB = 512;
 const MIN_CONTAINER_CPUS = 1;
@@ -20,7 +21,8 @@ export function serverMemoryMegabytes(spec: ServerSpec): number {
 export function helperContainers(options: UpOptions): BudgetedContainer[] {
   const gateway = botGatewayVersion(options) === null ? [] : [{ name: BOT_GATEWAY_SERVICE, memoryMb: BOT_GATEWAY_MEMORY_MB }];
   const mirror = options.updateFixture ? [{ name: RELEASE_MIRROR_SERVICE, memoryMb: RELEASE_MIRROR_MEMORY_MB }] : [];
-  return [...gateway, ...mirror];
+  const relay = runsVoiceRelay(options) ? [{ name: VOICE_RELAY_SERVICE, memoryMb: VOICE_RELAY_MEMORY_MB }] : [];
+  return [...gateway, ...mirror, ...relay];
 }
 
 export function budgetedContainers(specs: readonly ServerSpec[], options: UpOptions): BudgetedContainer[] {

@@ -5,7 +5,9 @@ import { DEFAULT_LINE, LINE_NAMES, TOPOLOGY_NAMES, VOICE_HOSTS, type LineName, t
 import { nativeVoiceMuteUnsupported, versionAtLeast, voiceEnvironment, voiceHostUnavailable, voicePluginVersion, voiceProxyArtifacts, voiceServerArtifacts } from "./hosts";
 import { nameUuid, parseConnection, playerAudioBody, playerOfSourceInfo, PROXIMITY_ACTIVATION_ID, udpDatagram } from "./plasmo-client";
 import { opusSample, splitLengthPrefixed, VOICE_SAMPLE_NAMES } from "./samples";
-import { clientDatagram, decryptSvc, encryptSvc, micBody, parseSecret, readServerDatagram, requestSecretPayload, svcChannel, svcVoiceAddress, SVC_PROTOCOL_VERSION } from "./svc-client";
+import { clientDatagram, decryptSvc, encryptSvc, micBody, parseSecret, readServerDatagram, requestSecretPayload, SvcClient, svcChannel, svcVoiceAddress, SvcPacketType, SVC_PROTOCOL_VERSION, SVC_SECRET_CHANNEL, SVC_UNREAD_CLIENT_CHANNELS } from "./svc-client";
+import type { PluginChannelLink } from "../bots/bot";
+import { createLogger } from "../log";
 import { ByteReader, ByteWriter, uuidBytes, uuidText } from "./wire";
 
 const PLAYER = "b50ad385-829d-3141-a216-7e7d7539ba7f";
@@ -93,6 +95,41 @@ await test("a Simple Voice Chat secret packet parses its port, player, and voice
   assert.deepEqual(svcVoiceAddress(secret, "127.0.0.1"), { host: "127.0.0.1", port: 24454 });
   assert.deepEqual(svcVoiceAddress({ ...secret, voiceHost: "25761" }, "127.0.0.1"), { host: "127.0.0.1", port: 25761 });
   assert.deepEqual(svcVoiceAddress({ ...secret, voiceHost: "voice.example:4000" }, "127.0.0.1"), { host: "voice.example", port: 4000 });
+});
+
+const CAPTURED_SVC_SECRET = "399bc7b96b7b02bd75c017bd2d20aca900007828acd34ab6d4c330b1bbcbb3b87def2af200000004fb4048000000000000000003e8010001";
+const CAPTURED_SVC_AUTHENTICATE_ACK = "ff1da8f321618346a58741e117aa5e4658be0a529c8abef73fb577d147a375";
+
+await test("a secret and an authenticate ack captured from Simple Voice Chat 2.6.28 on Paper decode", () => {
+  const secret = parseSecret(Buffer.from(CAPTURED_SVC_SECRET, "hex"));
+  assert.deepEqual(secret.secret, Buffer.from("399bc7b96b7b02bd75c017bd2d20aca9", "hex"));
+  assert.equal(secret.serverPort, 30760);
+  assert.equal(secret.playerUuid, "acd34ab6-d4c3-30b1-bbcb-b3b87def2af2");
+  assert.equal(secret.voiceHost, "");
+  const ack = readServerDatagram(secret.secret, Buffer.from(CAPTURED_SVC_AUTHENTICATE_ACK, "hex"));
+  assert.ok(ack !== null);
+  assert.equal(ack.type, SvcPacketType.authenticateAck);
+  assert.equal(ack.body.remaining, 0);
+});
+
+await test("the Simple Voice Chat client registers every client-bound channel before it asks for a secret, as NeoForge sends only to registered channels", async () => {
+  const events: string[] = [];
+  const link: PluginChannelLink = {
+    username: "SvcRegister",
+    uuid: PLAYER,
+    minecraftVersion: "26.1",
+    host: "127.0.0.1",
+    namespacedChannels: true,
+    listen: (channel) => events.push(`register ${channel}`),
+    send: (channel) => events.push(`send ${channel}`),
+  };
+  const client = new SvcClient(link, createLogger("svc-register-test"));
+  await assert.rejects(client.rejoin(0, 1));
+  client.close();
+  const firstSend = events.findIndex((event) => event.startsWith("send "));
+  const registered = new Set(events.slice(0, firstSend));
+  for (const channel of [SVC_SECRET_CHANNEL, ...SVC_UNREAD_CLIENT_CHANNELS]) assert.ok(registered.has(`register voicechat:${channel}`), channel);
+  assert.equal(events[firstSend], "send voicechat:request_secret");
 });
 
 await test("Simple Voice Chat payloads round trip through AES-GCM and refuse a wrong key", () => {

@@ -1,9 +1,9 @@
 import { createHash, generateKeyPairSync } from "node:crypto";
-import { createSocket, type Socket } from "node:dgram";
 import type { PluginChannelLink } from "../bots/bot";
 import type { Logger } from "../log";
 import { errorMessage } from "../util";
 import { becomes, HeardLog, playFrames, type HeardPacket, type VoiceClient } from "./client";
+import { VoiceDatagrams } from "./datagrams";
 import type { VoiceSampleName } from "./samples";
 import { ByteReader, ByteWriter, uuidText } from "./wire";
 
@@ -108,7 +108,12 @@ export class PlasmoClient implements VoiceClient {
   private readonly requested = new Set<string>();
   private phase: Phase = "waiting-connection";
   private connection: PlasmoConnection | null = null;
-  private socket: Socket | null = null;
+  private readonly datagrams = new VoiceDatagrams({
+    message: (datagram) => this.onUdp(datagram),
+    problem: (text) => {
+      this.lastProblem = text;
+    },
+  });
   private pinger: NodeJS.Timeout | null = null;
   private lastProblem: string | null = null;
   private listening = false;
@@ -150,7 +155,7 @@ export class PlasmoClient implements VoiceClient {
     }
     if (fresh()) return;
     if (this.connectionAt < since || this.phase === "waiting-connection") throw new Error(`Plasmo Voice sent ${this.username} no connection packet for mod version ${this.modVersion}`);
-    const where = this.connection === null ? "" : ` at ${this.connection.host}:${String(this.connection.port)}/udp`;
+    const where = this.connection === null ? "" : ` at ${this.connection.host}:${String(this.connection.port)}/udp through the voice relay`;
     throw new Error(`${this.username} got no Plasmo Voice config after pinging${where}${this.lastProblem === null ? "" : ` (${this.lastProblem})`}`);
   }
 
@@ -174,8 +179,7 @@ export class PlasmoClient implements VoiceClient {
     this.phase = "closed";
     if (this.pinger !== null) clearInterval(this.pinger);
     this.pinger = null;
-    this.socket?.close();
-    this.socket = null;
+    this.datagrams.close();
   }
 
   private sendPlayerInfo(): void {
@@ -200,16 +204,11 @@ export class PlasmoClient implements VoiceClient {
 
   private onConnection(connection: PlasmoConnection): void {
     if (this.phase === "closed") return;
+    this.datagrams.retarget({ host: connection.host, port: connection.port });
     this.connection = connection;
     this.connectionAt = Date.now();
     this.phase = "pinging";
-    if (this.socket !== null) return;
-    const socket = createSocket("udp4");
-    socket.on("message", (datagram) => this.onUdp(datagram));
-    socket.on("error", (error) => {
-      this.lastProblem = error.message;
-    });
-    this.socket = socket;
+    if (this.pinger !== null) return;
     this.ping();
     this.pinger = setInterval(() => this.ping(), PING_MS);
   }
@@ -225,8 +224,8 @@ export class PlasmoClient implements VoiceClient {
 
   private sendUdp(type: number, body: Buffer): void {
     const connection = this.connection;
-    if (connection === null || this.socket === null) return;
-    this.socket.send(udpDatagram(type, connection.secret, body), connection.port, connection.host);
+    if (connection === null || this.phase === "closed") return;
+    this.datagrams.send(udpDatagram(type, connection.secret, body));
   }
 
   private onUdp(datagram: Buffer): void {
