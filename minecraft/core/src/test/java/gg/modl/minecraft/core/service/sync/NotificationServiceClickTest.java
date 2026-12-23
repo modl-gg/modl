@@ -9,12 +9,12 @@ import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
-import gg.modl.minecraft.core.impl.http.proto.PlayerNotificationProtoMapper;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.support.TestNotifications;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.text.TextRun;
@@ -95,8 +95,8 @@ class NotificationServiceClickTest {
         NotificationService service = new NotificationService(platform, TestHttpClients.connected(new AcknowledgingClient()),
                 new Cache(registry), new RecordingPluginLogger(), localeManager, PanelUrl.of("https://panel.example.com"),
                 new StaffAudiences(uuid -> true, new Cache(registry)), false);
-        SyncResponse.PlayerNotification notification = PlayerNotificationProtoMapper.toPlayerNotification(
-                "reply-1", "Staff replied to your ticket", "TICKET_REPLY", playerUuid.toString(), null, 1L);
+        SyncResponse.PlayerNotification notification = TestNotifications.player(
+                "reply-1", "Staff replied to your ticket", "TICKET_REPLY", playerUuid.toString(), null);
 
         service.processPlayerNotification(notification);
         String live = platform.lastMessage();
@@ -128,8 +128,8 @@ class NotificationServiceClickTest {
         Map<String, Object> data = new HashMap<>();
         data.put("issuer", "Moderator");
         data.put("reason", "&cspam <red>now");
-        SyncResponse.PlayerNotification notification = PlayerNotificationProtoMapper.toPlayerNotification(
-                "warning-1", "You have received a warning", "PLAYER_WARNING", playerUuid.toString(), data, 1L);
+        SyncResponse.PlayerNotification notification = TestNotifications.player(
+                "warning-1", "You have received a warning", "PLAYER_WARNING", playerUuid.toString(), data);
 
         service.processPlayerNotification(notification);
         registry.createProfile(playerUuid, PlayerConnection.of(new Object())).addNotification(notification);
@@ -161,10 +161,10 @@ class NotificationServiceClickTest {
                 new Cache(registry), new RecordingPluginLogger(), new LocaleManager(), PanelUrl.of("https://panel.example.com"),
                 new StaffAudiences(uuid -> true, new Cache(registry)), false);
 
-        service.processPlayerNotification(PlayerNotificationProtoMapper.toPlayerNotification(
-                "broadcast-1", "Hello everyone", "TICKET_REPLY", "", null, 1L));
-        service.processPlayerNotification(PlayerNotificationProtoMapper.toPlayerNotification(
-                "broadcast-2", "Hello everyone", "TICKET_REPLY", null, null, 1L));
+        service.processPlayerNotification(TestNotifications.player(
+                "broadcast-1", "Hello everyone", "TICKET_REPLY", "", null));
+        service.processPlayerNotification(TestNotifications.player(
+                "broadcast-2", "Hello everyone", "TICKET_REPLY", null, null));
 
         assertTrue(platform.sentMessages().isEmpty());
         assertTrue(platform.sentTexts().isEmpty());
@@ -214,8 +214,8 @@ class NotificationServiceClickTest {
                 new Cache(registry), new RecordingPluginLogger(), localeManager, PanelUrl.of("https://panel.example.com"),
                 new StaffAudiences(uuid -> true, new Cache(registry)), false);
 
-        service.processPlayerNotification(PlayerNotificationProtoMapper.toPlayerNotification(
-                "imported-1", "Welcome back", "IMPORTED_KIND", playerUuid.toString(), null, 1L));
+        service.processPlayerNotification(TestNotifications.player(
+                "imported-1", "Welcome back", "IMPORTED_KIND", playerUuid.toString(), null));
 
         assertEquals(localeManager.text("notification.notice",
                 Collections.singletonMap("message", "Welcome back")).legacyText(), platform.lastMessage());

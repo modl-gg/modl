@@ -174,7 +174,7 @@ class PlayerSessionServiceTest {
         PlayerSessionService sessions = sessions(false);
         admit(player, "Alex", null);
         client.respondWith(CompletableFuture.completedFuture(
-                new PlayerJoinResponse(ActivePunishments.none(), PlayerNotifications.none(), null)));
+                new PlayerJoinResponse(ActivePunishments.none(), noNotifications(), null)));
         PlayerConnection connection = PlayerConnection.of(new Object());
 
         sessions.handlePlayerJoin(player, "Alex", connection).join();
@@ -414,7 +414,11 @@ class PlayerSessionServiceTest {
 
     private static CompletableFuture<PlayerJoinResponse> joined() {
         return CompletableFuture.completedFuture(
-                new PlayerJoinResponse(ActivePunishments.none(), PlayerNotifications.none(), SESSION_STARTED_AT));
+                new PlayerJoinResponse(ActivePunishments.none(), noNotifications(), SESSION_STARTED_AT));
+    }
+
+    private static PlayerNotifications noNotifications() {
+        return new PlayerNotifications(Collections.<SyncResponse.PlayerNotification>emptyList(), 0);
     }
 
     private static SyncResponse.PlayerNotification notification(String id) {

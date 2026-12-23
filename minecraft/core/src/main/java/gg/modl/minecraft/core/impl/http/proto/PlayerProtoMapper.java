@@ -267,7 +267,6 @@ public final class PlayerProtoMapper {
         return new PardonResponse(proto.getMessage(), proto.getStatus(), proto.getPardonedCount(), proto.getSuccess());
     }
 
-    @SuppressWarnings("deprecation")
     private static Account toAccount(gg.modl.proto.modl.v1.Account proto) {
         List<Account.Username> usernames = new ArrayList<>();
         proto.getUsernamesList().forEach(u -> usernames.add(
@@ -282,9 +281,6 @@ public final class PlayerProtoMapper {
         List<Punishment> punishments = new ArrayList<>();
         proto.getPunishmentsList().forEach(p -> punishments.add(toPunishmentFromFlatResponse(p)));
 
-        List<SyncResponse.PlayerNotification> notifications = PlayerNotificationProtoMapper.read(
-            proto.getPlayerNotificationsList(), proto.getPendingNotificationsList()).getNotifications();
-
         Map<String, Object> data = proto.hasData() ? ProtoConversions.structToMap(proto.getData()) : null;
 
         return new Account(
@@ -294,7 +290,6 @@ public final class PlayerProtoMapper {
             notes,
             ipList,
             punishments,
-            notifications,
             data);
     }
 

@@ -89,7 +89,6 @@ class PresenceTest {
                 Collections.emptyList(),
                 addresses,
                 Collections.emptyList(),
-                Collections.emptyList(),
                 data
         );
     }

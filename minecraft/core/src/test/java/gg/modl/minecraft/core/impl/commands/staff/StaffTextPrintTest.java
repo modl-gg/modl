@@ -90,7 +90,7 @@ class StaffTextPrintTest {
     private FakeModlHttpClient clientWith(List<Note> notes, List<Punishment> punishments) {
         Account account = new Account("player-1", target, Collections.singletonList(TestAccounts.username("Target")),
                 notes, Collections.emptyList(), punishments,
-                Collections.emptyList(), Collections.<String, Object>emptyMap());
+                Collections.<String, Object>emptyMap());
         return new FakeModlHttpClient() {
             @Override
             public CompletableFuture<PlayerProfileResponse> lookupPlayerProfile(PlayerLookupRequest request) {

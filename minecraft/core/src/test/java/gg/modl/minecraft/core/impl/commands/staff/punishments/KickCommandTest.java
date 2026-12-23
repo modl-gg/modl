@@ -103,7 +103,7 @@ class KickCommandTest {
                                                 @Nullable ApiClientException refusal) {
         Account known = new Account("id", TARGET_UUID,
                 Collections.singletonList(new Account.Username(TARGET_NAME, Instant.ofEpochMilli(1_000L))),
-                null, null, null, null, null);
+                null, null, null, null);
         return new FakeModlHttpClient() {
             @Override
             public CompletableFuture<PlayerNameResponse> getPlayer(PlayerNameRequest request) {
