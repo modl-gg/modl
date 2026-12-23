@@ -19,6 +19,8 @@ final class StaffNoticeText {
     static final String GAMEPLAY_REPORT_TYPE = "player";
     private static final String CHAT_REPORT_TYPE = "chat";
     private static final String ISSUER = "issuer", ACTION = "action", PLAYER = "player", TYPE_NAME = "typeName";
+    private static final String ALERT = "alert", LIVE_SERVER = "server", PLAYERS = "players";
+    private static final String SELF_HARM_ALERT = "self-harm", THREAT_ALERT = "threats";
     private static final String KEY = "staff_notices.";
 
     private final LocaleManager locale;
@@ -42,6 +44,10 @@ final class StaffNoticeText {
                 return punishmentIssued(data);
             case PUNISHMENT_PARDONED:
                 return punishmentPardoned(data);
+            case LIVE_PRIORITY_ALERT:
+                return livePriorityAlert(data);
+            case LIVE_RAID:
+                return liveRaid(data);
         }
         return null;
     }
@@ -78,6 +84,23 @@ final class StaffNoticeText {
     private @Nullable ChatText punishmentPardoned(Map<String, Object> data) {
         Map<String, Object> values = punishmentValues(data);
         return values == null ? null : locale.text(KEY + "punishment_pardoned", values);
+    }
+
+    private @Nullable ChatText livePriorityAlert(Map<String, Object> data) {
+        String alert = text(data, ALERT);
+        String player = text(data, PLAYER);
+        String server = text(data, LIVE_SERVER);
+        if (alert == null || player == null || server == null) return null;
+        String kind = SELF_HARM_ALERT.equals(alert) ? "live_alert_self_harm" : THREAT_ALERT.equals(alert) ? "live_alert_threat" : null;
+        if (kind == null) return null;
+        return locale.text(KEY + kind, mapOf("player", ChatText.value(player), "server", ChatText.value(server)));
+    }
+
+    private @Nullable ChatText liveRaid(Map<String, Object> data) {
+        String server = text(data, LIVE_SERVER);
+        String players = text(data, PLAYERS);
+        if (server == null || players == null) return null;
+        return locale.text(KEY + "live_raid", mapOf("server", ChatText.value(server), "players", ChatText.value(players)));
     }
 
     private static @Nullable Map<String, Object> punishmentValues(Map<String, Object> data) {

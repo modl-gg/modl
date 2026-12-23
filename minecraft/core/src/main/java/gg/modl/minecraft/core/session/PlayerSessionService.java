@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.session;
 
+import gg.modl.minecraft.core.chat.live.ChatScreeningNotice;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
@@ -54,6 +55,7 @@ public final class PlayerSessionService {
     private final SessionRecorder recorder;
     private final ChatInputManager chatInput;
     private final Supplier<@Nullable ReplayService> replays;
+    private final @Nullable ChatScreeningNotice screeningNotice;
 
     public CompletableFuture<Void> handlePlayerJoin(UUID uuid, String playerName, PlayerConnection connection) {
         if (!platform.isOnline(uuid)) return SETTLED;
@@ -72,6 +74,7 @@ public final class PlayerSessionService {
         startStaffSession(uuid, playerName);
         cacheSkinTexture(uuid);
         syncService.deliverPendingNotifications(uuid);
+        if (screeningNotice != null) screeningNotice.greet(uuid);
         return recorder.recordJoin(new SessionRecorder.Joining(uuid, playerName, connection, profile,
                 admission.getRequest(), admittedMutes));
     }

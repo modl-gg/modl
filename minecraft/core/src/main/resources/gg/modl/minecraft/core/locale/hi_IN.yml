@@ -1288,6 +1288,9 @@ staff_notices:
     mute: "&7&o[{issuer}: {player} को म्यूट किया ({type})]"
     other: "&7&o[{issuer}: {player} को सज़ा दी ({type})]"
   punishment_pardoned: "&7&o[{issuer}: {player} का {type} माफ़ किया]"
+  live_alert_self_harm: "&c[लाइव: {server} पर {player} को आत्म-हानि का खतरा हो सकता है]"
+  live_alert_threat: "&c[लाइव: {server} पर {player} ने संभावित धमकी लिखी]"
+  live_raid: "&c[लाइव: {server} पर संभावित चैट रेड, {players} खिलाड़ी]"
 
 staff_2fa:
   not_verified: "&cस्टाफ कमांड इस्तेमाल करने से पहले आपको अपनी पहचान सत्यापित करनी होगी। &f/verify &cइस्तेमाल करें"
@@ -1407,6 +1410,16 @@ replay:
     auto_record: "स्वचालित रिकॉर्डिंग"
     anticheat_flag: "एंटीचीट चेतावनी"
     staff: "/replay record"
+
+live:
+  blocked: "&cआपका संदेश नहीं भेजा गया क्योंकि यह चैट नियमों का उल्लंघन करता है।"
+  warned: "&eआपका संदेश चैट नियमों का उल्लंघन करता है। ऐसा जारी रहा तो स्टाफ को सूचित किया जाएगा।"
+  screening_notice: "&7इस सर्वर की चैट को स्टाफ की मदद के लिए एक स्वचालित सेवा जाँचती है।"
+
+watch:
+  usage: "&fउपयोग: &a/watchplayer&f <खिलाड़ी> <घंटे {min} से {max}> <कारण>"
+  added: "&a{player} पर {hours} घंटे नज़र रखी जाएगी।"
+  error: "&cखिलाड़ी पर नज़र नहीं रखी जा सकी: {error}"
 
 standing_gui:
   title: "&fआपकी स्टैंडिंग"

@@ -62,6 +62,18 @@ muted_commands:
   - "teammsg"
   - "tm"
 
+# Live moderation chat rules from the panel also check private messages sent with these commands, without the slash.
+# The first word after the command is the recipient. Private messages are checked here only, never uploaded.
+live_moderation:
+  private_message_commands:
+    - "msg"
+    - "tell"
+    - "w"
+    - "whisper"
+    - "m"
+    - "pm"
+    - "message"
+
 # Extra commands whose arguments are hidden from command logs, without the slash, such as "bank setpin".
 # Auth plugin commands, /modl link, and /tclaim are always hidden.
 redacted_commands: []
@@ -125,6 +137,7 @@ commands:
   chatlogs: "chatlogs"
   commandlogs: "commandlogs"
   replay: "replay"
+  watchplayer: "watchplayer"
 
 locale_config:
   default_reason: "No reason specified"

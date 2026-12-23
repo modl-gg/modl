@@ -1289,6 +1289,9 @@ staff_notices:
     mute: "&7&o[{issuer}: {player}をミュート ({type})]"
     other: "&7&o[{issuer}: {player}を処罰 ({type})]"
   punishment_pardoned: "&7&o[{issuer}: {player}の{type}を解除]"
+  live_alert_self_harm: "&c[ライブ: {server} の {player} に自傷の恐れがあります]"
+  live_alert_threat: "&c[ライブ: {server} の {player} が脅迫の可能性がある発言をしました]"
+  live_raid: "&c[ライブ: {server} でチャットレイドの可能性、{players} 人]"
 
 staff_2fa:
   not_verified: "&cスタッフコマンドを使用する前に本人確認が必要です。&f/verify&cを使用してください"
@@ -1408,6 +1411,16 @@ replay:
     auto_record: "自動録画"
     anticheat_flag: "アンチチートの検知"
     staff: "/replay record"
+
+live:
+  blocked: "&cチャットルールに違反しているため、メッセージは送信されませんでした。"
+  warned: "&eこのメッセージはチャットルールに違反しています。続けるとスタッフに通知されます。"
+  screening_notice: "&7このサーバーのチャットは、スタッフが安全を保つために自動サービスで確認されています。"
+
+watch:
+  usage: "&f使い方: &a/watchplayer&f <プレイヤー> <{min}〜{max} 時間> <理由>"
+  added: "&a{player} を {hours} 時間監視します。"
+  error: "&cプレイヤーを監視できませんでした: {error}"
 
 standing_gui:
   title: "&fあなたの素行状況"

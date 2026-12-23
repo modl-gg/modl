@@ -24,6 +24,8 @@ public final class PluginConfiguration {
     private static final String MUTED_COMMANDS = "muted_commands";
     private static final String REDACTED_COMMANDS = "redacted_commands";
     private static final String LOGGING = "logging";
+    private static final String LIVE_MODERATION = "live_moderation";
+    private static final String PRIVATE_MESSAGE_COMMANDS = "private_message_commands";
     private static final String LOG_CHAT = "chat";
     private static final String LOG_COMMANDS = "commands";
     private static final String NEVER_LOGGED_COMMANDS = "never_logged_commands";
@@ -85,6 +87,17 @@ public final class PluginConfiguration {
 
     static List<String> loadMutedCommands(Map<String, Object> config, PluginLogger logger) {
         return commandList(config, MUTED_COMMANDS, logger);
+    }
+
+    static List<String> loadPrivateMessageCommands(Map<String, Object> config, PluginLogger logger) {
+        Map<String, Object> defaults = PackagedConfig.section(LIVE_MODERATION);
+        Object configured = config.get(LIVE_MODERATION);
+        Map<?, ?> live = configured instanceof Map ? (Map<?, ?>) configured : Collections.emptyMap();
+        if (configured != null && !(configured instanceof Map)) {
+            logger.warning(LIVE_MODERATION + " in config.yml must be a section; private messages keep the default commands.");
+        }
+        return commandList(live.containsKey(PRIVATE_MESSAGE_COMMANDS) ? live.get(PRIVATE_MESSAGE_COMMANDS)
+                : defaults.get(PRIVATE_MESSAGE_COMMANDS), LIVE_MODERATION + "." + PRIVATE_MESSAGE_COMMANDS, logger);
     }
 
     static LoggingConfig loadLoggingConfig(Map<String, Object> config, PluginLogger logger) {

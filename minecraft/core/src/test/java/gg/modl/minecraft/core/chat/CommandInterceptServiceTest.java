@@ -4,8 +4,12 @@ import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
+import gg.modl.minecraft.core.chat.live.LiveChatRules;
+import gg.modl.minecraft.core.chat.live.LiveRuleSets;
 import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.network.ModerationSessionService;
+import gg.modl.proto.modl.v1.LiveRuleAction;
+import gg.modl.redaction.CredentialCommandRedactor;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -18,9 +22,17 @@ class CommandInterceptServiceTest {
     private final UUID player = UUID.randomUUID();
     private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
     private final ModerationSessionService moderation = new ModerationSessionService();
-    private final CommandInterceptService intercept = new CommandInterceptService(new Cache(registry), moderation,
+    private final Cache cache = new Cache(registry);
+    private final LiveChatRules liveRules = new LiveChatRules();
+    private final CommandInterceptService intercept = new CommandInterceptService(cache, moderation,
             null, null, CommandMatcher.of(Arrays.asList("msg", "teammsg"),
-                    label -> "m".equals(label) ? Arrays.asList("m", "msg") : Collections.singleton(label)));
+                    label -> "m".equals(label) ? Arrays.asList("m", "msg") : Collections.singleton(label)), liveRules);
+
+    CommandInterceptServiceTest() {
+        liveRules.use("r1", LiveRuleSets.terms("slurs", LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "badword"));
+        intercept.setPrivateMessages(CommandMatcher.of(Arrays.asList("msg", "login"), Collections::singleton),
+                CredentialCommandRedactor.builtIn());
+    }
 
     @Test
     void anUnmutedPlayerMayUseEveryCommand() {
@@ -63,6 +75,39 @@ class CommandInterceptServiceTest {
                 new SimplePunishment("MUTE", "MUTE", null, "Spam", "VOICE001", null, null, null, true, 1, false, false, true));
 
         assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/msg Notch hi"));
+    }
+
+    @Test
+    void aPrivateMessageTheRulesBlockIsRefused() {
+        registry.createProfile(player, PlayerConnection.of(new Object()));
+
+        assertEquals(CommandInterceptService.CommandResult.BLOCKED_BY_RULES, intercept.check(player, "/msg Notch you badword"));
+        assertEquals(CommandInterceptService.CommandResult.BLOCKED_BY_RULES, intercept.check(player, "/essentials:msg Notch badword"));
+        assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/msg Notch hello"));
+    }
+
+    @Test
+    void theRecipientNameIsNeverCheckedAsText() {
+        registry.createProfile(player, PlayerConnection.of(new Object()));
+
+        assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/msg badword hello"));
+        assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/msg badword"));
+    }
+
+    @Test
+    void commandsOutsideThePrivateMessageListAndCredentialCommandsAreNeverChecked() {
+        registry.createProfile(player, PlayerConnection.of(new Object()));
+
+        assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/broadcast all badword"));
+        assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/login badword badword"));
+    }
+
+    @Test
+    void staffPrivateMessagesAreNeverChecked() {
+        registry.createProfile(player, PlayerConnection.of(new Object()));
+        cache.cacheStaffPermissions(player, "Staff", "staff-1", "Helper", null, Collections.singletonList("staff.modactions"));
+
+        assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/msg Notch badword"));
     }
 
     private void mute() {

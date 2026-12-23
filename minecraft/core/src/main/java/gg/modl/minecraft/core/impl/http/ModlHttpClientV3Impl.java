@@ -1,5 +1,8 @@
 package gg.modl.minecraft.core.impl.http;
 
+import gg.modl.minecraft.core.chat.live.LiveModerationClient;
+import gg.modl.proto.modl.v1.LiveRuleSet;
+import gg.modl.proto.modl.v1.WatchPlayerRequest;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.Message;
 import com.google.protobuf.Parser;
@@ -90,7 +93,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 
-public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements ModlHttpClient {
+public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements ModlHttpClient, LiveModerationClient {
     public static final String BASE_PATH = "/v3";
     private static final String HEADER_ACCEPT = "Accept", CONTENT_TYPE_PROTOBUF = "application/x-protobuf";
 
@@ -473,6 +476,18 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
     @Override
     public CompletableFuture<Staff2faTokenResponse> generateStaff2faToken(String minecraftUuid, String ip) {
         return legacyClient.generateStaff2faToken(minecraftUuid, ip);
+    }
+
+    @Override
+    public CompletableFuture<Void> watchPlayer(String minecraftUuid, int hours, String reason, ActionIssuer issuer) {
+        WatchPlayerRequest.Builder body = WatchPlayerRequest.newBuilder().setHours(hours).setReason(reason);
+        issuer.writeTo(body::setIssuerId, body::setConsole);
+        return postVoid("/minecraft/players/" + RequestPaths.segment(minecraftUuid) + "/watch", body.build().toByteArray());
+    }
+
+    @Override
+    public CompletableFuture<LiveRuleSet> liveRules() {
+        return get("/minecraft/live-moderation/rules", LiveRuleSet.parser(), Function.identity());
     }
 
     @Override

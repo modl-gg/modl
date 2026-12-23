@@ -101,7 +101,7 @@ class StaffNotificationRecipientsTest {
 
     @Test
     void everyNoticeTypeTheBackendSendsHasAnAudience() {
-        assertEquals(set("TICKET_CREATED", "PUNISHMENT_ISSUED", "PUNISHMENT_PARDONED"),
+        assertEquals(set("TICKET_CREATED", "PUNISHMENT_ISSUED", "PUNISHMENT_PARDONED", "LIVE_PRIORITY_ALERT", "LIVE_RAID"),
                 Arrays.stream(StaffNoticeType.values()).map(Enum::name).collect(Collectors.toSet()));
     }
 

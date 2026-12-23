@@ -1114,6 +1114,16 @@ menus:
     optional_hint: "&7Typ je antwoord in de chat, typ &e{skip} &7om het leeg te laten, of typ &c{cancel} &7om te annuleren."
     timed_out: "&cInvoer is verlopen. Probeer het opnieuw."
 
+live:
+  blocked: "&cJe bericht is niet verzonden, omdat het de chatregels overtreedt."
+  warned: "&eJe bericht overtreedt de chatregels. Ga je door, dan wordt het team ingelicht."
+  screening_notice: "&7De chat op deze server wordt gecontroleerd door een geautomatiseerde dienst om het team te helpen hem veilig te houden."
+
+watch:
+  usage: "&fGebruik: &a/watchplayer&f <speler> <uren {min} tot {max}> <reden>"
+  added: "&a{player} wordt {hours} uur in de gaten gehouden."
+  error: "&cDe speler kon niet in de gaten worden gehouden: {error}"
+
 standing_gui:
   title: "&fJouw Reputatie"
   social_status:
@@ -1346,6 +1356,9 @@ staff_notices:
     mute: "&7&o[{issuer}: heeft {player} gedempt ({type})]"
     other: "&7&o[{issuer}: heeft {player} gestraft ({type})]"
   punishment_pardoned: "&7&o[{issuer}: heeft {type} van {player} opgeheven]"
+  live_alert_self_harm: "&c[Live: {player} op {server} loopt mogelijk risico op zelfbeschadiging]"
+  live_alert_threat: "&c[Live: {player} op {server} plaatste een mogelijke dreiging]"
+  live_raid: "&c[Live: mogelijke chatraid op {server}, {players} spelers]"
 
 staff_2fa:
   not_verified: "&cJe moet je identiteit verifiëren voordat je personeelscommando's kunt gebruiken. Gebruik &f/verify"

@@ -8,6 +8,7 @@ import gg.modl.redaction.CredentialCommandRedactor;
 import lombok.Setter;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -22,10 +23,20 @@ public class ChatCommandLogService {
     @Setter private volatile ChatCommandLogPolicy policy = ChatCommandLogPolicy.everything();
 
     public void addChatMessage(String uuid, String username, String message, String server) {
+        addChatMessage(uuid, username, message, server, false, Collections.<String>emptyList());
+    }
+
+    public void addChatMessage(String uuid, String username, String message, String server, boolean blocked,
+                               List<String> ruleHits) {
         if (StringUtil.isBlank(message) || !policy.logsChat()) return;
         synchronized (chatBuffer) {
-            chatBuffer.add(new ChatLogEntry(uuid, username, clampToContractLength(message), server, System.currentTimeMillis()));
+            chatBuffer.add(new ChatLogEntry(uuid, username, clampToContractLength(message), server, System.currentTimeMillis(),
+                    blocked, ruleHits));
         }
+    }
+
+    public boolean logsChat() {
+        return policy.logsChat();
     }
 
     public void addCommand(String uuid, String username, String command, String server) {

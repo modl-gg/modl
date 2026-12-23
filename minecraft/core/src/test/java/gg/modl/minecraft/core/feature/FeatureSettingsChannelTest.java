@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.feature;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
+import gg.modl.proto.modl.v1.LiveSettingsSummary;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ReplaySettings;
 import gg.modl.proto.modl.v1.VoiceSettings;
@@ -181,6 +182,37 @@ class FeatureSettingsChannelTest {
 
         assertEquals(Collections.singletonList(false), lockHeld);
         assertEquals(2L, channel.voiceSettings().getVersion());
+    }
+
+    @Test
+    void liveSummariesReachTheirListenersInVersionOrderOutsideTheLock() {
+        FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
+        List<Long> versions = new ArrayList<>();
+        List<Boolean> lockHeld = new ArrayList<>();
+        channel.onLiveSettings(live -> {
+            versions.add(live.getVersion());
+            lockHeld.add(Thread.holdsLock(channel));
+        });
+
+        channel.receive(liveOnly(4));
+        channel.receive(liveOnly(2));
+        channel.receive(liveOnly(5));
+
+        assertEquals(Arrays.asList(4L, 5L), versions);
+        assertEquals(Arrays.asList(false, false), lockHeld);
+        assertEquals(5L, channel.liveSettings().getVersion());
+    }
+
+    @Test
+    void theStatusReportsWhetherChatIsLogged() {
+        assertTrue(FeatureStatus.WITHOUT_SERVER_FEATURES.withChatLogging(true).toProto().getChatLoggingEnabled());
+        assertFalse(FeatureStatus.WITHOUT_SERVER_FEATURES.withChatLogging(false).toProto().getChatLoggingEnabled());
+        assertFalse(new FeatureStatus(true, true, false, Collections.<String>emptyList(), 48).toProto().getChatLoggingEnabled());
+    }
+
+    private static RealtimeEnvelope liveOnly(long version) {
+        return RealtimeEnvelope.newBuilder().setFeatureSettings(FeatureSettingsEvent.newBuilder()
+                .setLive(LiveSettingsSummary.newBuilder().setVersion(version).setSegmentMinSeconds(1).setSegmentMaxSeconds(1))).build();
     }
 
     private static RealtimeEnvelope voiceOnly(VoiceSettings voice) {

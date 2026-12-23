@@ -150,6 +150,8 @@ public final class PlayerProtoMapper {
                 .setMessage(ProtoConversions.nullToEmpty(entry.getMessage()))
                 .setServer(ProtoConversions.nullToEmpty(entry.getServer()))
                 .setTimestamp(entry.getTimestamp())
+                .setBlocked(entry.isBlocked())
+                .addAllRuleHits(entry.getRuleHits())
                 .build()));
         }
         return builder.build();

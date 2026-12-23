@@ -1082,6 +1082,16 @@ menus:
     optional_hint: "&7Gib deine Antwort im Chat ein, gib &e{skip} &7ein, um sie leer zu lassen, oder gib &c{cancel} &7ein, um abzubrechen."
     timed_out: "&cZeitüberschreitung bei der Eingabe. Bitte versuche es erneut."
 
+live:
+  blocked: "&cDeine Nachricht wurde nicht gesendet, weil sie gegen die Chatregeln verstößt."
+  warned: "&eDeine Nachricht verstößt gegen die Chatregeln. Wenn das so weitergeht, wird das Team benachrichtigt."
+  screening_notice: "&7Der Chat auf diesem Server wird von einem automatisierten Dienst geprüft, damit das Team ihn sicher halten kann."
+
+watch:
+  usage: "&fVerwendung: &a/watchplayer&f <Spieler> <Stunden {min} bis {max}> <Grund>"
+  added: "&a{player} wird {hours} Stunden lang beobachtet."
+  error: "&cDer Spieler konnte nicht beobachtet werden: {error}"
+
 standing_gui:
   title: "&fDein Ansehen"
   social_status:
@@ -1314,6 +1324,9 @@ staff_notices:
     mute: "&7&o[{issuer}: hat {player} stummgeschaltet ({type})]"
     other: "&7&o[{issuer}: hat {player} bestraft ({type})]"
   punishment_pardoned: "&7&o[{issuer}: hat {type} von {player} aufgehoben]"
+  live_alert_self_harm: "&c[Live: {player} auf {server} ist möglicherweise selbstgefährdet]"
+  live_alert_threat: "&c[Live: {player} auf {server} hat eine mögliche Drohung geschrieben]"
+  live_raid: "&c[Live: möglicher Chat-Raid auf {server}, {players} Spieler]"
 
 staff_2fa:
   not_verified: "&cDu musst deine Identität bestätigen, bevor du Teambefehle verwenden kannst. Verwende &f/verify"

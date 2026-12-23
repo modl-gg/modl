@@ -6,10 +6,13 @@ import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.api.SimplePunishment;
+import gg.modl.minecraft.api.http.ChatLogEntry;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
+import gg.modl.minecraft.core.chat.live.LiveChatRules;
+import gg.modl.minecraft.core.chat.live.LiveRuleSets;
 import gg.modl.minecraft.core.config.ConfigManager.StaffChatConfig;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
@@ -30,6 +33,7 @@ import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.TestPluginServices;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Permissions;
+import gg.modl.proto.modl.v1.LiveRuleAction;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -62,6 +66,7 @@ class ChatServiceTest {
     private final ChatInputManager chatInput = new ChatInputManager(platform, locale);
     private final TwoFactor twoFactor = new TwoFactor();
     private final ModerationSessionService moderation = new ModerationSessionService();
+    private final LiveChatRules liveRules = new LiveChatRules();
     private final List<String> replies = new ArrayList<>();
     private final PluginServices services = TestPluginServices.install(cache, locale, null, chatInput);
     private final ChatService chat = chatService(StaffChatConfig.packagedDefaults());
@@ -122,6 +127,53 @@ class ChatServiceTest {
 
         assertTrue(chatLogs.drainChatBuffer().isEmpty());
         assertTrue(chatMessages.getChatLogForReport(player.toString()).lines().get(0).endsWith("Player: hello"));
+    }
+
+    @Test
+    void aMessageTheRulesBlockIsCancelledAndLoggedAsBlockedWithItsHits() {
+        liveRules.use("r1", LiveRuleSets.terms("slurs", LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "badword"));
+
+        assertEquals(ChatService.Result.CANCELLED, handle("you badword", false));
+
+        List<ChatLogEntry> logged = chatLogs.drainChatBuffer();
+        assertEquals(1, logged.size());
+        assertTrue(logged.get(0).isBlocked());
+        assertEquals(Collections.singletonList("term:slurs"), logged.get(0).getRuleHits());
+        assertEquals(Collections.singletonList("live.blocked"), replies);
+    }
+
+    @Test
+    void aWarnedMessageIsDeliveredWithAWarningAndItsHitsAreLoggedOnDelivery() {
+        liveRules.use("r1", LiveRuleSets.terms("rude", LiveRuleAction.LIVE_RULE_ACTION_WARN, "rude"));
+
+        assertEquals(ChatService.Result.ALLOWED, handle("so rude", false));
+        chat.recordChat(sender, "so rude", SERVER, false);
+
+        List<ChatLogEntry> logged = chatLogs.drainChatBuffer();
+        assertEquals(1, logged.size());
+        assertFalse(logged.get(0).isBlocked());
+        assertEquals(Collections.singletonList("term:rude"), logged.get(0).getRuleHits());
+        assertEquals(Collections.singletonList("live.warned"), replies);
+    }
+
+    @Test
+    void aFlaggedMessageIsDeliveredSilentlyAndHitsDoNotLeakIntoTheNextMessage() {
+        liveRules.use("r1", LiveRuleSets.terms("watch", LiveRuleAction.LIVE_RULE_ACTION_FLAG, "scam"));
+
+        assertEquals(ChatService.Result.ALLOWED, handle("free scam", false));
+        assertEquals(ChatService.Result.ALLOWED, handle("hello", false));
+        chat.recordChat(sender, "hello", SERVER, false);
+
+        assertTrue(chatLogs.drainChatBuffer().get(0).getRuleHits().isEmpty());
+        assertTrue(replies.isEmpty());
+    }
+
+    @Test
+    void staffChatIsNeverCheckedByTheRules() {
+        liveRules.use("r1", LiveRuleSets.terms("slurs", LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "badword"));
+        UUID member = staff(Permissions.INTERCEPT);
+
+        assertEquals(ChatService.Result.ALLOWED, chat.handleChat(connected(member), "badword", false, reply -> replies.add(reply.legacyText())));
     }
 
     @Test
@@ -292,7 +344,7 @@ class ChatServiceTest {
                 interceptors, new PunishmentMessageService(locale,
                         PanelUrl.of("https://panel.example.com")),
                 new StaffActionGate(() -> CoreState.RUNNING, cache, locale, twoFactor, new CommandOriginPolicy(CommandSourceSettings.NONE)),
-                chatInput);
+                chatInput, liveRules);
     }
 
     private ChatService.Result handle(String message, boolean cancelled) {

@@ -17,14 +17,29 @@ public class FeatureStatus {
     boolean anticheatIntegrationActive;
     List<String> detectedAnticheats;
     int replayMemoryBudgetMb;
+    boolean chatLoggingEnabled;
+
+    public static final FeatureStatus WITHOUT_SERVER_FEATURES =
+            new FeatureStatus(false, false, false, Collections.<String>emptyList(), 0);
 
     public FeatureStatus(boolean replaysSupported, boolean replaysActive, boolean anticheatIntegrationActive,
                          List<String> detectedAnticheats, int replayMemoryBudgetMb) {
+        this(replaysSupported, replaysActive, anticheatIntegrationActive, detectedAnticheats, replayMemoryBudgetMb, false);
+    }
+
+    public FeatureStatus(boolean replaysSupported, boolean replaysActive, boolean anticheatIntegrationActive,
+                         List<String> detectedAnticheats, int replayMemoryBudgetMb, boolean chatLoggingEnabled) {
+        this.chatLoggingEnabled = chatLoggingEnabled;
         this.replaysSupported = replaysSupported;
         this.replaysActive = replaysActive;
         this.anticheatIntegrationActive = anticheatIntegrationActive;
         this.detectedAnticheats = Collections.unmodifiableList(bounded(detectedAnticheats));
         this.replayMemoryBudgetMb = Math.max(0, replayMemoryBudgetMb);
+    }
+
+    public FeatureStatus withChatLogging(boolean enabled) {
+        return new FeatureStatus(replaysSupported, replaysActive, anticheatIntegrationActive, detectedAnticheats,
+                replayMemoryBudgetMb, enabled);
     }
 
     ServerFeatureStatus toProto() {
@@ -34,6 +49,7 @@ public class FeatureStatus {
                 .setAnticheatIntegrationActive(anticheatIntegrationActive)
                 .addAllDetectedAnticheats(detectedAnticheats)
                 .setReplayMemoryBudgetMb(replayMemoryBudgetMb)
+                .setChatLoggingEnabled(chatLoggingEnabled)
                 .build();
     }
 

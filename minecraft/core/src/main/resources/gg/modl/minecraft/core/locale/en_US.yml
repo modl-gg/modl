@@ -1288,6 +1288,9 @@ staff_notices:
     mute: "&7&o[{issuer}: muted {player} ({type})]"
     other: "&7&o[{issuer}: punished {player} ({type})]"
   punishment_pardoned: "&7&o[{issuer}: pardoned {player}'s {type}]"
+  live_alert_self_harm: "&c[Live: {player} on {server} may be at risk of self-harm]"
+  live_alert_threat: "&c[Live: {player} on {server} posted a possible threat]"
+  live_raid: "&c[Live: possible chat raid on {server}, {players} players]"
 
 staff_2fa:
   not_verified: "&cYou must verify your identity before using staff commands. Use &f/verify"
@@ -1407,6 +1410,16 @@ replay:
     auto_record: "auto-record"
     anticheat_flag: "anticheat flag"
     staff: "/replay record"
+
+live:
+  blocked: "&cYour message was not sent because it breaks the chat rules."
+  warned: "&eYour message breaks the chat rules. Keep it up and staff will be notified."
+  screening_notice: "&7Chat on this server is checked by an automated service to help staff keep it safe."
+
+watch:
+  usage: "&fUsage: &a/watchplayer&f <player> <hours {min} to {max}> <reason>"
+  added: "&a{player} is watched for {hours} hours."
+  error: "&cCould not watch the player: {error}"
 
 standing_gui:
   title: "&fYour Standing"
