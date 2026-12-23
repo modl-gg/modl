@@ -4,7 +4,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { severityLabel } from '@/components/ui/punishment-level-badges';
 import { useToast } from '@/hooks/use-toast';
-import { useApplyTicketAiSuggestion, useDismissTicketAiSuggestion, type PanelTicketAiAnalysis } from '@/hooks/data/tickets';
+import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
+import {
+  useApplyTicketAiSuggestion,
+  useDismissTicketAiSuggestion,
+  type PanelTicketAiAnalysis,
+  type PanelTicketAiQuote,
+} from '@/hooks/data/tickets';
+import { useConfirmAutomatedPunishment, usePunishmentById } from '@/hooks/data/punishments';
 import { apiErrorCode, describeError } from '@/lib/http-error';
 import { formatDateWithTime } from '@/utils/date-utils';
 
@@ -13,6 +20,7 @@ const SUGGESTION_ERROR_KEYS: Readonly<Record<string, string>> = {
   AI_SUGGESTION_MISSING: 'ticket.ai.errors.missing',
   AI_SUGGESTION_PLAYER_INVALID: 'ticket.ai.errors.playerInvalid',
   AI_SUGGESTION_TYPE_INELIGIBLE: 'ticket.ai.errors.typeIneligible',
+  PUNISHMENT_NOT_AWAITING_CONFIRMATION: 'ticket.ai.errors.notAwaitingConfirmation',
   TICKET_CLOSED: 'ticket.ai.errors.closed',
 };
 
@@ -24,21 +32,48 @@ interface TicketAiAnalysisProps {
   punishmentTypes: readonly PunishmentType[];
 }
 
-function aiStatusKey(analysis: PanelTicketAiAnalysis): string {
-  if (analysis.wasAppliedAutomatically) return 'ticket.ai.appliedAutomatically';
-  return analysis.dismissed ? 'ticket.ai.dismissedStatus' : 'ticket.ai.appliedByStaff';
+type ChatQuote = Extract<PanelTicketAiQuote, { kind: 'chat' }>;
+
+function isChatQuote(quote: PanelTicketAiQuote): quote is ChatQuote {
+  return quote.kind === 'chat';
 }
 
-function AiStatusNotice({ analysis }: { analysis: PanelTicketAiAnalysis }) {
+function aiStatusKey(analysis: PanelTicketAiAnalysis): string {
+  if (analysis.dismissed) return 'ticket.ai.dismissedStatus';
+  return analysis.wasAppliedAutomatically ? 'ticket.ai.appliedAutomatically' : 'ticket.ai.appliedByStaff';
+}
+
+function useSuggestionFailure() {
   const { t } = useTranslation();
+  return (error: unknown, fallbackKey: string): string => {
+    const code = apiErrorCode(error);
+    const key = code === null ? undefined : SUGGESTION_ERROR_KEYS[code];
+    return key === undefined ? describeError(error, t(fallbackKey)) : t(key);
+  };
+}
+
+function AiVerdict({ analysis }: { analysis: PanelTicketAiAnalysis }) {
+  const { t } = useTranslation();
+  const chatQuotes = analysis.quotes.filter(isChatQuote);
   return (
-    <p className="text-sm text-muted-foreground">{t(aiStatusKey(analysis))}</p>
+    <div className="space-y-2">
+      <p className="text-sm">{analysis.analysis}</p>
+      {chatQuotes.map((quote) => (
+        <blockquote key={quote.lineIndex} className="border-l-2 pl-3 text-sm text-muted-foreground" data-testid="ai-quote">
+          {quote.text}
+        </blockquote>
+      ))}
+      {analysis.unverified && (
+        <p className="text-sm text-amber-600 dark:text-amber-400" data-testid="ai-unverified">{t('ticket.ai.unverified')}</p>
+      )}
+    </div>
   );
 }
 
 function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, punishmentTypes }: Omit<TicketAiAnalysisProps, 'isClosed'>) {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const describeFailure = useSuggestionFailure();
   const applySuggestion = useApplyTicketAiSuggestion();
   const dismissSuggestion = useDismissTicketAiSuggestion();
   const analyzedOn = t('ticket.ai.analyzedOn', { date: formatDateWithTime(new Date(analysis.createdAt)) });
@@ -47,12 +82,6 @@ function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, punishmentTy
     ? punishmentTypes.find((type) => type.ordinal === suggestedAction.punishmentTypeId)?.name ?? t('ticket.ai.unknownPunishment')
     : '';
   const busy = applySuggestion.isPending || dismissSuggestion.isPending;
-
-  const describeFailure = (error: unknown, fallbackKey: string): string => {
-    const code = apiErrorCode(error);
-    const key = code === null ? undefined : SUGGESTION_ERROR_KEYS[code];
-    return key === undefined ? describeError(error, t(fallbackKey)) : t(key);
-  };
 
   const apply = () => {
     applySuggestion.mutate({ ticketId, reportedPlayerUuid }, {
@@ -66,7 +95,7 @@ function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, punishmentTy
   };
 
   const dismiss = () => {
-    dismissSuggestion.mutate(ticketId, {
+    dismissSuggestion.mutate({ ticketId, reportedPlayerUuid, punishmentId: undefined }, {
       onSuccess: () => {
         toast({ title: t('toast.success'), description: t('ticket.aiDismissed') });
       },
@@ -82,7 +111,7 @@ function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, punishmentTy
         <CardTitle>{t('ticket.ai.suggestionTitle')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-sm">{analysis.analysis}</p>
+        <AiVerdict analysis={analysis} />
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
           <div>
             <p className="text-sm font-medium">
@@ -108,16 +137,90 @@ function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, punishmentTy
   );
 }
 
-export function TicketAiAnalysis({ ticketId, reportedPlayerUuid, analysis, isClosed, punishmentTypes }: TicketAiAnalysisProps) {
-  const settled = analysis.wasAppliedAutomatically || analysis.dismissed || Boolean(analysis.appliedBy);
-  const showSuggestion = !settled && !isClosed;
+interface AutomatedActionReviewProps {
+  ticketId: string;
+  reportedPlayerUuid: string;
+  analysis: PanelTicketAiAnalysis;
+  punishmentId: string;
+}
+
+function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, punishmentId }: AutomatedActionReviewProps) {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const { hasPermission } = usePermissions();
+  const describeFailure = useSuggestionFailure();
+  const { data: punishment } = usePunishmentById(punishmentId);
+  const confirmPunishment = useConfirmAutomatedPunishment();
+  const dismissSuggestion = useDismissTicketAiSuggestion();
+  const awaitsConfirmation = punishment !== undefined && punishment !== null
+    && !punishment.automatedConfirmed && (punishment.active || punishment.unstarted);
+  const playerUuid = punishment?.playerUuid ?? reportedPlayerUuid;
+  const busy = confirmPunishment.isPending || dismissSuggestion.isPending;
+
+  const confirm = () => {
+    confirmPunishment.mutate({ uuid: playerUuid, punishmentId }, {
+      onSuccess: () => {
+        toast({ title: t('toast.success'), description: t('ticket.aiConfirmed') });
+      },
+      onError: (error) => {
+        toast({ title: t('toast.error'), description: describeFailure(error, 'ticket.aiConfirmFailed'), variant: 'destructive' });
+      },
+    });
+  };
+
+  const dismiss = () => {
+    dismissSuggestion.mutate({ ticketId, reportedPlayerUuid: playerUuid, punishmentId }, {
+      onSuccess: () => {
+        toast({ title: t('toast.success'), description: t('ticket.aiDismissed') });
+      },
+      onError: (error) => {
+        toast({ title: t('toast.error'), description: describeFailure(error, 'ticket.aiDismissFailed'), variant: 'destructive' });
+      },
+    });
+  };
+
+  if (!awaitsConfirmation) {
+    return <p className="text-sm text-muted-foreground">{t('ticket.ai.appliedAutomatically')}</p>;
+  }
 
   return (
-    <>
-      {showSuggestion && (
-        <AiSuggestionCard ticketId={ticketId} reportedPlayerUuid={reportedPlayerUuid} analysis={analysis} punishmentTypes={punishmentTypes} />
-      )}
-      {settled && <AiStatusNotice analysis={analysis} />}
-    </>
+    <Card className="shadow-card" data-testid="ai-automated-review">
+      <CardHeader>
+        <CardTitle>{t('ticket.ai.appliedAutomatically')}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <AiVerdict analysis={analysis} />
+        <div className="flex justify-end gap-2 border-t pt-3">
+          <Button size="sm" variant="outline" disabled={busy || !hasPermission(PERMISSIONS.PUNISHMENT_MODIFY)} onClick={confirm}>
+            {t('ticket.ai.confirm')}
+          </Button>
+          <Button size="sm" variant="ghost" disabled={busy || !hasPermission(PERMISSIONS.PUNISHMENT_MODIFY_PARDON)} onClick={dismiss}>
+            {t('ticket.ai.dismiss')}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function TicketAiAnalysis({ ticketId, reportedPlayerUuid, analysis, isClosed, punishmentTypes }: TicketAiAnalysisProps) {
+  const { t } = useTranslation();
+  if (analysis.wasAppliedAutomatically && !analysis.dismissed && analysis.punishmentId !== undefined) {
+    return (
+      <AutomatedActionReview
+        ticketId={ticketId}
+        reportedPlayerUuid={reportedPlayerUuid}
+        analysis={analysis}
+        punishmentId={analysis.punishmentId}
+      />
+    );
+  }
+  const settled = analysis.wasAppliedAutomatically || analysis.dismissed || Boolean(analysis.appliedBy);
+  if (settled) {
+    return <p className="text-sm text-muted-foreground">{t(aiStatusKey(analysis))}</p>;
+  }
+  if (isClosed) return null;
+  return (
+    <AiSuggestionCard ticketId={ticketId} reportedPlayerUuid={reportedPlayerUuid} analysis={analysis} punishmentTypes={punishmentTypes} />
   );
 }

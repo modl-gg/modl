@@ -1531,6 +1531,8 @@
     "copyLinkFailed": "Impossible de copier le lien.",
     "aiApplied": "La sanction suggérée par l'IA a été appliquée.",
     "aiApplyFailed": "Impossible d'appliquer la suggestion de l'IA.",
+    "aiConfirmFailed": "Impossible de confirmer la sanction automatique.",
+    "aiConfirmed": "La sanction automatique a été confirmée.",
     "aiDismissFailed": "Impossible d'ignorer la suggestion de l'IA.",
     "aiDismissed": "La suggestion de l'IA a été ignorée.",
     "appealActionFailed": "Impossible d'appliquer la décision d'appel à la sanction.",
@@ -1551,6 +1553,7 @@
     "ai": {
       "analyzedOn": "Analysé le {{date}}",
       "apply": "Appliquer",
+      "confirm": "Confirmer",
       "dismiss": "Ignorer",
       "noActionRequired": "Aucune mesure disciplinaire requise",
       "suggested": "Suggestion : {{name}} ({{severity}})",
@@ -1559,12 +1562,14 @@
       "appliedAutomatically": "La suggestion de l'IA a été appliquée automatiquement",
       "appliedByStaff": "La suggestion de l'IA a été appliquée par le staff",
       "dismissedStatus": "La suggestion de l'IA a été ignorée",
+      "unverified": "Non vérifié",
       "errors": {
         "handled": "Cette suggestion de l'IA a déjà été appliquée ou ignorée.",
         "closed": "Ce ticket est déjà fermé.",
         "missing": "Ce ticket n'a aucune suggestion de l'IA.",
         "typeIneligible": "Le type de sanction suggéré n'est pas activé pour les suggestions de l'IA.",
-        "playerInvalid": "Le joueur signalé n'est pas valide."
+        "playerInvalid": "Le joueur signalé n'est pas valide.",
+        "notAwaitingConfirmation": "Cette sanction a déjà été confirmée ou est terminée."
       }
     },
     "appeal": {
@@ -2602,7 +2607,8 @@
       "altBlockingOn": "Blocage des comptes secondaires activé",
       "altBlockingOff": "Blocage des comptes secondaires désactivé",
       "statWipingOn": "Effacement des statistiques activé",
-      "statWipingOff": "Effacement des statistiques désactivé"
+      "statWipingOff": "Effacement des statistiques désactivé",
+      "automatedConfirmed": "Sanction automatique confirmée"
     },
     "categories": {
       "gameplay": "Jeu (Gameplay)",

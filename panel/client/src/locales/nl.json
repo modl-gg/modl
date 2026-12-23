@@ -1530,6 +1530,8 @@
     "copyLinkFailed": "Kan de link niet kopiëren.",
     "aiApplied": "De door de AI voorgestelde straf is toegepast.",
     "aiApplyFailed": "Het AI-voorstel kon niet worden toegepast.",
+    "aiConfirmFailed": "De automatische straf kon niet worden bevestigd.",
+    "aiConfirmed": "De automatische straf is bevestigd.",
     "aiDismissFailed": "Het AI-voorstel kon niet worden genegeerd.",
     "aiDismissed": "Het AI-voorstel is genegeerd.",
     "appealActionFailed": "De beroepsbeslissing kon niet op de straf worden toegepast.",
@@ -1550,6 +1552,7 @@
     "ai": {
       "analyzedOn": "Geanalyseerd op {{date}}",
       "apply": "Toepassen",
+      "confirm": "Bevestigen",
       "dismiss": "Negeren",
       "noActionRequired": "Geen disciplinaire maatregel nodig",
       "suggested": "Voorgesteld: {{name}} ({{severity}})",
@@ -1558,12 +1561,14 @@
       "appliedAutomatically": "Het AI-voorstel is automatisch toegepast",
       "appliedByStaff": "Het AI-voorstel is door de staf toegepast",
       "dismissedStatus": "Het AI-voorstel is genegeerd",
+      "unverified": "Niet geverifieerd",
       "errors": {
         "handled": "Dit AI-voorstel is al toegepast of genegeerd.",
         "closed": "Dit ticket is al gesloten.",
         "missing": "Dit ticket heeft geen AI-voorstel.",
         "typeIneligible": "Het voorgestelde straftype is niet ingeschakeld voor AI-voorstellen.",
-        "playerInvalid": "De gerapporteerde speler is ongeldig."
+        "playerInvalid": "De gerapporteerde speler is ongeldig.",
+        "notAwaitingConfirmation": "Deze straf is al bevestigd of is beëindigd."
       }
     },
     "appeal": {
@@ -2594,7 +2599,8 @@
       "altBlockingOn": "Blokkering van alt-accounts ingeschakeld",
       "altBlockingOff": "Blokkering van alt-accounts uitgeschakeld",
       "statWipingOn": "Wissen van statistieken ingeschakeld",
-      "statWipingOff": "Wissen van statistieken uitgeschakeld"
+      "statWipingOff": "Wissen van statistieken uitgeschakeld",
+      "automatedConfirmed": "Automatische straf bevestigd"
     },
     "categories": {
       "gameplay": "Gameplay",

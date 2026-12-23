@@ -1530,6 +1530,8 @@
     "copyLinkFailed": "Could not copy the link.",
     "aiApplied": "The AI-suggested punishment has been applied.",
     "aiApplyFailed": "Could not apply the AI suggestion.",
+    "aiConfirmFailed": "Could not confirm the automated punishment.",
+    "aiConfirmed": "The automated punishment has been confirmed.",
     "aiDismissFailed": "Could not dismiss the AI suggestion.",
     "aiDismissed": "The AI suggestion has been dismissed.",
     "appealActionFailed": "Could not apply the appeal decision to the punishment.",
@@ -1550,6 +1552,7 @@
     "ai": {
       "analyzedOn": "Analyzed on {{date}}",
       "apply": "Apply",
+      "confirm": "Confirm",
       "dismiss": "Dismiss",
       "noActionRequired": "No disciplinary action required",
       "suggested": "Suggested: {{name}} ({{severity}})",
@@ -1558,12 +1561,14 @@
       "appliedAutomatically": "AI suggestion was automatically applied",
       "appliedByStaff": "AI suggestion was applied by staff",
       "dismissedStatus": "AI suggestion was dismissed",
+      "unverified": "Unverified",
       "errors": {
         "handled": "This AI suggestion was already applied or dismissed.",
         "closed": "This ticket is already closed.",
         "missing": "This ticket has no AI suggestion.",
         "typeIneligible": "The suggested punishment type is not enabled for AI suggestions.",
-        "playerInvalid": "The reported player is not valid."
+        "playerInvalid": "The reported player is not valid.",
+        "notAwaitingConfirmation": "This punishment was already confirmed or has ended."
       }
     },
     "appeal": {
@@ -2594,7 +2599,8 @@
       "altBlockingOn": "Alt-blocking enabled",
       "altBlockingOff": "Alt-blocking disabled",
       "statWipingOn": "Stat-wiping enabled",
-      "statWipingOff": "Stat-wiping disabled"
+      "statWipingOff": "Stat-wiping disabled",
+      "automatedConfirmed": "Automated punishment confirmed"
     },
     "categories": {
       "gameplay": "Gameplay",

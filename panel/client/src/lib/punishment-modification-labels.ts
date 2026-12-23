@@ -12,6 +12,7 @@ const MODIFICATION_RECORD_LABEL_KEYS: ReadonlyMap<string, string> = new Map([
   ['SET_ALT_BLOCKING_FALSE', 'punishment.modificationRecord.altBlockingOff'],
   ['SET_WIPING_TRUE', 'punishment.modificationRecord.statWipingOn'],
   ['SET_WIPING_FALSE', 'punishment.modificationRecord.statWipingOff'],
+  ['AUTOMATED_CONFIRMED', 'punishment.modificationRecord.automatedConfirmed'],
 ]);
 
 export function modificationRecordLabel(type: string, t: TFunction): string {

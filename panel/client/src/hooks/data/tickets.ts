@@ -18,6 +18,7 @@ import {
   type TicketNote,
   type TicketChatMessage,
   type AIAnalysisResult,
+  type AiEvidenceQuote,
   TicketCountsResponseSchema,
   CreateTicketRequestSchema,
   CreateTicketResponseSchema,
@@ -58,6 +59,7 @@ import {
   ticketListQueryKey,
 } from './ticket-query-keys';
 import { playerQueryKey } from './player-query-keys';
+import { punishmentQueryKey } from './punishment-query-keys';
 import type { QueryGate } from './query-gate';
 
 export function publicTicketQueryKey(id: string) {
@@ -381,6 +383,10 @@ export interface PanelTicketAiSuggestedAction {
   severity: string;
 }
 
+export type PanelTicketAiQuote =
+  | { kind: 'chat'; lineIndex: number; text: string }
+  | { kind: 'voice'; clipId: string; trackIndex: number; segmentIndex: number };
+
 export interface PanelTicketAiAnalysis {
   analysis: string;
   suggestedAction: PanelTicketAiSuggestedAction | null;
@@ -388,6 +394,9 @@ export interface PanelTicketAiAnalysis {
   appliedBy: string | undefined;
   dismissed: boolean;
   createdAt: number;
+  quotes: PanelTicketAiQuote[];
+  unverified: boolean;
+  punishmentId: string | undefined;
 }
 
 export interface PanelTicket {
@@ -494,7 +503,26 @@ function mapAiAnalysis(analysis: AIAnalysisResult | undefined): PanelTicketAiAna
     appliedBy: analysis.appliedBy,
     dismissed: analysis.dismissed,
     createdAt: toNum(analysis.createdAt),
+    quotes: analysis.quotes.flatMap(mapAiQuote),
+    unverified: analysis.unverified,
+    punishmentId: analysis.punishmentId,
   };
+}
+
+function mapAiQuote(quote: AiEvidenceQuote): PanelTicketAiQuote[] {
+  switch (quote.source.case) {
+    case 'chat':
+      return [{ kind: 'chat', lineIndex: quote.source.value.lineIndex, text: quote.source.value.text }];
+    case 'voice':
+      return [{
+        kind: 'voice',
+        clipId: quote.source.value.clipId,
+        trackIndex: quote.source.value.trackIndex,
+        segmentIndex: quote.source.value.segmentIndex,
+      }];
+    case undefined:
+      return [];
+  }
 }
 
 function mapPanelTicket(ticket: TicketResponse): PanelTicket {
@@ -891,12 +919,20 @@ export function useApplyTicketAiSuggestion() {
 
 export function useDismissTicketAiSuggestion() {
   return useMutation({
-    mutationFn: async (ticketId: string) =>
+    mutationFn: async ({ ticketId }: { ticketId: string, reportedPlayerUuid: string, punishmentId: string | undefined }) =>
       protoFetch(
         AISuggestionActionResponseSchema,
         `${PANEL_TICKETS_PATH}/${encodeURIComponent(ticketId)}/ai-suggestion/dismiss`,
         { method: 'POST' },
       ),
-    onSuccess: async (_data, ticketId) => queryClient.invalidateQueries({ queryKey: cachedTicketQueryKey(ticketId) }),
+    onSuccess: async (_data, { ticketId, reportedPlayerUuid, punishmentId }) => {
+      if (punishmentId !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: punishmentQueryKey(punishmentId) });
+        if (reportedPlayerUuid) {
+          void queryClient.invalidateQueries({ queryKey: playerQueryKey(reportedPlayerUuid) });
+        }
+      }
+      await queryClient.invalidateQueries({ queryKey: cachedTicketQueryKey(ticketId) });
+    },
   });
 }

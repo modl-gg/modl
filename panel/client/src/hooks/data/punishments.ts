@@ -16,6 +16,7 @@ import {
   PanelAddModificationRequestSchema,
   PanelAddPunishmentNoteRequestSchema,
   PanelAddEvidenceRequestSchema,
+  ConfirmAutomatedPunishmentRequestSchema,
   PunishmentSearchResultsResponseSchema,
   type PanelCreatePunishmentRequest,
 } from '@proto/modl/v1/punishment_panel_pb.ts';
@@ -219,6 +220,23 @@ export function useModifyPunishment() {
         void queryClient.invalidateQueries({ queryKey: PANEL_TICKETS_QUERY_ROOT });
       }
     }
+  });
+}
+
+export function useConfirmAutomatedPunishment() {
+  return useMutation({
+    mutationFn: async ({ uuid, punishmentId }: { uuid: string, punishmentId: string }) =>
+      protoSend(
+        'POST',
+        `${PANEL_PLAYERS_PATH}/${encodeURIComponent(uuid)}/punishments/${encodeURIComponent(punishmentId)}/confirm`,
+        ConfirmAutomatedPunishmentRequestSchema,
+        create(ConfirmAutomatedPunishmentRequestSchema, {}),
+        SimpleResponseSchema,
+      ),
+    onSuccess: (_data, variables) => {
+      invalidatePunishmentQueries(variables.uuid, variables.punishmentId);
+      void queryClient.invalidateQueries({ queryKey: PANEL_TICKETS_QUERY_ROOT });
+    },
   });
 }
 
