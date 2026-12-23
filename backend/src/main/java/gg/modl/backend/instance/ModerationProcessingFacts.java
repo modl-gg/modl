@@ -7,6 +7,7 @@ import gg.modl.backend.settings.data.DataRetentionSettings;
 import gg.modl.backend.settings.service.AIModerationSettingsService;
 import gg.modl.backend.settings.service.DataRetentionSettingsService;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
+import gg.modl.backend.voice.data.VoiceClipReason;
 import gg.modl.backend.voice.settings.VoiceChatSettings;
 import gg.modl.backend.voice.settings.VoiceChatSettingsService;
 import gg.modl.backend.voice.settings.VoiceContextSpeakers;
@@ -30,7 +31,8 @@ public class ModerationProcessingFacts {
             ? transcription.usable().map(connection -> connection.provider().displayName()).orElse(null)
             : null;
         return new Facts(voice.processingActive(), voice.windowSeconds(), voice.clipSeconds(), retention.getVoiceClipDays(),
-            retention.getVoiceLogDays(), retention.getChatLogDays(), voice.maxContextSpeakers(), voice.contextSpeakers(),
+            retention.getVoiceLogDays(), retention.getChatLogDays(), voice.contextSpeakerLimit(VoiceClipReason.REPORT),
+            voice.contextSpeakerLimit(VoiceClipReason.STAFF) > 0 ? VoiceContextSpeakers.TARGET_AND_CONVERSATION : VoiceContextSpeakers.TARGET_ONLY,
             voice.privacyContact(), transcriptionProvider, analysisProvider(server));
     }
 

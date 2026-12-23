@@ -1,14 +1,20 @@
 package gg.modl.backend.voice.service;
 
+import static gg.modl.backend.database.jooq.Tables.STORAGE_FILES;
+import static gg.modl.backend.database.jooq.Tables.STORAGE_RESERVATIONS;
+import static gg.modl.backend.database.jooq.Tables.VOICE_CLIPS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -17,6 +23,8 @@ import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ServiceUnavailableException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.log.service.AuditActors;
@@ -24,7 +32,9 @@ import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.capture.CaptureGrants;
+import gg.modl.backend.media.deletion.MediaDeletionService;
 import gg.modl.backend.media.upload.MediaConfirmation;
+import gg.modl.backend.media.upload.MediaFileCheck;
 import gg.modl.backend.media.upload.MediaValidationGate;
 import gg.modl.backend.player.repository.LoginUpdate;
 import gg.modl.backend.player.repository.PlayerRepositories;
@@ -35,15 +45,20 @@ import gg.modl.backend.replay.service.AttachableReplays;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.settings.service.VersionedSettings;
-import gg.modl.backend.storage.MediaCategory;
+import gg.modl.backend.storage.ConfirmedStorageTotal;
+import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageLimitPolicy;
+import gg.modl.backend.storage.StorageNamespace;
+import gg.modl.backend.storage.UploadLimits;
 import gg.modl.backend.storage.local.LocalObjectStorage;
 import gg.modl.backend.storage.local.UploadSigner;
+import gg.modl.backend.storage.repository.JooqStorageFileRepository;
+import gg.modl.backend.storage.repository.JooqStorageReservationRepository;
+import gg.modl.backend.storage.repository.StorageReservationRepository;
 import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.storage.service.StorageMetadataService;
-import gg.modl.backend.storage.service.UploadConfirmation;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
@@ -61,6 +76,7 @@ import gg.modl.backend.ticket.service.TicketEvidenceService.MediaRef;
 import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.VoiceTestClips;
 import gg.modl.backend.voice.controller.MinecraftVoiceClipController;
+import gg.modl.backend.voice.data.ValidatedVoiceClip;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipReason;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
@@ -73,16 +89,22 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.util.unit.DataSize;
 
 class VoiceUploadContractTest {
     private static final MinecraftCredential PROXY = new MinecraftCredential(ServerKeyScope.FULL, "key-proxy", "proxy");
@@ -107,6 +129,8 @@ class VoiceUploadContractTest {
             assertThat(stored.trackCount()).isEqualTo(2);
             assertThat(fixture.clips.speakers(clipId)).extracting(VoiceClipSpeaker::speakerUuid)
                 .containsExactly(VoiceTestClips.TARGET, VoiceTestClips.REPORTER);
+            assertThat(fixture.fileRecords()).containsExactly(Map.entry(stored.storageKey(), stored.fileSize()));
+            assertThat(fixture.reservations()).isEmpty();
             assertThat(fixture.confirm(clipId, PROXY)).isEqualTo(MediaConfirmation.CONFIRMED);
         }
     }
@@ -123,7 +147,9 @@ class VoiceUploadContractTest {
 
             assertThat(fixture.clips.findById(clipId).orElseThrow().status()).isEqualTo(MediaStatus.FAILED);
             assertThat(fixture.clips.speakers(clipId)).isEmpty();
-            verify(fixture.deletions).discard(SERVER, storageKey);
+            assertThat(fixture.objects()).doesNotContain(storageKey);
+            assertThat(fixture.reservations()).isEmpty();
+            assertThat(fixture.fileRecords()).isEmpty();
             assertThat(fixture.confirm(clipId, PROXY)).isEqualTo(MediaConfirmation.ALREADY_FAILED);
         }
     }
@@ -170,7 +196,8 @@ class VoiceUploadContractTest {
                 .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_CAPTURE_REQUEST_INVALID);
 
             assertThat(fixture.clips.findIdsInvolving(VoiceTestClips.TARGET, null, 10)).isEmpty();
-            verify(fixture.limits, never()).reserve(anyString(), anyLong(), any());
+            assertThat(fixture.reservations()).isEmpty();
+            assertThat(fixture.objects()).isEmpty();
         }
     }
 
@@ -180,6 +207,7 @@ class VoiceUploadContractTest {
             String clipId = fixture.uploaded(PROXY, VoiceTestClips.twoSpeakers());
             String uploadKey = fixture.clips.findById(clipId).orElseThrow().storageKey();
             fixture.exempt(VoiceTestClips.REPORTER);
+            assertThat(fixture.total.bytes()).isZero();
 
             assertThat(fixture.confirm(clipId, PROXY)).isEqualTo(MediaConfirmation.CONFIRMED);
 
@@ -187,8 +215,10 @@ class VoiceUploadContractTest {
             assertThat(stored.status()).isEqualTo(MediaStatus.COMPLETE);
             assertThat(stored.storageKey()).isNotEqualTo(uploadKey).startsWith(StorageKeyUtils.parentPrefix(uploadKey));
             assertThat(stored.fileSize()).isEqualTo(fixture.read(stored).length);
-            verify(fixture.limits).reserveReplacement(uploadKey, stored.storageKey(), stored.fileSize());
-            verify(fixture.deletions).discard(SERVER, uploadKey);
+            assertThat(fixture.fileRecords()).containsExactly(Map.entry(stored.storageKey(), stored.fileSize()));
+            assertThat(fixture.reservations()).isEmpty();
+            assertThat(fixture.objects()).containsExactly(stored.storageKey());
+            assertThat(fixture.total.bytes()).isEqualTo(stored.fileSize());
             assertThat(stored.trackCount()).isEqualTo(1);
             assertThat(fixture.clips.speakers(clipId)).extracting(VoiceClipSpeaker::speakerUuid).containsExactly(VoiceTestClips.TARGET);
             assertThat(VoiceArchives.scan(fixture.read(stored)).manifest().getTracksCount()).isEqualTo(1);
@@ -211,7 +241,73 @@ class VoiceUploadContractTest {
                 .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_TARGET_EXEMPT);
 
             assertThat(fixture.clips.findById(clipId).orElseThrow().status()).isEqualTo(MediaStatus.FAILED);
-            verify(fixture.deletions).discard(SERVER, storageKey);
+            assertThat(fixture.objects()).doesNotContain(storageKey);
+            assertThat(fixture.reservations()).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void aReplacementThatCannotBeWrittenLeavesTheClipPendingWithNothingOfTheReplacementBehind(DialectTarget target) throws IOException {
+        try (Fixture fixture = Fixture.start(target, dataDirectory)) {
+            String clipId = fixture.uploaded(PROXY, VoiceTestClips.twoSpeakers());
+            String uploadKey = fixture.clips.findById(clipId).orElseThrow().storageKey();
+            fixture.exempt(VoiceTestClips.REPORTER);
+            doThrow(new UncheckedIOException(new IOException("disk failure")))
+                .when(fixture.storage).write(anyString(), any(), anyLong(), anyString());
+
+            assertThat(fixture.confirm(clipId, PROXY)).isEqualTo(MediaConfirmation.TRY_AGAIN);
+
+            VoiceClip pending = fixture.clips.findById(clipId).orElseThrow();
+            assertThat(pending.status()).isEqualTo(MediaStatus.PENDING);
+            assertThat(pending.storageKey()).isEqualTo(uploadKey);
+            assertThat(fixture.leaseOf(clipId)).isNull();
+            assertThat(fixture.objects()).containsExactly(uploadKey);
+            assertThat(fixture.reservations()).containsExactly(uploadKey);
+            assertThat(fixture.fileRecords()).isEmpty();
+
+            doCallRealMethod().when(fixture.storage).write(anyString(), any(), anyLong(), anyString());
+            assertThat(fixture.confirm(clipId, PROXY)).isEqualTo(MediaConfirmation.CONFIRMED);
+            assertThat(fixture.clips.findById(clipId).orElseThrow().trackCount()).isEqualTo(1);
+        }
+    }
+
+    @SqlContractTest
+    void aClipWhoseReservationLapsedBeforeItsReplacementFailsAndIsDiscarded(DialectTarget target) throws IOException {
+        try (Fixture fixture = Fixture.start(target, dataDirectory)) {
+            String clipId = fixture.uploaded(PROXY, VoiceTestClips.twoSpeakers());
+            String uploadKey = fixture.clips.findById(clipId).orElseThrow().storageKey();
+            fixture.exempt(VoiceTestClips.REPORTER);
+            fixture.database().unitOfWork().write(() -> fixture.reservationRepository.release(List.of(uploadKey)));
+
+            assertThat(fixture.confirm(clipId, PROXY)).isEqualTo(MediaConfirmation.RESERVATION_LAPSED);
+
+            assertThat(fixture.clips.findById(clipId).orElseThrow().status()).isEqualTo(MediaStatus.FAILED);
+            assertThat(fixture.clips.speakers(clipId)).isEmpty();
+            assertThat(fixture.objects()).isEmpty();
+            assertThat(fixture.reservations()).isEmpty();
+            assertThat(fixture.fileRecords()).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void aClaimLostWhileTheReplacementIsWrittenRemovesTheReplacementAndKeepsTheUpload(DialectTarget target) throws IOException {
+        try (Fixture fixture = Fixture.start(target, dataDirectory)) {
+            String clipId = fixture.uploaded(PROXY, VoiceTestClips.twoSpeakers());
+            String uploadKey = fixture.clips.findById(clipId).orElseThrow().storageKey();
+            fixture.exempt(VoiceTestClips.REPORTER);
+            fixture.afterValidation.set(() -> fixture.takeOverClaim(clipId));
+
+            assertThat(fixture.confirm(clipId, PROXY)).isEqualTo(MediaConfirmation.TRY_AGAIN);
+
+            VoiceClip pending = fixture.clips.findById(clipId).orElseThrow();
+            assertThat(pending.status()).isEqualTo(MediaStatus.PENDING);
+            assertThat(pending.storageKey()).isEqualTo(uploadKey);
+            assertThat(fixture.leaseOf(clipId)).isEqualTo(Fixture.TAKEN_OVER_LEASE);
+            assertThat(fixture.clips.speakers(clipId)).isEmpty();
+            verify(fixture.storage).write(argThat(key -> !key.equals(uploadKey)), any(), anyLong(), anyString());
+            assertThat(fixture.objects()).containsExactly(uploadKey);
+            assertThat(fixture.reservations()).containsExactly(uploadKey);
+            assertThat(fixture.fileRecords()).isEmpty();
         }
     }
 
@@ -310,13 +406,16 @@ class VoiceUploadContractTest {
         JooqVoiceClipRepository clips,
         JooqVoiceExemptionRepository exemptions,
         ObjectStorage storage,
-        StorageLimitPolicy limits,
-        StorageDeletionService deletions,
+        StorageReservationRepository reservationRepository,
+        ConfirmedStorageTotal total,
         MediaValidationGate gate,
+        AtomicReference<Runnable> afterValidation,
         VoiceClipService uploads,
         VoiceClipConfirmationService confirmations,
         MinecraftVoiceClipController controller
     ) implements AutoCloseable {
+        static final Instant TAKEN_OVER_LEASE = SqlTestDatabase.START.plus(Duration.ofHours(1));
+
         static Fixture start(DialectTarget target, Path dataDirectory) {
             TicketHarness tickets = TicketHarness.start(target, dataDirectory.resolve("database"));
             SqlTestDatabase database = tickets.database();
@@ -324,13 +423,22 @@ class VoiceUploadContractTest {
             JooqVoiceExemptionRepository exemptionRepository = new JooqVoiceExemptionRepository(database.dsl());
             VoiceExemptionService exemptions = new VoiceExemptionService(exemptionRepository, mock(AuditActors.class),
                 mock(PanelActionAuditor.class), database.unitOfWork(), database.clock());
-            ObjectStorage storage = new LocalObjectStorage(dataDirectory.resolve("storage"), new UploadSigner(() -> "signing-key"),
-                database.clock());
-            StorageLimitPolicy limits = mock(StorageLimitPolicy.class);
-            when(limits.maxUploadBytes(MediaCategory.VOICE)).thenReturn(8L * 1024 * 1024);
-            StorageMetadataService metadata = mock(StorageMetadataService.class);
-            when(metadata.confirmUpload(any(), anyString(), anyLong(), anyString())).thenReturn(UploadConfirmation.RECORDED);
-            StorageDeletionService deletions = mock(StorageDeletionService.class);
+            ObjectStorage storage = spy(new LocalObjectStorage(dataDirectory.resolve("storage"), new UploadSigner(() -> "signing-key"),
+                database.clock()));
+            doReturn(true).when(storage).hasCapacityFor(anyLong());
+            JooqStorageFileRepository files = new JooqStorageFileRepository(database.dsl(), database.dialect(), database.unitOfWork(),
+                database.insertIfAbsent());
+            JooqStorageReservationRepository reservations = new JooqStorageReservationRepository(database.dsl(), database.unitOfWork());
+            ConfirmedStorageTotal total = new ConfirmedStorageTotal(files);
+            UploadLimits uploadLimits = UploadLimits.of(100, 0);
+            StorageLimitPolicy limits = new StorageLimitPolicy(uploadLimits, total, files, reservations, storage, database.unitOfWork(),
+                database.clock(), new BucketPool(), DataSize.ofMegabytes(512), Duration.ofHours(6));
+            StorageMetadataService metadata = new StorageMetadataService(files, reservations, total, database.unitOfWork(),
+                database.clock(), Duration.ofHours(24));
+            StorageDeletionService deletions = new StorageDeletionService(files, reservations, storage, total, database.unitOfWork(),
+                database.clock(), List.of());
+            VoiceStoragePressure pressure = new VoiceStoragePressure(limits, uploadLimits, total, clips, mock(MediaDeletionService.class),
+                mock(OperatorNotice.class), database.clock());
             VoicePlayerNames names = mock(VoicePlayerNames.class);
             when(names.namesOf(anyCollection())).thenReturn(Map.of(VoiceTestClips.TARGET, "Target"));
             MediaValidationGate gate = new MediaValidationGate();
@@ -338,13 +446,50 @@ class VoiceUploadContractTest {
             when(noGrants.claim(any(), anyString(), anyString(), anyString())).thenReturn(Optional.empty());
             VoiceChatSettingsStore voiceChat = mock(VoiceChatSettingsStore.class);
             when(voiceChat.versioned()).thenReturn(new VersionedSettings<>(evidenceOn(), 1L, SqlTestDatabase.START));
-            VoiceClipService uploads = new VoiceClipService(clips, noGrants, voiceChat, exemptions, mock(VoiceStoragePressure.class),
-                limits, storage, database.unitOfWork(), database.clock());
-            when(limits.reserveReplacement(anyString(), anyString(), anyLong())).thenReturn(true);
+            VoiceClipService uploads = new VoiceClipService(clips, noGrants, voiceChat, exemptions, pressure, limits, storage,
+                database.unitOfWork(), database.clock());
+            AtomicReference<Runnable> afterValidation = new AtomicReference<>(() -> { });
+            VoiceClipFileValidator validator = new VoiceClipFileValidator(names, exemptions, voiceChat) {
+                @Override
+                public MediaFileCheck<ValidatedVoiceClip> check(VoiceClip upload, InputStream file, long size) throws IOException {
+                    MediaFileCheck<ValidatedVoiceClip> check = super.check(upload, file, size);
+                    afterValidation.get().run();
+                    return check;
+                }
+            };
             VoiceClipConfirmationService confirmations = new VoiceClipConfirmationService(clips, storage, limits, metadata, deletions,
-                new VoiceClipFileValidator(names, exemptions, voiceChat), gate, database.unitOfWork(), database.clock());
-            return new Fixture(tickets, clips, exemptionRepository, storage, limits, deletions, gate, uploads, confirmations,
-                new MinecraftVoiceClipController(uploads, confirmations));
+                validator, gate, database.unitOfWork(), database.clock());
+            return new Fixture(tickets, clips, exemptionRepository, storage, reservations, total, gate, afterValidation, uploads,
+                confirmations, new MinecraftVoiceClipController(uploads, confirmations));
+        }
+
+        List<String> objects() {
+            try (Stream<ListedObject> listed = storage.list(StorageNamespace.KEY_PREFIX)) {
+                return listed.map(ListedObject::key).toList();
+            }
+        }
+
+        List<String> reservations() {
+            return database().dsl().select(STORAGE_RESERVATIONS.STORAGE_KEY).from(STORAGE_RESERVATIONS)
+                .orderBy(STORAGE_RESERVATIONS.STORAGE_KEY).fetch(STORAGE_RESERVATIONS.STORAGE_KEY);
+        }
+
+        Map<String, Long> fileRecords() {
+            return database().dsl().select(STORAGE_FILES.STORAGE_KEY, STORAGE_FILES.SIZE_BYTES).from(STORAGE_FILES)
+                .fetchMap(STORAGE_FILES.STORAGE_KEY, STORAGE_FILES.SIZE_BYTES);
+        }
+
+        @Nullable
+        Instant leaseOf(String clipId) {
+            return database().dsl().select(VOICE_CLIPS.VALIDATION_LEASE_EXPIRES_AT).from(VOICE_CLIPS)
+                .where(VOICE_CLIPS.ID.eq(clipId)).fetchSingle(VOICE_CLIPS.VALIDATION_LEASE_EXPIRES_AT);
+        }
+
+        void takeOverClaim(String clipId) {
+            database().unitOfWork().write(() -> database().dsl().update(VOICE_CLIPS)
+                .set(VOICE_CLIPS.VALIDATION_LEASE_EXPIRES_AT, TAKEN_OVER_LEASE)
+                .where(VOICE_CLIPS.ID.eq(clipId))
+                .execute());
         }
 
         SqlTestDatabase database() {

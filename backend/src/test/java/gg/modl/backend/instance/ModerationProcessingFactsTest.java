@@ -92,6 +92,11 @@ class ModerationProcessingFactsTest {
 
         assertThat(current.voiceReportContextSpeakers()).isEqualTo(5);
         assertThat(current.voiceCaptureContext()).isEqualTo(VoiceContextSpeakers.TARGET_ONLY);
+
+        voiceEvidence(true, VoiceContextSpeakers.TARGET_AND_CONVERSATION, 3);
+
+        assertThat(facts.of(server).voiceReportContextSpeakers()).isEqualTo(3);
+        assertThat(facts.of(server).voiceCaptureContext()).isEqualTo(VoiceContextSpeakers.TARGET_AND_CONVERSATION);
     }
 
     private void voiceEvidence(boolean enabled) {

@@ -6,6 +6,7 @@ import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.proto.modl.v1.VoiceSpan;
 import gg.modl.proto.modl.v1.VoiceTrack;
 import gg.modl.proto.modl.v1.VoiceTrackRole;
+import gg.modl.voice.format.ContextSpeakers;
 import gg.modl.voice.format.SpeakerIds;
 import gg.modl.voice.format.TimeSpan;
 import gg.modl.voice.format.VoiceClipFormat;
@@ -15,10 +16,9 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
@@ -63,21 +63,11 @@ final class ClipComposer {
     }
 
     private static boolean dropQuietestContext(List<ClipPlan.PlannedTrack> tracks) {
-        Map<UUID, Long> speech = new LinkedHashMap<>();
-        for (ClipPlan.PlannedTrack track : tracks) {
-            if (track.selected().role() != VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT) continue;
-            speech.merge(track.selected().speaker().uuid(), track.track().speechMs(), Long::sum);
-        }
-        @Nullable UUID quietest = null;
-        long least = Long.MAX_VALUE;
-        for (Map.Entry<UUID, Long> entry : speech.entrySet()) {
-            if (entry.getValue() < least) {
-                least = entry.getValue();
-                quietest = entry.getKey();
-            }
-        }
-        if (quietest == null) return false;
-        UUID dropped = quietest;
+        List<UUID> quietestFirst = ContextSpeakers.quietestFirst(tracks, track -> track.selected().speaker().uuid(),
+                track -> track.selected().role() == VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT, track -> track.track().speechMs(),
+                Collections.<UUID>emptySet());
+        if (quietestFirst.isEmpty()) return false;
+        UUID dropped = quietestFirst.get(0);
         tracks.removeIf(track -> track.selected().speaker().uuid().equals(dropped));
         return true;
     }

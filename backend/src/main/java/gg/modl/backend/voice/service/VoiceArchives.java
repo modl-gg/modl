@@ -18,6 +18,7 @@ import gg.modl.voice.format.VoiceClipArchiveWriter;
 import gg.modl.voice.format.VoiceClipScan;
 import gg.modl.voice.format.VoiceFormatException;
 import gg.modl.voice.format.VoiceLimits;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -195,13 +196,21 @@ public final class VoiceArchives {
         private final List<VoiceClipSpeaker> speakers;
 
         RewrittenArchive(byte[] archive, int durationMs, List<VoiceClipSpeaker> speakers) {
-            this.archive = archive.clone();
+            this.archive = archive;
             this.durationMs = durationMs;
             this.speakers = List.copyOf(speakers);
         }
 
         public byte[] archive() {
             return archive.clone();
+        }
+
+        public long size() {
+            return archive.length;
+        }
+
+        public InputStream open() {
+            return new ByteArrayInputStream(archive);
         }
 
         public int durationMs() {

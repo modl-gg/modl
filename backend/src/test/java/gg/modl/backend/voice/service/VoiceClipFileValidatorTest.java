@@ -20,6 +20,7 @@ import gg.modl.backend.voice.data.VoicePluginName;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import gg.modl.backend.voice.settings.VoiceChatSettings;
 import gg.modl.backend.voice.settings.VoiceChatSettingsStore;
+import gg.modl.backend.voice.settings.VoiceContextSpeakers;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -182,10 +183,38 @@ class VoiceClipFileValidatorTest {
             .containsExactly(VoiceTestClips.TARGET, VoiceTestClips.BYSTANDER);
     }
 
+    @Test
+    void aStaffCaptureKeepsOnlyTheCapturedPlayerWhileStaffCapturesAreTargetOnly() throws IOException {
+        byte[] archive = VoiceTestClips.staffWithBystander();
+        settings(VoiceContextSpeakers.TARGET_ONLY, VoiceChatSettings.DEFAULTS.maxContextSpeakers());
+
+        MediaFileCheck.Rewritten<ValidatedVoiceClip> rewritten = rewritten(validator.check(upload(VoiceTestClips.TARGET,
+            VoiceClipReason.STAFF), stream(archive), archive.length));
+
+        assertThat(rewritten.value().speakers()).extracting(VoiceClipSpeaker::speakerUuid).containsExactly(VoiceTestClips.TARGET);
+        assertThat(VoiceArchives.scan(rewritten.open().readAllBytes()).manifest().getTracksList())
+            .extracting(track -> track.getSpeakerUuid())
+            .containsExactly(VoiceTestClips.TARGET);
+
+        settings(VoiceContextSpeakers.TARGET_AND_CONVERSATION, VoiceChatSettings.DEFAULTS.maxContextSpeakers());
+        valid(validator.check(upload(VoiceTestClips.TARGET, VoiceClipReason.STAFF), stream(archive), archive.length));
+    }
+
+    @Test
+    void aTargetOnlyStaffSettingLeavesTheContextOfReportsAlone() throws IOException {
+        settings(VoiceContextSpeakers.TARGET_ONLY, VoiceChatSettings.DEFAULTS.maxContextSpeakers());
+
+        valid(check(VoiceTestClips.TARGET, VoiceTestClips.threeSpeakers()));
+    }
+
     private void limitContextSpeakersTo(int limit) {
+        settings(VoiceChatSettings.DEFAULTS.contextSpeakers(), limit);
+    }
+
+    private void settings(VoiceContextSpeakers contextSpeakers, int limit) {
         VoiceChatSettings defaults = VoiceChatSettings.DEFAULTS;
         when(voiceChat.versioned()).thenReturn(new VersionedSettings<>(new VoiceChatSettings(defaults.voiceMutes(),
-            defaults.evidenceEnabled(), defaults.bufferEveryone(), defaults.windowSeconds(), defaults.contextSpeakers(), limit,
+            defaults.evidenceEnabled(), defaults.bufferEveryone(), defaults.windowSeconds(), contextSpeakers, limit,
             defaults.memoryShareMb(), defaults.clipSeconds(), "", null, null), 1L, Instant.EPOCH));
     }
 

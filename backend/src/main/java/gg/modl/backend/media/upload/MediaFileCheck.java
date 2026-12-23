@@ -1,15 +1,15 @@
 package gg.modl.backend.media.upload;
 
-import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.util.function.Supplier;
 
 public sealed interface MediaFileCheck<V> {
     static <V> MediaFileCheck<V> valid(V value) {
         return new Valid<>(value);
     }
 
-    static <V> MediaFileCheck<V> rewritten(V value, byte[] file) {
-        return new Rewritten<>(value, file);
+    static <V> MediaFileCheck<V> rewritten(V value, long size, Supplier<InputStream> file) {
+        return new Rewritten<>(value, size, file);
     }
 
     static <V> MediaFileCheck<V> invalid(String problem) {
@@ -23,25 +23,9 @@ public sealed interface MediaFileCheck<V> {
     record Valid<V>(V value) implements MediaFileCheck<V> {
     }
 
-    final class Rewritten<V> implements MediaFileCheck<V> {
-        private final V value;
-        private final byte[] file;
-
-        private Rewritten(V value, byte[] file) {
-            this.value = value;
-            this.file = file.clone();
-        }
-
-        public V value() {
-            return value;
-        }
-
-        public long size() {
-            return file.length;
-        }
-
+    record Rewritten<V>(V value, long size, Supplier<InputStream> file) implements MediaFileCheck<V> {
         public InputStream open() {
-            return new ByteArrayInputStream(file);
+            return file.get();
         }
     }
 

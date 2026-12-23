@@ -71,6 +71,13 @@ public final class VoiceTestClips {
             .build(), List.of(opus(200)));
     }
 
+    public static byte[] staffWithBystander() {
+        return archive(manifest(TARGET).setReason(VoiceCaptureReason.VOICE_CAPTURE_REASON_STAFF)
+            .addTracks(track(0, TARGET, VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, 200))
+            .addTracks(track(1, BYSTANDER, VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT, 600))
+            .build(), List.of(opus(200), opus(600)));
+    }
+
     public static byte[] bystandersAsReporters() {
         return archive(manifest(TARGET)
             .addTracks(track(0, TARGET, VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, 200))
