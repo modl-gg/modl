@@ -132,7 +132,7 @@ class ScreeningSettingsServiceTest {
     }
 
     @SqlContractTest
-    void onlyThePublicScreeningAcknowledgementIsAcceptedAndItNamesTheHost(DialectTarget target) {
+    void onlyThePublicScreeningAcknowledgementOfTheGuardHostIsAccepted(DialectTarget target) {
         int revision = AcknowledgementKind.PUBLIC_SCREENING.textRevision();
         run(target, new MockEnvironment(), service -> {
             assertCode(() -> service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.VOICE_EVIDENCE, 1))),
@@ -140,10 +140,16 @@ class ScreeningSettingsServiceTest {
             assertCode(() -> service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING,
                 revision))), INVALID_ARGUMENT);
             assertCode(() -> service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING,
+                revision, "guard.example"))), INVALID_ARGUMENT);
+            service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "https://Guard.example/v1", null,
+                "guard"));
+            assertCode(() -> service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING,
                 revision - 1, "guard.example"))), SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
+            assertCode(() -> service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING,
+                revision, "other.example"))), INVALID_ARGUMENT);
 
             service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING, revision,
-                "guard.example")));
+                ScreeningSettingsService.screenedHost(URI.create("https://Guard.example/v1")))));
 
             assertThat(service.view().acknowledgements().holds(AcknowledgementKind.PUBLIC_SCREENING, "guard.example")).isTrue();
             assertThat(service.view().acknowledgements().holds(AcknowledgementKind.PUBLIC_SCREENING, "other.example")).isFalse();

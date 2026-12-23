@@ -90,8 +90,7 @@ public class AiProbeService {
         shapeMemory.remember(connection, shape, now);
         boolean effective = connections.isEffective(connection);
         if (effective) {
-            connections.recordShape(connection, shape, now);
-            scopes.latest(connection.baseUrl()).ifPresent(scope -> connections.recordResolvedScope(connection, scope));
+            connections.recordVerified(connection, shape, now, scopes.latest(connection.baseUrl()));
             runtime.reset();
         }
         return new AiProbeResult(true, null, shape.outputMode(), elapsed(started), null, effective);

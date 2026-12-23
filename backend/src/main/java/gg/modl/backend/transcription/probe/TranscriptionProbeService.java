@@ -68,13 +68,13 @@ public class TranscriptionProbeService {
         try {
             TranscriptSegments transcript = clients.forProtocol(connection.provider().protocol())
                 .transcribe(connection, new TranscriptionRequest(prepared, List.of()), AiDeadline.after(PROBE_DEADLINE));
-            AiResolvedScope scope = scopes.latest(connection.baseUrl()).orElse(null);
+            Optional<AiResolvedScope> scope = scopes.latest(connection.baseUrl());
             String text = transcript.text().strip();
             if (text.isEmpty()) {
-                return failed(AiCallFailure.of(AiFailureKind.INVALID_RESPONSE), elapsed(started), scope);
+                return failed(AiCallFailure.of(AiFailureKind.INVALID_RESPONSE), elapsed(started), scope.orElse(null));
             }
-            settings.recordVerified(connection);
-            return new TranscriptionProbeResult(true, null, bounded(text), elapsed(started), null, scope);
+            settings.recordVerified(connection, scope);
+            return new TranscriptionProbeResult(true, null, bounded(text), elapsed(started), null, scope.orElse(null));
         } catch (AiCallFailedException failure) {
             return failed(failure.failure(), elapsed(started), scopes.latest(connection.baseUrl()).orElse(null));
         }

@@ -60,6 +60,16 @@ public final class AdaptiveConcurrency {
         }
     }
 
+    public void reset() {
+        lock.lock();
+        try {
+            ceiling = Integer.MAX_VALUE;
+            released.signalAll();
+        } finally {
+            lock.unlock();
+        }
+    }
+
     public int limit(int configured) {
         lock.lock();
         try {

@@ -8,40 +8,60 @@ import gg.modl.backend.settings.SettingsFailures;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class ProcessingAcknowledgementsTest {
     private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
-    private static final Set<AcknowledgementKind> ACCEPTED = EnumSet.of(AcknowledgementKind.PROVIDER_TRAINING,
-        AcknowledgementKind.REPORT_TRANSCRIPTION);
+    private static final AcceptedAcknowledgements ACCEPTED = AcceptedAcknowledgements.of(EnumSet.of(
+        AcknowledgementKind.PROVIDER_TRAINING, AcknowledgementKind.REPORT_TRANSCRIPTION))
+        .withSubjects(AcknowledgementKind.PROVIDER_TRAINING, provider -> provider.startsWith("trainer-"));
 
     @Test
     void aProviderAcknowledgementHoldsOnlyForThatProvider() {
-        ProcessingAcknowledgements recorded = ProcessingAcknowledgements.NONE.with(List.of(training("groq")), ACCEPTED, "Admin", NOW);
+        ProcessingAcknowledgements recorded = ProcessingAcknowledgements.NONE.with(List.of(training("trainer-a")), ACCEPTED, "Admin", NOW);
 
-        assertThat(recorded.holds(AcknowledgementKind.PROVIDER_TRAINING, "groq")).isTrue();
-        assertThat(recorded.holds(AcknowledgementKind.PROVIDER_TRAINING, "mistral")).isFalse();
+        assertThat(recorded.holds(AcknowledgementKind.PROVIDER_TRAINING, "trainer-a")).isTrue();
+        assertThat(recorded.holds(AcknowledgementKind.PROVIDER_TRAINING, "trainer-b")).isFalse();
         assertThat(recorded.holds(AcknowledgementKind.PROVIDER_TRAINING)).isFalse();
     }
 
     @Test
     void eachSubjectIsRecordedOnceAndAddedOnce() {
-        ProcessingAcknowledgements first = ProcessingAcknowledgements.NONE.with(List.of(training("groq")), ACCEPTED, "Admin", NOW);
-        ProcessingAcknowledgements second = first.with(List.of(training("groq"), training("mistral")), ACCEPTED, "Other", NOW);
+        ProcessingAcknowledgements first = ProcessingAcknowledgements.NONE.with(List.of(training("trainer-a")), ACCEPTED, "Admin", NOW);
+        ProcessingAcknowledgements second = first.with(List.of(training("trainer-a"), training("trainer-b")), ACCEPTED, "Other", NOW);
 
         assertThat(second.recorded()).hasSize(2);
-        assertThat(second.find(AcknowledgementKind.PROVIDER_TRAINING, "groq")).hasValueSatisfying(
+        assertThat(second.find(AcknowledgementKind.PROVIDER_TRAINING, "trainer-a")).hasValueSatisfying(
             acknowledgement -> assertThat(acknowledgement.acknowledgedBy()).isEqualTo("Admin"));
-        assertThat(second.addedSince(first)).extracting(ProcessingAcknowledgement::subject).containsExactly("mistral");
+        assertThat(second.addedSince(first)).extracting(ProcessingAcknowledgement::subject).containsExactly("trainer-b");
     }
 
     @Test
     void aKindOutsideThePageOrAMissingSubjectIsAnInvalidArgument() {
         assertCode(List.of(new AcknowledgementInput(AcknowledgementKind.VOICE_EVIDENCE, 1)), "INVALID_ARGUMENT");
         assertCode(List.of(new AcknowledgementInput(AcknowledgementKind.PROVIDER_TRAINING, 1)), "INVALID_ARGUMENT");
-        assertCode(List.of(new AcknowledgementInput(AcknowledgementKind.REPORT_TRANSCRIPTION, 1, "groq")), "INVALID_ARGUMENT");
+        assertCode(List.of(new AcknowledgementInput(AcknowledgementKind.REPORT_TRANSCRIPTION, 1, "trainer-a")), "INVALID_ARGUMENT");
         assertCode(List.of(new AcknowledgementInput(AcknowledgementKind.PROVIDER_TRAINING, 1, "Not A Provider")), "INVALID_ARGUMENT");
+    }
+
+    @Test
+    void aSubjectTheOwnerDoesNotKnowIsAnInvalidArgument() {
+        assertCode(List.of(training("unknown")), "INVALID_ARGUMENT");
+        assertThatThrownBy(() -> ProcessingAcknowledgements.NONE.with(List.of(training("trainer-a")),
+            AcceptedAcknowledgements.of(EnumSet.of(AcknowledgementKind.PROVIDER_TRAINING)), "Admin", NOW))
+            .isInstanceOf(ValidationException.class);
+    }
+
+    @Test
+    void eachKindKeepsOnlyItsNewestAcknowledgements() {
+        ProcessingAcknowledgements recorded = ProcessingAcknowledgements.NONE;
+        for (int index = 0; index <= ProcessingAcknowledgements.MAX_PER_KIND; index++) {
+            recorded = recorded.with(List.of(training("trainer-" + index)), ACCEPTED, "Admin", NOW.plusSeconds(index));
+        }
+
+        assertThat(recorded.recorded()).hasSize(ProcessingAcknowledgements.MAX_PER_KIND);
+        assertThat(recorded.holds(AcknowledgementKind.PROVIDER_TRAINING, "trainer-0")).isFalse();
+        assertThat(recorded.holds(AcknowledgementKind.PROVIDER_TRAINING, "trainer-" + ProcessingAcknowledgements.MAX_PER_KIND)).isTrue();
     }
 
     @Test

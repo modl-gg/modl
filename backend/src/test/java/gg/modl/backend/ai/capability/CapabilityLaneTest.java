@@ -70,6 +70,22 @@ class CapabilityLaneTest {
     }
 
     @Test
+    void aResetRestoresTheConfiguredConcurrencyAtOnce() {
+        CapabilityLane lane = new CapabilityLane();
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try (CapabilityLane.Pass pass = lane.admit(4, NOW).admitted().orElseThrow()) {
+                pass.failed(AiFailureKind.RATE_LIMITED, NOW);
+            }
+        }
+        assertThat(lane.view(4, NOW).concurrencyLimit()).isEqualTo(1);
+
+        lane.reset();
+
+        assertThat(lane.view(4, NOW).concurrencyLimit()).isEqualTo(4);
+        assertThat(lane.view(4, NOW).lastFailure()).isNull();
+    }
+
+    @Test
     void aFullLaneRefusesWithoutPausing() {
         CapabilityLane lane = new CapabilityLane();
         CapabilityLane.Pass held = lane.admit(1, NOW).admitted().orElseThrow();

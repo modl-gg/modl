@@ -75,9 +75,10 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
   });
   const kind = screeningKindOf(providerId);
   const { managed } = state;
-  const isManaged = managed.kind || managed.apiKey || managed.baseUrl || managed.model;
+  const configured = managed.kind || managed.apiKey || managed.baseUrl || managed.model;
+  const misconfigured = configured && !managed.kind;
   const busy = saveConnection.isPending || removeConnection.isPending || testConnection.isPending;
-  const locked = busy || isManaged;
+  const locked = busy || misconfigured;
   const ready = screeningDraftComplete(kind, draft);
   const input = screeningInput(kind, draft, edits);
   const check = useCheckOutcome<ScreeningTestResult>(JSON.stringify([input, draft?.storedKeyApplies]));
@@ -101,7 +102,7 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
     }
   };
 
-  useSettingsSaveSource({ isDirty: changed && !isManaged, isValid: ready, save, reset: resetAll });
+  useSettingsSaveSource({ isDirty: changed && !misconfigured, isValid: ready, save, reset: resetAll });
 
   const runTest = async () => {
     setErrorKey(null);
@@ -127,12 +128,12 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
 
   return (
     <PageForm className="max-w-md space-y-4">
-      {isManaged && <Notice variant="info">{t('settings.screening.managed')}</Notice>}
+      {configured && <Notice variant="info">{t('settings.screening.managed')}</Notice>}
       <Field label={t('settings.screening.kind.label')}>
         {(control) => (
           <Select
             value={kind}
-            disabled={locked}
+            disabled={busy || configured}
             onValueChange={(chosen) => {
               const next = KIND_ORDER.find((candidate) => candidate === chosen);
               if (next === undefined) return;
@@ -154,7 +155,7 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
         <>
           <AiEndpointField
             draft={draft}
-            disabled={locked}
+            disabled={locked || managed.baseUrl}
             onChange={(baseUrl) => {
               edit({ baseUrl });
             }}
@@ -162,7 +163,7 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
           <AiKeyField
             key={providerId}
             draft={draft}
-            disabled={locked}
+            disabled={locked || managed.apiKey}
             onChange={(apiKey) => {
               edit({ apiKey, clearKey: false });
             }}
@@ -175,7 +176,7 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
               key={`model-${providerId}`}
               draft={draft}
               modelsPath={SCREENING_MODELS_PATH}
-              disabled={locked}
+              disabled={locked || managed.model}
               onChange={(model) => {
                 edit({ model });
               }}
@@ -199,7 +200,7 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
               void runTest();
             }}
           />
-          {activeKind !== 'none' && !isManaged && (
+          {activeKind !== 'none' && !configured && (
             <Button type="button" variant="ghost" disabled={busy} onClick={() => { void remove(); }}>
               {t('settings.ai.remove')}
             </Button>

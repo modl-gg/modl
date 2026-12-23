@@ -90,7 +90,7 @@ class AiProbeServiceTest {
         assertThat(result.success()).isTrue();
         assertThat(result.outputMode()).isEqualTo(OutputMode.SCHEMA);
         assertThat(memory.recall(CONNECTION)).isPresent();
-        verify(connections).recordShape(eq(CONNECTION), any(), eq(Instant.parse("2026-11-22T12:00:00Z")));
+        verify(connections).recordVerified(eq(CONNECTION), any(), eq(Instant.parse("2026-11-22T12:00:00Z")), any());
         verify(runtime).reset();
     }
 
@@ -100,7 +100,7 @@ class AiProbeServiceTest {
 
         assertThat(result.success()).isTrue();
         assertThat(result.recordedForEffectiveConnection()).isFalse();
-        verify(connections, never()).recordShape(any(), any(), any());
+        verify(connections, never()).recordVerified(any(), any(), any(), any());
     }
 
     @Test

@@ -1,13 +1,13 @@
 package gg.modl.backend.transcription.settings;
 
 import gg.modl.backend.ai.capability.EndpointVerification;
+import gg.modl.backend.ai.capability.RecordedScope;
+import gg.modl.backend.ai.capability.ScopeRecords;
 import gg.modl.backend.ai.capability.StoredEndpoint;
-import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
@@ -15,19 +15,21 @@ public record TranscriptionSettings(
     @Nullable String activeProvider,
     Map<String, StoredTranscriptionConnection> connections,
     Map<String, EndpointVerification> verifications,
+    Map<String, RecordedScope> scopes,
     @Nullable TranscriptionUsageLimits limits,
     @Nullable LiveTranscriptionLimits liveLimits,
     @Nullable TranscriptionPrices prices,
     @Nullable ProcessingAcknowledgements acknowledgements,
     List<String> hintTerms,
     long limitsVersion
-) {
+) implements ScopeRecords<TranscriptionSettings> {
     public static final TranscriptionSettings EMPTY =
-        new TranscriptionSettings(null, Map.of(), Map.of(), null, null, null, null, List.of(), 0L);
+        new TranscriptionSettings(null, Map.of(), Map.of(), Map.of(), null, null, null, null, List.of(), 0L);
 
     public TranscriptionSettings {
         connections = connections == null ? Map.of() : Map.copyOf(connections);
         verifications = verifications == null ? Map.of() : Map.copyOf(verifications);
+        scopes = scopes == null ? Map.of() : Map.copyOf(scopes);
         hintTerms = hintTerms == null ? List.of() : List.copyOf(hintTerms);
     }
 
@@ -37,6 +39,19 @@ public record TranscriptionSettings(
 
     public Optional<EndpointVerification> verification(String providerId) {
         return Optional.ofNullable(verifications.get(providerId));
+    }
+
+    @Override
+    public Optional<RecordedScope> scope(String providerId) {
+        return Optional.ofNullable(scopes.get(providerId));
+    }
+
+    @Override
+    public TranscriptionSettings withScope(String providerId, RecordedScope scope) {
+        Map<String, RecordedScope> next = new LinkedHashMap<>(scopes);
+        next.put(providerId, scope);
+        return new TranscriptionSettings(activeProvider, connections, verifications, next, limits, liveLimits, prices,
+            acknowledgements, hintTerms, limitsVersion);
     }
 
     public TranscriptionUsageLimits effectiveLimits() {
@@ -58,8 +73,8 @@ public record TranscriptionSettings(
     public TranscriptionSettings withConnection(String providerId, StoredTranscriptionConnection connection) {
         Map<String, StoredTranscriptionConnection> next = new LinkedHashMap<>(connections);
         next.put(providerId, connection);
-        return new TranscriptionSettings(activeProvider, next, verifications, limits, liveLimits, prices, acknowledgements, hintTerms,
-            limitsVersion);
+        return new TranscriptionSettings(activeProvider, next, verifications, scopes, limits, liveLimits, prices, acknowledgements,
+            hintTerms, limitsVersion);
     }
 
     public TranscriptionSettings withoutConnection(String providerId) {
@@ -67,13 +82,15 @@ public record TranscriptionSettings(
         next.remove(providerId);
         Map<String, EndpointVerification> verified = new LinkedHashMap<>(verifications);
         verified.remove(providerId);
-        return new TranscriptionSettings(providerId.equals(activeProvider) ? null : activeProvider, next, verified, limits, liveLimits,
-            prices, acknowledgements, hintTerms, limitsVersion);
+        Map<String, RecordedScope> remaining = new LinkedHashMap<>(scopes);
+        remaining.remove(providerId);
+        return new TranscriptionSettings(providerId.equals(activeProvider) ? null : activeProvider, next, verified, remaining,
+            limits, liveLimits, prices, acknowledgements, hintTerms, limitsVersion);
     }
 
     public TranscriptionSettings withActiveProvider(@Nullable String providerId) {
-        return new TranscriptionSettings(providerId, connections, verifications, limits, liveLimits, prices, acknowledgements, hintTerms,
-            limitsVersion);
+        return new TranscriptionSettings(providerId, connections, verifications, scopes, limits, liveLimits, prices,
+            acknowledgements, hintTerms, limitsVersion);
     }
 
     public TranscriptionSettings withLimits(TranscriptionUsageLimits nextLimits, LiveTranscriptionLimits nextLive,
@@ -81,36 +98,35 @@ public record TranscriptionSettings(
         if (nextLimits.equals(effectiveLimits()) && nextLive.equals(effectiveLiveLimits()) && nextPrices.equals(effectivePrices())) {
             return this;
         }
-        return new TranscriptionSettings(activeProvider, connections, verifications, nextLimits, nextLive, nextPrices, acknowledgements,
-            hintTerms, limitsVersion + 1);
+        return new TranscriptionSettings(activeProvider, connections, verifications, scopes, nextLimits, nextLive, nextPrices,
+            acknowledgements, hintTerms, limitsVersion + 1);
     }
 
     public TranscriptionSettings withAcknowledgements(ProcessingAcknowledgements next) {
-        return new TranscriptionSettings(activeProvider, connections, verifications, limits, liveLimits, prices, next, hintTerms,
-            limitsVersion);
+        return new TranscriptionSettings(activeProvider, connections, verifications, scopes, limits, liveLimits, prices, next,
+            hintTerms, limitsVersion);
     }
 
     public TranscriptionSettings withHintTerms(List<String> terms) {
-        return new TranscriptionSettings(activeProvider, connections, verifications, limits, liveLimits, prices, acknowledgements, terms,
-            limitsVersion);
+        return new TranscriptionSettings(activeProvider, connections, verifications, scopes, limits, liveLimits, prices,
+            acknowledgements, terms, limitsVersion);
     }
 
     public TranscriptionSettings withVerification(String providerId, EndpointVerification verification) {
         Map<String, EndpointVerification> next = new LinkedHashMap<>(verifications);
         next.put(providerId, verification);
-        return new TranscriptionSettings(activeProvider, connections, next, limits, liveLimits, prices, acknowledgements, hintTerms,
-            limitsVersion);
+        return new TranscriptionSettings(activeProvider, connections, next, scopes, limits, liveLimits, prices, acknowledgements,
+            hintTerms, limitsVersion);
     }
 
     public record StoredTranscriptionConnection(
         @Nullable String baseUrl,
         @Nullable String apiKey,
         @Nullable String model,
-        List<String> languages,
-        @Nullable AiResolvedScope resolvedScope
+        List<String> languages
     ) implements StoredEndpoint {
         public static final StoredTranscriptionConnection EMPTY =
-            new StoredTranscriptionConnection(null, null, null, List.of(), null);
+            new StoredTranscriptionConnection(null, null, null, List.of());
 
         public StoredTranscriptionConnection {
             languages = languages == null ? List.of() : List.copyOf(languages);
@@ -118,12 +134,7 @@ public record TranscriptionSettings(
 
         public StoredTranscriptionConnection withValues(@Nullable String url, @Nullable String key, @Nullable String chosenModel,
                                                         List<String> chosenLanguages) {
-            return new StoredTranscriptionConnection(url, key, chosenModel, chosenLanguages,
-                Objects.equals(url, baseUrl) ? resolvedScope : null);
-        }
-
-        public StoredTranscriptionConnection withResolvedScope(AiResolvedScope scope) {
-            return new StoredTranscriptionConnection(baseUrl, apiKey, model, languages, scope);
+            return new StoredTranscriptionConnection(url, key, chosenModel, chosenLanguages);
         }
 
         @Override

@@ -5,7 +5,6 @@ import gg.modl.backend.ai.capability.CapabilityEndpoint;
 import gg.modl.backend.ai.capability.CapabilityEndpoints;
 import gg.modl.backend.ai.capability.CapabilityEnvironmentReader;
 import gg.modl.backend.ai.capability.CapabilityScopes;
-import gg.modl.backend.ai.capability.CapabilityScopes.ScopedEndpoint;
 import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
 import gg.modl.backend.ai.capability.EndpointInput;
 import gg.modl.backend.ai.capability.EndpointResolution;
@@ -18,6 +17,7 @@ import gg.modl.backend.database.StaleClientVersionException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.log.service.AuditActors;
+import gg.modl.backend.settings.acknowledgement.AcceptedAcknowledgements;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
 import gg.modl.backend.screening.settings.ScreeningSettings.StoredScreeningConnection;
@@ -26,8 +26,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
@@ -38,7 +38,7 @@ public class ScreeningSettingsService {
     public static final String NOT_READY = AiCapability.SCREENING.notReadyCode();
     public static final String MANAGED_BY_CONFIG = AiCapability.SCREENING.managedByConfigCode();
     public static final String LIMITS_INVALID = "SCREENING_LIMITS_INVALID";
-    static final Set<AcknowledgementKind> ACCEPTED_ACKNOWLEDGEMENTS = EnumSet.of(AcknowledgementKind.PUBLIC_SCREENING);
+    static final EnumSet<AcknowledgementKind> ACCEPTED_ACKNOWLEDGEMENTS = EnumSet.of(AcknowledgementKind.PUBLIC_SCREENING);
     private static final String LIMITS_CHANGED = "The screening limits were changed by another user. Reload and retry.";
 
     private final ScreeningSettingsStore store;
@@ -80,7 +80,7 @@ public class ScreeningSettingsService {
         Optional<CapabilityEndpoint<ScreeningProvider>> endpoint = resolution.endpoint();
         Instant verifiedAt = endpoint.flatMap(effective -> stored.verification(effective.provider().id())
             .flatMap(verification -> verification.verifiedFor(Optional.of(effective.fingerprint())))).orElse(null);
-        AiResolvedScope scope = endpoint.map(effective -> scopes.shown(effective.baseUrl(), stored.connection(effective.provider().id())))
+        AiResolvedScope scope = endpoint.map(effective -> scopes.shown(effective.baseUrl(), stored.scope(effective.provider().id())))
             .orElse(null);
         Optional<CapabilityEndpoint<ScreeningProvider>> guard = effectiveOf(ScreeningCatalog.GUARD_MODEL, stored);
         Optional<CapabilityEndpoint<ScreeningProvider>> moderation = effectiveOf(ScreeningCatalog.MODERATION_API, stored);
@@ -104,8 +104,7 @@ public class ScreeningSettingsService {
         EndpointInput endpoint = input.endpoint();
         mutate(actorEmail, current -> {
             EndpointValues values = endpoints.saved(provider, current.connection(provider.id()), endpoint);
-            StoredScreeningConnection saved = current.connection(provider.id()).orElse(StoredScreeningConnection.EMPTY);
-            ScreeningSettings next = current.withConnection(provider.id(), saved.withValues(values.baseUrl(), values.apiKey(),
+            ScreeningSettings next = current.withConnection(provider.id(), new StoredScreeningConnection(values.baseUrl(), values.apiKey(),
                 values.model()));
             if (endpoints.environmentProvider() == null) {
                 next = next.withActiveProvider(provider.id());
@@ -135,7 +134,7 @@ public class ScreeningSettingsService {
         Instant now = clock.instant();
         mutate(actorEmail, current -> {
             ScreeningSettings next = current.withAcknowledgements(current.effectiveAcknowledgements()
-                .with(acknowledgements, ACCEPTED_ACKNOWLEDGEMENTS, acknowledgedBy, now));
+                .with(acknowledgements, accepted(current), acknowledgedBy, now));
             if (limits == null) {
                 return next;
             }
@@ -153,19 +152,29 @@ public class ScreeningSettingsService {
             requireModel));
     }
 
-    public void recordVerified(ScreeningConnection used) {
+    public void recordVerified(ScreeningConnection used, Optional<AiResolvedScope> scope) {
         long now = clock.millis();
         store.update(current -> resolve(current).ready()
             .filter(effective -> effective.fingerprint().equals(used.fingerprint()))
-            .map(effective -> current.withVerification(effective.provider().id(), new EndpointVerification(used.fingerprint(), now)))
+            .map(effective -> CapabilityScopes.withConnectScope(current.withVerification(effective.provider().id(),
+                new EndpointVerification(used.fingerprint(), now)), effective.provider().id(), effective.baseUrl(), scope))
             .orElse(current));
     }
 
     private void recordScopeOf(ScreeningProvider provider) {
-        effectiveOf(provider, store.current()).ifPresent(endpoint -> scopes.recordAfterSave(endpoint.baseUrl(), store::update,
-            current -> current.connection(provider.id()),
-            (ScreeningSettings current, ScopedEndpoint<StoredScreeningConnection> scoped) ->
-                current.withConnection(provider.id(), scoped.saved().withResolvedScope(scoped.scope()))));
+        effectiveOf(provider, store.current())
+            .ifPresent(endpoint -> scopes.recordAfterSave(provider.id(), endpoint.baseUrl(), store::update));
+    }
+
+    public static String screenedHost(URI baseUrl) {
+        String host = baseUrl.getHost();
+        return host == null ? "" : host.toLowerCase(Locale.ROOT);
+    }
+
+    private AcceptedAcknowledgements accepted(ScreeningSettings current) {
+        Optional<String> guardHost = effectiveOf(ScreeningCatalog.GUARD_MODEL, current).map(endpoint -> screenedHost(endpoint.baseUrl()));
+        return AcceptedAcknowledgements.of(ACCEPTED_ACKNOWLEDGEMENTS)
+            .withSubjects(AcknowledgementKind.PUBLIC_SCREENING, host -> guardHost.filter(host::equals).isPresent());
     }
 
     private EndpointResolution<ScreeningProvider> resolve(ScreeningSettings stored) {

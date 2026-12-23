@@ -4,7 +4,6 @@ import gg.modl.backend.ai.capability.AiCapability;
 import gg.modl.backend.ai.capability.CapabilityEndpoints;
 import gg.modl.backend.ai.capability.CapabilityEnvironmentReader;
 import gg.modl.backend.ai.capability.CapabilityScopes;
-import gg.modl.backend.ai.capability.CapabilityScopes.ScopedEndpoint;
 import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
 import gg.modl.backend.ai.capability.EndpointInput;
 import gg.modl.backend.ai.capability.EndpointValues;
@@ -16,6 +15,7 @@ import gg.modl.backend.database.StaleClientVersionException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.log.service.AuditActors;
+import gg.modl.backend.settings.acknowledgement.AcceptedAcknowledgements;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
 import gg.modl.backend.transcription.provider.TranscriptionConnection;
@@ -29,7 +29,6 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
@@ -41,7 +40,7 @@ public class TranscriptionSettingsService {
     public static final String NOT_READY = AiCapability.TRANSCRIPTION.notReadyCode();
     public static final String MANAGED_BY_CONFIG = AiCapability.TRANSCRIPTION.managedByConfigCode();
     public static final String LIMITS_INVALID = "TRANSCRIPTION_LIMITS_INVALID";
-    static final Set<AcknowledgementKind> ACCEPTED_ACKNOWLEDGEMENTS = EnumSet.of(AcknowledgementKind.PROVIDER_TRAINING,
+    static final EnumSet<AcknowledgementKind> ACCEPTED_ACKNOWLEDGEMENTS = EnumSet.of(AcknowledgementKind.PROVIDER_TRAINING,
         AcknowledgementKind.REPORT_TRANSCRIPTION, AcknowledgementKind.LIVE_TRANSCRIPTION);
     private static final String LIMITS_CHANGED = "The transcription limits were changed by another user. Reload and retry.";
 
@@ -53,6 +52,7 @@ public class TranscriptionSettingsService {
     private final AuditActors auditActors;
     private final InstanceContext instance;
     private final CapabilityScopes scopes;
+    private final AcceptedAcknowledgements accepted;
     private final List<TranscriptionSettingsListener> listeners;
     private final Clock clock;
 
@@ -68,6 +68,8 @@ public class TranscriptionSettingsService {
         this.auditActors = auditActors;
         this.instance = instance;
         this.scopes = new CapabilityScopes(scopes);
+        this.accepted = AcceptedAcknowledgements.of(ACCEPTED_ACKNOWLEDGEMENTS).withSubjects(AcknowledgementKind.PROVIDER_TRAINING,
+            providerId -> catalog.find(providerId).filter(provider -> provider.capabilities().trainsOnDataByDefault()).isPresent());
         this.listeners = List.copyOf(listeners);
         this.clock = clock;
     }
@@ -166,22 +168,22 @@ public class TranscriptionSettingsService {
             TranscriptionCredentialRules.languages(draft.languages()));
     }
 
-    public void recordVerified(TranscriptionConnection used) {
+    public void recordVerified(TranscriptionConnection used, Optional<AiResolvedScope> scope) {
         long now = clock.millis();
+        String providerId = used.provider().id();
         store.update(current -> {
             Optional<TranscriptionConnection> effective = resolver.effective(used.provider(), current).connection();
             if (effective.isEmpty() || !effective.get().fingerprint().equals(used.fingerprint())) {
                 return current;
             }
-            return current.withVerification(used.provider().id(), new EndpointVerification(used.fingerprint(), now));
+            return CapabilityScopes.withConnectScope(current.withVerification(providerId,
+                new EndpointVerification(used.fingerprint(), now)), providerId, used.baseUrl(), scope);
         });
     }
 
     private void recordScopeOf(TranscriptionProviderDefinition provider) {
-        resolver.effective(provider, store.current()).connection().ifPresent(connection -> scopes.recordAfterSave(connection.baseUrl(),
-            store::update, current -> current.connection(provider.id()),
-            (TranscriptionSettings current, ScopedEndpoint<StoredTranscriptionConnection> scoped) ->
-                current.withConnection(provider.id(), scoped.saved().withResolvedScope(scoped.scope()))));
+        resolver.effective(provider, store.current()).connection()
+            .ifPresent(connection -> scopes.recordAfterSave(provider.id(), connection.baseUrl(), store::update));
     }
 
     private static boolean trainingAcknowledged(TranscriptionSettings settings, TranscriptionProviderDefinition provider) {
@@ -193,13 +195,13 @@ public class TranscriptionSettingsService {
         return inputs.isEmpty() ? "" : auditActors.account(instance.instance(), actorEmail).displayName();
     }
 
-    private static TranscriptionSettings acknowledged(TranscriptionSettings current, List<AcknowledgementInput> inputs,
+    private TranscriptionSettings acknowledged(TranscriptionSettings current, List<AcknowledgementInput> inputs,
                                                       String acknowledgedBy, Instant now) {
         if (inputs.isEmpty()) {
             return current;
         }
         return current.withAcknowledgements(current.effectiveAcknowledgements()
-            .with(inputs, ACCEPTED_ACKNOWLEDGEMENTS, acknowledgedBy, now));
+            .with(inputs, accepted, acknowledgedBy, now));
     }
 
     private static TranscriptionSettings withLimits(TranscriptionSettings current, TranscriptionLimitsWrite update) {
@@ -234,7 +236,7 @@ public class TranscriptionSettingsService {
 
     private TranscriptionSettingsView.ConnectionInfo info(TranscriptionConnection connection, TranscriptionSettings stored) {
         URI baseUrl = connection.baseUrl();
-        AiResolvedScope scope = scopes.shown(baseUrl, stored.connection(connection.provider().id()));
+        AiResolvedScope scope = scopes.shown(baseUrl, stored.scope(connection.provider().id()));
         Instant verifiedAt = stored.verification(connection.provider().id())
             .flatMap(verification -> verification.verifiedFor(Optional.of(connection.fingerprint()))).orElse(null);
         return new TranscriptionSettingsView.ConnectionInfo(connection.provider().id(), baseUrl.toString(),

@@ -165,6 +165,6 @@ class AiConnectionResolverTest {
     }
 
     private static AiProviderSettings stored(String active, StoredConnection connection) {
-        return new AiProviderSettings(active, Map.of(active, connection), null, 0L);
+        return new AiProviderSettings(active, Map.of(active, connection), Map.of(), null, 0L);
     }
 }

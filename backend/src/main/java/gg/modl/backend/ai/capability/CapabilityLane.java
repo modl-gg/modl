@@ -57,6 +57,7 @@ public final class CapabilityLane {
 
     public void reset() {
         breaker.reset();
+        concurrency.reset();
         lastFailure = Outcome.NONE;
     }
 

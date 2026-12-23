@@ -13,6 +13,7 @@ import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
 import gg.modl.backend.ai.http.AiAddressPolicy;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
 import gg.modl.backend.ai.http.AiConnectScopes;
+import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.http.AiScopeResolvers;
 import gg.modl.backend.ai.model.AiConnectionState.Readiness;
 import gg.modl.backend.infrastructure.exception.ConflictException;
@@ -31,6 +32,7 @@ import gg.modl.backend.transcription.provider.TranscriptionProviderCatalog;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.env.MockEnvironment;
@@ -66,7 +68,7 @@ class TranscriptionSettingsServiceTest {
                 SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
             assertThat(service.view().activeProvider()).isNull();
 
-            service.updateSettings(OWNER, new TranscriptionSettingsUpdate(null, null, List.of(training("groq")), null));
+            service.updateSettings(OWNER, new TranscriptionSettingsUpdate(null, null, List.of(training("gemini")), null));
             assertCode(() -> service.updateSettings(OWNER, new TranscriptionSettingsUpdate("mistral", null, List.of(), null)),
                 SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
 
@@ -105,6 +107,17 @@ class TranscriptionSettingsServiceTest {
     }
 
     @SqlContractTest
+    void aTrainingAcknowledgementNamesACatalogProviderThatTrainsOnData(DialectTarget target) {
+        run(target, new MockEnvironment(), (kit, service) -> {
+            assertCode(() -> service.updateSettings(OWNER, new TranscriptionSettingsUpdate(null, null, List.of(training("openai2")), null)),
+                "INVALID_ARGUMENT");
+            assertCode(() -> service.updateSettings(OWNER, new TranscriptionSettingsUpdate(null, null, List.of(training("groq")), null)),
+                "INVALID_ARGUMENT");
+            assertThat(service.view().acknowledgements().recorded()).isEmpty();
+        });
+    }
+
+    @SqlContractTest
     void anEnvironmentKeyIsNeverSentToADraftUrl(DialectTarget target) {
         MockEnvironment environment = new MockEnvironment()
             .withProperty("modl.transcription.provider", "speaches")
@@ -124,11 +137,13 @@ class TranscriptionSettingsServiceTest {
             .withProperty("modl.transcription.provider", "speaches")
             .withProperty("modl.transcription.model", "tiny");
         run(target, environment, (kit, service) -> {
-            service.recordVerified(service.state().ready().orElseThrow());
+            service.recordVerified(service.state().ready().orElseThrow(), Optional.of(AiResolvedScope.LOCAL));
 
             assertThat(service.view().connections()).singleElement()
                 .satisfies(info -> assertThat(info.verifiedAt()).isNotNull());
             assertThat(service.settings().connections()).isEmpty();
+            assertThat(service(kit, environment).view().connections()).singleElement()
+                .satisfies(info -> assertThat(info.resolvedScope()).isEqualTo(AiResolvedScope.LOCAL));
         });
     }
 
@@ -217,10 +232,10 @@ class TranscriptionSettingsServiceTest {
             TranscriptionConnection tested = service.state().ready().orElseThrow();
             service.saveConnection(OWNER, "speaches", new TranscriptionConnectionInput(null, null, "small", List.of(), false));
 
-            service.recordVerified(tested);
+            service.recordVerified(tested, Optional.empty());
             assertThat(service.view().connections().getFirst().verifiedAt()).isNull();
 
-            service.recordVerified(service.state().ready().orElseThrow());
+            service.recordVerified(service.state().ready().orElseThrow(), Optional.empty());
             assertThat(service.view().connections().getFirst().verifiedAt()).isNotNull();
 
             service.saveConnection(OWNER, "speaches", new TranscriptionConnectionInput(null, null, "tiny", List.of(), false));

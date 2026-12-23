@@ -18,6 +18,7 @@ import gg.modl.backend.ai.connection.AiProviderSettings.StoredConnection;
 import gg.modl.backend.ai.connection.AiSettingsView.ConnectionInfo;
 import gg.modl.backend.ai.http.AiAddressPolicy;
 import gg.modl.backend.ai.http.AiConnectScopes;
+import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.http.AiScopeResolvers;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
 import gg.modl.backend.ai.model.AiConnection;
@@ -39,6 +40,7 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.io.TempDir;
@@ -202,6 +204,20 @@ class AiConnectionServiceTest {
                 shape.withOutputMode(AiRequestShape.OutputMode.PROMPT_ONLY), null);
 
             assertThat(service.state().ready().orElseThrow().shape()).isEqualTo(shape);
+        });
+    }
+
+    @SqlContractTest
+    void aTestedEnvironmentConnectionKeepsTheScopeOfItsConnect(DialectTarget target) {
+        CapabilityEnvironment environment = new CapabilityEnvironment("ollama", null, "llama", "http://10.0.0.5:11434/v1");
+        run(target, environment, (kit, service) -> {
+            AiConnection effective = service.state().ready().orElseThrow();
+
+            service.recordVerified(effective, effective.provider().initialShape(), Instant.parse("2026-11-22T10:00:00Z"),
+                Optional.of(AiResolvedScope.LOCAL));
+
+            assertThat(info(service, "ollama").resolvedScope()).isEqualTo(AiResolvedScope.LOCAL);
+            assertThat(info(service, "ollama").verifiedAt()).isEqualTo(Instant.parse("2026-11-22T10:00:00Z"));
         });
     }
 

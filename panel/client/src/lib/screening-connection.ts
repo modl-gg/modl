@@ -78,8 +78,10 @@ export function screeningInput(kind: ScreeningKindId, draft: AiDraft | null, edi
     case 'moderationApi':
       return key === undefined ? { kind } : { kind, moderationApiKey: key };
     case 'guardModel': {
-      const input: ScreeningConnectionInput = { kind, guardBaseUrl: draft.baseUrl.trim(), guardModel: draft.model.trim() };
+      const input: ScreeningConnectionInput = { kind };
+      if (edits?.baseUrl !== undefined) input.guardBaseUrl = draft.baseUrl.trim();
       if (key !== undefined) input.guardKey = key;
+      if (edits?.model !== undefined) input.guardModel = draft.model.trim();
       return input;
     }
   }

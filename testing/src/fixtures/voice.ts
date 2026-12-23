@@ -4,13 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runDocker, runOneShot } from "../lib/docker";
 import { createLogger } from "../lib/log";
-import { REPO_ROOT } from "../lib/paths";
 import { errorMessage } from "../lib/util";
 import { lengthPrefixed, opusPackets } from "./ogg-packets";
-import { CHECKSUM_FILE, OUTPUT_DIR, PROBE_SAMPLE, SAMPLES } from "./voice-samples";
+import { CHECKSUM_FILE, OUTPUT_DIR, PROBE_RESOURCE, PROBE_SAMPLE, SAMPLES } from "./voice-samples";
 
 const log = createLogger("fixture:voice");
-const PROBE_RESOURCE = join(REPO_ROOT, "backend", "src", "main", "resources", "gg", "modl", "backend", "transcription", "transcription-probe.opus");
 const WORK_MOUNT = "/work";
 const BUILD_TIMEOUT_MS = 600_000;
 const RENDER_TIMEOUT_MS = 300_000;

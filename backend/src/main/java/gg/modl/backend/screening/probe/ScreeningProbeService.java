@@ -36,9 +36,9 @@ public class ScreeningProbeService {
         long started = System.nanoTime();
         try (CapabilityProbeGate.Entry ignored = entry.get()) {
             call.probe(connection, AiDeadline.after(PROBE_DEADLINE));
-            AiResolvedScope scope = scopes.latest(connection.baseUrl()).orElse(null);
-            settings.recordVerified(connection);
-            return new ScreeningProbeResult(true, null, elapsed(started), null, scope);
+            Optional<AiResolvedScope> scope = scopes.latest(connection.baseUrl());
+            settings.recordVerified(connection, scope);
+            return new ScreeningProbeResult(true, null, elapsed(started), null, scope.orElse(null));
         } catch (AiCallFailedException failure) {
             return new ScreeningProbeResult(false, failure.failure().kind(), elapsed(started), failure.failure().status(),
                 scopes.latest(connection.baseUrl()).orElse(null));

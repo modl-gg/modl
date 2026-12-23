@@ -17,6 +17,7 @@ import gg.modl.backend.transcription.audio.TranscriptionAudioPreparer;
 import gg.modl.backend.transcription.provider.TranscriptionConnection;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -49,7 +50,7 @@ class TranscriptionProbeServiceTest {
             assertThat(result.success()).isTrue();
             assertThat(result.text()).isEqualTo("the probe phrase");
             assertThat(result.resolvedScope()).isEqualTo(AiResolvedScope.LOCAL);
-            verify(settings).recordVerified(eq(connection));
+            verify(settings).recordVerified(eq(connection), eq(Optional.of(AiResolvedScope.LOCAL)));
         }
     }
 
@@ -107,7 +108,7 @@ class TranscriptionProbeServiceTest {
 
             assertThat(result.success()).isFalse();
             assertThat(result.failure()).isEqualTo(AiFailureKind.INVALID_RESPONSE);
-            verify(settings, never()).recordVerified(any());
+            verify(settings, never()).recordVerified(any(), any());
         }
     }
 

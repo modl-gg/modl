@@ -52,8 +52,19 @@ await test('clearing a guard key sends an empty key', () => {
   const edits = { apiKey: '', clearKey: true };
   const draft = draftOf(guard, screeningConnections(saved)[0] ?? null, edits);
 
-  assert.deepEqual(screeningInput('guardModel', draft, edits),
-    { kind: 'guardModel', guardBaseUrl: 'http://10.0.0.5:8000/v1', guardModel: 'guard', guardKey: '' });
+  assert.deepEqual(screeningInput('guardModel', draft, edits), { kind: 'guardModel', guardKey: '' });
+});
+
+await test('a guard save sends only the fields that were edited', () => {
+  const managed = state({ kind: 'guardModel', guardBaseUrl: 'http://10.0.0.5:8000/v1', hasGuardKey: false, guardModel: 'guard' });
+  const guard = screeningProvider('guardModel', 'Guard');
+  const saved = screeningConnections(managed)[0] ?? null;
+  const keyOnly = { apiKey: ' sk-guard ' };
+  const edited = { baseUrl: ' http://10.0.0.6:8000/v1 ', model: ' guard-2 ' };
+
+  assert.deepEqual(screeningInput('guardModel', draftOf(guard, saved, keyOnly), keyOnly), { kind: 'guardModel', guardKey: 'sk-guard' });
+  assert.deepEqual(screeningInput('guardModel', draftOf(guard, saved, edited), edited),
+    { kind: 'guardModel', guardBaseUrl: 'http://10.0.0.6:8000/v1', guardModel: 'guard-2' });
 });
 
 await test('provider ids map back to their kind', () => {
