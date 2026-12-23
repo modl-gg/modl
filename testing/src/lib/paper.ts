@@ -170,7 +170,7 @@ export abstract class PaperBuild implements GameServerBuild {
     });
     const plugins = this.serverPlugins(install.realClient);
     await installPlugins(install.dir, [...plugins.map(artifactPath), install.pluginJar]);
-    if (plugins.includes("viaversion")) patchYamlFile(join(install.dir, "plugins", "ViaVersion", "config.yml"), { checkforupdates: false });
+    if (plugins.includes("viaversion")) patchYamlFile(join(install.dir, "plugins", "ViaVersion", "config.yml"), { "check-for-updates": false });
   }
 
   private serverPlugins(realClient: boolean): ArtifactId[] {
