@@ -518,7 +518,8 @@ class PlayerLoginServiceContractTest {
             new PunishmentPromotion(database.unitOfWork(), database.clock(), repositories.punishments(), repositories.lock(),
                 calculator, mock(PunishmentRealtimePublisher.class)),
             mock(MinecraftIssuerAuthorizer.class),
-            altBlockingParents);
+            altBlockingParents,
+            new PunishmentAmendments(repositories.punishments(), database.unitOfWork(), event -> { }));
         PlayerPresence presence = new PlayerPresence(database.unitOfWork(), repositories.players(),
             mock(RealtimeEventPublisher.class));
         PlayerNotificationLinks notificationLinks = new PlayerNotificationLinks(mock(PublicUrls.class));

@@ -7,7 +7,7 @@ import gg.modl.backend.ai.model.AiCompletionRequest;
 import gg.modl.backend.ai.model.AiConnection;
 import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.provider.AiProviderCatalog;
-import gg.modl.backend.ai.service.ChatModerationSchema;
+import gg.modl.backend.ai.prompt.ModerationSchema;
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
@@ -17,7 +17,7 @@ import tools.jackson.databind.JsonNode;
 final class ProtocolFixtures {
     static final String KEY = "sk-test-0123456789";
     static final AiCompletionRequest REQUEST = new AiCompletionRequest("system text JSON", "user text",
-        ChatModerationSchema.forTypes(List.of("6")), 4096);
+        ModerationSchema.forTypes(List.of("6")), 4096);
     static final AiProviderCatalog CATALOG = new AiProviderCatalog();
 
     private ProtocolFixtures() {

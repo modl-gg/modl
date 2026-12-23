@@ -13,7 +13,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
-@Builder
+@Builder(toBuilder = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class AIModerationSettings {
@@ -22,6 +22,10 @@ public class AIModerationSettings {
     @Builder.Default
     @Size(max = RequestValidationLimits.AI_PUNISHMENT_CONFIGS_MAX_ENTRIES)
     private Map<String, @Valid AIPunishmentConfig> aiPunishmentConfigs = new HashMap<>();
+    @Builder.Default
+    private ReportTranscriptionMode reportTranscription = ReportTranscriptionMode.OFF;
+    private boolean analyzeVoiceReports;
+    private boolean allowAutomatedActionsFromVoice;
 
     public static AIModerationSettings defaults() {
         Map<String, AIPunishmentConfig> configs = new LinkedHashMap<>();

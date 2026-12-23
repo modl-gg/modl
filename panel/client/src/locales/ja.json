@@ -1532,6 +1532,8 @@
     "copyLinkFailed": "リンクをコピーできませんでした。",
     "aiApplied": "AI が提案した処罰を適用しました。",
     "aiApplyFailed": "AI の提案を適用できませんでした。",
+    "aiConfirmFailed": "自動処罰を確定できませんでした。",
+    "aiConfirmed": "自動処罰を確定しました。",
     "aiDismissFailed": "AI の提案を却下できませんでした。",
     "aiDismissed": "AI の提案を却下しました。",
     "appealActionFailed": "異議申し立ての決定を処罰に適用できませんでした。",
@@ -1552,6 +1554,7 @@
     "ai": {
       "analyzedOn": "{{date}} に分析",
       "apply": "適用",
+      "confirm": "確定",
       "dismiss": "却下",
       "noActionRequired": "懲戒措置は不要です",
       "suggested": "提案: {{name}} ({{severity}})",
@@ -1560,12 +1563,14 @@
       "appliedAutomatically": "AIの提案は自動的に適用されました",
       "appliedByStaff": "AIの提案はスタッフによって適用されました",
       "dismissedStatus": "AIの提案は却下されました",
+      "unverified": "未検証",
       "errors": {
         "handled": "このAIの提案はすでに適用または却下されています。",
         "closed": "このチケットはすでにクローズされています。",
         "missing": "このチケットにはAIの提案がありません。",
         "typeIneligible": "提案された処罰タイプはAIの提案で有効になっていません。",
-        "playerInvalid": "報告されたプレイヤーが無効です。"
+        "playerInvalid": "報告されたプレイヤーが無効です。",
+        "notAwaitingConfirmation": "この処罰はすでに確定済みか、終了しています。"
       }
     },
     "appeal": {
@@ -2596,7 +2601,8 @@
       "altBlockingOn": "サブアカウントブロックを有効化",
       "altBlockingOff": "サブアカウントブロックを無効化",
       "statWipingOn": "統計の消去を有効化",
-      "statWipingOff": "統計の消去を無効化"
+      "statWipingOff": "統計の消去を無効化",
+      "automatedConfirmed": "自動処罰を確定"
     },
     "categories": {
       "gameplay": "ゲームプレイ",

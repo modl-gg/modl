@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "playwright-core";
 import { z } from "zod";
-import { LOGIN_CODE_LINE, loginCodeIn } from "../lib/contract";
-import { HttpStatus, jsonField, jsonString, type HttpResult, type SessionCredentials } from "../lib/http";
+import { AiEndpoints } from "../lib/ai-contract";
+import { AiStub } from "../lib/ai-stub";
+import { Endpoints, LOGIN_CODE_LINE, loginCodeIn } from "../lib/contract";
+import { HttpStatus, jsonField, jsonObject, jsonString, type HttpMethod, type HttpResult, type SessionCredentials } from "../lib/http";
 import type { Logger } from "../lib/log";
 import { REPO_ROOT } from "../lib/paths";
 import { errorMessage, writeJson, writeText } from "../lib/util";
@@ -57,7 +59,7 @@ export class FlowContext {
     await page.goto(`${this.backend.baseUrl}${path}`, { waitUntil: "load" });
   }
 
-  async api(path: string, method: "GET" | "POST" | "PUT" = "GET", json?: unknown): Promise<HttpResult> {
+  async api(path: string, method: HttpMethod = "GET", json?: unknown): Promise<HttpResult> {
     const instance = this.backend.instance();
     return this.backend.request(async () => instance.api(path, json === undefined ? { method } : { method, json }));
   }
@@ -812,7 +814,130 @@ function settingsFlow(edit: SettingsEdit): Flow {
   };
 }
 
-export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, ACCEPT_REPORT, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, ...SETTINGS_EDITS.map(settingsFlow)];
+const AI_PROVIDER = "custom";
+const CHAT_ABUSE = "6";
+const AI_ANALYSIS_TIMEOUT_MS = 60_000;
+const AI_SUGGESTED_PLAYER = seedPlayers().find((player) => player.name === "Creeperz");
+const AI_MUTED_PLAYER = seedPlayers().find((player) => player.name === "FrostByte");
+const AI_REPORTER = seedPlayers().find((player) => player.name === "LunaBuilds");
+
+async function expectOk(context: FlowContext, method: HttpMethod, path: string, json?: unknown): Promise<HttpResult> {
+  const result = await context.api(path, method, json);
+  if (result.status !== HttpStatus.ok) throw new Error(`${method} ${path} answered ${String(result.status)}: ${result.text.slice(0, 200)}`);
+  return result;
+}
+
+async function setAiModeration(context: FlowContext, values: object): Promise<void> {
+  const current = (await expectOk(context, "GET", AiEndpoints.moderation)).json;
+  await expectOk(context, "PATCH", AiEndpoints.moderation, { ...values, expectedVersion: jsonField(current, "version") ?? 0 });
+}
+
+async function withAiModel(context: FlowContext, model: string, automated: boolean, run: () => Promise<void>): Promise<void> {
+  const original = (await expectOk(context, "GET", AiEndpoints.moderation)).json;
+  const activeProvider = jsonString((await expectOk(context, "GET", AiEndpoints.settings)).json, "activeProvider") ?? "";
+  const stub = await AiStub.start(context.backend.project);
+  try {
+    await expectOk(context, "PUT", AiEndpoints.connection(AI_PROVIDER), { baseUrl: stub.baseUrl, apiKey: stub.key, model, activate: true });
+    await setAiModeration(context, {
+      enableAIReview: true,
+      enableAutomatedActions: automated,
+      aiPunishmentConfigs: {
+        [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true },
+      },
+    });
+    await run();
+  } finally {
+    await setAiModeration(context, {
+      enableAIReview: jsonField(original, "enableAIReview") === true,
+      enableAutomatedActions: jsonField(original, "enableAutomatedActions") === true,
+      aiPunishmentConfigs: jsonField(original, "aiPunishmentConfigs") ?? {},
+    });
+    await context.api(AiEndpoints.connection(AI_PROVIDER), "DELETE");
+    await context.api(AiEndpoints.settings, "PUT", { activeProvider });
+    await AiStub.stop(context.backend.project);
+  }
+}
+
+async function fileChatReport(context: FlowContext, target: { uuid: string; name: string }, line: string): Promise<string> {
+  if (AI_REPORTER === undefined) throw new Error("the seed has no LunaBuilds");
+  const created = await context.minecraft("/v1/minecraft/tickets", {
+    creatorUuid: AI_REPORTER.uuid,
+    creatorName: AI_REPORTER.name,
+    type: "chat",
+    subject: `Flow: ${target.name} insults players`,
+    description: "Insulting people in global chat.",
+    reportedPlayerUuid: target.uuid,
+    reportedPlayerName: target.name,
+    chatMessages: [`${AI_REPORTER.name}: good game everyone`, `${target.name}: ${line}`],
+    priority: "normal",
+    createdServer: "survival",
+  });
+  const id = jsonString(created, "id") ?? jsonString(created, "ticketId") ?? jsonString(jsonField(created, "data"), "id");
+  if (id === null) throw new Error(`the report answered without an id: ${JSON.stringify(created).slice(0, 200)}`);
+  return id;
+}
+
+async function analysisOf(context: FlowContext, ticketId: string, ready: (analysis: unknown) => boolean): Promise<unknown> {
+  const deadline = Date.now() + AI_ANALYSIS_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const analysis = jsonField((await context.api(Endpoints.ticket(ticketId))).json, "aiAnalysis");
+    if (ready(analysis)) return analysis;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error(`ticket ${ticketId} received no AI analysis`);
+}
+
+const APPLY_AI_SUGGESTION: Flow = {
+  name: "apply an AI suggestion from a chat report",
+  async run(context) {
+    const target = AI_SUGGESTED_PLAYER;
+    if (target === undefined) throw new Error("the seed has no Creeperz");
+    const line = "you are all useless trash players";
+    await withAiModel(context, "stub-low", false, async () => {
+      const ticketId = await fileChatReport(context, target, line);
+      await analysisOf(context, ticketId, (analysis) => jsonObject(analysis, "suggestedAction") !== null);
+      const before = await context.playerText(target.uuid);
+      const page = await context.page(true);
+      await context.open(page, `/panel/tickets/${encodeURIComponent(ticketId)}`);
+      await visible(page.getByTestId("ai-quote").filter({ hasText: line }));
+      await page.getByRole("button", { name: context.t("ticket.ai.apply"), exact: true }).click();
+      await visible(page.locator("li", { hasText: context.t("ticket.aiApplied") }));
+      await eventually(async () => (await context.playerText(target.uuid)).length > before.length, "the suggested punishment was not added to the reported player");
+      const applied = jsonField((await context.api(Endpoints.ticket(ticketId))).json, "aiAnalysis");
+      expect(jsonString(applied, "appliedBy") !== null, "the analysis does not record who applied it");
+      await visible(page.getByText(context.t("ticket.ai.appliedByStaff")));
+    });
+  },
+};
+
+const CONFIRM_AUTOMATED_MUTE: Flow = {
+  name: "confirm an automated mute from the player window",
+  async run(context) {
+    const target = AI_MUTED_PLAYER;
+    if (target === undefined) throw new Error("the seed has no FrostByte");
+    await withAiModel(context, "stub-violation", true, async () => {
+      const ticketId = await fileChatReport(context, target, "nobody wants you here, quit the server");
+      const analysis = await analysisOf(context, ticketId, (candidate) => jsonField(candidate, "wasAppliedAutomatically") === true);
+      const punishmentId = jsonString(analysis, "punishmentId");
+      if (punishmentId === null) throw new Error("the automated analysis names no punishment");
+      const awaiting = async () => jsonField((await context.api(AiEndpoints.punishment(punishmentId))).json, "awaitingConfirmation") === true;
+      expect(await awaiting(), "the automated mute does not await confirmation");
+      const page = await context.page(true);
+      await context.open(page, `/panel?player=${target.uuid}`);
+      const window = page.getByRole("dialog", { name: target.name });
+      await window.getByRole("tab", { name: context.t("player.tabs.history") }).click();
+      const entry = window.locator("div.rounded-lg.border", { hasText: punishmentId }).first();
+      await entry.getByRole("button", { name: context.t("common.showMore") }).click();
+      await entry.getByRole("button", { name: context.t("ticket.ai.confirm"), exact: true }).click();
+      await visible(page.locator("li", { hasText: context.t("ticket.aiConfirmed") }));
+      await eventually(async () => jsonField((await context.api(AiEndpoints.punishment(punishmentId))).json, "automatedConfirmed") === true, "the automated mute is not confirmed");
+      expect(!(await awaiting()), "the confirmed mute still awaits confirmation");
+      await entry.getByRole("button", { name: context.t("ticket.ai.confirm"), exact: true }).waitFor({ state: "detached" });
+    });
+  },
+};
+
+export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, ...SETTINGS_EDITS.map(settingsFlow)];
 
 export interface FlowResult {
   name: string;

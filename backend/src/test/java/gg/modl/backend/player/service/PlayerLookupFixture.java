@@ -157,13 +157,16 @@ public final class PlayerLookupFixture {
     public static Punishment runningPunishment() {
         return new Punishment(
             "p-2", TYPE_ORDINAL, null, "staff-1", PunishmentIssuerKind.STAFF, NOW.minusSeconds(120),
-            NOW.minusSeconds(60), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
+            NOW.minusSeconds(60),
+            new ArrayList<>(List.of(new PunishmentModification("mod-2", "AUTOMATED_CONFIRMED", NOW.minusSeconds(40), null,
+                "staff-1", "", null, null, null))),
+            new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
             new LinkedHashMap<>(Map.of("reason", "spam", "enforcementCategory", "MUTE")));
     }
 
     public static Punishment unstartedPunishment() {
         return new Punishment(
-            "p-3", TYPE_ORDINAL, null, "staff-1", PunishmentIssuerKind.STAFF, NOW.minusSeconds(30), null,
+            "p-3", TYPE_ORDINAL, "AI Moderator", null, PunishmentIssuerKind.AUTOMATED, NOW.minusSeconds(30), null,
             new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
             new LinkedHashMap<>(Map.of("status", "Unstarted", "enforcementCategory", "BAN")));
     }

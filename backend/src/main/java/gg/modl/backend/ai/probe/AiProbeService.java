@@ -79,7 +79,7 @@ public class AiProbeService {
     private Optional<AiFailureKind> failureOf(AiOutcome outcome) {
         return switch (outcome) {
             case AiOutcome.Failed failed -> Optional.of(failed.failure().kind());
-            case AiOutcome.Completed completed -> parser.parse(completed.text(), sample.typeIds(), clock.instant()).isPresent()
+            case AiOutcome.Completed completed -> parser.parse(completed.text(), sample.typeIds(), sample.evidence(), clock.instant()).isPresent()
                 ? Optional.empty() : Optional.of(AiFailureKind.INVALID_RESPONSE);
         };
     }

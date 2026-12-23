@@ -2,9 +2,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useConfirmAutomatedPunishment } from '@/hooks/data/punishments';
 import type { PlayerTicket } from '@/hooks/data/tickets';
+import { useToast } from '@/hooks/use-toast';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { MANUAL_PUNISHMENTS } from '@/lib/manual-punishments';
+import { apiErrorCode, describeError } from '@/lib/http-error';
 import { allowedModifications, type ModificationType } from '@/lib/punishment-actions';
 import { motionScrollBehavior } from '@/lib/reduced-motion';
 import { formatDateWithTime } from '@/utils/date-utils';
@@ -32,12 +35,38 @@ interface PunishmentHistoryItemProps {
   readonly onOpenPlayer: (uuid: string, username: string) => void;
 }
 
-function ActionButton({ label, onClick }: { readonly label: string; readonly onClick: () => void }) {
+const NOT_AWAITING_CONFIRMATION_CODE = 'PUNISHMENT_NOT_AWAITING_CONFIRMATION';
+
+function ActionButton({ label, disabled = false, onClick }: {
+  readonly label: string;
+  readonly disabled?: boolean;
+  readonly onClick: () => void;
+}) {
   return (
-    <Button variant="outline" size="sm" className="h-8 text-xs" onClick={onClick}>
+    <Button variant="outline" size="sm" className="h-8 text-xs" disabled={disabled} onClick={onClick}>
       {label}
     </Button>
   );
+}
+
+function ConfirmAutomatedButton({ playerId, punishmentId }: { readonly playerId: string; readonly punishmentId: string }) {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const confirmPunishment = useConfirmAutomatedPunishment();
+  const confirm = () => {
+    confirmPunishment.mutate({ uuid: playerId, punishmentId }, {
+      onSuccess: () => {
+        toast({ title: t('toast.success'), description: t('ticket.aiConfirmed') });
+      },
+      onError: (error) => {
+        const description = apiErrorCode(error) === NOT_AWAITING_CONFIRMATION_CODE
+          ? t('ticket.ai.errors.notAwaitingConfirmation')
+          : describeError(error, t('ticket.aiConfirmFailed'));
+        toast({ title: t('toast.error'), description, variant: 'destructive' });
+      },
+    });
+  };
+  return <ActionButton label={t('ticket.ai.confirm')} disabled={confirmPunishment.isPending} onClick={confirm} />;
 }
 
 function ActionForm({ form, playerId, entry, modifications, tickets, now, onClose }: {
@@ -84,7 +113,8 @@ export function PunishmentHistoryItem({ playerId, entry, tickets, now, focusRequ
   const canAddNote = hasPermission(PERMISSIONS.PUNISHMENT_MODIFY_NOTE);
   const canAddEvidence = hasPermission(PERMISSIONS.PUNISHMENT_MODIFY_EVIDENCE);
   const canManageTickets = hasPermission(PERMISSIONS.PUNISHMENT_MODIFY_TICKETS);
-  const hasAllowedAction = canAddNote || canAddEvidence || canManageTickets || modifications.length > 0;
+  const canConfirm = punishment.awaitingConfirmation && hasPermission(PERMISSIONS.PUNISHMENT_MODIFY);
+  const hasAllowedAction = canAddNote || canAddEvidence || canManageTickets || canConfirm || modifications.length > 0;
   const isRecorded = isRecordedPunishment(entry);
   const canExpand = isRecorded && (hasAllowedAction || hasPunishmentDetails(entry));
   const isKick = punishment.typeOrdinal === KICK_ORDINAL;
@@ -135,6 +165,7 @@ export function PunishmentHistoryItem({ playerId, entry, tickets, now, focusRequ
               {canAddEvidence && <ActionButton label={t('player.addEvidence')} onClick={() => setActionForm('evidence')} />}
               {modifications.length > 0 && <ActionButton label={t('player.modify')} onClick={() => setActionForm('modify')} />}
               {canManageTickets && <ActionButton label={t('player.tabs.tickets')} onClick={() => setActionForm('tickets')} />}
+              {canConfirm && <ConfirmAutomatedButton playerId={playerId} punishmentId={punishment.id} />}
             </div>
           )}
           {actionForm !== null && (

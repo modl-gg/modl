@@ -5,7 +5,6 @@ import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.fieldV
 import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.isBlank;
 import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.validationError;
 
-import gg.modl.backend.ai.service.AITicketAnalysisService;
 import gg.modl.backend.infrastructure.authorization.MemberAccessible;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
@@ -46,7 +45,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class MinecraftTicketsV3Controller {
     private final MinecraftTicketService minecraftTicketService;
-    private final AITicketAnalysisService aiTicketAnalysisService;
     private final MemberRequestPolicy memberRequestPolicy;
 
     @PostMapping(
@@ -68,11 +66,6 @@ public class MinecraftTicketsV3Controller {
             server,
             memberRequestPolicy.admitTicket(httpRequest, MinecraftTicketProtoMapper.toCreateTicketRequest(request))
         );
-
-        if (TicketCategory.fromRequest(request.getType()) == TicketCategory.CHAT
-            && request.getChatMessagesCount() > 0) {
-            aiTicketAnalysisService.analyzeTicketAsync(server, ticket.getId());
-        }
 
         return ResponseEntity.ok(MinecraftTicketProtoMapper.toCreateTicketResponse(
             200,

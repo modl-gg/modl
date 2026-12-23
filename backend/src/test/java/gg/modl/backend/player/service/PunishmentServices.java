@@ -46,6 +46,7 @@ public record PunishmentServices(
         TicketService tickets = mock(TicketService.class);
         AltBlockingParents altBlockingParents =
             new AltBlockingParents(store.punishments(), statusCalculator, TestAddressSettings.defaults());
+        PunishmentAmendments amendments = new PunishmentAmendments(store.punishments(), database.unitOfWork(), event -> { });
         PunishmentLifecycleService lifecycle = new PunishmentLifecycleService(
             database.unitOfWork(),
             database.clock(),
@@ -66,7 +67,8 @@ public record PunishmentServices(
             new PunishmentPromotion(database.unitOfWork(), database.clock(), store.punishments(), store.lock(), statusCalculator,
                 realtime),
             mock(MinecraftIssuerAuthorizer.class),
-            altBlockingParents);
+            altBlockingParents,
+            amendments);
         PunishmentMutationService mutations = new PunishmentMutationService(
             database.unitOfWork(),
             database.clock(),
@@ -77,7 +79,8 @@ public record PunishmentServices(
             lifecycle,
             realtime,
             statusCalculator,
-            mock(TicketChangeAuthorizer.class));
+            mock(TicketChangeAuthorizer.class),
+            amendments);
         PlayerPresence presence = new PlayerPresence(database.unitOfWork(), store.players(), mock(RealtimeEventPublisher.class));
         PlayerLoginService logins = new PlayerLoginService(
             database.unitOfWork(),

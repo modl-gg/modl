@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.google.protobuf.Struct;
+import gg.modl.backend.player.dto.response.AutomatedReview;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
@@ -1029,7 +1030,7 @@ class MinecraftPlayerV3ControllerTest {
                 Instant.parse("2026-05-03T10:15:30Z"), List.of(Instant.parse("2026-05-03T10:15:30Z")), null, 1)),
             List.of(new PunishmentView(
                 "punishment-1", "Mod", Instant.ofEpochMilli(1_777_777_777_000L), null, 1, "Ban",
-                List.of(), List.of(), List.of(), List.of(), Map.of(), null, null, TestPunishmentViews.ENDED)),
+                List.of(), List.of(), List.of(), List.of(), Map.of(), null, null, TestPunishmentViews.ENDED, AutomatedReview.NONE)),
             Map.of("isOnline", true),
             null,
             null);
@@ -1044,7 +1045,7 @@ class MinecraftPlayerV3ControllerTest {
         return new PunishmentView(
             "punishment-1", "Mod", Instant.ofEpochMilli(1_777_777_777_000L), Instant.ofEpochMilli(1_777_777_778_000L),
             1, "Ban", List.of(), List.of(), List.of(), List.of("ticket-1"),
-            Map.of("status", "active"), null, null, TestPunishmentViews.ENDED);
+            Map.of("status", "active"), null, null, TestPunishmentViews.ENDED, AutomatedReview.NONE);
     }
 
     private static PlayerLookupView lookupData() {

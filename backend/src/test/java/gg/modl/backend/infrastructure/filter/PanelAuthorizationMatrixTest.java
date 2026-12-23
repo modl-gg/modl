@@ -111,6 +111,7 @@ class PanelAuthorizationMatrixTest {
         Row.permission("POST", "/v1/panel/players/uuid1/punishments/p1/evidence", "punishment.modify.evidence"),
         Row.permission("POST", "/v1/panel/players/uuid1/punishments/p1/tickets", "punishment.modify.tickets"),
         Row.permission("POST", "/v1/panel/players/uuid1/punishments/p1/modifications", "punishment.modify.pardon"),
+        Row.permission("POST", "/v1/panel/players/uuid1/punishments/p1/confirm", "punishment.modify"),
         Row.permission("POST", "/v1/panel/players/uuid1/find-linked", "punishment.modify"),
         Row.permission("GET", "/v1/panel/tickets", "ticket.view.all"),
         Row.permission("POST", "/v1/panel/tickets", "ticket.reply.all"),
@@ -177,6 +178,7 @@ class PanelAuthorizationMatrixTest {
         Row.permission("PUT", "/v1/panel/settings/replays", "admin.settings.modify"),
         Row.permission("GET", "/v1/panel/settings/ai-moderation", "admin.settings.view"),
         Row.permission("PATCH", "/v1/panel/settings/ai-moderation", "admin.settings.modify"),
+        Row.superAdminOnly("PATCH", "/v1/panel/settings/ai-moderation/data-flow"),
         Row.permission("GET", "/v1/panel/settings/punishment-types", "admin.settings.view.punishments"),
         Row.permission("POST", "/v1/panel/settings/punishment-types", "admin.settings.modify.punishments"),
         Row.playerRead("/v1/panel/settings/punishment-types"),
@@ -465,7 +467,7 @@ class PanelAuthorizationMatrixTest {
             "punishment.apply.manual-ban", List.of());
         List<String> routes = new ArrayList<>(fullOnly);
         routes.addAll(List.of(player + "/notes", punishment + "/modifications", punishment + "/notes",
-            punishment + "/evidence", punishment + "/tickets"));
+            punishment + "/evidence", punishment + "/tickets", punishment + "/confirm"));
 
         opened.forEach((held, allowed) -> routes.forEach(route -> Assertions.assertEquals(
             allowed.contains(route), invoke("POST", route, staffHolding(held)).granted(), held + " on " + route)));

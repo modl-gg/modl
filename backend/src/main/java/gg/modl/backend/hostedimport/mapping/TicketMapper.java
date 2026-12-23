@@ -255,21 +255,20 @@ public final class TicketMapper {
         AIAnalysisResult.SuggestedAction action = source.document("suggestedAction")
             .flatMap(TicketMapper::suggestedAction)
             .orElse(null);
-        AIAnalysisResult result = new AIAnalysisResult(
-            Objects.requireNonNullElse(fit.textIfPresent(source.string("analysis")), ""),
-            action,
-            Objects.requireNonNullElse(source.instant("createdAt"), context.exportTime()),
-            Objects.requireNonNullElse(fit.textIfPresent(source.string("rawResponse")), ""));
         Long confidence = source.longValue("confidence");
-        if (source.raw("confidence") instanceof Double value && Double.isFinite(value)) {
-            result.setConfidence(value);
-        } else if (confidence != null) {
-            result.setConfidence(confidence.doubleValue());
-        }
-        result.setWasAppliedAutomatically(source.bool("wasAppliedAutomatically"));
-        result.setAppliedBy(fit.cutIfPresent(source.text("appliedBy"), 254));
-        result.setDismissed(source.bool("dismissed"));
-        return result;
+        Double storedConfidence = source.raw("confidence") instanceof Double value && Double.isFinite(value)
+            ? value
+            : confidence == null ? null : confidence.doubleValue();
+        return AIAnalysisResult.builder()
+            .analysis(Objects.requireNonNullElse(fit.textIfPresent(source.string("analysis")), ""))
+            .suggestedAction(action)
+            .createdAt(Objects.requireNonNullElse(source.instant("createdAt"), context.exportTime()))
+            .rawResponse(Objects.requireNonNullElse(fit.textIfPresent(source.string("rawResponse")), ""))
+            .confidence(storedConfidence)
+            .wasAppliedAutomatically(source.bool("wasAppliedAutomatically"))
+            .appliedBy(fit.cutIfPresent(source.text("appliedBy"), 254))
+            .dismissed(source.bool("dismissed"))
+            .build();
     }
 
     private static Optional<AIAnalysisResult.SuggestedAction> suggestedAction(ArchiveDocument suggested) {

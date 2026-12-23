@@ -10,6 +10,7 @@ import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.SettingsFieldGroup;
 import gg.modl.backend.settings.data.DataRetentionSettings;
 import gg.modl.backend.settings.data.GeneralSettings;
 import gg.modl.backend.settings.data.OffenderThresholdSettings;
@@ -21,6 +22,7 @@ import gg.modl.backend.settings.data.WebhookSettings;
 import gg.modl.backend.settings.data.WebhookSettingsChange;
 import gg.modl.backend.settings.dto.request.UpdateQuickResponsesRequest;
 import gg.modl.backend.settings.service.AIModerationSettingsService;
+import gg.modl.backend.settings.service.AiModerationSettingsChange;
 import gg.modl.backend.settings.service.DataRetentionSettingsService;
 import gg.modl.backend.settings.service.GeneralSettingsService;
 import gg.modl.backend.settings.service.IconUploadService;
@@ -208,11 +210,24 @@ public class PanelSettingsController {
         @RequestBody UpdateAIModerationSettingsRequest requestBody,
         HttpServletRequest request
     ) {
-        Server server = RequestUtil.getRequestServer(request);
-        AIModerationSettings settings = PanelSettingsProtoMapper.fromUpdateAIModerationSettingsRequest(requestBody);
-        validationRunner.validate(settings);
-        VersionedSettings<AIModerationSettings> updated = aiModerationSettingsService.updateAIModerationSettings(
-            server, RequestUtil.requireSessionEmail(request), requestBody.getExpectedVersion(), settings);
+        return updateAIModeration(requestBody, request, SettingsFieldGroup.POLICY);
+    }
+
+    @PatchMapping("/ai-moderation/data-flow")
+    @RequiresPanelPermission(rule = PanelAccessRule.SUPER_ADMIN)
+    public gg.modl.proto.modl.v1.AIModerationSettings updateAIModerationDataFlow(
+        @RequestBody UpdateAIModerationSettingsRequest requestBody,
+        HttpServletRequest request
+    ) {
+        return updateAIModeration(requestBody, request, SettingsFieldGroup.DATA_FLOW);
+    }
+
+    private gg.modl.proto.modl.v1.AIModerationSettings updateAIModeration(UpdateAIModerationSettingsRequest requestBody,
+                                                                         HttpServletRequest request, SettingsFieldGroup group) {
+        AiModerationSettingsChange change = PanelSettingsProtoMapper.fromUpdateAIModerationSettingsRequest(requestBody);
+        validationRunner.validate(change);
+        VersionedSettings<AIModerationSettings> updated = aiModerationSettingsService.update(RequestUtil.getRequestServer(request),
+            RequestUtil.requireSessionEmail(request), requestBody.getExpectedVersion(), group, change);
         return PanelSettingsProtoMapper.toAIModerationSettings(updated);
     }
 

@@ -54,6 +54,7 @@ import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.ticket.service.TicketSubscriptionService;
 import gg.modl.backend.ticket.service.TicketUploads;
 import gg.modl.backend.webhook.WebhookPublisher;
+import org.springframework.context.ApplicationEventPublisher;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Collection;
@@ -199,10 +200,15 @@ public record TicketHarness(
     }
 
     public MinecraftTicketService minecraftService(MinecraftIssuerAuthorizer issuerAuthorizer) {
+        return minecraftService(issuerAuthorizer, event -> {
+        });
+    }
+
+    public MinecraftTicketService minecraftService(MinecraftIssuerAuthorizer issuerAuthorizer, ApplicationEventPublisher events) {
         PublicRecordAccessService access = new PublicRecordAccessService(
             new TicketAccessKeys(new IdGenerator()), verificationService, DELIVERY);
         return new MinecraftTicketService(tickets, inserter(), announcer(), links(), access, issuerAuthorizer,
-            messages(), panelInvalidation(), reportCloser(), database.unitOfWork(), database.clock());
+            messages(), panelInvalidation(), reportCloser(), events, database.unitOfWork(), database.clock());
     }
 
     public AppealWorkflowTransitionService transitions() {

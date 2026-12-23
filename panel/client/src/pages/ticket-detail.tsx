@@ -186,6 +186,7 @@ function TicketWorkspace({ ticket }: { ticket: PanelTicket }) {
           ticketId={ticket.id}
           reportedPlayerUuid={ticket.reportedPlayerUuid}
           analysis={ticket.aiAnalysis}
+          chatMessages={ticket.chatMessages}
           isClosed={ticketOpenStateOf(ticket) === 'Closed'}
           punishmentTypes={punishmentTypes}
         />

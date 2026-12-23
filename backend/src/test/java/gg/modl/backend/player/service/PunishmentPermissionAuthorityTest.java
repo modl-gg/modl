@@ -79,7 +79,8 @@ class PunishmentPermissionAuthorityTest {
             mock(LogService.class),
             mock(PunishmentPromotion.class),
             mock(MinecraftIssuerAuthorizer.class),
-            mock(AltBlockingParents.class)
+            mock(AltBlockingParents.class),
+            mock(PunishmentAmendments.class)
         );
     }
 

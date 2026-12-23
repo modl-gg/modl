@@ -29,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.google.protobuf.NullValue;
 import com.google.protobuf.Struct;
 import com.google.protobuf.Value;
+import gg.modl.backend.player.dto.response.AutomatedReview;
 import gg.modl.backend.infrastructure.exception.ErrorResponseDTO;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
@@ -300,7 +301,7 @@ class MinecraftPunishmentV3ControllerTest {
             "punishment-1", "Mod", Instant.ofEpochMilli(1_700_000_000_000L), Instant.ofEpochMilli(1_700_000_010_000L),
             7, "Mute", List.of(modification), List.of(note), List.of(evidence),
             List.of("ticket-1", "ticket-2"), data, PLAYER_UUID, "PlayerOne",
-            new PunishmentStanding(false, Instant.ofEpochMilli(1_700_000_020_000L), false));
+            new PunishmentStanding(false, Instant.ofEpochMilli(1_700_000_020_000L), false), AutomatedReview.NONE);
         when(punishmentQueryService.getMinecraftPunishmentById(server, "punishment-1"))
             .thenReturn(Optional.of(punishment));
 
@@ -434,7 +435,7 @@ class MinecraftPunishmentV3ControllerTest {
     void v1DetailStillReturnsJsonMapShape() throws Exception {
         PunishmentView punishment = new PunishmentView(
             "punishment-1", null, null, null, 0, null, List.of(), List.of(), List.of(),
-            List.of(), Map.of(), PLAYER_UUID, "PlayerOne", TestPunishmentViews.ENDED);
+            List.of(), Map.of(), PLAYER_UUID, "PlayerOne", TestPunishmentViews.ENDED, AutomatedReview.NONE);
         when(punishmentQueryService.getMinecraftPunishmentById(server, "punishment-1"))
             .thenReturn(Optional.of(punishment));
 
@@ -477,7 +478,7 @@ class MinecraftPunishmentV3ControllerTest {
         PunishmentView punishment = new PunishmentView(
             "punishment-1", "Mod", Instant.ofEpochMilli(1_700_000_000_000L), Instant.ofEpochMilli(1_700_000_010_000L),
             7, "Mute", List.of(modification), List.of(note), List.of(evidence),
-            List.of("ticket-1", "ticket-2"), data, PLAYER_UUID, "PlayerOne", TestPunishmentViews.ENDED);
+            List.of("ticket-1", "ticket-2"), data, PLAYER_UUID, "PlayerOne", TestPunishmentViews.ENDED, AutomatedReview.NONE);
         when(punishmentQueryService.getRecentPunishments(server, 12)).thenReturn(List.of(punishment));
 
         MvcResult result = performV3Recent("12")
@@ -644,7 +645,7 @@ class MinecraftPunishmentV3ControllerTest {
     void v1RecentStillReturnsJsonMapShape() throws Exception {
         PunishmentView punishment = new PunishmentView(
             "punishment-1", null, Instant.ofEpochMilli(1_700_000_000_000L), null, 0, null, List.of(), List.of(),
-            List.of(), List.of(), Map.of(), PLAYER_UUID, "PlayerOne", TestPunishmentViews.ENDED);
+            List.of(), List.of(), Map.of(), PLAYER_UUID, "PlayerOne", TestPunishmentViews.ENDED, AutomatedReview.NONE);
         when(punishmentQueryService.getRecentPunishments(server, 48)).thenReturn(List.of(punishment));
 
         MvcResult result = v1MockMvc.perform(get(RESTMappingV1.MINECRAFT_PUNISHMENTS + "/recent")

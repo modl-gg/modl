@@ -18,7 +18,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.google.protobuf.Struct;
-import gg.modl.backend.ai.service.AITicketAnalysisService;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
@@ -67,17 +66,15 @@ class MinecraftTicketV3ControllerTest {
     private static final String REPORTED_PLAYER_UUID = "22222222-3333-4444-5555-666666666666";
 
     private MinecraftTicketService ticketService;
-    private AITicketAnalysisService aiTicketAnalysisService;
     private MockMvc mockMvc;
     private Server server;
 
     @BeforeEach
     void setUp() {
         ticketService = mock(MinecraftTicketService.class);
-        aiTicketAnalysisService = mock(AITicketAnalysisService.class);
         server = TestServers.server("Demo", "admin@example.com");
 
-        mockMvc = MockMvcBuilders.standaloneSetup(new MinecraftTicketsV3Controller(ticketService, aiTicketAnalysisService, new MemberRequestPolicy(mock(ReplayRepository.class))))
+        mockMvc = MockMvcBuilders.standaloneSetup(new MinecraftTicketsV3Controller(ticketService, new MemberRequestPolicy(mock(ReplayRepository.class))))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()), new ProtoValidationAdvice())
             .setMessageConverters(new ProtoBinaryHttpMessageConverter(), new ProtoJsonHttpMessageConverter())
             .defaultRequest(get("/").requestAttr(RequestAttribute.SERVER, server))
@@ -133,7 +130,6 @@ class MinecraftTicketV3ControllerTest {
         assertEquals("TICKET-CREATE", response.getTicketId());
         assertEquals("Ticket created successfully", response.getMessage());
         assertEquals(publicUrl(ticket), response.getPublicUrl());
-        verify(aiTicketAnalysisService).analyzeTicketAsync(same(server), eq("TICKET-CREATE"));
     }
 
     @Test
@@ -164,7 +160,6 @@ class MinecraftTicketV3ControllerTest {
         assertTrue(response.getSuccess());
         assertEquals("TICKET-DRAFT", response.getTicketId());
         assertEquals("Ticket draft created - complete the form on the panel", response.getMessage());
-        verifyNoInteractions(aiTicketAnalysisService);
     }
 
     @Test
@@ -191,7 +186,7 @@ class MinecraftTicketV3ControllerTest {
             .anyMatch(violation -> violation.getField().contains("creator_uuid")));
         assertTrue(error.getFieldViolationsList().stream()
             .anyMatch(violation -> violation.getField().contains("type")));
-        verifyNoInteractions(ticketService, aiTicketAnalysisService);
+        verifyNoInteractions(ticketService);
     }
 
     @Test
@@ -246,7 +241,7 @@ class MinecraftTicketV3ControllerTest {
 
             assertEquals("INVALID_ARGUMENT", ApiError.parseFrom(result.getResponse().getContentAsByteArray()).getCode());
         }
-        verifyNoInteractions(ticketService, aiTicketAnalysisService);
+        verifyNoInteractions(ticketService);
     }
 
     @Test
@@ -272,7 +267,7 @@ class MinecraftTicketV3ControllerTest {
             assertTrue(error.getFieldViolationsList().stream()
                 .anyMatch(violation -> violation.getField().contains("reported_player_name")), name);
         }
-        verifyNoInteractions(ticketService, aiTicketAnalysisService);
+        verifyNoInteractions(ticketService);
     }
 
     @Test
@@ -295,7 +290,7 @@ class MinecraftTicketV3ControllerTest {
         assertEquals("INVALID_ARGUMENT", error.getCode());
         assertTrue(error.getFieldViolationsList().stream()
             .anyMatch(violation -> violation.getField().contains("type")));
-        verifyNoInteractions(ticketService, aiTicketAnalysisService);
+        verifyNoInteractions(ticketService);
     }
 
     @Test
@@ -415,7 +410,7 @@ class MinecraftTicketV3ControllerTest {
             .anyMatch(violation -> violation.getField().contains("player_uuid")));
         assertTrue(error.getFieldViolationsList().stream()
             .anyMatch(violation -> violation.getField().contains("player_name")));
-        verifyNoInteractions(ticketService, aiTicketAnalysisService);
+        verifyNoInteractions(ticketService);
     }
 
     @Test

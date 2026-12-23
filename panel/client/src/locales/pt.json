@@ -1533,6 +1533,8 @@
     "copyLinkFailed": "Não foi possível copiar o link.",
     "aiApplied": "A punição sugerida pela IA foi aplicada.",
     "aiApplyFailed": "Não foi possível aplicar a sugestão da IA.",
+    "aiConfirmFailed": "Não foi possível confirmar a punição automática.",
+    "aiConfirmed": "A punição automática foi confirmada.",
     "aiDismissFailed": "Não foi possível descartar a sugestão da IA.",
     "aiDismissed": "A sugestão da IA foi descartada.",
     "appealActionFailed": "Não foi possível aplicar a decisão da apelação à punição.",
@@ -1553,6 +1555,7 @@
     "ai": {
       "analyzedOn": "Analisado em {{date}}",
       "apply": "Aplicar",
+      "confirm": "Confirmar",
       "dismiss": "Descartar",
       "noActionRequired": "Nenhuma ação disciplinar necessária",
       "suggested": "Sugerido: {{name}} ({{severity}})",
@@ -1561,12 +1564,14 @@
       "appliedAutomatically": "A sugestão da IA foi aplicada automaticamente",
       "appliedByStaff": "A sugestão da IA foi aplicada pela equipe",
       "dismissedStatus": "A sugestão da IA foi descartada",
+      "unverified": "Não verificado",
       "errors": {
         "handled": "Esta sugestão da IA já foi aplicada ou descartada.",
         "closed": "Este ticket já está fechado.",
         "missing": "Este ticket não tem nenhuma sugestão da IA.",
         "typeIneligible": "O tipo de punição sugerido não está ativado para sugestões da IA.",
-        "playerInvalid": "O jogador denunciado não é válido."
+        "playerInvalid": "O jogador denunciado não é válido.",
+        "notAwaitingConfirmation": "Esta punição já foi confirmada ou terminou."
       }
     },
     "appeal": {
@@ -2604,7 +2609,8 @@
       "altBlockingOn": "Bloqueio de contas alternativas ativado",
       "altBlockingOff": "Bloqueio de contas alternativas desativado",
       "statWipingOn": "Limpeza de estatísticas ativada",
-      "statWipingOff": "Limpeza de estatísticas desativada"
+      "statWipingOff": "Limpeza de estatísticas desativada",
+      "automatedConfirmed": "Punição automática confirmada"
     },
     "categories": {
       "gameplay": "Jogabilidade",

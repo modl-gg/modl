@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.ai.service.AITicketAnalysisService;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.ApplicationJson;
@@ -38,7 +37,6 @@ class MinecraftTicketV1EnvelopeGoldenTest {
 
 
     private MinecraftTicketService ticketService;
-    private AITicketAnalysisService aiService;
     private MinecraftTicketsController ticketsController;
     private MinecraftReportsController reportsController;
     private HttpServletRequest request;
@@ -46,8 +44,7 @@ class MinecraftTicketV1EnvelopeGoldenTest {
     @BeforeEach
     void setUp() {
         ticketService = mock(MinecraftTicketService.class);
-        aiService = mock(AITicketAnalysisService.class);
-        ticketsController = new MinecraftTicketsController(ticketService, aiService, new MemberRequestPolicy(mock(ReplayRepository.class)));
+        ticketsController = new MinecraftTicketsController(ticketService, new MemberRequestPolicy(mock(ReplayRepository.class)));
         reportsController = new MinecraftReportsController(ticketService);
         request = mock(HttpServletRequest.class);
         when(request.getAttribute(RequestAttribute.SERVER)).thenReturn(mock(Server.class));

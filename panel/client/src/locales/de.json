@@ -1532,6 +1532,8 @@
     "copyLinkFailed": "Der Link konnte nicht kopiert werden.",
     "aiApplied": "Die von der KI vorgeschlagene Strafe wurde angewendet.",
     "aiApplyFailed": "Der KI-Vorschlag konnte nicht angewendet werden.",
+    "aiConfirmFailed": "Die automatische Strafe konnte nicht bestätigt werden.",
+    "aiConfirmed": "Die automatische Strafe wurde bestätigt.",
     "aiDismissFailed": "Der KI-Vorschlag konnte nicht verworfen werden.",
     "aiDismissed": "Der KI-Vorschlag wurde verworfen.",
     "appealActionFailed": "Die Berufungsentscheidung konnte nicht auf die Strafe angewendet werden.",
@@ -1552,6 +1554,7 @@
     "ai": {
       "analyzedOn": "Analysiert am {{date}}",
       "apply": "Anwenden",
+      "confirm": "Bestätigen",
       "dismiss": "Verwerfen",
       "noActionRequired": "Keine disziplinarische Maßnahme erforderlich",
       "suggested": "Vorschlag: {{name}} ({{severity}})",
@@ -1560,12 +1563,14 @@
       "appliedAutomatically": "Der KI-Vorschlag wurde automatisch angewendet",
       "appliedByStaff": "Der KI-Vorschlag wurde vom Personal angewendet",
       "dismissedStatus": "Der KI-Vorschlag wurde verworfen",
+      "unverified": "Nicht belegt",
       "errors": {
         "handled": "Dieser KI-Vorschlag wurde bereits angewendet oder verworfen.",
         "closed": "Dieses Ticket ist bereits geschlossen.",
         "missing": "Dieses Ticket hat keinen KI-Vorschlag.",
         "typeIneligible": "Der vorgeschlagene Straftyp ist für KI-Vorschläge nicht aktiviert.",
-        "playerInvalid": "Der gemeldete Spieler ist ungültig."
+        "playerInvalid": "Der gemeldete Spieler ist ungültig.",
+        "notAwaitingConfirmation": "Diese Strafe wurde bereits bestätigt oder ist beendet."
       }
     },
     "appeal": {
@@ -2596,7 +2601,8 @@
       "altBlockingOn": "Zweitkonten-Sperre aktiviert",
       "altBlockingOff": "Zweitkonten-Sperre deaktiviert",
       "statWipingOn": "Statistik-Löschung aktiviert",
-      "statWipingOff": "Statistik-Löschung deaktiviert"
+      "statWipingOff": "Statistik-Löschung deaktiviert",
+      "automatedConfirmed": "Automatische Strafe bestätigt"
     },
     "categories": {
       "gameplay": "Gameplay",

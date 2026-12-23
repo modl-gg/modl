@@ -1,6 +1,7 @@
 package gg.modl.backend.player.service;
 
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.player.data.punishment.Punishment;
@@ -30,6 +31,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -42,6 +44,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class PunishmentMutationService {
     public static final String APPEAL_REDUCTION_NOT_SHORTER = "APPEAL_REDUCTION_NOT_SHORTER";
+    public static final String NOT_AWAITING_CONFIRMATION = "PUNISHMENT_NOT_AWAITING_CONFIRMATION";
     private static final long PERMANENT_DURATION = -1L;
     static final String STAT_WIPE_NOT_DUE = "No stat wipe is due for this punishment";
 
@@ -55,6 +58,7 @@ public class PunishmentMutationService {
     private final PunishmentRealtimePublisher realtimePublisher;
     private final PlayerStatusCalculator statusCalculator;
     private final TicketChangeAuthorizer ticketChangeAuthorizer;
+    private final PunishmentAmendments amendments;
 
     public void addModification(Server server, UUID playerUuid, String punishmentId, AddModificationRequest request,
                                 PunishmentShortening shortening) {
@@ -97,7 +101,7 @@ public class PunishmentMutationService {
             PunishmentPatch patch = appealDecisionOf(request)
                 .map(decision -> change.withAppealDecision(decision.outcome(), decision.appealTicketId()))
                 .orElse(change);
-            punishmentRepository.appendModification(punishmentId, target.version(), modification, patch, List.of());
+            amendments.append(target, modification, patch, List.of());
             if (optionChange == null) {
                 punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
             }
@@ -108,6 +112,22 @@ public class PunishmentMutationService {
             }
             syncLinkedAppealOutcome(server, punishmentId, request);
             publishChange(server, punishmentId, request.type());
+        });
+    }
+
+    public void confirmAutomated(Server server, UUID playerUuid, String punishmentId, PunishmentIssuer issuer,
+                                 @Nullable String reason) {
+        unitOfWork.write(() -> {
+            PunishmentRecord target = OwnedPunishments.require(punishmentRepository, playerUuid, punishmentId);
+            if (!target.punishment().awaitsConfirmation()) {
+                throw new ConflictException("This punishment is not an automated punishment awaiting confirmation",
+                    NOT_AWAITING_CONFIRMATION);
+            }
+            PunishmentModification modification = PunishmentEntries.modification(PunishmentModificationType.AUTOMATED_CONFIRMED,
+                clock.instant(), PunishmentMapper.storedName(issuer.id(), issuer.name()), issuer.id(),
+                Objects.requireNonNullElse(reason, ""), null);
+            amendments.append(target, modification, PunishmentPatch.NONE, List.of());
+            publishModified(server, punishmentId);
         });
     }
 
@@ -203,8 +223,7 @@ public class PunishmentMutationService {
             String durationText = effective <= 0 ? "permanent" : PunishmentMapper.formatDuration(effective, false);
             PunishmentNote note = PunishmentEntries.note("changed duration to " + durationText, now, storedName, issuerId);
 
-            punishmentRepository.appendModification(punishmentId, target.version(), modification,
-                PunishmentPatch.builder().duration(effective).build(), List.of(note));
+            amendments.append(target, modification, PunishmentPatch.builder().duration(effective).build(), List.of(note));
             punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
             publishModified(server, punishmentId);
 
@@ -239,8 +258,7 @@ public class PunishmentMutationService {
             punishmentLifecycleService.requireOptionOffered(server, target.punishment(), change);
             PunishmentModification modification = PunishmentEntries.modification(change.modificationType(),
                 clock.instant(), PunishmentMapper.storedName(issuerId, issuerName), issuerId, "", null);
-            punishmentRepository.appendModification(punishmentId, target.version(), modification,
-                optionPatch(change), List.of());
+            amendments.append(target, modification, optionPatch(change), List.of());
             cascadeOptionChange(server, punishmentId, change, shortening);
             publishModified(server, punishmentId);
             return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Option toggled", true, 1);

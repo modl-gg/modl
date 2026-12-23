@@ -854,6 +854,17 @@ private static final long serialVersionUID = 0L;
     return automatedConfirmed_;
   }
 
+  public static final int AWAITING_CONFIRMATION_FIELD_NUMBER = 27;
+  private boolean awaitingConfirmation_ = false;
+  /**
+   * <code>bool awaiting_confirmation = 27 [json_name = "awaitingConfirmation"];</code>
+   * @return The awaitingConfirmation.
+   */
+  @java.lang.Override
+  public boolean getAwaitingConfirmation() {
+    return awaitingConfirmation_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -950,6 +961,9 @@ private static final long serialVersionUID = 0L;
     }
     if (automatedConfirmed_ != false) {
       output.writeBool(26, automatedConfirmed_);
+    }
+    if (awaitingConfirmation_ != false) {
+      output.writeBool(27, awaitingConfirmation_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -1077,6 +1091,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(26, automatedConfirmed_);
     }
+    if (awaitingConfirmation_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(27, awaitingConfirmation_);
+    }
     return size;
   }
   @java.lang.Override
@@ -1185,6 +1203,8 @@ private static final long serialVersionUID = 0L;
     if (!channels_.equals(other.channels_)) return false;
     if (getAutomatedConfirmed()
         != other.getAutomatedConfirmed()) return false;
+    if (getAwaitingConfirmation()
+        != other.getAwaitingConfirmation()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -1291,6 +1311,9 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + AUTOMATED_CONFIRMED_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getAutomatedConfirmed());
+    hash = (37 * hash) + AWAITING_CONFIRMATION_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getAwaitingConfirmation());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -1467,6 +1490,7 @@ private static final long serialVersionUID = 0L;
       silent_ = false;
       channels_ = emptyIntList();
       automatedConfirmed_ = false;
+      awaitingConfirmation_ = false;
       return this;
     }
 
@@ -1613,6 +1637,9 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x02000000) != 0)) {
         result.automatedConfirmed_ = automatedConfirmed_;
+      }
+      if (((from_bitField0_ & 0x04000000) != 0)) {
+        result.awaitingConfirmation_ = awaitingConfirmation_;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1809,6 +1836,9 @@ private static final long serialVersionUID = 0L;
       if (other.getAutomatedConfirmed() != false) {
         setAutomatedConfirmed(other.getAutomatedConfirmed());
       }
+      if (other.getAwaitingConfirmation() != false) {
+        setAwaitingConfirmation(other.getAwaitingConfirmation());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1998,6 +2028,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x02000000;
               break;
             } // case 208
+            case 216: {
+              awaitingConfirmation_ = input.readBool();
+              bitField0_ |= 0x04000000;
+              break;
+            } // case 216
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -4076,6 +4111,38 @@ private static final long serialVersionUID = 0L;
     public Builder clearAutomatedConfirmed() {
       bitField0_ = (bitField0_ & ~0x02000000);
       automatedConfirmed_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean awaitingConfirmation_ ;
+    /**
+     * <code>bool awaiting_confirmation = 27 [json_name = "awaitingConfirmation"];</code>
+     * @return The awaitingConfirmation.
+     */
+    @java.lang.Override
+    public boolean getAwaitingConfirmation() {
+      return awaitingConfirmation_;
+    }
+    /**
+     * <code>bool awaiting_confirmation = 27 [json_name = "awaitingConfirmation"];</code>
+     * @param value The awaitingConfirmation to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAwaitingConfirmation(boolean value) {
+
+      awaitingConfirmation_ = value;
+      bitField0_ |= 0x04000000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool awaiting_confirmation = 27 [json_name = "awaitingConfirmation"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAwaitingConfirmation() {
+      bitField0_ = (bitField0_ & ~0x04000000);
+      awaitingConfirmation_ = false;
       onChanged();
       return this;
     }

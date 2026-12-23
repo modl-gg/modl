@@ -31,6 +31,7 @@ public record PunishmentResponse(
     List<PunishmentEvidence> evidence,
     List<String> attachedTicketIds,
     @Nullable Long duration,
-    boolean unstarted
+    boolean unstarted,
+    AutomatedReview automatedReview
 ) {
 }

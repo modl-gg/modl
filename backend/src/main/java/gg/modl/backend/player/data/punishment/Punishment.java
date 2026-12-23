@@ -77,6 +77,22 @@ public class Punishment {
             .anyMatch(modification -> PunishmentModificationType.endsEnforcement(modification.type()));
     }
 
+    public boolean isAutomatedJudgement() {
+        return issuerKind == PunishmentIssuerKind.AUTOMATED && data().linkedBanId() == null;
+    }
+
+    public boolean isAutomatedConfirmed() {
+        return modifications.stream().anyMatch(modification -> PunishmentModificationType.confirmsAutomated(modification.type()));
+    }
+
+    public boolean isUnconfirmedJudgement() {
+        return isAutomatedJudgement() && !isAutomatedConfirmed();
+    }
+
+    public boolean awaitsConfirmation() {
+        return isUnconfirmedJudgement() && !hasEndedEnforcement();
+    }
+
     public boolean isUnstarted() {
         return data().isUnstarted() && !hasEndedEnforcement();
     }

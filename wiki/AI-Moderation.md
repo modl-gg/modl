@@ -1,6 +1,6 @@
 # AI Moderation
 
-An AI model can review chat reports (`/chatreport`) and suggest or apply a punishment. Only reported chat is sent to the provider. Each ticket is analysed once, never when closed.
+An AI model can review chat reports (`/chatreport`) and suggest or apply a punishment. Only reported chat is sent to the provider, with players named by handles instead of usernames. Each ticket is analysed once, never when closed.
 
 ## Connect a provider
 
@@ -49,3 +49,25 @@ The owner changes these limits under AI provider > Usage limits.
 | 4096 output tokens | 256 to 32,768 |
 
 An invalid or refused answer stores nothing. Changing the provider or model keeps automatic actions on.
+
+## Verdicts and automated punishments
+
+| Verdict | Result |
+|---|---|
+| No violation | stored without a suggestion |
+| Violation quoting the reported player's chat, confidence 0.85 or higher, automated actions on | applied: the punishment is issued and the report closed and locked |
+| Violation below 0.85, or automated actions off | suggestion on the ticket |
+| Violation without a quote of the reported player's own chat | marked Unverified on the ticket, never applied |
+
+The ticket shows each quoted chat line under the verdict, as it appears in the chat log. A quote matches a line when it is the whole line or at least 3 characters of whole words from it; a quote that does not match is dropped and the verdict stays.
+
+An automated punishment is enforced at once but adds no offender points until a staff member confirms it:
+
+| Action | Where | Permission | Result |
+|---|---|---|---|
+| Confirm | the ticket, or the punishment in the player's history | `punishment.modify` | the punishment counts its points; the record shows Automated punishment confirmed |
+| Dismiss | the ticket | `ticket.reply.all` and `punishment.modify.pardon` | the punishment is pardoned |
+
+Confirm stays available after the punishment expires, so its points can still count. Pardoning or rolling back an automated punishment ends it without points. Applying a suggestion by hand counts as staff confirmation.
+
+Automated punishments issued before 3.0.0 also count no points until they are confirmed: confirm them from the player's history.

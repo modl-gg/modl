@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.player.dto.response.AutomatedReview;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
@@ -232,7 +233,7 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
     @Test
     void getPlayerPunishmentsFoundRendersPaginatedEnvelope() throws Exception {
         PunishmentView view = new PunishmentView("p-1", "Mod", Instant.ofEpochMilli(1_600_000_000_000L), null,
-            1, "Ban", List.of(), List.of(), List.of(), List.of(), Map.of(), null, null, TestPunishmentViews.ENDED);
+            1, "Ban", List.of(), List.of(), List.of(), List.of(), Map.of(), null, null, TestPunishmentViews.ENDED, AutomatedReview.NONE);
         when(playerService.getPlayerPunishments(any(), any(), anyInt(), anyInt()))
             .thenReturn(new PaginatedPunishmentsResult.Found(List.of(view), 1, 1, false));
 

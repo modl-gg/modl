@@ -115,6 +115,7 @@ public class PunishmentLifecycleService {
     private final PunishmentPromotion promotion;
     private final MinecraftIssuerAuthorizer issuerAuthorizer;
     private final AltBlockingParents altBlockingParents;
+    private final PunishmentAmendments amendments;
 
     public void validatePunishmentPermission(Server server, String email, int typeOrdinal) {
         validatePunishmentPermission(server, email, typeOrdinal, List.of());
@@ -608,7 +609,7 @@ public class PunishmentLifecycleService {
             PunishmentModification modification = PunishmentEntries.modification(PunishmentModificationType.ROLLBACK,
                 clock.instant(), PunishmentMapper.storedName(performer.id(), performer.name()), performer.id(),
                 Objects.requireNonNullElse(reason, DEFAULT_ROLLBACK_REASON), null);
-            punishmentRepository.appendModification(punishmentId, found.version(), modification, PunishmentPatch.NONE, List.of());
+            amendments.append(found, modification, PunishmentPatch.NONE, List.of());
             promotion.promoteAfterCommit(server, found.playerId());
             PunishmentRecord rolledBack = requireRecord(punishmentId);
             unitOfWork.afterCommit(() -> realtimePublisher.punishmentModified(server, rolledBack));
@@ -642,8 +643,7 @@ public class PunishmentLifecycleService {
     private PunishmentRecord appendPardon(Server server, PunishmentRecord target, PunishmentModification modification,
                                           List<PunishmentNote> notes) {
         String id = target.punishment().getId();
-        punishmentRepository.appendModification(id, target.version(), modification,
-            PunishmentPatch.builder().status(PunishmentStatus.PARDONED).build(), notes);
+        amendments.append(target, modification, PunishmentPatch.builder().status(PunishmentStatus.PARDONED).build(), notes);
         promotion.promoteAfterCommit(server, target.playerId());
         return requireRecord(id);
     }
@@ -728,11 +728,9 @@ public class PunishmentLifecycleService {
     }
 
     private void applyLinkedBanDurationChange(Server server, PunishmentRecord linkedBan, long effective, Instant now) {
-        String id = linkedBan.punishment().getId();
         PunishmentModification modification = PunishmentEntries.modification(PunishmentModificationType.MANUAL_DURATION_CHANGE,
             now, PunishmentEntries.SYSTEM_ISSUER, null, "Cascaded from parent ban duration change", effective);
-        punishmentRepository.appendModification(id, linkedBan.version(), modification,
-            PunishmentPatch.builder().duration(effective).build(),
+        amendments.append(linkedBan, modification, PunishmentPatch.builder().duration(effective).build(),
             List.of(PunishmentEntries.systemNote("Duration changed (cascaded from parent ban)", now)));
         promotion.promoteAfterCommit(server, linkedBan.playerId());
     }

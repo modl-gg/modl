@@ -6,6 +6,9 @@ export const AiEndpoints = {
   models: `${SETTINGS}/models`,
   test: `${SETTINGS}/test`,
   moderation: "/v1/panel/settings/ai-moderation",
+  punishment: (id: string) => `/v1/panel/players/punishments/${encodeURIComponent(id)}`,
+  confirm: (uuid: string, id: string) => `/v1/panel/players/${encodeURIComponent(uuid)}/punishments/${encodeURIComponent(id)}/confirm`,
+  dismiss: (ticketId: string) => `/v1/panel/tickets/${encodeURIComponent(ticketId)}/ai-suggestion/dismiss`,
 } as const;
 
 export const AiErrors = {
@@ -13,6 +16,7 @@ export const AiErrors = {
   httpPublic: "AI_BASE_URL_HTTP_PUBLIC",
   notReady: "AI_NOT_READY",
   managedByConfig: "AI_MANAGED_BY_CONFIG",
+  notAwaitingConfirmation: "PUNISHMENT_NOT_AWAITING_CONFIRMATION",
 } as const;
 
 export const AiFailures = {

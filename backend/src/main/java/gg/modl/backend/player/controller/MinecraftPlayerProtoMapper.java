@@ -300,7 +300,9 @@ public final class MinecraftPlayerProtoMapper {
             .setIssued(longValue(punishment.issued()))
             .setAltBlocking(stored.altBlocking())
             .setStatWiping(stored.wipeAfterExpiry())
-            .setUnstarted(stored.isUnstarted());
+            .setUnstarted(stored.isUnstarted())
+            .setAutomatedConfirmed(punishment.automatedReview().confirmed())
+            .setAwaitingConfirmation(punishment.automatedReview().awaitingConfirmation());
 
         PunishmentStanding standing = punishment.standing();
         builder.setActive(standing.active()).setIsAppealable(standing.appealable());

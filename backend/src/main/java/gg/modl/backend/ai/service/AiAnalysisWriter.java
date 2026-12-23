@@ -1,5 +1,7 @@
 package gg.modl.backend.ai.service;
 
+import gg.modl.backend.ai.analysis.AutomatedActionRule;
+import gg.modl.backend.ai.analysis.ModerationVerdict;
 import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
@@ -34,7 +36,6 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class AiAnalysisWriter {
     public static final String AI_MODERATOR = "AI Moderator";
-    static final double AUTOMATED_ACTION_CONFIDENCE_THRESHOLD = 0.85;
     private static final String CLOSING_REPLY =
         "This report has been reviewed and appropriate action has been taken. Thank you for your report.";
 
@@ -49,12 +50,12 @@ public class AiAnalysisWriter {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public void record(Server server, String ticketId, AIAnalysisResult result) {
+    public void record(Server server, String ticketId, ModerationVerdict verdict) {
         try {
-            unitOfWork.write(() -> store(server, ticketId, result, true));
+            unitOfWork.write(() -> store(server, ticketId, verdict, true));
         } catch (BaseApplicationException | IllegalStateException | IllegalArgumentException refused) {
             log.info("The automated action for ticket {} was refused; keeping the AI suggestion for human review", ticketId);
-            unitOfWork.write(() -> store(server, ticketId, result, false));
+            unitOfWork.write(() -> store(server, ticketId, verdict, false));
         }
     }
 
@@ -62,8 +63,8 @@ public class AiAnalysisWriter {
         return eligibility.accepts(server, settings, suggestion.getPunishmentTypeId(), suggestion.getSeverity());
     }
 
-    public void applyAndClose(Server server, Ticket ticket, AIAnalysisResult analysis, AIAnalysisResult.SuggestedAction suggestion,
-                              UUID playerUuid, PunishmentIssuer issuer) {
+    public String applyAndClose(Server server, Ticket ticket, AIAnalysisResult analysis, AIAnalysisResult.SuggestedAction suggestion,
+                                UUID playerUuid, PunishmentIssuer issuer) {
         String reason = analysis.getAnalysis();
         playerRepository.findByMinecraftUuid(playerUuid.toString())
             .ifPresent(player -> playerPunishmentLock.lock(player.getId()));
@@ -74,9 +75,10 @@ public class AiAnalysisWriter {
             .aiAnalysis(analysis)
             .build());
         reportCloser.closeForAction(server, ticketId, TicketMessages.systemReply(issuer.name(), CLOSING_REPLY, "Close", now));
-        punishmentLifecycleService.createAiPunishment(server, playerUuid, new CreatePunishmentRequest(
+        String punishmentId = punishmentLifecycleService.createAiPunishment(server, playerUuid, new CreatePunishmentRequest(
             issuer.name(), issuer.id(), issuer.kind(), suggestion.getPunishmentTypeId(), null, null, List.of(ticket.getId()),
             suggestion.getSeverity(), null, null, reason, null));
+        recordPunishment(ticketId, analysis, punishmentId);
         String typeName = punishmentTypeService.getPunishmentTypeName(server, suggestion.getPunishmentTypeId());
         TicketNote staffNote = TicketNote.builder()
             .text("AI Analysis by " + issuer.name() + ": " + typeName + " (" + suggestion.getSeverity() + "). Reason: " + reason)
@@ -84,11 +86,15 @@ public class AiAnalysisWriter {
             .date(now)
             .build();
         ticketRepository.appendNote(ticketId, staffNote, now);
+        return punishmentId;
     }
 
-    public static boolean isHandled(@Nullable AIAnalysisResult analysis) {
-        return analysis != null
-            && (analysis.isWasAppliedAutomatically() || analysis.isDismissed() || analysis.getAppliedBy() != null);
+    private void recordPunishment(String ticketId, AIAnalysisResult analysis, String punishmentId) {
+        Ticket closed = ticketRepository.findById(ticketId).orElseThrow();
+        ticketRepository.updateHeader(ticketId, closed.getVersion(), TicketHeaderPatch.builder()
+            .updatedAt(clock.instant())
+            .aiAnalysis(analysis.withPunishment(punishmentId))
+            .build());
     }
 
     public static Optional<UUID> playerUuid(@Nullable String raw) {
@@ -102,20 +108,19 @@ public class AiAnalysisWriter {
         }
     }
 
-    private void store(Server server, String ticketId, AIAnalysisResult result, boolean mayAct) {
+    private void store(Server server, String ticketId, ModerationVerdict verdict, boolean mayAct) {
         Ticket ticket = ticketRepository.findById(ticketId).orElse(null);
         if (ticket == null || ticket.getAiAnalysis() != null) {
             return;
         }
-        AIAnalysisResult analysis = freshCopy(result);
+        AIAnalysisResult analysis = verdict.result();
         Optional<UUID> target = playerUuid(ticket.getReportedPlayerUuid());
         Optional<AIAnalysisResult.SuggestedAction> automated = mayAct && target.isPresent()
-            ? automatedAction(server, ticket, analysis)
+            ? automatedAction(server, ticket, verdict)
             : Optional.empty();
         if (automated.isPresent()) {
-            analysis.setWasAppliedAutomatically(true);
-            analysis.setAppliedBy(AI_MODERATOR);
-            applyAndClose(server, ticket, analysis, automated.get(), target.get(), PunishmentIssuer.automated(AI_MODERATOR));
+            applyAndClose(server, ticket, analysis.appliedAutomaticallyBy(AI_MODERATOR), automated.get(), target.get(),
+                PunishmentIssuer.automated(AI_MODERATOR));
             return;
         }
         ticketRepository.updateHeader(ticket.getId(), ticket.getVersion(), TicketHeaderPatch.builder()
@@ -124,21 +129,14 @@ public class AiAnalysisWriter {
             .build());
     }
 
-    private Optional<AIAnalysisResult.SuggestedAction> automatedAction(Server server, Ticket ticket, AIAnalysisResult analysis) {
-        AIAnalysisResult.SuggestedAction suggestion = analysis.getSuggestedAction();
-        Double confidence = analysis.getConfidence();
-        if (suggestion == null || ticket.isClosed() || confidence == null || confidence < AUTOMATED_ACTION_CONFIDENCE_THRESHOLD) {
+    private Optional<AIAnalysisResult.SuggestedAction> automatedAction(Server server, Ticket ticket, ModerationVerdict verdict) {
+        AIAnalysisResult.SuggestedAction suggestion = verdict.result().getSuggestedAction();
+        if (suggestion == null || ticket.isClosed()) {
             return Optional.empty();
         }
         AIModerationSettings settings = moderationSettings.getAIModerationSettings(server);
-        boolean accepted = settings.isEnableAIReview() && settings.isEnableAutomatedActions() && accepts(server, settings, suggestion);
+        boolean accepted = settings.isEnableAIReview() && settings.isEnableAutomatedActions()
+            && AutomatedActionRule.permits(verdict, settings) && accepts(server, settings, suggestion);
         return accepted ? Optional.of(suggestion) : Optional.empty();
-    }
-
-    private static AIAnalysisResult freshCopy(AIAnalysisResult result) {
-        AIAnalysisResult copy = new AIAnalysisResult(
-            result.getAnalysis(), result.getSuggestedAction(), result.getCreatedAt(), result.getRawResponse());
-        copy.setConfidence(result.getConfidence());
-        return copy;
     }
 }

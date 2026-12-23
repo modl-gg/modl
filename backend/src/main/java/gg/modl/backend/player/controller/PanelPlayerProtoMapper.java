@@ -111,7 +111,9 @@ final class PanelPlayerProtoMapper {
             .setIsAppealable(punishment.isAppealable())
             .setActive(punishment.active())
             .setUnstarted(punishment.unstarted())
-            .setSilent(punishment.silent());
+            .setSilent(punishment.silent())
+            .setAutomatedConfirmed(punishment.automatedReview().confirmed())
+            .setAwaitingConfirmation(punishment.automatedReview().awaitingConfirmation());
 
         if (punishment.issued() != null) {
             builder.setIssued(punishment.issued().toEpochMilli());

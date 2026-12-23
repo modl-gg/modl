@@ -1532,6 +1532,8 @@
     "copyLinkFailed": "无法复制链接。",
     "aiApplied": "已应用 AI 建议的处罚。",
     "aiApplyFailed": "无法应用 AI 建议。",
+    "aiConfirmFailed": "无法确认自动处罚。",
+    "aiConfirmed": "已确认自动处罚。",
     "aiDismissFailed": "无法忽略 AI 建议。",
     "aiDismissed": "已忽略 AI 建议。",
     "appealActionFailed": "无法将申诉决定应用到处罚。",
@@ -1552,6 +1554,7 @@
     "ai": {
       "analyzedOn": "分析于 {{date}}",
       "apply": "应用",
+      "confirm": "确认",
       "dismiss": "忽略",
       "noActionRequired": "无需采取处罚措施",
       "suggested": "建议：{{name}}（{{severity}}）",
@@ -1560,12 +1563,14 @@
       "appliedAutomatically": "AI 建议已自动应用",
       "appliedByStaff": "AI 建议已由管理员应用",
       "dismissedStatus": "AI 建议已被忽略",
+      "unverified": "未经验证",
       "errors": {
         "handled": "此 AI 建议已被应用或忽略。",
         "closed": "此工单已关闭。",
         "missing": "此工单没有 AI 建议。",
         "typeIneligible": "建议的处罚类型未启用 AI 建议。",
-        "playerInvalid": "被举报的玩家无效。"
+        "playerInvalid": "被举报的玩家无效。",
+        "notAwaitingConfirmation": "此处罚已确认或已结束。"
       }
     },
     "appeal": {
@@ -2596,7 +2601,8 @@
       "altBlockingOn": "已启用小号封禁",
       "altBlockingOff": "已停用小号封禁",
       "statWipingOn": "已启用清除统计",
-      "statWipingOff": "已停用清除统计"
+      "statWipingOff": "已停用清除统计",
+      "automatedConfirmed": "已确认自动处罚"
     },
     "categories": {
       "gameplay": "游戏行为",

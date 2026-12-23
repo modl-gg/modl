@@ -24,6 +24,7 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.ActivePunishmentsResponse;
+import gg.modl.proto.modl.v1.ConfirmAutomatedPunishmentRequest;
 import gg.modl.proto.modl.v1.CreatePlayerNoteRequest;
 import gg.modl.proto.modl.v1.ModifyPunishmentTicketsRequest;
 import gg.modl.proto.modl.v1.PanelAddEvidenceRequest;
@@ -143,6 +144,20 @@ public class PanelPlayerController {
             modification,
             modificationAuthorizer.shorteningBy(server, staffEmail)
         );
+        return ResponseEntity.ok(SUCCESS);
+    }
+
+    @PostMapping("/{uuid}/punishments/{punishmentId}/confirm")
+    @RequiresPanelPermission(PermissionService.PUNISHMENT_MODIFY)
+    public ResponseEntity<SimpleResponse> confirmAutomatedPunishment(
+        @PathVariable UUID uuid,
+        @PathVariable String punishmentId,
+        @RequestBody ConfirmAutomatedPunishmentRequest confirmRequest,
+        HttpServletRequest request
+    ) {
+        Server server = RequestUtil.getRequestServer(request);
+        punishmentMutationService.confirmAutomated(server, uuid, punishmentId, sessionIssuer(server, request),
+            confirmRequest.hasReason() ? confirmRequest.getReason() : null);
         return ResponseEntity.ok(SUCCESS);
     }
 

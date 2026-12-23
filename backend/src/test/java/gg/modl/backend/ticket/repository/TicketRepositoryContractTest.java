@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gg.modl.backend.ai.data.AIAnalysisResult;
+import gg.modl.backend.ai.data.AnalysisQuote;
 import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.ReferenceViolationException;
@@ -60,10 +61,17 @@ class TicketRepositoryContractTest {
     @SqlContractTest
     void aFullTicketRoundTrips(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
-            AIAnalysisResult analysis = new AIAnalysisResult(
-                "harassment", new AIAnalysisResult.SuggestedAction(7, "severe"), NOW, "{\"raw\":true}");
-            analysis.setConfidence(0.9);
-            analysis.setAppliedBy("Mod");
+            AIAnalysisResult analysis = AIAnalysisResult.builder()
+                .analysis("harassment")
+                .suggestedAction(new AIAnalysisResult.SuggestedAction(7, "severe"))
+                .createdAt(NOW)
+                .rawResponse("{\"raw\":true}")
+                .confidence(0.9)
+                .appliedBy("Mod")
+                .quotes(List.of(new AnalysisQuote.ChatQuote(0, "hello"), new AnalysisQuote.VoiceQuote("clip-1", 2, 7)))
+                .unverified(true)
+                .punishmentId("ABCDEFGH")
+                .build();
             Map<String, Object> data = Map.of("punishmentId", "ABCDEFGH", "a.b", Map.of("$c", List.of("ü", "😀")));
             harness.insert(ticket("APPEAL-100001")
                 .type(TicketCategory.APPEAL)
