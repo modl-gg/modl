@@ -48,7 +48,7 @@ Panel > Settings > Public site > Custom CSS (owner only) changes anything the ho
 
 Select elements only by these attributes. Class names and markup change between releases; the hooks are contract version 1: new hooks can arrive in any release, and a hook is renamed or removed only in a new major version, named in its release notes.
 
-The `page` element carries `data-modl-page`: `home`, `knowledgebase`, `article`, `appeal`, `submit-ticket`, `ticket`, or `upload-evidence`. Every `message` carries `data-modl-sender`: `player`, `staff`, or `system`.
+The `page` element carries `data-modl-page`: `home`, `knowledgebase`, `article`, `appeal`, `submit-ticket`, `ticket`, `upload-evidence`, or `privacy`. Every `message` carries `data-modl-sender`: `player`, `staff`, or `system`.
 
 | Hook (`data-modl`) | Element | Pages |
 |---|---|---|

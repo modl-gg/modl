@@ -9,3 +9,57 @@ Settings > Moderation > Voice chat (view `admin.settings.view`, change `admin.se
 | Enforce voice mutes | On | Mutes whose type covers voice chat also mute the player in voice chat. Off leaves voice chat open, and mute messages name chat only. Every connected server picks up a change at once. |
 
 Which channels a mute covers comes from its punishment type ([Permissions](Permissions#punishment-types)): Chat, Chat and voice (the default), or Voice, plus the Voice option of Chat and Chat and voice mutes (off for Chat, on for Chat and voice), which staff can change when they apply the mute. A change to a type or to this setting reaches players who are online without a reconnect. A mute whose type is deleted, or no longer gives mutes, keeps the channels of the type it was applied under. Mutes that cover different channels run side by side, and when one ends, the others keep muting every channel they cover. A Voice mute applied while Enforce voice mutes is off does not start until the setting is on again, so its time runs only while it mutes. `/iammuted` and the mute message name the channels; the player window shows them next to each mute.
+
+## Evidence
+
+Settings > Moderation > Voice chat > Voice evidence. Turning it on, the speakers, the buffer window, and the privacy contact are owner only; the memory budget and the clip length need `admin.settings.modify`. Turning it on the first time needs the box that confirms your players are told voice chat is recorded. Every change is audited.
+
+| Setting | Default | Range | Meaning |
+|---|---|---|---|
+| Save voice clips with reports | Off | | A player report saves a clip of the reported player's voice chat to this server. |
+| Buffer every player | On | | Keep the buffer window for every speaker, not only for ranked players. |
+| Buffer window | 120 seconds | 30 to 300 | How far back a clip can reach. |
+| Memory budget | 32 MB | 8 to 512 | Voice's share of the evidence memory it shares with replays. |
+| Clip length | 60 seconds | 15 to the buffer window | The longest clip a report saves. |
+| Speakers in a clip | The reported player and the players they talk to | | Or the reported player only. |
+| Most speakers per clip | 8 | 1 to 16 | |
+| Privacy contact | empty | 256 characters | Shown on the public page Moderation data (`/privacy/moderation`). |
+
+A clip is a `.modlvoice` file (a stored ZIP of the manifest and one Ogg Opus track per speaker). The server checks every upload before it accepts it and refuses a file that is damaged, compressed, or of another player with `VOICE_FILE_INVALID`. A server behind a proxy uploads only clips the core asked it for. A report lists its clips under Voice evidence, with a spinner until the upload completes; the ticket list filters by Media (Replay, Voice clip).
+
+## Listening
+
+Listen on a ticket opens the clip: one lane per speaker on a shared timeline, the reported player first. Clicking a speaker mutes that lane. The clip plays in the browser without decoding, so it needs a browser that plays Ogg Opus. Opening, downloading, or reading a transcript is recorded once per staff member, clip, and kind every 10 minutes and listed under Access.
+
+| Action | Needs |
+|---|---|
+| Listen, download the clip file or mixed audio (WAV) | `voice.listen` and the player view rule |
+| Share link | `voice.share` and the player view rule |
+| Keep clip, release clip | owner |
+| Delete clip | `punishment.modify` |
+
+Keep, release, and delete take a reason and are audited. A kept clip is never deleted or reduced by retention until it is released.
+
+## Sharing
+
+A share link plays only the reported player's track and transcript, logged out, at `/voice/<token>`. Links expire after 1, 7, or 30 days (never is not offered for voice), at most 25 are open per clip, and an open link keeps the clip from retention until it is revoked or expires. Expired, revoked, and unknown links all answer 404 `VOICE_SHARE_NOT_FOUND`.
+
+## Player voice data
+
+In the player window, the Voice tab is owner only and every action takes a reason:
+
+| Action | Result |
+|---|---|
+| Export voice data | A ZIP of the player's own tracks from every clip, valid for 10 minutes. |
+| Delete voice data | Deletes the clips of the player, removes the player's track from other clips, and keeps kept clips. |
+| Exempt from voice recording | The player's voice is no longer buffered. |
+
+## Retention
+
+Voice clips are kept 10 days (1 to 365) and voice activity logs 7 days (1 to 90), Settings > System > Data retention ([Database and Storage](Database-and-Storage#retention)). A clip past its period that an open ticket, a punishment in force, or an open share link still needs is reduced to the reported player's track. When the total storage limit is full, the oldest clips nothing holds are removed first and the console prints:
+
+```log
+Voice clips are being removed early: storage is full (9.8 GB of 10.0 GB).
+```
+
+Raise the total storage limit (Settings > System > Storage) or shorten the clip period.

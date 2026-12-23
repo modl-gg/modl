@@ -111,9 +111,11 @@ In Settings > System > Storage, the owner enters, tests, and saves the S3 connec
 | Chat and command logs | 30 days (1 to 3650) | Settings > System > Data retention |
 | Audit log | 365 days (30 to 3650) | Settings > System > Data retention |
 | Replays | 10 days (1 to 365, or until deleted); an upload that never finished is removed after a day either way, unless something below holds it | Settings > System > Data retention |
+| Voice clips | 10 days (1 to 365); a clip that something below still needs is reduced to the reported player's track | Settings > System > Data retention |
+| Voice activity logs | 7 days (1 to 90) | Settings > System > Data retention |
 | Player IP addresses | 365 days after last seen (1 to 3650) | Settings > System > Data retention, or `MODL_IP_HISTORY_DAYS` |
 | Undelivered player notifications | 90 days after creation (1 to 3650) | Settings > System > Data retention, or `MODL_NOTIFICATION_EXPIRY_DAYS` |
 | IP lookup results | refreshed after 30 days; at most 100,000 addresses, never longer than IP history | fixed |
 | Uploads never submitted | 24 hours | `MODL_STORAGE_UNATTACHED_UPLOAD_TTL` |
 
-Deletion runs every hour (undelivered notifications every minute), and a shorter period also removes existing data older than it. Replays attached to an open ticket, or to the ticket of a punishment in force or not started, are kept until both end, and replays with an open share link until the link is revoked or expires. Chat reports keep their own copy of the messages. Imported IP history kept by an import's "keep" choice stays until a live login from that address or a later import with "standard" ([Importing](Importing)).
+Deletion runs every hour (undelivered notifications every minute), and a shorter period also removes existing data older than it. Replays attached to an open ticket, or to the ticket of a punishment in force or not started, are kept until both end, and replays with an open share link until the link is revoked or expires. Voice clips follow the same holds, plus the owner's Keep clip ([Voice Chat](Voice-Chat#retention)). Chat reports keep their own copy of the messages. Imported IP history kept by an import's "keep" choice stays until a live login from that address or a later import with "standard" ([Importing](Importing)).
