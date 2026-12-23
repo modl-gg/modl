@@ -1,14 +1,14 @@
-package gg.modl.minecraft.core.network.link;
+package gg.modl.minecraft.core.util;
 
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
 
-final class Uuids {
+public final class Uuids {
     private Uuids() {
     }
 
-    static @Nullable UUID parse(@Nullable String value) {
+    public static @Nullable UUID parse(@Nullable String value) {
         if (value == null || value.isEmpty()) return null;
         try {
             return UUID.fromString(value);

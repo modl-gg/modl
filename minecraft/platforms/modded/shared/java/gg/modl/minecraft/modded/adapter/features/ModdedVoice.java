@@ -41,6 +41,11 @@ final class ModdedVoice implements VoicePlatform, VoicePlayers {
     }
 
     @Override
+    public boolean exemptByPermission(UUID player) {
+        return false;
+    }
+
+    @Override
     public void runForPlayer(UUID player, Runnable task) {
         server.runForPlayer(player, task);
     }

@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.BackendServices;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.PluginConfiguration;
 import gg.modl.minecraft.core.PluginLoader;
+import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.boot.BackendSession;
 import gg.modl.minecraft.core.boot.CoreAvailability;
 import gg.modl.minecraft.core.boot.CoreBootstrap;
@@ -128,7 +129,7 @@ final class ModdedModl implements ServerEvents {
     private LoginCheck connectCore(BackendSession session) {
         PreparedCore prepared = preparedCore;
         if (prepared == null) throw new IllegalStateException("the core connected before it was prepared");
-        BackendServices backend = prepared.loader.connect(session, services -> enableCoreServices(prepared, services));
+        BackendServices backend = prepared.loader.connect(session, services -> enableCoreServices(prepared, session, services));
         start.logger().info(RunningNotice.of(start.loader().displayName()));
         return backend.getLoginCheck();
     }
@@ -139,7 +140,7 @@ final class ModdedModl implements ServerEvents {
         if (prepared != null) prepared.loader.shutdown();
     }
 
-    private void enableCoreServices(PreparedCore prepared, BackendServices backend) {
+    private void enableCoreServices(PreparedCore prepared, BackendSession session, BackendServices backend) {
         PluginLoader loader = prepared.loader;
         ModdedPlatform platform = prepared.platform;
         HttpClientHolder httpClientHolder = loader.getHttpClientHolder();
@@ -147,7 +148,11 @@ final class ModdedModl implements ServerEvents {
         backend.onShutdown("disable the server features", features::disable);
         features.enableStandalone(BackendTicketCreator.standalone(start.logger(), httpClientHolder::getClient),
                 loader.getLocalMemberActionSender(), platform::getServerName, loader.getLocaleManager(),
-                loader.getVoiceMuteRoster(), loader.getPanelUrl()::known);
+                loader.getVoiceMuteRoster(), loader.getPanelUrl()::known, httpClientHolder::getClient);
+        features.uploadEvidenceTo(session.getConnections());
+        PluginServices services = PluginServices.get();
+        services.setVoiceCaptureService(features.voiceCaptureService());
+        backend.onShutdown("forget the voice capture service", () -> services.setVoiceCaptureService(null));
         LocalModerationSink moderationSink = LocalModerationSink.attach(features.getModerationReconciler(),
                 loader.getModerationPublisher());
         backend.onShutdown("stop feeding the moderation state to the server features", moderationSink::detach);

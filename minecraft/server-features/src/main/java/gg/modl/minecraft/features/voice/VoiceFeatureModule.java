@@ -3,16 +3,19 @@ package gg.modl.minecraft.features.voice;
 import gg.modl.minecraft.core.voice.VoiceRuntime;
 import gg.modl.minecraft.features.FeatureStatusReport;
 import gg.modl.minecraft.features.ServerFeatureModule;
+import gg.modl.minecraft.features.voice.evidence.VoiceEvidenceHost;
 import gg.modl.proto.modl.v1.VoiceSettings;
 
 import java.util.UUID;
 
 public final class VoiceFeatureModule implements ServerFeatureModule {
     private final VoiceRuntime runtime;
+    private final VoiceEvidenceHost evidence;
     private final Runnable statusChanged;
 
-    public VoiceFeatureModule(VoiceRuntime runtime, Runnable statusChanged) {
+    public VoiceFeatureModule(VoiceRuntime runtime, VoiceEvidenceHost evidence, Runnable statusChanged) {
         this.runtime = runtime;
+        this.evidence = evidence;
         this.statusChanged = statusChanged;
     }
 
@@ -24,11 +27,13 @@ public final class VoiceFeatureModule implements ServerFeatureModule {
     @Override
     public void start() {
         runtime.onStatusChange(statusChanged);
+        evidence.start();
         runtime.start();
     }
 
     @Override
     public void applyVoice(VoiceSettings settings) {
+        evidence.apply(settings);
         runtime.applySettings(settings);
     }
 
@@ -40,22 +45,25 @@ public final class VoiceFeatureModule implements ServerFeatureModule {
     @Override
     public void playerJoined(UUID player) {
         runtime.playerJoined(player);
+        evidence.playerJoined(player);
     }
 
     @Override
     public void playerLeft(UUID player) {
+        evidence.playerLeft(player);
         runtime.playerLeft(player);
     }
 
     @Override
     public void describe(FeatureStatusReport report) {
-        report.voice(runtime.status());
+        report.voice(evidence.describe(runtime.status()));
     }
 
     @Override
     public void stop() {
         runtime.onStatusChange(null);
         runtime.stop();
+        evidence.stop();
     }
 
     public VoiceRuntime runtime() {

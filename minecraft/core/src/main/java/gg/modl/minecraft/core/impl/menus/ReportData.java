@@ -13,6 +13,8 @@ public class ReportData {
     private boolean chatReport;
     private boolean replayCapture;
     private boolean attachReplay;
+    private boolean voiceCapture;
+    private boolean attachVoice;
 
     public ReportData(String reason, boolean chatReport) {
         this.reason = reason;

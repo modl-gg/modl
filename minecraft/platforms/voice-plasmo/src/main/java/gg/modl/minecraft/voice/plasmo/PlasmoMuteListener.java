@@ -35,7 +35,7 @@ public final class PlasmoMuteListener {
         }
         VoiceEvidenceTap evidence = host.evidence();
         if (evidence == VoiceEvidenceTap.NONE) return;
-        evidence.onPacket(speaker, false, event.getPacket().getData());
+        evidence.onPacket(speaker, event.getPacket().getData(), packetFlags(event.getPacket().isStereo()));
         if (evidence.wantsAudience(speaker)) audience.speaking(evidence, event.getPlayer(), event.getPacket().getDistance());
     }
 
@@ -60,6 +60,10 @@ public final class PlasmoMuteListener {
         UUID player = uuidOf(event.getConnection().getPlayer());
         host.sessions().disconnected(player);
         audience.forget(player);
+    }
+
+    static int packetFlags(boolean stereo) {
+        return VoiceEvidenceTap.ENCRYPTED | (stereo ? VoiceEvidenceTap.STEREO : VoiceEvidenceTap.PLAIN);
     }
 
     static UUID uuidOf(VoicePlayer player) {

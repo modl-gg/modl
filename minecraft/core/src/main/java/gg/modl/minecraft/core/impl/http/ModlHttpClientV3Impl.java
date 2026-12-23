@@ -7,6 +7,8 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.Message;
 import com.google.protobuf.Parser;
 import gg.modl.minecraft.api.http.ModlHttpClient;
+import gg.modl.minecraft.api.http.response.VoiceExemptionStatus;
+import gg.modl.minecraft.core.util.Uuids;
 import gg.modl.minecraft.api.http.request.ActionIssuer;
 import gg.modl.minecraft.api.http.request.AddPunishmentEvidenceRequest;
 import gg.modl.minecraft.api.http.request.AddPunishmentNoteRequest;
@@ -81,13 +83,22 @@ import gg.modl.minecraft.core.impl.http.proto.SyncProtoMapper;
 import gg.modl.minecraft.core.impl.http.proto.TicketProtoMapper;
 import gg.modl.minecraft.core.player.OnlinePlayerPages;
 import gg.modl.proto.modl.v1.ApiError;
+import gg.modl.proto.modl.v1.AttachTicketEvidenceRequest;
+import gg.modl.proto.modl.v1.MediaKind;
+import gg.modl.proto.modl.v1.TicketMediaRef;
+import gg.modl.proto.modl.v1.VoiceExemptionAnswer;
+import gg.modl.proto.modl.v1.VoiceExemptionQuery;
+import gg.modl.proto.modl.v1.VoiceStaffCaptureRequest;
 import gg.modl.proto.modl.v1.PlayerLoginCheckResponse;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -368,6 +379,43 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
     public CompletableFuture<TicketsResponse> getTicketsByIds(List<String> ticketIds) {
         return post("/minecraft/tickets/by-ids", TicketProtoMapper.toTicketsByIdsRequest(ticketIds).toByteArray(),
             gg.modl.proto.modl.v1.TicketsResponse.parser(), TicketProtoMapper::toTicketsResponse);
+    }
+
+    @Override
+    public CompletableFuture<Void> attachVoiceClips(String ticketId, List<String> clipIds) {
+        AttachTicketEvidenceRequest.Builder body = AttachTicketEvidenceRequest.newBuilder();
+        for (String clipId : clipIds) body.addMedia(TicketMediaRef.newBuilder().setKind(MediaKind.MEDIA_KIND_VOICE).setId(clipId));
+        return postVoid("/minecraft/tickets/" + RequestPaths.segment(ticketId) + "/evidence", body.build().toByteArray());
+    }
+
+    @Override
+    public CompletableFuture<VoiceExemptionStatus> voiceExemptions(Collection<UUID> players) {
+        VoiceExemptionQuery.Builder query = VoiceExemptionQuery.newBuilder();
+        for (UUID player : players) query.addPlayerUuids(player.toString());
+        return post("/minecraft/voice/exemptions", query.build().toByteArray(), VoiceExemptionAnswer.parser(),
+            ModlHttpClientV3Impl::exemptionStatus);
+    }
+
+    @Override
+    public CompletableFuture<Void> authorizeVoiceCapture(String minecraftUuid, String reason, @Nullable String ticketId,
+                                                         ActionIssuer issuer) {
+        VoiceStaffCaptureRequest.Builder body = VoiceStaffCaptureRequest.newBuilder().setReason(reason);
+        if (ticketId != null) body.setTicketId(ticketId);
+        issuer.writeTo(body::setIssuerId, body::setConsole);
+        return postVoid("/minecraft/players/" + RequestPaths.segment(minecraftUuid) + "/voice-capture", body.build().toByteArray());
+    }
+
+    private static VoiceExemptionStatus exemptionStatus(VoiceExemptionAnswer answer) {
+        return new VoiceExemptionStatus(uuidsOf(answer.getExemptUuidsList()), uuidsOf(answer.getUnplacedUuidsList()));
+    }
+
+    private static Set<UUID> uuidsOf(List<String> values) {
+        Set<UUID> uuids = new HashSet<>();
+        for (String value : values) {
+            UUID parsed = Uuids.parse(value);
+            if (parsed != null) uuids.add(parsed);
+        }
+        return uuids;
     }
 
     @Override

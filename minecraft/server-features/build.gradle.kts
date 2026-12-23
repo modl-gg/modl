@@ -7,6 +7,7 @@ dependencies {
     api(project(":minecraft:api"))
     implementation(project(":libs:cirrus:cirrus-api"))
     implementation(project(":libs:replay-format"))
+    implementation(project(":libs:voice-recording"))
     compileOnly(libs.snakeyaml)
     compileOnly(libs.adventure.api)
     compileOnly(libs.packetevents.api)

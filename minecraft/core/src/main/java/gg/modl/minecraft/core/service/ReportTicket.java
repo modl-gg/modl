@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.service;
 
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.request.CreateTicketRequest;
+import gg.modl.minecraft.core.evidence.EvidenceCapture;
 import lombok.Builder;
 import lombok.Value;
 import lombok.With;
@@ -24,7 +25,7 @@ public class ReportTicket {
     @Nullable String details;
     @Nullable ReportChatLog chatLog;
     @Nullable String createdServer;
-    @With @Nullable String replayUrl;
+    @With @Builder.Default EvidenceCapture evidence = EvidenceCapture.NONE;
 
     public TicketKind kind() {
         return isChat() ? TicketKind.CHAT_REPORT : TicketKind.REPORT;
@@ -45,7 +46,8 @@ public class ReportTicket {
                 .createdServer(createdServer)
                 .chatMessages(chatMessages)
                 .tags(listOf(TAG))
-                .replayUrl(replayUrl)
+                .replayUrl(evidence.getReplayUrl())
+                .voiceClipIds(evidence.getVoiceClipIds())
                 .build();
     }
 

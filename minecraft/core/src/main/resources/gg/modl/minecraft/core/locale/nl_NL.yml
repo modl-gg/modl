@@ -65,6 +65,10 @@ messages:
   report_summary_chat_log: "&7Chatlogboek: &fToegevoegd"
   report_summary_replay: "&7Replay: &aWordt opgenomen"
   report_attach_replay: "&eReplay toevoegen"
+  report_attach_voice: "&eSpraak toevoegen"
+  report_voice_attached: "&aSpraak wordt vastgelegd"
+  report_voice_not_attached: "&cSpraak wordt niet vastgelegd"
+  report_summary_voice: "&7Spraak: &aWordt vastgelegd"
   report_close: "&cSluiten"
   report_close_lore: []
   report_details_prompt: "Voer aanvullende details in voor je rapport tegen {player}:"
@@ -1121,6 +1125,25 @@ live:
   warned: "&eJe bericht overtreedt de chatregels. Ga je door, dan wordt het team ingelicht."
   screening_notice: "&7De chat op deze server wordt gecontroleerd door een geautomatiseerde dienst om het team te helpen hem veilig te houden."
 
+voiceclip:
+  usage:
+    - "&f/voiceclip status <speler> &7- Toont of de spraak van een speler wordt gebufferd"
+    - "&f/voiceclip capture <speler> <reden> &7- Legt recente spraak vast in een nieuw ticket"
+    - "&f/voiceclip attach <ticket> <speler> <reden> &7- Legt recente spraak vast in een ticket"
+  capturing: "&aRecente spraak van {player} wordt vastgelegd..."
+  nothing_captured: "&cEr is geen spraak van {player} vastgelegd."
+  ticket_created: "&aSpraak van {player} opgeslagen in ticket {ticket}."
+  attached: "&aSpraak van {player} toegevoegd aan ticket {ticket}."
+  console_needs_ticket: "&cGebruik vanuit de console /{command} attach <ticket> <speler> <reden>."
+  error: "&cSpraak kon niet worden vastgelegd: {error}"
+  ticket_subject: "Spraakopname: {player}"
+  state:
+    evidence_off: "&cSpraakbewijs staat uit voor {player}."
+    exempt: "&e{player} is uitgezonderd van spraakbewijs."
+    not_buffered: "&eDe spraak van {player} wordt niet gebufferd."
+    buffered: "&aDe spraak van {player} wordt gebufferd."
+    on_network_servers: "&aDe spraak van {player} wordt gebufferd op de servers van het netwerk."
+
 watch:
   usage: "&fGebruik: &a/{command}&f <speler> <uren {min} tot {max}> <reden>"
   added_one: "&a{player} wordt 1 uur in de gaten gehouden."
@@ -1282,6 +1305,9 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [speler]"
       description: "Beheer replay-opnames"
+    voiceclip:
+      usage: "voiceclip <status|capture|attach> <player>"
+      description: "Recente spraak van een speler vastleggen in een ticket"
     modl_reload:
       usage: "modl reload"
       description: "Herlaad configuratie"

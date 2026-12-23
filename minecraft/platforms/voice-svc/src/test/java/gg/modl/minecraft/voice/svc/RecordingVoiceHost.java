@@ -5,9 +5,12 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.voice.MutedSpeakerNotifier;
 import gg.modl.minecraft.core.voice.VoiceEvidenceTap;
 import gg.modl.minecraft.core.voice.VoiceHost;
+import gg.modl.minecraft.core.voice.VoicePacketDecryptor;
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;
 import gg.modl.minecraft.core.voice.VoicePlayers;
 import gg.modl.minecraft.core.voice.VoiceSessions;
+
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -32,6 +35,10 @@ final class RecordingVoiceHost implements VoiceHost {
     @Override
     public MutedSpeakerNotifier mutedSpeakers() {
         return notified::add;
+    }
+
+    @Override
+    public void decryptPacketsWith(@Nullable VoicePacketDecryptor decryptor) {
     }
 
     @Override

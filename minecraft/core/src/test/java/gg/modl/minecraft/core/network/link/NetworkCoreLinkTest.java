@@ -44,6 +44,7 @@ class NetworkCoreLinkTest {
             .availability(availability)
             .platform(platform)
             .voiceMutes(new VoiceMuteRoster())
+            .voiceEvidence(() -> true)
             .logger(logger)
             .build();
 

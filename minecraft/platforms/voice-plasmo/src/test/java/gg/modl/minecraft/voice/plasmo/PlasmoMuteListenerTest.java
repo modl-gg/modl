@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.voice.MutedSpeakerNotifier;
 import gg.modl.minecraft.core.voice.VoiceEvidenceTap;
 import gg.modl.minecraft.core.voice.VoiceHost;
+import gg.modl.minecraft.core.voice.VoicePacketDecryptor;
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;
 import gg.modl.minecraft.core.voice.VoicePlayers;
 import gg.modl.minecraft.core.voice.VoiceSessions;
@@ -13,6 +14,8 @@ import su.plo.slib.api.entity.player.McPlayer;
 import su.plo.voice.api.server.event.audio.source.PlayerSpeakEvent;
 import su.plo.voice.api.server.player.VoicePlayer;
 import su.plo.voice.proto.packets.udp.serverbound.PlayerAudioPacket;
+
+import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -104,6 +107,10 @@ class PlasmoMuteListenerTest {
             }
 
             @Override
+            public void decryptPacketsWith(@Nullable VoicePacketDecryptor decryptor) {
+            }
+
+            @Override
             public VoiceEvidenceTap evidence() {
                 return new VoiceEvidenceTap() {
                     @Override
@@ -112,12 +119,12 @@ class PlasmoMuteListenerTest {
                     }
 
                     @Override
-                    public void onPacket(UUID player, boolean whispering, byte[] opus) {
+                    public void onPacket(UUID player, byte[] data, int flags) {
                         packets.add(player);
                     }
 
                     @Override
-                    public void onAudience(UUID player, Collection<UUID> listeners) {
+                    public void onAudience(UUID player, Collection<UUID> listeners, long groupHash) {
                     }
                 };
             }

@@ -15,6 +15,8 @@ import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.boot.BackendSession;
 import gg.modl.minecraft.core.boot.CoreAvailability;
 import gg.modl.minecraft.core.connection.PanelUrl;
+import gg.modl.minecraft.core.evidence.EvidenceCaptureCoordinator;
+import gg.modl.minecraft.core.voice.capture.VoiceCaptureLimiter;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
 import gg.modl.minecraft.core.chat.CommandMatcher;
 import gg.modl.minecraft.core.chat.ConfiguredRedaction;
@@ -52,6 +54,7 @@ import gg.modl.minecraft.core.impl.commands.staff.StaffListCommand;
 import gg.modl.minecraft.core.impl.commands.staff.StaffModeCommand;
 import gg.modl.minecraft.core.impl.commands.staff.ReplayCommand;
 import gg.modl.minecraft.core.impl.commands.staff.TargetCommand;
+import gg.modl.minecraft.core.impl.commands.staff.VoiceClipCommand;
 import gg.modl.minecraft.core.command.CommandOriginPolicy;
 import gg.modl.minecraft.core.command.CommandRoots;
 import gg.modl.minecraft.core.command.CommandSourceSettings;
@@ -323,10 +326,13 @@ public class PluginLoader {
 
         this.configurationReload = new ConfigurationReload(asyncCommandExecutor::executeOrReject, this.localeManager, cache,
                 this::reloadRuntimeConfiguration);
+        EvidenceCaptureCoordinator evidenceCaptures = new EvidenceCaptureCoordinator(
+                (ticketId, clipIds) -> httpClientHolder.getClient().attachVoiceClips(ticketId, clipIds), platform.getLogger());
+        teardown.push("stop waiting for report evidence", evidenceCaptures::close);
         this.pluginServices = new PluginServices(cache, this.localeManager, this.staff2faService,
                 staffActionGate, targetActions, chatInputManager,
                 this.punishmentMessageService, this.punishmentActionMessageService, panelUrl, configManager,
-                configurationReload);
+                configurationReload, evidenceCaptures, new VoiceCaptureLimiter(System::currentTimeMillis));
         PluginServices.install(pluginServices);
         teardown.pushFinal("uninstall the plugin services", () -> PluginServices.uninstall(pluginServices));
         platform.setStaffAudience(pluginServices);
@@ -411,6 +417,8 @@ public class PluginLoader {
         String watchAlias = configuredCommandAliases.primaryAlias(WatchPlayerCommand.ALIAS_KEY);
         registerIfEnabled(configuredCommandAliases, new WatchPlayerCommand(httpClientHolder, platform, this.localeManager,
                 playerTargets, watchAlias != null ? watchAlias : WatchPlayerCommand.ALIAS_KEY));
+        registerIfEnabled(configuredCommandAliases, new VoiceClipCommand(httpClientHolder, platform, this.localeManager,
+                playerTargets));
         registerIfEnabled(configuredCommandAliases, new IAmMutedCommand(platform, cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new StandingCommand(httpClientHolder, platform, this.localeManager, configManager, cache));
 

@@ -56,6 +56,12 @@ public final class ReportRenderUtil {
                 listOf(locale.text(MenuItems.CLICK_TO_TOGGLE)));
     }
 
+    public static List<ChatText> voiceToggleLore(LocaleManager locale, boolean attached) {
+        return MenuItems.loreSections(
+                listOf(locale.text(attached ? "messages.report_voice_attached" : "messages.report_voice_not_attached")),
+                listOf(locale.text(MenuItems.CLICK_TO_TOGGLE)));
+    }
+
     @Value
     public static class LinkableReport {
         String id;

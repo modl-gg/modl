@@ -29,7 +29,7 @@ final class PlasmoAudienceSampler implements PlasmoMuteListener.AudienceSink {
         if (!(speaker instanceof VoiceServerPlayer)) return;
         UUID speakerId = PlasmoMuteListener.uuidOf(speaker);
         if (!sampleClock.due(speakerId, clock.getAsLong(), false, distance)) return;
-        evidence.onAudience(speakerId, listeners((VoiceServerPlayer) speaker, distance, players.get()));
+        evidence.onAudience(speakerId, listeners((VoiceServerPlayer) speaker, distance, players.get()), VoiceEvidenceTap.NO_GROUP);
     }
 
     @Override

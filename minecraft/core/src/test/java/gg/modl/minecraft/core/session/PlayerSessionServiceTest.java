@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.session;
 
+import gg.modl.minecraft.core.voice.capture.VoiceCaptureLimiter;
 import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.SimplePunishment;
@@ -399,7 +400,8 @@ class PlayerSessionServiceTest {
         Staff2faService staff2fa = new Staff2faService(registry, new Staff2faConfig(twoFactor));
         services = new PluginServices(cache, locale, staff2fa, TestPluginServices.runningGate(cache, locale), null,
                 chatInput, null, null, PanelUrl.of("https://panel.example.com"), null,
-                new ConfigurationReload(Runnable::run, locale, cache, () -> { }));
+                new ConfigurationReload(Runnable::run, locale, cache, () -> { }), TestPluginServices.EVIDENCE,
+                new VoiceCaptureLimiter(System::currentTimeMillis));
         PluginServices.install(services);
         LoginMessages messages = new LoginMessages(locale);
         recorder = SessionRecorder.builder()

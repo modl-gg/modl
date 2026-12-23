@@ -195,15 +195,22 @@ public final class VoiceRecorder implements AutoCloseable {
 
     public boolean offersCapture(UUID reporter, UUID target, long nowMs) {
         if (closed || !policy.isEvidenceEnabled() || exempt.contains(target)) return false;
+        return !heardSpeech(reporter, target, nowMs - policy.windowMs(), nowMs + 1).isEmpty();
+    }
+
+    public boolean buffers(UUID speaker) {
+        Speaker known = speakers.get(speaker);
+        return known != null && known.ring() != null && !exempt.contains(speaker);
+    }
+
+    public List<TimeSpan> heardSpeech(UUID listener, UUID target, long fromMs, long toMs) {
         Speaker speaker = speakers.get(target);
-        if (speaker == null) return false;
-        SpeakerRing ring = speaker.ring();
-        if (ring == null) return false;
-        long fromMs = nowMs - policy.windowMs();
+        SpeakerRing ring = speaker == null ? null : speaker.ring();
+        if (speaker == null || ring == null || toMs <= fromMs) return Collections.emptyList();
         SpeechSpans spans = new SpeechSpans();
-        ring.visit(fromMs, nowMs + 1, spans);
-        List<TimeSpan> heard = AudienceIntervals.heardBy(speaker.audience().between(fromMs, nowMs + 1), reporter, fromMs, nowMs + 1);
-        return !Intervals.intersect(spans.spans(), heard).isEmpty();
+        ring.visit(fromMs, toMs, spans);
+        List<TimeSpan> heard = AudienceIntervals.heardBy(speaker.audience().between(fromMs, toMs), listener, fromMs, toMs);
+        return Collections.unmodifiableList(Intervals.intersect(spans.spans(), heard));
     }
 
     public CompletableFuture<VoiceCapture> capture(CaptureSpec spec) {

@@ -65,6 +65,10 @@ messages:
   report_summary_chat_log: "&7Log della chat: &fAllegato"
   report_summary_replay: "&7Replay: &aVerrà catturato"
   report_attach_replay: "&eAllega replay"
+  report_attach_voice: "&eAllega voce"
+  report_voice_attached: "&aLa voce sarà catturata"
+  report_voice_not_attached: "&cLa voce non sarà catturata"
+  report_summary_voice: "&7Voce: &aSarà catturata"
   report_close: "&cChiudi"
   report_close_lore: []
   report_details_prompt: "Inserisci altri dettagli per la tua segnalazione contro {player}:"
@@ -1214,6 +1218,9 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [giocatore]"
       description: "Gestisci le registrazioni dei replay"
+    voiceclip:
+      usage: "voiceclip <status|capture|attach> <player>"
+      description: "Catturare la voce recente di un giocatore in un ticket"
     modl_reload:
       usage: "modl reload"
       description: "Ricarica la configurazione"
@@ -1418,6 +1425,25 @@ live:
   blocked: "&cIl tuo messaggio non è stato inviato perché viola le regole della chat."
   warned: "&eIl tuo messaggio viola le regole della chat. Se continui, lo staff verrà avvisato."
   screening_notice: "&7La chat di questo server è controllata da un servizio automatico che aiuta lo staff a mantenerla sicura."
+
+voiceclip:
+  usage:
+    - "&f/voiceclip status <giocatore> &7- Mostra se la voce di un giocatore è nel buffer"
+    - "&f/voiceclip capture <giocatore> <motivo> &7- Cattura la voce recente in un nuovo ticket"
+    - "&f/voiceclip attach <ticket> <giocatore> <motivo> &7- Cattura la voce recente in un ticket"
+  capturing: "&aCattura della voce recente di {player}..."
+  nothing_captured: "&cNessuna voce di {player} è stata catturata."
+  ticket_created: "&aVoce di {player} salvata nel ticket {ticket}."
+  attached: "&aVoce di {player} allegata al ticket {ticket}."
+  console_needs_ticket: "&cDalla console, usa /{command} attach <ticket> <giocatore> <motivo>."
+  error: "&cImpossibile catturare la voce: {error}"
+  ticket_subject: "Cattura vocale: {player}"
+  state:
+    evidence_off: "&cLe prove vocali sono disattivate per {player}."
+    exempt: "&e{player} è esente dalle prove vocali."
+    not_buffered: "&eLa voce di {player} non è nel buffer."
+    buffered: "&aLa voce di {player} è nel buffer."
+    on_network_servers: "&aLa voce di {player} è nel buffer dei server della rete."
 
 watch:
   usage: "&fUso: &a/{command}&f <giocatore> <ore da {min} a {max}> <motivo>"

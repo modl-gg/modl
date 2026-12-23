@@ -6,10 +6,12 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.voice.VoiceIntegration;
 import gg.modl.minecraft.core.voice.VoicePlayers;
 import gg.modl.minecraft.features.voice.VoicePlatform;
+import gg.modl.minecraft.features.voice.evidence.VoiceExemptions;
 import gg.modl.minecraft.spigot.SpigotChat;
 import gg.modl.minecraft.voice.plasmo.PlasmoServerIntegration;
 import gg.modl.minecraft.voice.svc.SvcBridgeRegistry;
 import gg.modl.minecraft.voice.svc.SvcVoiceIntegration;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -17,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 public final class SpigotVoice implements VoicePlatform {
     public static final String SIMPLE_VOICE_CHAT = "voicechat";
@@ -56,6 +59,12 @@ public final class SpigotVoice implements VoicePlatform {
     @Override
     public VoicePlayers players() {
         return players;
+    }
+
+    @Override
+    public boolean exemptByPermission(UUID player) {
+        Player online = plugin.getServer().getPlayer(player);
+        return online != null && online.hasPermission(VoiceExemptions.PERMISSION);
     }
 
     private @Nullable String enabledVersion(String name) {

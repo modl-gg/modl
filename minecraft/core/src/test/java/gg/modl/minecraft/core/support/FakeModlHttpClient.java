@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.support;
 
 import gg.modl.minecraft.api.http.ModlHttpClient;
+import gg.modl.minecraft.api.http.response.VoiceExemptionStatus;
 import gg.modl.minecraft.api.http.request.ActionIssuer;
 import gg.modl.minecraft.api.http.request.AddPunishmentEvidenceRequest;
 import gg.modl.minecraft.api.http.request.AddPunishmentNoteRequest;
@@ -66,6 +67,9 @@ import gg.modl.minecraft.api.http.response.StaffPermissionsResponse;
 import gg.modl.minecraft.api.http.response.StatusReportResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.api.http.response.TicketsResponse;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -329,6 +333,22 @@ public class FakeModlHttpClient implements ModlHttpClient {
     @Override
     public CompletableFuture<Void> watchPlayer(String minecraftUuid, int hours, String reason, ActionIssuer issuer) {
         throw notStubbed("watchPlayer");
+    }
+
+    @Override
+    public CompletableFuture<Void> attachVoiceClips(String ticketId, List<String> clipIds) {
+        throw notStubbed("attachVoiceClips");
+    }
+
+    @Override
+    public CompletableFuture<VoiceExemptionStatus> voiceExemptions(Collection<UUID> players) {
+        throw notStubbed("voiceExemptions");
+    }
+
+    @Override
+    public CompletableFuture<Void> authorizeVoiceCapture(String minecraftUuid, String reason, @Nullable String ticketId,
+                                                         ActionIssuer issuer) {
+        throw notStubbed("authorizeVoiceCapture");
     }
 
     @Override

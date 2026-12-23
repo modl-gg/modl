@@ -37,7 +37,10 @@ public final class PlasmoServerIntegration implements VoiceIntegration {
             @Override
             public Set<VoiceCapability> capabilities() {
                 if (!addon.initialized()) return EnumSet.noneOf(VoiceCapability.class);
-                return EnumSet.of(VoiceCapability.MUTE, VoiceCapability.NATIVE_MUTE_INDICATOR, VoiceCapability.AUDIENCE);
+                Set<VoiceCapability> capabilities = EnumSet.of(VoiceCapability.MUTE, VoiceCapability.NATIVE_MUTE_INDICATOR,
+                        VoiceCapability.AUDIENCE);
+                if (addon.decrypting()) capabilities.add(VoiceCapability.CAPTURE);
+                return capabilities;
             }
 
             @Override

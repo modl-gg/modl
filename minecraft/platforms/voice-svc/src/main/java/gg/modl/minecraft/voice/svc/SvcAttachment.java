@@ -51,7 +51,7 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
 
     @Override
     public Set<VoiceCapability> capabilities() {
-        Set<VoiceCapability> capabilities = EnumSet.of(VoiceCapability.MUTE, VoiceCapability.AUDIENCE);
+        Set<VoiceCapability> capabilities = EnumSet.of(VoiceCapability.MUTE, VoiceCapability.AUDIENCE, VoiceCapability.CAPTURE);
         if (forcedMute.available()) capabilities.add(VoiceCapability.NATIVE_MUTE_INDICATOR);
         return capabilities;
     }
@@ -111,7 +111,9 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
         if (evidence == VoiceEvidenceTap.NONE) return;
         boolean whispering = Boolean.TRUE.equals(event.get(SvcBridge.WHISPERING));
         Object opus = event.get(SvcBridge.OPUS);
-        if (opus instanceof byte[]) evidence.onPacket(speaker, whispering, (byte[]) opus);
+        if (opus instanceof byte[]) {
+            evidence.onPacket(speaker, (byte[]) opus, whispering ? VoiceEvidenceTap.WHISPER : VoiceEvidenceTap.PLAIN);
+        }
         if (evidence.wantsAudience(speaker)) sampleAudience(evidence, speaker, whispering, now);
     }
 
@@ -120,7 +122,8 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
         if (api == null) return;
         Object key = SvcAudienceSampler.audienceKey(api.getConnectionOf(speaker));
         if (!audienceClock.due(speaker, now, whispering, key)) return;
-        evidence.onAudience(speaker, SvcAudienceSampler.listeners(api, speaker, whispering, host.onlinePlayers()));
+        evidence.onAudience(speaker, SvcAudienceSampler.listeners(api, speaker, whispering, host.onlinePlayers()),
+                VoiceEvidenceTap.groupHash(key instanceof UUID ? (UUID) key : null));
     }
 
     private void rosterChanged(UUID player, boolean muted) {

@@ -65,6 +65,10 @@ messages:
   report_summary_chat_log: "&7चैट लॉग: &fजोड़ा गया"
   report_summary_replay: "&7रीप्ले: &aकैप्चर किया जाएगा"
   report_attach_replay: "&eरीप्ले जोड़ें"
+  report_attach_voice: "&eआवाज़ जोड़ें"
+  report_voice_attached: "&aआवाज़ कैप्चर की जाएगी"
+  report_voice_not_attached: "&cआवाज़ कैप्चर नहीं की जाएगी"
+  report_summary_voice: "&7आवाज़: &aकैप्चर की जाएगी"
   report_close: "&cबंद करें"
   report_close_lore: []
   report_details_prompt: "{player} के खिलाफ़ अपनी रिपोर्ट के लिए अतिरिक्त जानकारी दर्ज करें:"
@@ -1213,6 +1217,9 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [खिलाड़ी]"
       description: "रीप्ले रिकॉर्डिंग मैनेज करें"
+    voiceclip:
+      usage: "voiceclip <status|capture|attach> <player>"
+      description: "किसी खिलाड़ी की हाल की आवाज़ को टिकट में कैप्चर करें"
     modl_reload:
       usage: "modl reload"
       description: "कॉन्फ़िगरेशन रीलोड करें"
@@ -1417,6 +1424,25 @@ live:
   blocked: "&cआपका संदेश नहीं भेजा गया क्योंकि यह चैट नियमों का उल्लंघन करता है।"
   warned: "&eआपका संदेश चैट नियमों का उल्लंघन करता है। ऐसा जारी रहा तो स्टाफ को सूचित किया जाएगा।"
   screening_notice: "&7इस सर्वर की चैट को स्टाफ की मदद के लिए एक स्वचालित सेवा जाँचती है।"
+
+voiceclip:
+  usage:
+    - "&f/voiceclip status <player> &7- दिखाता है कि खिलाड़ी की आवाज़ बफ़र हो रही है या नहीं"
+    - "&f/voiceclip capture <player> <reason> &7- हाल की आवाज़ को नए टिकट में कैप्चर करें"
+    - "&f/voiceclip attach <ticket> <player> <reason> &7- हाल की आवाज़ को किसी टिकट में कैप्चर करें"
+  capturing: "&a{player} की हाल की आवाज़ कैप्चर हो रही है..."
+  nothing_captured: "&c{player} की कोई आवाज़ कैप्चर नहीं हुई।"
+  ticket_created: "&a{player} की आवाज़ टिकट {ticket} में सहेजी गई।"
+  attached: "&a{player} की आवाज़ टिकट {ticket} से जोड़ी गई।"
+  console_needs_ticket: "&cकंसोल से /{command} attach <ticket> <player> <reason> का उपयोग करें।"
+  error: "&cआवाज़ कैप्चर नहीं हो सकी: {error}"
+  ticket_subject: "आवाज़ कैप्चर: {player}"
+  state:
+    evidence_off: "&c{player} के लिए आवाज़ साक्ष्य बंद है।"
+    exempt: "&e{player} आवाज़ साक्ष्य से मुक्त है।"
+    not_buffered: "&e{player} की आवाज़ बफ़र नहीं हो रही है।"
+    buffered: "&a{player} की आवाज़ बफ़र हो रही है।"
+    on_network_servers: "&a{player} की आवाज़ नेटवर्क के सर्वरों पर बफ़र हो रही है।"
 
 watch:
   usage: "&fउपयोग: &a/{command}&f <खिलाड़ी> <घंटे {min} से {max}> <कारण>"

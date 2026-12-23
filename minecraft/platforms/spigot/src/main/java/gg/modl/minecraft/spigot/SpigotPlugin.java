@@ -181,19 +181,22 @@ public class SpigotPlugin extends JavaPlugin {
                 anticheats(), chat, signCommands());
         backend.onShutdown("disable the server features", features::disable);
         features.enableStandalone(ticketCreator, loader.getLocalMemberActionSender(), platform::getServerName,
-                loader.getLocaleManager(), loader.getVoiceMuteRoster(), loader.getPanelUrl()::known);
-        features.uploadReplaysTo(session.getConnections());
+                loader.getLocaleManager(), loader.getVoiceMuteRoster(), loader.getPanelUrl()::known,
+                httpClientHolder::getClient);
+        features.uploadEvidenceTo(session.getConnections());
         LocalModerationSink moderationSink = LocalModerationSink.attach(features.getModerationReconciler(),
                 loader.getModerationPublisher());
         backend.onShutdown("stop feeding the moderation state to the server features", moderationSink::detach);
         String serverName = platform.getServerName();
 
+        PluginServices services = PluginServices.get();
         ReplayService replayService = features.getReplayService();
         if (replayService != null) {
-            PluginServices services = PluginServices.get();
             services.setReplayService(replayService);
             backend.onShutdown("forget the replay service", () -> services.setReplayService(null));
         }
+        services.setVoiceCaptureService(features.voiceCaptureService());
+        backend.onShutdown("forget the voice capture service", () -> services.setVoiceCaptureService(null));
         backend.getFeatureSettings().bind(features);
         backend.onShutdown("stop applying the panel's replay settings", backend.getFeatureSettings()::unbind);
 

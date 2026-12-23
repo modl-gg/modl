@@ -4,8 +4,7 @@ import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.PacketEventsAPI;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.player.User;
-import gg.modl.evidence.budget.EvidenceKind;
-import gg.modl.evidence.budget.EvidenceMemoryBudget;
+import gg.modl.evidence.budget.EvidenceShare;
 import gg.modl.minecraft.core.feature.FeatureSettings;
 import gg.modl.minecraft.core.service.ActiveRecording;
 import gg.modl.minecraft.core.service.RecordingOrigin;
@@ -79,7 +78,8 @@ final class SpigotReplays implements ReplayService, Listener {
     private final ChunkRefreshLimiter refreshes = new ChunkRefreshLimiter(SERVER_CHUNKS_PER_TICK);
 
     private SpigotReplays(JavaPlugin plugin, FeatureSettings settings, FeatureScheduler scheduler, PluginLogger logger,
-                          Supplier<@Nullable ModlBackendReplayUploader> uploader, String minecraftVersion, LocalReplayFiles files) {
+                          Supplier<@Nullable ModlBackendReplayUploader> uploader, String minecraftVersion, LocalReplayFiles files,
+                          EvidenceShare share) {
         this.settings = settings;
         this.scheduler = scheduler;
         this.logger = logger;
@@ -92,8 +92,7 @@ final class SpigotReplays implements ReplayService, Listener {
                 .dataVersion(dataVersion())
                 .serverSoftware(Bukkit.getName() + " " + Bukkit.getVersion())
                 .recorderVersion(plugin.getDescription().getVersion())
-                .build(), EvidenceMemoryBudget.forHeap(Runtime.getRuntime().maxMemory()).share(EvidenceKind.REPLAY, settings.memoryBudgetBytes()),
-                files, plugin.getLogger());
+                .build(), share, files, plugin.getLogger());
         this.recorder.recordEveryPlayer(settings.recordsEveryPlayer());
         this.recorder.open();
     }
@@ -110,8 +109,8 @@ final class SpigotReplays implements ReplayService, Listener {
 
     static SpigotReplays start(JavaPlugin plugin, FeatureSettings settings, FeatureScheduler scheduler, PluginLogger logger,
                                Supplier<@Nullable ModlBackendReplayUploader> uploader, String minecraftVersion,
-                               LocalReplayFiles files) {
-        SpigotReplays replays = new SpigotReplays(plugin, settings, scheduler, logger, uploader, minecraftVersion, files);
+                               LocalReplayFiles files, EvidenceShare share) {
+        SpigotReplays replays = new SpigotReplays(plugin, settings, scheduler, logger, uploader, minecraftVersion, files, share);
         Bukkit.getPluginManager().registerEvents(replays, plugin);
         if (settings.recordsEveryPlayer()) replays.recordOnlinePlayers();
         return replays;

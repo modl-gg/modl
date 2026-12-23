@@ -1,4 +1,4 @@
-package gg.modl.minecraft.spigot.features;
+package gg.modl.minecraft.features.media;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -18,7 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-class LocalReplayFilesTest {
+class LocalMediaFilesTest {
+    private static final MediaFileLimits LIMITS = MediaFileLimits.REPLAYS;
     private static final long NOW = TimeUnit.DAYS.toMillis(30);
 
     @TempDir
@@ -26,12 +27,12 @@ class LocalReplayFilesTest {
 
     @Test
     void leftoversOlderThanADayAndPartialFilesOlderThanAnHourAreDeleted() throws IOException {
-        File expired = replay("replay-1.modlreplay", NOW - LocalReplayFiles.LEFTOVER_TTL_MILLIS - 1, 1);
-        File fresh = replay("replay-2.modlreplay", NOW - LocalReplayFiles.LEFTOVER_TTL_MILLIS + 1, 1);
-        File abandoned = replay("replay-3.partial", NOW - LocalReplayFiles.PARTIAL_TTL_MILLIS - 1, 1);
+        File expired = replay("replay-1.modlreplay", NOW - LIMITS.getLeftoverTtlMillis() - 1, 1);
+        File fresh = replay("replay-2.modlreplay", NOW - LIMITS.getLeftoverTtlMillis() + 1, 1);
+        File abandoned = replay("replay-3.partial", NOW - LIMITS.getPartialTtlMillis() - 1, 1);
         File writing = replay("replay-4.partial", NOW - 1_000, 1);
 
-        assertEquals(2, new LocalReplayFiles(replays).sweep(NOW));
+        assertEquals(2, new LocalMediaFiles(replays, LIMITS).sweep(NOW));
 
         assertFalse(expired.exists());
         assertTrue(fresh.exists());
@@ -41,13 +42,13 @@ class LocalReplayFilesTest {
 
     @Test
     void theOldestFilesGoFirstOnceTheFolderOutgrowsItsCap() throws IOException {
-        long half = LocalReplayFiles.MAX_TOTAL_BYTES / 2;
-        long settled = NOW - LocalReplayFiles.PARTIAL_TTL_MILLIS - 60_000;
+        long half = LIMITS.getMaxTotalBytes() / 2;
+        long settled = NOW - LIMITS.getPartialTtlMillis() - 60_000;
         File oldest = replay("a.modlreplay", settled - 2_000, half);
         File middle = replay("b.modlreplay", settled - 1_000, half);
         File newest = replay("c.modlreplay", settled, half);
 
-        assertEquals(1, new LocalReplayFiles(replays).sweep(NOW));
+        assertEquals(1, new LocalMediaFiles(replays, LIMITS).sweep(NOW));
 
         assertFalse(oldest.exists());
         assertTrue(middle.exists());
@@ -56,25 +57,25 @@ class LocalReplayFilesTest {
 
     @Test
     void theCapNeverDeletesAFileThatIsStillBeingWrittenOrUploaded() throws IOException {
-        long half = LocalReplayFiles.MAX_TOTAL_BYTES / 2;
+        long half = LIMITS.getMaxTotalBytes() / 2;
         File first = replay("a.partial", NOW - 3_000, half);
         File second = replay("b.modlreplay", NOW - 2_000, half);
         File third = replay("c.modlreplay", NOW - 1_000, half);
 
-        assertEquals(0, new LocalReplayFiles(replays).sweep(NOW));
+        assertEquals(0, new LocalMediaFiles(replays, LIMITS).sweep(NOW));
 
         assertTrue(first.exists() && second.exists() && third.exists());
     }
 
     @Test
-    void aMissingReplayDirectoryIsNothingToClean() {
-        assertEquals(0, new LocalReplayFiles(replays.resolve("never-created")).sweep(NOW));
+    void aMissingMediaDirectoryIsNothingToClean() {
+        assertEquals(0, new LocalMediaFiles(replays.resolve("never-created"), LIMITS).sweep(NOW));
     }
 
     @Test
-    void replayFilesAndTheirFolderAreOwnerOnly() throws IOException {
+    void mediaFilesAndTheirFolderAreOwnerOnly() throws IOException {
         assumeTrue(Files.getFileStore(replays).supportsFileAttributeView(PosixFileAttributeView.class));
-        LocalReplayFiles files = new LocalReplayFiles(replays.resolve("replays"));
+        LocalMediaFiles files = LocalMediaFiles.voiceIn(replays);
         Path partial = files.directory().resolve("one.partial");
         try (OutputStream out = files.create(partial)) {
             out.write(1);
@@ -82,6 +83,13 @@ class LocalReplayFilesTest {
 
         assertEquals("rwx------", PosixFilePermissions.toString(Files.getPosixFilePermissions(files.directory())));
         assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(partial)));
+    }
+
+    @Test
+    void voiceFilesKeepASmallerCapThanReplays() {
+        assertEquals(128L * MediaFileLimits.MEBIBYTE, MediaFileLimits.VOICE.getMaxTotalBytes());
+        assertEquals(MediaFileLimits.REPLAYS.getLeftoverTtlMillis(), MediaFileLimits.VOICE.getLeftoverTtlMillis());
+        assertEquals(LocalMediaFiles.VOICE_DIRECTORY, LocalMediaFiles.voiceIn(replays).directory().getFileName().toString());
     }
 
     private File replay(String name, long lastModified, long size) throws IOException {

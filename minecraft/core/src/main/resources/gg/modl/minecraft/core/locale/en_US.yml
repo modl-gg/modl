@@ -65,6 +65,10 @@ messages:
   report_summary_chat_log: "&7Chat Log: &fAttached"
   report_summary_replay: "&7Replay: &aWill be captured"
   report_attach_replay: "&eAttach Replay"
+  report_attach_voice: "&eAttach Voice"
+  report_voice_attached: "&aVoice will be captured"
+  report_voice_not_attached: "&cVoice will not be captured"
+  report_summary_voice: "&7Voice: &aWill be captured"
   report_close: "&cClose"
   report_close_lore: []
   report_details_prompt: "Enter additional details for your report against {player}:"
@@ -1213,6 +1217,9 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [player]"
       description: "Manage replay recordings"
+    voiceclip:
+      usage: "voiceclip <status|capture|attach> <player>"
+      description: "Capture a player's recent voice into a ticket"
     modl_reload:
       usage: "modl reload"
       description: "Reload configuration"
@@ -1417,6 +1424,25 @@ live:
   blocked: "&cYour message was not sent because it breaks the chat rules."
   warned: "&eYour message breaks the chat rules. Keep it up and staff will be notified."
   screening_notice: "&7Chat on this server is checked by an automated service to help staff keep it safe."
+
+voiceclip:
+  usage:
+    - "&f/voiceclip status <player> &7- Show whether a player's voice is buffered"
+    - "&f/voiceclip capture <player> <reason> &7- Capture recent voice into a new ticket"
+    - "&f/voiceclip attach <ticket> <player> <reason> &7- Capture recent voice into a ticket"
+  capturing: "&aCapturing the recent voice of {player}..."
+  nothing_captured: "&cNo voice of {player} was captured."
+  ticket_created: "&aVoice of {player} saved to ticket {ticket}."
+  attached: "&aVoice of {player} attached to ticket {ticket}."
+  console_needs_ticket: "&cFrom the console, use /{command} attach <ticket> <player> <reason>."
+  error: "&cCould not capture voice: {error}"
+  ticket_subject: "Voice capture: {player}"
+  state:
+    evidence_off: "&cVoice evidence is off for {player}."
+    exempt: "&e{player} is exempt from voice evidence."
+    not_buffered: "&eThe voice of {player} is not buffered."
+    buffered: "&aThe voice of {player} is buffered."
+    on_network_servers: "&aThe voice of {player} is buffered on the network's servers."
 
 watch:
   usage: "&fUsage: &a/{command}&f <player> <hours {min} to {max}> <reason>"

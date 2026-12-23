@@ -6,6 +6,7 @@ import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.proto.modl.v1.VoiceTrack;
 import gg.modl.proto.modl.v1.VoiceTrackRole;
 import gg.modl.voice.format.ScannedVoiceClip;
+import gg.modl.voice.format.TimeSpan;
 import gg.modl.voice.format.VoiceClipScan;
 import gg.modl.voice.format.VoiceLimits;
 import org.junit.jupiter.api.AfterEach;
@@ -108,6 +109,38 @@ class VoiceRecorderTest {
         assertFalse(recorder.offersCapture(REPORTER, TARGET, t + 3_000));
         VoiceCapture capture = recorder.capture(TestVoice.spec(TARGET, CaptureView.REPORTER, t + 3_000, 30).reporter(REPORTER).build()).get(10, TimeUnit.SECONDS);
         assertEquals(VoiceCapture.Refusal.NOT_HEARD, capture.getRefusal());
+    }
+
+    @Test
+    void heardSpeechIsTheTargetSpeechInsideTheSpansTheListenerHeard() {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        recorder.noticed(REPORTER, "Reporter");
+        TestVoice.speak(recorder, TARGET, t + 1_000, t + 4_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, TARGET, t + 1_000, t + 2_500, REPORTER);
+
+        List<TimeSpan> heard = recorder.heardSpeech(REPORTER, TARGET, t, t + 10_000);
+
+        assertFalse(heard.isEmpty());
+        assertTrue(heard.get(0).startMs() >= t + 1_000);
+        assertTrue(heard.get(heard.size() - 1).endMs() <= t + 4_000);
+        assertTrue(recorder.heardSpeech(BYSTANDER, TARGET, t, t + 10_000).isEmpty());
+        assertTrue(recorder.heardSpeech(REPORTER, BYSTANDER, t, t + 10_000).isEmpty());
+        assertTrue(recorder.heardSpeech(REPORTER, TARGET, t + 5_000, t + 5_000).isEmpty());
+    }
+
+    @Test
+    void onlyANoticedSpeakerWithARingAndNoExemptionIsBuffered() {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
+
+        assertTrue(recorder.buffers(TARGET));
+        assertFalse(recorder.buffers(BYSTANDER));
+        recorder.exempt(TARGET, true);
+        assertFalse(recorder.buffers(TARGET));
     }
 
     @Test

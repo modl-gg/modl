@@ -1,4 +1,4 @@
-package gg.modl.minecraft.core.replay;
+package gg.modl.minecraft.core.media;
 
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
@@ -9,17 +9,17 @@ import java.util.Locale;
 import java.util.Map;
 
 @Value
-public class ReplayUploadGrant {
+public class MediaUploadGrant {
     private static final String DEFAULT_METHOD = "PUT";
 
-    String replayId;
+    String mediaId;
     String uploadUrl;
     String method;
     Map<String, String> requiredHeaders;
 
-    public ReplayUploadGrant(String replayId, String uploadUrl, @Nullable String method,
-                             @Nullable Map<String, String> requiredHeaders) {
-        this.replayId = replayId;
+    public MediaUploadGrant(String mediaId, String uploadUrl, @Nullable String method,
+                            @Nullable Map<String, String> requiredHeaders) {
+        this.mediaId = mediaId;
         this.uploadUrl = uploadUrl;
         this.method = method == null || method.trim().isEmpty() ? DEFAULT_METHOD : method.trim().toUpperCase(Locale.ROOT);
         this.requiredHeaders = Collections.unmodifiableMap(new LinkedHashMap<>(

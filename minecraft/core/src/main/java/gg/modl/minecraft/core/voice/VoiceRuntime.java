@@ -28,6 +28,7 @@ public final class VoiceRuntime implements VoiceHost {
     private final VoiceProcessingNotice processing;
     private final Set<UUID> online = ConcurrentHashMap.newKeySet();
     private volatile VoiceEvidenceTap evidence = VoiceEvidenceTap.NONE;
+    private volatile @Nullable VoicePacketDecryptor decryptor;
     private volatile Runnable statusChanged = VoiceRuntime::nobodyListens;
     private volatile VoiceStatus reportedStatus = VoiceStatus.NONE;
     private boolean started;
@@ -78,6 +79,15 @@ public final class VoiceRuntime implements VoiceHost {
 
     public void useEvidence(@Nullable VoiceEvidenceTap tap) {
         evidence = tap == null ? VoiceEvidenceTap.NONE : tap;
+    }
+
+    public @Nullable VoicePacketDecryptor packetDecryptor() {
+        return decryptor;
+    }
+
+    @Override
+    public void decryptPacketsWith(@Nullable VoicePacketDecryptor next) {
+        decryptor = next;
     }
 
     public void playerJoined(UUID player) {

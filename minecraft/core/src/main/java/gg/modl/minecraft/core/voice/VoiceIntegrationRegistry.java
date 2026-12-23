@@ -100,7 +100,7 @@ public final class VoiceIntegrationRegistry {
         }
         for (Attached running : attached.values()) capabilities.addAll(currentCapabilities(running));
         return new VoiceStatus(detected, capabilities.contains(VoiceCapability.MUTE),
-                capabilities.contains(VoiceCapability.NATIVE_MUTE_INDICATOR));
+                capabilities.contains(VoiceCapability.NATIVE_MUTE_INDICATOR), capabilities.contains(VoiceCapability.CAPTURE));
     }
 
     static String attachedLine(DetectedVoicePlugin plugin, Set<VoiceCapability> capabilities) {

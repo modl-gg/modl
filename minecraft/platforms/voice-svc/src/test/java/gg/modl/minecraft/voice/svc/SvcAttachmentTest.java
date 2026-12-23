@@ -76,12 +76,12 @@ class SvcAttachmentTest {
             }
 
             @Override
-            public void onPacket(UUID player, boolean whispering, byte[] opus) {
+            public void onPacket(UUID player, byte[] data, int flags) {
                 packets.add(player);
             }
 
             @Override
-            public void onAudience(UUID player, Collection<UUID> listeners) {
+            public void onAudience(UUID player, Collection<UUID> listeners, long groupHash) {
             }
         };
         SvcAttachment attachment = attached(ForcedMute.probe());
@@ -194,11 +194,11 @@ class SvcAttachmentTest {
             }
 
             @Override
-            public void onPacket(UUID player, boolean whispering, byte[] opus) {
+            public void onPacket(UUID player, byte[] data, int flags) {
             }
 
             @Override
-            public void onAudience(UUID player, Collection<UUID> listeners) {
+            public void onAudience(UUID player, Collection<UUID> listeners, long groupHash) {
             }
         };
         assertTrue(gate.test(speaker));
