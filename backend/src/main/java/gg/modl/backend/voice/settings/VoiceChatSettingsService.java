@@ -14,6 +14,7 @@ import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
+import gg.modl.voice.settings.VoiceNumberSetting;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

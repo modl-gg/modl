@@ -1,5 +1,6 @@
 package gg.modl.backend.voice.settings;
 
+import gg.modl.voice.settings.VoiceNumberSetting;
 import org.jspecify.annotations.Nullable;
 
 public record VoiceChatSettings(

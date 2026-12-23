@@ -1,4 +1,4 @@
-package gg.modl.backend.voice.settings;
+package gg.modl.voice.settings;
 
 public enum VoiceNumberSetting {
     WINDOW_SECONDS(30, 300, 120, "The buffer window", "seconds"),

@@ -79,7 +79,7 @@ public class NetworkHub {
     private final Clock clock;
     private final AtomicBoolean rosterChanged = new AtomicBoolean();
     private final Object featureSettingsLock = new Object();
-    private @Nullable FeatureSettingsEvent latestFeatureSettings;
+    private volatile @Nullable FeatureSettingsEvent latestFeatureSettings;
 
     public NetworkHub(NetworkSessionRegistry registry, NetworkOutbound outbound, ModerationStateCache moderationStates,
                       HostedPlayerIndex hostedPlayers, PendingMemberActions pendingActions,
@@ -164,7 +164,8 @@ public class NetworkHub {
 
     @EventListener
     public void onFeatureSettingsChanged(FeatureSettingsChanged changed) {
-        publishFeatureSettings(changed.settings(), () -> Stream.concat(registry.cores().stream(), registry.members().stream()).toList());
+        publishFeatureSettings(withUnpublishedSections(changed.settings()),
+            () -> Stream.concat(registry.cores().stream(), registry.members().stream()).toList());
     }
 
     public void revoke(ServerKey key) {
@@ -439,9 +440,17 @@ public class NetworkHub {
         }
     }
 
+    private FeatureSettingsEvent withUnpublishedSections(FeatureSettingsEvent changed) {
+        if (latestFeatureSettings != null) {
+            return changed;
+        }
+        FeatureSettingsEvent current = currentFeatureSettings();
+        return current != null ? FeatureSettingsSections.newest(current, changed) : changed;
+    }
+
     private void publishFeatureSettings(@Nullable FeatureSettingsEvent candidate, Supplier<List<NetworkSession>> targets) {
         synchronized (featureSettingsLock) {
-            FeatureSettingsEvent known = latestFeatureSettings != null ? latestFeatureSettings : currentFeatureSettings();
+            FeatureSettingsEvent known = latestFeatureSettings;
             FeatureSettingsEvent newest = candidate != null ? FeatureSettingsSections.newest(known, candidate) : known;
             if (newest == null) {
                 return;
