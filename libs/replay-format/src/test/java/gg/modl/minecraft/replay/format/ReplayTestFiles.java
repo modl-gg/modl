@@ -17,9 +17,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.zip.GZIPOutputStream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 final class ReplayTestFiles {
+    private static final Set<String> READER_CLASSIFICATIONS = Set.of("Replay file is malformed", "Replay file is truncated");
+
     private ReplayTestFiles() {
     }
 
@@ -47,7 +53,7 @@ final class ReplayTestFiles {
     static byte[] withVersion(int version, List<ReplayFrame> frames) {
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            try (ReplayFileWriter writer = new ReplayFileWriter(out)) {
+            try (ReplayFileWriter writer = ReplayFileWriter.unchecked(out)) {
                 for (ReplayFrame frame : frames) writer.write(frame);
             }
             byte[] file = out.toByteArray();
@@ -139,11 +145,47 @@ final class ReplayTestFiles {
     }
 
     static String problem(byte[] file) throws IOException {
+        String scanned = scanned(file);
+        List<byte[]> frames = decodedFrames(file);
+        if (frames != null) requireSameVerdict(scanned, streamed(frames));
+        return scanned;
+    }
+
+    static String streamed(List<byte[]> frames) {
+        ReplayFrameCheck check = ReplayFileScan.streaming();
+        try {
+            for (byte[] frame : frames) check.accept(frame);
+            check.finish();
+            return null;
+        } catch (ReplayFormatException e) {
+            return e.getMessage();
+        }
+    }
+
+    static String scanned(byte[] file) throws IOException {
         try (ReplayFileReader reader = ReplayFileReader.open(new ByteArrayInputStream(file), ReplayLimits.MAX_UNCOMPRESSED_BYTES)) {
             ReplayFileScan.scan(reader);
             return null;
         } catch (ReplayFormatException e) {
             return e.getMessage();
+        }
+    }
+
+    private static void requireSameVerdict(String scanned, String streamed) {
+        if (scanned != null && READER_CLASSIFICATIONS.contains(scanned)) {
+            assertNotNull(streamed, "the streaming check accepts a frame the file scan refuses as " + scanned);
+        } else {
+            assertEquals(scanned, streamed, "the streaming check and the file scan disagree");
+        }
+    }
+
+    private static List<byte[]> decodedFrames(byte[] file) {
+        try (ReplayFileReader reader = ReplayFileReader.open(new ByteArrayInputStream(file), ReplayLimits.MAX_UNCOMPRESSED_BYTES)) {
+            List<byte[]> frames = new ArrayList<>();
+            for (byte[] frame = reader.nextRaw(); frame != null; frame = reader.nextRaw()) frames.add(frame);
+            return frames;
+        } catch (IOException e) {
+            return null;
         }
     }
 

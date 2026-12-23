@@ -2,11 +2,7 @@ package gg.modl.minecraft.replay.recording;
 
 import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import gg.modl.minecraft.replay.format.ReplayFileFormat;
-import gg.modl.minecraft.replay.format.ReplayFileReader;
-import gg.modl.minecraft.replay.format.ReplayFileScan;
-import gg.modl.minecraft.replay.format.ReplayLimits;
 import gg.modl.proto.modl.v1.ReplayEnd;
-import gg.modl.proto.modl.v1.ReplayFrame;
 import gg.modl.proto.modl.v1.ReplayHeader;
 import org.jspecify.annotations.Nullable;
 
@@ -47,9 +43,8 @@ final class ReplayComposer {
     ComposeResult composeWithin(ComposeRequest request, ComposeTarget target, ReplayBounds bounds) throws IOException {
         ComposeRequest attempt = request;
         while (true) {
-            ComposeResult result;
             try (OutputStream out = target.open()) {
-                result = compose(attempt, out, bounds);
+                return compose(attempt, out, bounds);
             } catch (ReplayTooLargeException tooLarge) {
                 target.discard();
                 ComposeRequest smaller = smaller(attempt, tooLarge.overflow());
@@ -57,16 +52,7 @@ final class ReplayComposer {
                 logger.fine("[replay] " + tooLarge.getMessage() + "; keeping " + smaller.getWindowMs() / 1000 + " seconds within "
                         + smaller.getRadiusBlocks() + " blocks");
                 attempt = smaller;
-                continue;
             }
-            requireUploadable(target);
-            return result;
-        }
-    }
-
-    private static void requireUploadable(ComposeTarget target) throws IOException {
-        try (ReplayFileReader reader = ReplayFileReader.open(target.read(), ReplayLimits.MAX_UNCOMPRESSED_BYTES)) {
-            ReplayFileScan.scan(reader);
         }
     }
 
@@ -113,12 +99,12 @@ final class ReplayComposer {
                     snapshot.getStartEpochMs(), snapshot.getCaptureTime(), header -> header(header, request, snapshot, model, segments));
             for (JournalBlock block : snapshot.getBlocks()) block.replay(emitter);
             emitter.finish(snapshot.getCaptureTime());
-            writer.write(ReplayFrame.newBuilder().setEnd(ReplayEnd.newBuilder()
+            writer.end(ReplayEnd.newBuilder()
                     .setDurationMs(emitter.durationMs(snapshot.getCaptureTime()))
                     .setEventCount((int) emitter.eventCount())
                     .setSectionCount((int) sections.sectionCount())
                     .setKeyframeCount((int) emitter.keyframeCount())
-                    .setTruncated(snapshot.isTruncated())).build());
+                    .setTruncated(snapshot.isTruncated()).build());
             return new ComposeResult(emitter.durationMs(snapshot.getCaptureTime()), emitter.eventCount(), sections.sectionCount());
         }
     }

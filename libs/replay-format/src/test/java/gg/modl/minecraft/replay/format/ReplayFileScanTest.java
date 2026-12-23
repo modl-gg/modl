@@ -47,6 +47,7 @@ import static gg.modl.minecraft.replay.format.ReplayTestFiles.palette;
 import static gg.modl.minecraft.replay.format.ReplayTestFiles.problem;
 import static gg.modl.minecraft.replay.format.ReplayTestFiles.rawFile;
 import static gg.modl.minecraft.replay.format.ReplayTestFiles.rawFrame;
+import static gg.modl.minecraft.replay.format.ReplayTestFiles.scanned;
 import static gg.modl.minecraft.replay.format.ReplayTestFiles.strings;
 import static gg.modl.minecraft.replay.format.ReplayTestFiles.withVersion;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -109,7 +110,7 @@ class ReplayFileScanTest {
         ThreadMXBean threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         long before = threads.getCurrentThreadAllocatedBytes();
 
-        String problem = problem(replay);
+        String problem = scanned(replay);
 
         long allocated = threads.getCurrentThreadAllocatedBytes() - before;
         assertEquals("too many events", problem);

@@ -9,23 +9,12 @@ import {
 import { ApiHttpError, isConflictError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
-import type { WholeNumberRange } from '@/lib/whole-number';
 import type { SettingsWrite } from './settings';
 import { useConnectedServers } from './servers';
 import type { QueryGate } from './query-gate';
 
 const REPLAY_SETTINGS_PATH = '/v1/panel/settings/replays';
 const HTTP_FORBIDDEN = 403;
-
-export type ReplayNumberSetting = 'windowSeconds' | 'radiusBlocks' | 'memoryBudgetMb';
-
-export const REPLAY_SETTING_RANGES: Readonly<Record<ReplayNumberSetting, WholeNumberRange>> = {
-  windowSeconds: { min: 10, max: 300 },
-  radiusBlocks: { min: 16, max: 128 },
-  memoryBudgetMb: { min: 16, max: 1024 },
-};
-
-export const ANTICHEAT_NAME_MAX_LENGTH = 32;
 
 export interface ReplaySettings {
   enabled: boolean;

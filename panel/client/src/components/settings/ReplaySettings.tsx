@@ -7,18 +7,16 @@ import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { Switch } from '@/components/ui/switch';
 import {
-  ANTICHEAT_NAME_MAX_LENGTH,
-  REPLAY_SETTING_RANGES,
   useReplayServerStatuses,
   useReplaySettings,
   useSaveReplaySettings,
-  type ReplayNumberSetting,
   type ReplayServerStatus,
   type ReplaySettings as ReplaySettingsValue,
   type VersionedReplaySettings,
 } from '@/hooks/data/replay-settings';
 import { describeError } from '@/lib/http-error';
 import { formatList } from '@/lib/list-format';
+import { ANTICHEAT_NAME_MAX_LENGTH, REPLAY_SETTING_RANGES, type ReplayNumberSetting } from '@/lib/replay-setting-bounds';
 import { wholeNumberInRange } from '@/lib/whole-number';
 import { ReplayRetentionSection, useReplayRetentionDraft } from './ReplayRetentionSection';
 import { useSettingsPageCanModify } from './layout/SettingsPageFrame';

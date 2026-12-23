@@ -13,7 +13,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ReplayRecorderTest {
     private static final long BUDGET_BYTES = 8L * 1024 * 1024;
     private static final DeflaterPool DEFLATERS = new DeflaterPool(1);
+    private static final int UNVIEWABLE_HEIGHT = 24;
     private static final RecordingPlacement OVERWORLD = new RecordingPlacement(WorldPackets.OVERWORLD, WorldPackets.OVERWORLD, null, 42);
 
     @TempDir
@@ -367,9 +367,10 @@ class ReplayRecorderTest {
 
     @Test
     void aCaptureThatWouldFailTheUploadCheckIsRefusedInsteadOfUploaded() throws Exception {
-        recorder.close();
-        recorder = recorder(BUDGET_BYTES, new TruncatingOutput(new TestOutput(output)));
         seed(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
+        Recording recording = recorder.joining(user(target, openChannel()));
+        assertNotNull(recording);
+        recording.enterWorld("minecraft:flat", "flat", 0, UNVIEWABLE_HEIGHT, true, null, 42);
 
         ReplayCapture capture = recorder.capture(target, "test").get(10, TimeUnit.SECONDS);
 
@@ -507,35 +508,6 @@ class ReplayRecorderTest {
         if (!Files.isDirectory(output)) return 0;
         try (Stream<Path> files = Files.list(output)) {
             return files.filter(file -> file.getFileName().toString().endsWith(".partial")).count();
-        }
-    }
-
-    private static final class TruncatingOutput implements ReplayOutput {
-        private static final int GZIP_TRAILER_BYTES = 8;
-
-        private final ReplayOutput delegate;
-
-        private TruncatingOutput(ReplayOutput delegate) {
-            this.delegate = delegate;
-        }
-
-        @Override
-        public Path directory() {
-            return delegate.directory();
-        }
-
-        @Override
-        public OutputStream create(Path file) throws IOException {
-            OutputStream created = delegate.create(file);
-            return new ByteArrayOutputStream() {
-                @Override
-                public void close() throws IOException {
-                    byte[] whole = toByteArray();
-                    try (OutputStream target = created) {
-                        target.write(whole, 0, whole.length - GZIP_TRAILER_BYTES);
-                    }
-                }
-            };
         }
     }
 

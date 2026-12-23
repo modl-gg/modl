@@ -17,6 +17,7 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
     private static final String MALFORMED_STATES = "malformed section";
     private static final String MALFORMED_BIOMES = "malformed section biomes";
     private static final String MALFORMED_LIGHT = "malformed section light";
+    private static final String MALFORMED_FRAME = "Replay frame is malformed";
 
     private final ReplayTables tables = new ReplayTables();
     private final FieldWalk walk = new FieldWalk(tables);
@@ -42,6 +43,10 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
             scanned = reader.scanNext(scan);
         }
         scan.finish();
+    }
+
+    static ReplayFrameCheck streaming() {
+        return new Streaming(new ReplayFileScan());
     }
 
     @Override
@@ -293,6 +298,30 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
 
     private static ReplayFormatException problem(String problem) {
         return new ReplayFormatException(problem);
+    }
+
+    private static final class Streaming implements ReplayFrameCheck {
+        private final ReplayFileScan scan;
+
+        private Streaming(ReplayFileScan scan) {
+            this.scan = scan;
+        }
+
+        @Override
+        public void accept(byte[] frame) throws ReplayFormatException {
+            try {
+                scan.visit(CodedInputStream.newInstance(frame));
+            } catch (ReplayFormatException refused) {
+                throw refused;
+            } catch (IOException malformed) {
+                throw new ReplayFormatException(MALFORMED_FRAME, malformed);
+            }
+        }
+
+        @Override
+        public void finish() throws ReplayFormatException {
+            scan.finish();
+        }
     }
 
     private interface IndexCheck {

@@ -194,7 +194,7 @@ class ReplayFileReaderTest {
 
     private static byte[] file(ReplayFrame... frames) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        try (ReplayFileWriter writer = new ReplayFileWriter(out)) {
+        try (ReplayFileWriter writer = ReplayFileWriter.unchecked(out)) {
             for (ReplayFrame frame : frames) writer.write(frame);
         }
         return out.toByteArray();
