@@ -1,12 +1,15 @@
 import type { TestBot } from "../lib/bots/bot";
-import { RECORD_EVERY_PLAYER } from "../lib/contract";
+import { ConnectedPlatforms, RECORD_EVERY_PLAYER } from "../lib/contract";
 import { botDaemonStatus } from "../lib/bots/daemon-client";
 import { runningProjectContainers } from "../lib/docker";
 import { contendedFromOutside, cpuLoadBetween, readCpuCounters, type CpuCounters, type CpuLoad, type ScenarioProcesses } from "../lib/host-cpu";
 import { liveHeapMegabytes } from "../lib/jvm-heap";
 import { lineOf } from "../lib/lines";
+import type { GameServerBuild } from "../lib/paper";
+import type { UpOptions } from "../lib/state";
 import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import type { VoiceClient } from "../lib/voice/client";
+import { versionAtLeast } from "../lib/voice/hosts";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { captureReplayOf } from "./support";
 import { setVoiceEvidence } from "./voice-evidence-support";
@@ -56,8 +59,22 @@ function reportValue(report: string, pattern: RegExp): number | null {
   return match?.[1] === undefined ? null : Number(match[1]);
 }
 
+const PAPER_MSPT_SINCE = "1.15.2";
+
+function tickSourceOf(build: GameServerBuild): TickSource | null {
+  if (build.regionized) return foliaTicks;
+  return build.connectedPlatform === ConnectedPlatforms.spigot && versionAtLeast(build.minecraftVersion, PAPER_MSPT_SINCE) ? paperTicks : null;
+}
+
+function withoutTickReport(options: UpOptions): string | null {
+  const build = lineOf(options).paper;
+  return tickSourceOf(build) === null ? `${build.software} ${build.minecraftVersion} reports no tick time over RCON (Paper's mspt or Folia's tps)` : null;
+}
+
 function tickSource(t: ScenarioContext): TickSource {
-  return lineOf(t.env.state.options).paper.regionized ? foliaTicks : paperTicks;
+  const source = tickSourceOf(lineOf(t.env.state.options).paper);
+  if (source === null) throw new Error(withoutTickReport(t.env.state.options) ?? "no tick report");
+  return source;
 }
 
 function median(values: readonly number[]): number | null {
@@ -141,8 +158,8 @@ export const voiceLoad = defineScenario({
   description: "20 players talk in voice chat while they travel, once with voice evidence off and once with every player buffered; the median tick time of the 5-second rounds rises by at most 5 percent of a tick",
   topologies: ["standalone", "remote"],
   coverage: COVERAGE.perVoiceHost,
-  lines: ["latest", "1.21", "folia"],
   voice: ["svc", "plasmo"],
+  unsupportedBy: withoutTickReport,
   exclusive: true,
   async run(t: ScenarioContext) {
     const server = t.coreServer;

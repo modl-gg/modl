@@ -1,6 +1,8 @@
 import { ConsoleCommands, Endpoints, PlayerCommands, PlayerNotices, RECORD_EVERY_PLAYER, VOICE_STAFF_CAPTURE_AUDIT, VoiceClipLines, VoiceTrackRoles } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
+import { maxHeapMegabytes } from "../lib/jvm-heap";
 import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
+import { opusSample } from "../lib/voice/samples";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { linkedOwnerBot, needsMenus, ownerSession } from "./support";
 import {
@@ -24,10 +26,33 @@ const NOTICE_TIMEOUT_MS = 15_000;
 const EXEMPTION_PICKUP_MS = 75_000;
 const NETWORK_LOBBY = "lobby";
 const NETWORK_SURVIVAL = "survival";
-const BUDGET_SPEAKERS = 12;
+const BUDGET_SPEAKERS = 16;
 const BUDGET_WINDOW_SECONDS = 300;
 const MIN_VOICE_SHARE_MB = 8;
 const MAX_SHARE_MB = 512;
+const BYTES_PER_MEGABYTE = 1024 * 1024;
+const SHARE_OVERFILL = 1.5;
+const SHED_REPORT_MS = 60_000;
+
+function roundsToOverfill(shareMb: number): number {
+  const passBytes = opusSample("pink-noise").reduce((total, frame) => total + frame.length, 0);
+  return Math.ceil((shareMb * BYTES_PER_MEGABYTE * SHARE_OVERFILL) / (BUDGET_SPEAKERS * passBytes));
+}
+
+async function serverFeatures(t: ScenarioContext, until: (features: unknown) => boolean, timeoutMs: number): Promise<unknown> {
+  const deadline = Date.now() + timeoutMs;
+  let features: unknown = null;
+  while (Date.now() < deadline) {
+    features = jsonField((await connectedServerFeatures(t))[0], "features");
+    if (until(features)) return features;
+    await t.sleep(1000);
+  }
+  return features;
+}
+
+function voiceFeature(features: unknown, field: string): unknown {
+  return jsonField(jsonField(features, "voice"), field);
+}
 
 async function withEvidence(t: ScenarioContext, body: () => Promise<void>): Promise<void> {
   await t.step("the owner has a panel session", async () => ownerSession(t));
@@ -212,18 +237,13 @@ export const voiceEvidenceBudget = defineScenario({
         await setVoiceEvidence(t, true, { ...DEFAULT_EVIDENCE, memoryShareMb: MAX_SHARE_MB });
       });
       await t.step("the shares the server reports stay inside the combined clamp", async () => {
-        const deadline = Date.now() + 60_000;
-        let features: unknown = null;
-        while (Date.now() < deadline) {
-          features = jsonField((await connectedServerFeatures(t))[0], "features");
-          if (Number(jsonField(jsonField(features, "voice"), "voiceMemoryShareMb") ?? 0) > 0) break;
-          await t.sleep(1000);
-        }
-        const voiceMb = Number(jsonField(jsonField(features, "voice"), "voiceMemoryShareMb") ?? 0);
+        const features = await serverFeatures(t, (current) => Number(voiceFeature(current, "voiceMemoryShareMb") ?? 0) > 0, 60_000);
+        const voiceMb = Number(voiceFeature(features, "voiceMemoryShareMb") ?? 0);
         const replayMb = Number(jsonField(features, "replayMemoryBudgetMb") ?? 0);
-        t.evidence("shares", { voiceMb, replayMb, features });
+        const heapMb = await maxHeapMegabytes(t.env.server(t.coreServer).container);
+        t.evidence("shares", { voiceMb, replayMb, heapMb, features });
         t.check("voice has a share", voiceMb > 0);
-        t.check("replays and voice together get less than both asked for", voiceMb + replayMb < MAX_SHARE_MB * 2, { voiceMb, replayMb });
+        t.check(`replays and voice together take at most a quarter of the ${String(heapMb)} MB heap`, voiceMb + replayMb <= heapMb / 4, { voiceMb, replayMb, heapMb });
       });
       await t.step("voice falls to its smallest share", async () => {
         await t.instance.updateReplaySettings({ ...RECORD_EVERY_PLAYER, ...SETUP_REPLAY_CHOICE });
@@ -231,11 +251,18 @@ export const voiceEvidenceBudget = defineScenario({
       });
       const target = await t.step("the reported player joins voice", async () => joinSpeaker(t, "VbT"));
       const reporter = await t.step("the reporter joins voice", async () => joinSpeaker(t, "VbR"));
-      await t.step(`${String(BUDGET_SPEAKERS)} more players talk until the share is full`, async () => {
+      await t.step(`${String(BUDGET_SPEAKERS)} more players talk until the share overflows`, async () => {
         const crowd = [];
         for (let index = 0; index < BUDGET_SPEAKERS; index += 1) crowd.push(await joinSpeaker(t, `Vb${String(index)}`));
-        for (let round = 0; round < 3; round += 1) await Promise.all(crowd.map(async (speaker) => speaker.voice.speak("pink-noise")));
-      }, { timeoutMs: 300_000 });
+        const rounds = roundsToOverfill(MIN_VOICE_SHARE_MB);
+        t.evidence("speech rounds", rounds);
+        for (let round = 0; round < rounds; round += 1) await Promise.all(crowd.map(async (speaker) => speaker.voice.speak("pink-noise")));
+      }, { timeoutMs: 600_000 });
+      await t.step("the server reports that the voice buffer shed", async () => {
+        const features = await serverFeatures(t, (current) => voiceFeature(current, "voiceBufferShed") === true, SHED_REPORT_MS);
+        t.evidence("features after shedding", features);
+        t.check("the voice buffer shed", voiceFeature(features, "voiceBufferShed") === true);
+      }, { timeoutMs: SHED_REPORT_MS + 30_000 });
       await t.step("a report still attaches a clip after shedding", async () => {
         await speakTo(t, target, reporter);
         const outcome = await reportThroughMenus(t, reporter.bot, target.bot.username, true);

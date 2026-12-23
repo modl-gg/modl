@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { heapUsedMegabytes } from "./jvm-heap";
+import { heapUsedMegabytes, maxHeapFlagMegabytes } from "./jvm-heap";
 
 const JAVA_21_HEAP_INFO = [
   "7:",
@@ -21,4 +21,10 @@ await test("the G1 heap in use is read from GC.heap_info on Java 21 and Java 25"
 
 await test("an answer without a G1 heap line is refused", () => {
   assert.throws(() => heapUsedMegabytes("12345: com.sun.tools.attach.AttachNotSupportedException"), /no G1 heap line/);
+});
+
+await test("the maximum heap is read from VM.flags", () => {
+  const flags = "7:\n-XX:CICompilerCount=2 -XX:InitialHeapSize=33554432 -XX:MaxHeapSize=1073741824 -XX:+UseG1GC";
+  assert.equal(maxHeapFlagMegabytes(flags), 1024);
+  assert.throws(() => maxHeapFlagMegabytes("7:\n-XX:+UseG1GC"), /no MaxHeapSize/);
 });

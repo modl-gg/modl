@@ -495,7 +495,7 @@ export const VoiceTrackRoles = {
 
 export const MEDIA_KIND_VOICE = "MEDIA_KIND_VOICE";
 export const VOICE_EVIDENCE_ACKNOWLEDGEMENT = { kind: "PROCESSING_ACKNOWLEDGEMENT_KIND_VOICE_EVIDENCE", textRevision: 1 } as const;
-export const VOICE_STAFF_CAPTURE_AUDIT = /Captured the voice of /;
+export const VOICE_STAFF_CAPTURE_AUDIT = /Started a voice capture of /;
 
 export const CommandSourceMessages = {
   commandBlocksOff: /Command blocks cannot run modl commands\./,

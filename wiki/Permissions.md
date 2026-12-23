@@ -70,14 +70,14 @@ https://github.com/user-attachments/assets/86094b75-3b7e-4f5d-bbb5-5a3705dfe535
 | `staff.chatlogs` | `/chatlogs` | yes | yes | yes | |
 | `staff.commandlogs` | `/commandlogs` | yes | yes | yes | |
 | `voice.watch` | `/watchplayer` and the player window's Watch; the watch list of [Live Moderation](Live-Moderation#watch-list) | yes | | | |
-| `voice.capture` | `/voiceclip capture` and `/voiceclip attach` ([Voice Chat](Voice-Chat#staff-captures)) | yes | | | |
+| `voice.capture` | `/voiceclip status`, `/voiceclip capture`, and `/voiceclip attach` ([Voice Chat](Voice-Chat#staff-captures)); also needs the player view rule | yes | | | |
 
 Owner only, whatever the role: Settings > General > Panel (including server icons), the API key and server keys, sign-in settings, email, player addresses, the database, updates, status, data and replay retention changes, the S3 connection and its test, removing old storage copies, the AI connection, the live moderation modes, voice scope, and screening connection, the public site custom CSS, staff security resets, raw audit tables, setup, and imports. `/modl reload` and the in-game Reload button need the owner or the console.
 
 Notes:
 - Viewing players, including the panel's Lookup, needs `punishment.view`, `punishment.modify`, or any `punishment.apply.<ordinal>`. The same rule opens replays; a replay is public only through a share link, which `replay.share` creates and revokes.
 - Replying to an appeal also works with `ticket.reply.all`.
-- `modl.voice.exempt` is a server permission, not a role permission: a player who holds it on a Paper or Folia server is never buffered for voice evidence ([Voice Chat](Voice-Chat#privacy)). Mod servers have no permission system, so only the player window's Exempt from voice recording applies there.
+- `modl.voice.exempt` is a server permission, not a role permission: a player who holds it on a Paper or Folia server is never buffered for voice evidence ([Voice Chat](Voice-Chat#privacy)). modl reads no server permissions on Fabric, NeoForge, or Forge, so only the player window's Exempt from voice recording applies there.
 - Each ticket change needs its own permission: replying, assigning, and editing details `ticket.reply.all`, status and lock `ticket.close.all`, visibility `ticket.manage.hide`, tags `ticket.manage.tags`, internal notes `ticket.reply.all.notes`; bulk ticket changes need `ticket.close.all` plus the permission of each change (assigning in bulk also needs `ticket.reply.all`).
 - Linking a report to a punishment closes it, and unlinking reopens it, only when the report names the punished player. Punishing from a report's reply box closes the report with the drafted reply, which also needs `ticket.reply.all`; without it the report closes with the standard acceptance line.
 - Shortening a punishment (including an appeal reduction, and switching alt-blocking off while it holds automatic linked bans) needs `punishment.modify.duration` and `punishment.modify.pardon`. The console may always shorten.

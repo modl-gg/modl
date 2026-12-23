@@ -3499,7 +3499,6 @@
         "targetOnly": "Una registrazione avviata dallo staff salva solo la voce del giocatore registrato.",
         "contextIncluded": "Una registrazione avviata dallo staff può salvare anche le voci dei giocatori che parlano con il giocatore registrato."
       },
-      "liveFlag": "Una clip salvata dalla moderazione dal vivo contiene solo la voce del giocatore segnalato.",
       "clipRetention_one": "Le clip vocali vengono conservate per {{count}} giorno, o più a lungo finché una segnalazione o una sanzione aperta ne ha bisogno.",
       "clipRetention_other": "Le clip vocali vengono conservate per {{count}} giorni, o più a lungo finché una segnalazione o una sanzione aperta ne ha bisogno.",
       "kept": "Una clip conservata da un amministratore resta salvata finché non viene rilasciata, e una clip condivisa finché il suo link non scade o viene revocato.",

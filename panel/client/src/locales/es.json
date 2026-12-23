@@ -3499,7 +3499,6 @@
         "targetOnly": "Una captura iniciada por el equipo guarda solo la voz del jugador capturado.",
         "contextIncluded": "Una captura iniciada por el equipo también puede guardar las voces de los jugadores que hablan con el jugador capturado."
       },
-      "liveFlag": "Un clip guardado por la moderación en directo contiene solo la voz del jugador señalado.",
       "clipRetention_one": "Los clips de voz se conservan {{count}} día, o más mientras un reporte o una sanción abiertos los necesiten.",
       "clipRetention_other": "Los clips de voz se conservan {{count}} días, o más mientras un reporte o una sanción abiertos los necesiten.",
       "kept": "Un clip que un administrador conserva se guarda hasta que se libera, y un clip compartido hasta que su enlace caduca o se revoca.",

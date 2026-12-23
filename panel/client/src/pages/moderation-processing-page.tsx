@@ -12,7 +12,6 @@ function VoiceFacts({ facts }: { readonly facts: ModerationProcessing }) {
       <li>{t('privacy.voice.window', { count: facts.voiceClipSeconds })}</li>
       <li>{t('privacy.voice.reportView', { count: facts.voiceReportContextSpeakers })}</li>
       <li>{facts.voiceCaptureContextIncluded ? t('privacy.voice.staffCapture.contextIncluded') : t('privacy.voice.staffCapture.targetOnly')}</li>
-      <li>{t('privacy.voice.liveFlag')}</li>
       <li>{t('privacy.voice.clipRetention', { count: facts.voiceClipDays })}</li>
       <li>{t('privacy.voice.kept')}</li>
       <li>{t('privacy.voice.logRetention', { count: facts.voiceLogDays })}</li>

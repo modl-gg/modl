@@ -64,7 +64,7 @@ Settings > Moderation > Voice chat > Voice evidence. Turning it on, the speakers
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
 | Save voice clips with reports | Off | | A player report saves a clip of what the reporter could hear: the reported player while the reporter heard them, the reporter, and the other players the reporter heard. |
-| Buffer every player | On | | Keep the buffer window for every speaker, not only for ranked players. |
+| Buffer every player | On | | Keep the buffer window for every speaker. Off buffers only reported players (from their report until they leave that server) and players a staff member targets with `/target`. |
 | Buffer window | 120 seconds | 30 to 300 | How far back a clip can reach. |
 | Memory budget | 32 MB | 8 to 512 | Voice's share of the evidence memory it shares with replays. |
 | Clip length | 60 seconds | 15 to the buffer window | The longest clip a report saves. |
@@ -76,12 +76,12 @@ A clip is a `.modlvoice` file (a stored ZIP of the manifest and one Ogg Opus tra
 
 ### Reports
 
-While voice evidence is on, the report menu's confirm step shows Attach Voice when the reporter heard the reported player within the buffer window and has voice reports left this hour; clicking it marks the report to save a clip of what the reporter heard. On a proxy network the clip comes from every server the reported player was on in the last 5 minutes, so it still works after they switched servers or left. A reported player who quit is still captured from the buffer window.
+While voice evidence is on, the report menu's confirm step shows Attach Voice when the reporter heard the reported player within the buffer window and has voice reports left this hour; clicking it marks the report to save a clip of what the reporter heard. On a proxy network the core asks the servers both players were on whether the reporter heard the reported player there, and the clip comes from the servers the reported player was on within the buffer window (the 4 most recent, the most a ticket holds), so it still works after they switched servers or left. A reported player who quit is still captured from the buffer window.
 
 | Rule | Value |
 |---|---|
 | Voice reports per reporter | 5 per hour |
-| Reuse | A second report of speech an earlier clip already holds, within the clip length, attaches that clip instead of saving a new one |
+| Reuse | A second report of speech an earlier clip already holds, within the clip length, attaches that clip instead of saving a new one, also while the earlier clip is still uploading |
 | Wait for the clip | The ticket is created once the replay and the clip are ready, or after 20 seconds; a clip that arrives later is attached to the ticket when it uploads |
 | Files | Written to `plugins/modl/voice/` (`config/modl/voice/` on mods), owner-only, and deleted after every upload |
 | Memory | The memory budget is shared with replays; together they never take more than a quarter of the server's heap. When voice's share is full, the buffers of players who left are dropped first, and a clip that does not fit is refused without dropping anyone it holds |
@@ -94,7 +94,7 @@ While voice evidence is on, the report menu's confirm step shows Attach Voice wh
 | `/voiceclip capture <player> <reason>` | Saves the player's recent voice to a new player ticket tagged `voice` (players only) |
 | `/voiceclip attach <ticket> <player> <reason>` | Saves it to an existing ticket (also from the console) |
 
-Both need `voice.capture`, at most 10 captures per staff member per hour, and are audited with their reason. They save the captured player and, when Speakers in staff captures includes them, the players they talk to.
+All three need `voice.capture` and the player view rule. Captures are limited to 10 per staff member per hour and audited with their reason when they start; `attach` needs a ticket that reports the captured player. They save the captured player and, when Speakers in staff captures includes them, the players they talk to.
 
 ### Privacy
 

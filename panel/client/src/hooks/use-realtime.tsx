@@ -482,7 +482,9 @@ export function useRealtimeInvalidation(): void {
         case 'voiceCaptureRequest':
         case 'voiceCaptureResult':
         case 'liveWatchList':
-        case 'voiceExemptions':
+        case 'voiceOfferQuery':
+        case 'voiceOfferAnswer':
+        case 'voiceBufferRank':
         case undefined:
           break;
       }
