@@ -442,6 +442,7 @@ export function findLoginCode(lines: readonly string[], email: string): string |
 }
 
 export const VoiceScopes = {
+  chat: "VOICE_SCOPE_CHAT",
   chatAndVoice: "VOICE_SCOPE_CHAT_AND_VOICE",
   voice: "VOICE_SCOPE_VOICE",
 } as const;
