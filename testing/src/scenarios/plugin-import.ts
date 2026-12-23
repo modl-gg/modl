@@ -36,7 +36,12 @@ interface SeedNames {
   lifted: string;
 }
 
-type IpBanExpectation = "alt-blocking" | "unattributed" | "none";
+type IpBanExpectation = "alt-blocking" | "unattributed" | "unowned" | "none";
+
+const UNATTRIBUTED_IP_BANS: Readonly<Record<Extract<IpBanExpectation, "unattributed" | "unowned">, string>> = {
+  unattributed: "the IP ban of an address every bot shared went to no account",
+  unowned: "an IP ban of an address no account used went to no account",
+};
 
 interface PluginJar {
   artifact: ArtifactId;
@@ -274,8 +279,8 @@ async function verifyImport(t: ScenarioContext, plugin: SourcePlugin, names: See
         && jsonField(punishmentData(punishment), "altBlocking") === true && isActive(punishment)), everyPunishment);
       break;
     case "unattributed":
-      t.check("the IP ban of an address every bot shared went to no account", everyPunishment.every((punishment) =>
-        reasonOf(punishment) !== IP_BAN_REASON), everyPunishment);
+    case "unowned":
+      t.check(UNATTRIBUTED_IP_BANS[plugin.expects.ipBans], everyPunishment.every((punishment) => reasonOf(punishment) !== IP_BAN_REASON), everyPunishment);
       break;
     case "none":
       break;
@@ -352,6 +357,11 @@ async function removeEverything(t: ScenarioContext, plugin: SourcePlugin, placem
   removeCarried(plugin, placement);
 }
 
+function previewNumber(lines: readonly string[], pattern: RegExp): number | null {
+  const match = lines.map((line) => pattern.exec(line)).find((found) => found !== null);
+  return match?.[1] === undefined ? null : Number(match[1]);
+}
+
 async function runImport(t: ScenarioContext, plugin: SourcePlugin): Promise<void> {
   const detected = await t.consoleExpect(ConsoleCommands.importSources, ImportMessages.detected, { timeoutMs: 60_000 });
   t.check(`${plugin.source} is detected`, (detected.matched ?? "").includes(plugin.source), detected.matched);
@@ -362,6 +372,12 @@ async function runImport(t: ScenarioContext, plugin: SourcePlugin): Promise<void
   const seededMutes = plugin.expects.muteMillis === null ? 0 : 1;
   t.check("the preview counted the seeded punishments", counts !== undefined && Number(counts[1]) >= 2 && Number(counts[2]) >= seededMutes,
     counts ?? null);
+  if (plugin.expects.ipBans === "unowned") {
+    const scoped = previewNumber(preview.lines, ImportMessages.previewScoped);
+    const withoutAccount = previewNumber(preview.lines, ImportMessages.previewWithoutAccount);
+    t.check("the preview read the IP ban as IP-wide", scoped !== null && scoped >= 1, preview.lines);
+    t.check("the preview left the IP ban without an account out", withoutAccount !== null && withoutAccount >= 1, preview.lines);
+  }
   await t.consoleExpect(ConsoleCommands.importSourceConfirm(plugin.source, "widen keep"), ImportMessages.started, { timeoutMs: 120_000 });
   const id = jsonString(await latestImportJob(t), "id");
   t.require(id, "the started import has no id");
@@ -671,7 +687,7 @@ const VANILLA_COMMANDS: SourcePlugin["commands"] = (names) => [
 const VANILLA: SourcePlugin = {
   scenario: "vanilla-import",
   source: "vanilla",
-  description: "banned-players.json, banned-ips.json and EssentialsX 2.22.0 mutes made with real commands arrive in modl (on a network: made on lobby, copied to the proxy)",
+  description: "banned-players.json, banned-ips.json, and EssentialsX 2.22.0 mutes made with real commands arrive in modl (on a network: made on lobby, copied to the proxy)",
   topologies: EVERY_TOPOLOGY,
   lines: ["latest", "1.21", "legacy", "folia"],
   coverage: COVERAGE.onePerCorePlatform,
@@ -715,7 +731,7 @@ const VANILLA_ON_MODS: SourcePlugin = {
   runningDuringImport: true,
   commands: () => [],
   writes: vanillaBanLists,
-  expects: { banReason: "Cheating", muteMillis: null, warnings: false, kicks: false, ipBans: "unattributed", pardonIssuer: null, lifted: false, history: true },
+  expects: { banReason: "Cheating", muteMillis: null, warnings: false, kicks: false, ipBans: "unowned", pardonIssuer: null, lifted: false, history: true },
 };
 
 function readFromCopy(plugin: SourcePlugin, store: string): SourcePlugin {

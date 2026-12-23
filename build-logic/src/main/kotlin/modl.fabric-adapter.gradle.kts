@@ -10,8 +10,8 @@ import gg.modl.build.library
 import gg.modl.build.mods.AdapterLinkage
 import gg.modl.build.mods.ModAdapterSources
 import gg.modl.build.mods.ModLoader
-import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModRelocations
+import gg.modl.build.mods.ModlClasspath
 import gg.modl.build.mods.ModTarget
 import gg.modl.build.modlArtifact
 import gg.modl.build.versionCatalog
@@ -90,20 +90,14 @@ dependencies {
     gameConfiguration(fabricApi)
 
     "outerMod"(project(ModLoader.FABRIC.modulePath(ModLoader.COMMON_MODULE)))
-    "outerMod"(project(ModdedLayout.OUTER_PROJECT))
-    "outerMod"(project(":minecraft:core"))
-    "outerMod"(project(":minecraft:server-features"))
-    "outerMod"(project(":minecraft:api"))
-    "outerMod"(project(":libs:cirrus:cirrus-common"))
-    "outerMod"(project(":libs:libby:libby-core"))
-    "outerMod"(project(":proto")) { isTransitive = false }
-    "runtimeLoadedLibraries"(project(":proto"))
-    listOf("protobuf-java", "gson", "snakeyaml", "java-websocket", "lamp-common", "lamp-brigadier").forEach {
+    ModlClasspath.ADAPTER_MODULES.forEach { "outerMod"(project(it)) }
+    "outerMod"(project(ModlClasspath.PROTO_PROJECT)) { isTransitive = false }
+    "runtimeLoadedLibraries"(project(ModlClasspath.PROTO_PROJECT))
+    ModlClasspath.MOD_LIBRARIES.forEach {
         compileOnly(catalog.library(it))
         testImplementation(catalog.library(it))
     }
-    compileOnly(catalog.library("packetevents-api"))
-    compileOnly(catalog.library("adventure-api"))
+    ModlClasspath.PLATFORM_LIBRARIES.forEach { compileOnly(catalog.library(it)) }
     testImplementation(platform(catalog.library("junit-bom")))
     testImplementation(catalog.library("junit-jupiter"))
     testImplementation(platform(catalog.library("mockito-bom")))

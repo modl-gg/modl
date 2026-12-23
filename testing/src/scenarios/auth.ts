@@ -129,7 +129,7 @@ export const passwordLogin = defineScenario({
 
 export const totpLogin = defineScenario({
   name: "totp-login",
-  description: "the owner enrols an authenticator; a replayed code is refused, a password sign-in is challenged, codes and recovery codes complete it once",
+  description: "the owner enrols an authenticator; a replayed code is refused, a password sign-in is challenged, and codes and recovery codes complete it once",
   topologies: ["standalone", "network", "remote"],
   coverage: COVERAGE.referenceLinePerBackend,
   async run(t: ScenarioContext) {
@@ -270,7 +270,7 @@ async function ownerStaffId(t: ScenarioContext, owner: SignInClient): Promise<st
 
 export const setupPasswordClaim = defineScenario({
   name: "setup-password-claim",
-  description: "a fresh instance is claimed with the code and the email, then the sign-in step turns on password sign-in: password sign-in needs the owner's password, a bad length is refused, password login works and no login code is sent or printed",
+  description: "a fresh instance is claimed with the code and the email, then the sign-in step turns on password sign-in: password sign-in needs the owner's password, a bad length is refused, password login works, and no login code is sent or printed",
   topologies: ["standalone", "network", "remote"],
   coverage: COVERAGE.referenceLine,
   setupPhase: SetupPhases.unclaimed,
@@ -411,7 +411,7 @@ export const passwordStaff = defineScenario({
 
 export const passwordRestart = defineScenario({
   name: "password-restart",
-  description: "the password, the sign-in method and the authenticator survive a restart of the server that holds the data",
+  description: "the password, the sign-in method, and the authenticator survive a restart of the server that holds the data",
   topologies: ["standalone"],
   coverage: COVERAGE.referenceLinePerBackend,
   async run(t: ScenarioContext) {

@@ -56,7 +56,7 @@ async function startManually(t: ScenarioContext, name: ReleaseName): Promise<str
 
 export const updateJar = defineScenario({
   name: "update-jar",
-  description: "Update now installs a signed patch of the server jar, keeps the data and survives a clean stop",
+  description: "Update now installs a signed patch of the server jar, keeps the data, and survives a clean stop",
   topologies: ["remote"],
   coverage: COVERAGE.everywhere,
   unsupportedBy: needsFixtureAndJarBackend,

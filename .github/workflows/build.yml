@@ -37,6 +37,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
 
+      - name: Check the compatibility shim marker samples
+        run: .github/scripts/changed-areas.sh --self-test
+
       - name: Detect the changed areas
         id: areas
         env:

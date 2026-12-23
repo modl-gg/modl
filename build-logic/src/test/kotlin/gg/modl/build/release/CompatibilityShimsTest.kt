@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.io.File
 
 class CompatibilityShimsTest {
     @Test
@@ -65,11 +66,45 @@ class CompatibilityShimsTest {
     }
 
     @Test
+    fun theSharedMarkerFixtureHoldsForTheMarkerAndTheLockfileRule() {
+        val fixture = File(System.getProperty("modl.compatibilityShimMarkersFixture")).readLines()
+            .filter(String::isNotBlank)
+            .map { it.substringBefore(' ') to it.substringAfter(' ') }
+        val name = fixture.single { it.first == "marker" }.second
+        val marker = CompatibilityShims.markerOf(name)
+        val list = "releases/$name-compat.txt"
+        fixture.forEach { (kind, sample) ->
+            when (kind) {
+                "marker" -> Unit
+                "match" -> assertTrue(marker.containsMatchIn(sample), sample)
+                "miss" -> assertFalse(marker.containsMatchIn(sample), sample)
+                "lockfile" -> assertEquals(emptyList<String>(), mentionProblems(marker, list, sample, name), sample)
+                "searched" -> assertEquals(listOf("$sample mentions '$name' but $list does not list it"), mentionProblems(marker, list, sample, name), sample)
+                else -> throw AssertionError("The marker fixture has the unknown kind '$kind'")
+            }
+        }
+    }
+
+    @Test
+    fun aListIsAReleasesFileWithTheListSuffix() {
+        assertEquals("beta7", CompatibilityShims.listNameOf("releases/beta7-compat.txt"))
+        listOf("releases/README.md", "other/beta7-compat.txt", "releases/nested/beta7-compat.txt", "releases/beta7.txt").forEach {
+            assertEquals(null, CompatibilityShims.listNameOf(it), it)
+        }
+        assertEquals(listOf("a.java", "b.java"), CompatibilityShims.listedPaths("a.java\n\nb.java some text\n"))
+    }
+
+    @Test
     fun theShimNameComesFromTheListFileName() {
         assertEquals("beta7", CompatibilityShims.nameOf("beta7-compat.txt"))
         listOf("beta7.txt", "BETA7-compat.txt", "-compat.txt", "beta 7-compat.txt").forEach {
             assertThrows<GradleException>(it) { CompatibilityShims.nameOf(it) }
         }
+    }
+
+    private fun mentionProblems(marker: Regex, list: String, path: String, name: String): List<String> {
+        val files = mapOf(list to "", path to "uses $name")
+        return CompatibilityShims.parse("", list).problems(marker, files.keys) { files[it]?.toByteArray() }
     }
 
     private fun problems(list: String, files: Map<String, String>): List<String> =

@@ -321,7 +321,7 @@ async function checkRetentionAndCleanup(
 export const hostedImport = defineScenario({
   name: "hosted-import",
   description:
-    "a fresh instance imports a synthetic modl.gg export: refusals, an interrupted upload, the review, a restart while players import, exact counts, enforcement, settings, files and cleanup",
+    "a fresh instance imports a synthetic modl.gg export: refusals, an interrupted upload, the review, a restart while players import, exact counts, enforcement, settings, files, and cleanup",
   topologies: ["standalone", "remote"],
   coverage: COVERAGE.referenceLinePerBackend,
   setupPhase: SetupPhases.unclaimed,

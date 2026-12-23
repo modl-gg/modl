@@ -14,6 +14,7 @@ const GLOB_CHARACTERS = /^[A-Za-z0-9._/*-]+$/;
 const MENTION_GLOB = /^((?:[A-Za-z0-9._/-]*\/)?)([A-Za-z0-9._-]*)\*([A-Za-z0-9._-]*)$/;
 
 interface PathRule {
+  glob: string;
   pattern: RegExp;
   areas: readonly Area[];
 }
@@ -61,7 +62,7 @@ export function parseAreaTable(text: string, source: string): AreaTable {
     switch (kind) {
       case "path":
         if (!GLOB_CHARACTERS.test(glob)) throw new Error(`${place} has the invalid glob '${glob}'`);
-        paths.push({ pattern: globToRegExp(glob), areas: parseAreas(rest, place) });
+        paths.push({ glob, pattern: globToRegExp(glob), areas: parseAreas(rest, place) });
         return;
       case "default":
         defaults = parseAreas(words.slice(1), place);
@@ -88,19 +89,61 @@ function isFile(path: string): boolean {
   return existsSync(path) && statSync(path).isFile();
 }
 
-function mentionNames(rule: MentionRule, root: string): string[] {
+interface MentionList {
+  name: string;
+  path: string;
+}
+
+function mentionLists(rule: MentionRule, root: string): MentionList[] {
   const directory = join(root, rule.directory);
   if (!existsSync(directory)) return [];
   return readdirSync(directory)
     .filter((name) => !name.startsWith(".") && name.startsWith(rule.prefix) && name.endsWith(rule.suffix) && name.length >= rule.prefix.length + rule.suffix.length)
     .filter((name) => isFile(join(directory, name)))
-    .map((name) => name.slice(rule.prefix.length, name.length - rule.suffix.length).toLowerCase());
+    .map((name) => ({ name: name.slice(rule.prefix.length, name.length - rule.suffix.length), path: join(directory, name) }));
 }
 
-function mentionsListName(file: string, rule: MentionRule, root: string): boolean {
-  const path = join(root, file);
-  const text = isFile(path) ? readFileSync(path, "latin1").toLowerCase() : "";
-  return mentionNames(rule, root).some((name) => file.toLowerCase().includes(name) || text.includes(name));
+function listedPaths(text: string): string[] {
+  return text.split("\n").map((line) => line.trim()).filter((line) => line !== "").map((line) => line.split(" ", 1)[0] ?? "");
+}
+
+const LOCKFILE_NAMES = ["package-lock.json"];
+const LOCK_EXTENSION = ".lock";
+const BINARY_SNIFF_BYTES = 8000;
+
+function escapedPattern(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function shimMarker(name: string): RegExp {
+  const lower = escapedPattern(name);
+  const capitalized = escapedPattern(name.charAt(0).toUpperCase() + name.slice(1));
+  const upper = escapedPattern(name.toUpperCase());
+  return new RegExp(`(?<![A-Za-z0-9])${lower}(?![a-z0-9])|(?<![A-Z])${capitalized}(?![a-z0-9])|(?<![A-Za-z0-9])${upper}(?![a-z0-9])`);
+}
+
+export function isLockfile(path: string): boolean {
+  return LOCKFILE_NAMES.some((name) => path === name || path.endsWith(`/${name}`)) || path.endsWith(LOCK_EXTENSION);
+}
+
+function searchedText(path: string): string {
+  if (!isFile(path)) return "";
+  const content = readFileSync(path);
+  return content.subarray(0, BINARY_SNIFF_BYTES).includes(0) ? "" : content.toString("latin1");
+}
+
+export function mentionsShim(file: string, name: string, root: string): boolean {
+  if (isLockfile(file)) return false;
+  const marker = shimMarker(name);
+  return marker.test(file) || marker.test(searchedText(join(root, file)));
+}
+
+function isListedIn(file: string, list: MentionList): boolean {
+  return listedPaths(readFileSync(list.path, "utf8")).includes(file);
+}
+
+function mentionsList(file: string, rule: MentionRule, root: string): boolean {
+  return mentionLists(rule, root).some((list) => isListedIn(file, list) || mentionsShim(file, list.name, root));
 }
 
 function sortedUnique(areas: readonly Area[]): Area[] {
@@ -110,8 +153,13 @@ function sortedUnique(areas: readonly Area[]): Area[] {
 export function fileAreas(file: string, table: AreaTable, root: string): FileAreas {
   const matched = table.paths.filter((rule) => rule.pattern.test(file));
   const paths = matched.length === 0 ? table.defaults : matched.flatMap((rule) => rule.areas);
-  const mentioned = table.mentions.filter((rule) => mentionsListName(file, rule, root)).flatMap((rule) => rule.areas);
+  const mentioned = table.mentions.filter((rule) => mentionsList(file, rule, root)).flatMap((rule) => rule.areas);
   return { paths: sortedUnique(paths), mentions: sortedUnique(mentioned) };
+}
+
+export function isDocsOnly(file: string, table: AreaTable, root: string): boolean {
+  const areas = fileAreas(file, table, root);
+  return areas.paths.length === 0 && areas.mentions.length === 0;
 }
 
 export function allAreas(areas: FileAreas): Area[] {

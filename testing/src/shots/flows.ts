@@ -672,14 +672,22 @@ const KEYBOARD_FOCUS: Flow = {
   },
 };
 
-type SettingsEdit = { page: string; role: "textbox" | "spinbutton"; label: string; value: string } | { page: string; role: "switch"; label: string };
+type SettingsEdit =
+  | { page: string; role: "textbox" | "spinbutton"; label: string; value: string }
+  | { page: string; role: "switch" | "slider"; label: string }
+  | { page: string; role: "dialog"; open: string; label: string; value: string; saveBar: boolean };
 
 const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "profile", role: "textbox", label: "settings.panelDisplayName", value: "Flow Admin" },
+  { page: "panel", role: "textbox", label: "settings.general.serverDisplayName", value: "Flow Network" },
   { page: "webhooks", role: "textbox", label: "settings.webhook.botName", value: "modl flow" },
+  { page: "punishment-types", role: "dialog", open: "common.configure", label: "settings.page.staffDescription", value: "Flow staff description", saveBar: false },
+  { page: "escalation", role: "slider", label: "settings.punishment.pointExpiry" },
   { page: "player-addresses", role: "spinbutton", label: "settings.playerAddresses.sharedLimitLabel", value: "12" },
   { page: "replays", role: "switch", label: "settings.replays.enabled" },
   { page: "forms", role: "switch", label: "settings.tickets.requireEmailForCreation" },
+  { page: "labels", role: "dialog", open: "settings.tickets.editLabel", label: "settings.tickets.name", value: "Flow label", saveBar: true },
+  { page: "quick-replies", role: "dialog", open: "settings.tickets.editCategory", label: "settings.tickets.categoryName", value: "Flow category", saveBar: true },
   { page: "ai-moderation", role: "textbox", label: "settings.ai.limits.callsPerHour", value: "50" },
   { page: "homepage", role: "textbox", label: "settings.homepage.tagline", value: "Flow tagline" },
   { page: "theme", role: "textbox", label: "settings.theme.primaryColor", value: "#1e88e5" },
@@ -689,6 +697,41 @@ const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "updates", role: "switch", label: "settings.updates.prereleases" },
 ];
 
+async function editInDialog(page: Page, context: FlowContext, edit: Extract<SettingsEdit, { role: "dialog" }>): Promise<Locator> {
+  await page.getByRole("button", { name: context.t(edit.open), exact: true }).first().click();
+  const dialog = page.getByRole("dialog");
+  const field = dialog.getByRole("textbox", { name: context.t(edit.label), exact: true });
+  await field.waitFor();
+  return field;
+}
+
+async function sliderValue(field: Locator): Promise<string | null> {
+  return field.getAttribute("aria-valuenow");
+}
+
+async function applyEdit(page: Page, context: FlowContext, edit: SettingsEdit, field: Locator): Promise<void> {
+  switch (edit.role) {
+    case "switch":
+      await field.click();
+      break;
+    case "slider":
+      await field.focus();
+      await page.keyboard.press((await sliderValue(field)) === (await field.getAttribute("aria-valuemax")) ? "ArrowLeft" : "ArrowRight");
+      break;
+    case "textbox":
+    case "spinbutton":
+      await field.fill(edit.value);
+      break;
+    case "dialog":
+      await field.fill(edit.value);
+      await page.getByRole("dialog").getByRole("button", { name: context.t("common.save"), exact: true }).click();
+      await page.getByRole("dialog").waitFor({ state: "hidden" });
+      if (!edit.saveBar) return;
+      break;
+  }
+  await saveSettings(page, context);
+}
+
 function settingsFlow(edit: SettingsEdit): Flow {
   return {
     name: `settings/${edit.page}: ${edit.label} saves and survives a reload`,
@@ -696,16 +739,32 @@ function settingsFlow(edit: SettingsEdit): Flow {
       const name = context.t(edit.label);
       const page = await context.page(true);
       await context.open(page, `/panel/settings/${edit.page}`);
-      const field = page.getByRole(edit.role, { name, exact: true }).first();
+      const field = edit.role === "dialog" ? await editInDialog(page, context, edit) : page.getByRole(edit.role, { name, exact: true }).first();
       await field.waitFor();
-      const before = edit.role === "switch" ? await field.getAttribute("aria-checked") : null;
-      if (edit.role === "switch") await field.click();
-      else await field.fill(edit.value);
-      await saveSettings(page, context);
+      const before = edit.role === "switch" ? await field.getAttribute("aria-checked") : edit.role === "slider" ? await sliderValue(field) : null;
+      await applyEdit(page, context, edit, field);
+      const changed = edit.role === "slider" ? await sliderValue(field) : null;
       await page.reload();
-      await field.waitFor();
-      if (edit.role === "switch") expect((await field.getAttribute("aria-checked")) !== before, `${name} did not stay changed`);
-      else expect((await field.inputValue()) === edit.value, `${name} reads "${await field.inputValue()}" after a reload`);
+      switch (edit.role) {
+        case "switch":
+          await field.waitFor();
+          expect((await field.getAttribute("aria-checked")) !== before, `${name} did not stay changed`);
+          break;
+        case "slider":
+          await field.waitFor();
+          expect(changed !== before && (await sliderValue(field)) === changed, `${name} reads ${String(await sliderValue(field))} after a reload, not ${String(changed)}`);
+          break;
+        case "textbox":
+        case "spinbutton":
+          await field.waitFor();
+          expect((await field.inputValue()) === edit.value, `${name} reads "${await field.inputValue()}" after a reload`);
+          break;
+        case "dialog": {
+          const reopened = await editInDialog(page, context, edit);
+          expect((await reopened.inputValue()) === edit.value, `${name} reads "${await reopened.inputValue()}" after a reload`);
+          break;
+        }
+      }
     },
   };
 }

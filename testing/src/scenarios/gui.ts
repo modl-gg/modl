@@ -42,7 +42,7 @@ function actionableSlot(view: WindowView): WindowSlot | undefined {
 
 export const gui = defineScenario({
   name: "gui",
-  description: "the standing, report and punish menus open, render readable items and react to clicks, and the staff hotbar freezes a target",
+  description: "the standing, report, and punish menus open, render readable items and react to clicks, and the staff hotbar freezes a target",
   topologies: ["standalone", "network", "network-bungee", "remote"],
   coverage: COVERAGE.everywhere,
   unsupportedBy: needsMenus,

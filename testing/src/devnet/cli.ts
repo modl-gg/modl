@@ -17,7 +17,7 @@ const BOT_JOIN_TIMEOUT_PER_BOT_MS = 60_000;
 
 const HELP = `modl dev network: a permanent local Velocity network for playing and testing by hand
 
-  npm run dev -- up                      boot or resume; prints the join address, panel, logs and setup code
+  npm run dev -- up                      boot or resume; prints the join address, panel, logs, and setup code
   npm run dev -- down                    stop everything (worlds, plugins and modl data are kept)
   npm run dev -- status                  servers, modl state, panel setup, bots
   npm run dev -- rebuild                 install the current selfhost/dist build and restart in order (data kept)
@@ -28,7 +28,7 @@ const HELP = `modl dev network: a permanent local Velocity network for playing a
                                          after the panel setup: owner sign-in, then server keys for every server
   npm run dev -- bots add <n> [--server latest|legacy] [--behavior ${BOT_BEHAVIORS.join("|")}] [--prefix Name]
   npm run dev -- bots list | bots remove <name|all>
-  npm run dev -- reset --yes             delete every world, plugin folder and the panel data
+  npm run dev -- reset --yes             delete every world, plugin folder, and the panel data
 
 Servers: ${DEV_SERVER_NAMES.join(", ")} (logs also takes panel: the built-in panel's server.log)
 `;
@@ -142,7 +142,7 @@ async function main(argv: readonly string[]): Promise<number> {
       return 0;
     case "down":
       await DevNetwork.existing(logger).down();
-      printOut("The dev network is stopped. Worlds, plugin folders and the panel data are kept; npm run dev -- up resumes it.");
+      printOut("The dev network is stopped. Worlds, plugin folders, and the panel data are kept; npm run dev -- up resumes it.");
       return 0;
     case "status": {
       show(await DevNetwork.existing(logger).overview());
@@ -174,7 +174,7 @@ async function main(argv: readonly string[]): Promise<number> {
       printOut(await botsCommand(rest, flags));
       return 0;
     case "reset":
-      if (!flagSet(flags, "yes")) throw new Error("reset deletes every world, plugin folder and the panel data of the dev network; run it again with --yes");
+      if (!flagSet(flags, "yes")) throw new Error("reset deletes every world, plugin folder, and the panel data of the dev network; run it again with --yes");
       await DevNetwork.open(logger).reset();
       printOut("The dev network was deleted. npm run dev -- up boots a fresh one.");
       return 0;

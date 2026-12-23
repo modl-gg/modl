@@ -60,18 +60,43 @@ await test("a refusal without the symptom or the server's signature pairs nothin
   assert.deepEqual(recorded, []);
 });
 
-await test("only problems paired with a refusal or a join are tolerated, and each is still reported", () => {
+const JOIN_MARKS = { neoforge: "2026-12-22T10:00:02Z" };
+
+await test("a step tolerates the problems paired with its refusals, and every signature logged from its first join on", () => {
   const recorded: string[] = [];
   const races = ledger(recorded);
   const refusedJoin = problem("10:00:01");
   const successfulJoin = problem("10:00:02");
-  const unpaired = problem("10:00:03");
+  const other = problem("10:00:03", "\tat some.other.Frame");
   races.refusal("Bot0", "Network Protocol Error", [refusedJoin]);
-  races.joined("Bot1", [refusedJoin, successfulJoin]);
 
-  assert.deepEqual(races.tolerated([refusedJoin, successfulJoin, unpaired]), [refusedJoin, successfulJoin]);
+  assert.deepEqual(races.tolerated([refusedJoin, successfulJoin, other], []), [refusedJoin]);
+  races.joined("Bot1", JOIN_MARKS);
+  assert.deepEqual(races.firstJoinMarks, JOIN_MARKS);
+  assert.deepEqual(races.tolerated([refusedJoin, successfulJoin, other], [successfulJoin, other]), [refusedJoin, successfulJoin]);
   assert.equal(recorded.length, 2);
   assert.match(recorded[1] ?? "", /^Bot1 joined; neoforge: Failed to handle packet$/);
+});
+
+await test("a signature logged before the first join of a step stays a failure", () => {
+  const recorded: string[] = [];
+  const races = ledger(recorded);
+  const beforeJoin = problem("10:00:01");
+  const afterJoin = problem("10:00:03");
+  races.joined("Bot1", JOIN_MARKS);
+
+  assert.deepEqual(races.tolerated([beforeJoin, afterJoin], [afterJoin]), [afterJoin]);
+  assert.equal(recorded.length, 1);
+});
+
+await test("the joins of a step are not carried into the next step", () => {
+  const races = ledger([]);
+  const later = problem("10:00:04");
+  races.joined("Bot1", JOIN_MARKS);
+  assert.deepEqual(races.tolerated([], []), []);
+
+  assert.equal(races.firstJoinMarks, null);
+  assert.deepEqual(races.tolerated([later], []), []);
 });
 
 await test("the vanilla filter race tolerates exactly its two documented forms", () => {
@@ -93,6 +118,6 @@ await test("the vanilla filter race does not tolerate any other failure through 
   ];
 
   for (const failure of otherFailures) assert.equal(races.refusal("Bot0", "Network Protocol Error", [failure]), undefined, failure.trace.join("\n"));
-  races.joined("Bot1", otherFailures);
-  assert.deepEqual(races.tolerated(otherFailures), []);
+  races.joined("Bot1", JOIN_MARKS);
+  assert.deepEqual(races.tolerated(otherFailures, otherFailures), []);
 });

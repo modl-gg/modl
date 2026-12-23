@@ -1,3 +1,2 @@
 listings/*
 README.md
-releases/README.md

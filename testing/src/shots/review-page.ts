@@ -42,35 +42,51 @@ button:disabled { opacity: .5; cursor: default; }
 .feedback textarea { width: 100%; min-height: 56px; resize: vertical; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
 .row { display: flex; gap: 8px; justify-content: flex-end; }
 .empty { text-align: center; color: var(--muted); padding: 80px 0; }
+.save-error { color: var(--removed); }
 details summary { cursor: pointer; }
 @media (max-width: 900px) { .images.pair { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<header><h1>Review</h1><span class="count" id="count"></span><span class="spacer"></span><button class="primary" id="approve-all" disabled>Approve all</button></header>
+<header><h1>Review</h1><span class="count" id="count"></span><span class="save-error" id="save-error" role="alert"></span><span class="spacer"></span><button class="primary" id="approve-all" disabled>Approve all</button></header>
 <main id="main"></main>
 <script>
 const main = document.getElementById("main");
 const count = document.getElementById("count");
 const approveAll = document.getElementById("approve-all");
+const saveErrorLine = document.getElementById("save-error");
 const views = new Map();
 const picks = new Map();
+const drafts = new Map();
 let state = null;
+let saveError = null;
 
 const THEMES = [["dark", "Dark"], ["light", "Light"]];
 const DEVICES = [["desktop", "Desktop"], ["mobile", "Mobile"]];
 
-async function post(path, body) {
-  const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Modl-Review": "1" }, body: JSON.stringify(body) });
-  if (!response.ok) throw new Error(await response.text());
-  state = await response.json();
-  render();
+function showSaveError() {
+  saveErrorLine.textContent = saveError === null ? "" : saveError;
+}
+
+async function post(path, body, saved) {
+  try {
+    const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Modl-Review": "1" }, body: JSON.stringify(body) });
+    if (!response.ok) throw new Error((await response.text()) || "HTTP " + response.status);
+    state = await response.json();
+    saveError = null;
+    if (saved) saved();
+  } catch (error) {
+    saveError = "Not saved: " + (error instanceof Error ? error.message : String(error));
+  }
+  if (state === null) showSaveError();
+  else render();
 }
 
 function el(tag, attributes, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attributes || {})) {
     if (key === "onclick") node.addEventListener("click", value);
+    else if (key === "oninput") node.addEventListener("input", value);
     else if (key === "disabled") node.disabled = value;
     else node.setAttribute(key, value);
   }
@@ -140,7 +156,8 @@ function card(screen, entries) {
   for (const [key, label] of choices(entry)) {
     toggle.append(el("button", { "aria-pressed": String(key === view), onclick: () => { views.set(viewKey, key); render(); } }, label));
   }
-  const text = el("textarea", { placeholder: "What should change?" });
+  const text = el("textarea", { placeholder: "What should change?", oninput: (event) => { drafts.set(entry.id, event.target.value); } });
+  text.value = drafts.get(entry.id) || "";
   const notes = entries.flatMap((candidate) => candidate.comments.map((comment) => el("li", {}, candidate.variant.replace("-", " \u00b7 ") + ": " + comment.text)));
   const changed = entry.status === "changed" ? (entry.ratio * 100).toFixed(2) + "% of pixels" : "";
   const label = entries.length === 1 ? "Approve" : "Approve " + entries.length;
@@ -158,10 +175,11 @@ function card(screen, entries) {
     el("div", { class: "feedback" },
       notes.length ? el("ul", {}, ...notes) : "",
       text,
-      el("div", { class: "row" }, el("button", { onclick: () => post("/api/comment", { id: entry.id, text: text.value }) }, "Send comment"))));
+      el("div", { class: "row" }, el("button", { onclick: () => post("/api/comment", { id: entry.id, text: text.value }, () => { drafts.delete(entry.id); }) }, "Send comment"))));
 }
 
 function render() {
+  showSaveError();
   main.replaceChildren();
   const entries = state.entries;
   const screens = groups(entries);
@@ -180,7 +198,10 @@ function render() {
 }
 
 approveAll.addEventListener("click", () => post("/api/approve", { ids: state.entries.map((entry) => entry.id) }));
-fetch("/api/state").then((response) => response.json()).then((value) => { state = value; render(); });
+fetch("/api/state")
+  .then((response) => { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
+  .then((value) => { state = value; render(); })
+  .catch((error) => { saveError = "Not loaded: " + (error instanceof Error ? error.message : String(error)); showSaveError(); });
 </script>
 </body>
 </html>

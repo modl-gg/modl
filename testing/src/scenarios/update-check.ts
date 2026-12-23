@@ -85,7 +85,7 @@ export const updateCheck = defineScenario({
 
 export const updateDocker = defineScenario({
   name: "update-docker",
-  description: "the compose deployment reports Docker, refuses Update now and names the image tag of the offered release",
+  description: "the compose deployment reports Docker, refuses Update now, and names the image tag of the offered release",
   topologies: ["remote"],
   coverage: COVERAGE.everywhere,
   unsupportedBy: (options) =>

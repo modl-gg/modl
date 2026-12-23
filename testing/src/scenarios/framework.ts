@@ -205,7 +205,7 @@ export class ScenarioContext {
     }
     await sleep(400);
     const scanned = await this.env.problems(marks, this.problemsExpectedInStep);
-    const known = this.joinRace?.tolerated(scanned) ?? [];
+    const known = await this.knownProblems(scanned);
     if (known.length > 0) record.knownProblems = known;
     const problems = scanned.filter((problem) => !known.includes(problem));
     const firstProblem = problems[0];
@@ -238,6 +238,14 @@ export class ScenarioContext {
     }
   }
 
+  private async knownProblems(scanned: readonly ConsoleProblem[]): Promise<ConsoleProblem[]> {
+    const ledger = this.joinRace;
+    if (ledger === null) return [];
+    const marks = ledger.firstJoinMarks;
+    const sinceFirstJoin = marks === null ? [] : await this.env.problems(marks, this.problemsExpectedInStep);
+    return ledger.tolerated(scanned, sinceFirstJoin);
+  }
+
   private async refusalEvidence(ledger: JoinRaceLedger, refusal: JoinRefusedError, marks: LogMarks): Promise<ConsoleProblem | undefined> {
     if (!ledger.race.symptom.test(refusal.reason)) return undefined;
     for (let poll = 0; poll < RACE_EVIDENCE_POLLS; poll += 1) {
@@ -246,11 +254,6 @@ export class ScenarioContext {
       await sleep(RACE_EVIDENCE_POLL_MS);
     }
     return undefined;
-  }
-
-  private async pairJoinProblems(ledger: JoinRaceLedger, username: string, marks: LogMarks): Promise<void> {
-    await sleep(RACE_EVIDENCE_POLL_MS);
-    ledger.joined(username, await this.env.problems(marks));
   }
 
   async sendReload(server: string): Promise<void> {
@@ -317,7 +320,7 @@ export class ScenarioContext {
         await sleep(REJOIN_BACKOFF_MS);
         continue;
       }
-      await this.pairJoinProblems(ledger, username, marks);
+      if (this.current !== null) ledger.joined(username, marks);
       return joined;
     }
   }

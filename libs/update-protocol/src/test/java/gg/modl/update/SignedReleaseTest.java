@@ -106,6 +106,60 @@ class SignedReleaseTest {
     }
 
     @Test
+    void aBrokenSignatureOfAKeyTheVerifierKnowsNeverCountsForTheHost() throws Exception {
+        TestReleases hostKey = TestReleases.create();
+        TestReleases backendKey = TestReleases.create();
+        Map<String, Object> envelope = TestReleases.readJson(
+            TestReleases.envelopeSignedBy(TestReleases.manifest("3.0.1").write(), List.of(hostKey, backendKey)));
+        String wrong = Base64.getEncoder().encodeToString(new byte[64]);
+        envelope.put("signature", wrong);
+        List<?> signatures = (List<?>) envelope.get("signatures");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> first = (Map<String, Object>) signatures.get(0);
+        first.put("signature", wrong);
+
+        SignedRelease release = SignedRelease.verify(TestReleases.writeJson(envelope), TestReleases.keys(hostKey, backendKey));
+
+        assertEquals(Set.of(hostKey.keyId(), backendKey.keyId()), release.signerKeyIds());
+        assertFalse(release.signedByAnyOf(Set.of(hostKey.keyId())));
+        assertTrue(release.signedByAnyOf(Set.of(backendKey.keyId())));
+    }
+
+    @Test
+    void anUnknownSignerCountsForTheHostOnlyWithAnAlgorithmTheHostVerifies() throws Exception {
+        TestReleases backendKey = TestReleases.create();
+        TestReleases hostKey = TestReleases.create();
+        TestReleases otherKey = TestReleases.create();
+        Map<String, Object> envelope = TestReleases.readJson(
+            TestReleases.envelopeSignedBy(TestReleases.manifest("3.0.1").write(), List.of(backendKey, hostKey, otherKey)));
+        List<?> signatures = (List<?>) envelope.get("signatures");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> other = (Map<String, Object>) signatures.get(2);
+        other.put("algorithm", "rsa");
+
+        SignedRelease release = SignedRelease.verify(TestReleases.writeJson(envelope), backendKey.keys());
+
+        assertTrue(release.signedByAnyOf(Set.of(hostKey.keyId())));
+        assertFalse(release.signedByAnyOf(Set.of(otherKey.keyId())));
+    }
+
+    @Test
+    void aKeyTheReleaseRevokesNeverCountsForTheHost() throws Exception {
+        TestReleases retired = TestReleases.create();
+        TestReleases recovery = TestReleases.create();
+        byte[] payload = TestReleases.manifest("3.0.1").revokeKey(retired.keyId()).write();
+        byte[] envelope = TestReleases.envelopeSignedBy(payload, List.of(retired, recovery));
+
+        SignedRelease known = SignedRelease.verify(envelope, TestReleases.keys(retired, recovery));
+        SignedRelease unknown = SignedRelease.verify(envelope, recovery.keys());
+
+        assertEquals(Set.of(retired.keyId()), known.honoredRevocations().keys());
+        assertFalse(known.signedByAnyOf(Set.of(retired.keyId())));
+        assertFalse(unknown.signedByAnyOf(Set.of(retired.keyId())));
+        assertTrue(unknown.signedByAnyOf(Set.of(recovery.keyId())));
+    }
+
+    @Test
     void refusesAReleaseThatRevokesItsOwnKey() {
         TestReleases signer = TestReleases.create();
 

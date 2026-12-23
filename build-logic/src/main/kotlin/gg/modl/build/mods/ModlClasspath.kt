@@ -18,17 +18,24 @@ class ModlClasspath private constructor(val dependencies: Provider<DependencySco
 
         val ANNOTATIONS = listOf(mapOf("group" to "org.jspecify"))
 
-        val ADAPTER_PROJECTS = listOf(
+        const val PROTO_PROJECT = ":proto"
+
+        val ADAPTER_MODULES = listOf(
             ModdedLayout.OUTER_PROJECT,
             ":minecraft:core",
             ":minecraft:api",
             ":minecraft:server-features",
             ":libs:cirrus:cirrus-common",
             ":libs:libby:libby-core",
-            ":proto",
         )
 
-        val ADAPTER_LIBRARIES = ShadedLibrary.entries.map(ShadedLibrary::catalogAlias) + listOf("packetevents-api", "adventure-api")
+        val ADAPTER_PROJECTS = ADAPTER_MODULES + PROTO_PROJECT
+
+        val MOD_LIBRARIES = ShadedLibrary.entries.map(ShadedLibrary::catalogAlias)
+
+        val PLATFORM_LIBRARIES = listOf("packetevents-api", "adventure-api")
+
+        val ADAPTER_LIBRARIES = MOD_LIBRARIES + PLATFORM_LIBRARIES
 
         private val LOADER_PROVIDED = listOf(
             mapOf("group" to "org.slf4j"),

@@ -342,7 +342,7 @@ async function checkConfigManaged(t: ScenarioContext, stub: AiStub): Promise<voi
 
 export const aiChatReport = defineScenario({
   name: "ai-chat-report",
-  description: "chat reports reach a stub AI provider through the panel's connection: verdicts, negotiation, failures, limits, SSRF rules and configuration-managed fields",
+  description: "chat reports reach a stub AI provider through the panel's connection: verdicts, negotiation, failures, limits, SSRF rules, and configuration-managed fields",
   topologies: ["standalone"],
   coverage: COVERAGE.once,
   async run(t: ScenarioContext) {

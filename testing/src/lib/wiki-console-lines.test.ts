@@ -1,16 +1,21 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import test from "node:test";
 import { EXPECTED_MODL_LINES } from "./console-policy";
 import { CommandSourceMessages, ConsolePatterns } from "./contract";
 import { REPO_ROOT } from "./paths";
 import { ConsoleQuoteMatcher, pageQuotes, quoteFragments, unlabelledFenceLines, wikiConsoleQuotes, type WikiQuote } from "./wiki-console-quotes";
 
+interface PrintedConstant {
+  value: string;
+  definition: string;
+}
+
 interface PrintedWithoutPattern {
   quote: string;
-  sources: readonly string[];
-  printed?: readonly string[];
+  printedBy?: readonly (readonly string[])[];
+  constants?: readonly PrintedConstant[];
 }
 
 const WIKI = join(REPO_ROOT, "wiki");
@@ -19,163 +24,142 @@ const NUMBER = /\d+/g;
 const STRING_CONCATENATION = /"\s*\+\s*"/g;
 const COLOR_CODE = /&[0-9a-fk-or]/g;
 
-const CORE = "minecraft/core/src/main/java/gg/modl/minecraft/core";
-const CORE_LOCALE = "minecraft/core/src/main/resources/gg/modl/minecraft/core/locale/en_US.yml";
-const FEATURES = "minecraft/server-features/src/main/java/gg/modl/minecraft/features";
-const FABRIC = "minecraft/platforms/fabric/common/src/main/java/gg/modl/minecraft/fabric";
-const UPDATE_PROTOCOL = "libs/update-protocol/src/main/java/gg/modl/update";
-const BACKEND = "backend/src/main/java/gg/modl/backend";
-const YAML_PROBLEMS = `${CORE}/config/YamlProblems.java`;
+const SOURCE_ROOTS = ["backend", "minecraft", "libs"] as const;
+const MAIN_SOURCES = "/src/main/";
+const PROTO_SOURCES = "proto/proto";
+const SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set(["build", "node_modules", ".gradle", "bin", "out"]);
+const SOURCE_EXTENSIONS = [".java", ".kt", ".yml", ".yaml", ".properties", ".txt", ".json", ".proto"] as const;
+const BUILD_CONSTANTS = "gradle.properties";
+const CONFIGURATION_FILES = ["docker-compose.yml", "Dockerfile"] as const;
 const YAML_PROBLEM_PIECES = ["not valid YAML", "at line", ", column"] as const;
+const MACHINE_CODE = /`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)`/g;
+const ENVIRONMENT_VARIABLE_PREFIX = "MODL_";
 
 const PRINTED_WITHOUT_PATTERN: readonly PrintedWithoutPattern[] = [
   {
     quote: "PacketEvents is not installed, but modl needs PacketEvents 2.15.1 or newer",
-    sources: [`${CORE}/packet/PacketEventsVersion.java`],
-    printed: ["PacketEvents is not installed, but modl needs PacketEvents", "2.15.1", "or newer"],
+    printedBy: [["PacketEvents is not installed, but modl needs PacketEvents", "2.15.1", "or newer"]],
   },
   {
     quote: "connection.yml: mode must be one of embedded, remote, behind-proxy",
-    sources: [`${CORE}/connection/ConnectionConfigReader.java`],
-    printed: [": mode must be one of"],
+    printedBy: [[": mode must be one of"]],
   },
   {
     quote: "remote.api-key is empty",
-    sources: [`${CORE}/connection/ConnectionConfigValidator.java`, `${CORE}/connection/ConnectionYaml.java`],
-    printed: ["remote.api-key", "is empty"],
+    printedBy: [["remote.api-key", "is empty"]],
   },
   {
     quote: "embedded.port is <n>, the RCON port of this server",
-    sources: [`${CORE}/connection/GamePortGuard.java`, `${CORE}/connection/ConnectionYaml.java`],
-    printed: ["embedded.port", ", the RCON port of this server"],
+    printedBy: [[", the RCON port of this server"]],
+    constants: [{ value: "embedded.port", definition: 'EMBEDDED_PORT = "embedded.port"' }],
   },
   {
     quote: "The built-in panel needs Java 21 or newer",
-    sources: [`${CORE}/embedded/EmbeddedServerHost.java`, "gradle.properties"],
-    printed: ["The built-in panel needs Java", "21", "or newer"],
+    printedBy: [["The built-in panel needs Java", "or newer"]],
+    constants: [{ value: "21", definition: "modl.serverJava=21" }],
   },
-  { quote: "is not allowed to listen on port", sources: [`${CORE}/embedded/PortProbe.java`] },
+  { quote: "is not allowed to listen on port" },
   {
     quote: "The built-in panel could not download modl-embedded-<version>.zip",
-    sources: [`${CORE}/embedded/ReleaseDownloads.java`],
-    printed: ["The built-in panel could not download"],
+    printedBy: [["The built-in panel could not download"]],
   },
-  { quote: "The built-in panel could not download <library> from Maven Central", sources: [`${CORE}/embedded/MavenCentralDownloader.java`] },
-  { quote: "The built-in panel could not save", sources: [`${CORE}/embedded/ReleaseDownloads.java`] },
+  { quote: "The built-in panel could not download <library> from Maven Central" },
+  { quote: "The built-in panel could not save" },
   {
     quote: "modl-embedded-<version>.zip does not match this modl plugin jar",
-    sources: [`${CORE}/embedded/ReleaseArtifacts.java`],
-    printed: ["does not match this modl plugin jar"],
+    printedBy: [["does not match this modl plugin jar"]],
   },
-  { quote: "The modl release at <url> does not verify", sources: [`${CORE}/embedded/ReleaseArtifacts.java`] },
+  { quote: "The modl release at <url> does not verify" },
   {
     quote: "does not list the modl-embedded-<version>.zip this plugin jar pins",
-    sources: [`${CORE}/embedded/ReleaseArtifacts.java`],
-    printed: ["does not list the", "this plugin jar pins"],
+    printedBy: [["does not list the", "this plugin jar pins"]],
   },
   {
     quote: "The built-in panel made no startup progress for 180 seconds",
-    sources: [`${CORE}/boot/StartupWatch.java`, `${UPDATE_PROTOCOL}/AttemptClock.java`],
-    printed: ["The built-in panel made no startup progress for", "180", "seconds"],
+    printedBy: [["The built-in panel made no startup progress for", "seconds"]],
+    constants: [{ value: "180", definition: "EMBEDDED_IDLE_SECONDS = 180" }],
   },
   {
     quote: "The built-in panel cannot start: Another process is using <folder>",
-    sources: [`${CORE}/embedded/EmbeddedServerLock.java`, `${UPDATE_PROTOCOL}/HostLocks.java`],
-    printed: ["The built-in panel cannot start:", "Another process is using"],
+    printedBy: [["The built-in panel cannot start:"], ["Another process is using"]],
   },
-  { quote: "The Cloudflare Tunnel needs the panel's https address", sources: [`${BACKEND}/tunnel/TunnelEnvironment.java`] },
-  { quote: "The Cloudflare Tunnel needs its token", sources: [`${BACKEND}/tunnel/TunnelEnvironment.java`] },
-  { quote: "is not a Cloudflare Tunnel token", sources: [`${BACKEND}/tunnel/TunnelEnvironment.java`] },
-  { quote: "Fabric Loader <version> does not let mods add libraries to the class path", sources: [`${FABRIC}/LoaderClassPath.java`] },
-  { quote: "Failed to connect to the modl server at <url>, retrying in <n>s (<cause>)", sources: [`${CORE}/boot/BackendConnector.java`] },
+  { quote: "The Cloudflare Tunnel needs the panel's https address" },
+  { quote: "The Cloudflare Tunnel needs its token" },
+  { quote: "is not a Cloudflare Tunnel token" },
+  { quote: "Fabric Loader <version> does not let mods add libraries to the class path" },
+  { quote: "Failed to connect to the modl server at <url>, retrying in <n>s (<cause>)" },
   {
     quote: "[network] Staff tools on this server stay off: the modl server ended live updates (<reason>)",
-    sources: [`${CORE}/network/link/NetworkMemberLink.java`],
   },
   {
     quote: "[server-features] Failed to reload <file>: not valid YAML at line <n>, column <n>",
-    sources: [`${FEATURES}/AbstractServerFeatures.java`, YAML_PROBLEMS],
-    printed: ["[server-features] Failed to reload", ...YAML_PROBLEM_PIECES],
+    printedBy: [["[server-features] Failed to reload"], YAML_PROBLEM_PIECES],
   },
   {
     quote: "Failed to reload <file>: <setting> must be a section",
-    sources: [`${FEATURES}/AbstractServerFeatures.java`, `${FEATURES}/config/StaffModeConfig.java`],
+    printedBy: [["Failed to reload"], ["must be a section"]],
   },
   {
     quote: "[config] Failed to reload <file>: not valid YAML at line <n>, column <n>",
-    sources: [`${CORE}/config/ConfigFileNotices.java`, YAML_PROBLEMS],
-    printed: ["[config] Failed to reload", ...YAML_PROBLEM_PIECES],
+    printedBy: [["[config] Failed to reload"], YAML_PROBLEM_PIECES],
   },
-  { quote: "Error reloading: <file>: ...", sources: [CORE_LOCALE] },
+  { quote: "Error reloading: <file>: ..." },
   {
     quote: "[config] Failed to load <file>: not valid YAML at line <n>, column <n>",
-    sources: [`${CORE}/config/ConfigFileNotices.java`, YAML_PROBLEMS],
-    printed: ["[config] Failed to load", ...YAML_PROBLEM_PIECES],
+    printedBy: [["[config] Failed to load"], YAML_PROBLEM_PIECES],
   },
   {
     quote: "Cloudflare Tunnel cannot start: cloudflared <version> could not be downloaded from <url>",
-    sources: [`${BACKEND}/tunnel/CloudflareTunnel.java`, `${BACKEND}/tunnel/cloudflared/CloudflaredInstaller.java`],
-    printed: ["Cloudflare Tunnel cannot start:", "cloudflared", "could not be downloaded from"],
+    printedBy: [["Cloudflare Tunnel cannot start:"], ["cloudflared", "could not be downloaded from"]],
   },
   {
     quote: "Cloudflare Tunnel cannot start: cloudflared could not be started from <path>",
-    sources: [`${BACKEND}/tunnel/CloudflareTunnel.java`, `${BACKEND}/tunnel/cloudflared/CloudflaredLauncher.java`],
-    printed: ["Cloudflare Tunnel cannot start:", "cloudflared could not be started from"],
+    printedBy: [["Cloudflare Tunnel cannot start:"], ["cloudflared could not be started from"]],
   },
-  { quote: "Cloudflare Tunnel cannot start: modl has no cloudflared build for <platform>", sources: [`${BACKEND}/tunnel/CloudflareTunnel.java`] },
-  { quote: "The data directory does not allow executing native libraries", sources: [`${BACKEND}/database/sql/SqliteNativeLibrary.java`] },
+  { quote: "Cloudflare Tunnel cannot start: modl has no cloudflared build for <platform>" },
+  { quote: "The data directory does not allow executing native libraries" },
   {
     quote: "Another process is using <data folder>/database. Give each server its own data directory.",
-    sources: [`${BACKEND}/database/sql/FileInstanceLock.java`],
-    printed: ["Another process is using", ". Give each server its own data directory."],
+    printedBy: [["Another process is using", ". Give each server its own data directory."]],
   },
   {
     quote: "Another modl server is using this database. Stop it, or give each server its own database.",
-    sources: [`${BACKEND}/database/sql/AdvisoryInstanceLock.java`],
   },
   {
     quote: "MODL_DATABASE_URL (connection.yml embedded.database.url) must not contain a user name or password",
-    sources: [`${BACKEND}/database/sql/SqlDatabaseProperties.java`],
-    printed: ["MODL_DATABASE_URL (connection.yml embedded.database.url)", "must not contain a user name or password"],
+    printedBy: [["MODL_DATABASE_URL (connection.yml embedded.database.url)", "must not contain a user name or password"]],
   },
   {
     quote: "MODL_DATABASE_URL (connection.yml embedded.database.url) must not set useAffectedRows",
-    sources: [`${BACKEND}/database/sql/SqlDatabaseProperties.java`],
-    printed: ["MODL_DATABASE_URL (connection.yml embedded.database.url)", "must not set useAffectedRows"],
+    printedBy: [["MODL_DATABASE_URL (connection.yml embedded.database.url)", "must not set useAffectedRows"]],
   },
   {
     quote: "modl cannot start: this database was moved to <database> at <time>.",
-    sources: [`${BACKEND}/database/selection/DepartureGuard.java`],
-    printed: ["modl cannot start:", "this database was moved to"],
+    printedBy: [["modl cannot start:", "this database was moved to"]],
   },
   {
     quote: "modl cannot start: <database> does not hold the copy modl made, so the next start uses <previous> again.",
-    sources: [`${BACKEND}/database/selection/DepartureGuard.java`],
   },
   {
     quote: "<data folder>/database-connection.json is not a valid modl database choice",
-    sources: [`${BACKEND}/database/selection/DatabaseChoiceFile.java`],
-    printed: ["database-connection.json", "is not a valid modl database choice"],
+    printedBy: [["database-connection.json", "is not a valid modl database choice"]],
   },
-  { quote: "An update from modl <a> to <b> is unfinished", sources: [`${BACKEND}/update/guard/UpgradeDecision.java`] },
+  { quote: "An update from modl <a> to <b> is unfinished" },
   {
     quote: "modl <b> has been starting for more than <n> minutes after the update from <a>",
-    sources: [`${BACKEND}/update/guard/StartupDeadline.java`],
   },
   {
     quote: "modl cannot start: the storage set by MODL_STORAGE cannot be used: <reason>.",
-    sources: [`${BACKEND}/storage/service/ConfiguredStorageOwnership.java`],
-    printed: ["modl cannot start:", "the storage set by MODL_STORAGE cannot be used:"],
+    printedBy: [["modl cannot start:", "the storage set by MODL_STORAGE cannot be used:"]],
   },
-  { quote: "In-game panel login is disabled because this server does not verify player accounts.", sources: [CORE_LOCALE] },
-  { quote: "You must verify your identity before using staff commands. Use /verify", sources: [CORE_LOCALE] },
-  { quote: "GUI menus are not available on this server.", sources: [CORE_LOCALE] },
-  { quote: "Punishment types not loaded.", sources: [CORE_LOCALE] },
-  { quote: "Missing locale: <key>", sources: [`${CORE}/locale/LocaleManager.java`] },
+  { quote: "In-game panel login is disabled because this server does not verify player accounts." },
+  { quote: "You must verify your identity before using staff commands. Use /verify" },
+  { quote: "GUI menus are not available on this server." },
+  { quote: "Punishment types not loaded." },
+  { quote: "Missing locale: <key>" },
   {
     quote: "locale_config.date_format '<pattern>' has <problem>; using MM/dd/yyyy HH:mm.",
-    sources: [`${CORE}/util/DateFormatter.java`],
-    printed: ["locale_config.date_format", "; using", "MM/dd/yyyy HH:mm"],
+    printedBy: [["locale_config.date_format", "; using", "MM/dd/yyyy HH:mm"]],
   },
 ];
 
@@ -193,16 +177,32 @@ function located(quote: WikiQuote): string {
   return `wiki/${quote.page}:${quote.line}: ${quote.text}`;
 }
 
-function sourceText(path: string): string {
-  return readFileSync(join(REPO_ROOT, path), "utf8")
-    .replace(STRING_CONCATENATION, "")
-    .replace(COLOR_CODE, "")
-    .replaceAll('\\"', '"')
-    .replaceAll("''", "'");
+function normalizedSource(text: string): string {
+  return text.replace(STRING_CONCATENATION, "").replace(COLOR_CODE, "").replaceAll('\\"', '"').replaceAll("''", "'");
 }
 
-function printedPieces(entry: PrintedWithoutPattern): readonly string[] {
-  return entry.printed ?? quoteFragments(entry.quote).filter((piece) => piece.length >= SHORTEST_PRINTED_PIECE);
+function sourceFiles(directory: string, admitted: (path: string) => boolean): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return SKIPPED_DIRECTORIES.has(entry.name) ? [] : sourceFiles(path, admitted);
+    return entry.isFile() && SOURCE_EXTENSIONS.some((extension) => entry.name.endsWith(extension)) && admitted(path) ? [path] : [];
+  });
+}
+
+const PRODUCT_SOURCES: ReadonlyMap<string, string> = new Map(
+  [
+    ...SOURCE_ROOTS.flatMap((root) => sourceFiles(join(REPO_ROOT, root), (path) => path.includes(MAIN_SOURCES))),
+    ...sourceFiles(join(REPO_ROOT, PROTO_SOURCES), () => true),
+  ].map((path) => [relative(REPO_ROOT, path), normalizedSource(readFileSync(path, "utf8"))]),
+);
+const CONSTANT_SOURCES: readonly string[] = [...PRODUCT_SOURCES.values(), readFileSync(join(REPO_ROOT, BUILD_CONSTANTS), "utf8")];
+
+function printingSources(pieces: readonly string[]): string[] {
+  return [...PRODUCT_SOURCES].filter(([, text]) => pieces.every((piece) => text.includes(piece))).map(([path]) => path);
+}
+
+function printedGroups(entry: PrintedWithoutPattern): readonly (readonly string[])[] {
+  return entry.printedBy ?? [quoteFragments(entry.quote).filter((piece) => piece.length >= SHORTEST_PRINTED_PIECE)];
 }
 
 await test("every console line the wiki quotes matches a harness pattern or is listed as printed without one", () => {
@@ -211,20 +211,60 @@ await test("every console line the wiki quotes matches a harness pattern or is l
   assert.deepEqual(unexplained.map(located), []);
 });
 
-await test("every line listed as printed without a harness pattern is quoted, has no pattern, and is still in its product source", () => {
+await test("every line listed as printed without a harness pattern is quoted, has no pattern, and is still printed by one product source", () => {
   for (const entry of PRINTED_WITHOUT_PATTERN) {
     assert.ok(QUOTED.has(entry.quote), `${entry.quote} is no longer quoted by the wiki`);
     assert.ok(!HARNESS.matches(entry.quote), `${entry.quote} matches a harness pattern now, so it no longer needs its entry`);
-    const texts = entry.sources.map(sourceText);
-    const pieces = printedPieces(entry);
+    const groups = printedGroups(entry);
+    const constants = entry.constants ?? [];
+    const checked = [...groups.flat(), ...constants.map((constant) => constant.value)];
     for (const number of entry.quote.match(NUMBER) ?? []) {
-      assert.ok(pieces.some((piece) => piece.includes(number)), `${number} of ${entry.quote} is not checked against its source`);
+      assert.ok(checked.some((piece) => piece.includes(number)), `${number} of ${entry.quote} is not checked against its source`);
     }
-    for (const piece of pieces) {
-      assert.ok(entry.quote.includes(piece), `${piece} is not part of ${entry.quote}`);
-      assert.ok(texts.some((text) => text.includes(piece)), `${entry.sources.join(", ")} no longer print ${piece} of ${entry.quote}`);
+    for (const piece of checked) assert.ok(entry.quote.includes(piece), `${piece} is not part of ${entry.quote}`);
+    for (const pieces of groups) {
+      assert.ok(printingSources(pieces).length > 0, `no product source prints all of ${pieces.map((piece) => `"${piece}"`).join(", ")} of ${entry.quote}`);
+    }
+    for (const { value, definition } of constants) {
+      assert.ok(definition.includes(value), `the definition ${definition} does not hold ${value}`);
+      assert.ok(CONSTANT_SOURCES.some((text) => text.includes(definition)), `no product source defines ${definition} for ${entry.quote}`);
     }
   }
+});
+
+function wikiMachineCodes(): Map<string, string> {
+  const codes = new Map<string, string>();
+  for (const page of readdirSync(WIKI).filter((name) => name.endsWith(".md")).sort()) {
+    for (const match of readFileSync(join(WIKI, page), "utf8").matchAll(MACHINE_CODE)) {
+      const code = match[1];
+      if (code !== undefined && !codes.has(code)) codes.set(code, `wiki/${page}`);
+    }
+  }
+  return codes;
+}
+
+function definedWords(): ReadonlySet<string> {
+  const texts = [...PRODUCT_SOURCES.values(), ...CONFIGURATION_FILES.map((file) => readFileSync(join(REPO_ROOT, file), "utf8"))];
+  return new Set(texts.flatMap((text) => text.match(/[A-Z][A-Z0-9_]*/g) ?? []));
+}
+
+function definedCodes(): ReadonlySet<string> {
+  const codes = new Set<string>();
+  for (const [path, text] of PRODUCT_SOURCES) {
+    for (const match of text.matchAll(/"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"/g)) if (match[1] !== undefined) codes.add(match[1]);
+    if (path.endsWith(".java")) for (const match of text.matchAll(/^\s+([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)\s*[(,;]/gm)) if (match[1] !== undefined) codes.add(match[1]);
+    if (path.endsWith(".proto")) for (const match of text.matchAll(/^\s+[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*?_CODE_([A-Z0-9_]+)\s*=/gm)) if (match[1] !== undefined) codes.add(match[1]);
+  }
+  return codes;
+}
+
+await test("every machine code and environment variable the wiki names exists in the product", () => {
+  const codes = definedCodes();
+  const words = definedWords();
+  const unknown = [...wikiMachineCodes()]
+    .filter(([code]) => (code.startsWith(ENVIRONMENT_VARIABLE_PREFIX) ? !words.has(code) : !codes.has(code)))
+    .map(([code, page]) => `${page}: ${code}`);
+  assert.deepEqual(unknown, []);
 });
 
 await test("every Spring Boot line the wiki quotes is still quoted", () => {

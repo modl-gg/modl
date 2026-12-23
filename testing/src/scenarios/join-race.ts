@@ -1,4 +1,5 @@
 import type { ConsoleProblem } from "../lib/console-policy";
+import type { LogMark } from "../lib/logs";
 
 export interface KnownOccurrence {
   breakage: string;
@@ -14,6 +15,8 @@ export interface KnownJoinRace {
   occurred(detail: string): void;
 }
 
+export type JoinMarks = Readonly<Record<string, LogMark>>;
+
 export type JoinRaceSource = (record: (occurrence: KnownOccurrence) => void) => KnownJoinRace | null;
 
 function problemKey(problem: ConsoleProblem): string {
@@ -27,6 +30,8 @@ export function problemText(problem: ConsoleProblem): string {
 export class JoinRaceLedger {
   readonly race: KnownJoinRace;
   private readonly paired = new Set<string>();
+  private joinsInStep: string[] = [];
+  private firstJoinInStep: JoinMarks | null = null;
 
   constructor(race: KnownJoinRace) {
     this.race = race;
@@ -39,11 +44,23 @@ export class JoinRaceLedger {
     return evidence;
   }
 
-  joined(username: string, problems: readonly ConsoleProblem[]): void {
-    for (const problem of this.unpaired(problems)) this.pair(problem, `${username} joined; ${problem.server}: ${problem.message}`);
+  joined(username: string, marks: JoinMarks): void {
+    this.joinsInStep.push(username);
+    this.firstJoinInStep ??= marks;
   }
 
-  tolerated(problems: readonly ConsoleProblem[]): ConsoleProblem[] {
+  get firstJoinMarks(): JoinMarks | null {
+    return this.firstJoinInStep;
+  }
+
+  tolerated(problems: readonly ConsoleProblem[], sinceFirstJoin: readonly ConsoleProblem[]): ConsoleProblem[] {
+    const joined = this.joinsInStep.join(", ");
+    const afterJoin = new Set(sinceFirstJoin.map(problemKey));
+    for (const problem of this.unpaired(problems)) {
+      if (afterJoin.has(problemKey(problem))) this.pair(problem, `${joined} joined; ${problem.server}: ${problem.message}`);
+    }
+    this.joinsInStep = [];
+    this.firstJoinInStep = null;
     return problems.filter((problem) => this.paired.has(problemKey(problem)));
   }
 

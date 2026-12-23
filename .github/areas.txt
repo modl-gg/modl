@@ -24,7 +24,9 @@ path gradlew.bat build-logic
 path build-logic/* build-logic
 path gradle/* build-logic
 path gradle/gradle-daemon-jvm.properties sql
-path releases/* build-logic image
+path releases/*.properties build-logic image
+path releases/*-compat.txt build-logic image
+path releases/README.md
 path backend/* backend sql
 path backend/src/main/java/gg/modl/backend/ticket/data/TicketCategory.java panel
 path minecraft/* minecraft
@@ -40,5 +42,6 @@ path .github/scripts/java-releases.sh java sql
 path .github/workflows/build.yml all
 path .github/scripts/changed-areas.sh all harness
 path .github/areas.txt all harness
+path .github/compatibility-shim-markers.txt build-logic harness
 default java
 mention releases/*-compat.txt compatibility-shims

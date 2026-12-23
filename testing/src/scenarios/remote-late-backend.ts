@@ -1,10 +1,9 @@
-import { ConsolePatterns } from "../lib/contract";
+import { ConsolePatterns, PlayerNotices } from "../lib/contract";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused } from "./support";
 
 const BACKEND = "backend";
 const PAPER = "paper";
-const CONNECTION_REFUSED = /Connection to panel failed|try again|unavailable|connect/i;
 
 interface Recovery {
   recovered: boolean;
@@ -38,7 +37,7 @@ async function lateBootstrap(t: ScenarioContext, recovery: Recovery): Promise<vo
     async () => {
       const reason = await expectJoinRefused(t, t.playerName("Wait"), 20_000);
       t.evidence("refusal", reason);
-      t.expectMatch("the refusal explains the connection problem", reason, CONNECTION_REFUSED);
+      t.expectMatch("the refusal explains the connection problem", reason, PlayerNotices.connectionFailed);
     },
     { allowConsoleErrors: true },
   );

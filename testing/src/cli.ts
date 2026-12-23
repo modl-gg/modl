@@ -14,24 +14,33 @@ import { doctorReport, instanceOverview } from "./lib/overview";
 import { errorDetail, offlineUuid } from "./lib/util";
 import { runSuite, scenarioCatalog, scenarioMatrix, suiteAutoUp } from "./scenarios/index";
 import { isMatrixTier, MATRIX_TIERS, planMatrix, runMatrix } from "./matrix/index";
+import { lineChoices } from "./lib/lines";
+import { UP_REQUEST_FIELDS, upRequestOf } from "./lib/up-request";
+import { MOD_LOADERS } from "./lib/mod-targets";
 
 const logger = createLogger("modl-testing");
 
 const BOOLEAN_FLAGS = new Set(["fresh", "keep-data", "down", "since-mark", "without-proxy-packetevents", "defer-setup", "update-fixture", "file", "help", "retry-failed", "real-client", "plan"]);
 
+function chosenFlag(flags: ParsedArgs["flags"], key: string): true | undefined {
+  return flagSet(flags, key) ? true : undefined;
+}
+
 function upRequestFrom(flags: ParsedArgs["flags"]): Omit<UpRequest, "topology"> {
-  return {
-    fresh: flagSet(flags, "fresh"),
-    adminEmail: flagText(flags, "admin-email") ?? null,
-    backend: flagText(flags, "backend"),
-    proxyPacketEvents: !flagSet(flags, "without-proxy-packetevents"),
-    line: flagText(flags, "line"),
-    java: flagText(flags, "java"),
-    fabricLoader: flagText(flags, "fabric-loader"),
-    deferSetup: flagSet(flags, "defer-setup"),
-    updateFixture: flagSet(flags, "update-fixture"),
-    realClient: flagSet(flags, "real-client"),
-  };
+  return upRequestOf(
+    UP_REQUEST_FIELDS.parse({
+      fresh: chosenFlag(flags, "fresh"),
+      adminEmail: flagText(flags, "admin-email"),
+      backend: flagText(flags, "backend"),
+      proxyPacketEvents: flagSet(flags, "without-proxy-packetevents") ? false : undefined,
+      line: flagText(flags, "line"),
+      java: flagText(flags, "java"),
+      fabricLoader: flagText(flags, "fabric-loader"),
+      deferSetup: chosenFlag(flags, "defer-setup"),
+      updateFixture: chosenFlag(flags, "update-fixture"),
+      realClient: chosenFlag(flags, "real-client"),
+    }),
+  );
 }
 
 function setupCodeSource(flags: ParsedArgs["flags"]): SetupCodeSource {
@@ -80,7 +89,7 @@ const out = printOut;
 const HELP = `modl testing harness (Docker Minecraft servers + Mineflayer bots)
 
 Environment
-  up <standalone|network|network-bungee|remote> [--line latest|1.21|legacy|folia|fabric-<minecraft>] [--fresh] [--admin-email <email>]
+  up <standalone|network|network-bungee|remote> [--line ${lineChoices().join("|")}] [--fresh] [--admin-email <email>]
      [--backend jar|compose] [--without-proxy-packetevents] [--java <feature version, at least the line's>]
      [--defer-setup]                    leave the claim (or owner sign-in) to a scenario or the panel; see connect
      [--update-fixture]                 build and sign test releases and add their mirror; the update scenarios need it
@@ -92,7 +101,8 @@ Environment
   status | doctor
   restart|stop|start|kill <server>      lifecycle of one server (see status for names)
   connect                               after up --defer-setup: owner session, then connect the servers that need the API key
-  deps fetch|list                       pinned third-party jars (Paper, Velocity, BungeeCord, PacketEvents)
+  deps fetch|list                       pinned third-party jars (Paper, Folia, Velocity, BungeeCord, PacketEvents, the Fabric server
+                                        and mods, and the NeoForge and Forge installers)
 
 Consoles and logs
   cmd <command...> [--server S] [--expect RE] [--timeout MS]   console command via stdin, prints new console lines
@@ -118,11 +128,12 @@ Bots (kept alive by a background daemon between calls)
 Scenarios
   scenario <name...|all> [--up <topology>] [--down] [--retry-failed] [up flags]   --down also tears down on Ctrl+C; --retry-failed runs a failed scenario once more and reports a pass as flaky
   list
-  matrix [--tier quick|full|ci|fabric] [--lanes <n>] [--memory <MB>] [--plan]
+  matrix [--tier ${MATRIX_TIERS.join("|")}] [--lanes <n>] [--memory <MB>] [--plan]
                                         run scenario jobs on parallel lanes (each boots fresh and tears down), longest first,
                                         as many at once as the lanes and Docker's memory allow; writes reports/matrix/<time>/summary.md;
                                         quick: standalone and network on latest; ci: standalone only; full: every Paper line and topology;
-                                        fabric: every Fabric line standalone, the oldest and newest also remote and network;
+                                        ${MOD_LOADERS.join(", ")}: every line of that mod loader standalone, and the oldest and newest
+                                        line that offers network or remote also there;
                                         a scenario's coverage decides whether it repeats on every line and topology or runs once;
                                         long jobs are split into parts by the timings learned in .cache/scenario-timings.json;
                                         --lanes defaults to one per 2 Docker CPUs (at most 5); lane n uses port slot n (MODL_TEST_SLOT);

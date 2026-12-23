@@ -250,7 +250,7 @@ export async function awaitStaffListVanished(t: ScenarioContext, player: string,
 }
 
 export interface MovementProbe {
-  moved: number;
+  moved: number | null;
   from: { x: number; y: number; z: number } | null;
   to: { x: number; y: number; z: number } | null;
 }
@@ -261,8 +261,13 @@ export async function probeMovement(bot: TestBot, walkMs = 2000): Promise<Moveme
   await bot.wander(walkMs);
   await sleep(500);
   const to = bot.status().position;
-  const moved = from && to ? Math.hypot(to.x - from.x, to.z - from.z) : Number.POSITIVE_INFINITY;
+  const moved = from && to ? Math.hypot(to.x - from.x, to.z - from.z) : null;
   return { moved, from, to };
+}
+
+export function measuredMovement(t: ScenarioContext, probe: MovementProbe, who: string): number {
+  t.require(probe.moved !== null, `${who} had no position before or after the walk, so its movement could not be measured`);
+  return probe.moved;
 }
 
 const REPLAY_STEP_MARKER = /Capture Replay/i;

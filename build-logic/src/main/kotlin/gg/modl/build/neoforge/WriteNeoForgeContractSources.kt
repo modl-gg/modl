@@ -1,7 +1,6 @@
 package gg.modl.build.neoforge
 
-import gg.modl.build.mods.JavaConstantsSource
-import gg.modl.build.mods.ModsToml
+import gg.modl.build.JavaConstantsSource
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.MapProperty
@@ -68,7 +67,7 @@ abstract class WriteNeoForgeContractSources : DefaultTask() {
                 lookup("adapterClass", adapters.mapValues { NeoForgeModLayout.adapterClass(it.value) }, "throw new IllegalStateException(\"modl has no adapter for Minecraft \" + minecraft)")
                 appendLine()
                 appendLine("    public static String mixinList(String adapterId) {")
-                appendLine("        return ${ModsToml.quoted("/" + NeoForgeModLayout.MIXIN_LISTS_DIRECTORY + "/")} + adapterId + ${ModsToml.quoted(NeoForgeModLayout.MIXIN_LIST_SUFFIX)};")
+                appendLine("        return ${JavaConstantsSource.javaString("/" + NeoForgeModLayout.MIXIN_LISTS_DIRECTORY + "/")} + adapterId + ${JavaConstantsSource.javaString(NeoForgeModLayout.MIXIN_LIST_SUFFIX)};")
                 appendLine("    }")
                 appendLine("}")
             }
@@ -77,7 +76,7 @@ abstract class WriteNeoForgeContractSources : DefaultTask() {
         private fun StringBuilder.lookup(method: String, values: Map<String, String>, otherwise: String? = null) {
             appendLine("    public static ${if (otherwise == null) "@Nullable " else ""}String $method(String minecraft) {")
             appendLine("        switch (minecraft) {")
-            values.forEach { (minecraft, value) -> appendLine("            case ${ModsToml.quoted(minecraft)}: return ${ModsToml.quoted(value)};") }
+            values.forEach { (minecraft, value) -> appendLine("            case ${JavaConstantsSource.javaString(minecraft)}: return ${JavaConstantsSource.javaString(value)};") }
             appendLine("            default: ${otherwise ?: "return null"};")
             appendLine("        }")
             appendLine("    }")

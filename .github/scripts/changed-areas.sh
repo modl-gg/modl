@@ -56,6 +56,43 @@ load_table() {
   done < "$table"
 }
 
+shim_marker() {
+  local name="$1" capitalized upper
+  upper="$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')"
+  capitalized="$(printf '%s' "${name:0:1}" | tr '[:lower:]' '[:upper:]')${name:1}"
+  printf '%s' "(^|[^A-Za-z0-9])$name([^a-z0-9]|\$)|(^|[^A-Z])$capitalized([^a-z0-9]|\$)|(^|[^A-Za-z0-9])$upper([^a-z0-9]|\$)"
+}
+
+is_lockfile() {
+  case "$1" in
+    package-lock.json | */package-lock.json | *.lock) return 0 ;;
+  esac
+  return 1
+}
+
+is_binary() {
+  local sniffed kept
+  sniffed="$(head -c 8000 "$1" | wc -c)"
+  kept="$(head -c 8000 "$1" | LC_ALL=C tr -d '\000' | wc -c)"
+  (( sniffed != kept ))
+}
+
+mentions_marker() {
+  local file="$1" pattern
+  pattern="$(shim_marker "$2")"
+  is_lockfile "$file" && return 1
+  LC_ALL=C grep -qE -- "$pattern" <<< "$file" && return 0
+  [ -f "$file" ] && ! is_binary "$file" && LC_ALL=C grep -aqE -- "$pattern" "$file"
+}
+
+is_listed_in() {
+  local file="$1" list="$2" listed
+  while read -r listed _ || [ -n "$listed" ]; do
+    [ "$listed" = "$file" ] && return 0
+  done < "$list"
+  return 1
+}
+
 mentions() {
   local file="$1" glob="$2" prefix suffix list name
   prefix="${glob%%\**}"
@@ -64,11 +101,49 @@ mentions() {
     [ -f "$list" ] || continue
     name="${list#"$prefix"}"
     name="${name%"$suffix"}"
-    if grep -qiF -- "$name" <<< "$file" || { [ -f "$file" ] && grep -qiF -- "$name" "$file"; }; then
+    if is_listed_in "$file" "$list" || mentions_marker "$file" "$name"; then
       return 0
     fi
   done
   return 1
+}
+
+self_test() {
+  local fixture="$1" kind sample name="" failures=0 sandbox
+  sandbox="$(mktemp -d)"
+  while IFS= read -r line || [ -n "$line" ]; do
+    [ -n "$line" ] || continue
+    kind="${line%% *}"
+    sample="${line#* }"
+    case "$kind" in
+      marker)
+        name="$sample"
+        ;;
+      match | miss)
+        if LC_ALL=C grep -qE -- "$(shim_marker "$name")" <<< "$sample"; then
+          [ "$kind" = match ] || { echo "the marker of $name finds '$sample'" >&2; failures=$((failures + 1)); }
+        else
+          [ "$kind" = miss ] || { echo "the marker of $name misses '$sample'" >&2; failures=$((failures + 1)); }
+        fi
+        ;;
+      lockfile | searched)
+        mkdir -p "$sandbox/$(dirname "$sample")"
+        printf 'uses %s\n' "$name" > "$sandbox/$sample"
+        if (cd "$sandbox" && mentions_marker "$sample" "$name"); then
+          [ "$kind" = searched ] || { echo "$sample counts as mentioning $name" >&2; failures=$((failures + 1)); }
+        else
+          [ "$kind" = lockfile ] || { echo "$sample does not count as mentioning $name" >&2; failures=$((failures + 1)); }
+        fi
+        ;;
+      *)
+        echo "$fixture has the unknown kind '$kind'" >&2
+        failures=$((failures + 1))
+        ;;
+    esac
+  done < "$fixture"
+  rm -rf "$sandbox"
+  [ "$failures" -eq 0 ] || fail "$failures compatibility shim marker samples of $fixture do not hold"
+  echo "the compatibility shim marker samples of $fixture hold"
 }
 
 areas_of() {
@@ -127,6 +202,11 @@ emit_selected() {
 }
 
 load_table
+
+if [ "${1:-}" = "--self-test" ]; then
+  self_test "$(cd "$(dirname "$0")/.." && pwd)/compatibility-shim-markers.txt"
+  exit 0
+fi
 
 if [ "${1:-}" = "--files" ]; then
   shift

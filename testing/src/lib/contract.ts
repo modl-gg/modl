@@ -18,6 +18,8 @@ export const ConsolePatterns = {
   pluginBooted: new RegExp(`modl is running \\((?:${CORE_PLATFORMS.join("|")})\\)\\.`),
   memberBooted: new RegExp(`modl is running \\((?:${MEMBER_PLATFORMS.join("|")}), behind-proxy mode\\)\\.`),
   bukkitReloadComplete: /Reload complete\./,
+  modlReloadComplete: /Reload complete\./,
+  teleported: /Teleported \S+ to/,
   commandWhileStarting: /Connection to panel failed\. Please try again in a moment\./,
   modlVersionReply: /modl v\S+ - Moderation and Support Management System/,
   pluginFailed: /Error occurred while enabling modl|Could not load (?:plugin )?'[^']*modl[^']*'|Could not execute entrypoint stage '\w+' due to errors, provided by 'modl'|modl is not running: /i,
@@ -198,6 +200,8 @@ export const ImportMessages = {
   sourceLocked: new RegExp(`${IMPORT_SOURCE} is running and keeps its database file open\\. Remove its jar`),
   previewReady: /To start, run within 60 seconds: \/modl import [a-z]+ confirm/,
   previewCounts: new RegExp(`${IMPORT_SOURCE} records: bans (\\d+), mutes (\\d+), warnings (\\d+), kicks (\\d+), notes (\\d+), players (\\d+)\\.`),
+  previewWithoutAccount: /Not imported: punishments without a player account \((\d+)\)\./,
+  previewScoped: /IP-wide punishments: (\d+), server-scoped: (\d+)\./,
   detected: /Found here: [a-z, ]+\. Supported: [a-z, ]+\./,
   busyHere: /An import check or import is already running here\./,
   choicesRequired: /Both choices are required: \/modl import [a-z]+ confirm/,
@@ -669,7 +673,7 @@ export const SetupPhases = {
 export type SetupPhase = (typeof SetupPhases)[keyof typeof SetupPhases];
 
 export function isSetupPhase(value: string): value is SetupPhase {
-  return (Object.values(SetupPhases) as string[]).includes(value);
+  return Object.values(SetupPhases).some((phase) => phase === value);
 }
 
 export const SetupHosts = { plugin: "SETUP_HOST_PLUGIN", standalone: "SETUP_HOST_STANDALONE" } as const;

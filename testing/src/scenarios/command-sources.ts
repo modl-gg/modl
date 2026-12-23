@@ -11,7 +11,6 @@ const EXECUTE_AS = "command_sources.execute_as";
 const SWITCHES = [COMMAND_BLOCKS, EXECUTE_AS] as const;
 const BLOCK = { x: 0, y: 200, z: 0 } as const;
 const SIGN = { x: 4, y: 201, z: 1 } as const;
-const MODL_RELOAD_COMPLETE = ConsolePatterns.bukkitReloadComplete;
 const OUTPUT_TIMEOUT_MS = 10_000;
 const OUTPUT_POLL_MS = 500;
 const NO_WARNING_WAIT_MS = 3_000;
@@ -53,7 +52,7 @@ async function runCommandBlock(t: ScenarioContext, command: string, expect: RegE
 
 async function setSwitches(t: ScenarioContext, commandBlocks: boolean, executeAs: boolean): Promise<void> {
   patchYamlFile(modlConfigFile(t.env.server(t.coreServer).dataDir), { [COMMAND_BLOCKS]: commandBlocks, [EXECUTE_AS]: executeAs });
-  await t.consoleExpect(ConsoleCommands.modlReload, MODL_RELOAD_COMPLETE);
+  await t.consoleExpect(ConsoleCommands.modlReload, ConsolePatterns.modlReloadComplete);
 }
 
 async function expectWarned(t: ScenarioContext, target: TestBot, since: number): Promise<void> {
@@ -196,7 +195,7 @@ export const commandSources = defineScenario({
             else patches[key] = value;
           }
           patchYamlFile(file, patches, "", absent);
-          await t.consoleExpect(ConsoleCommands.modlReload, MODL_RELOAD_COMPLETE);
+          await t.consoleExpect(ConsoleCommands.modlReload, ConsolePatterns.modlReloadComplete);
         },
         { allowConsoleErrors: true },
       );

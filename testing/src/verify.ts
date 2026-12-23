@@ -2,7 +2,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { fileAreas, globToRegExp, readAreaTable, type Area } from "./lib/areas";
+import { fileAreas, readAreaTable, type Area } from "./lib/areas";
 import { createLogger } from "./lib/log";
 import { HARNESS_ROOT, REPO_ROOT } from "./lib/paths";
 import { writeJson } from "./lib/util";
@@ -38,15 +38,6 @@ export function diffFingerprint(): string {
     if (existsSync(path) && statSync(path).isFile()) hash.update(readFileSync(path));
   }
   return hash.digest("hex");
-}
-
-const DOCS_ONLY_FILE = join(HARNESS_ROOT, "docs-only-paths.txt");
-
-function docsOnlyMatcher(): (file: string) => boolean {
-  const lines = readFileSync(DOCS_ONLY_FILE, "utf8").split("\n").map((line) => line.trim()).filter((line) => line !== "");
-  const include = lines.filter((line) => !line.startsWith("!")).map(globToRegExp);
-  const exclude = lines.filter((line) => line.startsWith("!")).map((line) => globToRegExp(line.slice(1)));
-  return (file) => include.some((pattern) => pattern.test(file)) && !exclude.some((pattern) => pattern.test(file));
 }
 
 interface Areas {
@@ -88,15 +79,13 @@ function isLocalArea(area: Area): area is LocalArea {
 
 function areasOf(files: readonly string[]): Areas {
   const areas: Areas = { panel: false, wiki: false, panelSource: false, backend: false, minecraft: false, libs: new Set(), buildLogic: false, proto: false, harness: false, image: false, runtime: false, compatibilityShims: false, unmapped: [] };
-  const docsOnly = docsOnlyMatcher();
   const table = readAreaTable(REPO_ROOT);
   for (const file of files) {
     const selected = fileAreas(file, table, REPO_ROOT);
     if (selected.mentions.includes("compatibility-shims")) areas.compatibilityShims = true;
-    if (docsOnly(file)) continue;
     const local = selected.paths.filter(isLocalArea);
     for (const area of local) LOCAL_AREAS[area](areas, file);
-    if (local.length === 0) areas.unmapped.push(file);
+    if (local.length === 0 && selected.paths.length > 0) areas.unmapped.push(file);
   }
   areas.runtime = areas.backend || areas.minecraft || areas.libs.size > 0 || areas.proto || areas.buildLogic;
   return areas;

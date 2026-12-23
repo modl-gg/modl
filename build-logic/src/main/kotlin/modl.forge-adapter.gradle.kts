@@ -1,4 +1,5 @@
 import gg.modl.build.FileSystemProperty
+import gg.modl.build.GenerateJavaConstants
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModuleHost
@@ -11,7 +12,6 @@ import gg.modl.build.mods.ModAdapterSources
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModTarget
 import gg.modl.build.mods.ModlClasspath
-import gg.modl.build.mods.WriteJavaConstants
 import gg.modl.build.versionCatalog
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import net.ltgt.gradle.errorprone.errorprone
@@ -50,7 +50,7 @@ the<ModlJavaExtension>().apply {
 
 val adapterSources = ModAdapterSources.of(project, target)
 
-val modIds = tasks.register<WriteJavaConstants>("forgeModIds") {
+val modIds = tasks.register<GenerateJavaConstants>("forgeModIds") {
     group = "build"
     description = "Writes the mod ids the Forge mod names"
     className = ForgeModLayout.MOD_IDS_CLASS

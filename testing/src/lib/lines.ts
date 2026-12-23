@@ -103,6 +103,18 @@ function withTestedBots(lines: readonly PlatformLine[]): readonly PlatformLine[]
 
 export const LINES: readonly PlatformLine[] = withTestedBots([...Object.values(PAPER_LINES), ...MOD_LINES]);
 
+export function lineChoices(): string[] {
+  const modChoices = MOD_LOADERS.map((loader) => {
+    const [only, ...others] = MOD_TARGETS[loader];
+    return only !== undefined && others.length === 0 ? modLineName(loader, only) : `${loader}-<minecraft>`;
+  });
+  return [...Object.values(PAPER_LINES).map((line) => line.name), ...modChoices];
+}
+
+export function paperLineJava(): string {
+  return Object.values(PAPER_LINES).map((line) => `${line.name} ${String(line.paper.java)}`).join(", ");
+}
+
 export function lineNamed(name: LineName): PlatformLine {
   if (isPaperLineName(name)) return PAPER_LINES[name];
   const line = MOD_LINES.find((candidate) => candidate.name === name);

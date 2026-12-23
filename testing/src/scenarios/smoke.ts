@@ -5,7 +5,7 @@ import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 
 export const smoke = defineScenario({
   name: "smoke",
-  description: "a player joins and chats; the panel serves the SPA, health and the public setup status",
+  description: "a player joins and chats; the panel serves the SPA, health, and the public setup status",
   topologies: ["standalone", "network", "network-bungee", "remote"],
   coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
