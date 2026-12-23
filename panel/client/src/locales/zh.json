@@ -144,6 +144,8 @@
     "passwordTooLong": "请最多使用 128 个字符。",
     "confirmPassword": "确认密码",
     "passwordMismatch": "两次输入的密码不一致。",
+    "passkeyNotRecognized": "此通行密钥未在此面板中注册。",
+    "passkeyAccountNotAuthorized": "此通行密钥所属的账户无权访问面板。",
     "insecureTitle": "此连接未加密",
     "insecureDesc": "通过普通 HTTP 发送的密码可能被读取和重复使用。请使用 HTTPS。"
   },

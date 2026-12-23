@@ -144,6 +144,8 @@
     "passwordTooLong": "Utilisez au plus 128 caractères.",
     "confirmPassword": "Confirmer le mot de passe",
     "passwordMismatch": "Les mots de passe ne correspondent pas.",
+    "passkeyNotRecognized": "Cette clé d'accès n'est pas enregistrée sur ce panneau.",
+    "passkeyAccountNotAuthorized": "Le compte de cette clé d'accès n'a pas accès au panneau.",
     "insecureTitle": "Cette connexion n'est pas chiffrée",
     "insecureDesc": "Les mots de passe envoyés en HTTP simple peuvent être lus et réutilisés. Utilisez HTTPS."
   },

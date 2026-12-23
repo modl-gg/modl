@@ -144,6 +144,8 @@
     "passwordTooLong": "Use no máximo 128 caracteres.",
     "confirmPassword": "Confirmar senha",
     "passwordMismatch": "As senhas não coincidem.",
+    "passkeyNotRecognized": "Esta chave de acesso não está registrada neste painel.",
+    "passkeyAccountNotAuthorized": "A conta desta chave de acesso não tem acesso ao painel.",
     "insecureTitle": "Esta conexão não é criptografada",
     "insecureDesc": "Senhas enviadas por HTTP sem criptografia podem ser lidas e reutilizadas. Use HTTPS."
   },

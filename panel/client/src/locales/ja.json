@@ -144,6 +144,8 @@
     "passwordTooLong": "128文字以内で入力してください。",
     "confirmPassword": "パスワードの確認",
     "passwordMismatch": "パスワードが一致しません。",
+    "passkeyNotRecognized": "このパスキーはこのパネルに登録されていません。",
+    "passkeyAccountNotAuthorized": "このパスキーのアカウントにはパネルへのアクセス権がありません。",
     "insecureTitle": "この接続は暗号化されていません",
     "insecureDesc": "暗号化されていないHTTPで送信したパスワードは盗み見られ、再利用される可能性があります。HTTPSを使用してください。"
   },

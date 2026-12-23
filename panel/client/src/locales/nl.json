@@ -144,6 +144,8 @@
     "passwordTooLong": "Gebruik hoogstens 128 tekens.",
     "confirmPassword": "Wachtwoord bevestigen",
     "passwordMismatch": "De wachtwoorden komen niet overeen.",
+    "passkeyNotRecognized": "Deze passkey is niet geregistreerd in dit paneel.",
+    "passkeyAccountNotAuthorized": "Het account van deze passkey heeft geen toegang tot het paneel.",
     "insecureTitle": "Deze verbinding is niet versleuteld",
     "insecureDesc": "Wachtwoorden die via gewone HTTP worden verstuurd, kunnen worden meegelezen en hergebruikt. Gebruik HTTPS."
   },

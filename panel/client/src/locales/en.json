@@ -144,6 +144,8 @@
     "passwordTooLong": "Use at most 128 characters.",
     "confirmPassword": "Confirm password",
     "passwordMismatch": "The passwords do not match.",
+    "passkeyNotRecognized": "This passkey is not registered on this panel.",
+    "passkeyAccountNotAuthorized": "The account of this passkey has no access to the panel.",
     "insecureTitle": "This connection is not encrypted",
     "insecureDesc": "Passwords sent over plain HTTP can be read and reused. Use HTTPS."
   },

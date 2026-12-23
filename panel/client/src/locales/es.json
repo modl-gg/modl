@@ -144,6 +144,8 @@
     "passwordTooLong": "Usa como máximo 128 caracteres.",
     "confirmPassword": "Confirmar contraseña",
     "passwordMismatch": "Las contraseñas no coinciden.",
+    "passkeyNotRecognized": "Esta clave de acceso no está registrada en este panel.",
+    "passkeyAccountNotAuthorized": "La cuenta de esta clave de acceso no tiene acceso al panel.",
     "insecureTitle": "Esta conexión no está cifrada",
     "insecureDesc": "Las contraseñas enviadas por HTTP sin cifrar se pueden leer y reutilizar. Usa HTTPS."
   },

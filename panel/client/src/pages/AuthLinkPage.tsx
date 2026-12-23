@@ -11,19 +11,10 @@ import { useAuth } from '@/hooks/use-auth';
 import { toSignInChallenge } from '@/hooks/data/sign-in';
 import { useConsumeLoginLink } from '@/hooks/data/account';
 import { useCapturedSearchParam } from '@/hooks/use-search-param';
-import { ApiHttpError } from '@/lib/http-error';
+import { apiErrorCode } from '@/lib/http-error';
+import { loginLinkFailureOf, type LoginLinkFailure } from '@/lib/auth-errors';
 
-type LoginLinkState = 'confirm' | 'signing-in' | 'second-factor' | 'expired' | 'rate-limited' | 'unavailable' | 'session-lost';
-
-const REJECTED_LINK_STATUSES = new Set([400, 401, 404]);
-
-function classifyLoginLinkFailure(error: unknown): LoginLinkState {
-  if (error instanceof ApiHttpError) {
-    if (REJECTED_LINK_STATUSES.has(error.status)) return 'expired';
-    if (error.status === 429) return 'rate-limited';
-  }
-  return 'unavailable';
-}
+type LoginLinkState = 'confirm' | 'signing-in' | 'second-factor' | LoginLinkFailure | 'session-lost';
 
 const FAILURE_COPY: Record<Exclude<LoginLinkState, 'confirm' | 'signing-in' | 'second-factor'>, { title: string; description: string }> = {
   expired: { title: 'pages.authLink.expiredTitle', description: 'pages.authLink.expiredDesc' },
@@ -50,7 +41,7 @@ const AuthLinkPage = () => {
         return;
       }
     } catch (error) {
-      setState(classifyLoginLinkFailure(error));
+      setState(loginLinkFailureOf(apiErrorCode(error)));
       return;
     }
     const signedInUser = await refreshUser().catch(() => null);
