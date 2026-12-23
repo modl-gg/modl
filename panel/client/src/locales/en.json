@@ -624,7 +624,20 @@
       "editLabel": "Edit label",
       "deleteCategoryTitle": "Delete category",
       "deleteCategoryConfirm": "Are you sure you want to delete the category \"{{name}}\" and its quick responses?",
-      "punishmentTypeOption": "{{name}} ({{category}})"
+      "punishmentTypeOption": "{{name}} ({{category}})",
+      "voice": {
+        "title": "Voice reports",
+        "mode": {
+          "label": "Transcribe report voice clips",
+          "off": "Off",
+          "onOpen": "When staff open the report",
+          "auto": "When the report arrives"
+        },
+        "warning": "Voice clips attached to reports are sent to your transcription provider, and their transcripts are kept with the clip. Tell your players, for example in your rules or privacy policy, before you turn this on.",
+        "acknowledge": "My players are told that reported voice chat is transcribed",
+        "analyze": "Analyze voice transcripts",
+        "automatedActions": "Allow automated actions from voice"
+      }
     },
     "webhook": {
       "loadFailed": "Could not load the webhook settings.",
@@ -1186,7 +1199,9 @@
         },
         "transcription": {
           "provider": "Provider",
-          "budget": "Report minutes used today"
+          "budget": "Report minutes used today",
+          "queue": "Tracks waiting for transcription",
+          "coverage": "Tracks transcribed in the last 7 days"
         },
         "voice": {
           "plugins": "Voice chat plugins",
@@ -1820,7 +1835,8 @@
         "typeIneligible": "The suggested punishment type is not enabled for AI suggestions.",
         "playerInvalid": "The reported player is not valid.",
         "notAwaitingConfirmation": "This punishment was already confirmed or has ended."
-      }
+      },
+      "voiceQuoteRemoved": "The quoted voice clip was removed."
     },
     "appeal": {
       "attachedReports": "Attached reports",
@@ -2785,7 +2801,8 @@
       "limit": "You reached the daily limit of watched players.",
       "full": "The watch list is full.",
       "until": "Watched until {{time}}"
-    }
+    },
+    "voiceClips": "Voice clips"
   },
   "punishment": {
     "applied": "Punishment applied",
@@ -3468,6 +3485,19 @@
       "unexempt": "End exemption",
       "purged": "Deleted: {{deleted}}. Rewritten: {{rewritten}}. Kept: {{preserved}}.",
       "purgedPartly": "Deleted: {{deleted}}. Rewritten: {{rewritten}}. Kept: {{preserved}}. Failed: {{failed}}."
+    },
+    "transcript": {
+      "title": "Transcript"
+    },
+    "transcribe": {
+      "title": "Transcribe",
+      "target": "Reported player",
+      "allTracks": "All tracks",
+      "failure": {
+        "limit": "You reached the hourly transcription limit.",
+        "notConfigured": "Transcription is not set up.",
+        "notReady": "This voice clip is not ready yet."
+      }
     }
   },
   "privacy": {

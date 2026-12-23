@@ -8,6 +8,8 @@ const DEFAULT_AI_MODERATION_SETTINGS: AiModerationConfig = {
   enableAIReview: false,
   enableAutomatedActions: false,
   aiPunishmentConfigs: {},
+  voice: { reportTranscription: 'off', analyzeVoiceReports: false, allowAutomatedActionsFromVoice: false },
+  acknowledgeReportTranscription: false,
 };
 
 export function useAiModerationDraft() {
@@ -15,12 +17,14 @@ export function useAiModerationDraft() {
   const { hasPermission } = usePermissions();
   const query = useAiModerationSettings({ enabled: hasPermission(PERMISSIONS.ADMIN_SETTINGS_VIEW) });
   const saveSettings = useSaveAiModerationSettings();
+  const acknowledged = query.data?.readiness.reportTranscriptionAcknowledged ?? false;
 
   const draft = useVersionedSettingsDraft({
     persisted: query.data,
     fallback: DEFAULT_AI_MODERATION_SETTINGS,
     save: saveSettings.mutateAsync,
+    isValid: (value) => value.voice.reportTranscription === 'off' || acknowledged || value.acknowledgeReportTranscription,
     describeRejection: (error) => (isAiPunishmentTypeIneligible(error) ? t('settings.tickets.aiPunishmentTypeIneligible') : null),
   });
-  return { draft, load: query };
+  return { draft, load: query, readiness: query.data?.readiness ?? null };
 }

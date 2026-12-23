@@ -624,7 +624,20 @@
       "editLabel": "Editar etiqueta",
       "deleteCategoryTitle": "Eliminar categoría",
       "deleteCategoryConfirm": "¿Estás seguro de que quieres eliminar la categoría \"{{name}}\" y sus respuestas rápidas?",
-      "punishmentTypeOption": "{{name}} ({{category}})"
+      "punishmentTypeOption": "{{name}} ({{category}})",
+      "voice": {
+        "title": "Reportes de voz",
+        "mode": {
+          "label": "Transcribir los clips de voz de los reportes",
+          "off": "Desactivado",
+          "onOpen": "Cuando el staff abre el reporte",
+          "auto": "Cuando llega el reporte"
+        },
+        "warning": "Los clips de voz adjuntos a los reportes se envían a tu proveedor de transcripción, y sus transcripciones se guardan con el clip. Avisa a tus jugadores, por ejemplo en tus reglas o tu política de privacidad, antes de activarlo.",
+        "acknowledge": "Mis jugadores saben que el chat de voz reportado se transcribe",
+        "analyze": "Analizar transcripciones de voz",
+        "automatedActions": "Permitir acciones automáticas a partir de la voz"
+      }
     },
     "webhook": {
       "loadFailed": "No se pudo cargar la configuración del webhook.",
@@ -1187,7 +1200,9 @@
         },
         "transcription": {
           "provider": "Proveedor",
-          "budget": "Minutos de reportes usados hoy"
+          "budget": "Minutos de reportes usados hoy",
+          "queue": "Pistas en espera de transcripción",
+          "coverage": "Pistas transcritas en los últimos 7 días"
         },
         "voice": {
           "plugins": "Plugins de chat de voz",
@@ -1821,7 +1836,8 @@
         "typeIneligible": "El tipo de sanción sugerido no está habilitado para las sugerencias de IA.",
         "playerInvalid": "El jugador reportado no es válido.",
         "notAwaitingConfirmation": "Esta sanción ya se confirmó o ha terminado."
-      }
+      },
+      "voiceQuoteRemoved": "El clip de voz citado fue eliminado."
     },
     "appeal": {
       "attachedReports": "Reportes adjuntos",
@@ -2793,7 +2809,8 @@
       "limit": "Alcanzaste el límite diario de jugadores vigilados.",
       "full": "La lista de vigilancia está llena.",
       "until": "Vigilado hasta {{time}}"
-    }
+    },
+    "voiceClips": "Clips de voz"
   },
   "punishment": {
     "applied": "Sanción aplicada",
@@ -3476,6 +3493,19 @@
       "unexempt": "Terminar la exclusión",
       "purged": "Eliminados: {{deleted}}. Reescritos: {{rewritten}}. Conservados: {{preserved}}.",
       "purgedPartly": "Eliminados: {{deleted}}. Reescritos: {{rewritten}}. Conservados: {{preserved}}. Fallidos: {{failed}}."
+    },
+    "transcript": {
+      "title": "Transcripción"
+    },
+    "transcribe": {
+      "title": "Transcribir",
+      "target": "Jugador reportado",
+      "allTracks": "Todas las pistas",
+      "failure": {
+        "limit": "Has alcanzado el límite de transcripciones por hora.",
+        "notConfigured": "La transcripción no está configurada.",
+        "notReady": "Este clip de voz aún no está listo."
+      }
     }
   },
   "privacy": {

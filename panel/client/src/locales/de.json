@@ -624,7 +624,20 @@
       "editLabel": "Label bearbeiten",
       "deleteCategoryTitle": "Kategorie löschen",
       "deleteCategoryConfirm": "Bist du sicher, dass du die Kategorie \"{{name}}\" mit ihren Schnellantworten löschen möchtest?",
-      "punishmentTypeOption": "{{name}} ({{category}})"
+      "punishmentTypeOption": "{{name}} ({{category}})",
+      "voice": {
+        "title": "Sprachmeldungen",
+        "mode": {
+          "label": "Sprachclips von Meldungen transkribieren",
+          "off": "Aus",
+          "onOpen": "Wenn das Team die Meldung öffnet",
+          "auto": "Wenn die Meldung eingeht"
+        },
+        "warning": "An Meldungen angehängte Sprachclips werden an deinen Transkriptionsanbieter gesendet, und ihre Transkripte werden mit dem Clip gespeichert. Informiere deine Spieler, zum Beispiel in deinen Regeln oder deiner Datenschutzerklärung, bevor du dies einschaltest.",
+        "acknowledge": "Meine Spieler wissen, dass gemeldeter Sprachchat transkribiert wird",
+        "analyze": "Sprachtranskripte analysieren",
+        "automatedActions": "Automatische Maßnahmen aus Sprache erlauben"
+      }
     },
     "webhook": {
       "loadFailed": "Die Webhook-Einstellungen konnten nicht geladen werden.",
@@ -1186,7 +1199,9 @@
         },
         "transcription": {
           "provider": "Anbieter",
-          "budget": "Heute genutzte Meldungsminuten"
+          "budget": "Heute genutzte Meldungsminuten",
+          "queue": "Spuren in der Transkriptionswarteschlange",
+          "coverage": "In den letzten 7 Tagen transkribierte Spuren"
         },
         "voice": {
           "plugins": "Sprachchat-Plugins",
@@ -1820,7 +1835,8 @@
         "typeIneligible": "Der vorgeschlagene Straftyp ist für KI-Vorschläge nicht aktiviert.",
         "playerInvalid": "Der gemeldete Spieler ist ungültig.",
         "notAwaitingConfirmation": "Diese Strafe wurde bereits bestätigt oder ist beendet."
-      }
+      },
+      "voiceQuoteRemoved": "Der zitierte Sprachclip wurde entfernt."
     },
     "appeal": {
       "attachedReports": "Angehängte Meldungen",
@@ -2785,7 +2801,8 @@
       "limit": "Du hast das Tageslimit für beobachtete Spieler erreicht.",
       "full": "Die Beobachtungsliste ist voll.",
       "until": "Beobachtet bis {{time}}"
-    }
+    },
+    "voiceClips": "Sprachclips"
   },
   "punishment": {
     "applied": "Strafe angewendet",
@@ -3468,6 +3485,19 @@
       "unexempt": "Ausnahme beenden",
       "purged": "Gelöscht: {{deleted}}. Neu geschrieben: {{rewritten}}. Aufbewahrt: {{preserved}}.",
       "purgedPartly": "Gelöscht: {{deleted}}. Neu geschrieben: {{rewritten}}. Aufbewahrt: {{preserved}}. Fehlgeschlagen: {{failed}}."
+    },
+    "transcript": {
+      "title": "Transkript"
+    },
+    "transcribe": {
+      "title": "Transkribieren",
+      "target": "Gemeldeter Spieler",
+      "allTracks": "Alle Spuren",
+      "failure": {
+        "limit": "Du hast das stündliche Transkriptionslimit erreicht.",
+        "notConfigured": "Die Transkription ist nicht eingerichtet.",
+        "notReady": "Dieser Sprachclip ist noch nicht bereit."
+      }
     }
   },
   "privacy": {

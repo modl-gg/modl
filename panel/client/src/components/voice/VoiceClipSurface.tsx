@@ -1,12 +1,13 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Notice } from '@/components/ui/notice';
-import { useVoiceClip, useVoiceClipArchive } from '@/hooks/data/voice-clips';
+import { useVoiceClip, useVoiceClipArchive, useVoiceTranscript } from '@/hooks/data/voice-clips';
 import { VoiceAccessList } from './VoiceAccessList';
-import { VoiceClipPlayer } from './VoiceClipPlayer';
+import { VoiceClipPlayer, type VoiceClipControls } from './VoiceClipPlayer';
 import { VoiceProvenance } from './VoiceProvenance';
+import { VoiceTranscriptList } from './VoiceTranscriptList';
 import { readVoiceArchive, type VoiceArchive } from './voice-archive';
 
 type ParsedArchive = { readonly archive: VoiceArchive } | { readonly failed: true };
@@ -24,14 +25,17 @@ export function ArchiveSpinner() {
   return <div className="flex justify-center py-10"><LoadingSpinner className="h-6 w-6 text-muted-foreground" /></div>;
 }
 
-export function VoiceClipSurface({ clipId }: { readonly clipId: string }) {
+export function VoiceClipSurface({ clipId, startMs }: { readonly clipId: string; readonly startMs: number | null }) {
   const { t } = useTranslation();
   const clip = useVoiceClip(clipId);
   const complete = clip.data?.status === 'complete';
   const file = useVoiceClipArchive(clipId, complete);
+  const transcript = useVoiceTranscript(clipId, complete);
   const parsed = useMemo(() => parseArchive(file.data), [file.data]);
+  const controlsRef = useRef<VoiceClipControls>(null);
   const tracks = clip.data?.tracks;
   const speakerNames = useMemo(() => new Map((tracks ?? []).map((track) => [track.index, track.speakerName])), [tracks]);
+  const targetTrack = tracks?.find((track) => track.role === 'target')?.index ?? null;
 
   if (clip.isPending) return <ArchiveSpinner />;
   if (clip.isError) {
@@ -58,7 +62,21 @@ export function VoiceClipSurface({ clipId }: { readonly clipId: string }) {
       )}
       {parsed !== null && ('failed' in parsed
         ? <Notice variant="error">{t('voiceClip.failure.unreadable')}</Notice>
-        : <VoiceClipPlayer archive={parsed.archive} durationMs={parsed.archive.manifest.durationMs} speakerNames={speakerNames} />)}
+        : (
+          <VoiceClipPlayer
+            archive={parsed.archive}
+            durationMs={parsed.archive.manifest.durationMs}
+            speakerNames={speakerNames}
+            startMs={startMs ?? undefined}
+            controls={controlsRef}
+          />
+        ))}
+      <VoiceTranscriptList
+        lines={transcript.data?.lines ?? []}
+        speakerNames={speakerNames}
+        targetTrack={targetTrack}
+        onSeek={(timeMs) => { controlsRef.current?.seek(timeMs); }}
+      />
       <VoiceProvenance clip={details} />
       <VoiceAccessList entries={details.access} />
     </div>

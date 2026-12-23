@@ -13,6 +13,9 @@ import {
   type PanelTicketChatLine,
 } from '@/hooks/data/tickets';
 import { useConfirmAutomatedPunishment, usePunishmentById } from '@/hooks/data/punishments';
+import { useVoiceClip, useVoiceTranscript } from '@/hooks/data/voice-clips';
+import { useOpenVoiceClip } from '@/components/voice/use-voice-dialog';
+import { formatClipTime } from '@/components/voice/voice-lanes';
 import { apiErrorCode, describeError } from '@/lib/http-error';
 import { formatDateWithTime } from '@/utils/date-utils';
 
@@ -35,9 +38,15 @@ interface TicketAiAnalysisProps {
 }
 
 type ChatQuote = Extract<PanelTicketAiQuote, { kind: 'chat' }>;
+type VoiceQuote = Extract<PanelTicketAiQuote, { kind: 'voice' }>;
 
-function isChatQuote(quote: PanelTicketAiQuote): quote is ChatQuote {
-  return quote.kind === 'chat';
+function quoteKey(quote: PanelTicketAiQuote): string {
+  switch (quote.kind) {
+    case 'chat':
+      return `chat:${String(quote.lineIndex)}`;
+    case 'voice':
+      return `voice:${quote.clipId}:${String(quote.trackIndex)}:${String(quote.segmentIndex)}`;
+  }
 }
 
 function aiStatusKey(analysis: PanelTicketAiAnalysis): string {
@@ -80,14 +89,50 @@ function ChatQuoteLine({ quote, line }: { quote: ChatQuote; line: PanelTicketCha
   );
 }
 
+function VoiceQuoteLine({ quote }: { quote: VoiceQuote }) {
+  const { t } = useTranslation();
+  const openVoiceClip = useOpenVoiceClip();
+  const clip = useVoiceClip(quote.clipId);
+  const transcript = useVoiceTranscript(quote.clipId, clip.data?.status === 'complete');
+  if (clip.isPending || (clip.data?.status === 'complete' && transcript.isPending)) return null;
+  const line = transcript.data?.lines.find((entry) => entry.trackIndex === quote.trackIndex && entry.segmentIndex === quote.segmentIndex);
+  if (line === undefined) {
+    return (
+      <blockquote className="border-l-2 pl-3 text-sm italic text-muted-foreground" data-testid="ai-quote-removed">
+        {t('ticket.ai.voiceQuoteRemoved')}
+      </blockquote>
+    );
+  }
+  const speaker = clip.data?.tracks.find((track) => track.index === quote.trackIndex)?.speakerName ?? t('common.unknown');
+  return (
+    <blockquote className="border-l-2 pl-3 text-sm text-muted-foreground wrap-anywhere" data-testid="ai-quote">
+      <button type="button" className="text-left hover:text-foreground" onClick={() => { openVoiceClip(quote.clipId, line.startMs); }}>
+        <span className="mr-2 font-mono text-xs tabular-nums">{formatClipTime(line.startMs)}</span>
+        <span className="font-semibold">{speaker}: </span>
+        {line.text}
+      </button>
+    </blockquote>
+  );
+}
+
+function AiQuote({ quote, chatMessages, canListen }: { quote: PanelTicketAiQuote; chatMessages: readonly PanelTicketChatLine[]; canListen: boolean }) {
+  switch (quote.kind) {
+    case 'chat':
+      return <ChatQuoteLine quote={quote} line={chatMessages[quote.lineIndex]} />;
+    case 'voice':
+      return canListen ? <VoiceQuoteLine quote={quote} /> : null;
+  }
+}
+
 function AiVerdict({ analysis, chatMessages }: { analysis: PanelTicketAiAnalysis; chatMessages: readonly PanelTicketChatLine[] }) {
   const { t } = useTranslation();
-  const chatQuotes = analysis.quotes.filter(isChatQuote);
+  const { hasPermission } = usePermissions();
+  const canListen = hasPermission(PERMISSIONS.VOICE_LISTEN);
   return (
     <div className="space-y-2">
       <p className="text-sm">{analysis.analysis}</p>
-      {chatQuotes.map((quote) => (
-        <ChatQuoteLine key={quote.lineIndex} quote={quote} line={chatMessages[quote.lineIndex]} />
+      {analysis.quotes.map((quote) => (
+        <AiQuote key={quoteKey(quote)} quote={quote} chatMessages={chatMessages} canListen={canListen} />
       ))}
       {analysis.unverified && (
         <p className="text-sm text-amber-600 dark:text-amber-400" data-testid="ai-unverified">{t('ticket.ai.unverified')}</p>

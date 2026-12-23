@@ -624,7 +624,20 @@
       "editLabel": "Label bewerken",
       "deleteCategoryTitle": "Categorie verwijderen",
       "deleteCategoryConfirm": "Weet je zeker dat je de categorie \"{{name}}\" en de snelle antwoorden erin wilt verwijderen?",
-      "punishmentTypeOption": "{{name}} ({{category}})"
+      "punishmentTypeOption": "{{name}} ({{category}})",
+      "voice": {
+        "title": "Spraakmeldingen",
+        "mode": {
+          "label": "Spraakclips van meldingen transcriberen",
+          "off": "Uit",
+          "onOpen": "Wanneer het team de melding opent",
+          "auto": "Wanneer de melding binnenkomt"
+        },
+        "warning": "Spraakclips bij meldingen worden naar je transcriptieprovider gestuurd, en hun transcripten worden bij de clip bewaard. Laat het je spelers weten, bijvoorbeeld in je regels of privacybeleid, voordat je dit inschakelt.",
+        "acknowledge": "Mijn spelers weten dat gemelde spraakchat wordt getranscribeerd",
+        "analyze": "Spraaktranscripten analyseren",
+        "automatedActions": "Automatische acties op basis van spraak toestaan"
+      }
     },
     "webhook": {
       "loadFailed": "De webhookinstellingen konden niet worden geladen.",
@@ -1186,7 +1199,9 @@
         },
         "transcription": {
           "provider": "Aanbieder",
-          "budget": "Meldingsminuten vandaag gebruikt"
+          "budget": "Meldingsminuten vandaag gebruikt",
+          "queue": "Sporen die wachten op transcriptie",
+          "coverage": "Sporen getranscribeerd in de afgelopen 7 dagen"
         },
         "voice": {
           "plugins": "Spraakchat-plugins",
@@ -1820,7 +1835,8 @@
         "typeIneligible": "Het voorgestelde straftype is niet ingeschakeld voor AI-voorstellen.",
         "playerInvalid": "De gerapporteerde speler is ongeldig.",
         "notAwaitingConfirmation": "Deze straf is al bevestigd of is beëindigd."
-      }
+      },
+      "voiceQuoteRemoved": "De geciteerde spraakclip is verwijderd."
     },
     "appeal": {
       "attachedReports": "Bijgevoegde meldingen",
@@ -2785,7 +2801,8 @@
       "limit": "Je hebt de daglimiet voor gevolgde spelers bereikt.",
       "full": "De volglijst is vol.",
       "until": "Gevolgd tot {{time}}"
-    }
+    },
+    "voiceClips": "Spraakclips"
   },
   "punishment": {
     "applied": "Straf toegepast",
@@ -3468,6 +3485,19 @@
       "unexempt": "Uitzondering beëindigen",
       "purged": "Verwijderd: {{deleted}}. Herschreven: {{rewritten}}. Bewaard: {{preserved}}.",
       "purgedPartly": "Verwijderd: {{deleted}}. Herschreven: {{rewritten}}. Bewaard: {{preserved}}. Mislukt: {{failed}}."
+    },
+    "transcript": {
+      "title": "Transcript"
+    },
+    "transcribe": {
+      "title": "Transcriberen",
+      "target": "Gemelde speler",
+      "allTracks": "Alle sporen",
+      "failure": {
+        "limit": "Je hebt de transcriptielimiet per uur bereikt.",
+        "notConfigured": "Transcriptie is niet ingesteld.",
+        "notReady": "Deze spraakclip is nog niet klaar."
+      }
     }
   },
   "privacy": {

@@ -624,7 +624,20 @@
       "editLabel": "Modifier l'étiquette",
       "deleteCategoryTitle": "Supprimer la catégorie",
       "deleteCategoryConfirm": "Êtes-vous sûr de vouloir supprimer la catégorie \"{{name}}\" et ses réponses rapides ?",
-      "punishmentTypeOption": "{{name}} ({{category}})"
+      "punishmentTypeOption": "{{name}} ({{category}})",
+      "voice": {
+        "title": "Signalements vocaux",
+        "mode": {
+          "label": "Transcrire les clips vocaux des signalements",
+          "off": "Désactivé",
+          "onOpen": "Quand le staff ouvre le signalement",
+          "auto": "À l’arrivée du signalement"
+        },
+        "warning": "Les clips vocaux joints aux signalements sont envoyés à votre fournisseur de transcription, et leurs transcriptions sont conservées avec le clip. Prévenez vos joueurs, par exemple dans vos règles ou votre politique de confidentialité, avant d’activer cette option.",
+        "acknowledge": "Mes joueurs savent que le chat vocal signalé est transcrit",
+        "analyze": "Analyser les transcriptions vocales",
+        "automatedActions": "Autoriser les actions automatiques à partir de la voix"
+      }
     },
     "webhook": {
       "loadFailed": "Impossible de charger les paramètres du webhook.",
@@ -1187,7 +1200,9 @@
         },
         "transcription": {
           "provider": "Fournisseur",
-          "budget": "Minutes de signalements utilisées aujourd'hui"
+          "budget": "Minutes de signalements utilisées aujourd'hui",
+          "queue": "Pistes en attente de transcription",
+          "coverage": "Pistes transcrites ces 7 derniers jours"
         },
         "voice": {
           "plugins": "Plugins de chat vocal",
@@ -1821,7 +1836,8 @@
         "typeIneligible": "Le type de sanction suggéré n'est pas activé pour les suggestions de l'IA.",
         "playerInvalid": "Le joueur signalé n'est pas valide.",
         "notAwaitingConfirmation": "Cette sanction a déjà été confirmée ou est terminée."
-      }
+      },
+      "voiceQuoteRemoved": "Le clip vocal cité a été supprimé."
     },
     "appeal": {
       "attachedReports": "Signalements joints",
@@ -2793,7 +2809,8 @@
       "limit": "Vous avez atteint la limite quotidienne de joueurs surveillés.",
       "full": "La liste de surveillance est pleine.",
       "until": "Surveillé jusqu’au {{time}}"
-    }
+    },
+    "voiceClips": "Clips vocaux"
   },
   "punishment": {
     "applied": "Sanction appliquée",
@@ -3476,6 +3493,19 @@
       "unexempt": "Mettre fin à l'exclusion",
       "purged": "Supprimés : {{deleted}}. Réécrits : {{rewritten}}. Conservés : {{preserved}}.",
       "purgedPartly": "Supprimés : {{deleted}}. Réécrits : {{rewritten}}. Conservés : {{preserved}}. Échecs : {{failed}}."
+    },
+    "transcript": {
+      "title": "Transcription"
+    },
+    "transcribe": {
+      "title": "Transcrire",
+      "target": "Joueur signalé",
+      "allTracks": "Toutes les pistes",
+      "failure": {
+        "limit": "Vous avez atteint la limite horaire de transcriptions.",
+        "notConfigured": "La transcription n’est pas configurée.",
+        "notReady": "Ce clip vocal n’est pas encore prêt."
+      }
     }
   },
   "privacy": {

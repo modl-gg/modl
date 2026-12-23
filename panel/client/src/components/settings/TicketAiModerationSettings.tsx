@@ -8,11 +8,14 @@ import { GroupRow, GroupRows } from '@/components/ui/group-list';
 import { IconAction } from '@/components/ui/icon-action';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Notice } from '@/components/ui/notice';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { PunishmentType } from '@proto/modl/v1/settings_pb.ts';
+import { REPORT_TRANSCRIPTION_MODES, type AiModerationConfig, type AiVoiceReadiness, type ReportTranscriptionModeId } from '@/hooks/data/settings';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { AiProviderSettings } from './ai/AiProviderSettings';
@@ -34,9 +37,9 @@ const NO_PUNISHMENT_TYPES: PunishmentType[] = [];
 
 const TicketAiModerationSettings = () => {
   const { t } = useTranslation();
-  const { canLoadSettingsData } = usePermissions();
+  const { canLoadSettingsData, isSuperAdmin } = usePermissions();
   const { data: punishmentTypes = NO_PUNISHMENT_TYPES } = usePunishmentTypes({ enabled: canLoadSettingsData('punishmentTypes') });
-  const { draft, load } = useAiModerationDraft();
+  const { draft, load, readiness } = useAiModerationDraft();
   const { data: aiStatus } = useAiStatus(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editedConfig, setEditedConfig] = useState<AIPunishmentConfig | null>(null);
@@ -139,6 +142,14 @@ const TicketAiModerationSettings = () => {
             </>
           )}
         </SettingsSection>
+        {readiness !== null && (
+          <VoiceReportsSection
+            value={aiModerationSettings}
+            readiness={readiness}
+            editable={canModify && isSuperAdmin}
+            onChange={setAiModerationSettings}
+          />
+        )}
       </SettingsLoadGate>
 
       {isAddDialogOpen && (
@@ -181,6 +192,96 @@ const TicketAiModerationSettings = () => {
         />
       )}
     </SettingsSections>
+  );
+};
+
+const TRANSCRIPTION_MODE_KEYS: Readonly<Record<ReportTranscriptionModeId, string>> = {
+  off: 'settings.tickets.voice.mode.off',
+  onOpen: 'settings.tickets.voice.mode.onOpen',
+  auto: 'settings.tickets.voice.mode.auto',
+};
+
+interface VoiceReportsSectionProps {
+  readonly value: AiModerationConfig;
+  readonly readiness: AiVoiceReadiness;
+  readonly editable: boolean;
+  readonly onChange: (update: (previous: AiModerationConfig) => AiModerationConfig) => void;
+}
+
+const VoiceReportsSection = ({ value, readiness, editable, onChange }: VoiceReportsSectionProps) => {
+  const { t } = useTranslation();
+  const { voice } = value;
+  const transcribing = voice.reportTranscription !== 'off';
+  const changeVoice = (change: Partial<AiModerationConfig['voice']>) => {
+    onChange((previous) => ({ ...previous, voice: { ...previous.voice, ...change } }));
+  };
+  return (
+    <SettingsSection title={t('settings.tickets.voice.title')}>
+      <Field label={t('settings.tickets.voice.mode.label')}>
+        {(control) => (
+          <Select
+            value={voice.reportTranscription}
+            disabled={!editable || (!readiness.transcriptionReady && !transcribing)}
+            onValueChange={(chosen) => {
+              const mode = REPORT_TRANSCRIPTION_MODES.find((candidate) => candidate === chosen);
+              if (mode === undefined) return;
+              changeVoice(mode === 'off'
+                ? { reportTranscription: mode, analyzeVoiceReports: false, allowAutomatedActionsFromVoice: false }
+                : { reportTranscription: mode });
+            }}
+          >
+            <SelectTrigger {...control} className="w-full max-w-xs" data-testid="ai-voice-transcription-mode">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {REPORT_TRANSCRIPTION_MODES.map((mode) => (
+                <SelectItem key={mode} value={mode}>{t(TRANSCRIPTION_MODE_KEYS[mode])}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </Field>
+      {transcribing && !readiness.reportTranscriptionAcknowledged && (
+        <Notice variant="warning">
+          <div className="space-y-2">
+            <p>{t('settings.tickets.voice.warning')}</p>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="ai-voice-acknowledge"
+                checked={value.acknowledgeReportTranscription}
+                disabled={!editable}
+                onCheckedChange={(checked) => { onChange((previous) => ({ ...previous, acknowledgeReportTranscription: checked === true })); }}
+              />
+              <Label htmlFor="ai-voice-acknowledge">{t('settings.tickets.voice.acknowledge')}</Label>
+            </div>
+          </div>
+        </Notice>
+      )}
+      {transcribing && value.enableAIReview && (
+        <div className="flex items-center justify-between gap-4">
+          <Label htmlFor="ai-voice-analysis">{t('settings.tickets.voice.analyze')}</Label>
+          <Switch
+            id="ai-voice-analysis"
+            checked={voice.analyzeVoiceReports}
+            disabled={!editable || (!readiness.voiceAnalysisReady && !voice.analyzeVoiceReports)}
+            onCheckedChange={(checked) => {
+              changeVoice(checked ? { analyzeVoiceReports: true } : { analyzeVoiceReports: false, allowAutomatedActionsFromVoice: false });
+            }}
+          />
+        </div>
+      )}
+      {transcribing && value.enableAIReview && voice.analyzeVoiceReports && value.enableAutomatedActions && (
+        <div className="flex items-center justify-between gap-4">
+          <Label htmlFor="ai-voice-actions">{t('settings.tickets.voice.automatedActions')}</Label>
+          <Switch
+            id="ai-voice-actions"
+            checked={voice.allowAutomatedActionsFromVoice}
+            disabled={!editable || (!readiness.voiceActionsSupported && !voice.allowAutomatedActionsFromVoice)}
+            onCheckedChange={(checked) => { changeVoice({ allowAutomatedActionsFromVoice: checked }); }}
+          />
+        </div>
+      )}
+    </SettingsSection>
   );
 };
 

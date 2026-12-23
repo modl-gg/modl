@@ -40,6 +40,7 @@ import {
   PlayerTicketsResponseSchema,
   type PlayerTicketItem,
   type TicketMedia,
+  TicketsMediaResponseSchema,
 } from '@proto/modl/v1/ticket_panel_pb.ts';
 import { MediaKind } from '@proto/modl/v1/media_pb.ts';
 import { AISuggestionActionResponseSchema, ApplyAIPunishmentRequestSchema } from '@proto/modl/v1/settings_pb.ts';
@@ -439,6 +440,23 @@ function mapTicketMedia(media: readonly TicketMedia[]): PanelTicketMedia[] {
       trackCount: entry.trackCount,
       capturedAt: timestampToIso(entry.capturedAt) ?? null,
     }];
+  });
+}
+
+const TICKETS_MEDIA_PATH = `${PANEL_TICKETS_PATH}/media`;
+
+export function useTicketsMedia(ticketIds: readonly string[], { enabled = true }: QueryGate = {}) {
+  const ids = [...new Set(ticketIds)].sort();
+  return useQuery({
+    queryKey: [...PANEL_TICKETS_QUERY_ROOT, 'media', ids] as const,
+    queryFn: async (): Promise<PanelTicketMedia[]> => {
+      const params = new URLSearchParams();
+      ids.forEach((id) => { params.append('ids', id); });
+      const response = await protoFetch(TicketsMediaResponseSchema, `${TICKETS_MEDIA_PATH}?${params.toString()}`);
+      return ids.flatMap((id) => mapTicketMedia(response.byTicket[id]?.media ?? []));
+    },
+    enabled: enabled && ids.length > 0,
+    refetchOnWindowFocus: false,
   });
 }
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { readSearchParam } from '@/hooks/use-search-param';
-import { withMediaParam, withoutMediaParam } from '@/lib/media-search-param';
+import { mediaPositionOf, withMediaParam, withoutMediaParam } from '@/lib/media-search-param';
 
 const OPENED_IN_PANEL = 'modlMediaDialog';
 
@@ -13,12 +13,13 @@ function openedInPanel(state: unknown): boolean {
   return typeof state === 'object' && state !== null && OPENED_IN_PANEL in state;
 }
 
-export function useOpenMedia(param: string): (mediaId: string) => void {
+export function useOpenMedia(param: string): (mediaId: string, atMs?: number) => void {
   const [location, navigate] = useLocation();
   const search = useSearch();
-  return useCallback((mediaId: string) => {
-    if (readSearchParam(search, param) === mediaId) return;
-    navigate(pathWithSearch(location, withMediaParam(search, param, mediaId)), { state: { [OPENED_IN_PANEL]: true } });
+  return useCallback((mediaId: string, atMs?: number) => {
+    const next = withMediaParam(search, param, mediaId, atMs);
+    if (readSearchParam(search, param) === mediaId && new URLSearchParams(search).toString() === next) return;
+    navigate(pathWithSearch(location, next), { state: { [OPENED_IN_PANEL]: true } });
   }, [location, navigate, param, search]);
 }
 
@@ -26,6 +27,7 @@ export interface MediaDialogParam {
   readonly mediaId: string;
   readonly close: () => void;
   readonly panelLink: string;
+  readonly atMs: number | null;
 }
 
 export function useMediaDialogParam(param: string): MediaDialogParam {
@@ -46,5 +48,5 @@ export function useMediaDialogParam(param: string): MediaDialogParam {
     navigate(pathWithSearch(location, withoutMediaParam(search, param)), { replace: true });
   };
   const panelLink = `${window.location.origin}${pathWithSearch(location, withMediaParam(withoutMediaParam(search, param), param, mediaId))}`;
-  return { mediaId, close, panelLink };
+  return { mediaId, close, panelLink, atMs: mediaPositionOf(search, param) };
 }

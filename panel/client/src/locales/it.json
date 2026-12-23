@@ -624,7 +624,20 @@
       "editLabel": "Modifica etichetta",
       "deleteCategoryTitle": "Elimina categoria",
       "deleteCategoryConfirm": "Sei sicuro di voler eliminare la categoria \"{{name}}\" e le sue risposte rapide?",
-      "punishmentTypeOption": "{{name}} ({{category}})"
+      "punishmentTypeOption": "{{name}} ({{category}})",
+      "voice": {
+        "title": "Segnalazioni vocali",
+        "mode": {
+          "label": "Trascrivi le clip vocali delle segnalazioni",
+          "off": "Disattivato",
+          "onOpen": "Quando lo staff apre la segnalazione",
+          "auto": "All’arrivo della segnalazione"
+        },
+        "warning": "Le clip vocali allegate alle segnalazioni vengono inviate al tuo fornitore di trascrizione, e le loro trascrizioni vengono conservate con la clip. Informa i tuoi giocatori, ad esempio nelle regole o nell’informativa sulla privacy, prima di attivarlo.",
+        "acknowledge": "I miei giocatori sanno che la chat vocale segnalata viene trascritta",
+        "analyze": "Analizza le trascrizioni vocali",
+        "automatedActions": "Consenti azioni automatiche dalla voce"
+      }
     },
     "webhook": {
       "loadFailed": "Impossibile caricare le impostazioni del webhook.",
@@ -1187,7 +1200,9 @@
         },
         "transcription": {
           "provider": "Provider",
-          "budget": "Minuti di segnalazione usati oggi"
+          "budget": "Minuti di segnalazione usati oggi",
+          "queue": "Tracce in attesa di trascrizione",
+          "coverage": "Tracce trascritte negli ultimi 7 giorni"
         },
         "voice": {
           "plugins": "Plugin di chat vocale",
@@ -1821,7 +1836,8 @@
         "typeIneligible": "Il tipo di sanzione suggerito non è abilitato per i suggerimenti IA.",
         "playerInvalid": "Il giocatore segnalato non è valido.",
         "notAwaitingConfirmation": "Questa sanzione è già stata confermata o è terminata."
-      }
+      },
+      "voiceQuoteRemoved": "La clip vocale citata è stata rimossa."
     },
     "appeal": {
       "attachedReports": "Segnalazioni allegate",
@@ -2793,7 +2809,8 @@
       "limit": "Hai raggiunto il limite giornaliero di giocatori osservati.",
       "full": "L’elenco dei giocatori osservati è pieno.",
       "until": "Osservato fino al {{time}}"
-    }
+    },
+    "voiceClips": "Clip vocali"
   },
   "punishment": {
     "applied": "Punizione applicata",
@@ -3476,6 +3493,19 @@
       "unexempt": "Termina l'esclusione",
       "purged": "Eliminate: {{deleted}}. Riscritte: {{rewritten}}. Conservate: {{preserved}}.",
       "purgedPartly": "Eliminate: {{deleted}}. Riscritte: {{rewritten}}. Conservate: {{preserved}}. Non riuscite: {{failed}}."
+    },
+    "transcript": {
+      "title": "Trascrizione"
+    },
+    "transcribe": {
+      "title": "Trascrivi",
+      "target": "Giocatore segnalato",
+      "allTracks": "Tutte le tracce",
+      "failure": {
+        "limit": "Hai raggiunto il limite orario di trascrizioni.",
+        "notConfigured": "La trascrizione non è configurata.",
+        "notReady": "Questa clip vocale non è ancora pronta."
+      }
     }
   },
   "privacy": {

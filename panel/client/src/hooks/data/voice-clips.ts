@@ -3,6 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MediaAccessKind, type MediaAccessEntry } from '@proto/modl/v1/media_panel_pb.ts';
 import { VoiceCaptureReason, VoicePluginKind, VoiceTrackRole } from '@proto/modl/v1/voice_pb.ts';
 import {
+  TranscribeVoiceClipRequestSchema,
+  TranscriptStatus,
+  VoiceTranscriptResponseSchema,
+  type VoiceTranscriptResponse,
+  type VoiceTranscriptSegment,
+} from '@proto/modl/v1/transcription_pb.ts';
+import {
   DeleteVoiceClipRequestSchema,
   PreserveVoiceClipRequestSchema,
   SharedVoiceClipResponseSchema,
@@ -23,6 +30,7 @@ export type VoiceTrackRoleId = 'target' | 'reporter' | 'context';
 export type VoiceClipStatusId = MediaStatusId;
 export type VoiceReasonId = 'report' | 'staff' | 'liveFlag';
 export type MediaAccessKindId = 'play' | 'download' | 'transcript';
+export type TranscriptStatusId = 'notRequested' | 'queued' | 'running' | 'done' | 'failed' | 'skipped';
 
 export interface VoiceTrackInfo {
   readonly index: number;
@@ -30,6 +38,29 @@ export interface VoiceTrackInfo {
   readonly speakerName: string;
   readonly role: VoiceTrackRoleId;
   readonly speechMs: number;
+  readonly transcript: TranscriptStatusId;
+}
+
+export interface VoiceTranscriptLine {
+  readonly trackIndex: number;
+  readonly segmentIndex: number;
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly text: string;
+  readonly faint: boolean;
+}
+
+export interface VoiceTranscriptTrackInfo {
+  readonly trackIndex: number;
+  readonly status: TranscriptStatusId;
+  readonly providerName: string;
+  readonly model: string;
+}
+
+export interface VoiceClipTranscript {
+  readonly tracks: readonly VoiceTranscriptTrackInfo[];
+  readonly lines: readonly VoiceTranscriptLine[];
+  readonly transcriptionAvailable: boolean;
 }
 
 export interface VoiceAccessEntry {
@@ -70,6 +101,7 @@ export interface SharedVoiceClip {
   readonly createdAt: number | null;
   readonly durationMs: number;
   readonly fileUrl: string;
+  readonly transcript: readonly VoiceTranscriptLine[];
 }
 
 const PANEL_VOICE_CLIPS_PATH = '/v1/panel/voice-clips';
@@ -98,6 +130,18 @@ const ACCESS_KINDS: Readonly<Record<MediaAccessKind, MediaAccessKindId>> = {
   [MediaAccessKind.TRANSCRIPT]: 'transcript',
 };
 
+const TRANSCRIPT_STATUSES: Readonly<Record<TranscriptStatus, TranscriptStatusId>> = {
+  [TranscriptStatus.UNSPECIFIED]: 'notRequested',
+  [TranscriptStatus.NOT_REQUESTED]: 'notRequested',
+  [TranscriptStatus.QUEUED]: 'queued',
+  [TranscriptStatus.RUNNING]: 'running',
+  [TranscriptStatus.DONE]: 'done',
+  [TranscriptStatus.FAILED]: 'failed',
+  [TranscriptStatus.SKIPPED]: 'skipped',
+};
+
+const TRANSCRIPT_POLL_MS = 5_000;
+
 const PLUGIN_NAMES: Readonly<Record<VoicePluginKind, string>> = {
   [VoicePluginKind.UNSPECIFIED]: '',
   [VoicePluginKind.SIMPLE_VOICE_CHAT]: 'Simple Voice Chat',
@@ -105,7 +149,14 @@ const PLUGIN_NAMES: Readonly<Record<VoicePluginKind, string>> = {
 };
 
 function trackOf(track: VoiceTrackSummary): VoiceTrackInfo {
-  return { index: track.index, speakerUuid: track.speakerUuid, speakerName: track.speakerName, role: ROLES[track.role], speechMs: track.speechMs };
+  return {
+    index: track.index,
+    speakerUuid: track.speakerUuid,
+    speakerName: track.speakerName,
+    role: ROLES[track.role],
+    speechMs: track.speechMs,
+    transcript: TRANSCRIPT_STATUSES[track.transcript],
+  };
 }
 
 function accessOf(entry: MediaAccessEntry): VoiceAccessEntry {
@@ -146,6 +197,73 @@ function clipOf(clip: VoiceClipResponse): VoiceClip {
 
 function clipPath(clipId: string): string {
   return `${PANEL_VOICE_CLIPS_PATH}/${encodeURIComponent(clipId)}`;
+}
+
+function linesOf(segments: readonly VoiceTranscriptSegment[]): VoiceTranscriptLine[] {
+  return segments
+    .map((segment) => ({
+      trackIndex: segment.trackIndex,
+      segmentIndex: segment.segmentIndex,
+      startMs: segment.startMs,
+      endMs: segment.endMs,
+      text: segment.text,
+      faint: segment.lowConfidence || segment.modelTranscript,
+    }))
+    .sort((left, right) => left.startMs - right.startMs || left.trackIndex - right.trackIndex || left.segmentIndex - right.segmentIndex);
+}
+
+function transcriptOf(response: VoiceTranscriptResponse): VoiceClipTranscript {
+  return {
+    tracks: response.tracks.map((track) => ({
+      trackIndex: track.trackIndex,
+      status: TRANSCRIPT_STATUSES[track.status],
+      providerName: track.providerName,
+      model: track.model,
+    })),
+    lines: linesOf(response.segments),
+    transcriptionAvailable: response.transcriptionAvailable,
+  };
+}
+
+function transcriptPending(transcript: VoiceClipTranscript | null | undefined): boolean {
+  return transcript?.tracks.some((track) => track.status === 'queued' || track.status === 'running') ?? false;
+}
+
+export function voiceTranscriptQueryKey(clipId: string) {
+  return [PANEL_VOICE_CLIPS_PATH, clipId, 'transcript'] as const;
+}
+
+export function useVoiceTranscript(clipId: string, enabled = true) {
+  return useQuery({
+    queryKey: voiceTranscriptQueryKey(clipId),
+    queryFn: async (): Promise<VoiceClipTranscript | null> => {
+      const response = await protoFetchOrNull(VoiceTranscriptResponseSchema, `${clipPath(clipId)}/transcript`);
+      return response === null ? null : transcriptOf(response);
+    },
+    enabled: enabled && clipId !== '',
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchInterval: (query) => (transcriptPending(query.state.data) ? TRANSCRIPT_POLL_MS : false),
+  });
+}
+
+export function useTranscribeVoiceClip(clipId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (allTracks: boolean) => transcriptOf(await protoSend(
+      'POST',
+      `${clipPath(clipId)}/transcribe`,
+      TranscribeVoiceClipRequestSchema,
+      create(TranscribeVoiceClipRequestSchema, { allTracks }),
+      VoiceTranscriptResponseSchema,
+    )),
+    onSuccess: (transcript) => {
+      queryClient.setQueryData(voiceTranscriptQueryKey(clipId), transcript);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: voiceClipQueryKey(clipId), exact: true });
+    },
+  });
 }
 
 export function voiceClipQueryKey(clipId: string) {
@@ -208,6 +326,7 @@ export function useSharedVoiceClip(token: string) {
         createdAt: epochOf(shared.createdAt),
         durationMs: shared.durationMs,
         fileUrl: shared.fileUrl,
+        transcript: linesOf(shared.transcript),
       };
     },
     retry: false,

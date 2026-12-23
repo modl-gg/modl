@@ -624,7 +624,20 @@
       "editLabel": "Editar etiqueta",
       "deleteCategoryTitle": "Excluir categoria",
       "deleteCategoryConfirm": "Tem certeza de que deseja excluir a categoria \"{{name}}\" e suas respostas rápidas?",
-      "punishmentTypeOption": "{{name}} ({{category}})"
+      "punishmentTypeOption": "{{name}} ({{category}})",
+      "voice": {
+        "title": "Denúncias de voz",
+        "mode": {
+          "label": "Transcrever os clipes de voz das denúncias",
+          "off": "Desligado",
+          "onOpen": "Quando a equipe abre a denúncia",
+          "auto": "Quando a denúncia chega"
+        },
+        "warning": "Os clipes de voz anexados às denúncias são enviados ao seu provedor de transcrição, e as transcrições ficam guardadas com o clipe. Avise seus jogadores, por exemplo nas regras ou na política de privacidade, antes de ativar.",
+        "acknowledge": "Meus jogadores sabem que o chat de voz denunciado é transcrito",
+        "analyze": "Analisar transcrições de voz",
+        "automatedActions": "Permitir ações automáticas a partir da voz"
+      }
     },
     "webhook": {
       "loadFailed": "Não foi possível carregar as configurações do webhook.",
@@ -1187,7 +1200,9 @@
         },
         "transcription": {
           "provider": "Provedor",
-          "budget": "Minutos de denúncias usados hoje"
+          "budget": "Minutos de denúncias usados hoje",
+          "queue": "Faixas aguardando transcrição",
+          "coverage": "Faixas transcritas nos últimos 7 dias"
         },
         "voice": {
           "plugins": "Plugins de chat de voz",
@@ -1821,7 +1836,8 @@
         "typeIneligible": "O tipo de punição sugerido não está ativado para sugestões da IA.",
         "playerInvalid": "O jogador denunciado não é válido.",
         "notAwaitingConfirmation": "Esta punição já foi confirmada ou terminou."
-      }
+      },
+      "voiceQuoteRemoved": "O clipe de voz citado foi removido."
     },
     "appeal": {
       "attachedReports": "Denúncias anexadas",
@@ -2793,7 +2809,8 @@
       "limit": "Você atingiu o limite diário de jogadores observados.",
       "full": "A lista de observação está cheia.",
       "until": "Observado até {{time}}"
-    }
+    },
+    "voiceClips": "Clipes de voz"
   },
   "punishment": {
     "applied": "Punição aplicada",
@@ -3476,6 +3493,19 @@
       "unexempt": "Encerrar isenção",
       "purged": "Excluídos: {{deleted}}. Reescritos: {{rewritten}}. Mantidos: {{preserved}}.",
       "purgedPartly": "Excluídos: {{deleted}}. Reescritos: {{rewritten}}. Mantidos: {{preserved}}. Com falha: {{failed}}."
+    },
+    "transcript": {
+      "title": "Transcrição"
+    },
+    "transcribe": {
+      "title": "Transcrever",
+      "target": "Jogador denunciado",
+      "allTracks": "Todas as faixas",
+      "failure": {
+        "limit": "Você atingiu o limite de transcrições por hora.",
+        "notConfigured": "A transcrição não está configurada.",
+        "notReady": "Este clipe de voz ainda não está pronto."
+      }
     }
   },
   "privacy": {
