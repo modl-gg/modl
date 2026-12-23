@@ -1,13 +1,12 @@
 package gg.modl.minecraft.replay.recording;
 
 import com.google.protobuf.CodedOutputStream;
+import gg.modl.minecraft.replay.format.ReplayFileScan;
 import gg.modl.minecraft.replay.format.ReplayFileWriter;
 import gg.modl.minecraft.replay.format.ReplayFormatException;
 import gg.modl.minecraft.replay.format.ReplayLimits;
 import gg.modl.minecraft.replay.format.ReplayWorld;
 import gg.modl.minecraft.replay.recording.ReplayTooLargeException.Overflow;
-import gg.modl.proto.modl.v1.ReplayEvent;
-import gg.modl.proto.modl.v1.ReplayEventBatch;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import gg.modl.proto.modl.v1.ReplayWorldSection;
 
@@ -32,7 +31,7 @@ final class BoundedReplayWriter implements Closeable {
     BoundedReplayWriter(OutputStream target, ReplayBounds bounds) throws IOException {
         this.bounds = bounds;
         this.counted = new CountingOutputStream(target);
-        this.writer = new ReplayFileWriter(counted);
+        this.writer = new ReplayFileWriter(counted, ReplayFileScan.streaming());
     }
 
     void write(ReplayFrame frame) throws IOException {
@@ -41,13 +40,9 @@ final class BoundedReplayWriter implements Closeable {
         uncompressedBytes += size + CodedOutputStream.computeUInt32SizeNoTag(size);
         check(uncompressedBytes <= bounds.getUncompressedBytes(), "unpacked size", Overflow.SIZE);
         switch (frame.getFrameCase()) {
-            case HEADER:
-                if (frame.getHeader().hasDimension()) ReplayWorld.requireValidHeight(frame.getHeader().getDimension().getHeight());
-                break;
             case EVENTS:
                 events += frame.getEvents().getEventsCount();
                 check(events <= bounds.getEvents(), "events", Overflow.HISTORY);
-                requireValidDimensions(frame.getEvents());
                 break;
             case SECTION:
                 check(++sections <= bounds.getSections(), "sections", Overflow.TERRAIN);
@@ -75,18 +70,14 @@ final class BoundedReplayWriter implements Closeable {
         check(counted.count <= bounds.getCompressedBytes(), "file size", Overflow.SIZE);
     }
 
+    void finish() throws ReplayFormatException {
+        writer.finish();
+    }
+
     @Override
     public void close() throws IOException {
         writer.close();
         check(counted.count <= bounds.getCompressedBytes(), "file size", Overflow.SIZE);
-    }
-
-    private static void requireValidDimensions(ReplayEventBatch batch) throws ReplayFormatException {
-        for (ReplayEvent event : batch.getEventsList()) {
-            if (event.hasDimensionChange() && event.getDimensionChange().hasDimension()) {
-                ReplayWorld.requireValidHeight(event.getDimensionChange().getDimension().getHeight());
-            }
-        }
     }
 
     private static long decodedBytes(ReplayWorldSection section) {

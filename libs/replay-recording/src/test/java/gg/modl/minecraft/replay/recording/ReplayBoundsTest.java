@@ -3,13 +3,17 @@ package gg.modl.minecraft.replay.recording;
 import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.world.dimension.DimensionTypes;
+import gg.modl.minecraft.replay.format.ReplayFileFormat;
 import gg.modl.minecraft.replay.format.ReplayFileReader;
 import gg.modl.minecraft.replay.format.ReplayFormatException;
 import gg.modl.minecraft.replay.format.ReplayLimits;
 import gg.modl.minecraft.replay.format.ReplayWorld;
 import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
+import gg.modl.proto.modl.v1.ReplayBlockPalette;
+import gg.modl.proto.modl.v1.ReplayBlockState;
 import gg.modl.proto.modl.v1.ReplayDimension;
 import gg.modl.proto.modl.v1.ReplayDimensionChange;
+import gg.modl.proto.modl.v1.ReplayEnd;
 import gg.modl.proto.modl.v1.ReplayEvent;
 import gg.modl.proto.modl.v1.ReplayEventBatch;
 import gg.modl.proto.modl.v1.ReplayFrame;
@@ -21,9 +25,7 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.UUID;
 import java.util.logging.Logger;
@@ -131,6 +133,10 @@ class ReplayBoundsTest {
         long cost = ReplayWorld.sectionBytes(1, 0, 0, 0);
         ReplayBounds bounds = ReplayBounds.UPLOAD.toBuilder().worldBytes(cost).build();
         try (BoundedReplayWriter writer = new BoundedReplayWriter(new ByteArrayOutputStream(), bounds)) {
+            writer.write(header());
+            writer.write(ReplayFrame.newBuilder().setBlockPalette(ReplayBlockPalette.newBuilder()
+                    .addStates(ReplayBlockState.newBuilder().setName(ReplayFileFormat.AIR_BLOCK_STATE))
+                    .addStates(ReplayBlockState.newBuilder().setName("minecraft:stone"))).build());
             writer.write(ReplayFrame.newBuilder().setSection(section).build());
             ReplayTooLargeException tooLarge = assertThrows(ReplayTooLargeException.class,
                     () -> writer.write(ReplayFrame.newBuilder().setSection(section).build()));
@@ -151,20 +157,21 @@ class ReplayBoundsTest {
     }
 
     @Test
-    void aComposedFileThatFailsTheUploadScanIsNotHandedBack() {
-        Recording recording = recording(64L * 1024 * 1024);
-        recording.append(RecordEncoder.entitySpawn(0, 7, context().typeName(EntityTypes.ZOMBIE), null, 0, Fixed.of(65), 0,
-                0F, 0F, 0F, 0), 0);
-        MemoryTarget damaged = new MemoryTarget() {
-            @Override
-            public InputStream read() {
-                byte[] whole = bytes();
-                return new ByteArrayInputStream(Arrays.copyOf(whole, whole.length - 8));
-            }
-        };
+    void aFrameTheUploadScanRefusesIsRefusedWhileItIsWritten() throws IOException {
+        ReplayFrame events = ReplayFrame.newBuilder().setEvents(ReplayEventBatch.newBuilder().addEvents(ReplayEvent.getDefaultInstance())).build();
+        try (BoundedReplayWriter writer = new BoundedReplayWriter(new ByteArrayOutputStream(), ReplayBounds.UPLOAD)) {
+            assertEquals("missing header", assertThrows(ReplayFormatException.class, () -> writer.write(events)).getMessage());
+        }
+    }
 
-        assertThrows(ReplayFormatException.class, () -> composer().composeWithinLimits(new ComposeRequest("damaged", "test",
-                recording.snapshot(1_000), 1_000, 64), damaged));
+    @Test
+    void aReplayWithoutItsEndFrameDoesNotFinish() throws IOException {
+        try (BoundedReplayWriter writer = new BoundedReplayWriter(new ByteArrayOutputStream(), ReplayBounds.UPLOAD)) {
+            writer.write(header());
+            assertEquals("missing end frame", assertThrows(ReplayFormatException.class, writer::finish).getMessage());
+            writer.write(ReplayFrame.newBuilder().setEnd(ReplayEnd.getDefaultInstance()).build());
+            writer.finish();
+        }
     }
 
     private static Recording recording(long budgetBytes) {
@@ -177,6 +184,10 @@ class ReplayBoundsTest {
         recording.append(RecordEncoder.targetMove(0, Records.MOVE_POSITION | Records.MOVE_ROTATION, Fixed.of(0.5), Fixed.of(65),
                 Fixed.of(0.5), 0F, 0F, true), 0);
         return recording;
+    }
+
+    private static ReplayFrame header() {
+        return ReplayFrame.newBuilder().setHeader(ReplayHeader.newBuilder().setFormatVersion(ReplayFileFormat.FORMAT_VERSION)).build();
     }
 
     private static TranslationContext context() {
@@ -199,11 +210,6 @@ class ReplayBoundsTest {
         public OutputStream open() {
             buffer = new ByteArrayOutputStream();
             return buffer;
-        }
-
-        @Override
-        public InputStream read() {
-            return new ByteArrayInputStream(bytes());
         }
 
         @Override

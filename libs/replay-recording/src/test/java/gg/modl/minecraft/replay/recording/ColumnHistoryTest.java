@@ -1,6 +1,9 @@
 package gg.modl.minecraft.replay.recording;
 
 import com.github.retrooper.packetevents.manager.server.ServerVersion;
+import gg.modl.minecraft.replay.format.ReplayFileFormat;
+import gg.modl.proto.modl.v1.ReplayFrame;
+import gg.modl.proto.modl.v1.ReplayHeader;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -123,6 +126,7 @@ class ColumnHistoryTest {
 
         private long writeSections() throws IOException {
             try (BoundedReplayWriter writer = new BoundedReplayWriter(new ByteArrayOutputStream(), ReplayBounds.UPLOAD)) {
+                writer.write(ReplayFrame.newBuilder().setHeader(ReplayHeader.newBuilder().setFormatVersion(ReplayFileFormat.FORMAT_VERSION)).build());
                 sections.write(writer, new FileTables(names, new BlockStateNames(VERSION.toClientVersion())));
             }
             return sections.sectionCount();

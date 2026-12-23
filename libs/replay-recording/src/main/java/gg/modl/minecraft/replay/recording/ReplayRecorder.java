@@ -9,10 +9,8 @@ import gg.modl.minecraft.replay.format.ReplayFileFormat;
 import gg.modl.minecraft.replay.format.ReplayFormatException;
 import org.jspecify.annotations.Nullable;
 
-import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -417,11 +415,6 @@ public final class ReplayRecorder implements AutoCloseable {
         @Override
         public OutputStream open() throws IOException {
             return new BufferedOutputStream(output.create(path));
-        }
-
-        @Override
-        public InputStream read() throws IOException {
-            return new BufferedInputStream(Files.newInputStream(path));
         }
 
         @Override
