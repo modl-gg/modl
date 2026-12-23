@@ -835,7 +835,7 @@ class PunishmentComposerContractTest {
             mock(SyncActiveStaffService.class),
             mock(PublicUrls.class),
             new PlayerNotificationLinks(mock(PublicUrls.class)),
-            presence(database, services));
+            presence(database, services), TestMuteChannelRules.enforcing(services.statusCalculator()));
     }
 
     private static PlayerPresence presence(SqlTestDatabase database, PunishmentServices services) {

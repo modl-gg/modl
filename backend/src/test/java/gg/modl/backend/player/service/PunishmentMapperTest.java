@@ -60,7 +60,7 @@ class PunishmentMapperTest {
         data.put("reason", "reported by Alex");
         Punishment punishment = punishment(6, List.of(autoNote()), data);
 
-        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of());
+        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of(), null);
 
         assertNull(simple.description());
     }
@@ -85,7 +85,7 @@ class PunishmentMapperTest {
             .build());
         Punishment punishment = punishment(typeOrdinal, List.of(autoNote()), data);
 
-        return PunishmentMapper.toSimplePunishment(punishment, lookupOf(described), statusCalculator, Map.of()).description();
+        return PunishmentMapper.toSimplePunishment(punishment, lookupOf(described), statusCalculator, Map.of(), null).description();
     }
 
     @ParameterizedTest
@@ -95,7 +95,7 @@ class PunishmentMapperTest {
         data.put("reason", " ");
         Punishment punishment = punishment(typeOrdinal, List.of(note("informant is Alex"), autoNote()), data);
 
-        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of());
+        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of(), null);
 
         assertNull(simple.description());
     }
@@ -106,7 +106,7 @@ class PunishmentMapperTest {
         data.put("duration", 3600_000L);
         Punishment punishment = punishment(6, List.of(autoNote()), data);
 
-        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of());
+        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of(), null);
 
         assertNull(simple.description());
     }
@@ -116,7 +116,7 @@ class PunishmentMapperTest {
         Punishment punishment = issuedBy(PunishmentIssuerKind.UNKNOWN, null, null);
 
         assertEquals("Unknown", TestPunishmentViews.of(punishment, types).issuerName());
-        assertEquals("Unknown", PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of()).issuerName());
+        assertEquals("Unknown", PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of(), null).issuerName());
     }
 
     @Test

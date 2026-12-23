@@ -52,6 +52,8 @@ public class PunishmentType {
     private @Nullable Boolean permanentUntilSkinChange;
     private @Nullable Boolean permanentUntilUsernameChange;
 
+    private @Nullable VoiceScope voiceScope;
+
     public boolean isSocial() {
         return "Social".equalsIgnoreCase(category);
     }
@@ -70,6 +72,22 @@ public class PunishmentType {
 
     public boolean isMute() {
         return PunishmentCategory.fromCoreOrdinal(ordinal) == PunishmentCategory.MUTE;
+    }
+
+    public boolean producesMutes() {
+        return isMute() || (!PunishmentCategory.isCoreOrdinal(ordinal) && durationsInEffect().stream().anyMatch(DurationDetail::isMute));
+    }
+
+    public VoiceScope voiceScope() {
+        return VoiceScope.orDefault(voiceScope);
+    }
+
+    public boolean offersVoiceToggle() {
+        return producesMutes() && voiceScope().offersVoiceToggle();
+    }
+
+    public boolean mutesChat() {
+        return voiceScope().mutesChat();
     }
 
     public boolean isKick() {

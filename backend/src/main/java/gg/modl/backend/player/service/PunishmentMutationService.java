@@ -55,6 +55,7 @@ public class PunishmentMutationService {
     private final PunishmentRealtimePublisher realtimePublisher;
     private final PlayerStatusCalculator statusCalculator;
     private final TicketChangeAuthorizer ticketChangeAuthorizer;
+    private final MuteRuleChangePublisher muteRuleChanges;
 
     public void addModification(Server server, UUID playerUuid, String punishmentId, AddModificationRequest request,
                                 PunishmentShortening shortening) {
@@ -242,6 +243,9 @@ public class PunishmentMutationService {
             punishmentRepository.appendModification(punishmentId, target.version(), modification,
                 optionPatch(change), List.of());
             cascadeOptionChange(server, punishmentId, change, shortening);
+            if (change.changesMuteChannels()) {
+                muteRuleChanges.afterCommit(server);
+            }
             publishModified(server, punishmentId);
             return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Option toggled", true, 1);
         });
@@ -251,6 +255,7 @@ public class PunishmentMutationService {
         return switch (change.option()) {
             case ALT_BLOCKING -> PunishmentPatch.builder().altBlocking(change.enabled()).build();
             case STAT_WIPE -> PunishmentPatch.builder().wipeAfterExpiry(change.enabled()).build();
+            case VOICE -> PunishmentPatch.builder().voiceMute(change.enabled()).build();
         };
     }
 

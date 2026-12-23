@@ -74,6 +74,11 @@ public class RealtimeEventPublisher {
         }
     }
 
+    public void requestSync(Server server, SyncRequestReason reason) {
+        publish(server.getId(), Topic.TOPIC_MINECRAFT_PUNISHMENTS,
+            envelope -> envelope.setSyncRequested(SyncRequestedEvent.newBuilder().setReason(reason)));
+    }
+
     private void publishPunishmentPush(Server server, List<SyncPendingPunishment> pending, List<SyncModifiedPunishment> modified) {
         PunishmentPushEvent event = PunishmentPushEvent.newBuilder()
             .addAllPending(pending)

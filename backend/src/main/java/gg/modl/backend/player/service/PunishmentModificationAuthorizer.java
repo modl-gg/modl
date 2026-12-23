@@ -76,7 +76,8 @@ public class PunishmentModificationAuthorizer {
         return switch (type) {
             case MANUAL_PARDON, APPEAL_ACCEPT -> Optional.of(PermissionService.PUNISHMENT_MODIFY_PARDON);
             case MANUAL_DURATION_CHANGE, APPEAL_DURATION_CHANGE -> Optional.of(PermissionService.PUNISHMENT_MODIFY_DURATION);
-            case SET_ALT_BLOCKING_TRUE, SET_ALT_BLOCKING_FALSE, SET_WIPING_TRUE, SET_WIPING_FALSE ->
+            case SET_ALT_BLOCKING_TRUE, SET_ALT_BLOCKING_FALSE, SET_WIPING_TRUE, SET_WIPING_FALSE, SET_VOICE_MUTE_TRUE,
+                 SET_VOICE_MUTE_FALSE ->
                 Optional.of(PermissionService.PUNISHMENT_MODIFY_OPTIONS);
             case APPEAL_REJECT -> Optional.of(PermissionService.PUNISHMENT_MODIFY);
             case SYSTEM_PARDON, ROLLBACK -> Optional.empty();

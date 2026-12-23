@@ -77,7 +77,7 @@ public record PunishmentServices(
             lifecycle,
             realtime,
             statusCalculator,
-            mock(TicketChangeAuthorizer.class));
+            mock(TicketChangeAuthorizer.class), mock(MuteRuleChangePublisher.class));
         PlayerPresence presence = new PlayerPresence(database.unitOfWork(), store.players(), mock(RealtimeEventPublisher.class));
         PlayerLoginService logins = new PlayerLoginService(
             database.unitOfWork(),
@@ -86,7 +86,7 @@ public record PunishmentServices(
             store.players(),
             statusCalculator,
             altBlockingParents,
-            new DeliveredPunishments(statusCalculator, types, issuers),
+            new DeliveredPunishments(statusCalculator, types, issuers, TestMuteChannelRules.enforcing(statusCalculator)),
             new LoginEnforcement(database.clock(), presence, store.punishments(), lifecycle, mock(AccountLinkingService.class),
                 mock(IpLookupService.class), mock(AddressForwardingMonitor.class)),
             lifecycle,

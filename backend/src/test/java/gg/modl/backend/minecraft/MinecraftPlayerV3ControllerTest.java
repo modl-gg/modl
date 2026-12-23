@@ -216,7 +216,7 @@ class MinecraftPlayerV3ControllerTest {
             1_700_000_000_000L,
             "You are banned",
             List.of(),
-            false
+            false, null
         );
     }
 

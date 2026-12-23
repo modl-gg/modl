@@ -91,7 +91,7 @@ class PlayerLookupServiceTest {
             accountLinkingService,
             urls,
             new MinecraftPunishmentViews(statusCalculator,
-                new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), urls)),
+                new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), urls), TestMuteChannelRules.enforcing(statusCalculator)),
             Clock.fixed(NOW, ZoneOffset.UTC)
         );
         server = TestServers.server("Demo", "admin@example.com");

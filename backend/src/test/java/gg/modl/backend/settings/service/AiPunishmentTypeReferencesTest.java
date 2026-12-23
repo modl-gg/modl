@@ -7,8 +7,9 @@ import static org.mockito.Mockito.mock;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.log.service.PanelActionAuditor;
-import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.player.service.MuteRuleChangePublisher;
 import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
+import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.SettingsType;
 import java.nio.file.Path;
@@ -40,7 +41,7 @@ class AiPunishmentTypeReferencesTest {
         catalog = kit.catalog();
         aiSettings = new AIModerationSettingsService(kit.documents(),
             new AiPunishmentEligibility(new PunishmentTypeService(catalog)), mock(PanelActionAuditor.class));
-        editor = new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(), aiSettings);
+        editor = new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(), aiSettings, mock(MuteRuleChangePublisher.class));
         editor.seedDefaultTypes(kit.server());
     }
 

@@ -174,7 +174,7 @@ class SyncStaffEventServiceTest {
     private static SyncPunishmentEntry pardoned(String id, Instant at) {
         SimplePunishmentView view = new SimplePunishmentView(id, "Manual Ban", "BAN", 2, 2, true, null, "reason",
             "Mod", LAST_SYNC.minusSeconds(600).toEpochMilli(), null,
-            List.of(new SimplePunishmentView.Modification("MANUAL_PARDON", at.toEpochMilli(), 0L, "Admin")), false);
+            List.of(new SimplePunishmentView.Modification("MANUAL_PARDON", at.toEpochMilli(), 0L, "Admin")), false, null);
         return new SyncPunishmentEntry("11111111-2222-3333-4444-555555555555", "Steve", view);
     }
 

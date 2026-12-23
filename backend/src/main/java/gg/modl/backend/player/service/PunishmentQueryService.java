@@ -3,6 +3,7 @@ package gg.modl.backend.player.service;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.player.data.Player;
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
@@ -48,6 +49,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -77,6 +79,7 @@ public class PunishmentQueryService {
     private final TicketRepository ticketRepository;
     private final StoredMediaLinks mediaLinks;
     private final MinecraftPunishmentViews punishmentViews;
+    private final MuteChannelRules muteChannelRules;
 
     public List<PunishmentResponse> getActivePunishments(Server server, UUID playerUuid) {
         Player player = playerRepository.findByMinecraftUuid(playerUuid.toString()).orElse(null);
@@ -95,18 +98,24 @@ public class PunishmentQueryService {
 
     private List<PunishmentResponse> toPunishmentResponses(Server server, List<Punishment> punishments) {
         Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPunishments(server, punishments);
+        Function<Punishment, MuteChannels> channels = channelsOf(server);
         return punishments.stream()
-            .map(punishment -> buildPunishmentResponse(server, punishment, null, resolvedIssuers))
+            .map(punishment -> buildPunishmentResponse(server, punishment, null, resolvedIssuers, channels))
             .toList();
     }
 
     private PunishmentResponse toPunishmentResponseWithPlayer(Server server, PunishmentRecord found) {
         return buildPunishmentResponse(server, found.punishment(), found,
-            issuerNameResolver.resolveForPunishments(server, List.of(found.punishment())));
+            issuerNameResolver.resolveForPunishments(server, List.of(found.punishment())), channelsOf(server));
+    }
+
+    private Function<Punishment, MuteChannels> channelsOf(Server server) {
+        PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
+        return punishment -> muteChannelRules.of(punishment, types);
     }
 
     private PunishmentResponse buildPunishmentResponse(Server server, Punishment punishment, @Nullable PunishmentRecord owner,
-                                                       Map<String, String> resolvedIssuers) {
+                                                       Map<String, String> resolvedIssuers, Function<Punishment, MuteChannels> channels) {
         PunishmentDataView data = punishment.data();
         boolean active = statusCalculator.isPunishmentActive(punishment);
         Instant expires = statusCalculator.getEffectiveExpiry(punishment);
@@ -142,7 +151,8 @@ public class PunishmentQueryService {
             resolveEvidence(punishment.getEvidence(), resolvedIssuers),
             punishment.getAttachedTicketIds(),
             data.duration(),
-            data.isUnstarted()
+            data.isUnstarted(),
+            channels.apply(punishment)
         );
     }
 

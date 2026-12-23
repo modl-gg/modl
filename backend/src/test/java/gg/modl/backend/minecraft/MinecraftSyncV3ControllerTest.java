@@ -88,7 +88,7 @@ class MinecraftSyncV3ControllerTest {
                         0L,
                         null,
                         List.of(),
-                        false
+                        false, null
                     ))),
                 List.of(),
                 List.of(),
@@ -98,7 +98,7 @@ class MinecraftSyncV3ControllerTest {
                 1_700_000_001_000L,
                 List.of(),
                 "https://panel.example.com",
-                List.of(new SyncInForceView("11111111-2222-3333-4444-555555555555", "Byteful", null, null))
+                List.of(new SyncInForceView("11111111-2222-3333-4444-555555555555", "Byteful", null, null, null))
             )
         ));
 

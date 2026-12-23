@@ -91,6 +91,7 @@ public class PunishmentLifecycleService {
         PunishmentData.ALT_BLOCKING, ClientValue.BOOLEAN,
         PunishmentData.WIPE_AFTER_EXPIRY, ClientValue.BOOLEAN,
         PunishmentData.SILENT, ClientValue.BOOLEAN,
+        PunishmentData.VOICE_MUTE, ClientValue.BOOLEAN,
         PunishmentData.LINKED_BAN_ID, ClientValue.ANY,
         PunishmentData.SEVERITY, ClientValue.ANY,
         PunishmentData.DURATION, ClientValue.ANY,

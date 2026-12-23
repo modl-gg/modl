@@ -192,7 +192,7 @@ class OffenseLevelSelectionTest {
         return new PunishmentQueryService(harness.clock, harness.players, harness.punishments, harness.statusCalculator,
             harness.types.types(), harness.types.thresholds(), mock(EvidenceUploadTokenService.class), harness.issuers,
             mock(TicketRepository.class), new StoredMediaLinks(mock(ObjectStorage.class)),
-            mock(MinecraftPunishmentViews.class));
+            mock(MinecraftPunishmentViews.class), TestMuteChannelRules.enforcing(harness.statusCalculator));
     }
 
     @Test

@@ -463,7 +463,7 @@ public final class PunishmentProto extends com.google.protobuf.GeneratedFile {
       "R\010evidence\022.\n\023attached_ticket_ids\030\014 \003(\tR" +
       "\021attachedTicketIds\022+\n\004data\030\r \001(\0132\027.googl" +
       "e.protobuf.StructR\004dataB\n\n\010_startedB\017\n\r_" +
-      "type_ordinal\"\342\003\n\023PunishmentListEntry\022\016\n\002" +
+      "type_ordinal\"\236\004\n\023PunishmentListEntry\022\016\n\002" +
       "id\030\001 \001(\tR\002id\022\037\n\013issuer_name\030\002 \001(\tR\nissue" +
       "rName\022\026\n\006issued\030\003 \001(\003R\006issued\022\035\n\007started" +
       "\030\004 \001(\003H\000R\007started\210\001\001\022\022\n\004type\030\005 \001(\tR\004type" +
@@ -474,39 +474,41 @@ public final class PunishmentProto extends com.google.protobuf.GeneratedFile {
       "\n\010evidence\030\t \003(\0132\033.modl.v1.PunishmentEvi" +
       "denceR\010evidence\022.\n\023attached_ticket_ids\030\n" +
       " \003(\tR\021attachedTicketIds\022+\n\004data\030\013 \001(\0132\027." +
-      "google.protobuf.StructR\004dataB\n\n\010_started" +
-      "B\017\n\r_type_ordinal\"\225\010\n\027PunishmentTypesRes" +
-      "ponse\022G\n\004data\030\001 \003(\01323.modl.v1.Punishment" +
-      "TypesResponse.PunishmentTypeDataR\004data\022\026" +
-      "\n\006status\030\002 \001(\005R\006status\032\230\007\n\022PunishmentTyp" +
-      "eData\022\022\n\004name\030\001 \001(\tR\004name\022\032\n\010category\030\002 " +
-      "\001(\tR\010category\022+\n\021staff_description\030\003 \001(\t" +
-      "R\020staffDescription\022-\n\022player_description" +
-      "\030\004 \001(\tR\021playerDescription\0225\n\tdurations\030\005" +
-      " \001(\0132\027.google.protobuf.StructR\tdurations" +
-      "\022/\n\006points\030\006 \001(\0132\027.google.protobuf.Struc" +
-      "tR\006points\022(\n\rcustom_points\030\007 \001(\005H\000R\014cust" +
-      "omPoints\210\001\001\0222\n\023can_be_alt_blocking\030\010 \001(\010" +
-      "H\001R\020canBeAltBlocking\210\001\001\0220\n\022can_be_stat_w" +
-      "iping\030\t \001(\010H\002R\017canBeStatWiping\210\001\001\022A\n\032sin" +
-      "gle_severity_punishment\030\n \001(\010H\003R\030singleS" +
-      "everityPunishment\210\001\001\022B\n\033permanent_until_" +
-      "skin_change\030\013 \001(\010H\004R\030permanentUntilSkinC" +
-      "hange\210\001\001\022J\n\037permanent_until_username_cha" +
-      "nge\030\014 \001(\010H\005R\034permanentUntilUsernameChang" +
-      "e\210\001\001\022\016\n\002id\030\r \001(\005R\002id\022\030\n\007ordinal\030\016 \001(\005R\007o" +
-      "rdinal\022\'\n\017is_customizable\030\017 \001(\010R\016isCusto" +
-      "mizable\0224\n\013voice_scope\030\020 \001(\0162\023.modl.v1.V" +
-      "oiceScopeR\nvoiceScopeB\020\n\016_custom_pointsB" +
-      "\026\n\024_can_be_alt_blockingB\025\n\023_can_be_stat_" +
-      "wipingB\035\n\033_single_severity_punishmentB\036\n" +
-      "\034_permanent_until_skin_changeB\"\n _perman" +
-      "ent_until_username_change*Z\n\013MuteChannel" +
-      "\022\034\n\030MUTE_CHANNEL_UNSPECIFIED\020\000\022\025\n\021MUTE_C" +
-      "HANNEL_CHAT\020\001\022\026\n\022MUTE_CHANNEL_VOICE\020\002Be\n" +
-      "\025gg.modl.proto.modl.v1B\017PunishmentProtoP" +
-      "\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GP" +
-      "BMetadata\352\002\010Modl::V1b\006proto3"
+      "google.protobuf.StructR\004data\022:\n\010channels" +
+      "\030\014 \003(\0162\024.modl.v1.MuteChannelB\010\272H\005\222\001\002\020\002R\010" +
+      "channelsB\n\n\010_startedB\017\n\r_type_ordinal\"\225\010" +
+      "\n\027PunishmentTypesResponse\022G\n\004data\030\001 \003(\0132" +
+      "3.modl.v1.PunishmentTypesResponse.Punish" +
+      "mentTypeDataR\004data\022\026\n\006status\030\002 \001(\005R\006stat" +
+      "us\032\230\007\n\022PunishmentTypeData\022\022\n\004name\030\001 \001(\tR" +
+      "\004name\022\032\n\010category\030\002 \001(\tR\010category\022+\n\021sta" +
+      "ff_description\030\003 \001(\tR\020staffDescription\022-" +
+      "\n\022player_description\030\004 \001(\tR\021playerDescri" +
+      "ption\0225\n\tdurations\030\005 \001(\0132\027.google.protob" +
+      "uf.StructR\tdurations\022/\n\006points\030\006 \001(\0132\027.g" +
+      "oogle.protobuf.StructR\006points\022(\n\rcustom_" +
+      "points\030\007 \001(\005H\000R\014customPoints\210\001\001\0222\n\023can_b" +
+      "e_alt_blocking\030\010 \001(\010H\001R\020canBeAltBlocking" +
+      "\210\001\001\0220\n\022can_be_stat_wiping\030\t \001(\010H\002R\017canBe" +
+      "StatWiping\210\001\001\022A\n\032single_severity_punishm" +
+      "ent\030\n \001(\010H\003R\030singleSeverityPunishment\210\001\001" +
+      "\022B\n\033permanent_until_skin_change\030\013 \001(\010H\004R" +
+      "\030permanentUntilSkinChange\210\001\001\022J\n\037permanen" +
+      "t_until_username_change\030\014 \001(\010H\005R\034permane" +
+      "ntUntilUsernameChange\210\001\001\022\016\n\002id\030\r \001(\005R\002id" +
+      "\022\030\n\007ordinal\030\016 \001(\005R\007ordinal\022\'\n\017is_customi" +
+      "zable\030\017 \001(\010R\016isCustomizable\0224\n\013voice_sco" +
+      "pe\030\020 \001(\0162\023.modl.v1.VoiceScopeR\nvoiceScop" +
+      "eB\020\n\016_custom_pointsB\026\n\024_can_be_alt_block" +
+      "ingB\025\n\023_can_be_stat_wipingB\035\n\033_single_se" +
+      "verity_punishmentB\036\n\034_permanent_until_sk" +
+      "in_changeB\"\n _permanent_until_username_c" +
+      "hange*Z\n\013MuteChannel\022\034\n\030MUTE_CHANNEL_UNS" +
+      "PECIFIED\020\000\022\025\n\021MUTE_CHANNEL_CHAT\020\001\022\026\n\022MUT" +
+      "E_CHANNEL_VOICE\020\002Be\n\025gg.modl.proto.modl." +
+      "v1B\017PunishmentProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007" +
+      "Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1" +
+      "b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -712,7 +714,7 @@ public final class PunishmentProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_PunishmentListEntry_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PunishmentListEntry_descriptor,
-        new java.lang.String[] { "Id", "IssuerName", "Issued", "Started", "Type", "TypeOrdinal", "Modifications", "Notes", "Evidence", "AttachedTicketIds", "Data", });
+        new java.lang.String[] { "Id", "IssuerName", "Issued", "Started", "Type", "TypeOrdinal", "Modifications", "Notes", "Evidence", "AttachedTicketIds", "Data", "Channels", });
     internal_static_modl_v1_PunishmentTypesResponse_descriptor =
       getDescriptor().getMessageType(30);
     internal_static_modl_v1_PunishmentTypesResponse_fieldAccessorTable = new

@@ -321,6 +321,7 @@ public final class MinecraftPlayerProtoMapper {
             .map(PunishmentEntryProto::accountEvidence)
             .forEach(builder::addEvidence);
         punishment.attachedTicketIds().forEach(builder::addAttachedTicketIds);
+        builder.addAllChannels(MuteChannelProtos.of(standing.channels()));
 
         return builder.build();
     }
@@ -347,6 +348,7 @@ public final class MinecraftPlayerProtoMapper {
         punishment.attachedTicketIds().forEach(builder::addAttachedTicketIds);
 
         builder.setData(legacyStruct(punishment.releasedData()));
+        builder.addAllChannels(MuteChannelProtos.of(punishment.standing().channels()));
 
         return builder.build();
     }

@@ -4,6 +4,7 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNotification;
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
@@ -63,6 +64,7 @@ public class MinecraftSyncService {
     private final PublicUrls publicUrls;
     private final PlayerNotificationLinks playerNotificationLinks;
     private final PlayerPresence playerPresence;
+    private final MuteChannelRules muteChannelRules;
 
     public SyncResult sync(
         Server server,
@@ -174,9 +176,11 @@ public class MinecraftSyncService {
                 .stream()
                 .anyMatch(mod -> mod.date() != null && mod.date().isAfter(lastSync));
             if (recentlyModified) {
+                MuteChannels modifiedChannels = muteChannelRules.of(punishment, types);
                 collected.recentlyModified().add(new SyncPunishmentEntry(
                     uuid, username,
-                    PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers)));
+                    PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers,
+                        modifiedChannels.any() ? modifiedChannels : null)));
             }
             boolean endedRecently = punishment.getModifications()
                 .stream()
@@ -189,20 +193,28 @@ public class MinecraftSyncService {
         }
 
         SimplePunishmentView ban = null;
-        SimplePunishmentView mute = null;
-        for (Punishment punishment : EnforcedPunishmentChoice.select(player.getPunishments(), statusCalculator)) {
-            SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers);
+        SimplePunishmentView chatMute = null;
+        SimplePunishmentView voiceMute = null;
+        for (EnforcedPunishmentChoice.Enforced enforced : EnforcedPunishmentChoice.select(player.getPunishments(),
+            statusCalculator, punishment -> muteChannelRules.of(punishment, types))) {
+            Punishment punishment = enforced.punishment();
+            SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator,
+                resolvedIssuers, enforced.isMute() ? enforced.deliveredChannels() : null);
             ResolvedCategory category = statusCalculator.getEffectiveCategory(punishment);
             if (needsDelivery(punishment, category, lastSync, endedSinceLastSync)) {
                 collected.pending().add(new SyncPunishmentEntry(uuid, username, view));
             }
-            if (category == ResolvedCategory.BAN) {
+            if (enforced.holds(EnforcementSlot.BAN)) {
                 ban = view;
-            } else if (category == ResolvedCategory.MUTE) {
-                mute = view;
+            }
+            if (enforced.holds(EnforcementSlot.CHAT_MUTE)) {
+                chatMute = view;
+            }
+            if (enforced.holds(EnforcementSlot.VOICE_MUTE)) {
+                voiceMute = view;
             }
         }
-        collected.inForce().add(new SyncInForceView(uuid, username, ban, mute));
+        collected.inForce().add(new SyncInForceView(uuid, username, ban, chatMute != null ? chatMute : voiceMute, voiceMute));
     }
 
     private static boolean needsDelivery(Punishment punishment, ResolvedCategory category, Instant lastSync,

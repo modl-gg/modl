@@ -42,13 +42,15 @@ class PunishmentModificationAuthorizerTest {
         "punishment.modify.pardon", Set.of("MANUAL_PARDON", "APPEAL_ACCEPT"),
         "punishment.modify.duration", Set.of("MANUAL_DURATION_CHANGE", "APPEAL_DURATION_CHANGE"),
         "punishment.modify.options",
-        Set.of("SET_ALT_BLOCKING_TRUE", "SET_ALT_BLOCKING_FALSE", "SET_WIPING_TRUE", "SET_WIPING_FALSE"),
+        Set.of("SET_ALT_BLOCKING_TRUE", "SET_ALT_BLOCKING_FALSE", "SET_WIPING_TRUE", "SET_WIPING_FALSE",
+            "SET_VOICE_MUTE_TRUE", "SET_VOICE_MUTE_FALSE"),
         "punishment.modify.note", Set.of(),
         "punishment.modify.evidence", Set.of(),
         "punishment.modify.tickets", Set.of(),
         "punishment.view", Set.of(),
         "punishment.modify", Set.of("MANUAL_PARDON", "APPEAL_ACCEPT", "APPEAL_REJECT", "MANUAL_DURATION_CHANGE",
-            "APPEAL_DURATION_CHANGE", "SET_ALT_BLOCKING_TRUE", "SET_ALT_BLOCKING_FALSE", "SET_WIPING_TRUE", "SET_WIPING_FALSE"));
+            "APPEAL_DURATION_CHANGE", "SET_ALT_BLOCKING_TRUE", "SET_ALT_BLOCKING_FALSE", "SET_WIPING_TRUE", "SET_WIPING_FALSE",
+            "SET_VOICE_MUTE_TRUE", "SET_VOICE_MUTE_FALSE"));
     private static final Set<String> NEVER_FROM_THE_PANEL = Set.of("SYSTEM_PARDON", "ROLLBACK");
 
     private final RoleAuthorization roles = mock(RoleAuthorization.class);

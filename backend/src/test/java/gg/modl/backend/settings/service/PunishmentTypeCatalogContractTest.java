@@ -15,9 +15,10 @@ import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
 import gg.modl.backend.database.jooq.tables.records.PunishmentsRecord;
 import gg.modl.backend.instance.InstanceTestKit;
-import gg.modl.backend.instance.ParallelCalls;
 import gg.modl.backend.instance.ParallelCalls.Outcome;
+import gg.modl.backend.instance.ParallelCalls;
 import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.player.service.MuteRuleChangePublisher;
 import gg.modl.backend.settings.data.AppealForm;
 import gg.modl.backend.settings.data.AppealFormField;
 import gg.modl.backend.settings.data.AppealFormSection;
@@ -313,7 +314,7 @@ class PunishmentTypeCatalogContractTest {
 
     private static PunishmentTypeEditor editor(InstanceTestKit kit, PunishmentTypeCatalog catalog) {
         return new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(),
-            new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class), mock(PanelActionAuditor.class)));
+            new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class), mock(PanelActionAuditor.class)), mock(MuteRuleChangePublisher.class));
     }
 
     private static PunishmentTypeCatalog catalog(InstanceTestKit kit, SettingsRepository repository) {

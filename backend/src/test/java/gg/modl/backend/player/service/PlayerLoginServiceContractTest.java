@@ -542,7 +542,7 @@ class PlayerLoginServiceContractTest {
             repositories.players(),
             calculator,
             altBlockingParents,
-            new DeliveredPunishments(calculator, types, issuers),
+            new DeliveredPunishments(calculator, types, issuers, TestMuteChannelRules.enforcing(calculator)),
             enforcement,
             lifecycle,
             presence,

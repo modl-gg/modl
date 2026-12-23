@@ -47,7 +47,7 @@ class PunishmentRealtimeReasonTest {
             new HashMap<>(Map.of("reason", "reported by Alex")));
 
         new PunishmentRealtimePublisher(events, new SyncProtoFactory(), types, calculator, issuers,
-            new StaffNotices(Clock.systemUTC(), mock(PublicUrls.class), calculator)).punishmentIssued(server,
+            new StaffNotices(Clock.systemUTC(), mock(PublicUrls.class), calculator), TestMuteChannelRules.enforcing(calculator)).punishmentIssued(server,
             new PunishmentRecord("player", "11111111-2222-3333-4444-555555555555", "Steve", punishment, 1));
 
         ArgumentCaptor<List<SyncPendingPunishment>> pushed = ArgumentCaptor.captor();

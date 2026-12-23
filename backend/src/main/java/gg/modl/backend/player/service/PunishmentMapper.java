@@ -2,6 +2,7 @@ package gg.modl.backend.player.service;
 
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.player.data.punishment.PlayerFacingReason;
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
@@ -121,7 +122,10 @@ public final class PunishmentMapper {
         return issuerId != null ? null : issuerName;
     }
 
-    public static SimplePunishmentView toSimplePunishment(Punishment punishment, PunishmentTypeLookup types, PlayerStatusCalculator statusCalculator, Map<String, String> resolvedIssuers) {
+    public static SimplePunishmentView toSimplePunishment(Punishment punishment, PunishmentTypeLookup types,
+                                                          PlayerStatusCalculator statusCalculator,
+                                                          Map<String, String> resolvedIssuers,
+                                                          @Nullable MuteChannels channels) {
         PunishmentDataView data = punishment.data();
         Instant expires = statusCalculator.getEffectiveExpiry(punishment);
 
@@ -157,7 +161,8 @@ public final class PunishmentMapper {
             punishment.getIssued().toEpochMilli(),
             playerDescription,
             modifications,
-            data.silent()
+            data.silent(),
+            channels
         );
     }
 

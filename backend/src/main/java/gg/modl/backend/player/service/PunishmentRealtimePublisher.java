@@ -1,5 +1,7 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.player.data.punishment.MuteChannels;
+import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.StaffNoticeView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
@@ -13,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -25,6 +28,7 @@ public class PunishmentRealtimePublisher {
     private final PlayerStatusCalculator statusCalculator;
     private final IssuerNameResolver issuerNameResolver;
     private final StaffNotices staffNotices;
+    private final MuteChannelRules muteChannelRules;
 
     public void punishmentIssued(Server server, PunishmentRecord issued) {
         guard(() -> {
@@ -144,10 +148,15 @@ public class PunishmentRealtimePublisher {
 
     private List<SyncPunishmentEntry> toEntries(Resolution resolution, List<PunishmentRecord> changed) {
         return changed.stream().map(change -> {
-            SimplePunishmentView view = PunishmentMapper.toSimplePunishment(
-                change.punishment(), resolution.types(), statusCalculator, resolution.issuers());
+            SimplePunishmentView view = PunishmentMapper.toSimplePunishment(change.punishment(), resolution.types(),
+                statusCalculator, resolution.issuers(), deliveredChannels(resolution, change.punishment()));
             return new SyncPunishmentEntry(change.playerMinecraftUuid(), change.playerUsername(), view);
         }).toList();
+    }
+
+    private @Nullable MuteChannels deliveredChannels(Resolution resolution, Punishment punishment) {
+        MuteChannels channels = muteChannelRules.of(punishment, resolution.types());
+        return channels.any() ? channels : null;
     }
 
     private record Resolution(PunishmentTypeLookup types, Map<String, String> issuers) {

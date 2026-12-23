@@ -111,7 +111,7 @@ class MinecraftPlayerServiceTest {
             issuerAuthorizer,
             new MutableClock(NOW),
             new MinecraftPunishmentViews(statusCalculator,
-                new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), publicUrls)),
+                new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), publicUrls), TestMuteChannelRules.enforcing(statusCalculator)),
             new PlayerWarnings(playerRepository, unitOfWork, issuerNameResolver, realtimeEventPublisher, new SyncProtoFactory(),
                 new PlayerNotificationLinks(publicUrls), new MutableClock(NOW)),
             new PlayerPresence(unitOfWork, playerRepository, realtimeEventPublisher)

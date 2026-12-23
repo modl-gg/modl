@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import gg.modl.backend.instance.InstanceTestKit;
+import gg.modl.backend.player.service.MuteRuleChangePublisher;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.PunishmentType;
 import java.nio.file.Path;
@@ -46,7 +47,7 @@ class PunishmentTypeServiceTest {
     @Test
     void aDeletedTypeKeepsItsNameAndAppealabilityButNotItsDefinition() {
         PunishmentTypeEditor editor =
-            new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(), mock(AIModerationSettingsService.class));
+            new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(), mock(AIModerationSettingsService.class), mock(MuteRuleChangePublisher.class));
         PunishmentType created = editor.createPunishmentType(kit.server(), PunishmentType.builder()
             .name("Griefing").category("Gameplay").appealable(true).customPoints(4).build());
         assertThat(service.getPointsForPunishment(kit.server(), created.getOrdinal(), "regular")).isEqualTo(4);

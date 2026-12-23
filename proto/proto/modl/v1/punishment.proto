@@ -497,6 +497,7 @@ message PunishmentListEntry {
   repeated PunishmentEvidence evidence = 9;
   repeated string attached_ticket_ids = 10;
   google.protobuf.Struct data = 11;
+  repeated MuteChannel channels = 12 [(buf.validate.field).repeated.max_items = 2];
 }
 
 message PunishmentTypesResponse {

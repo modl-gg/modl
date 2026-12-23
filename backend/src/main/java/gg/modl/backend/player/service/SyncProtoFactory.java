@@ -81,6 +81,9 @@ public class SyncProtoFactory {
         if (entry.mute() != null) {
             inForce.setMute(SimplePunishmentProto.of(entry.mute()));
         }
+        if (entry.voiceMute() != null) {
+            inForce.setVoiceMute(SimplePunishmentProto.of(entry.voiceMute()));
+        }
         return inForce.build();
     }
 

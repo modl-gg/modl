@@ -72,7 +72,7 @@ class MinecraftSyncServiceTest {
             mock(SyncActiveStaffService.class),
             publicUrls,
             new PlayerNotificationLinks(publicUrls),
-            new PlayerPresence(unitOfWork, players, realtime)
+            new PlayerPresence(unitOfWork, players, realtime), TestMuteChannelRules.enforcing(new PlayerStatusCalculator(types.types(), types.thresholds(), clock))
         );
     }
 

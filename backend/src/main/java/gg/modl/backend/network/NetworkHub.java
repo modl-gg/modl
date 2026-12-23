@@ -442,9 +442,10 @@ public class NetworkHub {
     private void publishFeatureSettings(@Nullable FeatureSettingsEvent candidate, Supplier<List<NetworkSession>> targets) {
         synchronized (featureSettingsLock) {
             FeatureSettingsEvent known = latestFeatureSettings;
-            FeatureSettingsEvent newest = candidate != null && (known == null || candidate.getVersion() >= known.getVersion())
-                ? candidate
-                : known;
+            if (known == null && candidate != null && !candidate.hasReplays()) {
+                known = currentFeatureSettings();
+            }
+            FeatureSettingsEvent newest = candidate != null ? FeatureSettingsSections.newest(known, candidate) : known;
             if (newest == null) {
                 return;
             }

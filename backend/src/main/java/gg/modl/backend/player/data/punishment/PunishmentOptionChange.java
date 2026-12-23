@@ -5,6 +5,10 @@ public record PunishmentOptionChange(PunishmentToggleOption option, boolean enab
         return option == PunishmentToggleOption.ALT_BLOCKING && !enabled;
     }
 
+    public boolean changesMuteChannels() {
+        return option == PunishmentToggleOption.VOICE;
+    }
+
     public PunishmentModificationType modificationType() {
         return switch (option) {
             case ALT_BLOCKING -> enabled
@@ -13,6 +17,9 @@ public record PunishmentOptionChange(PunishmentToggleOption option, boolean enab
             case STAT_WIPE -> enabled
                 ? PunishmentModificationType.SET_WIPING_TRUE
                 : PunishmentModificationType.SET_WIPING_FALSE;
+            case VOICE -> enabled
+                ? PunishmentModificationType.SET_VOICE_MUTE_TRUE
+                : PunishmentModificationType.SET_VOICE_MUTE_FALSE;
         };
     }
 }

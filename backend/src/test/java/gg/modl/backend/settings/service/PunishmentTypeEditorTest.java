@@ -3,7 +3,10 @@ package gg.modl.backend.settings.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -11,11 +14,13 @@ import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceTestKit;
+import gg.modl.backend.player.service.MuteRuleChangePublisher;
 import gg.modl.backend.realtime.dispatch.RealtimeOutboundEvent;
 import gg.modl.backend.settings.data.DurationDetail;
 import gg.modl.backend.settings.data.OffenseLevelDurations;
 import gg.modl.backend.settings.data.PunishmentDurations;
 import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.backend.settings.data.VoiceScope;
 import java.nio.file.Path;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,17 +38,44 @@ class PunishmentTypeEditorTest {
     private InstanceTestKit kit;
     private PunishmentTypeCatalog catalog;
     private PunishmentTypeEditor editor;
+    private final MuteRuleChangePublisher muteRuleChanges = mock(MuteRuleChangePublisher.class);
 
     @BeforeEach
     void setUp() {
         kit = InstanceTestKit.startWithInjectedRetries(dataDirectory);
         catalog = kit.catalog();
-        editor = new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(), mock(AIModerationSettingsService.class));
+        editor = new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(), mock(AIModerationSettingsService.class), muteRuleChanges);
     }
 
     @AfterEach
     void tearDown() {
         kit.close();
+    }
+
+    @Test
+    void aVoiceScopeChangeResyncsThePlayersAndSurvivesALaterSave() {
+        PunishmentType chatAbuse = catalog.snapshot().types().stream()
+            .filter(type -> type.getOrdinal() == CHAT_ABUSE).findFirst().orElseThrow();
+
+        PunishmentType saved = editor.updatePunishmentType(kit.server(), CHAT_ABUSE,
+            chatAbuse.toBuilder().voiceScope(VoiceScope.VOICE).build());
+        verify(muteRuleChanges, atLeastOnce()).afterCommit(any());
+        clearInvocations(muteRuleChanges);
+        PunishmentType resaved = editor.updatePunishmentType(kit.server(), CHAT_ABUSE,
+            saved.toBuilder().voiceScope(null).staffDescription("Changed").build());
+
+        assertThat(saved.voiceScope()).isEqualTo(VoiceScope.VOICE);
+        assertThat(resaved.voiceScope()).isEqualTo(VoiceScope.VOICE);
+        verify(muteRuleChanges, never()).afterCommit(any());
+    }
+
+    @Test
+    void typesThatNeverMuteKeepNoVoiceScope() {
+        PunishmentType saved = editor.updatePunishmentType(kit.server(), MANUAL_BAN,
+            custom("Manual Ban").toBuilder().voiceScope(VoiceScope.VOICE).build());
+
+        assertThat(saved.getVoiceScope()).isNull();
+        verify(muteRuleChanges, never()).afterCommit(any());
     }
 
     @Test

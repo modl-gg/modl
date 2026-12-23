@@ -25,7 +25,7 @@ class SyncResultGoldenTest {
         SimplePunishmentView punishment = new SimplePunishmentView(
             "punishment-1", "Ban", "BAN", 2, 2, true, 1_800_000_000_000L,
             "Rule violation", "Mod", 1_600_000_000_000L, "You are banned",
-            List.of(new SimplePunishmentView.Modification("MANUAL_PARDON", 1_650_000_000_000L, 3_600_000L, "Admin")), false);
+            List.of(new SimplePunishmentView.Modification("MANUAL_PARDON", 1_650_000_000_000L, 3_600_000L, "Admin")), false, null);
 
         Map<String, Object> staffNotification = new LinkedHashMap<>();
         staffNotification.put("id", "ticket_1");
@@ -62,7 +62,7 @@ class SyncResultGoldenTest {
             1_700_000_000_000L,
             1_700_000_001_000L,
             List.of(new Staff2faVerificationView("staff-uuid", "203.0.113.7")),
-            "https://panel.example.com", List.of(new SyncInForceView("uuid-1", "Byteful", punishment, null))));
+            "https://panel.example.com", List.of(new SyncInForceView("uuid-1", "Byteful", punishment, null, null))));
 
         Map<String, Object> legacyData = new LinkedHashMap<>();
         legacyData.put("pendingPunishments", List.of(Map.of("minecraftUuid", "uuid-1", "username", "Byteful", "punishment", punishment)));

@@ -198,6 +198,7 @@ enum SyncRequestReason {
   SYNC_REQUEST_REASON_UNSPECIFIED = 0;
   SYNC_REQUEST_REASON_PANEL_URL_CHANGED = 1;
   SYNC_REQUEST_REASON_PUSH_TOO_LARGE = 2;
+  SYNC_REQUEST_REASON_MUTE_RULES_CHANGED = 3;
 }
 
 // --- Network hub: cores (proxies, standalone servers) and members (servers behind a proxy) ---

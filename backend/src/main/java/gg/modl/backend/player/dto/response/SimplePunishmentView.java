@@ -1,5 +1,7 @@
 package gg.modl.backend.player.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import org.jspecify.annotations.Nullable;
 import java.util.List;
 
@@ -16,7 +18,8 @@ public record SimplePunishmentView(
     long issuedAt,
     @Nullable String playerDescription,
     List<Modification> modifications,
-    boolean silent
+    boolean silent,
+    @JsonIgnore @Nullable MuteChannels channels
 ) {
     public record Modification(
         String type,

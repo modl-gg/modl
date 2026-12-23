@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 public final class PunishmentDataView {
@@ -137,6 +138,14 @@ public final class PunishmentDataView {
 
     public void setWipeAfterExpiry(boolean wipeAfterExpiry) {
         mutable().put(PunishmentData.WIPE_AFTER_EXPIRY, wipeAfterExpiry);
+    }
+
+    public Optional<Boolean> voiceMuteOverride() {
+        return data != null && data.get(PunishmentData.VOICE_MUTE) instanceof Boolean value ? Optional.of(value) : Optional.empty();
+    }
+
+    public void setVoiceMute(boolean voiceMute) {
+        mutable().put(PunishmentData.VOICE_MUTE, voiceMute);
     }
 
     public boolean silent() {

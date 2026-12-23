@@ -156,6 +156,7 @@ final class PanelPlayerProtoMapper {
         if (punishment.attachedTicketIds() != null) {
             builder.addAllAttachedTicketIds(punishment.attachedTicketIds());
         }
+        builder.addAllChannels(MuteChannelProtos.of(punishment.channels()));
         return builder.build();
     }
 
