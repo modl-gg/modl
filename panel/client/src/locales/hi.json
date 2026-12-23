@@ -417,7 +417,7 @@
         "punishmentModifyDuration": "दंड की अवधि बदलें",
         "punishmentModifyNote": "दंडों में स्टाफ नोट जोड़ें",
         "punishmentModifyEvidence": "दंडों पर सबूत जोड़ें और देखें",
-        "punishmentModifyOptions": "ऑल्ट-ब्लॉकिंग और स्टैट-वाइप विकल्प बदलें",
+        "punishmentModifyOptions": "ऑल्ट-ब्लॉकिंग, स्टैट-वाइप और वॉइस विकल्प बदलें",
         "punishmentModifyTickets": "दंडों से टिकट जोड़ें और अलग करें",
         "playerNote": "खिलाड़ी प्रोफ़ाइल में स्टाफ नोट जोड़ें",
         "playerWarn": "/warn से खिलाड़ियों को चेतावनी दें",
@@ -1369,7 +1369,8 @@
       "status": "स्थिति",
       "theme": "थीम",
       "customCss": "कस्टम CSS",
-      "replays": "रीप्ले"
+      "replays": "रीप्ले",
+      "voiceChat": "वॉइस चैट"
     },
     "saveBar": {
       "unsaved": "बिना सहेजे बदलाव",
@@ -3054,6 +3055,32 @@
         "never": "कभी नहीं"
       },
       "rateLimited": "बहुत सारे लिंक बनाए गए। बाद में फिर से कोशिश करें।"
+    }
+  },
+  "voice": {
+    "loadFailed": "वॉइस चैट सेटिंग्स लोड नहीं हो सकीं।",
+    "mutes": {
+      "title": "वॉइस म्यूट",
+      "enforce": "वॉइस म्यूट लागू करें"
+    },
+    "scope": {
+      "label": "म्यूट",
+      "chat": "चैट",
+      "chatAndVoice": "चैट और वॉइस",
+      "voice": "वॉइस"
+    },
+    "channel": {
+      "chat": "चैट",
+      "voice": "वॉइस"
+    },
+    "option": "वॉइस चैट म्यूट करें",
+    "modify": {
+      "enable": "वॉइस म्यूट चालू करें",
+      "disable": "वॉइस म्यूट बंद करें"
+    },
+    "modificationRecord": {
+      "on": "वॉइस म्यूट चालू किया गया",
+      "off": "वॉइस म्यूट बंद किया गया"
     }
   }
 }

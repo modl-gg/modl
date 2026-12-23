@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import type { VoiceScope } from '@proto/modl/v1/common_pb.ts';
 import type { PunishmentPreviewResponse_SeverityPreview } from '@proto/modl/v1/punishment_pb.ts';
 import {
   isManualPunishment,
@@ -40,6 +41,7 @@ export interface PunishmentTypeConfig {
   permanentUntilUsernameChange?: boolean | undefined;
   canBeAltBlocking?: boolean | undefined;
   canBeStatWiping?: boolean | undefined;
+  voiceScope?: VoiceScope | undefined;
 }
 
 export interface PunishmentSelection {

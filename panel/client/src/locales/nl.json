@@ -417,7 +417,7 @@
         "punishmentModifyDuration": "De duur van straffen wijzigen",
         "punishmentModifyNote": "Stafnotities aan straffen toevoegen",
         "punishmentModifyEvidence": "Bewijs bij straffen toevoegen en bekijken",
-        "punishmentModifyOptions": "Opties voor het blokkeren van alt-accounts en het wissen van statistieken omschakelen",
+        "punishmentModifyOptions": "Opties voor het blokkeren van alt-accounts, het wissen van statistieken en spraak omschakelen",
         "punishmentModifyTickets": "Tickets aan straffen koppelen en ontkoppelen",
         "playerNote": "Stafnotities aan spelerprofielen toevoegen",
         "playerWarn": "Spelers waarschuwen met /warn",
@@ -1369,7 +1369,8 @@
       "status": "Status",
       "theme": "Thema",
       "customCss": "Eigen CSS",
-      "replays": "Replays"
+      "replays": "Replays",
+      "voiceChat": "Spraakchat"
     },
     "saveBar": {
       "unsaved": "Niet-opgeslagen wijzigingen",
@@ -3054,6 +3055,32 @@
         "never": "Nooit"
       },
       "rateLimited": "Er zijn te veel links gemaakt. Probeer het later opnieuw."
+    }
+  },
+  "voice": {
+    "loadFailed": "De spraakchatinstellingen konden niet worden geladen.",
+    "mutes": {
+      "title": "Spraakmutes",
+      "enforce": "Spraakmutes afdwingen"
+    },
+    "scope": {
+      "label": "Mutes",
+      "chat": "Chat",
+      "chatAndVoice": "Chat en spraak",
+      "voice": "Spraak"
+    },
+    "channel": {
+      "chat": "chat",
+      "voice": "spraak"
+    },
+    "option": "Spraakchat dempen",
+    "modify": {
+      "enable": "Spraakmute inschakelen",
+      "disable": "Spraakmute uitschakelen"
+    },
+    "modificationRecord": {
+      "on": "Spraakmute ingeschakeld",
+      "off": "Spraakmute uitgeschakeld"
     }
   }
 }

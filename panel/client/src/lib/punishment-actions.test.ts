@@ -6,6 +6,8 @@ import {
   type ShortenablePunishment,
 } from './punishment-actions.ts';
 import type { PunishmentTypeConfig } from './punishment-preview.ts';
+import { VoiceScope } from '@proto/modl/v1/common_pb.ts';
+import { MuteChannel } from '@proto/modl/v1/punishment_pb.ts';
 
 const manualBan: PunishmentTypeConfig = { name: 'Manual Ban', canBeAltBlocking: true, canBeStatWiping: true };
 const NOW = Date.parse('2026-06-01T12:00:00Z');
@@ -43,6 +45,21 @@ await test('full modify shows every offered modification', () => {
 await test('an identity restriction offers no options', () => {
   const badName: PunishmentTypeConfig = { name: 'Bad Name', canBeAltBlocking: true, permanentUntilUsernameChange: true };
   assert.deepEqual(allowedModifications(holding('punishment.modify.options'), permanentBan, badName, NOW), []);
+});
+
+await test('a mute offers the voice toggle in its current state when its type offers one', () => {
+  const chatAndVoice: PunishmentTypeConfig = { name: 'Chat Abuse', voiceScope: VoiceScope.CHAT_AND_VOICE };
+  const timedMute: ShortenablePunishment = { typeOrdinal: 6, started: iso(NOW - HOUR), duration: DAY, modifications: [] };
+  const options = holding('punishment.modify.options');
+  assert.deepEqual(allowedModifications(options, { ...timedMute, channels: [MuteChannel.CHAT, MuteChannel.VOICE] }, chatAndVoice, NOW), [
+    'SET_VOICE_MUTE_FALSE',
+  ]);
+  assert.deepEqual(allowedModifications(options, { ...timedMute, channels: [MuteChannel.CHAT] }, chatAndVoice, NOW), ['SET_VOICE_MUTE_TRUE']);
+  assert.deepEqual(allowedModifications(options, { ...timedMute, channels: [MuteChannel.VOICE] }, { ...chatAndVoice, voiceScope: VoiceScope.VOICE }, NOW), []);
+  assert.deepEqual(allowedModifications(options, { ...timedMute, channels: [] }, chatAndVoice, NOW), []);
+  assert.deepEqual(allowedModifications(holding('punishment.modify.pardon'), { ...timedMute, channels: [MuteChannel.CHAT] }, chatAndVoice, NOW), [
+    'MANUAL_PARDON',
+  ]);
 });
 
 await test('appeal decisions need the matching permission and the right to handle appeals', () => {

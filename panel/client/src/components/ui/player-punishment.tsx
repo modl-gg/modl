@@ -29,6 +29,7 @@ import {
   durationInputValue,
   parseDurationInput,
   punishmentFormIssue,
+  voiceMuteChoice,
   type PunishmentEvidenceEntry,
 } from '@/lib/punishment-request';
 import {
@@ -57,6 +58,7 @@ export interface PlayerPunishmentData extends PunishmentSelection {
   staffNotes?: string | undefined;
   altBlocking?: boolean | undefined;
   statWiping?: boolean | undefined;
+  voiceMute?: boolean | undefined;
   silentPunishment?: boolean | undefined;
   attachReports?: string[] | undefined;
   banToLink?: string | undefined;
@@ -83,6 +85,7 @@ type TypeSpecificOptions = Required<Pick<
   | 'isPermanent'
   | 'altBlocking'
   | 'statWiping'
+  | 'voiceMute'
   | 'silentPunishment'
   | 'banToLink'
 >>;
@@ -94,6 +97,7 @@ const NO_TYPE_SPECIFIC_OPTIONS: TypeSpecificOptions = {
   isPermanent: false,
   altBlocking: false,
   statWiping: false,
+  voiceMute: undefined,
   silentPunishment: false,
   banToLink: '',
 };
@@ -438,6 +442,10 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
     }
     if (punishmentType.canBeStatWiping) {
       options.push(renderOptionCheckbox('statWiping', data.statWiping, (checked) => updateData({ statWiping: checked }), t('punishment.statWiping'), t('punishment.statWipingDesc')));
+    }
+    const voiceMute = voiceMuteChoice(data, punishmentType);
+    if (voiceMute !== undefined) {
+      options.push(renderOptionCheckbox('voiceMute', voiceMute, (checked) => updateData({ voiceMute: checked }), t('voice.option')));
     }
     return options;
   };

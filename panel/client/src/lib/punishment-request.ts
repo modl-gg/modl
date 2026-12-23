@@ -6,6 +6,8 @@ import {
   type OffenseLevel,
   type PunishmentSeverity,
 } from './punishment-preview.ts';
+import { mutesVoiceByDefault, offersVoiceToggle, voiceScopeChoiceOf } from './voice-scope.ts';
+import type { VoiceScope } from '@proto/modl/v1/common_pb.ts';
 
 export type PunishmentFormIssue =
   | 'missingCategory'
@@ -53,6 +55,7 @@ export interface PunishmentRequestForm {
   readonly staffNotes?: string | undefined;
   readonly altBlocking?: boolean | undefined;
   readonly statWiping?: boolean | undefined;
+  readonly voiceMute?: boolean | undefined;
   readonly silentPunishment?: boolean | undefined;
   readonly attachReports?: readonly string[] | undefined;
   readonly banToLink?: string | undefined;
@@ -64,6 +67,7 @@ export interface PunishmentRequestType {
   readonly singleSeverityPunishment?: boolean | undefined;
   readonly permanentUntilSkinChange?: boolean | undefined;
   readonly permanentUntilUsernameChange?: boolean | undefined;
+  readonly voiceScope?: VoiceScope | undefined;
 }
 
 export interface PunishmentRequestContext {
@@ -100,6 +104,7 @@ export interface PunishmentApplicationData {
   readonly silent: boolean;
   readonly altBlocking?: true | undefined;
   readonly wipeAfterExpiry?: true | undefined;
+  readonly voiceMute?: boolean | undefined;
   readonly linkedBanId?: string | undefined;
 }
 
@@ -189,11 +194,18 @@ function nonBlank(value: string | undefined): string | undefined {
   return trimmed === '' ? undefined : trimmed;
 }
 
-function applicationData(form: PunishmentRequestForm): PunishmentApplicationData {
+export function voiceMuteChoice(form: PunishmentRequestForm, punishmentType: PunishmentRequestType): boolean | undefined {
+  const scope = voiceScopeChoiceOf(punishmentType.voiceScope);
+  if (scope === null || !offersVoiceToggle(scope)) return undefined;
+  return form.voiceMute ?? mutesVoiceByDefault(scope);
+}
+
+function applicationData(form: PunishmentRequestForm, punishmentType: PunishmentRequestType): PunishmentApplicationData {
   return {
     silent: form.silentPunishment === true,
     altBlocking: form.altBlocking === true ? true : undefined,
     wipeAfterExpiry: form.statWiping === true ? true : undefined,
+    voiceMute: voiceMuteChoice(form, punishmentType),
     linkedBanId: nonBlank(form.banToLink),
   };
 }
@@ -259,7 +271,7 @@ export function buildPunishmentRequest(form: PunishmentRequestForm, context: Pun
       evidence: punishmentEvidence(form.evidence ?? []),
       attachedTicketIds: attachedTicketIds(context.ticketIds ?? [], form.attachReports ?? []),
       duration: manualDuration(form, category),
-      data: applicationData(form),
+      data: applicationData(form, punishmentType),
     },
   };
 }

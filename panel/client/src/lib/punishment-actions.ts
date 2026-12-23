@@ -2,6 +2,8 @@ import type { AppealDecision } from '../components/tickets/quick-actions.ts';
 import { findEnforcementEnd, latestDurationChange, type PunishmentModificationLike } from '../utils/punishment-status.ts';
 import { PERMISSIONS } from './permissions.ts';
 import { isPermanentUntilIdentityChange, type PunishmentTypeConfig } from './punishment-preview.ts';
+import { MuteChannel } from '@proto/modl/v1/punishment_pb.ts';
+import { offersVoiceToggle, voiceScopeChoiceOf } from './voice-scope.ts';
 
 export type ModificationType =
   | 'MANUAL_DURATION_CHANGE'
@@ -9,7 +11,9 @@ export type ModificationType =
   | 'SET_ALT_BLOCKING_TRUE'
   | 'SET_ALT_BLOCKING_FALSE'
   | 'SET_WIPING_TRUE'
-  | 'SET_WIPING_FALSE';
+  | 'SET_WIPING_FALSE'
+  | 'SET_VOICE_MUTE_TRUE'
+  | 'SET_VOICE_MUTE_FALSE';
 
 export const APPROVAL_NEEDS_PARDON_CODE = 'APPEAL_APPROVAL_NEEDS_PARDON';
 export const SHORTENING_NEEDS_PARDON_CODE = 'PUNISHMENT_SHORTENING_NEEDS_PARDON';
@@ -23,6 +27,7 @@ export type PermissionCheck = (permission: string) => boolean;
 interface PunishmentOptions {
   readonly altBlocking?: boolean | undefined;
   readonly statWiping?: boolean | undefined;
+  readonly channels?: readonly MuteChannel[] | undefined;
 }
 
 export interface ShortenablePunishment {
@@ -42,6 +47,8 @@ const MODIFICATION_PERMISSIONS = {
   SET_ALT_BLOCKING_FALSE: PERMISSIONS.PUNISHMENT_MODIFY_OPTIONS,
   SET_WIPING_TRUE: PERMISSIONS.PUNISHMENT_MODIFY_OPTIONS,
   SET_WIPING_FALSE: PERMISSIONS.PUNISHMENT_MODIFY_OPTIONS,
+  SET_VOICE_MUTE_TRUE: PERMISSIONS.PUNISHMENT_MODIFY_OPTIONS,
+  SET_VOICE_MUTE_FALSE: PERMISSIONS.PUNISHMENT_MODIFY_OPTIONS,
 } as const satisfies Record<ModificationType, string>;
 
 const SHORTENING_PERMISSIONS = [PERMISSIONS.PUNISHMENT_MODIFY_DURATION, PERMISSIONS.PUNISHMENT_MODIFY_PARDON] as const;
@@ -119,6 +126,10 @@ export function allowedModifications(
     if (punishmentType.canBeStatWiping === true) {
       offered.push(punishment.statWiping === true ? 'SET_WIPING_FALSE' : 'SET_WIPING_TRUE');
     }
+  }
+  const channels = punishment.channels ?? [];
+  if (punishmentType && channels.length > 0 && offersVoiceToggle(voiceScopeChoiceOf(punishmentType.voiceScope))) {
+    offered.push(channels.includes(MuteChannel.VOICE) ? 'SET_VOICE_MUTE_FALSE' : 'SET_VOICE_MUTE_TRUE');
   }
   return offered.filter((type) => has(MODIFICATION_PERMISSIONS[type]));
 }

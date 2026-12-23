@@ -417,7 +417,7 @@
         "punishmentModifyDuration": "Cambiare la durata delle punizioni",
         "punishmentModifyNote": "Aggiungere note dello staff alle punizioni",
         "punishmentModifyEvidence": "Aggiungere e visualizzare prove sulle punizioni",
-        "punishmentModifyOptions": "Attivare o disattivare il blocco degli account secondari e l'azzeramento delle statistiche",
+        "punishmentModifyOptions": "Attivare o disattivare il blocco degli account secondari, l'azzeramento delle statistiche e le opzioni vocali",
         "punishmentModifyTickets": "Collegare e scollegare ticket dalle punizioni",
         "playerNote": "Aggiungere note dello staff ai profili dei giocatori",
         "playerWarn": "Avvisare i giocatori con /warn",
@@ -1370,7 +1370,8 @@
       "status": "Stato",
       "theme": "Tema",
       "customCss": "CSS personalizzato",
-      "replays": "Replay"
+      "replays": "Replay",
+      "voiceChat": "Chat vocale"
     },
     "saveBar": {
       "unsaved": "Modifiche non salvate",
@@ -3062,6 +3063,32 @@
         "never": "Mai"
       },
       "rateLimited": "Sono stati creati troppi link. Riprova più tardi."
+    }
+  },
+  "voice": {
+    "loadFailed": "Non è stato possibile caricare le impostazioni della chat vocale.",
+    "mutes": {
+      "title": "Mute vocali",
+      "enforce": "Applicare i mute vocali"
+    },
+    "scope": {
+      "label": "Mute",
+      "chat": "Chat",
+      "chatAndVoice": "Chat e voce",
+      "voice": "Voce"
+    },
+    "channel": {
+      "chat": "chat",
+      "voice": "voce"
+    },
+    "option": "Silenziare la chat vocale",
+    "modify": {
+      "enable": "Attiva il mute vocale",
+      "disable": "Disattiva il mute vocale"
+    },
+    "modificationRecord": {
+      "on": "Mute vocale attivato",
+      "off": "Mute vocale disattivato"
     }
   }
 }

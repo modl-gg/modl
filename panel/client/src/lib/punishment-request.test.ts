@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { VoiceScope } from '@proto/modl/v1/common_pb.ts';
 import { punishmentOptionsLayout } from './manual-punishments.ts';
 import {
   buildPunishmentRequest,
@@ -92,6 +93,7 @@ await test('a multi severity request maps the severity and leaves duration and o
     silent: true,
     altBlocking: undefined,
     wipeAfterExpiry: undefined,
+    voiceMute: undefined,
     linkedBanId: undefined,
   });
 });
@@ -149,6 +151,7 @@ await test('a manual ban sends the alt-blocking and stat wipe options its type i
     silent: false,
     altBlocking: true,
     wipeAfterExpiry: true,
+    voiceMute: undefined,
     linkedBanId: undefined,
   });
 });
@@ -201,4 +204,27 @@ await test('the duration input shows only positive values', () => {
   assert.equal(durationInputValue(undefined), '');
   assert.equal(durationInputValue(0), '');
   assert.equal(durationInputValue(5), 5);
+});
+
+await test('a mute sends the staff voice choice, else the default of its type', () => {
+  const types: PunishmentRequestContext = {
+    punishmentTypes: [
+      { name: 'Manual Mute', ordinal: 1, voiceScope: VoiceScope.CHAT_AND_VOICE },
+      { name: 'Spam', ordinal: 9, singleSeverityPunishment: true, voiceScope: VoiceScope.CHAT },
+      { name: 'Voice Abuse', ordinal: 10, singleSeverityPunishment: true, voiceScope: VoiceScope.VOICE },
+      { name: 'Cheating', ordinal: 11, singleSeverityPunishment: true },
+    ],
+  };
+  const voiceOf = (form: Parameters<typeof buildPunishmentRequest>[0]) => {
+    const result = buildPunishmentRequest(form, types);
+    assert.ok(result.ok);
+    return result.request.data.voiceMute;
+  };
+  const manualMute = { selectedPunishmentCategory: 'Manual Mute', isPermanent: true };
+  assert.equal(voiceOf(manualMute), true);
+  assert.equal(voiceOf({ ...manualMute, voiceMute: false }), false);
+  assert.equal(voiceOf({ selectedPunishmentCategory: 'Spam' }), false);
+  assert.equal(voiceOf({ selectedPunishmentCategory: 'Spam', voiceMute: true }), true);
+  assert.equal(voiceOf({ selectedPunishmentCategory: 'Voice Abuse', voiceMute: false }), undefined);
+  assert.equal(voiceOf({ selectedPunishmentCategory: 'Cheating', voiceMute: true }), undefined);
 });
