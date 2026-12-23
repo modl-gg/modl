@@ -14,7 +14,5 @@ public interface ServerEvents {
 
     void playerJoined(ServerPlayer player);
 
-    void playerLeft(ServerPlayer player);
-
     void commandsRegistered(CommandDispatcher<CommandSourceStack> dispatcher);
 }
