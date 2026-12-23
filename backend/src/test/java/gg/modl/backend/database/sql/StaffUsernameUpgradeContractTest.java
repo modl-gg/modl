@@ -28,7 +28,7 @@ class StaffUsernameUpgradeContractTest {
     private MigrationSteps steps;
 
     @SqlContractTest
-    void namesThatDifferOnlyByCaseKeepTheOldestAndNumberTheOthers(DialectTarget target) throws Exception {
+    void namesThatDifferOnlyByCaseKeepTheOldestAndNumberTheOthersWithAFreeNumber(DialectTarget target) throws Exception {
         steps = MigrationSteps.on(target, TestDialects.freshDatabase(target), new DataDirectoryProperties(directory.toString()));
         steps.migrateTo(BEFORE);
         execute(
@@ -38,6 +38,10 @@ class StaffUsernameUpgradeContractTest {
             staff("staff-d", "bob_2", CREATED + 3),
             staff("staff-e", " Alice ", CREATED),
             staff("staff-f", "Zoë", CREATED),
+            staff("staff-g", "Eve", CREATED + 1),
+            staff("staff-h", "eve", CREATED),
+            staff("staff-i", "eve_2", CREATED),
+            staff("staff-j", "EVE_3", CREATED),
             "INSERT INTO modl_tickets (id, type, status, public_access_key, created_at, updated_at) VALUES ('ticket-1', 'support', 'open', 'key', "
                 + CREATED + ", " + CREATED + ")",
             "INSERT INTO modl_staff_ticket_subscriptions (staff_id, ticket_id, subscribed_at) VALUES ('staff-b', 'ticket-1', " + CREATED + ")");
@@ -46,15 +50,19 @@ class StaffUsernameUpgradeContractTest {
 
         assertThat(rows("SELECT id, username, username_lower FROM modl_staff ORDER BY id")).containsExactly(
             "staff-a|bob|bob",
-            "staff-b|BOB_2_staff-b|bob_2_staff-b",
+            "staff-b|BOB_4|bob_4",
             "staff-c|Bob_3|bob_3",
             "staff-d|bob_2|bob_2",
             "staff-e|Alice|alice",
-            "staff-f|Zoë|zoë");
+            "staff-f|Zoë|zoë",
+            "staff-g|Eve_staff-g|eve_staff-g",
+            "staff-h|eve|eve",
+            "staff-i|eve_2|eve_2",
+            "staff-j|EVE_3|eve_3");
         assertThat(rows("SELECT staff_id, ticket_id, subscribed_at FROM modl_staff_ticket_subscriptions"))
             .containsExactly("staff-b|ticket-1|" + CREATED);
         assertThatThrownBy(() -> execute("INSERT INTO modl_staff (id, email, username, username_lower, created_at, updated_at)"
-            + " VALUES ('staff-g', 'staff-g@example.com', 'ALICE', 'alice', " + CREATED + ", " + CREATED + ")"))
+            + " VALUES ('staff-z', 'staff-z@example.com', 'ALICE', 'alice', " + CREATED + ", " + CREATED + ")"))
             .isInstanceOf(SQLException.class);
     }
 
