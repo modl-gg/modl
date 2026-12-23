@@ -25,7 +25,7 @@ public class DeliveredPunishments {
     public List<SimplePunishmentView> of(Server server, List<Punishment> punishments) {
         MuteChannelResolver channels = muteChannelRules.forRequest(PunishmentTypeLookup.of(server, punishmentTypeService));
         List<EnforcedPunishmentChoice.Enforced> delivered =
-            EnforcedPunishmentChoice.select(punishments, statusCalculator, channels::enforced);
+            EnforcedPunishmentChoice.select(punishments, statusCalculator, channels);
         if (delivered.isEmpty()) {
             return List.of();
         }
@@ -33,7 +33,7 @@ public class DeliveredPunishments {
             delivered.stream().map(EnforcedPunishmentChoice.Enforced::punishment).toList());
         return delivered.stream()
             .map(enforced -> PunishmentMapper.toSimplePunishment(enforced.punishment(), channels.types(), statusCalculator,
-                resolvedIssuers, enforced.deliveredChannels()))
+                resolvedIssuers, enforced.channels()))
             .toList();
     }
 

@@ -65,7 +65,7 @@ class SyncResultGoldenTest {
             1_700_000_000_000L,
             1_700_000_001_000L,
             List.of(new Staff2faVerificationView("staff-uuid", "203.0.113.7")),
-            "https://panel.example.com", List.of(new SyncInForceView("uuid-1", "Byteful", punishment, null, null))));
+            "https://panel.example.com", List.of(new SyncInForceView("uuid-1", "Byteful", punishment, null, null, List.of()))));
 
         Map<String, Object> legacyData = new LinkedHashMap<>();
         legacyData.put("pendingPunishments", List.of(Map.of("minecraftUuid", "uuid-1", "username", "Byteful", "punishment", punishment)));
@@ -103,13 +103,13 @@ class SyncResultGoldenTest {
     }
 
     @Test
-    void theInForceSnapshotCarriesEachMuteSlotWithExplicitChannels() {
+    void theInForceSnapshotCarriesEachMuteSlotAndEveryMuteWithExplicitChannels() {
         SimplePunishmentView chat = mute("CHAT0001", new MuteChannels(true, false));
         SimplePunishmentView voice = mute("VOICE001", new MuteChannels(false, true));
         SyncDataView data = new SyncDataView(List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null,
             "https://panel.example.com", List.of(
-                new SyncInForceView("uuid-1", "Byteful", null, chat, voice),
-                new SyncInForceView("uuid-2", "Steve", null, voice, voice)));
+                new SyncInForceView("uuid-1", "Byteful", null, chat, voice, List.of(chat, voice)),
+                new SyncInForceView("uuid-2", "Steve", null, voice, voice, List.of(voice))));
 
         String wire = TextFormat.printer().printToString(new SyncProtoFactory().toSyncData(data).toBuilder()
             .clearPanelUrl().build());
@@ -124,6 +124,12 @@ class SyncResultGoldenTest {
               voice_mute {
             %s
               }
+              mutes {
+            %s
+              }
+              mutes {
+            %s
+              }
             }
             in_force {
               minecraft_uuid: "uuid-2"
@@ -134,9 +140,14 @@ class SyncResultGoldenTest {
               voice_mute {
             %s
               }
+              mutes {
+            %s
+              }
             }
             """.formatted(muteFields("CHAT0001", true, false), muteFields("VOICE001", false, true),
-            muteFields("VOICE001", false, true), muteFields("VOICE001", false, true)), wire);
+            muteFields("CHAT0001", true, false), muteFields("VOICE001", false, true),
+            muteFields("VOICE001", false, true), muteFields("VOICE001", false, true),
+            muteFields("VOICE001", false, true)), wire);
     }
 
     private static SimplePunishmentView mute(String id, MuteChannels channels) {

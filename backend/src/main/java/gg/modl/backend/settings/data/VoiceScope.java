@@ -1,5 +1,7 @@
 package gg.modl.backend.settings.data;
 
+import java.util.Arrays;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 public enum VoiceScope {
@@ -11,6 +13,10 @@ public enum VoiceScope {
 
     public static VoiceScope orDefault(@Nullable VoiceScope scope) {
         return scope != null ? scope : DEFAULT;
+    }
+
+    public static Optional<VoiceScope> named(String name) {
+        return Arrays.stream(values()).filter(scope -> scope.name().equals(name)).findFirst();
     }
 
     public boolean mutesChat() {

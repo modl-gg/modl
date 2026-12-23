@@ -10,7 +10,6 @@ import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.CachedProfile;
-import gg.modl.minecraft.core.mute.MuteSnapshot;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
@@ -26,6 +25,7 @@ import lombok.Builder;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -152,7 +152,7 @@ public final class SessionRecorder {
             platform.kick(joining.connection, refusal);
             return;
         }
-        joining.profile.mutes().replaceIfStill(joining.admittedMutes, MuteSnapshot.of(response.getActivePunishments()));
+        joining.profile.mutes().reconcile(joining.admittedMutes, response.getActivePunishments().mutes());
         PlayerNotifications pending = response.getPendingNotifications();
         if (pending.getUnreadable() > 0) {
             logger.warning("Skipped " + pending.getUnreadable() + " login notifications without an id, a message, and a type");
@@ -170,6 +170,6 @@ public final class SessionRecorder {
         PlayerConnection connection;
         CachedProfile profile;
         PlayerLoginRequest request;
-        MuteSnapshot admittedMutes;
+        List<SimplePunishment> admittedMutes;
     }
 }

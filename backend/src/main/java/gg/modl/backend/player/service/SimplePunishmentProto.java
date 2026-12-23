@@ -4,7 +4,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptiona
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalString;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
-import gg.modl.backend.player.data.punishment.ResolvedCategory;
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.proto.modl.v1.SimplePunishment;
 import org.jspecify.annotations.Nullable;
@@ -31,8 +31,9 @@ public final class SimplePunishmentProto {
         setOptionalString(builder::setIssuerName, view.issuerName());
         setOptionalLong(builder::setIssuedAt, view.issuedAt());
         setOptionalString(builder::setPlayerDescription, view.playerDescription());
-        if (ResolvedCategory.MUTE.name().equals(view.category())) {
-            builder.setMutesChat(view.channels().chat()).setMutesVoice(view.channels().voice());
+        MuteChannels channels = view.channels();
+        if (channels != null) {
+            builder.setMutesChat(channels.chat()).setMutesVoice(channels.voice());
         }
         return builder.build();
     }

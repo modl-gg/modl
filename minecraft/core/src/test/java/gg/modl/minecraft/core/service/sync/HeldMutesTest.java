@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HeldMutesTest {
     private static final long HOUR = 3_600_000L;
@@ -137,7 +138,8 @@ class HeldMutesTest {
         platform.register(joining);
 
         executor.reconcileInForce(Collections.singletonList(
-                new SyncResponse.InForce(joining.getUuid().toString(), "Joining", ban("BAN00001"), null, null)),
+                new SyncResponse.InForce(joining.getUuid().toString(), "Joining", ban("BAN00001"), null, null,
+                    Collections.<SimplePunishment>emptyList())),
             HeldMutes.of(Collections.singletonList(joining), new Cache(registry)));
 
         assertNotNull(platform.kickReason(joining.getUuid()));
@@ -157,7 +159,7 @@ class HeldMutesTest {
     void aVoiceOnlyMuteInForceFillsOnlyTheVoiceSlot() {
         SimplePunishment voiceOnly = channelMute("VOICE001", false, true);
 
-        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, voiceOnly, voiceOnly));
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, voiceOnly, voiceOnly, Collections.singletonList(voiceOnly)));
 
         assertNull(profile.mutes().held(MuteSlot.CHAT));
         assertSame(voiceOnly, profile.mutes().held(MuteSlot.VOICE));
@@ -169,7 +171,7 @@ class HeldMutesTest {
         profile.mutes().apply(channelMute("MUTE0001", false, true));
         SimplePunishment widened = channelMute("MUTE0001", true, true);
 
-        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, widened, widened));
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, widened, widened, Collections.singletonList(widened)));
 
         assertSame(widened, profile.mutes().held(MuteSlot.CHAT));
         assertSame(widened, profile.mutes().held(MuteSlot.VOICE));
@@ -182,7 +184,7 @@ class HeldMutesTest {
         profile.mutes().apply(channelMute("MUTE0001", true, true));
         SimplePunishment narrowed = channelMute("MUTE0001", false, true);
 
-        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, narrowed, narrowed));
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, narrowed, narrowed, Collections.singletonList(narrowed)));
 
         assertNull(profile.mutes().held(MuteSlot.CHAT));
         assertSame(narrowed, profile.mutes().held(MuteSlot.VOICE));
@@ -194,11 +196,39 @@ class HeldMutesTest {
         SimplePunishment chat = channelMute("CHAT0001", true, false);
         SimplePunishment voice = channelMute("VOICE001", false, true);
 
-        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, chat, voice));
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, chat, voice, Arrays.asList(chat, voice)));
 
         assertSame(chat, profile.mutes().held(MuteSlot.CHAT));
         assertSame(voice, profile.mutes().held(MuteSlot.VOICE));
         assertEquals(2, platform.sentMessages().size());
+    }
+
+    @Test
+    void everyDeliveredMuteIsHeldSoTheChatSlotOutlivesAnExpiringChatOnlyMute() {
+        SimplePunishment chatOnly = channelMute("CHAT0001", true, false);
+        SimplePunishment both = channelMute("BOTH0001", true, true);
+
+        reconcile(new SyncResponse.InForce(uuid.toString(), "Muted", null, chatOnly, both, Arrays.asList(chatOnly, both)));
+        profile.mutes().end("CHAT0001");
+
+        assertSame(both, profile.mutes().chat());
+        assertSame(both, profile.mutes().voice());
+    }
+
+    @Test
+    void aSecondDeliveryOfTheSameMutesIsStateAndAnnouncesNothing() {
+        SimplePunishment chatOnly = channelMute("CHAT0001", true, false);
+        SimplePunishment both = channelMute("BOTH0001", true, true);
+        SyncResponse.InForce inForce = new SyncResponse.InForce(uuid.toString(), "Muted", null, chatOnly, both,
+            Arrays.asList(chatOnly, both));
+
+        reconcile(inForce);
+        profile.mutes().end("BOTH0001");
+        reconcile(inForce);
+
+        assertTrue(profile.mutes().holds("BOTH0001"));
+        assertEquals(2, platform.sentMessages().size());
+        assertEquals(2, platform.broadcasts().size());
     }
 
     private void reconcile(SyncResponse.InForce inForce) {
@@ -206,7 +236,8 @@ class HeldMutesTest {
     }
 
     private SyncResponse.InForce snapshot(@Nullable SimplePunishment ban, @Nullable SimplePunishment mute) {
-        return new SyncResponse.InForce(uuid.toString(), "Muted", ban, mute, null);
+        return new SyncResponse.InForce(uuid.toString(), "Muted", ban, mute, null,
+            mute != null ? Collections.singletonList(mute) : Collections.<SimplePunishment>emptyList());
     }
 
     private static SimplePunishment mute(String id, @Nullable Long expiration) {

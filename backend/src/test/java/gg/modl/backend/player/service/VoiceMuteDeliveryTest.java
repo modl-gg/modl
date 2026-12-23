@@ -21,6 +21,9 @@ import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.MinecraftSyncService.OnlinePlayerInput;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.data.DurationDetail;
+import gg.modl.backend.settings.data.OffenseLevelDurations;
+import gg.modl.backend.settings.data.PunishmentDurations;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.VoiceScope;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
@@ -152,7 +155,7 @@ class VoiceMuteDeliveryTest {
     }
 
     @Test
-    void aVoiceToggleIsPushedAsThePlayersResolvedSlots() {
+    void aVoiceToggleIsPushedWithEveryMuteInForceAndTheChannelsEachCovers() {
         givenTypes();
         when(issuers.resolveForPunishments(any(), any())).thenReturn(Map.of());
         Punishment chat = mute("CHAT0001", CHAT_TYPE, 900);
@@ -166,8 +169,9 @@ class VoiceMuteDeliveryTest {
         verify(realtime).pushInForce(any(), pushed.capture());
         assertThat(pushed.getValue().getMute().getId()).isEqualTo("CHAT0001");
         assertThat(pushed.getValue().getVoiceMute().getId()).isEqualTo("BOTH0001");
-        assertThat(pushed.getValue().getVoiceMute().getMutesChat()).isFalse();
+        assertThat(pushed.getValue().getVoiceMute().getMutesChat()).isTrue();
         assertThat(pushed.getValue().getVoiceMute().getMutesVoice()).isTrue();
+        assertThat(pushed.getValue().getMutesList()).extracting(SimplePunishment::getId).containsExactly("CHAT0001", "BOTH0001");
     }
 
     private PunishmentRealtimePublisher publisher(MuteChannelRules rules) {
@@ -198,9 +202,15 @@ class VoiceMuteDeliveryTest {
 
     private void givenTypes() {
         when(types.getPunishmentTypes(server)).thenReturn(List.of(
-            PunishmentType.builder().ordinal(CHAT_TYPE).name("Chat Abuse").category("Social").build(),
-            PunishmentType.builder().ordinal(VOICE_TYPE).name("Voice Abuse").category("Social")
+            PunishmentType.builder().ordinal(CHAT_TYPE).name("Chat Abuse").category("Social").durations(muteDurations()).build(),
+            PunishmentType.builder().ordinal(VOICE_TYPE).name("Voice Abuse").category("Social").durations(muteDurations())
                 .voiceScope(VoiceScope.VOICE).build()));
+    }
+
+    private static PunishmentDurations muteDurations() {
+        DurationDetail day = new DurationDetail(1, "days", "mute");
+        OffenseLevelDurations mutes = new OffenseLevelDurations(day, day, day);
+        return new PunishmentDurations(mutes, mutes, mutes);
     }
 
     private static Punishment mute(String id, int ordinal, long issuedSecondsAgo) {

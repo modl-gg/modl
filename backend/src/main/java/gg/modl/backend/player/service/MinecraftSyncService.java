@@ -192,10 +192,10 @@ public class MinecraftSyncService {
 
         List<InForceEntries.Delivered> delivered = new ArrayList<>();
         for (EnforcedPunishmentChoice.Enforced enforced : EnforcedPunishmentChoice.select(player.getPunishments(),
-            statusCalculator, channels::enforced)) {
+            statusCalculator, channels)) {
             Punishment punishment = enforced.punishment();
             SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, channels.types(), statusCalculator,
-                resolvedIssuers, enforced.deliveredChannels());
+                resolvedIssuers, enforced.channels());
             if (needsDelivery(punishment, statusCalculator.getEffectiveCategory(punishment), lastSync, endedSinceLastSync)) {
                 collected.pending().add(new SyncPunishmentEntry(uuid, username, view));
             }

@@ -7,6 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -32,9 +34,20 @@ public class SyncResponse {
     public static class InForce {
         private String minecraftUuid, username;
         private @Nullable SimplePunishment ban, mute, voiceMute;
+        private List<SimplePunishment> mutes;
 
-        public @Nullable SimplePunishment chatMute() {
-            return mute != null && mute.mutesChat() ? mute : null;
+        public List<SimplePunishment> heldMutes() {
+            Map<String, SimplePunishment> byId = new LinkedHashMap<>();
+            for (SimplePunishment held : mutes) byId.put(held.getId(), held);
+            addIfAbsent(byId, mute);
+            addIfAbsent(byId, voiceMute);
+            return new ArrayList<>(byId.values());
+        }
+
+        private static void addIfAbsent(Map<String, SimplePunishment> byId, @Nullable SimplePunishment held) {
+            if (held != null && (held.mutesChat() || held.mutesVoice()) && !byId.containsKey(held.getId())) {
+                byId.put(held.getId(), held);
+            }
         }
     }
 

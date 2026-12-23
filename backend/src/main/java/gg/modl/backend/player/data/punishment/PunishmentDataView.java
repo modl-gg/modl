@@ -1,6 +1,7 @@
 package gg.modl.backend.player.data.punishment;
 
 import gg.modl.backend.player.data.StoredInstants;
+import gg.modl.backend.settings.data.VoiceScope;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.HashMap;
@@ -146,6 +147,15 @@ public final class PunishmentDataView {
 
     public void setVoiceMute(boolean voiceMute) {
         mutable().put(PunishmentData.VOICE_MUTE, voiceMute);
+    }
+
+    public Optional<VoiceScope> issuedVoiceScope() {
+        return data != null && data.get(PunishmentData.VOICE_SCOPE) instanceof String name
+            ? VoiceScope.named(name) : Optional.empty();
+    }
+
+    public void setIssuedVoiceScope(VoiceScope scope) {
+        mutable().put(PunishmentData.VOICE_SCOPE, scope.name());
     }
 
     public boolean silent() {

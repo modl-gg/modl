@@ -245,6 +245,7 @@ public class PunishmentMutationService {
             publishModified(server, punishmentId);
             if (change.changesMuteChannels()) {
                 publishInForce(server, target);
+                punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
             }
             return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Option toggled", true, 1);
         });

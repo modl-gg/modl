@@ -5,18 +5,24 @@ import gg.modl.minecraft.api.SimplePunishment;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public final class MuteLedger {
     private final UUID player;
     private final MuteLedgers ledgers;
     private final Object lock = new Object();
-    private final Map<MuteSlot, SimplePunishment> held = new EnumMap<>(MuteSlot.class);
-    private final Map<MuteSlot, MuteExpiryClock.Ticket> expiries = new EnumMap<>(MuteSlot.class);
+    private final Map<String, SimplePunishment> mutes = new LinkedHashMap<>();
+    private final Map<String, MuteExpiryClock.Ticket> expiries = new HashMap<>();
+    private final Map<MuteSlot, SimplePunishment> holders = new EnumMap<>(MuteSlot.class);
     private boolean closed;
 
     MuteLedger(UUID player, MuteLedgers ledgers) {
@@ -39,13 +45,13 @@ public final class MuteLedger {
     public @Nullable SimplePunishment current(MuteSlot slot) {
         SimplePunishment holder = held(slot);
         if (holder == null || !holder.isExpired()) return holder;
-        expire(slot, holder);
-        return null;
+        dropExpired();
+        return held(slot);
     }
 
     public @Nullable SimplePunishment held(MuteSlot slot) {
         synchronized (lock) {
-            return held.get(slot);
+            return holders.get(slot);
         }
     }
 
@@ -53,99 +59,73 @@ public final class MuteLedger {
         return new MuteSnapshot(chat(), voice());
     }
 
-    public MuteSnapshot snapshot() {
+    public List<SimplePunishment> heldMutes() {
         synchronized (lock) {
-            return new MuteSnapshot(held.get(MuteSlot.CHAT), held.get(MuteSlot.VOICE));
+            return Collections.unmodifiableList(new ArrayList<>(mutes.values()));
         }
     }
 
     public boolean holds(String punishmentId) {
         synchronized (lock) {
-            for (SimplePunishment holder : held.values()) {
-                if (punishmentId.equals(holder.getId())) return true;
-            }
-            return false;
+            return mutes.containsKey(punishmentId);
         }
     }
 
     public void apply(SimplePunishment punishment) {
-        List<MuteTransition> transitions = new ArrayList<>(2);
-        synchronized (lock) {
-            for (MuteSlot slot : MuteSlot.values()) {
-                SimplePunishment holder = held.get(slot);
-                if (slot.heldBy(punishment)) {
-                    set(slot, punishment, holder != null && sameId(holder, punishment)
-                            ? MuteTransition.Cause.CHANGED : MuteTransition.Cause.APPLIED, transitions);
-                } else if (holder != null && sameId(holder, punishment)) {
-                    set(slot, null, MuteTransition.Cause.ENDED, transitions);
+        change(MuteTransition.Cause.ENDED, () -> {
+            if (coversASlot(punishment)) put(punishment);
+            else remove(punishment.getId());
+        });
+    }
+
+    public void admit(Collection<SimplePunishment> admitted) {
+        change(MuteTransition.Cause.ENDED, () -> {
+            for (SimplePunishment punishment : admitted) {
+                if (coversASlot(punishment) && !punishment.isExpired()) put(punishment);
+            }
+        });
+    }
+
+    public List<SimplePunishment> reconcile(Collection<SimplePunishment> heldAtRequest, Collection<SimplePunishment> delivered) {
+        List<SimplePunishment> arriving = new ArrayList<>();
+        change(MuteTransition.Cause.ENDED, () -> {
+            Set<String> deliveredIds = new HashSet<>();
+            for (SimplePunishment punishment : delivered) deliveredIds.add(punishment.getId());
+            Set<String> requestedIds = new HashSet<>();
+            for (SimplePunishment punishment : heldAtRequest) {
+                requestedIds.add(punishment.getId());
+                if (!deliveredIds.contains(punishment.getId()) && mutes.get(punishment.getId()) == punishment) {
+                    remove(punishment.getId());
                 }
             }
-        }
-        ledgers.publish(transitions);
-    }
-
-    public void admit(MuteSnapshot admitted) {
-        List<MuteTransition> transitions = new ArrayList<>(2);
-        synchronized (lock) {
-            for (MuteSlot slot : MuteSlot.values()) {
-                SimplePunishment to = admitted.in(slot);
-                if (to != null) set(slot, to, MuteTransition.Cause.APPLIED, transitions);
+            for (SimplePunishment punishment : delivered) {
+                if (!coversASlot(punishment) || punishment.isExpired()) continue;
+                if (mutes.containsKey(punishment.getId())) {
+                    put(punishment);
+                } else if (!requestedIds.contains(punishment.getId())) {
+                    put(punishment);
+                    arriving.add(punishment);
+                }
             }
-        }
-        ledgers.publish(transitions);
-    }
-
-    public boolean replaceIfStill(MuteSlot slot, @Nullable SimplePunishment expected, @Nullable SimplePunishment replacement) {
-        List<MuteTransition> transitions = new ArrayList<>(1);
-        boolean replaced;
-        synchronized (lock) {
-            replaced = held.get(slot) == expected;
-            if (replaced) set(slot, replacement, causeOf(expected, replacement), transitions);
-        }
-        ledgers.publish(transitions);
-        return replaced;
-    }
-
-    public void replaceIfStill(MuteSnapshot expected, MuteSnapshot replacement) {
-        for (MuteSlot slot : MuteSlot.values()) replaceIfStill(slot, expected.in(slot), replacement.in(slot));
+        });
+        return arriving;
     }
 
     public void end(String punishmentId) {
-        List<MuteTransition> transitions = new ArrayList<>(2);
-        synchronized (lock) {
-            for (MuteSlot slot : MuteSlot.values()) {
-                SimplePunishment holder = held.get(slot);
-                if (holder != null && punishmentId.equals(holder.getId())) {
-                    set(slot, null, MuteTransition.Cause.ENDED, transitions);
-                }
-            }
-        }
-        ledgers.publish(transitions);
-    }
-
-    public void clear(MuteSlot slot) {
-        List<MuteTransition> transitions = new ArrayList<>(1);
-        synchronized (lock) {
-            set(slot, null, MuteTransition.Cause.ENDED, transitions);
-        }
-        ledgers.publish(transitions);
+        change(MuteTransition.Cause.ENDED, () -> remove(punishmentId));
     }
 
     public void clearAll() {
-        for (MuteSlot slot : MuteSlot.values()) clear(slot);
+        change(MuteTransition.Cause.ENDED, () -> {
+            for (String id : new ArrayList<>(mutes.keySet())) remove(id);
+        });
     }
 
     public void changeDuration(String punishmentId, @Nullable Long expiration) {
-        List<MuteTransition> transitions = new ArrayList<>(2);
-        synchronized (lock) {
-            for (MuteSlot slot : MuteSlot.values()) {
-                SimplePunishment holder = held.get(slot);
-                if (holder != null && punishmentId.equals(holder.getId())) {
-                    set(slot, holder.withExpiration(expiration), MuteTransition.Cause.CHANGED, transitions);
-                }
-            }
-        }
-        ledgers.publish(transitions);
+        change(MuteTransition.Cause.ENDED, () -> {
+            SimplePunishment held = mutes.get(punishmentId);
+            if (held != null) put(held.withExpiration(expiration));
+        });
     }
 
     public void close() {
@@ -156,40 +136,97 @@ public final class MuteLedger {
         }
     }
 
-    void expire(MuteSlot slot, SimplePunishment expired) {
-        List<MuteTransition> transitions = new ArrayList<>(1);
+    void expire(SimplePunishment expired) {
+        change(MuteTransition.Cause.EXPIRED, () -> {
+            if (mutes.get(expired.getId()) == expired) remove(expired.getId());
+        });
+    }
+
+    private void dropExpired() {
+        change(MuteTransition.Cause.EXPIRED, () -> {
+            for (SimplePunishment punishment : new ArrayList<>(mutes.values())) {
+                if (punishment.isExpired()) remove(punishment.getId());
+            }
+        });
+    }
+
+    private void change(MuteTransition.Cause endingCause, Runnable mutation) {
+        List<MuteTransition> transitions = new ArrayList<>(2);
         synchronized (lock) {
-            if (held.get(slot) == expired) set(slot, null, MuteTransition.Cause.EXPIRED, transitions);
+            Map<MuteSlot, SimplePunishment> before = new EnumMap<>(MuteSlot.class);
+            before.putAll(holders);
+            mutation.run();
+            resolveHolders();
+            for (MuteSlot slot : MuteSlot.values()) {
+                SimplePunishment from = before.get(slot);
+                SimplePunishment to = holders.get(slot);
+                if (from != to) transitions.add(new MuteTransition(player, slot, from, to, causeOf(from, to, endingCause)));
+            }
         }
         ledgers.publish(transitions);
     }
 
-    private void set(MuteSlot slot, @Nullable SimplePunishment to, MuteTransition.Cause cause, List<MuteTransition> transitions) {
-        SimplePunishment from = held.get(slot);
-        if (from == to) return;
-        if (to == null) held.remove(slot);
-        else held.put(slot, to);
-        MuteExpiryClock.Ticket previous = expiries.remove(slot);
+    private void put(SimplePunishment punishment) {
+        SimplePunishment previous = mutes.put(punishment.getId(), punishment);
+        if (previous == punishment) return;
+        cancelExpiry(punishment.getId());
+        if (closed) return;
+        MuteExpiryClock.Ticket ticket = ledgers.clock().schedule(this, punishment);
+        if (ticket != null) expiries.put(punishment.getId(), ticket);
+    }
+
+    private void remove(String punishmentId) {
+        mutes.remove(punishmentId);
+        cancelExpiry(punishmentId);
+    }
+
+    private void cancelExpiry(String punishmentId) {
+        MuteExpiryClock.Ticket previous = expiries.remove(punishmentId);
         if (previous != null) previous.cancel();
-        if (to != null && !closed) {
-            MuteExpiryClock.Ticket ticket = ledgers.clock().schedule(this, slot, to);
-            if (ticket != null) expiries.put(slot, ticket);
+    }
+
+    private void resolveHolders() {
+        holders.clear();
+        for (MuteSlot slot : MuteSlot.values()) {
+            SimplePunishment holder = null;
+            for (SimplePunishment punishment : mutes.values()) {
+                if (slot.heldBy(punishment) && !punishment.isExpired() && (holder == null || precedes(punishment, holder))) {
+                    holder = punishment;
+                }
+            }
+            if (holder != null) holders.put(slot, holder);
         }
-        transitions.add(new MuteTransition(player, slot, from, to, cause));
     }
 
-    private static MuteTransition.Cause causeOf(@Nullable SimplePunishment from, @Nullable SimplePunishment to) {
-        if (to == null) return MuteTransition.Cause.ENDED;
-        return from != null && sameId(from, to) ? MuteTransition.Cause.CHANGED : MuteTransition.Cause.APPLIED;
+    private static boolean precedes(SimplePunishment candidate, SimplePunishment holder) {
+        if (candidate.isStarted() != holder.isStarted()) return candidate.isStarted();
+        long candidateIssued = issuedAt(candidate);
+        long holderIssued = issuedAt(holder);
+        if (candidateIssued != holderIssued) return candidateIssued < holderIssued;
+        return candidate.getId().compareTo(holder.getId()) < 0;
     }
 
-    private static boolean sameId(SimplePunishment left, SimplePunishment right) {
-        return left.getId().equals(right.getId());
+    private static long issuedAt(SimplePunishment punishment) {
+        Long issuedAt = punishment.getIssuedAt();
+        return issuedAt != null ? issuedAt : Long.MAX_VALUE;
     }
 
-    List<MuteSlot> scheduledSlots() {
+    private static boolean coversASlot(SimplePunishment punishment) {
+        for (MuteSlot slot : MuteSlot.values()) {
+            if (slot.heldBy(punishment)) return true;
+        }
+        return false;
+    }
+
+    private static MuteTransition.Cause causeOf(@Nullable SimplePunishment from, @Nullable SimplePunishment to,
+                                                MuteTransition.Cause endingCause) {
+        if (to == null) return endingCause;
+        return from != null && from.getId().equals(to.getId()) ? MuteTransition.Cause.CHANGED : MuteTransition.Cause.APPLIED;
+    }
+
+    int scheduledExpiries() {
         synchronized (lock) {
-            return Collections.unmodifiableList(new ArrayList<>(expiries.keySet()));
+            return expiries.size();
         }
     }
 }

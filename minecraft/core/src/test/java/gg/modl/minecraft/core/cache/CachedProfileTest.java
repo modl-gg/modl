@@ -52,7 +52,7 @@ class CachedProfileTest {
         SimplePunishment replacement = mute("new", System.currentTimeMillis() + ONE_HOUR);
         profile.mutes().apply(new ReplacedWhileChecked(() -> profile.mutes().apply(replacement)));
 
-        assertNull(profile.mutes().chat());
+        assertSame(replacement, profile.mutes().chat());
         assertSame(replacement, profile.mutes().held(MuteSlot.CHAT));
         assertTrue(profile.mutes().isChatMuted());
     }

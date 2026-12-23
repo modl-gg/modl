@@ -151,9 +151,9 @@ public class PunishmentRealtimePublisher {
             MuteChannelResolver channels = muteChannelRules.forRequest(types);
             Map<String, String> issuers = issuerNameResolver.resolveForPunishments(server, enforcementRelevant);
             List<InForceEntries.Delivered> delivered = EnforcedPunishmentChoice
-                .select(enforcementRelevant, statusCalculator, channels::enforced).stream()
+                .select(enforcementRelevant, statusCalculator, channels).stream()
                 .map(enforced -> new InForceEntries.Delivered(enforced, PunishmentMapper.toSimplePunishment(
-                    enforced.punishment(), types, statusCalculator, issuers, enforced.deliveredChannels())))
+                    enforced.punishment(), types, statusCalculator, issuers, enforced.channels())))
                 .toList();
             publisher.pushInForce(server, syncProtoFactory.toInForce(InForceEntries.of(minecraftUuid, username, delivered)));
         });

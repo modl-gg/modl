@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
+import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -80,6 +81,14 @@ public class PunishmentType {
 
     public VoiceScope voiceScope() {
         return VoiceScope.orDefault(voiceScope);
+    }
+
+    public Optional<VoiceScope> mutingVoiceScope() {
+        return producesMutes() ? Optional.of(voiceScope()) : Optional.empty();
+    }
+
+    public PunishmentType withVoiceScopeOnlyForMutes() {
+        return producesMutes() || voiceScope == null ? this : toBuilder().voiceScope(null).build();
     }
 
     public boolean offersVoiceToggle() {

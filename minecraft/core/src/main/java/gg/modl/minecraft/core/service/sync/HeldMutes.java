@@ -1,25 +1,24 @@
 package gg.modl.minecraft.core.service.sync;
 
-import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
-import gg.modl.minecraft.core.mute.MuteSnapshot;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 final class HeldMutes {
-    private final Map<UUID, MuteSnapshot> held;
+    private final Map<UUID, List<SimplePunishment>> held;
 
-    private HeldMutes(Map<UUID, MuteSnapshot> held) {
+    private HeldMutes(Map<UUID, List<SimplePunishment>> held) {
         this.held = held;
     }
 
@@ -39,18 +38,18 @@ final class HeldMutes {
     }
 
     private static HeldMutes ofPlayers(Collection<UUID> players, Cache cache) {
-        Map<UUID, MuteSnapshot> held = new HashMap<>();
+        Map<UUID, List<SimplePunishment>> held = new HashMap<>();
         for (UUID player : players) {
             CachedProfile profile = cache.getPlayerProfile(player);
-            MuteSnapshot mutes = profile == null ? MuteSnapshot.none() : profile.mutes().snapshot();
+            List<SimplePunishment> mutes = profile == null ? Collections.<SimplePunishment>emptyList() : profile.mutes().heldMutes();
             if (!mutes.isEmpty()) held.put(player, mutes);
         }
         return new HeldMutes(held);
     }
 
-    @Nullable SimplePunishment heldBy(UUID uuid, MuteSlot slot) {
-        MuteSnapshot mutes = held.get(uuid);
-        return mutes == null ? null : mutes.in(slot);
+    List<SimplePunishment> heldBy(UUID uuid) {
+        List<SimplePunishment> mutes = held.get(uuid);
+        return mutes == null ? Collections.<SimplePunishment>emptyList() : mutes;
     }
 
     static @Nullable UUID uuidOf(@Nullable String value) {

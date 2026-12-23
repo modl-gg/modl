@@ -50,8 +50,8 @@ public class PunishmentTypeEditor {
         if (name == null || name.isBlank()) {
             throw new ValidationException("A punishment type name is required");
         }
-        PunishmentType unnumbered = withVoiceScopeOnForMutes(withEnforceableDurations(newType.toBuilder().id(null).ordinal(null).customizable(true)
-            .category(customCategory(newType.getCategory())).build()));
+        PunishmentType unnumbered = withEnforceableDurations(newType.toBuilder().id(null).ordinal(null).customizable(true)
+            .category(customCategory(newType.getCategory())).build()).withVoiceScopeOnlyForMutes();
         return replace(server, current -> {
             PunishmentTypeNames.requireUnused(current, name, null);
             return Stream.concat(current.stream(), Stream.of(unnumbered)).toList();
@@ -107,16 +107,16 @@ public class PunishmentTypeEditor {
             if (name != null && !name.isBlank() && !name.equals(existing.getName())) {
                 PunishmentTypeNames.requireUnused(current, name, existing.getOrdinal());
             }
-            return withVoiceScopeOnForMutes(withEnforceableDurations(requested.toBuilder()
+            return withEnforceableDurations(requested.toBuilder()
                 .id(existing.getId())
                 .ordinal(existing.getOrdinal())
                 .customizable(true)
                 .name(name == null || name.isBlank() ? existing.getName() : name)
                 .category(customCategory(requested.getCategory()))
                 .voiceScope(requestedVoiceScope(existing, requested))
-                .build()));
+                .build()).withVoiceScopeOnlyForMutes();
         }
-        return withVoiceScopeOnForMutes(existing.toBuilder()
+        return existing.toBuilder()
             .staffDescription(requested.getStaffDescription())
             .playerDescription(requested.getPlayerDescription())
             .appealable(requested.getAppealable())
@@ -131,15 +131,12 @@ public class PunishmentTypeEditor {
             .permanentUntilSkinChange(requested.getPermanentUntilSkinChange())
             .permanentUntilUsernameChange(requested.getPermanentUntilUsernameChange())
             .voiceScope(requestedVoiceScope(existing, requested))
-            .build());
+            .build()
+            .withVoiceScopeOnlyForMutes();
     }
 
     private static @Nullable VoiceScope requestedVoiceScope(PunishmentType existing, PunishmentType requested) {
         return requested.getVoiceScope() != null ? requested.getVoiceScope() : existing.getVoiceScope();
-    }
-
-    private static PunishmentType withVoiceScopeOnForMutes(PunishmentType type) {
-        return type.producesMutes() ? type : type.toBuilder().voiceScope(null).build();
     }
 
     private static PunishmentType withEnforceableDurations(PunishmentType type) {

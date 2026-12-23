@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.service.sync;
 
-import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.Modification;
 import gg.modl.minecraft.api.SimplePunishment;
@@ -12,14 +11,11 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
-import gg.modl.minecraft.core.mute.MuteLedger;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 
 
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.RecentIds;
@@ -84,38 +80,14 @@ class PunishmentExecutor {
         }
         CachedProfile profile = cache.getPlayerProfile(uuid);
         if (profile == null) return;
-        Map<String, SimplePunishment> arriving = new LinkedHashMap<>();
-        for (MuteSlot slot : MuteSlot.values()) {
-            SimplePunishment mute = reconcileHeldMute(profile.mutes(), slot, heldMutes.heldBy(uuid, slot), inForceIn(inForce, slot));
-            if (mute != null && !mute.isExpired() && !isCached(profile.mutes().held(slot), mute)) arriving.put(mute.getId(), mute);
+        for (SimplePunishment mute : profile.mutes().reconcile(heldMutes.heldBy(uuid), inForce.heldMutes())) {
+            if (executed.markIfNew(mute.getId())) notifyMuted(uuid, inForce.getUsername(), mute);
         }
-        for (SimplePunishment mute : arriving.values()) {
-            if (profile.mutes().holds(mute.getId())) profile.mutes().apply(mute);
-            else if (executeMute(uuid, inForce.getUsername(), mute)) executed.markIfNew(mute.getId());
-        }
-    }
-
-    private static @Nullable SimplePunishment inForceIn(SyncResponse.InForce inForce, MuteSlot slot) {
-        return slot == MuteSlot.CHAT ? inForce.chatMute() : inForce.getVoiceMute();
     }
 
     private boolean isOnline(UUID uuid) {
         AbstractPlayer player = platform.getAbstractPlayer(uuid);
         return player != null && player.isOnline();
-    }
-
-    private static @Nullable SimplePunishment reconcileHeldMute(MuteLedger mutes, MuteSlot slot,
-                                                               @Nullable SimplePunishment heldAtRequest,
-                                                               @Nullable SimplePunishment inForce) {
-        SimplePunishment held = mutes.held(slot);
-        if (heldAtRequest == null) return held == null ? inForce : null;
-        if (held != heldAtRequest) return null;
-        if (inForce != null && inForce.getId().equals(held.getId())) {
-            mutes.replaceIfStill(slot, held, inForce);
-            return null;
-        }
-        mutes.replaceIfStill(slot, held, null);
-        return inForce;
     }
 
     private boolean isAlreadyEnforced(String playerUuid, SimplePunishment punishment) {
@@ -157,24 +129,24 @@ class PunishmentExecutor {
     }
 
     private boolean executeMute(UUID uuid, String username, SimplePunishment punishment) {
-        if (!punishment.mutesChat() && !punishment.mutesVoice()) {
-            announce(username, punishment);
-            return true;
-        }
         try {
             CachedProfile profile = cache.getPlayerProfile(uuid);
             if (profile != null) profile.mutes().apply(punishment);
-            AbstractPlayer player = platform.getAbstractPlayer(uuid);
-            if (player != null && player.isOnline()) {
-                platform.sendMessage(uuid, punishmentMessages.formatMuteMessage(punishment, PunishmentMessageContext.SYNC));
-            }
-            announce(username, punishment);
-            if (debugMode) logger.info("Executed mute for " + username + ": " + punishment.getDescription());
+            if (punishment.mutesChat() || punishment.mutesVoice()) notifyMuted(uuid, username, punishment);
             return true;
         } catch (Exception e) {
             logger.severe("Error executing mute: " + e.getMessage());
             return false;
         }
+    }
+
+    private void notifyMuted(UUID uuid, String username, SimplePunishment punishment) {
+        AbstractPlayer player = platform.getAbstractPlayer(uuid);
+        if (player != null && player.isOnline()) {
+            platform.sendMessage(uuid, punishmentMessages.formatMuteMessage(punishment, PunishmentMessageContext.SYNC));
+        }
+        announce(username, punishment);
+        if (debugMode) logger.info("Executed mute for " + username + ": " + punishment.getDescription());
     }
 
     private boolean executeBan(UUID uuid, String username, SimplePunishment punishment) {

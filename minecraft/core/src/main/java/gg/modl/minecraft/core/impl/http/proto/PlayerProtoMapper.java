@@ -185,9 +185,13 @@ public final class PlayerProtoMapper {
     }
 
     private static ActivePunishments activePunishments(List<gg.modl.proto.modl.v1.SimplePunishment> protos) {
-        List<SimplePunishment> punishments = new ArrayList<>();
+        return new ActivePunishments(toSimplePunishments(protos));
+    }
+
+    public static List<SimplePunishment> toSimplePunishments(List<gg.modl.proto.modl.v1.SimplePunishment> protos) {
+        List<SimplePunishment> punishments = new ArrayList<>(protos.size());
         protos.forEach(p -> punishments.add(toSimplePunishment(p)));
-        return new ActivePunishments(punishments);
+        return punishments;
     }
 
     public static SimplePunishment toSimplePunishment(gg.modl.proto.modl.v1.SimplePunishment proto) {

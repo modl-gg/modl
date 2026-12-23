@@ -5,7 +5,9 @@ import static org.mockito.Mockito.mock;
 
 import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentData;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.settings.data.VoiceScope;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import java.time.Clock;
@@ -20,8 +22,6 @@ import org.junit.jupiter.api.Test;
 
 class EnforcedPunishmentChoiceTest {
     private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
-    private static final MuteChannels CHAT = new MuteChannels(true, false);
-    private static final MuteChannels VOICE = new MuteChannels(false, true);
     private static final MuteChannels BOTH = new MuteChannels(true, true);
 
     private final PlayerStatusCalculator calculator = new PlayerStatusCalculator(mock(PunishmentTypeService.class),
@@ -29,10 +29,10 @@ class EnforcedPunishmentChoiceTest {
 
     @Test
     void aChatMuteAndAVoiceMuteEachHoldTheirOwnSlot() {
-        Punishment chat = mute("CHAT0001", 600);
-        Punishment voice = mute("VOICE001", 300);
+        Punishment chat = mute("CHAT0001", 600, VoiceScope.CHAT, false);
+        Punishment voice = mute("VOICE001", 300, VoiceScope.VOICE, true);
 
-        List<EnforcedPunishmentChoice.Enforced> chosen = select(List.of(chat, voice), Map.of(chat, CHAT, voice, VOICE));
+        List<EnforcedPunishmentChoice.Enforced> chosen = select(List.of(chat, voice), true);
 
         assertThat(chosen).extracting(EnforcedPunishmentChoice.Enforced::punishment).containsExactly(chat, voice);
         assertThat(chosen.get(0).slots()).containsExactly(EnforcementSlot.CHAT_MUTE);
@@ -40,43 +40,47 @@ class EnforcedPunishmentChoiceTest {
     }
 
     @Test
-    void theEarliestMuteWinsEachSlotItHolds() {
-        Punishment older = mute("OLDER001", 900);
-        Punishment newer = mute("NEWER001", 60);
+    void theEarliestMuteHoldsEachSlotAndTheLaterOneIsStillDelivered() {
+        Punishment older = mute("OLDER001", 900, VoiceScope.CHAT_AND_VOICE, true);
+        Punishment newer = mute("NEWER001", 60, VoiceScope.CHAT_AND_VOICE, true);
 
-        List<EnforcedPunishmentChoice.Enforced> chosen = select(List.of(newer, older), Map.of(older, BOTH, newer, BOTH));
+        List<EnforcedPunishmentChoice.Enforced> chosen = select(List.of(newer, older), true);
 
-        assertThat(chosen).singleElement().satisfies(enforced -> {
-            assertThat(enforced.punishment()).isSameAs(older);
-            assertThat(enforced.slots()).isEqualTo(Set.of(EnforcementSlot.CHAT_MUTE, EnforcementSlot.VOICE_MUTE));
-        });
+        assertThat(chosen).extracting(EnforcedPunishmentChoice.Enforced::punishment).containsExactly(older, newer);
+        assertThat(chosen.get(0).slots()).isEqualTo(Set.of(EnforcementSlot.CHAT_MUTE, EnforcementSlot.VOICE_MUTE));
+        assertThat(chosen.get(1).slots()).isEmpty();
+        assertThat(chosen.get(1).channels()).isEqualTo(BOTH);
     }
 
     @Test
-    void aVoiceOnlyMuteStillFillsTheVoiceSlotBesideAnOlderChatMute() {
-        Punishment chatOnly = mute("CHAT0001", 900);
-        Punishment both = mute("BOTH0001", 60);
+    void aChatAndVoiceMuteBesideAnOlderChatMuteCarriesEveryChannelItCovers() {
+        Punishment chatOnly = mute("CHAT0001", 900, VoiceScope.CHAT, false);
+        Punishment both = mute("BOTH0001", 60, VoiceScope.CHAT_AND_VOICE, true);
 
-        List<EnforcedPunishmentChoice.Enforced> chosen = select(List.of(both, chatOnly), Map.of(chatOnly, CHAT, both, BOTH));
+        List<EnforcedPunishmentChoice.Enforced> chosen = select(List.of(both, chatOnly), true);
 
         assertThat(chosen).extracting(EnforcedPunishmentChoice.Enforced::punishment).containsExactly(chatOnly, both);
-        assertThat(chosen.get(1).deliveredChannels()).isEqualTo(VOICE);
+        assertThat(chosen.get(1).slots()).containsExactly(EnforcementSlot.VOICE_MUTE);
+        assertThat(chosen.get(1).channels()).isEqualTo(BOTH);
     }
 
     @Test
-    void aMuteWithoutChannelsIsNotDelivered() {
-        Punishment muted = mute("NONE0001", 60);
+    void aMuteWithoutEnforcedChannelsIsNotDelivered() {
+        Punishment muted = mute("NONE0001", 60, VoiceScope.VOICE, true);
 
-        assertThat(select(List.of(muted), Map.of(muted, MuteChannels.NONE))).isEmpty();
+        assertThat(select(List.of(muted), false)).isEmpty();
     }
 
-    private List<EnforcedPunishmentChoice.Enforced> select(List<Punishment> punishments, Map<Punishment, MuteChannels> channels) {
-        return EnforcedPunishmentChoice.select(punishments, calculator, channels::get);
+    private List<EnforcedPunishmentChoice.Enforced> select(List<Punishment> punishments, boolean voiceMutesEnforced) {
+        return EnforcedPunishmentChoice.select(punishments, calculator,
+            new MuteChannelResolver(calculator, PunishmentTypeLookup.ofLiveTypes(Map.of()), voiceMutesEnforced));
     }
 
-    private static Punishment mute(String id, long issuedSecondsAgo) {
+    private static Punishment mute(String id, long issuedSecondsAgo, VoiceScope scope, boolean voiceMute) {
         Instant issued = NOW.minusSeconds(issuedSecondsAgo);
+        Map<String, Object> data = new HashMap<>(Map.of("enforcementCategory", "MUTE",
+            PunishmentData.VOICE_SCOPE, scope.name(), PunishmentData.VOICE_MUTE, voiceMute));
         return new Punishment(id, 1, "Mod", null, PunishmentIssuerKind.STAFF, issued, issued, new ArrayList<>(),
-            new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new HashMap<>(Map.of("enforcementCategory", "MUTE")));
+            new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), data);
     }
 }

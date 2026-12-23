@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.mute;
 
-import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.SimplePunishment;
 import org.jspecify.annotations.Nullable;
 
@@ -34,10 +33,10 @@ public final class MuteExpiryClock implements AutoCloseable {
         return new MuteExpiryClock(false, failure -> { });
     }
 
-    @Nullable Ticket schedule(MuteLedger ledger, MuteSlot slot, SimplePunishment punishment) {
+    @Nullable Ticket schedule(MuteLedger ledger, SimplePunishment punishment) {
         Long expiration = punishment.getExpiration();
         if (thread == null || expiration == null) return null;
-        Expiry expiry = new Expiry(ledger, slot, punishment, expiration);
+        Expiry expiry = new Expiry(ledger, punishment, expiration);
         queue.add(expiry);
         return expiry;
     }
@@ -69,7 +68,7 @@ public final class MuteExpiryClock implements AutoCloseable {
     private void fire(Expiry due) {
         try {
             if (due.punishment.isExpired()) {
-                due.ledger.expire(due.slot, due.punishment);
+                due.ledger.expire(due.punishment);
             } else {
                 queue.add(due.later(System.currentTimeMillis() + RECHECK_MILLIS));
             }
@@ -84,19 +83,17 @@ public final class MuteExpiryClock implements AutoCloseable {
 
     private final class Expiry implements Delayed, Ticket {
         private final MuteLedger ledger;
-        private final MuteSlot slot;
         private final SimplePunishment punishment;
         private final long dueAt;
 
-        private Expiry(MuteLedger ledger, MuteSlot slot, SimplePunishment punishment, long dueAt) {
+        private Expiry(MuteLedger ledger, SimplePunishment punishment, long dueAt) {
             this.ledger = ledger;
-            this.slot = slot;
             this.punishment = punishment;
             this.dueAt = dueAt;
         }
 
         private Expiry later(long at) {
-            return new Expiry(ledger, slot, punishment, at);
+            return new Expiry(ledger, punishment, at);
         }
 
         @Override

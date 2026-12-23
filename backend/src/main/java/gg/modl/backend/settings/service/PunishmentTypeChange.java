@@ -17,11 +17,10 @@ record PunishmentTypeChange(List<PunishmentType> before, List<PunishmentType> af
     }
 
     boolean changesVoiceScope() {
-        Map<Integer, PunishmentType> previous = PunishmentTypeIndex.byOrdinal(before);
-        return PunishmentTypeIndex.byOrdinal(after).entrySet().stream().anyMatch(entry -> {
-            PunishmentType earlier = previous.get(entry.getKey());
-            return earlier != null && earlier.voiceScope() != entry.getValue().voiceScope();
-        });
+        Map<Integer, PunishmentType> following = PunishmentTypeIndex.byOrdinal(after);
+        return PunishmentTypeIndex.byOrdinal(before).entrySet().stream().anyMatch(entry ->
+            !entry.getValue().mutingVoiceScope().equals(
+                Optional.ofNullable(following.get(entry.getKey())).flatMap(PunishmentType::mutingVoiceScope)));
     }
 
     Set<Integer> removedOrdinals() {

@@ -89,6 +89,7 @@ class PunishmentComposerContractTest {
     private static final PunishmentIssuer MOD = PunishmentIssuer.staff("Mod", null);
     private static final String STAFF_IP = "203.0.113.7";
     private static final long DAY = Duration.ofDays(1).toMillis();
+    private static final long HOUR = Duration.ofHours(1).toMillis();
     private static final String OWNER = "owner@example.com";
     private static final PunishmentIssuer OWNER_ISSUER = PunishmentIssuer.staff(OWNER, null);
     private static final PunishmentIssuer MODERATOR = PunishmentIssuer.staff("Moderator", "staff-1");
@@ -831,7 +832,79 @@ class PunishmentComposerContractTest {
             assertThat(services.store().punishment(queued).isUnstarted()).isTrue();
             assertThat(login(services, player))
                 .extracting(SimplePunishmentView::id, SimplePunishmentView::channels)
-                .containsExactlyInAnyOrder(tuple(chatOnly, new MuteChannels(true, false)), tuple(both, new MuteChannels(false, true)));
+                .containsExactlyInAnyOrder(tuple(chatOnly, new MuteChannels(true, false)), tuple(both, new MuteChannels(true, true)));
+        }
+    }
+
+    @SqlContractTest
+    void aChatAndVoiceMuteBesideAShorterChatOnlyMuteIsDeliveredWithChatSoChatStaysMutedAfterTheShorterOneEnds(
+            DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentServices services = services(database);
+            String player = services.store().addPlayer("handover");
+            String chatOnly = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
+                request(CHAT_MUTE, null, null, HOUR));
+            database.clock().advance(Duration.ofSeconds(1));
+            String both = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
+                request(MUTE, null, null, 7 * DAY));
+
+            assertThat(login(services, player))
+                .extracting(SimplePunishmentView::id, SimplePunishmentView::channels)
+                .containsExactly(tuple(chatOnly, new MuteChannels(true, false)), tuple(both, new MuteChannels(true, true)));
+            for (String delivered : List.of(chatOnly, both)) {
+                services.lifecycle().acknowledgePunishment(server, PunishmentStore.uuidOf(player), delivered, true);
+            }
+            assertThat(sync(database, services, List.of(player)).data().inForce()).singleElement().satisfies(inForce -> {
+                assertThat(inForce.mute().id()).isEqualTo(chatOnly);
+                assertThat(inForce.voiceMute().id()).isEqualTo(both);
+                assertThat(inForce.mutes()).extracting(SimplePunishmentView::id).containsExactly(chatOnly, both);
+            });
+
+            database.clock().advance(Duration.ofHours(2));
+
+            assertThat(sync(database, services, List.of(player)).data().inForce()).singleElement().satisfies(inForce -> {
+                assertThat(inForce.mute().id()).isEqualTo(both);
+                assertThat(inForce.mute().channels()).isEqualTo(new MuteChannels(true, true));
+                assertThat(inForce.mutes()).extracting(SimplePunishmentView::id).containsExactly(both);
+            });
+        }
+    }
+
+    @SqlContractTest
+    void turningVoiceOffOnTheHolderStartsAQueuedVoiceOnlyMute(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentServices services = services(database);
+            services.store().addPlayers(List.of("online"), true);
+            String player = "online";
+            String holder = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
+                request(MUTE, null, null, 7 * DAY));
+            database.clock().advance(Duration.ofSeconds(1));
+            String voiceOnly = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
+                request(VOICE_MUTE, null, null, DAY));
+            assertThat(services.store().punishment(voiceOnly).isUnstarted()).isTrue();
+
+            services.mutations().toggleOption(server, holder, "voice", false, "Moderator", null, Shortenings.PERMITTED);
+
+            assertThat(services.store().punishment(voiceOnly).isUnstarted()).isFalse();
+        }
+    }
+
+    @SqlContractTest
+    void aVoiceOnlyMuteKeepsItsScopeAfterItsTypeIsDeletedOrStopsMuting(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentServices services = services(database);
+            String player = services.store().addPlayer("deleted");
+            String voiceOnly = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
+                request(VOICE_MUTE, null, null, DAY));
+            Punishment stored = services.store().punishment(voiceOnly);
+
+            types.delete(VOICE_MUTE);
+
+            assertThat(TestMuteChannelRules.enforcing(services.statusCalculator())
+                .forRequest(PunishmentTypeLookup.of(server, types.types())).enforced(stored))
+                .isEqualTo(new MuteChannels(false, true));
+            assertThat(login(services, player)).extracting(SimplePunishmentView::channels)
+                .containsExactly(new MuteChannels(false, true));
         }
     }
 

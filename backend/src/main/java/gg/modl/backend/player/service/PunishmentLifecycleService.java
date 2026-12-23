@@ -453,6 +453,7 @@ public class PunishmentLifecycleService {
 
     private static void recordVoiceChoice(PunishmentType type, ResolvedCategory category, PunishmentDataView view) {
         if (category == ResolvedCategory.MUTE) {
+            view.setIssuedVoiceScope(type.voiceScope());
             view.setVoiceMute(MuteChannels.covered(type.voiceScope(), view.voiceMuteOverride()).voice());
         }
     }

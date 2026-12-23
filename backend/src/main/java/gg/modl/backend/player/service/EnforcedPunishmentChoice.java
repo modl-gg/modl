@@ -2,52 +2,67 @@ package gg.modl.backend.player.service;
 
 import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 
 final class EnforcedPunishmentChoice {
+    private static final Comparator<Punishment> HOLDER_ORDER = Comparator
+        .comparing((Punishment punishment) -> punishment.getStarted() == null)
+        .thenComparing(Punishment::getIssued)
+        .thenComparing(Punishment::getId);
+
     private EnforcedPunishmentChoice() {
     }
 
     static List<Enforced> select(List<Punishment> punishments, PlayerStatusCalculator statusCalculator,
-                                 Function<Punishment, MuteChannels> channels) {
+                                 MuteChannelResolver channels) {
         List<Punishment> kicks = new ArrayList<>();
-        Map<EnforcementSlot, Punishment> chosenBySlot = new EnumMap<>(EnforcementSlot.class);
+        List<Punishment> inForce = new ArrayList<>();
         for (Punishment punishment : punishments) {
             if (isUndeliveredKick(punishment)) {
                 kicks.add(punishment);
             } else if (isEnforcedInForce(punishment, statusCalculator)) {
-                for (EnforcementSlot slot : EnforcementSlot.heldBy(statusCalculator.getEffectiveCategory(punishment),
-                    channels.apply(punishment))) {
-                    chosenBySlot.merge(slot, punishment, EnforcedPunishmentChoice::preferred);
-                }
+                inForce.add(punishment);
+            }
+        }
+        inForce.sort(HOLDER_ORDER);
+        Map<EnforcementSlot, Punishment> holders = new EnumMap<>(EnforcementSlot.class);
+        for (Punishment punishment : inForce) {
+            for (EnforcementSlot slot : channels.enforcedSlots(punishment)) {
+                holders.putIfAbsent(slot, punishment);
+            }
+        }
+        Set<Punishment> delivered = new LinkedHashSet<>(holders.values());
+        for (Punishment punishment : inForce) {
+            if (punishment.getStarted() != null
+                && statusCalculator.getEffectiveCategory(punishment) == ResolvedCategory.MUTE
+                && channels.enforced(punishment).any()) {
+                delivered.add(punishment);
             }
         }
         List<Enforced> chosen = new ArrayList<>();
-        kicks.forEach(kick -> chosen.add(new Enforced(kick, Set.of())));
-        chosenBySlot.forEach((slot, punishment) -> {
-            int index = indexOf(chosen, punishment);
-            if (index < 0) {
-                chosen.add(new Enforced(punishment, Set.of(slot)));
-            } else {
-                chosen.set(index, chosen.get(index).with(slot));
-            }
-        });
+        kicks.forEach(kick -> chosen.add(new Enforced(kick, MuteChannels.NONE, Set.of())));
+        for (Punishment punishment : delivered) {
+            chosen.add(new Enforced(punishment, channels.enforced(punishment), slotsHeldBy(punishment, holders)));
+        }
         return chosen;
     }
 
-    private static int indexOf(List<Enforced> chosen, Punishment punishment) {
-        for (int index = 0; index < chosen.size(); index++) {
-            if (chosen.get(index).punishment() == punishment) {
-                return index;
+    private static Set<EnforcementSlot> slotsHeldBy(Punishment punishment, Map<EnforcementSlot, Punishment> holders) {
+        Set<EnforcementSlot> held = EnumSet.noneOf(EnforcementSlot.class);
+        holders.forEach((slot, holder) -> {
+            if (holder == punishment) {
+                held.add(slot);
             }
-        }
-        return -1;
+        });
+        return Set.copyOf(held);
     }
 
     private static boolean isUndeliveredKick(Punishment punishment) {
@@ -62,29 +77,13 @@ final class EnforcedPunishmentChoice {
             && statusCalculator.isPunishmentActive(punishment);
     }
 
-    private static Punishment preferred(Punishment current, Punishment candidate) {
-        boolean currentStarted = current.getStarted() != null;
-        boolean candidateStarted = candidate.getStarted() != null;
-        if (currentStarted != candidateStarted) {
-            return candidateStarted ? candidate : current;
-        }
-        return candidate.getIssued().isBefore(current.getIssued()) ? candidate : current;
-    }
-
-    record Enforced(Punishment punishment, Set<EnforcementSlot> slots) {
+    record Enforced(Punishment punishment, MuteChannels channels, Set<EnforcementSlot> slots) {
         boolean holds(EnforcementSlot slot) {
             return slots.contains(slot);
         }
 
-        Enforced with(EnforcementSlot slot) {
-            Set<EnforcementSlot> widened = EnumSet.noneOf(EnforcementSlot.class);
-            widened.addAll(slots);
-            widened.add(slot);
-            return new Enforced(punishment, Set.copyOf(widened));
-        }
-
-        MuteChannels deliveredChannels() {
-            return new MuteChannels(holds(EnforcementSlot.CHAT_MUTE), holds(EnforcementSlot.VOICE_MUTE));
+        boolean isMute() {
+            return channels.any();
         }
     }
 }

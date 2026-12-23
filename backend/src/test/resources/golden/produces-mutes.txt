@@ -1,0 +1,8 @@
+false	1	-	true
+false	2	mute,mute,mute	false
+false	3	-	false
+true	6	mute,mute,mute	true
+true	9	ban,permanent mute,ban	true
+true	9	ban,permanent ban,ban	false
+true	12	-	false
+true	14	mute,ban,ban	true

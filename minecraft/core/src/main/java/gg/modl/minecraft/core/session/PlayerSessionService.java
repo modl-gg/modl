@@ -6,7 +6,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.StaffAudience;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
-import gg.modl.minecraft.core.mute.MuteSnapshot;
+import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.ConnectedPlayer;
 import gg.modl.minecraft.core.cache.PlayerConnection;
@@ -27,6 +27,8 @@ import gg.modl.minecraft.core.util.Futures;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
@@ -64,7 +66,7 @@ public final class PlayerSessionService {
         }
 
         CachedProfile profile = registry.createProfile(uuid, connection);
-        MuteSnapshot admitted = MuteSnapshot.of(admission.getPunishments());
+        List<SimplePunishment> admitted = admission.getPunishments().mutes();
         profile.mutes().admit(admitted);
         startStaffSession(uuid, playerName);
         cacheSkinTexture(uuid);
@@ -83,7 +85,7 @@ public final class PlayerSessionService {
                     player.getIpAddress(), loginSkins.skinHashAtLogin(uuid, platform.getPlayerSkinTexture(uuid)),
                     platform.getServerName());
             Futures.ignoreResult(recorder.recordJoin(new SessionRecorder.Joining(uuid, player.getUsername(),
-                    player.getConnection(), profile, request, MuteSnapshot.none())), platform.getLogger());
+                    player.getConnection(), profile, request, Collections.<SimplePunishment>emptyList())), platform.getLogger());
         }
     }
 

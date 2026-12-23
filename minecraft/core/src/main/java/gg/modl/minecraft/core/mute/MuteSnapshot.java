@@ -2,7 +2,6 @@ package gg.modl.minecraft.core.mute;
 
 import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.SimplePunishment;
-import gg.modl.minecraft.api.http.response.ActivePunishments;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
@@ -15,10 +14,6 @@ public class MuteSnapshot {
 
     public static MuteSnapshot none() {
         return NONE;
-    }
-
-    public static MuteSnapshot of(ActivePunishments punishments) {
-        return new MuteSnapshot(punishments.chatMute(), punishments.voiceMute());
     }
 
     public @Nullable SimplePunishment in(MuteSlot slot) {

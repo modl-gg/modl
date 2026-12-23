@@ -91,18 +91,99 @@ class MuteLedgerTest {
     }
 
     @Test
-    void aReplacementLandsOnlyInSlotsThatDidNotChangeMeanwhile() {
+    void aReconcileDropsOnlyMutesThatDidNotChangeMeanwhile() {
         MuteLedger ledger = unscheduled().create(player);
         SimplePunishment admitted = mute("admitted", true, true, null);
-        ledger.admit(new MuteSnapshot(admitted, admitted));
+        ledger.admit(Collections.singletonList(admitted));
         SimplePunishment meanwhile = mute("meanwhile", false, true, null);
         ledger.apply(meanwhile);
 
         SimplePunishment fresh = mute("fresh", true, true, null);
-        ledger.replaceIfStill(new MuteSnapshot(admitted, admitted), new MuteSnapshot(fresh, fresh));
+        List<SimplePunishment> arriving = ledger.reconcile(Collections.singletonList(admitted), Collections.singletonList(fresh));
 
+        assertEquals(Collections.singletonList(fresh), arriving);
+        assertFalse(ledger.holds("admitted"));
+        assertTrue(ledger.holds("meanwhile"));
         assertSame(fresh, ledger.chat());
-        assertSame(meanwhile, ledger.voice());
+    }
+
+    @Test
+    void aReconcileDoesNotBringBackAMuteThatEndedMeanwhile() {
+        MuteLedger ledger = unscheduled().create(player);
+        SimplePunishment admitted = mute("admitted", true, false, null);
+        ledger.admit(Collections.singletonList(admitted));
+        ledger.end("admitted");
+
+        List<SimplePunishment> arriving = ledger.reconcile(Collections.singletonList(admitted), Collections.singletonList(admitted));
+
+        assertTrue(arriving.isEmpty());
+        assertNull(ledger.chat());
+    }
+
+    @Test
+    void theEarliestIssuedStartedMuteHoldsEachSlot() {
+        MuteLedger ledger = unscheduled().create(player);
+        SimplePunishment later = issued("later", true, true, null, 2_000L);
+        SimplePunishment earlier = issued("earlier", true, false, null, 1_000L);
+
+        ledger.apply(later);
+        ledger.apply(earlier);
+
+        assertSame(earlier, ledger.chat());
+        assertSame(later, ledger.voice());
+    }
+
+    @Test
+    void theChatSlotPassesToTheNextCoveringMuteWhenItsHolderExpires() throws InterruptedException {
+        MuteLedgers ledgers = started();
+        List<MuteTransition> transitions = record(ledgers);
+        CountDownLatch handedOver = new CountDownLatch(1);
+        ledgers.listen(transition -> {
+            if (transition.getSlot() == MuteSlot.CHAT && transition.getTo() != null && "both".equals(transition.getTo().getId())) {
+                handedOver.countDown();
+            }
+        });
+        MuteLedger ledger = ledgers.create(player);
+        SimplePunishment chatOnly = issued("chat", true, false, System.currentTimeMillis() + 200, 1_000L);
+        SimplePunishment both = issued("both", true, true, System.currentTimeMillis() + ONE_HOUR, 2_000L);
+
+        ledger.apply(chatOnly);
+        ledger.apply(both);
+        assertSame(chatOnly, ledger.held(MuteSlot.CHAT));
+        assertSame(both, ledger.held(MuteSlot.VOICE));
+
+        assertTrue(handedOver.await(5, TimeUnit.SECONDS));
+        assertSame(both, ledger.held(MuteSlot.CHAT));
+        assertTrue(ledger.isChatMuted());
+        assertFalse(ledger.holds("chat"));
+        MuteTransition handover = transitions.get(transitions.size() - 1);
+        assertSame(chatOnly, handover.getFrom());
+        assertSame(both, handover.getTo());
+        assertFalse(handover.ended());
+    }
+
+    @Test
+    void theChatSlotPassesToTheNextCoveringMuteWhenItsHolderIsPardoned() {
+        MuteLedger ledger = unscheduled().create(player);
+        SimplePunishment both = issued("both", true, true, null, 2_000L);
+        ledger.apply(issued("chat", true, false, null, 1_000L));
+        ledger.apply(both);
+
+        ledger.end("chat");
+
+        assertSame(both, ledger.chat());
+        assertSame(both, ledger.voice());
+    }
+
+    @Test
+    void aMuteThatCoversNoChannelLeavesTheLedger() {
+        MuteLedger ledger = unscheduled().create(player);
+        ledger.apply(mute("voice", false, true, null));
+
+        ledger.apply(mute("voice", false, false, null));
+
+        assertFalse(ledger.holds("voice"));
+        assertNull(ledger.voice());
     }
 
     @Test
@@ -153,7 +234,7 @@ class MuteLedgerTest {
         MuteLedgers ledgers = started();
         MuteLedger ledger = ledgers.create(player);
         ledger.apply(mute("timed", true, true, System.currentTimeMillis() + ONE_HOUR));
-        assertEquals(2, ledgers.clock().pending());
+        assertEquals(1, ledgers.clock().pending());
 
         ledger.end("timed");
         assertEquals(0, ledgers.clock().pending());
@@ -163,18 +244,18 @@ class MuteLedgerTest {
         ledger.apply(mute("after", true, false, System.currentTimeMillis() + ONE_HOUR));
 
         assertEquals(0, ledgers.clock().pending());
-        assertEquals(Collections.emptyList(), ledger.scheduledSlots());
+        assertEquals(0, ledger.scheduledExpiries());
     }
 
     @Test
     void listenersRunOutsideTheLedgerLock() throws Exception {
         MuteLedgers ledgers = unscheduled();
         ExecutorService reader = Executors.newSingleThreadExecutor();
-        List<MuteSnapshot> seen = new ArrayList<>();
+        List<List<SimplePunishment>> seen = new ArrayList<>();
         MuteLedger ledger = ledgers.create(player);
         ledgers.listen(transition -> {
             try {
-                seen.add(reader.submit(ledger::snapshot).get(1, TimeUnit.SECONDS));
+                seen.add(reader.submit(ledger::heldMutes).get(1, TimeUnit.SECONDS));
             } catch (Exception failure) {
                 throw new IllegalStateException(failure);
             }
@@ -187,7 +268,7 @@ class MuteLedgerTest {
         }
 
         assertEquals(1, seen.size());
-        assertEquals("chat", seen.get(0).getChat().getId());
+        assertEquals("chat", seen.get(0).get(0).getId());
     }
 
     @Test
@@ -228,5 +309,9 @@ class MuteLedgerTest {
 
     private static SimplePunishment mute(String id, boolean chat, boolean voice, Long expiration) {
         return new SimplePunishment("MUTE", "MUTE", expiration, "Spam", id, null, null, null, true, 1, false, chat, voice);
+    }
+
+    private static SimplePunishment issued(String id, boolean chat, boolean voice, Long expiration, long issuedAt) {
+        return new SimplePunishment("MUTE", "MUTE", expiration, "Spam", id, null, issuedAt, null, true, 1, false, chat, voice);
     }
 }

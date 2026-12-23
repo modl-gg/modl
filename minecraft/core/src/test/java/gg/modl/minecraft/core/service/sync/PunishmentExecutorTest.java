@@ -172,7 +172,7 @@ class PunishmentExecutorTest {
     }
 
     @Test
-    void aMuteThatCoversNoEnforcedChannelIsAcknowledgedWithoutMutingChatOrTellingThePlayer() {
+    void aMuteThatCoversNoEnforcedChannelIsAcknowledgedWithoutMutingChatTellingThePlayerOrAnnouncingIt() {
         UUID muted = UUID.randomUUID();
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(muted, "Quiet", true));
         CachedProfile mutedProfile = registry.createProfile(muted, PlayerConnection.of(new Object()));
@@ -180,11 +180,12 @@ class PunishmentExecutorTest {
 
         enforcingExecutor(platform, acknowledgements).processPendingPunishment(new SyncResponse.PendingPunishment(
                 muted.toString(), "Quiet", new SimplePunishment("MUTE", "MUTE", null, "Voice", "MUTE0005",
-                        null, null, null, true, 1, true, false, false)));
+                        null, null, null, true, 1, false, false, false)));
 
         assertFalse(mutedProfile.mutes().isChatMuted());
         assertNull(mutedProfile.mutes().held(MuteSlot.VOICE));
         assertEquals(Collections.emptyList(), platform.sentMessages());
+        assertEquals(Collections.emptyList(), platform.broadcasts());
         assertTrue(acknowledgements.get(0).isSuccess());
     }
 
@@ -193,7 +194,7 @@ class PunishmentExecutorTest {
         SimplePunishment voiceOnly = new SimplePunishment("MUTE", "MUTE", null, "Voice", "MUTE0006",
                 null, null, null, true, 1, false, false, true);
         List<SyncResponse.InForce> pushed = Collections.singletonList(
-                new SyncResponse.InForce(player.toString(), "Player", null, null, voiceOnly));
+                new SyncResponse.InForce(player.toString(), "Player", null, null, voiceOnly, Collections.<SimplePunishment>emptyList()));
 
         enforcingExecutor(new FakePlatform(), new ArrayList<>())
                 .reconcileInForce(pushed, HeldMutes.ofInForce(pushed, new Cache(registry)));

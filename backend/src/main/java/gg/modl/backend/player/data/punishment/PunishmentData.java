@@ -13,6 +13,7 @@ public final class PunishmentData {
     public static final String WIPE_AFTER_EXPIRY = "wipeAfterExpiry";
     public static final String SILENT = "silent";
     public static final String VOICE_MUTE = "voiceMute";
+    public static final String VOICE_SCOPE = "voiceScope";
     public static final String STAT_WIPE_COMPLETED = "statWipeCompleted";
     public static final String STAT_WIPE_COMPLETED_AT = "statWipeCompletedAt";
     public static final String PENDING_ACKNOWLEDGEMENT = "pendingAcknowledgement";
