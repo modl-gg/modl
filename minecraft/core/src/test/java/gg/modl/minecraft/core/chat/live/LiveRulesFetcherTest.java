@@ -62,6 +62,41 @@ class LiveRulesFetcherTest {
     }
 
     @Test
+    void aFetchThatAnswersAfterChatModerationTurnedOffLoadsNothing() {
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_ACT, "r1"));
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OFF, "r1"));
+
+        requests.get(0).complete(ruleSet("r1"));
+
+        assertNull(rules.revision());
+        assertTrue(rules.evaluate(UUID.randomUUID(), "badword").hits().isEmpty());
+        assertTrue(retries.isEmpty());
+    }
+
+    @Test
+    void aFetchThatAnswersAfterStopLoadsNothing() {
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OBSERVE, "r1"));
+        fetcher.stop();
+
+        requests.get(0).complete(ruleSet("r1"));
+
+        assertNull(rules.revision());
+    }
+
+    @Test
+    void anOlderFetchThatAnswersAfterANewerRequestIsDropped() {
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OBSERVE, "r1"));
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OBSERVE, "r2"));
+
+        requests.get(0).complete(ruleSet("r1"));
+        assertNull(rules.revision());
+
+        requests.get(1).complete(ruleSet("r2"));
+        assertEquals("r2", rules.revision());
+        assertTrue(retries.isEmpty());
+    }
+
+    @Test
     void aFailedFetchIsRetriedWithBackoffWhileTheSummaryAsksForTheRevision() {
         fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_MEASURE, "r2"));
         requests.get(0).completeExceptionally(new IllegalStateException("offline"));

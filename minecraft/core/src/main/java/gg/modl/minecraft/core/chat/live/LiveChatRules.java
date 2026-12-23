@@ -18,6 +18,7 @@ public final class LiveChatRules {
     private final AtomicReference<@Nullable Loaded> loaded = new AtomicReference<>();
     private final SpamGuard spamGuard = new SpamGuard();
     private final Map<UUID, List<String>> heldHits = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> firstSeen = new ConcurrentHashMap<>();
 
     public void use(String revision, ChatRuleEngine engine) {
         loaded.set(new Loaded(revision, engine));
@@ -32,9 +33,14 @@ public final class LiveChatRules {
         return current != null ? current.revision : null;
     }
 
+    public void joined(UUID speaker, long firstSeenMillis) {
+        firstSeen.put(speaker, firstSeenMillis);
+    }
+
     public void forget(UUID speaker) {
         spamGuard.forget(speaker);
         heldHits.remove(speaker);
+        firstSeen.remove(speaker);
     }
 
     public void hold(UUID speaker, List<String> hits) {
@@ -53,7 +59,9 @@ public final class LiveChatRules {
     public Outcome evaluate(UUID speaker, String message) {
         Loaded current = loaded.get();
         if (current == null) return Outcome.NONE;
-        RuleVerdict verdict = current.engine.evaluate(SpeakerContext.of(spamGuard.historyOf(speaker), System.currentTimeMillis()), message);
+        SpeakerContext context = SpeakerContext.of(spamGuard.historyOf(speaker), System.currentTimeMillis());
+        Long seen = firstSeen.get(speaker);
+        RuleVerdict verdict = current.engine.evaluate(seen != null ? context.withFirstSeen(seen) : context, message);
         return new Outcome(verdict.action(), verdict.loggedHitIds());
     }
 

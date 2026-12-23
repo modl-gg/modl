@@ -104,7 +104,7 @@ class LoginCheckTest {
     @Test
     void aFailedCheckRefusesAndForgetsAnEarlierAdmission() {
         admissions.admit(PLAYER, new Admission(
-                new PlayerLoginRequest(PLAYER.toString(), "modltester", "203.0.113.7", null, "hub"), ActivePunishments.none()));
+                new PlayerLoginRequest(PLAYER.toString(), "modltester", "203.0.113.7", null, "hub"), ActivePunishments.none(), 0L));
         CompletableFuture<LoginCheckResponse> failed = new CompletableFuture<>();
         failed.completeExceptionally(new IllegalStateException("the panel answered 500"));
         client.answers.add(failed);

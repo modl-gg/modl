@@ -75,6 +75,6 @@ class AdmissionsTest {
 
     private static Admission admission(UUID player) {
         return new Admission(new PlayerLoginRequest(player.toString(), "modltester", "203.0.113.7", null, "hub"),
-                ActivePunishments.none());
+                ActivePunishments.none(), 0L);
     }
 }

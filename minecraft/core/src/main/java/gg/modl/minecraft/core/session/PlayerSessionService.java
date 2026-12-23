@@ -73,6 +73,7 @@ public final class PlayerSessionService {
         List<SimplePunishment> admitted = admission.getPunishments().mutes();
         profile.mutes().admit(admitted);
         MuteLedger.Snapshot admittedMutes = profile.mutes().snapshot();
+        liveRules.joined(uuid, admission.getFirstSeenAt());
         startStaffSession(uuid, playerName);
         cacheSkinTexture(uuid);
         syncService.deliverPendingNotifications(uuid);

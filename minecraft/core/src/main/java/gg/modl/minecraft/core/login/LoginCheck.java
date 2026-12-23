@@ -78,7 +78,9 @@ public final class LoginCheck {
             if (!response.getPendingStatWipes().isEmpty() && syncService.startStatWipesAtLogin(response.getPendingStatWipes())) {
                 return LoginVerdict.refused(messages.statWipe());
             }
-            admissions.admit(uuid, new Admission(request, response.getActivePunishments()));
+            Long firstSeenAt = response.getFirstSeenAt();
+            admissions.admit(uuid, new Admission(request, response.getActivePunishments(),
+                    firstSeenAt != null ? firstSeenAt : System.currentTimeMillis()));
             return LoginVerdict.admitted();
         } catch (RuntimeException | LinkageError failure) {
             return LoginVerdict.refused(messages.failure(failure));

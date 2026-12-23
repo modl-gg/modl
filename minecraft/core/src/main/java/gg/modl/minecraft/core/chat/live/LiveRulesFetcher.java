@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.chat.live;
 
+import gg.modl.chat.rules.ChatRuleEngine;
 import gg.modl.chat.rules.InvalidRuleSetException;
 import gg.modl.chat.rules.RuleSetCompiler;
 import gg.modl.minecraft.core.util.Futures;
@@ -88,24 +89,30 @@ public final class LiveRulesFetcher {
     }
 
     private void compile(String revision, LiveRuleSet ruleSet) {
+        ChatRuleEngine engine;
         try {
-            rules.use(ruleSet.getRevision(), RuleSetCompiler.compile(ruleSet.getRules()));
+            engine = RuleSetCompiler.compile(ruleSet.getRules());
         } catch (InvalidRuleSetException invalid) {
             refuse(revision, ruleSet.getRevision(), invalid);
             return;
         }
-        synchronized (this) {
-            if (revision.equals(requested)) requested = null;
-            String current = wanted;
-            if (current != null && current.equals(rules.revision())) {
-                settled();
-            } else if (current != null) {
-                scheduleRetry();
-            }
+        install(revision, ruleSet.getRevision(), engine);
+    }
+
+    private synchronized void install(String revision, String servedRevision, ChatRuleEngine engine) {
+        String current = wanted;
+        if (current == null || !revision.equals(requested)) return;
+        requested = null;
+        rules.use(servedRevision, engine);
+        if (current.equals(servedRevision)) {
+            settled();
+        } else {
+            scheduleRetry();
         }
     }
 
     private synchronized void refuse(String revision, String servedRevision, InvalidRuleSetException invalid) {
+        if (wanted == null || !revision.equals(requested)) return;
         refused = servedRevision;
         fetchFailed(revision, invalid);
     }

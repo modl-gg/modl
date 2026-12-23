@@ -143,6 +143,15 @@ class ChatServiceTest {
     }
 
     @Test
+    void aNewAccountIsBlockedWhereAnOlderOneIsOnlyFlagged() {
+        liveRules.use("r1", LiveRuleSets.flaggedTermsBlockedForNewAccounts(24, "scam"));
+        liveRules.joined(sender.getUuid(), System.currentTimeMillis() - 5 * 60_000L);
+
+        assertEquals(ChatService.Result.CANCELLED, handle("free scam", false));
+        assertEquals(Collections.singletonList("live.blocked"), replies);
+    }
+
+    @Test
     void aWarnedMessageIsDeliveredWithAWarningAndItsHitsAreLoggedOnDelivery() {
         liveRules.use("r1", LiveRuleSets.terms("rude", LiveRuleAction.LIVE_RULE_ACTION_WARN, "rude"));
 

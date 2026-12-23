@@ -3,6 +3,8 @@ package gg.modl.minecraft.core.chat.live;
 import gg.modl.chat.rules.ChatRuleEngine;
 import gg.modl.chat.rules.InvalidRuleSetException;
 import gg.modl.chat.rules.RuleSetCompiler;
+import gg.modl.proto.modl.v1.LiveHeuristic;
+import gg.modl.proto.modl.v1.LiveHeuristics;
 import gg.modl.proto.modl.v1.LiveMatchMode;
 import gg.modl.proto.modl.v1.LiveRuleAction;
 import gg.modl.proto.modl.v1.LiveRules;
@@ -20,8 +22,19 @@ public final class LiveRuleSets {
     }
 
     public static ChatRuleEngine terms(String listId, LiveRuleAction action, String... terms) {
+        return compiled(rules(listId, action, terms));
+    }
+
+    public static ChatRuleEngine flaggedTermsBlockedForNewAccounts(int hours, String... terms) {
+        return compiled(rules("watch", LiveRuleAction.LIVE_RULE_ACTION_FLAG, terms).toBuilder()
+                .setHeuristics(LiveHeuristics.newBuilder().setNewAccounts(LiveHeuristic.newBuilder()
+                        .setAction(LiveRuleAction.LIVE_RULE_ACTION_BLOCK).setThreshold(hours)))
+                .build());
+    }
+
+    private static ChatRuleEngine compiled(LiveRules rules) {
         try {
-            return RuleSetCompiler.compile(rules(listId, action, terms));
+            return RuleSetCompiler.compile(rules);
         } catch (InvalidRuleSetException invalid) {
             throw new IllegalStateException(invalid);
         }

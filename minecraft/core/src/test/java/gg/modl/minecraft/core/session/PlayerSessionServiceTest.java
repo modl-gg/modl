@@ -390,7 +390,7 @@ class PlayerSessionServiceTest {
         PlayerLoginRequest request = new PlayerLoginRequest(uuid.toString(), name, "203.0.113.7", null, "hub");
         List<SimplePunishment> punishments = mute == null
                 ? Collections.<SimplePunishment>emptyList() : Collections.singletonList(mute);
-        admissions.admit(uuid, new Admission(request, new ActivePunishments(punishments)));
+        admissions.admit(uuid, new Admission(request, new ActivePunishments(punishments), 0L));
         return request;
     }
 

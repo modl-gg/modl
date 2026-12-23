@@ -175,7 +175,8 @@ public final class PlayerProtoMapper {
     public static LoginCheckResponse toLoginCheckResponse(PlayerLoginCheckResponse proto) {
         List<SyncResponse.PendingStatWipe> statWipes = new ArrayList<>();
         proto.getPendingStatWipesList().forEach(w -> statWipes.add(StatWipeProtoMapper.fromLogin(w)));
-        return new LoginCheckResponse(activePunishments(proto.getActivePunishmentsList()), statWipes);
+        return new LoginCheckResponse(activePunishments(proto.getActivePunishmentsList()), statWipes,
+            proto.hasFirstSeenAt() ? proto.getFirstSeenAt() : null);
     }
 
     @SuppressWarnings("deprecation")

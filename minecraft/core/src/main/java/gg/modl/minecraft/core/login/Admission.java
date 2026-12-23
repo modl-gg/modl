@@ -8,4 +8,5 @@ import lombok.Value;
 public class Admission {
     PlayerLoginRequest request;
     ActivePunishments punishments;
+    long firstSeenAt;
 }
