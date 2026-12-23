@@ -29,6 +29,9 @@ export const SvcPacketType = {
   connectionCheckAck: 0xa,
 } as const;
 
+export const SVC_SECRET_CHANNEL = "secret";
+export const SVC_UNREAD_CLIENT_CHANNELS = ["states", "state", "remove_state", "add_group", "remove_group", "joined_group", "add_category", "remove_category"] as const;
+
 const SOUND_PACKETS: ReadonlySet<number> = new Set([SvcPacketType.playerSound, SvcPacketType.groupSound, SvcPacketType.locationSound]);
 
 export interface SvcSecret {
@@ -145,7 +148,8 @@ export class SvcClient implements VoiceClient {
   async rejoin(since: number, timeoutMs: number): Promise<void> {
     if (this.phase === "closed") throw new Error(`${this.username} closed its Simple Voice Chat client`);
     if (!this.listening) {
-      this.link.listen(svcChannel("secret", this.link.namespacedChannels), (data) => this.onSecret(data));
+      for (const channel of SVC_UNREAD_CLIENT_CHANNELS) this.link.listen(svcChannel(channel, this.link.namespacedChannels), () => undefined);
+      this.link.listen(svcChannel(SVC_SECRET_CHANNEL, this.link.namespacedChannels), (data) => this.onSecret(data));
       this.listening = true;
     }
     const deadline = Date.now() + timeoutMs;

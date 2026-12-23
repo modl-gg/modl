@@ -5,7 +5,9 @@ import { DEFAULT_LINE, LINE_NAMES, TOPOLOGY_NAMES, VOICE_HOSTS, type LineName, t
 import { nativeVoiceMuteUnsupported, versionAtLeast, voiceEnvironment, voiceHostUnavailable, voicePluginVersion, voiceProxyArtifacts, voiceServerArtifacts } from "./hosts";
 import { nameUuid, parseConnection, playerAudioBody, playerOfSourceInfo, PROXIMITY_ACTIVATION_ID, udpDatagram } from "./plasmo-client";
 import { opusSample, splitLengthPrefixed, VOICE_SAMPLE_NAMES } from "./samples";
-import { clientDatagram, decryptSvc, encryptSvc, micBody, parseSecret, readServerDatagram, requestSecretPayload, svcChannel, svcVoiceAddress, SvcPacketType, SVC_PROTOCOL_VERSION } from "./svc-client";
+import { clientDatagram, decryptSvc, encryptSvc, micBody, parseSecret, readServerDatagram, requestSecretPayload, SvcClient, svcChannel, svcVoiceAddress, SvcPacketType, SVC_PROTOCOL_VERSION, SVC_SECRET_CHANNEL, SVC_UNREAD_CLIENT_CHANNELS } from "./svc-client";
+import type { PluginChannelLink } from "../bots/bot";
+import { createLogger } from "../log";
 import { ByteReader, ByteWriter, uuidBytes, uuidText } from "./wire";
 
 const PLAYER = "b50ad385-829d-3141-a216-7e7d7539ba7f";
@@ -108,6 +110,26 @@ await test("a secret and an authenticate ack captured from Simple Voice Chat 2.6
   assert.ok(ack !== null);
   assert.equal(ack.type, SvcPacketType.authenticateAck);
   assert.equal(ack.body.remaining, 0);
+});
+
+await test("the Simple Voice Chat client registers every client-bound channel before it asks for a secret, as NeoForge sends only to registered channels", async () => {
+  const events: string[] = [];
+  const link: PluginChannelLink = {
+    username: "SvcRegister",
+    uuid: PLAYER,
+    minecraftVersion: "26.1",
+    host: "127.0.0.1",
+    namespacedChannels: true,
+    listen: (channel) => events.push(`register ${channel}`),
+    send: (channel) => events.push(`send ${channel}`),
+  };
+  const client = new SvcClient(link, createLogger("svc-register-test"));
+  await assert.rejects(client.rejoin(0, 1));
+  client.close();
+  const firstSend = events.findIndex((event) => event.startsWith("send "));
+  const registered = new Set(events.slice(0, firstSend));
+  for (const channel of [SVC_SECRET_CHANNEL, ...SVC_UNREAD_CLIENT_CHANNELS]) assert.ok(registered.has(`register voicechat:${channel}`), channel);
+  assert.equal(events[firstSend], "send voicechat:request_secret");
 });
 
 await test("Simple Voice Chat payloads round trip through AES-GCM and refuse a wrong key", () => {
