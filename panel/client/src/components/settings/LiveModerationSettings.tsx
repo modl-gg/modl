@@ -4,6 +4,7 @@ import { Notice } from '@/components/ui/notice';
 import { useAiModerationSettings } from '@/hooks/data/settings';
 import {
   EMPTY_LIVE_MODERATION,
+  NO_HEURISTIC_LIMITS,
   liveSaveFailure,
   useLiveModerationHealth,
   useLiveModerationSettings,
@@ -51,7 +52,7 @@ const LiveModerationSettings = () => {
     snapshot: settings.data,
     fallback: EMPTY_LIVE_MODERATION,
     valueOf: (snapshot) => snapshot.value,
-    isValid: isValidLiveDraft,
+    isValid: (value) => isValidLiveDraft(value, settings.data?.heuristicLimits ?? NO_HEURISTIC_LIMITS),
     describeRejection: (error) => {
       const failure = liveSaveFailure(error);
       return failure === null ? null : t(SAVE_FAILURE_KEYS[failure]);
@@ -87,7 +88,8 @@ const LiveModerationSettings = () => {
       <LiveHealthLines chatMode={value.dataFlow.chatMode} />
       {chatActive && (
         <>
-          <LiveRulesEditor rules={value.policy.rules} targets={targets} disabled={disabled} onChange={(rules) => { changePolicy({ rules }); }} />
+          <LiveRulesEditor rules={value.policy.rules} limits={settings.data.heuristicLimits} targets={targets} disabled={disabled}
+            onChange={(rules) => { changePolicy({ rules }); }} />
           <LiveScreenSection screen={value.policy.screen} connectionEditable={isSuperAdmin} disabled={disabled}
             onChange={(screen) => { changePolicy({ screen }); }} />
           <LiveEscalationSection escalation={value.policy.escalation} modelReady={settings.data.escalationReady} disabled={disabled}

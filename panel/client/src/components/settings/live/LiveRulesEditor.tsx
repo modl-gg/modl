@@ -9,7 +9,10 @@ import {
   LIVE_MATCH_MODES,
   LIVE_RULE_ACTIONS,
   useTestLiveRules,
+  type LiveBoundsValue,
+  type LiveHeuristicBoundsValue,
   type LiveHeuristicId,
+  type LiveHeuristicValue,
   type LiveMatchModeId,
   type LiveRegexRuleValue,
   type LiveRuleActionId,
@@ -19,7 +22,15 @@ import {
 import { describeError } from '@/lib/http-error';
 import { FIELD_WIDTH, SettingsSection } from '../layout/SettingsSections';
 import { LiveLines, LiveNumber, LiveSelect, type LiveChoice } from './LiveFields';
-import { LIVE_RANGES, MAX_PATTERN_LENGTH, MAX_REGEX_RULES, MAX_TERM_LISTS, nextRuleId, normalizedRules } from './live-draft';
+import {
+  MAX_PATTERN_LENGTH,
+  MAX_REGEX_RULES,
+  MAX_TERM_LISTS,
+  inRange,
+  nextRuleId,
+  normalizedRules,
+  type LiveHeuristicLimitsValue,
+} from './live-draft';
 
 export const NO_TARGET = 'none';
 
@@ -52,8 +63,29 @@ const HEURISTIC_LABELS: Record<LiveHeuristicId, string> = {
   newAccounts: 'settings.live.rules.heuristicNewAccounts',
 };
 
+interface ThresholdLabel {
+  label: string;
+  unit: string | null;
+}
+
+const THRESHOLD_LABELS: Record<LiveHeuristicId, ThresholdLabel> = {
+  messageRate: { label: 'settings.live.rules.thresholdMessages', unit: null },
+  repetition: { label: 'settings.live.rules.thresholdRepeats', unit: null },
+  similarity: { label: 'settings.live.rules.thresholdRepeats', unit: null },
+  caps: { label: 'settings.live.rules.thresholdCaps', unit: 'settings.live.percent' },
+  links: { label: 'settings.live.rules.threshold', unit: null },
+  ipAddresses: { label: 'settings.live.rules.threshold', unit: null },
+  newAccounts: { label: 'settings.live.rules.thresholdAccountAge', unit: 'settings.live.hours' },
+};
+
+function clamped(value: number, bounds: LiveBoundsValue | null): number {
+  if (bounds === null || inRange(value, bounds)) return value;
+  return Number.isFinite(value) && value > bounds.max ? bounds.max : bounds.min;
+}
+
 interface LiveRulesEditorProps {
   rules: LiveRulesValue;
+  limits: LiveHeuristicLimitsValue;
   targets: readonly LiveOutcomeTarget[];
   disabled: boolean;
   onChange: (rules: LiveRulesValue) => void;
@@ -176,9 +208,42 @@ function RuleTester({ rules }: { rules: LiveRulesValue }) {
   );
 }
 
-export function LiveRulesEditor({ rules, targets, disabled, onChange }: LiveRulesEditorProps) {
+interface HeuristicRowProps {
+  id: LiveHeuristicId;
+  heuristic: LiveHeuristicValue;
+  bounds: LiveHeuristicBoundsValue;
+  disabled: boolean;
+  onChange: (heuristic: LiveHeuristicValue) => void;
+}
+
+function HeuristicRow({ id, heuristic, bounds, disabled, onChange }: HeuristicRowProps) {
   const { t } = useTranslation();
   const actions = useActionChoices();
+  const threshold = THRESHOLD_LABELS[id];
+  const choose = (action: LiveRuleActionId) => {
+    onChange({
+      action,
+      threshold: clamped(heuristic.threshold, bounds.threshold),
+      windowSeconds: clamped(heuristic.windowSeconds, bounds.windowSeconds),
+    });
+  };
+  return (
+    <li className="flex flex-wrap items-end gap-4 py-4">
+      <LiveSelect label={t(HEURISTIC_LABELS[id])} value={heuristic.action} choices={actions} disabled={disabled} onChange={choose} />
+      {heuristic.action !== 'off' && bounds.threshold !== null && (
+        <LiveNumber label={t(threshold.label)} unit={threshold.unit === null ? undefined : t(threshold.unit)} value={heuristic.threshold}
+          range={bounds.threshold} disabled={disabled} onChange={(next) => { onChange({ ...heuristic, threshold: next }); }} />
+      )}
+      {heuristic.action !== 'off' && bounds.windowSeconds !== null && (
+        <LiveNumber label={t('settings.live.rules.window')} unit={t('settings.live.seconds')} value={heuristic.windowSeconds}
+          range={bounds.windowSeconds} disabled={disabled} onChange={(windowSeconds) => { onChange({ ...heuristic, windowSeconds }); }} />
+      )}
+    </li>
+  );
+}
+
+export function LiveRulesEditor({ rules, limits, targets, disabled, onChange }: LiveRulesEditorProps) {
+  const { t } = useTranslation();
   const replaceList = (index: number, list: LiveTermListValue) => {
     onChange({ ...rules, termLists: rules.termLists.map((current, at) => (at === index ? list : current)) });
   };
@@ -248,26 +313,10 @@ export function LiveRulesEditor({ rules, targets, disabled, onChange }: LiveRule
 
       <SettingsSection title={t('settings.live.rules.heuristics')}>
         <ul className="divide-y">
-          {LIVE_HEURISTIC_IDS.map((id) => {
-            const heuristic = rules.heuristics[id];
-            const change = (patch: Partial<typeof heuristic>) => {
-              onChange({ ...rules, heuristics: { ...rules.heuristics, [id]: { ...heuristic, ...patch } } });
-            };
-            return (
-              <li key={id} className="flex flex-wrap items-end gap-4 py-4">
-                <LiveSelect label={t(HEURISTIC_LABELS[id])} value={heuristic.action} choices={actions} disabled={disabled}
-                  onChange={(action) => { change({ action }); }} />
-                {heuristic.action !== 'off' && (
-                  <>
-                    <LiveNumber label={t('settings.live.rules.threshold')} value={heuristic.threshold} range={LIVE_RANGES.heuristicThreshold}
-                      disabled={disabled} onChange={(threshold) => { change({ threshold }); }} />
-                    <LiveNumber label={t('settings.live.rules.window')} unit={t('settings.live.seconds')} value={heuristic.windowSeconds}
-                      range={LIVE_RANGES.heuristicWindowSeconds} disabled={disabled} onChange={(windowSeconds) => { change({ windowSeconds }); }} />
-                  </>
-                )}
-              </li>
-            );
-          })}
+          {LIVE_HEURISTIC_IDS.map((id) => (
+            <HeuristicRow key={id} id={id} heuristic={rules.heuristics[id]} bounds={limits[id]} disabled={disabled}
+              onChange={(heuristic) => { onChange({ ...rules, heuristics: { ...rules.heuristics, [id]: heuristic } }); }} />
+          ))}
         </ul>
         <LiveLines label={t('settings.live.rules.linkAllowlist')} lines={rules.linkAllowlist} disabled={disabled}
           onChange={(linkAllowlist) => { onChange({ ...rules, linkAllowlist }); }} />

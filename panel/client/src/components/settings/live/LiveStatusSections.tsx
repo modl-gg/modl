@@ -24,19 +24,36 @@ export function LiveHealthLines({ chatMode }: { chatMode: LiveChatModeId }) {
   const projection = useLiveModerationProjection({ enabled: active });
   if (!active || health.data === undefined) return null;
   const percent = new Intl.NumberFormat(i18n.language, { style: 'percent', maximumFractionDigits: 0 });
+  const counts = new Intl.NumberFormat(i18n.language);
+  const money = new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const times = new Intl.DateTimeFormat(i18n.language, { timeStyle: 'short' });
   const ladder = LADDER_LABELS[health.data.ladder];
   const projected = projection.data;
   return (
     <SettingsSection title={t('settings.live.health.title')}>
       <ul className="space-y-1.5 text-sm">
         {ladder !== null && <li className="text-warning">{t(ladder)}</li>}
+        {health.data.escalationPausedUntil !== null && (
+          <li className="text-warning">{t('settings.live.health.escalationPaused', { time: times.format(new Date(health.data.escalationPausedUntil)) })}</li>
+        )}
         <li>{t('settings.live.health.screened', { share: percent.format(health.data.screenedShare) })}</li>
         {health.data.droppedLinesLastHour > 0 && (
           <li className="text-warning">{t('settings.live.health.dropped', { count: health.data.droppedLinesLastHour })}</li>
         )}
         <li>{t('settings.live.health.tickets', { count: health.data.automodTicketsToday })}</li>
         {projected !== undefined && projected.measuredDays > 0 && (
-          <li>{t('settings.live.health.projection', { escalations: projected.escalationsPerDay, lines: projected.screeningLinesPerDay })}</li>
+          <>
+            <li>{t('settings.live.health.projection', { escalations: projected.escalationsPerDay, lines: projected.screeningLinesPerDay })}</li>
+            <li>
+              {t('settings.live.health.tokens', {
+                screening: counts.format(projected.screeningTokensPerDay),
+                escalation: counts.format(projected.escalationTokensPerDay),
+              })}
+            </li>
+            {projected.costPerDay !== null && (
+              <li>{t('settings.live.health.cost', { cost: money.format(projected.costPerDay) })}</li>
+            )}
+          </>
         )}
       </ul>
     </SettingsSection>

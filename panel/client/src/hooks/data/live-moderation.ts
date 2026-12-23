@@ -13,7 +13,9 @@ import {
 } from '@proto/modl/v1/live_moderation_pb.ts';
 import {
   LiveAlertKind,
+  LiveBreakerState,
   LiveLadderState,
+  LiveLane,
   LiveModerationHealthResponseSchema,
   LiveModerationProjectionResponseSchema,
   LiveModerationSettingsEnvelopeSchema,
@@ -25,6 +27,9 @@ import {
   LiveWatchEntrySchema,
   LiveWatchListResponseSchema,
   UpdateLiveModerationSettingsRequestSchema,
+  type LiveBounds,
+  type LiveHeuristicBounds,
+  type LiveHeuristicLimits,
   type LiveModerationSettingsEnvelope,
   type LiveWatchEntry,
 } from '@proto/modl/v1/live_moderation_panel_pb.ts';
@@ -283,6 +288,17 @@ export interface VersionedLiveModeration {
   screeningKind: LiveScreeningKindId;
   escalationReady: boolean;
   outcomeDefaults: LiveOutcomeDefaultsValue;
+  heuristicLimits: Record<LiveHeuristicId, LiveHeuristicBoundsValue>;
+}
+
+export interface LiveBoundsValue {
+  min: number;
+  max: number;
+}
+
+export interface LiveHeuristicBoundsValue {
+  threshold: LiveBoundsValue | null;
+  windowSeconds: LiveBoundsValue | null;
 }
 
 export interface LiveOutcomeDefaultsValue {
@@ -316,6 +332,7 @@ export interface LiveHealthValue {
   screenedShare: number;
   droppedLinesLastHour: number;
   ladder: LiveLadderStateId;
+  escalationPausedUntil: string | null;
   automodTicketsToday: number;
   chatLoggingAvailable: boolean;
 }
@@ -323,6 +340,8 @@ export interface LiveHealthValue {
 export interface LiveProjectionValue {
   escalationsPerDay: number;
   screeningLinesPerDay: number;
+  screeningTokensPerDay: number;
+  escalationTokensPerDay: number;
   costPerDay: number | null;
   measuredDays: number;
 }
@@ -352,6 +371,7 @@ export interface AutomodEpisodeValue {
   decision: AutomodDecisionId;
   evidence: AutomodEvidenceValue[];
   analysis: string | null;
+  suggested: boolean;
   decidedBy: string | null;
   punishmentId: string | null;
 }
@@ -408,6 +428,26 @@ function alertsOf(rules: readonly { kind: LiveAlertKind; enabled: boolean }[]): 
     if (kind !== null) alerts[kind] = rule.enabled;
   }
   return alerts;
+}
+
+function boundsOf(bounds: LiveBounds | undefined): LiveBoundsValue | null {
+  return bounds === undefined ? null : { min: bounds.min, max: bounds.max };
+}
+
+function heuristicBoundsOf(bounds: LiveHeuristicBounds | undefined): LiveHeuristicBoundsValue {
+  return { threshold: boundsOf(bounds?.threshold), windowSeconds: boundsOf(bounds?.windowSeconds) };
+}
+
+function heuristicLimitsOf(limits: LiveHeuristicLimits | undefined): Record<LiveHeuristicId, LiveHeuristicBoundsValue> {
+  return {
+    messageRate: heuristicBoundsOf(limits?.messageRate),
+    repetition: heuristicBoundsOf(limits?.repetition),
+    similarity: heuristicBoundsOf(limits?.similarity),
+    caps: heuristicBoundsOf(limits?.caps),
+    links: heuristicBoundsOf(limits?.links),
+    ipAddresses: heuristicBoundsOf(limits?.ipAddresses),
+    newAccounts: heuristicBoundsOf(limits?.newAccounts),
+  };
 }
 
 function versionedOf(envelope: LiveModerationSettingsEnvelope): VersionedLiveModeration {
@@ -479,8 +519,11 @@ function versionedOf(envelope: LiveModerationSettingsEnvelope): VersionedLiveMod
       muteMinutes: envelope.outcomeDefaults?.muteMinutes ?? 0,
       ticketWithoutEscalation: envelope.outcomeDefaults?.ticketWithoutEscalation ?? 0,
     },
+    heuristicLimits: heuristicLimitsOf(envelope.heuristicLimits),
   };
 }
+
+export const NO_HEURISTIC_LIMITS = heuristicLimitsOf(undefined);
 
 export const EMPTY_LIVE_MODERATION: LiveModerationValue = versionedOf(create(LiveModerationSettingsEnvelopeSchema, {})).value;
 
@@ -654,6 +697,8 @@ export function useLiveModerationHealth({ enabled = true }: QueryGate = {}) {
         screenedShare: response.screenedShare,
         droppedLinesLastHour: toNum(response.droppedLinesLastHour),
         ladder: LADDER_STATES[response.ladder],
+        escalationPausedUntil: tsToIso(response.lanes.find((lane) => lane.lane === LiveLane.LIVE_ESCALATION
+          && lane.breaker === LiveBreakerState.OPEN)?.pausedUntil),
         automodTicketsToday: response.automodTicketsToday,
         chatLoggingAvailable: response.chatLoggingAvailable,
       };
@@ -672,6 +717,8 @@ export function useLiveModerationProjection({ enabled = true }: QueryGate = {}) 
       return {
         escalationsPerDay: toNum(response.escalationsPerDay),
         screeningLinesPerDay: toNum(response.screeningLinesPerDay),
+        screeningTokensPerDay: toNum(response.screeningTokensPerDay),
+        escalationTokensPerDay: toNum(response.escalationTokensPerDay),
         costPerDay: response.costPerDay ?? null,
         measuredDays: response.measuredDays,
       };
@@ -794,6 +841,7 @@ export function useAutomodEpisodes(ticketId: string, { enabled = true }: QueryGa
           decision: EPISODE_DECISIONS[episode.decision],
           evidence: evidenceOf(episode),
           analysis: episode.verdict?.analysis ?? null,
+          suggested: episode.verdict?.suggestedAction !== undefined,
           decidedBy: episode.decidedBy ?? null,
           punishmentId: episode.punishmentId ?? null,
         })),

@@ -161,6 +161,11 @@ function OutcomeRow({ target, outcomes, stats, defaultMuteMinutes, disabled, onC
           {t('settings.live.outcomes.agreement', { agreed: stats.agreed, decided: stats.decided })}
         </p>
       )}
+      {stats !== undefined && stats.pendingFlags > 0 && (
+        <p className="pb-2 text-xs tabular-nums text-muted-foreground">
+          {t('settings.live.outcomes.notTicketed', { count: stats.pendingFlags })}
+        </p>
+      )}
     </li>
   );
 }

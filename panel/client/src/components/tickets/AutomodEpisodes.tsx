@@ -69,7 +69,7 @@ function Episode({ ticketId, episode, targetName, actionable, closed }: EpisodeP
           {episode.punishmentId !== null && (
             <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => { run('apply'); }}>{t('ticket.automod.confirm')}</Button>
           )}
-          {episode.punishmentId === null && actionable && (
+          {episode.punishmentId === null && actionable && episode.suggested && (
             <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => { run('apply'); }}>{t('ticket.automod.apply')}</Button>
           )}
           <Button size="sm" variant="ghost" disabled={decide.isPending} onClick={() => { run('dismiss'); }}>{t('ticket.automod.dismiss')}</Button>

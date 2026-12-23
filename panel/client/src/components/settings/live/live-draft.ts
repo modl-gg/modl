@@ -1,4 +1,11 @@
-import { LIVE_HEURISTIC_IDS, type LiveModerationValue, type LiveRulesValue } from '@/hooks/data/live-moderation';
+import {
+  LIVE_HEURISTIC_IDS,
+  type LiveHeuristicBoundsValue,
+  type LiveHeuristicId,
+  type LiveHeuristicValue,
+  type LiveModerationValue,
+  type LiveRulesValue,
+} from '@/hooks/data/live-moderation';
 
 export interface LiveRange {
   readonly min: number;
@@ -23,8 +30,6 @@ export const LIVE_RANGES = {
   repeatMinCharacters: { min: 4, max: 256 },
   repeatPlayers: { min: 2, max: 100 },
   repeatWindowSeconds: { min: 5, max: 600 },
-  heuristicThreshold: { min: 0, max: 1_000 },
-  heuristicWindowSeconds: { min: 0, max: 3_600 },
 } as const satisfies Record<string, LiveRange>;
 
 export const MAX_TERM_LISTS = 20;
@@ -83,21 +88,28 @@ function entriesFit(lines: readonly string[], maxEntries: number, maxLength: num
   return entries.length <= maxEntries && entries.every((entry) => entry.length <= maxLength);
 }
 
-function rulesValid(rules: LiveRulesValue): boolean {
+export type LiveHeuristicLimitsValue = Readonly<Record<LiveHeuristicId, LiveHeuristicBoundsValue>>;
+
+function heuristicValid(heuristic: LiveHeuristicValue, bounds: LiveHeuristicBoundsValue): boolean {
+  return heuristic.action === 'off'
+    || ((bounds.threshold === null || inRange(heuristic.threshold, bounds.threshold))
+      && (bounds.windowSeconds === null || inRange(heuristic.windowSeconds, bounds.windowSeconds)));
+}
+
+function rulesValid(rules: LiveRulesValue, limits: LiveHeuristicLimitsValue): boolean {
   return rules.termLists.length <= MAX_TERM_LISTS
     && rules.regexRules.length <= MAX_REGEX_RULES
     && rules.termLists.every((list) => RULE_ID.test(list.id) && entriesFit(list.terms, MAX_TERMS, MAX_TERM_LENGTH))
     && rules.regexRules.every((rule) => RULE_ID.test(rule.id) && rule.pattern.trim() !== '' && rule.pattern.length <= MAX_PATTERN_LENGTH)
     && entriesFit(rules.allowTerms, MAX_TERMS, MAX_TERM_LENGTH)
     && entriesFit(rules.linkAllowlist, MAX_LINK_HOSTS, MAX_LINK_HOST_LENGTH)
-    && LIVE_HEURISTIC_IDS.every((id) => inRange(rules.heuristics[id].threshold, LIVE_RANGES.heuristicThreshold)
-      && inRange(rules.heuristics[id].windowSeconds, LIVE_RANGES.heuristicWindowSeconds));
+    && LIVE_HEURISTIC_IDS.every((id) => heuristicValid(rules.heuristics[id], limits[id]));
 }
 
-export function isValidLiveDraft(value: LiveModerationValue): boolean {
+export function isValidLiveDraft(value: LiveModerationValue, heuristicLimits: LiveHeuristicLimitsValue): boolean {
   const { escalation, outcomes, raid, screen } = value.policy;
   const limits = escalation.limits;
-  return rulesValid(value.policy.rules)
+  return rulesValid(value.policy.rules, heuristicLimits)
     && inRange(screen.windowSeconds, LIVE_RANGES.screenWindowSeconds)
     && screen.thresholds.every((threshold) => inRange(percentOf(threshold.score), LIVE_RANGES.thresholdPercent))
     && inRange(limits.callsPerHour, LIVE_RANGES.callsPerHour)
