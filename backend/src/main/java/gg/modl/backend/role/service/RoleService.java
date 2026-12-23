@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
@@ -56,11 +55,7 @@ public class RoleService {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    private final AtomicBoolean orderingRepaired = new AtomicBoolean();
-
     public List<RoleResponse> getAllRoles(Server server) {
-        repairCustomRoleOrderingOnce(server);
-
         return unitOfWork.read(() -> {
             List<StaffRole> roles = staffRoleRepository.findAllOrdered();
             Map<String, Integer> roleCounts = staffRepository.countByRoleId();
@@ -68,34 +63,6 @@ public class RoleService {
                 .map(role -> toRoleResponse(role, roleCounts.getOrDefault(role.getId(), 0)))
                 .toList();
         });
-    }
-
-    private void repairCustomRoleOrderingOnce(Server server) {
-        if (orderingRepaired.get()) {
-            return;
-        }
-        if (!staffRoleRepository.findCustomRolesWithOrderZero().isEmpty()) {
-            unitOfWork.write(() -> moveUnorderedCustomRolesLast(server));
-        }
-        orderingRepaired.set(true);
-    }
-
-    private void moveUnorderedCustomRolesLast(Server server) {
-        List<StaffRole> unordered = staffRoleRepository.findCustomRolesWithOrderZero();
-        if (unordered.isEmpty()) {
-            return;
-        }
-        List<StaffRole> oldestFirst = unordered.stream()
-            .sorted(Comparator.comparing(StaffRole::getCreatedAt).thenComparing(StaffRole::getId))
-            .toList();
-
-        Map<String, Integer> orderById = new LinkedHashMap<>();
-        int order = Math.max(nextRoleOrder(), FIRST_CUSTOM_ROLE_ORDER);
-        for (StaffRole role : oldestFirst) {
-            orderById.put(role.getId(), order++);
-        }
-        staffRoleRepository.repairOrderFromZero(orderById);
-        invalidatePermissionState(server, null);
     }
 
     private RoleResponse toRoleResponse(StaffRole role, int userCount) {

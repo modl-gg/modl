@@ -230,25 +230,6 @@ class StaffRoleRepositoryContractTest {
     }
 
     @SqlContractTest
-    void repairTouchesOnlyCustomRolesStillAtZero(DialectTarget target) {
-        try (SqlTestDatabase database = start(target)) {
-            StaffRoleRepository roles = StaffPorts.on(database).roles();
-            StaffRole builtIn = role("super-admin", "Super Admin", 0);
-            builtIn.setDefault(true);
-            roles.save(builtIn);
-            roles.save(role("broken", "Broken", 0));
-            roles.save(role("moved", "Moved", 7));
-
-            assertThat(roles.findCustomRolesWithOrderZero()).extracting(StaffRole::getId).containsExactly("broken");
-
-            roles.repairOrderFromZero(Map.of("super-admin", 8, "broken", 9, "moved", 10));
-
-            assertThat(roles.findAllOrdered()).extracting(StaffRole::getOrder).containsExactly(0, 7, 9);
-            assertThat(roles.findCustomRolesWithOrderZero()).isEmpty();
-        }
-    }
-
-    @SqlContractTest
     void aLockedReadNeedsAWriteUnitAndReturnsTheWholeRole(DialectTarget target) {
         try (SqlTestDatabase database = start(target)) {
             StaffRoleRepository roles = StaffPorts.on(database).roles();
