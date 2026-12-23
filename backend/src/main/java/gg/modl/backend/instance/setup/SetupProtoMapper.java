@@ -7,7 +7,6 @@ import gg.modl.proto.modl.v1.SetupStepState;
 import gg.modl.proto.modl.v1.SetupWizardState;
 import gg.modl.backend.server.data.SetupStep;
 import gg.modl.backend.server.data.SetupStepStatus;
-import java.util.Optional;
 
 final class SetupProtoMapper {
     private SetupProtoMapper() {
@@ -45,11 +44,10 @@ final class SetupProtoMapper {
             .build();
     }
 
-    static Optional<SetupStepStatus> fromProto(gg.modl.proto.modl.v1.SetupStepStatus status) {
+    static SetupStepStatus fromProto(gg.modl.proto.modl.v1.SetupStepStatus status) {
         return switch (status) {
-            case SETUP_STEP_STATUS_DONE -> Optional.of(SetupStepStatus.DONE);
-            case SETUP_STEP_STATUS_SKIPPED -> Optional.of(SetupStepStatus.SKIPPED);
-            case SETUP_STEP_STATUS_PENDING, SETUP_STEP_STATUS_UNSPECIFIED, UNRECOGNIZED -> Optional.empty();
+            case SETUP_STEP_STATUS_DONE -> SetupStepStatus.DONE;
+            case SETUP_STEP_STATUS_PENDING, SETUP_STEP_STATUS_UNSPECIFIED, UNRECOGNIZED -> SetupStepStatus.PENDING;
         };
     }
 
@@ -89,7 +87,6 @@ final class SetupProtoMapper {
         return switch (status) {
             case PENDING -> gg.modl.proto.modl.v1.SetupStepStatus.SETUP_STEP_STATUS_PENDING;
             case DONE -> gg.modl.proto.modl.v1.SetupStepStatus.SETUP_STEP_STATUS_DONE;
-            case SKIPPED -> gg.modl.proto.modl.v1.SetupStepStatus.SETUP_STEP_STATUS_SKIPPED;
         };
     }
 }

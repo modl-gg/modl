@@ -200,9 +200,7 @@ class ProtoColumnLimitTest {
     private static Stream<ColumnLimit> logFields() {
         return Stream.of(
             limit(ChatLogEntry.getDescriptor(), "username", CHAT_LOGS.USERNAME),
-            limit(ChatLogEntry.getDescriptor(), "server", CHAT_LOGS.SERVER_NAME),
             limit(CommandLogEntry.getDescriptor(), "username", COMMAND_LOGS.USERNAME),
-            limit(CommandLogEntry.getDescriptor(), "server", COMMAND_LOGS.SERVER_NAME),
             limit(RoleRequest.getDescriptor(), "name", STAFF_ROLES.NAME_LOWER),
             limit(BulkTicketUpdateRequest.getDescriptor(), "assign_to", TICKET_ASSIGNEES.ASSIGNEE),
             limit(DismissReportRequest.getDescriptor(), "dismissed_by", TICKET_REPLIES.AUTHOR_NAME),
@@ -245,6 +243,7 @@ class ProtoColumnLimitTest {
             limit(SetupOwnerAccount.getDescriptor(), "email", Tables.INSTANCE.ADMIN_EMAIL),
             limit(ClaimSetupRequest.getDescriptor(), "public_url", Tables.INSTANCE.PUBLIC_URL),
             limit(PatchGeneralSettingsRequest.getDescriptor(), "public_url", Tables.INSTANCE.PUBLIC_URL),
+            limit(PatchGeneralSettingsRequest.getDescriptor(), "server_display_name", Tables.INSTANCE.SERVER_NAME),
             limit(CreateCategoryRequest.getDescriptor(), "name", KNOWLEDGEBASE_CATEGORIES.NAME),
             limit(UpdateCategoryRequest.getDescriptor(), "name", KNOWLEDGEBASE_CATEGORIES.NAME),
             limit(CreateArticleRequest.getDescriptor(), "title", KNOWLEDGEBASE_ARTICLES.TITLE),

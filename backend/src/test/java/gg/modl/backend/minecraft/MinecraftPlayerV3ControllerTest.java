@@ -78,6 +78,7 @@ import gg.modl.proto.modl.v1.PlayerNoteCreateResponse;
 import gg.modl.proto.modl.v1.PlayerProfileResponse;
 import gg.modl.proto.modl.v1.ReportsResponse;
 import gg.modl.proto.modl.v1.SimpleResponse;
+import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import gg.modl.proto.modl.v1.UpdatePlayerServerRequest;
 import java.time.Instant;
 import java.util.List;
@@ -143,6 +144,7 @@ class MinecraftPlayerV3ControllerTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     void v3JoinAnswers201ForANewPlayerWithTheSessionStartAndNotifications() throws Exception {
         when(playerLoginService.join(same(server), eq(login()))).thenReturn(new PlayerJoinResult(
             true,
@@ -157,6 +159,13 @@ class MinecraftPlayerV3ControllerTest {
 
         PlayerJoinResponse response = PlayerJoinResponse.parseFrom(result.getResponse().getContentAsByteArray());
         assertEquals(1_700_000_000_123L, response.getSessionStartedAt());
+        SyncPlayerNotification typed = response.getPlayerNotifications(0);
+        assertEquals("notification-1", typed.getId());
+        assertEquals("PLAYER_WARNING", typed.getType());
+        assertEquals("Warned", typed.getMessage());
+        assertEquals(PLAYER_UUID.toString(), typed.getTargetPlayerUuid());
+        assertEquals(1_700_000_000_000L, typed.getTimestamp());
+        assertEquals(2, typed.getData().getFieldsOrThrow("count").getNumberValue());
         assertEquals("notification-1", response.getPendingNotifications(0).getFieldsOrThrow("id").getStringValue());
         assertEquals(PLAYER_UUID.toString(),
             response.getPendingNotifications(0).getFieldsOrThrow("targetPlayerUuid").getStringValue());
@@ -1056,6 +1065,7 @@ class MinecraftPlayerV3ControllerTest {
             "https://demo.example/panel/player/" + PLAYER_UUID);
     }
 
+    @SuppressWarnings("deprecation")
     private static void assertProfile(Account account) throws Exception {
         assertEquals("player-id", account.getId());
         assertEquals(PLAYER_UUID.toString(), account.getMinecraftUuid());
@@ -1065,6 +1075,7 @@ class MinecraftPlayerV3ControllerTest {
         assertEquals(gg.modl.proto.modl.v1.PlayerNoteKind.PLAYER_NOTE_KIND_WARNING, account.getNotes(0).getKind());
         assertEquals("US", account.getIpAddresses(0).getCountry());
         assertEquals("punishment-1", account.getPunishments(0).getId());
+        assertEquals("notification-1", account.getPlayerNotifications(0).getId());
         assertEquals("notification-1", account.getPendingNotifications(0).getFieldsOrThrow("id").getStringValue());
         assertTrue(account.getData().getFieldsOrThrow("isOnline").getBoolValue());
     }

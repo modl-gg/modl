@@ -8,6 +8,7 @@ public record ActiveStaffMemberView(
     String staffUsername,
     String staffId,
     String staffRole,
+    String staffRoleId,
     List<String> permissions,
     boolean twoFactorSessionValid
 ) {

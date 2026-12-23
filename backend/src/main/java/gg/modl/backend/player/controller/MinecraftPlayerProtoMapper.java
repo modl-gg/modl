@@ -25,11 +25,13 @@ import gg.modl.backend.player.dto.response.PlayerFetchResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
 import gg.modl.backend.player.dto.response.PlayerLookupView;
 import gg.modl.backend.player.dto.response.PlayerNoteView;
+import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.player.dto.response.LoginCheckResult;
 import gg.modl.backend.player.dto.response.PlayerJoinResult;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
 import gg.modl.backend.player.dto.response.PunishmentStanding;
 import gg.modl.backend.player.dto.response.PunishmentView;
+import gg.modl.backend.player.service.PlayerNotificationProto;
 import gg.modl.backend.player.service.SimplePunishmentProto;
 import gg.modl.backend.ticket.controller.MinecraftTicketProtoMapper;
 import gg.modl.proto.modl.v1.Account;
@@ -53,6 +55,7 @@ import gg.modl.proto.modl.v1.PunishmentResponse;
 import gg.modl.proto.modl.v1.ReportsResponse;
 import gg.modl.proto.modl.v1.SimpleResponse;
 import gg.modl.proto.modl.v1.UsernameEntry;
+import java.util.List;
 
 public final class MinecraftPlayerProtoMapper {
     private MinecraftPlayerProtoMapper() {
@@ -69,14 +72,28 @@ public final class MinecraftPlayerProtoMapper {
         return response.build();
     }
 
+    @SuppressWarnings("deprecation")
+    private static void addNotifications(PlayerJoinResponse.Builder response, List<PlayerNotificationView> notifications) {
+        for (PlayerNotificationView notification : notifications) {
+            response.addPlayerNotifications(PlayerNotificationProto.of(notification));
+            response.addPendingNotifications(legacyStruct(notification.asMap()));
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void addNotifications(Account.Builder account, List<PlayerNotificationView> notifications) {
+        for (PlayerNotificationView notification : notifications) {
+            account.addPlayerNotifications(PlayerNotificationProto.of(notification));
+            account.addPendingNotifications(legacyStruct(notification.asMap()));
+        }
+    }
+
     static PlayerJoinResponse toPlayerJoinResponse(PlayerJoinResult result) {
         PlayerJoinResponse.Builder response = PlayerJoinResponse.newBuilder();
         result.activePunishments().stream()
             .map(SimplePunishmentProto::of)
             .forEach(response::addActivePunishments);
-        result.pendingNotifications().stream()
-            .map(notification -> legacyStruct(notification.asMap()))
-            .forEach(response::addPendingNotifications);
+        addNotifications(response, result.pendingNotifications());
         if (result.sessionStartedAt() != null) {
             response.setSessionStartedAt(result.sessionStartedAt().toEpochMilli());
         }
@@ -233,9 +250,7 @@ public final class MinecraftPlayerProtoMapper {
         account.punishments().stream()
             .map(MinecraftPlayerProtoMapper::toPunishmentResponse)
             .forEach(builder::addPunishments);
-        account.pendingNotifications().stream()
-            .map(notification -> legacyStruct(notification.asMap()))
-            .forEach(builder::addPendingNotifications);
+        addNotifications(builder, account.pendingNotifications());
         if (account.data() != null) {
             builder.setData(legacyStruct(account.data()));
         }

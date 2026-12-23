@@ -9,7 +9,6 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.util.ByteFormatUtil;
-import gg.modl.backend.infrastructure.validation.BeanValidationRunner;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
@@ -43,7 +42,6 @@ public class ReplayService {
     private final ReplayRepository replayRepository;
     private final ObjectStorage objectStorage;
     private final StorageLimitPolicy storageLimitPolicy;
-    private final BeanValidationRunner validationRunner;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -94,7 +92,6 @@ public class ReplayService {
     public enum SubmitLabelsResult { OK, NOT_FOUND, ALREADY_LABELED }
 
     public SubmitLabelsResult submitLabels(String replayId, List<ReplayLabel> labels) {
-        validateLabels(labels);
         if (!TextLimits.canMatch(REPLAYS.ID, replayId)) {
             return SubmitLabelsResult.NOT_FOUND;
         }
@@ -114,19 +111,6 @@ public class ReplayService {
             return SubmitLabelsResult.NOT_FOUND;
         }
         return replayRepository.labelIfUnlabeled(replayId, labels) ? SubmitLabelsResult.OK : SubmitLabelsResult.ALREADY_LABELED;
-    }
-
-    private void validateLabels(List<ReplayLabel> labels) {
-        if (labels.isEmpty()) {
-            throw new ValidationException("A label submission needs at least one labelled player", "INVALID_ARGUMENT");
-        }
-        if (labels.size() > ReplayLabel.MAX_PLAYERS) {
-            throw new ValidationException("A replay can have at most " + ReplayLabel.MAX_PLAYERS
-                + " labelled players", "INVALID_ARGUMENT");
-        }
-        for (ReplayLabel label : labels) {
-            validationRunner.validate(label);
-        }
     }
 
     public Optional<PanelReplayView> getPanelReplay(String replayId) {

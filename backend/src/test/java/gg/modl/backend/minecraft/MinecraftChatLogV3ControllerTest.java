@@ -181,7 +181,7 @@ class MinecraftChatLogV3ControllerTest {
         assertTrue(error.getFieldViolationsList().stream()
             .anyMatch(violation -> violation.getField().contains("timestamp")));
         assertTrue(error.getFieldViolationsList().stream()
-            .anyMatch(violation -> violation.getField().contains("server")));
+            .noneMatch(violation -> violation.getField().contains("server")));
     }
 
     @Test
@@ -243,7 +243,7 @@ class MinecraftChatLogV3ControllerTest {
         assertTrue(error.getFieldViolationsList().stream()
             .anyMatch(violation -> violation.getField().contains("timestamp")));
         assertTrue(error.getFieldViolationsList().stream()
-            .anyMatch(violation -> violation.getField().contains("server")));
+            .noneMatch(violation -> violation.getField().contains("server")));
     }
 
     @Test

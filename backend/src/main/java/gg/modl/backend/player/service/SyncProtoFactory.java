@@ -1,7 +1,6 @@
 package gg.modl.backend.player.service;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalLong;
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalString;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
@@ -105,17 +104,7 @@ public class SyncProtoFactory {
     }
 
     public SyncPlayerNotification toPlayerNotification(PlayerNotificationView notification) {
-        SyncPlayerNotification.Builder builder = SyncPlayerNotification.newBuilder()
-            .setId(stringValue(notification.id()))
-            .setMessage(stringValue(notification.message()))
-            .setType(stringValue(notification.type()));
-
-        setOptionalString(builder::setTargetPlayerUuid, notification.targetPlayerUuid());
-        setOptionalLong(builder::setTimestamp, notification.timestamp());
-        if (notification.data() != null) {
-            builder.setData(ProtoMapperSupport.legacyStruct(notification.data()));
-        }
-        return builder.build();
+        return PlayerNotificationProto.of(notification);
     }
 
     public SyncStaffNotification toStaffNotification(StaffNoticeView notice) {
@@ -136,6 +125,7 @@ public class SyncProtoFactory {
             .setMinecraftUsername(staff.minecraftUsername())
             .setStaffUsername(staff.staffUsername())
             .setStaffRole(staff.staffRole())
+            .setStaffRoleId(staff.staffRoleId())
             .setStaffId(staff.staffId())
             .addAllPermissions(staff.permissions())
             .setTwoFactorSessionValid(staff.twoFactorSessionValid())

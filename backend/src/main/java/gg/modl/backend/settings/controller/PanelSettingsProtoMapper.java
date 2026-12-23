@@ -25,7 +25,6 @@ import gg.modl.backend.settings.data.TicketFormSettings;
 import gg.modl.backend.settings.data.TicketLabelSettings;
 import gg.modl.backend.settings.data.WebhookSettings;
 import gg.modl.backend.settings.data.WebhookSettingsChange;
-import gg.modl.backend.settings.dto.response.PublicSettingsResponse;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.webhook.WebhookDeliveryFailure;
 import gg.modl.proto.modl.v1.ApiKeyExistsResponse;
@@ -558,19 +557,20 @@ final class PanelSettingsProtoMapper {
         return WebhookTestResponse.newBuilder().setMessage(stringValue(message)).build();
     }
 
-    static gg.modl.proto.modl.v1.PublicSettingsResponse toPublicSettingsResponse(PublicSettingsResponse response) {
-        gg.modl.proto.modl.v1.PublicSettingsResponse.Builder builder =
-            gg.modl.proto.modl.v1.PublicSettingsResponse.newBuilder()
-                .setServerExists(response.serverExists())
-                .setServerDisplayName(stringValue(response.serverDisplayName()))
-                .setPanelIconUrl(stringValue(response.panelIconUrl()))
-                .setHomepageIconUrl(stringValue(response.homepageIconUrl()))
-                .setDefaultLanguage(stringValue(response.defaultLanguage()))
-                .setEmailDelivery(response.emailDelivery());
-        if (response.ticketForms() != null) {
-            builder.setTicketForms(toStruct(response.ticketForms()));
-        }
-        return builder.build();
+    @SuppressWarnings("deprecation")
+    static gg.modl.proto.modl.v1.PublicSettingsResponse.Builder toPublicSettingsResponse(GeneralSettings general,
+                                                                                         TicketFormSettings ticketForms,
+                                                                                         Map<String, Object> legacyTicketForms,
+                                                                                         boolean emailDelivery) {
+        return gg.modl.proto.modl.v1.PublicSettingsResponse.newBuilder()
+            .setServerExists(true)
+            .setServerDisplayName(stringValue(general.getServerDisplayName()))
+            .setPanelIconUrl(stringValue(general.getPanelIconUrl()))
+            .setHomepageIconUrl(stringValue(general.getHomepageIconUrl()))
+            .setDefaultLanguage(stringValue(general.getDefaultLanguage()))
+            .setEmailDelivery(emailDelivery)
+            .setTicketForms(toStruct(legacyTicketForms))
+            .setTicketFormSettings(toTicketFormSettings(ticketForms));
     }
 
     static GeneralSettings fromPatchGeneralSettingsRequest(

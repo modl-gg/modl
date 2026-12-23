@@ -16,6 +16,7 @@ import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.InstanceService;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.instance.PublicUrlChangedEvent;
+import gg.modl.backend.instance.ServerNames;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.GeneralSettings;
 import gg.modl.backend.storage.ObjectStorage;
@@ -166,6 +167,25 @@ class GeneralSettingsServiceTest {
         patch(service(null, "Server"), GeneralSettings.builder().serverDisplayName(" Server ").defaultLanguage("de").build());
 
         assertThat(kit.stored(SETTINGS_TYPE)).containsEntry("defaultLanguage", "de");
+    }
+
+    @Test
+    void aNameOverTheLimitIsRefusedInsteadOfCut() {
+        String name = "🎮".repeat(ServerNames.MAX_LENGTH + 1);
+
+        assertThatThrownBy(() -> patch(service, GeneralSettings.builder().serverDisplayName(name).build()))
+            .isInstanceOfSatisfying(ValidationException.class,
+                refusal -> assertThat(refusal.getMachineCode()).isEqualTo("INVALID_ARGUMENT"));
+        assertNothingSaved();
+    }
+
+    @Test
+    void aNameAtTheLimitIsStoredWhole() {
+        String name = "🎮".repeat(ServerNames.MAX_LENGTH);
+
+        patch(service, GeneralSettings.builder().serverDisplayName(" " + name + " ").build());
+
+        assertThat(storedInstance().getServerName()).isEqualTo(name);
     }
 
     @Test

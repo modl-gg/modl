@@ -119,7 +119,7 @@ class SetupProgressServiceTest {
     void noStepCanBeSkipped() {
         givenInstance(server("owner@example.com", new SetupProgress(Instant.now(), null, null, null)));
 
-        assertThatThrownBy(() -> service(properties()).updateStep(SetupStep.ACCOUNT, SetupStepStatus.SKIPPED, false))
+        assertThatThrownBy(() -> service(properties()).updateStep(SetupStep.ACCOUNT, SetupStepStatus.PENDING, false))
             .isInstanceOf(ValidationException.class)
             .extracting(failure -> ((ValidationException) failure).getMachineCode())
             .isEqualTo("SETUP_STEP_NOT_SKIPPABLE");

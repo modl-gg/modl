@@ -38,8 +38,7 @@ public class PanelSetupController {
     public SetupWizardState updateStep(@PathVariable String step, @RequestBody UpdateSetupStepRequest body, HttpServletRequest request) {
         SetupStep setupStep = SetupStep.fromPathName(step)
             .orElseThrow(() -> new ValidationException("Unknown setup step"));
-        SetupStepStatus status = SetupProtoMapper.fromProto(body.getStatus())
-            .orElseThrow(() -> new ValidationException("A step can only be marked done"));
+        SetupStepStatus status = SetupProtoMapper.fromProto(body.getStatus());
         return SetupProtoMapper.toWizardState(setupProgressService.updateStep(setupStep, status, ForwardedHeaders.present(request)));
     }
 

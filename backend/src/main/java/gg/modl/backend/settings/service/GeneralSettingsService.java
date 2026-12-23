@@ -28,6 +28,7 @@ public class GeneralSettingsService {
     private static final String PANEL_ICON_URL = "panelIconUrl";
     private static final String DEFAULT_LANGUAGE = "defaultLanguage";
     private static final String BLANK_SERVER_NAME_MESSAGE = "The server name cannot be empty";
+    private static final String INVALID_ARGUMENT_CODE = "INVALID_ARGUMENT";
     private static final String MANAGED_PUBLIC_URL_MESSAGE =
         "The panel URL is set by MODL_PUBLIC_URL or connection.yml (embedded.public-url) and cannot be changed from the panel";
     private static final String MANAGED_SERVER_NAME_MESSAGE =
@@ -153,7 +154,11 @@ public class GeneralSettingsService {
         if (requested == null) {
             return Optional.empty();
         }
-        String name = ServerNames.normalize(requested).orElseThrow(() -> new ValidationException(BLANK_SERVER_NAME_MESSAGE));
+        String name = ServerNames.trimmed(requested).orElseThrow(() -> new ValidationException(BLANK_SERVER_NAME_MESSAGE));
+        if (!ServerNames.fits(name)) {
+            throw new ValidationException("The server name can be at most " + ServerNames.MAX_LENGTH + " characters",
+                INVALID_ARGUMENT_CODE);
+        }
         if (name.equals(server.getServerName())) {
             return Optional.empty();
         }
