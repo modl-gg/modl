@@ -35,7 +35,7 @@ class AIModerationSettingsServiceTest {
     void setUp() {
         kit = InstanceTestKit.startWithInjectedRetries(dataDirectory);
         audits = CommittedAudits.in(kit.unitOfWork());
-        service = new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class), audits.auditor());
+        service = new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class), audits.auditor(), ReadyVoiceReports.INSTANCE);
         service.update(kit.server(), ACTOR, 0, SettingsFieldGroup.POLICY, settings(true, true, Map.of("6", config("6"), "7", config("7"))));
     }
 

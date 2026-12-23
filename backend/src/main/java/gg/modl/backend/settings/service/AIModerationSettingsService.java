@@ -2,10 +2,13 @@ package gg.modl.backend.settings.service;
 
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.SettingsFailures;
+import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.SettingsFieldGroup;
 import gg.modl.backend.settings.data.SettingsType;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -18,12 +21,14 @@ public class AIModerationSettingsService {
     private final VersionedSettingsSupport<AIModerationSettings> support;
     private final AiPunishmentEligibility eligibility;
     private final PanelActionAuditor auditor;
+    private final VoiceReportReadiness voiceReadiness;
 
     public AIModerationSettingsService(SettingsDocumentService settingsDocumentService, AiPunishmentEligibility eligibility,
-                                       PanelActionAuditor auditor) {
+                                       PanelActionAuditor auditor, VoiceReportReadiness voiceReadiness) {
         this.documentService = settingsDocumentService;
         this.eligibility = eligibility;
         this.auditor = auditor;
+        this.voiceReadiness = voiceReadiness;
         this.support = VersionedSettingsSupport.of(
             settingsDocumentService, SettingsType.AI_MODERATION, this::mapToAIModerationSettings,
             data -> codec().decodeForWrite(data));
@@ -31,7 +36,19 @@ public class AIModerationSettingsService {
 
     public VersionedSettings<AIModerationSettings> update(Server server, @Nullable String actorEmail, long expectedVersion,
                                                           SettingsFieldGroup group, AiModerationSettingsChange change) {
+        return update(server, actorEmail, expectedVersion, group, change, List.of());
+    }
+
+    public VersionedSettings<AIModerationSettings> update(Server server, @Nullable String actorEmail, long expectedVersion,
+                                                          SettingsFieldGroup group, AiModerationSettingsChange change,
+                                                          List<AcknowledgementInput> acknowledgements) {
         AiModerationField.requireWithin(group, change);
+        if (!acknowledgements.isEmpty()) {
+            if (group != SettingsFieldGroup.DATA_FLOW || actorEmail == null) {
+                throw SettingsFailures.fieldOutsideGroup("acknowledgements");
+            }
+            voiceReadiness.acknowledge(actorEmail, acknowledgements);
+        }
         AiModerationSettingsChange keyed = change.toBuilder()
             .aiPunishmentConfigs(AiPunishmentConfigKeys.keyedByOrdinal(change.aiPunishmentConfigs()))
             .build();
@@ -39,6 +56,7 @@ public class AIModerationSettingsService {
             AIModerationSettings current = mapToAIModerationSettings(stored);
             AIModerationSettings next = AiModerationField.merged(group, current, keyed);
             eligibility.requireEligible(server, current.getAiPunishmentConfigs(), next.getAiPunishmentConfigs());
+            VoiceReportSettingsRule.requireReady(current, next, voiceReadiness);
             return codec().encode(next);
         }, write -> AiModerationField.CHANGES.summary(write.before(), write.after().data())
             .ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary))).after();
@@ -61,6 +79,10 @@ public class AIModerationSettingsService {
         Map<String, AIModerationSettings.AIPunishmentConfig> remaining = new LinkedHashMap<>(AiModerationField.configs(settings));
         remaining.keySet().removeAll(keys);
         return settings.toBuilder().aiPunishmentConfigs(remaining).build();
+    }
+
+    public VoiceReportReadiness voiceReadiness() {
+        return voiceReadiness;
     }
 
     public AIModerationSettings getAIModerationSettings(Server server) {

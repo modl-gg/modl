@@ -51,11 +51,15 @@ public class AiAnalysisWriter {
     private final Clock clock;
 
     public void record(Server server, String ticketId, ModerationVerdict verdict) {
+        record(server, ticketId, verdict, null);
+    }
+
+    public void record(Server server, String ticketId, ModerationVerdict verdict, @Nullable Instant replacing) {
         try {
-            unitOfWork.write(() -> store(server, ticketId, verdict, true));
+            unitOfWork.write(() -> store(server, ticketId, verdict, replacing, true));
         } catch (BaseApplicationException | IllegalStateException | IllegalArgumentException refused) {
             log.info("The automated action for ticket {} was refused; keeping the AI suggestion for human review", ticketId);
-            unitOfWork.write(() -> store(server, ticketId, verdict, false));
+            unitOfWork.write(() -> store(server, ticketId, verdict, replacing, false));
         }
     }
 
@@ -108,9 +112,9 @@ public class AiAnalysisWriter {
         }
     }
 
-    private void store(Server server, String ticketId, ModerationVerdict verdict, boolean mayAct) {
+    private void store(Server server, String ticketId, ModerationVerdict verdict, @Nullable Instant replacing, boolean mayAct) {
         Ticket ticket = ticketRepository.findById(ticketId).orElse(null);
-        if (ticket == null || ticket.getAiAnalysis() != null) {
+        if (ticket == null || !replaces(ticket.getAiAnalysis(), replacing) || (replacing != null && ticket.isClosed())) {
             return;
         }
         AIAnalysisResult analysis = verdict.result();
@@ -127,6 +131,13 @@ public class AiAnalysisWriter {
             .updatedAt(clock.instant())
             .aiAnalysis(analysis)
             .build());
+    }
+
+    private static boolean replaces(@Nullable AIAnalysisResult existing, @Nullable Instant replacing) {
+        if (replacing == null) {
+            return existing == null;
+        }
+        return existing != null && existing.mayBeRevised() && replacing.equals(existing.getCreatedAt());
     }
 
     private Optional<AIAnalysisResult.SuggestedAction> automatedAction(Server server, Ticket ticket, ModerationVerdict verdict) {

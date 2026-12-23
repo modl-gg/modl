@@ -24,6 +24,7 @@ public final class VoiceFailures {
     public static final String VOICE_CLIP_NOT_PRESERVED = "VOICE_CLIP_NOT_PRESERVED";
     public static final String VOICE_CLIP_PRESERVED = "VOICE_CLIP_PRESERVED";
     public static final String VOICE_TARGET_EXEMPT = "VOICE_TARGET_EXEMPT";
+    public static final String VOICE_LABEL_INVALID = "VOICE_LABEL_INVALID";
 
     private VoiceFailures() {
     }
@@ -74,6 +75,10 @@ public final class VoiceFailures {
 
     public static ConflictException clipPreserved() {
         return new ConflictException("A kept voice clip must be released before it is deleted", VOICE_CLIP_PRESERVED);
+    }
+
+    public static ValidationException labelInvalid() {
+        return new ValidationException("A label names a track the voice clip does not have", VOICE_LABEL_INVALID);
     }
 
     public static ResourceNotFoundException shareNotFound() {

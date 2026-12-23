@@ -206,7 +206,8 @@ public class PanelSettingsController {
     @GetMapping("/ai-moderation")
     public gg.modl.proto.modl.v1.AIModerationSettings getAIModerationSettings(HttpServletRequest request) {
         Server server = RequestUtil.getRequestServer(request);
-        return PanelSettingsProtoMapper.toAIModerationSettings(aiModerationSettingsService.getAIModerationSettingsState(server));
+        return PanelSettingsProtoMapper.toAIModerationSettings(aiModerationSettingsService.getAIModerationSettingsState(server),
+            aiModerationSettingsService.voiceReadiness());
     }
 
     @PatchMapping("/ai-moderation")
@@ -231,8 +232,9 @@ public class PanelSettingsController {
         AiModerationSettingsChange change = PanelSettingsProtoMapper.fromUpdateAIModerationSettingsRequest(requestBody);
         validationRunner.validate(change);
         VersionedSettings<AIModerationSettings> updated = aiModerationSettingsService.update(RequestUtil.getRequestServer(request),
-            RequestUtil.requireSessionEmail(request), requestBody.getExpectedVersion(), group, change);
-        return PanelSettingsProtoMapper.toAIModerationSettings(updated);
+            RequestUtil.requireSessionEmail(request), requestBody.getExpectedVersion(), group, change,
+            AcknowledgementProtoMapper.toInputs(requestBody.getAcknowledgementsList()));
+        return PanelSettingsProtoMapper.toAIModerationSettings(updated, aiModerationSettingsService.voiceReadiness());
     }
 
     @GetMapping("/webhooks")

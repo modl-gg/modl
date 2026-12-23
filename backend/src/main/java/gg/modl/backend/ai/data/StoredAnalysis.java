@@ -16,7 +16,9 @@ public record StoredAnalysis(
     boolean dismissed,
     @Nullable List<StoredQuote> quotes,
     boolean unverified,
-    @Nullable String punishmentId
+    @Nullable String punishmentId,
+    @Nullable List<String> transcribedTracks,
+    boolean revised
 ) {
     public static StoredAnalysis of(AIAnalysisResult result) {
         AIAnalysisResult.SuggestedAction action = result.getSuggestedAction();
@@ -31,7 +33,9 @@ public record StoredAnalysis(
             result.isDismissed(),
             result.getQuotes().stream().map(StoredQuote::of).toList(),
             result.isUnverified(),
-            result.getPunishmentId());
+            result.getPunishmentId(),
+            result.getTranscribedTracks(),
+            result.isRevised());
     }
 
     public AIAnalysisResult toResult() {
@@ -49,6 +53,8 @@ public record StoredAnalysis(
             .quotes(quotes == null ? List.of() : quotes.stream().map(StoredQuote::toQuote).flatMap(Optional::stream).toList())
             .unverified(unverified)
             .punishmentId(punishmentId)
+            .transcribedTracks(transcribedTracks)
+            .revised(revised)
             .build();
     }
 

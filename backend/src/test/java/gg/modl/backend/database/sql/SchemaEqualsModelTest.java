@@ -16,7 +16,9 @@ import static gg.modl.backend.database.jooq.Tables.SETUP_STEPS;
 import static gg.modl.backend.database.jooq.Tables.STORAGE_TRANSFERS;
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import static gg.modl.backend.database.jooq.Tables.TICKET_MEDIA;
+import static gg.modl.backend.database.jooq.Tables.TRANSCRIPTION_JOBS;
 import static gg.modl.backend.database.jooq.Tables.VOICE_CLIPS;
+import static gg.modl.backend.database.jooq.Tables.VOICE_CLIP_LABELS;
 import static gg.modl.backend.database.jooq.Tables.VOICE_CLIP_SPEAKERS;
 import static gg.modl.backend.support.sql.SqlTestDatabase.START;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -71,7 +73,7 @@ class SchemaEqualsModelTest {
         "modl_settings.version", "modl_players.total_playtime_seconds", "modl_player_ips.login_count",
         "modl_punishments.duration_ms", "modl_punishment_modifications.effective_duration_ms", "modl_punishment_evidence.file_size",
         "modl_webauthn_credentials.signature_count", "modl_replays.file_size", "modl_media_shares.view_count",
-        "modl_voice_clips.file_size",
+        "modl_voice_clips.file_size", "modl_transcription_jobs.submitted_ms",
         "modl_storage_files.size_bytes",
         "modl_storage_reservations.reserved_bytes", "modl_chat_logs.id", "modl_command_logs.id", "modl_audit_logs.id",
         "modl_staff_totp.last_used_step", "modl_storage_transfers.copied_objects", "modl_storage_transfers.copied_bytes",
@@ -137,6 +139,18 @@ class SchemaEqualsModelTest {
             dsl.insertInto(VOICE_CLIP_SPEAKERS)
                 .set(VOICE_CLIP_SPEAKERS.CLIP_ID, "v5").set(VOICE_CLIP_SPEAKERS.TRACK_INDEX, 0)
                 .set(VOICE_CLIP_SPEAKERS.SPEAKER_UUID, "00000000-0000-0000-0000-000000000001").set(VOICE_CLIP_SPEAKERS.ROLE, "BYSTANDER")
+                .execute();
+        }),
+        Map.entry("modl_transcription_jobs: lane IN ('REPORT', 'LIVE')", dsl -> transcriptionJob(dsl, "v7", "SIDE", "QUEUED", "REPORT")),
+        Map.entry("modl_transcription_jobs: status IN ('QUEUED', 'RUNNING', 'DONE', 'FAILED', 'SKIPPED')",
+            dsl -> transcriptionJob(dsl, "v8", "REPORT", "LOST", "REPORT")),
+        Map.entry("modl_transcription_jobs: requested_by IN ('REPORT', 'STAFF', 'ON_OPEN')",
+            dsl -> transcriptionJob(dsl, "v9", "REPORT", "QUEUED", "PLUGIN")),
+        Map.entry("modl_voice_clip_labels: verdict IN ('ABUSIVE', 'CLEAN', 'UNSURE')", dsl -> {
+            voiceClip(dsl, "v10", "PENDING", "FULL", "REPORT", "CORE");
+            dsl.insertInto(VOICE_CLIP_LABELS)
+                .set(VOICE_CLIP_LABELS.CLIP_ID, "v10").set(VOICE_CLIP_LABELS.TRACK_INDEX, 0).set(VOICE_CLIP_LABELS.VERDICT, "MAYBE")
+                .set(VOICE_CLIP_LABELS.LABELLED_BY, "staff").set(VOICE_CLIP_LABELS.LABELLED_AT, START)
                 .execute();
         }),
         Map.entry("modl_ticket_media: media_kind IN ('REPLAY', 'VOICE')", dsl -> {
@@ -418,6 +432,15 @@ class SchemaEqualsModelTest {
             .set(STORAGE_TRANSFERS.STATE, state)
             .set(STORAGE_TRANSFERS.STARTED_AT, START)
             .set(STORAGE_TRANSFERS.UPDATED_AT, START)
+            .execute();
+    }
+
+    private static void transcriptionJob(DSLContext dsl, String clipId, String lane, String status, String requestedBy) {
+        voiceClip(dsl, clipId, "PENDING", "FULL", "REPORT", "CORE");
+        dsl.insertInto(TRANSCRIPTION_JOBS)
+            .set(TRANSCRIPTION_JOBS.ID, "job-" + clipId).set(TRANSCRIPTION_JOBS.CLIP_ID, clipId).set(TRANSCRIPTION_JOBS.TRACK_INDEX, 0)
+            .set(TRANSCRIPTION_JOBS.LANE, lane).set(TRANSCRIPTION_JOBS.STATUS, status).set(TRANSCRIPTION_JOBS.REQUESTED_BY, requestedBy)
+            .set(TRANSCRIPTION_JOBS.CREATED_AT, START).set(TRANSCRIPTION_JOBS.UPDATED_AT, START)
             .execute();
     }
 

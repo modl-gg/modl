@@ -22,6 +22,7 @@ import gg.modl.backend.ai.analysis.EvidenceLine;
 import gg.modl.backend.ai.analysis.ModerationVerdict;
 import gg.modl.backend.ai.analysis.ReportEvidence;
 import gg.modl.backend.ai.analysis.ReportEvidenceAssembler;
+import gg.modl.backend.ai.analysis.ReportVoiceLoader;
 import gg.modl.backend.ai.capability.CapabilityEnvironment;
 import gg.modl.backend.ai.capability.UsageLedger;
 import gg.modl.backend.ai.capability.UsageLedgerDocument;
@@ -87,6 +88,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -478,12 +480,13 @@ class AITicketAnalysisServiceTest {
                 bothAnswered.await(WAIT_SECONDS, TimeUnit.SECONDS);
                 return completed(response("0.99"));
             });
-            AITicketAnalysisService service = service(harness);
+            AITicketAnalysisService one = service(harness);
+            AITicketAnalysisService other = service(harness);
 
             ExecutorService threads = Executors.newFixedThreadPool(2);
             try {
-                Future<?> first = threads.submit(() -> service.analyzeTicketAsync(server, REPORT));
-                Future<?> second = threads.submit(() -> service.analyzeTicketAsync(server, REPORT));
+                Future<?> first = threads.submit(() -> one.analyzeTicketAsync(server, REPORT));
+                Future<?> second = threads.submit(() -> other.analyzeTicketAsync(server, REPORT));
                 first.get(WAIT_SECONDS, TimeUnit.SECONDS);
                 second.get(WAIT_SECONDS, TimeUnit.SECONDS);
             } finally {
@@ -494,6 +497,35 @@ class AITicketAnalysisServiceTest {
             Ticket stored = harness.stored(REPORT);
             assertEquals(1, stored.getReplies().size());
             assertTrue(stored.getAiAnalysis().isWasAppliedAutomatically());
+        }
+    }
+
+    @SqlContractTest
+    void aRequestWhileTheTicketIsBeingAnalysedRunsOnceAfterwardsWithoutAskingAgain(DialectTarget target) throws Exception {
+        try (TicketHarness harness = chatReport(target, null)) {
+            enable();
+            CountDownLatch asked = new CountDownLatch(1);
+            CountDownLatch release = new CountDownLatch(1);
+            when(completer.complete(any(), any(), any(), any())).thenAnswer(invocation -> {
+                asked.countDown();
+                release.await(WAIT_SECONDS, TimeUnit.SECONDS);
+                return completed(response("0.99"));
+            });
+            AITicketAnalysisService service = service(harness);
+
+            ExecutorService threads = Executors.newFixedThreadPool(1);
+            try {
+                Future<?> running = threads.submit(() -> service.analyzeTicketAsync(server, REPORT));
+                assertTrue(asked.await(WAIT_SECONDS, TimeUnit.SECONDS));
+                service.analyzeTicketAsync(server, REPORT);
+                release.countDown();
+                running.get(WAIT_SECONDS, TimeUnit.SECONDS);
+            } finally {
+                threads.shutdownNow();
+            }
+
+            verify(completer, times(1)).complete(any(), any(), any(), any());
+            verify(lifecycle, times(1)).createAiPunishment(any(), any(), any());
         }
     }
 
@@ -938,7 +970,7 @@ class AITicketAnalysisServiceTest {
         Clock clock = harness.database().clock();
         AiUsageGuard guard = new AiUsageGuard(runtime, new AiReporterLimiter(), clock);
         return new AITicketAnalysisService(connections, completer, guard, runtime, new ReportAnalysisPriority(), settingsService, new AiPunishmentEligibility(types),
-            new ReportEvidenceAssembler(), new ModerationPromptBuilder(), new AiAnalysisResponseParser(), writer(harness),
+            new ReportEvidenceAssembler(), mock(ReportVoiceLoader.class), new ModerationPromptBuilder(), new AiAnalysisResponseParser(), writer(harness),
             harness.tickets(), punishments, lifecycle, modificationAuthorizer, decisions, new IssuerNameResolver(harness.staff()),
             changeAuthorizer, harness.database().unitOfWork(), clock);
     }

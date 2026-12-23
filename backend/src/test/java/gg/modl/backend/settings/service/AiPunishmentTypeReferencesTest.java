@@ -41,7 +41,7 @@ class AiPunishmentTypeReferencesTest {
         kit = InstanceTestKit.startWithInjectedRetries(dataDirectory);
         catalog = kit.catalog();
         aiSettings = new AIModerationSettingsService(kit.documents(),
-            new AiPunishmentEligibility(new PunishmentTypeService(catalog)), mock(PanelActionAuditor.class));
+            new AiPunishmentEligibility(new PunishmentTypeService(catalog)), mock(PanelActionAuditor.class), ReadyVoiceReports.INSTANCE);
         editor = new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(), aiSettings, mock(MuteRuleChangePublisher.class));
         editor.seedDefaultTypes(kit.server());
     }

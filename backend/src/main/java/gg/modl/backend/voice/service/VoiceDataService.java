@@ -50,6 +50,7 @@ public class VoiceDataService {
     private final ObjectStorage objectStorage;
     private final PanelActionAuditor auditor;
     private final JsonMapper jsonMapper;
+    private final TrackTranscriptExport transcripts;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -130,7 +131,8 @@ public class VoiceDataService {
                 .filter(speaker -> speaker.speakerUuid().equals(playerUuid))
                 .toList();
             boolean written = !own.isEmpty() && archiveOf(clip).map(archive -> writeTracks(zip, clip, own, archive)).orElse(false);
-            index.add(IndexedClip.of(clip, playerUuid, own, written));
+            List<String> transcriptFiles = writeTranscripts(zip, clip, own);
+            index.add(IndexedClip.of(clip, playerUuid, own, written, transcriptFiles));
         }
     }
 
@@ -169,6 +171,25 @@ public class VoiceDataService {
         return true;
     }
 
+    private List<String> writeTranscripts(ZipOutputStream zip, VoiceClip clip, List<VoiceClipSpeaker> own) {
+        List<String> files = new ArrayList<>();
+        try {
+            for (VoiceClipSpeaker speaker : own) {
+                Optional<TrackTranscriptExport.ExportedTranscript> transcript = transcripts.transcript(clip.id(), speaker.trackIndex());
+                if (transcript.isPresent()) {
+                    String file = clip.id() + "/track-" + speaker.trackIndex() + ".transcript.json";
+                    zip.putNextEntry(new ZipEntry(file));
+                    zip.write(jsonMapper.writeValueAsBytes(transcript.get()));
+                    zip.closeEntry();
+                    files.add(file);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return files;
+    }
+
     private static String trackFile(VoiceClip clip, VoiceClipSpeaker speaker) {
         return clip.id() + "/track-" + speaker.trackIndex() + ".opus";
     }
@@ -193,11 +214,14 @@ public class VoiceDataService {
 
     record IndexedClip(String clipId, String createdAt, String server, String reason, boolean preserved, boolean requested,
                        List<String> roles, List<String> files, boolean readable) {
-        static IndexedClip of(VoiceClip clip, String playerUuid, List<VoiceClipSpeaker> own, boolean written) {
+        static IndexedClip of(VoiceClip clip, String playerUuid, List<VoiceClipSpeaker> own, boolean written,
+                              List<String> transcriptFiles) {
+            List<String> files = new ArrayList<>(written ? own.stream().map(speaker -> trackFile(clip, speaker)).toList() : List.of());
+            files.addAll(transcriptFiles);
             return new IndexedClip(clip.id(), clip.createdAt().toString(), clip.serverName(),
                 clip.reason().name().toLowerCase(Locale.ROOT), clip.preserved(), requestedBy(clip, playerUuid),
                 own.stream().map(speaker -> speaker.role().name().toLowerCase(Locale.ROOT)).toList(),
-                written ? own.stream().map(speaker -> trackFile(clip, speaker)).toList() : List.of(),
+                files,
                 written || own.isEmpty());
         }
 

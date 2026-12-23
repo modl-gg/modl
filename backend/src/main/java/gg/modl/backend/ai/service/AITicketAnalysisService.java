@@ -1,8 +1,11 @@
 package gg.modl.backend.ai.service;
 
+import gg.modl.backend.ai.analysis.AnalysisRound;
 import gg.modl.backend.ai.analysis.ModerationVerdict;
 import gg.modl.backend.ai.analysis.ReportEvidence;
 import gg.modl.backend.ai.analysis.ReportEvidenceAssembler;
+import gg.modl.backend.ai.analysis.ReportVoice;
+import gg.modl.backend.ai.analysis.ReportVoiceLoader;
 import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.ai.decision.AiDecision;
 import gg.modl.backend.ai.decision.AiDecisions;
@@ -43,10 +46,13 @@ import gg.modl.backend.ticket.service.TicketChange;
 import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -74,6 +80,7 @@ public class AITicketAnalysisService {
     private final AIModerationSettingsService moderationSettings;
     private final AiPunishmentEligibility eligibility;
     private final ReportEvidenceAssembler evidenceAssembler;
+    private final ReportVoiceLoader voiceLoader;
     private final ModerationPromptBuilder promptBuilder;
     private final AiAnalysisResponseParser responseParser;
     private final AiAnalysisWriter writer;
@@ -86,9 +93,33 @@ public class AITicketAnalysisService {
     private final TicketChangeAuthorizer changeAuthorizer;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
+    private final ConcurrentHashMap<String, Run> inFlight = new ConcurrentHashMap<>();
 
     @Async
     public void analyzeTicketAsync(Server server, String ticketId) {
+        if (inFlight.compute(ticketId, (id, run) -> run == null ? Run.RUNNING : Run.RERUN) != Run.RUNNING) {
+            return;
+        }
+        try {
+            do {
+                analyzeOnce(server, ticketId);
+            } while (rerunRequested(ticketId));
+        } catch (RuntimeException e) {
+            inFlight.remove(ticketId);
+            throw e;
+        }
+    }
+
+    private boolean rerunRequested(String ticketId) {
+        return inFlight.compute(ticketId, (id, run) -> run == Run.RERUN ? Run.RUNNING : null) != null;
+    }
+
+    private enum Run {
+        RUNNING,
+        RERUN
+    }
+
+    private void analyzeOnce(Server server, String ticketId) {
         Optional<Analysis> queued = prepare(server, ticketId);
         if (queued.isEmpty()) {
             return;
@@ -136,7 +167,12 @@ public class AITicketAnalysisService {
         if (!completed.shape().equals(analysis.connection().shape())) {
             connections.recordShape(analysis.connection(), completed.shape(), null);
         }
-        writer.record(server, ticketId, result.get());
+        ModerationVerdict verdict = result.get();
+        AIAnalysisResult tracked = verdict.result().toBuilder()
+            .transcribedTracks(List.copyOf(analysis.transcribedTracks()))
+            .revised(analysis.replacing() != null)
+            .build();
+        writer.record(server, ticketId, new ModerationVerdict(tracked, verdict.quotedLines(), verdict.evidence()), analysis.replacing());
     }
 
     private void failed(String ticketId, AiConnection connection, AiOutcome.Failed failed) {
@@ -161,10 +197,17 @@ public class AITicketAnalysisService {
         if (offered.isEmpty()) {
             return Optional.empty();
         }
-        Optional<Ticket> ticket = unitOfWork.read(() -> ticketRepository.findById(ticketId)).filter(AITicketAnalysisService::analyzable);
-        ReportEvidence evidence = ticket.map(evidenceAssembler::assemble).orElse(ReportEvidence.NONE);
-        if (ticket.isEmpty() || !evidence.hasChat()) {
-            log.debug("Skipping AI analysis of ticket {}: not an open chat report with chat evidence and without an analysis", ticketId);
+        Optional<Ticket> found = unitOfWork.read(() -> ticketRepository.findById(ticketId))
+            .filter(ticket -> ticket.getType() != null && ticket.getType().isReport() && !ticket.isClosed());
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        Ticket ticket = found.get();
+        ReportVoice voice = settings.isAnalyzeVoiceReports() ? voiceLoader.load(ticketId) : ReportVoice.NONE;
+        ReportEvidence evidence = evidenceAssembler.assemble(ticket, ticket.getType() == TicketCategory.CHAT, voice);
+        AnalysisRound round = AnalysisRound.decide(ticket, voice, evidence, clock.instant());
+        if (!round.runs()) {
+            log.debug("Skipping AI analysis of ticket {}: {}", ticketId, round.kind());
             return Optional.empty();
         }
         ModerationPromptBuilder.ModerationPrompt prompt = promptBuilder.buildModerationPrompt(evidence, offered);
@@ -172,13 +215,7 @@ public class AITicketAnalysisService {
         AiCompletionRequest request = new AiCompletionRequest(prompt.systemInstruction(), prompt.userContent(),
             ModerationSchema.forTypes(prompt.typeIds()), limits.maxOutputTokens());
         return Optional.of(new Analysis(connection.get(), request, prompt.typeIds(), prompt.evidence(), limits,
-            ticket.get().getCreatorUuid()));
-    }
-
-    private static boolean analyzable(Ticket ticket) {
-        return ticket.getType() == TicketCategory.CHAT
-            && !ticket.isClosed()
-            && ticket.getAiAnalysis() == null;
+            ticket.getCreatorUuid(), voice.transcribedTracks(), round.replacing()));
     }
 
     public void applyAISuggestion(Server server, String ticketId, String actingEmail) {
@@ -260,6 +297,7 @@ public class AITicketAnalysisService {
     }
 
     private record Analysis(AiConnection connection, AiCompletionRequest request, List<String> typeIds, ReportEvidence evidence,
-                            AiUsageLimits limits, @Nullable String reporterUuid) {
+                            AiUsageLimits limits, @Nullable String reporterUuid, Set<String> transcribedTracks,
+                            @Nullable Instant replacing) {
     }
 }

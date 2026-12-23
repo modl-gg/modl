@@ -16,12 +16,15 @@ import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
 import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
 import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
+import gg.modl.backend.ticket.service.TicketMediaQuery;
 import gg.modl.backend.ticket.service.TicketNoteVisibility;
 import gg.modl.backend.ticket.service.TicketReplyService;
 import gg.modl.backend.ticket.service.TicketSearchService;
 import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.ticket.service.TicketSubscriptionService;
+import gg.modl.backend.transcription.job.ReportTranscriptionTrigger;
 import gg.modl.proto.modl.v1.AISuggestionActionResponse;
+import gg.modl.proto.modl.v1.TicketsMediaResponse;
 import gg.modl.proto.modl.v1.AddNoteRequest;
 import gg.modl.proto.modl.v1.AddReplyRequest;
 import gg.modl.proto.modl.v1.AddTagRequest;
@@ -66,6 +69,8 @@ public class PanelTicketController {
     private final IssuerNameResolver issuerNameResolver;
     private final TicketNoteVisibility noteVisibility;
     private final AITicketAnalysisService aiTicketAnalysisService;
+    private final ReportTranscriptionTrigger reportTranscription;
+    private final TicketMediaQuery ticketMedia;
 
     @GetMapping
     public ResponseEntity<gg.modl.proto.modl.v1.PaginatedTicketsResponse> searchTickets(
@@ -124,6 +129,11 @@ public class PanelTicketController {
             updatedCount, "Successfully updated " + updatedCount + " tickets"));
     }
 
+    @GetMapping("/media")
+    public TicketsMediaResponse ticketsMedia(@RequestParam(name = "ids", defaultValue = "") List<String> ids) {
+        return PanelTicketProtoMapper.toTicketsMedia(ticketMedia.of(ids));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<gg.modl.proto.modl.v1.TicketResponse> getTicket(
         @PathVariable String id,
@@ -136,6 +146,7 @@ public class PanelTicketController {
         if (!staffEmail.isBlank()) {
             subscriptionService.markTicketAsRead(server, id, staffEmail);
         }
+        reportTranscription.reportOpened(server, staffEmail, id);
 
         return ResponseEntity.ok(PanelTicketProtoMapper.toTicketResponse(noteVisibility.visibleTo(server, staffEmail, ticket)));
     }

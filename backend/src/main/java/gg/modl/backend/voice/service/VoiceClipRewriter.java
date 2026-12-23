@@ -9,6 +9,7 @@ import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.storage.service.StorageMetadataService;
 import gg.modl.backend.voice.data.VoiceClip;
+import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.repository.VoiceArchiveSwap;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
 import gg.modl.backend.voice.service.VoiceArchives.RewrittenArchive;
@@ -35,6 +36,7 @@ public class VoiceClipRewriter {
     private final StorageMetadataService storageMetadataService;
     private final StorageDeletionService storageDeletionService;
     private final UnitOfWork unitOfWork;
+    private final List<ClipTracksRewritten> trackListeners;
 
     public Outcome rewrite(Server server, VoiceClip clip, Rewrite rewrite, Marks marks) {
         Optional<String> sourceKey = clip.completedStorageKey();
@@ -94,8 +96,13 @@ public class VoiceClipRewriter {
         boolean swapped;
         try {
             swapped = unitOfWork.write(() -> {
+                List<VoiceClipSpeaker> before = clips.speakers(clip.id());
                 boolean done = clips.swapArchive(change);
                 if (done) {
+                    TrackRemap remap = TrackRemap.between(before, change.speakers());
+                    if (!remap.identity()) {
+                        trackListeners.forEach(listener -> listener.tracksRewritten(clip.id(), remap));
+                    }
                     unitOfWork.afterCommit(() -> storageDeletionService.delete(server, List.of(sourceKey)));
                 }
                 return done;

@@ -34,13 +34,13 @@ final class TranscriptionSettingsProtoMapper {
     private TranscriptionSettingsProtoMapper() {
     }
 
-    static TranscriptionSettingsResponse toResponse(TranscriptionSettingsView view, TranscriptionUsageSnapshot usage) {
+    static TranscriptionSettingsResponse toResponse(TranscriptionSettingsView view, TranscriptionUsageSnapshot usage, long queuedJobs) {
         TranscriptionSettingsResponse.Builder response = TranscriptionSettingsResponse.newBuilder()
             .setManaged(AiSettingsProtoMapper.managed(view.managed()))
             .setReadiness(AiSettingsProtoMapper.readiness(view.readiness()))
             .setLimits(limits(view.limits()))
             .setLiveLimits(liveLimits(view.liveLimits()))
-            .setHealth(health(usage))
+            .setHealth(health(usage, queuedJobs))
             .setLimitsVersion(view.limitsVersion())
             .setPrices(prices(view.prices()))
             .addAllAcknowledgements(AcknowledgementProtoMapper.toProto(view.acknowledgements()))
@@ -178,9 +178,10 @@ final class TranscriptionSettingsProtoMapper {
         return proto.build();
     }
 
-    private static TranscriptionHealth health(TranscriptionUsageSnapshot usage) {
+    private static TranscriptionHealth health(TranscriptionUsageSnapshot usage, long queuedJobs) {
         CapabilityLane.LaneView report = usage.report();
         TranscriptionHealth.Builder health = TranscriptionHealth.newBuilder()
+            .setQueuedJobs(Math.toIntExact(Math.min(Integer.MAX_VALUE, queuedJobs)))
             .setReportSecondsThisHour(usage.reportSecondsThisHour())
             .setReportSecondsToday(usage.reportSecondsToday())
             .setLiveSecondsThisHour(usage.liveSecondsThisHour())

@@ -2,6 +2,7 @@ package gg.modl.backend.ticket.repository;
 
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.ticket.data.TicketMedia;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -19,4 +20,6 @@ public interface TicketMediaRepository {
     Set<String> findHeldByUnresolvedTicket(MediaKind kind, Collection<String> mediaIds);
 
     long clear(MediaKind kind, Collection<String> mediaIds);
+
+    List<String> findOpenReportsWithoutAnalysis(MediaKind kind, Instant createdFrom, Instant createdBefore, int limit);
 }

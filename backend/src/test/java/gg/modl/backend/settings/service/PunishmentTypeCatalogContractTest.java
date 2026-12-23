@@ -314,7 +314,7 @@ class PunishmentTypeCatalogContractTest {
 
     private static PunishmentTypeEditor editor(InstanceTestKit kit, PunishmentTypeCatalog catalog) {
         return new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(),
-            new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class), mock(PanelActionAuditor.class)), mock(MuteRuleChangePublisher.class));
+            new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class), mock(PanelActionAuditor.class), ReadyVoiceReports.INSTANCE), mock(MuteRuleChangePublisher.class));
     }
 
     private static PunishmentTypeCatalog catalog(InstanceTestKit kit, SettingsRepository repository) {

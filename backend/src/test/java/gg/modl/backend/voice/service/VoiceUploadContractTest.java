@@ -458,7 +458,7 @@ class VoiceUploadContractTest {
                 }
             };
             VoiceClipConfirmationService confirmations = new VoiceClipConfirmationService(clips, storage, limits, metadata, deletions,
-                validator, gate, database.unitOfWork(), database.clock());
+                validator, gate, database.unitOfWork(), database.clock(), event -> { });
             return new Fixture(tickets, clips, exemptionRepository, storage, reservations, total, gate, afterValidation, uploads,
                 confirmations, new MinecraftVoiceClipController(uploads, confirmations));
         }

@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -28,6 +29,7 @@ public class TicketEvidenceService {
     private final MediaAttachRule attachRule;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public List<MediaRef> attach(String ticketId, List<MediaRef> media, Optional<MinecraftCredential> member) {
         return unitOfWork.write(() -> {
@@ -39,6 +41,10 @@ public class TicketEvidenceService {
             List<MediaRef> admitted = admitted(ticket.getReportedPlayerUuid(), media,
                 member.map(credential -> new MemberScope(credential, filedBy(ticket, credential))));
             link(ticket.getId(), admitted);
+            if (!admitted.isEmpty() && ticket.getType() != null && ticket.getType().isReport()) {
+                List<MediaKind> kinds = admitted.stream().map(MediaRef::kind).distinct().toList();
+                unitOfWork.afterCommit(() -> events.publishEvent(new TicketMediaAttached(ticketId, kinds)));
+            }
             return admitted;
         });
     }

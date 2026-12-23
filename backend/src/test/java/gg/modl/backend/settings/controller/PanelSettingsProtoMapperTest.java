@@ -1,7 +1,10 @@
 package gg.modl.backend.settings.controller;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.DurationDetail;
 import gg.modl.backend.settings.data.GeneralSettings;
@@ -12,6 +15,7 @@ import gg.modl.backend.settings.data.TicketFormSettings;
 import gg.modl.backend.settings.data.VoiceScope;
 import gg.modl.backend.settings.data.WebhookSettings;
 import gg.modl.backend.settings.service.VersionedSettings;
+import gg.modl.backend.settings.service.VoiceReportReadiness;
 import gg.modl.backend.webhook.WebhookDeliveryFailure;
 import gg.modl.backend.webhook.WebhookEvent;
 import gg.modl.backend.webhook.WebhookFailureReason;
@@ -112,10 +116,13 @@ class PanelSettingsProtoMapperTest {
 
     @Test
     void webhookAndAiModerationResponsesCarryTheirVersion() {
+        VoiceReportReadiness readiness = mock(VoiceReportReadiness.class);
+        when(readiness.acknowledgements()).thenReturn(new ProcessingAcknowledgements(List.of()));
         assertThat(PanelSettingsProtoMapper.toWebhookSettings(
             new VersionedSettings<>(WebhookSettings.builder().build(), 7, null), Optional.empty()).getVersion()).isEqualTo(7);
         assertThat(PanelSettingsProtoMapper.toAIModerationSettings(
-            new VersionedSettings<>(AIModerationSettings.builder().build(), 9, null)).getVersion()).isEqualTo(9);
+            new VersionedSettings<>(AIModerationSettings.builder().build(), 9, null), readiness).getVersion())
+            .isEqualTo(9);
     }
 
     @Test
