@@ -15,3 +15,15 @@ await test("the /modl reload completion pattern is the en_US reload_success mess
   const message = value.replace(COLOR_CODE, "");
   assert.equal(ConsolePatterns.modlReloadComplete.exec(message)?.[0], message);
 });
+
+await test("every stat wipe the plugin gives up on is a stat wipe that was not done", () => {
+  const lines = [
+    "[stat-wipe] Failed for Steve; it stays pending without keeping the player out",
+    "[stat-wipe] Failed to acknowledge for PUN-1: timeout",
+    "[stat-wipe] Skipped a stat wipe with an invalid player id",
+    "[stat-wipe] Ignored a stat wipe for an invalid player id from the modl network",
+  ];
+  for (const line of lines) {
+    assert.match(line, ConsolePatterns.statWipeNotDone);
+  }
+});
