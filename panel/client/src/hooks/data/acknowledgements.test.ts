@@ -24,6 +24,14 @@ await test('an acknowledgement holds only for its subject and at the published r
   assert.equal(holdsAcknowledgement(recorded, {}, 'providerTraining', 'groq'), false);
 });
 
+await test('an acknowledgement recorded at a later revision than the published one does not hold', () => {
+  const recorded = toAcknowledgements([
+    create(ProcessingAcknowledgementSchema, { kind: ProcessingAcknowledgementKind.PROVIDER_TRAINING, textRevision: 3, subject: 'groq' }),
+  ]);
+
+  assert.equal(holdsAcknowledgement(recorded, requirements, 'providerTraining', 'groq'), false);
+});
+
 await test('an input echoes the revision the server published', () => {
   const [input] = acknowledgementInputs([acknowledgementRequest(requirements, 'providerTraining', 'mistral')]);
 

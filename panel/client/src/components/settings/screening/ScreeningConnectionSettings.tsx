@@ -20,6 +20,7 @@ import {
   type ScreeningSettingsState,
   type ScreeningTestResult,
 } from '@/hooks/data/screening-settings';
+import { environmentMisconfigured } from '@/lib/ai-connection';
 import {
   SCREENING_PROVIDER_IDS,
   SCREENING_PROVIDER_KINDS,
@@ -76,7 +77,7 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
   const kind = screeningKindOf(providerId);
   const { managed } = state;
   const configured = managed.kind || managed.apiKey || managed.baseUrl || managed.model;
-  const misconfigured = configured && !managed.kind;
+  const misconfigured = environmentMisconfigured(state.readiness);
   const busy = saveConnection.isPending || removeConnection.isPending || testConnection.isPending;
   const locked = busy || misconfigured;
   const ready = screeningDraftComplete(kind, draft);

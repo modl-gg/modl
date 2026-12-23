@@ -7,10 +7,11 @@ import org.springframework.mock.env.MockEnvironment;
 
 class CapabilityEnvironmentTest {
     @Test
-    void aKeyAloneLocksTheProviderTheKeyAndTheBaseUrlTogether() {
+    void aKeyAloneLocksTheKeyAndTheBaseUrlButNamesNoProvider() {
         CapabilityEnvironment environment = new CapabilityEnvironment(null, "secret", null, null);
 
-        assertThat(environment.managed()).isEqualTo(new CapabilityEnvironment.Managed(true, true, false, true));
+        assertThat(environment.managed()).isEqualTo(new CapabilityEnvironment.Managed(false, true, false, true));
+        assertThat(environment.managed().any()).isTrue();
     }
 
     @Test

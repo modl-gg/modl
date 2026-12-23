@@ -9,6 +9,7 @@ import {
   canSave,
   draftOf,
   draftRequest,
+  environmentMisconfigured,
   isTypedModelNew,
   limitsFrom,
   normalizedBaseUrl,
@@ -155,4 +156,26 @@ await test('limits are whole numbers within their bounds', () => {
     concurrentCalls: '2',
     maxOutputTokens: '4096',
   }), { callsPerHour: 60, callsPerDay: 500, reportsPerReporterPerHour: 5, concurrentCalls: 2, maxOutputTokens: 4096 });
+});
+
+const CONNECTION_FORMS = [
+  '../components/settings/ai/AiProviderSettings.tsx',
+  '../components/settings/transcription/TranscriptionConnectionForm.tsx',
+  '../components/settings/screening/ScreeningConnectionSettings.tsx',
+];
+
+await test('an environment without a usable provider locks the connection, whichever value is set', () => {
+  assert.equal(environmentMisconfigured('configProviderMissing'), true);
+  assert.equal(environmentMisconfigured('configProviderUnknown'), true);
+  for (const readiness of ['ready', 'notConfigured', 'keyMissing', 'modelMissing', 'baseUrlInvalid'] as const) {
+    assert.equal(environmentMisconfigured(readiness), false);
+  }
+});
+
+await test('every connection form takes its locked state from the readiness the server sends', () => {
+  for (const form of CONNECTION_FORMS) {
+    const source = readFileSync(new URL(form, import.meta.url), 'utf8');
+    assert.match(source, /const misconfigured = environmentMisconfigured\(state\.readiness\);/u, form);
+    assert.doesNotMatch(source, /!managed\.(provider|kind)/u, form);
+  }
 });

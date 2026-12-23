@@ -18,7 +18,7 @@ import {
   type AiSettingsState,
   type AiTestResult,
 } from '@/hooks/data/ai';
-import { canSave, draftRequest, saveRequest } from '@/lib/ai-connection';
+import { canSave, draftRequest, environmentMisconfigured, saveRequest } from '@/lib/ai-connection';
 import { AiConnectionTestFailure, aiConnectionTestPassed } from '../ai-connection/AiConnectionTestStatus';
 import { AiEndpointField } from '../ai-connection/AiEndpointField';
 import { AiHealthBanner } from './AiHealthBanner';
@@ -41,7 +41,7 @@ function AiConnectionForm({ state }: { state: AiSettingsState }) {
 
   const { managed } = state;
   const configured = managed.provider || managed.apiKey || managed.model || managed.baseUrl;
-  const misconfigured = configured && !managed.provider;
+  const misconfigured = environmentMisconfigured(state.readiness);
   const busy = saveConnection.isPending || removeConnection.isPending || testConnection.isPending;
   const locked = busy || misconfigured;
   const complete = draft !== null && canSave(draft);

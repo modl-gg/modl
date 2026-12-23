@@ -18,7 +18,7 @@ public record CapabilityEnvironment(@Nullable String provider, @Nullable String 
     }
 
     public Managed managed() {
-        return new Managed(provider != null || apiKey != null, apiKey != null, model != null, baseUrl != null || apiKey != null);
+        return new Managed(provider != null, apiKey != null, model != null, baseUrl != null || apiKey != null);
     }
 
     @Override

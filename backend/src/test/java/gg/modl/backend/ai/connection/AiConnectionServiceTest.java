@@ -241,6 +241,18 @@ class AiConnectionServiceTest {
     }
 
     @SqlContractTest
+    void anEnvironmentKeyWithoutAProviderRefusesEveryConnectionWrite(DialectTarget target) {
+        CapabilityEnvironment keyOnly = new CapabilityEnvironment(null, "env-key", null, null);
+        run(target, keyOnly, (kit, service) -> {
+            assertThat(service.state().readiness()).isEqualTo(Readiness.CONFIG_PROVIDER_MISSING);
+            assertThat(service.state().managed().provider()).isFalse();
+            assertThatThrownBy(() -> service.saveConnection(OWNER, OPENAI, new AiConnectionInput(null, null, "model-a", true)))
+                .isInstanceOf(ConflictException.class)
+                .hasFieldOrPropertyWithValue("machineCode", AiConnectionService.MANAGED_BY_CONFIG);
+        });
+    }
+
+    @SqlContractTest
     void aConfiguredBaseUrlLeavesTheKeyToThePanelForThatUrl(DialectTarget target) {
         CapabilityEnvironment managed = new CapabilityEnvironment(OPENAI, null, "m", "https://gateway.example/v1");
         run(target, managed, (kit, service) -> {

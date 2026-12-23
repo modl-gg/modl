@@ -84,5 +84,5 @@ export function holdsAcknowledgement(recorded: readonly ProcessingAcknowledgemen
   kind: AcknowledgementKindId, subject: string | null): boolean {
   const revision = requirements[kind];
   return revision !== undefined
-    && recorded.some((entry) => entry.kind === kind && entry.subject === subject && entry.textRevision >= revision);
+    && recorded.some((entry) => entry.kind === kind && entry.subject === subject && entry.textRevision === revision);
 }

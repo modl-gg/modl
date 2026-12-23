@@ -20,7 +20,7 @@ import {
   type TranscriptionSettingsState,
   type TranscriptionTestResult,
 } from '@/hooks/data/transcription-settings';
-import { canSave, draftRequest, saveRequest } from '@/lib/ai-connection';
+import { canSave, draftRequest, environmentMisconfigured, saveRequest } from '@/lib/ai-connection';
 import { languagesText, parsedLanguages, transcriptionConnectionWrite } from '@/lib/transcription-settings';
 import { AiConnectionTestFailure, aiConnectionTestPassed } from '../ai-connection/AiConnectionTestStatus';
 import { AiEndpointField } from '../ai-connection/AiEndpointField';
@@ -60,7 +60,7 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
 
   const { managed } = state;
   const configured = managed.provider || managed.apiKey || managed.model || managed.baseUrl;
-  const misconfigured = configured && !managed.provider;
+  const misconfigured = environmentMisconfigured(state.readiness);
   const trainingHeld = holdsAcknowledgement(state.acknowledgements, state.acknowledgementRequirements, 'providerTraining', providerId);
   const needsTraining = provider?.trainsOnDataByDefault === true && !trainingHeld;
   const busy = saveConnection.isPending || removeConnection.isPending || testConnection.isPending || updateSettings.isPending;
