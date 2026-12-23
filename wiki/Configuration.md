@@ -87,7 +87,7 @@ For `modl-server.jar` and Docker, in `.env` in the working directory or in the e
 | `MODL_SERVER_NAME` | `Minecraft Server` until setup | Server name. Fixed when set. |
 | `MODL_API_KEY` | generated | Instance API key, 32 to 255 characters. Fixed when set. Removing it keeps that key until you regenerate it in the panel. |
 | `MODL_TRUST_PROXY_HEADERS` | `false` (`true` with the tunnel) | Trust `X-Forwarded-*` from a reverse proxy or tunnel. |
-| `MODL_TRUSTED_PROXY` | `private` (`loopback` with the tunnel) | Who may send them: `private` (loopback and private addresses) or `loopback` ([Panel Port and Tunnels](Panel-Port-and-Tunnels)). |
+| `MODL_TRUSTED_PROXY` | `private` (`loopback` with the tunnel) | Who may send them: `private` (loopback, private, link-local, and carrier-grade NAT addresses) or `loopback` ([Panel Port and Tunnels](Panel-Port-and-Tunnels)). |
 | `MODL_DATA_DIR` | `./data` | Database, uploads, backups, update, and temporary files. |
 | `MODL_SETUP_CODE_FILE` | `<data>/setup-code.txt` | Where the setup code is saved. A code file modl saved at an earlier location is removed. |
 | `MODL_BACKUP_KEEP` | `7` | Nightly SQLite backups kept, 1 to 365. |
