@@ -18,6 +18,7 @@ import gg.modl.backend.instance.InstanceService;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.StaffFailures;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.service.StaffProfileService;
 import java.util.Optional;
@@ -74,7 +75,7 @@ public class EmailChangeService {
         String currentEmail = session.getEmail();
         Optional<Staff> staff = staffProfileService.applyStaffEmailChange(server, currentEmail, newEmail);
         if (staff.isEmpty() && !isSuperAdmin) {
-            throw AuthFailures.staffNotFound();
+            throw StaffFailures.staffNotFound();
         }
         accountOffboarding.transferIdentity(server, currentEmail, newEmail);
         IssuedSession newSession = signInCompletion.continueAfterIdentityMove(server, session, newEmail, client);
