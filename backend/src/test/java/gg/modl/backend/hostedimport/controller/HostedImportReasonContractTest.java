@@ -2,7 +2,7 @@ package gg.modl.backend.hostedimport.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.backend.hostedimport.job.ImportEligibility;
+import gg.modl.backend.hostedimport.model.ImportBlocker;
 import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.maintenance.MaintenanceConflict;
 import gg.modl.backend.maintenance.MaintenanceConflicts;
@@ -12,7 +12,6 @@ import gg.modl.proto.modl.v1.HostedImportReason;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class HostedImportReasonContractTest {
@@ -27,8 +26,11 @@ class HostedImportReasonContractTest {
     }
 
     @Test
-    void everyBlockerTheStateCanNameHasExactlyOneWireBlocker() {
-        assertThat(blockerCodes().stream().map(HostedImportProtoMapper::toBlocker))
+    void everyBlockerHasExactlyOneWireBlockerOfTheSameName() {
+        assertThat(Arrays.stream(ImportBlocker.values()))
+            .allSatisfy(blocker -> assertThat(HostedImportProtoMapper.toBlocker(blocker).name())
+                .isEqualTo("HOSTED_IMPORT_BLOCKER_" + blocker.name()));
+        assertThat(Arrays.stream(ImportBlocker.values()).map(HostedImportProtoMapper::toBlocker))
             .doesNotHaveDuplicates()
             .containsExactlyInAnyOrderElementsOf(Arrays.stream(HostedImportBlocker.values())
                 .filter(blocker -> blocker != HostedImportBlocker.HOSTED_IMPORT_BLOCKER_UNSPECIFIED
@@ -36,13 +38,17 @@ class HostedImportReasonContractTest {
                 .toList());
     }
 
-    private static List<String> blockerCodes() {
-        Stream<String> eligibility = Stream.of(ImportEligibility.SETUP_COMPLETED, ImportEligibility.ALREADY_IMPORTED,
-            ImportEligibility.HAS_PUNISHMENTS, ImportEligibility.HAS_STAFF, ImportEligibility.HAS_ARTICLES);
-        Stream<String> maintenance = Arrays.stream(MaintenanceKind.values())
+    @Test
+    void everyMaintenanceConflictOfAHostedImportKeepsItsCodeAsTheBlockerName() {
+        assertThat(hostedImportConflicts())
+            .isNotEmpty()
+            .allSatisfy(conflict -> assertThat(ImportBlocker.of(conflict).name()).isEqualTo(conflict.code()));
+    }
+
+    private static List<MaintenanceConflict> hostedImportConflicts() {
+        return Arrays.stream(MaintenanceKind.values())
             .map(running -> MaintenanceConflicts.between(MaintenanceKind.HOSTED_IMPORT, running))
             .flatMap(Optional::stream)
-            .map(MaintenanceConflict::code);
-        return Stream.concat(eligibility, maintenance).distinct().toList();
+            .toList();
     }
 }

@@ -2,6 +2,7 @@ package gg.modl.backend.hostedimport.controller;
 
 import com.google.protobuf.Timestamp;
 import gg.modl.backend.hostedimport.model.ArchiveSummary;
+import gg.modl.backend.hostedimport.model.ImportBlocker;
 import gg.modl.backend.hostedimport.model.ImportJob;
 import gg.modl.backend.hostedimport.model.ImportPhase;
 import gg.modl.backend.hostedimport.model.ImportReason;
@@ -46,7 +47,6 @@ import java.util.OptionalInt;
 final class HostedImportProtoMapper {
     private static final String ISSUE_CODE_PREFIX = "HOSTED_IMPORT_ISSUE_CODE_";
     private static final String REASON_PREFIX = "HOSTED_IMPORT_REASON_";
-    private static final String BLOCKER_PREFIX = "HOSTED_IMPORT_BLOCKER_";
 
     private HostedImportProtoMapper() {
     }
@@ -54,7 +54,7 @@ final class HostedImportProtoMapper {
     static HostedImportState toState(ImportStateView view) {
         HostedImportState.Builder state = HostedImportState.newBuilder()
             .setEligible(view.eligible())
-            .addAllBlockers(view.blockers())
+            .addAllBlockers(view.blockers().stream().map(ImportBlocker::name).toList())
             .addAllBlockedBy(view.blockers().stream().map(HostedImportProtoMapper::toBlocker).toList())
             .setMaxChunkBytes(view.maxChunkBytes())
             .setStatus(HostedImportStatus.HOSTED_IMPORT_STATUS_NONE);
@@ -214,8 +214,18 @@ final class HostedImportProtoMapper {
         return HostedImportReason.valueOf(REASON_PREFIX + reason.name());
     }
 
-    static HostedImportBlocker toBlocker(String code) {
-        return HostedImportBlocker.valueOf(BLOCKER_PREFIX + code);
+    static HostedImportBlocker toBlocker(ImportBlocker blocker) {
+        return switch (blocker) {
+            case SETUP_COMPLETED -> HostedImportBlocker.HOSTED_IMPORT_BLOCKER_SETUP_COMPLETED;
+            case ALREADY_IMPORTED -> HostedImportBlocker.HOSTED_IMPORT_BLOCKER_ALREADY_IMPORTED;
+            case HAS_PUNISHMENTS -> HostedImportBlocker.HOSTED_IMPORT_BLOCKER_HAS_PUNISHMENTS;
+            case HAS_STAFF -> HostedImportBlocker.HOSTED_IMPORT_BLOCKER_HAS_STAFF;
+            case HAS_ARTICLES -> HostedImportBlocker.HOSTED_IMPORT_BLOCKER_HAS_ARTICLES;
+            case PLUGIN_IMPORT_ACTIVE -> HostedImportBlocker.HOSTED_IMPORT_BLOCKER_PLUGIN_IMPORT_ACTIVE;
+            case STORAGE_MOVING -> HostedImportBlocker.HOSTED_IMPORT_BLOCKER_STORAGE_MOVING;
+            case DATABASE_MOVING -> HostedImportBlocker.HOSTED_IMPORT_BLOCKER_DATABASE_MOVING;
+            case UPDATE_INSTALLING -> HostedImportBlocker.HOSTED_IMPORT_BLOCKER_UPDATE_INSTALLING;
+        };
     }
 
     private static HostedImportSeverity toProto(IssueSeverity severity) {

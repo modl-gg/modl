@@ -1,9 +1,8 @@
 package gg.modl.backend.hostedimport.job;
 
+import gg.modl.backend.hostedimport.model.ImportBlocker;
 import gg.modl.backend.hostedimport.model.ImportJob;
 import gg.modl.backend.hostedimport.repository.ImportTargetRepository;
-import gg.modl.backend.maintenance.MaintenanceConflict;
-import gg.modl.backend.maintenance.MaintenanceConflicts;
 import gg.modl.backend.maintenance.MaintenanceKind;
 import gg.modl.backend.maintenance.MaintenanceOperations;
 import gg.modl.backend.server.data.Server;
@@ -19,46 +18,36 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class ImportEligibility {
-    public static final String SETUP_COMPLETED = "SETUP_COMPLETED";
-    public static final String ALREADY_IMPORTED = "ALREADY_IMPORTED";
-    public static final String HAS_PUNISHMENTS = "HAS_PUNISHMENTS";
-    public static final String HAS_STAFF = "HAS_STAFF";
-    public static final String HAS_ARTICLES = "HAS_ARTICLES";
-    public static final String PLUGIN_IMPORT_ACTIVE = MaintenanceConflicts.HOSTED_PLUGIN_IMPORT_ACTIVE;
-    public static final String STORAGE_MOVING = MaintenanceConflicts.HOSTED_STORAGE_MOVING;
-    public static final String DATABASE_MOVING = MaintenanceConflicts.HOSTED_DATABASE_MOVING;
-    public static final String UPDATE_INSTALLING = MaintenanceConflicts.HOSTED_UPDATE_INSTALLING;
-
     private final ImportTargetRepository targets;
     private final MaintenanceOperations maintenance;
     private final Clock clock;
 
-    public List<String> blockers(Server server, Optional<ImportJob> current) {
-        List<String> blockers = new ArrayList<>();
+    public List<ImportBlocker> blockers(Server server, Optional<ImportJob> current) {
+        List<ImportBlocker> blockers = new ArrayList<>();
         SetupProgress setup = server.getSetup();
         if (setup == null || setup.isCompleted()) {
-            blockers.add(SETUP_COMPLETED);
+            blockers.add(ImportBlocker.SETUP_COMPLETED);
         }
         if (current.filter(job -> job.status().isFinal()).isPresent()) {
-            blockers.add(ALREADY_IMPORTED);
+            blockers.add(ImportBlocker.ALREADY_IMPORTED);
         }
         blockers.addAll(dataBlockers(server));
         return List.copyOf(blockers);
     }
 
-    public List<String> dataBlockers(Server server) {
-        List<String> blockers = new ArrayList<>();
+    public List<ImportBlocker> dataBlockers(Server server) {
+        List<ImportBlocker> blockers = new ArrayList<>();
         if (targets.hasPunishments()) {
-            blockers.add(HAS_PUNISHMENTS);
+            blockers.add(ImportBlocker.HAS_PUNISHMENTS);
         }
         if (targets.hasStaffOtherThan(Objects.requireNonNullElse(server.getAdminEmail(), ""))
             || targets.hasActiveInvitations(clock.instant())) {
-            blockers.add(HAS_STAFF);
+            blockers.add(ImportBlocker.HAS_STAFF);
         }
         if (targets.hasArticlesBesidesStarters()) {
-            blockers.add(HAS_ARTICLES);
+            blockers.add(ImportBlocker.HAS_ARTICLES);
         }
-        maintenance.conflicts(MaintenanceKind.HOSTED_IMPORT).stream().map(MaintenanceConflict::code).forEach(blockers::add);
+        maintenance.conflicts(MaintenanceKind.HOSTED_IMPORT).stream().map(ImportBlocker::of).forEach(blockers::add);
         return blockers;
     }
 }

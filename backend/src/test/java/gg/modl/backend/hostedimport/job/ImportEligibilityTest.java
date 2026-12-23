@@ -3,6 +3,7 @@ package gg.modl.backend.hostedimport.job;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import gg.modl.backend.hostedimport.model.ImportBlocker;
 import gg.modl.backend.hostedimport.repository.ImportTargetRepository;
 import gg.modl.backend.maintenance.MaintenanceKind;
 import gg.modl.backend.maintenance.MaintenanceLease;
@@ -31,37 +32,37 @@ class ImportEligibilityTest {
     @Test
     void anImportCannotStartWhileTheDatabaseMoves() {
         try (MaintenanceLease move = maintenance.acquire(MaintenanceKind.DATABASE_MOVE)) {
-            assertThat(eligibility.dataBlockers(server)).contains(ImportEligibility.DATABASE_MOVING);
+            assertThat(eligibility.dataBlockers(server)).contains(ImportBlocker.DATABASE_MOVING);
         }
-        assertThat(eligibility.dataBlockers(server)).doesNotContain(ImportEligibility.DATABASE_MOVING);
+        assertThat(eligibility.dataBlockers(server)).doesNotContain(ImportBlocker.DATABASE_MOVING);
     }
 
     @Test
     void anImportCannotStartWhileAnUpdateIsInstalled() {
         try (MaintenanceLease update = maintenance.acquire(MaintenanceKind.UPDATE)) {
-            assertThat(eligibility.dataBlockers(server)).contains(ImportEligibility.UPDATE_INSTALLING);
+            assertThat(eligibility.dataBlockers(server)).contains(ImportBlocker.UPDATE_INSTALLING);
         }
-        assertThat(eligibility.dataBlockers(server)).doesNotContain(ImportEligibility.UPDATE_INSTALLING);
+        assertThat(eligibility.dataBlockers(server)).doesNotContain(ImportBlocker.UPDATE_INSTALLING);
     }
 
     @Test
     void anImportCannotStartWhileUploadedFilesAreMovingToAnotherStorage() {
         movingFiles.set(true);
 
-        assertThat(eligibility.dataBlockers(server)).contains(ImportEligibility.STORAGE_MOVING);
+        assertThat(eligibility.dataBlockers(server)).contains(ImportBlocker.STORAGE_MOVING);
     }
 
     @Test
     void aRunningPluginImportBlocksButTheHostedImportItselfDoesNot() {
         hostedImporting.set(true);
-        assertThat(eligibility.dataBlockers(server)).doesNotContain(ImportEligibility.PLUGIN_IMPORT_ACTIVE);
+        assertThat(eligibility.dataBlockers(server)).doesNotContain(ImportBlocker.PLUGIN_IMPORT_ACTIVE);
 
         pluginImporting.set(true);
-        assertThat(eligibility.dataBlockers(server)).contains(ImportEligibility.PLUGIN_IMPORT_ACTIVE);
+        assertThat(eligibility.dataBlockers(server)).contains(ImportBlocker.PLUGIN_IMPORT_ACTIVE);
     }
 
     @Test
     void settledStorageDoesNotBlockAnImport() {
-        assertThat(eligibility.dataBlockers(server)).doesNotContain(ImportEligibility.STORAGE_MOVING);
+        assertThat(eligibility.dataBlockers(server)).doesNotContain(ImportBlocker.STORAGE_MOVING);
     }
 }
