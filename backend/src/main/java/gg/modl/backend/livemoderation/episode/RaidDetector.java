@@ -20,6 +20,8 @@ import org.springframework.stereotype.Component;
 public class RaidDetector {
     static final Duration RAID_HOLD = Duration.ofMinutes(10);
     static final int MAX_TRACKED = 10_000;
+    static final int MAX_RAID_LINES = 64;
+    static final int MAX_RAID_PLAYERS = 10_000;
 
     private final Map<String, Deque<Mark>> flagged = new HashMap<>();
     private final Map<String, Deque<Mark>> repeats = new HashMap<>();
@@ -55,7 +57,15 @@ public class RaidDetector {
         marks.addLast(new Mark(playerId, now));
         trim(marks, now.minusSeconds(policy.repeatWindowSeconds()));
         Set<String> players = distinctPlayers(marks);
-        return players.size() >= policy.repeatPlayers() ? raid(server, now, RaidKind.REPEATED_LINE, players, normalized) : Optional.empty();
+        if (players.size() < policy.repeatPlayers()) {
+            return Optional.empty();
+        }
+        Raid active = active(server, now);
+        if (active != null) {
+            active.join(players, normalized);
+            return Optional.empty();
+        }
+        return raid(server, now, RaidKind.REPEATED_LINE, players, normalized);
     }
 
     synchronized boolean inRaid(String server, Instant now) {
@@ -91,7 +101,7 @@ public class RaidDetector {
             return Optional.empty();
         }
         Instant until = now.plus(RAID_HOLD);
-        raids.put(server, new Raid(Set.copyOf(players), line, until));
+        raids.put(server, new Raid(players, line, until));
         return Optional.of(new RaidVerdict(server, kind, players.size(), until));
     }
 
@@ -135,18 +145,37 @@ public class RaidDetector {
 
     private static final class Raid {
         private final Set<String> players;
-        private final @Nullable String line;
+        private final Set<String> lines = new HashSet<>();
         private final Instant until;
         private boolean escalated;
 
         private Raid(Set<String> players, @Nullable String line, Instant until) {
-            this.players = players;
-            this.line = line;
+            this.players = new HashSet<>();
             this.until = until;
+            addPlayers(players);
+            if (line != null) {
+                lines.add(line);
+            }
+        }
+
+        private void join(Set<String> repeaters, String line) {
+            addPlayers(repeaters);
+            if (lines.size() < MAX_RAID_LINES) {
+                lines.add(line);
+            }
+        }
+
+        private void addPlayers(Set<String> joining) {
+            for (String player : joining) {
+                if (players.size() >= MAX_RAID_PLAYERS) {
+                    return;
+                }
+                players.add(player);
+            }
         }
 
         private boolean involves(String playerId, Collection<String> normalizedLines) {
-            return players.contains(playerId) || (line != null && normalizedLines.contains(line));
+            return players.contains(playerId) || normalizedLines.stream().anyMatch(lines::contains);
         }
     }
 }

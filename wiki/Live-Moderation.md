@@ -81,7 +81,7 @@ Each player has one open automod ticket per outcome, a chat ticket named `Automo
 | Flagged players: 5% of online players, at least 5, within 60 seconds | 1 to 100%, 2 to 1,000, 10 to 600 seconds |
 | The same flagged line of at least 12 characters from 3 players within 30 seconds | 4 to 256, 2 to 100, 5 to 600 seconds |
 
-The share counts the players online on that server. A raid alerts staff who can view players, at most once per server every 10 minutes. While it lasts, one finding from the raid's players or its repeated line is escalated and ticketed and the others are counted. Severe findings, priority alerts, and players outside the raid are handled as usual.
+The share counts the players online on that server. A raid alerts staff who can view players, at most once per server every 10 minutes. While it lasts, one finding from the raid's players or its repeated lines is escalated and ticketed and the others are counted; a line that meets the repeated-line signal during the raid joins it, with its players, without a new alert. Severe findings, priority alerts, and players outside the raid are handled as usual. Switching chat moderation to Off or Measure ends the raid.
 
 ## Watch list
 

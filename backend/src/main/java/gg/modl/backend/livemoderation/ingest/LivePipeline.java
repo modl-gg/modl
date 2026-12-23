@@ -69,6 +69,7 @@ public class LivePipeline {
     private final Queue<ScreenedWindow> screened = new ConcurrentLinkedQueue<>();
     private final AtomicLong screeningGeneration = new AtomicLong();
     private Instant nextScreenAt = Instant.EPOCH;
+    private boolean episodesOpen;
 
     public LivePipeline(LiveModerationSettingsStore settingsStore, LiveRuleCompiler compiler, ServerChatWindow window,
                         LiveScreening screening, EpisodeTracker tracker, RaidDetector raids, EpisodeHandler episodes,
@@ -91,6 +92,7 @@ public class LivePipeline {
 
     void accept(ReceivedLine received) {
         LiveModerationSettings settings = settingsStore.current();
+        followMode(settings);
         if (!settings.chatMode().ingests()) {
             return;
         }
@@ -102,28 +104,35 @@ public class LivePipeline {
         window.append(line.serverName(), windowLine);
         CompiledRules rules = compiler.compiled(settings.rules());
         List<ResolvedHit> flags = rules.resolve(line.ruleHits()).stream().filter(hit -> hit.severity() >= SEVERITY_FLAG).toList();
-        if (settings.chatMode().opensEpisodes()) {
-            raids.line(line.serverName(), line.playerId(), RaidDetector.normalized(line.text()), !line.blocked() && !flags.isEmpty(),
-                receivedAt, settings.raid()).ifPresent(this::raidAlert);
-        }
-        for (ResolvedHit hit : flags) {
-            tracker.offer(new LiveSignal(line.playerId(), line.minecraftUuid(), line.username(), line.serverName(), SignalSource.RULES,
-                ScreeningKind.NONE, hit.outcomeTarget(), null, 1.0, hit.severity(), windowLine), now);
-        }
         if (!flags.isEmpty()) {
             stats.add(LiveStats.Counter.FLAGS, 1);
-            if (settings.chatMode().opensEpisodes()) {
-                raids.flagged(line.serverName(), line.playerId(), receivedAt, onlinePlayers.on(line.serverName()), settings.raid())
-                    .ifPresent(this::raidAlert);
-            }
+        }
+        if (settings.chatMode().opensEpisodes()) {
+            openEpisodes(settings, received, windowLine, flags, now);
         }
         if (!line.blocked()) {
             bufferForScreening(line, windowLine, receivedAt);
         }
     }
 
+    private void openEpisodes(LiveModerationSettings settings, ReceivedLine received, WindowLine windowLine, List<ResolvedHit> flags,
+                              Instant now) {
+        StoredChatLine line = received.line();
+        raids.line(line.serverName(), line.playerId(), RaidDetector.normalized(line.text()), !line.blocked() && !flags.isEmpty(),
+            received.receivedAt(), settings.raid()).ifPresent(this::raidAlert);
+        for (ResolvedHit hit : flags) {
+            tracker.offer(new LiveSignal(line.playerId(), line.minecraftUuid(), line.username(), line.serverName(), SignalSource.RULES,
+                ScreeningKind.NONE, hit.outcomeTarget(), null, 1.0, hit.severity(), windowLine), now);
+        }
+        if (!flags.isEmpty()) {
+            raids.flagged(line.serverName(), line.playerId(), received.receivedAt(), onlinePlayers.on(line.serverName()), settings.raid())
+                .ifPresent(this::raidAlert);
+        }
+    }
+
     public void tick() {
         LiveModerationSettings settings = settingsStore.current();
+        followMode(settings);
         if (!settings.chatMode().ingests()) {
             screenBuffer.clear();
             discardScreening();
@@ -151,6 +160,17 @@ public class LivePipeline {
             finished(candidate);
         }
         byServer.values().forEach(this::dispatch);
+    }
+
+    private void followMode(LiveModerationSettings settings) {
+        boolean opens = settings.chatMode().opensEpisodes();
+        if (opens == episodesOpen) {
+            return;
+        }
+        episodesOpen = opens;
+        raids.clear();
+        screenBuffer.clear();
+        discardScreening();
     }
 
     private void dispatch(List<PendingEscalation> serverWindow) {
@@ -240,6 +260,10 @@ public class LivePipeline {
     }
 
     private void applyScreened(LiveModerationSettings settings, Instant now) {
+        if (!settings.chatMode().opensEpisodes()) {
+            screened.clear();
+            return;
+        }
         long current = screeningGeneration.get();
         for (ScreenedWindow done = screened.poll(); done != null; done = screened.poll()) {
             if (done.generation() != current) {
@@ -254,10 +278,8 @@ public class LivePipeline {
                     WindowLine last = screen.lines().getLast();
                     tracker.offer(new LiveSignal(first.playerId(), first.minecraftUuid(), first.username(), first.serverName(),
                         SignalSource.SCREENING, outcome.kind(), null, category.getKey(), category.getValue(), severity, last), now);
-                    if (settings.chatMode().opensEpisodes()) {
-                        raids.flagged(first.serverName(), first.playerId(), screen.lastReceivedAt(),
-                            onlinePlayers.on(first.serverName()), settings.raid()).ifPresent(this::raidAlert);
-                    }
+                    raids.flagged(first.serverName(), first.playerId(), screen.lastReceivedAt(),
+                        onlinePlayers.on(first.serverName()), settings.raid()).ifPresent(this::raidAlert);
                 });
             }
         }

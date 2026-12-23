@@ -70,6 +70,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -190,6 +191,60 @@ class LivePipelineTest {
         verify(writer, never()).record(any(), anyInt());
         verify(escalator, never()).escalate(any(), any(), any());
         verify(pool, never()).submit(anyInt(), any());
+    }
+
+    @Test
+    void aLineSeenInMeasureOpensNoEpisodeAfterTheModeTurnsToObserve() {
+        use(settings(LiveChatMode.MEASURE, true, List.of()));
+        when(escalator.available()).thenReturn(true);
+        pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
+        pipeline.tick();
+
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        settle();
+
+        verify(writer, never()).record(any(), anyInt());
+        verify(escalator, never()).escalate(any(), any(), any());
+    }
+
+    @Test
+    void aScreeningOfMeasureLinesThatFinishesAfterTheModeTurnsToObserveOpensNoEpisode() {
+        use(settings(LiveChatMode.MEASURE, false, List.of()));
+        when(onlinePlayers.on("lobby")).thenReturn(1);
+        when(screening.screen(any())).thenReturn(screened(ScreeningKind.MODERATION_API, 0.99));
+        List<Runnable> submitted = new ArrayList<>();
+        doAnswer(call -> submitted.add(call.getArgument(0))).when(screeningPool).submit(any());
+        pipeline.accept(line("p1", "Alex", "lobby", "you are awful", List.of()));
+        pipeline.tick();
+
+        use(settings(LiveChatMode.OBSERVE, false, List.of()));
+        submitted.forEach(Runnable::run);
+        pipeline.tick();
+        settle();
+
+        verify(writer, never()).record(any(), anyInt());
+        verify(alerts, never()).raid(anyString(), anyInt());
+    }
+
+    @Test
+    void screeningHitsInMeasureNeverFeedTheRaidDetector() {
+        use(settings(LiveChatMode.MEASURE, false, List.of()));
+        when(onlinePlayers.on("lobby")).thenReturn(5);
+        Map<String, ScreenScores> scores = new HashMap<>();
+        for (int player = 1; player <= 5; player++) {
+            scores.put("p" + player, new ScreenScores(Map.of("harassment", 0.99)));
+        }
+        when(screening.screen(any())).thenReturn(new ScreenOutcome(ScreeningKind.MODERATION_API, scores, false));
+
+        for (int player = 1; player <= 5; player++) {
+            pipeline.accept(line("p" + player, "Player" + player, "lobby", "you are awful", List.of()));
+        }
+        settle();
+        use(settings(LiveChatMode.OBSERVE, false, List.of()));
+        settle();
+
+        verify(alerts, never()).raid(anyString(), anyInt());
+        verify(writer, never()).record(any(), anyInt());
     }
 
     @Test
@@ -492,6 +547,53 @@ class LivePipelineTest {
 
         verify(screening, times(1)).screen(any());
         verify(writer).record(any(), anyInt());
+    }
+
+    @Test
+    void raidersWhoRepeatALineAfterTheRaidStartedAreCollapsedIntoIt() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        when(onlinePlayers.on("lobby")).thenReturn(20);
+        when(escalator.available()).thenReturn(true);
+        when(escalator.escalate(any(), any(), any())).thenReturn(List.of(Optional.empty()));
+        for (int player = 1; player <= 5; player++) {
+            pipeline.accept(line("p" + player, "Player" + player, "lobby", "bad", List.of("term:slurs")));
+        }
+        settle();
+        clearInvocations(writer, escalator, alerts);
+
+        for (int raider = 1; raider <= 5; raider++) {
+            pipeline.accept(line("r" + raider, "Raider" + raider, "lobby", "join the bad raid server right now", List.of("term:slurs")));
+        }
+        settle();
+
+        verify(alerts, never()).raid(anyString(), anyInt());
+        verify(escalator, never()).escalate(any(), any(), any());
+        verify(writer, never()).record(any(), anyInt());
+    }
+
+    @Test
+    void leavingObserveEndsTheRaidHold() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        when(onlinePlayers.on("lobby")).thenReturn(20);
+        when(escalator.available()).thenReturn(true);
+        when(escalator.escalate(any(), any(), any())).thenReturn(List.of(Optional.empty()));
+        for (int player = 1; player <= 5; player++) {
+            pipeline.accept(line("p" + player, "Player" + player, "lobby", "bad", List.of("term:slurs")));
+        }
+        settle();
+        use(settings(LiveChatMode.MEASURE, true, List.of()));
+        pipeline.tick();
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        clearInvocations(writer, escalator, alerts);
+
+        for (int player = 6; player <= 10; player++) {
+            pipeline.accept(line("p" + player, "Player" + player, "lobby", "bad", List.of("term:slurs")));
+        }
+        settle();
+
+        verify(alerts).raid(eq("lobby"), anyInt());
+        verify(escalator, times(1)).escalate(any(), any(), any());
+        verify(writer, times(1)).record(any(), anyInt());
     }
 
     @Test
