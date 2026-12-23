@@ -66,7 +66,7 @@ export const ConsolePatterns = {
   statWipeExecuted: /Executed (\d+) stat-wipe command\(s\) for (\w+) \(punishment: ([\w-]+)\)/,
   statWipeCommandRefused: /Stat-wipe command '.+' is unknown or was refused; check stat-wipe-commands in server-features\.yml/,
   statWipeNotDone:
-    /\[stat-wipe\] (?:Failed for \S+(?:; it stays pending without keeping the player out|, will retry at the player's next login)|Failed to acknowledge for \S+: |Skipped a stat wipe with an invalid player (?:id|name or punishment id from the modl network))|Refused a stat wipe(?: without a punishment id|: the player name is not safe to put in a console command)|No stat-wipe-commands configured/,
+    /\[stat-wipe\] (?:Failed for \S+(?:; it stays pending without keeping the player out|, will retry at the player's next login)|Failed to acknowledge for \S+: |Skipped a stat wipe with an invalid player id)|Refused a stat wipe(?: with an invalid punishment id|: the player name is not safe to put in a console command)|No stat-wipe-commands configured/,
   realtimeHandshakeTimeout: /\[Realtime\] No answer from the backend within \d+s; reconnecting/,
   realtimeEnded:
     /\[Realtime\] The modl server ended live updates \([^)]+\); this server falls back to periodic sync until the plugin restarts\./,

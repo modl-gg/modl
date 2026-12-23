@@ -1,7 +1,5 @@
 package gg.modl.minecraft.features.statwipe;
 
-import gg.modl.minecraft.api.PlayerNames;
-import gg.modl.minecraft.api.PunishmentIds;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.StatWipeAcknowledgeRequest;
 import gg.modl.minecraft.core.network.MemberStatWipes;
@@ -37,10 +35,7 @@ public final class MemberStatWipeHandler implements MemberStatWipes {
 
     @Override
     public boolean execute(String username, UUID uuid, String punishmentId) {
-        if (!PlayerNames.isValid(username) || !PunishmentIds.isWellFormed(punishmentId)) {
-            logger.warning("[stat-wipe] Skipped a stat wipe with an invalid player name or punishment id from the modl network");
-            return false;
-        }
+        if (!commands.accepts(username, punishmentId)) return false;
         if (!inFlight.add(punishmentId)) return false;
         if (acknowledged.contains(punishmentId)) {
             logger.debug("[stat-wipe] The stat wipe for " + username + " (punishment: " + punishmentId

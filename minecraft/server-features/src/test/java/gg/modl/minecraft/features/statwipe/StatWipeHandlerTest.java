@@ -75,11 +75,24 @@ class StatWipeHandlerTest {
     }
 
     @Test
-    void aWipeWithoutAPunishmentIdIsRefused() {
+    void aWipeWithoutAWellFormedPunishmentIdIsRefused() {
+        StatWipeHandler handler = handler("clearstats {player}");
+        StringBuilder tooLong = new StringBuilder();
+        for (int index = 0; index < 65; index++) tooLong.append('a');
+
+        for (String id : Arrays.asList("", "   ", "bad\nid", "x\u0000y", tooLong.toString())) {
+            assertFalse(handler.execute("Steve", PLAYER, id));
+        }
+        assertTrue(dispatched.isEmpty());
+        assertEquals(Collections.nCopies(5, "Refused a stat wipe with an invalid punishment id"), warnings);
+    }
+
+    @Test
+    void anImportedPunishmentIdIsWiped() {
         StatWipeHandler handler = handler("clearstats {player}");
 
-        assertFalse(handler.execute("Steve", PLAYER, ""));
-        assertTrue(dispatched.isEmpty());
+        assertTrue(handler.execute("Steve", PLAYER, "ab.cd:1"));
+        assertEquals(Collections.singletonList("clearstats Steve"), dispatched);
     }
 
     @Test
