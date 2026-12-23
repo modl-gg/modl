@@ -15,6 +15,7 @@ export interface VoiceDataPurge {
   readonly deletedClips: number;
   readonly rewrittenClips: number;
   readonly preservedClips: number;
+  readonly failedClips: number;
 }
 
 function voiceDataPath(playerUuid: string): string {
@@ -81,7 +82,12 @@ export function usePurgeVoiceData(playerUuid: string) {
         create(VoiceDataRequestSchema, { reason }),
         VoiceDataPurgeResponseSchema,
       );
-      return { deletedClips: purged.deletedClips, rewrittenClips: purged.rewrittenClips, preservedClips: purged.preservedClips };
+      return {
+        deletedClips: purged.deletedClips,
+        rewrittenClips: purged.rewrittenClips,
+        preservedClips: purged.preservedClips,
+        failedClips: purged.failedClips,
+      };
     },
   });
 }

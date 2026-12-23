@@ -1775,7 +1775,9 @@
     "replyLabel": "返信",
     "voice": {
       "title": "ボイスの証拠",
-      "listen": "聞く"
+      "listen": "聞く",
+      "tracks_one": "{{count}} トラック",
+      "tracks_other": "{{count}} トラック"
     }
   },
   "audit": {
@@ -3219,7 +3221,10 @@
     "player": {
       "play": "再生",
       "pause": "一時停止",
-      "position": "再生位置"
+      "position": "再生位置",
+      "rate": "再生速度",
+      "rateValue": "{{rate}}×",
+      "solo": "{{name}} のみ再生"
     },
     "access": {
       "title": "アクセス",
@@ -3245,7 +3250,9 @@
     "download": {
       "title": "ダウンロード",
       "clip": "クリップファイル",
-      "mix": "ミックス音声 (WAV)"
+      "mix": "ミックス音声 (WAV)",
+      "provenance": "出所情報付きクリップ (ZIP)",
+      "track": "トラック: {{name}}"
     },
     "preserve": {
       "title": "クリップを保持"
@@ -3270,7 +3277,8 @@
       "purge": "ボイスデータを削除",
       "exempt": "ボイス録音から除外",
       "unexempt": "除外を終了",
-      "purged": "削除: {{deleted}}。書き換え: {{rewritten}}。保持: {{preserved}}。"
+      "purged": "削除: {{deleted}}。書き換え: {{rewritten}}。保持: {{preserved}}。",
+      "purgedPartly": "削除: {{deleted}}。書き換え: {{rewritten}}。保持: {{preserved}}。失敗: {{failed}}。"
     }
   },
   "privacy": {
@@ -3280,7 +3288,8 @@
     "chat": {
       "title": "チャット",
       "retention_one": "チャットとコマンドのログは {{count}} 日間保存されます。",
-      "retention_other": "チャットとコマンドのログは {{count}} 日間保存されます。"
+      "retention_other": "チャットとコマンドのログは {{count}} 日間保存されます。",
+      "analysis": "報告されたチャットは分析のために {{provider}} に送信されます。"
     },
     "voice": {
       "title": "ボイスチャット",

@@ -49,10 +49,10 @@ function peaksOf(track: Uint8Array<ArrayBuffer> | undefined): VoicePeak[] {
   }));
 }
 
-export function voiceLanes(archive: VoiceArchive): VoiceLane[] {
+export function voiceLanes(archive: VoiceArchive, speakerNames: ReadonlyMap<number, string>): VoiceLane[] {
   return archive.manifest.tracks.map((track, position) => ({
     index: track.index,
-    speakerName: track.speakerName,
+    speakerName: speakerNames.get(track.index) ?? '',
     role: roleOf(track.role),
     spans: track.spans.map((span) => ({ startMs: span.startMs, endMs: span.endMs })),
     peaks: peaksOf(archive.tracks[position]),

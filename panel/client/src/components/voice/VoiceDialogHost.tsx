@@ -15,8 +15,10 @@ import {
   useReleaseVoiceClip,
   useVoiceClip,
   type VoiceClip,
+  type VoiceTrackInfo,
 } from '@/hooks/data/voice-clips';
 import { saveBlob } from '@/lib/save-blob';
+import { storedZip } from '@/lib/stored-zip';
 import { formatDateWithTime } from '@/utils/date-utils';
 import { VoiceReasonDialog } from './VoiceReasonDialog';
 import { VOICE_SEARCH_PARAM } from './use-voice-dialog';
@@ -30,6 +32,26 @@ type ReasonAction = 'preserve' | 'release' | 'delete';
 
 function clipFileName(clip: VoiceClip, extension: string): string {
   return `voice-${clip.targetName || clip.targetUuid}-${clip.id}.${extension}`;
+}
+
+function provenanceRecord(clip: VoiceClip) {
+  return {
+    clipId: clip.id,
+    targetUuid: clip.targetUuid,
+    targetName: clip.targetName,
+    serverName: clip.serverName,
+    createdAt: clip.createdAt === null ? null : new Date(clip.createdAt).toISOString(),
+    durationMs: clip.durationMs,
+    tracks: clip.tracks,
+    provenance: clip.provenance,
+    preserved: clip.preserved,
+    minimizedAt: clip.minimizedAt === null ? null : new Date(clip.minimizedAt).toISOString(),
+    access: clip.access.map((entry) => ({
+      staffName: entry.staffName,
+      access: entry.access,
+      accessedAt: entry.accessedAt === null ? null : new Date(entry.accessedAt).toISOString(),
+    })),
+  };
 }
 
 function DownloadActions({ clip }: { readonly clip: VoiceClip }) {
@@ -58,6 +80,23 @@ function DownloadActions({ clip }: { readonly clip: VoiceClip }) {
     saveBlob(await mixVoiceTracks(archive.tracks, archive.manifest.durationMs), clipFileName(clip, 'wav'));
   });
 
+  const downloadTrack = async (track: VoiceTrackInfo) => run(async () => {
+    const archive = readVoiceArchive(await fetchVoiceClipFile(clip.id, true));
+    const position = archive.manifest.tracks.findIndex((entry) => entry.index === track.index);
+    const bytes = archive.tracks[position];
+    if (bytes === undefined) throw new Error('track missing');
+    saveBlob(new Blob([bytes], { type: 'audio/ogg' }), clipFileName(clip, `${track.speakerName || String(track.index)}.opus`));
+  });
+
+  const downloadWithProvenance = async () => run(async () => {
+    const bytes = await fetchVoiceClipFile(clip.id, true);
+    const provenance = new TextEncoder().encode(`${JSON.stringify(provenanceRecord(clip), null, 2)}\n`);
+    saveBlob(storedZip([
+      { name: clipFileName(clip, 'modlvoice'), data: bytes },
+      { name: 'provenance.json', data: provenance },
+    ]), clipFileName(clip, 'zip'));
+  });
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -65,7 +104,13 @@ function DownloadActions({ clip }: { readonly clip: VoiceClip }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={() => { void downloadClip(); }}>{t('voiceClip.download.clip')}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => { void downloadWithProvenance(); }}>{t('voiceClip.download.provenance')}</DropdownMenuItem>
         {canMixVoice() && <DropdownMenuItem onSelect={() => { void downloadMix(); }}>{t('voiceClip.download.mix')}</DropdownMenuItem>}
+        {clip.tracks.length > 1 && clip.tracks.map((track) => (
+          <DropdownMenuItem key={track.index} onSelect={() => { void downloadTrack(track); }}>
+            {t('voiceClip.download.track', { name: track.speakerName })}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -114,9 +159,12 @@ function ClipActions({ clip, panelLink, onDeleted }: { readonly clip: VoiceClip;
       {complete && hasPermission(PERMISSIONS.VOICE_SHARE) && (
         <IconAction icon={Share2} label={t('media.share.title.voice')} onClick={() => { setSharing(true); }} />
       )}
-      {isSuperAdmin && clip.status !== 'failed' && (clip.preserved === null
-        ? <IconAction icon={Lock} label={t('voiceClip.preserve.title')} onClick={() => { setReasonAction('preserve'); }} />
-        : <IconAction icon={LockOpen} label={t('voiceClip.release.title')} onClick={() => { setReasonAction('release'); }} />)}
+      {isSuperAdmin && clip.preserved !== null && (
+        <IconAction icon={LockOpen} label={t('voiceClip.release.title')} onClick={() => { setReasonAction('release'); }} />
+      )}
+      {isSuperAdmin && clip.preserved === null && complete && (
+        <IconAction icon={Lock} label={t('voiceClip.preserve.title')} onClick={() => { setReasonAction('preserve'); }} />
+      )}
       {hasPermission(PERMISSIONS.PUNISHMENT_MODIFY) && (
         <IconAction icon={Trash2} label={t('voiceClip.delete.title')} destructive onClick={() => { setReasonAction('delete'); }} />
       )}

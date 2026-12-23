@@ -1775,7 +1775,9 @@
     "replyLabel": "回复",
     "voice": {
       "title": "语音证据",
-      "listen": "收听"
+      "listen": "收听",
+      "tracks_one": "{{count}} 条音轨",
+      "tracks_other": "{{count}} 条音轨"
     }
   },
   "audit": {
@@ -3219,7 +3221,10 @@
     "player": {
       "play": "播放",
       "pause": "暂停",
-      "position": "播放位置"
+      "position": "播放位置",
+      "rate": "播放速度",
+      "rateValue": "{{rate}}×",
+      "solo": "仅播放 {{name}}"
     },
     "access": {
       "title": "访问记录",
@@ -3245,7 +3250,9 @@
     "download": {
       "title": "下载",
       "clip": "片段文件",
-      "mix": "混合音频 (WAV)"
+      "mix": "混合音频 (WAV)",
+      "provenance": "附来源信息的片段 (ZIP)",
+      "track": "音轨：{{name}}"
     },
     "preserve": {
       "title": "保留片段"
@@ -3270,7 +3277,8 @@
       "purge": "删除语音数据",
       "exempt": "免于语音录制",
       "unexempt": "结束豁免",
-      "purged": "已删除：{{deleted}}。已重写：{{rewritten}}。已保留：{{preserved}}。"
+      "purged": "已删除：{{deleted}}。已重写：{{rewritten}}。已保留：{{preserved}}。",
+      "purgedPartly": "已删除：{{deleted}}。已重写：{{rewritten}}。已保留：{{preserved}}。失败：{{failed}}。"
     }
   },
   "privacy": {
@@ -3280,7 +3288,8 @@
     "chat": {
       "title": "聊天",
       "retention_one": "聊天和命令日志保留 {{count}} 天。",
-      "retention_other": "聊天和命令日志保留 {{count}} 天。"
+      "retention_other": "聊天和命令日志保留 {{count}} 天。",
+      "analysis": "被举报的聊天会发送到 {{provider}} 进行分析。"
     },
     "voice": {
       "title": "语音聊天",

@@ -13,6 +13,9 @@ export class VoicePlayback {
   private startedAt = 0;
   private offsetMs = 0;
   private playing = false;
+  private rate = 1;
+  private readonly muted = new Set<number>();
+  private solo: number | null = null;
 
   constructor(tracks: readonly Uint8Array<ArrayBuffer>[], durationMs: number) {
     this.durationMs = durationMs;
@@ -20,6 +23,7 @@ export class VoicePlayback {
     this.elements = this.urls.map((url) => {
       const element = new Audio(url);
       element.preload = 'auto';
+      element.preservesPitch = true;
       return element;
     });
   }
@@ -30,7 +34,7 @@ export class VoicePlayback {
 
   timeMs(): number {
     if (!this.playing) return this.offsetMs;
-    const elapsed = this.offsetMs + (performance.now() - this.startedAt);
+    const elapsed = this.offsetMs + (performance.now() - this.startedAt) * this.rate;
     if (elapsed >= this.durationMs) {
       this.pause();
       this.offsetMs = this.durationMs;
@@ -49,7 +53,7 @@ export class VoicePlayback {
 
   pause(): void {
     if (!this.playing) return;
-    this.offsetMs = Math.min(this.durationMs, this.offsetMs + (performance.now() - this.startedAt));
+    this.offsetMs = Math.min(this.durationMs, this.offsetMs + (performance.now() - this.startedAt) * this.rate);
     this.playing = false;
     for (const element of this.elements) element.pause();
   }
@@ -61,9 +65,23 @@ export class VoicePlayback {
     this.align(target);
   }
 
-  setMuted(index: number, muted: boolean): void {
-    const element = this.elements[index];
-    if (element !== undefined) element.muted = muted;
+  setRate(rate: number): void {
+    const now = this.timeMs();
+    this.rate = rate;
+    this.offsetMs = now;
+    this.startedAt = performance.now();
+    for (const element of this.elements) element.playbackRate = rate;
+  }
+
+  setMuted(position: number, muted: boolean): void {
+    if (muted) this.muted.add(position);
+    else this.muted.delete(position);
+    this.applyAudibility();
+  }
+
+  setSolo(position: number | null): void {
+    this.solo = position;
+    this.applyAudibility();
   }
 
   keepInSync(): void {
@@ -82,6 +100,12 @@ export class VoicePlayback {
       element.load();
     }
     for (const url of this.urls) URL.revokeObjectURL(url);
+  }
+
+  private applyAudibility(): void {
+    this.elements.forEach((element, position) => {
+      element.muted = this.solo === null ? this.muted.has(position) : this.solo !== position;
+    });
   }
 
   private align(timeMs: number): void {

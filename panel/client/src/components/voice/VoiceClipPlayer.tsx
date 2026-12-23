@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pause, Play } from 'lucide-react';
+import { Headphones, Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { cn } from '@/lib/utils';
 import type { VoiceArchive } from './voice-archive';
 import { formatClipTime, voiceLanes, type VoiceLane } from './voice-lanes';
@@ -27,7 +28,7 @@ function tickStep(durationMs: number): number {
   return 10_000;
 }
 
-function drawLanes(canvas: HTMLCanvasElement, lanes: readonly VoiceLane[], durationMs: number, muted: ReadonlySet<number>): void {
+function drawLanes(canvas: HTMLCanvasElement, lanes: readonly VoiceLane[], durationMs: number, audible: ReadonlySet<number>): void {
   const context = canvas.getContext('2d');
   if (context === null) return;
   const ratio = window.devicePixelRatio || 1;
@@ -51,7 +52,7 @@ function drawLanes(canvas: HTMLCanvasElement, lanes: readonly VoiceLane[], durat
   lanes.forEach((lane, row) => {
     const top = RULER_HEIGHT + row * LANE_HEIGHT;
     const tone = ROLE_TONES[lane.role];
-    const alpha = muted.has(lane.index) ? 0.25 : 1;
+    const alpha = audible.has(lane.index) ? 1 : 0.25;
     context.fillStyle = cssColor(canvas, tone, 0.14 * alpha);
     for (const span of lane.spans) context.fillRect(x(span.startMs), top + 4, Math.max(1, x(span.endMs) - x(span.startMs)), LANE_HEIGHT - 8);
     context.fillStyle = cssColor(canvas, tone, 0.85 * alpha);
@@ -63,22 +64,36 @@ function drawLanes(canvas: HTMLCanvasElement, lanes: readonly VoiceLane[], durat
   });
 }
 
+const RATES = ['0.5', '0.75', '1', '1.25', '1.5', '2'] as const;
+type Rate = (typeof RATES)[number];
+
 interface VoiceClipPlayerProps {
   readonly archive: VoiceArchive;
   readonly durationMs: number;
+  readonly speakerNames: ReadonlyMap<number, string>;
 }
 
-export function VoiceClipPlayer({ archive, durationMs }: VoiceClipPlayerProps) {
+export function VoiceClipPlayer({ archive, durationMs, speakerNames }: VoiceClipPlayerProps) {
   const { t } = useTranslation();
-  const lanes = useMemo(() => voiceLanes(archive), [archive]);
+  const lanes = useMemo(() => voiceLanes(archive, speakerNames), [archive, speakerNames]);
   const playbackRef = useRef<VoicePlayback | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [rate, setRate] = useState<Rate>('1');
   const [muted, setMuted] = useState<ReadonlySet<number>>(() => new Set());
+  const [solo, setSolo] = useState<number | null>(null);
   const [supported] = useState(canPlayOggOpus);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
   const clockRef = useRef<HTMLSpanElement>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
+
+  const showPosition = useCallback((now: number) => {
+    const fraction = durationMs > 0 ? now / durationMs : 0;
+    if (playheadRef.current !== null) playheadRef.current.style.left = `${String(fraction * 100)}%`;
+    if (clockRef.current !== null) clockRef.current.textContent = `${formatClipTime(now)} / ${formatClipTime(durationMs)}`;
+    sliderRef.current?.setAttribute('aria-valuenow', String(Math.round(now)));
+    sliderRef.current?.setAttribute('aria-valuetext', formatClipTime(now));
+  }, [durationMs]);
 
   useEffect(() => {
     const created = new VoicePlayback(archive.tracks, durationMs);
@@ -92,31 +107,38 @@ export function VoiceClipPlayer({ archive, durationMs }: VoiceClipPlayerProps) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) return undefined;
-    const redraw = () => { drawLanes(canvas, lanes, durationMs, muted); };
+    const audible = new Set(lanes.filter((lane) => (solo === null ? !muted.has(lane.index) : solo === lane.index)).map((lane) => lane.index));
+    const redraw = () => { drawLanes(canvas, lanes, durationMs, audible); };
     redraw();
     const observer = new ResizeObserver(redraw);
     observer.observe(canvas);
     return () => { observer.disconnect(); };
-  }, [durationMs, lanes, muted]);
+  }, [durationMs, lanes, muted, solo]);
 
   useEffect(() => {
+    if (!playing) return undefined;
     let frame = 0;
     const tick = () => {
       const playback = playbackRef.current;
-      frame = requestAnimationFrame(tick);
       if (playback === null) return;
-      const now = playback.timeMs();
-      const fraction = durationMs > 0 ? now / durationMs : 0;
-      if (playheadRef.current !== null) playheadRef.current.style.left = `${String(fraction * 100)}%`;
-      if (clockRef.current !== null) clockRef.current.textContent = `${formatClipTime(now)} / ${formatClipTime(durationMs)}`;
-      sliderRef.current?.setAttribute('aria-valuenow', String(Math.round(now)));
-      sliderRef.current?.setAttribute('aria-valuetext', formatClipTime(now));
+      showPosition(playback.timeMs());
       playback.keepInSync();
-      if (playing && !playback.isPlaying) setPlaying(false);
+      if (!playback.isPlaying) {
+        setPlaying(false);
+        return;
+      }
+      frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(frame); };
-  }, [durationMs, playing]);
+  }, [playing, showPosition]);
+
+  const seek = (timeMs: number) => {
+    const playback = playbackRef.current;
+    if (playback === null) return;
+    playback.seek(timeMs);
+    showPosition(playback.timeMs());
+  };
 
   const toggle = () => {
     const playback = playbackRef.current;
@@ -135,16 +157,16 @@ export function VoiceClipPlayer({ archive, durationMs }: VoiceClipPlayerProps) {
 
   const seekAt = (event: PointerEvent<HTMLDivElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
-    playbackRef.current?.seek(((event.clientX - bounds.left) / Math.max(1, bounds.width)) * durationMs);
+    seek(((event.clientX - bounds.left) / Math.max(1, bounds.width)) * durationMs);
   };
 
   const handleKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const playback = playbackRef.current;
     if (playback === null) return;
-    if (event.key === 'ArrowRight') playback.seek(playback.timeMs() + SEEK_STEP_MS);
-    else if (event.key === 'ArrowLeft') playback.seek(playback.timeMs() - SEEK_STEP_MS);
-    else if (event.key === 'Home') playback.seek(0);
-    else if (event.key === 'End') playback.seek(durationMs);
+    if (event.key === 'ArrowRight') seek(playback.timeMs() + SEEK_STEP_MS);
+    else if (event.key === 'ArrowLeft') seek(playback.timeMs() - SEEK_STEP_MS);
+    else if (event.key === 'Home') seek(0);
+    else if (event.key === 'End') seek(durationMs);
     else if (event.key === ' ') toggle();
     else return;
     event.preventDefault();
@@ -158,6 +180,17 @@ export function VoiceClipPlayer({ archive, durationMs }: VoiceClipPlayerProps) {
     setMuted(next);
   };
 
+  const toggleSolo = (index: number) => {
+    const next = solo === index ? null : index;
+    playbackRef.current?.setSolo(next);
+    setSolo(next);
+  };
+
+  const changeRate = (next: Rate) => {
+    playbackRef.current?.setRate(Number(next));
+    setRate(next);
+  };
+
   return (
     <div className="space-y-2" data-voice-player>
       <div className="flex items-center gap-3">
@@ -168,16 +201,32 @@ export function VoiceClipPlayer({ archive, durationMs }: VoiceClipPlayerProps) {
         <span ref={clockRef} className="font-mono text-xs tabular-nums text-muted-foreground">
           {`${formatClipTime(0)} / ${formatClipTime(durationMs)}`}
         </span>
+        <SegmentedControl
+          label={t('voiceClip.player.rate')}
+          value={rate}
+          options={RATES.map((value) => ({ value, label: t('voiceClip.player.rateValue', { rate: value }) }))}
+          onValueChange={changeRate}
+          className="ml-auto w-auto max-w-72"
+        />
       </div>
       <div className="flex">
-        <ul className="w-32 shrink-0" style={{ paddingTop: RULER_HEIGHT }}>
+        <ul className="w-36 shrink-0" style={{ paddingTop: RULER_HEIGHT }}>
           {lanes.map((lane) => (
-            <li key={lane.index} style={{ height: LANE_HEIGHT }} className="flex items-center">
+            <li key={lane.index} style={{ height: LANE_HEIGHT }} className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-pressed={solo === lane.index}
+                aria-label={t('voiceClip.player.solo', { name: lane.speakerName })}
+                onClick={() => { toggleSolo(lane.index); }}
+                className={cn('shrink-0 rounded p-1 text-muted-foreground hover:text-foreground', solo === lane.index && 'text-primary')}
+              >
+                <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 aria-pressed={!muted.has(lane.index)}
                 onClick={() => { toggleMute(lane.index); }}
-                className={cn('truncate text-left text-xs', lane.role === 'target' ? 'font-medium text-foreground' : 'text-muted-foreground',
+                className={cn('min-w-0 truncate text-left text-xs', lane.role === 'target' ? 'font-medium text-foreground' : 'text-muted-foreground',
                   muted.has(lane.index) && 'line-through opacity-60')}
               >
                 {lane.speakerName}

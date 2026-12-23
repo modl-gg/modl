@@ -1775,7 +1775,9 @@
     "replyLabel": "Reply",
     "voice": {
       "title": "Voice evidence",
-      "listen": "Listen"
+      "listen": "Listen",
+      "tracks_one": "{{count}} track",
+      "tracks_other": "{{count}} tracks"
     }
   },
   "audit": {
@@ -3219,7 +3221,10 @@
     "player": {
       "play": "Play",
       "pause": "Pause",
-      "position": "Position"
+      "position": "Position",
+      "rate": "Playback speed",
+      "rateValue": "{{rate}}×",
+      "solo": "Play only {{name}}"
     },
     "access": {
       "title": "Access",
@@ -3245,7 +3250,9 @@
     "download": {
       "title": "Download",
       "clip": "Clip file",
-      "mix": "Mixed audio (WAV)"
+      "mix": "Mixed audio (WAV)",
+      "provenance": "Clip with provenance (ZIP)",
+      "track": "Track: {{name}}"
     },
     "preserve": {
       "title": "Keep clip"
@@ -3270,7 +3277,8 @@
       "purge": "Delete voice data",
       "exempt": "Exempt from voice recording",
       "unexempt": "End exemption",
-      "purged": "Deleted: {{deleted}}. Rewritten: {{rewritten}}. Kept: {{preserved}}."
+      "purged": "Deleted: {{deleted}}. Rewritten: {{rewritten}}. Kept: {{preserved}}.",
+      "purgedPartly": "Deleted: {{deleted}}. Rewritten: {{rewritten}}. Kept: {{preserved}}. Failed: {{failed}}."
     }
   },
   "privacy": {
@@ -3280,7 +3288,8 @@
     "chat": {
       "title": "Chat",
       "retention_one": "Chat and command logs are kept for {{count}} day.",
-      "retention_other": "Chat and command logs are kept for {{count}} days."
+      "retention_other": "Chat and command logs are kept for {{count}} days.",
+      "analysis": "Reported chat is sent to {{provider}} for analysis."
     },
     "voice": {
       "title": "Voice chat",

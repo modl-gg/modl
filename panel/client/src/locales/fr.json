@@ -1776,7 +1776,9 @@
     "replyLabel": "Réponse",
     "voice": {
       "title": "Preuve vocale",
-      "listen": "Écouter"
+      "listen": "Écouter",
+      "tracks_one": "{{count}} piste",
+      "tracks_other": "{{count}} pistes"
     }
   },
   "audit": {
@@ -3227,7 +3229,10 @@
     "player": {
       "play": "Lire",
       "pause": "Pause",
-      "position": "Position"
+      "position": "Position",
+      "rate": "Vitesse de lecture",
+      "rateValue": "{{rate}}×",
+      "solo": "Lire uniquement {{name}}"
     },
     "access": {
       "title": "Accès",
@@ -3253,7 +3258,9 @@
     "download": {
       "title": "Télécharger",
       "clip": "Fichier du clip",
-      "mix": "Audio mixé (WAV)"
+      "mix": "Audio mixé (WAV)",
+      "provenance": "Clip avec provenance (ZIP)",
+      "track": "Piste : {{name}}"
     },
     "preserve": {
       "title": "Conserver le clip"
@@ -3278,7 +3285,8 @@
       "purge": "Supprimer les données vocales",
       "exempt": "Exclure de l'enregistrement vocal",
       "unexempt": "Mettre fin à l'exclusion",
-      "purged": "Supprimés : {{deleted}}. Réécrits : {{rewritten}}. Conservés : {{preserved}}."
+      "purged": "Supprimés : {{deleted}}. Réécrits : {{rewritten}}. Conservés : {{preserved}}.",
+      "purgedPartly": "Supprimés : {{deleted}}. Réécrits : {{rewritten}}. Conservés : {{preserved}}. Échecs : {{failed}}."
     }
   },
   "privacy": {
@@ -3288,7 +3296,8 @@
     "chat": {
       "title": "Chat",
       "retention_one": "Les journaux de chat et de commandes sont conservés {{count}} jour.",
-      "retention_other": "Les journaux de chat et de commandes sont conservés {{count}} jours."
+      "retention_other": "Les journaux de chat et de commandes sont conservés {{count}} jours.",
+      "analysis": "Le chat signalé est envoyé à {{provider}} pour analyse."
     },
     "voice": {
       "title": "Chat vocal",

@@ -16,6 +16,7 @@ import { toNum } from '@/lib/proto-ui';
 import { readStream } from '@/replay-viewer/format/readStream';
 import { VOICE_ARCHIVE_LIMITS, VoiceArchiveError } from '@/components/voice/voice-archive';
 import { epochOf } from './media-shares';
+import { PANEL_TICKETS_QUERY_ROOT } from './ticket-query-keys';
 import { mediaStatusOf, type MediaStatusId } from './media-status';
 
 export type VoiceTrackRoleId = 'target' | 'reporter' | 'context';
@@ -72,6 +73,7 @@ export interface SharedVoiceClip {
 }
 
 const PANEL_VOICE_CLIPS_PATH = '/v1/panel/voice-clips';
+const PANEL_VOICE_CLIP_FILES_KEY = 'voice-clip-files';
 const PUBLIC_SHARED_VOICE_CLIPS_PATH = '/v1/public/voice-clips/shared';
 const HTTP_NOT_FOUND = 404;
 
@@ -178,9 +180,13 @@ export async function fetchSharedVoiceClipFile(fileUrl: string, signal?: AbortSi
   return readArchive(await fetch(fileUrl, { credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', ...(signal === undefined ? {} : { signal }) }));
 }
 
+export function voiceClipFileQueryKey(clipId: string) {
+  return [PANEL_VOICE_CLIP_FILES_KEY, clipId] as const;
+}
+
 export function useVoiceClipArchive(clipId: string, enabled: boolean) {
   return useQuery({
-    queryKey: [...voiceClipQueryKey(clipId), 'file'],
+    queryKey: voiceClipFileQueryKey(clipId),
     queryFn: async ({ signal }) => fetchVoiceClipFile(clipId, false, signal),
     enabled,
     retry: false,
@@ -253,11 +259,19 @@ export function useReleaseVoiceClip(clipId: string) {
 }
 
 export function useDeleteVoiceClip(clipId: string) {
-  return useClipMutation(clipId, async (reason: string) => {
-    const response = await apiFetch(clipPath(clipId), {
-      method: 'DELETE',
-      body: toJson(DeleteVoiceClipRequestSchema, create(DeleteVoiceClipRequestSchema, { reason })),
-    });
-    if (!response.ok && response.status !== HTTP_NOT_FOUND) throw await protoHttpErrorOf(response);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (reason: string) => {
+      const response = await apiFetch(clipPath(clipId), {
+        method: 'DELETE',
+        body: toJson(DeleteVoiceClipRequestSchema, create(DeleteVoiceClipRequestSchema, { reason })),
+      });
+      if (!response.ok && response.status !== HTTP_NOT_FOUND) throw await protoHttpErrorOf(response);
+    },
+    onSettled: () => {
+      queryClient.removeQueries({ queryKey: voiceClipFileQueryKey(clipId) });
+      void queryClient.invalidateQueries({ queryKey: voiceClipQueryKey(clipId) });
+      void queryClient.invalidateQueries({ queryKey: PANEL_TICKETS_QUERY_ROOT });
+    },
   });
 }

@@ -30,6 +30,8 @@ export function VoiceClipSurface({ clipId }: { readonly clipId: string }) {
   const complete = clip.data?.status === 'complete';
   const file = useVoiceClipArchive(clipId, complete);
   const parsed = useMemo(() => parseArchive(file.data), [file.data]);
+  const tracks = clip.data?.tracks;
+  const speakerNames = useMemo(() => new Map((tracks ?? []).map((track) => [track.index, track.speakerName])), [tracks]);
 
   if (clip.isPending) return <ArchiveSpinner />;
   if (clip.isError) {
@@ -56,7 +58,7 @@ export function VoiceClipSurface({ clipId }: { readonly clipId: string }) {
       )}
       {parsed !== null && ('failed' in parsed
         ? <Notice variant="error">{t('voiceClip.failure.unreadable')}</Notice>
-        : <VoiceClipPlayer archive={parsed.archive} durationMs={parsed.archive.manifest.durationMs} />)}
+        : <VoiceClipPlayer archive={parsed.archive} durationMs={parsed.archive.manifest.durationMs} speakerNames={speakerNames} />)}
       <VoiceProvenance clip={details} />
       <VoiceAccessList entries={details.access} />
     </div>

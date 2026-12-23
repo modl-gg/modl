@@ -38,7 +38,12 @@ export function PlayerVoiceDataTab({ playerId, playerName }: { readonly playerId
       case 'purge':
         purgeData.mutate(reason, {
           onSuccess: (purged) => {
-            toast({ title: t('voiceClip.data.purged', { deleted: purged.deletedClips, rewritten: purged.rewrittenClips, preserved: purged.preservedClips }) });
+            const counts = { deleted: purged.deletedClips, rewritten: purged.rewrittenClips, preserved: purged.preservedClips };
+            if (purged.failedClips > 0) {
+              toast({ title: t('voiceClip.data.purgedPartly', { ...counts, failed: purged.failedClips }), variant: 'destructive' });
+            } else {
+              toast({ title: t('voiceClip.data.purged', counts) });
+            }
             finish();
           },
           onError: failed,

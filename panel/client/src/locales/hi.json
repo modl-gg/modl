@@ -1775,7 +1775,9 @@
     "replyLabel": "उत्तर",
     "voice": {
       "title": "वॉइस सबूत",
-      "listen": "सुनें"
+      "listen": "सुनें",
+      "tracks_one": "{{count}} ट्रैक",
+      "tracks_other": "{{count}} ट्रैक"
     }
   },
   "audit": {
@@ -3219,7 +3221,10 @@
     "player": {
       "play": "चलाएं",
       "pause": "रोकें",
-      "position": "स्थिति"
+      "position": "स्थिति",
+      "rate": "प्लेबैक गति",
+      "rateValue": "{{rate}}×",
+      "solo": "केवल {{name}} चलाएं"
     },
     "access": {
       "title": "एक्सेस",
@@ -3245,7 +3250,9 @@
     "download": {
       "title": "डाउनलोड करें",
       "clip": "क्लिप फ़ाइल",
-      "mix": "मिश्रित ऑडियो (WAV)"
+      "mix": "मिश्रित ऑडियो (WAV)",
+      "provenance": "उत्पत्ति सहित क्लिप (ZIP)",
+      "track": "ट्रैक: {{name}}"
     },
     "preserve": {
       "title": "क्लिप रखें"
@@ -3270,7 +3277,8 @@
       "purge": "वॉइस डेटा हटाएं",
       "exempt": "वॉइस रिकॉर्डिंग से छूट दें",
       "unexempt": "छूट समाप्त करें",
-      "purged": "हटाए गए: {{deleted}}। फिर से लिखे गए: {{rewritten}}। रखे गए: {{preserved}}।"
+      "purged": "हटाए गए: {{deleted}}। फिर से लिखे गए: {{rewritten}}। रखे गए: {{preserved}}।",
+      "purgedPartly": "हटाए गए: {{deleted}}। फिर से लिखे गए: {{rewritten}}। रखे गए: {{preserved}}। विफल: {{failed}}।"
     }
   },
   "privacy": {
@@ -3280,7 +3288,8 @@
     "chat": {
       "title": "चैट",
       "retention_one": "चैट और कमांड लॉग {{count}} दिन तक रखे जाते हैं।",
-      "retention_other": "चैट और कमांड लॉग {{count}} दिनों तक रखे जाते हैं।"
+      "retention_other": "चैट और कमांड लॉग {{count}} दिनों तक रखे जाते हैं।",
+      "analysis": "रिपोर्ट की गई चैट विश्लेषण के लिए {{provider}} को भेजी जाती है।"
     },
     "voice": {
       "title": "वॉइस चैट",

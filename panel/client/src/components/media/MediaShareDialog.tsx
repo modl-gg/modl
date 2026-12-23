@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Notice } from '@/components/ui/notice';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useNow } from '@/hooks/use-now';
 import { useToast } from '@/hooks/use-toast';
@@ -77,10 +76,10 @@ function CreatedLink({ created }: { created: CreatedMediaShare }) {
   );
 }
 
-function ShareStateBadge({ share, now }: { share: MediaShare; now: number }) {
+function ShareState({ share, now }: { share: MediaShare; now: number }) {
   const { t } = useTranslation();
-  if (share.revokedAt !== null) return <StatusBadge>{t('media.share.revoked')}</StatusBadge>;
-  if (!isShareActive(share, now)) return <StatusBadge>{t('media.share.expired')}</StatusBadge>;
+  if (share.revokedAt !== null) return <span className="text-muted-foreground">{t('media.share.revoked')}</span>;
+  if (!isShareActive(share, now)) return <span className="text-muted-foreground">{t('media.share.expired')}</span>;
   return null;
 }
 
@@ -99,7 +98,7 @@ function ShareRow({ share, now, revoking, onRevoke }: { share: MediaShare; now: 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <span className="font-medium">{share.createdBy || t('common.unknown')}</span>
           <span className="text-muted-foreground">{formatDateWithTime(new Date(share.createdAt))}</span>
-          <ShareStateBadge share={share} now={now} />
+          <ShareState share={share} now={now} />
         </div>
         <p className="text-xs text-muted-foreground">{details.join(' · ')}</p>
       </div>

@@ -1775,7 +1775,9 @@
     "replyLabel": "Antwort",
     "voice": {
       "title": "Sprachbeweis",
-      "listen": "Anhören"
+      "listen": "Anhören",
+      "tracks_one": "{{count}} Spur",
+      "tracks_other": "{{count}} Spuren"
     }
   },
   "audit": {
@@ -3219,7 +3221,10 @@
     "player": {
       "play": "Abspielen",
       "pause": "Pause",
-      "position": "Position"
+      "position": "Position",
+      "rate": "Wiedergabegeschwindigkeit",
+      "rateValue": "{{rate}}×",
+      "solo": "Nur {{name}} abspielen"
     },
     "access": {
       "title": "Zugriffe",
@@ -3245,7 +3250,9 @@
     "download": {
       "title": "Herunterladen",
       "clip": "Clipdatei",
-      "mix": "Gemischtes Audio (WAV)"
+      "mix": "Gemischtes Audio (WAV)",
+      "provenance": "Clip mit Herkunftsnachweis (ZIP)",
+      "track": "Spur: {{name}}"
     },
     "preserve": {
       "title": "Clip aufbewahren"
@@ -3270,7 +3277,8 @@
       "purge": "Sprachdaten löschen",
       "exempt": "Von der Sprachaufzeichnung ausnehmen",
       "unexempt": "Ausnahme beenden",
-      "purged": "Gelöscht: {{deleted}}. Neu geschrieben: {{rewritten}}. Aufbewahrt: {{preserved}}."
+      "purged": "Gelöscht: {{deleted}}. Neu geschrieben: {{rewritten}}. Aufbewahrt: {{preserved}}.",
+      "purgedPartly": "Gelöscht: {{deleted}}. Neu geschrieben: {{rewritten}}. Aufbewahrt: {{preserved}}. Fehlgeschlagen: {{failed}}."
     }
   },
   "privacy": {
@@ -3280,7 +3288,8 @@
     "chat": {
       "title": "Chat",
       "retention_one": "Chat- und Befehlsprotokolle werden {{count}} Tag aufbewahrt.",
-      "retention_other": "Chat- und Befehlsprotokolle werden {{count}} Tage aufbewahrt."
+      "retention_other": "Chat- und Befehlsprotokolle werden {{count}} Tage aufbewahrt.",
+      "analysis": "Gemeldeter Chat wird zur Analyse an {{provider}} gesendet."
     },
     "voice": {
       "title": "Sprachchat",

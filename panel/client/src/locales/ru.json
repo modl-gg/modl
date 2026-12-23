@@ -1789,7 +1789,11 @@
     "replyLabel": "Ответ",
     "voice": {
       "title": "Голосовое доказательство",
-      "listen": "Прослушать"
+      "listen": "Прослушать",
+      "tracks_one": "{{count}} дорожка",
+      "tracks_other": "{{count}} дорожки",
+      "tracks_few": "{{count}} дорожки",
+      "tracks_many": "{{count}} дорожек"
     }
   },
   "audit": {
@@ -3367,7 +3371,10 @@
     "player": {
       "play": "Воспроизвести",
       "pause": "Пауза",
-      "position": "Позиция"
+      "position": "Позиция",
+      "rate": "Скорость воспроизведения",
+      "rateValue": "{{rate}}×",
+      "solo": "Воспроизвести только {{name}}"
     },
     "access": {
       "title": "Доступ",
@@ -3393,7 +3400,9 @@
     "download": {
       "title": "Скачать",
       "clip": "Файл клипа",
-      "mix": "Сведённый звук (WAV)"
+      "mix": "Сведённый звук (WAV)",
+      "provenance": "Клип с данными о происхождении (ZIP)",
+      "track": "Дорожка: {{name}}"
     },
     "preserve": {
       "title": "Сохранить клип"
@@ -3418,7 +3427,8 @@
       "purge": "Удалить голосовые данные",
       "exempt": "Исключить из записи голоса",
       "unexempt": "Отменить исключение",
-      "purged": "Удалено: {{deleted}}. Перезаписано: {{rewritten}}. Сохранено: {{preserved}}."
+      "purged": "Удалено: {{deleted}}. Перезаписано: {{rewritten}}. Сохранено: {{preserved}}.",
+      "purgedPartly": "Удалено: {{deleted}}. Перезаписано: {{rewritten}}. Сохранено: {{preserved}}. Не удалось: {{failed}}."
     }
   },
   "privacy": {
@@ -3430,7 +3440,8 @@
       "retention_one": "Журналы чата и команд хранятся {{count}} день.",
       "retention_few": "Журналы чата и команд хранятся {{count}} дня.",
       "retention_many": "Журналы чата и команд хранятся {{count}} дней.",
-      "retention_other": "Журналы чата и команд хранятся {{count}} дня."
+      "retention_other": "Журналы чата и команд хранятся {{count}} дня.",
+      "analysis": "Чат из жалоб отправляется в {{provider}} для анализа."
     },
     "voice": {
       "title": "Голосовой чат",

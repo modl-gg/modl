@@ -37,6 +37,9 @@ export default function ModerationProcessingPage() {
             <section className="space-y-3">
               <h2 className="text-base font-semibold">{t('privacy.chat.title')}</h2>
               <p>{t('privacy.chat.retention', { count: processing.data.chatLogDays })}</p>
+              {processing.data.chatAnalysisProvider !== null && (
+                <p>{t('privacy.chat.analysis', { provider: processing.data.chatAnalysisProvider })}</p>
+              )}
             </section>
             <section className="space-y-3">
               <h2 className="text-base font-semibold">{t('privacy.voice.title')}</h2>

@@ -14,6 +14,7 @@ function SharedPlayer({ clip }: { readonly clip: SharedVoiceClip }) {
   const { t } = useTranslation();
   const file = useSharedVoiceClipArchive(clip.fileUrl);
   const parsed = useMemo(() => parseArchive(file.data), [file.data]);
+  const speakerNames = useMemo(() => new Map([[0, clip.targetName]]), [clip.targetName]);
   if (file.isPending) return <ArchiveSpinner />;
   if (file.isError) {
     return (
@@ -24,7 +25,7 @@ function SharedPlayer({ clip }: { readonly clip: SharedVoiceClip }) {
     );
   }
   if (parsed === null || 'failed' in parsed) return <Notice variant="error">{t('voiceClip.failure.unreadable')}</Notice>;
-  return <VoiceClipPlayer archive={parsed.archive} durationMs={parsed.archive.manifest.durationMs} />;
+  return <VoiceClipPlayer archive={parsed.archive} durationMs={parsed.archive.manifest.durationMs} speakerNames={speakerNames} />;
 }
 
 export default function SharedVoicePage() {

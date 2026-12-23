@@ -11,6 +11,7 @@ export interface ModerationProcessing {
   readonly chatLogDays: number;
   readonly voiceContextIncluded: boolean;
   readonly transcriptionProvider: string | null;
+  readonly chatAnalysisProvider: string | null;
   readonly privacyContact: string;
 }
 
@@ -29,6 +30,7 @@ export function useModerationProcessing() {
         chatLogDays: facts.chatLogDays,
         voiceContextIncluded: facts.voiceContext === VoiceContextPolicy.TARGET_AND_CONVERSATION,
         transcriptionProvider: facts.transcriptionProvider ?? null,
+        chatAnalysisProvider: facts.chatReportAnalysis ? facts.aiProvider ?? null : null,
         privacyContact: facts.privacyContact,
       };
     },

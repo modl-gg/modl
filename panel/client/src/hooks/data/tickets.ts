@@ -411,6 +411,9 @@ export interface PanelTicketMedia {
   kind: MediaKindId;
   id: string;
   status: MediaStatusId;
+  targetName: string;
+  durationMs: number;
+  trackCount: number;
 }
 
 const MEDIA_KINDS: Readonly<Record<MediaKind, MediaKindId | null>> = {
@@ -422,7 +425,14 @@ const MEDIA_KINDS: Readonly<Record<MediaKind, MediaKindId | null>> = {
 function mapTicketMedia(media: readonly TicketMedia[]): PanelTicketMedia[] {
   return media.flatMap((entry) => {
     const kind = MEDIA_KINDS[entry.kind];
-    return kind === null ? [] : [{ kind, id: entry.id, status: mediaStatusOf(entry.status) }];
+    return kind === null ? [] : [{
+      kind,
+      id: entry.id,
+      status: mediaStatusOf(entry.status),
+      targetName: entry.targetName,
+      durationMs: entry.durationMs,
+      trackCount: entry.trackCount,
+    }];
   });
 }
 

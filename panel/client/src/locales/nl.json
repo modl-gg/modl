@@ -1775,7 +1775,9 @@
     "replyLabel": "Antwoord",
     "voice": {
       "title": "Spraakbewijs",
-      "listen": "Luisteren"
+      "listen": "Luisteren",
+      "tracks_one": "{{count}} spoor",
+      "tracks_other": "{{count}} sporen"
     }
   },
   "audit": {
@@ -3219,7 +3221,10 @@
     "player": {
       "play": "Afspelen",
       "pause": "Pauzeren",
-      "position": "Positie"
+      "position": "Positie",
+      "rate": "Afspeelsnelheid",
+      "rateValue": "{{rate}}×",
+      "solo": "Alleen {{name}} afspelen"
     },
     "access": {
       "title": "Toegang",
@@ -3245,7 +3250,9 @@
     "download": {
       "title": "Downloaden",
       "clip": "Clipbestand",
-      "mix": "Gemixte audio (WAV)"
+      "mix": "Gemixte audio (WAV)",
+      "provenance": "Clip met herkomst (ZIP)",
+      "track": "Spoor: {{name}}"
     },
     "preserve": {
       "title": "Clip bewaren"
@@ -3270,7 +3277,8 @@
       "purge": "Spraakgegevens verwijderen",
       "exempt": "Uitzonderen van spraakopname",
       "unexempt": "Uitzondering beëindigen",
-      "purged": "Verwijderd: {{deleted}}. Herschreven: {{rewritten}}. Bewaard: {{preserved}}."
+      "purged": "Verwijderd: {{deleted}}. Herschreven: {{rewritten}}. Bewaard: {{preserved}}.",
+      "purgedPartly": "Verwijderd: {{deleted}}. Herschreven: {{rewritten}}. Bewaard: {{preserved}}. Mislukt: {{failed}}."
     }
   },
   "privacy": {
@@ -3280,7 +3288,8 @@
     "chat": {
       "title": "Chat",
       "retention_one": "Chat- en commandologs worden {{count}} dag bewaard.",
-      "retention_other": "Chat- en commandologs worden {{count}} dagen bewaard."
+      "retention_other": "Chat- en commandologs worden {{count}} dagen bewaard.",
+      "analysis": "Gemelde chat wordt ter analyse naar {{provider}} gestuurd."
     },
     "voice": {
       "title": "Spraakchat",
