@@ -180,8 +180,18 @@ class GeneralSettingsServiceTest {
     }
 
     @Test
-    void aNameAtTheLimitIsStoredWhole() {
-        String name = "🎮".repeat(ServerNames.MAX_LENGTH);
+    void aNameIsMeasuredBeforeItIsTrimmedLikeTheRequestRule() {
+        String name = " " + "🎮".repeat(ServerNames.MAX_LENGTH) + " ";
+
+        assertThatThrownBy(() -> patch(service, GeneralSettings.builder().serverDisplayName(name).build()))
+            .isInstanceOfSatisfying(ValidationException.class,
+                refusal -> assertThat(refusal.getMachineCode()).isEqualTo("INVALID_ARGUMENT"));
+        assertNothingSaved();
+    }
+
+    @Test
+    void aNameAtTheLimitIsStoredTrimmed() {
+        String name = "🎮".repeat(ServerNames.MAX_LENGTH - 2);
 
         patch(service, GeneralSettings.builder().serverDisplayName(" " + name + " ").build());
 

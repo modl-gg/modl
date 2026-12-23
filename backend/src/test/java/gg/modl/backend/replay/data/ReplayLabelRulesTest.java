@@ -55,6 +55,12 @@ class ReplayLabelRulesTest {
     }
 
     @Test
+    void aBlankPlayerIdIsRefused() throws ValidationException {
+        assertThat(valid(request(label("legit").toBuilder().setUuid(" ").build()))).isFalse();
+        assertThat(valid(request(label("legit").toBuilder().setUuid("").build()))).isFalse();
+    }
+
+    @Test
     void anInvertedTimeRangeIsRefused() throws ValidationException {
         assertThat(valid(request(cheatingLabel("aim", range(10_000L, 5_000L))))).isFalse();
     }

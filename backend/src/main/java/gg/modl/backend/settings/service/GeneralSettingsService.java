@@ -154,11 +154,11 @@ public class GeneralSettingsService {
         if (requested == null) {
             return Optional.empty();
         }
-        String name = ServerNames.trimmed(requested).orElseThrow(() -> new ValidationException(BLANK_SERVER_NAME_MESSAGE));
-        if (!ServerNames.fits(name)) {
+        if (!ServerNames.fits(requested)) {
             throw new ValidationException("The server name can be at most " + ServerNames.MAX_LENGTH + " characters",
                 INVALID_ARGUMENT_CODE);
         }
+        String name = ServerNames.trimmed(requested).orElseThrow(() -> new ValidationException(BLANK_SERVER_NAME_MESSAGE));
         if (name.equals(server.getServerName())) {
             return Optional.empty();
         }
