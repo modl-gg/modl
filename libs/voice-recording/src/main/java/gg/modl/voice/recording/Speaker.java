@@ -15,6 +15,7 @@ final class Speaker {
     private volatile BufferRank rank = BufferRank.EVERYONE;
     private volatile long departedAtMs = NOT_DEPARTED;
     private volatile long lastPacketMs;
+    private volatile long backOffUntilMs = Long.MIN_VALUE;
     private volatile @Nullable SpeakerRing ring;
 
     Speaker(UUID uuid, String name, EvidenceShare share) {
@@ -65,6 +66,14 @@ final class Speaker {
 
     void spoke(long nowMs) {
         lastPacketMs = nowMs;
+    }
+
+    boolean backingOff(long nowMs) {
+        return nowMs < backOffUntilMs;
+    }
+
+    void backOff(long untilMs) {
+        backOffUntilMs = untilMs;
     }
 
     AudienceLog audience() {

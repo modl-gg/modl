@@ -6,6 +6,7 @@ import gg.modl.proto.modl.v1.VoiceTrack;
 import gg.modl.proto.modl.v1.VoiceTrackRole;
 import gg.modl.voice.format.ScannedVoiceClip;
 import gg.modl.voice.format.VoiceClipScan;
+import gg.modl.voice.format.VoiceLimits;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -299,9 +300,149 @@ class VoiceRecorderTest {
         VoiceClipManifest manifest = recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 4_000, 10).build()).get().getClip().getManifest();
 
         assertEquals(2, manifest.getTracksCount());
-        assertEquals(1, manifest.getTracks(0).getChannels());
-        assertEquals(2, manifest.getTracks(1).getChannels());
-        assertEquals(VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, manifest.getTracks(1).getRole());
+        VoiceTrack mono = manifest.getTracks(0);
+        VoiceTrack stereo = manifest.getTracks(1);
+        assertEquals(1, mono.getChannels());
+        assertEquals(2, stereo.getChannels());
+        assertEquals(VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, stereo.getRole());
+        assertEquals(1, mono.getSpansCount());
+        assertEquals(6_000, mono.getSpans(0).getStartMs());
+        assertEquals(7_000, mono.getSpans(0).getEndMs());
+        assertEquals(1_000, mono.getSpeechMs());
+        assertEquals(1, stereo.getSpansCount());
+        assertEquals(8_000, stereo.getSpans(0).getStartMs());
+        assertEquals(9_000, stereo.getSpans(0).getEndMs());
+        assertEquals(1_000, stereo.getSpeechMs());
+    }
+
+    @Test
+    void audienceSamplesBelongToTheTrackThatSpokeAtTheirTime() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        recorder.noticed(BYSTANDER, "Bystander");
+        TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, TARGET, t, t + 1_000, BYSTANDER);
+        for (long at = t + 2_000; at < t + 3_000; at += 20) {
+            byte[] packet = TestVoice.packet((int) at, 60);
+            packet[0] = (byte) 0xFC;
+            recorder.onPacket(TARGET, packet, 0, packet.length, VoicePacketFlags.STEREO, at);
+        }
+        TestVoice.sample(recorder, TARGET, t + 2_000, t + 3_000, BYSTANDER);
+
+        VoiceClipManifest manifest = recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 4_000, 10).build()).get().getClip().getManifest();
+
+        assertEquals(2, manifest.getAudienceCount());
+        assertEquals(0, manifest.getAudience(0).getSpeakerIndex());
+        assertEquals(6_000, manifest.getAudience(0).getAtMs());
+        assertEquals(1, manifest.getAudience(1).getSpeakerIndex());
+        assertEquals(8_000, manifest.getAudience(1).getAtMs());
+    }
+
+    @Test
+    void aTargetWhosePacketsCannotBeDecryptedIsRefusedAsUnreadable() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        recorder.decryptor((data, offset, length) -> {
+            throw new IOException("rotated key");
+        });
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.ENCRYPTED);
+
+        VoiceCapture capture = recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 2_000, 10).build()).get(10, TimeUnit.SECONDS);
+
+        assertEquals(VoiceCapture.Refusal.UNREADABLE, capture.getRefusal());
+        assertEquals(0, recorder.share().reservedBytes());
+    }
+
+    @Test
+    void onlyTheDecryptedPacketsOfAPartlyReadableTargetCountAsSpeech() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        long readableUntil = t + 500;
+        recorder.decryptor((data, offset, length) -> {
+            if (data[offset + 1] == 0) throw new IOException("rotated key");
+            byte[] plain = new byte[length];
+            System.arraycopy(data, offset, plain, 0, length);
+            return plain;
+        });
+        recorder.noticed(TARGET, "Target");
+        for (long at = t; at < t + 1_000; at += 20) {
+            byte[] packet = TestVoice.packet((int) at, 60);
+            packet[1] = (byte) (at < readableUntil ? 1 : 0);
+            recorder.onPacket(TARGET, packet, 0, packet.length, VoicePacketFlags.ENCRYPTED, at);
+        }
+
+        VoiceClipManifest manifest = recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 2_000, 10).build()).get().getClip().getManifest();
+
+        VoiceTrack target = manifest.getTracks(0);
+        assertEquals(25, target.getPacketCount());
+        assertEquals(500, target.getSpeechMs());
+        assertEquals(1, target.getSpansCount());
+        assertEquals(8_000, target.getSpans(0).getStartMs());
+        assertEquals(8_500, target.getSpans(0).getEndMs());
+    }
+
+    @Test
+    void aReporterFarDownACrowdedListenerListStillHeardTheTarget() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        UUID[] crowd = new UUID[100];
+        for (int i = 0; i < crowd.length; i++) crowd[i] = i == 70 ? REPORTER : TestVoice.uuid(1_000 + i);
+        TestVoice.speak(recorder, TARGET, t, t + 2_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, TARGET, t, t + 2_000, crowd);
+
+        assertTrue(recorder.offersCapture(REPORTER, TARGET, t + 3_000));
+        VoiceCapture capture = recorder.capture(TestVoice.spec(TARGET, CaptureView.REPORTER, t + 3_000, 10).reporter(REPORTER).build()).get(10, TimeUnit.SECONDS);
+        CapturedVoiceClip clip = capture.getClip();
+        assertNotNull(clip, String.valueOf(capture.getRefusal()));
+        assertEquals(VoiceLimits.MAX_LISTENERS_PER_SAMPLE, clip.getManifest().getAudience(0).getOutsideListeners());
+    }
+
+    @Test
+    void anAudienceSampleKeepsItsTrueListenerCountPastTheStoredListeners() {
+        EvidenceShare share = TestVoice.share(TestVoice.MIB);
+        AudienceLog log = new AudienceLog(share);
+        UUID[] crowd = new UUID[AudienceLog.MAX_STORED_LISTENERS + 88];
+        for (int i = 0; i < crowd.length; i++) crowd[i] = TestVoice.uuid(2_000 + i);
+
+        log.add(TestVoice.START_MS, crowd, crowd.length, VoiceRecorder.NO_GROUP);
+
+        AudienceSample sample = log.between(TestVoice.START_MS, TestVoice.START_MS + 1).get(0);
+        assertEquals(crowd.length, sample.listenerCount());
+        assertTrue(sample.heardBy(crowd[0]));
+        assertFalse(sample.heardBy(crowd[crowd.length - 1]));
+        assertEquals(AudienceSample.OVERHEAD_BYTES + AudienceSample.BYTES_PER_LISTENER * AudienceLog.MAX_STORED_LISTENERS, share.liveBytes());
+    }
+
+    @Test
+    void aRefusedSpeakerTriesAdmissionAtMostOncePerBackoffInterval() {
+        EvidenceShare share = TestVoice.share(2L * Slab.BYTES);
+        recorder = TestVoice.recorder(TestVoice.evidence(60), share, directory, clock);
+        long t = TestVoice.START_MS;
+        List<UUID> staff = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            UUID uuid = TestVoice.uuid(40 + i);
+            recorder.noticed(uuid, TestVoice.name(uuid));
+            recorder.rank(uuid, BufferRank.STAFF);
+            TestVoice.speak(recorder, uuid, t, t + 20, VoicePacketFlags.NONE);
+            staff.add(uuid);
+        }
+        List<UUID> crowd = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            UUID uuid = TestVoice.uuid(50 + i);
+            recorder.noticed(uuid, TestVoice.name(uuid));
+            crowd.add(uuid);
+        }
+
+        for (UUID uuid : crowd) TestVoice.speak(recorder, uuid, t + 100, t + 100 + VoiceRecorder.ADMISSION_BACKOFF_MS, VoicePacketFlags.NONE);
+        assertEquals(crowd.size(), recorder.refusedAdmissions());
+        for (UUID uuid : crowd) TestVoice.speak(recorder, uuid, t + 100 + VoiceRecorder.ADMISSION_BACKOFF_MS, t + 100 + 2 * VoiceRecorder.ADMISSION_BACKOFF_MS, VoicePacketFlags.NONE);
+
+        assertEquals(2L * crowd.size(), recorder.refusedAdmissions());
+        assertEquals(staff.size(), recorder.bufferedSpeakers());
+        for (UUID uuid : crowd) assertNull(recorder.speaker(uuid).ring());
     }
 
     @Test

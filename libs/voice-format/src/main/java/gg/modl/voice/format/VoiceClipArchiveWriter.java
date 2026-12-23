@@ -23,14 +23,4 @@ public final class VoiceClipArchiveWriter {
         out.write(archive);
         return archive.length;
     }
-
-    public static long size(VoiceClipManifest manifest, List<byte[]> tracks) {
-        long size = StoredZip.END_BYTES + entryOverhead(VoiceClipFormat.MANIFEST_ENTRY) + manifest.getSerializedSize();
-        for (int i = 0; i < tracks.size(); i++) size += entryOverhead(VoiceClipFormat.trackEntry(i)) + tracks.get(i).length;
-        return size;
-    }
-
-    private static long entryOverhead(String name) {
-        return StoredZip.LOCAL_HEADER_BYTES + StoredZip.CENTRAL_HEADER_BYTES + 2L * name.length();
-    }
 }

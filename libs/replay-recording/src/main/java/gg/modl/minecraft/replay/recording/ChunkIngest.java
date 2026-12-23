@@ -91,7 +91,7 @@ final class ChunkIngest {
 
     private void submit(Recording recording, int bytes, Task task) {
         pendingBytes.addAndGet(bytes);
-        budget.reserve(bytes);
+        budget.charge(bytes);
         try {
             recording.serial().execute(() -> {
                 try {
@@ -109,7 +109,7 @@ final class ChunkIngest {
 
     private void settle(int bytes) {
         pendingBytes.addAndGet(-bytes);
-        budget.release(bytes);
+        budget.free(bytes);
     }
 
     private boolean isPartial(int kind, byte[] raw) {

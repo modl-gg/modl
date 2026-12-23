@@ -8,11 +8,13 @@ final class AudienceSample {
 
     private final long atMs;
     private final long[] listeners;
+    private final int listenerCount;
     private final long groupHash;
 
-    AudienceSample(long atMs, UUID[] listeners, int count, long groupHash) {
+    AudienceSample(long atMs, UUID[] listeners, int stored, int listenerCount, long groupHash) {
         this.atMs = atMs;
-        this.listeners = sortedDistinct(listeners, count);
+        this.listeners = sortedDistinct(listeners, stored);
+        this.listenerCount = Math.max(listenerCount, storedListeners());
         this.groupHash = groupHash;
     }
 
@@ -21,18 +23,18 @@ final class AudienceSample {
     }
 
     int listenerCount() {
-        return listeners.length / 2;
+        return listenerCount;
     }
 
     long bytes() {
-        return OVERHEAD_BYTES + BYTES_PER_LISTENER * listenerCount();
+        return OVERHEAD_BYTES + BYTES_PER_LISTENER * storedListeners();
     }
 
     boolean heardBy(UUID listener) {
         long most = listener.getMostSignificantBits();
         long least = listener.getLeastSignificantBits();
         int low = 0;
-        int high = listenerCount() - 1;
+        int high = storedListeners() - 1;
         while (low <= high) {
             int middle = (low + high) >>> 1;
             int order = compare(listeners[2 * middle], listeners[2 * middle + 1], most, least);
@@ -49,6 +51,10 @@ final class AudienceSample {
 
     boolean grouped() {
         return groupHash != VoiceRecorder.NO_GROUP;
+    }
+
+    private int storedListeners() {
+        return listeners.length / 2;
     }
 
     private static long[] sortedDistinct(UUID[] listeners, int count) {

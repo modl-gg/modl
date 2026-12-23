@@ -44,6 +44,7 @@ public final class VoiceRecorder implements AutoCloseable {
     static final long COMPOSE_WORKING_BYTES = 1024L * 1024;
     private static final int MAX_IDLE_SLABS = 16;
     private static final long MAINTENANCE_PERIOD_MS = 1_000L;
+    static final long ADMISSION_BACKOFF_MS = 1_000L;
     private static final long SHUTDOWN_DEADLINE_MS = 5_000L;
 
     private final EvidenceShare share;
@@ -114,13 +115,15 @@ public final class VoiceRecorder implements AutoCloseable {
     }
 
     public void noticed(UUID speaker, String name) {
-        Speaker existing = speakers.get(speaker);
-        if (existing != null) {
-            existing.name(name);
-            existing.rejoin();
-            return;
+        synchronized (admission) {
+            Speaker existing = speakers.get(speaker);
+            if (existing != null) {
+                existing.name(name);
+                existing.rejoin();
+                return;
+            }
+            speakers.put(speaker, new Speaker(speaker, name, share));
         }
-        speakers.putIfAbsent(speaker, new Speaker(speaker, name, share));
     }
 
     public void departed(UUID speaker, long nowMs) {
@@ -161,11 +164,15 @@ public final class VoiceRecorder implements AutoCloseable {
         if (length <= 0 || length > VoiceLimits.MAX_PLASMO_PACKET_BYTES) return;
         SpeakerRing ring = speaker.ring();
         if (ring == null) {
-            ring = admit(speaker);
+            if (speaker.backingOff(nowMs)) return;
+            ring = admit(speaker, nowMs);
             if (ring == null) return;
         }
         SpeakerRing.Append appended = ring.append(nowMs, flags, data, offset, length);
-        if (appended == SpeakerRing.Append.NO_ROOM && shedBelow(speaker)) appended = ring.append(nowMs, flags, data, offset, length);
+        if (appended == SpeakerRing.Append.NO_ROOM && !speaker.backingOff(nowMs)) {
+            if (shedBelow(speaker)) appended = ring.append(nowMs, flags, data, offset, length);
+            else speaker.backOff(nowMs + ADMISSION_BACKOFF_MS);
+        }
         if (appended == SpeakerRing.Append.APPENDED) speaker.spoke(nowMs);
     }
 
@@ -226,9 +233,9 @@ public final class VoiceRecorder implements AutoCloseable {
         long cutoff = nowMs - windowMs;
         List<Speaker> all = new ArrayList<>(speakers.values());
         for (Speaker speaker : all) {
-            if (speaker.departed() && nowMs - speaker.departedAtMs() > windowMs) {
+            if (expired(speaker, nowMs, windowMs)) {
                 synchronized (admission) {
-                    if (speakers.remove(speaker.uuid(), speaker)) shed(speaker);
+                    if (expired(speaker, nowMs, windowMs) && speakers.remove(speaker.uuid(), speaker)) shed(speaker);
                 }
                 continue;
             }
@@ -300,6 +307,10 @@ public final class VoiceRecorder implements AutoCloseable {
         pool.trim();
     }
 
+    private static boolean expired(Speaker speaker, long nowMs, long windowMs) {
+        return speaker.departed() && nowMs - speaker.departedAtMs() > windowMs;
+    }
+
     boolean wanted(Speaker speaker) {
         return policy.buffers(speaker.rank()) || watched.contains(speaker.uuid());
     }
@@ -318,6 +329,10 @@ public final class VoiceRecorder implements AutoCloseable {
 
     Logger logger() {
         return logger;
+    }
+
+    EvidenceShare share() {
+        return share;
     }
 
     private List<Speaker> candidates(CaptureSpec spec, Speaker target, long fromMs, long toMs) {
@@ -361,8 +376,9 @@ public final class VoiceRecorder implements AutoCloseable {
         Path file = output.directory().resolve(clipId + VoiceClipFormat.FILE_EXTENSION);
         Path partial = output.directory().resolve(clipId + VoiceClipFormat.FILE_EXTENSION + PARTIAL_EXTENSION);
         try {
-            ClipPlan plan = composer.plan(spec, selection, decryptor);
-            if (plan == null) return VoiceCapture.refused(VoiceCapture.Refusal.TOO_LARGE);
+            PlanOutcome outcome = composer.plan(spec, selection, decryptor);
+            ClipPlan plan = outcome.plan();
+            if (plan == null) return VoiceCapture.refused(outcome.refusal());
             long working = plan.archiveBytes() + COMPOSE_WORKING_BYTES;
             if (!reserveForCompose(working, material.speakers())) return VoiceCapture.refused(VoiceCapture.Refusal.MEMORY_BUDGET);
             try {
@@ -374,7 +390,7 @@ public final class VoiceRecorder implements AutoCloseable {
                 Files.move(partial, file, StandardCopyOption.ATOMIC_MOVE);
                 return VoiceCapture.written(new CapturedVoiceClip(clipId, file, archive.length, sha256(archive), plan.manifest()));
             } finally {
-                share.releaseSnapshot(working);
+                share.releaseReservation(working);
             }
         } catch (VoiceFormatException e) {
             logger.warning("[voice] The voice clip of " + spec.getTarget() + " would not pass the upload check: " + e.getMessage());
@@ -408,13 +424,14 @@ public final class VoiceRecorder implements AutoCloseable {
         if (!result.complete(capture) && written != null) discard(written.getFile());
     }
 
-    private @Nullable SpeakerRing admit(Speaker speaker) {
+    private @Nullable SpeakerRing admit(Speaker speaker, long nowMs) {
         synchronized (admission) {
             SpeakerRing existing = speaker.ring();
             if (existing != null) return existing;
             if (closed || speaker.departed() || speakers.get(speaker.uuid()) != speaker) return null;
             if (!share.admits(rings + 1, Slab.BYTES) && !makeRoomFor(speaker)) {
                 refusedAdmissions++;
+                speaker.backOff(nowMs + ADMISSION_BACKOFF_MS);
                 return null;
             }
             SpeakerRing ring = new SpeakerRing(pool, policy.windowMs());

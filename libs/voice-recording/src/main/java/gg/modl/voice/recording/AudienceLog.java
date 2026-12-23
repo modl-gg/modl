@@ -10,7 +10,7 @@ import java.util.UUID;
 
 final class AudienceLog {
     static final int MAX_SAMPLES = 1_024;
-    static final int MAX_LISTENERS = 64;
+    static final int MAX_STORED_LISTENERS = 512;
 
     private final EvidenceShare share;
     private final ArrayDeque<AudienceSample> samples = new ArrayDeque<>();
@@ -22,12 +22,12 @@ final class AudienceLog {
 
     synchronized void add(long nowMs, UUID[] listeners, int count, long groupHash) {
         if (samples.size() == MAX_SAMPLES) drop(samples.pollFirst());
-        keep(new AudienceSample(nowMs, listeners, bounded(listeners, count), groupHash));
+        keep(new AudienceSample(nowMs, listeners, stored(listeners, count), present(listeners, count), groupHash));
     }
 
     synchronized void latestOnly(long nowMs, UUID[] listeners, int count, long groupHash) {
         clear();
-        keep(new AudienceSample(nowMs, listeners, bounded(listeners, count), groupHash));
+        keep(new AudienceSample(nowMs, listeners, stored(listeners, count), present(listeners, count), groupHash));
     }
 
     synchronized void evict(long cutoffMs) {
@@ -42,7 +42,7 @@ final class AudienceLog {
 
     synchronized void clear() {
         samples.clear();
-        share.release(chargedBytes);
+        share.free(chargedBytes);
         chargedBytes = 0;
     }
 
@@ -74,16 +74,20 @@ final class AudienceLog {
     private void keep(AudienceSample sample) {
         samples.addLast(sample);
         chargedBytes += sample.bytes();
-        share.reserve(sample.bytes());
+        share.charge(sample.bytes());
     }
 
     private void drop(@Nullable AudienceSample sample) {
         if (sample == null) return;
         chargedBytes -= sample.bytes();
-        share.release(sample.bytes());
+        share.free(sample.bytes());
     }
 
-    private static int bounded(UUID[] listeners, int count) {
-        return Math.max(0, Math.min(Math.min(count, listeners.length), MAX_LISTENERS));
+    private static int present(UUID[] listeners, int count) {
+        return Math.max(0, Math.min(count, listeners.length));
+    }
+
+    private static int stored(UUID[] listeners, int count) {
+        return Math.min(present(listeners, count), MAX_STORED_LISTENERS);
     }
 }

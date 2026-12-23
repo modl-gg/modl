@@ -45,15 +45,15 @@ public final class EvidenceShare {
         return limitBytes < requestedBytes;
     }
 
-    public void reserve(long bytes) {
+    public void charge(long bytes) {
         liveBytes.addAndGet(bytes);
     }
 
-    public void release(long bytes) {
+    public void free(long bytes) {
         liveBytes.addAndGet(-bytes);
     }
 
-    public boolean reserveSnapshot(long bytes) {
+    public boolean reserve(long bytes) {
         while (true) {
             long reserved = reservedBytes.get();
             if (reserved + bytes > limitBytes) return false;
@@ -74,7 +74,7 @@ public final class EvidenceShare {
         reservedBytes.addAndGet(bytes);
     }
 
-    public void releaseSnapshot(long bytes) {
+    public void releaseReservation(long bytes) {
         reservedBytes.addAndGet(-bytes);
     }
 

@@ -12,7 +12,7 @@ public final class SpeakerIds {
         for (int i = 0; i < UUID_LENGTH; i++) {
             char c = value.charAt(i);
             boolean dash = i == 8 || i == 13 || i == 18 || i == 23;
-            if (dash ? c != '-' : !hex(c)) return false;
+            if (dash ? c != '-' : !lowerHex(c)) return false;
         }
         return true;
     }
@@ -31,8 +31,8 @@ public final class SpeakerIds {
         return true;
     }
 
-    private static boolean hex(char c) {
-        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+    private static boolean lowerHex(char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
     }
 
     private static boolean nameChar(char c) {

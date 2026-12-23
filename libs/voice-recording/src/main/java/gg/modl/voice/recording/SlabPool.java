@@ -22,7 +22,7 @@ final class SlabPool {
         Slab slab = idle.pollFirst();
         if (slab != null) return slab;
         if (share.usedBytes() + Slab.BYTES > share.limitBytes()) return null;
-        share.reserve(Slab.BYTES);
+        share.charge(Slab.BYTES);
         allocated++;
         return new Slab();
     }
@@ -76,7 +76,7 @@ final class SlabPool {
     }
 
     private void free() {
-        share.release(Slab.BYTES);
+        share.free(Slab.BYTES);
         allocated--;
     }
 }

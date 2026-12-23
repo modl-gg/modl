@@ -22,11 +22,11 @@ public final class MemoryLeases {
     }
 
     public void charge(long bytes) {
-        share.reserve(bytes);
+        share.charge(bytes);
     }
 
     public void free(long bytes) {
-        share.release(bytes);
+        share.free(bytes);
     }
 
     public void adjust(long delta) {
@@ -45,11 +45,11 @@ public final class MemoryLeases {
                 return;
             }
         }
-        share.release(bytes);
+        share.free(bytes);
     }
 
     public @Nullable Lease lease(Set<Object> pinned, long exclusiveBytes) {
-        if (!share.reserveSnapshot(exclusiveBytes)) return null;
+        if (!share.reserve(exclusiveBytes)) return null;
         Lease lease = new Lease(pinned, exclusiveBytes);
         synchronized (this) {
             leases.add(lease);
@@ -59,9 +59,9 @@ public final class MemoryLeases {
 
     public synchronized void release(Lease lease) {
         if (!leases.remove(lease)) return;
-        share.releaseSnapshot(lease.exclusiveBytes);
+        share.releaseReservation(lease.exclusiveBytes);
         for (Map.Entry<Object, Long> adopted : lease.adopted.entrySet()) {
-            if (!handOver(adopted.getKey(), adopted.getValue())) share.releaseSnapshot(adopted.getValue());
+            if (!handOver(adopted.getKey(), adopted.getValue())) share.releaseReservation(adopted.getValue());
         }
     }
 

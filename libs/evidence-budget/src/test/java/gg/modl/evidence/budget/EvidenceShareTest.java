@@ -16,14 +16,14 @@ class EvidenceShareTest {
     @Test
     void snapshotReservationsCountAgainstTheLimitUntilReleased() {
         EvidenceShare share = share(1000);
-        share.reserve(600);
+        share.charge(600);
 
-        assertTrue(share.reserveSnapshot(500));
+        assertTrue(share.reserve(500));
         assertTrue(share.exceeded());
         assertEquals(1100, share.usedBytes());
-        assertFalse(share.reserveSnapshot(501));
+        assertFalse(share.reserve(501));
 
-        share.releaseSnapshot(500);
+        share.releaseReservation(500);
         assertFalse(share.exceeded());
         assertEquals(600, share.usedBytes());
     }
@@ -31,7 +31,7 @@ class EvidenceShareTest {
     @Test
     void aReservationWithinTheLimitCountsTheLiveBytesToo() {
         EvidenceShare share = share(1000);
-        share.reserve(600);
+        share.charge(600);
 
         assertFalse(share.reserveWithinLimit(401));
         assertTrue(share.reserveWithinLimit(400));
@@ -44,7 +44,7 @@ class EvidenceShareTest {
     void aSnapshotLargerThanTheWholeShareIsRefused() {
         EvidenceShare share = share(1000);
 
-        assertFalse(share.reserveSnapshot(1001));
+        assertFalse(share.reserve(1001));
         assertEquals(0, share.reservedBytes());
     }
 
@@ -54,7 +54,7 @@ class EvidenceShareTest {
 
         assertTrue(share.admits(3, MIN_HOLDER_BYTES));
         assertFalse(share.admits(4, MIN_HOLDER_BYTES));
-        assertTrue(share.reserveSnapshot(MIN_HOLDER_BYTES));
+        assertTrue(share.reserve(MIN_HOLDER_BYTES));
         assertFalse(share.admits(3, MIN_HOLDER_BYTES));
         assertTrue(share.admits(2, MIN_HOLDER_BYTES));
     }
@@ -62,18 +62,18 @@ class EvidenceShareTest {
     @Test
     void everyHolderKeepsTheSameFractionOfItsBytes() {
         EvidenceShare share = share(1000);
-        share.reserve(2000);
+        share.charge(2000);
 
         assertEquals(0.45, share.keepFraction(), 1e-9);
 
-        share.release(1500);
+        share.free(1500);
         assertEquals(1.0, share.keepFraction(), 1e-9);
     }
 
     @Test
     void theKeepFractionOfAnUnboundedShareDoesNotOverflow() {
         EvidenceShare share = share(Long.MAX_VALUE);
-        share.reserve(1L << 40);
+        share.charge(1L << 40);
 
         assertEquals(1.0, share.keepFraction(), 1e-9);
     }

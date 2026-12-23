@@ -66,9 +66,9 @@ final class TrackBuilder implements RecordVisitor {
             sourceOffset = 0;
             sourceLength = source.length;
         }
-        int channelCount = ChannelRecords.channelsOf(flags);
+        int channelCount = VoicePacketFlags.channels(flags);
         try {
-            channel(channelCount).packet(arrivalMs, source, sourceOffset, sourceLength);
+            channel(channelCount).packet(arrivalMs, flags & ~VoicePacketFlags.ENCRYPTED, source, sourceOffset, sourceLength);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -97,13 +97,15 @@ final class TrackBuilder implements RecordVisitor {
             OggOpusTrackWriter.TrackTiming timing = writer.finish();
             long first = channel.firstMs < 0 ? fromMs : channel.firstMs;
             long last = channel.lastMs < 0 ? fromMs : Math.min(channel.lastMs, toMs);
-            tracks.add(new ComposedTrack(selected, channel.count, timing.packets(), first, last));
+            tracks.add(new ComposedTrack(selected, channel.count, timing.packets(), first, last,
+                    Intervals.intersect(channel.speech.spans(), selected.included())));
         }
         return tracks;
     }
 
     private final class Channel {
         private final int count;
+        private final SpeechSpans speech = new SpeechSpans();
         private @Nullable OggOpusTrackWriter writer;
         private long firstMs = -1;
         private long lastMs = -1;
@@ -112,9 +114,10 @@ final class TrackBuilder implements RecordVisitor {
             this.count = count;
         }
 
-        private void packet(long arrivalMs, byte[] data, int offset, int length) throws IOException {
+        private void packet(long arrivalMs, int flags, byte[] data, int offset, int length) throws IOException {
             OggOpusTrackWriter current = writer;
             if (current == null || !current.packet(arrivalMs - fromMs, data, offset, length)) return;
+            speech.record(arrivalMs, flags, data, offset, length);
             if (firstMs < 0) firstMs = arrivalMs;
             lastMs = arrivalMs;
         }

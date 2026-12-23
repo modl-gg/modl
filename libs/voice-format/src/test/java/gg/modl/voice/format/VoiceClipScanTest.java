@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -24,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 
 class VoiceClipScanTest {
+    private static final String LETTERED_TARGET = "abcdef00-0000-4000-8000-0000000000fe";
+
     private interface Crafted {
         byte[] bytes() throws IOException;
     }
@@ -38,7 +41,6 @@ class VoiceClipScanTest {
         assertEquals(clip.manifest, scanned.manifest());
         assertEquals(2, scanned.tracks().size());
         assertEquals(2_000, scanned.tracks().get(0).durationMs());
-        assertEquals(VoiceClipArchiveWriter.size(clip.manifest, clip.tracks), archive.length);
         assertEquals(archive.length, scanned.sizeBytes());
         for (int i = 0; i < clip.tracks.size(); i++) {
             ArchiveEntry entry = scanned.track(i);
@@ -268,6 +270,38 @@ class VoiceClipScanTest {
         VoiceFormatException refused = assertThrows(VoiceFormatException.class,
                 () -> VoiceClipScan.scan(clip.withManifest(swapped).withTrack(0, clip.tracks.get(1)).withTrack(1, clip.tracks.get(0)).archive()));
         assertEquals(VoiceRefusal.INVALID_MANIFEST, refused.refusal());
+    }
+
+    @Test
+    void aLowerCaseTargetUuidWithHexLettersPassesTheScan() throws IOException {
+        TestClips.Clip clip = TestClips.valid();
+
+        VoiceClipScan.scan(withTarget(clip, LETTERED_TARGET, LETTERED_TARGET).archive());
+    }
+
+    @Test
+    void anUpperCaseTargetUuidIsRefused() throws IOException {
+        TestClips.Clip clip = TestClips.valid();
+        String upper = LETTERED_TARGET.toUpperCase(Locale.ROOT);
+
+        VoiceFormatException refused = assertThrows(VoiceFormatException.class, () -> VoiceClipScan.scan(withTarget(clip, upper, upper).archive()));
+        assertEquals(VoiceRefusal.INVALID_MANIFEST, refused.refusal());
+    }
+
+    @Test
+    void aTargetTrackWhoseUuidDiffersOnlyInCaseIsRefused() throws IOException {
+        TestClips.Clip clip = TestClips.valid();
+
+        VoiceFormatException refused = assertThrows(VoiceFormatException.class,
+                () -> VoiceClipScan.scan(withTarget(clip, LETTERED_TARGET, LETTERED_TARGET.toUpperCase(Locale.ROOT)).archive()));
+        assertEquals(VoiceRefusal.INVALID_MANIFEST, refused.refusal());
+    }
+
+    private static TestClips.Clip withTarget(TestClips.Clip clip, String targetUuid, String trackUuid) {
+        return clip.withManifest(clip.manifest.toBuilder()
+                .setTargetUuid(targetUuid)
+                .setTracks(0, clip.manifest.getTracks(0).toBuilder().setSpeakerUuid(trackUuid))
+                .build());
     }
 
     private static byte[] largePacketTrack() throws IOException {

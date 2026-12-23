@@ -28,6 +28,7 @@ public class VoiceCapture {
         MEMORY_BUDGET("the voice memory budget has no room for another capture"),
         WRITER_BUSY("too many voice clips are being written"),
         TOO_LARGE("the clip would exceed the upload limits even without context speakers"),
+        UNREADABLE("none of the player's voice in the window could be read"),
         UNUPLOADABLE("the clip would not pass the upload check"),
         WRITE_FAILED("the clip file could not be written");
 

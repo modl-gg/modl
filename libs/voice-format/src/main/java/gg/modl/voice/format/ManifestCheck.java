@@ -53,7 +53,7 @@ final class ManifestCheck {
         if (!SpeakerIds.name(track.getSpeakerName())) throw new VoiceFormatException(VoiceRefusal.INVALID_SPEAKER_NAME);
         VoiceTrackRole role = track.getRole();
         if (role == VoiceTrackRole.VOICE_TRACK_ROLE_UNSPECIFIED || role == VoiceTrackRole.UNRECOGNIZED) throw invalid("role of track " + position);
-        boolean target = track.getSpeakerUuid().equalsIgnoreCase(manifest.getTargetUuid());
+        boolean target = track.getSpeakerUuid().equals(manifest.getTargetUuid());
         if ((role == VoiceTrackRole.VOICE_TRACK_ROLE_TARGET) != target) throw invalid("track " + position + " role does not match the target");
         if (position == 0 && role != VoiceTrackRole.VOICE_TRACK_ROLE_TARGET) throw invalid("the first track is not the target");
         long channels = unsigned(track.getChannels());

@@ -13,4 +13,8 @@ public final class VoicePacketFlags {
     static boolean has(int flags, int flag) {
         return (flags & flag) != 0;
     }
+
+    static int channels(int flags) {
+        return has(flags, STEREO) ? 2 : 1;
+    }
 }
