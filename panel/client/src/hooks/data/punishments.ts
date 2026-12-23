@@ -37,7 +37,6 @@ import {
   PanelPunishmentTypesResponseSchema,
 } from '@proto/modl/v1/settings_pb.ts';
 import type { QueryGate } from './query-gate';
-import { PUNISHMENT_SUMMARY_QUERY_ROOTS } from './audit-query-keys';
 import {
   PANEL_PUNISHMENTS_PATH,
   activePunishmentSearchQueryKey,
@@ -46,7 +45,7 @@ import {
 } from './punishment-query-keys';
 import { PANEL_TICKETS_QUERY_ROOT } from './ticket-query-keys';
 import { PANEL_PLAYERS_PATH, playerQueryKey, punishmentPreviewQueryKey } from './player-query-keys';
-import { invalidateQueryKeys } from './invalidating-mutation';
+import { invalidatePunishmentQueries, invalidatePunishmentSummaries } from './punishment-invalidation';
 import { toAddReplyRequest, type TicketReplyInput } from './tickets';
 
 const ACTIVE_PUNISHMENT_SEARCH_MIN_LENGTH = 2;
@@ -67,16 +66,6 @@ export type ActivePunishmentSearch =
 
 const INACTIVE_ACTIVE_PUNISHMENT_SEARCH: ActivePunishmentSearch = { state: 'inactive' };
 const PENDING_ACTIVE_PUNISHMENT_SEARCH: ActivePunishmentSearch = { state: 'pending' };
-
-function invalidatePunishmentSummaries(): void {
-  void invalidateQueryKeys(queryClient, PUNISHMENT_SUMMARY_QUERY_ROOTS);
-}
-
-function invalidatePunishmentQueries(playerUuid: string, punishmentId: string): void {
-  void queryClient.invalidateQueries({ queryKey: playerQueryKey(playerUuid) });
-  void queryClient.invalidateQueries({ queryKey: punishmentQueryKey(punishmentId) });
-  invalidatePunishmentSummaries();
-}
 
 export function usePunishmentPreview(uuid: string | undefined, typeOrdinal: number | undefined, offenseLevel?: OffenseLevel) {
   return useQuery({

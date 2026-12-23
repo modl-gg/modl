@@ -59,7 +59,7 @@ import {
   ticketListQueryKey,
 } from './ticket-query-keys';
 import { playerQueryKey } from './player-query-keys';
-import { punishmentQueryKey } from './punishment-query-keys';
+import { invalidatePunishmentQueries } from './punishment-invalidation';
 import type { QueryGate } from './query-gate';
 
 export function publicTicketQueryKey(id: string) {
@@ -927,10 +927,7 @@ export function useDismissTicketAiSuggestion() {
       ),
     onSuccess: async (_data, { ticketId, reportedPlayerUuid, punishmentId }) => {
       if (punishmentId !== undefined) {
-        void queryClient.invalidateQueries({ queryKey: punishmentQueryKey(punishmentId) });
-        if (reportedPlayerUuid) {
-          void queryClient.invalidateQueries({ queryKey: playerQueryKey(reportedPlayerUuid) });
-        }
+        invalidatePunishmentQueries(reportedPlayerUuid, punishmentId);
       }
       await queryClient.invalidateQueries({ queryKey: cachedTicketQueryKey(ticketId) });
     },

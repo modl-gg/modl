@@ -10,6 +10,7 @@ import {
   useDismissTicketAiSuggestion,
   type PanelTicketAiAnalysis,
   type PanelTicketAiQuote,
+  type PanelTicketChatLine,
 } from '@/hooks/data/tickets';
 import { useConfirmAutomatedPunishment, usePunishmentById } from '@/hooks/data/punishments';
 import { apiErrorCode, describeError } from '@/lib/http-error';
@@ -28,6 +29,7 @@ interface TicketAiAnalysisProps {
   ticketId: string;
   reportedPlayerUuid: string;
   analysis: PanelTicketAiAnalysis;
+  chatMessages: readonly PanelTicketChatLine[];
   isClosed: boolean;
   punishmentTypes: readonly PunishmentType[];
 }
@@ -52,16 +54,40 @@ function useSuggestionFailure() {
   };
 }
 
-function AiVerdict({ analysis }: { analysis: PanelTicketAiAnalysis }) {
+function QuotedText({ text, quoted }: { text: string; quoted: string }) {
+  const start = text.toLocaleLowerCase().indexOf(quoted.toLocaleLowerCase());
+  if (quoted === '' || start < 0) return <>{text}</>;
+  const end = start + quoted.length;
+  return (
+    <>
+      {text.slice(0, start)}
+      <span className="font-medium text-foreground">{text.slice(start, end)}</span>
+      {text.slice(end)}
+    </>
+  );
+}
+
+function ChatQuoteLine({ quote, line }: { quote: ChatQuote; line: PanelTicketChatLine | undefined }) {
+  return (
+    <blockquote className="border-l-2 pl-3 text-sm text-muted-foreground wrap-anywhere" data-testid="ai-quote">
+      {line === undefined ? quote.text : (
+        <>
+          {line.sender !== '' && <span className="font-semibold">{line.sender}: </span>}
+          <QuotedText text={line.text} quoted={quote.text} />
+        </>
+      )}
+    </blockquote>
+  );
+}
+
+function AiVerdict({ analysis, chatMessages }: { analysis: PanelTicketAiAnalysis; chatMessages: readonly PanelTicketChatLine[] }) {
   const { t } = useTranslation();
   const chatQuotes = analysis.quotes.filter(isChatQuote);
   return (
     <div className="space-y-2">
       <p className="text-sm">{analysis.analysis}</p>
       {chatQuotes.map((quote) => (
-        <blockquote key={quote.lineIndex} className="border-l-2 pl-3 text-sm text-muted-foreground" data-testid="ai-quote">
-          {quote.text}
-        </blockquote>
+        <ChatQuoteLine key={quote.lineIndex} quote={quote} line={chatMessages[quote.lineIndex]} />
       ))}
       {analysis.unverified && (
         <p className="text-sm text-amber-600 dark:text-amber-400" data-testid="ai-unverified">{t('ticket.ai.unverified')}</p>
@@ -70,7 +96,7 @@ function AiVerdict({ analysis }: { analysis: PanelTicketAiAnalysis }) {
   );
 }
 
-function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, punishmentTypes }: Omit<TicketAiAnalysisProps, 'isClosed'>) {
+function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, chatMessages, punishmentTypes }: Omit<TicketAiAnalysisProps, 'isClosed'>) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const describeFailure = useSuggestionFailure();
@@ -111,7 +137,7 @@ function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, punishmentTy
         <CardTitle>{t('ticket.ai.suggestionTitle')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <AiVerdict analysis={analysis} />
+        <AiVerdict analysis={analysis} chatMessages={chatMessages} />
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
           <div>
             <p className="text-sm font-medium">
@@ -141,10 +167,11 @@ interface AutomatedActionReviewProps {
   ticketId: string;
   reportedPlayerUuid: string;
   analysis: PanelTicketAiAnalysis;
+  chatMessages: readonly PanelTicketChatLine[];
   punishmentId: string;
 }
 
-function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, punishmentId }: AutomatedActionReviewProps) {
+function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, chatMessages, punishmentId }: AutomatedActionReviewProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const { hasPermission } = usePermissions();
@@ -152,8 +179,7 @@ function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, punishm
   const { data: punishment } = usePunishmentById(punishmentId);
   const confirmPunishment = useConfirmAutomatedPunishment();
   const dismissSuggestion = useDismissTicketAiSuggestion();
-  const awaitsConfirmation = punishment !== undefined && punishment !== null
-    && !punishment.automatedConfirmed && (punishment.active || punishment.unstarted);
+  const awaitsConfirmation = punishment?.awaitingConfirmation === true;
   const playerUuid = punishment?.playerUuid ?? reportedPlayerUuid;
   const busy = confirmPunishment.isPending || dismissSuggestion.isPending;
 
@@ -189,7 +215,7 @@ function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, punishm
         <CardTitle>{t('ticket.ai.appliedAutomatically')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <AiVerdict analysis={analysis} />
+        <AiVerdict analysis={analysis} chatMessages={chatMessages} />
         <div className="flex justify-end gap-2 border-t pt-3">
           <Button size="sm" variant="outline" disabled={busy || !hasPermission(PERMISSIONS.PUNISHMENT_MODIFY)} onClick={confirm}>
             {t('ticket.ai.confirm')}
@@ -203,7 +229,7 @@ function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, punishm
   );
 }
 
-export function TicketAiAnalysis({ ticketId, reportedPlayerUuid, analysis, isClosed, punishmentTypes }: TicketAiAnalysisProps) {
+export function TicketAiAnalysis({ ticketId, reportedPlayerUuid, analysis, chatMessages, isClosed, punishmentTypes }: TicketAiAnalysisProps) {
   const { t } = useTranslation();
   if (analysis.wasAppliedAutomatically && !analysis.dismissed && analysis.punishmentId !== undefined) {
     return (
@@ -211,6 +237,7 @@ export function TicketAiAnalysis({ ticketId, reportedPlayerUuid, analysis, isClo
         ticketId={ticketId}
         reportedPlayerUuid={reportedPlayerUuid}
         analysis={analysis}
+        chatMessages={chatMessages}
         punishmentId={analysis.punishmentId}
       />
     );
@@ -221,6 +248,12 @@ export function TicketAiAnalysis({ ticketId, reportedPlayerUuid, analysis, isClo
   }
   if (isClosed) return null;
   return (
-    <AiSuggestionCard ticketId={ticketId} reportedPlayerUuid={reportedPlayerUuid} analysis={analysis} punishmentTypes={punishmentTypes} />
+    <AiSuggestionCard
+      ticketId={ticketId}
+      reportedPlayerUuid={reportedPlayerUuid}
+      analysis={analysis}
+      chatMessages={chatMessages}
+      punishmentTypes={punishmentTypes}
+    />
   );
 }
