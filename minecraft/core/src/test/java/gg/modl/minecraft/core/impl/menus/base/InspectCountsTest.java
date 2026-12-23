@@ -156,7 +156,7 @@ class InspectCountsTest {
         }
         Account account = new Account("player-1", TARGET,
                 Collections.singletonList(new Account.Username("Target", null)), Collections.emptyList(),
-                Collections.emptyList(), newest, Collections.emptyList(), Collections.emptyMap());
+                Collections.emptyList(), newest, Collections.emptyMap());
         return new PlayerProfileResponse(account, 200, PUNISHMENTS, NOTES);
     }
 

@@ -141,7 +141,7 @@ class PlayerHeadItemBuilderTest {
         Instant firstJoin = Instant.parse("2023-04-01T12:00:00Z");
         Account account = new Account("player-1", targetUuid,
                 Collections.singletonList(new Account.Username("modltarget", today)),
-                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(),
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(),
                 Collections.singletonMap("firstJoin", (Object) firstJoin.toString()));
 
         CirrusItem head = builder(uuid -> new CompletableFuture<>())

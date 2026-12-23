@@ -97,7 +97,7 @@ class PunishCommandTest {
     private static FakeModlHttpClient answering(List<PunishmentCreateRequest> requests) {
         Account target = new Account("id", TARGET_UUID,
                 Collections.singletonList(new Account.Username("Steve", Instant.ofEpochMilli(1_000L))),
-                null, null, null, null, null);
+                null, null, null, null);
         return new FakeModlHttpClient() {
             @Override
             public CompletableFuture<PlayerNameResponse> getPlayer(PlayerNameRequest request) {

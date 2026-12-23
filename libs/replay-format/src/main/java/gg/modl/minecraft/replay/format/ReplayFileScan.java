@@ -49,6 +49,14 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
         return new Streaming(new ReplayFileScan());
     }
 
+    static boolean isEndFrame(byte[] frame) {
+        try {
+            return WireFormat.getTagFieldNumber(CodedInputStream.newInstance(frame).readTag()) == ReplayFrame.END_FIELD_NUMBER;
+        } catch (IOException malformed) {
+            return false;
+        }
+    }
+
     @Override
     public void visit(CodedInputStream frame) throws IOException {
         if (ended) throw problem("data after the end frame");
@@ -309,6 +317,16 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
 
         @Override
         public void accept(byte[] frame) throws ReplayFormatException {
+            if (isEndFrame(frame)) throw problem("end frame outside the end of the file");
+            visit(frame);
+        }
+
+        @Override
+        public void acceptEnd(byte[] frame) throws ReplayFormatException {
+            visit(frame);
+        }
+
+        private void visit(byte[] frame) throws ReplayFormatException {
             try {
                 scan.visit(CodedInputStream.newInstance(frame));
             } catch (ReplayFormatException refused) {

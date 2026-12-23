@@ -35,7 +35,7 @@ public class FakePlatform implements Platform {
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
     private final Map<UUID, AbstractPlayer> playersByUuid = new HashMap<>();
     private final Map<String, AbstractPlayer> playersByName = new HashMap<>();
-    private final Map<String, AbstractPlayer> knownProfiles = new ConcurrentHashMap<>();
+    private final Map<String, AbstractPlayer> localProfiles = new ConcurrentHashMap<>();
     private final Map<UUID, CirrusPlayerWrapper> wrappersByUuid = new HashMap<>();
 
     private final List<Runnable> scheduledTasks = new CopyOnWriteArrayList<>();
@@ -66,8 +66,8 @@ public class FakePlatform implements Platform {
         return this;
     }
 
-    public FakePlatform registerKnownProfile(AbstractPlayer profile) {
-        knownProfiles.put(profile.getUsername(), profile);
+    public FakePlatform registerLocalProfile(AbstractPlayer profile) {
+        localProfiles.put(profile.getUsername(), profile);
         return this;
     }
 
@@ -238,8 +238,8 @@ public class FakePlatform implements Platform {
     }
 
     @Override
-    public @Nullable AbstractPlayer knownProfile(String name) {
-        return knownProfiles.get(name);
+    public @Nullable AbstractPlayer localProfileBlocking(String name) {
+        return localProfiles.get(name);
     }
 
     public void connect(ConnectedPlayer player) {

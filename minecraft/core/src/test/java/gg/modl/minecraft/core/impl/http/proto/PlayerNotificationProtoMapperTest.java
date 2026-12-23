@@ -6,6 +6,7 @@ import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.PlayerNotificationType;
 import gg.modl.minecraft.api.http.response.PlayerNotifications;
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.core.support.TestNotifications;
 import gg.modl.proto.fixtures.NoticeFields;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import org.junit.jupiter.api.Test;
@@ -149,7 +150,7 @@ class PlayerNotificationProtoMapperTest {
         PlayerNotifications pending = PlayerNotificationProtoMapper.read(
             Collections.<SyncPlayerNotification>emptyList(), Collections.<Struct>emptyList());
 
-        assertEquals(PlayerNotifications.none(), pending);
+        assertEquals(new PlayerNotifications(Collections.<SyncResponse.PlayerNotification>emptyList(), 0), pending);
     }
 
     private static Struct legacy(String id, String message, String type) {
@@ -167,6 +168,6 @@ class PlayerNotificationProtoMapperTest {
     }
 
     private static SyncResponse.PlayerNotification map(String type, Map<String, Object> data) {
-        return PlayerNotificationProtoMapper.toPlayerNotification("n1", "message", type, "uuid", data, 1L);
+        return TestNotifications.player("n1", "message", type, "uuid", data);
     }
 }

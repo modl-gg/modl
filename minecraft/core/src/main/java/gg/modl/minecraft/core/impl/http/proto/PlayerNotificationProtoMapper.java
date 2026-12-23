@@ -30,7 +30,7 @@ public final class PlayerNotificationProtoMapper {
                 proto.hasTimestamp() ? proto.getTimestamp() : null);
     }
 
-    public static SyncResponse.PlayerNotification toPlayerNotification(String id, String message, @Nullable String wireType,
+    private static SyncResponse.PlayerNotification toPlayerNotification(String id, String message, @Nullable String wireType,
                                                                        @Nullable String targetPlayerUuid,
                                                                        @Nullable Map<String, Object> data,
                                                                        @Nullable Long timestamp) {

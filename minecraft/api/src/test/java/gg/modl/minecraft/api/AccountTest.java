@@ -57,11 +57,11 @@ class AccountTest {
     }
 
     private static Account withUsernames(List<Account.Username> usernames) {
-        return new Account("id", UUID.randomUUID(), usernames, null, null, null, null, null);
+        return new Account("id", UUID.randomUUID(), usernames, null, null, null, null);
     }
 
     private static Account withPunishments(List<Punishment> punishments) {
-        return new Account("id", UUID.randomUUID(), null, null, null, punishments, null, null);
+        return new Account("id", UUID.randomUUID(), null, null, null, punishments, null);
     }
 
     private static Punishment punishment(String typeName, int ordinal, boolean active) {

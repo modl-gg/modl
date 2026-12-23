@@ -124,7 +124,7 @@ public final class ModdedPlatform implements Platform {
     }
 
     @Override
-    public @Nullable AbstractPlayer knownProfile(String name) {
+    public @Nullable AbstractPlayer localProfileBlocking(String name) {
         return assignsOfflineUuids() ? Profiles.knownOffline(server.current(), name) : null;
     }
 

@@ -82,6 +82,6 @@ class ChromeActiveTabTest {
     private static Account target() {
         return new Account("player-1", TARGET,
                 Collections.singletonList(new Account.Username("Target", null)), Collections.emptyList(),
-                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyMap());
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyMap());
     }
 }

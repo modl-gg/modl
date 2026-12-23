@@ -74,7 +74,7 @@ class PlayerLookupServiceTest {
     @Test
     void aKnownAccountBecomesAnOfflinePlayer() {
         UUID uuid = UUID.randomUUID();
-        Account account = new Account(null, uuid, Collections.emptyList(), null, null, null, null, null);
+        Account account = new Account(null, uuid, Collections.emptyList(), null, null, null, null);
         PlayerLookupService lookup = new PlayerLookupService(new FakePlatform(),
                 TestHttpClients.connected(answering(new PlayerNameResponse(null, account, 200))), INLINE, false);
 
@@ -128,7 +128,7 @@ class PlayerLookupServiceTest {
 
     @Test
     void aNameTheBackendDoesNotKnowIsNotLookedUpOnTheServer() {
-        FakePlatform platform = new FakePlatform().registerKnownProfile(new AbstractPlayer(UUID.randomUUID(), "Steve", false));
+        FakePlatform platform = new FakePlatform().registerLocalProfile(new AbstractPlayer(UUID.randomUUID(), "Steve", false));
         PlayerLookupService lookup = new PlayerLookupService(platform,
                 TestHttpClients.connected(failing(new ApiClientException(404, "Player not found", "NOT_FOUND"))), INLINE, true);
 
@@ -141,9 +141,9 @@ class PlayerLookupServiceTest {
         FakeModlHttpClient unreachable = failing(new PanelUnavailableException("/v3", 503, "unavailable"));
         List<Runnable> queued = new ArrayList<>();
 
-        CompletableFuture<Optional<AbstractPlayer>> allowed = new PlayerLookupService(new FakePlatform().registerKnownProfile(known),
+        CompletableFuture<Optional<AbstractPlayer>> allowed = new PlayerLookupService(new FakePlatform().registerLocalProfile(known),
                 TestHttpClients.connected(unreachable), queued::add, true).lookupPlayer("Steve");
-        CompletableFuture<Optional<AbstractPlayer>> refused = new PlayerLookupService(new FakePlatform().registerKnownProfile(known),
+        CompletableFuture<Optional<AbstractPlayer>> refused = new PlayerLookupService(new FakePlatform().registerLocalProfile(known),
                 TestHttpClients.connected(unreachable), queued::add, false).lookupPlayer("Steve");
 
         assertFalse(allowed.isDone());
@@ -158,7 +158,7 @@ class PlayerLookupServiceTest {
     @Test
     void anOfflineModeServerAnswersWithTheUuidThePlayerHasThere() {
         UUID offlineUuid = UUID.nameUUIDFromBytes("OfflinePlayer:Steve".getBytes(StandardCharsets.UTF_8));
-        FakePlatform offlineMode = new FakePlatform().registerKnownProfile(new AbstractPlayer(offlineUuid, "Steve", false));
+        FakePlatform offlineMode = new FakePlatform().registerLocalProfile(new AbstractPlayer(offlineUuid, "Steve", false));
         PlayerLookupService lookup = new PlayerLookupService(offlineMode,
                 TestHttpClients.connected(failing(new PanelUnavailableException("/v3", 503, "unavailable"))), INLINE, true);
 

@@ -3,7 +3,6 @@ package gg.modl.minecraft.core.integration.mojang;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import gg.modl.minecraft.api.PlayerNames;
 import gg.modl.minecraft.core.util.BoundedLookupExecutor;
 import gg.modl.minecraft.core.util.HttpConnectionOpener;
 import org.jspecify.annotations.Nullable;
@@ -21,7 +20,6 @@ import java.util.logging.Logger;
 public final class MojangProfileClient {
     private static final Logger logger = Logger.getLogger(MojangProfileClient.class.getName());
     private static final String UUID_REGEX = "(\\p{XDigit}{8})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}+)";
-    private static final String MOJANG_PROFILE_URL = "https://api.mojang.com/users/profiles/minecraft/";
     private static final String MOJANG_SESSION_URL = "https://sessionserver.mojang.com/session/minecraft/profile/";
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
@@ -37,11 +35,6 @@ public final class MojangProfileClient {
 
     public MojangProfileClient(HttpConnectionOpener connectionOpener) {
         this.connectionOpener = connectionOpener;
-    }
-
-    public CompletableFuture<WebPlayer> get(String username) {
-        if (!PlayerNames.isValid(username)) return CompletableFuture.completedFuture(WebPlayer.invalid());
-        return fromUrl(MOJANG_PROFILE_URL + username);
     }
 
     public CompletableFuture<WebPlayer> get(UUID uuid) {

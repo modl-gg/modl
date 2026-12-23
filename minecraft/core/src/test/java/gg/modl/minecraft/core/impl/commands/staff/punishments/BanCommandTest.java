@@ -82,7 +82,7 @@ class BanCommandTest {
     }
 
     private static Account account(List<Account.Username> usernames) {
-        return new Account("id", TARGET_UUID, usernames, null, null, null, null, null);
+        return new Account("id", TARGET_UUID, usernames, null, null, null, null);
     }
 
     private static FakeModlHttpClient answering(Account target, List<PunishmentCreateRequest> requests) {

@@ -86,6 +86,18 @@ class ReplayFileWriterTest {
     }
 
     @Test
+    void theDefaultWriterWritesTheEndFrameOnlyThroughEnd() throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (ReplayFileWriter writer = new ReplayFileWriter(out)) {
+            writer.write(ReplayTestFiles.header());
+            ReplayFormatException refused = assertThrows(ReplayFormatException.class, () -> writer.write(ReplayTestFiles.end()));
+            assertEquals("end frame outside the end of the file", refused.getMessage());
+            writer.end(ReplayTestFiles.end().getEnd());
+        }
+        assertNull(ReplayTestFiles.problem(out.toByteArray()));
+    }
+
+    @Test
     void anotherFormatIsRefused() {
         byte[] gzip = {0x1f, (byte) 0x8b, 8, 0, 0, 0, 0, 0};
         assertThrows(ReplayFormatException.class, () -> ReplayFileReader.open(new ByteArrayInputStream(gzip), ReplayLimits.MAX_UNCOMPRESSED_BYTES));
@@ -95,6 +107,11 @@ class ReplayFileWriterTest {
         return new ReplayFrameCheck() {
             @Override
             public void accept(byte[] frame) {
+                seen.add(frame.clone());
+            }
+
+            @Override
+            public void acceptEnd(byte[] frame) {
                 seen.add(frame.clone());
             }
 

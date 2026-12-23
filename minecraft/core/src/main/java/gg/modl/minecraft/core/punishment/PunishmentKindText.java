@@ -6,15 +6,19 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public final class PunishmentKindText {
     private static final String KEY = "menus.punishment_kind.";
     private static final String KICK = "kick", MUTE = "mute", BAN = "ban";
     private static final Map<Integer, String> ADMINISTRATIVE_KINDS = administrativeKinds();
+    private static final Set<String> ACTION_KINDS = new HashSet<>(Arrays.asList(KICK, MUTE, BAN));
 
     private PunishmentKindText() {
     }
@@ -39,9 +43,8 @@ public final class PunishmentKindText {
     }
 
     public static ChatText ofWord(LocaleManager locale, @Nullable String word) {
-        if (word == null || word.trim().isEmpty()) return locale.unknownWord();
-        String key = KEY + word.trim().toLowerCase(Locale.ROOT);
-        return locale.hasMessage(key) ? locale.text(key) : ChatText.literal(word);
+        String kind = word == null ? "" : word.trim().toLowerCase(Locale.ROOT);
+        return ACTION_KINDS.contains(kind) ? locale.text(KEY + kind) : locale.unknownWord();
     }
 
     private static Map<Integer, String> administrativeKinds() {

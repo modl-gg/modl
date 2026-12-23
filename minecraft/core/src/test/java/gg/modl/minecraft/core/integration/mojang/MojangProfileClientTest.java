@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MojangProfileClientTest {
+    private static final UUID MOJANG_ACCOUNT = UUID.fromString("00112233-4455-4677-8899-aabbccddeeff");
 
     @Test
     void mojangLookupExecutorThreadsAreBoundedDaemonAndNamed() throws Exception {
@@ -53,7 +54,7 @@ class MojangProfileClientTest {
         MojangProfileClient client = new MojangProfileClient(opener);
         try {
             Thread callerThread = Thread.currentThread();
-            CompletableFuture<WebPlayer> lookup = client.get("byteful");
+            CompletableFuture<WebPlayer> lookup = client.get(MOJANG_ACCOUNT);
             WebPlayer result = lookup.get(2, TimeUnit.SECONDS);
 
             assertEquals(1, opener.openCount());
@@ -84,22 +85,21 @@ class MojangProfileClientTest {
                         + value + "\"}]}");
         MojangProfileClient client = new MojangProfileClient(opener);
         try {
-            return client.get(UUID.fromString("00112233-4455-4677-8899-aabbccddeeff")).get(2, TimeUnit.SECONDS).getSkin();
+            return client.get(MOJANG_ACCOUNT).get(2, TimeUnit.SECONDS).getSkin();
         } finally {
             client.shutdown();
         }
     }
 
     @Test
-    void namesOutsideThePlayerNameRuleAreRefusedWithoutARequest() throws Exception {
+    void anOfflineUuidIsRefusedWithoutARequest() throws Exception {
         StubConnectionOpener opener = new StubConnectionOpener().respondWith(HttpURLConnection.HTTP_OK,
                 "{\"name\":\"byteful\",\"id\":\"00112233445566778899aabbccddeeff\"}");
         MojangProfileClient client = new MojangProfileClient(opener);
         try {
-            assertFalse(client.get("../../session/minecraft/profile/abc").get(2, TimeUnit.SECONDS).isValid());
-            assertFalse(client.get("a b").get(2, TimeUnit.SECONDS).isValid());
-            assertFalse(client.get("name?x=1").get(2, TimeUnit.SECONDS).isValid());
+            UUID offline = UUID.nameUUIDFromBytes("OfflinePlayer:byteful".getBytes(StandardCharsets.UTF_8));
 
+            assertFalse(client.get(offline).get(2, TimeUnit.SECONDS).isValid());
             assertEquals(0, opener.openCount());
         } finally {
             client.shutdown();
@@ -107,15 +107,16 @@ class MojangProfileClientTest {
     }
 
     @Test
-    void aValidNameIsLookedUpAtTheProfileEndpoint() throws Exception {
+    void aMojangAccountIsLookedUpAtTheSessionEndpoint() throws Exception {
         StubConnectionOpener opener = new StubConnectionOpener().respondWith(HttpURLConnection.HTTP_OK,
                 "{\"name\":\"byteful\",\"id\":\"00112233445566778899aabbccddeeff\"}");
         MojangProfileClient client = new MojangProfileClient(opener);
         try {
-            client.get("byteful").get(2, TimeUnit.SECONDS);
+            client.get(MOJANG_ACCOUNT).get(2, TimeUnit.SECONDS);
 
             assertEquals(1, opener.openCount());
-            assertEquals("https://api.mojang.com/users/profiles/minecraft/byteful", opener.lastUrl().toString());
+            assertEquals("https://sessionserver.mojang.com/session/minecraft/profile/00112233445546778899aabbccddeeff",
+                    opener.lastUrl().toString());
         } finally {
             client.shutdown();
         }
@@ -126,7 +127,7 @@ class MojangProfileClientTest {
         StubConnectionOpener opener = new StubConnectionOpener().respondWith(HttpURLConnection.HTTP_INTERNAL_ERROR, "");
         MojangProfileClient client = new MojangProfileClient(opener);
         try {
-            WebPlayer result = client.get("byteful").get(2, TimeUnit.SECONDS);
+            WebPlayer result = client.get(MOJANG_ACCOUNT).get(2, TimeUnit.SECONDS);
 
             assertEquals(1, opener.openCount());
             assertFalse(result.isValid());

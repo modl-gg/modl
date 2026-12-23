@@ -36,7 +36,6 @@ public final class TestAccounts {
                 Collections.emptyList(),
                 Collections.emptyList(),
                 punishments,
-                Collections.emptyList(),
                 Collections.emptyMap()
         );
     }
