@@ -3,6 +3,7 @@ package gg.modl.minecraft.modded.adapter.features;
 import gg.modl.minecraft.modded.util.Scoped;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.Entity;
@@ -50,7 +51,14 @@ public final class FeatureHooks {
         return guards == null || !guards.locksInventory(player.getUUID());
     }
 
-    public static boolean allowsItemDrop(ServerPlayer player) {
+    public static boolean allowsPlayerAction(ServerPlayer player, ServerboundPlayerActionPacket.Action action) {
+        if (action == ServerboundPlayerActionPacket.Action.DROP_ITEM || action == ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS) {
+            return allowsItemDrop(player);
+        }
+        return action != ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND || allowsInventoryChange(player);
+    }
+
+    private static boolean allowsItemDrop(ServerPlayer player) {
         PlayerGuards guards = guards();
         return guards == null || !(guards.isFrozen(player.getUUID()) || guards.holdsBelongings(player.getUUID()));
     }

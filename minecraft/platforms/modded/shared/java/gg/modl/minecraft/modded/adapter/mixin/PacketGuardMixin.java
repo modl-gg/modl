@@ -37,11 +37,8 @@ public abstract class PacketGuardMixin {
 
     @Inject(method = "handlePlayerAction", at = @At(value = "INVOKE", target = ON_SERVER_THREAD, shift = At.Shift.AFTER),
             cancellable = true)
-    private void modl$guardItemDrop(ServerboundPlayerActionPacket packet, CallbackInfo callback) {
-        ServerboundPlayerActionPacket.Action action = packet.getAction();
-        boolean drop = action == ServerboundPlayerActionPacket.Action.DROP_ITEM
-                || action == ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS;
-        if (!drop || FeatureHooks.allowsItemDrop(player)) return;
+    private void modl$guardItemMove(ServerboundPlayerActionPacket packet, CallbackInfo callback) {
+        if (FeatureHooks.allowsPlayerAction(player, packet.getAction())) return;
         callback.cancel();
         player.containerMenu.sendAllDataToRemote();
     }
