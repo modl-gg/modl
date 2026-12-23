@@ -36,6 +36,7 @@ import java.util.stream.Collectors;
 import java.util.function.Consumer;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
+import gg.modl.minecraft.core.punishment.PunishmentKindText;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
@@ -173,7 +174,7 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
             activeList.add(locale.text("menus.alt_item.active_punishment_format", mapOf(
                     "punishment_id", p.getId(),
                     "punishment_date", MenuItems.formatDate(p.getIssued()),
-                    "punishment_type", p.getTypeCategory(),
+                    "punishment_type", PunishmentKindText.typeName(locale, p),
                     "punishment_remaining", remaining)));
         }
         return ChatText.joinLines(locale.textLines("menus.alt_item.punishment_line_active_true", mapOf(

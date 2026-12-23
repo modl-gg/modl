@@ -38,6 +38,10 @@ public final class YamlDocument {
         return Collections.unmodifiableList(lines);
     }
 
+    public String getLineEnding() {
+        return lineEnding;
+    }
+
     public List<YamlEntry> getRoots() {
         return Collections.unmodifiableList(roots);
     }

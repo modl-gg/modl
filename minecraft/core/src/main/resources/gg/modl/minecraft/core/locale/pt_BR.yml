@@ -396,11 +396,10 @@ punishment_types:
 notification:
   ticket_reply: "&6[Ticket] &f{message}"
   ticket_prefix: "[Ticket] "
+  notice: "&f{message}"
 
 iammuted:
-  only_players: "&cEste comando só pode ser usado por jogadores."
   not_muted: "&cVocê só pode usar este comando enquanto estiver mutado."
-  player_not_online: "&cEsse jogador não está online."
   cannot_message_self: "&cVocê não pode enviar esta mensagem para si mesmo."
   cooldown_message: "&cVocê precisa esperar {minutes} minutos e {seconds} segundos antes de usar este comando novamente."
   notification_to_target: "&6[Jogador Mutado] &f{sender} &7está mutado no momento e não pode responder no chat."
@@ -412,15 +411,6 @@ standing:
 
 player_lookup:
   error: "&cErro ao consultar o jogador: {error}"
-  uuid: "&7UUID: &f{uuid}"
-  currently_banned: "&7Banido atualmente: {status}"
-  currently_muted: "&7Mutado atualmente: {status}"
-  total_punishments: "&7Total de punições: &f{count}"
-  linked_accounts_label: "&7Contas vinculadas:"
-  linked_account_more: "  &8... e mais {count}"
-  no_linked_accounts: "  &8Nenhuma conta vinculada"
-  total_tickets: "&7Total de tickets: &f{count}"
-  profile_fallback: "&6Perfil: &b{url}"
 
   status:
     banned_and_muted: " &c(banido e mutado no momento)"
@@ -1093,10 +1083,18 @@ menus:
     select_all_lore:
       - "&7Alternar todas as denúncias filtradas no momento"
 
+  report_actions:
+    resolution_accepted: "Denúncia aceita, punição aplicada"
+    dismissal_reason: "Provas insuficientes"
+    hack_report_subject: "Trapaça: {player}"
+
   punishment_kind:
     kick: "Expulsão"
     ban: "Banimento"
     mute: "Mute"
+    security_ban: "Banimento de segurança"
+    linked_ban: "Banimento vinculado"
+    blacklist: "Lista negra"
     details: " &f({details})"
 
   # Chat input prompts opened from menus. {cancel} is the literal word that cancels the prompt; keep it as is
@@ -1251,6 +1249,20 @@ staff_notifications:
   leave: "&7&o[{staff}: saiu]"
   switch: "&7&o[{staff}: conectou-se a {server}]"
   click_to_target: "Clique para definir {player} como alvo"
+
+staff_notices:
+  fallback: "&7&o[{message}]"
+  ticket_created: "&7&o[{creator}: criou {ticket}]"
+  report_created: "&7&o[{creator}: denunciou {player} ({kind})]"
+  creator_on_server: "{creator} em {server}"
+  report_kind_chat: "Chat"
+  report_kind_gameplay: "Jogabilidade"
+  punishment_issued:
+    kick: "&7&o[{issuer}: expulsou {player} ({type})]"
+    ban: "&7&o[{issuer}: baniu {player} ({type})]"
+    mute: "&7&o[{issuer}: silenciou {player} ({type})]"
+    other: "&7&o[{issuer}: puniu {player} ({type})]"
+  punishment_pardoned: "&7&o[{issuer}: perdoou {type} de {player}]"
 
 staff_2fa:
   not_verified: "&cVocê precisa verificar sua identidade antes de usar comandos da staff. Use &f/verify"

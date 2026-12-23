@@ -31,10 +31,12 @@ import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
+import gg.modl.proto.fixtures.NoticeFields;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -96,6 +98,39 @@ class TicketNotificationServiceTest {
         verify(realtime).pushPlayerNotifications(any(), argThat(pushed -> pushed.size() == 1
             && pushedTicketUrl(pushed.getFirst()).equals("https://panel.example.com" + path)
             && !pushed.getFirst().getData().getFieldsMap().containsKey(PlayerNotificationLinks.TICKET_PATH)));
+    }
+
+    @Test
+    void ticketNotificationsCarryExactlyTheFieldsThePluginReads() {
+        PlayerRepository players = mock(PlayerRepository.class);
+        Player player = Player.builder().id("player-1").minecraftUuid(UUID.fromString(CREATOR)).build();
+        when(players.findByMinecraftUuid(CREATOR)).thenReturn(Optional.of(player));
+        UnitOfWork unitOfWork = mock(UnitOfWork.class);
+        Mockito.doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(0).run();
+            return null;
+        }).when(unitOfWork).write(any(Runnable.class));
+        RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
+        PublicUrls urls = new PublicUrls(new InstanceProperties("https://panel.example.com", null, null, null, null, null),
+            mock(InstanceContext.class), 8080);
+        TicketNotificationService service = new TicketNotificationService(players, unitOfWork, new MutableClock(NOW),
+            mock(EmailService.class), urls, new TicketPublicLinks(urls), realtime, new SyncProtoFactory(),
+            new PlayerNotificationLinks(urls));
+        Ticket ticket = TicketHarness.ticket("A-1").creatorUuid(CREATOR).build();
+
+        service.notifyTicketReply(TestServers.server("server", "admin@example.com"), ticket,
+            TicketReply.builder().id("r1").name("Mod").content("Hello").staff(true).created(NOW).build());
+        service.notifyTicketClosed(TestServers.server("server", "admin@example.com"), ticket);
+
+        ArgumentCaptor<List<SyncPlayerNotification>> pushed = ArgumentCaptor.captor();
+        verify(realtime, Mockito.times(2)).pushPlayerNotifications(any(), pushed.capture());
+        for (List<SyncPlayerNotification> notifications : pushed.getAllValues()) {
+            SyncPlayerNotification notification = notifications.getFirst();
+            assertEquals(Set.copyOf(NoticeFields.playerNotification(notification.getType())),
+                notification.getData().getFieldsMap().keySet());
+        }
+        assertEquals(List.of(TicketNotificationService.TICKET_REPLY_TYPE, TicketNotificationService.TICKET_CLOSED_TYPE),
+            pushed.getAllValues().stream().map(notifications -> notifications.getFirst().getType()).toList());
     }
 
     private static String pushedTicketUrl(SyncPlayerNotification notification) {

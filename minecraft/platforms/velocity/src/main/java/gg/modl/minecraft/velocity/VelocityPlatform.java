@@ -336,12 +336,6 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public void dispatchPlayerCommand(UUID uuid, String command) {
-        server.getPlayer(uuid).ifPresent(player ->
-                Futures.ignoreResult(server.getCommandManager().executeAsync(player, command), pluginLogger));
-    }
-
-    @Override
     public void dispatchConsoleCommand(String command) {
         Futures.ignoreResult(server.getCommandManager().executeAsync(server.getConsoleCommandSource(), command), pluginLogger);
     }

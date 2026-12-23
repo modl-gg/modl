@@ -13,7 +13,7 @@ public final class ConnectionConfigValidator {
     public static void validate(ConnectionConfig config, PlatformType platform) {
         ConnectionMode mode = config.getMode();
         if (platform.isProxy() && !mode.runsCore()) {
-            throw invalid("mode: " + mode.yamlName() + " is only for Paper servers behind a proxy. Use mode: embedded or mode: remote on a proxy.");
+            throw invalid("mode: " + mode.yamlName() + " is only for game servers behind a proxy. Use mode: embedded or mode: remote on a proxy.");
         }
         if (mode == ConnectionMode.EMBEDDED) validateEmbedded(config.getEmbedded());
         if (mode == ConnectionMode.REMOTE) validateRemote(config.getRemote(), RemoteKey.INSTANCE_KEY);

@@ -58,12 +58,14 @@ public class SyncResponse {
         private @Nullable Long timestamp, effectiveDuration;
     }
 
-    @Getter @NoArgsConstructor @AllArgsConstructor
+    @Getter @AllArgsConstructor
     public static class PlayerNotification {
-        private String id, message, type;
-        private @Nullable String targetPlayerUuid;
-        private @Nullable Map<String, Object> data;
-        private @Nullable Long timestamp;
+        private final String id, message;
+        private final PlayerNotificationType type;
+        private final @Nullable String targetPlayerUuid;
+        private final @Nullable WarningNotice warning;
+        private final @Nullable TicketNotice ticket;
+        private final @Nullable Long timestamp;
     }
 
     @Getter @NoArgsConstructor @AllArgsConstructor

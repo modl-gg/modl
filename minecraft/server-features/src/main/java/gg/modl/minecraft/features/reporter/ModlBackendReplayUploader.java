@@ -90,18 +90,16 @@ public class ModlBackendReplayUploader implements AutoCloseable {
         }
 
         Runnable uploadTask = () -> {
-            ReplayUploadGrant grant = null;
             try {
                 throwIfAbandoned();
-                grant = authority.requestUpload(new ReplayUploadRequest(mcVersion, size, targetUuid, targetName));
+                ReplayUploadGrant grant = authority.requestUpload(new ReplayUploadRequest(mcVersion, size, targetUuid, targetName));
                 throwIfAbandoned();
                 uploadToStorage(replayFile, grant);
                 throwIfAbandoned();
                 authority.confirmUpload(grant);
-                if (!future.complete(grant.getReplayId())) abandonQuietly(grant);
+                future.complete(grant.getReplayId());
             } catch (Exception e) {
                 future.completeExceptionally(new RuntimeException("Replay upload failed: " + e.getMessage(), e));
-                abandonQuietly(grant);
             } finally {
                 pendingUploads.remove(uploadId);
             }
@@ -198,14 +196,6 @@ public class ModlBackendReplayUploader implements AutoCloseable {
             connection.setRequestProperty(name, value);
         }
         return contentTypeSupplied;
-    }
-
-    private void abandonQuietly(@Nullable ReplayUploadGrant grant) {
-        if (grant == null || abandoned.get()) return;
-        try {
-            authority.abandonUpload(grant);
-        } catch (RuntimeException ignored) {
-        }
     }
 
     private void throwIfAbandoned() {

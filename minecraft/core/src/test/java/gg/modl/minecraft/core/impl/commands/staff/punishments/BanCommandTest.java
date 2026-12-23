@@ -70,7 +70,8 @@ class BanCommandTest {
         Cache cache = new Cache(new CachedProfileRegistry());
         MapLocaleManager localeManager = new MapLocaleManager()
                 .put("config.default_reason", "No reason")
-                .put("general.punishment_issued", "Issued {type} on {target}");
+                .put("general.punishment_issued", "Issued {type} on {target}")
+                .put("menus.punishment_kind.ban", "ban");
         HttpClientHolder httpClient = TestHttpClients.connected(answering(target, requests));
         PlayerTargets targets = new PlayerTargets(
                 new PlayerLookupService(platform, httpClient, Runnable::run, false), platform, localeManager);

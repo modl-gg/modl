@@ -6,6 +6,8 @@ import gg.modl.minecraft.core.util.YamlValues;
 import gg.modl.minecraft.core.config.yaml.ConfigUpdater;
 import gg.modl.minecraft.core.config.yaml.CoreManagedConfigs;
 import gg.modl.minecraft.core.config.yaml.ManagedConfig;
+import gg.modl.minecraft.core.config.yaml.YamlDocument;
+import gg.modl.minecraft.core.util.DurableFiles;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Value;
@@ -313,54 +315,43 @@ public class ConfigManager implements GuiConfigSource {
         if (!Files.exists(configFile)) return;
 
         try {
-            List<String> lines = Files.readAllLines(configFile, StandardCharsets.UTF_8);
+            YamlDocument document = YamlDocument.parse(new String(Files.readAllBytes(configFile), StandardCharsets.UTF_8));
+            List<String> lines = document.getLines();
+            String lineEnding = document.getLineEnding();
 
-            migratePunishGuiSection(lines);
-            migrateReportGuiSection(lines);
-            List<String> sectionsToRemove = listOf(
-                    "punish_gui", "report_gui",
-                    "staff_members_menu"
-            );
+            migrateGuiSection(lines, lineEnding, "punish_gui.yml", "punish_gui",
+                    "Migrated punish GUI config from config.yml to punish_gui.yml");
+            migrateGuiSection(lines, lineEnding, "report_gui.yml", "report_gui",
+                    "Migrated report_gui from config.yml to report_gui.yml");
+            List<String> sectionsToRemove = listOf("punish_gui", "report_gui", "staff_members_menu");
+            if (!hasTopLevelSection(lines, sectionsToRemove)) return;
             List<String> cleaned = removeTopLevelSections(lines, sectionsToRemove);
-            if (cleaned.size() < lines.size()) {
-                Files.write(configFile, (String.join("\n", cleaned) + "\n").getBytes(StandardCharsets.UTF_8));
-                logger.info("Removed migrated GUI sections from config.yml");
-            }
+            ConfigUpdater.backUpOnce(configFile);
+            DurableFiles.replace(configFile, (String.join(lineEnding, cleaned) + lineEnding).getBytes(StandardCharsets.UTF_8));
+            logger.info("Removed migrated GUI sections from config.yml");
         } catch (Exception e) { logger.warning("Failed to migrate GUI configs from config.yml: " + e.getMessage()); }
     }
 
-    private void migratePunishGuiSection(List<String> lines) throws IOException {
-        migrateGuiSection(
-                lines,
-                "punish_gui.yml",
-                "punish_gui",
-                "Migrated punish GUI config from config.yml to punish_gui.yml"
-        );
-    }
-
-    private void migrateReportGuiSection(List<String> lines) throws IOException {
-        migrateGuiSection(
-                lines,
-                "report_gui.yml",
-                "report_gui",
-                "Migrated report_gui from config.yml to report_gui.yml"
-        );
-    }
-
-    private void migrateGuiSection(
-            List<String> lines,
-            String fileName,
-            String sectionName,
-            String successMessage
-    ) throws IOException {
+    private void migrateGuiSection(List<String> lines, String lineEnding, String fileName, String sectionName,
+                                   String successMessage) throws IOException {
         Path targetFile = dataFolder.resolve(fileName);
         if (Files.exists(targetFile)) return;
 
         String content = extractAndUnindentSection(lines, sectionName);
         if (content == null) return;
 
-        Files.write(targetFile, (content.replaceAll("\\s+$", "") + "\n").getBytes(StandardCharsets.UTF_8));
+        String text = content.replaceAll("\\s+$", "").replace("\n", lineEnding) + lineEnding;
+        DurableFiles.replace(targetFile, text.getBytes(StandardCharsets.UTF_8));
         logger.info(successMessage);
+    }
+
+    private static boolean hasTopLevelSection(List<String> lines, List<String> sectionKeys) {
+        for (String line : lines) {
+            for (String key : sectionKeys) {
+                if (isTopLevelKey(line, key)) return true;
+            }
+        }
+        return false;
     }
 
     static @Nullable String extractAndUnindentSection(List<String> lines, String key) {

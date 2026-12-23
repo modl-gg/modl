@@ -88,6 +88,7 @@ class KickCommandTest {
         MapLocaleManager localeManager = new MapLocaleManager()
                 .put("config.default_reason", "No reason")
                 .put("general.punishment_issued", "Issued {type} on {target}")
+                .put("menus.punishment_kind.kick", "kick")
                 .put(ApiFailures.PLAYER_NOT_ONLINE_KEY, NOT_ONLINE);
         HttpClientHolder httpClient = TestHttpClients.connected(client);
         PlayerTargets targets = new PlayerTargets(

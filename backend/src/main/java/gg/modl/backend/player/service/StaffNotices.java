@@ -15,6 +15,7 @@ import gg.modl.backend.ticket.data.TicketReply;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -27,6 +28,7 @@ import org.springframework.stereotype.Component;
 public class StaffNotices {
     private static final String UNKNOWN = "Unknown";
     private static final String CREATED_SERVER = "createdServer";
+    private static final String ISSUER = "issuer", ACTION = "action", PLAYER = "player", TYPE_NAME = "typeName";
 
     private final Clock clock;
     private final PublicUrls publicUrls;
@@ -46,6 +48,7 @@ public class StaffNotices {
         data.put("firstReplyContent", openingText(opening));
         data.put("ticketUrl", publicUrls.staffTicket(ticket.getId()));
         data.put("ticketType", category.getId());
+        createdServer(ticket).ifPresent(server -> data.put(CREATED_SERVER, server));
         if (category.isReport()) {
             data.put("reportedPlayer", Objects.requireNonNullElse(ticket.getReportedPlayer(), ""));
             data.put("category", category.getId());
@@ -59,13 +62,19 @@ public class StaffNotices {
                                             Map<String, String> resolvedIssuers) {
         Punishment punishment = issued.punishment();
         String issuerName = PunishmentMapper.issuerLabel(punishment, resolvedIssuers);
+        IssuedAction action = issuedAction(punishment, types.live(punishment.getTypeOrdinal()));
+        String typeName = types.name(punishment.getTypeOrdinal());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put(ISSUER, issuerName);
+        data.put(ACTION, action.wireName());
+        data.put(PLAYER, issued.playerUsername());
+        data.put(TYPE_NAME, typeName);
         return new StaffNoticeView(
             "punishment_" + punishment.getId(),
             StaffNoticeType.PUNISHMENT_ISSUED,
-            issuerName + ": " + issuedAction(punishment, types.live(punishment.getTypeOrdinal())) + " "
-                + issued.playerUsername() + " (" + types.name(punishment.getTypeOrdinal()) + ")",
+            issuerName + ": " + action.pastTense() + " " + issued.playerUsername() + " (" + typeName + ")",
             punishment.getIssued().toEpochMilli(),
-            null);
+            data);
     }
 
     public Optional<StaffNoticeView> latestPardon(SyncPunishmentEntry modified) {
@@ -81,23 +90,48 @@ public class StaffNotices {
 
     public StaffNoticeView punishmentPardoned(SyncPunishmentEntry pardoned, SimplePunishmentView.Modification pardon) {
         SimplePunishmentView punishment = pardoned.punishment();
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put(ISSUER, pardon.issuerName());
+        data.put(PLAYER, pardoned.username());
+        data.put(TYPE_NAME, punishment.type());
         return new StaffNoticeView(
             "pardon_" + punishment.id(),
             StaffNoticeType.PUNISHMENT_PARDONED,
             pardon.issuerName() + ": pardoned " + pardoned.username() + "'s " + punishment.type(),
             Objects.requireNonNullElseGet(pardon.timestamp(), clock::millis),
-            null);
+            data);
     }
 
-    private String issuedAction(Punishment punishment, @Nullable PunishmentType type) {
+    private IssuedAction issuedAction(Punishment punishment, @Nullable PunishmentType type) {
         if (type != null && type.isKick()) {
-            return "kicked";
+            return IssuedAction.KICK;
         }
         ResolvedCategory category = statusCalculator.getEffectiveCategory(punishment);
         if (category == ResolvedCategory.BAN) {
-            return "banned";
+            return IssuedAction.BAN;
         }
-        return category == ResolvedCategory.MUTE ? "muted" : "punished";
+        return category == ResolvedCategory.MUTE ? IssuedAction.MUTE : IssuedAction.OTHER;
+    }
+
+    enum IssuedAction {
+        KICK("kicked"),
+        BAN("banned"),
+        MUTE("muted"),
+        OTHER("punished");
+
+        private final String pastTense;
+
+        IssuedAction(String pastTense) {
+            this.pastTense = pastTense;
+        }
+
+        String wireName() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        String pastTense() {
+            return pastTense;
+        }
     }
 
     private static String ticketMessage(Ticket ticket, String creatorName) {

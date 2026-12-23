@@ -56,7 +56,7 @@ public final class SyncProtoMapper {
         proto.getRecentlyModifiedPunishmentsList().forEach(p -> recentlyModified.add(toModifiedPunishment(p)));
 
         List<SyncResponse.PlayerNotification> playerNotifications = new ArrayList<>();
-        proto.getPlayerNotificationsList().forEach(n -> playerNotifications.add(PlayerNotificationProtoMapper.fromProto(n)));
+        proto.getPlayerNotificationsList().forEach(n -> playerNotifications.add(PlayerNotificationProtoMapper.toPlayerNotification(n)));
 
         List<SyncResponse.ActiveStaffMember> activeStaff = new ArrayList<>();
         proto.getActiveStaffMembersList().forEach(s -> activeStaff.add(toActiveStaffMember(s)));

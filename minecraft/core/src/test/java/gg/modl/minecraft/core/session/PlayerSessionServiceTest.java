@@ -7,6 +7,7 @@ import gg.modl.minecraft.api.http.request.PlayerDisconnectRequest;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.api.http.response.ActivePunishments;
 import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
+import gg.modl.minecraft.api.http.response.PlayerNotificationType;
 import gg.modl.minecraft.api.http.response.PlayerNotifications;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.PluginServices;
@@ -394,7 +395,7 @@ class PlayerSessionServiceTest {
     }
 
     private static SyncResponse.PlayerNotification notification(String id) {
-        return new SyncResponse.PlayerNotification(id, "Staff replied to your ticket", "TICKET_REPLY", null, null, null);
+        return new SyncResponse.PlayerNotification(id, "Staff replied to your ticket", PlayerNotificationType.TICKET_REPLY, null, null, null, null);
     }
 
     private static final class RecordingClient extends FakeModlHttpClient {

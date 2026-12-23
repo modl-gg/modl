@@ -12,6 +12,7 @@ import gg.modl.minecraft.core.config.ConfigManager.StandingGuiConfig;
 import gg.modl.minecraft.core.impl.menus.base.BaseListMenu;
 import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
+import gg.modl.minecraft.core.impl.menus.util.OffenseLevelText;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
@@ -20,7 +21,6 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
@@ -111,8 +111,7 @@ public class StandingMenu extends BaseListMenu<Entry> {
 
     private CirrusItem buildStatusItem(String itemId, String localeBasePath, @Nullable String level, int points) {
         String status = level != null ? level : "";
-        String statusKey = "standing_gui.status_display." + status;
-        Object displayStatus = localeManager.hasMessage(statusKey) ? localeManager.text(statusKey) : localeManager.orUnknown(level);
+        ChatText displayStatus = OffenseLevelText.of(localeManager, level);
 
         Map<String, Object> placeholders = mapOf(
                 "status", displayStatus,
@@ -129,7 +128,7 @@ public class StandingMenu extends BaseListMenu<Entry> {
     }
 
     private List<ChatText> statusDescription(String descriptionPath, String status, Map<String, ?> placeholders) {
-        String capitalized = status.isEmpty() ? status : status.substring(0, 1).toUpperCase(Locale.ROOT) + status.substring(1).toLowerCase(Locale.ROOT);
+        String capitalized = OffenseLevelText.capitalized(status);
         for (String key : listOf(status, capitalized)) {
             if (localeManager.hasMessageList(descriptionPath + key)) return localeManager.textLines(descriptionPath + key, placeholders);
         }

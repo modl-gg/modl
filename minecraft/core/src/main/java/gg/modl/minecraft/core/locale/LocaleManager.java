@@ -170,12 +170,10 @@ public class LocaleManager {
         return textLines(path, mapOf());
     }
 
-    @SuppressWarnings("unchecked")
     public List<ChatText> textLines(String path, Map<String, ?> values) {
         Object value = resolver.lookup(messages, path);
-        if (value instanceof List) {
-            List<String> list = (List<String>) value;
-            return list.stream()
+        if (value instanceof List<?>) {
+            return lineTexts((List<?>) value).stream()
                     .map(line -> render(line, values))
                     .collect(Collectors.toList());
         }
@@ -184,13 +182,15 @@ public class LocaleManager {
 
     private @Nullable ChatText joinedLines(String path, Map<String, ?> variables) {
         Object value = resolver.lookup(messages, path);
-        if (value instanceof List<?>) {
-            @SuppressWarnings("unchecked")
-            List<String> lines = (List<String>) value;
-            return render(String.join("\n", lines), variables);
-        }
+        if (value instanceof List<?>) return render(String.join("\n", lineTexts((List<?>) value)), variables);
         if (value instanceof String) return text(path, variables);
         return null;
+    }
+
+    private static List<String> lineTexts(List<?> items) {
+        List<String> lines = new ArrayList<>(items.size());
+        for (Object item : items) lines.add(item == null ? "" : String.valueOf(item));
+        return lines;
     }
 
     public ChatText renderedReason(@Nullable String reason) {
@@ -397,7 +397,7 @@ public class LocaleManager {
             return this;
         }
 
-        public PunishmentMessageBuilder type(String type) {
+        public PunishmentMessageBuilder type(ChatText type) {
             variables.put("type", type);
             variables.put("punishment_type", type);
             return this;

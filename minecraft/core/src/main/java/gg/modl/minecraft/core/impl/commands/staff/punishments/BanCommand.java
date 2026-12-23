@@ -28,7 +28,6 @@ public class BanCommand extends AbstractManualPunishmentCommand {
     }
 
     @Override protected int getOrdinal() { return PunishmentTypeClassifier.ORDINAL_BAN; }
-    @Override protected String getTypeName() { return "ban"; }
     @Override protected long getDefaultDuration() { return 0; }
     @Override protected Set<Flag> getSupportedFlags() { return setOf(Flag.DURATION, Flag.ALT_BLOCKING, Flag.STAT_WIPE); }
 

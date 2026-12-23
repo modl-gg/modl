@@ -383,11 +383,10 @@ punishment_types:
 notification:
   ticket_reply: "&6[Ticket] &f{message}"
   ticket_prefix: "[Ticket] "
+  notice: "&f{message}"
 
 iammuted:
-  only_players: "&cDit commando kan alleen door spelers worden gebruikt."
   not_muted: "&cJe kunt dit commando alleen gebruiken terwijl je gedempt bent."
-  player_not_online: "&cDie speler is niet online."
   cannot_message_self: "&cJe kunt dit bericht niet naar jezelf sturen."
   cooldown_message: "&cJe moet {minutes} minuten en {seconds} seconden wachten voordat je dit commando opnieuw kunt gebruiken."
   notification_to_target: "&6[Gedempte Speler] &f{sender} &7is momenteel gedempt en kan niet reageren in de chat."
@@ -399,15 +398,6 @@ standing:
 
 player_lookup:
   error: "&cFout bij het opzoeken van speler: {error}"
-  uuid: "&7UUID: &f{uuid}"
-  currently_banned: "&7Momenteel verbannen: {status}"
-  currently_muted: "&7Momenteel gedempt: {status}"
-  total_punishments: "&7Totaal aantal straffen: &f{count}"
-  linked_accounts_label: "&7Gekoppelde accounts:"
-  linked_account_more: "  &8... en {count} meer"
-  no_linked_accounts: "  &8Geen gekoppelde accounts"
-  total_tickets: "&7Totaal aantal tickets: &f{count}"
-  profile_fallback: "&6Profiel: &b{url}"
 
   status:
     banned_and_muted: " &c(momenteel verbannen & gedempt)"
@@ -1079,10 +1069,18 @@ menus:
     select_all_lore:
       - "&7Alle gefilterde rapporten (de)selecteren"
 
+  report_actions:
+    resolution_accepted: "Melding geaccepteerd, straf opgelegd"
+    dismissal_reason: "Onvoldoende bewijs"
+    hack_report_subject: "Valsspelen: {player}"
+
   punishment_kind:
     kick: "Kick"
     ban: "Ban"
     mute: "Mute"
+    security_ban: "Beveiligingsban"
+    linked_ban: "Gekoppelde ban"
+    blacklist: "Blacklist"
     details: " &f({details})"
 
   # Chatinvoer geopend vanuit menu's. {cancel} is het letterlijke woord waarmee de invoer wordt geannuleerd; laat het ongewijzigd
@@ -1308,6 +1306,20 @@ staff_notifications:
   leave: "&7&o[{staff}: is uitgelogd]"
   switch: "&7&o[{staff}: verbonden met {server}]"
   click_to_target: "Klik om op {player} te richten"
+
+staff_notices:
+  fallback: "&7&o[{message}]"
+  ticket_created: "&7&o[{creator}: heeft {ticket} aangemaakt]"
+  report_created: "&7&o[{creator}: heeft {player} gemeld ({kind})]"
+  creator_on_server: "{creator} op {server}"
+  report_kind_chat: "Chat"
+  report_kind_gameplay: "Gameplay"
+  punishment_issued:
+    kick: "&7&o[{issuer}: heeft {player} gekickt ({type})]"
+    ban: "&7&o[{issuer}: heeft {player} verbannen ({type})]"
+    mute: "&7&o[{issuer}: heeft {player} gedempt ({type})]"
+    other: "&7&o[{issuer}: heeft {player} gestraft ({type})]"
+  punishment_pardoned: "&7&o[{issuer}: heeft {type} van {player} opgeheven]"
 
 staff_2fa:
   not_verified: "&cJe moet je identiteit verifiëren voordat je personeelscommando's kunt gebruiken. Gebruik &f/verify"

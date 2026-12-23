@@ -17,7 +17,7 @@ class ConnectionConfigValidatorTest {
             ConnectionConfigException refused = assertThrows(ConnectionConfigException.class,
                     () -> ConnectionConfigValidator.validate(behindProxy("https://modl.example.com", "msk_key"), proxy));
 
-            assertEquals("connection.yml: mode: behind-proxy is only for Paper servers behind a proxy. "
+            assertEquals("connection.yml: mode: behind-proxy is only for game servers behind a proxy. "
                     + "Use mode: embedded or mode: remote on a proxy.", refused.getMessage());
         }
     }

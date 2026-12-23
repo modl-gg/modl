@@ -16,6 +16,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
+import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor
 public final class HackReportActions {
@@ -48,7 +49,8 @@ public final class HackReportActions {
                     .creatorUuid(reporter.getUuid().toString())
                     .type(TICKET_TYPE)
                     .creatorName(reporter.getUsername())
-                    .subject("Cheating: " + target.getUsername())
+                    .subject(context.getLocaleManager().text("menus.report_actions.hack_report_subject",
+                            mapOf("player", target.getUsername())).plainText())
                     .description(description)
                     .reportedPlayerUuid(target.getUuid().toString())
                     .reportedPlayerName(target.getUsername())

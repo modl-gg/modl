@@ -7,6 +7,7 @@ import gg.modl.backend.email.EmailHTMLTemplate;
 import gg.modl.backend.email.EmailService;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNotification;
+import gg.modl.backend.player.data.PlayerNotificationType;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.service.PlayerNotificationLinks;
 import gg.modl.backend.player.service.SyncProtoFactory;
@@ -34,8 +35,8 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 public class TicketNotificationService {
-    static final String TICKET_REPLY_TYPE = "TICKET_REPLY";
-    static final String TICKET_CLOSED_TYPE = "TICKET_CLOSED";
+    static final String TICKET_REPLY_TYPE = PlayerNotificationType.TICKET_REPLY.name();
+    static final String TICKET_CLOSED_TYPE = PlayerNotificationType.TICKET_CLOSED.name();
     private static final DateTimeFormatter TRANSCRIPT_TIME_FORMAT =
         DateTimeFormatter.ofPattern("EEE MMM dd HH:mm:ss zzz yyyy", Locale.US).withZone(ZoneId.systemDefault());
     private final PlayerRepository playerRepository;

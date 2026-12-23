@@ -20,13 +20,14 @@ import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
+import gg.modl.minecraft.core.impl.menus.util.OffenseLevelText;
 import gg.modl.minecraft.core.impl.menus.util.ReportResolution;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.punishment.PunishmentKindText;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.text.ChatText;
-import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.util.ApiFailures;
 import lombok.Getter;
 import lombok.Value;
@@ -37,7 +38,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -184,7 +184,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
         List<ChatText> lines = new ArrayList<>();
         lines.add(locale.text(SEVERITY_KEY + (preview.isPermanent() ? "preview_duration_permanent" : "preview_duration"),
                 mapOf("duration", String.valueOf(preview.getDurationFormatted()))));
-        lines.add(locale.text(SEVERITY_KEY + "preview_type", mapOf("type", String.valueOf(capitalizeFirst(preview.getPunishmentType())))));
+        lines.add(locale.text(SEVERITY_KEY + "preview_type", mapOf("type", PunishmentKindText.ofWord(locale, preview.getPunishmentType()))));
         lines.add(locale.text(SEVERITY_KEY + "preview_points", mapOf("points", String.valueOf(preview.getPoints()))));
         lines.add(ChatText.empty());
 
@@ -202,8 +202,8 @@ public class PunishSeverityMenu extends BaseInspectMenu {
         String current = social ? response.getSocialStatus() : response.getGameplayStatus();
         String next = social ? preview.getNewSocialStatus() : preview.getNewGameplayStatus();
         return locale.text(SEVERITY_KEY + "offender_level", mapOf(
-                "current", offenseLevel(current),
-                "next", offenseLevel(next)));
+                "current", OffenseLevelText.of(locale, current),
+                "next", OffenseLevelText.of(locale, next)));
     }
 
     private void buildToggleButtons() {
@@ -266,24 +266,6 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                 CirrusText.element(locale.text(SEVERITY_KEY + toggleKey, mapOf("state", state))),
                 MenuItems.lore(lore)
         );
-    }
-
-    private static ChatText offenseLevel(@Nullable String offenseLevel) {
-        return ChatText.literal(String.valueOf(offenseLevel)).colored(offenseLevelColor(offenseLevel));
-    }
-
-    private static NamedColor offenseLevelColor(@Nullable String offenseLevel) {
-        if (offenseLevel == null) return NamedColor.GRAY;
-        String lower = offenseLevel.toLowerCase(Locale.ROOT);
-        if ("low".equals(lower)) return NamedColor.GREEN;
-        if ("medium".equals(lower)) return NamedColor.YELLOW;
-        if ("habitual".equals(lower)) return NamedColor.RED;
-        return NamedColor.GRAY;
-    }
-
-    private String capitalizeFirst(String str) {
-        if (str == null || str.isEmpty()) return str;
-        return str.substring(0, 1).toUpperCase(Locale.ROOT) + str.substring(1).toLowerCase(Locale.ROOT);
     }
 
     @Override
@@ -361,7 +343,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                             LocaleManager localeManager = PluginServices.locale();
 
                             ChatText successMessage = localeManager.punishment()
-                                .type(punishmentType.getName())
+                                .type(ChatText.literal(punishmentType.getName()))
                                 .target(targetName)
                                 .punishmentId(response.getPunishmentId())
                                 .get("general.punishment_issued");

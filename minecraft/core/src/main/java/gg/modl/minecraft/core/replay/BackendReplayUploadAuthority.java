@@ -118,10 +118,6 @@ public final class BackendReplayUploadAuthority implements ReplayUploadAuthority
         }
     }
 
-    @Override
-    public void abandonUpload(ReplayUploadGrant grant) {
-    }
-
     private ReplayUploadGrant parseGrant(String responseBody) throws IOException {
         JsonObject json;
         try {

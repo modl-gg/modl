@@ -53,6 +53,8 @@ class TicketOpenedAnnouncerTest {
             assertThat(notice.getMessage()).isEqualTo("Alex on survival: reported Steve (Gameplay)");
             assertThat(notice.getData().getFieldsMap().get("ticketType").getStringValue()).isEqualTo("player");
             assertThat(notice.getData().getFieldsMap().get("reportedPlayer").getStringValue()).isEqualTo("Steve");
+            assertThat(notice.getData().getFieldsMap().get("creatorName").getStringValue()).isEqualTo("Alex");
+            assertThat(notice.getData().getFieldsMap().get("createdServer").getStringValue()).isEqualTo("survival");
             assertThat(notice.getData().getFieldsMap().get("firstReplyContent").getStringValue()).isEqualTo("flying around spawn");
             assertThat(notice.getData().getFieldsMap().get("ticketUrl").getStringValue()).isEqualTo(STAFF_TICKETS + created.getId());
         }

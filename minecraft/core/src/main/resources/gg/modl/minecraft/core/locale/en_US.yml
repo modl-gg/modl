@@ -396,11 +396,10 @@ punishment_types:
 notification:
   ticket_reply: "&6[Ticket] &f{message}"
   ticket_prefix: "[Ticket] "
+  notice: "&f{message}"
 
 iammuted:
-  only_players: "&cThis command can only be used by players."
   not_muted: "&cYou can only use this command while you are muted."
-  player_not_online: "&cThat player is not online."
   cannot_message_self: "&cYou cannot send this message to yourself."
   cooldown_message: "&cYou must wait {minutes} minutes and {seconds} seconds before using this command again."
   notification_to_target: "&6[Muted Player] &f{sender} &7is currently muted and cannot respond to chat."
@@ -412,15 +411,6 @@ standing:
 
 player_lookup:
   error: "&cError looking up player: {error}"
-  uuid: "&7UUID: &f{uuid}"
-  currently_banned: "&7Currently Banned: {status}"
-  currently_muted: "&7Currently Muted: {status}"
-  total_punishments: "&7Total Punishments: &f{count}"
-  linked_accounts_label: "&7Linked Accounts:"
-  linked_account_more: "  &8... and {count} more"
-  no_linked_accounts: "  &8No linked accounts"
-  total_tickets: "&7Total Tickets: &f{count}"
-  profile_fallback: "&6Profile: &b{url}"
 
   status:
     banned_and_muted: " &c(currently banned & muted)"
@@ -1092,10 +1082,18 @@ menus:
     select_all_lore:
       - "&7Toggle all currently filtered reports"
 
+  report_actions:
+    resolution_accepted: "Report accepted, punishment issued"
+    dismissal_reason: "Insufficient evidence"
+    hack_report_subject: "Cheating: {player}"
+
   punishment_kind:
     kick: "Kick"
     ban: "Ban"
     mute: "Mute"
+    security_ban: "Security Ban"
+    linked_ban: "Linked Ban"
+    blacklist: "Blacklist"
     details: " &f({details})"
 
   # Chat input prompts opened from menus. {cancel} is the literal word that cancels the prompt; keep it as is
@@ -1250,6 +1248,20 @@ staff_notifications:
   leave: "&7&o[{staff}: left]"
   switch: "&7&o[{staff}: connected to {server}]"
   click_to_target: "Click to target {player}"
+
+staff_notices:
+  fallback: "&7&o[{message}]"
+  ticket_created: "&7&o[{creator}: created {ticket}]"
+  report_created: "&7&o[{creator}: reported {player} ({kind})]"
+  creator_on_server: "{creator} on {server}"
+  report_kind_chat: "Chat"
+  report_kind_gameplay: "Gameplay"
+  punishment_issued:
+    kick: "&7&o[{issuer}: kicked {player} ({type})]"
+    ban: "&7&o[{issuer}: banned {player} ({type})]"
+    mute: "&7&o[{issuer}: muted {player} ({type})]"
+    other: "&7&o[{issuer}: punished {player} ({type})]"
+  punishment_pardoned: "&7&o[{issuer}: pardoned {player}'s {type}]"
 
 staff_2fa:
   not_verified: "&cYou must verify your identity before using staff commands. Use &f/verify"

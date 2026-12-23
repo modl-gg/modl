@@ -1,0 +1,7 @@
+staff-notice TICKET_CREATED ticketId creatorName subject firstReplyContent ticketUrl ticketType createdServer reportedPlayer category
+staff-notice PUNISHMENT_ISSUED issuer action player typeName
+staff-notice PUNISHMENT_PARDONED issuer player typeName
+issued-action kick ban mute other
+player-notification PLAYER_WARNING issuer reason
+player-notification TICKET_REPLY ticketId ticketUrl replyAuthor
+player-notification TICKET_CLOSED ticketId ticketUrl

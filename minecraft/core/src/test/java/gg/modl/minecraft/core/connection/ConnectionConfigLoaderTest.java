@@ -181,7 +181,7 @@ class ConnectionConfigLoaderTest {
         ConnectionConfigException error = assertThrows(ConnectionConfigException.class,
                 () -> loader(PlatformType.BUNGEECORD, DetectedForwarding.none()).load());
 
-        assertTrue(error.getMessage().contains("only for Paper servers"));
+        assertTrue(error.getMessage().contains("only for game servers behind a proxy"));
     }
 
     @Test

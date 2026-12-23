@@ -319,17 +319,6 @@ public class SpigotPlatform implements Platform {
     }
 
     @Override
-    public void dispatchPlayerCommand(UUID uuid, String command) {
-        Player player = Bukkit.getPlayer(uuid);
-        if (player == null) return;
-        if (FoliaScheduler.isFolia()) {
-            foliaScheduler.runForEntity(player, () -> player.performCommand(command));
-        } else {
-            Bukkit.getScheduler().runTask(plugin, () -> player.performCommand(command));
-        }
-    }
-
-    @Override
     public @Nullable String getPlayerSkinTexture(UUID uuid) {
         Player player = Bukkit.getPlayer(uuid);
         if (player == null) return null;

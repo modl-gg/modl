@@ -1,6 +1,7 @@
 package gg.modl.backend.player.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -21,11 +22,14 @@ import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.support.TestServers;
+import gg.modl.proto.fixtures.NoticeFields;
 import gg.modl.proto.modl.v1.SyncStaffNotification;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,6 +67,16 @@ class PunishmentStaffNoticePushTest {
         assertThat(notice.getType()).isEqualTo(StaffNoticeType.PUNISHMENT_ISSUED.name());
         assertThat(notice.getMessage()).isEqualTo("Mod: banned Steve (Manual Ban)");
         assertThat(notice.getTimestamp()).isEqualTo(ISSUED.toEpochMilli());
+        assertThat(fields(notice)).containsOnly(
+            entry("issuer", "Mod"), entry("action", "ban"), entry("player", "Steve"), entry("typeName", "Manual Ban"));
+        assertThat(fields(notice).keySet())
+            .containsExactlyInAnyOrderElementsOf(NoticeFields.staffNotice(StaffNoticeType.PUNISHMENT_ISSUED.name()));
+    }
+
+    @Test
+    void theIssuedActionsAreTheOnesThePluginReads() {
+        assertThat(Arrays.stream(StaffNotices.IssuedAction.values()).map(StaffNotices.IssuedAction::wireName))
+            .containsExactlyElementsOf(NoticeFields.issuedActions());
     }
 
     @Test
@@ -84,6 +98,10 @@ class PunishmentStaffNoticePushTest {
         assertThat(notice.getId()).isEqualTo("pardon_PUNISH01");
         assertThat(notice.getType()).isEqualTo(StaffNoticeType.PUNISHMENT_PARDONED.name());
         assertThat(notice.getMessage()).isEqualTo("Admin: pardoned Steve's Manual Ban");
+        assertThat(fields(notice)).containsOnly(
+            entry("issuer", "Admin"), entry("player", "Steve"), entry("typeName", "Manual Ban"));
+        assertThat(fields(notice).keySet())
+            .containsExactlyInAnyOrderElementsOf(NoticeFields.staffNotice(StaffNoticeType.PUNISHMENT_PARDONED.name()));
     }
 
     @Test
@@ -106,6 +124,12 @@ class PunishmentStaffNoticePushTest {
         publisher.punishmentModified(server, record(pardonedBefore));
 
         verify(events, never()).pushStaffNotifications(any(), any());
+    }
+
+    private static Map<String, String> fields(SyncStaffNotification notice) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        notice.getData().getFieldsMap().forEach((key, value) -> fields.put(key, value.getStringValue()));
+        return fields;
     }
 
     private SyncStaffNotification pushedNotice() {

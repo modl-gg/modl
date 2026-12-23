@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public record PlayerNotification(String id, String type, String message, Map<String, Object> data, Instant createdAt) {
-    public static final String GENERIC_TYPE = "NOTICE";
+    public static final String GENERIC_TYPE = PlayerNotificationType.NOTICE.name();
 
     public PlayerNotification {
         requireText(id, "id");

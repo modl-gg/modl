@@ -329,7 +329,6 @@ class MemberActionExecutorTest {
         }
 
         assertTrue(platform.dispatchedConsoleCommands().isEmpty());
-        assertTrue(platform.dispatchedPlayerCommands().isEmpty());
     }
 
     private MemberActionOutcome run(MemberAction action) {

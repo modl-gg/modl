@@ -22,6 +22,7 @@ import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.proto.fixtures.NoticeFields;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -71,6 +72,20 @@ class SyncStaffEventServiceTest {
             "ticketType", "chat",
             "reportedPlayer", "Steve",
             "category", "chat"));
+    }
+
+    @Test
+    void aReportFromANamedServerCarriesEveryFieldThePluginReads() {
+        Ticket report = ticket("PLAYER-1", TicketCategory.PLAYER).reportedPlayer("Steve")
+            .data(new HashMap<>(Map.of("createdServer", "lobby"))).build();
+        when(tickets.findNewestCreatedSince(any(), anyInt())).thenReturn(List.of(report));
+
+        StaffNoticeView notice = onlyNotice(List.of());
+
+        assertThat(notice.message()).isEqualTo("Alex on lobby: reported Steve (Gameplay)");
+        assertThat(notice.data()).containsEntry("createdServer", "lobby");
+        assertThat(notice.data().keySet())
+            .containsExactlyInAnyOrderElementsOf(NoticeFields.staffNotice(StaffNoticeType.TICKET_CREATED.name()));
     }
 
     @Test

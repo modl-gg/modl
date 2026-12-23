@@ -11,7 +11,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -151,10 +150,7 @@ public class CachedProfile {
     }
 
     public void addNotification(SyncResponse.PlayerNotification notification) {
-        pendingNotifications.add(new PendingNotification(
-            notification.getId(), notification.getMessage(), notification.getType(),
-            notification.getTimestamp(), notification.getData(), System.currentTimeMillis()
-        ));
+        pendingNotifications.add(new PendingNotification(notification, System.currentTimeMillis()));
     }
 
     public boolean removeNotification(String notificationId) {
@@ -169,19 +165,16 @@ public class CachedProfile {
     public static class PendingNotification {
         private static final long NOTIFICATION_EXPIRY_MS = 24 * 60 * 60 * 1000L;
 
-        private final String id, message, type;
-        private final @Nullable Long timestamp;
-        private final Map<String, Object> data;
+        private final SyncResponse.PlayerNotification notification;
         private final long cachedTime;
 
-        public PendingNotification(String id, String message, String type, @Nullable Long timestamp,
-                                   @Nullable Map<String, Object> data, long cachedTime) {
-            this.id = id;
-            this.message = message;
-            this.type = type;
-            this.timestamp = timestamp;
-            this.data = data != null ? new HashMap<>(data) : new HashMap<>();
+        public PendingNotification(SyncResponse.PlayerNotification notification, long cachedTime) {
+            this.notification = notification;
             this.cachedTime = cachedTime;
+        }
+
+        public String getId() {
+            return notification.getId();
         }
 
         public boolean isExpired() {

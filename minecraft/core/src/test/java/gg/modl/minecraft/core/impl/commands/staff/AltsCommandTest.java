@@ -103,6 +103,6 @@ class AltsCommandTest {
 
     private static PlayerLookupResponse.PlayerData target() {
         return new PlayerLookupResponse.PlayerData(TARGET.toString(), "Target", null, null, null, null, null,
-                null, null, null, null, null, false);
+                false);
     }
 }

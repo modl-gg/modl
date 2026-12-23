@@ -24,6 +24,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.punishment.PunishmentKindText;
 
 public class HistoryMenu extends PaginatedInspectListMenu<Punishment> {
     private static final int PAGE_SIZE = 7;
@@ -91,19 +93,9 @@ public class HistoryMenu extends PaginatedInspectListMenu<Punishment> {
                 "menus.history_item", Collections.emptyMap());
     }
 
-    private String getTypeName(Punishment punishment) {
-        int ordinal = punishment.getTypeOrdinal();
-        String name = typeNames.getNow(Collections.emptyMap()).get(ordinal);
-        if (name != null) {
-            return name;
-        }
-
-        Object typeName = punishment.getDataMap().get(Punishment.DATA_KEY_TYPE_NAME);
-        if (typeName instanceof String && !((String) typeName).isEmpty()) {
-            return (String) typeName;
-        }
-
-        return punishment.getTypeCategory();
+    private ChatText getTypeName(Punishment punishment) {
+        String name = typeNames.getNow(Collections.emptyMap()).get(punishment.getTypeOrdinal());
+        return name != null ? ChatText.literal(name) : PunishmentKindText.typeName(localeManager(), punishment);
     }
 
     @Override

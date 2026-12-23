@@ -44,10 +44,12 @@ import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
+import gg.modl.proto.fixtures.NoticeFields;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -136,6 +138,7 @@ class MinecraftPlayerServiceTest {
         PlayerNotification notice = stored.getValue();
         assertEquals(PlayerWarnings.NOTIFICATION_TYPE, notice.type());
         assertEquals(Map.of(PlayerWarnings.ISSUER, "Console", PlayerWarnings.REASON, "spam"), notice.data());
+        assertEquals(Set.copyOf(NoticeFields.playerNotification(PlayerWarnings.NOTIFICATION_TYPE)), notice.data().keySet());
         assertEquals(NOW, notice.createdAt());
         assertEquals(1, unitOfWork.committedWrites());
         verify(realtimeEventPublisher).pushPlayerNotifications(eq(server), argThat(pushed -> pushed.size() == 1

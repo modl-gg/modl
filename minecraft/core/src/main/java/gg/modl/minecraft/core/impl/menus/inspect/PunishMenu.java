@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.impl.menus.inspect;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
+import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.CallResult;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
@@ -18,6 +19,7 @@ import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
+import gg.modl.minecraft.core.impl.menus.util.OffenseLevelText;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
@@ -84,11 +86,18 @@ public class PunishMenu extends BaseInspectMenu {
         placements = PunishMenuLayout.arrange(guiConfig, punishmentTypes, PluginServices.cache().getPunishmentTypeItems(), localeManager());
     }
 
+    @Override
+    public @Nullable DisplayedMenu display(CirrusPlayerWrapper player) {
+        return new StaffViewer(platform, viewerUuid).authorize(StaffRequirements.VIEW_PLAYERS) ? super.display(player) : null;
+    }
+
     private CompletableFuture<Void> loadPreviews() {
+        StaffViewer viewer = new StaffViewer(platform, viewerUuid);
         List<Integer> pendingOrdinals = new ArrayList<>();
         for (PunishMenuLayout.Placement placement : placements) {
             int ordinal = placement.getType().getOrdinal();
             if (pendingOrdinals.contains(ordinal) || previewByOrdinal.containsKey(ordinal)) continue;
+            if (!viewer.allows(StaffRequirements.applyPunishment(ordinal))) continue;
             pendingOrdinals.add(ordinal);
         }
         return loadPreviewWindow(pendingOrdinals, 0);
@@ -156,8 +165,8 @@ public class PunishMenu extends BaseInspectMenu {
         Object gameplayStatus;
         Map<String, Object> values = new HashMap<>();
         if (preview != null) {
-            socialStatus = preview.getSocialStatus() != null ? preview.getSocialStatus() : locale.text("general.unknown");
-            gameplayStatus = preview.getGameplayStatus() != null ? preview.getGameplayStatus() : locale.text("general.unknown");
+            socialStatus = OffenseLevelText.of(locale, preview.getSocialStatus());
+            gameplayStatus = OffenseLevelText.of(locale, preview.getGameplayStatus());
             values.put("social-points", String.valueOf(preview.getSocialPoints()));
             values.put("gameplay-points", String.valueOf(preview.getGameplayPoints()));
         } else {

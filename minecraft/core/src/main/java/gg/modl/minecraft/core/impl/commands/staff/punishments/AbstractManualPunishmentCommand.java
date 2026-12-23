@@ -12,6 +12,7 @@ import gg.modl.minecraft.core.command.PlayerTargets;
 import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.punishment.PunishmentFlagParser;
 import gg.modl.minecraft.core.punishment.PunishmentIssuer;
+import gg.modl.minecraft.core.punishment.PunishmentKindText;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
@@ -33,7 +34,6 @@ public abstract class AbstractManualPunishmentCommand {
     protected final PlayerTargets targets;
 
     protected abstract int getOrdinal();
-    protected abstract String getTypeName();
     protected abstract Set<Flag> getSupportedFlags();
     protected abstract long getDefaultDuration();
 
@@ -92,7 +92,8 @@ public abstract class AbstractManualPunishmentCommand {
         );
 
         new PunishmentIssuer(platform, localeManager)
-            .issue(actor, getHttpClient().createPunishmentWithResponse(request), getTypeName(), targetName, duration);
+            .issue(actor, getHttpClient().createPunishmentWithResponse(request),
+                PunishmentKindText.ofOrdinal(localeManager, getOrdinal()), targetName, duration);
     }
 
     public enum Flag {

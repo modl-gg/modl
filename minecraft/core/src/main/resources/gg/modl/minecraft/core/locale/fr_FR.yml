@@ -396,11 +396,10 @@ punishment_types:
 notification:
   ticket_reply: "&6[Ticket] &f{message}"
   ticket_prefix: "[Ticket] "
+  notice: "&f{message}"
 
 iammuted:
-  only_players: "&cCette commande ne peut être utilisée que par des joueurs."
   not_muted: "&cTu ne peux utiliser cette commande que lorsque tu es mute."
-  player_not_online: "&cCe joueur n'est pas en ligne."
   cannot_message_self: "&cTu ne peux pas t'envoyer ce message à toi-même."
   cooldown_message: "&cTu dois attendre {minutes} minutes et {seconds} secondes avant de réutiliser cette commande."
   notification_to_target: "&6[Joueur mute] &f{sender} &7est actuellement mute et ne peut pas répondre dans le chat."
@@ -412,15 +411,6 @@ standing:
 
 player_lookup:
   error: "&cErreur lors de la recherche du joueur : {error}"
-  uuid: "&7UUID : &f{uuid}"
-  currently_banned: "&7Actuellement banni : {status}"
-  currently_muted: "&7Actuellement mute : {status}"
-  total_punishments: "&7Sanctions au total : &f{count}"
-  linked_accounts_label: "&7Comptes liés :"
-  linked_account_more: "  &8... et {count} de plus"
-  no_linked_accounts: "  &8Aucun compte lié"
-  total_tickets: "&7Tickets au total : &f{count}"
-  profile_fallback: "&6Profil : &b{url}"
 
   status:
     banned_and_muted: " &c(actuellement banni & mute)"
@@ -1093,10 +1083,18 @@ menus:
     select_all_lore:
       - "&7Sélectionner ou désélectionner tous les signalements filtrés"
 
+  report_actions:
+    resolution_accepted: "Signalement accepté, sanction appliquée"
+    dismissal_reason: "Preuves insuffisantes"
+    hack_report_subject: "Triche : {player}"
+
   punishment_kind:
     kick: "Expulsion"
     ban: "Ban"
     mute: "Mute"
+    security_ban: "Ban de sécurité"
+    linked_ban: "Ban lié"
+    blacklist: "Liste noire"
     details: " &f({details})"
 
   # Chat input prompts opened from menus. {cancel} is the literal word that cancels the prompt; keep it as is
@@ -1251,6 +1249,20 @@ staff_notifications:
   leave: "&7&o[{staff} : déconnecté]"
   switch: "&7&o[{staff} : connecté à {server}]"
   click_to_target: "Clique pour cibler {player}"
+
+staff_notices:
+  fallback: "&7&o[{message}]"
+  ticket_created: "&7&o[{creator} : a créé {ticket}]"
+  report_created: "&7&o[{creator} : a signalé {player} ({kind})]"
+  creator_on_server: "{creator} sur {server}"
+  report_kind_chat: "Chat"
+  report_kind_gameplay: "Gameplay"
+  punishment_issued:
+    kick: "&7&o[{issuer} : a expulsé {player} ({type})]"
+    ban: "&7&o[{issuer} : a banni {player} ({type})]"
+    mute: "&7&o[{issuer} : a rendu muet {player} ({type})]"
+    other: "&7&o[{issuer} : a sanctionné {player} ({type})]"
+  punishment_pardoned: "&7&o[{issuer} : a levé {type} de {player}]"
 
 staff_2fa:
   not_verified: "&cTu dois vérifier ton identité avant d'utiliser les commandes du staff. Utilise &f/verify"

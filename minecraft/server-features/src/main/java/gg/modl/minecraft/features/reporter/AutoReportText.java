@@ -1,6 +1,7 @@
 package gg.modl.minecraft.features.reporter;
 
 import gg.modl.minecraft.api.http.request.TicketLimits;
+import gg.modl.minecraft.core.report.AnticheatReportLayout;
 import gg.modl.minecraft.features.reporter.detection.DetectionSource;
 import gg.modl.minecraft.features.reporter.detection.ViolationRecord;
 
@@ -25,9 +26,8 @@ final class AutoReportText {
 
     static String description(String playerName, DetectionSource source, String checkName, int vl,
                               List<ViolationRecord> records) {
-        String head = "**Automated anticheat report.**\n\n"
-                + "**Player:** " + label(playerName) + "\n\n"
-                + "**Trigger:** " + label(source.name()) + " " + label(checkName) + " (VL: " + vl + ")\n\n"
+        String head = AnticheatReportLayout.head(label(playerName),
+                label(source.name()) + " " + label(checkName) + " (VL: " + vl + ")")
                 + "**Recent violations:**\n```\n";
         int budget = TicketLimits.DESCRIPTION - head.length() - VIOLATIONS_CLOSE.length();
         return head + violations(records, budget) + VIOLATIONS_CLOSE;

@@ -396,11 +396,10 @@ punishment_types:
 notification:
   ticket_reply: "&6[Тикет] &f{message}"
   ticket_prefix: "[Тикет] "
+  notice: "&f{message}"
 
 iammuted:
-  only_players: "&cЭту команду могут использовать только игроки."
   not_muted: "&cВы можете использовать эту команду, только пока вы замучены."
-  player_not_online: "&cЭтот игрок не в сети."
   cannot_message_self: "&cВы не можете отправить это сообщение самому себе."
   cooldown_message: "&cПодождите {minutes} мин. и {seconds} сек., прежде чем снова использовать эту команду."
   notification_to_target: "&6[Замученный игрок] &f{sender} &7сейчас замучен и не может отвечать в чате."
@@ -412,15 +411,6 @@ standing:
 
 player_lookup:
   error: "&cОшибка при поиске игрока: {error}"
-  uuid: "&7UUID: &f{uuid}"
-  currently_banned: "&7Сейчас забанен: {status}"
-  currently_muted: "&7Сейчас замучен: {status}"
-  total_punishments: "&7Всего наказаний: &f{count}"
-  linked_accounts_label: "&7Связанные аккаунты:"
-  linked_account_more: "  &8... и ещё {count}"
-  no_linked_accounts: "  &8Связанных аккаунтов нет"
-  total_tickets: "&7Всего тикетов: &f{count}"
-  profile_fallback: "&6Профиль: &b{url}"
 
   status:
     banned_and_muted: " &c(сейчас забанен и замучен)"
@@ -1092,10 +1082,18 @@ menus:
     select_all_lore:
       - "&7Переключить все отфильтрованные жалобы"
 
+  report_actions:
+    resolution_accepted: "Жалоба принята, наказание выдано"
+    dismissal_reason: "Недостаточно доказательств"
+    hack_report_subject: "Читерство: {player}"
+
   punishment_kind:
     kick: "Кик"
     ban: "бан"
     mute: "мут"
+    security_ban: "Бан безопасности"
+    linked_ban: "Связанный бан"
+    blacklist: "Чёрный список"
     details: " &f({details})"
 
   # Chat input prompts opened from menus. {cancel} is the literal word that cancels the prompt; keep it as is
@@ -1250,6 +1248,20 @@ staff_notifications:
   leave: "&7&o[{staff}: вышел]"
   switch: "&7&o[{staff}: подключился к {server}]"
   click_to_target: "Нажмите, чтобы выбрать целью {player}"
+
+staff_notices:
+  fallback: "&7&o[{message}]"
+  ticket_created: "&7&o[{creator}: создал {ticket}]"
+  report_created: "&7&o[{creator}: пожаловался на {player} ({kind})]"
+  creator_on_server: "{creator} на {server}"
+  report_kind_chat: "Чат"
+  report_kind_gameplay: "Геймплей"
+  punishment_issued:
+    kick: "&7&o[{issuer}: кикнул {player} ({type})]"
+    ban: "&7&o[{issuer}: забанил {player} ({type})]"
+    mute: "&7&o[{issuer}: замутил {player} ({type})]"
+    other: "&7&o[{issuer}: наказал {player} ({type})]"
+  punishment_pardoned: "&7&o[{issuer}: снял {type} с {player}]"
 
 staff_2fa:
   not_verified: "&cВы должны подтвердить свою личность перед использованием команд персонала. Используйте &f/verify"

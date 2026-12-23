@@ -284,12 +284,6 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
-    public void dispatchPlayerCommand(UUID uuid, String command) {
-        ProxiedPlayer player = ProxyServer.getInstance().getPlayer(uuid);
-        if (player != null) ProxyServer.getInstance().getPluginManager().dispatchCommand(player, command);
-    }
-
-    @Override
     public void dispatchConsoleCommand(String command) {
         ProxyServer.getInstance().getPluginManager().dispatchCommand(
                 ProxyServer.getInstance().getConsole(), command);
