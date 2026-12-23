@@ -4,7 +4,8 @@ import test from "node:test";
 import { ARTIFACTS } from "../lib/artifacts";
 import { upOptions } from "../lib/inspect";
 import { lineNamed, lineTopologies } from "../lib/lines";
-import type { LineName, TopologyName } from "../lib/state";
+import { VOICE_HOSTS, type LineName, type TopologyName, type UpOptions } from "../lib/state";
+import { voiceHostUnavailable } from "../lib/voice/hosts";
 import { notApplicableReason, type ScenarioReport } from "./framework";
 import { SCENARIOS, scenarioByName } from "./index";
 import { HARNESS_PINS, KNOWN_BREAKAGES_FILE, KnownBreakages, pinName, settleRetry, worthRetrying, type PinKey, type PinnedVersion } from "./known-breakages";
@@ -45,11 +46,16 @@ function report(status: ScenarioReport["status"], options: { reason?: string; pr
   };
 }
 
+function placesOn(line: LineName, topology: TopologyName): UpOptions[] {
+  const base = upOptions({ topology, line });
+  return VOICE_HOSTS.filter((voice) => voiceHostUnavailable({ ...base, voice }) === null).map((voice) => upOptions({ topology, line, voice }));
+}
+
 await test("the committed registry is valid, names real scenarios, and each entry applies where it is bound", () => {
   const raw: unknown = JSON.parse(readFileSync(KNOWN_BREAKAGES_FILE, "utf8"));
   const breakages = KnownBreakages.parse(raw, NAMES);
   for (const breakage of breakages.all()) {
-    const places = breakage.lines.flatMap((line) => breakage.topologies.filter((topology) => lineTopologies(lineNamed(line)).includes(topology)).map((topology) => upOptions({ topology, line })));
+    const places = breakage.lines.flatMap((line) => breakage.topologies.filter((topology) => lineTopologies(lineNamed(line)).includes(topology)).flatMap((topology) => placesOn(line, topology)));
     const scenarios = breakage.scenarios === "all" ? SCENARIOS : breakage.scenarios.map(scenarioByName);
     if (breakage.scenarios !== "all") {
       for (const scenario of scenarios) assert.ok(places.some((options) => notApplicableReason(scenario, options) === null), `${breakage.id} binds ${scenario.name} where it never runs`);
