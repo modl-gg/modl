@@ -78,7 +78,8 @@ public final class NetworkEnvelopeFixtureMessages {
                     .setReplace(true)
                     .addJoinedUuids(STAFF)
                     .setSequence(1)
-                    .setOnlineCount(1)).build();
+                    .setOnlineCount(1)
+                    .setSnapshotComplete(true)).build();
             case MEMBER_HOSTED_PLAYERS -> envelope().setHostedPlayers(HostedPlayersEvent.newBuilder()
                     .setSequence(1)
                     .setOnlineCount(1)).build();

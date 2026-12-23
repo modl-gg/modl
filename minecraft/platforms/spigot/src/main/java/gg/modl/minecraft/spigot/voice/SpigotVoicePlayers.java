@@ -25,14 +25,12 @@ final class SpigotVoicePlayers implements VoicePlayers {
 
     @Override
     public void sendActionBar(UUID player, ChatText text) {
-        Player online = Bukkit.getPlayer(player);
-        if (online != null && online.isOnline()) chat.sendActionBar(online, text);
+        chat.sendActionBarTo(player, text);
     }
 
     @Override
     public void sendMessage(UUID player, ChatText text) {
-        Player online = Bukkit.getPlayer(player);
-        if (online != null && online.isOnline()) chat.send(online, text);
+        chat.sendTo(player, text);
     }
 
     @Override

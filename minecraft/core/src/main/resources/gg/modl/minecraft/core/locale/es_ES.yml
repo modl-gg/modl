@@ -383,6 +383,7 @@ mute:
 voice:
   muted_notice: "&cEstás silenciado en el chat de voz{for_duration}."
   processing_notice: "&7El chat de voz de este servidor puede grabarse para la moderación. Detalles: {url}"
+  processing_notice_unlinked: "&7El chat de voz de este servidor puede grabarse para la moderación."
 
 standing:
   error: "&cError al cargar tu estado. Por favor, inténtalo de nuevo más tarde."

@@ -12,8 +12,6 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -25,15 +23,17 @@ public class NetworkVoiceRoster {
     private final NetworkSessionRegistry registry;
     private final NetworkOutbound outbound;
     private final VoiceMuteRosterCache rosters;
-    private final PlayerPlacementIndex placements = new PlayerPlacementIndex();
-    private final Map<String, Sent> sent = new HashMap<>();
+    private final PlayerPlacementIndex placements;
+    private final Map<String, Map<String, Long>> sent = new HashMap<>();
     private final String epoch;
+    private long revision;
     private boolean dirty;
 
     public NetworkVoiceRoster(NetworkSessionRegistry registry, NetworkOutbound outbound, Clock clock) {
         this.registry = registry;
         this.outbound = outbound;
         this.rosters = new VoiceMuteRosterCache(clock);
+        this.placements = new PlayerPlacementIndex(clock);
         byte[] random = new byte[EPOCH_BYTES];
         new SecureRandom().nextBytes(random);
         this.epoch = HexFormat.of().formatHex(random);
@@ -43,22 +43,27 @@ public class NetworkVoiceRoster {
         dirty |= rosters.accept(core.connectionId(), core.coreIdentity(), core.instanceId(), page);
     }
 
-    synchronized void acceptPlacements(String coreConnectionId, HostedPlayersEvent event) {
-        dirty |= placements.apply(coreConnectionId, event);
+    synchronized void acceptPlacements(NetworkSession core, HostedPlayersEvent event) {
+        dirty |= placements.apply(core, event);
     }
 
     synchronized void coreJoined(NetworkSession core) {
         dirty |= rosters.coreJoined(core.instanceId(), core.coreIdentity(), core.connectionId());
+        dirty |= placements.coreJoined(core);
     }
 
     synchronized void coreClosed(String coreConnectionId) {
         rosters.coreClosed(coreConnectionId);
-        dirty |= placements.forget(coreConnectionId);
+        placements.coreClosed(coreConnectionId);
     }
 
     synchronized void memberWelcomed(NetworkSession member) {
         sent.remove(member.connectionId());
-        publishTo(member, rosters.merged(), true);
+        if (settled()) {
+            publishTo(member, placements.byServer(rosters.merged()));
+        } else {
+            dirty = true;
+        }
     }
 
     synchronized void memberClosed(String memberConnectionId) {
@@ -67,43 +72,41 @@ public class NetworkVoiceRoster {
 
     synchronized void publishIfChanged() {
         dirty |= rosters.retireDue();
-        if (!dirty) {
+        dirty |= placements.retireDue();
+        if (!dirty || !settled()) {
             return;
         }
         dirty = false;
-        Map<String, Long> merged = rosters.merged();
+        Map<String, Map<String, Long>> byServer = placements.byServer(rosters.merged());
         for (NetworkSession member : registry.members()) {
-            publishTo(member, merged, false);
+            publishTo(member, byServer);
         }
     }
 
-    private void publishTo(NetworkSession member, Map<String, Long> merged, boolean always) {
+    private boolean settled() {
+        List<NetworkSession> voiceCores = registry.cores().stream()
+            .filter(core -> core.subscribedTo(Topic.TOPIC_NETWORK_VOICE))
+            .toList();
+        if (voiceCores.isEmpty() && !placements.hasSources()) {
+            return false;
+        }
+        return voiceCores.stream().allMatch(core -> placements.isComplete(core.instanceId()) && rosters.hasRoster(core.instanceId()));
+    }
+
+    private void publishTo(NetworkSession member, Map<String, Map<String, Long>> byServer) {
         if (!member.subscribedTo(Topic.TOPIC_NETWORK_VOICE)) {
             return;
         }
-        Map<String, Long> filtered = filteredFor(member, merged);
-        Sent previous = sent.get(member.connectionId());
-        if (!always && previous != null && previous.entries.equals(filtered)) {
+        Map<String, Long> entries = byServer.getOrDefault(PlayerPlacementIndex.normalized(member.name()), Map.of());
+        if (entries.equals(sent.get(member.connectionId()))) {
             return;
         }
-        long revision = previous == null ? 1 : previous.revision + 1;
-        sent.put(member.connectionId(), new Sent(revision, filtered));
-        List<VoiceMuteRosterEvent> pages = pages(filtered, revision);
-        for (VoiceMuteRosterEvent page : pages) {
+        sent.put(member.connectionId(), entries);
+        long round = ++revision;
+        for (VoiceMuteRosterEvent page : pages(entries, round)) {
             outbound.sendLatest(member, SLOT + page.getPage(),
                 outbound.prepare(RealtimeEnvelope.newBuilder().setVoiceMuteRoster(page).build()));
         }
-    }
-
-    private Map<String, Long> filteredFor(NetworkSession member, Map<String, Long> merged) {
-        Set<String> placed = placements.playersOn(member.name());
-        Map<String, Long> filtered = new TreeMap<>();
-        merged.forEach((player, until) -> {
-            if (placed.contains(player)) {
-                filtered.put(player, until);
-            }
-        });
-        return filtered;
     }
 
     private List<VoiceMuteRosterEvent> pages(Map<String, Long> entries, long revision) {
@@ -138,8 +141,5 @@ public class NetworkVoiceRoster {
                 .build());
         }
         return pages;
-    }
-
-    private record Sent(long revision, Map<String, Long> entries) {
     }
 }

@@ -1,10 +1,11 @@
 package gg.modl.minecraft.voice.svc;
 
+import de.maxhenkel.voicechat.api.VoicechatConnection;
 import de.maxhenkel.voicechat.api.VoicechatPlugin;
 import de.maxhenkel.voicechat.api.VoicechatServerApi;
 import gg.modl.minecraft.core.voice.VoiceCapability;
 import gg.modl.minecraft.core.voice.VoiceEvidenceTap;
-import gg.modl.minecraft.core.voice.VoiceIntegrationUnsupported;
+import gg.modl.minecraft.core.voice.VoiceIntegrationNotReady;
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -35,9 +37,9 @@ class SvcAttachmentTest {
     private final UUID speaker = UUID.randomUUID();
 
     @Test
-    void attachingWithoutTheBridgeIsUnsupported() {
+    void attachingBeforeTheBridgeExistsIsNotReady() {
         SvcVoiceIntegration integration = new SvcVoiceIntegration(() -> "2.6.27", () -> holder, () -> NOW);
-        assertThrows(VoiceIntegrationUnsupported.class, () -> integration.attach(host));
+        assertThrows(VoiceIntegrationNotReady.class, () -> integration.attach(host));
     }
 
     @Test
@@ -125,6 +127,53 @@ class SvcAttachmentTest {
     }
 
     @Test
+    void playersAlreadyInVoiceWhenItAttachesStartTheirSessions() {
+        UUID disabled = UUID.randomUUID();
+        UUID outside = UUID.randomUUID();
+        Map<UUID, Object> connections = new HashMap<>();
+        connections.put(speaker, connection(true, false));
+        connections.put(disabled, connection(true, true));
+        Map<String, Function<Object[], Object>> answers = Fakes.answers();
+        answers.put("getConnectionOf", args -> connections.get(args[0]));
+        holder.put(SvcBridge.API, Fakes.proxy(answers, VoicechatServerApi.class));
+        host.online.add(speaker);
+        host.online.add(disabled);
+        host.online.add(outside);
+
+        attached(ForcedMute.probe());
+
+        assertEquals(Arrays.asList(speaker), host.connected);
+    }
+
+    @Test
+    void theBridgeForwardsOnlyThePacketsTheAttachmentWants() {
+        attached(ForcedMute.probe());
+        @SuppressWarnings("unchecked")
+        Predicate<UUID> gate = (Predicate<UUID>) holder.get(SvcBridge.GATE);
+        assertFalse(gate.test(speaker));
+
+        host.roster.mute(speaker, VoiceMuteRoster.PERMANENT);
+        assertTrue(gate.test(speaker));
+
+        host.roster.unmute(speaker);
+        host.evidence = new VoiceEvidenceTap() {
+            @Override
+            public boolean wantsAudience(UUID player) {
+                return false;
+            }
+
+            @Override
+            public void onPacket(UUID player, boolean whispering, byte[] opus) {
+            }
+
+            @Override
+            public void onAudience(UUID player, Collection<UUID> listeners) {
+            }
+        };
+        assertTrue(gate.test(speaker));
+    }
+
+    @Test
     void sessionsAreForwarded() {
         SvcAttachment attachment = attached(ForcedMute.probe());
         attachment.accept(event(SvcBridge.CONNECTED, speaker));
@@ -145,6 +194,13 @@ class SvcAttachmentTest {
         SvcAttachment attachment = new SvcAttachment(holder, host, forcedMute, () -> NOW);
         attachment.start();
         return attachment;
+    }
+
+    private static Object connection(boolean connected, boolean disabled) {
+        Map<String, Function<Object[], Object>> answers = Fakes.answers();
+        answers.put("isConnected", args -> connected);
+        answers.put("isDisabled", args -> disabled);
+        return Fakes.proxy(answers, VoicechatConnection.class);
     }
 
     private static Map<String, Object> microphone(UUID player, AtomicBoolean cancelled) {

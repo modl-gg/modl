@@ -1,5 +1,6 @@
 package gg.modl.minecraft.spigot.voice;
 
+import de.maxhenkel.voicechat.api.BukkitVoicechatService;
 import gg.modl.minecraft.core.Scheduler;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.voice.VoiceIntegration;
@@ -11,7 +12,6 @@ import gg.modl.minecraft.voice.svc.SvcBridgeRegistry;
 import gg.modl.minecraft.voice.svc.SvcVoiceIntegration;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
-import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
 
@@ -21,7 +21,6 @@ import java.util.List;
 public final class SpigotVoice implements VoicePlatform {
     public static final String SIMPLE_VOICE_CHAT = "voicechat";
     public static final String PLASMO_VOICE = "PlasmoVoice";
-    private static final String SVC_SERVICE = "de.maxhenkel.voicechat.api.BukkitVoicechatService";
 
     private final JavaPlugin plugin;
     private final VoicePlayers players;
@@ -40,11 +39,8 @@ public final class SpigotVoice implements VoicePlatform {
         PluginManager plugins = plugin.getServer().getPluginManager();
         if (!plugins.isPluginEnabled(SIMPLE_VOICE_CHAT)) return;
         try {
-            for (Class<?> service : plugin.getServer().getServicesManager().getKnownServices()) {
-                if (!SVC_SERVICE.equals(service.getName())) continue;
-                RegisteredServiceProvider<?> registration = plugin.getServer().getServicesManager().getRegistration(service);
-                if (registration != null) SvcBridgeRegistry.registerWith(registration.getProvider());
-            }
+            BukkitVoicechatService service = plugin.getServer().getServicesManager().load(BukkitVoicechatService.class);
+            if (service != null) SvcBridgeRegistry.registerWith(service);
         } catch (RuntimeException | LinkageError failure) {
             logger.debug("[voice] Could not register modl with Simple Voice Chat: " + failure);
         }

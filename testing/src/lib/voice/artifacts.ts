@@ -24,6 +24,8 @@ export const VOICE_ARTIFACTS = {
     "378f085c641c119f7acc237fe573dcfe0ffa526f12d501bd24b32c309e49c0e4"),
   plasmoVelocity: modrinthPin("PlasmoVoice-Velocity-2.2.1.jar", "2.2.1", `${PLASMO}/qfgAd0MK/PlasmoVoice-Velocity-2.2.1.jar`,
     "57d60e3c73a891889074bbcef9fd92e9171f7ae63e17dce6a7e5d0b7a8dddb59"),
+  plasmoBungeecord: modrinthPin("PlasmoVoice-BungeeCord-2.2.1.jar", "2.2.1", `${PLASMO}/dkeK3loo/PlasmoVoice-BungeeCord-2.2.1.jar`,
+    "d7517385ff3c5fe973062b0459ab8a71a23f154966798d57e4325ef749370584"),
   plasmoFabric264: modrinthPin("plasmovoice-fabric-26.4-2.2.1.jar", "2.2.1", `${PLASMO}/bh1YIAbU/plasmovoice-fabric-26.4-2.2.1.jar`,
     "0c3273d5e5813b3065f6154d565c91253b3d774803f38718c14acc8378c55fc3"),
   plasmoNeoforge264: modrinthPin("plasmovoice-neoforge-26.4-2.2.1.jar", "2.2.1", `${PLASMO}/gAcnXXPN/plasmovoice-neoforge-26.4-2.2.1.jar`,

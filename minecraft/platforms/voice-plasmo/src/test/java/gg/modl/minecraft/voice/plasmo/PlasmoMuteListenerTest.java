@@ -16,6 +16,7 @@ import su.plo.voice.proto.packets.udp.serverbound.PlayerAudioPacket;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -32,6 +33,7 @@ class PlasmoMuteListenerTest {
     private final VoiceMuteRoster roster = new VoiceMuteRoster();
     private final List<UUID> notified = new ArrayList<>();
     private final List<UUID> packets = new ArrayList<>();
+    private final List<UUID> connected = new ArrayList<>();
     private final UUID speaker = UUID.randomUUID();
     private final PlasmoMuteListener listener = new PlasmoMuteListener(host(), () -> NOW, PlasmoMuteListener.AudienceSink.NONE);
 
@@ -57,6 +59,28 @@ class PlasmoMuteListenerTest {
         assertFalse(event.isCancelled());
         assertTrue(notified.isEmpty());
         assertEquals(Collections.singletonList(speaker), packets);
+    }
+
+    @Test
+    void playersAlreadyInVoiceWhenTheAddonStartsBeginTheirSessions() {
+        UUID disabled = UUID.randomUUID();
+        UUID withoutMod = UUID.randomUUID();
+
+        listener.adoptSessions(Arrays.asList(voicePlayer(speaker, true, false), voicePlayer(disabled, true, true),
+                voicePlayer(withoutMod, false, false)));
+
+        assertEquals(Collections.singletonList(speaker), connected);
+    }
+
+    private VoicePlayer voicePlayer(UUID uuid, boolean hasVoiceChat, boolean voiceDisabled) {
+        McPlayer player = (McPlayer) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {McPlayer.class},
+                (proxy, method, args) -> method.getName().equals("getUuid") ? uuid : null);
+        return (VoicePlayer) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {VoicePlayer.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("getInstance")) return player;
+                    if (method.getName().equals("hasVoiceChat")) return hasVoiceChat;
+                    return method.getName().equals("isVoiceDisabled") ? voiceDisabled : null;
+                });
     }
 
     private PlayerSpeakEvent speaking() {
@@ -103,6 +127,7 @@ class PlasmoMuteListenerTest {
                 return new VoiceSessions() {
                     @Override
                     public void connected(UUID player) {
+                        connected.add(player);
                     }
 
                     @Override

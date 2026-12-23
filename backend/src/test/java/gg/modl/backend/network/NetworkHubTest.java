@@ -838,6 +838,7 @@ class NetworkHubTest {
         hub.accept(core, placements(placement(TARGET, "lobby")));
         hub.accept(core, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET)));
         hub.publishVoiceRosters();
+        long before = only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getRevision();
         outbound.sent.clear();
 
         hub.accept(core, placements(placement(TARGET, "survival")));
@@ -845,7 +846,7 @@ class NetworkHubTest {
 
         VoiceMuteRosterEvent toLobby = only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster();
         assertThat(toLobby.getEntriesList()).isEmpty();
-        assertThat(toLobby.getRevision()).isEqualTo(3);
+        assertThat(toLobby.getRevision()).isGreaterThan(before);
         assertThat(only(survival, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList())
             .extracting(VoiceMuteEntry::getMinecraftUuid).containsExactly(TARGET);
     }
@@ -910,6 +911,7 @@ class NetworkHubTest {
         RealtimeConnectionState other = voiceCore("proxy-b");
         hub.accept(core, placements(placement(TARGET, "lobby")));
         hub.accept(other, placements(placement(TARGET, "lobby")));
+        hub.accept(other, voiceRoster("e2", 1, 0, 1));
         hub.accept(core, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET)));
         hub.publishVoiceRosters();
         hub.onClosed(new RealtimeConnectionClosedEvent(core));
@@ -942,6 +944,98 @@ class NetworkHubTest {
         assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList()).isEmpty();
     }
 
+    @Test
+    void aMemberThatReconnectsKeepsApplyingRosterChanges() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.accept(core, placements(placement(TARGET, "lobby")));
+        for (long round = 1; round <= 5; round++) {
+            hub.accept(core, voiceRoster("e1", round, 0, 1, round % 2 == 0 ? new VoiceMuteEntry[0]
+                : new VoiceMuteEntry[] {permanentMute(TARGET)}));
+            hub.publishVoiceRosters();
+        }
+        long applied = outbound.to(lobby.getConnectionId()).stream()
+            .filter(envelope -> envelope.getPayloadCase() == PayloadCase.VOICE_MUTE_ROSTER)
+            .mapToLong(envelope -> envelope.getVoiceMuteRoster().getRevision()).max().orElseThrow();
+        hub.onClosed(new RealtimeConnectionClosedEvent(lobby));
+        outbound.sent.clear();
+
+        RealtimeConnectionState again = voiceMember("lobby-key", "lobby");
+        VoiceMuteRosterEvent welcome = only(again, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster();
+        assertThat(welcome.getRevision()).isGreaterThan(applied);
+        outbound.sent.clear();
+
+        hub.accept(core, voiceRoster("e1", 6, 0, 1));
+        hub.publishVoiceRosters();
+
+        VoiceMuteRosterEvent change = only(again, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster();
+        assertThat(change.getEntriesList()).isEmpty();
+        assertThat(change.getEpoch()).isEqualTo(welcome.getEpoch());
+        assertThat(change.getRevision()).isGreaterThan(welcome.getRevision());
+    }
+
+    @Test
+    void aCoreThatDisconnectsKeepsItsPlayersMutedOnTheMembersUntilItIsRetired() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.accept(core, placements(placement(TARGET, "lobby")));
+        hub.accept(core, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET)));
+        hub.publishVoiceRosters();
+        hub.onClosed(new RealtimeConnectionClosedEvent(core));
+        outbound.sent.clear();
+
+        hub.publishVoiceRosters();
+        assertThat(outbound.to(lobby.getConnectionId())).extracting(RealtimeEnvelope::getPayloadCase)
+            .doesNotContain(PayloadCase.VOICE_MUTE_ROSTER);
+
+        hub.onClosed(new RealtimeConnectionClosedEvent(lobby));
+        RealtimeConnectionState again = voiceMember("lobby-key", "lobby");
+        assertThat(only(again, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList())
+            .extracting(VoiceMuteEntry::getMinecraftUuid).containsExactly(TARGET);
+    }
+
+    @Test
+    void aReturningCoreChangesNothingOnTheMembersUntilItsSnapshotIsComplete() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.accept(core, placements(placement(TARGET, "lobby"), placement(STAFF, "lobby")));
+        hub.accept(core, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET), permanentMute(STAFF)));
+        hub.publishVoiceRosters();
+        hub.onClosed(new RealtimeConnectionClosedEvent(core));
+
+        RealtimeConnectionState returned = voiceCore("proxy-instance");
+        hub.accept(returned, voiceRoster("e1", 2, 0, 1, permanentMute(TARGET), permanentMute(STAFF)));
+        hub.accept(returned, snapshotPart(true, false, placement(TARGET, "lobby")));
+        outbound.sent.clear();
+        hub.publishVoiceRosters();
+        assertThat(outbound.to(lobby.getConnectionId())).extracting(RealtimeEnvelope::getPayloadCase)
+            .doesNotContain(PayloadCase.VOICE_MUTE_ROSTER);
+
+        hub.accept(returned, snapshotPart(false, true, placement(STAFF, "survival")));
+        hub.publishVoiceRosters();
+        assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList())
+            .extracting(VoiceMuteEntry::getMinecraftUuid).containsExactly(TARGET);
+    }
+
+    @Test
+    void aMemberWelcomedBeforeAnyCoreReportedGetsNoRosterUntilOneHas() {
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.publishVoiceRosters();
+        assertThat(outbound.to(lobby.getConnectionId())).extracting(RealtimeEnvelope::getPayloadCase)
+            .doesNotContain(PayloadCase.VOICE_MUTE_ROSTER);
+
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        hub.accept(core, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET)));
+        hub.publishVoiceRosters();
+        assertThat(outbound.to(lobby.getConnectionId())).extracting(RealtimeEnvelope::getPayloadCase)
+            .doesNotContain(PayloadCase.VOICE_MUTE_ROSTER);
+
+        hub.accept(core, placements(placement(TARGET, "lobby")));
+        hub.publishVoiceRosters();
+        assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList())
+            .extracting(VoiceMuteEntry::getMinecraftUuid).containsExactly(TARGET);
+    }
+
     private RealtimeConnectionState voiceCore(String instanceId) {
         return join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), instanceId, "Proxy"),
             Topic.TOPIC_NETWORK_MEMBER_ACTIONS, Topic.TOPIC_NETWORK_VOICE);
@@ -959,8 +1053,13 @@ class NetworkHubTest {
     }
 
     private static RealtimeEnvelope placements(PlayerPlacement... placements) {
+        return snapshotPart(true, true, placements);
+    }
+
+    private static RealtimeEnvelope snapshotPart(boolean first, boolean last, PlayerPlacement... placements) {
         return RealtimeEnvelope.newBuilder().setHostedPlayers(HostedPlayersEvent.newBuilder()
-            .setReplace(true).addAllPlacements(List.of(placements)).setOnlineCount(placements.length)).build();
+            .setReplace(first).setSnapshotComplete(last).addAllPlacements(List.of(placements))
+            .setOnlineCount(placements.length)).build();
     }
 
     private static VoiceMuteEntry mute(String uuid, long untilMs) {

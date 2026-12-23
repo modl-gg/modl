@@ -35,6 +35,11 @@ final class VoiceMuteRosterCache {
         return source.accept(page);
     }
 
+    synchronized boolean hasRoster(String sourceInstanceId) {
+        Source source = bySource.get(sourceInstanceId);
+        return source != null && source.revision >= 0;
+    }
+
     synchronized Map<String, Long> merged() {
         long now = clock.millis();
         Map<String, Long> merged = new HashMap<>();

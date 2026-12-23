@@ -10,6 +10,7 @@ import su.plo.voice.api.server.event.connection.UdpClientDisconnectedEvent;
 import su.plo.voice.api.server.event.player.PlayerInfoCreateEvent;
 import su.plo.voice.api.server.player.VoicePlayer;
 
+import java.util.Collection;
 import java.util.UUID;
 import java.util.function.LongSupplier;
 
@@ -41,6 +42,12 @@ public final class PlasmoMuteListener {
     @EventSubscribe(priority = EventPriority.HIGHEST)
     public void onPlayerInfo(PlayerInfoCreateEvent event) {
         if (host.roster().isMuted(uuidOf(event.getPlayer()), clock.getAsLong())) event.getVoicePlayerInfo().setMuted(true);
+    }
+
+    public void adoptSessions(Collection<? extends VoicePlayer> players) {
+        for (VoicePlayer player : players) {
+            if (player.hasVoiceChat() && !player.isVoiceDisabled()) host.sessions().connected(uuidOf(player));
+        }
     }
 
     @EventSubscribe

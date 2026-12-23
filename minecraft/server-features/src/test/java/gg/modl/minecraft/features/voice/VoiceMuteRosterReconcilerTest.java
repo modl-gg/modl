@@ -66,6 +66,19 @@ class VoiceMuteRosterReconcilerTest {
     }
 
     @Test
+    void afterAReconnectARoundOfTheSameEpochAppliesOnlyAboveTheLastRevision() {
+        reconciler.roster(page("network", "e1", 7, 0, 1, entry(first, null)));
+
+        reconciler.roster(page("network", "e1", 1, 0, 1, entry(second, null)));
+        assertTrue(roster.isMuted(first, 0));
+        assertFalse(roster.isMuted(second, 0));
+
+        reconciler.roster(page("network", "e1", 8, 0, 1, entry(second, null)));
+        assertFalse(roster.isMuted(first, 0));
+        assertTrue(roster.isMuted(second, 0));
+    }
+
+    @Test
     void aNewEpochStartsOverEvenWithALowerRevision() {
         reconciler.roster(page("network", "e1", 9, 0, 1, entry(first, null)));
 

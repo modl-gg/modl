@@ -129,10 +129,21 @@ function fullVoiceStages(line: PlatformLine): Stage[] {
   }
 }
 
+function bungeePlasmoStages(): Stage[] {
+  const options = upOptions({ topology: "network-bungee", line: REFERENCE_LINE });
+  return voiceHostUnavailable({ ...options, ...PLASMO }) === null ? [covered("network-bungee", REFERENCE_LINE, { ...DEFERRED, ...PLASMO })] : [];
+}
+
 function fullPlan(): TierPlan {
   return {
     reference: REFERENCE_LINE,
-    stages: [...LINES.flatMap(fullTierStages), ...LINES.flatMap(fullVoiceStages), ...otherBackendStages(), newestJavaStage()],
+    stages: [
+      ...LINES.flatMap(fullTierStages),
+      ...LINES.flatMap(fullVoiceStages),
+      ...bungeePlasmoStages(),
+      ...otherBackendStages(),
+      newestJavaStage(),
+    ],
   };
 }
 

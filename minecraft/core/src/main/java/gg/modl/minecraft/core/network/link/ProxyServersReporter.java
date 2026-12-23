@@ -16,14 +16,12 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import java.util.regex.Pattern;
 
 final class ProxyServersReporter {
     static final long CHECK_INTERVAL_SECONDS = 10;
     static final int RESEND_AFTER_CHECKS = 30;
     static final int MAX_SERVERS = 256;
     static final int MAX_ADDRESS_LENGTH = 128;
-    static final Pattern SERVER_KEY_NAME = Pattern.compile("[A-Za-z0-9_.-]{1,64}");
 
     private final Supplier<List<ProxyBackend>> backends;
     private final Predicate<RealtimeEnvelope> sender;
@@ -75,7 +73,7 @@ final class ProxyServersReporter {
         for (ProxyBackend backend : backends.get()) {
             String name = backend.getName();
             String key = name.toLowerCase(Locale.ROOT);
-            if (!SERVER_KEY_NAME.matcher(name).matches() || byName.containsKey(key)) {
+            if (!ServerNames.isKeyName(name) || byName.containsKey(key)) {
                 skipped.add(name);
                 continue;
             }

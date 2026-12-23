@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.realtime.RealtimeConnection;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.support.TestConnections;
+import gg.modl.minecraft.core.voice.VoiceMuteRoster;
 import gg.modl.proto.modl.v1.NetworkMember;
 import gg.modl.proto.modl.v1.NetworkRosterEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
@@ -42,6 +43,7 @@ class NetworkCoreLinkTest {
             .connection(connection)
             .availability(availability)
             .platform(platform)
+            .voiceMutes(new VoiceMuteRoster())
             .logger(logger)
             .build();
 

@@ -2,12 +2,14 @@ package gg.modl.minecraft.voice.svc;
 
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 public enum VoiceBridgeEntry {
     HOLDER_BRIDGE(Scope.HOLDER, SvcBridge.BRIDGE, Object.class, true),
     HOLDER_SERVICE(Scope.HOLDER, SvcBridge.SERVICE, Object.class, false),
     HOLDER_API(Scope.HOLDER, SvcBridge.API, Object.class, false),
     HOLDER_TARGET(Scope.HOLDER, SvcBridge.TARGET, Consumer.class, false),
+    HOLDER_GATE(Scope.HOLDER, SvcBridge.GATE, Predicate.class, false),
     EVENT_KIND(Scope.EVENT, SvcBridge.EVENT, String.class, true),
     EVENT_PLAYER(Scope.EVENT, SvcBridge.PLAYER, UUID.class, true),
     MICROPHONE_WHISPERING(Scope.MICROPHONE, SvcBridge.WHISPERING, Boolean.class, true),

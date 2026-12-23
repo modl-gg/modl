@@ -31,13 +31,21 @@ const VOICE_BUILDS: Record<VoicePlugin, ServerBuilds> = {
   plasmo: {
     bukkit: { artifact: "plasmoPaper", minimumMinecraft: "1.21" },
     mods: { fabric: { "26.4": "plasmoFabric264" }, neoforge: { "26.4": "plasmoNeoforge264" }, forge: { "1.20.1": "plasmoForge1201" } },
-    proxies: { velocity: "plasmoVelocity" },
+    proxies: { velocity: "plasmoVelocity", bungeecord: "plasmoBungeecord" },
   },
 };
 
-const CONFIG_FOLDERS: Record<VoicePlugin, { bukkit: string; mods: string; proxy: string }> = {
-  svc: { bukkit: join("plugins", "voicechat"), mods: join("config", "voicechat"), proxy: join("plugins", "voicechat") },
-  plasmo: { bukkit: join("plugins", "PlasmoVoice"), mods: join("config", "plasmovoice"), proxy: join("plugins", "plasmovoice") },
+const CONFIG_FOLDERS: Record<VoicePlugin, { bukkit: string; mods: string; proxies: Record<VoiceProxy, string> }> = {
+  svc: {
+    bukkit: join("plugins", "voicechat"),
+    mods: join("config", "voicechat"),
+    proxies: { velocity: join("plugins", "voicechat"), bungeecord: join("plugins", "voicechat") },
+  },
+  plasmo: {
+    bukkit: join("plugins", "PlasmoVoice"),
+    mods: join("config", "plasmovoice"),
+    proxies: { velocity: join("plugins", "plasmovoice"), bungeecord: join("plugins", "PlasmoVoice") },
+  },
 };
 
 export const PLASMO_FORWARDING_SECRET_VARIABLE = "PLASMO_VOICE_FORWARDING_SECRET";
@@ -141,8 +149,9 @@ export function writeVoiceServerConfig(dir: string, options: UpOptions, port: nu
 
 export function writeVoiceProxyConfig(dir: string, options: UpOptions, port: number): void {
   const plugin = options.voice;
-  if (plugin === "none" || topologyProxy(options.topology) === null) return;
-  writeVoiceConfig(plugin, join(dir, CONFIG_FOLDERS[plugin].proxy), port, true);
+  const proxy = topologyProxy(options.topology);
+  if (plugin === "none" || proxy === null) return;
+  writeVoiceConfig(plugin, join(dir, CONFIG_FOLDERS[plugin].proxies[proxy]), port, true);
 }
 
 export function voiceEnvironment(options: UpOptions, proxyForwardingSecret: string): Record<string, string> {

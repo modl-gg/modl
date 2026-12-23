@@ -36,7 +36,9 @@ public final class PlasmoServerAddon implements AddonInitializer {
         PlasmoVoiceServer server = voiceServer;
         if (server == null) return;
         PlasmoAudienceSampler audience = new PlasmoAudienceSampler(() -> onlineVoicePlayers(server), clock);
-        server.getEventBus().register(this, new PlasmoMuteListener(host, clock, audience));
+        PlasmoMuteListener listener = new PlasmoMuteListener(host, clock, audience);
+        server.getEventBus().register(this, listener);
+        listener.adoptSessions(onlineVoicePlayers(server));
         stopListening = host.roster().listen((player, muted) -> host.players().runForPlayer(player, () -> refresh(server, player)));
     }
 

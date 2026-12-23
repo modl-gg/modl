@@ -9,16 +9,16 @@ public final class SvcBridgeRegistry {
     private SvcBridgeRegistry() {
     }
 
-    public static boolean registerWith(Object service) {
+    public static boolean registerWith(BukkitVoicechatService service) {
         return registerWith(VoiceBridges.holder(SvcBridge.BRIDGE_NAME), service);
     }
 
-    static boolean registerWith(Map<String, Object> holder, Object service) {
+    static boolean registerWith(Map<String, Object> holder, BukkitVoicechatService service) {
         synchronized (holder) {
             if (holder.get(SvcBridge.SERVICE) == service && holder.get(SvcBridge.BRIDGE) != null) return false;
             holder.remove(SvcBridge.API);
             SvcBridge bridge = new SvcBridge(holder);
-            ((BukkitVoicechatService) service).registerPlugin(bridge);
+            service.registerPlugin(bridge);
             holder.put(SvcBridge.SERVICE, service);
             return true;
         }

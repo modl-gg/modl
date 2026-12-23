@@ -68,8 +68,16 @@ public class VoiceStatusFacts implements StatusContributor {
     }
 
     private static String pluginName(VoicePlugin plugin) {
-        String name = plugin.getKind() == VoicePluginKind.VOICE_PLUGIN_KIND_PLASMO_VOICE ? "Plasmo Voice" : "Simple Voice Chat";
+        String name = displayName(plugin.getKind());
         return plugin.getVersion().isEmpty() ? name : name + " " + plugin.getVersion();
+    }
+
+    static String displayName(VoicePluginKind kind) {
+        return switch (kind) {
+            case VOICE_PLUGIN_KIND_SIMPLE_VOICE_CHAT -> "Simple Voice Chat";
+            case VOICE_PLUGIN_KIND_PLASMO_VOICE -> "Plasmo Voice";
+            case VOICE_PLUGIN_KIND_UNSPECIFIED, UNRECOGNIZED -> "unknown voice plugin";
+        };
     }
 
     private record ServerVoice(String name, VoiceFeatureStatus voice) {

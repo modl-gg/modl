@@ -35,6 +35,7 @@ public final class ModdedPlatform implements Platform {
     private static final int NAME_DERIVED_UUID_VERSION = 3;
 
     private final ModdedServer server;
+    private final ModdedPlayerMessages messages;
     private final ModdedCommands commands;
     private final ModdedMenus menus;
     private final PluginLogger logger;
@@ -49,6 +50,7 @@ public final class ModdedPlatform implements Platform {
                           File dataFolder, String serverName, ModdedLoader loader, int configuredMaxPlayers,
                           ProxyForwarding proxyForwarding) {
         this.server = server;
+        this.messages = new ModdedPlayerMessages(server);
         this.commands = commands;
         this.menus = menus;
         this.logger = logger;
@@ -97,14 +99,12 @@ public final class ModdedPlatform implements Platform {
 
     @Override
     public void sendMessage(UUID uuid, ChatText message) {
-        ServerPlayer player = onlinePlayer(uuid);
-        if (player != null) player.sendSystemMessage(ModdedText.colored(message));
+        messages.sendMessage(uuid, message);
     }
 
     @Override
     public void sendActionBar(UUID uuid, ChatText message) {
-        ServerPlayer player = onlinePlayer(uuid);
-        if (player != null) player.sendSystemMessage(ModdedText.colored(message), true);
+        messages.sendActionBar(uuid, message);
     }
 
     @Override

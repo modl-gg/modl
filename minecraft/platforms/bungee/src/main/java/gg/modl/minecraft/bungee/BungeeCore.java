@@ -96,16 +96,9 @@ final class BungeeCore implements CoreBootstrap {
         registerListener(backend, new BungeeChatListener(loader.getChatService(), loader.getCommandInterceptService(),
                 loader.getChatCommandLogService(), loader.getAsyncCommandExecutor(), loader.getLocaleManager(),
                 plugin.getProxy(), chat, plugin.getProxy()::getPlayer));
-        enableVoice(core, backend);
-    }
-
-    private void enableVoice(PreparedCore core, BackendServices backend) {
         ProxyVoice voice = BungeeVoice.create(plugin, core.loader, core.platform, pluginLogger);
-        voice.start();
-        backend.onShutdown("stop the voice chat integration", voice::stop);
-        backend.getFeatureSettings().bind(voice);
-        backend.onShutdown("stop applying the panel's voice settings", backend.getFeatureSettings()::unbind);
         registerListener(backend, new BungeeVoice.Players(voice));
+        voice.install(backend);
     }
 
     private void registerListener(BackendServices backend, Listener listener) {

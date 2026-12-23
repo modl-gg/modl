@@ -39,6 +39,14 @@ class VoiceStatusFactsTest {
         assertThat(facts.get(1).value()).isEqualTo("on at survival");
     }
 
+    @Test
+    void aPluginKindThisBackendDoesNotKnowIsNamedAsUnknown() {
+        List<StatusFact> facts = facts(session("lobby", voice(true, false,
+            VoicePlugin.newBuilder().setKindValue(99).setVersion("1.0").build())));
+
+        assertThat(facts.get(0).value()).isEqualTo("lobby: unknown voice plugin 1.0");
+    }
+
     private static List<StatusFact> facts(LiveNetworkSession... sessions) {
         return new VoiceStatusFacts(new LiveNetworkView() {
             @Override

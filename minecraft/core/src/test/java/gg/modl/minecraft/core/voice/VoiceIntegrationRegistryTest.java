@@ -50,6 +50,25 @@ class VoiceIntegrationRegistryTest {
     }
 
     @Test
+    void aPluginThatIsNotReadyYetIsRetriedWithoutAFailureLine() {
+        FakeIntegration svc = new FakeIntegration(VoicePluginType.SIMPLE_VOICE_CHAT, "2.6.27", EnumSet.of(VoiceCapability.MUTE));
+        svc.refusal = new VoiceIntegrationNotReady("it has not loaded modl's voice chat plugin yet");
+        VoiceIntegrationRegistry registry = new VoiceIntegrationRegistry(Collections.<VoiceIntegration>singletonList(svc), logger);
+
+        assertFalse(registry.enable(host));
+        assertFalse(registry.retryPending());
+        assertTrue(logger.warnings().isEmpty());
+        assertFalse(registry.status().isMutesActive());
+
+        svc.refusal = null;
+        assertTrue(registry.retryPending());
+        assertTrue(registry.status().isMutesActive());
+        assertEquals(Collections.singletonList("Voice chat integration: Simple Voice Chat 2.6.27 (mutes)"), logger.infos());
+        assertFalse(registry.retryPending());
+        assertEquals(1, svc.attached);
+    }
+
+    @Test
     void aNewVersionIsAttachedAfreshAndARemovedPluginIsDetached() {
         FakeIntegration svc = new FakeIntegration(VoicePluginType.SIMPLE_VOICE_CHAT, "2.6.27",
                 EnumSet.of(VoiceCapability.MUTE, VoiceCapability.NATIVE_MUTE_INDICATOR));

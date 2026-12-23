@@ -48,6 +48,8 @@ class HostedPlayersReporterTest {
         assertEquals(HostedPlayersReporter.CHUNK_SIZE + 5, sent.get(1).getOnlineCount());
         assertEquals(HostedPlayersReporter.CHUNK_SIZE + 5, placements().size());
         assertTrue(sent.stream().allMatch(event -> event.getPlacementsCount() <= HostedPlayersReporter.PLACEMENT_CHUNK_SIZE));
+        assertTrue(sent.get(sent.size() - 1).getSnapshotComplete());
+        assertEquals(1, sent.stream().filter(HostedPlayersEvent::getSnapshotComplete).count());
     }
 
     @Test
@@ -56,6 +58,7 @@ class HostedPlayersReporterTest {
 
         assertEquals(1, sent.size());
         assertTrue(sent.get(0).getReplace());
+        assertTrue(sent.get(0).getSnapshotComplete());
         assertEquals(0, sent.get(0).getOnlineCount());
     }
 

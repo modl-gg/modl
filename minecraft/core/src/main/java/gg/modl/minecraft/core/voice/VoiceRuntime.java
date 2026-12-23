@@ -56,7 +56,7 @@ public final class VoiceRuntime implements VoiceHost {
         scheduler = started;
         Scheduling.withFixedDelay(started, this::refreshExemptions, EXEMPTION_REFRESH_SECONDS, EXEMPTION_REFRESH_SECONDS,
                 TimeUnit.SECONDS, logger);
-        Scheduling.withFixedDelay(started, this::reportIfChanged, STATUS_CHECK_SECONDS, STATUS_CHECK_SECONDS,
+        Scheduling.withFixedDelay(started, this::checkIntegrations, STATUS_CHECK_SECONDS, STATUS_CHECK_SECONDS,
                 TimeUnit.SECONDS, logger);
         registry.enable(this);
         reportStatus();
@@ -144,8 +144,8 @@ public final class VoiceRuntime implements VoiceHost {
         return logger;
     }
 
-    private void reportIfChanged() {
-        if (!registry.status().equals(reportedStatus)) reportStatus();
+    private void checkIntegrations() {
+        if (registry.retryPending() || !registry.status().equals(reportedStatus)) reportStatus();
     }
 
     private void reportStatus() {

@@ -16,6 +16,7 @@ public final class VoiceIntegrationRegistry {
     private final PluginLogger logger;
     private final Map<VoicePluginType, Attached> attached = new EnumMap<>(VoicePluginType.class);
     private final Map<VoicePluginType, String> failed = new EnumMap<>(VoicePluginType.class);
+    private final Map<VoicePluginType, String> pending = new EnumMap<>(VoicePluginType.class);
     private @Nullable VoiceHost host;
 
     public VoiceIntegrationRegistry(List<VoiceIntegration> integrations, PluginLogger logger) {
@@ -48,9 +49,27 @@ public final class VoiceIntegrationRegistry {
             }
             if (version == null) {
                 changed |= failed.remove(type) != null;
+                pending.remove(type);
                 continue;
             }
             if (current != null && !attached.containsKey(type) && !version.equals(failed.get(type))) {
+                changed |= attach(integration, version, current);
+            }
+        }
+        return changed;
+    }
+
+    public synchronized boolean retryPending() {
+        VoiceHost current = host;
+        if (current == null || pending.isEmpty()) return false;
+        boolean changed = false;
+        for (VoiceIntegration integration : integrations) {
+            String waiting = pending.get(integration.type());
+            if (waiting == null) continue;
+            String version = installedVersion(integration);
+            if (version == null) {
+                pending.remove(integration.type());
+            } else if (!attached.containsKey(integration.type())) {
                 changed |= attach(integration, version, current);
             }
         }
@@ -91,9 +110,16 @@ public final class VoiceIntegrationRegistry {
             capabilities.addAll(attachment.capabilities());
             attached.put(integration.type(), new Attached(version, attachment));
             failed.remove(integration.type());
+            pending.remove(integration.type());
             logger.info(attachedLine(plugin, capabilities));
             return true;
+        } catch (VoiceIntegrationNotReady waiting) {
+            if (!version.equals(pending.put(integration.type(), version))) {
+                logger.debug("[voice] " + plugin.describe() + " is not ready for modl yet: " + waiting.getMessage());
+            }
+            return false;
         } catch (RuntimeException | LinkageError failure) {
+            pending.remove(integration.type());
             failed.put(integration.type(), version);
             logger.warning(failedLine(plugin, reasonOf(failure)));
             logger.debug("[voice] " + plugin.describe() + " attach failure: " + failure);
@@ -112,6 +138,7 @@ public final class VoiceIntegrationRegistry {
         for (Attached running : attached.values()) detach(running);
         attached.clear();
         failed.clear();
+        pending.clear();
     }
 
     private void detach(Attached running) {

@@ -408,7 +408,7 @@ public class NetworkHub {
         if (from.isCore()) {
             registry.whileRegistered(from.connectionId(), () -> {
                 hostedPlayers.apply(from.connectionId(), event);
-                voiceRoster.acceptPlacements(from.connectionId(), event);
+                voiceRoster.acceptPlacements(from, event);
                 return true;
             });
         }

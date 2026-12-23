@@ -12,6 +12,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 public final class LocaleVoiceTexts implements VoiceTexts {
     static final String MUTED_NOTICE = "voice.muted_notice";
     static final String PROCESSING_NOTICE = "voice.processing_notice";
+    static final String PROCESSING_NOTICE_UNLINKED = "voice.processing_notice_unlinked";
     static final String PROCESSING_PAGE = "/privacy/moderation";
 
     private final Supplier<LocaleManager> locale;
@@ -32,8 +33,9 @@ public final class LocaleVoiceTexts implements VoiceTexts {
 
     @Override
     public ChatText processingNotice() {
-        String page = panelUrl.get().map(LocaleVoiceTexts::processingPage).orElse("");
-        ChatText link = page.isEmpty() ? ChatText.empty() : ChatText.value(page).onClick(TextClick.openUrl(page));
+        Optional<String> page = panelUrl.get().map(LocaleVoiceTexts::processingPage);
+        if (!page.isPresent()) return locale.get().text(PROCESSING_NOTICE_UNLINKED);
+        ChatText link = ChatText.value(page.get()).onClick(TextClick.openUrl(page.get()));
         return locale.get().text(PROCESSING_NOTICE, mapOf("url", link));
     }
 

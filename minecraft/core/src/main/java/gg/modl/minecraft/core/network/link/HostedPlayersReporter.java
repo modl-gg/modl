@@ -15,7 +15,6 @@ import java.util.UUID;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import java.util.regex.Pattern;
 
 public final class HostedPlayersReporter {
     static final int CHUNK_SIZE = 1000;
@@ -23,7 +22,6 @@ public final class HostedPlayersReporter {
     static final long FLUSH_INTERVAL_MILLIS = 250;
     static final int EVENTS_PER_FLUSH = 2;
     static final long PLACEMENT_SNAPSHOT_MILLIS = 5 * 60_000L;
-    private static final Pattern SERVER_NAME = Pattern.compile("^[A-Za-z0-9_.-]{1,64}$");
 
     private final Supplier<Map<UUID, String>> hostedPlayers;
     private final Predicate<RealtimeEnvelope> sender;
@@ -94,6 +92,7 @@ public final class HostedPlayersReporter {
             first = false;
         }
         queuePlacements(current, current.size());
+        queued.getLast().setSnapshotComplete(true);
         reported = current;
     }
 
@@ -154,7 +153,7 @@ public final class HostedPlayersReporter {
     private static List<PlayerPlacement> placements(Map<UUID, String> players) {
         List<PlayerPlacement> placements = new ArrayList<>();
         for (Map.Entry<UUID, String> player : players.entrySet()) {
-            if (!SERVER_NAME.matcher(player.getValue()).matches()) continue;
+            if (!ServerNames.isKeyName(player.getValue())) continue;
             placements.add(PlayerPlacement.newBuilder()
                     .setMinecraftUuid(player.getKey().toString())
                     .setServerName(player.getValue())

@@ -5,11 +5,10 @@ import gg.modl.minecraft.core.voice.VoiceIntegration;
 import gg.modl.minecraft.core.voice.VoicePlayers;
 import gg.modl.minecraft.features.voice.VoicePlatform;
 import gg.modl.minecraft.modded.adapter.ModdedLoader;
+import gg.modl.minecraft.modded.adapter.ModdedPlayerMessages;
 import gg.modl.minecraft.modded.adapter.ModdedServer;
-import gg.modl.minecraft.modded.adapter.text.ModdedText;
 import gg.modl.minecraft.voice.plasmo.PlasmoServerIntegration;
 import gg.modl.minecraft.voice.svc.SvcVoiceIntegration;
-import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Arrays;
 import java.util.List;
@@ -21,10 +20,12 @@ final class ModdedVoice implements VoicePlatform, VoicePlayers {
 
     private final ModdedLoader loader;
     private final ModdedServer server;
+    private final ModdedPlayerMessages messages;
 
     ModdedVoice(ModdedLoader loader, ModdedServer server) {
         this.loader = loader;
         this.server = server;
+        this.messages = new ModdedPlayerMessages(server);
     }
 
     @Override
@@ -46,14 +47,12 @@ final class ModdedVoice implements VoicePlatform, VoicePlayers {
 
     @Override
     public void sendActionBar(UUID player, ChatText text) {
-        ServerPlayer online = server.player(player);
-        if (online != null) online.sendSystemMessage(ModdedText.colored(text), true);
+        messages.sendActionBar(player, text);
     }
 
     @Override
     public void sendMessage(UUID player, ChatText text) {
-        ServerPlayer online = server.player(player);
-        if (online != null) online.sendSystemMessage(ModdedText.colored(text));
+        messages.sendMessage(player, text);
     }
 
     @Override

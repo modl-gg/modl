@@ -208,8 +208,8 @@ await test("every line and topology either has its voice jars or names why not",
   }
 });
 
-await test("Plasmo Voice has no BungeeCord relay and needs Minecraft 1.21 on Paper", () => {
-  assert.match(voiceHostUnavailable(options("network-bungee", DEFAULT_LINE, "plasmo")) ?? "", /bungeecord/);
+await test("Plasmo Voice relays on BungeeCord and needs Minecraft 1.21 on Paper", () => {
+  assert.equal(voiceHostUnavailable(options("network-bungee", DEFAULT_LINE, "plasmo")), null);
   assert.match(voiceHostUnavailable(options("remote", "legacy", "plasmo")) ?? "", /1\.21 or newer/);
   assert.equal(voiceHostUnavailable(options("remote", "legacy", "svc")), null);
 });

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.voice.svc;
 
+import de.maxhenkel.voicechat.api.VoicechatConnection;
 import de.maxhenkel.voicechat.api.VoicechatServerApi;
 import gg.modl.minecraft.core.voice.AudienceSampleClock;
 import gg.modl.minecraft.core.voice.VoiceAttachment;
@@ -16,6 +17,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 
 final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Object>> {
     private final Map<String, Object> holder;
@@ -24,6 +26,7 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
     private final LongSupplier clock;
     private final AudienceSampleClock audienceClock = new AudienceSampleClock();
     private final Set<UUID> forced = Collections.newSetFromMap(new ConcurrentHashMap<UUID, Boolean>());
+    private final Predicate<UUID> gate = this::wantsMicrophone;
     private volatile @Nullable Runnable stopListening;
 
     SvcAttachment(Map<String, Object> holder, VoiceHost host, ForcedMute forcedMute, LongSupplier clock) {
@@ -34,12 +37,14 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
     }
 
     void start() {
+        holder.put(SvcBridge.GATE, gate);
         holder.put(SvcBridge.TARGET, this);
         stopListening = host.roster().listen(this::rosterChanged);
-        if (!forcedMute.available()) return;
+        VoicechatServerApi api = api();
         long now = clock.getAsLong();
         for (UUID player : host.onlinePlayers()) {
-            if (host.roster().isMuted(player, now)) applyForcedMute(player, true);
+            if (api != null && inVoice(api.getConnectionOf(player))) host.sessions().connected(player);
+            if (forcedMute.available() && host.roster().isMuted(player, now)) applyForcedMute(player, true);
         }
     }
 
@@ -53,6 +58,7 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
     @Override
     public void detach() {
         holder.remove(SvcBridge.TARGET, this);
+        holder.remove(SvcBridge.GATE, gate);
         Runnable stop = stopListening;
         stopListening = null;
         if (stop != null) stop.run();
@@ -75,6 +81,14 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
             audienceClock.forget(uuid);
             forced.remove(uuid);
         }
+    }
+
+    private boolean wantsMicrophone(UUID speaker) {
+        return host.evidence() != VoiceEvidenceTap.NONE || host.roster().isMuted(speaker, clock.getAsLong());
+    }
+
+    private static boolean inVoice(@Nullable VoicechatConnection connection) {
+        return connection != null && connection.isConnected() && !connection.isDisabled();
     }
 
     private void onMicrophone(UUID speaker, Map<String, Object> event) {

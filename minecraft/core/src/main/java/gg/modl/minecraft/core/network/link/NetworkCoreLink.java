@@ -54,7 +54,7 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
     @Builder
     private NetworkCoreLink(RealtimeConnection connection, MemberActionExecutor executor, ModerationPublisher publisher,
                             SwitchableNetworkAvailability availability, Platform platform,
-                            @Nullable VoiceMuteRoster voiceMutes, PluginLogger logger) {
+                            VoiceMuteRoster voiceMutes, PluginLogger logger) {
         this.connection = connection;
         this.executor = executor;
         this.publisher = publisher;
@@ -72,7 +72,7 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
         this.hostedPlayers = new HostedPlayersReporter(this::onlinePlayers, connection::send, logger,
                 System::currentTimeMillis);
         this.proxyServers = new ProxyServersReporter(platform::proxyBackends, connection::send, logger);
-        this.voiceRoster = new VoiceRosterPublisher(voiceMutes == null ? new VoiceMuteRoster() : voiceMutes, connection::send,
+        this.voiceRoster = new VoiceRosterPublisher(voiceMutes, connection::send,
                 () -> connection.accepts(Topic.TOPIC_NETWORK_VOICE), System::currentTimeMillis, logger);
     }
 

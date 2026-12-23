@@ -18,6 +18,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 @ForgeVoicechatPlugin
 public final class SvcBridge implements VoicechatPlugin {
@@ -29,6 +30,7 @@ public final class SvcBridge implements VoicechatPlugin {
     public static final String SERVICE = "service";
     public static final String API = "api";
     public static final String TARGET = "target";
+    public static final String GATE = "gate";
     public static final String EVENT = "event";
     public static final String PLAYER = "player";
     public static final String WHISPERING = "whispering";
@@ -76,10 +78,12 @@ public final class SvcBridge implements VoicechatPlugin {
         Consumer<Map<String, Object>> target = target();
         VoicechatConnection sender = event.getSenderConnection();
         if (target == null || sender == null) return;
+        UUID speaker = sender.getPlayer().getUuid();
+        if (!wanted(speaker)) return;
         MicrophonePacket packet = event.getPacket();
         Map<String, Object> forwarded = new HashMap<>(8);
         forwarded.put(EVENT, MICROPHONE);
-        forwarded.put(PLAYER, sender.getPlayer().getUuid());
+        forwarded.put(PLAYER, speaker);
         forwarded.put(WHISPERING, packet.isWhispering());
         forwarded.put(OPUS, packet.getOpusEncodedData());
         forwarded.put(CANCEL, new Cancel(event));
@@ -102,6 +106,12 @@ public final class SvcBridge implements VoicechatPlugin {
         forwarded.put(EVENT, kind);
         forwarded.put(PLAYER, player);
         target.accept(forwarded);
+    }
+
+    @SuppressWarnings("unchecked")
+    private boolean wanted(UUID speaker) {
+        Object gate = holder.get(GATE);
+        return !(gate instanceof Predicate) || ((Predicate<UUID>) gate).test(speaker);
     }
 
     @SuppressWarnings("unchecked")

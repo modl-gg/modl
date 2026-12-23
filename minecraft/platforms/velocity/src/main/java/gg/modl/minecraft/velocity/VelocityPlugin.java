@@ -137,16 +137,11 @@ public final class VelocityPlugin {
                 pluginLoader.getCommandInterceptService(), pluginLoader.getChatCommandLogService(),
                 id -> server.getPlayer(id).orElse(null)));
         VelocityPlatform platform = preparedPlatform;
-        if (platform != null) enableVoice(pluginLoader, platform, backend);
-    }
-
-    private void enableVoice(PluginLoader pluginLoader, VelocityPlatform platform, BackendServices backend) {
-        ProxyVoice voice = VelocityVoice.create(server, pluginLoader, platform, pluginLogger);
-        voice.start();
-        backend.onShutdown("stop the voice chat integration", voice::stop);
-        backend.getFeatureSettings().bind(voice);
-        backend.onShutdown("stop applying the panel's voice settings", backend.getFeatureSettings()::unbind);
-        registerListener(backend, new VelocityVoice.Players(voice));
+        if (platform != null) {
+            ProxyVoice voice = VelocityVoice.create(server, pluginLoader, platform, pluginLogger);
+            registerListener(backend, new VelocityVoice.Players(voice));
+            voice.install(backend);
+        }
     }
 
     private void stopCore() {
