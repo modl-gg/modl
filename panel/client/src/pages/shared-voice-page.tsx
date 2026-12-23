@@ -1,0 +1,62 @@
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useParams } from 'wouter';
+import { BrandLogo } from '@/components/brand/BrandLogo';
+import { SourceCodeLink } from '@/components/layout/SourceCodeLink';
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
+import { ArchiveSpinner, parseArchive } from '@/components/voice/VoiceClipSurface';
+import { VoiceClipPlayer } from '@/components/voice/VoiceClipPlayer';
+import { useSharedVoiceClip, useSharedVoiceClipArchive, type SharedVoiceClip } from '@/hooks/data/voice-clips';
+import { formatDateWithTime } from '@/utils/date-utils';
+
+function SharedPlayer({ clip }: { readonly clip: SharedVoiceClip }) {
+  const { t } = useTranslation();
+  const file = useSharedVoiceClipArchive(clip.fileUrl);
+  const parsed = useMemo(() => parseArchive(file.data), [file.data]);
+  if (file.isPending) return <ArchiveSpinner />;
+  if (file.isError) {
+    return (
+      <div className="flex items-center justify-between gap-3">
+        <Notice variant="error" announce className="flex-1">{t('voiceClip.failure.load')}</Notice>
+        <Button type="button" variant="outline" size="sm" onClick={() => { void file.refetch(); }}>{t('common.retry')}</Button>
+      </div>
+    );
+  }
+  if (parsed === null || 'failed' in parsed) return <Notice variant="error">{t('voiceClip.failure.unreadable')}</Notice>;
+  return <VoiceClipPlayer archive={parsed.archive} durationMs={parsed.archive.manifest.durationMs} />;
+}
+
+export default function SharedVoicePage() {
+  const { t } = useTranslation();
+  const { token = '' } = useParams<{ token?: string }>();
+  const shared = useSharedVoiceClip(token);
+  const clip = shared.data ?? null;
+  const details = clip === null
+    ? []
+    : [clip.createdAt === null ? '' : formatDateWithTime(new Date(clip.createdAt)), clip.serverName].filter((part) => part !== '');
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-8">
+      <header className="flex items-center gap-3">
+        <BrandLogo icon="homepage" wordmarkClassName="text-xl" imageClassName="h-7 w-auto max-w-24 object-contain" />
+        {clip !== null && (
+          <div className="flex min-w-0 items-baseline gap-3">
+            <h1 className="truncate text-sm font-semibold">{clip.targetName}</h1>
+            {details.length > 0 && <p className="hidden truncate text-xs text-muted-foreground sm:block">{details.join(' · ')}</p>}
+          </div>
+        )}
+      </header>
+      {shared.isPending && <ArchiveSpinner />}
+      {shared.isError && (
+        <div className="flex items-center justify-between gap-3">
+          <Notice variant="error" announce className="flex-1">{t('voiceClip.failure.load')}</Notice>
+          <Button type="button" variant="outline" size="sm" onClick={() => { void shared.refetch(); }}>{t('common.retry')}</Button>
+        </div>
+      )}
+      {shared.data === null && <Notice variant="error">{t('media.share.unavailable')}</Notice>}
+      {clip !== null && <SharedPlayer clip={clip} />}
+      <SourceCodeLink className="mt-auto" />
+    </div>
+  );
+}

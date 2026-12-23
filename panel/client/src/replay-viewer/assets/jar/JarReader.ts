@@ -1,6 +1,6 @@
 import { AssetLoadError } from '../AssetLibrary.ts';
 import { readStream } from '../../format/readStream.ts';
-import { crc32 } from './crc32.ts';
+import { crc32 } from '../../../lib/crc32.ts';
 import type { ClientJar, Fetcher } from './mojangVersions.ts';
 import {
   DEFLATED,

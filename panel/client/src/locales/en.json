@@ -708,7 +708,9 @@
       "replaysExemption": "Replays attached to open tickets, or to the ticket of a punishment that is in force or has not started yet, are kept.",
       "replaysDisabledWarning": "Replays are kept until you delete them, so they can fill the disk.",
       "loadFailed": "Could not load the data retention settings.",
-      "replaysKeep": "Delete after"
+      "replaysKeep": "Delete after",
+      "voiceClips": "Voice clips",
+      "voiceLogs": "Voice activity logs"
     },
     "page": {
       "title": "Settings",
@@ -1160,7 +1162,8 @@
           "backend": "Uploads stored in",
           "used": "Uploads",
           "transfer": "File copy",
-          "diskFree": "Free disk space"
+          "diskFree": "Free disk space",
+          "voiceClips": "Voice clips"
         },
         "backups": {
           "latest": "Latest nightly backup",
@@ -1191,6 +1194,7 @@
       },
       "group": {
         "replays": "Replays",
+        "voice": "Voice clips",
         "evidence": "Evidence",
         "tickets": "Tickets and appeals",
         "articles": "Articles",
@@ -1599,7 +1603,12 @@
     "removeLabel": "Remove {{label}}",
     "selectTicket": "Select {{ticket}}",
     "previousPage": "Previous page",
-    "nextPage": "Next page"
+    "nextPage": "Next page",
+    "media": {
+      "label": "Media",
+      "replay": "Replay",
+      "voice": "Voice clip"
+    }
   },
   "ticket": {
     "backToTickets": "Back to tickets",
@@ -1763,7 +1772,11 @@
     },
     "playerLabel": "Player",
     "replyAction": "Reply as",
-    "replyLabel": "Reply"
+    "replyLabel": "Reply",
+    "voice": {
+      "title": "Voice evidence",
+      "listen": "Listen"
+    }
   },
   "audit": {
     "tabOverview": "Overview",
@@ -2476,7 +2489,8 @@
       "names": "Names",
       "punish": "Punish",
       "addresses": "Addresses",
-      "label": "Section"
+      "label": "Section",
+      "voice": "Voice"
     },
     "unstarted": "Not started",
     "noEvidence": "No evidence added",
@@ -3065,8 +3079,6 @@
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen",
     "loading": "Loading replay",
-    "copyLink": "Copy link",
-    "copyLinkFailed": "Could not copy the link.",
     "failure": {
       "replayMissing": "This replay no longer exists.",
       "replayUnreadable": "This replay file cannot be read.",
@@ -3111,36 +3123,7 @@
       "discardDescription": "The labels you have not submitted will be lost.",
       "discard": "Discard labels"
     },
-    "world": "Replay world",
-    "share": {
-      "title": "Share replay",
-      "link": "Share link",
-      "shownOnce": "This link is shown only once.",
-      "revoked": "Revoked",
-      "expired": "Expired",
-      "neverExpires": "Never expires",
-      "expires": "Expires {{date}}",
-      "views_one": "{{count}} view",
-      "views_other": "{{count}} views",
-      "lastViewed": "Last viewed {{date}}",
-      "revoke": "Revoke link",
-      "revokeTitle": "Revoke this link?",
-      "revokeDescription": "No one can watch the replay with this link anymore.",
-      "revokeFailed": "The link could not be revoked.",
-      "loadFailed": "Could not load the links.",
-      "limitReached": "This replay has reached its link limit.",
-      "createFailed": "The link could not be created.",
-      "create": "Create link",
-      "unavailable": "This link is no longer available.",
-      "expiry": {
-        "label": "Valid for",
-        "oneDay": "1 day",
-        "sevenDays": "7 days",
-        "thirtyDays": "30 days",
-        "never": "Never"
-      },
-      "rateLimited": "Too many links were created. Try again later."
-    }
+    "world": "Replay world"
   },
   "voice": {
     "loadFailed": "Voice chat settings could not be loaded.",
@@ -3166,6 +3149,154 @@
     "modificationRecord": {
       "on": "Voice mute enabled",
       "off": "Voice mute disabled"
+    },
+    "evidence": {
+      "title": "Voice evidence",
+      "enabled": "Save voice clips with reports",
+      "warning": "modl keeps the last minutes of voice chat in server memory and saves a clip to this server when a player is reported. Tell your players, for example in your rules or privacy policy, before you turn this on.",
+      "acknowledge": "My players are told that voice chat is recorded",
+      "bufferEveryone": "Buffer every player",
+      "window": "Buffer window",
+      "memoryShare": "Memory budget",
+      "clipSeconds": "Clip length",
+      "maxContextSpeakers": "Most speakers per clip",
+      "speakers": "speakers",
+      "context": {
+        "title": "Speakers in a clip",
+        "targetOnly": "The reported player only",
+        "targetAndConversation": "The reported player and the players they talk to"
+      }
+    },
+    "privacy": {
+      "title": "Privacy",
+      "contact": "Privacy contact",
+      "contactTooLong": "Use at most {{max}} characters."
+    }
+  },
+  "media": {
+    "copyLink": "Copy link",
+    "copyLinkFailed": "Could not copy the link.",
+    "share": {
+      "title": {
+        "replay": "Share replay",
+        "voice": "Share voice clip"
+      },
+      "link": "Share link",
+      "shownOnce": "This link is shown only once.",
+      "revoked": "Revoked",
+      "expired": "Expired",
+      "neverExpires": "Never expires",
+      "expires": "Expires {{date}}",
+      "views_one": "{{count}} view",
+      "views_other": "{{count}} views",
+      "lastViewed": "Last viewed {{date}}",
+      "revoke": "Revoke link",
+      "revokeTitle": "Revoke this link?",
+      "revokeDescription": {
+        "replay": "No one can watch the replay with this link anymore.",
+        "voice": "No one can listen to the voice clip with this link anymore."
+      },
+      "revokeFailed": "The link could not be revoked.",
+      "loadFailed": "Could not load the links.",
+      "limitReached": "This recording has reached its link limit.",
+      "createFailed": "The link could not be created.",
+      "create": "Create link",
+      "unavailable": "This link is no longer available.",
+      "expiry": {
+        "label": "Valid for",
+        "oneDay": "1 day",
+        "sevenDays": "7 days",
+        "thirtyDays": "30 days",
+        "never": "Never"
+      },
+      "rateLimited": "Too many links were created. Try again later.",
+      "missing": "This recording no longer exists."
+    }
+  },
+  "voiceClip": {
+    "title": "Voice clip",
+    "reason": "Reason",
+    "player": {
+      "play": "Play",
+      "pause": "Pause",
+      "position": "Position"
+    },
+    "access": {
+      "title": "Access",
+      "play": "played",
+      "download": "downloaded",
+      "transcript": "read the transcript"
+    },
+    "provenance": {
+      "server": "Server",
+      "reason": "Captured for",
+      "reasons": {
+        "report": "Player report",
+        "staff": "Staff request",
+        "liveFlag": "Live moderation flag"
+      },
+      "requestedBy": "Requested by",
+      "uploadedBy": "Uploaded by",
+      "voicePlugin": "Voice plugin",
+      "sha256": "SHA-256",
+      "preservedBy": "Kept by",
+      "minimized": "Reduced to the reported player"
+    },
+    "download": {
+      "title": "Download",
+      "clip": "Clip file",
+      "mix": "Mixed audio (WAV)"
+    },
+    "preserve": {
+      "title": "Keep clip"
+    },
+    "release": {
+      "title": "Release clip"
+    },
+    "delete": {
+      "title": "Delete clip"
+    },
+    "failure": {
+      "load": "The voice clip could not be loaded.",
+      "missing": "This voice clip no longer exists.",
+      "processing": "The voice clip is still uploading.",
+      "failed": "The voice clip upload failed.",
+      "unreadable": "The voice clip file is damaged.",
+      "download": "The download failed.",
+      "action": "The action failed."
+    },
+    "data": {
+      "export": "Export voice data",
+      "purge": "Delete voice data",
+      "exempt": "Exempt from voice recording",
+      "unexempt": "End exemption",
+      "purged": "Deleted: {{deleted}}. Rewritten: {{rewritten}}. Kept: {{preserved}}."
+    }
+  },
+  "privacy": {
+    "title": "How moderation data is processed",
+    "loading": "Loading",
+    "loadFailed": "This page could not be loaded.",
+    "chat": {
+      "title": "Chat",
+      "retention_one": "Chat and command logs are kept for {{count}} day.",
+      "retention_other": "Chat and command logs are kept for {{count}} days."
+    },
+    "voice": {
+      "title": "Voice chat",
+      "off": "Voice chat is not recorded.",
+      "window_one": "When a player is reported, up to the last {{count}} second of voice chat is saved as evidence.",
+      "window_other": "When a player is reported, up to the last {{count}} seconds of voice chat are saved as evidence.",
+      "targetOnly": "Only the reported player's voice is saved.",
+      "contextIncluded": "The voices of players talking with the reported player can be saved with it.",
+      "clipRetention_one": "Voice clips are kept for {{count}} day, or longer while an open report or punishment needs them.",
+      "clipRetention_other": "Voice clips are kept for {{count}} days, or longer while an open report or punishment needs them.",
+      "logRetention_one": "Voice activity logs are kept for {{count}} day.",
+      "logRetention_other": "Voice activity logs are kept for {{count}} days.",
+      "transcription": "Saved clips are sent to {{provider}} for transcription."
+    },
+    "contact": {
+      "title": "Privacy contact"
     }
   }
 }

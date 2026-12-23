@@ -1,7 +1,7 @@
 import { homepageRedirect } from './home-path.ts';
 
 const STANDALONE_PATHS = ['/auth', '/panel/auth', '/auth/link', '/appeal'];
-const STANDALONE_PATH_PREFIXES = ['/ticket/', '/submit-ticket', '/accept-invitation', '/upload-evidence', '/verify/', '/replay', '/setup', '/reset-password'];
+const STANDALONE_PATH_PREFIXES = ['/ticket/', '/submit-ticket', '/accept-invitation', '/upload-evidence', '/verify/', '/replay', '/voice/', '/setup', '/reset-password'];
 const SHARED_REPLAY_PATH_PREFIX = '/replay/';
 const PANEL_PATH_PREFIX = '/panel';
 

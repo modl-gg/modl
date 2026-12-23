@@ -708,7 +708,9 @@
       "replaysExemption": "Replays, die an offene Tickets oder an das Ticket einer Strafe angehängt sind, die gilt oder noch nicht begonnen hat, bleiben erhalten.",
       "replaysDisabledWarning": "Replays bleiben erhalten, bis du sie löschst, und können so den Speicher füllen.",
       "loadFailed": "Die Einstellungen zur Datenaufbewahrung konnten nicht geladen werden.",
-      "replaysKeep": "Löschen nach"
+      "replaysKeep": "Löschen nach",
+      "voiceClips": "Sprachclips",
+      "voiceLogs": "Sprachaktivitätsprotokolle"
     },
     "page": {
       "title": "Einstellungen",
@@ -1160,7 +1162,8 @@
           "backend": "Uploads gespeichert in",
           "used": "Uploads",
           "transfer": "Dateikopie",
-          "diskFree": "Freier Speicherplatz"
+          "diskFree": "Freier Speicherplatz",
+          "voiceClips": "Sprachclips"
         },
         "backups": {
           "latest": "Letztes nächtliches Backup",
@@ -1256,6 +1259,7 @@
       },
       "group": {
         "replays": "Replays",
+        "voice": "Sprachclips",
         "evidence": "Beweise",
         "tickets": "Tickets und Einsprüche",
         "articles": "Artikel",
@@ -1599,7 +1603,12 @@
     "removeLabel": "{{label}} entfernen",
     "selectTicket": "{{ticket}} auswählen",
     "previousPage": "Vorherige Seite",
-    "nextPage": "Nächste Seite"
+    "nextPage": "Nächste Seite",
+    "media": {
+      "label": "Medien",
+      "replay": "Replay",
+      "voice": "Sprachclip"
+    }
   },
   "ticket": {
     "backToTickets": "Zurück zu Tickets",
@@ -1763,7 +1772,11 @@
     },
     "playerLabel": "Spieler",
     "replyAction": "Antwort als",
-    "replyLabel": "Antwort"
+    "replyLabel": "Antwort",
+    "voice": {
+      "title": "Sprachbeweis",
+      "listen": "Anhören"
+    }
   },
   "audit": {
     "title": "Analytics & Audit",
@@ -2476,7 +2489,8 @@
       "names": "Namen",
       "punish": "Bestrafen",
       "addresses": "Adressen",
-      "label": "Bereich"
+      "label": "Bereich",
+      "voice": "Sprache"
     },
     "unstarted": "Nicht gestartet",
     "noEvidence": "Keine Beweise hinzugefügt",
@@ -3065,8 +3079,6 @@
     "fullscreen": "Vollbild",
     "exitFullscreen": "Vollbild beenden",
     "loading": "Wiederholung wird geladen",
-    "copyLink": "Link kopieren",
-    "copyLinkFailed": "Der Link konnte nicht kopiert werden.",
     "failure": {
       "replayMissing": "Diese Wiederholung existiert nicht mehr.",
       "replayUnreadable": "Diese Wiederholungsdatei kann nicht gelesen werden.",
@@ -3111,36 +3123,7 @@
       "discardDescription": "Die Bewertungen, die du noch nicht gesendet hast, gehen verloren.",
       "discard": "Bewertungen verwerfen"
     },
-    "world": "Welt der Wiederholung",
-    "share": {
-      "title": "Replay teilen",
-      "link": "Freigabelink",
-      "shownOnce": "Dieser Link wird nur einmal angezeigt.",
-      "revoked": "Widerrufen",
-      "expired": "Abgelaufen",
-      "neverExpires": "Läuft nie ab",
-      "expires": "Läuft ab am {{date}}",
-      "views_one": "{{count}} Aufruf",
-      "views_other": "{{count}} Aufrufe",
-      "lastViewed": "Zuletzt angesehen am {{date}}",
-      "revoke": "Link widerrufen",
-      "revokeTitle": "Diesen Link widerrufen?",
-      "revokeDescription": "Mit dem Link kann niemand mehr das Replay ansehen.",
-      "revokeFailed": "Der Link konnte nicht widerrufen werden.",
-      "loadFailed": "Die Links konnten nicht geladen werden.",
-      "limitReached": "Für dieses Replay wurde die maximale Anzahl an Links erreicht.",
-      "createFailed": "Der Link konnte nicht erstellt werden.",
-      "create": "Link erstellen",
-      "unavailable": "Dieser Link ist nicht mehr verfügbar.",
-      "expiry": {
-        "label": "Gültigkeit",
-        "oneDay": "1 Tag",
-        "sevenDays": "7 Tage",
-        "thirtyDays": "30 Tage",
-        "never": "Nie"
-      },
-      "rateLimited": "Es wurden zu viele Links erstellt. Versuche es später erneut."
-    }
+    "world": "Welt der Wiederholung"
   },
   "voice": {
     "loadFailed": "Die Sprachchat-Einstellungen konnten nicht geladen werden.",
@@ -3166,6 +3149,154 @@
     "modificationRecord": {
       "on": "Sprach-Mute aktiviert",
       "off": "Sprach-Mute deaktiviert"
+    },
+    "evidence": {
+      "title": "Sprachbeweise",
+      "enabled": "Sprachclips mit Meldungen speichern",
+      "warning": "modl hält die letzten Minuten des Sprachchats im Serverspeicher und speichert einen Clip auf diesem Server, wenn ein Spieler gemeldet wird. Informiere deine Spieler, zum Beispiel in deinen Regeln oder deiner Datenschutzerklärung, bevor du dies einschaltest.",
+      "acknowledge": "Meine Spieler wissen, dass der Sprachchat aufgezeichnet wird",
+      "bufferEveryone": "Jeden Spieler puffern",
+      "window": "Pufferzeitraum",
+      "memoryShare": "Speicherbudget",
+      "clipSeconds": "Cliplänge",
+      "maxContextSpeakers": "Höchstens Sprecher pro Clip",
+      "speakers": "Sprecher",
+      "context": {
+        "title": "Sprecher in einem Clip",
+        "targetOnly": "Nur der gemeldete Spieler",
+        "targetAndConversation": "Der gemeldete Spieler und die Spieler, mit denen er spricht"
+      }
+    },
+    "privacy": {
+      "title": "Datenschutz",
+      "contact": "Datenschutzkontakt",
+      "contactTooLong": "Verwende höchstens {{max}} Zeichen."
+    }
+  },
+  "media": {
+    "copyLink": "Link kopieren",
+    "copyLinkFailed": "Der Link konnte nicht kopiert werden.",
+    "share": {
+      "title": {
+        "replay": "Replay teilen",
+        "voice": "Sprachclip teilen"
+      },
+      "link": "Freigabelink",
+      "shownOnce": "Dieser Link wird nur einmal angezeigt.",
+      "revoked": "Widerrufen",
+      "expired": "Abgelaufen",
+      "neverExpires": "Läuft nie ab",
+      "expires": "Läuft ab am {{date}}",
+      "views_one": "{{count}} Aufruf",
+      "views_other": "{{count}} Aufrufe",
+      "lastViewed": "Zuletzt angesehen am {{date}}",
+      "revoke": "Link widerrufen",
+      "revokeTitle": "Diesen Link widerrufen?",
+      "revokeDescription": {
+        "replay": "Mit dem Link kann niemand mehr das Replay ansehen.",
+        "voice": "Mit diesem Link kann niemand mehr den Sprachclip anhören."
+      },
+      "revokeFailed": "Der Link konnte nicht widerrufen werden.",
+      "loadFailed": "Die Links konnten nicht geladen werden.",
+      "limitReached": "Diese Aufnahme hat ihr Link-Limit erreicht.",
+      "createFailed": "Der Link konnte nicht erstellt werden.",
+      "create": "Link erstellen",
+      "unavailable": "Dieser Link ist nicht mehr verfügbar.",
+      "expiry": {
+        "label": "Gültigkeit",
+        "oneDay": "1 Tag",
+        "sevenDays": "7 Tage",
+        "thirtyDays": "30 Tage",
+        "never": "Nie"
+      },
+      "rateLimited": "Es wurden zu viele Links erstellt. Versuche es später erneut.",
+      "missing": "Diese Aufnahme existiert nicht mehr."
+    }
+  },
+  "voiceClip": {
+    "title": "Sprachclip",
+    "reason": "Grund",
+    "player": {
+      "play": "Abspielen",
+      "pause": "Pause",
+      "position": "Position"
+    },
+    "access": {
+      "title": "Zugriffe",
+      "play": "abgespielt",
+      "download": "heruntergeladen",
+      "transcript": "Transkript gelesen"
+    },
+    "provenance": {
+      "server": "Server",
+      "reason": "Aufgenommen für",
+      "reasons": {
+        "report": "Spielermeldung",
+        "staff": "Teamanfrage",
+        "liveFlag": "Live-Moderationsmarkierung"
+      },
+      "requestedBy": "Angefordert von",
+      "uploadedBy": "Hochgeladen von",
+      "voicePlugin": "Sprach-Plugin",
+      "sha256": "SHA-256",
+      "preservedBy": "Aufbewahrt von",
+      "minimized": "Auf den gemeldeten Spieler reduziert"
+    },
+    "download": {
+      "title": "Herunterladen",
+      "clip": "Clipdatei",
+      "mix": "Gemischtes Audio (WAV)"
+    },
+    "preserve": {
+      "title": "Clip aufbewahren"
+    },
+    "release": {
+      "title": "Clip freigeben"
+    },
+    "delete": {
+      "title": "Clip löschen"
+    },
+    "failure": {
+      "load": "Der Sprachclip konnte nicht geladen werden.",
+      "missing": "Dieser Sprachclip existiert nicht mehr.",
+      "processing": "Der Sprachclip wird noch hochgeladen.",
+      "failed": "Das Hochladen des Sprachclips ist fehlgeschlagen.",
+      "unreadable": "Die Datei des Sprachclips ist beschädigt.",
+      "download": "Der Download ist fehlgeschlagen.",
+      "action": "Die Aktion ist fehlgeschlagen."
+    },
+    "data": {
+      "export": "Sprachdaten exportieren",
+      "purge": "Sprachdaten löschen",
+      "exempt": "Von der Sprachaufzeichnung ausnehmen",
+      "unexempt": "Ausnahme beenden",
+      "purged": "Gelöscht: {{deleted}}. Neu geschrieben: {{rewritten}}. Aufbewahrt: {{preserved}}."
+    }
+  },
+  "privacy": {
+    "title": "Wie Moderationsdaten verarbeitet werden",
+    "loading": "Wird geladen",
+    "loadFailed": "Diese Seite konnte nicht geladen werden.",
+    "chat": {
+      "title": "Chat",
+      "retention_one": "Chat- und Befehlsprotokolle werden {{count}} Tag aufbewahrt.",
+      "retention_other": "Chat- und Befehlsprotokolle werden {{count}} Tage aufbewahrt."
+    },
+    "voice": {
+      "title": "Sprachchat",
+      "off": "Der Sprachchat wird nicht aufgezeichnet.",
+      "window_one": "Wenn ein Spieler gemeldet wird, wird bis zur letzten {{count}} Sekunde des Sprachchats als Beweis gespeichert.",
+      "window_other": "Wenn ein Spieler gemeldet wird, werden bis zu den letzten {{count}} Sekunden des Sprachchats als Beweis gespeichert.",
+      "targetOnly": "Nur die Stimme des gemeldeten Spielers wird gespeichert.",
+      "contextIncluded": "Die Stimmen der Spieler, die mit dem gemeldeten Spieler sprechen, können mitgespeichert werden.",
+      "clipRetention_one": "Sprachclips werden {{count}} Tag aufbewahrt, oder länger, solange eine offene Meldung oder Strafe sie braucht.",
+      "clipRetention_other": "Sprachclips werden {{count}} Tage aufbewahrt, oder länger, solange eine offene Meldung oder Strafe sie braucht.",
+      "logRetention_one": "Sprachaktivitätsprotokolle werden {{count}} Tag aufbewahrt.",
+      "logRetention_other": "Sprachaktivitätsprotokolle werden {{count}} Tage aufbewahrt.",
+      "transcription": "Gespeicherte Clips werden zur Transkription an {{provider}} gesendet."
+    },
+    "contact": {
+      "title": "Datenschutzkontakt"
     }
   }
 }

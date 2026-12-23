@@ -39,7 +39,9 @@ import {
   type PublicTicketReply,
   PlayerTicketsResponseSchema,
   type PlayerTicketItem,
+  type TicketMedia,
 } from '@proto/modl/v1/ticket_panel_pb.ts';
+import { MediaKind } from '@proto/modl/v1/media_pb.ts';
 import { AISuggestionActionResponseSchema, ApplyAIPunishmentRequestSchema } from '@proto/modl/v1/settings_pb.ts';
 
 import {
@@ -58,6 +60,8 @@ import {
   ticketCountsQueryKey,
   ticketListQueryKey,
 } from './ticket-query-keys';
+import type { MediaKindId } from './media-shares';
+import { mediaStatusOf, type MediaStatusId } from './media-status';
 import { playerQueryKey } from './player-query-keys';
 import { invalidatePunishmentQueries } from './punishment-invalidation';
 import type { QueryGate } from './query-gate';
@@ -147,6 +151,7 @@ export interface TicketListFilters {
   types?: readonly string[];
   labels?: readonly string[];
   assignees?: readonly string[];
+  media?: readonly MediaKindId[];
   sort?: string;
 }
 
@@ -158,6 +163,7 @@ export const DEFAULT_TICKET_LIST_FILTERS = {
   types: [],
   labels: [],
   assignees: [],
+  media: [],
   sort: 'newest',
 } as const satisfies Required<TicketListFilters>;
 
@@ -170,11 +176,12 @@ export function ticketsQuery(filters: TicketListFilters = {}) {
     types = DEFAULT_TICKET_LIST_FILTERS.types,
     labels = DEFAULT_TICKET_LIST_FILTERS.labels,
     assignees = DEFAULT_TICKET_LIST_FILTERS.assignees,
+    media = DEFAULT_TICKET_LIST_FILTERS.media,
     sort = DEFAULT_TICKET_LIST_FILTERS.sort,
   } = filters;
 
   return queryOptions({
-    queryKey: ticketListQueryKey({ page, limit, search, status, types, labels, assignees, sort }),
+    queryKey: ticketListQueryKey({ page, limit, search, status, types, labels, assignees, media, sort }),
     queryFn: async () => {
       const params = new URLSearchParams();
       params.append('page', page.toString());
@@ -190,6 +197,7 @@ export function ticketsQuery(filters: TicketListFilters = {}) {
       if (assignees.length > 0) {
         assignees.forEach(assignee => params.append('assignee', assignee));
       }
+      media.forEach(kind => params.append('media', kind));
       if (sort) params.append('sort', sort);
 
       const response = await protoFetch(PaginatedTicketsResponseSchema, `${PANEL_TICKETS_PATH}?${params.toString()}`);
@@ -399,6 +407,25 @@ export interface PanelTicketAiAnalysis {
   punishmentId: string | undefined;
 }
 
+export interface PanelTicketMedia {
+  kind: MediaKindId;
+  id: string;
+  status: MediaStatusId;
+}
+
+const MEDIA_KINDS: Readonly<Record<MediaKind, MediaKindId | null>> = {
+  [MediaKind.UNSPECIFIED]: null,
+  [MediaKind.REPLAY]: 'replay',
+  [MediaKind.VOICE]: 'voice',
+};
+
+function mapTicketMedia(media: readonly TicketMedia[]): PanelTicketMedia[] {
+  return media.flatMap((entry) => {
+    const kind = MEDIA_KINDS[entry.kind];
+    return kind === null ? [] : [{ kind, id: entry.id, status: mediaStatusOf(entry.status) }];
+  });
+}
+
 export interface PanelTicket {
   id: string;
   type: string;
@@ -421,6 +448,7 @@ export interface PanelTicket {
   chatMessages: PanelTicketChatLine[];
   aiAnalysis: PanelTicketAiAnalysis | null;
   replayUrl: string;
+  media: PanelTicketMedia[];
   publicUrl: string;
   publicAccessKey: string | null;
   appealPunishmentId: string | undefined;
@@ -548,6 +576,7 @@ function mapPanelTicket(ticket: TicketResponse): PanelTicket {
     chatMessages: ticket.chatMessages.map(mapChatLine),
     aiAnalysis: mapAiAnalysis(ticket.aiAnalysis),
     replayUrl: ticket.replayUrl,
+    media: mapTicketMedia(ticket.media),
     publicUrl: ticket.publicUrl,
     publicAccessKey: accessKeyOfPublicUrl(ticket.publicUrl),
     appealPunishmentId: nonBlankText(ticket.data, 'punishmentId'),
@@ -847,11 +876,12 @@ export function useTicketStatusCounts(options?: {
   types?: string[];
   labels?: string[];
   assignees?: string[];
+  media?: readonly MediaKindId[];
 }) {
-  const { search = '', types = [], labels = [], assignees = [] } = options ?? {};
+  const { search = '', types = [], labels = [], assignees = [], media = [] } = options ?? {};
 
   return useQuery({
-    queryKey: ticketCountsQueryKey({ search, types, labels, assignees }),
+    queryKey: ticketCountsQueryKey({ search, types, labels, assignees, media }),
     queryFn: async (): Promise<{ open: number; closed: number }> => {
       const params = new URLSearchParams();
       if (search) params.append('search', search);
@@ -864,6 +894,7 @@ export function useTicketStatusCounts(options?: {
       if (assignees.length > 0) {
         assignees.forEach(assignee => params.append('assignee', assignee));
       }
+      media.forEach(kind => params.append('media', kind));
 
       const response = await protoFetch(TicketCountsResponseSchema, `${TICKET_COUNTS_PATH}?${params.toString()}`);
       return { open: toNum(response.open), closed: toNum(response.closed) };

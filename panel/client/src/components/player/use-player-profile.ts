@@ -26,12 +26,12 @@ function profileViewOf(profile: PlayerProfile | null, query: { data: unknown; is
 
 export function usePlayerProfile(requestedPlayerId: string) {
   const playerId = validPlayerId(requestedPlayerId);
-  const { userPermissions, canReadPunishmentTypes, canModifyPunishments } = usePermissions();
+  const { userPermissions, canReadPunishmentTypes, canModifyPunishments, isSuperAdmin } = usePermissions();
   const punishmentTypesQuery = usePunishmentTypes({ enabled: canReadPunishmentTypes });
   const { punishmentTypes, permittedTypesByCategory } = usePunishmentTypeCatalog(punishmentTypesQuery.data);
   const access = useMemo(
-    () => playerProfileAccess(userPermissions, hasPunishmentTypes(permittedTypesByCategory)),
-    [userPermissions, permittedTypesByCategory],
+    () => playerProfileAccess(userPermissions, hasPunishmentTypes(permittedTypesByCategory), isSuperAdmin),
+    [userPermissions, permittedTypesByCategory, isSuperAdmin],
   );
   const playerQuery = usePlayer(playerId);
   const ticketsQuery = usePlayerAllTickets(playerId, { enabled: access.tickets });

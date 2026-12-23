@@ -1,0 +1,180 @@
+import { Suspense, lazy, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Download, Lock, LockOpen, Share2, Trash2 } from 'lucide-react';
+import { MediaCopyLinkAction } from '@/components/media/MediaCopyLinkAction';
+import { useMediaDialogParam } from '@/components/media/use-media-dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { IconAction } from '@/components/ui/icon-action';
+import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
+import { useToast } from '@/hooks/use-toast';
+import {
+  fetchVoiceClipFile,
+  useDeleteVoiceClip,
+  usePreserveVoiceClip,
+  useReleaseVoiceClip,
+  useVoiceClip,
+  type VoiceClip,
+} from '@/hooks/data/voice-clips';
+import { saveBlob } from '@/lib/save-blob';
+import { formatDateWithTime } from '@/utils/date-utils';
+import { VoiceReasonDialog } from './VoiceReasonDialog';
+import { VOICE_SEARCH_PARAM } from './use-voice-dialog';
+import { readVoiceArchive } from './voice-archive';
+import { canMixVoice, mixVoiceTracks } from './voice-mix';
+
+const VoiceClipSurface = lazy(async () => import('./VoiceClipSurface').then((module) => ({ default: module.VoiceClipSurface })));
+const MediaShareDialog = lazy(async () => import('@/components/media/MediaShareDialog').then((module) => ({ default: module.MediaShareDialog })));
+
+type ReasonAction = 'preserve' | 'release' | 'delete';
+
+function clipFileName(clip: VoiceClip, extension: string): string {
+  return `voice-${clip.targetName || clip.targetUuid}-${clip.id}.${extension}`;
+}
+
+function DownloadActions({ clip }: { readonly clip: VoiceClip }) {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(false);
+
+  const run = async (task: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await task();
+    } catch {
+      toast({ title: t('toast.error'), description: t('voiceClip.failure.download'), variant: 'destructive' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const downloadClip = async () => run(async () => {
+    const bytes = await fetchVoiceClipFile(clip.id, true);
+    saveBlob(new Blob([bytes], { type: 'application/zip' }), clipFileName(clip, 'modlvoice'));
+  });
+
+  const downloadMix = async () => run(async () => {
+    const archive = readVoiceArchive(await fetchVoiceClipFile(clip.id, true));
+    saveBlob(await mixVoiceTracks(archive.tracks, archive.manifest.durationMs), clipFileName(clip, 'wav'));
+  });
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconAction icon={Download} label={t('voiceClip.download.title')} disabled={busy} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => { void downloadClip(); }}>{t('voiceClip.download.clip')}</DropdownMenuItem>
+        {canMixVoice() && <DropdownMenuItem onSelect={() => { void downloadMix(); }}>{t('voiceClip.download.mix')}</DropdownMenuItem>}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function ClipActions({ clip, panelLink, onDeleted }: { readonly clip: VoiceClip; readonly panelLink: string; readonly onDeleted: () => void }) {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const { hasPermission, isSuperAdmin } = usePermissions();
+  const [sharing, setSharing] = useState(false);
+  const [reasonAction, setReasonAction] = useState<ReasonAction | null>(null);
+  const preserve = usePreserveVoiceClip(clip.id);
+  const release = useReleaseVoiceClip(clip.id);
+  const remove = useDeleteVoiceClip(clip.id);
+  const complete = clip.status === 'complete';
+
+  const submitReason = (reason: string) => {
+    const onError = () => {
+      toast({ title: t('toast.error'), description: t('voiceClip.failure.action'), variant: 'destructive' });
+    };
+    switch (reasonAction) {
+      case 'preserve':
+        preserve.mutate(reason, { onSuccess: () => { setReasonAction(null); }, onError });
+        return;
+      case 'release':
+        release.mutate(reason, { onSuccess: () => { setReasonAction(null); }, onError });
+        return;
+      case 'delete':
+        remove.mutate(reason, { onSuccess: () => { setReasonAction(null); onDeleted(); }, onError });
+        return;
+      case null:
+        return;
+    }
+  };
+
+  const reasonTitles: Readonly<Record<ReasonAction, string>> = {
+    preserve: t('voiceClip.preserve.title'),
+    release: t('voiceClip.release.title'),
+    delete: t('voiceClip.delete.title'),
+  };
+
+  return (
+    <>
+      <MediaCopyLinkAction panelLink={panelLink} />
+      {complete && <DownloadActions clip={clip} />}
+      {complete && hasPermission(PERMISSIONS.VOICE_SHARE) && (
+        <IconAction icon={Share2} label={t('media.share.title.voice')} onClick={() => { setSharing(true); }} />
+      )}
+      {isSuperAdmin && clip.status !== 'failed' && (clip.preserved === null
+        ? <IconAction icon={Lock} label={t('voiceClip.preserve.title')} onClick={() => { setReasonAction('preserve'); }} />
+        : <IconAction icon={LockOpen} label={t('voiceClip.release.title')} onClick={() => { setReasonAction('release'); }} />)}
+      {hasPermission(PERMISSIONS.PUNISHMENT_MODIFY) && (
+        <IconAction icon={Trash2} label={t('voiceClip.delete.title')} destructive onClick={() => { setReasonAction('delete'); }} />
+      )}
+      {sharing && (
+        <Suspense fallback={null}>
+          <MediaShareDialog kind="voice" mediaId={clip.id} open onOpenChange={setSharing} onCloseAutoFocus={() => undefined} />
+        </Suspense>
+      )}
+      {reasonAction !== null && (
+        <VoiceReasonDialog
+          title={reasonTitles[reasonAction]}
+          action={reasonTitles[reasonAction]}
+          destructive={reasonAction === 'delete'}
+          pending={preserve.isPending || release.isPending || remove.isPending}
+          onSubmit={submitReason}
+          onClose={() => { setReasonAction(null); }}
+        />
+      )}
+    </>
+  );
+}
+
+function VoiceHeading({ clip }: { readonly clip: VoiceClip | null }) {
+  const { t } = useTranslation();
+  const details = clip === null ? [] : [clip.createdAt === null ? '' : formatDateWithTime(new Date(clip.createdAt)), clip.serverName]
+    .filter((part) => part !== '');
+  return (
+    <div className="flex min-w-0 items-baseline gap-3">
+      <DialogTitle className="truncate text-base">{clip?.targetName || t('voiceClip.title')}</DialogTitle>
+      {details.length > 0 && <p className="hidden truncate text-xs text-muted-foreground sm:block">{details.join(' · ')}</p>}
+    </div>
+  );
+}
+
+function VoiceDialog({ clipId, panelLink, onClose }: { readonly clipId: string; readonly panelLink: string; readonly onClose: () => void }) {
+  const clip = useVoiceClip(clipId);
+  const loaded = clip.data ?? null;
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent aria-describedby={undefined} className="flex max-h-[90dvh] max-w-3xl flex-col gap-0 overflow-hidden p-0">
+        <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b pl-4 pr-12">
+          <VoiceHeading clip={loaded} />
+          <div className="flex shrink-0 items-center gap-1">
+            {loaded !== null && <ClipActions clip={loaded} panelLink={panelLink} onDeleted={onClose} />}
+          </div>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <Suspense fallback={null}>
+            <VoiceClipSurface clipId={clipId} />
+          </Suspense>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function VoiceDialogHost() {
+  const { mediaId, close, panelLink } = useMediaDialogParam(VOICE_SEARCH_PARAM);
+  if (mediaId === '') return null;
+  return <VoiceDialog key={mediaId} clipId={mediaId} panelLink={panelLink} onClose={close} />;
+}

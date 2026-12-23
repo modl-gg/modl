@@ -5,7 +5,7 @@ import { BrandLogo } from '@/components/brand/BrandLogo';
 import { SourceCodeLink } from '@/components/layout/SourceCodeLink';
 import { DarkSpinner, DarkSurface, ReplayViewerSurface } from '@/components/replays/ReplayViewerSurface';
 import { Button } from '@/components/ui/button';
-import { useSharedReplay, type SharedReplay } from '@/hooks/data/replay-shares';
+import { useSharedReplay, type SharedReplay } from '@/hooks/data/shared-replay';
 import { formatDateWithTime } from '@/utils/date-utils';
 
 function SharedHeader({ replay }: { readonly replay: SharedReplay | null }) {
@@ -58,7 +58,7 @@ function SharedBody({ token, shortcutScope }: { readonly token: string; readonly
       </DarkSurface>
     );
   }
-  if (shared.data === null) return <DarkSurface>{t('replayViewer.share.unavailable')}</DarkSurface>;
+  if (shared.data === null) return <DarkSurface>{t('media.share.unavailable')}</DarkSurface>;
   return <SharedViewer token={token} replay={shared.data} shortcutScope={shortcutScope} />;
 }
 

@@ -1,3 +1,5 @@
+import { withMediaParam, withoutMediaParam } from './media-search-param.ts';
+
 const URL_SYNTAX = /[/?#]/;
 const REPLAY_LINK_PATH = '/replay';
 const REPLAY_LINK_PARAM = 'id';
@@ -28,15 +30,11 @@ export function replayIdFromLink(link: string, origin: string): string | null {
 }
 
 export function withReplayParam(search: string, replayId: string): string {
-  const params = new URLSearchParams(search);
-  params.set(REPLAY_SEARCH_PARAM, replayId);
-  return params.toString();
+  return withMediaParam(search, REPLAY_SEARCH_PARAM, replayId);
 }
 
 export function withoutReplayParam(search: string): string {
-  const params = new URLSearchParams(search);
-  params.delete(REPLAY_SEARCH_PARAM);
-  return params.toString();
+  return withoutMediaParam(search, REPLAY_SEARCH_PARAM);
 }
 
 export function panelReplayPath(replayId: string): string {

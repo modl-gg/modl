@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isShareActive, isShareRevoked } from './replay-share-state.ts';
+import { isShareActive, isShareRevoked } from './media-share-state.ts';
 
 const share = (id: string, revokedAt: number | null, expiresAt: number | null = null) => ({ id, revokedAt, expiresAt });
 

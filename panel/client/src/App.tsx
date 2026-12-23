@@ -19,6 +19,7 @@ import { SecondFactorGate } from "@/components/auth/SecondFactorGate";
 import { mobileNavHeight } from "@/components/layout/mobile-nav-height";
 import { PublicMain } from "@/components/layout/PublicMain";
 import { RouteErrorBoundary } from "@/components/layout/RouteErrorBoundary";
+import { VoiceDialogHost } from '@/components/voice/VoiceDialogHost';
 import { ReplayDialogHost } from "@/components/replays/ReplayDialogHost";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { Button } from "@/components/ui/button";
@@ -47,11 +48,13 @@ const ResetPasswordPage = lazy(async () => import("@/pages/ResetPasswordPage"));
 const VerifyPage = lazy(async () => import("@/pages/VerifyPage"));
 const ReplayPage = lazy(async () => import("@/pages/replay-page"));
 const SharedReplayPage = lazy(async () => import("@/pages/shared-replay-page"));
+const SharedVoicePage = lazy(async () => import("@/pages/shared-voice-page"));
+const ModerationProcessingPage = lazy(async () => import("@/pages/moderation-processing-page"));
 const KnowledgebasePage = lazy(async () => import("@/pages/KnowledgebasePage"));
 const ArticleDetailPage = lazy(async () => import("@/pages/ArticleDetailPage"));
 const HomePage = lazy(async () => import("@/pages/HomePage"));
 
-const ALWAYS_REACHABLE_PATH_PREFIXES = ['/verify/', '/replay', '/setup', '/auth/link', '/reset-password'];
+const ALWAYS_REACHABLE_PATH_PREFIXES = ['/verify/', '/replay', '/voice/', '/setup', '/auth/link', '/reset-password'];
 const SECOND_FACTOR_GATED_PATH_PREFIXES = ['/panel', '/setup', '/verify/'];
 
 const isAlwaysReachablePath = (location: string) =>
@@ -148,6 +151,7 @@ function PublicPages({ pages }: { pages: 'standalone' | 'public' }) {
               <Route path="/upload-evidence/:token" component={UploadEvidencePage} />
               <Route path="/verify/:token" component={VerifyPage} />
               <Route path="/replay" component={ReplayPage} />
+              <Route path="/voice/:token" component={SharedVoicePage} />
               <Route path="/reset-password" component={ResetPasswordPage} />
               <Route component={NotFound} />
             </Switch>
@@ -156,6 +160,7 @@ function PublicPages({ pages }: { pages: 'standalone' | 'public' }) {
               <Route path="/" component={HomePage} />
               <Route path="/knowledgebase" component={KnowledgebasePage} />
               <Route path="/article/:articleSlug" component={ArticleDetailPage} />
+              <Route path="/privacy/moderation" component={ModerationProcessingPage} />
               <Route component={NotFound} />
             </Switch>
           )}
@@ -174,6 +179,7 @@ function PanelShell() {
   return (
     <PlayerWindowProvider key={user?.id ?? SIGNED_OUT_WINDOW_SCOPE}>
       {user !== null && <ReplayDialogHost />}
+      {user !== null && <VoiceDialogHost />}
       <div className={cn("flex min-h-dvh bg-background", isMobile && `flex-col ${mobileNavHeight(isSettingsPage)}`)}>
         {!isMobile && <Sidebar showSourceLink={isSettingsPage} />}
         <main className={cn("flex-1 bg-background", isMobile ? "pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom))]" : "min-w-0 pl-24")}>

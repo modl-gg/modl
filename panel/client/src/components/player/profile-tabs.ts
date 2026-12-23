@@ -8,6 +8,7 @@ export const PROFILE_TABS = [
   { value: 'replays', labelKey: 'player.tabs.replays' },
   { value: 'names', labelKey: 'player.tabs.names' },
   { value: 'addresses', labelKey: 'player.tabs.addresses' },
+  { value: 'voice', labelKey: 'player.tabs.voice' },
   { value: 'punishment', labelKey: 'player.tabs.punish' },
 ] as const;
 
@@ -22,6 +23,8 @@ function isAccessible(tab: ProfileTab, access: PlayerProfileAccess): boolean {
       return access.tickets;
     case 'punishment':
       return access.punish;
+    case 'voice':
+      return access.voiceData;
     case 'history':
     case 'linked':
     case 'notes':

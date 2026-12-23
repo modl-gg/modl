@@ -4,6 +4,7 @@ import { formatFileSize } from '@/utils/file-utils';
 
 const GROUP_COLORS: Record<StorageUsageGroupId, string> = {
   replays: 'bg-chart-1',
+  voice: 'bg-chart-2/50',
   evidence: 'bg-chart-2',
   tickets: 'bg-chart-3',
   articles: 'bg-chart-4',

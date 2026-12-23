@@ -1,5 +1,5 @@
 import { type MinecraftVersion, atLeast } from '../../format/MinecraftVersion.ts';
-import { crc32 } from './crc32.ts';
+import { crc32 } from '../../../lib/crc32.ts';
 
 export const MODEL_SOURCE_FOR_LEGACY = '1.13.2';
 

@@ -1,0 +1,92 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { VoiceReasonDialog } from '@/components/voice/VoiceReasonDialog';
+import { useToast } from '@/hooks/use-toast';
+import { useExportVoiceData, usePurgeVoiceData, useSetVoiceExempt, useVoiceExempt } from '@/hooks/data/voice-data';
+import { saveBlob } from '@/lib/save-blob';
+
+type VoiceDataAction = 'export' | 'purge' | 'exempt' | 'unexempt';
+
+export function PlayerVoiceDataTab({ playerId, playerName }: { readonly playerId: string; readonly playerName: string }) {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const [action, setAction] = useState<VoiceDataAction | null>(null);
+  const exempt = useVoiceExempt(playerId);
+  const setExempt = useSetVoiceExempt(playerId);
+  const exportData = useExportVoiceData(playerId);
+  const purgeData = usePurgeVoiceData(playerId);
+
+  const failed = () => {
+    toast({ title: t('toast.error'), description: t('voiceClip.failure.action'), variant: 'destructive' });
+  };
+  const finish = () => { setAction(null); };
+
+  const submit = (reason: string) => {
+    switch (action) {
+      case 'export':
+        exportData.mutate(reason, {
+          onSuccess: (archive) => {
+            saveBlob(archive, `voice-data-${playerName || playerId}.zip`);
+            finish();
+          },
+          onError: failed,
+        });
+        return;
+      case 'purge':
+        purgeData.mutate(reason, {
+          onSuccess: (purged) => {
+            toast({ title: t('voiceClip.data.purged', { deleted: purged.deletedClips, rewritten: purged.rewrittenClips, preserved: purged.preservedClips }) });
+            finish();
+          },
+          onError: failed,
+        });
+        return;
+      case 'exempt':
+      case 'unexempt':
+        setExempt.mutate({ exempt: action === 'exempt', reason }, { onSuccess: finish, onError: failed });
+        return;
+      case null:
+        return;
+    }
+  };
+
+  const titles: Readonly<Record<VoiceDataAction, string>> = {
+    export: t('voiceClip.data.export'),
+    purge: t('voiceClip.data.purge'),
+    exempt: t('voiceClip.data.exempt'),
+    unexempt: t('voiceClip.data.unexempt'),
+  };
+
+  return (
+    <div className="space-y-4" data-player-voice-data>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="player-voice-exempt">{t('voiceClip.data.exempt')}</Label>
+        <Switch
+          id="player-voice-exempt"
+          checked={exempt.data === true}
+          disabled={exempt.data === undefined || setExempt.isPending}
+          onCheckedChange={(checked) => { setAction(checked ? 'exempt' : 'unexempt'); }}
+        />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => { setAction('export'); }}>{titles.export}</Button>
+        <Button type="button" variant="outline" size="sm" className="text-destructive-text" onClick={() => { setAction('purge'); }}>
+          {titles.purge}
+        </Button>
+      </div>
+      {action !== null && (
+        <VoiceReasonDialog
+          title={titles[action]}
+          action={titles[action]}
+          destructive={action === 'purge'}
+          pending={exportData.isPending || purgeData.isPending || setExempt.isPending}
+          onSubmit={submit}
+          onClose={finish}
+        />
+      )}
+    </div>
+  );
+}

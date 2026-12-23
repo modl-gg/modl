@@ -7,19 +7,19 @@ function valuesOf(tabs: readonly { readonly value: string }[]): string[] {
   return tabs.map((tab) => tab.value);
 }
 
-const FULL_ACCESS = { tickets: true, punish: true };
+const FULL_ACCESS = { tickets: true, punish: true, voiceData: true };
 
 await test('the tickets tab is shown only with access to the player tickets feed', () => {
   assert.deepEqual(valuesOf(visibleProfileTabs(FULL_ACCESS)), valuesOf(PROFILE_TABS));
   assert.deepEqual(
     valuesOf(visibleProfileTabs({ ...FULL_ACCESS, tickets: false })),
-    ['history', 'linked', 'notes', 'replays', 'names', 'addresses', 'punishment'],
+    ['history', 'linked', 'notes', 'replays', 'names', 'addresses', 'voice', 'punishment'],
   );
 });
 
 await test('the punish tab is shown only when a punishment type can be applied', () => {
   assert.deepEqual(
-    valuesOf(visibleProfileTabs({ tickets: false, punish: false })),
+    valuesOf(visibleProfileTabs({ tickets: false, punish: false, voiceData: false })),
     ['history', 'linked', 'notes', 'replays', 'names', 'addresses'],
   );
 });
