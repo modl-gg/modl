@@ -1133,7 +1133,8 @@
         "storage": "Speicher",
         "backups": "Backups",
         "email": "E-Mail",
-        "updates": "Updates"
+        "updates": "Updates",
+        "transcription": "Transkription"
       },
       "item": {
         "instance": {
@@ -1172,6 +1173,10 @@
           "checks": "Update-Prüfungen",
           "available": "Verfügbares Update",
           "lastFailure": "Letztes fehlgeschlagenes Update"
+        },
+        "transcription": {
+          "provider": "Anbieter",
+          "budget": "Heute genutzte Meldungsminuten"
         }
       }
     },
@@ -1369,7 +1374,8 @@
       "status": "Status",
       "theme": "Design",
       "customCss": "Eigenes CSS",
-      "replays": "Replays"
+      "replays": "Replays",
+      "transcription": "Transkription"
     },
     "saveBar": {
       "unsaved": "Ungespeicherte Änderungen",
@@ -1443,6 +1449,75 @@
       "loadFailed": "Die Replay-Einstellungen konnten nicht geladen werden.",
       "retention": "Aufbewahrung",
       "recording": "Aufnahme"
+    },
+    "transcription": {
+      "managed": "Einige Einstellungen stammen aus der Serverkonfiguration (MODL_TRANSCRIPTION_* oder embedded.transcription in connection.yml). Ändere sie dort.",
+      "paused": "Die Transkription ist bis {{time}} pausiert.",
+      "baseUrlHint": "Die Adresse, die vor /audio/transcriptions endet. Einfaches http funktioniert nur für lokale und private Adressen.",
+      "languages": "Sprachen",
+      "languagesPlaceholder": "en, de",
+      "trainingWarning": "{{provider}} kann empfangene Audiodaten zum Training seiner Modelle verwenden, sofern dein Konto dem nicht widerspricht.",
+      "trainingAccept": "Verstanden",
+      "publicWarning": "Sprachclips werden zur Transkription an {{provider}} gesendet.",
+      "heard": "Erkannt: {{text}}",
+      "saveFailed": "Die Transkriptionsverbindung konnte nicht gespeichert werden.",
+      "removeFailed": "Die Transkriptionsverbindung konnte nicht entfernt werden.",
+      "removeTitle": "Diese Transkriptionsverbindung entfernen?",
+      "removeConfirm": "Der gespeicherte Schlüssel und das Modell für {{provider}} werden gelöscht.",
+      "readiness": {
+        "notConfigured": "Kein Transkriptionsanbieter ist verbunden.",
+        "keyMissing": "Der Transkriptionsanbieter benötigt einen API-Schlüssel.",
+        "modelMissing": "Wähle ein Modell, um die Transkription einzurichten.",
+        "baseUrlInvalid": "Die Adresse des Transkriptionsservers fehlt oder ist nicht erlaubt.",
+        "configProviderMissing": "Transkriptionseinstellungen stehen in der Serverkonfiguration, aber dort ist kein Anbieter genannt.",
+        "configProviderUnknown": "Der in der Serverkonfiguration genannte Transkriptionsanbieter wird nicht unterstützt."
+      },
+      "error": {
+        "notReady": "Füge zuerst den erforderlichen Schlüssel hinzu und wähle ein Modell.",
+        "managedByConfig": "Diese Einstellung wird von der Serverkonfiguration verwaltet.",
+        "providerUnknown": "Dieser Anbieter wird nicht unterstützt.",
+        "limitsInvalid": "Die Limits liegen außerhalb der erlaubten Bereiche.",
+        "languageInvalid": "Gib bis zu 4 Sprachcodes ein, zum Beispiel en oder de.",
+        "hintsInvalid": "Gib bis zu 100 Begriffe ein, einen pro Zeile, jeweils bis zu 32 Zeichen.",
+        "acknowledgementRequired": "Bestätige zuerst den Hinweis."
+      },
+      "limits": {
+        "reportTitle": "Limits für Meldungen",
+        "liveTitle": "Live-Limits",
+        "priceTitle": "Preis",
+        "minutesPerHour": "Audiominuten pro Stunde",
+        "minutesPerDay": "Audiominuten pro Tag",
+        "concurrentJobs": "Gleichzeitige Transkriptionen",
+        "maxMinutesPerClip": "Längster Clip in Minuten",
+        "autoPerReporterPerHour": "Automatische Transkriptionen pro Melder und Stunde",
+        "manualPerStaffPerHour": "Manuelle Transkriptionen pro Teammitglied und Stunde",
+        "pricePerAudioMinute": "Preis pro Audiominute",
+        "priceRange": "Gib eine Zahl von 0 bis {{max}} ein oder lass das Feld leer.",
+        "saveFailed": "Die Transkriptionslimits konnten nicht gespeichert werden."
+      },
+      "hints": {
+        "title": "Wortschatz",
+        "label": "Namen und Begriffe, einer pro Zeile",
+        "saveFailed": "Der Wortschatz konnte nicht gespeichert werden."
+      }
+    },
+    "screening": {
+      "managed": "Einige Einstellungen stammen aus der Serverkonfiguration (MODL_SCREENING_* oder embedded.screening in connection.yml). Ändere sie dort.",
+      "publicWarning": "Chatzeilen werden zur Prüfung an diesen Anbieter gesendet.",
+      "saveFailed": "Die Prüfverbindung konnte nicht gespeichert werden.",
+      "removeFailed": "Die Prüfverbindung konnte nicht entfernt werden.",
+      "kind": {
+        "label": "Prüfung",
+        "none": "Aus",
+        "moderationApi": "OpenAI-Moderation",
+        "guardModel": "Guard-Modell"
+      },
+      "error": {
+        "notReady": "Füge zuerst den erforderlichen Schlüssel, die Adresse und das Modell hinzu.",
+        "managedByConfig": "Diese Einstellung wird von der Serverkonfiguration verwaltet.",
+        "limitsInvalid": "Die Limits liegen außerhalb der erlaubten Bereiche.",
+        "acknowledgementRequired": "Bestätige zuerst den Hinweis."
+      }
     }
   },
   "dashboard": {

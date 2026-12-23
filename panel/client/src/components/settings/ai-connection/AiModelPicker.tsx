@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useAiModels, type AiModelList, type AiModelOption } from '@/hooks/data/ai';
+import { AI_MODELS_PATH, useAiModels, type AiModelList, type AiModelOption } from '@/hooks/data/ai';
 import { cn } from '@/lib/utils';
 import { canListModels, draftRequest, isTypedModelNew, visibleModels, type AiDraft } from '@/lib/ai-connection';
 import { formatCalendarDay } from '@/utils/date-utils';
@@ -46,12 +46,13 @@ interface AiModelPickerProps {
   draft: AiDraft;
   disabled: boolean;
   onChange: (model: string) => void;
+  modelsPath?: string;
 }
 
-export function AiModelPicker({ draft, disabled, onChange }: AiModelPickerProps) {
+export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODELS_PATH }: AiModelPickerProps) {
   const { t } = useTranslation();
   const id = useId();
-  const listModels = useAiModels();
+  const listModels = useAiModels(modelsPath);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);

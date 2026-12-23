@@ -49,6 +49,7 @@ const PAGE_TITLE_KEYS: Record<SettingsPageId, string> = {
   escalation: 'settings.pages.escalation',
   'player-addresses': 'settings.pages.playerAddresses',
   replays: 'settings.pages.replays',
+  transcription: 'settings.pages.transcription',
   forms: 'settings.pages.forms',
   labels: 'settings.pages.labels',
   'quick-replies': 'settings.pages.quickReplies',

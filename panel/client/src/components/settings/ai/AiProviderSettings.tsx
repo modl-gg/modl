@@ -19,15 +19,15 @@ import {
   type AiTestResult,
 } from '@/hooks/data/ai';
 import { canSave, draftRequest, saveRequest } from '@/lib/ai-connection';
-import { AiConnectionTestFailure, aiConnectionTestPassed } from './AiConnectionTestStatus';
-import { AiEndpointField } from './AiEndpointField';
+import { AiConnectionTestFailure, aiConnectionTestPassed } from '../ai-connection/AiConnectionTestStatus';
+import { AiEndpointField } from '../ai-connection/AiEndpointField';
 import { AiHealthBanner } from './AiHealthBanner';
-import { AiKeyField } from './AiKeyField';
+import { AiKeyField } from '../ai-connection/AiKeyField';
 import { AiLimitsFields } from './AiLimitsFields';
-import { AiModelPicker } from './AiModelPicker';
-import { AiProviderSelect } from './AiProviderSelect';
-import { aiErrorMessageKey, READINESS_MESSAGES } from './ai-messages';
-import { useAiProviderDraft } from './use-ai-provider-draft';
+import { AiModelPicker } from '../ai-connection/AiModelPicker';
+import { AiProviderSelect } from '../ai-connection/AiProviderSelect';
+import { aiErrorMessageKey, READINESS_MESSAGES } from '../ai-connection/ai-messages';
+import { useAiProviderDraft } from '../ai-connection/use-ai-provider-draft';
 import { useSettingsSaveSource } from '../save/settings-save-scope';
 
 function AiConnectionForm({ state }: { state: AiSettingsState }) {

@@ -19,9 +19,10 @@ interface AiEndpointFieldProps {
   draft: AiDraft;
   disabled: boolean;
   onChange: (baseUrl: string) => void;
+  hintKey?: string;
 }
 
-export function AiEndpointField({ draft, disabled, onChange }: AiEndpointFieldProps) {
+export function AiEndpointField({ draft, disabled, onChange, hintKey = 'settings.ai.baseUrlHint' }: AiEndpointFieldProps) {
   const { t } = useTranslation();
   const { endpoints, baseUrlEditable } = draft.provider;
 
@@ -47,7 +48,7 @@ export function AiEndpointField({ draft, disabled, onChange }: AiEndpointFieldPr
   }
 
   return (
-    <Field label={t('settings.ai.baseUrl')} hint={t('settings.ai.baseUrlHint')}>
+    <Field label={t('settings.ai.baseUrl')} hint={t(hintKey)}>
       {(control) => (
         <>
           <Input

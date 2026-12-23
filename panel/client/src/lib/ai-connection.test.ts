@@ -44,6 +44,10 @@ const SAVED_CUSTOM: AiConnectionInfo = {
   model: 'llama',
   outputMode: 'schema',
   verifiedAt: null,
+  liveModel: null,
+  prices: null,
+  livePrices: null,
+  resolvedScope: null,
 };
 
 function model(id: string, chatCapable = true, displayName: string | null = null): AiModelOption {

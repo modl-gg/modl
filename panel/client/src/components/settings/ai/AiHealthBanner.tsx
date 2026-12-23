@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next';
 import { Notice } from '@/components/ui/notice';
 import type { AiHealthState, AiModelWarningId, AiSettingsState } from '@/hooks/data/ai';
 import { formatCalendarDay, formatDateWithTime } from '@/utils/date-utils';
-import { FAILURE_MESSAGES, READINESS_MESSAGES } from './ai-messages';
+import { FAILURE_MESSAGES, READINESS_MESSAGES } from '../ai-connection/ai-messages';
 
 const WARNING_MESSAGES: Record<AiModelWarningId, string> = {
   deprecated: 'settings.ai.health.deprecated',

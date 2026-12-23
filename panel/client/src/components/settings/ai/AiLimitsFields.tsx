@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { useUpdateAiSettings, type AiSettingsState } from '@/hooks/data/ai';
 import { isConflictError } from '@/lib/http-error';
 import { AI_LIMIT_BOUNDS, AI_LIMIT_FIELDS, limitsFrom, parsedLimit, type AiLimitField } from '@/lib/ai-connection';
-import { aiErrorMessageKey } from './ai-messages';
+import { aiErrorMessageKey } from '../ai-connection/ai-messages';
 import { FIELD_WIDTH, SettingsSection } from '../layout/SettingsSections';
 import { useSettingsDraft } from '../save/use-settings-draft';
 

@@ -1133,7 +1133,8 @@
         "storage": "ストレージ",
         "backups": "バックアップ",
         "email": "メール",
-        "updates": "アップデート"
+        "updates": "アップデート",
+        "transcription": "文字起こし"
       },
       "item": {
         "instance": {
@@ -1172,6 +1173,10 @@
           "checks": "アップデートの確認",
           "available": "利用可能なアップデート",
           "lastFailure": "最後に失敗したアップデート"
+        },
+        "transcription": {
+          "provider": "プロバイダー",
+          "budget": "今日使用した通報の分数"
         }
       }
     },
@@ -1369,7 +1374,8 @@
       "status": "ステータス",
       "theme": "テーマ",
       "customCss": "カスタム CSS",
-      "replays": "リプレイ"
+      "replays": "リプレイ",
+      "transcription": "文字起こし"
     },
     "saveBar": {
       "unsaved": "未保存の変更",
@@ -1443,6 +1449,75 @@
       "loadFailed": "リプレイ設定を読み込めませんでした。",
       "retention": "保存期間",
       "recording": "記録"
+    },
+    "transcription": {
+      "managed": "一部の設定はサーバー構成（MODL_TRANSCRIPTION_* または connection.yml の embedded.transcription）から読み込まれます。そちらで変更してください。",
+      "paused": "文字起こしは {{time}} まで一時停止しています。",
+      "baseUrlHint": "/audio/transcriptions の直前までのアドレスです。暗号化なしの http はローカルとプライベートのアドレスでのみ使えます。",
+      "languages": "言語",
+      "languagesPlaceholder": "en, ja",
+      "trainingWarning": "{{provider}} は、アカウントでオプトアウトしない限り、受け取った音声をモデルの学習に使う場合があります。",
+      "trainingAccept": "了解しました",
+      "publicWarning": "ボイスクリップは文字起こしのために {{provider}} に送信されます。",
+      "heard": "認識結果: {{text}}",
+      "saveFailed": "文字起こしの接続を保存できませんでした。",
+      "removeFailed": "文字起こしの接続を削除できませんでした。",
+      "removeTitle": "この文字起こしの接続を削除しますか？",
+      "removeConfirm": "{{provider}} の保存済みキーとモデルは削除されます。",
+      "readiness": {
+        "notConfigured": "文字起こしプロバイダーが接続されていません。",
+        "keyMissing": "文字起こしプロバイダーには API キーが必要です。",
+        "modelMissing": "文字起こしの設定を完了するにはモデルを選んでください。",
+        "baseUrlInvalid": "文字起こしサーバーのアドレスがないか、許可されていません。",
+        "configProviderMissing": "文字起こしの設定はサーバー構成にありますが、プロバイダーが指定されていません。",
+        "configProviderUnknown": "サーバー構成で指定された文字起こしプロバイダーには対応していません。"
+      },
+      "error": {
+        "notReady": "先に必要なキーを追加し、モデルを選んでください。",
+        "managedByConfig": "この設定はサーバー構成で管理されています。",
+        "providerUnknown": "このプロバイダーには対応していません。",
+        "limitsInvalid": "制限値が許可された範囲外です。",
+        "languageInvalid": "言語コードを 4 つまで入力してください（例: en、ja）。",
+        "hintsInvalid": "用語は 1 行に 1 つ、最大 100 個、それぞれ 32 文字までで入力してください。",
+        "acknowledgementRequired": "先に警告を確認してください。"
+      },
+      "limits": {
+        "reportTitle": "通報の制限",
+        "liveTitle": "ライブの制限",
+        "priceTitle": "料金",
+        "minutesPerHour": "1 時間あたりの音声分数",
+        "minutesPerDay": "1 日あたりの音声分数",
+        "concurrentJobs": "同時に行う文字起こし",
+        "maxMinutesPerClip": "最長クリップ（分）",
+        "autoPerReporterPerHour": "通報者 1 人あたり 1 時間の自動文字起こし",
+        "manualPerStaffPerHour": "スタッフ 1 人あたり 1 時間の手動文字起こし",
+        "pricePerAudioMinute": "音声 1 分あたりの料金",
+        "priceRange": "0 から {{max}} までの数値を入力するか、空欄のままにしてください。",
+        "saveFailed": "文字起こしの制限を保存できませんでした。"
+      },
+      "hints": {
+        "title": "語彙",
+        "label": "名前と用語（1 行に 1 つ）",
+        "saveFailed": "語彙を保存できませんでした。"
+      }
+    },
+    "screening": {
+      "managed": "一部の設定はサーバー構成（MODL_SCREENING_* または connection.yml の embedded.screening）から読み込まれます。そちらで変更してください。",
+      "publicWarning": "チャットの行は審査のためにこのプロバイダーに送信されます。",
+      "saveFailed": "審査の接続を保存できませんでした。",
+      "removeFailed": "審査の接続を削除できませんでした。",
+      "kind": {
+        "label": "審査",
+        "none": "オフ",
+        "moderationApi": "OpenAI モデレーション",
+        "guardModel": "ガードモデル"
+      },
+      "error": {
+        "notReady": "先に必要なキー、アドレス、モデルを追加してください。",
+        "managedByConfig": "この設定はサーバー構成で管理されています。",
+        "limitsInvalid": "制限値が許可された範囲外です。",
+        "acknowledgementRequired": "先に警告を確認してください。"
+      }
     }
   },
   "dashboard": {

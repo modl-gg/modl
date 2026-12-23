@@ -1,10 +1,16 @@
 import { useState } from 'react';
-import type { AiSettingsState } from '@/hooks/data/ai';
+import type { AiConnectionInfo, AiProvider } from '@/hooks/data/ai';
 import { draftOf, savedConnectionFor, type AiDraft, type AiDraftEdits } from '@/lib/ai-connection';
 
 interface ProviderEdits {
   providerId: string;
   edits: AiDraftEdits | null;
+}
+
+export interface ConnectionChoices {
+  providers: readonly AiProvider[];
+  activeProvider: string | null;
+  connections: readonly AiConnectionInfo[];
 }
 
 export interface AiProviderDraft {
@@ -17,7 +23,7 @@ export interface AiProviderDraft {
   reset: () => void;
 }
 
-export function useAiProviderDraft(state: AiSettingsState): AiProviderDraft {
+export function useAiProviderDraft(state: ConnectionChoices): AiProviderDraft {
   const [local, setLocal] = useState<ProviderEdits | null>(null);
   const providerId = local?.providerId ?? state.activeProvider ?? '';
   const provider = state.providers.find((candidate) => candidate.id === providerId);

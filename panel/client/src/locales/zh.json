@@ -1133,7 +1133,8 @@
         "storage": "存储",
         "backups": "备份",
         "email": "邮件",
-        "updates": "更新"
+        "updates": "更新",
+        "transcription": "转录"
       },
       "item": {
         "instance": {
@@ -1172,6 +1173,10 @@
           "checks": "更新检查",
           "available": "可用更新",
           "lastFailure": "最近一次失败的更新"
+        },
+        "transcription": {
+          "provider": "提供商",
+          "budget": "今日已用举报分钟数"
         }
       }
     },
@@ -1369,7 +1374,8 @@
       "status": "状态",
       "theme": "主题",
       "customCss": "自定义 CSS",
-      "replays": "回放"
+      "replays": "回放",
+      "transcription": "转录"
     },
     "saveBar": {
       "unsaved": "未保存的更改",
@@ -1443,6 +1449,75 @@
       "loadFailed": "无法加载回放设置。",
       "retention": "保留",
       "recording": "录制"
+    },
+    "transcription": {
+      "managed": "部分设置来自服务器配置（MODL_TRANSCRIPTION_* 或 connection.yml 中的 embedded.transcription）。请在那里修改。",
+      "paused": "转录已暂停，直到 {{time}}。",
+      "baseUrlHint": "以 /audio/transcriptions 之前结尾的地址。普通 http 仅适用于本地和私有地址。",
+      "languages": "语言",
+      "languagesPlaceholder": "en, zh",
+      "trainingWarning": "除非你的账户选择退出，{{provider}} 可能会使用收到的音频训练其模型。",
+      "trainingAccept": "我已了解",
+      "publicWarning": "语音片段会发送到 {{provider}} 进行转录。",
+      "heard": "识别结果：{{text}}",
+      "saveFailed": "无法保存转录连接。",
+      "removeFailed": "无法移除转录连接。",
+      "removeTitle": "移除此转录连接？",
+      "removeConfirm": "{{provider}} 已保存的密钥和模型将被删除。",
+      "readiness": {
+        "notConfigured": "未连接转录提供商。",
+        "keyMissing": "转录提供商需要 API 密钥。",
+        "modelMissing": "请选择模型以完成转录设置。",
+        "baseUrlInvalid": "转录服务器地址缺失或不被允许。",
+        "configProviderMissing": "服务器配置中有转录设置，但未指定提供商。",
+        "configProviderUnknown": "服务器配置中指定的转录提供商不受支持。"
+      },
+      "error": {
+        "notReady": "请先添加所需密钥并选择模型。",
+        "managedByConfig": "此设置由服务器配置管理。",
+        "providerUnknown": "不支持此提供商。",
+        "limitsInvalid": "限制超出了允许的范围。",
+        "languageInvalid": "最多输入 4 个语言代码，例如 en 或 zh。",
+        "hintsInvalid": "最多输入 100 个词语，每行一个，每个最多 32 个字符。",
+        "acknowledgementRequired": "请先确认警告。"
+      },
+      "limits": {
+        "reportTitle": "举报限制",
+        "liveTitle": "实时限制",
+        "priceTitle": "价格",
+        "minutesPerHour": "每小时音频分钟数",
+        "minutesPerDay": "每天音频分钟数",
+        "concurrentJobs": "同时进行的转录",
+        "maxMinutesPerClip": "最长片段（分钟）",
+        "autoPerReporterPerHour": "每位举报者每小时自动转录次数",
+        "manualPerStaffPerHour": "每位工作人员每小时手动转录次数",
+        "pricePerAudioMinute": "每分钟音频价格",
+        "priceRange": "请输入 0 到 {{max}} 之间的数字，或留空。",
+        "saveFailed": "无法保存转录限制。"
+      },
+      "hints": {
+        "title": "词汇",
+        "label": "名称和词语，每行一个",
+        "saveFailed": "无法保存词汇。"
+      }
+    },
+    "screening": {
+      "managed": "部分设置来自服务器配置（MODL_SCREENING_* 或 connection.yml 中的 embedded.screening）。请在那里修改。",
+      "publicWarning": "聊天内容会发送给此提供商进行筛查。",
+      "saveFailed": "无法保存筛查连接。",
+      "removeFailed": "无法移除筛查连接。",
+      "kind": {
+        "label": "筛查",
+        "none": "关闭",
+        "moderationApi": "OpenAI 审核",
+        "guardModel": "守卫模型"
+      },
+      "error": {
+        "notReady": "请先添加所需的密钥、地址和模型。",
+        "managedByConfig": "此设置由服务器配置管理。",
+        "limitsInvalid": "限制超出了允许的范围。",
+        "acknowledgementRequired": "请先确认警告。"
+      }
     }
   },
   "dashboard": {
