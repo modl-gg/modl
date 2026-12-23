@@ -447,6 +447,8 @@ export const VoiceScopes = {
   voice: "VOICE_SCOPE_VOICE",
 } as const;
 
+export const UNSTARTED_PUNISHMENT_STATUS = "Unstarted";
+
 export const PlayerNotices = {
   connectionFailed: /Connection to panel failed\. Please try again in a moment\./,
   muted: /You (?:are|have been) (?:temporarily |permanently )?muted/i,
