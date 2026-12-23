@@ -295,6 +295,24 @@ function isStaleOrForbiddenWrite(error: unknown): boolean {
   return isConflictError(error) || (error instanceof ApiHttpError && error.status === 403);
 }
 
+export function useVersionedSettingsSave<Value, Saved>(
+  path: string,
+  send: (write: SettingsWrite<Value>) => Promise<Saved>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: send,
+    onSuccess: (saved) => {
+      queryClient.setQueryData([path], saved);
+    },
+    onError: async (error) => {
+      if (isStaleOrForbiddenWrite(error)) {
+        await queryClient.invalidateQueries({ queryKey: [path] });
+      }
+    },
+  });
+}
+
 function useSectionSettingsMutation<Envelope extends SettingsEnvelopeMessage, Value>(
   path: string,
   send: (write: SettingsWrite<Value>) => Promise<Envelope>,
