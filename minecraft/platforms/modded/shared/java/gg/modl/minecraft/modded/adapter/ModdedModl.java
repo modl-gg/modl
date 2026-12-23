@@ -31,6 +31,7 @@ import gg.modl.minecraft.modded.adapter.features.ModdedServerCommands;
 import gg.modl.minecraft.modded.adapter.features.ModdedServerFeatures;
 import gg.modl.minecraft.modded.adapter.menu.ModdedMenus;
 import gg.modl.minecraft.modded.adapter.player.ModdedPlayerEvents;
+import gg.modl.minecraft.modded.adapter.player.PlayerDepartures;
 import gg.modl.minecraft.modded.adapter.player.PlayerHooks;
 import gg.modl.minecraft.modded.adapter.player.ProxyVerdictGuard;
 import gg.modl.minecraft.modded.features.ModdedFeaturesResources;
@@ -64,6 +65,7 @@ final class ModdedModl implements ServerEvents {
     private static ModdedModl registered(ModdedStart start, @Nullable ConnectionConfig memberConfig) {
         ModdedModl modl = new ModdedModl(start, memberConfig);
         start.loader().listen(modl);
+        PlayerDepartures.listen(modl::playerLeft);
         return modl;
     }
 
@@ -98,8 +100,7 @@ final class ModdedModl implements ServerEvents {
         PlayerHooks.joined(player);
     }
 
-    @Override
-    public void playerLeft(ServerPlayer player) {
+    private void playerLeft(ServerPlayer player) {
         PlayerHooks.left(player);
         menus.left(player.getUUID());
         start.server().left(player);

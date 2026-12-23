@@ -70,6 +70,7 @@ public class StaffModeHandler implements Listener {
         Bukkit.getPluginManager().registerEvents(silentContainerGuard, plugin);
         AdvancementAnnouncements.detect(core::announcesAdvancements, pluginLogger)
                 .ifPresent(announcements -> announcements.registerWith(plugin, this));
+        HandSwapGuard.detect(core::locksInventory).ifPresent(guard -> guard.registerWith(plugin, this));
         core.start();
     }
 
@@ -248,8 +249,7 @@ public class StaffModeHandler implements Listener {
     }
 
     private boolean isRestricted(Player player) {
-        UUID uuid = player.getUniqueId();
-        return core.isInStaffMode(uuid) || core.holdsBelongings(uuid);
+        return core.isRestricted(player.getUniqueId());
     }
 
     private void cancelIfRestricted(Player player, Cancellable event) {

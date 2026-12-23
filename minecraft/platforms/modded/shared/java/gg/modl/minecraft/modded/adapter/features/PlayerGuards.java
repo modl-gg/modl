@@ -5,7 +5,7 @@ import gg.modl.minecraft.features.staffmode.StaffModeCore;
 
 import java.util.UUID;
 
-final class PlayerGuards {
+final class PlayerGuards implements InventoryLocks {
     private final FreezeCore freeze;
     private final StaffModeCore staffMode;
     private final Visibility visibility;
@@ -29,11 +29,17 @@ final class PlayerGuards {
     }
 
     boolean isRestricted(UUID uuid) {
-        return staffMode.isInStaffMode(uuid) || staffMode.holdsBelongings(uuid);
+        return staffMode.isRestricted(uuid);
     }
 
-    boolean locksInventory(UUID uuid) {
-        return isRestricted(uuid) || freeze.isFrozen(uuid);
+    @Override
+    public boolean locksInventory(UUID uuid) {
+        return staffMode.locksInventory(uuid);
+    }
+
+    @Override
+    public boolean locksDrops(UUID uuid) {
+        return freeze.isFrozen(uuid) || staffMode.holdsBelongings(uuid);
     }
 
     boolean isVanished(UUID uuid) {

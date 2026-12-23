@@ -101,7 +101,6 @@ final class NeoForgeModdedLoader implements ModdedLoader {
         bus.addListener(ServerStoppingEvent.class, stopping -> events.serverStopping());
         bus.addListener(ServerTickEvent.Post.class, ticked -> events.serverTick());
         bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, joined -> ServerPlayers.ifServerPlayer(joined.getEntity(), events::playerJoined));
-        bus.addListener(PlayerEvent.PlayerLoggedOutEvent.class, left -> ServerPlayers.ifServerPlayer(left.getEntity(), events::playerLeft));
         bus.addListener(RegisterCommandsEvent.class, registering -> events.commandsRegistered(registering.getDispatcher()));
         modBus.addListener(RegisterPayloadHandlersEvent.class, registering -> registering.registrar(PAYLOAD_VERSION).optional()
                 .playToServer(VerdictPayload.TYPE, VerdictPayload.CODEC, (verdict, context) -> { }));

@@ -157,6 +157,14 @@ public class StaffModeCore {
         return custody.holdsBelongings(uuid);
     }
 
+    public boolean isRestricted(UUID uuid) {
+        return isInStaffMode(uuid) || holdsBelongings(uuid);
+    }
+
+    public boolean locksInventory(UUID uuid) {
+        return isRestricted(uuid) || frozenPlayers.isFrozen(uuid);
+    }
+
     public boolean isVanished(UUID uuid) {
         return vanished.contains(uuid);
     }

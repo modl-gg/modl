@@ -22,9 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 public final class ModdedServerFeatures extends AbstractServerFeatures {
@@ -37,7 +35,6 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
     private final ModdedServerCommands serverCommands;
     private final boolean packetEvents;
     private final Visibility visibility = new Visibility();
-    private final Set<UUID> silentQuits = ConcurrentHashMap.newKeySet();
     private volatile @Nullable Moderation moderation;
     private long ticks;
 
@@ -61,10 +58,6 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
     @Nullable Interactions interactions() {
         Moderation running = moderation;
         return running == null ? null : running.interactions;
-    }
-
-    boolean leftSilently(UUID uuid) {
-        return silentQuits.remove(uuid);
     }
 
     @Override
@@ -123,7 +116,6 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
             running.freezeOps.clear();
         }
         visibility.clear();
-        silentQuits.clear();
         moddedContext.shutdown();
     }
 
@@ -143,7 +135,6 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
         UUID uuid = player.getUUID();
         Moderation running = features.moderation;
         if (running != null) {
-            if (running.guards.isVanished(uuid)) features.silentQuits.add(uuid);
             running.guards.staffMode().handlePlayerQuit(uuid);
             running.guards.freeze().releaseLocal(uuid);
             running.freezeOps.left(uuid);

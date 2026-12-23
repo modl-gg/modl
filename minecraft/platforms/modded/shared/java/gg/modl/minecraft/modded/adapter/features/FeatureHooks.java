@@ -3,6 +3,7 @@ package gg.modl.minecraft.modded.adapter.features;
 import gg.modl.minecraft.modded.util.Scoped;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.Entity;
@@ -50,9 +51,9 @@ public final class FeatureHooks {
         return guards == null || !guards.locksInventory(player.getUUID());
     }
 
-    public static boolean allowsItemDrop(ServerPlayer player) {
+    public static boolean allowsPlayerAction(ServerPlayer player, ServerboundPlayerActionPacket.Action action) {
         PlayerGuards guards = guards();
-        return guards == null || !(guards.isFrozen(player.getUUID()) || guards.holdsBelongings(player.getUUID()));
+        return guards == null || guards.allowsAction(player.getUUID(), action);
     }
 
     public static @Nullable Packet<?> playerInfoFor(ServerPlayer viewer, Packet<?> packet, PlayerList players) {
@@ -78,8 +79,8 @@ public final class FeatureHooks {
     }
 
     public static boolean silencesQuit(ServerPlayer player) {
-        ModdedServerFeatures features = ModdedServerFeatures.active();
-        return features != null && features.leftSilently(player.getUUID());
+        PlayerGuards guards = guards();
+        return guards != null && guards.isVanished(player.getUUID());
     }
 
     public static boolean whileAwarding(ServerPlayer player, BooleanSupplier award) {

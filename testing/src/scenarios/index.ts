@@ -57,6 +57,7 @@ import { smoke } from "./smoke";
 import { updateCheck, updateDocker } from "./update-check";
 import { updateEmbedded, updateEmbeddedRollback } from "./update-embedded";
 import { updateBackupFailure, updateJar, updateJarInterrupted, updateJarRollback, updateManualGuard } from "./update-jar";
+import { vanishQuit } from "./vanish-quit";
 import { memberVersionMismatch, versionMismatch } from "./version-mismatch";
 import { whitelist } from "./whitelist";
 
@@ -93,6 +94,7 @@ export const SCENARIOS: readonly Scenario[] = [
   networkMembers,
   memberReloadResyncsFreeze,
   freezeSurvivesRejoin,
+  vanishQuit,
   offlineWarning,
   memberKeyScope,
   noBridgePort,

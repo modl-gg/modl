@@ -9,7 +9,7 @@ import { CONTAINER_PORTS } from "../lib/topologies/compose";
 import { BEHIND_PROXY_MODE } from "../lib/topologies/modl-config";
 import { offlineUuid } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { awaitHotbarSlot, awaitMembersOnHub, awaitProxiedServer, awaitVisibility, captureReplay, linkedOwnerBot, memberNames, proxyLocation, recordEveryPlayer } from "./support";
+import { awaitHotbarSlot, awaitMembersOnHub, awaitProxiedServer, awaitStaffListVanished, awaitVisibility, captureReplay, linkedOwnerBot, memberNames, proxyLocation, recordEveryPlayer, staffListShowsVanished } from "./support";
 
 const STAFF_MODE_ENABLED = StaffMessages.staffModeEnabled;
 const STAFF_MODE_DISABLED = StaffMessages.staffModeDisabled;
@@ -23,19 +23,6 @@ const BAN_EXPIRY_MARGIN_MS = 5000;
 const STAT_WIPE_TIMEOUT_MS = 180_000;
 const STAT_WIPE_ACK_TIMEOUT_MS = 60_000;
 const ANNOUNCEMENT_SETTLE_MS = 2000;
-
-async function staffListShowsVanished(t: ScenarioContext, player: string): Promise<boolean | null> {
-  const result = await t.consoleRun(ConsoleCommands.staffList, { server: t.coreServer, settleMs: 1200, timeoutMs: 6000 });
-  const entry = result.lines.find((line) => line.includes(player));
-  return entry === undefined ? null : StaffMessages.staffListVanishTag.test(entry);
-}
-
-async function awaitStaffListVanished(t: ScenarioContext, player: string, vanished: boolean, timeoutMs = 10_000): Promise<boolean | null> {
-  const deadline = Date.now() + timeoutMs;
-  let shown = await staffListShowsVanished(t, player);
-  while (shown !== vanished && Date.now() < deadline) shown = await staffListShowsVanished(t, player);
-  return shown;
-}
 
 async function moveTo(t: ScenarioContext, bot: TestBot, server: string): Promise<void> {
   const switches = bot.serverSwitches;

@@ -83,7 +83,6 @@ final class FabricModdedLoader implements ModdedLoader {
         ServerLifecycleEvents.SERVER_STOPPING.register(stopping -> events.serverStopping());
         ServerTickEvents.END_SERVER_TICK.register(ticked -> events.serverTick());
         ServerPlayConnectionEvents.JOIN.register((handler, sender, joined) -> events.playerJoined(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, left) -> events.playerLeft(handler.player));
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> events.commandsRegistered(dispatcher));
         VerdictPayloads.listen();
         FabricWorldGuards.register();

@@ -380,6 +380,10 @@ export const StaffMessages = {
   staffListVanishTag: /\[V\]/,
 } as const;
 
+export function quitAnnouncement(player: string): RegExp {
+  return new RegExp(`^${escapeRegExp(player)} left the game`);
+}
+
 export function presenceAnnouncement(player: string): RegExp {
   return new RegExp(`^${escapeRegExp(player)} (?:joined the game|left the game|has made the advancement|has completed the challenge|has reached the goal|has just earned the achievement)`);
 }

@@ -92,9 +92,6 @@ final class ForgeModdedLoader implements ModdedLoader {
         ForgeEvents.on(PlayerEvent.PlayerLoggedInEvent.class, joined -> {
             if (joined.getEntity() instanceof ServerPlayer player) events.playerJoined(player);
         });
-        ForgeEvents.on(PlayerEvent.PlayerLoggedOutEvent.class, left -> {
-            if (left.getEntity() instanceof ServerPlayer player) events.playerLeft(player);
-        });
         ForgeEvents.on(RegisterCommandsEvent.class, registering -> events.commandsRegistered(registering.getDispatcher()));
         ForgeVerdicts.listen();
         ForgeWorldGuards.register();
