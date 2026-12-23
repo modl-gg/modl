@@ -1218,9 +1218,15 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [プレイヤー]"
       description: "リプレイ録画を管理する"
-    voiceclip:
-      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
-      description: "プレイヤーの直近のボイスをチケットに記録"
+    voiceclip_status:
+      usage: "voiceclip status <プレイヤー>"
+      description: "プレイヤーのボイスがバッファされているか表示"
+    voiceclip_capture:
+      usage: "voiceclip capture <プレイヤー> <理由>"
+      description: "直近のボイスを新しいチケットに記録"
+    voiceclip_attach:
+      usage: "voiceclip attach <チケット> <プレイヤー> <理由>"
+      description: "直近のボイスをチケットに記録"
     modl_reload:
       usage: "modl reload"
       description: "設定を再読み込みする"
@@ -1428,14 +1434,14 @@ live:
 
 voiceclip:
   usage:
-    - "&f/voiceclip status <player> &7- プレイヤーのボイスがバッファされているか表示"
-    - "&f/voiceclip capture <player> <reason> &7- 直近のボイスを新しいチケットに記録"
-    - "&f/voiceclip attach <ticket> <player> <reason> &7- 直近のボイスをチケットに記録"
+    - "&f/{command} status <プレイヤー> &7- プレイヤーのボイスがバッファされているか表示"
+    - "&f/{command} capture <プレイヤー> <理由> &7- 直近のボイスを新しいチケットに記録"
+    - "&f/{command} attach <チケット> <プレイヤー> <理由> &7- 直近のボイスをチケットに記録"
   capturing: "&a{player} の直近のボイスを記録しています..."
   nothing_captured: "&c{player} のボイスは記録されませんでした。"
   ticket_created: "&a{player} のボイスをチケット {ticket} に保存しました。"
   attached: "&a{player} のボイスをチケット {ticket} に添付しました。"
-  console_needs_ticket: "&cコンソールでは /{command} attach <ticket> <player> <reason> を使用してください。"
+  console_needs_ticket: "&cコンソールでは /{command} attach <チケット> <プレイヤー> <理由> を使用してください。"
   error: "&cボイスを記録できませんでした: {error}"
   ticket_subject: "ボイス記録: {player}"
   state:
@@ -1443,7 +1449,6 @@ voiceclip:
     exempt: "&e{player} はボイス証拠の対象外です。"
     not_buffered: "&e{player} のボイスはバッファされていません。"
     buffered: "&a{player} のボイスはバッファされています。"
-    on_network_servers: "&a{player} のボイスはネットワークのサーバーでバッファされています。"
 
 watch:
   usage: "&f使い方: &a/{command}&f <プレイヤー> <{min}〜{max} 時間> <理由>"

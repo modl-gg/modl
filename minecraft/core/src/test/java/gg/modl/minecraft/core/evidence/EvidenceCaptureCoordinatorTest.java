@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.evidence;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
+import gg.modl.voice.format.VoiceCaptureLimits;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -67,13 +68,13 @@ class EvidenceCaptureCoordinatorTest {
     @Test
     void clipsBeyondWhatATicketCarriesAreAttachedOnceTheTicketExists() throws Exception {
         List<CompletableFuture<VoiceClipOutcome>> clips = new ArrayList<>();
-        for (int index = 0; index < EvidenceCapture.MAX_VOICE_CLIPS + 2; index++) {
+        for (int index = 0; index < VoiceCaptureLimits.CLIPS_PER_TICKET + 2; index++) {
             clips.add(CompletableFuture.completedFuture(VoiceClipOutcome.captured("clip-" + index)));
         }
         EvidenceCaptureCoordinator.Gathering gathering = coordinator.gather(CompletableFuture.completedFuture(null), clips);
 
         EvidenceCapture evidence = gathering.ready().get(5, TimeUnit.SECONDS);
-        assertEquals(EvidenceCapture.MAX_VOICE_CLIPS, evidence.getVoiceClipIds().size());
+        assertEquals(VoiceCaptureLimits.CLIPS_PER_TICKET, evidence.getVoiceClipIds().size());
         assertTrue(attached.isEmpty());
         gathering.ticketCreated("ticket-1");
 

@@ -7,7 +7,6 @@ import gg.modl.proto.modl.v1.NetworkMember;
 import gg.modl.proto.modl.v1.NetworkRosterEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ServerRole;
-import gg.modl.minecraft.core.evidence.EvidenceCapture;
 import gg.modl.proto.modl.v1.VoiceBufferRank;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureRequest;
@@ -16,6 +15,10 @@ import gg.modl.proto.modl.v1.VoiceCaptureResult;
 import gg.modl.proto.modl.v1.VoiceCaptureView;
 import gg.modl.proto.modl.v1.VoiceOfferAnswer;
 import gg.modl.proto.modl.v1.VoiceOfferQuery;
+import gg.modl.proto.modl.v1.VoiceBufferAnswer;
+import gg.modl.proto.modl.v1.VoiceBufferQuery;
+import gg.modl.proto.modl.v1.VoiceBufferStatus;
+import gg.modl.voice.format.VoiceCaptureLimits;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -54,11 +57,13 @@ class NetworkVoiceCaptureServiceTest {
     }
 
     @Test
-    void aReportCaptureRunsOnEveryConnectedServerTheTargetVisitedInTheWindow() {
-        members("lobby", "survival");
+    void aReportCaptureRunsOnlyOnTheServersReporterAndTargetSharedInTheWindow() {
+        members("lobby", "survival", "creative");
         placed(TARGET, "lobby", NOW - 60_000L);
-        placed(TARGET, "survival", NOW - 1_000L);
+        placed(TARGET, "survival", NOW - 30_000L);
+        placed(TARGET, "creative", NOW - 1_000L);
         placed(REPORTER, "lobby", NOW - 60_000L);
+        placed(REPORTER, "survival", NOW - 30_000L);
 
         List<CompletableFuture<VoiceClipOutcome>> outcomes = service.captureVoice(
                 VoiceCaptureOrder.report(REPORTER, TARGET, "Target", NOW));
@@ -67,6 +72,7 @@ class NetworkVoiceCaptureServiceTest {
         assertEquals(2, sent.size());
         VoiceCaptureRequest first = sent.get(0);
         assertEquals("survival", first.getExpectedServer());
+        assertEquals("lobby", sent.get(1).getExpectedServer());
         assertEquals(VoiceCaptureRequesterKind.VOICE_CAPTURE_REQUESTER_KIND_CORE, first.getRequesterKind());
         assertEquals(VoiceCaptureView.VOICE_CAPTURE_VIEW_REPORTER, first.getView());
         assertEquals(REPORTER.toString(), first.getReporterUuid());
@@ -121,7 +127,7 @@ class NetworkVoiceCaptureServiceTest {
 
         voiceAccepted = false;
         assertFalse(service.offersVoiceCapture(REPORTER, TARGET).get(5, TimeUnit.SECONDS));
-        assertEquals(VoiceBufferState.OFF, service.bufferState(TARGET));
+        assertEquals(VoiceBufferState.OFF, service.bufferState(TARGET).get(5, TimeUnit.SECONDS));
     }
 
     @Test
@@ -139,14 +145,17 @@ class NetworkVoiceCaptureServiceTest {
     @Test
     void aReportCaptureAsksAtMostAsManyServersAsATicketCarriesNewestFirst() {
         List<String> names = new ArrayList<>();
-        for (int index = 0; index < EvidenceCapture.MAX_VOICE_CLIPS + 2; index++) names.add("server-" + index);
+        for (int index = 0; index < VoiceCaptureLimits.CLIPS_PER_TICKET + 2; index++) names.add("server-" + index);
         members(names.toArray(new String[0]));
-        for (int index = 0; index < names.size(); index++) placed(TARGET, names.get(index), NOW - 10_000L + index);
+        for (int index = 0; index < names.size(); index++) {
+            placed(REPORTER, names.get(index), NOW - 10_000L + index);
+            placed(TARGET, names.get(index), NOW - 10_000L + index);
+        }
 
         List<CompletableFuture<VoiceClipOutcome>> outcomes = service.captureVoice(
                 VoiceCaptureOrder.report(REPORTER, TARGET, "Target", NOW));
 
-        assertEquals(EvidenceCapture.MAX_VOICE_CLIPS, outcomes.size());
+        assertEquals(VoiceCaptureLimits.CLIPS_PER_TICKET, outcomes.size());
         assertEquals("server-" + (names.size() - 1), sent.get(0).getExpectedServer());
     }
 
@@ -171,7 +180,40 @@ class NetworkVoiceCaptureServiceTest {
 
         assertTrue(sent.isEmpty());
         assertEquals(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED, outcome.get().getOutcome());
-        assertEquals(VoiceBufferState.NOT_BUFFERED, service.bufferState(TARGET));
+        assertEquals(VoiceBufferState.NOT_BUFFERED, service.bufferState(TARGET).get(5, TimeUnit.SECONDS));
+    }
+
+    @Test
+    void theBufferStatusComesFromTheServersTheTargetWasOn() throws Exception {
+        members("lobby", "survival");
+        placed(TARGET, "lobby", NOW - 1_000L);
+        placed(TARGET, "survival", NOW);
+
+        CompletableFuture<VoiceBufferState> state = service.bufferState(TARGET);
+        List<VoiceBufferQuery> queries = bufferQueries();
+        assertEquals(2, queries.size());
+        assertEquals("survival", queries.get(0).getExpectedServer());
+        service.onBufferAnswer(VoiceBufferAnswer.newBuilder().setRequestId(queries.get(0).getRequestId())
+                .setStatus(VoiceBufferStatus.VOICE_BUFFER_STATUS_NOT_BUFFERED).build());
+        assertFalse(state.isDone());
+        service.onBufferAnswer(VoiceBufferAnswer.newBuilder().setRequestId(queries.get(1).getRequestId())
+                .setStatus(VoiceBufferStatus.VOICE_BUFFER_STATUS_BUFFERED).build());
+
+        assertEquals(VoiceBufferState.BUFFERED, state.get(5, TimeUnit.SECONDS));
+    }
+
+    @Test
+    void anExemptAnswerOutranksNotBufferedAndADisconnectSettlesTheRest() throws Exception {
+        members("lobby", "survival");
+        placed(TARGET, "lobby", NOW - 1_000L);
+        placed(TARGET, "survival", NOW);
+
+        CompletableFuture<VoiceBufferState> state = service.bufferState(TARGET);
+        service.onBufferAnswer(VoiceBufferAnswer.newBuilder().setRequestId(bufferQueries().get(0).getRequestId())
+                .setStatus(VoiceBufferStatus.VOICE_BUFFER_STATUS_EXEMPT).build());
+        service.disconnected();
+
+        assertEquals(VoiceBufferState.EXEMPT, state.get(5, TimeUnit.SECONDS));
     }
 
     private boolean send(RealtimeEnvelope envelope) {
@@ -184,6 +226,14 @@ class NetworkVoiceCaptureServiceTest {
         List<VoiceOfferQuery> queries = new ArrayList<>();
         for (RealtimeEnvelope envelope : envelopes) {
             if (envelope.hasVoiceOfferQuery()) queries.add(envelope.getVoiceOfferQuery());
+        }
+        return queries;
+    }
+
+    private List<VoiceBufferQuery> bufferQueries() {
+        List<VoiceBufferQuery> queries = new ArrayList<>();
+        for (RealtimeEnvelope envelope : envelopes) {
+            if (envelope.hasVoiceBufferQuery()) queries.add(envelope.getVoiceBufferQuery());
         }
         return queries;
     }

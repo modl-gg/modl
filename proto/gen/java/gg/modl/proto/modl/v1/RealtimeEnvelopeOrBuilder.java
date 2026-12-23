@@ -561,5 +561,35 @@ public interface RealtimeEnvelopeOrBuilder extends
    */
   gg.modl.proto.modl.v1.VoiceBufferRankRequestOrBuilder getVoiceBufferRankOrBuilder();
 
+  /**
+   * <code>.modl.v1.VoiceBufferQuery voice_buffer_query = 88 [json_name = "voiceBufferQuery"];</code>
+   * @return Whether the voiceBufferQuery field is set.
+   */
+  boolean hasVoiceBufferQuery();
+  /**
+   * <code>.modl.v1.VoiceBufferQuery voice_buffer_query = 88 [json_name = "voiceBufferQuery"];</code>
+   * @return The voiceBufferQuery.
+   */
+  gg.modl.proto.modl.v1.VoiceBufferQuery getVoiceBufferQuery();
+  /**
+   * <code>.modl.v1.VoiceBufferQuery voice_buffer_query = 88 [json_name = "voiceBufferQuery"];</code>
+   */
+  gg.modl.proto.modl.v1.VoiceBufferQueryOrBuilder getVoiceBufferQueryOrBuilder();
+
+  /**
+   * <code>.modl.v1.VoiceBufferAnswer voice_buffer_answer = 89 [json_name = "voiceBufferAnswer"];</code>
+   * @return Whether the voiceBufferAnswer field is set.
+   */
+  boolean hasVoiceBufferAnswer();
+  /**
+   * <code>.modl.v1.VoiceBufferAnswer voice_buffer_answer = 89 [json_name = "voiceBufferAnswer"];</code>
+   * @return The voiceBufferAnswer.
+   */
+  gg.modl.proto.modl.v1.VoiceBufferAnswer getVoiceBufferAnswer();
+  /**
+   * <code>.modl.v1.VoiceBufferAnswer voice_buffer_answer = 89 [json_name = "voiceBufferAnswer"];</code>
+   */
+  gg.modl.proto.modl.v1.VoiceBufferAnswerOrBuilder getVoiceBufferAnswerOrBuilder();
+
   gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase getPayloadCase();
 }

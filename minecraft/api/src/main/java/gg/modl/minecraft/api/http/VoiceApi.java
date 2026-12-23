@@ -9,8 +9,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 public interface VoiceApi {
-    int MAX_EXEMPTION_QUERY = 512;
-
     CompletableFuture<VoiceExemptionStatus> voiceExemptions(Collection<UUID> players);
 
     CompletableFuture<Void> authorizeVoiceCapture(String minecraftUuid, String reason, @Nullable String ticketId,

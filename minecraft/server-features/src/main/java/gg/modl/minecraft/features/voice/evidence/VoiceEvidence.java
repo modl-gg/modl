@@ -34,7 +34,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -42,6 +41,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.ExemptionTarget {
@@ -51,6 +51,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
 
     private final VoiceProcessingNotice notice;
     private final Function<UUID, @Nullable String> names;
+    private final Predicate<UUID> staffTargeted;
     private final EvidenceShare share;
     private final LocalMediaFiles files;
     private final VoiceClipSender sender;
@@ -64,17 +65,18 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     private final Set<UUID> exempt = ConcurrentHashMap.newKeySet();
     private final Set<UUID> exemptionKnown = ConcurrentHashMap.newKeySet();
     private final Set<UUID> reported = ConcurrentHashMap.newKeySet();
-    private volatile Set<UUID> staffTargets = Collections.emptySet();
     private final VoiceRecorder recorder;
     private volatile VoiceEvidenceSettings settings = VoiceEvidenceSettings.OFF;
 
     @Builder
-    private VoiceEvidence(VoiceProcessingNotice notice, Function<UUID, @Nullable String> names, EvidenceShare share,
+    private VoiceEvidence(VoiceProcessingNotice notice, Function<UUID, @Nullable String> names, Predicate<UUID> staffTargeted,
+                          EvidenceShare share,
                           LocalMediaFiles files, VoiceClipSender sender, Supplier<String> serverName, String minecraftVersion,
                           Supplier<@Nullable VoicePlugin> voicePlugin, Supplier<@Nullable VoicePacketDecryptor> decryptor,
                           PluginLogger logger, LongSupplier clock) {
         this.notice = notice;
         this.names = names;
+        this.staffTargeted = staffTargeted;
         this.share = share;
         this.files = files;
         this.sender = sender;
@@ -161,16 +163,15 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         if (reported.add(player)) recorder.rank(player, rankOf(player));
     }
 
-    public void rankStaffTargets(Set<UUID> targets) {
-        Set<UUID> previous = staffTargets;
-        if (previous.equals(targets)) return;
-        Set<UUID> next = Collections.unmodifiableSet(new HashSet<>(targets));
-        staffTargets = next;
-        Set<UUID> changed = new HashSet<>(previous);
-        changed.addAll(next);
-        for (UUID player : changed) {
-            if (previous.contains(player) != next.contains(player)) recorder.rank(player, rankOf(player));
-        }
+    public void staffTargetChanged(UUID player) {
+        if (admitted.contains(player)) recorder.rank(player, rankOf(player));
+    }
+
+    public String nameOf(UUID player) {
+        String buffered = recorder.nameOf(player);
+        if (buffered != null) return buffered;
+        String online = names.apply(player);
+        return online == null ? player.toString() : online;
     }
 
     public boolean bufferShed() {
@@ -178,7 +179,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     }
 
     private BufferRank rankOf(UUID player) {
-        if (staffTargets.contains(player)) return BufferRank.STAFF;
+        if (staffTargeted.test(player)) return BufferRank.STAFF;
         return reported.contains(player) ? BufferRank.REPORTED : BufferRank.EVERYONE;
     }
 
@@ -285,7 +286,6 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     }
 
     static CaptureView viewOf(VoiceCaptureOrder order, VoiceEvidenceSettings settings) {
-        if (order.getReason() == VoiceCaptureReason.VOICE_CAPTURE_REASON_LIVE_FLAG) return CaptureView.TARGET_ONLY;
         VoiceCaptureView requested = order.getView();
         if (requested == VoiceCaptureView.VOICE_CAPTURE_VIEW_REPORTER
                 && order.getReason() == VoiceCaptureReason.VOICE_CAPTURE_REASON_REPORT && order.getReporter() != null) {

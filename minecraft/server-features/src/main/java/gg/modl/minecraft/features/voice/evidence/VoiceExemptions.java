@@ -8,6 +8,7 @@ import gg.modl.minecraft.features.FeaturePlayer;
 import gg.modl.minecraft.features.FeaturePlayerProvider;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.FeatureTask;
+import gg.modl.voice.format.VoiceCaptureLimits;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -95,8 +96,8 @@ public final class VoiceExemptions {
         for (UUID player : online) {
             if (holdsPermission.test(player)) byPermission.add(player);
         }
-        for (int from = 0; from < online.size(); from += VoiceApi.MAX_EXEMPTION_QUERY) {
-            List<UUID> batch = new ArrayList<>(online.subList(from, Math.min(online.size(), from + VoiceApi.MAX_EXEMPTION_QUERY)));
+        for (int from = 0; from < online.size(); from += VoiceCaptureLimits.EXEMPTION_QUERY_PLAYERS) {
+            List<UUID> batch = new ArrayList<>(online.subList(from, Math.min(online.size(), from + VoiceCaptureLimits.EXEMPTION_QUERY_PLAYERS)));
             Futures.whenComplete(query(batch), (status, failure) -> {
                 if (failure != null || status == null) {
                     logger.debug("[voice] Could not read the voice exemptions: "

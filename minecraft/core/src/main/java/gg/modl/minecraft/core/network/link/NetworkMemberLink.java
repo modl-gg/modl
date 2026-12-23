@@ -18,6 +18,9 @@ import gg.modl.minecraft.core.network.VoiceCaptureHandler;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureRequest;
 import gg.modl.proto.modl.v1.VoiceCaptureResult;
+import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
+import gg.modl.proto.modl.v1.VoiceBufferAnswer;
+import gg.modl.proto.modl.v1.VoiceBufferQuery;
 import gg.modl.proto.modl.v1.VoiceOfferAnswer;
 import gg.modl.proto.modl.v1.VoiceOfferQuery;
 import gg.modl.minecraft.core.realtime.ConnectionListener;
@@ -143,6 +146,8 @@ public final class NetworkMemberLink implements MemberActionSender {
                     envelope -> onVoiceRequest(voiceHandler, envelope.getVoiceCaptureRequest(), connection));
             connection.register(PayloadCase.VOICE_OFFER_QUERY,
                     envelope -> onVoiceOffer(voiceHandler, envelope.getVoiceOfferQuery(), connection));
+            connection.register(PayloadCase.VOICE_BUFFER_QUERY,
+                    envelope -> onVoiceBufferQuery(voiceHandler, envelope.getVoiceBufferQuery(), connection));
             connection.register(PayloadCase.VOICE_BUFFER_RANK,
                     envelope -> voiceHandler.raiseBuffering(envelope.getVoiceBufferRank()));
         }
@@ -249,10 +254,30 @@ public final class NetworkMemberLink implements MemberActionSender {
             logger.debug("[voice] Could not answer a voice offer query: " + failure);
             heard = false;
         }
-        if (!connection.accepts(Topic.TOPIC_NETWORK_VOICE)) return;
-        connection.send(RealtimeEnvelope.newBuilder()
+        if (connection.accepts(Topic.TOPIC_NETWORK_VOICE)) connection.send(offerAnswer(query, heard));
+    }
+
+    static RealtimeEnvelope offerAnswer(VoiceOfferQuery query, boolean heard) {
+        return RealtimeEnvelope.newBuilder()
                 .setVoiceOfferAnswer(VoiceOfferAnswer.newBuilder().setRequestId(query.getRequestId()).setHeard(heard))
-                .build());
+                .build();
+    }
+
+    void onVoiceBufferQuery(VoiceCaptureHandler handler, VoiceBufferQuery query, RealtimeConnection connection) {
+        VoiceBufferState state;
+        try {
+            state = handler.bufferState(query);
+        } catch (RuntimeException failure) {
+            logger.debug("[voice] Could not answer a voice buffer query: " + failure);
+            state = VoiceBufferState.NOT_BUFFERED;
+        }
+        if (connection.accepts(Topic.TOPIC_NETWORK_VOICE)) connection.send(bufferAnswer(query, state));
+    }
+
+    static RealtimeEnvelope bufferAnswer(VoiceBufferQuery query, VoiceBufferState state) {
+        return RealtimeEnvelope.newBuilder()
+                .setVoiceBufferAnswer(VoiceBufferAnswer.newBuilder().setRequestId(query.getRequestId()).setStatus(state.toProto()))
+                .build();
     }
 
     void onReplayRequest(ReplayCaptureRequest request, Consumer<RealtimeEnvelope> reply) {

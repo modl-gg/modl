@@ -25,7 +25,8 @@ public class CaptureRequests implements CaptureGrants {
 
     private final Clock clock;
     private final Map<String, Pending> byRequestId = new LinkedHashMap<>();
-    private final Map<String, Integer> countByOwner = new HashMap<>();
+    private final Map<OwnerKind, Integer> countByOwner = new HashMap<>();
+    private final Map<String, GrantedClip> grantedClips = new LinkedHashMap<>();
 
     public CaptureRequests(Clock clock) {
         this.clock = clock;
@@ -35,13 +36,13 @@ public class CaptureRequests implements CaptureGrants {
         if (byRequestId.containsKey(request.requestId())) {
             return false;
         }
-        if (countByOwner.getOrDefault(request.owner(), 0) >= NetworkLimits.PENDING_CAPTURES_PER_CORE) {
+        if (countByOwner.getOrDefault(request.ownerKind(), 0) >= NetworkLimits.PENDING_CAPTURES_PER_CORE) {
             return false;
         }
         Instant now = clock.instant();
         byRequestId.put(request.requestId(), new Pending(request, now.plus(claimWindowOf(request.kind())),
             now.plus(deadlineOf(request.kind()))));
-        countByOwner.merge(request.owner(), 1, Integer::sum);
+        countByOwner.merge(request.ownerKind(), 1, Integer::sum);
         return true;
     }
 
@@ -92,6 +93,32 @@ public class CaptureRequests implements CaptureGrants {
         }
     }
 
+    @Override
+    public synchronized void recordMedia(CaptureGrant grant, String mediaId) {
+        Instant now = clock.instant();
+        forgetExpiredClips(now);
+        grantedClips.remove(mediaId);
+        grantedClips.put(mediaId, new GrantedClip(grant.serverName(), grant.targetUuid(), now.plus(NetworkLimits.VOICE_CLIP_REUSE_WINDOW)));
+        Iterator<String> oldest = grantedClips.keySet().iterator();
+        while (grantedClips.size() > NetworkLimits.TRACKED_VOICE_CLIPS && oldest.hasNext()) {
+            oldest.next();
+            oldest.remove();
+        }
+    }
+
+    synchronized boolean grantedTo(String mediaId, String serverName, String targetUuid) {
+        forgetExpiredClips(clock.instant());
+        GrantedClip clip = grantedClips.get(mediaId);
+        return clip != null && sameName(clip.serverName(), serverName) && clip.targetUuid().equalsIgnoreCase(targetUuid);
+    }
+
+    private void forgetExpiredClips(Instant now) {
+        Iterator<GrantedClip> oldest = grantedClips.values().iterator();
+        while (oldest.hasNext() && !oldest.next().expiresAt().isAfter(now)) {
+            oldest.remove();
+        }
+    }
+
     private static boolean sameName(String expected, String actual) {
         return expected.toLowerCase(Locale.ROOT).equals(actual.toLowerCase(Locale.ROOT));
     }
@@ -124,7 +151,7 @@ public class CaptureRequests implements CaptureGrants {
     }
 
     private void release(Pending pending) {
-        countByOwner.computeIfPresent(pending.request().owner(), (owner, count) -> count > 1 ? count - 1 : null);
+        countByOwner.computeIfPresent(pending.request().ownerKind(), (owner, count) -> count > 1 ? count - 1 : null);
     }
 
     record Request(MediaKind kind, String requestId, @Nullable String coreConnectionId, String memberConnectionId,
@@ -140,13 +167,19 @@ public class CaptureRequests implements CaptureGrants {
                 CaptureRequesterKind.BACKEND, null, ticketId);
         }
 
-        String owner() {
-            return coreConnectionId == null ? BACKEND_OWNER : coreConnectionId;
+        OwnerKind ownerKind() {
+            return new OwnerKind(coreConnectionId == null ? BACKEND_OWNER : coreConnectionId, kind);
         }
 
         CaptureGrant grant() {
             return new CaptureGrant(kind, requestId, serverName, targetUuid, requesterKind, requesterId, ticketId);
         }
+    }
+
+    record OwnerKind(String owner, MediaKind kind) {
+    }
+
+    private record GrantedClip(String serverName, String targetUuid, Instant expiresAt) {
     }
 
     static final class Pending {

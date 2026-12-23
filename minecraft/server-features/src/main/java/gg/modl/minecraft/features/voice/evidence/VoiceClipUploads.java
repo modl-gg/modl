@@ -25,6 +25,11 @@ public final class VoiceClipUploads implements VoiceClipSender {
 
     public void stop() {
         MediaUploader<VoiceClipUploadRequest> previous = swap(null);
+        if (previous != null) previous.close();
+    }
+
+    public void awaitStopped() {
+        MediaUploader<VoiceClipUploadRequest> previous = swap(null);
         if (previous != null) previous.awaitClosed(SHUTDOWN_GRACE_SECONDS, TimeUnit.SECONDS);
     }
 

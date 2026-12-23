@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Throwables;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
+import gg.modl.voice.format.VoiceCaptureLimits;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -120,7 +121,7 @@ public final class EvidenceCaptureCoordinator implements AutoCloseable {
                 VoiceClipOutcome outcome = clip.getNow(null);
                 String clipId = outcome == null ? null : outcome.getClipId();
                 if (clipId == null || clipIds.contains(clipId) || overflow.contains(clipId)) continue;
-                if (clipIds.size() < EvidenceCapture.MAX_VOICE_CLIPS) clipIds.add(clipId);
+                if (clipIds.size() < VoiceCaptureLimits.CLIPS_PER_TICKET) clipIds.add(clipId);
                 else overflow.add(clipId);
             }
             voiceInTime.complete(clipIds);

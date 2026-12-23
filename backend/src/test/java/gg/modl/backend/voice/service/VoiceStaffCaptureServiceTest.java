@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.TooManyRequestsException;
-import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.LogService;
@@ -71,13 +70,6 @@ class VoiceStaffCaptureServiceTest {
         assertThatThrownBy(() -> service.authorize(server, STAFF, TARGET, "reason", null)).isInstanceOf(ForbiddenException.class);
 
         verify(auditLog, never()).recordStaffAction(any(), any(), anyString());
-    }
-
-    @Test
-    void aBlankOrLongReasonIsRefused() {
-        assertThatThrownBy(() -> service.authorize(server, STAFF, TARGET, "   ", null)).isInstanceOf(ValidationException.class);
-        assertThatThrownBy(() -> service.authorize(server, STAFF, TARGET, "x".repeat(VoiceStaffCaptureService.MAX_REASON_LENGTH + 1), null))
-            .isInstanceOf(ValidationException.class);
     }
 
     @Test

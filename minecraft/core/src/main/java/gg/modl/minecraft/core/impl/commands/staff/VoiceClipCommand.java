@@ -13,6 +13,8 @@ import gg.modl.minecraft.core.command.RequiresPlayerView;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.player.PlayerName;
+import gg.modl.minecraft.core.service.ReportTicket;
+import gg.modl.minecraft.core.service.TicketKind;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.ApiFailures;
@@ -22,6 +24,7 @@ import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureOrder;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureService;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
+import gg.modl.voice.format.VoiceCaptureLimits;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.annotation.Command;
@@ -45,9 +48,6 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 @RequiresPlayerView
 public class VoiceClipCommand {
     public static final String ALIAS_KEY = "voiceclip";
-    static final int MAX_REASON_LENGTH = 200;
-    static final int MAX_TICKET_ID_LENGTH = 64;
-    private static final String TICKET_TYPE = "player";
 
     private final HttpClientHolder httpClientHolder;
     private final Platform platform;
@@ -56,7 +56,7 @@ public class VoiceClipCommand {
     private final String commandAlias;
 
     public void help(CommandActor actor) {
-        for (ChatText line : localeManager.textLines("voiceclip.usage")) ChatTextActor.reply(actor, line);
+        for (ChatText line : localeManager.textLines("voiceclip.usage", mapOf("command", commandAlias))) ChatTextActor.reply(actor, line);
     }
 
     @Subcommand("status")
@@ -65,8 +65,12 @@ public class VoiceClipCommand {
     public void status(CommandActor actor, @Named("player") PlayerName target) {
         targets.withAccount(actor, target, account -> {
             VoiceCaptureService voice = PluginServices.voice();
-            VoiceBufferState state = voice == null ? VoiceBufferState.OFF : voice.bufferState(account.getMinecraftUuid());
-            reply(actor, "voiceclip.state." + stateKey(state), mapOf("player", nameOf(account)));
+            CompletableFuture<VoiceBufferState> state = voice == null
+                    ? CompletableFuture.completedFuture(VoiceBufferState.OFF)
+                    : voice.bufferState(account.getMinecraftUuid());
+            Futures.whenComplete(state, (known, failure) -> reply(actor,
+                    "voiceclip.state." + stateKey(known == null ? VoiceBufferState.NOT_BUFFERED : known),
+                    mapOf("player", nameOf(account))), platform.getLogger());
         });
     }
 
@@ -88,7 +92,7 @@ public class VoiceClipCommand {
     public void attach(CommandActor actor, AuthorizedStaff issuer, @Named("ticket") String ticketId,
                        @Named("player") PlayerName target, @Named("reason") @ConsumeRemaining String reason) {
         String ticket = ticketId.trim();
-        if (ticket.isEmpty() || ticket.length() > MAX_TICKET_ID_LENGTH) {
+        if (ticket.isEmpty() || ticket.length() > VoiceCaptureLimits.TICKET_ID_LENGTH) {
             help(actor);
             return;
         }
@@ -97,7 +101,7 @@ public class VoiceClipCommand {
 
     private void start(CommandActor actor, AuthorizedStaff issuer, PlayerName target, String reason, @Nullable String ticketId) {
         String trimmed = reason.trim();
-        if (trimmed.isEmpty() || trimmed.length() > MAX_REASON_LENGTH) {
+        if (trimmed.isEmpty() || trimmed.codePointCount(0, trimmed.length()) > VoiceCaptureLimits.REASON_CODE_POINTS) {
             help(actor);
             return;
         }
@@ -150,14 +154,14 @@ public class VoiceClipCommand {
                             List<String> clipIds) {
         UUID staff = issuer.uuid();
         CreateTicketRequest request = CreateTicketRequest.builder()
-                .type(TICKET_TYPE)
+                .type(TicketKind.REPORT.ticketType())
                 .creatorUuid(staff == null ? null : staff.toString())
                 .creatorName(actor.name())
                 .subject(localeManager.text("voiceclip.ticket_subject", mapOf("player", name)).plainText())
                 .description(reason)
                 .reportedPlayerUuid(target.toString())
                 .reportedPlayerName(name)
-                .priority("normal")
+                .priority(ReportTicket.PRIORITY)
                 .createdServer(staff == null ? null : platform.getPlayerServer(staff))
                 .tags(listOf("voice"))
                 .voiceClipIds(clipIds)
@@ -198,8 +202,6 @@ public class VoiceClipCommand {
                 return "not_buffered";
             case BUFFERED:
                 return "buffered";
-            case ON_NETWORK_SERVERS:
-                return "on_network_servers";
             default:
                 throw new IllegalArgumentException("Unknown buffer state " + state);
         }

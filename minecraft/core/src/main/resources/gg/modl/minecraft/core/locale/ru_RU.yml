@@ -1217,9 +1217,15 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [игрок]"
       description: "Управление записями реплеев"
-    voiceclip:
-      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
-      description: "Сохранить недавний голос игрока в тикет"
+    voiceclip_status:
+      usage: "voiceclip status <игрок>"
+      description: "Показывает, буферизуется ли голос игрока"
+    voiceclip_capture:
+      usage: "voiceclip capture <игрок> <причина>"
+      description: "Сохраняет недавний голос в новый тикет"
+    voiceclip_attach:
+      usage: "voiceclip attach <тикет> <игрок> <причина>"
+      description: "Сохраняет недавний голос в тикет"
     modl_reload:
       usage: "modl reload"
       description: "Перезагрузить конфигурацию"
@@ -1427,14 +1433,14 @@ live:
 
 voiceclip:
   usage:
-    - "&f/voiceclip status <игрок> &7- Показывает, буферизуется ли голос игрока"
-    - "&f/voiceclip capture <игрок> <причина> &7- Сохраняет недавний голос в новый тикет"
-    - "&f/voiceclip attach <ticket> <игрок> <причина> &7- Сохраняет недавний голос в тикет"
+    - "&f/{command} status <игрок> &7- Показывает, буферизуется ли голос игрока"
+    - "&f/{command} capture <игрок> <причина> &7- Сохраняет недавний голос в новый тикет"
+    - "&f/{command} attach <тикет> <игрок> <причина> &7- Сохраняет недавний голос в тикет"
   capturing: "&aЗаписываем недавний голос {player}..."
   nothing_captured: "&cГолос {player} не записан."
   ticket_created: "&aГолос {player} сохранён в тикете {ticket}."
   attached: "&aГолос {player} приложен к тикету {ticket}."
-  console_needs_ticket: "&cВ консоли используйте /{command} attach <ticket> <игрок> <причина>."
+  console_needs_ticket: "&cВ консоли используйте /{command} attach <тикет> <игрок> <причина>."
   error: "&cНе удалось записать голос: {error}"
   ticket_subject: "Запись голоса: {player}"
   state:
@@ -1442,7 +1448,6 @@ voiceclip:
     exempt: "&e{player} освобождён от голосовых доказательств."
     not_buffered: "&eГолос {player} не буферизуется."
     buffered: "&aГолос {player} буферизуется."
-    on_network_servers: "&aГолос {player} буферизуется на серверах сети."
 
 watch:
   usage: "&fИспользование: &a/{command}&f <игрок> <часы от {min} до {max}> <причина>"

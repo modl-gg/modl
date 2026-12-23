@@ -476,7 +476,7 @@ export const PlayerNotices = {
 } as const;
 
 export const VoiceClipLines = {
-  buffered: (player: string) => new RegExp(`The voice of ${player} is buffered(?: on the network's servers)?\\.`),
+  buffered: (player: string) => new RegExp(`The voice of ${player} is buffered\\.`),
   notBuffered: (player: string) => new RegExp(`The voice of ${player} is not buffered\\.`),
   exempt: (player: string) => new RegExp(`${player} is exempt from voice evidence\\.`),
   evidenceOff: (player: string) => new RegExp(`Voice evidence is off for ${player}\\.`),

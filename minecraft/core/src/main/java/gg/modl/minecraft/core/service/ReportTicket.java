@@ -16,7 +16,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 @Builder
 public class ReportTicket {
     private static final String TAG = "report";
-    private static final String PRIORITY = "normal";
+    public static final String PRIORITY = "normal";
 
     AbstractPlayer reporter;
     AbstractPlayer target;
@@ -37,7 +37,7 @@ public class ReportTicket {
         return CreateTicketRequest.builder()
                 .creatorUuid(reporter.getUuid().toString())
                 .creatorName(reporter.getUsername())
-                .type(chat ? "chat" : "player")
+                .type(kind().ticketType())
                 .subject((chat ? "Chat Report: " : "Player Report: ") + target.getUsername())
                 .description(description())
                 .reportedPlayerUuid(target.getUuid().toString())

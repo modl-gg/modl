@@ -1217,9 +1217,15 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [player]"
       description: "Manage replay recordings"
-    voiceclip:
-      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
-      description: "Capture a player's recent voice into a ticket"
+    voiceclip_status:
+      usage: "voiceclip status <player>"
+      description: "Show whether a player's voice is buffered"
+    voiceclip_capture:
+      usage: "voiceclip capture <player> <reason>"
+      description: "Capture recent voice into a new ticket"
+    voiceclip_attach:
+      usage: "voiceclip attach <ticket> <player> <reason>"
+      description: "Capture recent voice into a ticket"
     modl_reload:
       usage: "modl reload"
       description: "Reload configuration"
@@ -1427,9 +1433,9 @@ live:
 
 voiceclip:
   usage:
-    - "&f/voiceclip status <player> &7- Show whether a player's voice is buffered"
-    - "&f/voiceclip capture <player> <reason> &7- Capture recent voice into a new ticket"
-    - "&f/voiceclip attach <ticket> <player> <reason> &7- Capture recent voice into a ticket"
+    - "&f/{command} status <player> &7- Show whether a player's voice is buffered"
+    - "&f/{command} capture <player> <reason> &7- Capture recent voice into a new ticket"
+    - "&f/{command} attach <ticket> <player> <reason> &7- Capture recent voice into a ticket"
   capturing: "&aCapturing the recent voice of {player}..."
   nothing_captured: "&cNo voice of {player} was captured."
   ticket_created: "&aVoice of {player} saved to ticket {ticket}."
@@ -1442,7 +1448,6 @@ voiceclip:
     exempt: "&e{player} is exempt from voice evidence."
     not_buffered: "&eThe voice of {player} is not buffered."
     buffered: "&aThe voice of {player} is buffered."
-    on_network_servers: "&aThe voice of {player} is buffered on the network's servers."
 
 watch:
   usage: "&fUsage: &a/{command}&f <player> <hours {min} to {max}> <reason>"

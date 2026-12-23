@@ -9,7 +9,7 @@ import java.util.concurrent.CompletableFuture;
 public interface VoiceCaptureService {
     CompletableFuture<Boolean> offersVoiceCapture(UUID reporter, UUID target);
 
-    VoiceBufferState bufferState(UUID target);
+    CompletableFuture<VoiceBufferState> bufferState(UUID target);
 
     void raiseBuffering(UUID target, VoiceBufferRank rank);
 

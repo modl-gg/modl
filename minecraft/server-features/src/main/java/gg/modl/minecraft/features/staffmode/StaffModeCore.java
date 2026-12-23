@@ -81,6 +81,8 @@ public class StaffModeCore {
     private final Map<String, Consumer<UUID>> localActions = buildLocalActions();
 
     private volatile Set<UUID> vanishedOnArrival = Collections.emptySet();
+    private volatile Consumer<UUID> targetChanged = player -> {
+    };
     private @Nullable FeatureTask scoreboardTimer;
 
     public StaffModeCore(StaffModeConfig staffModeConfig, FeaturesLocaleManager localeManager, PluginLogger logger,
@@ -139,7 +141,7 @@ public class StaffModeCore {
         scoreboardActive.clear();
         staffModeActive.clear();
         vanished.clear();
-        targetByStaff.clear();
+        for (UUID staff : new ArrayList<>(targetByStaff.keySet())) untarget(staff);
         ops.clearScoreboards();
         custody.close();
         startingLocations.close();
@@ -185,8 +187,17 @@ public class StaffModeCore {
         return targetByStaff.get(staff);
     }
 
-    public Set<UUID> targetedPlayers() {
-        return new HashSet<>(targetByStaff.values());
+    public boolean isTargeted(UUID player) {
+        return targetByStaff.containsValue(player);
+    }
+
+    public void listenToTargets(Consumer<UUID> listener) {
+        targetChanged = listener;
+    }
+
+    private void untarget(UUID staff) {
+        UUID previous = targetByStaff.remove(staff);
+        if (previous != null) targetChanged.accept(previous);
     }
 
     public Set<UUID> sessionPlayers() {
@@ -231,7 +242,7 @@ public class StaffModeCore {
     public void exitStaffMode(UUID uuid) {
         if (unreportedRefusals.remove(uuid) && !staffModeActive.contains(uuid)) return;
         staffModeActive.remove(uuid);
-        targetByStaff.remove(uuid);
+        untarget(uuid);
 
         if (!ops.isOnline(uuid)) {
             scoreboardActive.remove(uuid);
@@ -259,12 +270,17 @@ public class StaffModeCore {
     }
 
     public void setTarget(UUID staff, UUID target) {
-        if (target.equals(targetByStaff.put(staff, target))) return;
+        UUID previous = targetByStaff.put(staff, target);
+        if (target.equals(previous)) return;
+        if (previous != null) targetChanged.accept(previous);
+        targetChanged.accept(target);
         showTarget(staff, target);
     }
 
     public void clearTarget(UUID staff) {
-        if (targetByStaff.remove(staff) == null) return;
+        UUID previous = targetByStaff.remove(staff);
+        if (previous == null) return;
+        targetChanged.accept(previous);
 
         scheduler.runForPlayer(staff, () -> {
             if (!ops.isOnline(staff) || !hasStaffInventory(staff)) return;
@@ -318,7 +334,7 @@ public class StaffModeCore {
         removeActiveScoreboard(uuid);
         if (vanished.contains(uuid)) unvanish(uuid);
         custody.playerLeft(uuid);
-        targetByStaff.remove(uuid);
+        untarget(uuid);
         discardScoreboard(uuid);
     }
 

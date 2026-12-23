@@ -186,7 +186,8 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         modules.add(new ReplayModule());
         VoiceFeatureModule voiceModule = voice;
         if (voiceModule != null) {
-            voiceModule.rankStaffTargetsFrom(moderationOps::targetedPlayers);
+            voiceModule.rankStaffTargetsBy(moderationOps::isTargeted);
+            moderationOps.listenToTargets(voiceModule::staffTargetChanged);
             modules.add(voiceModule);
         }
         registerRuntimeHooks(localeManager, coreLink);
@@ -254,7 +255,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         if (running != null) running.moderationReconciler.stop();
         stopModules();
         onDisable();
-        voiceUploads.stop();
+        voiceUploads.awaitStopped();
         violationTracker.stopCleanupTask();
         anticheats.listen(null);
         anticheats.disable();

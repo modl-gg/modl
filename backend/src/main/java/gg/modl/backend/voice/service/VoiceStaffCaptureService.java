@@ -1,7 +1,6 @@
 package gg.modl.backend.voice.service;
 
 import gg.modl.backend.infrastructure.exception.TooManyRequestsException;
-import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.ratelimit.BucketSpec;
 import gg.modl.backend.infrastructure.util.UuidUtils;
@@ -25,7 +24,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class VoiceStaffCaptureService {
     static final int CAPTURES_PER_HOUR = 10;
-    static final int MAX_REASON_LENGTH = 200;
     static final String CONSOLE = "Console";
     private static final BucketSpec PER_STAFF = new BucketSpec("VOICE_STAFF_CAPTURE", CAPTURES_PER_HOUR, Duration.ofHours(1));
     private static final String CONSOLE_KEY = "console";
@@ -44,9 +42,6 @@ public class VoiceStaffCaptureService {
                           @Nullable String ticketId) {
         issuerAuthorizer.requirePlayerViewWith(server, issuer, PermissionService.VOICE_CAPTURE);
         String trimmed = reason.strip();
-        if (trimmed.isEmpty() || trimmed.length() > MAX_REASON_LENGTH) {
-            throw new ValidationException("Give a reason of at most " + MAX_REASON_LENGTH + " characters");
-        }
         if (!voiceChat.versioned().data().evidenceEnabled()) {
             throw VoiceFailures.evidenceDisabled();
         }

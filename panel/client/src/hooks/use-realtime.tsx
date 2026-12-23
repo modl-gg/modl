@@ -484,6 +484,8 @@ export function useRealtimeInvalidation(): void {
         case 'liveWatchList':
         case 'voiceOfferQuery':
         case 'voiceOfferAnswer':
+        case 'voiceBufferQuery':
+        case 'voiceBufferAnswer':
         case 'voiceBufferRank':
         case undefined:
           break;

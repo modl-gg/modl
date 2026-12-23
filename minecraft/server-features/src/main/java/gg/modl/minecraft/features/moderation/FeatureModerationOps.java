@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 @RequiredArgsConstructor
 public final class FeatureModerationOps implements LocalModerationOps {
@@ -77,8 +78,13 @@ public final class FeatureModerationOps implements LocalModerationOps {
     }
 
     @Override
-    public Set<UUID> targetedPlayers() {
-        return staffModeCore.targetedPlayers();
+    public boolean isTargeted(UUID player) {
+        return staffModeCore.isTargeted(player);
+    }
+
+    @Override
+    public void listenToTargets(Consumer<UUID> targetChanged) {
+        staffModeCore.listenToTargets(targetChanged);
     }
 
     @Override

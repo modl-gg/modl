@@ -4,7 +4,6 @@ import gg.modl.evidence.budget.EvidenceShare;
 import gg.modl.minecraft.api.http.VoiceApi;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.voice.DetectedVoicePlugin;
-import gg.modl.proto.modl.v1.VoiceBufferRank;
 import gg.modl.proto.modl.v1.VoicePlugin;
 import gg.modl.minecraft.core.voice.VoiceRuntime;
 import gg.modl.minecraft.core.voice.VoiceStatus;
@@ -17,15 +16,15 @@ import gg.modl.proto.modl.v1.VoiceSettings;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Collections;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public final class VoiceEvidenceHost {
-    static final long RANK_PERIOD_SECONDS = 1L;
+    static final long SHED_CHECK_SECONDS = 1L;
 
     private final VoiceRuntime runtime;
     private final FeatureScheduler scheduler;
@@ -39,8 +38,9 @@ public final class VoiceEvidenceHost {
     private final Supplier<@Nullable VoiceApi> backend;
     private final PluginLogger logger;
     private final SwitchableVoiceService service;
+    private final Map<UUID, String> names = new ConcurrentHashMap<>();
     private volatile @Nullable Running running;
-    private volatile Supplier<Set<UUID>> staffTargets = Collections::emptySet;
+    private volatile Predicate<UUID> staffTargeted = player -> false;
 
     @Builder
     private VoiceEvidenceHost(VoiceRuntime runtime, FeatureScheduler scheduler, FeaturePlayerProvider players, EvidenceShare share,
@@ -61,15 +61,21 @@ public final class VoiceEvidenceHost {
         this.service = service;
     }
 
-    public void rankStaffTargetsFrom(Supplier<Set<UUID>> targets) {
-        staffTargets = targets;
+    public void rankStaffTargetsBy(Predicate<UUID> targeted) {
+        staffTargeted = targeted;
+    }
+
+    public void staffTargetChanged(UUID player) {
+        Running current = running;
+        if (current != null) current.evidence.staffTargetChanged(player);
     }
 
     public synchronized void start(Runnable statusChanged) {
         if (running != null) return;
         VoiceEvidence evidence = VoiceEvidence.builder()
                 .notice(runtime.processingNotice())
-                .names(this::nameOf)
+                .names(names::get)
+                .staffTargeted(player -> staffTargeted.test(player))
                 .share(share)
                 .files(files)
                 .sender(sender)
@@ -85,7 +91,8 @@ public final class VoiceEvidenceHost {
         FeatureTask sweep = scheduler.runTimerAsync(evidence::sweepFiles, LocalMediaFiles.SWEEP_DELAY_SECONDS,
                 LocalMediaFiles.SWEEP_PERIOD_SECONDS, TimeUnit.SECONDS);
         Running started = new Running(evidence, exemptions, sweep, statusChanged);
-        started.ranks = scheduler.runTimerAsync(() -> tick(started), RANK_PERIOD_SECONDS, RANK_PERIOD_SECONDS, TimeUnit.SECONDS);
+        started.shedCheck = scheduler.runTimerAsync(() -> checkShed(started), SHED_CHECK_SECONDS, SHED_CHECK_SECONDS, TimeUnit.SECONDS);
+        rememberOnlineNames();
         running = started;
         runtime.useEvidence(evidence);
         service.use(evidence);
@@ -100,9 +107,10 @@ public final class VoiceEvidenceHost {
         runtime.useEvidence(null);
         stopping.exemptions.stop();
         scheduler.cancelTask(stopping.sweep);
-        FeatureTask ranks = stopping.ranks;
-        if (ranks != null) scheduler.cancelTask(ranks);
+        FeatureTask shedCheck = stopping.shedCheck;
+        if (shedCheck != null) scheduler.cancelTask(shedCheck);
         stopping.evidence.close();
+        names.clear();
     }
 
     public void apply(VoiceSettings settings) {
@@ -110,17 +118,15 @@ public final class VoiceEvidenceHost {
         if (current != null) current.evidence.apply(settings);
     }
 
-    public void raiseBuffering(UUID player, VoiceBufferRank rank) {
-        Running current = running;
-        if (current != null) current.evidence.raiseBuffering(player, rank);
-    }
-
     public void playerJoined(UUID player) {
         Running current = running;
-        if (current != null) current.exemptions.playerJoined(player);
+        if (current == null) return;
+        scheduler.runOnMainThread(this::rememberOnlineNames);
+        current.exemptions.playerJoined(player);
     }
 
     public void playerLeft(UUID player) {
+        names.remove(player);
         Running current = running;
         if (current != null) current.evidence.playerLeft(player);
     }
@@ -131,27 +137,18 @@ public final class VoiceEvidenceHost {
                 : status.withEvidence(current.evidence.active(), current.evidence.memoryShareMb(), current.shed);
     }
 
-    public @Nullable VoiceEvidence evidence() {
-        Running current = running;
-        return current == null ? null : current.evidence;
+    private void rememberOnlineNames() {
+        for (FeaturePlayer online : players.getOnlinePlayers()) names.put(online.getUniqueId(), online.getName());
     }
 
-    private @Nullable String nameOf(UUID player) {
-        for (FeaturePlayer online : players.getOnlinePlayers()) {
-            if (online.getUniqueId().equals(player)) return online.getName();
-        }
-        return null;
-    }
-
-    private void tick(Running current) {
+    private void checkShed(Running current) {
         try {
-            current.evidence.rankStaffTargets(staffTargets.get());
             boolean shed = current.evidence.bufferShed();
             if (shed == current.shed) return;
             current.shed = shed;
             current.statusChanged.run();
         } catch (RuntimeException failure) {
-            logger.debug("[voice] Could not rank the voice buffers: " + failure);
+            logger.debug("[voice] Could not check the voice buffers: " + failure);
         }
     }
 
@@ -165,7 +162,7 @@ public final class VoiceEvidenceHost {
         private final VoiceExemptions exemptions;
         private final FeatureTask sweep;
         private final Runnable statusChanged;
-        private volatile @Nullable FeatureTask ranks;
+        private volatile @Nullable FeatureTask shedCheck;
         private volatile boolean shed;
 
         private Running(VoiceEvidence evidence, VoiceExemptions exemptions, FeatureTask sweep, Runnable statusChanged) {

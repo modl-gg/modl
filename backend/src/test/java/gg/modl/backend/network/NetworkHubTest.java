@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.instance.MinecraftCredential;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.lifecycle.RealtimeConnectionClosedEvent;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
@@ -14,6 +15,8 @@ import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.serverkey.service.ServerKeyCache;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.voice.settings.VoiceChatSettings;
+import gg.modl.voice.format.VoiceCaptureLimits;
 import gg.modl.proto.fixtures.NetworkEnvelopeFixtures;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.FrozenPlayer;
@@ -72,12 +75,13 @@ class NetworkHubTest {
     private final ServerKeyCache serverKeys = mock(ServerKeyCache.class);
     private final NetworkSessionRegistry registry = new NetworkSessionRegistry();
     private final StatWipeDeliveries statWipeDeliveries = new StatWipeDeliveries(clock);
+    private final CaptureRequests captures = new CaptureRequests(clock);
     private NetworkHub hub;
 
     @BeforeEach
     void setUp() {
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new CaptureRequests(clock), statWipeDeliveries, serverKeys,
+            new PendingMemberActions(clock), captures, statWipeDeliveries, serverKeys,
             FeatureSettingsEvent::getDefaultInstance, new NetworkVoiceRoster(registry, outbound, clock), clock);
         when(serverKeys.findById("lobby-key")).thenReturn(Optional.of(key(false)));
     }
@@ -341,6 +345,80 @@ class NetworkHubTest {
             NetworkEnvelopeFixtures.MEMBER_CAPTURE_REQUEST.bytes(),
             NetworkEnvelopeFixtures.MEMBER_RECORD_REQUEST.bytes(),
             NetworkEnvelopeFixtures.MEMBER_STAT_WIPES.bytes());
+    }
+
+    @Test
+    void theHubRelaysTheSharedVoiceCaptureBytesBothSidesTestAgainst() {
+        RealtimeConnectionState core = voiceCore(NetworkEnvelopeFixtures.CORE_INSTANCE);
+        RealtimeConnectionState member = voiceMember("lobby-key", NetworkEnvelopeFixtures.MEMBER_NAME);
+        outbound.sent.clear();
+
+        accept(core, NetworkEnvelopeFixtures.CORE_VOICE_CAPTURE_REQUEST);
+        captures.claim(MediaKind.VOICE, NetworkEnvelopeFixtures.VOICE_REQUEST_ID, NetworkEnvelopeFixtures.MEMBER_NAME,
+            NetworkEnvelopeFixtures.TARGET).ifPresent(grant -> captures.recordMedia(grant, NetworkEnvelopeFixtures.VOICE_CLIP_ID));
+        accept(member, NetworkEnvelopeFixtures.MEMBER_VOICE_CAPTURE_RESULT);
+        accept(core, NetworkEnvelopeFixtures.CORE_VOICE_OFFER_QUERY);
+        accept(member, NetworkEnvelopeFixtures.MEMBER_VOICE_OFFER_ANSWER);
+        accept(core, NetworkEnvelopeFixtures.CORE_VOICE_BUFFER_QUERY);
+        accept(member, NetworkEnvelopeFixtures.MEMBER_VOICE_BUFFER_ANSWER);
+        accept(core, NetworkEnvelopeFixtures.CORE_VOICE_BUFFER_RANK);
+
+        assertThat(outbound.to(core.getConnectionId())).extracting(RealtimeEnvelope::toByteArray).containsExactly(
+            NetworkEnvelopeFixtures.CORE_VOICE_CAPTURE_RESULT.bytes(),
+            NetworkEnvelopeFixtures.CORE_VOICE_OFFER_ANSWER.bytes(),
+            NetworkEnvelopeFixtures.CORE_VOICE_BUFFER_ANSWER.bytes());
+        assertThat(outbound.to(member.getConnectionId())).extracting(RealtimeEnvelope::toByteArray).containsExactly(
+            NetworkEnvelopeFixtures.MEMBER_VOICE_CAPTURE_REQUEST.bytes(),
+            NetworkEnvelopeFixtures.MEMBER_VOICE_OFFER_QUERY.bytes(),
+            NetworkEnvelopeFixtures.MEMBER_VOICE_BUFFER_QUERY.bytes(),
+            NetworkEnvelopeFixtures.MEMBER_VOICE_BUFFER_RANK.bytes());
+    }
+
+    @Test
+    void aMemberCannotAnswerAVoiceCaptureWithAClipItWasNotGranted() {
+        RealtimeConnectionState core = voiceCore(NetworkEnvelopeFixtures.CORE_INSTANCE);
+        RealtimeConnectionState member = voiceMember("lobby-key", NetworkEnvelopeFixtures.MEMBER_NAME);
+        RealtimeConnectionState other = voiceMember("survival-key", "survival");
+        accept(core, NetworkEnvelopeFixtures.CORE_VOICE_CAPTURE_REQUEST);
+        hub.accept(core, RealtimeEnvelope.newBuilder().setVoiceCaptureRequest(NetworkEnvelopeFixtures.CORE_VOICE_CAPTURE_REQUEST
+            .envelope().getVoiceCaptureRequest().toBuilder().setRequestId("voice-2").setExpectedServer("survival")).build());
+        captures.claim(MediaKind.VOICE, "voice-2", "survival", NetworkEnvelopeFixtures.TARGET)
+            .ifPresent(grant -> captures.recordMedia(grant, NetworkEnvelopeFixtures.VOICE_CLIP_ID));
+        outbound.sent.clear();
+
+        accept(member, NetworkEnvelopeFixtures.MEMBER_VOICE_CAPTURE_RESULT);
+
+        VoiceCaptureResult relayed = only(core, PayloadCase.VOICE_CAPTURE_RESULT).getVoiceCaptureResult();
+        assertThat(relayed.getOutcome()).isEqualTo(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_FAILED);
+        assertThat(relayed.hasClipId()).isFalse();
+        assertThat(outbound.to(other.getConnectionId())).isEmpty();
+    }
+
+    @Test
+    void twoReportsInTheSameSecondBothReachEveryServerAndAReplayStillGoesThrough() {
+        RealtimeConnectionState core = voiceCore(NetworkEnvelopeFixtures.CORE_INSTANCE);
+        List<RealtimeConnectionState> members = new ArrayList<>();
+        for (int index = 0; index < VoiceCaptureLimits.CLIPS_PER_TICKET; index++) {
+            members.add(voiceMember("key-" + index, "server-" + index));
+        }
+        outbound.sent.clear();
+
+        for (int report = 0; report < 2; report++) {
+            for (int index = 0; index < members.size(); index++) {
+                hub.accept(core, RealtimeEnvelope.newBuilder().setVoiceCaptureRequest(NetworkEnvelopeFixtures.CORE_VOICE_CAPTURE_REQUEST
+                    .envelope().getVoiceCaptureRequest().toBuilder().setRequestId("voice-" + report + "-" + index)
+                    .setExpectedServer("server-" + index)).build());
+            }
+        }
+
+        for (RealtimeConnectionState member : members) {
+            assertThat(outbound.to(member.getConnectionId())).extracting(RealtimeEnvelope::getPayloadCase)
+                .containsExactly(PayloadCase.VOICE_CAPTURE_REQUEST, PayloadCase.VOICE_CAPTURE_REQUEST);
+        }
+        assertThat(outbound.to(core.getConnectionId())).isEmpty();
+        hub.accept(core, NetworkEnvelopeFixtures.CORE_CAPTURE_REQUEST.envelope());
+        assertThat(only(core, PayloadCase.REPLAY_CAPTURE_RESULT).getReplayCaptureResult().getOutcome())
+            .isEqualTo(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_NO_MEMBER);
     }
 
     @Test
@@ -895,6 +973,8 @@ class NetworkHubTest {
         assertThat(routed.getRequesterKind()).isEqualTo(VoiceCaptureRequesterKind.VOICE_CAPTURE_REQUESTER_KIND_CORE);
         assertThat(routed.getRequesterInstanceId()).isEqualTo("proxy-instance");
         assertThat(routed.hasTicketId()).isFalse();
+        captures.claim(MediaKind.VOICE, "v2", "lobby", routed.getTargetUuid())
+            .ifPresent(grant -> captures.recordMedia(grant, "clip-1"));
         hub.accept(lobby, RealtimeEnvelope.newBuilder().setVoiceCaptureResult(VoiceCaptureResult.newBuilder()
             .setRequestId("v2").setOutcome(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_CAPTURED).setClipId("clip-1")).build());
         assertThat(only(core, PayloadCase.VOICE_CAPTURE_RESULT).getVoiceCaptureResult().getClipId()).isEqualTo("clip-1");
@@ -966,14 +1046,27 @@ class NetworkHubTest {
         outbound.sent.clear();
 
         Optional<String> requestId = hub.requestBackendVoiceCapture(
-            new BackendVoiceCapture(TARGET, "ticket-9", clock.instant()));
+            new BackendVoiceCapture(TARGET, "ticket-9", clock.instant(), false));
 
         VoiceCaptureRequest routed = only(lobby, PayloadCase.VOICE_CAPTURE_REQUEST).getVoiceCaptureRequest();
         assertThat(requestId).contains(routed.getRequestId());
         assertThat(routed.getRequesterKind()).isEqualTo(VoiceCaptureRequesterKind.VOICE_CAPTURE_REQUESTER_KIND_BACKEND);
         assertThat(routed.getView()).isEqualTo(VoiceCaptureView.VOICE_CAPTURE_VIEW_TARGET_ONLY);
         assertThat(routed.getTicketId()).isEqualTo("ticket-9");
-        assertThat(hub.requestBackendVoiceCapture(new BackendVoiceCapture(STAFF, "ticket-9", clock.instant()))).isEmpty();
+        assertThat(hub.requestBackendVoiceCapture(new BackendVoiceCapture(STAFF, "ticket-9", clock.instant(), false))).isEmpty();
+    }
+
+    @Test
+    void aBackendVoiceCaptureAsksForTheConversationWhenContextSpeakersAreOn() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.accept(core, placements(placement(TARGET, "lobby")));
+        outbound.sent.clear();
+
+        hub.requestBackendVoiceCapture(BackendVoiceCapture.liveFlag(TARGET, "ticket-9", clock.instant(), VoiceChatSettings.DEFAULTS));
+
+        assertThat(only(lobby, PayloadCase.VOICE_CAPTURE_REQUEST).getVoiceCaptureRequest().getView())
+            .isEqualTo(VoiceCaptureView.VOICE_CAPTURE_VIEW_CONVERSATION);
     }
 
     @Test

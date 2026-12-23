@@ -45,9 +45,12 @@ public record VoiceChatSettings(
     public int contextSpeakerLimit(VoiceClipReason reason) {
         return switch (reason) {
             case REPORT -> maxContextSpeakers;
-            case STAFF -> contextSpeakers == VoiceContextSpeakers.TARGET_ONLY ? 0 : maxContextSpeakers;
-            case LIVE_FLAG -> 0;
+            case STAFF, LIVE_FLAG -> conversationContext() ? maxContextSpeakers : 0;
         };
+    }
+
+    public boolean conversationContext() {
+        return contextSpeakers != VoiceContextSpeakers.TARGET_ONLY;
     }
 
     public boolean processingActive() {

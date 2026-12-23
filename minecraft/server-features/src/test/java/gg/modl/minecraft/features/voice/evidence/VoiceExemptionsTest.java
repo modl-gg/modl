@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.http.VoiceApi;
 import gg.modl.minecraft.api.http.request.ActionIssuer;
 import gg.modl.minecraft.api.http.response.VoiceExemptionStatus;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.voice.format.VoiceCaptureLimits;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -73,12 +74,12 @@ class VoiceExemptionsTest {
     @Test
     void largeServersAreAskedInBoundedBatches() {
         List<UUID> online = new ArrayList<>();
-        for (int index = 0; index < VoiceApi.MAX_EXEMPTION_QUERY + 1; index++) online.add(new UUID(1L, index));
+        for (int index = 0; index < VoiceCaptureLimits.EXEMPTION_QUERY_PLAYERS + 1; index++) online.add(new UUID(1L, index));
 
         exemptions().check(online);
 
         assertEquals(2, queries.size());
-        assertTrue(queries.get(0).size() <= VoiceApi.MAX_EXEMPTION_QUERY);
+        assertTrue(queries.get(0).size() <= VoiceCaptureLimits.EXEMPTION_QUERY_PLAYERS);
         assertEquals(online.size(), decided.size());
     }
 

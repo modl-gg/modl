@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -561,8 +562,12 @@ class AbstractServerFeaturesTest {
         }
 
         @Override
-        public Set<UUID> targetedPlayers() {
-            return Collections.emptySet();
+        public boolean isTargeted(UUID player) {
+            return false;
+        }
+
+        @Override
+        public void listenToTargets(Consumer<UUID> targetChanged) {
         }
     }
 }

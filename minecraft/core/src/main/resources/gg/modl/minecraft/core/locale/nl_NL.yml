@@ -1127,9 +1127,9 @@ live:
 
 voiceclip:
   usage:
-    - "&f/voiceclip status <speler> &7- Toont of de spraak van een speler wordt gebufferd"
-    - "&f/voiceclip capture <speler> <reden> &7- Legt recente spraak vast in een nieuw ticket"
-    - "&f/voiceclip attach <ticket> <speler> <reden> &7- Legt recente spraak vast in een ticket"
+    - "&f/{command} status <speler> &7- Toont of de spraak van een speler wordt gebufferd"
+    - "&f/{command} capture <speler> <reden> &7- Legt recente spraak vast in een nieuw ticket"
+    - "&f/{command} attach <ticket> <speler> <reden> &7- Legt recente spraak vast in een ticket"
   capturing: "&aRecente spraak van {player} wordt vastgelegd..."
   nothing_captured: "&cEr is geen spraak van {player} vastgelegd."
   ticket_created: "&aSpraak van {player} opgeslagen in ticket {ticket}."
@@ -1142,7 +1142,6 @@ voiceclip:
     exempt: "&e{player} is uitgezonderd van spraakbewijs."
     not_buffered: "&eDe spraak van {player} wordt niet gebufferd."
     buffered: "&aDe spraak van {player} wordt gebufferd."
-    on_network_servers: "&aDe spraak van {player} wordt gebufferd op de servers van het netwerk."
 
 watch:
   usage: "&fGebruik: &a/{command}&f <speler> <uren {min} tot {max}> <reden>"
@@ -1305,9 +1304,15 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [speler]"
       description: "Beheer replay-opnames"
-    voiceclip:
-      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
-      description: "Recente spraak van een speler vastleggen in een ticket"
+    voiceclip_status:
+      usage: "voiceclip status <speler>"
+      description: "Toont of de spraak van een speler wordt gebufferd"
+    voiceclip_capture:
+      usage: "voiceclip capture <speler> <reden>"
+      description: "Legt recente spraak vast in een nieuw ticket"
+    voiceclip_attach:
+      usage: "voiceclip attach <ticket> <speler> <reden>"
+      description: "Legt recente spraak vast in een ticket"
     modl_reload:
       usage: "modl reload"
       description: "Herlaad configuratie"

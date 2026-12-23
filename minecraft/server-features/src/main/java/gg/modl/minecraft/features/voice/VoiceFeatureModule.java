@@ -6,9 +6,8 @@ import gg.modl.minecraft.features.ServerFeatureModule;
 import gg.modl.minecraft.features.voice.evidence.VoiceEvidenceHost;
 import gg.modl.proto.modl.v1.VoiceSettings;
 
-import java.util.Set;
 import java.util.UUID;
-import java.util.function.Supplier;
+import java.util.function.Predicate;
 
 public final class VoiceFeatureModule implements ServerFeatureModule {
     private final VoiceRuntime runtime;
@@ -68,8 +67,12 @@ public final class VoiceFeatureModule implements ServerFeatureModule {
         evidence.stop();
     }
 
-    public void rankStaffTargetsFrom(Supplier<Set<UUID>> targets) {
-        evidence.rankStaffTargetsFrom(targets);
+    public void rankStaffTargetsBy(Predicate<UUID> targeted) {
+        evidence.rankStaffTargetsBy(targeted);
+    }
+
+    public void staffTargetChanged(UUID player) {
+        evidence.staffTargetChanged(player);
     }
 
     public VoiceRuntime runtime() {

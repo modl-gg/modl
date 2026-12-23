@@ -8,7 +8,10 @@ import dev.simplix.cirrus.actionhandler.ActionHandlers;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.menu.CirrusInventoryType;
+import dev.simplix.cirrus.menu.DisplayedMenu;
+import dev.simplix.cirrus.menu.Menus;
 import dev.simplix.cirrus.model.CallResult;
+import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
@@ -29,6 +32,7 @@ import gg.modl.minecraft.core.service.TicketKind;
 import gg.modl.minecraft.core.service.TicketService;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.ApiFailures;
+import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
 import org.jspecify.annotations.Nullable;
 
@@ -119,6 +123,27 @@ public class ReportConfirmMenu extends TitledMenu {
         }
 
         set(MenuItems.backButton().slot(22));
+    }
+
+    @Override
+    public DisplayedMenu display(CirrusPlayerWrapper player) {
+        DisplayedMenu displayed = super.display(player);
+        showVoiceToggleWhenOffered(displayed);
+        return displayed;
+    }
+
+    private void showVoiceToggleWhenOffered(DisplayedMenu displayed) {
+        CompletableFuture<Boolean> offer = reportData.getVoiceOffer();
+        if (offer.isDone()) return;
+        Futures.whenSucceeded(offer, heard -> {
+            if (Boolean.TRUE.equals(heard)) platform.runOnMainThread(() -> rebuildIfShowing(displayed));
+        }, platform.getLogger());
+    }
+
+    private void rebuildIfShowing(DisplayedMenu displayed) {
+        if (displayed.closed().get() || Menus.of(reporter.getUuid()).orElse(null) != displayed) return;
+        buildMenu();
+        displayed.update();
     }
 
     @Override

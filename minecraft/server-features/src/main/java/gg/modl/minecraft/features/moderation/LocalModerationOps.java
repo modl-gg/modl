@@ -4,6 +4,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public interface LocalModerationOps {
     Set<UUID> moderatedPlayers();
@@ -30,7 +31,9 @@ public interface LocalModerationOps {
 
     @Nullable UUID targetOf(UUID staff);
 
-    Set<UUID> targetedPlayers();
+    boolean isTargeted(UUID player);
+
+    void listenToTargets(Consumer<UUID> targetChanged);
 
     void setTarget(UUID staff, UUID target);
 

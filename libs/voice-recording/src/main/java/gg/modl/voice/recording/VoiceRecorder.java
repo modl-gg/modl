@@ -130,6 +130,11 @@ public final class VoiceRecorder implements AutoCloseable {
         }
     }
 
+    public @Nullable String nameOf(UUID speaker) {
+        Speaker existing = speakers.get(speaker);
+        return existing == null ? null : existing.name();
+    }
+
     public void departed(UUID speaker, long nowMs) {
         Speaker existing = speakers.get(speaker);
         if (existing != null) existing.depart(nowMs);
@@ -420,15 +425,22 @@ public final class VoiceRecorder implements AutoCloseable {
                 share.releaseReservation(working);
             }
         } catch (VoiceFormatException e) {
-            logger.warning("[voice] The voice clip of " + spec.getTarget() + " would not pass the upload check: " + e.getMessage());
+            logger.warning("[voice] Could not capture the voice of " + displayName(spec.getTarget())
+                    + ": the clip would not pass the upload check: " + e.getMessage());
             discard(partial);
             return VoiceCapture.refused(VoiceCapture.Refusal.UNUPLOADABLE);
         } catch (IOException | RuntimeException e) {
-            logger.log(Level.WARNING, "[voice] Could not write the voice clip of " + spec.getTarget(), e);
+            logger.log(Level.WARNING, "[voice] Could not capture the voice of " + displayName(spec.getTarget())
+                    + ": the clip could not be written", e);
             discard(partial);
             discard(file);
             return VoiceCapture.refused(VoiceCapture.Refusal.WRITE_FAILED);
         }
+    }
+
+    private String displayName(UUID speaker) {
+        String name = nameOf(speaker);
+        return name == null ? speaker.toString() : name;
     }
 
     private boolean reserveForCompose(long bytes, Set<UUID> spared) {

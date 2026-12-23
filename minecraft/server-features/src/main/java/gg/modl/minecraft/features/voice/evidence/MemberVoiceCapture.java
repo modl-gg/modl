@@ -6,6 +6,8 @@ import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Uuids;
+import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
+import gg.modl.proto.modl.v1.VoiceBufferQuery;
 import gg.modl.proto.modl.v1.VoiceBufferRankRequest;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureRequest;
@@ -44,7 +46,7 @@ public final class MemberVoiceCapture implements VoiceCaptureHandler {
         UUID reporter = request.hasReporterUuid() ? Uuids.parse(request.getReporterUuid()) : null;
         VoiceCaptureOrder order = VoiceCaptureOrder.builder()
                 .target(target)
-                .targetName(request.getTargetUuid())
+                .targetName(current.nameOf(target))
                 .reason(request.getReason())
                 .view(request.getView())
                 .reporter(reporter)
@@ -69,6 +71,13 @@ public final class MemberVoiceCapture implements VoiceCaptureHandler {
         UUID target = Uuids.parse(query.getTargetUuid());
         UUID reporter = Uuids.parse(query.getReporterUuid());
         return current != null && target != null && reporter != null && current.offersCapture(reporter, target);
+    }
+
+    @Override
+    public VoiceBufferState bufferState(VoiceBufferQuery query) {
+        VoiceEvidence current = evidence.get();
+        UUID target = Uuids.parse(query.getTargetUuid());
+        return current == null || target == null ? VoiceBufferState.OFF : current.bufferState(target);
     }
 
     @Override

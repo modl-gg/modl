@@ -96,6 +96,7 @@ public class VoiceClipService {
             storageLimitPolicy.cancel(storageKey);
             throw e;
         }
+        grant.ifPresent(granted -> captureGrants.recordMedia(granted, clip.id()));
         return new VoiceClipUploadTarget(clip.id(), target);
     }
 

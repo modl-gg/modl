@@ -62,6 +62,8 @@ message RealtimeEnvelope {
     VoiceOfferQuery voice_offer_query = 85;
     VoiceOfferAnswer voice_offer_answer = 86;
     VoiceBufferRankRequest voice_buffer_rank = 87;
+    VoiceBufferQuery voice_buffer_query = 88;
+    VoiceBufferAnswer voice_buffer_answer = 89;
   }
 }
 

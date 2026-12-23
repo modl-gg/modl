@@ -7,9 +7,9 @@ import org.junit.jupiter.api.Test;
 
 class VoiceChatSettingsContextTest {
     @Test
-    void aLiveFlagClipKeepsOnlyTheFlaggedPlayer() {
+    void aLiveFlagClipFollowsTheContextChoiceLikeAStaffClip() {
         assertThat(withContext(VoiceContextSpeakers.TARGET_AND_CONVERSATION).contextSpeakerLimit(VoiceClipReason.LIVE_FLAG))
-            .isZero();
+            .isEqualTo(VoiceChatSettings.DEFAULTS.maxContextSpeakers());
         assertThat(withContext(VoiceContextSpeakers.TARGET_ONLY).contextSpeakerLimit(VoiceClipReason.LIVE_FLAG)).isZero();
     }
 

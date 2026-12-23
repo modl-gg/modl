@@ -565,3 +565,46 @@ message VoiceBufferRankRequest {
     not_in: [0]
   }];
 }
+
+enum VoiceBufferStatus {
+  VOICE_BUFFER_STATUS_UNSPECIFIED = 0;
+  VOICE_BUFFER_STATUS_OFF = 1;
+  VOICE_BUFFER_STATUS_EXEMPT = 2;
+  VOICE_BUFFER_STATUS_NOT_BUFFERED = 3;
+  VOICE_BUFFER_STATUS_BUFFERED = 4;
+}
+
+message VoiceBufferQuery {
+  string request_id = 1 [
+    json_name = "requestId",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+  string target_uuid = 2 [
+    json_name = "targetUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  string expected_server = 3 [
+    json_name = "expectedServer",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+}
+
+message VoiceBufferAnswer {
+  string request_id = 1 [
+    json_name = "requestId",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+  VoiceBufferStatus status = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}

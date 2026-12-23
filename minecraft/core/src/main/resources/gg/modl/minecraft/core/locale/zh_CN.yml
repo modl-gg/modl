@@ -1217,9 +1217,15 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [player]"
       description: "管理回放录制"
-    voiceclip:
-      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
-      description: "将玩家最近的语音保存到工单"
+    voiceclip_status:
+      usage: "voiceclip status <玩家>"
+      description: "显示玩家的语音是否正在缓冲"
+    voiceclip_capture:
+      usage: "voiceclip capture <玩家> <原因>"
+      description: "将最近的语音保存到新工单"
+    voiceclip_attach:
+      usage: "voiceclip attach <工单> <玩家> <原因>"
+      description: "将最近的语音保存到工单"
     modl_reload:
       usage: "modl reload"
       description: "重载配置"
@@ -1427,14 +1433,14 @@ live:
 
 voiceclip:
   usage:
-    - "&f/voiceclip status <player> &7- 显示玩家的语音是否正在缓冲"
-    - "&f/voiceclip capture <player> <reason> &7- 将最近的语音保存到新工单"
-    - "&f/voiceclip attach <ticket> <player> <reason> &7- 将最近的语音保存到工单"
+    - "&f/{command} status <玩家> &7- 显示玩家的语音是否正在缓冲"
+    - "&f/{command} capture <玩家> <原因> &7- 将最近的语音保存到新工单"
+    - "&f/{command} attach <工单> <玩家> <原因> &7- 将最近的语音保存到工单"
   capturing: "&a正在录制 {player} 最近的语音..."
   nothing_captured: "&c未录制到 {player} 的语音。"
   ticket_created: "&a{player} 的语音已保存到工单 {ticket}。"
   attached: "&a{player} 的语音已附加到工单 {ticket}。"
-  console_needs_ticket: "&c在控制台中请使用 /{command} attach <ticket> <player> <reason>。"
+  console_needs_ticket: "&c在控制台中请使用 /{command} attach <工单> <玩家> <原因>。"
   error: "&c无法录制语音：{error}"
   ticket_subject: "语音录制：{player}"
   state:
@@ -1442,7 +1448,6 @@ voiceclip:
     exempt: "&e{player} 不受语音证据影响。"
     not_buffered: "&e{player} 的语音未在缓冲。"
     buffered: "&a{player} 的语音正在缓冲。"
-    on_network_servers: "&a{player} 的语音正在网络的服务器上缓冲。"
 
 watch:
   usage: "&f用法: &a/{command}&f <玩家> <{min} 到 {max} 小时> <原因>"

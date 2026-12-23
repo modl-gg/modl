@@ -11,6 +11,9 @@ import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureOrder;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
 import gg.modl.minecraft.features.media.LocalMediaFiles;
+import gg.modl.proto.fixtures.NetworkEnvelopeFixtures;
+import gg.modl.proto.modl.v1.RealtimeEnvelope;
+import gg.modl.proto.modl.v1.VoiceCaptureRequest;
 import gg.modl.proto.modl.v1.VoiceBufferRank;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureReason;
@@ -32,7 +35,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
@@ -40,6 +45,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -61,6 +67,7 @@ class VoiceEvidenceTest {
     private volatile boolean holdUploads;
     private VoiceProcessingNotice notice;
     private VoiceEvidence evidence;
+    private final Set<UUID> staffTargets = ConcurrentHashMap.newKeySet();
 
     @BeforeEach
     void start() {
@@ -68,6 +75,7 @@ class VoiceEvidenceTest {
         evidence = VoiceEvidence.builder()
                 .notice(notice)
                 .names(uuid -> "Player" + uuid.getLeastSignificantBits())
+                .staffTargeted(staffTargets::contains)
                 .share(EvidenceMemoryBudget.unclamped().share(EvidenceKind.VOICE, 0L))
                 .files(LocalMediaFiles.voiceIn(dataFolder))
                 .sender(this::upload)
@@ -85,6 +93,26 @@ class VoiceEvidenceTest {
     @AfterEach
     void stop() {
         evidence.close();
+    }
+
+    @Test
+    void aMemberAnswersTheHubWithTheSharedVoiceBytes() {
+        MemberVoiceCapture member = new MemberVoiceCapture(() -> evidence, PluginLogger.fromJul(Logger.getLogger("modl-test")), clock::get);
+        VoiceCaptureRequest request = NetworkEnvelopeFixtures.MEMBER_VOICE_CAPTURE_REQUEST.envelope().getVoiceCaptureRequest();
+
+        assertArrayEquals(NetworkEnvelopeFixtures.MEMBER_VOICE_CAPTURE_RESULT.bytes(), RealtimeEnvelope.newBuilder()
+                .setVoiceCaptureResult(MemberVoiceCapture.resultOf(request, VoiceClipOutcome.captured(NetworkEnvelopeFixtures.VOICE_CLIP_ID)))
+                .build().toByteArray());
+        assertEquals(VoiceBufferState.NOT_BUFFERED,
+                member.bufferState(NetworkEnvelopeFixtures.MEMBER_VOICE_BUFFER_QUERY.envelope().getVoiceBufferQuery()));
+    }
+
+    @Test
+    void aSpeakerIsNamedByTheNameTheyWereBufferedUnder() {
+        known(TARGET);
+        speak(TARGET, 0, 2_000);
+
+        assertEquals("Player1", evidence.nameOf(TARGET));
     }
 
     @Test
@@ -213,7 +241,8 @@ class VoiceEvidenceTest {
         assertEquals(VoiceBufferState.NOT_BUFFERED, evidence.bufferState(BYSTANDER));
 
         evidence.raiseBuffering(TARGET, VoiceBufferRank.VOICE_BUFFER_RANK_REPORTED);
-        evidence.rankStaffTargets(Collections.singleton(BYSTANDER));
+        staffTargets.add(BYSTANDER);
+        evidence.staffTargetChanged(BYSTANDER);
         speak(TARGET, 2_000, 4_000, REPORTER);
         speak(BYSTANDER, 2_000, 4_000, REPORTER);
 
@@ -231,14 +260,19 @@ class VoiceEvidenceTest {
     }
 
     @Test
-    void aLiveFlagCapturesOnlyTheTarget() {
+    void aLiveFlagFollowsTheRequestedViewUnderTheConversationSetting() {
         VoiceCaptureOrder flag = VoiceCaptureOrder.builder().target(TARGET).targetName("Target")
                 .reason(VoiceCaptureReason.VOICE_CAPTURE_REASON_LIVE_FLAG)
                 .view(VoiceCaptureView.VOICE_CAPTURE_VIEW_CONVERSATION).untilMs(START_MS).build();
 
-        assertEquals(CaptureView.TARGET_ONLY, VoiceEvidence.viewOf(flag, VoiceEvidenceSettings.of(VoiceSettings.newBuilder()
+        assertEquals(CaptureView.CONVERSATION, VoiceEvidence.viewOf(flag, settingsWith(VoiceContextPolicy.VOICE_CONTEXT_POLICY_TARGET_AND_CONVERSATION)));
+        assertEquals(CaptureView.TARGET_ONLY, VoiceEvidence.viewOf(flag, settingsWith(VoiceContextPolicy.VOICE_CONTEXT_POLICY_TARGET_ONLY)));
+    }
+
+    private static VoiceEvidenceSettings settingsWith(VoiceContextPolicy context) {
+        return VoiceEvidenceSettings.of(VoiceSettings.newBuilder()
                 .setEvidenceEnabled(true).setWindowSeconds(120).setClipSeconds(60).setMemoryShareMb(16).setMaxContextSpeakers(4)
-                .setContextSpeakers(VoiceContextPolicy.VOICE_CONTEXT_POLICY_TARGET_AND_CONVERSATION).build())));
+                .setContextSpeakers(context).build());
     }
 
     @Test

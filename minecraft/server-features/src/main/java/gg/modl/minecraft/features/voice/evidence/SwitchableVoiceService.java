@@ -31,9 +31,9 @@ public final class SwitchableVoiceService implements VoiceCaptureService {
     }
 
     @Override
-    public VoiceBufferState bufferState(UUID target) {
+    public CompletableFuture<VoiceBufferState> bufferState(UUID target) {
         VoiceEvidence evidence = current;
-        return evidence == null ? VoiceBufferState.OFF : evidence.bufferState(target);
+        return CompletableFuture.completedFuture(evidence == null ? VoiceBufferState.OFF : evidence.bufferState(target));
     }
 
     @Override

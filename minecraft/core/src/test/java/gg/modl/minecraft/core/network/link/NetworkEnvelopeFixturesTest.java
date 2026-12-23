@@ -24,12 +24,21 @@ import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ReplayCaptureRequest;
 import gg.modl.proto.modl.v1.ReplayCaptureResult;
 import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
+import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
+import gg.modl.minecraft.core.voice.capture.VoiceCaptureOrder;
+import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
+import gg.modl.proto.modl.v1.VoiceBufferRank;
+import gg.modl.proto.modl.v1.VoiceCaptureRequest;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 
@@ -182,6 +191,80 @@ class NetworkEnvelopeFixturesTest {
 
         assertEquals(1, sent.size());
         assertArrayEquals(NetworkEnvelopeFixtures.MEMBER_HOSTED_PLAYERS.bytes(), sent.get(0).toByteArray());
+    }
+
+    @Test
+    void aCoreSendsAndReadsTheSharedVoiceCaptureBytes() throws Exception {
+        ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+        try {
+            NetworkVoiceCaptureService voice = sharedVoice(scheduler);
+
+            CompletableFuture<VoiceClipOutcome> clip = voice.captureVoice(VoiceCaptureOrder.report(staff, target, "Steve",
+                    NetworkEnvelopeFixtures.VOICE_UNTIL_MS)).get(0);
+            String requestId = sent.get(0).getVoiceCaptureRequest().getRequestId();
+            assertArrayEquals(NetworkEnvelopeFixtures.CORE_VOICE_CAPTURE_REQUEST.bytes(), withRequestId(sent.get(0)).toByteArray());
+            voice.onResult(NetworkEnvelopeFixtures.CORE_VOICE_CAPTURE_RESULT.envelope().getVoiceCaptureResult().toBuilder()
+                    .setRequestId(requestId).build());
+            assertEquals(NetworkEnvelopeFixtures.VOICE_CLIP_ID, clip.get(5, TimeUnit.SECONDS).getClipId());
+
+            CompletableFuture<Boolean> offered = voice.offersVoiceCapture(staff, target);
+            assertArrayEquals(NetworkEnvelopeFixtures.CORE_VOICE_OFFER_QUERY.bytes(), withRequestId(sent.get(1)).toByteArray());
+            voice.onOfferAnswer(NetworkEnvelopeFixtures.CORE_VOICE_OFFER_ANSWER.envelope().getVoiceOfferAnswer().toBuilder()
+                    .setRequestId(sent.get(1).getVoiceOfferQuery().getRequestId()).build());
+            assertTrue(offered.get(5, TimeUnit.SECONDS));
+
+            CompletableFuture<VoiceBufferState> state = voice.bufferState(target);
+            assertArrayEquals(NetworkEnvelopeFixtures.CORE_VOICE_BUFFER_QUERY.bytes(), withRequestId(sent.get(2)).toByteArray());
+            voice.onBufferAnswer(NetworkEnvelopeFixtures.CORE_VOICE_BUFFER_ANSWER.envelope().getVoiceBufferAnswer().toBuilder()
+                    .setRequestId(sent.get(2).getVoiceBufferQuery().getRequestId()).build());
+            assertEquals(VoiceBufferState.BUFFERED, state.get(5, TimeUnit.SECONDS));
+
+            voice.raiseBuffering(target, VoiceBufferRank.VOICE_BUFFER_RANK_REPORTED);
+            assertArrayEquals(NetworkEnvelopeFixtures.CORE_VOICE_BUFFER_RANK.bytes(), sent.get(3).toByteArray());
+        } finally {
+            scheduler.shutdownNow();
+        }
+    }
+
+    @Test
+    void aMemberReadsTheSharedVoiceRequestBytes() {
+        VoiceCaptureRequest request = NetworkEnvelopeFixtures.MEMBER_VOICE_CAPTURE_REQUEST.envelope().getVoiceCaptureRequest();
+        assertEquals(CORE_INSTANCE, request.getRequesterInstanceId());
+        assertFalse(request.hasTicketId());
+        assertEquals(target, Uuids.parse(NetworkEnvelopeFixtures.MEMBER_VOICE_OFFER_QUERY.envelope().getVoiceOfferQuery().getTargetUuid()));
+        assertEquals(target, Uuids.parse(NetworkEnvelopeFixtures.MEMBER_VOICE_BUFFER_QUERY.envelope().getVoiceBufferQuery().getTargetUuid()));
+        assertEquals(VoiceBufferRank.VOICE_BUFFER_RANK_REPORTED,
+                NetworkEnvelopeFixtures.MEMBER_VOICE_BUFFER_RANK.envelope().getVoiceBufferRank().getRank());
+    }
+
+    @Test
+    void aMemberAnswersVoiceQueriesWithTheSharedBytes() {
+        assertArrayEquals(NetworkEnvelopeFixtures.MEMBER_VOICE_OFFER_ANSWER.bytes(), NetworkMemberLink.offerAnswer(
+                NetworkEnvelopeFixtures.MEMBER_VOICE_OFFER_QUERY.envelope().getVoiceOfferQuery(), true).toByteArray());
+        assertArrayEquals(NetworkEnvelopeFixtures.MEMBER_VOICE_BUFFER_ANSWER.bytes(), NetworkMemberLink.bufferAnswer(
+                NetworkEnvelopeFixtures.MEMBER_VOICE_BUFFER_QUERY.envelope().getVoiceBufferQuery(), VoiceBufferState.BUFFERED).toByteArray());
+    }
+
+    private NetworkVoiceCaptureService sharedVoice(ScheduledExecutorService scheduler) {
+        RecentPlacements placements = new RecentPlacements(() -> 120_000L);
+        Map<UUID, String> moved = new HashMap<>();
+        moved.put(staff, MEMBER_NAME);
+        moved.put(target, MEMBER_NAME);
+        placements.changed(moved, Collections.<UUID>emptyList(), NetworkEnvelopeFixtures.VOICE_UNTIL_MS);
+        return new NetworkVoiceCaptureService(sharedRoster(), placements, envelope -> sent.add(envelope), () -> true, scheduler,
+                () -> NetworkEnvelopeFixtures.VOICE_UNTIL_MS);
+    }
+
+    private static RealtimeEnvelope withRequestId(RealtimeEnvelope envelope) {
+        RealtimeEnvelope.Builder fixed = envelope.toBuilder();
+        if (envelope.hasVoiceCaptureRequest()) {
+            fixed.setVoiceCaptureRequest(envelope.getVoiceCaptureRequest().toBuilder().setRequestId(NetworkEnvelopeFixtures.VOICE_REQUEST_ID));
+        } else if (envelope.hasVoiceOfferQuery()) {
+            fixed.setVoiceOfferQuery(envelope.getVoiceOfferQuery().toBuilder().setRequestId(NetworkEnvelopeFixtures.VOICE_REQUEST_ID));
+        } else if (envelope.hasVoiceBufferQuery()) {
+            fixed.setVoiceBufferQuery(envelope.getVoiceBufferQuery().toBuilder().setRequestId(NetworkEnvelopeFixtures.VOICE_REQUEST_ID));
+        }
+        return fixed.build();
     }
 
     @Test

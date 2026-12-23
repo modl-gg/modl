@@ -1218,9 +1218,15 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [giocatore]"
       description: "Gestisci le registrazioni dei replay"
-    voiceclip:
-      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
-      description: "Catturare la voce recente di un giocatore in un ticket"
+    voiceclip_status:
+      usage: "voiceclip status <giocatore>"
+      description: "Mostra se la voce di un giocatore è nel buffer"
+    voiceclip_capture:
+      usage: "voiceclip capture <giocatore> <motivo>"
+      description: "Cattura la voce recente in un nuovo ticket"
+    voiceclip_attach:
+      usage: "voiceclip attach <ticket> <giocatore> <motivo>"
+      description: "Cattura la voce recente in un ticket"
     modl_reload:
       usage: "modl reload"
       description: "Ricarica la configurazione"
@@ -1428,9 +1434,9 @@ live:
 
 voiceclip:
   usage:
-    - "&f/voiceclip status <giocatore> &7- Mostra se la voce di un giocatore è nel buffer"
-    - "&f/voiceclip capture <giocatore> <motivo> &7- Cattura la voce recente in un nuovo ticket"
-    - "&f/voiceclip attach <ticket> <giocatore> <motivo> &7- Cattura la voce recente in un ticket"
+    - "&f/{command} status <giocatore> &7- Mostra se la voce di un giocatore è nel buffer"
+    - "&f/{command} capture <giocatore> <motivo> &7- Cattura la voce recente in un nuovo ticket"
+    - "&f/{command} attach <ticket> <giocatore> <motivo> &7- Cattura la voce recente in un ticket"
   capturing: "&aCattura della voce recente di {player}..."
   nothing_captured: "&cNessuna voce di {player} è stata catturata."
   ticket_created: "&aVoce di {player} salvata nel ticket {ticket}."
@@ -1443,7 +1449,6 @@ voiceclip:
     exempt: "&e{player} è esente dalle prove vocali."
     not_buffered: "&eLa voce di {player} non è nel buffer."
     buffered: "&aLa voce di {player} è nel buffer."
-    on_network_servers: "&aLa voce di {player} è nel buffer dei server della rete."
 
 watch:
   usage: "&fUso: &a/{command}&f <giocatore> <ore da {min} a {max}> <motivo>"

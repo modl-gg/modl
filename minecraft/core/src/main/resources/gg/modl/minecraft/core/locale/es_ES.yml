@@ -1094,9 +1094,9 @@ live:
 
 voiceclip:
   usage:
-    - "&f/voiceclip status <jugador> &7- Muestra si la voz de un jugador está en el búfer"
-    - "&f/voiceclip capture <jugador> <motivo> &7- Captura la voz reciente en un ticket nuevo"
-    - "&f/voiceclip attach <ticket> <jugador> <motivo> &7- Captura la voz reciente en un ticket"
+    - "&f/{command} status <jugador> &7- Muestra si la voz de un jugador está en el búfer"
+    - "&f/{command} capture <jugador> <motivo> &7- Captura la voz reciente en un ticket nuevo"
+    - "&f/{command} attach <ticket> <jugador> <motivo> &7- Captura la voz reciente en un ticket"
   capturing: "&aCapturando la voz reciente de {player}..."
   nothing_captured: "&cNo se capturó voz de {player}."
   ticket_created: "&aVoz de {player} guardada en el ticket {ticket}."
@@ -1109,7 +1109,6 @@ voiceclip:
     exempt: "&e{player} está exento de la evidencia de voz."
     not_buffered: "&eLa voz de {player} no está en el búfer."
     buffered: "&aLa voz de {player} está en el búfer."
-    on_network_servers: "&aLa voz de {player} está en el búfer de los servidores de la red."
 
 watch:
   usage: "&fUso: &a/{command}&f <jugador> <horas de {min} a {max}> <motivo>"
@@ -1272,9 +1271,15 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [jugador]"
       description: "Gestionar grabaciones de replay"
-    voiceclip:
-      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
-      description: "Capturar la voz reciente de un jugador en un ticket"
+    voiceclip_status:
+      usage: "voiceclip status <jugador>"
+      description: "Muestra si la voz de un jugador está en el búfer"
+    voiceclip_capture:
+      usage: "voiceclip capture <jugador> <motivo>"
+      description: "Captura la voz reciente en un ticket nuevo"
+    voiceclip_attach:
+      usage: "voiceclip attach <ticket> <jugador> <motivo>"
+      description: "Captura la voz reciente en un ticket"
     modl_reload:
       usage: "modl reload"
       description: "Recargar configuración"

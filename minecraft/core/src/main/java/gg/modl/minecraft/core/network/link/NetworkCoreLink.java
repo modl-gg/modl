@@ -130,6 +130,10 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
             NetworkVoiceCaptureService voice = voiceCaptures;
             if (voice != null) voice.onOfferAnswer(envelope.getVoiceOfferAnswer());
         });
+        connection.register(PayloadCase.VOICE_BUFFER_ANSWER, envelope -> {
+            NetworkVoiceCaptureService voice = voiceCaptures;
+            if (voice != null) voice.onBufferAnswer(envelope.getVoiceBufferAnswer());
+        });
         connection.addListener(this);
         return scheduler::shutdownNow;
     }

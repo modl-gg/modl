@@ -1095,9 +1095,9 @@ live:
 
 voiceclip:
   usage:
-    - "&f/voiceclip status <spieler> &7- Zeigt, ob die Sprache eines Spielers gepuffert wird"
-    - "&f/voiceclip capture <spieler> <grund> &7- Speichert die letzte Sprache in einem neuen Ticket"
-    - "&f/voiceclip attach <ticket> <spieler> <grund> &7- Speichert die letzte Sprache in einem Ticket"
+    - "&f/{command} status <spieler> &7- Zeigt, ob die Sprache eines Spielers gepuffert wird"
+    - "&f/{command} capture <spieler> <grund> &7- Speichert die letzte Sprache in einem neuen Ticket"
+    - "&f/{command} attach <ticket> <spieler> <grund> &7- Speichert die letzte Sprache in einem Ticket"
   capturing: "&aDie letzte Sprache von {player} wird aufgezeichnet..."
   nothing_captured: "&cVon {player} wurde keine Sprache aufgezeichnet."
   ticket_created: "&aSprache von {player} in Ticket {ticket} gespeichert."
@@ -1110,7 +1110,6 @@ voiceclip:
     exempt: "&e{player} ist von Sprachbeweisen ausgenommen."
     not_buffered: "&eDie Sprache von {player} wird nicht gepuffert."
     buffered: "&aDie Sprache von {player} wird gepuffert."
-    on_network_servers: "&aDie Sprache von {player} wird auf den Servern des Netzwerks gepuffert."
 
 watch:
   usage: "&fVerwendung: &a/{command}&f <Spieler> <Stunden {min} bis {max}> <Grund>"
@@ -1273,9 +1272,15 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [spieler]"
       description: "Replay-Aufnahmen verwalten"
-    voiceclip:
-      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
-      description: "Die letzte Sprache eines Spielers in einem Ticket speichern"
+    voiceclip_status:
+      usage: "voiceclip status <spieler>"
+      description: "Zeigt, ob die Sprache eines Spielers gepuffert wird"
+    voiceclip_capture:
+      usage: "voiceclip capture <spieler> <grund>"
+      description: "Speichert die letzte Sprache in einem neuen Ticket"
+    voiceclip_attach:
+      usage: "voiceclip attach <ticket> <spieler> <grund>"
+      description: "Speichert die letzte Sprache in einem Ticket"
     modl_reload:
       usage: "modl reload"
       description: "Konfiguration neu laden"
