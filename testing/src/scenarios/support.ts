@@ -14,6 +14,7 @@ import type { Profile, SessionOutcome } from "../lib/instance";
 import { isModLine, lineOf } from "../lib/lines";
 import { listProxiedServers, type ListedProxiedServer, type ProxiedServerState } from "../lib/server-keys";
 import { settings } from "../lib/settings";
+import { voiceReloadRefusal } from "../lib/voice/hosts";
 import { normalizeUuid, offlineUuid, sleep } from "../lib/util";
 import { openingTarget, openingTargetAtOrigin, parseReplay, printable, type ParsedReplay } from "../lib/replay-file";
 import type { UpOptions } from "../lib/state";
@@ -28,8 +29,8 @@ export function needsMenus(options: Pick<UpOptions, "line">): string | null {
   return missing === null ? null : `${missing}, so modl answers with text instead of menus; menus-unavailable covers that`;
 }
 
-export function reloadUnsupported(options: Pick<UpOptions, "line">): string | null {
-  return lineOf(options).paper.reloadRefusal;
+export function reloadUnsupported(options: Pick<UpOptions, "line" | "voice">): string | null {
+  return lineOf(options).paper.reloadRefusal ?? voiceReloadRefusal(options);
 }
 
 export function serverReloads(t: ScenarioContext): boolean {

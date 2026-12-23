@@ -1,7 +1,7 @@
 [
   {
     "id": "bungeecord-paper-brand",
-    "scenarios": ["network-members", "member-reload-resyncs-freeze", "wrong-member-key"],
+    "scenarios": ["network-members", "member-reload-resyncs-freeze", "voice-mute", "wrong-member-key"],
     "topologies": ["network-bungee"],
     "lines": ["latest"],
     "pins": {

@@ -555,6 +555,10 @@ export const ViaVersionProblems = {
   ),
 } as const;
 
+export const VoicePluginProblems = {
+  svcReloadWarning: /\[voicechat\] Simple Voice Chat does not support reloads! Expect that things will break!/,
+} as const;
+
 export const CommandErrorMessages = {
   missingArgument: (root: string) => new RegExp(`Missing argument \\S+\\. Usage: /${escapeRegExp(root)}\\b`),
   unknownSubcommand: (input: string) => new RegExp(`No command matches /${escapeRegExp(input)}\\. Did you mean:`),
