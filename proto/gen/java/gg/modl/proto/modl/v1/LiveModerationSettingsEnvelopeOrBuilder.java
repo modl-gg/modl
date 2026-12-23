@@ -134,4 +134,19 @@ public interface LiveModerationSettingsEnvelopeOrBuilder extends
    * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
    */
   gg.modl.proto.modl.v1.LiveOutcomeDefaultsOrBuilder getOutcomeDefaultsOrBuilder();
+
+  /**
+   * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+   * @return Whether the heuristicLimits field is set.
+   */
+  boolean hasHeuristicLimits();
+  /**
+   * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+   * @return The heuristicLimits.
+   */
+  gg.modl.proto.modl.v1.LiveHeuristicLimits getHeuristicLimits();
+  /**
+   * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+   */
+  gg.modl.proto.modl.v1.LiveHeuristicLimitsOrBuilder getHeuristicLimitsOrBuilder();
 }

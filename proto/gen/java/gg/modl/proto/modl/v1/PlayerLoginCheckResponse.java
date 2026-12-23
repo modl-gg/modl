@@ -50,6 +50,7 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.PlayerLoginCheckResponse.class, gg.modl.proto.modl.v1.PlayerLoginCheckResponse.Builder.class);
   }
 
+  private int bitField0_;
   public static final int ACTIVE_PUNISHMENTS_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private java.util.List<gg.modl.proto.modl.v1.SimplePunishment> activePunishments_;
@@ -143,6 +144,25 @@ private static final long serialVersionUID = 0L;
     return voiceExempt_;
   }
 
+  public static final int FIRST_SEEN_AT_FIELD_NUMBER = 4;
+  private long firstSeenAt_ = 0L;
+  /**
+   * <code>optional int64 first_seen_at = 4 [json_name = "firstSeenAt"];</code>
+   * @return Whether the firstSeenAt field is set.
+   */
+  @java.lang.Override
+  public boolean hasFirstSeenAt() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>optional int64 first_seen_at = 4 [json_name = "firstSeenAt"];</code>
+   * @return The firstSeenAt.
+   */
+  @java.lang.Override
+  public long getFirstSeenAt() {
+    return firstSeenAt_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -165,6 +185,9 @@ private static final long serialVersionUID = 0L;
     }
     if (voiceExempt_ != false) {
       output.writeBool(3, voiceExempt_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeInt64(4, firstSeenAt_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -191,6 +214,10 @@ private static final long serialVersionUID = 0L;
     if (voiceExempt_ != false) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(3, voiceExempt_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt64Size(4, firstSeenAt_);
     }
     return size;
   }
@@ -222,6 +249,11 @@ private static final long serialVersionUID = 0L;
         .equals(other.getPendingStatWipesList())) return false;
     if (getVoiceExempt()
         != other.getVoiceExempt()) return false;
+    if (hasFirstSeenAt() != other.hasFirstSeenAt()) return false;
+    if (hasFirstSeenAt()) {
+      if (getFirstSeenAt()
+          != other.getFirstSeenAt()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -244,6 +276,11 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + VOICE_EXEMPT_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getVoiceExempt());
+    if (hasFirstSeenAt()) {
+      hash = (37 * hash) + FIRST_SEEN_AT_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getFirstSeenAt());
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -390,6 +427,7 @@ private static final long serialVersionUID = 0L;
       }
       bitField0_ = (bitField0_ & ~0x00000002);
       voiceExempt_ = false;
+      firstSeenAt_ = 0L;
       return this;
     }
 
@@ -448,6 +486,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000004) != 0)) {
         result.voiceExempt_ = voiceExempt_;
       }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.firstSeenAt_ = firstSeenAt_;
+        to_bitField0_ |= 0x00000001;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -517,6 +561,9 @@ private static final long serialVersionUID = 0L;
       if (other.getVoiceExempt() != false) {
         setVoiceExempt(other.getVoiceExempt());
       }
+      if (other.hasFirstSeenAt()) {
+        setFirstSeenAt(other.getFirstSeenAt());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -572,6 +619,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 24
+            case 32: {
+              firstSeenAt_ = input.readInt64();
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 32
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1085,6 +1137,46 @@ private static final long serialVersionUID = 0L;
     public Builder clearVoiceExempt() {
       bitField0_ = (bitField0_ & ~0x00000004);
       voiceExempt_ = false;
+      onChanged();
+      return this;
+    }
+
+    private long firstSeenAt_ ;
+    /**
+     * <code>optional int64 first_seen_at = 4 [json_name = "firstSeenAt"];</code>
+     * @return Whether the firstSeenAt field is set.
+     */
+    @java.lang.Override
+    public boolean hasFirstSeenAt() {
+      return ((bitField0_ & 0x00000008) != 0);
+    }
+    /**
+     * <code>optional int64 first_seen_at = 4 [json_name = "firstSeenAt"];</code>
+     * @return The firstSeenAt.
+     */
+    @java.lang.Override
+    public long getFirstSeenAt() {
+      return firstSeenAt_;
+    }
+    /**
+     * <code>optional int64 first_seen_at = 4 [json_name = "firstSeenAt"];</code>
+     * @param value The firstSeenAt to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFirstSeenAt(long value) {
+
+      firstSeenAt_ = value;
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional int64 first_seen_at = 4 [json_name = "firstSeenAt"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFirstSeenAt() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      firstSeenAt_ = 0L;
       onChanged();
       return this;
     }

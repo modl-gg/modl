@@ -291,99 +291,101 @@ public final class PlayerProto extends com.google.protobuf.GeneratedFile {
       "\ttimestamp\030\005 \001(\003B\007\272H\004\"\002(\000R\ttimestamp\"Y\n\026" +
       "CommandLogBatchRequest\022?\n\007entries\030\001 \003(\0132" +
       "\030.modl.v1.CommandLogEntryB\013\272H\010\222\001\005\010\001\020\364\003R\007" +
-      "entries\"\317\001\n\030PlayerLoginCheckResponse\022H\n\022" +
+      "entries\"\212\002\n\030PlayerLoginCheckResponse\022H\n\022" +
       "active_punishments\030\001 \003(\0132\031.modl.v1.Simpl" +
       "ePunishmentR\021activePunishments\022F\n\022pendin" +
       "g_stat_wipes\030\002 \003(\0132\030.modl.v1.PendingStat" +
       "WipeR\020pendingStatWipes\022!\n\014voice_exempt\030\003" +
-      " \001(\010R\013voiceExempt\"\361\002\n\022PlayerJoinResponse" +
-      "\022H\n\022active_punishments\030\001 \003(\0132\031.modl.v1.S" +
-      "implePunishmentR\021activePunishments\022P\n\025pe" +
-      "nding_notifications\030\002 \003(\0132\027.google.proto" +
-      "buf.StructB\002\030\001R\024pendingNotifications\0221\n\022" +
-      "session_started_at\030\003 \001(\003H\000R\020sessionStart" +
-      "edAt\210\001\001\022R\n\024player_notifications\030\004 \003(\0132\037." +
-      "modl.v1.SyncPlayerNotificationR\023playerNo" +
-      "tifications\022!\n\014voice_exempt\030\005 \001(\010R\013voice" +
-      "ExemptB\025\n\023_session_started_at\"o\n\021PlayerG" +
-      "etResponse\022\030\n\007message\030\001 \001(\tR\007message\022(\n\006" +
-      "player\030\002 \001(\0132\020.modl.v1.AccountR\006player\022\026" +
-      "\n\006status\030\003 \001(\005R\006status\"p\n\022PlayerNameResp" +
-      "onse\022\030\n\007message\030\001 \001(\tR\007message\022(\n\006player" +
-      "\030\002 \001(\0132\020.modl.v1.AccountR\006player\022\026\n\006stat" +
-      "us\030\003 \001(\005R\006status\"\333\013\n\024PlayerLookupRespons" +
-      "e\022\030\n\007message\030\001 \001(\tR\007message\022B\n\004data\030\002 \001(" +
-      "\0132..modl.v1.PlayerLookupResponse.PlayerL" +
-      "ookupDataR\004data\022\026\n\006status\030\003 \001(\005R\006status\032" +
-      "\325\005\n\020PlayerLookupData\022%\n\016minecraft_uuid\030\001" +
-      " \001(\tR\rminecraftUuid\022)\n\020current_username\030" +
-      "\002 \001(\tR\017currentUsername\022\035\n\nfirst_seen\030\003 \001" +
-      "(\tR\tfirstSeen\022\033\n\tlast_seen\030\004 \001(\tR\010lastSe" +
-      "en\022%\n\016current_server\030\005 \001(\tR\rcurrentServe" +
-      "r\022\035\n\nip_address\030\006 \001(\tR\tipAddress\022\030\n\007coun" +
-      "try\030\007 \001(\tR\007country\022\037\n\013profile_url\030\010 \001(\tR" +
-      "\nprofileUrl\022\037\n\013tickets_url\030\n \001(\tR\nticket" +
-      "sUrl\022-\n\022previous_usernames\030\013 \003(\tR\021previo" +
-      "usUsernames\022d\n\020punishment_stats\030\014 \001(\01329." +
-      "modl.v1.PlayerLookupResponse.PlayerLooku" +
-      "pPunishmentStatsR\017punishmentStats\022i\n\022rec" +
-      "ent_punishments\030\r \003(\0132:.modl.v1.PlayerLo" +
-      "okupResponse.PlayerLookupRecentPunishmen" +
-      "tR\021recentPunishments\022]\n\016recent_tickets\030\016" +
-      " \003(\01326.modl.v1.PlayerLookupResponse.Play" +
-      "erLookupRecentTicketR\rrecentTickets\022\033\n\ti" +
-      "s_online\030\017 \001(\010R\010isOnlineJ\004\010\t\020\nR\017punishme" +
-      "nts_url\032\205\002\n\033PlayerLookupPunishmentStats\022" +
-      "\026\n\006status\030\001 \001(\tR\006status\022+\n\021total_punishm" +
-      "ents\030\002 \001(\005R\020totalPunishments\022-\n\022active_p" +
-      "unishments\030\003 \001(\005R\021activePunishments\022\022\n\004b" +
-      "ans\030\004 \001(\005R\004bans\022\024\n\005mutes\030\005 \001(\005R\005mutes\022\024\n" +
-      "\005kicks\030\006 \001(\005R\005kicks\022\032\n\010warnings\030\007 \001(\005R\010w" +
-      "arnings\022\026\n\006points\030\010 \001(\005R\006points\032\263\001\n\034Play" +
-      "erLookupRecentPunishment\022\016\n\002id\030\001 \001(\tR\002id" +
-      "\022\022\n\004type\030\002 \001(\tR\004type\022\026\n\006issuer\030\003 \001(\tR\006is" +
-      "suer\022\033\n\tissued_at\030\004 \001(\tR\010issuedAt\022\035\n\nexp" +
-      "ires_at\030\005 \001(\tR\texpiresAt\022\033\n\tis_active\030\006 " +
-      "\001(\010R\010isActive\032\266\001\n\030PlayerLookupRecentTick" +
-      "et\022\016\n\002id\030\001 \001(\tR\002id\022\024\n\005title\030\002 \001(\tR\005title" +
-      "\022\032\n\010category\030\003 \001(\tR\010category\022\026\n\006status\030\004" +
-      " \001(\tR\006status\022\035\n\ncreated_at\030\005 \001(\tR\tcreate" +
-      "dAt\022!\n\014last_updated\030\006 \001(\tR\013lastUpdated\"\323" +
-      "\001\n\025PlayerProfileResponse\022*\n\007profile\030\001 \001(" +
-      "\0132\020.modl.v1.AccountR\007profile\022\026\n\006status\030\002" +
-      " \001(\005R\006status\022.\n\020punishment_count\030\003 \001(\005H\000" +
-      "R\017punishmentCount\210\001\001\022\"\n\nnote_count\030\004 \001(\005" +
-      "H\001R\tnoteCount\210\001\001B\023\n\021_punishment_countB\r\n" +
-      "\013_note_count\"f\n\030PlayerNoteCreateResponse" +
-      "\022\030\n\007message\030\001 \001(\tR\007message\022\026\n\006status\030\002 \001" +
-      "(\005R\006status\022\030\n\007success\030\003 \001(\010R\007success\"\252\001\n" +
-      "\026PaginatedNotesResponse\022(\n\005notes\030\001 \003(\0132\022" +
-      ".modl.v1.NoteEntryR\005notes\022\037\n\013total_count" +
-      "\030\002 \001(\005R\ntotalCount\022\022\n\004page\030\003 \001(\005R\004page\022\031" +
-      "\n\010has_more\030\004 \001(\010R\007hasMore\022\026\n\006status\030\005 \001(" +
-      "\005R\006status\"\321\002\n\025OnlinePlayersResponse\022E\n\007p" +
-      "layers\030\001 \003(\0132+.modl.v1.OnlinePlayersResp" +
-      "onse.OnlinePlayerR\007players\022\026\n\006status\030\002 \001" +
-      "(\005R\006status\022$\n\013next_cursor\030\003 \001(\tH\000R\nnextC" +
-      "ursor\210\001\001\032\242\001\n\014OnlinePlayer\022\022\n\004uuid\030\001 \001(\tR" +
-      "\004uuid\022\032\n\010username\030\002 \001(\tR\010username\022\033\n\tjoi" +
-      "ned_at\030\003 \001(\tR\010joinedAt\022/\n\021total_playtime" +
-      "_ms\030\004 \001(\003H\000R\017totalPlaytimeMs\210\001\001B\024\n\022_tota" +
-      "l_playtime_msB\016\n\014_next_cursor\"\356\001\n\026Linked" +
-      "AccountsResponse\0229\n\017linked_accounts\030\001 \003(" +
-      "\0132\020.modl.v1.AccountR\016linkedAccounts\022\026\n\006s" +
-      "tatus\030\002 \001(\005R\006status\022$\n\013total_count\030\003 \001(\005" +
-      "H\000R\ntotalCount\210\001\001\022\022\n\004page\030\004 \001(\005R\004page\022\031\n" +
-      "\010has_more\030\005 \001(\010R\007hasMore\022\034\n\ttruncated\030\006 " +
-      "\001(\010R\ttruncatedB\016\n\014_total_count*f\n\tVpnSta" +
-      "tus\022\032\n\026VPN_STATUS_UNSPECIFIED\020\000\022\022\n\016VPN_S" +
-      "TATUS_YES\020\001\022\021\n\rVPN_STATUS_NO\020\002\022\026\n\022VPN_ST" +
-      "ATUS_UNKNOWN\020\003*k\n\016PlayerNoteKind\022 \n\034PLAY" +
-      "ER_NOTE_KIND_UNSPECIFIED\020\000\022\031\n\025PLAYER_NOT" +
-      "E_KIND_NOTE\020\001\022\034\n\030PLAYER_NOTE_KIND_WARNIN" +
-      "G\020\002Ba\n\025gg.modl.proto.modl.v1B\013PlayerProt" +
-      "oP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\" +
-      "GPBMetadata\352\002\010Modl::V1b\006proto3"
+      " \001(\010R\013voiceExempt\022\'\n\rfirst_seen_at\030\004 \001(\003" +
+      "H\000R\013firstSeenAt\210\001\001B\020\n\016_first_seen_at\"\361\002\n" +
+      "\022PlayerJoinResponse\022H\n\022active_punishment" +
+      "s\030\001 \003(\0132\031.modl.v1.SimplePunishmentR\021acti" +
+      "vePunishments\022P\n\025pending_notifications\030\002" +
+      " \003(\0132\027.google.protobuf.StructB\002\030\001R\024pendi" +
+      "ngNotifications\0221\n\022session_started_at\030\003 " +
+      "\001(\003H\000R\020sessionStartedAt\210\001\001\022R\n\024player_not" +
+      "ifications\030\004 \003(\0132\037.modl.v1.SyncPlayerNot" +
+      "ificationR\023playerNotifications\022!\n\014voice_" +
+      "exempt\030\005 \001(\010R\013voiceExemptB\025\n\023_session_st" +
+      "arted_at\"o\n\021PlayerGetResponse\022\030\n\007message" +
+      "\030\001 \001(\tR\007message\022(\n\006player\030\002 \001(\0132\020.modl.v" +
+      "1.AccountR\006player\022\026\n\006status\030\003 \001(\005R\006statu" +
+      "s\"p\n\022PlayerNameResponse\022\030\n\007message\030\001 \001(\t" +
+      "R\007message\022(\n\006player\030\002 \001(\0132\020.modl.v1.Acco" +
+      "untR\006player\022\026\n\006status\030\003 \001(\005R\006status\"\333\013\n\024" +
+      "PlayerLookupResponse\022\030\n\007message\030\001 \001(\tR\007m" +
+      "essage\022B\n\004data\030\002 \001(\0132..modl.v1.PlayerLoo" +
+      "kupResponse.PlayerLookupDataR\004data\022\026\n\006st" +
+      "atus\030\003 \001(\005R\006status\032\325\005\n\020PlayerLookupData\022" +
+      "%\n\016minecraft_uuid\030\001 \001(\tR\rminecraftUuid\022)" +
+      "\n\020current_username\030\002 \001(\tR\017currentUsernam" +
+      "e\022\035\n\nfirst_seen\030\003 \001(\tR\tfirstSeen\022\033\n\tlast" +
+      "_seen\030\004 \001(\tR\010lastSeen\022%\n\016current_server\030" +
+      "\005 \001(\tR\rcurrentServer\022\035\n\nip_address\030\006 \001(\t" +
+      "R\tipAddress\022\030\n\007country\030\007 \001(\tR\007country\022\037\n" +
+      "\013profile_url\030\010 \001(\tR\nprofileUrl\022\037\n\013ticket" +
+      "s_url\030\n \001(\tR\nticketsUrl\022-\n\022previous_user" +
+      "names\030\013 \003(\tR\021previousUsernames\022d\n\020punish" +
+      "ment_stats\030\014 \001(\01329.modl.v1.PlayerLookupR" +
+      "esponse.PlayerLookupPunishmentStatsR\017pun" +
+      "ishmentStats\022i\n\022recent_punishments\030\r \003(\013" +
+      "2:.modl.v1.PlayerLookupResponse.PlayerLo" +
+      "okupRecentPunishmentR\021recentPunishments\022" +
+      "]\n\016recent_tickets\030\016 \003(\01326.modl.v1.Player" +
+      "LookupResponse.PlayerLookupRecentTicketR" +
+      "\rrecentTickets\022\033\n\tis_online\030\017 \001(\010R\010isOnl" +
+      "ineJ\004\010\t\020\nR\017punishments_url\032\205\002\n\033PlayerLoo" +
+      "kupPunishmentStats\022\026\n\006status\030\001 \001(\tR\006stat" +
+      "us\022+\n\021total_punishments\030\002 \001(\005R\020totalPuni" +
+      "shments\022-\n\022active_punishments\030\003 \001(\005R\021act" +
+      "ivePunishments\022\022\n\004bans\030\004 \001(\005R\004bans\022\024\n\005mu" +
+      "tes\030\005 \001(\005R\005mutes\022\024\n\005kicks\030\006 \001(\005R\005kicks\022\032" +
+      "\n\010warnings\030\007 \001(\005R\010warnings\022\026\n\006points\030\010 \001" +
+      "(\005R\006points\032\263\001\n\034PlayerLookupRecentPunishm" +
+      "ent\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004type\022" +
+      "\026\n\006issuer\030\003 \001(\tR\006issuer\022\033\n\tissued_at\030\004 \001" +
+      "(\tR\010issuedAt\022\035\n\nexpires_at\030\005 \001(\tR\texpire" +
+      "sAt\022\033\n\tis_active\030\006 \001(\010R\010isActive\032\266\001\n\030Pla" +
+      "yerLookupRecentTicket\022\016\n\002id\030\001 \001(\tR\002id\022\024\n" +
+      "\005title\030\002 \001(\tR\005title\022\032\n\010category\030\003 \001(\tR\010c" +
+      "ategory\022\026\n\006status\030\004 \001(\tR\006status\022\035\n\ncreat" +
+      "ed_at\030\005 \001(\tR\tcreatedAt\022!\n\014last_updated\030\006" +
+      " \001(\tR\013lastUpdated\"\323\001\n\025PlayerProfileRespo" +
+      "nse\022*\n\007profile\030\001 \001(\0132\020.modl.v1.AccountR\007" +
+      "profile\022\026\n\006status\030\002 \001(\005R\006status\022.\n\020punis" +
+      "hment_count\030\003 \001(\005H\000R\017punishmentCount\210\001\001\022" +
+      "\"\n\nnote_count\030\004 \001(\005H\001R\tnoteCount\210\001\001B\023\n\021_" +
+      "punishment_countB\r\n\013_note_count\"f\n\030Playe" +
+      "rNoteCreateResponse\022\030\n\007message\030\001 \001(\tR\007me" +
+      "ssage\022\026\n\006status\030\002 \001(\005R\006status\022\030\n\007success" +
+      "\030\003 \001(\010R\007success\"\252\001\n\026PaginatedNotesRespon" +
+      "se\022(\n\005notes\030\001 \003(\0132\022.modl.v1.NoteEntryR\005n" +
+      "otes\022\037\n\013total_count\030\002 \001(\005R\ntotalCount\022\022\n" +
+      "\004page\030\003 \001(\005R\004page\022\031\n\010has_more\030\004 \001(\010R\007has" +
+      "More\022\026\n\006status\030\005 \001(\005R\006status\"\321\002\n\025OnlineP" +
+      "layersResponse\022E\n\007players\030\001 \003(\0132+.modl.v" +
+      "1.OnlinePlayersResponse.OnlinePlayerR\007pl" +
+      "ayers\022\026\n\006status\030\002 \001(\005R\006status\022$\n\013next_cu" +
+      "rsor\030\003 \001(\tH\000R\nnextCursor\210\001\001\032\242\001\n\014OnlinePl" +
+      "ayer\022\022\n\004uuid\030\001 \001(\tR\004uuid\022\032\n\010username\030\002 \001" +
+      "(\tR\010username\022\033\n\tjoined_at\030\003 \001(\tR\010joinedA" +
+      "t\022/\n\021total_playtime_ms\030\004 \001(\003H\000R\017totalPla" +
+      "ytimeMs\210\001\001B\024\n\022_total_playtime_msB\016\n\014_nex" +
+      "t_cursor\"\356\001\n\026LinkedAccountsResponse\0229\n\017l" +
+      "inked_accounts\030\001 \003(\0132\020.modl.v1.AccountR\016" +
+      "linkedAccounts\022\026\n\006status\030\002 \001(\005R\006status\022$" +
+      "\n\013total_count\030\003 \001(\005H\000R\ntotalCount\210\001\001\022\022\n\004" +
+      "page\030\004 \001(\005R\004page\022\031\n\010has_more\030\005 \001(\010R\007hasM" +
+      "ore\022\034\n\ttruncated\030\006 \001(\010R\ttruncatedB\016\n\014_to" +
+      "tal_count*f\n\tVpnStatus\022\032\n\026VPN_STATUS_UNS" +
+      "PECIFIED\020\000\022\022\n\016VPN_STATUS_YES\020\001\022\021\n\rVPN_ST" +
+      "ATUS_NO\020\002\022\026\n\022VPN_STATUS_UNKNOWN\020\003*k\n\016Pla" +
+      "yerNoteKind\022 \n\034PLAYER_NOTE_KIND_UNSPECIF" +
+      "IED\020\000\022\031\n\025PLAYER_NOTE_KIND_NOTE\020\001\022\034\n\030PLAY" +
+      "ER_NOTE_KIND_WARNING\020\002Ba\n\025gg.modl.proto." +
+      "modl.v1B\013PlayerProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002" +
+      "\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V" +
+      "1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -488,7 +490,7 @@ public final class PlayerProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_PlayerLoginCheckResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PlayerLoginCheckResponse_descriptor,
-        new java.lang.String[] { "ActivePunishments", "PendingStatWipes", "VoiceExempt", });
+        new java.lang.String[] { "ActivePunishments", "PendingStatWipes", "VoiceExempt", "FirstSeenAt", });
     internal_static_modl_v1_PlayerJoinResponse_descriptor =
       getDescriptor().getMessageType(16);
     internal_static_modl_v1_PlayerJoinResponse_fieldAccessorTable = new

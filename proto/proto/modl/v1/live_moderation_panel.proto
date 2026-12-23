@@ -238,6 +238,27 @@ message LiveModerationSettingsEnvelope {
   ScreeningKind screening_kind = 7 [json_name = "screeningKind"];
   bool escalation_ready = 8 [json_name = "escalationReady"];
   LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];
+  LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];
+}
+
+message LiveBounds {
+  uint32 min = 1;
+  uint32 max = 2;
+}
+
+message LiveHeuristicBounds {
+  LiveBounds threshold = 1;
+  LiveBounds window_seconds = 2 [json_name = "windowSeconds"];
+}
+
+message LiveHeuristicLimits {
+  LiveHeuristicBounds message_rate = 1 [json_name = "messageRate"];
+  LiveHeuristicBounds repetition = 2;
+  LiveHeuristicBounds similarity = 3;
+  LiveHeuristicBounds caps = 4;
+  LiveHeuristicBounds links = 5;
+  LiveHeuristicBounds ip_addresses = 6 [json_name = "ipAddresses"];
+  LiveHeuristicBounds new_accounts = 7 [json_name = "newAccounts"];
 }
 
 message LiveOutcomeDefaults {

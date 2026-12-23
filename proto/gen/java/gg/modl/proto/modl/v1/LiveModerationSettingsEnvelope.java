@@ -305,6 +305,32 @@ private static final long serialVersionUID = 0L;
     return outcomeDefaults_ == null ? gg.modl.proto.modl.v1.LiveOutcomeDefaults.getDefaultInstance() : outcomeDefaults_;
   }
 
+  public static final int HEURISTIC_LIMITS_FIELD_NUMBER = 10;
+  private gg.modl.proto.modl.v1.LiveHeuristicLimits heuristicLimits_;
+  /**
+   * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+   * @return Whether the heuristicLimits field is set.
+   */
+  @java.lang.Override
+  public boolean hasHeuristicLimits() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+   * @return The heuristicLimits.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.LiveHeuristicLimits getHeuristicLimits() {
+    return heuristicLimits_ == null ? gg.modl.proto.modl.v1.LiveHeuristicLimits.getDefaultInstance() : heuristicLimits_;
+  }
+  /**
+   * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.LiveHeuristicLimitsOrBuilder getHeuristicLimitsOrBuilder() {
+    return heuristicLimits_ == null ? gg.modl.proto.modl.v1.LiveHeuristicLimits.getDefaultInstance() : heuristicLimits_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -345,6 +371,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000008) != 0)) {
       output.writeMessage(9, getOutcomeDefaults());
+    }
+    if (((bitField0_ & 0x00000010) != 0)) {
+      output.writeMessage(10, getHeuristicLimits());
     }
     getUnknownFields().writeTo(output);
   }
@@ -388,6 +417,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000008) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(9, getOutcomeDefaults());
+    }
+    if (((bitField0_ & 0x00000010) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(10, getHeuristicLimits());
     }
     return size;
   }
@@ -442,6 +475,11 @@ private static final long serialVersionUID = 0L;
       if (!getOutcomeDefaults()
           .equals(other.getOutcomeDefaults())) return false;
     }
+    if (hasHeuristicLimits() != other.hasHeuristicLimits()) return false;
+    if (hasHeuristicLimits()) {
+      if (!getHeuristicLimits()
+          .equals(other.getHeuristicLimits())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -481,6 +519,10 @@ private static final long serialVersionUID = 0L;
     if (hasOutcomeDefaults()) {
       hash = (37 * hash) + OUTCOME_DEFAULTS_FIELD_NUMBER;
       hash = (53 * hash) + getOutcomeDefaults().hashCode();
+    }
+    if (hasHeuristicLimits()) {
+      hash = (37 * hash) + HEURISTIC_LIMITS_FIELD_NUMBER;
+      hash = (53 * hash) + getHeuristicLimits().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -617,6 +659,7 @@ private static final long serialVersionUID = 0L;
         internalGetChoiceMadeAtFieldBuilder();
         internalGetAcknowledgementsFieldBuilder();
         internalGetOutcomeDefaultsFieldBuilder();
+        internalGetHeuristicLimitsFieldBuilder();
       }
     }
     @java.lang.Override
@@ -653,6 +696,11 @@ private static final long serialVersionUID = 0L;
       if (outcomeDefaultsBuilder_ != null) {
         outcomeDefaultsBuilder_.dispose();
         outcomeDefaultsBuilder_ = null;
+      }
+      heuristicLimits_ = null;
+      if (heuristicLimitsBuilder_ != null) {
+        heuristicLimitsBuilder_.dispose();
+        heuristicLimitsBuilder_ = null;
       }
       return this;
     }
@@ -737,6 +785,12 @@ private static final long serialVersionUID = 0L;
             : outcomeDefaultsBuilder_.build();
         to_bitField0_ |= 0x00000008;
       }
+      if (((from_bitField0_ & 0x00000200) != 0)) {
+        result.heuristicLimits_ = heuristicLimitsBuilder_ == null
+            ? heuristicLimits_
+            : heuristicLimitsBuilder_.build();
+        to_bitField0_ |= 0x00000010;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -805,6 +859,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasOutcomeDefaults()) {
         mergeOutcomeDefaults(other.getOutcomeDefaults());
+      }
+      if (other.hasHeuristicLimits()) {
+        mergeHeuristicLimits(other.getHeuristicLimits());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -891,6 +948,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000100;
               break;
             } // case 74
+            case 82: {
+              input.readMessage(
+                  internalGetHeuristicLimitsFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000200;
+              break;
+            } // case 82
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1844,6 +1908,125 @@ private static final long serialVersionUID = 0L;
         outcomeDefaults_ = null;
       }
       return outcomeDefaultsBuilder_;
+    }
+
+    private gg.modl.proto.modl.v1.LiveHeuristicLimits heuristicLimits_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.LiveHeuristicLimits, gg.modl.proto.modl.v1.LiveHeuristicLimits.Builder, gg.modl.proto.modl.v1.LiveHeuristicLimitsOrBuilder> heuristicLimitsBuilder_;
+    /**
+     * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+     * @return Whether the heuristicLimits field is set.
+     */
+    public boolean hasHeuristicLimits() {
+      return ((bitField0_ & 0x00000200) != 0);
+    }
+    /**
+     * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+     * @return The heuristicLimits.
+     */
+    public gg.modl.proto.modl.v1.LiveHeuristicLimits getHeuristicLimits() {
+      if (heuristicLimitsBuilder_ == null) {
+        return heuristicLimits_ == null ? gg.modl.proto.modl.v1.LiveHeuristicLimits.getDefaultInstance() : heuristicLimits_;
+      } else {
+        return heuristicLimitsBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+     */
+    public Builder setHeuristicLimits(gg.modl.proto.modl.v1.LiveHeuristicLimits value) {
+      if (heuristicLimitsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        heuristicLimits_ = value;
+      } else {
+        heuristicLimitsBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+     */
+    public Builder setHeuristicLimits(
+        gg.modl.proto.modl.v1.LiveHeuristicLimits.Builder builderForValue) {
+      if (heuristicLimitsBuilder_ == null) {
+        heuristicLimits_ = builderForValue.build();
+      } else {
+        heuristicLimitsBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+     */
+    public Builder mergeHeuristicLimits(gg.modl.proto.modl.v1.LiveHeuristicLimits value) {
+      if (heuristicLimitsBuilder_ == null) {
+        if (((bitField0_ & 0x00000200) != 0) &&
+          heuristicLimits_ != null &&
+          heuristicLimits_ != gg.modl.proto.modl.v1.LiveHeuristicLimits.getDefaultInstance()) {
+          getHeuristicLimitsBuilder().mergeFrom(value);
+        } else {
+          heuristicLimits_ = value;
+        }
+      } else {
+        heuristicLimitsBuilder_.mergeFrom(value);
+      }
+      if (heuristicLimits_ != null) {
+        bitField0_ |= 0x00000200;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+     */
+    public Builder clearHeuristicLimits() {
+      bitField0_ = (bitField0_ & ~0x00000200);
+      heuristicLimits_ = null;
+      if (heuristicLimitsBuilder_ != null) {
+        heuristicLimitsBuilder_.dispose();
+        heuristicLimitsBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+     */
+    public gg.modl.proto.modl.v1.LiveHeuristicLimits.Builder getHeuristicLimitsBuilder() {
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return internalGetHeuristicLimitsFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+     */
+    public gg.modl.proto.modl.v1.LiveHeuristicLimitsOrBuilder getHeuristicLimitsOrBuilder() {
+      if (heuristicLimitsBuilder_ != null) {
+        return heuristicLimitsBuilder_.getMessageOrBuilder();
+      } else {
+        return heuristicLimits_ == null ?
+            gg.modl.proto.modl.v1.LiveHeuristicLimits.getDefaultInstance() : heuristicLimits_;
+      }
+    }
+    /**
+     * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.LiveHeuristicLimits, gg.modl.proto.modl.v1.LiveHeuristicLimits.Builder, gg.modl.proto.modl.v1.LiveHeuristicLimitsOrBuilder> 
+        internalGetHeuristicLimitsFieldBuilder() {
+      if (heuristicLimitsBuilder_ == null) {
+        heuristicLimitsBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.LiveHeuristicLimits, gg.modl.proto.modl.v1.LiveHeuristicLimits.Builder, gg.modl.proto.modl.v1.LiveHeuristicLimitsOrBuilder>(
+                getHeuristicLimits(),
+                getParentForChildren(),
+                isClean());
+        heuristicLimits_ = null;
+      }
+      return heuristicLimitsBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.LiveModerationSettingsEnvelope)

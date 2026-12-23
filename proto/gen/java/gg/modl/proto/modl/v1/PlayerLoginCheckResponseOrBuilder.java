@@ -63,4 +63,15 @@ public interface PlayerLoginCheckResponseOrBuilder extends
    * @return The voiceExempt.
    */
   boolean getVoiceExempt();
+
+  /**
+   * <code>optional int64 first_seen_at = 4 [json_name = "firstSeenAt"];</code>
+   * @return Whether the firstSeenAt field is set.
+   */
+  boolean hasFirstSeenAt();
+  /**
+   * <code>optional int64 first_seen_at = 4 [json_name = "firstSeenAt"];</code>
+   * @return The firstSeenAt.
+   */
+  long getFirstSeenAt();
 }
