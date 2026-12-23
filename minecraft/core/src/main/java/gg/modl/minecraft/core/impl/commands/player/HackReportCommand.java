@@ -26,7 +26,7 @@ public class HackReportCommand {
     @Description("Report a player for cheating/hacking")
     @PlayerOnly
     public void hackReport(CommandActor actor, @Named("player") String targetName, @Optional @ConsumeRemaining @Nullable String details) {
-        AbstractPlayer target = platform.getAbstractPlayer(targetName, false);
+        AbstractPlayer target = platform.getAbstractPlayer(targetName);
         if (target == null) {
             ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
             return;

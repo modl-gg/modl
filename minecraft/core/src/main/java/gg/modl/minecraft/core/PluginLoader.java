@@ -272,7 +272,7 @@ public class PluginLoader {
         this.updateNotice = new UpdateNotice(logger);
 
         PlayerLookupService playerLookup = new PlayerLookupService(platform, httpClientHolder,
-                asyncCommandExecutor::executeOrReject, queryMojang);
+                asyncCommandExecutor::executeOrReject, name -> MojangProfiles.client().getSync(name), queryMojang);
         this.playerLookupService = playerLookup;
         PlayerTargets playerTargets = new PlayerTargets(playerLookup, platform, this.localeManager);
 
@@ -425,7 +425,7 @@ public class PluginLoader {
         this.chatService = new ChatService(platform, cache, this.localeManager, chatMessageCache,
                 staffChatService, configManager.getStaffChatConfig(), chatManagementService,
                 moderation, chatCommandLogService, networkChatInterceptService, this.punishmentMessageService,
-                staffActionGate);
+                staffActionGate, chatInputManager);
 
         registerIfEnabled(configuredCommandAliases, new StaffChatCommand(platform, cache, this.localeManager, staffChatService, configManager.getStaffChatConfig()));
         registerIfEnabled(configuredCommandAliases, new LocalChatCommand(platform, chatService, this.localeManager, staffChatService));

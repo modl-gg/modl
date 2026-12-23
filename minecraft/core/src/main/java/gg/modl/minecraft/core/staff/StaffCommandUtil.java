@@ -31,7 +31,7 @@ public final class StaffCommandUtil {
 
     public static StaffDisplay resolvePlayerDisplay(UUID uuid, Platform platform, Cache cache,
                                                     ChatText staffFallback, boolean useUsername) {
-        AbstractPlayer player = platform.getPlayer(uuid);
+        AbstractPlayer player = platform.getAbstractPlayer(uuid);
         ChatText inGameName = player != null ? ChatText.value(playerName(player, useUsername)) : staffFallback;
         String panelName = cache != null ? cache.getStaffDisplayName(uuid) : null;
         return new StaffDisplay(inGameName, panelName != null ? ChatText.value(panelName) : inGameName);

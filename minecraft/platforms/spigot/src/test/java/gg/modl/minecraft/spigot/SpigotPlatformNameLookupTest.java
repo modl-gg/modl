@@ -41,7 +41,7 @@ class SpigotPlatformNameLookupTest {
             bukkit.when(() -> Bukkit.getPlayer("Ste")).thenReturn(steve);
             bukkit.when(() -> Bukkit.getPlayerExact("Ste")).thenReturn(null);
 
-            assertNull(platform.getAbstractPlayer("Ste", false));
+            assertNull(platform.getAbstractPlayer("Ste"));
         }
     }
 
@@ -51,7 +51,7 @@ class SpigotPlatformNameLookupTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayerExact("steve")).thenReturn(steve);
 
-            AbstractPlayer found = platform.getAbstractPlayer("steve", false);
+            AbstractPlayer found = platform.getAbstractPlayer("steve");
 
             assertNotNull(found);
             assertEquals(steveId, found.getUuid());

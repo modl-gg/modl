@@ -148,7 +148,7 @@ public class ReplayCommand {
             return actor.uniqueId();
         }
 
-        AbstractPlayer target = platform.getAbstractPlayer(targetName, false);
+        AbstractPlayer target = platform.getAbstractPlayer(targetName);
         if (target == null) {
             ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
             return null;
@@ -157,7 +157,7 @@ public class ReplayCommand {
     }
 
     private String resolveTargetName(UUID uuid, @Nullable String fallback) {
-        AbstractPlayer player = platform.getAbstractPlayer(uuid, false);
+        AbstractPlayer player = platform.getAbstractPlayer(uuid);
         if (player != null) return player.getUsername();
         return fallback != null && !fallback.isEmpty() ? fallback : uuid.toString();
     }

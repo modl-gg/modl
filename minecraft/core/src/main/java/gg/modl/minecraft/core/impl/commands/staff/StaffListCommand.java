@@ -52,7 +52,7 @@ public class StaffListCommand {
         }
 
         UUID viewerUuid = actor.uniqueId();
-        AbstractPlayer viewer = platform.getAbstractPlayer(viewerUuid, false);
+        AbstractPlayer viewer = platform.getAbstractPlayer(viewerUuid);
         String viewerName = viewer != null ? viewer.getName() : viewerUuid.toString();
         boolean isAdmin = PermissionUtil.hasAnyPermission(actor, cache,
                 Permissions.SETTINGS_VIEW, Permissions.SETTINGS_MODIFY);
@@ -104,7 +104,7 @@ public class StaffListCommand {
         for (UUID uuid : cache.getRegistry().getOnlinePlayers()) {
             if (!PermissionUtil.isStaff(uuid, cache)) continue;
 
-            AbstractPlayer player = platform.getPlayer(uuid);
+            AbstractPlayer player = platform.getAbstractPlayer(uuid);
             String inGameName = player != null ? player.getName() : uuid.toString();
             String displayName = cache.getStaffDisplayName(uuid);
             String role = cache.getStaffRole(uuid);

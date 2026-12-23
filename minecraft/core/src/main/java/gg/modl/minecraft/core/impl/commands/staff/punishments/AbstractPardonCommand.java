@@ -121,7 +121,7 @@ public abstract class AbstractPardonCommand {
 
     private void invalidatePlayerCache(String playerName, PardonScope scope) {
         try {
-            AbstractPlayer player = platform.getAbstractPlayer(playerName, false);
+            AbstractPlayer player = platform.getAbstractPlayer(playerName);
             if (player == null) return;
 
             CachedProfile profile = cache.getPlayerProfile(player.getUuid());

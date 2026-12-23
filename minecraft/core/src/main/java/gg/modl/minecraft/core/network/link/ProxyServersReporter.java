@@ -23,7 +23,7 @@ final class ProxyServersReporter {
     static final int RESEND_AFTER_CHECKS = 30;
     static final int MAX_SERVERS = 256;
     static final int MAX_ADDRESS_LENGTH = 128;
-    private static final Pattern SERVER_KEY_NAME = Pattern.compile("[A-Za-z0-9_.-]{1,64}");
+    static final Pattern SERVER_KEY_NAME = Pattern.compile("[A-Za-z0-9_.-]{1,64}");
 
     private final Supplier<List<ProxyBackend>> backends;
     private final Predicate<RealtimeEnvelope> sender;

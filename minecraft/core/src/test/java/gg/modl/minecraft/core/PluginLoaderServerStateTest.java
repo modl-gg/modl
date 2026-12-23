@@ -83,6 +83,7 @@ class PluginLoaderServerStateTest {
                 .punishmentMessageService(loader.getPunishmentMessageService())
                 .staffPermissionService(loader.getStaffPermissionService())
                 .staffAudiences(loader.getStaffAudiences())
+                .chatInputManager(loader.getPluginServices().getChatInputManager())
                 .build());
     }
 

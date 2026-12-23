@@ -151,7 +151,7 @@ public class ModlPanelCommand {
     }
 
     private String playerName(CommandActor actor) {
-        AbstractPlayer player = platform.getPlayer(actor.uniqueId());
+        AbstractPlayer player = platform.getAbstractPlayer(actor.uniqueId());
         return player != null ? player.getUsername() : actor.name();
     }
 

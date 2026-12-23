@@ -1,6 +1,5 @@
 package gg.modl.minecraft.features.statwipe;
 
-import gg.modl.minecraft.api.PlayerNames;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.StatWipeAcknowledgeRequest;
 import gg.modl.minecraft.core.network.MemberStatWipes;
@@ -13,11 +12,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
-import java.util.regex.Pattern;
 
 public final class MemberStatWipeHandler implements MemberStatWipes {
     static final int RECENTLY_ACKNOWLEDGED = 1024;
-    private static final Pattern PUNISHMENT_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
     private final StatWipeHandler commands;
     private final FeatureScheduler scheduler;
@@ -38,11 +35,7 @@ public final class MemberStatWipeHandler implements MemberStatWipes {
 
     @Override
     public boolean execute(String username, UUID uuid, String punishmentId) {
-        if (!PlayerNames.isValid(username)
-                || punishmentId == null || !PUNISHMENT_ID.matcher(punishmentId).matches()) {
-            logger.warning("[stat-wipe] Skipped a stat wipe with an invalid player name or punishment id from the modl network");
-            return false;
-        }
+        if (!commands.accepts(username, punishmentId)) return false;
         if (!inFlight.add(punishmentId)) return false;
         if (acknowledged.contains(punishmentId)) {
             logger.debug("[stat-wipe] The stat wipe for " + username + " (punishment: " + punishmentId

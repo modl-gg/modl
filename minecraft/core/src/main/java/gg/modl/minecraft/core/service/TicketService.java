@@ -74,7 +74,7 @@ public class TicketService {
     }
 
     public void submitPlayerFormTicket(CommandActor actor, String ticketType, TicketKind kind, @Nullable String titlePrefix) {
-        AbstractPlayer player = platform.getAbstractPlayer(actor.uniqueId(), false);
+        AbstractPlayer player = platform.getAbstractPlayer(actor.uniqueId());
         if (player == null) {
             ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
             return;

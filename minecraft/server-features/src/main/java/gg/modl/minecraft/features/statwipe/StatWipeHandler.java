@@ -1,10 +1,12 @@
 package gg.modl.minecraft.features.statwipe;
 
 import gg.modl.minecraft.api.PlayerNames;
+import gg.modl.minecraft.api.PunishmentIds;
 import gg.modl.minecraft.features.FeaturePlayerProvider;
 import gg.modl.minecraft.features.config.ServerFeaturesConfig;
 import gg.modl.minecraft.core.util.PluginLogger;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -26,15 +28,20 @@ public class StatWipeHandler {
         return Collections.unmodifiableList(new ArrayList<>(config.getStatWipeCommands()));
     }
 
-    public boolean execute(String username, UUID uuid, String punishmentId) {
+    public boolean accepts(String username, @Nullable String punishmentId) {
         if (!PlayerNames.isValid(username)) {
             logger.warning("Refused a stat wipe: the player name is not safe to put in a console command");
             return false;
         }
-        if (punishmentId == null || punishmentId.isEmpty()) {
-            logger.warning("Refused a stat wipe without a punishment id");
+        if (!PunishmentIds.isWellFormed(punishmentId)) {
+            logger.warning("Refused a stat wipe with an invalid punishment id");
             return false;
         }
+        return true;
+    }
+
+    public boolean execute(String username, UUID uuid, String punishmentId) {
+        if (!accepts(username, punishmentId)) return false;
         List<String> commands = config.getStatWipeCommands();
 
         if (commands.isEmpty()) {

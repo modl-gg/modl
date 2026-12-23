@@ -136,7 +136,7 @@ class NotificationService {
     }
 
     private boolean deliverNotificationToPlayerAndCheck(UUID playerUuid, SyncResponse.PlayerNotification notification) {
-        AbstractPlayer player = platform.getPlayer(playerUuid);
+        AbstractPlayer player = platform.getAbstractPlayer(playerUuid);
         if (player == null || !player.isOnline()) {
             if (debugMode) logger.info("Player " + playerUuid + " is offline, notification " + notification.getId() + " deferred");
             return false;
@@ -228,7 +228,7 @@ class NotificationService {
             if (pending.isExpired()) {
                 expiredIds.add(pending.getId());
             } else {
-                AbstractPlayer player = platform.getPlayer(playerUuid);
+                AbstractPlayer player = platform.getAbstractPlayer(playerUuid);
                 if (player == null || !player.isOnline()) {
                     if (debugMode) logger.info("Player " + playerUuid + " disconnected during notification delivery");
                     finalizePendingNotificationDelivery(playerUuid, deliveredIds, expiredIds);

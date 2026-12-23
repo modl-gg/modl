@@ -23,15 +23,12 @@ import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Futures;
-import gg.modl.minecraft.core.integration.mojang.MojangProfiles;
-import gg.modl.minecraft.core.integration.mojang.WebPlayer;
 import lombok.Setter;
 import net.kyori.adventure.text.Component;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -190,40 +187,20 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public @Nullable AbstractPlayer getAbstractPlayer(UUID uuid, boolean queryMojang) {
+    public @Nullable AbstractPlayer getAbstractPlayer(UUID uuid) {
         Player player = getOnlinePlayer(uuid);
-        if (player != null) return toOnlineAbstractPlayer(player);
-        return resolveOfflineAbstractPlayer(queryMojang, () -> MojangProfiles.client().getSync(uuid));
+        return player != null ? toOnlineAbstractPlayer(player) : null;
     }
 
     @Override
-    public @Nullable AbstractPlayer getAbstractPlayer(String username, boolean queryMojang) {
+    public @Nullable AbstractPlayer getAbstractPlayer(String username) {
         Player player = getOnlinePlayer(username);
-        if (player != null) return toOnlineAbstractPlayer(player);
-        return resolveOfflineAbstractPlayer(queryMojang, () -> MojangProfiles.client().getSync(username));
+        return player != null ? toOnlineAbstractPlayer(player) : null;
     }
 
     private AbstractPlayer toOnlineAbstractPlayer(Player player) {
         return new AbstractPlayer(player.getUniqueId(), player.getUsername(),
                 player.getRemoteAddress().getAddress().getHostAddress(), true);
-    }
-
-    private @Nullable AbstractPlayer resolveOfflineAbstractPlayer(boolean queryMojang,
-                                                                  Supplier<@Nullable WebPlayer> lookup) {
-        if (!queryMojang) return null;
-
-        @Nullable WebPlayer webPlayer;
-        try {
-            webPlayer = lookup.get();
-        } catch (Exception ignored) {
-            return null;
-        }
-
-        if (webPlayer == null) return null;
-        UUID uuid = webPlayer.getUuid();
-        String name = webPlayer.getName();
-        if (uuid == null || name == null) return null;
-        return new AbstractPlayer(uuid, name, false);
     }
 
     @Override
@@ -256,19 +233,6 @@ public class VelocityPlatform implements Platform {
                 .map(player -> new ConnectedPlayer(player.getUniqueId(), player.getUsername(),
                         player.getRemoteAddress().getAddress().getHostAddress(), PlayerConnection.of(player)))
                 .collect(Collectors.toList());
-    }
-
-    @Override
-    public @Nullable AbstractPlayer getPlayer(UUID uuid) {
-        Player player = server.getPlayer(uuid).orElse(null);
-        if (player == null) return null;
-
-        return new AbstractPlayer(
-                player.getUniqueId(),
-                player.getUsername(),
-                player.getRemoteAddress().getAddress().getHostAddress(),
-                true
-        );
     }
 
     @Override

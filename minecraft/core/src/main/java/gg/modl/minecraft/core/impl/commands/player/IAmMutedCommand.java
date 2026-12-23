@@ -40,7 +40,7 @@ public class IAmMutedCommand {
             return;
         }
         if (!checkAndNotifyCooldown(actor, senderProfile)) return;
-        AbstractPlayer targetPlayer = platform.getAbstractPlayer(target.value(), false);
+        AbstractPlayer targetPlayer = platform.getAbstractPlayer(target.value());
         if (targetPlayer == null || !targetPlayer.isOnline()) {
             ChatTextActor.reply(actor, localeManager.text("messages.player_not_online"));
             return;
@@ -50,7 +50,7 @@ public class IAmMutedCommand {
             return;
         }
 
-        AbstractPlayer senderPlayer = platform.getAbstractPlayer(senderUuid, false);
+        AbstractPlayer senderPlayer = platform.getAbstractPlayer(senderUuid);
         if (senderPlayer == null) {
             ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
             return;

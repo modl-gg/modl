@@ -274,7 +274,8 @@ class ChatServiceTest {
                 staffChatConfig, new ChatManagementService(registry), moderation, chatLogs,
                 interceptors, new PunishmentMessageService(locale,
                         PanelUrl.of("https://panel.example.com")),
-                new StaffActionGate(() -> CoreState.RUNNING, cache, locale, twoFactor, new CommandOriginPolicy(CommandSourceSettings.NONE)));
+                new StaffActionGate(() -> CoreState.RUNNING, cache, locale, twoFactor, new CommandOriginPolicy(CommandSourceSettings.NONE)),
+                chatInput);
     }
 
     private ChatService.Result handle(String message, boolean cancelled) {

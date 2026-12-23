@@ -7,6 +7,7 @@ import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.PlayerNameRequest;
 import gg.modl.minecraft.api.http.response.PlayerNameResponse;
 import gg.modl.minecraft.core.TestHttpClients;
+import gg.modl.minecraft.core.integration.mojang.WebPlayer;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -34,7 +36,7 @@ class PlayerLookupServiceTest {
     void anInvalidNameIsNotFoundWithoutAnyRequest() {
         List<String> lookedUp = new ArrayList<>();
         PlayerLookupService lookup = new PlayerLookupService(new FakePlatform(),
-                TestHttpClients.connected(recording(lookedUp)), INLINE, false);
+                TestHttpClients.connected(recording(lookedUp)), INLINE, PlayerLookupServiceTest::noMojangLookup, false);
 
         assertEquals(Optional.empty(), lookup.lookupAccount("Steve&queryMojang=false").join());
         assertEquals(Optional.empty(), lookup.lookupPlayer("X#").join());
@@ -47,7 +49,7 @@ class PlayerLookupServiceTest {
     void aValidNameIsLookedUp() {
         List<String> lookedUp = new ArrayList<>();
         PlayerLookupService lookup = new PlayerLookupService(new FakePlatform(),
-                TestHttpClients.connected(recording(lookedUp)), INLINE, false);
+                TestHttpClients.connected(recording(lookedUp)), INLINE, PlayerLookupServiceTest::noMojangLookup, false);
 
         assertEquals(Optional.empty(), lookup.lookupAccount("Steve").join());
         assertEquals(Optional.empty(), lookup.lookupPlayer(".BedrockSteve").join());
@@ -60,7 +62,7 @@ class PlayerLookupServiceTest {
         List<String> lookedUp = new ArrayList<>();
         AbstractPlayer steve = new AbstractPlayer(UUID.randomUUID(), "Steve", true);
         PlayerLookupService lookup = new PlayerLookupService(new FakePlatform().register(steve),
-                TestHttpClients.connected(recording(lookedUp)), INLINE, true);
+                TestHttpClients.connected(recording(lookedUp)), INLINE, PlayerLookupServiceTest::noMojangLookup, true);
 
         CompletableFuture<Optional<AbstractPlayer>> found = lookup.lookupPlayer("Steve");
 
@@ -74,7 +76,7 @@ class PlayerLookupServiceTest {
         UUID uuid = UUID.randomUUID();
         Account account = new Account(null, uuid, Collections.emptyList(), null, null, null, null, null);
         PlayerLookupService lookup = new PlayerLookupService(new FakePlatform(),
-                TestHttpClients.connected(answering(new PlayerNameResponse(null, account, 200))), INLINE, false);
+                TestHttpClients.connected(answering(new PlayerNameResponse(null, account, 200))), INLINE, PlayerLookupServiceTest::noMojangLookup, false);
 
         AbstractPlayer player = lookup.lookupPlayer("Steve").join().orElse(null);
 
@@ -86,7 +88,7 @@ class PlayerLookupServiceTest {
     @Test
     void aLookupTheBackendHasNotAnsweredLeavesTheCallerFree() {
         PlayerLookupService lookup = new PlayerLookupService(new FakePlatform(),
-                TestHttpClients.connected(answering(new CompletableFuture<>())), INLINE, true);
+                TestHttpClients.connected(answering(new CompletableFuture<>())), INLINE, PlayerLookupServiceTest::noMojangLookup, true);
 
         assertFalse(lookup.lookupPlayer("Steve").isDone());
         assertFalse(lookup.lookupAccount("Steve").isDone());
@@ -96,7 +98,7 @@ class PlayerLookupServiceTest {
     void aFailedBackendLookupFailsTheLookup() {
         PanelUnavailableException unavailable = new PanelUnavailableException("/v3", 503, "unavailable");
         PlayerLookupService lookup = new PlayerLookupService(new FakePlatform(),
-                TestHttpClients.connected(failing(unavailable)), INLINE, false);
+                TestHttpClients.connected(failing(unavailable)), INLINE, PlayerLookupServiceTest::noMojangLookup, false);
 
         CompletionException account = assertThrows(CompletionException.class, () -> lookup.lookupAccount("Steve").join());
         CompletionException player = assertThrows(CompletionException.class, () -> lookup.lookupPlayer("Steve").join());
@@ -116,45 +118,66 @@ class PlayerLookupServiceTest {
             }
         };
 
-        new PlayerLookupService(new FakePlatform(), TestHttpClients.connected(client), INLINE, false).lookupAccount("Steve").join();
-        new PlayerLookupService(new FakePlatform(), TestHttpClients.connected(client), INLINE, false).lookupPlayer("Steve").join();
-        new PlayerLookupService(new FakePlatform(), TestHttpClients.connected(client), INLINE, true).lookupAccount("Steve").join();
-        new PlayerLookupService(new FakePlatform(), TestHttpClients.connected(client), INLINE, true).lookupPlayer("Steve").join();
+        new PlayerLookupService(new FakePlatform(), TestHttpClients.connected(client), INLINE, PlayerLookupServiceTest::noMojangLookup, false).lookupAccount("Steve").join();
+        new PlayerLookupService(new FakePlatform(), TestHttpClients.connected(client), INLINE, PlayerLookupServiceTest::noMojangLookup, false).lookupPlayer("Steve").join();
+        new PlayerLookupService(new FakePlatform(), TestHttpClients.connected(client), INLINE, PlayerLookupServiceTest::noMojangLookup, true).lookupAccount("Steve").join();
+        new PlayerLookupService(new FakePlatform(), TestHttpClients.connected(client), INLINE, PlayerLookupServiceTest::noMojangLookup, true).lookupPlayer("Steve").join();
 
         assertEquals(Arrays.asList(false, false, true, true), choices);
     }
 
     @Test
     void aNameTheBackendDoesNotKnowIsNotAskedAtMojangAgain() {
-        MojangRecordingPlatform platform = new MojangRecordingPlatform();
-        PlayerLookupService lookup = new PlayerLookupService(platform,
-                TestHttpClients.connected(failing(new ApiClientException(404, "Player not found", "NOT_FOUND"))), INLINE, true);
+        MojangNames mojang = new MojangNames(WebPlayer.invalid());
+        PlayerLookupService lookup = new PlayerLookupService(new FakePlatform(),
+                TestHttpClients.connected(failing(new ApiClientException(404, "Player not found", "NOT_FOUND"))), INLINE,
+                mojang, true);
 
         assertEquals(Optional.empty(), lookup.lookupPlayer("Steve").join());
 
-        assertEquals(Collections.emptyList(), platform.mojangLookups);
+        assertEquals(Collections.emptyList(), mojang.lookedUp);
     }
 
     @Test
     void anUnreachableBackendFallsBackToMojangOnlyWhenTheOwnerAllowsIt() {
         FakeModlHttpClient unreachable = failing(new PanelUnavailableException("/v3", 503, "unavailable"));
-        MojangRecordingPlatform allowed = new MojangRecordingPlatform();
-        MojangRecordingPlatform refused = new MojangRecordingPlatform();
+        MojangNames allowed = new MojangNames(WebPlayer.invalid());
+        MojangNames refused = new MojangNames(WebPlayer.invalid());
         List<Runnable> queued = new ArrayList<>();
 
-        CompletableFuture<Optional<AbstractPlayer>> fallback =
-                new PlayerLookupService(allowed, TestHttpClients.connected(unreachable), queued::add, true).lookupPlayer("Steve");
-        CompletableFuture<Optional<AbstractPlayer>> refusal =
-                new PlayerLookupService(refused, TestHttpClients.connected(unreachable), queued::add, false).lookupPlayer("Steve");
+        CompletableFuture<Optional<AbstractPlayer>> fallback = new PlayerLookupService(new FakePlatform(),
+                TestHttpClients.connected(unreachable), queued::add, allowed, true).lookupPlayer("Steve");
+        CompletableFuture<Optional<AbstractPlayer>> refusal = new PlayerLookupService(new FakePlatform(),
+                TestHttpClients.connected(unreachable), queued::add, refused, false).lookupPlayer("Steve");
 
-        assertEquals(Collections.emptyList(), allowed.mojangLookups);
+        assertEquals(Collections.emptyList(), allowed.lookedUp);
         assertEquals(1, queued.size());
         queued.get(0).run();
 
         assertEquals(Optional.empty(), fallback.join());
-        assertEquals(Collections.singletonList("Steve"), allowed.mojangLookups);
+        assertEquals(Collections.singletonList("Steve"), allowed.lookedUp);
         assertThrows(CompletionException.class, refusal::join);
-        assertEquals(Collections.emptyList(), refused.mojangLookups);
+        assertEquals(Collections.emptyList(), refused.lookedUp);
+    }
+
+    @Test
+    void aMojangProfileBecomesAnOfflinePlayerOnEveryPlatform() {
+        UUID uuid = UUID.randomUUID();
+        MojangNames mojang = new MojangNames(new WebPlayer("Steve", uuid, null, null, true));
+        PlayerLookupService lookup = new PlayerLookupService(new FakePlatform(),
+                TestHttpClients.connected(failing(new PanelUnavailableException("/v3", 503, "unavailable"))), INLINE,
+                mojang, true);
+
+        AbstractPlayer player = lookup.lookupPlayer("steve").join().orElse(null);
+
+        assertEquals(Collections.singletonList("steve"), mojang.lookedUp);
+        assertEquals(uuid, player == null ? null : player.getUuid());
+        assertEquals("Steve", player == null ? null : player.getUsername());
+        assertFalse(player == null || player.isOnline());
+    }
+
+    private static WebPlayer noMojangLookup(String name) {
+        throw new AssertionError("no Mojang lookup expected for " + name);
     }
 
     private static FakeModlHttpClient answering(PlayerNameResponse response) {
@@ -181,13 +204,18 @@ class PlayerLookupServiceTest {
         };
     }
 
-    private static final class MojangRecordingPlatform extends FakePlatform {
-        private final List<String> mojangLookups = new ArrayList<>();
+    private static final class MojangNames implements Function<String, WebPlayer> {
+        private final List<String> lookedUp = new ArrayList<>();
+        private final WebPlayer answer;
+
+        private MojangNames(WebPlayer answer) {
+            this.answer = answer;
+        }
 
         @Override
-        public AbstractPlayer getAbstractPlayer(String username, boolean queryMojang) {
-            if (queryMojang) mojangLookups.add(username);
-            return null;
+        public WebPlayer apply(String name) {
+            lookedUp.add(name);
+            return answer;
         }
     }
 

@@ -1,7 +1,6 @@
 package gg.modl.minecraft.core.service.sync;
 
 import gg.modl.minecraft.api.PlayerNames;
-import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
@@ -15,6 +14,7 @@ import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
+import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
 
 import static gg.modl.minecraft.core.util.Java8Collections.orTimeout;
 
@@ -58,6 +58,7 @@ public class SyncService {
     private final PanelUrl panelUrl;
     private final @Nullable String serverInstanceId;
     private final BackendReachability reachability;
+    private final ChatInputManager chatInput;
 
     private final PunishmentExecutor punishmentExecutor;
     private final NotificationService notificationService;
@@ -83,6 +84,7 @@ public class SyncService {
         this.panelUrl = context.getPanelUrl();
         this.serverInstanceId = context.getServerInstanceId();
         this.reachability = context.getReachability();
+        this.chatInput = context.getChatInputManager();
 
         this.punishmentExecutor = new PunishmentExecutor(platform, httpClientHolder, cache, logger,
                 context.getPunishmentMessageService(), debugMode);
@@ -184,7 +186,7 @@ public class SyncService {
             for (CachedProfile profile : cache.getRegistry().getAllProfiles()) {
                 profile.cleanupExpiredNotifications();
             }
-            PluginServices.chatInput().cleanupExpired();
+            chatInput.cleanupExpired();
         } catch (Exception e) {
             logger.warning("Sync maintenance pass failed: " + e.getMessage());
         }

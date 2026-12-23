@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.service.sync;
 
+import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.SyncRequest;
@@ -37,6 +39,7 @@ class SyncServiceBaselineFetchTest {
             .cache(new Cache(new CachedProfileRegistry()))
             .logger(new RecordingPluginLogger())
             .chatCommandLogService(new ChatCommandLogService())
+            .chatInputManager(new ChatInputManager(platform, new LocaleManager()))
             .build());
 
     @AfterEach

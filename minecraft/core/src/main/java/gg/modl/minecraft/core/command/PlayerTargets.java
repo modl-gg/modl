@@ -24,7 +24,7 @@ public final class PlayerTargets {
     private final LocaleManager localeManager;
 
     public void withOnlinePlayer(CommandActor actor, PlayerName name, Consumer<AbstractPlayer> action) {
-        AbstractPlayer player = platform.getAbstractPlayer(name.value(), false);
+        AbstractPlayer player = platform.getAbstractPlayer(name.value());
         if (player != null && player.isOnline()) action.accept(player);
         else ChatTextActor.reply(actor, localeManager.text(ApiFailures.PLAYER_NOT_ONLINE_KEY));
     }

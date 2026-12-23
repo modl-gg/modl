@@ -34,7 +34,7 @@ public class ClaimTicketCommand {
     @Description("Link an unlinked ticket to your account")
     @PlayerOnly @OwnAccountOnly
     public void claimTicket(CommandActor actor, String ticketId, String accessKey) {
-        AbstractPlayer player = platform.getAbstractPlayer(actor.uniqueId(), false);
+        AbstractPlayer player = platform.getAbstractPlayer(actor.uniqueId());
         if (player == null) {
             ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
             return;

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.api;
 
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,16 +46,20 @@ class PunishmentClassificationTest {
     }
 
     @Test
-    void aSimplePunishmentFollowsTheSameRuleAsAPunishment() {
-        for (String typeName : new String[] {"BAN", "MUTE", "KICK"}) {
-            SimplePunishment custom = simple(typeName, null, CUSTOM_ORDINAL);
-            assertFalse(custom.isBan(), typeName);
-            assertFalse(custom.isMute(), typeName);
-            assertFalse(custom.isKick(), typeName);
+    void aSimplePunishmentWithoutACategoryIsNeitherABanNorAMute() {
+        for (int ordinal : new int[] {PunishmentTypeClassifier.ORDINAL_BAN, PunishmentTypeClassifier.ORDINAL_MUTE, CUSTOM_ORDINAL}) {
+            SimplePunishment uncategorized = simple("Griefing", null, ordinal);
+            assertFalse(uncategorized.isBan(), String.valueOf(ordinal));
+            assertFalse(uncategorized.isMute(), String.valueOf(ordinal));
         }
-        assertTrue(simple("Griefing", null, PunishmentTypeClassifier.ORDINAL_BAN).isBan());
-        assertTrue(simple("Griefing", null, PunishmentTypeClassifier.ORDINAL_MUTE).isMute());
-        assertTrue(simple("Griefing", null, PunishmentTypeClassifier.ORDINAL_KICK).isKick());
+    }
+
+    @Test
+    void aSimplePunishmentIsAKickByItsOrdinal() {
+        for (String typeName : new String[] {"BAN", "MUTE", "KICK"}) {
+            assertFalse(simple(typeName, null, CUSTOM_ORDINAL).isKick(), typeName);
+        }
+        assertTrue(simple("Griefing", "OTHER", PunishmentTypeClassifier.ORDINAL_KICK).isKick());
     }
 
     @Test
@@ -64,7 +69,7 @@ class PunishmentClassificationTest {
         assertFalse(simple("Griefing", "OTHER", PunishmentTypeClassifier.ORDINAL_BAN).isBan());
     }
 
-    private static SimplePunishment simple(String type, String category, int ordinal) {
+    private static SimplePunishment simple(String type, @Nullable String category, int ordinal) {
         return new SimplePunishment(type, category, null, "", "P", null, null, null, true, ordinal, false);
     }
 

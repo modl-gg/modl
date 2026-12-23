@@ -88,7 +88,7 @@ public class StandingCommand {
     }
 
     private boolean displayStandingMenu(ModlHttpClient httpClient, UUID uuid, PlayerStandingResponse standing) {
-        AbstractPlayer abstractPlayer = platform.getAbstractPlayer(uuid, false);
+        AbstractPlayer abstractPlayer = platform.getAbstractPlayer(uuid);
         CirrusPlayerWrapper player = platform.getPlayerWrapper(uuid);
         if (abstractPlayer == null || player == null) {
             return false;
