@@ -1,5 +1,6 @@
 package gg.modl.backend.staff.service;
 
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffInsertOutcome;
@@ -7,8 +8,31 @@ import gg.modl.backend.staff.repository.StaffRepository;
 
 final class StaffUsernames {
     static final int ATTEMPTS = 5;
+    static final String INVALID_CODE = "STAFF_USERNAME_INVALID";
+    private static final String INVALID_MESSAGE = "A username cannot be blank or contain control or invisible characters";
 
     private StaffUsernames() {
+    }
+
+    static String normalized(String requested) {
+        String username = requested.strip();
+        if (!isAcceptable(username)) {
+            throw new ValidationException(INVALID_MESSAGE, INVALID_CODE);
+        }
+        return username;
+    }
+
+    static boolean isAcceptable(String username) {
+        return !username.isEmpty() && username.equals(username.strip())
+            && username.codePoints().allMatch(StaffUsernames::isPermitted);
+    }
+
+    private static boolean isPermitted(int codePoint) {
+        return switch (Character.getType(codePoint)) {
+            case Character.CONTROL, Character.FORMAT, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR,
+                 Character.PRIVATE_USE, Character.SURROGATE, Character.UNASSIGNED -> false;
+            default -> true;
+        };
     }
 
     static String fromEmail(String email) {

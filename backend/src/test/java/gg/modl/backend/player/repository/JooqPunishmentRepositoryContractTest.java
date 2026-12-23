@@ -898,6 +898,22 @@ class JooqPunishmentRepositoryContractTest {
     }
 
     @SqlContractTest
+    void issuerPagesPreferTheStaffIdAndMatchTheNameOnlyOnRowsWithoutOne(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentStore store = PunishmentStore.on(database);
+            String player = store.addPlayer("p1");
+            store.issue(player, issued(draft("OWN", BAN, null, null, null), NOW, "Bob", "staff-bob"), ResolvedCategory.BAN);
+            store.issue(player, issued(draft("OTHER", BAN, null, null, null), NOW, "bob", "staff-other"), ResolvedCategory.BAN);
+            store.issue(player, issued(draft("UNATTRIBUTED", BAN, null, null, null), NOW, "BOB", null), ResolvedCategory.BAN);
+
+            assertThat(store.punishments().pageIdsByIssuer(new IssuerMatch("Bob", "staff-bob"), null, null, null, 10))
+                .containsExactly("OWN", "UNATTRIBUTED");
+            assertThat(store.punishments().pageIdsByIssuer(new IssuerMatch("Bob", null), null, null, null, 10))
+                .containsExactly("OTHER", "OWN", "UNATTRIBUTED");
+        }
+    }
+
+    @SqlContractTest
     void issuerMatchesOnlyStaffRowsThatShareTheName(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentStore store = PunishmentStore.on(database);

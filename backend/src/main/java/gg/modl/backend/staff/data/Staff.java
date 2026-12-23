@@ -17,6 +17,15 @@ import org.jspecify.annotations.Nullable;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Staff {
     public static final String DEFAULT_DATE_FORMAT = "MMM D, YYYY";
+    public static final List<String> DATE_FORMATS = List.of(DEFAULT_DATE_FORMAT, "MM/DD/YYYY", "DD/MM/YYYY", "YYYY-MM-DD");
+
+    public static boolean isSupportedDateFormat(@Nullable String dateFormat) {
+        return dateFormat != null && DATE_FORMATS.contains(dateFormat);
+    }
+
+    public static String supportedDateFormatOrDefault(@Nullable String dateFormat) {
+        return dateFormat != null && DATE_FORMATS.contains(dateFormat) ? dateFormat : DEFAULT_DATE_FORMAT;
+    }
 
     private @Nullable String id;
 

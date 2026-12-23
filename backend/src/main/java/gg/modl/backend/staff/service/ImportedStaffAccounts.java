@@ -5,6 +5,7 @@ import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffInsertOutcome;
 import gg.modl.backend.staff.repository.StaffRepository;
 import java.time.Clock;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -30,8 +31,9 @@ public class ImportedStaffAccounts {
         Staff owner = SuperAdminStaffSynthesizer.synthesizeFor(server, ownerEmail, clock.instant());
         if (archived != null) {
             owner.setId(archived.getId());
-            if (archived.getUsername() != null && !archived.getUsername().isBlank()) {
-                owner.setUsername(archived.getUsername());
+            String archivedUsername = Objects.requireNonNullElse(archived.getUsername(), "").strip();
+            if (StaffUsernames.isAcceptable(archivedUsername)) {
+                owner.setUsername(archivedUsername);
             }
             owner.setLanguage(archived.getLanguage());
             owner.setDateFormat(archived.getDateFormat());
@@ -43,9 +45,8 @@ public class ImportedStaffAccounts {
     }
 
     public StaffInsertOutcome insertRestored(Staff staff) {
-        String base = staff.getUsername() == null || staff.getUsername().isBlank()
-            ? StaffUsernames.fromEmail(staff.getEmail())
-            : staff.getUsername();
+        String archived = Objects.requireNonNullElse(staff.getUsername(), "").strip();
+        String base = StaffUsernames.isAcceptable(archived) ? archived : StaffUsernames.fromEmail(staff.getEmail());
         return StaffUsernames.insertWithFreeUsername(staffRepository, staff, base, UsernameHolder.STAFF);
     }
 }

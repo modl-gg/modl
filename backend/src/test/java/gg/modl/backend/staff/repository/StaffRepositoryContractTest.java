@@ -192,9 +192,29 @@ class StaffRepositoryContractTest {
             assertThat(staff.existsByEmailExcluding("a@example.com", "A@Example.com")).isFalse();
             assertThat(staff.existsByEmailExcluding("a@example.com", "b@example.com")).isTrue();
             assertThat(staff.existsByUsername("alice")).isTrue();
-            assertThat(staff.existsByUsername("Alice")).isFalse();
-            assertThat(staff.existsByUsernameExcludingId("alice", "one")).isFalse();
+            assertThat(staff.existsByUsername("Alice")).isTrue();
+            assertThat(staff.existsByUsername("alicia")).isFalse();
+            assertThat(staff.existsByUsernameExcludingId("ALICE", "one")).isFalse();
             assertThat(staff.existsByUsernameExcludingId("alice", "two")).isTrue();
+        }
+    }
+
+    @SqlContractTest
+    void usernamesAreUniqueAndFoundRegardlessOfLetterCase(DialectTarget target) {
+        try (SqlTestDatabase database = start(target)) {
+            StaffRepository staff = StaffPorts.on(database).staff();
+            staff.insert(member("one", "a@example.com", "Bob"));
+            staff.insert(member("two", "b@example.com", "Zoë"));
+
+            assertThat(staff.insert(member("c@example.com", "bOB"))).isEqualTo(StaffInsertOutcome.USERNAME_TAKEN);
+            assertThat(staff.findByUsername("BOB")).get().extracting(Staff::getId).isEqualTo("one");
+            assertThat(staff.findByUsernames(List.of("bob", "ZOË", "zoë"))).extracting(Staff::getId).containsExactly("one", "two");
+            assertThat(staff.updateProfile("two", "Robert", null, null, NOW)).isTrue();
+            assertThat(staff.findByUsername("robert")).get().extracting(Staff::getUsername).isEqualTo("Robert");
+            assertThat(staff.existsByUsername("Zoë")).isFalse();
+            assertThatThrownBy(() -> database.unitOfWork().write(() -> staff.updateProfile("two", "BOB", null, null, NOW)))
+                .isInstanceOf(DuplicateRowException.class);
+            assertThat(staff.countAll()).isEqualTo(2);
         }
     }
 

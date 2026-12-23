@@ -104,6 +104,7 @@ class SqliteRestoreTest {
                     .set(STAFF.ID, "staff-1")
                     .set(STAFF.EMAIL, "staff@example.com")
                     .set(STAFF.USERNAME, "staff")
+                    .set(STAFF.USERNAME_LOWER, "staff")
                     .set(STAFF.TWO_FACTOR_SESSION_IP, "203.0.113.7")
                     .set(STAFF.TWO_FACTOR_SESSION_EXPIRES_AT, SqlTestDatabase.START.plusSeconds(86_400))
                     .set(STAFF.CREATED_AT, SqlTestDatabase.START)
