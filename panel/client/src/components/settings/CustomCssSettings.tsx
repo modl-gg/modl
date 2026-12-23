@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { usePublicCustomCss, useSavePublicCustomCss } from '@/hooks/data/public-theme';
 import { customCssFits } from '@/lib/custom-css';
 import { apiErrorCode, describeError } from '@/lib/http-error';
-import { OpenHomepageButton } from './OpenHomepageButton';
+import { OpenPublicSiteButton } from './OpenPublicPageButton';
 import { SettingsPageAction, useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { SettingsLoading } from './layout/SettingsSections';
 import { useVersionedSettingsDraft } from './save/use-settings-draft';
@@ -50,7 +50,7 @@ const CustomCssSettings = () => {
   return (
     <div className="space-y-2">
       <SettingsPageAction>
-        <OpenHomepageButton />
+        <OpenPublicSiteButton />
       </SettingsPageAction>
       <Textarea
         value={draft.value}

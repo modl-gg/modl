@@ -18,7 +18,7 @@ import type { VersionedSettings } from '@/hooks/data/settings';
 import { apiErrorCode, describeError } from '@/lib/http-error';
 import { editableFooterLinks, FooterLinkSettings, isFooterLinkValid, savedFooterLinks, type EditableFooterLink } from './FooterLinkSettings';
 import { editableHomepageCards, HomepageCardList, isHomepageCardValid, savedHomepageCards, type EditableHomepageCard } from './HomepageCardSettings';
-import { OpenHomepageButton } from './OpenHomepageButton';
+import { OpenHomepageButton } from './OpenPublicPageButton';
 import { SettingsPageAction, useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { SettingsDndProvider } from './save/SettingsDndProvider';

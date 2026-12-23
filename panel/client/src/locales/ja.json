@@ -1411,6 +1411,7 @@
         "dark": "ダーク"
       },
       "resetDefaults": "デフォルトに戻す",
+      "openKnowledgebase": "ナレッジベースを開く",
       "resetTitle": "テーマをリセットしますか？",
       "resetDescription": "すべてのテーマ設定がデフォルトに戻ります。"
     },

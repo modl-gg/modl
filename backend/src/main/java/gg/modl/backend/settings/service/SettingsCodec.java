@@ -1,6 +1,5 @@
 package gg.modl.backend.settings.service;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -41,8 +40,10 @@ public final class SettingsCodec<T> {
     }
 
     public static <T> SettingsCodec<T> withDefaults(Class<T> type, Supplier<T> defaults) {
-        return new SettingsCodec<>(DOCUMENT_MAPPER.getTypeFactory().constructType(type), defaults,
-            data -> data instanceof Map<?, ?> stored ? overDefaults(toDocument(defaults.get()), documentOf(stored)) : data);
+        JavaType documentType = DOCUMENT_MAPPER.getTypeFactory().constructType(type);
+        SettingsDocumentShape shape = SettingsDocumentShape.of(documentType, DOCUMENT_MAPPER.serializationConfig());
+        return new SettingsCodec<>(documentType, defaults,
+            data -> data instanceof Map<?, ?> stored ? shape.storedOverDefaults(toDocument(defaults.get()), stored) : data);
     }
 
     public static Map<String, Object> toDocument(Object value) {
@@ -75,25 +76,6 @@ public final class SettingsCodec<T> {
             announceUnreadable(exception);
             throw new UnreadableSettingsException(settingsName());
         }
-    }
-
-    private static Map<String, Object> overDefaults(Map<String, Object> defaults, Map<String, Object> stored) {
-        Map<String, Object> merged = new LinkedHashMap<>(defaults);
-        stored.forEach((key, value) -> merged.put(key, storedOverDefault(merged.get(key), value)));
-        return merged;
-    }
-
-    private static @Nullable Object storedOverDefault(@Nullable Object defaultValue, @Nullable Object storedValue) {
-        if (defaultValue instanceof Map<?, ?> defaultFields && storedValue instanceof Map<?, ?> storedFields) {
-            return overDefaults(documentOf(defaultFields), documentOf(storedFields));
-        }
-        return storedValue;
-    }
-
-    private static Map<String, Object> documentOf(Map<?, ?> fields) {
-        Map<String, Object> document = new LinkedHashMap<>();
-        fields.forEach((key, value) -> document.put(String.valueOf(key), value));
-        return document;
     }
 
     private static boolean isEmptyDocument(Object data) {

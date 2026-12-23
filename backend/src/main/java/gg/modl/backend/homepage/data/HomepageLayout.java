@@ -1,16 +1,15 @@
 package gg.modl.backend.homepage.data;
 
 import java.util.List;
-import java.util.Objects;
 
 public record HomepageLayout(boolean enabled, String tagline, String serverAddress, boolean showPlayerCount,
                              List<FooterLink> footerLinks, long cardsRevision) {
     public static final HomepageLayout DEFAULT = new HomepageLayout(true, "", "", false, List.of());
 
     public HomepageLayout {
-        tagline = Objects.requireNonNullElse(tagline, "");
-        serverAddress = Objects.requireNonNullElse(serverAddress, "");
-        footerLinks = footerLinks == null ? List.of() : footerLinks.stream().filter(Objects::nonNull).toList();
+        tagline = HomepageLayoutFields.text(tagline);
+        serverAddress = HomepageLayoutFields.text(serverAddress);
+        footerLinks = HomepageLayoutFields.footerLinks(footerLinks);
     }
 
     public HomepageLayout(boolean enabled, String tagline, String serverAddress, boolean showPlayerCount, List<FooterLink> footerLinks) {

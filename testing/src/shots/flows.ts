@@ -403,13 +403,18 @@ async function expectFitsPhone(page: Page, where: string): Promise<void> {
   expect(problem === "", `${where} does not fit a phone: ${typeof problem === "string" ? problem : "the layout check did not answer"}`);
 }
 
-async function addLongestFooterLink(context: FlowContext): Promise<void> {
+async function editHomepageSettings(context: FlowContext, edit: (data: Record<string, unknown>) => Record<string, unknown>): Promise<void> {
   const current = await context.api("/v1/panel/settings/homepage");
-  const data = JSON_OBJECT.parse(jsonField(current.json, "data"));
-  const kept = JSON_LIST.parse(data["footerLinks"]).slice(0, FOOTER_LINKS_KEPT);
-  const settings = { ...data, footerLinks: [...kept, { label: LONGEST_FOOTER_LABEL, url: "https://example.com/flow", kind: "HOMEPAGE_FOOTER_LINK_KIND_OTHER" }] };
+  const settings = edit(JSON_OBJECT.parse(jsonField(current.json, "data")));
   const saved = await context.api("/v1/panel/settings/homepage", "PUT", { expectedVersion: jsonField(jsonField(current.json, "_meta"), "version") ?? 0, settings });
   expect(saved.status === HttpStatus.ok, `the homepage settings answered ${String(saved.status)}: ${saved.text.slice(0, 200)}`);
+}
+
+async function addLongestFooterLink(context: FlowContext): Promise<void> {
+  await editHomepageSettings(context, (data) => {
+    const kept = JSON_LIST.parse(data["footerLinks"]).slice(0, FOOTER_LINKS_KEPT);
+    return { ...data, footerLinks: [...kept, { label: LONGEST_FOOTER_LABEL, url: "https://example.com/flow", kind: "HOMEPAGE_FOOTER_LINK_KIND_OTHER" }] };
+  });
 }
 
 const PUBLIC_PAGES_ON_A_PHONE: Flow = {
@@ -634,10 +639,7 @@ const ARTICLE_IMAGE: Flow = {
 };
 
 async function showHomepage(context: FlowContext): Promise<void> {
-  const current = await context.api("/v1/panel/settings/homepage");
-  const data = JSON_OBJECT.parse(jsonField(current.json, "data"));
-  const saved = await context.api("/v1/panel/settings/homepage", "PUT", { expectedVersion: jsonField(jsonField(current.json, "_meta"), "version") ?? 0, settings: { ...data, enabled: true } });
-  expect(saved.status === HttpStatus.ok, `the homepage settings answered ${String(saved.status)}: ${saved.text.slice(0, 200)}`);
+  await editHomepageSettings(context, (data) => ({ ...data, enabled: true }));
 }
 
 const HOMEPAGE_OFF: Flow = {
@@ -654,6 +656,8 @@ const HOMEPAGE_OFF: Flow = {
       await owner.getByRole("button", { name: context.t("settings.homepage.openHomepage"), exact: true }).waitFor({ state: "hidden" });
       const audit = await context.api("/v1/panel/logs?limit=20");
       expect(audit.text.includes("Changed the homepage: shown"), "turning the homepage off left no audit entry");
+      await context.open(owner, "/panel/settings/theme");
+      await visible(owner.getByRole("button", { name: context.t("settings.theme.openKnowledgebase"), exact: true }));
       const visitor = await context.page(false);
       await context.open(visitor, "/");
       await visitor.waitForURL((url) => url.pathname === "/panel/auth");

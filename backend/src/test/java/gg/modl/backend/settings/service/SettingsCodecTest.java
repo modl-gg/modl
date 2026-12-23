@@ -107,6 +107,26 @@ class SettingsCodecTest {
     }
 
     @Test
+    void aCodecWithDefaultsReplacesAStoredMapWholesale() {
+        SettingsCodec<Quotas> quotas = SettingsCodec.withDefaults(Quotas.class, () -> Quotas.DEFAULT);
+
+        Quotas decoded = quotas.decode(Map.of("perChannel", Map.of("voice", 3)));
+
+        assertEquals(Map.of("voice", 3), decoded.perChannel());
+        assertEquals(Quotas.DEFAULT.limits(), decoded.limits());
+    }
+
+    @Test
+    void aCodecWithDefaultsMergesANestedBeanField() {
+        SettingsCodec<Quotas> quotas = SettingsCodec.withDefaults(Quotas.class, () -> Quotas.DEFAULT);
+
+        Quotas decoded = quotas.decode(Map.of("window", Map.of("minutes", 5)));
+
+        assertEquals(5, decoded.window().getMinutes());
+        assertEquals(Quotas.DEFAULT.window().getCount(), decoded.window().getCount());
+    }
+
+    @Test
     void encodesValuesAsPlainDocuments() {
         StoredSettings settings = new StoredSettings();
         settings.setName("Network");
@@ -145,5 +165,38 @@ class SettingsCodecTest {
     }
 
     record Limits(int daily, int hourly) {
+    }
+
+    record Quotas(Map<String, Integer> perChannel, Limits limits, Window window) {
+        static final Quotas DEFAULT = new Quotas(Map.of("chat", 10, "voice", 5), new Limits(10, 60), new Window(15, 4));
+    }
+
+    static final class Window {
+        private int minutes;
+        private int count;
+
+        Window() {
+        }
+
+        Window(int minutes, int count) {
+            this.minutes = minutes;
+            this.count = count;
+        }
+
+        public int getMinutes() {
+            return minutes;
+        }
+
+        public void setMinutes(int minutes) {
+            this.minutes = minutes;
+        }
+
+        public int getCount() {
+            return count;
+        }
+
+        public void setCount(int count) {
+            this.count = count;
+        }
     }
 }

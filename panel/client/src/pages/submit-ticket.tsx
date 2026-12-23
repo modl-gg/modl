@@ -17,6 +17,7 @@ import { useCreatePublicTicket } from '@/hooks/data/tickets';
 import { useMediaUpload } from '@/hooks/use-media-upload';
 import { resolveTicketEmailPolicy } from '@/utils/ticket-email-policy';
 import { useEmailDelivery, usePublicSettings } from '@/hooks/use-public-settings';
+import { useHomePath } from '@/hooks/use-home-path';
 import { Notice } from '@/components/ui/notice';
 import { TicketFormBody, TicketSubjectInput } from '@/components/tickets/TicketFormBody';
 import { describeError } from '@/lib/http-error';
@@ -40,6 +41,12 @@ function selectableType(value: TicketCategory | undefined): SelectableTicketType
   return SELECTABLE_TYPES.find((type) => type === value);
 }
 
+function submittedTicketPath(publicUrl: string | undefined, ticketId: string | undefined): string | null {
+  if (publicUrl) return toInAppPath(publicUrl);
+  if (ticketId) return `/ticket/${encodeURIComponent(ticketId)}`;
+  return null;
+}
+
 const SubmitTicketPage = () => {
   const [, setLocation] = useLocation();
   const { type: urlType } = useParams<{ type?: string }>();
@@ -61,6 +68,7 @@ const SubmitTicketPage = () => {
   const { uploadMedia } = useMediaUpload();
   const emailDelivery = useEmailDelivery();
   const createTicketMutation = useCreatePublicTicket();
+  const homePath = useHomePath();
 
   const { data: publicSettings, isLoading: isLoadingSettings } = usePublicSettings();
 
@@ -102,7 +110,7 @@ const SubmitTicketPage = () => {
       variant: "default"
     });
 
-    setLocation(created.publicUrl ? toInAppPath(created.publicUrl) : '/');
+    setLocation(submittedTicketPath(created.publicUrl, created.ticketId) ?? homePath);
   };
 
   const submitForm = async () => {

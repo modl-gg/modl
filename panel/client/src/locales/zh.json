@@ -1411,6 +1411,7 @@
         "dark": "深色"
       },
       "resetDefaults": "恢复默认值",
+      "openKnowledgebase": "打开知识库",
       "resetTitle": "重置主题？",
       "resetDescription": "所有主题设置都将恢复为默认值。"
     },

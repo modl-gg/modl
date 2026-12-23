@@ -1412,6 +1412,7 @@
         "dark": "Sombre"
       },
       "resetDefaults": "Rétablir les valeurs par défaut",
+      "openKnowledgebase": "Ouvrir la base de connaissances",
       "resetTitle": "Réinitialiser le thème ?",
       "resetDescription": "Tous les réglages du thème reviennent à leur valeur par défaut."
     },

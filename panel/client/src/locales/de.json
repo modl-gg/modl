@@ -1411,6 +1411,7 @@
         "dark": "Dunkel"
       },
       "resetDefaults": "Auf Standard zurücksetzen",
+      "openKnowledgebase": "Wissensdatenbank öffnen",
       "resetTitle": "Design zurücksetzen?",
       "resetDescription": "Alle Design-Einstellungen werden auf ihre Standardwerte zurückgesetzt."
     },

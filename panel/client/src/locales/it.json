@@ -1412,6 +1412,7 @@
         "dark": "Scuro"
       },
       "resetDefaults": "Ripristina predefiniti",
+      "openKnowledgebase": "Apri la knowledge base",
       "resetTitle": "Ripristinare il tema?",
       "resetDescription": "Tutte le impostazioni del tema tornano al valore predefinito."
     },

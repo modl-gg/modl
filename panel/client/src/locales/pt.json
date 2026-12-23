@@ -1412,6 +1412,7 @@
         "dark": "Escuro"
       },
       "resetDefaults": "Restaurar padrões",
+      "openKnowledgebase": "Abrir a base de conhecimento",
       "resetTitle": "Restaurar o tema?",
       "resetDescription": "Todas as configurações do tema voltam ao padrão."
     },

@@ -24,7 +24,7 @@ import {
   type PublicTheme,
 } from '@/lib/public-theme';
 import { sameValue } from '@/lib/settings-save-model';
-import { OpenHomepageButton } from './OpenHomepageButton';
+import { OpenPublicSiteButton } from './OpenPublicPageButton';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { PublicThemePreview } from './PublicThemePreview';
@@ -278,7 +278,7 @@ const PublicThemeSettings = () => {
   return (
     <>
       <SettingsPageAction>
-        <OpenHomepageButton />
+        <OpenPublicSiteButton />
         <SettingsPageActionButton
           icon={RotateCcw}
           label={t('settings.theme.resetDefaults')}

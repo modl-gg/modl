@@ -1411,6 +1411,7 @@
         "dark": "Dark"
       },
       "resetDefaults": "Reset to defaults",
+      "openKnowledgebase": "Open knowledgebase",
       "resetTitle": "Reset the theme?",
       "resetDescription": "Every theme setting returns to its default."
     },
