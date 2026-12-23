@@ -15,6 +15,7 @@ import gg.modl.backend.ai.model.AiOutcome;
 import gg.modl.backend.ai.model.AiRequestShape;
 import gg.modl.backend.ai.model.AiRequestShape.OutputMode;
 import gg.modl.backend.ai.model.AiRequestShape.TokenField;
+import gg.modl.backend.ai.model.AiTokenUsage;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,6 +44,20 @@ class GeminiGenerateContentClientTest {
             assertThat(format.has("schema")).isTrue();
             assertThat(body.path("generationConfig").path("maxOutputTokens").intValue()).isEqualTo(4096);
             assertThat(body.path("generationConfig").has("responseSchema")).isFalse();
+        }
+    }
+
+    @Test
+    void theReportedUsageCountsThinkingAsOutput() throws Exception {
+        try (LocalAiServer server = LocalAiServer.start()) {
+            server.json("/v1/models/gem-1:generateContent", 200, "{\"candidates\":[{\"finishReason\":\"STOP\",\"content\":"
+                + "{\"parts\":[{\"text\":\"{}\"}]}}],\"usageMetadata\":{\"promptTokenCount\":70,\"candidatesTokenCount\":12,"
+                + "\"thoughtsTokenCount\":40}}");
+
+            AiOutcome outcome = client.complete(connection("gemini", server, KEY, "models/gem-1"), REQUEST,
+                new AiRequestShape(OutputMode.SCHEMA, TokenField.MAX_TOKENS, false), deadline());
+
+            assertThat(((AiOutcome.Completed) outcome).usage()).isEqualTo(new AiTokenUsage(70, 52));
         }
     }
 

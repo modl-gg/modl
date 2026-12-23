@@ -43,6 +43,7 @@ import gg.modl.backend.ai.provider.AiProviderCatalog;
 import gg.modl.backend.ai.usage.AiReporterLimiter;
 import gg.modl.backend.ai.usage.AiRuntimeState;
 import gg.modl.backend.ai.usage.AiUsageGuard;
+import gg.modl.backend.ai.usage.ReportAnalysisPriority;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.player.data.Player;
@@ -936,7 +937,7 @@ class AITicketAnalysisServiceTest {
     private AITicketAnalysisService service(TicketHarness harness, AiRuntimeState runtime) {
         Clock clock = harness.database().clock();
         AiUsageGuard guard = new AiUsageGuard(runtime, new AiReporterLimiter(), clock);
-        return new AITicketAnalysisService(connections, completer, guard, runtime, settingsService, new AiPunishmentEligibility(types),
+        return new AITicketAnalysisService(connections, completer, guard, runtime, new ReportAnalysisPriority(), settingsService, new AiPunishmentEligibility(types),
             new ReportEvidenceAssembler(), new ModerationPromptBuilder(), new AiAnalysisResponseParser(), writer(harness),
             harness.tickets(), punishments, lifecycle, modificationAuthorizer, decisions, new IssuerNameResolver(harness.staff()),
             changeAuthorizer, harness.database().unitOfWork(), clock);

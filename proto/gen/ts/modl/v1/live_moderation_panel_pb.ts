@@ -9,6 +9,8 @@ import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
 import type { LiveChatMode, LiveRuleAction, LiveRules, LiveVoiceMode, LiveVoiceScope } from "./live_moderation_pb";
 import { file_modl_v1_live_moderation } from "./live_moderation_pb";
+import type { ScreeningKind } from "./screening_pb";
+import { file_modl_v1_screening } from "./screening_pb";
 import type { ProcessingAcknowledgement, ProcessingAcknowledgementInput, ReportTranscriptionMode, SettingsMeta } from "./settings_pb";
 import { file_modl_v1_settings } from "./settings_pb";
 import type { VoiceContextPolicy } from "./voice_pb";
@@ -19,7 +21,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/live_moderation_panel.proto.
  */
 export const file_modl_v1_live_moderation_panel: GenFile = /*@__PURE__*/
-  fileDesc("CiNtb2RsL3YxL2xpdmVfbW9kZXJhdGlvbl9wYW5lbC5wcm90bxIHbW9kbC52MSJaChNMaXZlU2NyZWVuVGhyZXNob2xkEhsKCGNhdGVnb3J5GAEgASgJQgm6SAZyBBABGEASJgoFc2NvcmUYAiABKAFCF7pIFBISGQAAAAAAAPA/KQAAAAAAAAAAInMKEkxpdmVTY3JlZW5TZXR0aW5ncxI6Cgp0aHJlc2hvbGRzGAEgAygLMhwubW9kbC52MS5MaXZlU2NyZWVuVGhyZXNob2xkQgi6SAWSAQIQIBIhCg53aW5kb3dfc2Vjb25kcxgCIAEoDUIJukgGKgQYHigFItQBCg9MaXZlVXNhZ2VMaW1pdHMSIwoOY2FsbHNfcGVyX2hvdXIYASABKAVCC7pICBoGGKCNBigBEiIKDWNhbGxzX3Blcl9kYXkYAiABKAVCC7pICBoGGMCEPSgBEiUKDnRva2Vuc19wZXJfZGF5GAMgASgDQg26SAoiCBiAlOvcAygBEiMKEGNvbmN1cnJlbnRfY2FsbHMYBCABKAVCCbpIBhoEGAgoARIsChdwbGF5ZXJfY29vbGRvd25fc2Vjb25kcxgFIAEoBUILukgIGgYYgKMFKAAimgEKFkxpdmVFc2NhbGF0aW9uU2V0dGluZ3MSDwoHZW5hYmxlZBgBIAEoCBIoCgZsaW1pdHMYAiABKAsyGC5tb2RsLnYxLkxpdmVVc2FnZUxpbWl0cxIgCg1jb250ZXh0X2xpbmVzGAMgASgNQgm6SAYqBBhkKAESIwoPY29udGV4dF9zZWNvbmRzGAQgASgNQgq6SAcqBRjYBCgKIo4CCg9MaXZlT3V0Y29tZVJ1bGUSIQoOb3V0Y29tZV90YXJnZXQYASABKAlCCbpIBnIEEAEYQBIyCgRtb2RlGAIgASgOMhgubW9kbC52MS5MaXZlT3V0Y29tZU1vZGVCCrpIB4IBBBABIAASIwoLbWF4X21pbnV0ZXMYAyABKA1CCbpIBioEGDwoBUgAiAEBOm+6SGwaagogbGl2ZV9vdXRjb21lX3J1bGUuYWN0X2hhc19sZW5ndGgSHWFuIEFDVCBydWxlIG5lZWRzIG1heF9taW51dGVzGid0aGlzLm1vZGUgIT0gMiB8fCBoYXModGhpcy5tYXhfbWludXRlcylCDgoMX21heF9taW51dGVzIlIKDUxpdmVBbGVydFJ1bGUSMAoEa2luZBgBIAEoDjIWLm1vZGwudjEuTGl2ZUFsZXJ0S2luZEIKukgHggEEEAEgABIPCgdlbmFibGVkGAIgASgIIp8CChNMaXZlT3V0Y29tZVNldHRpbmdzEjEKBXJ1bGVzGAEgAygLMhgubW9kbC52MS5MaXZlT3V0Y29tZVJ1bGVCCLpIBZIBAhBkEjAKBmFsZXJ0cxgCIAMoCzIWLm1vZGwudjEuTGl2ZUFsZXJ0UnVsZUIIukgFkgECEAISKwoXYXV0b21vZF90aWNrZXRzX3Blcl9kYXkYAyABKA1CCrpIByoFGOgHKAESPwoZdGlja2V0X3dpdGhvdXRfZXNjYWxhdGlvbhgEIAEoAUIXukgUEhIZAAAAAAAA8D8pAAAAAAAAAABIAIgBARIXCg9hdXRvbW9kX3dlYmhvb2sYBSABKAhCHAoaX3RpY2tldF93aXRob3V0X2VzY2FsYXRpb24irAQKEExpdmVSYWlkU2V0dGluZ3MSKAoVZmxhZ2dlZF9zaGFyZV9wZXJjZW50GAEgASgNQgm6SAYqBBhkKAESKQoVZmxhZ2dlZF9mbG9vcl9wbGF5ZXJzGAIgASgNQgq6SAcqBRjoBygCEioKFmZsYWdnZWRfd2luZG93X3NlY29uZHMYAyABKA1CCrpIByoFGNgEKAoSKQoVcmVwZWF0X21pbl9jaGFyYWN0ZXJzGAQgASgNQgq6SAcqBRiAAigEEiEKDnJlcGVhdF9wbGF5ZXJzGAUgASgNQgm6SAYqBBhkKAISKQoVcmVwZWF0X3dpbmRvd19zZWNvbmRzGAYgASgNQgq6SAcqBRjYBCgFEjMKBmFjdGlvbhgHIAEoDjIXLm1vZGwudjEuTGl2ZVJhaWRBY3Rpb25CCrpIB4IBBBABIAASKgoRc2xvd19tb2RlX3NlY29uZHMYCCABKA1CCrpIByoFGKwCKAFIAIgBARIdChVuZXdfYWNjb3VudF9jaGF0X2hvbGQYCSABKAg6hwG6SIMBGoABCh9saXZlX3JhaWQuc2xvd19tb2RlX2hhc19zZWNvbmRzEix0aGUgc2xvdyBtb2RlIGFjdGlvbiBuZWVkcyBzbG93X21vZGVfc2Vjb25kcxovdGhpcy5hY3Rpb24gIT0gMiB8fCBoYXModGhpcy5zbG93X21vZGVfc2Vjb25kcylCFAoSX3Nsb3dfbW9kZV9zZWNvbmRzIogBChNMaXZlV2F0Y2hlZENyaXRlcmlhEhIKCnN0YWZmX2xpc3QYASABKAgSFwoPbGl2ZV90ZXh0X2ZsYWdzGAIgASgIEhgKEHJlcGVhdGVkX3JlcG9ydHMYAyABKAgSFAoMcmVjZW50X211dGVzGAQgASgIEhQKDG5ld19hY2NvdW50cxgFIAEoCCJ2ChFMaXZlVm9pY2VTZXR0aW5ncxIyCgVzY29wZRgBIAEoDjIXLm1vZGwudjEuTGl2ZVZvaWNlU2NvcGVCCrpIB4IBBBABIAASLQoHd2F0Y2hlZBgCIAEoCzIcLm1vZGwudjEuTGl2ZVdhdGNoZWRDcml0ZXJpYSL3AgoWTGl2ZU1vZGVyYXRpb25TZXR0aW5ncxIoCgljaGF0X21vZGUYASABKA4yFS5tb2RsLnYxLkxpdmVDaGF0TW9kZRIqCgp2b2ljZV9tb2RlGAIgASgOMhYubW9kbC52MS5MaXZlVm9pY2VNb2RlEiEKBXJ1bGVzGAMgASgLMhIubW9kbC52MS5MaXZlUnVsZXMSKwoGc2NyZWVuGAQgASgLMhsubW9kbC52MS5MaXZlU2NyZWVuU2V0dGluZ3MSMwoKZXNjYWxhdGlvbhgFIAEoCzIfLm1vZGwudjEuTGl2ZUVzY2FsYXRpb25TZXR0aW5ncxIuCghvdXRjb21lcxgGIAEoCzIcLm1vZGwudjEuTGl2ZU91dGNvbWVTZXR0aW5ncxInCgRyYWlkGAcgASgLMhkubW9kbC52MS5MaXZlUmFpZFNldHRpbmdzEikKBXZvaWNlGAggASgLMhoubW9kbC52MS5MaXZlVm9pY2VTZXR0aW5ncyK+AgoeTGl2ZU1vZGVyYXRpb25TZXR0aW5nc0VudmVsb3BlEi0KBGRhdGEYASABKAsyHy5tb2RsLnYxLkxpdmVNb2RlcmF0aW9uU2V0dGluZ3MSKgoEbWV0YRgCIAEoCzIVLm1vZGwudjEuU2V0dGluZ3NNZXRhUgVfbWV0YRI3Cg5jaG9pY2VfbWFkZV9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIAIgBARIWCg5ydWxlc19yZXZpc2lvbhgEIAEoCRIfChdjYWxpYnJhdGlvbl9maW5nZXJwcmludBgFIAEoCRI8ChBhY2tub3dsZWRnZW1lbnRzGAYgAygLMiIubW9kbC52MS5Qcm9jZXNzaW5nQWNrbm93bGVkZ2VtZW50QhEKD19jaG9pY2VfbWFkZV9hdCKVBQojVXBkYXRlTGl2ZU1vZGVyYXRpb25TZXR0aW5nc1JlcXVlc3QSIQoQZXhwZWN0ZWRfdmVyc2lvbhgBIAEoA0IHukgEIgIoABI5CgljaGF0X21vZGUYAiABKA4yFS5tb2RsLnYxLkxpdmVDaGF0TW9kZUIKukgHggEEEAEgAEgAiAEBEjsKCnZvaWNlX21vZGUYAyABKA4yFi5tb2RsLnYxLkxpdmVWb2ljZU1vZGVCCrpIB4IBBBABIABIAYgBARImCgVydWxlcxgEIAEoCzISLm1vZGwudjEuTGl2ZVJ1bGVzSAKIAQESMAoGc2NyZWVuGAUgASgLMhsubW9kbC52MS5MaXZlU2NyZWVuU2V0dGluZ3NIA4gBARI4Cgplc2NhbGF0aW9uGAYgASgLMh8ubW9kbC52MS5MaXZlRXNjYWxhdGlvblNldHRpbmdzSASIAQESMwoIb3V0Y29tZXMYByABKAsyHC5tb2RsLnYxLkxpdmVPdXRjb21lU2V0dGluZ3NIBYgBARIsCgRyYWlkGAggASgLMhkubW9kbC52MS5MaXZlUmFpZFNldHRpbmdzSAaIAQESLgoFdm9pY2UYCSABKAsyGi5tb2RsLnYxLkxpdmVWb2ljZVNldHRpbmdzSAeIAQESSwoQYWNrbm93bGVkZ2VtZW50cxgKIAMoCzInLm1vZGwudjEuUHJvY2Vzc2luZ0Fja25vd2xlZGdlbWVudElucHV0Qgi6SAWSAQIQCEIMCgpfY2hhdF9tb2RlQg0KC192b2ljZV9tb2RlQggKBl9ydWxlc0IJCgdfc2NyZWVuQg0KC19lc2NhbGF0aW9uQgsKCV9vdXRjb21lc0IHCgVfcmFpZEIICgZfdm9pY2UiYQoTTGl2ZVJ1bGVUZXN0UmVxdWVzdBIYCgR0ZXh0GAEgASgJQgq6SAdyBRABGIAEEiYKBXJ1bGVzGAIgASgLMhIubW9kbC52MS5MaXZlUnVsZXNIAIgBAUIICgZfcnVsZXMinwEKC0xpdmVSdWxlSGl0EiYKBGtpbmQYASABKA4yGC5tb2RsLnYxLkxpdmVSdWxlSGl0S2luZBIPCgdydWxlX2lkGAIgASgJEicKBmFjdGlvbhgDIAEoDjIXLm1vZGwudjEuTGl2ZVJ1bGVBY3Rpb24SGwoOb3V0Y29tZV90YXJnZXQYBCABKAlIAIgBAUIRCg9fb3V0Y29tZV90YXJnZXQidwoUTGl2ZVJ1bGVUZXN0UmVzcG9uc2USJwoGYWN0aW9uGAEgASgOMhcubW9kbC52MS5MaXZlUnVsZUFjdGlvbhIiCgRoaXRzGAIgAygLMhQubW9kbC52MS5MaXZlUnVsZUhpdBISCgpub3JtYWxpemVkGAMgASgJIpABChBMaXZlT3V0Y29tZVN0YXRzEhYKDm91dGNvbWVfdGFyZ2V0GAEgASgJEg8KB2RlY2lkZWQYAiABKAUSDgoGYWdyZWVkGAMgASgFEh0KFWFncmVlbWVudF9sb3dlcl9ib3VuZBgEIAEoARINCgVyZWFkeRgFIAEoCBIVCg1wZW5kaW5nX2ZsYWdzGAYgASgFImsKG0xpdmVNb2RlcmF0aW9uU3RhdHNSZXNwb25zZRIrCghvdXRjb21lcxgBIAMoCzIZLm1vZGwudjEuTGl2ZU91dGNvbWVTdGF0cxIfChdjYWxpYnJhdGlvbl9maW5nZXJwcmludBgCIAEoCSK6AQoOTGl2ZUxhbmVIZWFsdGgSHwoEbGFuZRgBIAEoDjIRLm1vZGwudjEuTGl2ZUxhbmUSKgoHYnJlYWtlchgCIAEoDjIZLm1vZGwudjEuTGl2ZUJyZWFrZXJTdGF0ZRI1CgxwYXVzZWRfdW50aWwYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSACIAQESEwoLY29uY3VycmVuY3kYBCABKAVCDwoNX3BhdXNlZF91bnRpbCKnAgocTGl2ZU1vZGVyYXRpb25IZWFsdGhSZXNwb25zZRIWCg5zY3JlZW5lZF9zaGFyZRgBIAEoARIZChF0cmFuc2NyaWJlZF9zaGFyZRgCIAEoARIfChdkcm9wcGVkX2xpbmVzX2xhc3RfaG91chgDIAEoAxIiChpkcm9wcGVkX3NlZ21lbnRzX2xhc3RfaG91chgEIAEoAxIoCgZsYWRkZXIYBSABKA4yGC5tb2RsLnYxLkxpdmVMYWRkZXJTdGF0ZRImCgVsYW5lcxgGIAMoCzIXLm1vZGwudjEuTGl2ZUxhbmVIZWFsdGgSHQoVYXV0b21vZF90aWNrZXRzX3RvZGF5GAcgASgFEh4KFmNoYXRfbG9nZ2luZ19hdmFpbGFibGUYCCABKAgijwIKIExpdmVNb2RlcmF0aW9uUHJvamVjdGlvblJlc3BvbnNlEhsKE2VzY2FsYXRpb25zX3Blcl9kYXkYASABKAMSHwoXc2NyZWVuaW5nX2xpbmVzX3Blcl9kYXkYAiABKAMSIAoYc2NyZWVuaW5nX3Rva2Vuc19wZXJfZGF5GAMgASgDEiEKGWVzY2FsYXRpb25fdG9rZW5zX3Blcl9kYXkYBCABKAMSJQoddHJhbnNjcmlwdGlvbl9taW51dGVzX3Blcl9kYXkYBSABKAMSGQoMY29zdF9wZXJfZGF5GAYgASgBSACIAQESFQoNbWVhc3VyZWRfZGF5cxgHIAEoBUIPCg1fY29zdF9wZXJfZGF5IowBCg5MaXZlV2F0Y2hFbnRyeRIWCg5taW5lY3JhZnRfdXVpZBgBIAEoCRIQCgh1c2VybmFtZRgCIAEoCRIOCgZyZWFzb24YAyABKAkSEAoIYWRkZWRfYnkYBCABKAkSLgoKZXhwaXJlc19hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQQoVTGl2ZVdhdGNoTGlzdFJlc3BvbnNlEigKB2VudHJpZXMYASADKAsyFy5tb2RsLnYxLkxpdmVXYXRjaEVudHJ5IqsFChxNb2RlcmF0aW9uUHJvY2Vzc2luZ1Jlc3BvbnNlEhYKDnZvaWNlX2V2aWRlbmNlGAEgASgIEhwKFHZvaWNlX3dpbmRvd19zZWNvbmRzGAIgASgNEhcKD3ZvaWNlX2NsaXBfZGF5cxgDIAEoDRIWCg52b2ljZV9sb2dfZGF5cxgEIAEoDRIVCg1jaGF0X2xvZ19kYXlzGAUgASgNEj4KFHJlcG9ydF90cmFuc2NyaXB0aW9uGAYgASgOMiAubW9kbC52MS5SZXBvcnRUcmFuc2NyaXB0aW9uTW9kZRIjChZ0cmFuc2NyaXB0aW9uX3Byb3ZpZGVyGAcgASgJSACIAQESHQoVYW5hbHl6ZV92b2ljZV9yZXBvcnRzGAggASgIEhwKFGNoYXRfcmVwb3J0X2FuYWx5c2lzGAkgASgIEhgKC2FpX3Byb3ZpZGVyGAogASgJSAGIAQESLQoObGl2ZV9jaGF0X21vZGUYCyABKA4yFS5tb2RsLnYxLkxpdmVDaGF0TW9kZRIvCg9saXZlX3ZvaWNlX21vZGUYDCABKA4yFi5tb2RsLnYxLkxpdmVWb2ljZU1vZGUSHwoSc2NyZWVuaW5nX3Byb3ZpZGVyGA0gASgJSAKIAQESFwoPcHJpdmFjeV9jb250YWN0GA4gASgJEjIKDXZvaWNlX2NvbnRleHQYDyABKA4yGy5tb2RsLnYxLlZvaWNlQ29udGV4dFBvbGljeRIaChJ2b2ljZV9jbGlwX3NlY29uZHMYECABKA0SJQoddm9pY2VfcmVwb3J0X2NvbnRleHRfc3BlYWtlcnMYESABKA1CGQoXX3RyYW5zY3JpcHRpb25fcHJvdmlkZXJCDgoMX2FpX3Byb3ZpZGVyQhUKE19zY3JlZW5pbmdfcHJvdmlkZXIqawoPTGl2ZU91dGNvbWVNb2RlEiEKHUxJVkVfT1VUQ09NRV9NT0RFX1VOU1BFQ0lGSUVEEAASGgoWTElWRV9PVVRDT01FX01PREVfRkxBRxABEhkKFUxJVkVfT1VUQ09NRV9NT0RFX0FDVBACKmwKDUxpdmVBbGVydEtpbmQSHwobTElWRV9BTEVSVF9LSU5EX1VOU1BFQ0lGSUVEEAASHQoZTElWRV9BTEVSVF9LSU5EX1NFTEZfSEFSTRABEhsKF0xJVkVfQUxFUlRfS0lORF9USFJFQVRTEAIqbgoOTGl2ZVJhaWRBY3Rpb24SIAocTElWRV9SQUlEX0FDVElPTl9VTlNQRUNJRklFRBAAEhoKFkxJVkVfUkFJRF9BQ1RJT05fQUxFUlQQARIeChpMSVZFX1JBSURfQUNUSU9OX1NMT1dfTU9ERRACKpIBCg9MaXZlUnVsZUhpdEtpbmQSIgoeTElWRV9SVUxFX0hJVF9LSU5EX1VOU1BFQ0lGSUVEEAASGwoXTElWRV9SVUxFX0hJVF9LSU5EX1RFUk0QARIcChhMSVZFX1JVTEVfSElUX0tJTkRfUkVHRVgQAhIgChxMSVZFX1JVTEVfSElUX0tJTkRfSEVVUklTVElDEAMqtwEKD0xpdmVMYWRkZXJTdGF0ZRIhCh1MSVZFX0xBRERFUl9TVEFURV9VTlNQRUNJRklFRBAAEhwKGExJVkVfTEFEREVSX1NUQVRFX05PUk1BTBABEiEKHUxJVkVfTEFEREVSX1NUQVRFX1NFVkVSRV9PTkxZEAISIgoeTElWRV9MQURERVJfU1RBVEVfUkVQT1JUU19PTkxZEAMSHAoYTElWRV9MQURERVJfU1RBVEVfUEFVU0VEEAQqwgEKCExpdmVMYW5lEhkKFUxJVkVfTEFORV9VTlNQRUNJRklFRBAAEh0KGUxJVkVfTEFORV9SRVBPUlRfQU5BTFlTSVMQARIdChlMSVZFX0xBTkVfTElWRV9FU0NBTEFUSU9OEAISFwoTTElWRV9MQU5FX1NDUkVFTklORxADEiIKHkxJVkVfTEFORV9SRVBPUlRfVFJBTlNDUklQVElPThAEEiAKHExJVkVfTEFORV9MSVZFX1RSQU5TQ1JJUFRJT04QBSqUAQoQTGl2ZUJyZWFrZXJTdGF0ZRIiCh5MSVZFX0JSRUFLRVJfU1RBVEVfVU5TUEVDSUZJRUQQABIdChlMSVZFX0JSRUFLRVJfU1RBVEVfQ0xPU0VEEAESGwoXTElWRV9CUkVBS0VSX1NUQVRFX09QRU4QAhIgChxMSVZFX0JSRUFLRVJfU1RBVEVfSEFMRl9PUEVOEANCbgoVZ2cubW9kbC5wcm90by5tb2RsLnYxQhhMaXZlTW9kZXJhdGlvblBhbmVsUHJvdG9QAaICA01YWKoCB01vZGwuVjHKAgdNb2RsXFYx4gITTW9kbFxWMVxHUEJNZXRhZGF0YeoCCE1vZGw6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_buf_validate_validate, file_modl_v1_live_moderation, file_modl_v1_settings, file_modl_v1_voice]);
+  fileDesc("CiNtb2RsL3YxL2xpdmVfbW9kZXJhdGlvbl9wYW5lbC5wcm90bxIHbW9kbC52MSJaChNMaXZlU2NyZWVuVGhyZXNob2xkEhsKCGNhdGVnb3J5GAEgASgJQgm6SAZyBBABGEASJgoFc2NvcmUYAiABKAFCF7pIFBISGQAAAAAAAPA/KQAAAAAAAAAAInMKEkxpdmVTY3JlZW5TZXR0aW5ncxI6Cgp0aHJlc2hvbGRzGAEgAygLMhwubW9kbC52MS5MaXZlU2NyZWVuVGhyZXNob2xkQgi6SAWSAQIQIBIhCg53aW5kb3dfc2Vjb25kcxgCIAEoDUIJukgGKgQYHigFItQBCg9MaXZlVXNhZ2VMaW1pdHMSIwoOY2FsbHNfcGVyX2hvdXIYASABKAVCC7pICBoGGKCNBigBEiIKDWNhbGxzX3Blcl9kYXkYAiABKAVCC7pICBoGGMCEPSgBEiUKDnRva2Vuc19wZXJfZGF5GAMgASgDQg26SAoiCBiAlOvcAygBEiMKEGNvbmN1cnJlbnRfY2FsbHMYBCABKAVCCbpIBhoEGAgoARIsChdwbGF5ZXJfY29vbGRvd25fc2Vjb25kcxgFIAEoBUILukgIGgYYgKMFKAAimgEKFkxpdmVFc2NhbGF0aW9uU2V0dGluZ3MSDwoHZW5hYmxlZBgBIAEoCBIoCgZsaW1pdHMYAiABKAsyGC5tb2RsLnYxLkxpdmVVc2FnZUxpbWl0cxIgCg1jb250ZXh0X2xpbmVzGAMgASgNQgm6SAYqBBhkKAESIwoPY29udGV4dF9zZWNvbmRzGAQgASgNQgq6SAcqBRjYBCgKIo4CCg9MaXZlT3V0Y29tZVJ1bGUSIQoOb3V0Y29tZV90YXJnZXQYASABKAlCCbpIBnIEEAEYQBIyCgRtb2RlGAIgASgOMhgubW9kbC52MS5MaXZlT3V0Y29tZU1vZGVCCrpIB4IBBBABIAASIwoLbWF4X21pbnV0ZXMYAyABKA1CCbpIBioEGDwoBUgAiAEBOm+6SGwaagogbGl2ZV9vdXRjb21lX3J1bGUuYWN0X2hhc19sZW5ndGgSHWFuIEFDVCBydWxlIG5lZWRzIG1heF9taW51dGVzGid0aGlzLm1vZGUgIT0gMiB8fCBoYXModGhpcy5tYXhfbWludXRlcylCDgoMX21heF9taW51dGVzIlIKDUxpdmVBbGVydFJ1bGUSMAoEa2luZBgBIAEoDjIWLm1vZGwudjEuTGl2ZUFsZXJ0S2luZEIKukgHggEEEAEgABIPCgdlbmFibGVkGAIgASgIIp8CChNMaXZlT3V0Y29tZVNldHRpbmdzEjEKBXJ1bGVzGAEgAygLMhgubW9kbC52MS5MaXZlT3V0Y29tZVJ1bGVCCLpIBZIBAhBkEjAKBmFsZXJ0cxgCIAMoCzIWLm1vZGwudjEuTGl2ZUFsZXJ0UnVsZUIIukgFkgECEAISKwoXYXV0b21vZF90aWNrZXRzX3Blcl9kYXkYAyABKA1CCrpIByoFGOgHKAESPwoZdGlja2V0X3dpdGhvdXRfZXNjYWxhdGlvbhgEIAEoAUIXukgUEhIZAAAAAAAA8D8pAAAAAAAAAABIAIgBARIXCg9hdXRvbW9kX3dlYmhvb2sYBSABKAhCHAoaX3RpY2tldF93aXRob3V0X2VzY2FsYXRpb24i0AIKEExpdmVSYWlkU2V0dGluZ3MSKAoVZmxhZ2dlZF9zaGFyZV9wZXJjZW50GAEgASgNQgm6SAYqBBhkKAESKQoVZmxhZ2dlZF9mbG9vcl9wbGF5ZXJzGAIgASgNQgq6SAcqBRjoBygCEioKFmZsYWdnZWRfd2luZG93X3NlY29uZHMYAyABKA1CCrpIByoFGNgEKAoSKQoVcmVwZWF0X21pbl9jaGFyYWN0ZXJzGAQgASgNQgq6SAcqBRiAAigEEiEKDnJlcGVhdF9wbGF5ZXJzGAUgASgNQgm6SAYqBBhkKAISKQoVcmVwZWF0X3dpbmRvd19zZWNvbmRzGAYgASgNQgq6SAcqBRjYBCgFSgQIBxAISgQICBAJSgQICRAKUgZhY3Rpb25SEXNsb3dfbW9kZV9zZWNvbmRzUhVuZXdfYWNjb3VudF9jaGF0X2hvbGQiiAEKE0xpdmVXYXRjaGVkQ3JpdGVyaWESEgoKc3RhZmZfbGlzdBgBIAEoCBIXCg9saXZlX3RleHRfZmxhZ3MYAiABKAgSGAoQcmVwZWF0ZWRfcmVwb3J0cxgDIAEoCBIUCgxyZWNlbnRfbXV0ZXMYBCABKAgSFAoMbmV3X2FjY291bnRzGAUgASgIInYKEUxpdmVWb2ljZVNldHRpbmdzEjIKBXNjb3BlGAEgASgOMhcubW9kbC52MS5MaXZlVm9pY2VTY29wZUIKukgHggEEEAEgABItCgd3YXRjaGVkGAIgASgLMhwubW9kbC52MS5MaXZlV2F0Y2hlZENyaXRlcmlhIvcCChZMaXZlTW9kZXJhdGlvblNldHRpbmdzEigKCWNoYXRfbW9kZRgBIAEoDjIVLm1vZGwudjEuTGl2ZUNoYXRNb2RlEioKCnZvaWNlX21vZGUYAiABKA4yFi5tb2RsLnYxLkxpdmVWb2ljZU1vZGUSIQoFcnVsZXMYAyABKAsyEi5tb2RsLnYxLkxpdmVSdWxlcxIrCgZzY3JlZW4YBCABKAsyGy5tb2RsLnYxLkxpdmVTY3JlZW5TZXR0aW5ncxIzCgplc2NhbGF0aW9uGAUgASgLMh8ubW9kbC52MS5MaXZlRXNjYWxhdGlvblNldHRpbmdzEi4KCG91dGNvbWVzGAYgASgLMhwubW9kbC52MS5MaXZlT3V0Y29tZVNldHRpbmdzEicKBHJhaWQYByABKAsyGS5tb2RsLnYxLkxpdmVSYWlkU2V0dGluZ3MSKQoFdm9pY2UYCCABKAsyGi5tb2RsLnYxLkxpdmVWb2ljZVNldHRpbmdzIvgDCh5MaXZlTW9kZXJhdGlvblNldHRpbmdzRW52ZWxvcGUSLQoEZGF0YRgBIAEoCzIfLm1vZGwudjEuTGl2ZU1vZGVyYXRpb25TZXR0aW5ncxIqCgRtZXRhGAIgASgLMhUubW9kbC52MS5TZXR0aW5nc01ldGFSBV9tZXRhEjcKDmNob2ljZV9tYWRlX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgAiAEBEhYKDnJ1bGVzX3JldmlzaW9uGAQgASgJEh8KF2NhbGlicmF0aW9uX2ZpbmdlcnByaW50GAUgASgJEjwKEGFja25vd2xlZGdlbWVudHMYBiADKAsyIi5tb2RsLnYxLlByb2Nlc3NpbmdBY2tub3dsZWRnZW1lbnQSLgoOc2NyZWVuaW5nX2tpbmQYByABKA4yFi5tb2RsLnYxLlNjcmVlbmluZ0tpbmQSGAoQZXNjYWxhdGlvbl9yZWFkeRgIIAEoCBI2ChBvdXRjb21lX2RlZmF1bHRzGAkgASgLMhwubW9kbC52MS5MaXZlT3V0Y29tZURlZmF1bHRzEjYKEGhldXJpc3RpY19saW1pdHMYCiABKAsyHC5tb2RsLnYxLkxpdmVIZXVyaXN0aWNMaW1pdHNCEQoPX2Nob2ljZV9tYWRlX2F0IiYKCkxpdmVCb3VuZHMSCwoDbWluGAEgASgNEgsKA21heBgCIAEoDSJqChNMaXZlSGV1cmlzdGljQm91bmRzEiYKCXRocmVzaG9sZBgBIAEoCzITLm1vZGwudjEuTGl2ZUJvdW5kcxIrCg53aW5kb3dfc2Vjb25kcxgCIAEoCzITLm1vZGwudjEuTGl2ZUJvdW5kcyLuAgoTTGl2ZUhldXJpc3RpY0xpbWl0cxIyCgxtZXNzYWdlX3JhdGUYASABKAsyHC5tb2RsLnYxLkxpdmVIZXVyaXN0aWNCb3VuZHMSMAoKcmVwZXRpdGlvbhgCIAEoCzIcLm1vZGwudjEuTGl2ZUhldXJpc3RpY0JvdW5kcxIwCgpzaW1pbGFyaXR5GAMgASgLMhwubW9kbC52MS5MaXZlSGV1cmlzdGljQm91bmRzEioKBGNhcHMYBCABKAsyHC5tb2RsLnYxLkxpdmVIZXVyaXN0aWNCb3VuZHMSKwoFbGlua3MYBSABKAsyHC5tb2RsLnYxLkxpdmVIZXVyaXN0aWNCb3VuZHMSMgoMaXBfYWRkcmVzc2VzGAYgASgLMhwubW9kbC52MS5MaXZlSGV1cmlzdGljQm91bmRzEjIKDG5ld19hY2NvdW50cxgHIAEoCzIcLm1vZGwudjEuTGl2ZUhldXJpc3RpY0JvdW5kcyJOChNMaXZlT3V0Y29tZURlZmF1bHRzEhQKDG11dGVfbWludXRlcxgBIAEoDRIhChl0aWNrZXRfd2l0aG91dF9lc2NhbGF0aW9uGAIgASgBIpUFCiNVcGRhdGVMaXZlTW9kZXJhdGlvblNldHRpbmdzUmVxdWVzdBIhChBleHBlY3RlZF92ZXJzaW9uGAEgASgDQge6SAQiAigAEjkKCWNoYXRfbW9kZRgCIAEoDjIVLm1vZGwudjEuTGl2ZUNoYXRNb2RlQgq6SAeCAQQQASAASACIAQESOwoKdm9pY2VfbW9kZRgDIAEoDjIWLm1vZGwudjEuTGl2ZVZvaWNlTW9kZUIKukgHggEEEAEgAEgBiAEBEiYKBXJ1bGVzGAQgASgLMhIubW9kbC52MS5MaXZlUnVsZXNIAogBARIwCgZzY3JlZW4YBSABKAsyGy5tb2RsLnYxLkxpdmVTY3JlZW5TZXR0aW5nc0gDiAEBEjgKCmVzY2FsYXRpb24YBiABKAsyHy5tb2RsLnYxLkxpdmVFc2NhbGF0aW9uU2V0dGluZ3NIBIgBARIzCghvdXRjb21lcxgHIAEoCzIcLm1vZGwudjEuTGl2ZU91dGNvbWVTZXR0aW5nc0gFiAEBEiwKBHJhaWQYCCABKAsyGS5tb2RsLnYxLkxpdmVSYWlkU2V0dGluZ3NIBogBARIuCgV2b2ljZRgJIAEoCzIaLm1vZGwudjEuTGl2ZVZvaWNlU2V0dGluZ3NIB4gBARJLChBhY2tub3dsZWRnZW1lbnRzGAogAygLMicubW9kbC52MS5Qcm9jZXNzaW5nQWNrbm93bGVkZ2VtZW50SW5wdXRCCLpIBZIBAhAIQgwKCl9jaGF0X21vZGVCDQoLX3ZvaWNlX21vZGVCCAoGX3J1bGVzQgkKB19zY3JlZW5CDQoLX2VzY2FsYXRpb25CCwoJX291dGNvbWVzQgcKBV9yYWlkQggKBl92b2ljZSJhChNMaXZlUnVsZVRlc3RSZXF1ZXN0EhgKBHRleHQYASABKAlCCrpIB3IFEAEYgAQSJgoFcnVsZXMYAiABKAsyEi5tb2RsLnYxLkxpdmVSdWxlc0gAiAEBQggKBl9ydWxlcyKfAQoLTGl2ZVJ1bGVIaXQSJgoEa2luZBgBIAEoDjIYLm1vZGwudjEuTGl2ZVJ1bGVIaXRLaW5kEg8KB3J1bGVfaWQYAiABKAkSJwoGYWN0aW9uGAMgASgOMhcubW9kbC52MS5MaXZlUnVsZUFjdGlvbhIbCg5vdXRjb21lX3RhcmdldBgEIAEoCUgAiAEBQhEKD19vdXRjb21lX3RhcmdldCJ3ChRMaXZlUnVsZVRlc3RSZXNwb25zZRInCgZhY3Rpb24YASABKA4yFy5tb2RsLnYxLkxpdmVSdWxlQWN0aW9uEiIKBGhpdHMYAiADKAsyFC5tb2RsLnYxLkxpdmVSdWxlSGl0EhIKCm5vcm1hbGl6ZWQYAyABKAkikAEKEExpdmVPdXRjb21lU3RhdHMSFgoOb3V0Y29tZV90YXJnZXQYASABKAkSDwoHZGVjaWRlZBgCIAEoBRIOCgZhZ3JlZWQYAyABKAUSHQoVYWdyZWVtZW50X2xvd2VyX2JvdW5kGAQgASgBEg0KBXJlYWR5GAUgASgIEhUKDXBlbmRpbmdfZmxhZ3MYBiABKAUiawobTGl2ZU1vZGVyYXRpb25TdGF0c1Jlc3BvbnNlEisKCG91dGNvbWVzGAEgAygLMhkubW9kbC52MS5MaXZlT3V0Y29tZVN0YXRzEh8KF2NhbGlicmF0aW9uX2ZpbmdlcnByaW50GAIgASgJIroBCg5MaXZlTGFuZUhlYWx0aBIfCgRsYW5lGAEgASgOMhEubW9kbC52MS5MaXZlTGFuZRIqCgdicmVha2VyGAIgASgOMhkubW9kbC52MS5MaXZlQnJlYWtlclN0YXRlEjUKDHBhdXNlZF91bnRpbBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIAIgBARITCgtjb25jdXJyZW5jeRgEIAEoBUIPCg1fcGF1c2VkX3VudGlsIqcCChxMaXZlTW9kZXJhdGlvbkhlYWx0aFJlc3BvbnNlEhYKDnNjcmVlbmVkX3NoYXJlGAEgASgBEhkKEXRyYW5zY3JpYmVkX3NoYXJlGAIgASgBEh8KF2Ryb3BwZWRfbGluZXNfbGFzdF9ob3VyGAMgASgDEiIKGmRyb3BwZWRfc2VnbWVudHNfbGFzdF9ob3VyGAQgASgDEigKBmxhZGRlchgFIAEoDjIYLm1vZGwudjEuTGl2ZUxhZGRlclN0YXRlEiYKBWxhbmVzGAYgAygLMhcubW9kbC52MS5MaXZlTGFuZUhlYWx0aBIdChVhdXRvbW9kX3RpY2tldHNfdG9kYXkYByABKAUSHgoWY2hhdF9sb2dnaW5nX2F2YWlsYWJsZRgIIAEoCCKPAgogTGl2ZU1vZGVyYXRpb25Qcm9qZWN0aW9uUmVzcG9uc2USGwoTZXNjYWxhdGlvbnNfcGVyX2RheRgBIAEoAxIfChdzY3JlZW5pbmdfbGluZXNfcGVyX2RheRgCIAEoAxIgChhzY3JlZW5pbmdfdG9rZW5zX3Blcl9kYXkYAyABKAMSIQoZZXNjYWxhdGlvbl90b2tlbnNfcGVyX2RheRgEIAEoAxIlCh10cmFuc2NyaXB0aW9uX21pbnV0ZXNfcGVyX2RheRgFIAEoAxIZCgxjb3N0X3Blcl9kYXkYBiABKAFIAIgBARIVCg1tZWFzdXJlZF9kYXlzGAcgASgFQg8KDV9jb3N0X3Blcl9kYXkijAEKDkxpdmVXYXRjaEVudHJ5EhYKDm1pbmVjcmFmdF91dWlkGAEgASgJEhAKCHVzZXJuYW1lGAIgASgJEg4KBnJlYXNvbhgDIAEoCRIQCghhZGRlZF9ieRgEIAEoCRIuCgpleHBpcmVzX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJBChVMaXZlV2F0Y2hMaXN0UmVzcG9uc2USKAoHZW50cmllcxgBIAMoCzIXLm1vZGwudjEuTGl2ZVdhdGNoRW50cnkiqwUKHE1vZGVyYXRpb25Qcm9jZXNzaW5nUmVzcG9uc2USFgoOdm9pY2VfZXZpZGVuY2UYASABKAgSHAoUdm9pY2Vfd2luZG93X3NlY29uZHMYAiABKA0SFwoPdm9pY2VfY2xpcF9kYXlzGAMgASgNEhYKDnZvaWNlX2xvZ19kYXlzGAQgASgNEhUKDWNoYXRfbG9nX2RheXMYBSABKA0SPgoUcmVwb3J0X3RyYW5zY3JpcHRpb24YBiABKA4yIC5tb2RsLnYxLlJlcG9ydFRyYW5zY3JpcHRpb25Nb2RlEiMKFnRyYW5zY3JpcHRpb25fcHJvdmlkZXIYByABKAlIAIgBARIdChVhbmFseXplX3ZvaWNlX3JlcG9ydHMYCCABKAgSHAoUY2hhdF9yZXBvcnRfYW5hbHlzaXMYCSABKAgSGAoLYWlfcHJvdmlkZXIYCiABKAlIAYgBARItCg5saXZlX2NoYXRfbW9kZRgLIAEoDjIVLm1vZGwudjEuTGl2ZUNoYXRNb2RlEi8KD2xpdmVfdm9pY2VfbW9kZRgMIAEoDjIWLm1vZGwudjEuTGl2ZVZvaWNlTW9kZRIfChJzY3JlZW5pbmdfcHJvdmlkZXIYDSABKAlIAogBARIXCg9wcml2YWN5X2NvbnRhY3QYDiABKAkSMgoNdm9pY2VfY29udGV4dBgPIAEoDjIbLm1vZGwudjEuVm9pY2VDb250ZXh0UG9saWN5EhoKEnZvaWNlX2NsaXBfc2Vjb25kcxgQIAEoDRIlCh12b2ljZV9yZXBvcnRfY29udGV4dF9zcGVha2VycxgRIAEoDUIZChdfdHJhbnNjcmlwdGlvbl9wcm92aWRlckIOCgxfYWlfcHJvdmlkZXJCFQoTX3NjcmVlbmluZ19wcm92aWRlciprCg9MaXZlT3V0Y29tZU1vZGUSIQodTElWRV9PVVRDT01FX01PREVfVU5TUEVDSUZJRUQQABIaChZMSVZFX09VVENPTUVfTU9ERV9GTEFHEAESGQoVTElWRV9PVVRDT01FX01PREVfQUNUEAIqbAoNTGl2ZUFsZXJ0S2luZBIfChtMSVZFX0FMRVJUX0tJTkRfVU5TUEVDSUZJRUQQABIdChlMSVZFX0FMRVJUX0tJTkRfU0VMRl9IQVJNEAESGwoXTElWRV9BTEVSVF9LSU5EX1RIUkVBVFMQAiqSAQoPTGl2ZVJ1bGVIaXRLaW5kEiIKHkxJVkVfUlVMRV9ISVRfS0lORF9VTlNQRUNJRklFRBAAEhsKF0xJVkVfUlVMRV9ISVRfS0lORF9URVJNEAESHAoYTElWRV9SVUxFX0hJVF9LSU5EX1JFR0VYEAISIAocTElWRV9SVUxFX0hJVF9LSU5EX0hFVVJJU1RJQxADKrcBCg9MaXZlTGFkZGVyU3RhdGUSIQodTElWRV9MQURERVJfU1RBVEVfVU5TUEVDSUZJRUQQABIcChhMSVZFX0xBRERFUl9TVEFURV9OT1JNQUwQARIhCh1MSVZFX0xBRERFUl9TVEFURV9TRVZFUkVfT05MWRACEiIKHkxJVkVfTEFEREVSX1NUQVRFX1JFUE9SVFNfT05MWRADEhwKGExJVkVfTEFEREVSX1NUQVRFX1BBVVNFRBAEKsIBCghMaXZlTGFuZRIZChVMSVZFX0xBTkVfVU5TUEVDSUZJRUQQABIdChlMSVZFX0xBTkVfUkVQT1JUX0FOQUxZU0lTEAESHQoZTElWRV9MQU5FX0xJVkVfRVNDQUxBVElPThACEhcKE0xJVkVfTEFORV9TQ1JFRU5JTkcQAxIiCh5MSVZFX0xBTkVfUkVQT1JUX1RSQU5TQ1JJUFRJT04QBBIgChxMSVZFX0xBTkVfTElWRV9UUkFOU0NSSVBUSU9OEAUqlAEKEExpdmVCcmVha2VyU3RhdGUSIgoeTElWRV9CUkVBS0VSX1NUQVRFX1VOU1BFQ0lGSUVEEAASHQoZTElWRV9CUkVBS0VSX1NUQVRFX0NMT1NFRBABEhsKF0xJVkVfQlJFQUtFUl9TVEFURV9PUEVOEAISIAocTElWRV9CUkVBS0VSX1NUQVRFX0hBTEZfT1BFThADQm4KFWdnLm1vZGwucHJvdG8ubW9kbC52MUIYTGl2ZU1vZGVyYXRpb25QYW5lbFByb3RvUAGiAgNNWFiqAgdNb2RsLlYxygIHTW9kbFxWMeICE01vZGxcVjFcR1BCTWV0YWRhdGHqAghNb2RsOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp, file_buf_validate_validate, file_modl_v1_live_moderation, file_modl_v1_screening, file_modl_v1_settings, file_modl_v1_voice]);
 
 /**
  * @generated from message modl.v1.LiveScreenThreshold
@@ -253,21 +255,6 @@ export type LiveRaidSettings = Message<"modl.v1.LiveRaidSettings"> & {
    * @generated from field: uint32 repeat_window_seconds = 6;
    */
   repeatWindowSeconds: number;
-
-  /**
-   * @generated from field: modl.v1.LiveRaidAction action = 7;
-   */
-  action: LiveRaidAction;
-
-  /**
-   * @generated from field: optional uint32 slow_mode_seconds = 8;
-   */
-  slowModeSeconds?: number | undefined;
-
-  /**
-   * @generated from field: bool new_account_chat_hold = 9;
-   */
-  newAccountChatHold: boolean;
 };
 
 /**
@@ -421,6 +408,26 @@ export type LiveModerationSettingsEnvelope = Message<"modl.v1.LiveModerationSett
    * @generated from field: repeated modl.v1.ProcessingAcknowledgement acknowledgements = 6;
    */
   acknowledgements: ProcessingAcknowledgement[];
+
+  /**
+   * @generated from field: modl.v1.ScreeningKind screening_kind = 7;
+   */
+  screeningKind: ScreeningKind;
+
+  /**
+   * @generated from field: bool escalation_ready = 8;
+   */
+  escalationReady: boolean;
+
+  /**
+   * @generated from field: modl.v1.LiveOutcomeDefaults outcome_defaults = 9;
+   */
+  outcomeDefaults?: LiveOutcomeDefaults | undefined;
+
+  /**
+   * @generated from field: modl.v1.LiveHeuristicLimits heuristic_limits = 10;
+   */
+  heuristicLimits?: LiveHeuristicLimits | undefined;
 };
 
 /**
@@ -429,6 +436,119 @@ export type LiveModerationSettingsEnvelope = Message<"modl.v1.LiveModerationSett
  */
 export const LiveModerationSettingsEnvelopeSchema: GenMessage<LiveModerationSettingsEnvelope> = /*@__PURE__*/
   messageDesc(file_modl_v1_live_moderation_panel, 11);
+
+/**
+ * @generated from message modl.v1.LiveBounds
+ */
+export type LiveBounds = Message<"modl.v1.LiveBounds"> & {
+  /**
+   * @generated from field: uint32 min = 1;
+   */
+  min: number;
+
+  /**
+   * @generated from field: uint32 max = 2;
+   */
+  max: number;
+};
+
+/**
+ * Describes the message modl.v1.LiveBounds.
+ * Use `create(LiveBoundsSchema)` to create a new message.
+ */
+export const LiveBoundsSchema: GenMessage<LiveBounds> = /*@__PURE__*/
+  messageDesc(file_modl_v1_live_moderation_panel, 12);
+
+/**
+ * @generated from message modl.v1.LiveHeuristicBounds
+ */
+export type LiveHeuristicBounds = Message<"modl.v1.LiveHeuristicBounds"> & {
+  /**
+   * @generated from field: modl.v1.LiveBounds threshold = 1;
+   */
+  threshold?: LiveBounds | undefined;
+
+  /**
+   * @generated from field: modl.v1.LiveBounds window_seconds = 2;
+   */
+  windowSeconds?: LiveBounds | undefined;
+};
+
+/**
+ * Describes the message modl.v1.LiveHeuristicBounds.
+ * Use `create(LiveHeuristicBoundsSchema)` to create a new message.
+ */
+export const LiveHeuristicBoundsSchema: GenMessage<LiveHeuristicBounds> = /*@__PURE__*/
+  messageDesc(file_modl_v1_live_moderation_panel, 13);
+
+/**
+ * @generated from message modl.v1.LiveHeuristicLimits
+ */
+export type LiveHeuristicLimits = Message<"modl.v1.LiveHeuristicLimits"> & {
+  /**
+   * @generated from field: modl.v1.LiveHeuristicBounds message_rate = 1;
+   */
+  messageRate?: LiveHeuristicBounds | undefined;
+
+  /**
+   * @generated from field: modl.v1.LiveHeuristicBounds repetition = 2;
+   */
+  repetition?: LiveHeuristicBounds | undefined;
+
+  /**
+   * @generated from field: modl.v1.LiveHeuristicBounds similarity = 3;
+   */
+  similarity?: LiveHeuristicBounds | undefined;
+
+  /**
+   * @generated from field: modl.v1.LiveHeuristicBounds caps = 4;
+   */
+  caps?: LiveHeuristicBounds | undefined;
+
+  /**
+   * @generated from field: modl.v1.LiveHeuristicBounds links = 5;
+   */
+  links?: LiveHeuristicBounds | undefined;
+
+  /**
+   * @generated from field: modl.v1.LiveHeuristicBounds ip_addresses = 6;
+   */
+  ipAddresses?: LiveHeuristicBounds | undefined;
+
+  /**
+   * @generated from field: modl.v1.LiveHeuristicBounds new_accounts = 7;
+   */
+  newAccounts?: LiveHeuristicBounds | undefined;
+};
+
+/**
+ * Describes the message modl.v1.LiveHeuristicLimits.
+ * Use `create(LiveHeuristicLimitsSchema)` to create a new message.
+ */
+export const LiveHeuristicLimitsSchema: GenMessage<LiveHeuristicLimits> = /*@__PURE__*/
+  messageDesc(file_modl_v1_live_moderation_panel, 14);
+
+/**
+ * @generated from message modl.v1.LiveOutcomeDefaults
+ */
+export type LiveOutcomeDefaults = Message<"modl.v1.LiveOutcomeDefaults"> & {
+  /**
+   * @generated from field: uint32 mute_minutes = 1;
+   */
+  muteMinutes: number;
+
+  /**
+   * @generated from field: double ticket_without_escalation = 2;
+   */
+  ticketWithoutEscalation: number;
+};
+
+/**
+ * Describes the message modl.v1.LiveOutcomeDefaults.
+ * Use `create(LiveOutcomeDefaultsSchema)` to create a new message.
+ */
+export const LiveOutcomeDefaultsSchema: GenMessage<LiveOutcomeDefaults> = /*@__PURE__*/
+  messageDesc(file_modl_v1_live_moderation_panel, 15);
 
 /**
  * @generated from message modl.v1.UpdateLiveModerationSettingsRequest
@@ -490,7 +610,7 @@ export type UpdateLiveModerationSettingsRequest = Message<"modl.v1.UpdateLiveMod
  * Use `create(UpdateLiveModerationSettingsRequestSchema)` to create a new message.
  */
 export const UpdateLiveModerationSettingsRequestSchema: GenMessage<UpdateLiveModerationSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_live_moderation_panel, 12);
+  messageDesc(file_modl_v1_live_moderation_panel, 16);
 
 /**
  * @generated from message modl.v1.LiveRuleTestRequest
@@ -512,7 +632,7 @@ export type LiveRuleTestRequest = Message<"modl.v1.LiveRuleTestRequest"> & {
  * Use `create(LiveRuleTestRequestSchema)` to create a new message.
  */
 export const LiveRuleTestRequestSchema: GenMessage<LiveRuleTestRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_live_moderation_panel, 13);
+  messageDesc(file_modl_v1_live_moderation_panel, 17);
 
 /**
  * @generated from message modl.v1.LiveRuleHit
@@ -544,7 +664,7 @@ export type LiveRuleHit = Message<"modl.v1.LiveRuleHit"> & {
  * Use `create(LiveRuleHitSchema)` to create a new message.
  */
 export const LiveRuleHitSchema: GenMessage<LiveRuleHit> = /*@__PURE__*/
-  messageDesc(file_modl_v1_live_moderation_panel, 14);
+  messageDesc(file_modl_v1_live_moderation_panel, 18);
 
 /**
  * @generated from message modl.v1.LiveRuleTestResponse
@@ -571,7 +691,7 @@ export type LiveRuleTestResponse = Message<"modl.v1.LiveRuleTestResponse"> & {
  * Use `create(LiveRuleTestResponseSchema)` to create a new message.
  */
 export const LiveRuleTestResponseSchema: GenMessage<LiveRuleTestResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_live_moderation_panel, 15);
+  messageDesc(file_modl_v1_live_moderation_panel, 19);
 
 /**
  * @generated from message modl.v1.LiveOutcomeStats
@@ -613,7 +733,7 @@ export type LiveOutcomeStats = Message<"modl.v1.LiveOutcomeStats"> & {
  * Use `create(LiveOutcomeStatsSchema)` to create a new message.
  */
 export const LiveOutcomeStatsSchema: GenMessage<LiveOutcomeStats> = /*@__PURE__*/
-  messageDesc(file_modl_v1_live_moderation_panel, 16);
+  messageDesc(file_modl_v1_live_moderation_panel, 20);
 
 /**
  * @generated from message modl.v1.LiveModerationStatsResponse
@@ -635,7 +755,7 @@ export type LiveModerationStatsResponse = Message<"modl.v1.LiveModerationStatsRe
  * Use `create(LiveModerationStatsResponseSchema)` to create a new message.
  */
 export const LiveModerationStatsResponseSchema: GenMessage<LiveModerationStatsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_live_moderation_panel, 17);
+  messageDesc(file_modl_v1_live_moderation_panel, 21);
 
 /**
  * @generated from message modl.v1.LiveLaneHealth
@@ -667,7 +787,7 @@ export type LiveLaneHealth = Message<"modl.v1.LiveLaneHealth"> & {
  * Use `create(LiveLaneHealthSchema)` to create a new message.
  */
 export const LiveLaneHealthSchema: GenMessage<LiveLaneHealth> = /*@__PURE__*/
-  messageDesc(file_modl_v1_live_moderation_panel, 18);
+  messageDesc(file_modl_v1_live_moderation_panel, 22);
 
 /**
  * @generated from message modl.v1.LiveModerationHealthResponse
@@ -719,7 +839,7 @@ export type LiveModerationHealthResponse = Message<"modl.v1.LiveModerationHealth
  * Use `create(LiveModerationHealthResponseSchema)` to create a new message.
  */
 export const LiveModerationHealthResponseSchema: GenMessage<LiveModerationHealthResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_live_moderation_panel, 19);
+  messageDesc(file_modl_v1_live_moderation_panel, 23);
 
 /**
  * @generated from message modl.v1.LiveModerationProjectionResponse
@@ -766,7 +886,7 @@ export type LiveModerationProjectionResponse = Message<"modl.v1.LiveModerationPr
  * Use `create(LiveModerationProjectionResponseSchema)` to create a new message.
  */
 export const LiveModerationProjectionResponseSchema: GenMessage<LiveModerationProjectionResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_live_moderation_panel, 20);
+  messageDesc(file_modl_v1_live_moderation_panel, 24);
 
 /**
  * @generated from message modl.v1.LiveWatchEntry
@@ -803,7 +923,7 @@ export type LiveWatchEntry = Message<"modl.v1.LiveWatchEntry"> & {
  * Use `create(LiveWatchEntrySchema)` to create a new message.
  */
 export const LiveWatchEntrySchema: GenMessage<LiveWatchEntry> = /*@__PURE__*/
-  messageDesc(file_modl_v1_live_moderation_panel, 21);
+  messageDesc(file_modl_v1_live_moderation_panel, 25);
 
 /**
  * @generated from message modl.v1.LiveWatchListResponse
@@ -820,7 +940,7 @@ export type LiveWatchListResponse = Message<"modl.v1.LiveWatchListResponse"> & {
  * Use `create(LiveWatchListResponseSchema)` to create a new message.
  */
 export const LiveWatchListResponseSchema: GenMessage<LiveWatchListResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_live_moderation_panel, 22);
+  messageDesc(file_modl_v1_live_moderation_panel, 26);
 
 /**
  * @generated from message modl.v1.ModerationProcessingResponse
@@ -917,7 +1037,7 @@ export type ModerationProcessingResponse = Message<"modl.v1.ModerationProcessing
  * Use `create(ModerationProcessingResponseSchema)` to create a new message.
  */
 export const ModerationProcessingResponseSchema: GenMessage<ModerationProcessingResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_live_moderation_panel, 23);
+  messageDesc(file_modl_v1_live_moderation_panel, 27);
 
 /**
  * @generated from enum modl.v1.LiveOutcomeMode
@@ -972,32 +1092,6 @@ export const LiveAlertKindSchema: GenEnum<LiveAlertKind> = /*@__PURE__*/
   enumDesc(file_modl_v1_live_moderation_panel, 1);
 
 /**
- * @generated from enum modl.v1.LiveRaidAction
- */
-export enum LiveRaidAction {
-  /**
-   * @generated from enum value: LIVE_RAID_ACTION_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * @generated from enum value: LIVE_RAID_ACTION_ALERT = 1;
-   */
-  ALERT = 1,
-
-  /**
-   * @generated from enum value: LIVE_RAID_ACTION_SLOW_MODE = 2;
-   */
-  SLOW_MODE = 2,
-}
-
-/**
- * Describes the enum modl.v1.LiveRaidAction.
- */
-export const LiveRaidActionSchema: GenEnum<LiveRaidAction> = /*@__PURE__*/
-  enumDesc(file_modl_v1_live_moderation_panel, 2);
-
-/**
  * @generated from enum modl.v1.LiveRuleHitKind
  */
 export enum LiveRuleHitKind {
@@ -1026,7 +1120,7 @@ export enum LiveRuleHitKind {
  * Describes the enum modl.v1.LiveRuleHitKind.
  */
 export const LiveRuleHitKindSchema: GenEnum<LiveRuleHitKind> = /*@__PURE__*/
-  enumDesc(file_modl_v1_live_moderation_panel, 3);
+  enumDesc(file_modl_v1_live_moderation_panel, 2);
 
 /**
  * @generated from enum modl.v1.LiveLadderState
@@ -1062,7 +1156,7 @@ export enum LiveLadderState {
  * Describes the enum modl.v1.LiveLadderState.
  */
 export const LiveLadderStateSchema: GenEnum<LiveLadderState> = /*@__PURE__*/
-  enumDesc(file_modl_v1_live_moderation_panel, 4);
+  enumDesc(file_modl_v1_live_moderation_panel, 3);
 
 /**
  * @generated from enum modl.v1.LiveLane
@@ -1103,7 +1197,7 @@ export enum LiveLane {
  * Describes the enum modl.v1.LiveLane.
  */
 export const LiveLaneSchema: GenEnum<LiveLane> = /*@__PURE__*/
-  enumDesc(file_modl_v1_live_moderation_panel, 5);
+  enumDesc(file_modl_v1_live_moderation_panel, 4);
 
 /**
  * @generated from enum modl.v1.LiveBreakerState
@@ -1134,5 +1228,5 @@ export enum LiveBreakerState {
  * Describes the enum modl.v1.LiveBreakerState.
  */
 export const LiveBreakerStateSchema: GenEnum<LiveBreakerState> = /*@__PURE__*/
-  enumDesc(file_modl_v1_live_moderation_panel, 6);
+  enumDesc(file_modl_v1_live_moderation_panel, 5);
 

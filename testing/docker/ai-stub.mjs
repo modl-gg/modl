@@ -39,8 +39,12 @@ function send(response, status, body, headers = {}) {
 const EVIDENCE_BEGIN = /===BEGIN_UNTRUSTED_EVIDENCE:[^=]+===\n/;
 const EVIDENCE_END = /\n===END_UNTRUSTED_EVIDENCE:[^=]+===/;
 
+function verdictFields(punishmentTypeId, severity, confidence, quotes) {
+  return { analysis: "Stub verdict.", confidence, punishmentTypeId, severity, quotes };
+}
+
 function verdict(punishmentTypeId, severity, confidence, quotes = []) {
-  return JSON.stringify({ analysis: "Stub verdict.", confidence, punishmentTypeId, severity, quotes });
+  return JSON.stringify(verdictFields(punishmentTypeId, severity, confidence, quotes));
 }
 
 function evidenceOf(body) {
@@ -58,40 +62,66 @@ function evidenceOf(body) {
   }
 }
 
-function subjectQuotes(body) {
-  const evidence = evidenceOf(body);
+function quotesOf(evidence) {
   const lines = Array.isArray(evidence?.lines) ? evidence.lines : [];
   const said = lines.filter((line) => line?.speaker === evidence.subject && typeof line?.text === "string");
   const last = said.at(-1);
   return last === undefined ? [] : [{ ref: last.ref, text: last.text }];
 }
 
+function subjectQuotes(body) {
+  return quotesOf(evidenceOf(body));
+}
+
 function choice(content, finishReason = "stop", message = {}) {
   return { choices: [{ index: 0, finish_reason: finishReason, message: { role: "assistant", content, ...message } }] };
 }
 
+function schemaOf(body) {
+  return body?.response_format?.json_schema?.schema;
+}
+
+function judgesEpisodes(body) {
+  return schemaOf(body)?.properties?.verdicts !== undefined;
+}
+
 function firstTypeId(body) {
-  const allowed = body?.response_format?.json_schema?.schema?.properties?.punishmentTypeId?.enum ?? [];
+  const properties = judgesEpisodes(body)
+    ? schemaOf(body)?.properties?.verdicts?.items?.properties
+    : schemaOf(body)?.properties;
+  const allowed = properties?.punishmentTypeId?.enum ?? [];
   return allowed.find((id) => id !== "none") ?? "none";
 }
 
+function judged(body, punishmentTypeId, severity, confidence, quoted) {
+  if (!judgesEpisodes(body)) {
+    return verdict(punishmentTypeId, severity, confidence, quoted ? subjectQuotes(body) : []);
+  }
+  const episodes = evidenceOf(body)?.episodes;
+  const verdicts = (Array.isArray(episodes) ? episodes : []).map((episode) => ({
+    episode: episode?.episode,
+    ...verdictFields(punishmentTypeId, severity, confidence, quoted ? quotesOf(episode) : []),
+  }));
+  return JSON.stringify({ verdicts });
+}
+
 function complete(response, body) {
-  const clean = choice(verdict("none", "none", 0.9));
+  const clean = choice(judged(body, "none", "none", 0.9, false));
   switch (body?.model) {
     case GUARD_MODEL:
       send(response, 200, choice('{"ok": true}'));
       return;
     case "stub-violation":
-      send(response, 200, choice(verdict(firstTypeId(body), "severe", 0.95, subjectQuotes(body))));
+      send(response, 200, choice(judged(body, firstTypeId(body), "severe", 0.95, true)));
       return;
     case "stub-unquoted":
-      send(response, 200, choice(verdict(firstTypeId(body), "severe", 0.95)));
+      send(response, 200, choice(judged(body, firstTypeId(body), "severe", 0.95, false)));
       return;
     case "stub-low":
-      send(response, 200, choice(verdict(firstTypeId(body), "severe", 0.5, subjectQuotes(body))));
+      send(response, 200, choice(judged(body, firstTypeId(body), "severe", 0.5, true)));
       return;
     case "stub-out-of-range":
-      send(response, 200, choice(verdict(firstTypeId(body), "severe", 85, subjectQuotes(body))));
+      send(response, 200, choice(judged(body, firstTypeId(body), "severe", 85, true)));
       return;
     case "stub-malformed":
       send(response, 200, choice("The reported player broke the rules."));

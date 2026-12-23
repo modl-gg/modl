@@ -86,6 +86,8 @@ dependencies {
     implementation(project(":libs:update-protocol"))
     implementation(project(":libs:replay-format"))
     implementation(project(":libs:voice-format"))
+    implementation(project(":libs:chat-rules"))
+    implementation(libs.re2j)
     implementation(libs.protobuf.java.util)
     implementation(libs.protovalidate)
 
@@ -166,7 +168,7 @@ jooq {
                     }
                     forcedType {
                         name = "BIGINT"
-                        includeExpression = "(.*\\.)?modl_(chat_logs|command_logs|audit_logs)\\.id"
+                        includeExpression = "(.*\\.)?modl_(chat_logs|command_logs|audit_logs|voice_logs|live_outcomes)\\.id"
                     }
                 }
             }

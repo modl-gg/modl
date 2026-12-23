@@ -45,6 +45,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -70,7 +71,8 @@ class PublicAppealControllerTest {
         when(publicUrls.ticket(any(), any())).thenAnswer(invocation ->
             "https://panel.example.com/ticket/" + invocation.getArgument(0) + "?key=" + invocation.getArgument(1));
         assembler = new TicketResponseAssembler(mock(StaffRepository.class), new TicketPublicLinks(publicUrls, mock(TicketMediaViews.class)),
-            new StoredMediaLinks(mock(ObjectStorage.class)), new TicketMediaViews(mock(TicketMediaRepository.class), List.of()));
+            new StoredMediaLinks(mock(ObjectStorage.class)), new TicketMediaViews(mock(TicketMediaRepository.class), List.of()),
+            tickets -> Set.of());
         PublicRecordAccessService recordAccessService = new PublicRecordAccessService(
             new TicketAccessKeys(new IdGenerator()), verificationService, () -> true);
         PublicRecordVerificationService recordVerificationService =

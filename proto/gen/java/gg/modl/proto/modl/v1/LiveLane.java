@@ -133,7 +133,7 @@ public enum LiveLane
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.LiveModerationPanelProto.getDescriptor().getEnumType(5);
+    return gg.modl.proto.modl.v1.LiveModerationPanelProto.getDescriptor().getEnumType(4);
   }
 
   private static final LiveLane[] VALUES = values();

@@ -43,7 +43,8 @@ public class AnthropicMessagesClient implements AiProtocolClient {
         try {
             JsonNode response = call.completion(AiHttpRequest.postJson(AiProviderCall.resolve(connection.baseUrl(), "/messages"),
                 headers(connection), AiJson.write(body(connection, request, shape)), AiHttpRequest.COMPLETION_LIMIT), deadline);
-            return new AiOutcome.Completed(content(response), shape);
+            return new AiOutcome.Completed(content(response), shape,
+                AiJson.usage(response.path("usage"), "input_tokens", "output_tokens"));
         } catch (AiCallFailedException failed) {
             return new AiOutcome.Failed(failed.failure(), shape);
         }

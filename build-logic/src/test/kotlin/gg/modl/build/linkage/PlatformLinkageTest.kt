@@ -210,25 +210,9 @@ class PlatformLinkageTest {
         assertTrue(problems.single().contains("lib/json/Primitive.<init>(I)V"), problems.single())
     }
 
-    @Test
-    fun classesReachedOnlyFromAnAdditionalRootAreChecked() {
-        val result = verify(
-            SyntheticClass("app/Entry").toClassFile(),
-            SyntheticClass("app/Library").calling("app/Modern", "run", "()V").calling("app/Missing", "run", "()V").toClassFile(),
-            SyntheticClass("app/Modern", javaVersion = 21).toClassFile(),
-            additionalRoots = setOf("app/Library", "app/Gone"),
-        )
-
-        assertTrue(result.problems.any { it.contains("app/Modern is Java 21 bytecode") && it.endsWith("app/Library -> app/Modern") }, result.problems.toString())
-        assertTrue(result.problems.any { it.contains("uses class app/Missing") }, result.problems.toString())
-        assertTrue(result.problems.any { it.contains("additional linkage root app/Gone is not in the plugin jar") }, result.problems.toString())
-        assertTrue(result.summary.contains("additional root app/Library (2 classes)"), result.summary)
-    }
-
     private fun verify(
         vararg classes: ClassFile,
         runtimeGates: Set<String> = emptySet(),
-        additionalRoots: Set<String> = emptySet(),
         serverLibraries: ServerLibraries = serverLibrary,
         pluginPackages: PackageSet = PackageSet(listOf("app")),
     ): LinkageResult =
@@ -241,7 +225,6 @@ class PlatformLinkageTest {
             serverLibraries = serverLibraries,
             pluginPackages = pluginPackages,
             runtimeLoadedPackages = PackageSet(listOf("app.runtime")),
-            additionalRoots = additionalRoots,
         ).verify()
 
     private companion object {

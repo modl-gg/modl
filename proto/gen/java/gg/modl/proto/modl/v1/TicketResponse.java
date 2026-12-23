@@ -937,6 +937,17 @@ private static final long serialVersionUID = 0L;
     return media_.get(index);
   }
 
+  public static final int AUTOMOD_FIELD_NUMBER = 27;
+  private boolean automod_ = false;
+  /**
+   * <code>bool automod = 27 [json_name = "automod"];</code>
+   * @return The automod.
+   */
+  @java.lang.Override
+  public boolean getAutomod() {
+    return automod_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -1028,6 +1039,9 @@ private static final long serialVersionUID = 0L;
     }
     for (int i = 0; i < media_.size(); i++) {
       output.writeMessage(26, media_.get(i));
+    }
+    if (automod_ != false) {
+      output.writeBool(27, automod_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -1152,6 +1166,10 @@ private static final long serialVersionUID = 0L;
           }
           size += 2 * count;
         }
+    if (automod_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(27, automod_);
+    }
     return size;
   }
   @java.lang.Override
@@ -1237,6 +1255,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getPublicUrl())) return false;
     if (!getMediaList()
         .equals(other.getMediaList())) return false;
+    if (getAutomod()
+        != other.getAutomod()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -1322,6 +1342,9 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + MEDIA_FIELD_NUMBER;
       hash = (53 * hash) + getMediaList().hashCode();
     }
+    hash = (37 * hash) + AUTOMOD_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getAutomod());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -1529,6 +1552,7 @@ private static final long serialVersionUID = 0L;
         mediaBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x02000000);
+      automod_ = false;
       return this;
     }
 
@@ -1679,6 +1703,9 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x01000000) != 0)) {
         result.publicUrl_ = publicUrl_;
+      }
+      if (((from_bitField0_ & 0x04000000) != 0)) {
+        result.automod_ = automod_;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1905,6 +1932,9 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
+      if (other.getAutomod() != false) {
+        setAutomod(other.getAutomod());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -2097,6 +2127,11 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 210
+            case 216: {
+              automod_ = input.readBool();
+              bitField0_ |= 0x04000000;
+              break;
+            } // case 216
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -4691,6 +4726,38 @@ private static final long serialVersionUID = 0L;
         media_ = null;
       }
       return mediaBuilder_;
+    }
+
+    private boolean automod_ ;
+    /**
+     * <code>bool automod = 27 [json_name = "automod"];</code>
+     * @return The automod.
+     */
+    @java.lang.Override
+    public boolean getAutomod() {
+      return automod_;
+    }
+    /**
+     * <code>bool automod = 27 [json_name = "automod"];</code>
+     * @param value The automod to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAutomod(boolean value) {
+
+      automod_ = value;
+      bitField0_ |= 0x04000000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool automod = 27 [json_name = "automod"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAutomod() {
+      bitField0_ = (bitField0_ & ~0x04000000);
+      automod_ = false;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.TicketResponse)

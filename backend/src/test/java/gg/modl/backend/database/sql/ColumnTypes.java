@@ -3,6 +3,8 @@ package gg.modl.backend.database.sql;
 import static gg.modl.backend.database.jooq.Tables.AUDIT_LOGS;
 import static gg.modl.backend.database.jooq.Tables.CHAT_LOGS;
 import static gg.modl.backend.database.jooq.Tables.COMMAND_LOGS;
+import static gg.modl.backend.database.jooq.Tables.LIVE_OUTCOMES;
+import static gg.modl.backend.database.jooq.Tables.VOICE_LOGS;
 
 import org.jspecify.annotations.Nullable;
 import java.sql.Types;
@@ -13,7 +15,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 final class ColumnTypes {
-    private static final Set<String> SEQUENCED_LOG_TABLES = Set.of(CHAT_LOGS.getName(), COMMAND_LOGS.getName(), AUDIT_LOGS.getName());
+    private static final Set<String> SEQUENCED_LOG_TABLES = Set.of(CHAT_LOGS.getName(), COMMAND_LOGS.getName(), AUDIT_LOGS.getName(),
+        VOICE_LOGS.getName(), LIVE_OUTCOMES.getName());
     private static final String SEQUENCED_ID = "id";
     private static final String TIME_SUFFIX = "_at";
     private static final Pattern CAST = Pattern.compile("^(.*?)::[a-z ]+$");

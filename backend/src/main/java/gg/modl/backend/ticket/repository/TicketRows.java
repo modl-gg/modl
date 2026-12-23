@@ -5,7 +5,7 @@ import static gg.modl.backend.database.jooq.Tables.TICKET_NOTES;
 import static gg.modl.backend.database.jooq.Tables.TICKET_REPLIES;
 
 import gg.modl.backend.ai.data.AIAnalysisResult;
-import gg.modl.backend.ai.data.AnalysisQuote;
+import gg.modl.backend.ai.data.StoredAnalysis;
 import gg.modl.backend.database.JsonColumns;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.TicketNotesRecord;
@@ -26,7 +26,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.jooq.Field;
 import org.jooq.TableField;
 import org.jooq.impl.DSL;
@@ -287,87 +286,6 @@ final class TicketRows {
     private static void putIfPresent(Map<Field<?>, Object> changes, Field<?> field, @Nullable Object value) {
         if (value != null) {
             changes.put(field, value);
-        }
-    }
-
-    private record StoredAction(int punishmentTypeId, String severity) {
-    }
-
-    private record StoredQuote(
-        String source,
-        @Nullable Integer lineIndex,
-        @Nullable String text,
-        @Nullable String clipId,
-        @Nullable Integer trackIndex,
-        @Nullable Integer segmentIndex
-    ) {
-        private static final String CHAT = "chat";
-        private static final String VOICE = "voice";
-
-        static StoredQuote of(AnalysisQuote quote) {
-            return switch (quote) {
-                case AnalysisQuote.ChatQuote chat -> new StoredQuote(CHAT, chat.lineIndex(), chat.text(), null, null, null);
-                case AnalysisQuote.VoiceQuote voice ->
-                    new StoredQuote(VOICE, null, null, voice.clipId(), voice.trackIndex(), voice.segmentIndex());
-            };
-        }
-
-        Optional<AnalysisQuote> toQuote() {
-            if (CHAT.equals(source) && lineIndex != null && text != null) {
-                return Optional.of(new AnalysisQuote.ChatQuote(lineIndex, text));
-            }
-            if (VOICE.equals(source) && clipId != null && trackIndex != null && segmentIndex != null) {
-                return Optional.of(new AnalysisQuote.VoiceQuote(clipId, trackIndex, segmentIndex));
-            }
-            return Optional.empty();
-        }
-    }
-
-    private record StoredAnalysis(
-        String analysis,
-        @Nullable StoredAction suggestedAction,
-        Instant createdAt,
-        String rawResponse,
-        @Nullable Double confidence,
-        boolean wasAppliedAutomatically,
-        @Nullable String appliedBy,
-        boolean dismissed,
-        @Nullable List<StoredQuote> quotes,
-        boolean unverified,
-        @Nullable String punishmentId
-    ) {
-        static StoredAnalysis of(AIAnalysisResult result) {
-            AIAnalysisResult.SuggestedAction action = result.getSuggestedAction();
-            return new StoredAnalysis(
-                result.getAnalysis(),
-                action == null ? null : new StoredAction(action.getPunishmentTypeId(), action.getSeverity()),
-                result.getCreatedAt(),
-                result.getRawResponse(),
-                result.getConfidence(),
-                result.isWasAppliedAutomatically(),
-                result.getAppliedBy(),
-                result.isDismissed(),
-                result.getQuotes().stream().map(StoredQuote::of).toList(),
-                result.isUnverified(),
-                result.getPunishmentId());
-        }
-
-        AIAnalysisResult toResult() {
-            return AIAnalysisResult.builder()
-                .analysis(analysis)
-                .suggestedAction(suggestedAction == null
-                    ? null
-                    : new AIAnalysisResult.SuggestedAction(suggestedAction.punishmentTypeId(), suggestedAction.severity()))
-                .createdAt(createdAt)
-                .rawResponse(rawResponse)
-                .confidence(confidence)
-                .wasAppliedAutomatically(wasAppliedAutomatically)
-                .appliedBy(appliedBy)
-                .dismissed(dismissed)
-                .quotes(quotes == null ? List.of() : quotes.stream().map(StoredQuote::toQuote).flatMap(Optional::stream).toList())
-                .unverified(unverified)
-                .punishmentId(punishmentId)
-                .build();
         }
     }
 }

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.session;
 
+import gg.modl.minecraft.core.chat.live.ChatScreeningNotice;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
@@ -26,6 +27,7 @@ import gg.modl.minecraft.core.staff.PermissionUtil;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Futures;
 import lombok.Builder;
+import gg.modl.minecraft.core.chat.live.LiveChatRules;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -54,6 +56,8 @@ public final class PlayerSessionService {
     private final SessionRecorder recorder;
     private final ChatInputManager chatInput;
     private final Supplier<@Nullable ReplayService> replays;
+    private final @Nullable ChatScreeningNotice screeningNotice;
+    private final LiveChatRules liveRules;
 
     public CompletableFuture<Void> handlePlayerJoin(UUID uuid, String playerName, PlayerConnection connection) {
         if (!platform.isOnline(uuid)) return SETTLED;
@@ -69,9 +73,11 @@ public final class PlayerSessionService {
         List<SimplePunishment> admitted = admission.getPunishments().mutes();
         profile.mutes().admit(admitted);
         MuteLedger.Snapshot admittedMutes = profile.mutes().snapshot();
+        liveRules.joined(uuid, admission.getFirstSeenAt());
         startStaffSession(uuid, playerName);
         cacheSkinTexture(uuid);
         syncService.deliverPendingNotifications(uuid);
+        if (screeningNotice != null) screeningNotice.greet(uuid);
         return recorder.recordJoin(new SessionRecorder.Joining(uuid, playerName, connection, profile,
                 admission.getRequest(), admittedMutes));
     }
@@ -115,6 +121,7 @@ public final class PlayerSessionService {
         registry.destroyProfile(uuid, connection);
         cache.setOffline(uuid);
         chatInput.clearOnDisconnect(uuid);
+        liveRules.forget(uuid);
     }
 
     private void startStaffVerification(UUID uuid) {

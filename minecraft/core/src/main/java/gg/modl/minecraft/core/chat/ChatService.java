@@ -5,6 +5,7 @@ import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
+import gg.modl.minecraft.core.chat.live.LiveChatRules;
 import gg.modl.minecraft.core.config.ConfigManager.StaffChatConfig;
 import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -23,6 +24,8 @@ import gg.modl.minecraft.core.staff.action.StaffActors;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 
 import gg.modl.minecraft.core.text.ChatText;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -47,13 +50,14 @@ public final class ChatService {
     private final PunishmentMessageService punishmentMessageService;
     private final StaffActionGate staffActionGate;
     private final ChatInputManager chatInput;
+    private final LiveChatRules liveRules;
 
     public ChatService(Platform platform, Cache cache, LocaleManager localeManager, ChatMessageCache chatMessageCache,
                        StaffChatService staffChatService, StaffChatConfig staffChatConfig,
                        ChatManagementService chatManagementService, ModerationSessionService moderation,
                        ChatCommandLogService chatCommandLogService, NetworkChatInterceptService networkChatInterceptService,
                        PunishmentMessageService punishmentMessageService, StaffActionGate staffActionGate,
-                       ChatInputManager chatInput) {
+                       ChatInputManager chatInput, LiveChatRules liveRules) {
         this.platform = platform;
         this.cache = cache;
         this.localeManager = localeManager;
@@ -67,6 +71,7 @@ public final class ChatService {
         this.punishmentMessageService = punishmentMessageService;
         this.staffActionGate = staffActionGate;
         this.chatInput = chatInput;
+        this.liveRules = liveRules;
     }
 
     public Result handleChat(ChatSender sender, String message, boolean alreadyCancelled, Consumer<ChatText> sendMessage) {
@@ -100,7 +105,7 @@ public final class ChatService {
                 platform.sendMessage(recipient.getUuid(), line);
             }
         }
-        record(senderUuid, senderName, message, serverName);
+        record(senderUuid, senderName, message, serverName, liveRules.takeHeld(senderUuid));
     }
 
     private Result gatePublicChat(UUID senderUuid, String senderName, String message, boolean isStaff,
@@ -133,16 +138,31 @@ public final class ChatService {
             return Result.CANCELLED;
         }
 
+        return isStaff ? Result.ALLOWED : checkLiveRules(senderUuid, senderName, message, sendMessage);
+    }
+
+    private Result checkLiveRules(UUID senderUuid, String senderName, String message, Consumer<ChatText> sendMessage) {
+        LiveChatRules.Outcome outcome = liveRules.evaluate(senderUuid, message);
+        if (outcome.blocks()) {
+            liveRules.hold(senderUuid, Collections.<String>emptyList());
+            chatCommandLogService.addChatMessage(senderUuid.toString(), senderName, message, platform.getPlayerServer(senderUuid),
+                    true, outcome.hits());
+            sendMessage.accept(localeManager.text("live.blocked"));
+            return Result.CANCELLED;
+        }
+        liveRules.hold(senderUuid, outcome.hits());
+        if (outcome.warns()) sendMessage.accept(localeManager.text("live.warned"));
         return Result.ALLOWED;
     }
 
     public void recordChat(ChatSender sender, String message, String serverName, boolean cancelled) {
-        if (!cancelled) record(sender.getUuid(), sender.getName(), message, serverName);
+        List<String> hits = liveRules.takeHeld(sender.getUuid());
+        if (!cancelled) record(sender.getUuid(), sender.getName(), message, serverName, hits);
     }
 
-    private void record(UUID senderUuid, String senderName, String message, String serverName) {
+    private void record(UUID senderUuid, String senderName, String message, String serverName, List<String> hits) {
         chatMessageCache.addMessage(serverName, senderUuid.toString(), senderName, message);
-        chatCommandLogService.addChatMessage(senderUuid.toString(), senderName, message, serverName);
+        chatCommandLogService.addChatMessage(senderUuid.toString(), senderName, message, serverName, false, hits);
 
         ChatText intercepted = null;
         for (UUID interceptor : networkChatInterceptService.getInterceptors()) {

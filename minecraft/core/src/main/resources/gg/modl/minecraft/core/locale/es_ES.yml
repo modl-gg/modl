@@ -1081,6 +1081,17 @@ menus:
     optional_hint: "&7Escribe tu respuesta en el chat, escribe &e{skip} &7para dejarla vacía, o escribe &c{cancel} &7para cancelar."
     timed_out: "&cSe agotó el tiempo de espera. Por favor inténtalo de nuevo."
 
+live:
+  blocked: "&cTu mensaje no se envió porque incumple las normas del chat."
+  warned: "&eTu mensaje incumple las normas del chat. Si continúas, se avisará al staff."
+  screening_notice: "&7El chat de este servidor lo revisa un servicio automatizado para ayudar al staff a mantenerlo seguro."
+
+watch:
+  usage: "&fUso: &a/{command}&f <jugador> <horas de {min} a {max}> <motivo>"
+  added_one: "&a{player} queda en observación durante 1 hora."
+  added_other: "&a{player} queda en observación durante {hours} horas."
+  error: "&cNo se pudo observar al jugador: {error}"
+
 standing_gui:
   title: "&fTu Reputación"
   social_status:
@@ -1313,6 +1324,9 @@ staff_notices:
     mute: "&7&o[{issuer}: silenció a {player} ({type})]"
     other: "&7&o[{issuer}: sancionó a {player} ({type})]"
   punishment_pardoned: "&7&o[{issuer}: perdonó {type} de {player}]"
+  live_alert_self_harm: "&c[En vivo: {player} en {server} podría estar en riesgo de autolesión]"
+  live_alert_threat: "&c[En vivo: {player} en {server} publicó una posible amenaza]"
+  live_raid: "&c[En vivo: posible raid de chat en {server}, {players} jugadores]"
 
 staff_2fa:
   not_verified: "&cDebes verificar tu identidad antes de usar comandos de staff. Usa &f/verify"

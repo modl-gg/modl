@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -45,7 +46,7 @@ class TicketResponseAssemblerTest {
             List.of(FORMER_BASE)));
         TicketResponseAssembler assembler = new TicketResponseAssembler(mock(StaffRepository.class),
             mock(TicketPublicLinks.class), links,
-            new TicketMediaViews(mock(TicketMediaRepository.class), List.of()));
+            new TicketMediaViews(mock(TicketMediaRepository.class), List.of()), tickets -> Set.of());
         Map<String, Object> attachment = new LinkedHashMap<>();
         attachment.put("url", FORMER_LINK);
         attachment.put("name", "shot.png");

@@ -39,6 +39,7 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
@@ -179,6 +180,19 @@ public class JooqPlayerRepository implements PlayerRepository {
             }
         });
         return result;
+    }
+
+    @Override
+    public Optional<Instant> firstSeenAt(String playerId) {
+        Field<Instant> firstJoined = DSL.field(DSL.select(PLAYERS.FIRST_JOIN_AT).from(PLAYERS).where(PLAYERS.ID.eq(playerId)));
+        Field<Instant> firstNamed = DSL.field(DSL.select(DSL.min(PLAYER_USERNAMES.FIRST_SEEN_AT))
+            .from(PLAYER_USERNAMES).where(PLAYER_USERNAMES.PLAYER_ID.eq(playerId)));
+        Field<Instant> firstAddressed = DSL.field(DSL.select(DSL.min(PLAYER_IPS.FIRST_SEEN_AT))
+            .from(PLAYER_IPS).where(PLAYER_IPS.PLAYER_ID.eq(playerId)));
+        return dsl.select(firstJoined, firstNamed, firstAddressed).fetchOptional()
+            .flatMap(row -> Stream.of(row.value1(), row.value2(), row.value3())
+                .filter(Objects::nonNull)
+                .min(Comparator.naturalOrder()));
     }
 
     @Override

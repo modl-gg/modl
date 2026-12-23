@@ -6,6 +6,8 @@ import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.attach.MemberScope;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.replay.util.ReplayReferenceUtil;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
@@ -46,6 +48,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -72,6 +75,7 @@ public class MinecraftTicketService {
     private final TicketMessages ticketMessages;
     private final TicketPanelInvalidation panelInvalidation;
     private final ReportCloser reportCloser;
+    private final TicketClosureListener closureListener;
     private final ApplicationEventPublisher events;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
@@ -330,8 +334,13 @@ public class MinecraftTicketService {
     public ReportOperationResult dismissMinecraftReport(Server server, String ticketId, MinecraftIssuer issuer, String dismissedBy,
                                                         @Nullable String reason) {
         issuerAuthorizer.requirePermission(server, issuer, PermissionService.TICKET_CLOSE_ALL);
+        String closerName = dismissedBy != null ? dismissedBy : "Staff";
+        PunishmentIssuer closedBy = issuer.isConsole()
+            ? new PunishmentIssuer(closerName, null, PunishmentIssuerKind.CONSOLE)
+            : PunishmentIssuer.staff(closerName, issuer.staffId());
         return closeReport(server, ticketId, dismissedBy,
             "Thank you for submitting this report. After careful review, we have found insufficient evidence to take action at this time.",
+            closed -> closureListener.closedWithoutAction(ClosedTicket.of(closed), closedBy),
             (data, now) -> {
                 if (reason != null && !reason.isBlank()) {
                     data.put("dismissReason", reason);
@@ -348,6 +357,7 @@ public class MinecraftTicketService {
         String ticketId,
         String staffName,
         String closeMessage,
+        Consumer<Ticket> onClosed,
         BiConsumer<Map<String, Object>, Instant> applyMetadata
     ) {
         return unitOfWork.write(() -> findReport(ticketId)
@@ -356,8 +366,9 @@ public class MinecraftTicketService {
                 Map<String, Object> metadata = new LinkedHashMap<>();
                 applyMetadata.accept(metadata, now);
                 TicketReply reply = ticketMessages.staffReply(staffName != null ? staffName : "Staff", closeMessage, "close", null, now);
-                return new ReportOperationResult(ReportOperationStatus.SUCCESS,
-                    reportCloser.closeLoadedInCallerUnit(server, ticket, reply, metadata).orElse(ticket));
+                Optional<Ticket> closed = reportCloser.closeLoadedInCallerUnit(server, ticket, reply, metadata);
+                closed.ifPresent(onClosed);
+                return new ReportOperationResult(ReportOperationStatus.SUCCESS, closed.orElse(ticket));
             })
             .orElseGet(() -> new ReportOperationResult(ReportOperationStatus.NOT_FOUND, null)));
     }
@@ -381,6 +392,8 @@ public class MinecraftTicketService {
         issuerAuthorizer.requirePermission(server, issuer, PermissionService.TICKET_CLOSE_ALL);
         return closeReport(server, ticketId, resolvedBy,
             "Thank you for creating this report. After careful review, we have accepted this and the reported player has received a punishment.",
+            closed -> {
+            },
             (data, now) -> {
                 if (resolution != null && !resolution.isBlank()) {
                     data.put("resolution", resolution);

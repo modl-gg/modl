@@ -45,32 +45,4 @@ public interface LiveRaidSettingsOrBuilder extends
    * @return The repeatWindowSeconds.
    */
   int getRepeatWindowSeconds();
-
-  /**
-   * <code>.modl.v1.LiveRaidAction action = 7 [json_name = "action", (.buf.validate.field) = { ... }</code>
-   * @return The enum numeric value on the wire for action.
-   */
-  int getActionValue();
-  /**
-   * <code>.modl.v1.LiveRaidAction action = 7 [json_name = "action", (.buf.validate.field) = { ... }</code>
-   * @return The action.
-   */
-  gg.modl.proto.modl.v1.LiveRaidAction getAction();
-
-  /**
-   * <code>optional uint32 slow_mode_seconds = 8 [json_name = "slowModeSeconds", (.buf.validate.field) = { ... }</code>
-   * @return Whether the slowModeSeconds field is set.
-   */
-  boolean hasSlowModeSeconds();
-  /**
-   * <code>optional uint32 slow_mode_seconds = 8 [json_name = "slowModeSeconds", (.buf.validate.field) = { ... }</code>
-   * @return The slowModeSeconds.
-   */
-  int getSlowModeSeconds();
-
-  /**
-   * <code>bool new_account_chat_hold = 9 [json_name = "newAccountChatHold"];</code>
-   * @return The newAccountChatHold.
-   */
-  boolean getNewAccountChatHold();
 }

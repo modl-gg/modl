@@ -4,12 +4,14 @@ import gg.modl.minecraft.api.http.ChatLogEntry;
 import gg.modl.minecraft.api.http.CommandLogEntry;
 import gg.modl.minecraft.api.http.response.CommandLogsResponse;
 import gg.modl.minecraft.core.TestHttpClients;
+import gg.modl.minecraft.core.chat.CommandMatcher;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -22,6 +24,21 @@ class ChatCommandLogServiceTest {
         StringBuilder builder = new StringBuilder(count);
         for (int i = 0; i < count; i++) builder.append(c);
         return builder.toString();
+    }
+
+    @Test
+    void listenersHearOnlyAChangeOfChatLoggingAndStopAfterRemoval() {
+        ChatCommandLogService service = new ChatCommandLogService();
+        AtomicInteger changes = new AtomicInteger();
+        Runnable remove = service.onChatLoggingChanged(changes::incrementAndGet);
+
+        service.setPolicy(new ChatCommandLogPolicy(true, false, CommandMatcher.none()));
+        service.setPolicy(new ChatCommandLogPolicy(false, false, CommandMatcher.none()));
+        service.setPolicy(new ChatCommandLogPolicy(false, true, CommandMatcher.none()));
+        remove.run();
+        service.setPolicy(new ChatCommandLogPolicy(true, true, CommandMatcher.none()));
+
+        assertEquals(1, changes.get());
     }
 
     @Test

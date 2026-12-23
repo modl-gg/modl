@@ -1289,6 +1289,9 @@ staff_notices:
     mute: "&7&o[{issuer}: ha silenziato {player} ({type})]"
     other: "&7&o[{issuer}: ha punito {player} ({type})]"
   punishment_pardoned: "&7&o[{issuer}: ha revocato {type} di {player}]"
+  live_alert_self_harm: "&c[Live: {player} su {server} potrebbe essere a rischio di autolesionismo]"
+  live_alert_threat: "&c[Live: {player} su {server} ha scritto una possibile minaccia]"
+  live_raid: "&c[Live: possibile raid in chat su {server}, {players} giocatori]"
 
 staff_2fa:
   not_verified: "&cDevi verificare la tua identità prima di usare i comandi dello staff. Usa &f/verify"
@@ -1408,6 +1411,17 @@ replay:
     auto_record: "registrazione automatica"
     anticheat_flag: "segnalazione dell'anticheat"
     staff: "/replay record"
+
+live:
+  blocked: "&cIl tuo messaggio non è stato inviato perché viola le regole della chat."
+  warned: "&eIl tuo messaggio viola le regole della chat. Se continui, lo staff verrà avvisato."
+  screening_notice: "&7La chat di questo server è controllata da un servizio automatico che aiuta lo staff a mantenerla sicura."
+
+watch:
+  usage: "&fUso: &a/{command}&f <giocatore> <ore da {min} a {max}> <motivo>"
+  added_one: "&a{player} è sotto osservazione per 1 ora."
+  added_other: "&a{player} è sotto osservazione per {hours} ore."
+  error: "&cImpossibile osservare il giocatore: {error}"
 
 standing_gui:
   title: "&fLa tua reputazione"

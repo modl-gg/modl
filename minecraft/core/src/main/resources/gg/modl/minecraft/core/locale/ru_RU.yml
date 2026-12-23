@@ -1288,6 +1288,9 @@ staff_notices:
     mute: "&7&o[{issuer}: замутил {player} ({type})]"
     other: "&7&o[{issuer}: наказал {player} ({type})]"
   punishment_pardoned: "&7&o[{issuer}: снял {type} с {player}]"
+  live_alert_self_harm: "&c[Live: {player} на {server}, возможно, рискует причинить себе вред]"
+  live_alert_threat: "&c[Live: {player} на {server} написал возможную угрозу]"
+  live_raid: "&c[Live: возможный чат-рейд на {server}, игроков: {players}]"
 
 staff_2fa:
   not_verified: "&cВы должны подтвердить свою личность перед использованием команд персонала. Используйте &f/verify"
@@ -1407,6 +1410,17 @@ replay:
     auto_record: "автозапись"
     anticheat_flag: "срабатывание античита"
     staff: "/replay record"
+
+live:
+  blocked: "&cВаше сообщение не отправлено, так как нарушает правила чата."
+  warned: "&eВаше сообщение нарушает правила чата. Если так продолжится, персонал будет уведомлён."
+  screening_notice: "&7Чат на этом сервере проверяется автоматической службой, чтобы помочь персоналу поддерживать безопасность."
+
+watch:
+  usage: "&fИспользование: &a/{command}&f <игрок> <часы от {min} до {max}> <причина>"
+  added_one: "&aЗа {player} ведётся наблюдение 1 ч."
+  added_other: "&aЗа {player} ведётся наблюдение {hours} ч."
+  error: "&cНе удалось начать наблюдение за игроком: {error}"
 
 standing_gui:
   title: "&fВаш статус"

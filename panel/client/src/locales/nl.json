@@ -1381,7 +1381,8 @@
       "customCss": "Eigen CSS",
       "replays": "Replays",
       "transcription": "Transcriptie",
-      "voiceChat": "Spraakchat"
+      "voiceChat": "Spraakchat",
+      "liveModeration": "Live moderatie"
     },
     "saveBar": {
       "unsaved": "Niet-opgeslagen wijzigingen",
@@ -1527,6 +1528,155 @@
         "limitsInvalid": "De limieten vallen buiten de toegestane bereiken.",
         "acknowledgementRequired": "Bevestig eerst de waarschuwing."
       }
+    },
+    "live": {
+      "loadFailed": "De instellingen voor live moderatie konden niet worden geladen.",
+      "outOfRange": "Voer een geheel getal van {{min}} tot {{max}} in.",
+      "seconds": "seconden",
+      "minutes": "minuten",
+      "hours": "uur",
+      "percent": "%",
+      "errors": {
+        "notReady": "Deze uitkomst heeft de overeenstemming die nodig is om te handelen nog niet bereikt.",
+        "limitsInvalid": "Een limiet valt buiten het bereik.",
+        "rulesInvalid": "Een chatregel is ongeldig."
+      },
+      "mode": {
+        "title": "Modus",
+        "chat": "Chat",
+        "voice": "Spraak",
+        "off": "Uit",
+        "measure": "Meten",
+        "observe": "Observeren",
+        "act": "Handelen"
+      },
+      "health": {
+        "title": "Status",
+        "severeOnly": "Escalatie is beperkt tot ernstige signalen.",
+        "reportsOnly": "Escalatie is gepauzeerd; tickets worden nog geopend.",
+        "paused": "Live moderatie is gepauzeerd tot het budget wordt vernieuwd.",
+        "escalationPaused": "Escalatie is na providerfouten gepauzeerd tot {{time}}.",
+        "screened": "{{share}} van de regels in het afgelopen uur gecontroleerd.",
+        "dropped_one": "{{count}} regel in het afgelopen uur overgeslagen.",
+        "dropped_other": "{{count}} regels in het afgelopen uur overgeslagen.",
+        "tickets_one": "{{count}} automod-ticket vandaag.",
+        "tickets_other": "{{count}} automod-tickets vandaag.",
+        "projection": "Ongeveer {{escalations}} escalaties en {{lines}} gecontroleerde regels per dag.",
+        "tokens": "Ongeveer {{screening}} controletokens en {{escalation}} escalatietokens per dag.",
+        "cost": "Ongeveer {{cost}} per dag tegen de ingevoerde prijzen."
+      },
+      "rules": {
+        "termLists": "Termenlijsten",
+        "addList": "Lijst toevoegen",
+        "match": "Overeenkomst",
+        "matchWholeWord": "Heel woord",
+        "matchAnywhere": "Overal",
+        "matchPrefix": "Begin van woord",
+        "matchSuffix": "Einde van woord",
+        "action": "Actie",
+        "actionOff": "Uit",
+        "actionFlag": "Markeren",
+        "actionWarn": "Waarschuwen",
+        "actionBlock": "Blokkeren",
+        "outcome": "Uitkomst",
+        "noOutcome": "Geen",
+        "terms": "Termen, één per regel",
+        "allowTerms": "Toegestane termen, één per regel",
+        "regexRules": "Patronen",
+        "addRegex": "Patroon toevoegen",
+        "pattern": "Patroon",
+        "patternRequired": "Voer een patroon in.",
+        "heuristics": "Heuristieken",
+        "heuristicMessageRate": "Berichtfrequentie",
+        "heuristicRepetition": "Herhaalde berichten",
+        "heuristicSimilarity": "Vergelijkbare berichten",
+        "heuristicCaps": "Hoofdletters",
+        "heuristicLinks": "Links",
+        "heuristicIpAddresses": "IP-adressen",
+        "heuristicNewAccounts": "Nieuwe accounts",
+        "threshold": "Drempel",
+        "thresholdMessages": "Berichten",
+        "thresholdRepeats": "Herhalingen",
+        "thresholdCaps": "Hoofdletters",
+        "thresholdAccountAge": "Accountleeftijd onder",
+        "window": "Venster",
+        "linkAllowlist": "Toegestane linkhosts, één per regel",
+        "testTitle": "Een regel proberen",
+        "testLine": "Regel",
+        "test": "Testen",
+        "testFailed": "De regels konden niet worden getest.",
+        "hit": "{{rule}}: {{action}}"
+      },
+      "screen": {
+        "title": "Controle",
+        "window": "Venster",
+        "categories": {
+          "harassment": "Intimidatie",
+          "harassmentThreatening": "Dreigende intimidatie",
+          "hate": "Haat",
+          "hateThreatening": "Dreigende haat",
+          "illicit": "Illegaal",
+          "illicitViolent": "Gewelddadig illegaal",
+          "selfHarm": "Zelfbeschadiging",
+          "selfHarmIntent": "Intentie tot zelfbeschadiging",
+          "selfHarmInstructions": "Instructies voor zelfbeschadiging",
+          "sexual": "Seksueel",
+          "sexualMinors": "Seksuele inhoud met minderjarigen",
+          "violence": "Geweld",
+          "violenceGraphic": "Expliciet geweld"
+        }
+      },
+      "escalation": {
+        "title": "Escalatie",
+        "enabled": "Escaleren naar het live model",
+        "callsPerHour": "Aanroepen per uur",
+        "callsPerDay": "Aanroepen per dag",
+        "tokensPerDay": "Tokens per dag",
+        "concurrentCalls": "Gelijktijdige aanroepen",
+        "playerCooldown": "Wachttijd per speler",
+        "contextLines": "Contextregels",
+        "contextSeconds": "Contextvenster"
+      },
+      "outcomes": {
+        "title": "Uitkomsten",
+        "flag": "Markeren",
+        "act": "Handelen",
+        "muteMinutes": "Duur van de mute",
+        "agreement": "{{agreed}} van {{decided}} bevestigd",
+        "notTicketed_one": "{{count}} markering zonder ticket",
+        "notTicketed_other": "{{count}} markeringen zonder ticket",
+        "alertSelfHarm": "Waarschuwen bij zelfbeschadiging",
+        "alertThreats": "Waarschuwen bij bedreigingen",
+        "ticketsPerDay": "Automod-tickets per dag",
+        "ticketWithoutEscalation": "Tickets openen zonder escalatie",
+        "ticketScore": "Controlescore",
+        "webhook": "Automod-tickets naar webhooks sturen"
+      },
+      "raid": {
+        "title": "Raid-detectie",
+        "flaggedShare": "Gemarkeerde spelers",
+        "flaggedFloor": "Minimum gemarkeerde spelers",
+        "flaggedWindow": "Markeringsvenster",
+        "repeatPlayers": "Spelers die een regel herhalen",
+        "repeatCharacters": "Minimale regellengte",
+        "repeatWindow": "Herhalingsvenster"
+      },
+      "voice": {
+        "title": "Spraak",
+        "scope": "Spelers",
+        "scopeWatched": "Gevolgde spelers",
+        "scopeEveryone": "Iedereen",
+        "staffList": "Spelers op de volglijst",
+        "liveTextFlags": "Spelers met live tekstmarkeringen",
+        "repeatedReports": "Spelers met herhaalde meldingen",
+        "recentMutes": "Recent gemute spelers",
+        "newAccounts": "Nieuwe accounts"
+      },
+      "watch": {
+        "title": "Gevolgde spelers",
+        "until": "Tot {{time}}",
+        "stop": "Stoppen"
+      }
     }
   },
   "dashboard": {
@@ -1608,7 +1758,9 @@
       "label": "Media",
       "replay": "Replay",
       "voice": "Spraakclip"
-    }
+    },
+    "source": "Bron",
+    "automod": "Automod"
   },
   "ticket": {
     "backToTickets": "Terug naar Tickets",
@@ -1778,6 +1930,23 @@
       "listen": "Luisteren",
       "tracks_one": "{{count}} spoor",
       "tracks_other": "{{count}} sporen"
+    },
+    "automod": {
+      "title_one": "{{count}} automod-episode",
+      "title_other": "{{count}} automod-episodes",
+      "agreed": "Bevestigd",
+      "disagreed": "Afgewezen",
+      "unreviewed": "Niet beoordeeld",
+      "decidedBy": "{{decision}} door {{name}}",
+      "apply": "Toepassen",
+      "confirm": "Bevestigen",
+      "dismiss": "Negeren",
+      "decideFailed": "De beslissing kon niet worden opgeslagen.",
+      "dropped_one": "{{count}} latere episode is niet toegevoegd.",
+      "dropped_other": "{{count}} latere episodes zijn niet toegevoegd.",
+      "selfHarm": "Zelfbeschadiging",
+      "threats": "Bedreigingen",
+      "voiceSegment": "Spraakfragment"
     }
   },
   "audit": {
@@ -2596,7 +2765,17 @@
     "offenderLevel": "{{category}}: {{level}}",
     "addTicketNamed": "{{ticket}} toevoegen",
     "loadFailed": "De speler kon niet worden geladen.",
-    "linkedSearchFailed": "Kon niet zoeken naar gekoppelde accounts."
+    "linkedSearchFailed": "Kon niet zoeken naar gekoppelde accounts.",
+    "watch": {
+      "action": "Volgen",
+      "hours": "Uren",
+      "hoursRange": "Voer een geheel getal van {{min}} tot {{max}} in.",
+      "confirm": "Volgen",
+      "failed": "Deze speler kon niet worden gevolgd.",
+      "limit": "Je hebt de daglimiet voor gevolgde spelers bereikt.",
+      "full": "De volglijst is vol.",
+      "until": "Gevolgd tot {{time}}"
+    }
   },
   "punishment": {
     "applied": "Straf toegepast",

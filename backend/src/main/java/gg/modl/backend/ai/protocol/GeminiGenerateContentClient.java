@@ -59,7 +59,8 @@ public class GeminiGenerateContentClient implements AiProtocolClient {
             JsonNode response = call.completion(AiHttpRequest.postJson(
                 AiProviderCall.resolve(connection.baseUrl(), "/models/" + model + ":generateContent"),
                 headers(connection), AiJson.write(body(request, shape)), AiHttpRequest.COMPLETION_LIMIT), deadline);
-            return new AiOutcome.Completed(content(response), shape);
+            return new AiOutcome.Completed(content(response), shape,
+                AiJson.usage(response.path("usageMetadata"), "promptTokenCount", "candidatesTokenCount", "thoughtsTokenCount"));
         } catch (AiCallFailedException failed) {
             return new AiOutcome.Failed(failed.failure(), shape);
         }

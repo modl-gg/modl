@@ -29,6 +29,7 @@ private static final long serialVersionUID = 0L;
   }
   private WatchPlayerRequest() {
     reason_ = "";
+    issuerId_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -49,6 +50,7 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.WatchPlayerRequest.class, gg.modl.proto.modl.v1.WatchPlayerRequest.Builder.class);
   }
 
+  private int bitField0_;
   public static final int HOURS_FIELD_NUMBER = 1;
   private int hours_ = 0;
   /**
@@ -99,6 +101,64 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int ISSUER_ID_FIELD_NUMBER = 3;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object issuerId_ = "";
+  /**
+   * <code>optional string issuer_id = 3 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+   * @return Whether the issuerId field is set.
+   */
+  @java.lang.Override
+  public boolean hasIssuerId() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>optional string issuer_id = 3 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+   * @return The issuerId.
+   */
+  @java.lang.Override
+  public java.lang.String getIssuerId() {
+    java.lang.Object ref = issuerId_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      issuerId_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>optional string issuer_id = 3 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for issuerId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getIssuerIdBytes() {
+    java.lang.Object ref = issuerId_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      issuerId_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int CONSOLE_FIELD_NUMBER = 4;
+  private boolean console_ = false;
+  /**
+   * <code>bool console = 4 [json_name = "console"];</code>
+   * @return The console.
+   */
+  @java.lang.Override
+  public boolean getConsole() {
+    return console_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -119,6 +179,12 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(reason_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 2, reason_);
     }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 3, issuerId_);
+    }
+    if (console_ != false) {
+      output.writeBool(4, console_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -129,6 +195,13 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(reason_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(2, reason_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(3, issuerId_);
+    }
+    if (console_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(4, console_);
     }
     return size;
   }
@@ -158,6 +231,13 @@ private static final long serialVersionUID = 0L;
         != other.getHours()) return false;
     if (!getReason()
         .equals(other.getReason())) return false;
+    if (hasIssuerId() != other.hasIssuerId()) return false;
+    if (hasIssuerId()) {
+      if (!getIssuerId()
+          .equals(other.getIssuerId())) return false;
+    }
+    if (getConsole()
+        != other.getConsole()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -173,6 +253,13 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getHours();
     hash = (37 * hash) + REASON_FIELD_NUMBER;
     hash = (53 * hash) + getReason().hashCode();
+    if (hasIssuerId()) {
+      hash = (37 * hash) + ISSUER_ID_FIELD_NUMBER;
+      hash = (53 * hash) + getIssuerId().hashCode();
+    }
+    hash = (37 * hash) + CONSOLE_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getConsole());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -306,6 +393,8 @@ private static final long serialVersionUID = 0L;
       bitField0_ = 0;
       hours_ = 0;
       reason_ = "";
+      issuerId_ = "";
+      console_ = false;
       return this;
     }
 
@@ -345,6 +434,15 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000002) != 0)) {
         result.reason_ = reason_;
       }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.issuerId_ = issuerId_;
+        to_bitField0_ |= 0x00000001;
+      }
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.console_ = console_;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -366,6 +464,14 @@ private static final long serialVersionUID = 0L;
         reason_ = other.reason_;
         bitField0_ |= 0x00000002;
         onChanged();
+      }
+      if (other.hasIssuerId()) {
+        issuerId_ = other.issuerId_;
+        bitField0_ |= 0x00000004;
+        onChanged();
+      }
+      if (other.getConsole() != false) {
+        setConsole(other.getConsole());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -401,6 +507,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 18
+            case 26: {
+              issuerId_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 26
+            case 32: {
+              console_ = input.readBool();
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 32
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -518,6 +634,117 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       reason_ = value;
       bitField0_ |= 0x00000002;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object issuerId_ = "";
+    /**
+     * <code>optional string issuer_id = 3 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+     * @return Whether the issuerId field is set.
+     */
+    public boolean hasIssuerId() {
+      return ((bitField0_ & 0x00000004) != 0);
+    }
+    /**
+     * <code>optional string issuer_id = 3 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+     * @return The issuerId.
+     */
+    public java.lang.String getIssuerId() {
+      java.lang.Object ref = issuerId_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        issuerId_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>optional string issuer_id = 3 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+     * @return The bytes for issuerId.
+     */
+    public com.google.protobuf.ByteString
+        getIssuerIdBytes() {
+      java.lang.Object ref = issuerId_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        issuerId_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>optional string issuer_id = 3 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+     * @param value The issuerId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setIssuerId(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      issuerId_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string issuer_id = 3 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearIssuerId() {
+      issuerId_ = getDefaultInstance().getIssuerId();
+      bitField0_ = (bitField0_ & ~0x00000004);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string issuer_id = 3 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes for issuerId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setIssuerIdBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      issuerId_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+
+    private boolean console_ ;
+    /**
+     * <code>bool console = 4 [json_name = "console"];</code>
+     * @return The console.
+     */
+    @java.lang.Override
+    public boolean getConsole() {
+      return console_;
+    }
+    /**
+     * <code>bool console = 4 [json_name = "console"];</code>
+     * @param value The console to set.
+     * @return This builder for chaining.
+     */
+    public Builder setConsole(boolean value) {
+
+      console_ = value;
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool console = 4 [json_name = "console"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearConsole() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      console_ = false;
       onChanged();
       return this;
     }

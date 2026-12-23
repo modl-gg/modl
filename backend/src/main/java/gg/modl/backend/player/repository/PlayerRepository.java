@@ -22,6 +22,8 @@ public interface PlayerRepository {
 
     Optional<Player> findByUsernameIgnoreCase(String username, PlayerParts... parts);
 
+    Optional<Instant> firstSeenAt(String playerId);
+
     AddressSharers findRecentByIps(Collection<String> ips, @Nullable String excludedPlayerId, int limit);
 
     List<Player> findOnline(@Nullable String afterPlayerId, int limit, PlayerParts... parts);

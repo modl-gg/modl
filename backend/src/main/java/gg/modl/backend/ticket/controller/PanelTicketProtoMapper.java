@@ -73,7 +73,8 @@ public final class PanelTicketProtoMapper {
             .setEmailAuthEnabled(ticket.emailAuthEnabled())
             .setHidden(ticket.hidden())
             .setReplayUrl(stringValue(ticket.replayUrl()))
-            .setPublicUrl(stringValue(ticket.publicUrl()));
+            .setPublicUrl(stringValue(ticket.publicUrl()))
+            .setAutomod(ticket.automod());
 
         addAll(ticket.messages(), PanelTicketProtoMapper::toTicketReply, builder::addMessages);
         addAll(ticket.notes(), PanelTicketProtoMapper::toTicketNote, builder::addNotes);
@@ -432,7 +433,7 @@ public final class PanelTicketProtoMapper {
         };
     }
 
-    private static gg.modl.proto.modl.v1.AIAnalysisResult toAiAnalysis(AIAnalysisResult analysis) {
+    public static gg.modl.proto.modl.v1.AIAnalysisResult toAiAnalysis(AIAnalysisResult analysis) {
         gg.modl.proto.modl.v1.AIAnalysisResult.Builder builder = gg.modl.proto.modl.v1.AIAnalysisResult.newBuilder()
             .setAnalysis(stringValue(analysis.getAnalysis()))
             .setCreatedAt(longValue(analysis.getCreatedAt()))

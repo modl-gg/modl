@@ -31,6 +31,14 @@ public class OnlinePlayerCount {
         return counted.players();
     }
 
+    public int on(String serverName) {
+        long players = servers.connected().stream()
+            .filter(server -> server.hubConnected() && server.name().equalsIgnoreCase(serverName))
+            .mapToLong(ConnectedServer::onlinePlayers)
+            .sum();
+        return players > 0 ? (int) Math.min(Integer.MAX_VALUE, players) : total();
+    }
+
     private int countCores() {
         long players = servers.connected().stream()
             .filter(server -> server.role() == ServerRole.SERVER_ROLE_CORE && server.hubConnected())

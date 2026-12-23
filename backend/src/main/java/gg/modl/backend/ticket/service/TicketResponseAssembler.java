@@ -28,16 +28,19 @@ public class TicketResponseAssembler {
     private final TicketPublicLinks ticketPublicLinks;
     private final StoredMediaLinks mediaLinks;
     private final TicketMediaViews mediaViews;
+    private final AutomodTicketIndex automodTickets;
 
     public TicketResponse toTicketResponse(Server server, Ticket ticket) {
-        return toTicketResponse(ticket, staffAvatars(List.of(ticket)), mediaViews.of(ticket.getId()));
+        return toTicketResponse(ticket, staffAvatars(List.of(ticket)), mediaViews.of(ticket.getId()),
+            automodTickets.automodAmong(List.of(ticket)));
     }
 
     public List<TicketResponse> toTicketResponses(Server server, List<Ticket> tickets) {
         Map<String, String> staffAvatars = staffAvatars(tickets);
         Map<String, List<TicketMediaView>> media = mediaViews.ofTickets(tickets.stream().map(Ticket::getId).toList());
+        Set<String> automod = automodTickets.automodAmong(tickets);
         return tickets.stream()
-            .map(ticket -> toTicketResponse(ticket, staffAvatars, media.getOrDefault(ticket.getId(), List.of())))
+            .map(ticket -> toTicketResponse(ticket, staffAvatars, media.getOrDefault(ticket.getId(), List.of()), automod))
             .toList();
     }
 
@@ -51,7 +54,8 @@ public class TicketResponseAssembler {
         return status != null ? status : TicketStatus.OPEN;
     }
 
-    private TicketResponse toTicketResponse(Ticket ticket, Map<String, String> staffAvatars, List<TicketMediaView> media) {
+    private TicketResponse toTicketResponse(Ticket ticket, Map<String, String> staffAvatars, List<TicketMediaView> media,
+                                            Set<String> automod) {
         List<TicketReply> processedReplies = processRepliesWithNames(ticket, staffAvatars);
         String creatorName = ticket.getCreatorName() != null ? ticket.getCreatorName() : "Unknown";
 
@@ -81,7 +85,8 @@ public class TicketResponseAssembler {
             ticketPublicLinks.replay(ticket, media),
             ticket.getAssignedTo(),
             ticketPublicLinks.of(ticket),
-            media
+            media,
+            automod.contains(ticket.getId())
         );
     }
 

@@ -15,6 +15,7 @@ import gg.modl.backend.ai.model.AiOutcome;
 import gg.modl.backend.ai.model.AiRequestShape;
 import gg.modl.backend.ai.model.AiRequestShape.OutputMode;
 import gg.modl.backend.ai.model.AiRequestShape.TokenField;
+import gg.modl.backend.ai.model.AiTokenUsage;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,6 +45,31 @@ class AnthropicMessagesClientTest {
             assertThat(body.path("output_config").path("effort").asString()).isEqualTo("low");
             assertThat(body.path("output_config").path("format").path("type").asString()).isEqualTo("json_schema");
             assertThat(body.has("temperature") || body.has("thinking") || body.has("top_p")).isFalse();
+        }
+    }
+
+    @Test
+    void theReportedUsageTravelsWithTheAnswer() throws Exception {
+        try (LocalAiServer server = LocalAiServer.start()) {
+            server.json(MESSAGES, 200, "{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"{}\"}],"
+                + "\"usage\":{\"input_tokens\":90,\"output_tokens\":21}}");
+
+            AiOutcome outcome = client.complete(connection("anthropic", server, KEY, "claude-x"), REQUEST,
+                new AiRequestShape(OutputMode.SCHEMA, TokenField.MAX_TOKENS, true), deadline());
+
+            assertThat(((AiOutcome.Completed) outcome).usage()).isEqualTo(new AiTokenUsage(90, 21));
+        }
+    }
+
+    @Test
+    void anAnswerWithoutUsageCarriesNone() throws Exception {
+        try (LocalAiServer server = LocalAiServer.start()) {
+            server.json(MESSAGES, 200, answer("end_turn"));
+
+            AiOutcome outcome = client.complete(connection("anthropic", server, KEY, "claude-x"), REQUEST,
+                new AiRequestShape(OutputMode.SCHEMA, TokenField.MAX_TOKENS, true), deadline());
+
+            assertThat(((AiOutcome.Completed) outcome).usage()).isNull();
         }
     }
 

@@ -49,6 +49,7 @@ class MinecraftTicketProjectionWireTest {
         new TicketMessages(mock(TicketContentService.class)),
         mock(TicketPanelInvalidation.class),
         mock(ReportCloser.class),
+        mock(TicketClosureListener.class),
         mock(ApplicationEventPublisher.class),
         mock(UnitOfWork.class),
         Clock.systemUTC()

@@ -19,6 +19,7 @@ import gg.modl.backend.ai.prompt.ModerationPromptBuilder;
 import gg.modl.backend.ai.prompt.ModerationSchema;
 import gg.modl.backend.ai.usage.AiRuntimeState;
 import gg.modl.backend.ai.usage.AiUsageGuard;
+import gg.modl.backend.ai.usage.ReportAnalysisPriority;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
@@ -69,6 +70,7 @@ public class AITicketAnalysisService {
     private final AiCompleter completer;
     private final AiUsageGuard usageGuard;
     private final AiRuntimeState runtime;
+    private final ReportAnalysisPriority priority;
     private final AIModerationSettingsService moderationSettings;
     private final AiPunishmentEligibility eligibility;
     private final ReportEvidenceAssembler evidenceAssembler;
@@ -91,9 +93,15 @@ public class AITicketAnalysisService {
         if (queued.isEmpty()) {
             return;
         }
-        AiUsageGuard.Admission admission = usageGuard.admit(queued.get().reporterUuid(), queued.get().limits());
+        try (ReportAnalysisPriority.Claim ignored = priority.claim()) {
+            analyze(server, ticketId, queued.get());
+        }
+    }
+
+    private void analyze(Server server, String ticketId, Analysis queued) {
+        AiUsageGuard.Admission admission = usageGuard.admit(queued.reporterUuid(), queued.limits());
         if (admission.refusal() != null) {
-            skipped(ticketId, queued.get().connection(), admission.refusal());
+            skipped(ticketId, queued.connection(), admission.refusal());
             return;
         }
         if (admission.admitted().isEmpty()) {

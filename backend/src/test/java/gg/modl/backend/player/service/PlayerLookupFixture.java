@@ -48,6 +48,7 @@ public final class PlayerLookupFixture {
     public static final UUID PLAYER_UUID = UUID.fromString("11111111-2222-3333-4444-555555555555");
     public static final String PANEL = "https://panel.example.com";
     public static final int TYPE_ORDINAL = 5;
+    static final Instant FIRST_SEEN = Instant.ofEpochMilli(1_000L);
     static final PlayerParts[] PROFILE_PARTS =
         {PlayerParts.USERNAMES, PlayerParts.NOTES, PlayerParts.IPS, PlayerParts.LINKS, PlayerParts.PUNISHMENTS};
 
@@ -85,6 +86,7 @@ public final class PlayerLookupFixture {
         when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString(), PlayerLookupFixture.PROFILE_PARTS))
             .thenReturn(Optional.of(player));
         when(playerService.findBestByUsername(any(), any(), any(PlayerParts[].class))).thenReturn(Optional.of(player));
+        when(playerRepository.firstSeenAt(player.getId())).thenReturn(Optional.of(FIRST_SEEN));
         when(ticketRepository.findByPlayer(PLAYER_UUID.toString())).thenReturn(List.of(Ticket.builder()
             .id("CHAT-1")
             .type(TicketCategory.CHAT)
@@ -105,7 +107,7 @@ public final class PlayerLookupFixture {
             .asn("AS1234")
             .proxy(true)
             .hosting(true)
-            .firstLogin(Instant.ofEpochMilli(1_000L))
+            .firstLogin(FIRST_SEEN)
             .lastLogin(Instant.ofEpochMilli(2_000L))
             .loginCount(4)
             .build();
@@ -120,7 +122,7 @@ public final class PlayerLookupFixture {
             .id("player-id")
             .minecraftUuid(PLAYER_UUID)
             .usernames(List.of(
-                new UsernameEntry("First", Instant.ofEpochMilli(1_000L)),
+                new UsernameEntry("First", FIRST_SEEN),
                 new UsernameEntry("Current", Instant.ofEpochMilli(3_000L))))
             .notes(List.of(note))
             .ipAddresses(List.of(address))

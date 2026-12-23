@@ -1288,6 +1288,9 @@ staff_notices:
     mute: "&7&o[{issuer}: 禁言了 {player} ({type})]"
     other: "&7&o[{issuer}: 处罚了 {player} ({type})]"
   punishment_pardoned: "&7&o[{issuer}: 撤销了 {player} 的 {type}]"
+  live_alert_self_harm: "&c[实时: {server} 上的 {player} 可能有自残风险]"
+  live_alert_threat: "&c[实时: {server} 上的 {player} 发布了可能的威胁]"
+  live_raid: "&c[实时: {server} 可能遭到聊天突袭，{players} 名玩家]"
 
 staff_2fa:
   not_verified: "&c使用管理命令前必须先验证身份。请使用 &f/verify"
@@ -1407,6 +1410,17 @@ replay:
     auto_record: "自动录制"
     anticheat_flag: "反作弊标记"
     staff: "/replay record"
+
+live:
+  blocked: "&c你的消息违反了聊天规则，未被发送。"
+  warned: "&e你的消息违反了聊天规则。继续这样会通知管理人员。"
+  screening_notice: "&7本服务器的聊天由自动化服务检查，以帮助管理人员维护安全。"
+
+watch:
+  usage: "&f用法: &a/{command}&f <玩家> <{min} 到 {max} 小时> <原因>"
+  added_one: "&a已观察 {player}，持续 1 小时。"
+  added_other: "&a已观察 {player}，持续 {hours} 小时。"
+  error: "&c无法观察该玩家: {error}"
 
 standing_gui:
   title: "&f你的处罚状态"

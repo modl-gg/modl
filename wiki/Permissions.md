@@ -69,8 +69,9 @@ https://github.com/user-attachments/assets/86094b75-3b7e-4f5d-bbb5-5a3705dfe535
 | `staff.intercept` | `/interceptnetworkchat` | yes | yes | | |
 | `staff.chatlogs` | `/chatlogs` | yes | yes | yes | |
 | `staff.commandlogs` | `/commandlogs` | yes | yes | yes | |
+| `voice.watch` | `/watchplayer` and the player window's Watch; the watch list of [Live Moderation](Live-Moderation#watch-list) | yes | | | |
 
-Owner only, whatever the role: Settings > General > Panel (including server icons), the API key and server keys, sign-in settings, email, player addresses, the database, updates, status, data and replay retention changes, the S3 connection and its test, removing old storage copies, the AI connection, the public site custom CSS, staff security resets, raw audit tables, setup, and imports. `/modl reload` and the in-game Reload button need the owner or the console.
+Owner only, whatever the role: Settings > General > Panel (including server icons), the API key and server keys, sign-in settings, email, player addresses, the database, updates, status, data and replay retention changes, the S3 connection and its test, removing old storage copies, the AI connection, the live moderation modes, voice scope, and screening connection, the public site custom CSS, staff security resets, raw audit tables, setup, and imports. `/modl reload` and the in-game Reload button need the owner or the console.
 
 Notes:
 - Viewing players, including the panel's Lookup, needs `punishment.view`, `punishment.modify`, or any `punishment.apply.<ordinal>`. The same rule opens replays; a replay is public only through a share link, which `replay.share` creates and revokes.

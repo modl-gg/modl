@@ -1381,7 +1381,8 @@
       "customCss": "कस्टम CSS",
       "replays": "रीप्ले",
       "transcription": "ट्रांसक्रिप्शन",
-      "voiceChat": "वॉइस चैट"
+      "voiceChat": "वॉइस चैट",
+      "liveModeration": "लाइव मॉडरेशन"
     },
     "saveBar": {
       "unsaved": "बिना सहेजे बदलाव",
@@ -1527,6 +1528,155 @@
         "limitsInvalid": "सीमाएँ अपनी अनुमत सीमा से बाहर हैं।",
         "acknowledgementRequired": "पहले चेतावनी की पुष्टि करें।"
       }
+    },
+    "live": {
+      "loadFailed": "लाइव मॉडरेशन सेटिंग्स लोड नहीं हो सकीं।",
+      "outOfRange": "{{min}} से {{max}} तक एक पूर्ण संख्या दर्ज करें।",
+      "seconds": "सेकंड",
+      "minutes": "मिनट",
+      "hours": "घंटे",
+      "percent": "%",
+      "errors": {
+        "notReady": "यह परिणाम कार्रवाई के लिए ज़रूरी सहमति तक अभी नहीं पहुँचा है।",
+        "limitsInvalid": "एक सीमा दायरे से बाहर है।",
+        "rulesInvalid": "एक चैट नियम मान्य नहीं है।"
+      },
+      "mode": {
+        "title": "मोड",
+        "chat": "चैट",
+        "voice": "वॉइस",
+        "off": "बंद",
+        "measure": "मापें",
+        "observe": "देखें",
+        "act": "कार्रवाई करें"
+      },
+      "health": {
+        "title": "स्थिति",
+        "severeOnly": "एस्केलेशन केवल गंभीर संकेतों तक सीमित है।",
+        "reportsOnly": "एस्केलेशन रुका हुआ है; टिकट अब भी खुलते हैं।",
+        "paused": "बजट रीसेट होने तक लाइव मॉडरेशन रुका हुआ है।",
+        "escalationPaused": "प्रदाता की विफलताओं के कारण एस्केलेशन {{time}} तक रुका हुआ है।",
+        "screened": "पिछले घंटे में {{share}} पंक्तियाँ जाँची गईं।",
+        "dropped_one": "पिछले घंटे में {{count}} पंक्ति छोड़ी गई।",
+        "dropped_other": "पिछले घंटे में {{count}} पंक्तियाँ छोड़ी गईं।",
+        "tickets_one": "आज {{count}} ऑटोमॉड टिकट।",
+        "tickets_other": "आज {{count}} ऑटोमॉड टिकट।",
+        "projection": "प्रतिदिन लगभग {{escalations}} एस्केलेशन और {{lines}} जाँची गई पंक्तियाँ।",
+        "tokens": "प्रतिदिन लगभग {{screening}} जाँच टोकन और {{escalation}} एस्केलेशन टोकन।",
+        "cost": "दर्ज की गई कीमतों पर प्रतिदिन लगभग {{cost}}।"
+      },
+      "rules": {
+        "termLists": "शब्द सूचियाँ",
+        "addList": "सूची जोड़ें",
+        "match": "मिलान",
+        "matchWholeWord": "पूरा शब्द",
+        "matchAnywhere": "कहीं भी",
+        "matchPrefix": "शब्द की शुरुआत",
+        "matchSuffix": "शब्द का अंत",
+        "action": "कार्रवाई",
+        "actionOff": "बंद",
+        "actionFlag": "चिह्नित करें",
+        "actionWarn": "चेतावनी दें",
+        "actionBlock": "ब्लॉक करें",
+        "outcome": "परिणाम",
+        "noOutcome": "कोई नहीं",
+        "terms": "शब्द, प्रति पंक्ति एक",
+        "allowTerms": "अनुमत शब्द, प्रति पंक्ति एक",
+        "regexRules": "पैटर्न",
+        "addRegex": "पैटर्न जोड़ें",
+        "pattern": "पैटर्न",
+        "patternRequired": "एक पैटर्न दर्ज करें।",
+        "heuristics": "ह्यूरिस्टिक्स",
+        "heuristicMessageRate": "संदेश दर",
+        "heuristicRepetition": "दोहराए गए संदेश",
+        "heuristicSimilarity": "मिलते-जुलते संदेश",
+        "heuristicCaps": "बड़े अक्षर",
+        "heuristicLinks": "लिंक",
+        "heuristicIpAddresses": "IP पते",
+        "heuristicNewAccounts": "नए खाते",
+        "threshold": "सीमा",
+        "thresholdMessages": "संदेश",
+        "thresholdRepeats": "दोहराव",
+        "thresholdCaps": "बड़े अक्षर",
+        "thresholdAccountAge": "खाते की आयु इससे कम",
+        "window": "अवधि",
+        "linkAllowlist": "अनुमत लिंक होस्ट, प्रति पंक्ति एक",
+        "testTitle": "एक पंक्ति आज़माएँ",
+        "testLine": "पंक्ति",
+        "test": "जाँचें",
+        "testFailed": "नियमों की जाँच नहीं हो सकी।",
+        "hit": "{{rule}}: {{action}}"
+      },
+      "screen": {
+        "title": "स्क्रीनिंग",
+        "window": "अवधि",
+        "categories": {
+          "harassment": "उत्पीड़न",
+          "harassmentThreatening": "धमकी भरा उत्पीड़न",
+          "hate": "नफ़रत",
+          "hateThreatening": "धमकी भरी नफ़रत",
+          "illicit": "अवैध",
+          "illicitViolent": "हिंसक अवैध",
+          "selfHarm": "आत्म-हानि",
+          "selfHarmIntent": "आत्म-हानि का इरादा",
+          "selfHarmInstructions": "आत्म-हानि के निर्देश",
+          "sexual": "यौन",
+          "sexualMinors": "नाबालिगों से जुड़ी यौन सामग्री",
+          "violence": "हिंसा",
+          "violenceGraphic": "वीभत्स हिंसा"
+        }
+      },
+      "escalation": {
+        "title": "एस्केलेशन",
+        "enabled": "लाइव मॉडल तक एस्केलेट करें",
+        "callsPerHour": "प्रति घंटे कॉल",
+        "callsPerDay": "प्रति दिन कॉल",
+        "tokensPerDay": "प्रति दिन टोकन",
+        "concurrentCalls": "एक साथ कॉल",
+        "playerCooldown": "प्रति खिलाड़ी प्रतीक्षा",
+        "contextLines": "संदर्भ पंक्तियाँ",
+        "contextSeconds": "संदर्भ अवधि"
+      },
+      "outcomes": {
+        "title": "परिणाम",
+        "flag": "चिह्नित करें",
+        "act": "कार्रवाई करें",
+        "muteMinutes": "म्यूट की अवधि",
+        "agreement": "{{decided}} में से {{agreed}} सहमत",
+        "notTicketed_one": "{{count}} फ़्लैग पर टिकट नहीं बना",
+        "notTicketed_other": "{{count}} फ़्लैग पर टिकट नहीं बने",
+        "alertSelfHarm": "आत्म-हानि पर अलर्ट",
+        "alertThreats": "धमकियों पर अलर्ट",
+        "ticketsPerDay": "प्रति दिन ऑटोमॉड टिकट",
+        "ticketWithoutEscalation": "एस्केलेशन के बिना टिकट खोलें",
+        "ticketScore": "स्क्रीनिंग स्कोर",
+        "webhook": "ऑटोमॉड टिकट वेबहुक पर भेजें"
+      },
+      "raid": {
+        "title": "रेड पहचान",
+        "flaggedShare": "चिह्नित खिलाड़ी",
+        "flaggedFloor": "न्यूनतम चिह्नित खिलाड़ी",
+        "flaggedWindow": "चिह्न अवधि",
+        "repeatPlayers": "एक पंक्ति दोहराने वाले खिलाड़ी",
+        "repeatCharacters": "पंक्ति की न्यूनतम लंबाई",
+        "repeatWindow": "दोहराव अवधि"
+      },
+      "voice": {
+        "title": "वॉइस",
+        "scope": "खिलाड़ी",
+        "scopeWatched": "निगरानी वाले खिलाड़ी",
+        "scopeEveryone": "सभी",
+        "staffList": "निगरानी सूची के खिलाड़ी",
+        "liveTextFlags": "लाइव टेक्स्ट चिह्न वाले खिलाड़ी",
+        "repeatedReports": "बार-बार रिपोर्ट किए गए खिलाड़ी",
+        "recentMutes": "हाल में म्यूट किए गए खिलाड़ी",
+        "newAccounts": "नए खाते"
+      },
+      "watch": {
+        "title": "निगरानी वाले खिलाड़ी",
+        "until": "{{time}} तक",
+        "stop": "रोकें"
+      }
     }
   },
   "dashboard": {
@@ -1608,7 +1758,9 @@
       "label": "मीडिया",
       "replay": "रीप्ले",
       "voice": "वॉइस क्लिप"
-    }
+    },
+    "source": "स्रोत",
+    "automod": "ऑटोमॉड"
   },
   "ticket": {
     "backToTickets": "टिकटों पर वापस जाएं",
@@ -1778,6 +1930,23 @@
       "listen": "सुनें",
       "tracks_one": "{{count}} ट्रैक",
       "tracks_other": "{{count}} ट्रैक"
+    },
+    "automod": {
+      "title_one": "{{count}} ऑटोमॉड घटना",
+      "title_other": "{{count}} ऑटोमॉड घटनाएँ",
+      "agreed": "सहमत",
+      "disagreed": "असहमत",
+      "unreviewed": "समीक्षा नहीं हुई",
+      "decidedBy": "{{name}} द्वारा {{decision}}",
+      "apply": "लागू करें",
+      "confirm": "पुष्टि करें",
+      "dismiss": "खारिज करें",
+      "decideFailed": "निर्णय सहेजा नहीं जा सका।",
+      "dropped_one": "{{count}} बाद की घटना जोड़ी नहीं गई।",
+      "dropped_other": "{{count}} बाद की घटनाएँ जोड़ी नहीं गईं।",
+      "selfHarm": "आत्म-हानि",
+      "threats": "धमकियाँ",
+      "voiceSegment": "वॉइस अंश"
     }
   },
   "audit": {
@@ -2596,7 +2765,17 @@
     "offenderLevel": "{{category}}: {{level}}",
     "addTicketNamed": "{{ticket}} जोड़ें",
     "loadFailed": "खिलाड़ी को लोड नहीं किया जा सका।",
-    "linkedSearchFailed": "लिंक किए गए खाते खोजे नहीं जा सके।"
+    "linkedSearchFailed": "लिंक किए गए खाते खोजे नहीं जा सके।",
+    "watch": {
+      "action": "निगरानी करें",
+      "hours": "घंटे",
+      "hoursRange": "{{min}} से {{max}} तक एक पूर्ण संख्या दर्ज करें।",
+      "confirm": "निगरानी करें",
+      "failed": "इस खिलाड़ी की निगरानी नहीं हो सकी।",
+      "limit": "आप निगरानी वाले खिलाड़ियों की दैनिक सीमा तक पहुँच गए हैं।",
+      "full": "निगरानी सूची भरी हुई है।",
+      "until": "{{time}} तक निगरानी"
+    }
   },
   "punishment": {
     "applied": "सजा लागू की गई",

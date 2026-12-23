@@ -277,7 +277,12 @@ message WatchPlayerRequest {
   }];
   string reason = 2 [(buf.validate.field).string = {
     min_len: 1
-    max_len: 500
+    max_len: 200
     pattern: "(?s).*\\S.*"
   }];
+  optional string issuer_id = 3 [
+    json_name = "issuerId",
+    (buf.validate.field).string.max_len = 64
+  ];
+  bool console = 4;
 }

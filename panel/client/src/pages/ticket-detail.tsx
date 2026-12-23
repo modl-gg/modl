@@ -4,6 +4,7 @@ import { useLocation } from 'wouter';
 import { ArrowLeft, Link2 } from 'lucide-react';
 import PageContainer from '@/components/layout/PageContainer';
 import { AppealPunishmentCard } from '@/components/tickets/AppealPunishmentCard';
+import { AutomodEpisodes } from '@/components/tickets/AutomodEpisodes';
 import { TicketAiAnalysis } from '@/components/tickets/TicketAiAnalysis';
 import { TicketChatLog } from '@/components/tickets/TicketChatLog';
 import { TicketMessageItem } from '@/components/tickets/TicketMessageItem';
@@ -183,6 +184,10 @@ function TicketWorkspace({ ticket }: { ticket: PanelTicket }) {
       <TicketVoiceSection media={ticket.media} />
 
       {category === 'chat' && ticket.chatMessages.length > 0 && <TicketChatLog lines={ticket.chatMessages} />}
+
+      {ticket.automod && (
+        <AutomodEpisodes ticketId={ticket.id} closed={ticketOpenStateOf(ticket) === 'Closed'} punishmentTypes={punishmentTypes} />
+      )}
 
       {ticket.aiAnalysis !== null && (
         <TicketAiAnalysis

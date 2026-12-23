@@ -76,6 +76,7 @@ https://github.com/user-attachments/assets/624395db-d5af-4c94-8408-900165f51c13
 | `/replay capture` | | `[player]` | `staff.modactions` |
 | `/chatlogs` | | `<player> [page]` | `staff.chatlogs` |
 | `/commandlogs` | | `<player> [page]` | `staff.commandlogs` |
+| `/watchplayer` | | `<player> <hours> <reason>` | `voice.watch` ([Live Moderation](Live-Moderation#watch-list)) |
 | `/interceptnetworkchat` | `inc` | | `staff.intercept` (players only) |
 | `/verify` | | | staff, players only; with `staff_2fa.enabled` |
 | `/modl reload` | | | owner (Super Admin) or console; also the Reload button in the staff menu's settings |

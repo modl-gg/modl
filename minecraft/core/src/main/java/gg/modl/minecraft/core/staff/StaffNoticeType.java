@@ -8,7 +8,9 @@ import java.util.function.Function;
 public enum StaffNoticeType {
     TICKET_CREATED(StaffAudiences::ticketViewers),
     PUNISHMENT_ISSUED(StaffAudiences::playerViewers),
-    PUNISHMENT_PARDONED(StaffAudiences::playerViewers);
+    PUNISHMENT_PARDONED(StaffAudiences::playerViewers),
+    LIVE_PRIORITY_ALERT(StaffAudiences::ticketViewers),
+    LIVE_RAID(StaffAudiences::playerViewers);
 
     private final Function<StaffAudiences, StaffAudience> audience;
 

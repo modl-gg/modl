@@ -102,4 +102,51 @@ public interface LiveModerationSettingsEnvelopeOrBuilder extends
    */
   gg.modl.proto.modl.v1.ProcessingAcknowledgementOrBuilder getAcknowledgementsOrBuilder(
       int index);
+
+  /**
+   * <code>.modl.v1.ScreeningKind screening_kind = 7 [json_name = "screeningKind"];</code>
+   * @return The enum numeric value on the wire for screeningKind.
+   */
+  int getScreeningKindValue();
+  /**
+   * <code>.modl.v1.ScreeningKind screening_kind = 7 [json_name = "screeningKind"];</code>
+   * @return The screeningKind.
+   */
+  gg.modl.proto.modl.v1.ScreeningKind getScreeningKind();
+
+  /**
+   * <code>bool escalation_ready = 8 [json_name = "escalationReady"];</code>
+   * @return The escalationReady.
+   */
+  boolean getEscalationReady();
+
+  /**
+   * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+   * @return Whether the outcomeDefaults field is set.
+   */
+  boolean hasOutcomeDefaults();
+  /**
+   * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+   * @return The outcomeDefaults.
+   */
+  gg.modl.proto.modl.v1.LiveOutcomeDefaults getOutcomeDefaults();
+  /**
+   * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+   */
+  gg.modl.proto.modl.v1.LiveOutcomeDefaultsOrBuilder getOutcomeDefaultsOrBuilder();
+
+  /**
+   * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+   * @return Whether the heuristicLimits field is set.
+   */
+  boolean hasHeuristicLimits();
+  /**
+   * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+   * @return The heuristicLimits.
+   */
+  gg.modl.proto.modl.v1.LiveHeuristicLimits getHeuristicLimits();
+  /**
+   * <code>.modl.v1.LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];</code>
+   */
+  gg.modl.proto.modl.v1.LiveHeuristicLimitsOrBuilder getHeuristicLimitsOrBuilder();
 }

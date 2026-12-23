@@ -1382,7 +1382,8 @@
       "customCss": "CSS personnalisé",
       "replays": "Replays",
       "transcription": "Transcription",
-      "voiceChat": "Chat vocal"
+      "voiceChat": "Chat vocal",
+      "liveModeration": "Modération en direct"
     },
     "saveBar": {
       "unsaved": "Modifications non enregistrées",
@@ -1528,6 +1529,155 @@
         "limitsInvalid": "Les limites sont en dehors des plages autorisées.",
         "acknowledgementRequired": "Confirmez d'abord l'avertissement."
       }
+    },
+    "live": {
+      "loadFailed": "Impossible de charger les paramètres de modération en direct.",
+      "outOfRange": "Saisissez un nombre entier de {{min}} à {{max}}.",
+      "seconds": "secondes",
+      "minutes": "minutes",
+      "hours": "heures",
+      "percent": "%",
+      "errors": {
+        "notReady": "Ce résultat n’a pas encore atteint l’accord nécessaire pour agir.",
+        "limitsInvalid": "Une limite est hors plage.",
+        "rulesInvalid": "Une règle de chat n’est pas valide."
+      },
+      "mode": {
+        "title": "Mode",
+        "chat": "Chat",
+        "voice": "Voix",
+        "off": "Désactivé",
+        "measure": "Mesurer",
+        "observe": "Observer",
+        "act": "Agir"
+      },
+      "health": {
+        "title": "État",
+        "severeOnly": "L’escalade est limitée aux signaux graves.",
+        "reportsOnly": "L’escalade est en pause ; les tickets continuent d’être ouverts.",
+        "paused": "La modération en direct est en pause jusqu’au renouvellement du budget.",
+        "escalationPaused": "L’escalade est en pause après des erreurs du fournisseur jusqu’à {{time}}.",
+        "screened": "{{share}} des lignes analysées au cours de la dernière heure.",
+        "dropped_one": "{{count}} ligne ignorée au cours de la dernière heure.",
+        "dropped_other": "{{count}} lignes ignorées au cours de la dernière heure.",
+        "tickets_one": "{{count}} ticket d’automodération aujourd’hui.",
+        "tickets_other": "{{count}} tickets d’automodération aujourd’hui.",
+        "projection": "Environ {{escalations}} escalades et {{lines}} lignes analysées par jour.",
+        "tokens": "Environ {{screening}} jetons d’analyse et {{escalation}} jetons d’escalade par jour.",
+        "cost": "Environ {{cost}} par jour aux prix saisis."
+      },
+      "rules": {
+        "termLists": "Listes de termes",
+        "addList": "Ajouter une liste",
+        "match": "Correspondance",
+        "matchWholeWord": "Mot entier",
+        "matchAnywhere": "Partout",
+        "matchPrefix": "Début de mot",
+        "matchSuffix": "Fin de mot",
+        "action": "Action",
+        "actionOff": "Désactivé",
+        "actionFlag": "Signaler",
+        "actionWarn": "Avertir",
+        "actionBlock": "Bloquer",
+        "outcome": "Résultat",
+        "noOutcome": "Aucun",
+        "terms": "Termes, un par ligne",
+        "allowTerms": "Termes autorisés, un par ligne",
+        "regexRules": "Motifs",
+        "addRegex": "Ajouter un motif",
+        "pattern": "Motif",
+        "patternRequired": "Saisissez un motif.",
+        "heuristics": "Heuristiques",
+        "heuristicMessageRate": "Fréquence des messages",
+        "heuristicRepetition": "Messages répétés",
+        "heuristicSimilarity": "Messages similaires",
+        "heuristicCaps": "Majuscules",
+        "heuristicLinks": "Liens",
+        "heuristicIpAddresses": "Adresses IP",
+        "heuristicNewAccounts": "Nouveaux comptes",
+        "threshold": "Seuil",
+        "thresholdMessages": "Messages",
+        "thresholdRepeats": "Répétitions",
+        "thresholdCaps": "Majuscules",
+        "thresholdAccountAge": "Âge du compte inférieur à",
+        "window": "Fenêtre",
+        "linkAllowlist": "Hôtes de liens autorisés, un par ligne",
+        "testTitle": "Tester une ligne",
+        "testLine": "Ligne",
+        "test": "Tester",
+        "testFailed": "Impossible de tester les règles.",
+        "hit": "{{rule}} : {{action}}"
+      },
+      "screen": {
+        "title": "Analyse",
+        "window": "Fenêtre",
+        "categories": {
+          "harassment": "Harcèlement",
+          "harassmentThreatening": "Harcèlement menaçant",
+          "hate": "Haine",
+          "hateThreatening": "Haine menaçante",
+          "illicit": "Illicite",
+          "illicitViolent": "Illicite violent",
+          "selfHarm": "Automutilation",
+          "selfHarmIntent": "Intention d’automutilation",
+          "selfHarmInstructions": "Instructions d’automutilation",
+          "sexual": "Sexuel",
+          "sexualMinors": "Contenu sexuel impliquant des mineurs",
+          "violence": "Violence",
+          "violenceGraphic": "Violence explicite"
+        }
+      },
+      "escalation": {
+        "title": "Escalade",
+        "enabled": "Escalader vers le modèle en direct",
+        "callsPerHour": "Appels par heure",
+        "callsPerDay": "Appels par jour",
+        "tokensPerDay": "Jetons par jour",
+        "concurrentCalls": "Appels simultanés",
+        "playerCooldown": "Délai par joueur",
+        "contextLines": "Lignes de contexte",
+        "contextSeconds": "Fenêtre de contexte"
+      },
+      "outcomes": {
+        "title": "Résultats",
+        "flag": "Signaler",
+        "act": "Agir",
+        "muteMinutes": "Durée du mute",
+        "agreement": "{{agreed}} sur {{decided}} confirmés",
+        "notTicketed_one": "{{count}} signalement sans ticket",
+        "notTicketed_other": "{{count}} signalements sans ticket",
+        "alertSelfHarm": "Alerter en cas d’automutilation",
+        "alertThreats": "Alerter en cas de menaces",
+        "ticketsPerDay": "Tickets d’automodération par jour",
+        "ticketWithoutEscalation": "Ouvrir des tickets sans escalade",
+        "ticketScore": "Score d’analyse",
+        "webhook": "Envoyer les tickets d’automodération aux webhooks"
+      },
+      "raid": {
+        "title": "Détection de raids",
+        "flaggedShare": "Joueurs signalés",
+        "flaggedFloor": "Minimum de joueurs signalés",
+        "flaggedWindow": "Fenêtre de signalement",
+        "repeatPlayers": "Joueurs répétant une ligne",
+        "repeatCharacters": "Longueur minimale de ligne",
+        "repeatWindow": "Fenêtre de répétition"
+      },
+      "voice": {
+        "title": "Voix",
+        "scope": "Joueurs",
+        "scopeWatched": "Joueurs surveillés",
+        "scopeEveryone": "Tout le monde",
+        "staffList": "Joueurs sur la liste de surveillance",
+        "liveTextFlags": "Joueurs avec des signalements de texte en direct",
+        "repeatedReports": "Joueurs souvent signalés",
+        "recentMutes": "Joueurs récemment rendus muets",
+        "newAccounts": "Nouveaux comptes"
+      },
+      "watch": {
+        "title": "Joueurs surveillés",
+        "until": "Jusqu’au {{time}}",
+        "stop": "Arrêter"
+      }
     }
   },
   "dashboard": {
@@ -1609,7 +1759,9 @@
       "label": "Médias",
       "replay": "Replay",
       "voice": "Clip vocal"
-    }
+    },
+    "source": "Source",
+    "automod": "Automod"
   },
   "ticket": {
     "backToTickets": "Retour aux tickets",
@@ -1779,6 +1931,23 @@
       "listen": "Écouter",
       "tracks_one": "{{count}} piste",
       "tracks_other": "{{count}} pistes"
+    },
+    "automod": {
+      "title_one": "{{count}} épisode d’automodération",
+      "title_other": "{{count}} épisodes d’automodération",
+      "agreed": "Confirmé",
+      "disagreed": "Rejeté",
+      "unreviewed": "Non examiné",
+      "decidedBy": "{{decision}} par {{name}}",
+      "apply": "Appliquer",
+      "confirm": "Confirmer",
+      "dismiss": "Ignorer",
+      "decideFailed": "Impossible d’enregistrer la décision.",
+      "dropped_one": "{{count}} épisode ultérieur n’a pas été ajouté.",
+      "dropped_other": "{{count}} épisodes ultérieurs n’ont pas été ajoutés.",
+      "selfHarm": "Automutilation",
+      "threats": "Menaces",
+      "voiceSegment": "Extrait vocal"
     }
   },
   "audit": {
@@ -2604,7 +2773,17 @@
     "offenderLevel": "{{category}} : {{level}}",
     "addTicketNamed": "Ajouter {{ticket}}",
     "loadFailed": "Impossible de charger le joueur.",
-    "linkedSearchFailed": "Impossible de rechercher les comptes liés."
+    "linkedSearchFailed": "Impossible de rechercher les comptes liés.",
+    "watch": {
+      "action": "Surveiller",
+      "hours": "Heures",
+      "hoursRange": "Saisissez un nombre entier de {{min}} à {{max}}.",
+      "confirm": "Surveiller",
+      "failed": "Impossible de surveiller ce joueur.",
+      "limit": "Vous avez atteint la limite quotidienne de joueurs surveillés.",
+      "full": "La liste de surveillance est pleine.",
+      "until": "Surveillé jusqu’au {{time}}"
+    }
   },
   "punishment": {
     "applied": "Sanction appliquée",

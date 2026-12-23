@@ -23,6 +23,9 @@ public class DiscordWebhookDelivery {
     private static final int ITEM_BUDGET = (MESSAGE_BUDGET - SUMMARY_RESERVE) / MAX_ITEMS_PER_MESSAGE;
     private static final int TEST_COLOR = DiscordEmbed.DEFAULT_COLOR;
     private static final int SUMMARY_COLOR = 0xF39C12;
+    private static final int AUTOMOD_COLOR = 0x9B59B6;
+    public static final String AUTOMOD_TITLE = "title";
+    public static final String AUTOMOD_DESCRIPTION = "description";
     private static final String PANEL_URL = "panelUrl";
     private static final String TICKET_URL = "ticketUrl";
     private static final String PLAYER_URL = "playerUrl";
@@ -40,7 +43,7 @@ public class DiscordWebhookDelivery {
             case NEW_TICKETS -> notifications != null && notifications.isNewTickets();
             case NEW_PUNISHMENTS -> notifications != null && notifications.isNewPunishments();
             case AUDIT_LOGS -> notifications != null && notifications.isAuditLogs();
-            case TEST -> true;
+            case AUTOMOD, TEST -> true;
         };
     }
 
@@ -57,11 +60,10 @@ public class DiscordWebhookDelivery {
         boolean mentionAdmins = false;
         int used = 0;
         for (PendingWebhook item : message.items()) {
-            WebhookSettings.EmbedTemplate template = templateFor(settings, item.event());
-            if (template == null) {
+            DiscordEmbed embed = embedFor(settings, item);
+            if (embed == null) {
                 continue;
             }
-            DiscordEmbed embed = DiscordEmbed.fromTemplate(template, withLinks(item.event(), item.variables()), ITEM_BUDGET);
             if (embeds.size() == MAX_ITEMS_PER_MESSAGE || used + embed.length() > MESSAGE_BUDGET - SUMMARY_RESERVE) {
                 notSent.merge(item.event(), 1, Integer::sum);
                 continue;
@@ -88,6 +90,16 @@ public class DiscordWebhookDelivery {
             + publicUrls.panel(), SUMMARY_COLOR);
     }
 
+    private @Nullable DiscordEmbed embedFor(WebhookSettings settings, PendingWebhook item) {
+        if (item.event() == WebhookEvent.AUTOMOD) {
+            String title = item.variables().getOrDefault(AUTOMOD_TITLE, "");
+            String description = item.variables().getOrDefault(AUTOMOD_DESCRIPTION, "") + "\n" + publicUrls.panel();
+            return DiscordEmbed.plain(title, description, AUTOMOD_COLOR);
+        }
+        WebhookSettings.EmbedTemplate template = templateFor(settings, item.event());
+        return template == null ? null : DiscordEmbed.fromTemplate(template, withLinks(item.event(), item.variables()), ITEM_BUDGET);
+    }
+
     private static WebhookSettings.@Nullable EmbedTemplate templateFor(WebhookSettings settings, WebhookEvent event) {
         WebhookSettings.EmbedTemplates templates = settings.getEmbedTemplates();
         if (templates == null) {
@@ -97,7 +109,7 @@ public class DiscordWebhookDelivery {
             case NEW_TICKETS -> templates.getNewTickets();
             case NEW_PUNISHMENTS -> templates.getNewPunishments();
             case AUDIT_LOGS -> templates.getAuditLogs();
-            case TEST -> null;
+            case AUTOMOD, TEST -> null;
         };
     }
 
@@ -108,7 +120,7 @@ public class DiscordWebhookDelivery {
             case NEW_TICKETS -> linked.put(TICKET_URL, linkOr(variables.get("id"), publicUrls::staffTicket));
             case NEW_PUNISHMENTS -> linked.put(PLAYER_URL, linkOr(variables.get("playerUuid"), publicUrls::playerProfile));
             case AUDIT_LOGS -> linked.put(AUDIT_URL, publicUrls.staffAuditLog());
-            case TEST -> { }
+            case AUTOMOD, TEST -> { }
         }
         return linked;
     }

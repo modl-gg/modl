@@ -624,7 +624,7 @@ class NetworkHubTest {
             .addDetectedAnticheats("x".repeat(40))).build());
 
         assertThat(registry.sessions()).singleElement().extracting(LiveNetworkSession::features)
-            .isEqualTo(new FeatureStatus(true, true, false, List.of("GrimAC"), 48));
+            .isEqualTo(new FeatureStatus(true, true, false, List.of("GrimAC"), 48, false));
     }
 
     private List<ProxyServer> proxyServersOf(String instanceId) {

@@ -8,6 +8,7 @@ import gg.modl.proto.fixtures.NoticeFields;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +65,31 @@ class StaffNoticeFieldsTest {
     void aPardonIsRenderedFromTheFieldsTheBackendSends() {
         assertEquals(locale.text("staff_notices.punishment_pardoned", punishmentValues()),
                 render(StaffNoticeType.PUNISHMENT_PARDONED, fields(StaffNoticeType.PUNISHMENT_PARDONED)));
+    }
+
+    @Test
+    void liveAlertsAreRenderedFromTheFieldsTheBackendSends() {
+        Map<String, Object> data = fields(StaffNoticeType.LIVE_PRIORITY_ALERT);
+        data.put("alert", "self-harm");
+        Map<String, Object> values = new HashMap<>();
+        values.put("player", ChatText.value(sample("player")));
+        values.put("server", ChatText.value(sample("server")));
+        assertEquals(locale.text("staff_notices.live_alert_self_harm", values), render(StaffNoticeType.LIVE_PRIORITY_ALERT, data));
+
+        data.put("alert", "threats");
+        assertEquals(locale.text("staff_notices.live_alert_threat", values), render(StaffNoticeType.LIVE_PRIORITY_ALERT, data));
+
+        data.put("alert", "unknown");
+        assertEquals(locale.text("staff_notices.fallback", Collections.<String, Object>singletonMap("message",
+                ChatText.value("fallback"))), render(StaffNoticeType.LIVE_PRIORITY_ALERT, data));
+    }
+
+    @Test
+    void aRaidIsRenderedFromTheFieldsTheBackendSends() {
+        Map<String, Object> values = new HashMap<>();
+        values.put("server", ChatText.value(sample("server")));
+        values.put("players", ChatText.value(sample("players")));
+        assertEquals(locale.text("staff_notices.live_raid", values), render(StaffNoticeType.LIVE_RAID, fields(StaffNoticeType.LIVE_RAID)));
     }
 
     private ChatText render(StaffNoticeType type, Map<String, Object> data) {

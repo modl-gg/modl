@@ -31,9 +31,10 @@ public class TicketSearchService {
     public PaginatedTicketsResponse searchTickets(Server server, int page, int limit, @Nullable String search,
                                                   @Nullable String status, @Nullable List<String> types,
                                                   @Nullable String author, @Nullable List<String> labels,
-                                                  @Nullable List<String> assignees, @Nullable List<String> media, String sort) {
+                                                  @Nullable List<String> assignees, @Nullable List<String> media,
+                                                  boolean automodOnly, String sort) {
         TicketSearchPage searchPage = ticketRepository.search(
-            filter(search, status, types, author, labels, assignees, media), TicketSortOption.from(sort), page, limit);
+            filter(search, status, types, author, labels, assignees, media, automodOnly), TicketSortOption.from(sort), page, limit);
 
         List<TicketListItemResponse> ticketItems = searchPage.tickets().stream().map(this::toListItemResponse).toList();
         int totalPages = PaginationHelper.calculateTotalPages(searchPage.total(), limit);
@@ -54,9 +55,11 @@ public class TicketSearchService {
 
     private static TicketSearchFilter filter(@Nullable String search, @Nullable String status, @Nullable List<String> types,
                                              @Nullable String author, @Nullable List<String> labels,
-                                             @Nullable List<String> assignees, @Nullable List<String> media) {
+                                             @Nullable List<String> assignees, @Nullable List<String> media,
+                                             boolean automodOnly) {
         return new TicketSearchFilter(search, status, Objects.requireNonNullElse(types, List.of()), author,
-            Objects.requireNonNullElse(labels, List.of()), Objects.requireNonNullElse(assignees, List.of()), mediaKinds(media));
+            Objects.requireNonNullElse(labels, List.of()), Objects.requireNonNullElse(assignees, List.of()), mediaKinds(media),
+            automodOnly);
     }
 
     private static List<MediaKind> mediaKinds(@Nullable List<String> media) {
@@ -92,8 +95,9 @@ public class TicketSearchService {
 
     public Map<String, Long> getTicketCounts(Server server, @Nullable String search, @Nullable List<String> types,
                                              @Nullable String author, @Nullable List<String> labels,
-                                             @Nullable List<String> assignees, @Nullable List<String> media) {
-        TicketCounts counts = ticketRepository.count(filter(search, null, types, author, labels, assignees, media));
+                                             @Nullable List<String> assignees, @Nullable List<String> media,
+                                             boolean automodOnly) {
+        TicketCounts counts = ticketRepository.count(filter(search, null, types, author, labels, assignees, media, automodOnly));
         return Map.of("open", counts.open(), "closed", counts.closed());
     }
 

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.api.http;
 
+import gg.modl.minecraft.api.http.request.ActionIssuer;
 import gg.modl.minecraft.api.http.request.RolePermissionChange;
 import gg.modl.minecraft.api.http.response.RolesListResponse;
 import gg.modl.minecraft.api.http.response.Staff2faTokenResponse;
@@ -24,4 +25,6 @@ public interface StaffApi {
     CompletableFuture<Void> updateRolePermissions(String roleId, RolePermissionChange change, @Nullable String issuerId);
 
     CompletableFuture<Staff2faTokenResponse> generateStaff2faToken(String minecraftUuid, String ip);
+
+    CompletableFuture<Void> watchPlayer(String minecraftUuid, int hours, String reason, ActionIssuer issuer);
 }

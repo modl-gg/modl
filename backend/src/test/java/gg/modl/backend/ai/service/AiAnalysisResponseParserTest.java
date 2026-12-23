@@ -11,6 +11,7 @@ import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.ai.data.AnalysisQuote;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -191,6 +192,35 @@ class AiAnalysisResponseParserTest {
             "{\"ref\":\"L2\",\"text\":\"trash\"}")).orElseThrow();
 
         assertThat(verdict.result().getQuotes()).containsExactly(new AnalysisQuote.ChatQuote(2, "useless"));
+    }
+
+    @Test
+    void episodeVerdictsAreMatchedToTheirEpisodesAndQuoteOnlyTheirOwnLines() {
+        ReportEvidence other = new ReportEvidence(List.of(new ChatLineEvidence("L1", 0, 0L, "P1", "nice game")));
+        String text = "{\"verdicts\":["
+            + episode("E1", "\"6\"", "\"severe\"", "[{\"ref\":\"L2\",\"text\":\"useless trash\"}]") + ","
+            + episode("E2", "\"none\"", "\"none\"", "[]") + ","
+            + episode("E9", "\"6\"", "\"severe\"", "[]") + ","
+            + episode("E1", "\"7\"", "\"lenient\"", "[]")
+            + "]}";
+
+        Map<String, ModerationVerdict> verdicts = parser.parseEpisodes(text, ALLOWED, Map.of("E1", EVIDENCE, "E2", other), NOW);
+
+        assertThat(verdicts).containsOnlyKeys("E1", "E2");
+        assertThat(verdicts.get("E1").result().getSuggestedAction().getPunishmentTypeId()).isEqualTo(6);
+        assertThat(verdicts.get("E1").quotedLines()).extracting(line -> line.ref()).containsExactly("L2");
+        assertThat(verdicts.get("E2").result().hasViolation()).isFalse();
+    }
+
+    @Test
+    void anAnswerWithoutAVerdictListHasNoEpisodeVerdicts() {
+        assertThat(parser.parseEpisodes(answer("\"x\"", "0.9", "\"6\"", "\"severe\""), ALLOWED, Map.of("E1", EVIDENCE), NOW))
+            .isEmpty();
+    }
+
+    private static String episode(String id, String typeId, String severity, String quotes) {
+        return "{\"episode\":\"" + id + "\",\"analysis\":\"x\",\"confidence\":0.9,\"punishmentTypeId\":" + typeId
+            + ",\"severity\":" + severity + ",\"quotes\":" + quotes + "}";
     }
 
     private Optional<AIAnalysisResult> parse(String text) {

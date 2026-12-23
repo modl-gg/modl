@@ -1289,6 +1289,9 @@ staff_notices:
     mute: "&7&o[{issuer} : a rendu muet {player} ({type})]"
     other: "&7&o[{issuer} : a sanctionné {player} ({type})]"
   punishment_pardoned: "&7&o[{issuer} : a levé {type} de {player}]"
+  live_alert_self_harm: "&c[Direct : {player} sur {server} pourrait être en danger d'automutilation]"
+  live_alert_threat: "&c[Direct : {player} sur {server} a publié une menace possible]"
+  live_raid: "&c[Direct : raid de chat possible sur {server}, {players} joueurs]"
 
 staff_2fa:
   not_verified: "&cTu dois vérifier ton identité avant d'utiliser les commandes du staff. Utilise &f/verify"
@@ -1408,6 +1411,17 @@ replay:
     auto_record: "enregistrement automatique"
     anticheat_flag: "alerte de l'anticheat"
     staff: "/replay record"
+
+live:
+  blocked: "&cTon message n'a pas été envoyé, car il enfreint les règles du chat."
+  warned: "&eTon message enfreint les règles du chat. Si tu continues, l'équipe sera prévenue."
+  screening_notice: "&7Le chat de ce serveur est vérifié par un service automatisé pour aider l'équipe à le garder sûr."
+
+watch:
+  usage: "&fUtilisation : &a/{command}&f <joueur> <heures de {min} à {max}> <raison>"
+  added_one: "&a{player} est surveillé pendant 1 heure."
+  added_other: "&a{player} est surveillé pendant {hours} heures."
+  error: "&cImpossible de surveiller le joueur : {error}"
 
 standing_gui:
   title: "&fTa réputation"

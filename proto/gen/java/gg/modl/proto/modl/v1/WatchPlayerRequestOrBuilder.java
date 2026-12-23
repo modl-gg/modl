@@ -27,4 +27,27 @@ public interface WatchPlayerRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getReasonBytes();
+
+  /**
+   * <code>optional string issuer_id = 3 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+   * @return Whether the issuerId field is set.
+   */
+  boolean hasIssuerId();
+  /**
+   * <code>optional string issuer_id = 3 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+   * @return The issuerId.
+   */
+  java.lang.String getIssuerId();
+  /**
+   * <code>optional string issuer_id = 3 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for issuerId.
+   */
+  com.google.protobuf.ByteString
+      getIssuerIdBytes();
+
+  /**
+   * <code>bool console = 4 [json_name = "console"];</code>
+   * @return The console.
+   */
+  boolean getConsole();
 }

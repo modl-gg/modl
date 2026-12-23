@@ -1,0 +1,20 @@
+package gg.modl.backend.livemoderation.repository;
+
+import java.time.Instant;
+import java.util.List;
+
+public interface LiveWatchRepository {
+    void put(LiveWatchRow row);
+
+    boolean remove(String playerId);
+
+    boolean exists(String playerId, Instant now);
+
+    int countActive(Instant now);
+
+    List<LiveWatchRow> findActive(Instant now, int limit);
+
+    int countAddsSince(String staffKey, Instant since);
+
+    void recordAdd(String staffKey, Instant at, Instant expiresAt);
+}

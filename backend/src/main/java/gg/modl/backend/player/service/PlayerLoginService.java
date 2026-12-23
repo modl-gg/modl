@@ -46,12 +46,13 @@ public class PlayerLoginService {
         Standing standing = unitOfWork.read(() -> standing(login, now));
         if (!standing.mayRefuse()) {
             return new LoginCheckResult(deliveredPunishments.of(server, standing.player().getPunishments()),
-                deliveredPunishments.pendingStatWipes(standing.player(), login.username()), standing.voiceExempt());
+                deliveredPunishments.pendingStatWipes(standing.player(), login.username()), standing.voiceExempt(),
+                standing.firstSeen());
         }
         Player enforced = loginEnforcement.enforce(server, login, Presence.NONE, now).player();
         Delivered delivered = startRefusingBan(server, login, enforced, deliveredPunishments.of(server, enforced.getPunishments()));
         return new LoginCheckResult(delivered.views(), deliveredPunishments.pendingStatWipes(delivered.player(), login.username()),
-            standing.voiceExempt());
+            standing.voiceExempt(), standing.firstSeen());
     }
 
     public PlayerJoinResult join(Server server, MinecraftLogin login) {
@@ -77,13 +78,14 @@ public class PlayerLoginService {
         Optional<LoginIdentity> identity = playerRepository.findLoginIdentity(login.playerUuid().toString());
         if (identity.isEmpty()) {
             Player unknown = Player.builder().minecraftUuid(login.playerUuid()).build();
-            return new Standing(unknown, !altBlockingParents.atAddress(null, login.ip(), now).isEmpty(), false);
+            return new Standing(unknown, !altBlockingParents.atAddress(null, login.ip(), now).isEmpty(), false, now);
         }
         Player player = loginEnforcement.standing(identity.get().playerId(), login.playerUuid(), login.username());
         boolean mayRefuse = holdsBan(player.getPunishments())
             || !altBlockingParents.amongLinked(player.getId(), now).isEmpty()
             || !altBlockingParents.atAddress(player.getId(), login.ip(), now).isEmpty();
-        return new Standing(player, mayRefuse, identity.get().voiceExempt());
+        return new Standing(player, mayRefuse, identity.get().voiceExempt(),
+            playerRepository.firstSeenAt(identity.get().playerId()).orElse(null));
     }
 
     private boolean holdsBan(List<Punishment> punishments) {
@@ -110,7 +112,7 @@ public class PlayerLoginService {
             .toList();
     }
 
-    private record Standing(Player player, boolean mayRefuse, boolean voiceExempt) {
+    private record Standing(Player player, boolean mayRefuse, boolean voiceExempt, @Nullable Instant firstSeen) {
     }
 
     private record Delivered(Player player, List<SimplePunishmentView> views) {

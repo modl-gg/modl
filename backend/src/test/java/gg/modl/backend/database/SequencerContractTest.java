@@ -80,6 +80,6 @@ class SequencerContractTest {
     }
 
     private static ChatLogsRecord chatLineNow(SqlTestDatabase database, int line) {
-        return new ChatLogsRecord(database.sequencer().next(), "p1", "Steve", "line " + line, "lobby", database.clock().instant());
+        return new ChatLogsRecord(database.sequencer().next(), "p1", "Steve", "line " + line, "lobby", database.clock().instant(), false, null);
     }
 }

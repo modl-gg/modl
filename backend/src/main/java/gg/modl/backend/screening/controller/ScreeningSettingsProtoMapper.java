@@ -57,7 +57,7 @@ final class ScreeningSettingsProtoMapper {
     }
 
     static ScreeningConnectionInput toInput(SaveScreeningConnectionRequest request) {
-        return new ScreeningConnectionInput(kind(request.getKind()),
+        return new ScreeningConnectionInput(ScreeningKindProtos.fromProto(request.getKind()),
             request.hasModerationApiKey() ? request.getModerationApiKey() : null,
             request.hasGuardBaseUrl() ? request.getGuardBaseUrl() : null,
             request.hasGuardKey() ? request.getGuardKey() : null,
@@ -80,26 +80,9 @@ final class ScreeningSettingsProtoMapper {
             new ScreenUsageLimits(limits.getLinesPerDay(), limits.getTokensPerDay(), limits.getConcurrentCalls()));
     }
 
-    private static ScreeningKind kind(gg.modl.proto.modl.v1.ScreeningKind kind) {
-        return switch (kind) {
-            case SCREENING_KIND_MODERATION_API -> ScreeningKind.MODERATION_API;
-            case SCREENING_KIND_GUARD_MODEL -> ScreeningKind.GUARD_MODEL;
-            case SCREENING_KIND_NONE -> ScreeningKind.NONE;
-            case SCREENING_KIND_UNSPECIFIED, UNRECOGNIZED -> throw new ValidationException("Choose a screening kind");
-        };
-    }
-
-    private static gg.modl.proto.modl.v1.ScreeningKind kind(ScreeningKind kind) {
-        return switch (kind) {
-            case NONE -> gg.modl.proto.modl.v1.ScreeningKind.SCREENING_KIND_NONE;
-            case MODERATION_API -> gg.modl.proto.modl.v1.ScreeningKind.SCREENING_KIND_MODERATION_API;
-            case GUARD_MODEL -> gg.modl.proto.modl.v1.ScreeningKind.SCREENING_KIND_GUARD_MODEL;
-        };
-    }
-
     private static ScreeningConnectionInfo connection(ScreeningSettingsView view) {
         ScreeningConnectionInfo.Builder info = ScreeningConnectionInfo.newBuilder()
-            .setKind(kind(view.kind()))
+            .setKind(ScreeningKindProtos.toProto(view.kind()))
             .setHasModerationApiKey(view.hasModerationApiKey())
             .setGuardBaseUrl(view.guardBaseUrl() == null ? "" : view.guardBaseUrl())
             .setHasGuardKey(view.hasGuardKey())

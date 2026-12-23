@@ -327,6 +327,11 @@ public class FakeModlHttpClient implements ModlHttpClient {
     }
 
     @Override
+    public CompletableFuture<Void> watchPlayer(String minecraftUuid, int hours, String reason, ActionIssuer issuer) {
+        throw notStubbed("watchPlayer");
+    }
+
+    @Override
     public CompletableFuture<PanelAccountLinkResponse> linkPanelAccount(PanelAccountLinkRequest request) {
         throw notStubbed("linkPanelAccount");
     }

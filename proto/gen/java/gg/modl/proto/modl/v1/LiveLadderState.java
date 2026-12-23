@@ -124,7 +124,7 @@ public enum LiveLadderState
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.LiveModerationPanelProto.getDescriptor().getEnumType(4);
+    return gg.modl.proto.modl.v1.LiveModerationPanelProto.getDescriptor().getEnumType(3);
   }
 
   private static final LiveLadderState[] VALUES = values();

@@ -12,6 +12,7 @@ import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.media.attach.AttachableMedia;
 import gg.modl.backend.media.attach.MediaAttachRule;
 import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PlayerStatusCalculator;
 import gg.modl.backend.player.service.StaffNotices;
 import gg.modl.backend.player.service.SyncProtoFactory;
@@ -41,6 +42,7 @@ import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import gg.modl.backend.ticket.service.AppealWorkflowTransitionService;
 import gg.modl.backend.ticket.service.ContactEmailPolicy;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
+import gg.modl.backend.ticket.service.TicketClosureListener;
 import gg.modl.backend.ticket.service.PublicRecordAccessService;
 import gg.modl.backend.ticket.service.ReportCloser;
 import gg.modl.backend.ticket.service.TicketAccessKeys;
@@ -67,6 +69,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.context.ApplicationEventPublisher;
 
 public record TicketHarness(
@@ -181,7 +184,7 @@ public record TicketHarness(
 
     public TicketResponseAssembler assembler() {
         return new TicketResponseAssembler(staff, links(), new StoredMediaLinks(mock(ObjectStorage.class)),
-            new TicketMediaViews(mock(TicketMediaRepository.class), List.of()));
+            new TicketMediaViews(mock(TicketMediaRepository.class), List.of()), tickets -> Set.of());
     }
 
     public TicketService ticketService() {
@@ -195,6 +198,8 @@ public record TicketHarness(
             appender(),
             panelInvalidation(),
             auditor,
+            mock(TicketClosureListener.class),
+            mock(IssuerNameResolver.class),
             database.unitOfWork(),
             database.clock());
     }
@@ -240,7 +245,8 @@ public record TicketHarness(
         PublicRecordAccessService access = new PublicRecordAccessService(
             new TicketAccessKeys(new IdGenerator()), verificationService, DELIVERY);
         return new MinecraftTicketService(tickets, inserter(), evidence, announcer(), links(), access, issuerAuthorizer,
-            messages(), panelInvalidation(), reportCloser(), events, database.unitOfWork(), database.clock());
+            messages(), panelInvalidation(), reportCloser(), mock(TicketClosureListener.class), events, database.unitOfWork(),
+            database.clock());
     }
 
     public AppealWorkflowTransitionService transitions() {

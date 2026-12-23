@@ -1,6 +1,6 @@
 # AI Moderation
 
-An AI model can review chat reports (`/chatreport`) and suggest or apply a punishment. Only reported chat is sent to the provider, with players named by handles instead of usernames. Each ticket is analysed once, never when closed.
+An AI model can review chat reports (`/chatreport`) and suggest or apply a punishment. Only reported chat is sent to the provider, with players named by handles instead of usernames, unless [Live Moderation](Live-Moderation) escalation is on, which also sends recent chat around a flagged line. Each ticket is analysed once, never when closed.
 
 ## Connect a provider
 

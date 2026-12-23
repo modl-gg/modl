@@ -18,6 +18,7 @@ import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
 import gg.modl.minecraft.core.chat.CommandMatcher;
 import gg.modl.minecraft.core.chat.ConfiguredRedaction;
+import gg.modl.minecraft.core.chat.live.LiveChatRules;
 import gg.modl.minecraft.core.config.ConfigManager;
 import gg.modl.minecraft.core.config.ConfigurationReload;
 import gg.modl.minecraft.core.config.RuntimeConfigSource;
@@ -66,6 +67,7 @@ import gg.modl.minecraft.core.impl.commands.player.SupportCommand;
 import gg.modl.minecraft.core.service.TicketService;
 import gg.modl.minecraft.core.impl.commands.staff.VanishCommand;
 import gg.modl.minecraft.core.impl.commands.staff.VerifyCommand;
+import gg.modl.minecraft.core.impl.commands.staff.WatchPlayerCommand;
 import gg.modl.minecraft.core.impl.commands.player.IAmMutedCommand;
 import gg.modl.minecraft.core.impl.commands.player.StandingCommand;
 import gg.modl.minecraft.core.impl.commands.staff.punishments.BanCommand;
@@ -131,6 +133,7 @@ import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import lombok.AccessLevel;
 import lombok.Getter;
 
+import gg.modl.redaction.CredentialCommandRedactor;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
 import java.nio.file.Path;
@@ -169,6 +172,7 @@ public class PluginLoader {
     private final NetworkChatInterceptService networkChatInterceptService;
     private final ChatCommandLogService chatCommandLogService;
     private final CommandInterceptService commandInterceptService;
+    private final LiveChatRules liveChatRules = new LiveChatRules();
     private final CommandOriginPolicy commandOriginPolicy;
     private final Map<String, String> commandAliases;
     private final ModerationSessionService moderation;
@@ -286,7 +290,7 @@ public class PluginLoader {
         this.networkChatInterceptService = new NetworkChatInterceptService(cachedProfileRegistry);
         this.moderation = new ModerationSessionService();
         this.commandInterceptService = new CommandInterceptService(cache, moderation, this.localeManager,
-                this.punishmentMessageService, CommandMatcher.none());
+                this.punishmentMessageService, CommandMatcher.none(), liveChatRules);
         this.commandOriginPolicy = new CommandOriginPolicy(CommandSourceSettings.NONE);
         applyChatAndCommandSettings(configYml);
         this.moderationPublisher = ModerationPublisher.start(moderation::snapshot, logger);
@@ -395,6 +399,9 @@ public class PluginLoader {
         registerIfEnabled(configuredCommandAliases, new UnmuteCommand(httpClientHolder, platform, cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new WarnCommand(httpClientHolder, platform, cache, this.localeManager,
                 staffAudiences, playerTargets));
+        String watchAlias = configuredCommandAliases.primaryAlias(WatchPlayerCommand.ALIAS_KEY);
+        registerIfEnabled(configuredCommandAliases, new WatchPlayerCommand(httpClientHolder, platform, this.localeManager,
+                playerTargets, watchAlias != null ? watchAlias : WatchPlayerCommand.ALIAS_KEY));
         registerIfEnabled(configuredCommandAliases, new IAmMutedCommand(platform, cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new StandingCommand(httpClientHolder, platform, this.localeManager, configManager, cache));
 
@@ -430,7 +437,7 @@ public class PluginLoader {
         this.chatService = new ChatService(platform, cache, this.localeManager, chatMessageCache,
                 staffChatService, configManager.getStaffChatConfig(), chatManagementService,
                 moderation, chatCommandLogService, networkChatInterceptService, this.punishmentMessageService,
-                staffActionGate, chatInputManager);
+                staffActionGate, chatInputManager, liveChatRules);
 
         registerIfEnabled(configuredCommandAliases, new StaffChatCommand(platform, cache, this.localeManager, staffChatService, configManager.getStaffChatConfig()));
         registerIfEnabled(configuredCommandAliases, new LocalChatCommand(platform, chatService, this.localeManager, staffChatService));
@@ -593,8 +600,11 @@ public class PluginLoader {
     }
 
     private void applyChatAndCommandSettings(Map<String, Object> config) {
-        chatCommandLogService.setCommandRedactor(ConfiguredRedaction.redactor(
-                commandAliases, PluginConfiguration.loadRedactedCommands(config, logger), platform::commandNames));
+        CredentialCommandRedactor redactor = ConfiguredRedaction.redactor(
+                commandAliases, PluginConfiguration.loadRedactedCommands(config, logger), platform::commandNames);
+        chatCommandLogService.setCommandRedactor(redactor);
+        commandInterceptService.setPrivateMessages(PluginConfiguration.loadPrivateMessageCommands(config, logger),
+                platform::commandNames, redactor);
         PluginConfiguration.LoggingConfig logging = PluginConfiguration.loadLoggingConfig(config, logger);
         chatCommandLogService.setPolicy(new ChatCommandLogPolicy(logging.chat, logging.commands,
                 commandMatcher(logging.neverLoggedCommands)));

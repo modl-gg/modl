@@ -152,6 +152,7 @@ export interface TicketListFilters {
   labels?: readonly string[];
   assignees?: readonly string[];
   media?: readonly MediaKindId[];
+  automod?: boolean;
   sort?: string;
 }
 
@@ -164,6 +165,7 @@ export const DEFAULT_TICKET_LIST_FILTERS = {
   labels: [],
   assignees: [],
   media: [],
+  automod: false,
   sort: 'newest',
 } as const satisfies Required<TicketListFilters>;
 
@@ -177,11 +179,12 @@ export function ticketsQuery(filters: TicketListFilters = {}) {
     labels = DEFAULT_TICKET_LIST_FILTERS.labels,
     assignees = DEFAULT_TICKET_LIST_FILTERS.assignees,
     media = DEFAULT_TICKET_LIST_FILTERS.media,
+    automod = DEFAULT_TICKET_LIST_FILTERS.automod,
     sort = DEFAULT_TICKET_LIST_FILTERS.sort,
   } = filters;
 
   return queryOptions({
-    queryKey: ticketListQueryKey({ page, limit, search, status, types, labels, assignees, media, sort }),
+    queryKey: ticketListQueryKey({ page, limit, search, status, types, labels, assignees, media, automod, sort }),
     queryFn: async () => {
       const params = new URLSearchParams();
       params.append('page', page.toString());
@@ -198,6 +201,7 @@ export function ticketsQuery(filters: TicketListFilters = {}) {
         assignees.forEach(assignee => params.append('assignee', assignee));
       }
       media.forEach(kind => params.append('media', kind));
+      if (automod) params.append('automod', 'true');
       if (sort) params.append('sort', sort);
 
       const response = await protoFetch(PaginatedTicketsResponseSchema, `${PANEL_TICKETS_PATH}?${params.toString()}`);
@@ -465,6 +469,7 @@ export interface PanelTicket {
   publicAccessKey: string | null;
   appealPunishmentId: string | undefined;
   appealPlayerUuid: string | undefined;
+  automod: boolean;
 }
 
 const legacyChatLineSchema = z.object({
@@ -593,6 +598,7 @@ function mapPanelTicket(ticket: TicketResponse): PanelTicket {
     publicAccessKey: accessKeyOfPublicUrl(ticket.publicUrl),
     appealPunishmentId: nonBlankText(ticket.data, 'punishmentId'),
     appealPlayerUuid: nonBlankText(ticket.data, 'playerUuid'),
+    automod: ticket.automod,
   };
 }
 
@@ -899,11 +905,12 @@ export function useTicketStatusCounts(options?: {
   labels?: string[];
   assignees?: string[];
   media?: readonly MediaKindId[];
+  automod?: boolean;
 }) {
-  const { search = '', types = [], labels = [], assignees = [], media = [] } = options ?? {};
+  const { search = '', types = [], labels = [], assignees = [], media = [], automod = false } = options ?? {};
 
   return useQuery({
-    queryKey: ticketCountsQueryKey({ search, types, labels, assignees, media }),
+    queryKey: ticketCountsQueryKey({ search, types, labels, assignees, media, automod }),
     queryFn: async (): Promise<{ open: number; closed: number }> => {
       const params = new URLSearchParams();
       if (search) params.append('search', search);
@@ -917,6 +924,7 @@ export function useTicketStatusCounts(options?: {
         assignees.forEach(assignee => params.append('assignee', assignee));
       }
       media.forEach(kind => params.append('media', kind));
+      if (automod) params.append('automod', 'true');
 
       const response = await protoFetch(TicketCountsResponseSchema, `${TICKET_COUNTS_PATH}?${params.toString()}`);
       return { open: toNum(response.open), closed: toNum(response.closed) };

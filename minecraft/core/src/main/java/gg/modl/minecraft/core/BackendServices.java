@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core;
 
+import gg.modl.minecraft.core.chat.live.ChatScreeningNotice;
+import gg.modl.minecraft.core.chat.live.LiveRulesFetcher;
 import gg.modl.minecraft.api.http.response.StartupResponse;
 import gg.modl.minecraft.core.boot.BackendSession;
 import gg.modl.minecraft.core.connection.BackendLinkWatch;
@@ -103,14 +105,14 @@ public final class BackendServices {
         Set<Topic> networkTopics = platform.hostsNetworkMembers()
                 ? RealtimeTopics.coreNetworkTopicsGrantedBy(session.getStartup())
                 : Collections.<Topic>emptySet();
-        Set<Topic> featureTopics = platform.hostsServerFeatures()
-                ? RealtimeTopics.featureTopicsGrantedBy(session.getStartup())
-                : Collections.<Topic>emptySet();
-        this.featureSettings = new FeatureSettingsChannel(logger);
+        Set<Topic> featureTopics = RealtimeTopics.featureTopicsGrantedBy(session.getStartup());
+        this.featureSettings = new FeatureSettingsChannel(logger, core.getChatCommandLogService()::logsChat);
         this.realtimeConnection = createRealtimeConnection(httpManager, session.getStartup(), syncTopics,
                 RealtimeTopics.union(networkTopics, featureTopics));
         if (realtimeConnection != null) realtimeConnection.addListener(linkWatch);
         if (realtimeConnection != null && !featureTopics.isEmpty()) featureSettings.attachTo(realtimeConnection);
+        teardown.push("stop reporting chat logging changes",
+                core.getChatCommandLogService().onChatLoggingChanged(featureSettings::statusChanged));
         if (realtimeConnection != null) teardown.push("stop the realtime client", realtimeConnection::stop);
         if (realtimeConnection != null) {
             teardown.push("stop resuming realtime with a renewed API key",
@@ -131,6 +133,10 @@ public final class BackendServices {
                 : null;
 
         core.loadServerState(syncService);
+
+        LiveRulesFetcher liveRules = new LiveRulesFetcher(httpManager.getLiveModerationClient(), core.getLiveChatRules(), logger);
+        teardown.push("stop applying the live chat rules", featureSettings.onLiveSettings(liveRules::apply));
+        teardown.push("forget the live chat rules", liveRules::stop);
 
         LoginMessages loginMessages = new LoginMessages(core.getLocaleManager());
         this.loginCheck = LoginCheck.builder()
@@ -171,6 +177,8 @@ public final class BackendServices {
                 .recorder(sessionRecorder)
                 .chatInput(core.getPluginServices().getChatInputManager())
                 .replays(core.getPluginServices()::getReplayService)
+                .screeningNotice(new ChatScreeningNotice(platform, core.getLocaleManager(), featureSettings::liveSettings))
+                .liveRules(core.getLiveChatRules())
                 .build();
         this.serverSwitchService = new ServerSwitchService(httpClientHolder, core.getCache(), core.getLocaleManager(),
                 platform);

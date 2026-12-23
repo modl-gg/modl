@@ -53,6 +53,7 @@ dependencies {
     testImplementation(testFixtures(project(":libs:update-protocol")))
     testImplementation(project(":libs:libby:libby-core"))
     testImplementation(libs.guava)
+    testImplementation(libs.re2j)
     testImplementation(libs.packetevents.api)
     testImplementation(libs.java.websocket)
     testImplementation(libs.adventure.api)

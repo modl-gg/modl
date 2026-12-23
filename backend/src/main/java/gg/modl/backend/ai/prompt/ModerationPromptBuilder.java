@@ -5,6 +5,8 @@ import gg.modl.backend.ai.analysis.ReportEvidence;
 import gg.modl.backend.ai.analysis.SpeakerHandles;
 import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.HashSet;
@@ -19,34 +21,71 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class ModerationPromptBuilder {
     static final int MAX_EVIDENCE_CHARACTERS = 32_000;
+    static final String EPISODE_PREFIX = "E";
     private static final long MILLIS_PER_SECOND = 1000L;
     private static final SecureRandom NONCE_RANDOM = new SecureRandom();
     private static final JsonMapper JSON = JsonMapper.shared();
 
     public ModerationPrompt buildModerationPrompt(ReportEvidence evidence, List<AIPunishmentConfig> offeredTypes) {
-        String nonce = generateNonce();
-        String beginMarker = "===BEGIN_UNTRUSTED_EVIDENCE:" + nonce + "===";
-        String endMarker = "===END_UNTRUSTED_EVIDENCE:" + nonce + "===";
-        List<AIPunishmentConfig> types = offeredTypes.stream()
-            .sorted(Comparator.comparingInt(config -> Integer.parseInt(config.getId())))
-            .toList();
+        Markers markers = Markers.fresh();
+        List<AIPunishmentConfig> types = sorted(offeredTypes);
         List<String> typeIds = types.stream().map(AIPunishmentConfig::getId).toList();
-        ReportEvidence sent = withinBudget(evidence);
+        ReportEvidence sent = withinBudget(evidence, MAX_EVIDENCE_CHARACTERS);
 
-        String userContent = beginMarker + "\n" + JSON.writeValueAsString(payload(sent.lines(), origin(sent))) + "\n" + endMarker;
-        String systemInstruction = DefaultPrompts.MINECRAFT
-            .replace("{{PUNISHMENT_TYPES}}", formatPunishmentTypes(types))
+        String userContent = markers.wrap(JSON.writeValueAsString(payload(sent.lines(), origin(sent))));
+        String systemInstruction = rules(types)
             + "\n\n"
-            + DefaultPrompts.UNTRUSTED_DATA_DIRECTIVE.formatted(beginMarker, endMarker)
+            + DefaultPrompts.UNTRUSTED_DATA_DIRECTIVE.formatted(markers.begin(), markers.end())
             + "\n\n"
-            + DefaultPrompts.OUTPUT_FORMAT.formatted(typeIds.stream().map(id -> "\"" + id + "\"").collect(Collectors.joining(", ")));
+            + DefaultPrompts.OUTPUT_FORMAT.formatted(quoted(typeIds));
 
         return new ModerationPrompt(systemInstruction, userContent, typeIds, sent);
     }
 
-    private static ReportEvidence withinBudget(ReportEvidence evidence) {
+    public EpisodesPrompt buildEpisodesPrompt(List<ReportEvidence> episodes, List<AIPunishmentConfig> offeredTypes) {
+        Markers markers = Markers.fresh();
+        List<AIPunishmentConfig> types = sorted(offeredTypes);
+        List<String> typeIds = types.stream().map(AIPunishmentConfig::getId).toList();
+        int budget = MAX_EVIDENCE_CHARACTERS / Math.max(1, episodes.size());
+        Map<String, ReportEvidence> sent = new LinkedHashMap<>();
+        List<Map<String, Object>> payloads = new ArrayList<>();
+        for (int index = 0; index < episodes.size(); index++) {
+            String episodeId = EPISODE_PREFIX + (index + 1);
+            ReportEvidence kept = withinBudget(episodes.get(index), budget);
+            sent.put(episodeId, kept);
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put(ModerationSchema.EPISODE, episodeId);
+            payload.putAll(payload(kept.lines(), origin(kept)));
+            payloads.add(payload);
+        }
+        String userContent = markers.wrap(JSON.writeValueAsString(Map.of("episodes", payloads)));
+        String systemInstruction = rules(types)
+            + "\n\n"
+            + DefaultPrompts.EPISODES
+            + "\n\n"
+            + DefaultPrompts.UNTRUSTED_DATA_DIRECTIVE.formatted(markers.begin(), markers.end())
+            + "\n\n"
+            + DefaultPrompts.EPISODES_OUTPUT_FORMAT.formatted(quoted(typeIds));
+        return new EpisodesPrompt(systemInstruction, userContent, typeIds, sent);
+    }
+
+    private static List<AIPunishmentConfig> sorted(List<AIPunishmentConfig> offeredTypes) {
+        return offeredTypes.stream()
+            .sorted(Comparator.comparingInt(config -> Integer.parseInt(config.getId())))
+            .toList();
+    }
+
+    private static String rules(List<AIPunishmentConfig> types) {
+        return DefaultPrompts.MINECRAFT.replace("{{PUNISHMENT_TYPES}}", formatPunishmentTypes(types));
+    }
+
+    private static String quoted(List<String> typeIds) {
+        return typeIds.stream().map(id -> "\"" + id + "\"").collect(Collectors.joining(", "));
+    }
+
+    private static ReportEvidence withinBudget(ReportEvidence evidence, int characters) {
         long origin = origin(evidence);
-        int budget = MAX_EVIDENCE_CHARACTERS - JSON.writeValueAsString(payload(List.of(), origin)).length();
+        int budget = characters - JSON.writeValueAsString(payload(List.of(), origin)).length();
         Set<String> kept = new HashSet<>();
         budget = keepNewest(evidence.lines(), true, origin, budget, kept);
         keepNewest(evidence.lines(), false, origin, budget, kept);
@@ -94,10 +133,17 @@ public class ModerationPromptBuilder {
         return entry;
     }
 
-    private static String generateNonce() {
-        byte[] bytes = new byte[16];
-        NONCE_RANDOM.nextBytes(bytes);
-        return HexFormat.of().formatHex(bytes);
+    private record Markers(String begin, String end) {
+        static Markers fresh() {
+            byte[] bytes = new byte[16];
+            NONCE_RANDOM.nextBytes(bytes);
+            String nonce = HexFormat.of().formatHex(bytes);
+            return new Markers("===BEGIN_UNTRUSTED_EVIDENCE:" + nonce + "===", "===END_UNTRUSTED_EVIDENCE:" + nonce + "===");
+        }
+
+        String wrap(String json) {
+            return begin + "\n" + json + "\n" + end;
+        }
     }
 
     private static String formatPunishmentTypes(List<AIPunishmentConfig> types) {
@@ -113,6 +159,18 @@ public class ModerationPromptBuilder {
     public record ModerationPrompt(String systemInstruction, String userContent, List<String> typeIds, ReportEvidence evidence) {
         public ModerationPrompt {
             typeIds = List.copyOf(typeIds);
+        }
+    }
+
+    public record EpisodesPrompt(String systemInstruction, String userContent, List<String> typeIds,
+                                 Map<String, ReportEvidence> episodes) {
+        public EpisodesPrompt {
+            typeIds = List.copyOf(typeIds);
+            episodes = Collections.unmodifiableMap(new LinkedHashMap<>(episodes));
+        }
+
+        public List<String> episodeIds() {
+            return List.copyOf(episodes.keySet());
         }
     }
 }

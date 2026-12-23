@@ -1,5 +1,6 @@
 package gg.modl.backend.ticket.repository;
 
+import static gg.modl.backend.database.jooq.Tables.AUTOMOD_TICKETS;
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import static gg.modl.backend.database.jooq.Tables.TICKET_ASSIGNEES;
 import static gg.modl.backend.database.jooq.Tables.TICKET_MEDIA;
@@ -39,7 +40,8 @@ final class TicketConditions {
             author(filter.author()),
             labels(filter.labels()),
             assignees(filter.assignees()),
-            media(filter.media()));
+            media(filter.media()),
+            automod(filter.automodOnly()));
     }
 
     static Condition media(List<MediaKind> kinds) {
@@ -49,6 +51,12 @@ final class TicketConditions {
         return DSL.exists(DSL.selectOne().from(TICKET_MEDIA)
             .where(TICKET_MEDIA.TICKET_ID.eq(TICKETS.ID))
             .and(TICKET_MEDIA.MEDIA_KIND.in(kinds.stream().distinct().map(MediaKind::id).toList())));
+    }
+
+    private static Condition automod(boolean automodOnly) {
+        return automodOnly
+            ? DSL.exists(DSL.selectOne().from(AUTOMOD_TICKETS).where(AUTOMOD_TICKETS.TICKET_ID.eq(TICKETS.ID)))
+            : DSL.noCondition();
     }
 
     static Condition notUnfinished() {
