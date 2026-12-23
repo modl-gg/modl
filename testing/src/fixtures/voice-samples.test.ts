@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { CHECKSUM_FILE, OUTPUT_DIR, PROBE_RESOURCE, PROBE_SAMPLE, sampleFiles } from "./voice-samples";
@@ -16,9 +16,7 @@ function listedDigests(): Map<string, string> {
   }));
 }
 
-const rendered = { skip: !existsSync(OUTPUT_DIR) };
-
-await test("committed voice samples match their checksums and nothing else is in the folder", rendered, () => {
+await test("committed voice samples match their checksums and nothing else is in the folder", () => {
   const listed = listedDigests();
 
   assert.deepEqual([...listed.keys()].sort(), sampleFiles().sort());
@@ -28,6 +26,6 @@ await test("committed voice samples match their checksums and nothing else is in
   }
 });
 
-await test("the backend transcription probe is the rendered probe sample", rendered, () => {
+await test("the backend transcription probe is the rendered probe sample", () => {
   assert.equal(sha256(PROBE_RESOURCE), listedDigests().get(`${PROBE_SAMPLE}.opus`));
 });

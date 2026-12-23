@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runDocker, runOneShot } from "../lib/docker";
+import { CACHE_DIR } from "../lib/paths";
 import { createLogger } from "../lib/log";
 import { errorMessage } from "../lib/util";
 import { lengthPrefixed, opusPackets } from "./ogg-packets";
@@ -39,7 +39,7 @@ async function ensureImage(): Promise<string> {
 }
 
 function renderScript(): string {
-  const lines = ["set -eu"];
+  const lines = ["set -eu", `export HOME=${WORK_MOUNT}`];
   for (const sample of SAMPLES) {
     const source = `${WORK_MOUNT}/${sample.name}.source.wav`;
     const mono = `${WORK_MOUNT}/${sample.name}.wav`;
@@ -59,7 +59,8 @@ function sha256(bytes: Buffer): string {
 
 async function render(updateProbe: boolean): Promise<void> {
   const name = await ensureImage();
-  const work = mkdtempSync(join(tmpdir(), "modl-voice-"));
+  mkdirSync(CACHE_DIR, { recursive: true });
+  const work = mkdtempSync(join(CACHE_DIR, "voice-render-"));
   try {
     await runOneShot({
       image: name,
