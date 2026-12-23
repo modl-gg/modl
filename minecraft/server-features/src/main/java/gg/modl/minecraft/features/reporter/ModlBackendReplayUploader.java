@@ -44,7 +44,8 @@ public class ModlBackendReplayUploader implements AutoCloseable {
     private final BackendConnections connections;
     private final ExecutorService uploadExecutor;
     private final boolean ownsUploadExecutor;
-    private final AtomicBoolean accepting = new AtomicBoolean(true);
+    private final Object admission = new Object();
+    private boolean accepting = true;
     private final AtomicBoolean abandoned = new AtomicBoolean(false);
     private final AtomicLong nextUploadId = new AtomicLong();
     private final Map<Long, CompletableFuture<String>> pendingUploads = new ConcurrentHashMap<>();
@@ -79,15 +80,6 @@ public class ModlBackendReplayUploader implements AutoCloseable {
             return future;
         }
         Long uploadId = nextUploadId.incrementAndGet();
-        pendingUploads.put(uploadId, future);
-        if (!accepting.get() || pendingUploads.size() > MAX_PENDING_UPLOADS) {
-            pendingUploads.remove(uploadId);
-            future.completeExceptionally(accepting.get()
-                    ? new RejectedExecutionException("Too many replay uploads are waiting")
-                    : closedException());
-            return future;
-        }
-
         Runnable uploadTask = () -> {
             ReplayUploadGrant grant = null;
             try {
@@ -106,19 +98,36 @@ public class ModlBackendReplayUploader implements AutoCloseable {
             }
         };
 
-        try {
-            uploadExecutor.execute(uploadTask);
-        } catch (RejectedExecutionException e) {
+        RejectedExecutionException refusal = admit(uploadId, future, uploadTask);
+        if (refusal != null) {
             pendingUploads.remove(uploadId);
-            future.completeExceptionally(e);
+            future.completeExceptionally(refusal);
         }
-
         return future;
+    }
+
+    private @Nullable RejectedExecutionException admit(Long uploadId, CompletableFuture<String> future,
+                                                       Runnable uploadTask) {
+        synchronized (admission) {
+            if (!accepting) return closedException();
+            pendingUploads.put(uploadId, future);
+            if (pendingUploads.size() > MAX_PENDING_UPLOADS) {
+                return new RejectedExecutionException("Too many replay uploads are waiting");
+            }
+            try {
+                uploadExecutor.execute(uploadTask);
+                return null;
+            } catch (RejectedExecutionException shutDown) {
+                return closedException();
+            }
+        }
     }
 
     @Override
     public void close() {
-        accepting.set(false);
+        synchronized (admission) {
+            accepting = false;
+        }
         if (ownsUploadExecutor) uploadExecutor.shutdown();
     }
 

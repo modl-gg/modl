@@ -631,6 +631,16 @@ class ModlBackendReplayUploaderTest {
     }
 
     @Test
+    void anExecutorThatAlreadyShutDownRefusesWithTheClosedReason() throws Exception {
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        executor.shutdown();
+        ModlBackendReplayUploader uploader = ModlBackendReplayUploader.direct(connections("http://127.0.0.1:9", "secret-key"), executor);
+        File replayFile = Files.write(tempDir.resolve("shut-down.replay"), "replay".getBytes(StandardCharsets.UTF_8)).toFile();
+
+        assertRefused(uploader.uploadAsync(replayFile, "1.21.11"), "Replay uploader is closed");
+    }
+
+    @Test
     void closeKeepsProvidedExecutorCallerOwned() throws Exception {
         ExecutorService executor = Executors.newSingleThreadExecutor();
         try {
