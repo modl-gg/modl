@@ -2,8 +2,6 @@ import type { AppealDecision } from '../components/tickets/quick-actions.ts';
 import { findEnforcementEnd, latestDurationChange, type PunishmentModificationLike } from '../utils/punishment-status.ts';
 import { PERMISSIONS } from './permissions.ts';
 import { isPermanentUntilIdentityChange, type PunishmentTypeConfig } from './punishment-preview.ts';
-import { MuteChannel } from '@proto/modl/v1/punishment_pb.ts';
-import { offersVoiceToggle, voiceScopeChoiceOf } from './voice-scope.ts';
 
 export type ModificationType =
   | 'MANUAL_DURATION_CHANGE'
@@ -27,7 +25,7 @@ export type PermissionCheck = (permission: string) => boolean;
 interface PunishmentOptions {
   readonly altBlocking?: boolean | undefined;
   readonly statWiping?: boolean | undefined;
-  readonly channels?: readonly MuteChannel[] | undefined;
+  readonly voiceMute?: boolean | undefined;
 }
 
 export interface ShortenablePunishment {
@@ -127,9 +125,8 @@ export function allowedModifications(
       offered.push(punishment.statWiping === true ? 'SET_WIPING_FALSE' : 'SET_WIPING_TRUE');
     }
   }
-  const channels = punishment.channels ?? [];
-  if (punishmentType && channels.length > 0 && offersVoiceToggle(voiceScopeChoiceOf(punishmentType.voiceScope))) {
-    offered.push(channels.includes(MuteChannel.VOICE) ? 'SET_VOICE_MUTE_FALSE' : 'SET_VOICE_MUTE_TRUE');
+  if (punishment.voiceMute !== undefined) {
+    offered.push(punishment.voiceMute ? 'SET_VOICE_MUTE_FALSE' : 'SET_VOICE_MUTE_TRUE');
   }
   return offered.filter((type) => has(MODIFICATION_PERMISSIONS[type]));
 }

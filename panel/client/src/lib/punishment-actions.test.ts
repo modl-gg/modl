@@ -6,8 +6,6 @@ import {
   type ShortenablePunishment,
 } from './punishment-actions.ts';
 import type { PunishmentTypeConfig } from './punishment-preview.ts';
-import { VoiceScope } from '@proto/modl/v1/common_pb.ts';
-import { MuteChannel } from '@proto/modl/v1/punishment_pb.ts';
 
 const manualBan: PunishmentTypeConfig = { name: 'Manual Ban', canBeAltBlocking: true, canBeStatWiping: true };
 const NOW = Date.parse('2026-06-01T12:00:00Z');
@@ -47,17 +45,14 @@ await test('an identity restriction offers no options', () => {
   assert.deepEqual(allowedModifications(holding('punishment.modify.options'), permanentBan, badName, NOW), []);
 });
 
-await test('a mute offers the voice toggle in its current state when its type offers one', () => {
-  const chatAndVoice: PunishmentTypeConfig = { name: 'Chat Abuse', voiceScope: VoiceScope.CHAT_AND_VOICE };
+await test('a mute offers the voice toggle from the staff choice, not from the channels enforced right now', () => {
+  const chatAndVoice: PunishmentTypeConfig = { name: 'Chat Abuse' };
   const timedMute: ShortenablePunishment = { typeOrdinal: 6, started: iso(NOW - HOUR), duration: DAY, modifications: [] };
   const options = holding('punishment.modify.options');
-  assert.deepEqual(allowedModifications(options, { ...timedMute, channels: [MuteChannel.CHAT, MuteChannel.VOICE] }, chatAndVoice, NOW), [
-    'SET_VOICE_MUTE_FALSE',
-  ]);
-  assert.deepEqual(allowedModifications(options, { ...timedMute, channels: [MuteChannel.CHAT] }, chatAndVoice, NOW), ['SET_VOICE_MUTE_TRUE']);
-  assert.deepEqual(allowedModifications(options, { ...timedMute, channels: [MuteChannel.VOICE] }, { ...chatAndVoice, voiceScope: VoiceScope.VOICE }, NOW), []);
-  assert.deepEqual(allowedModifications(options, { ...timedMute, channels: [] }, chatAndVoice, NOW), []);
-  assert.deepEqual(allowedModifications(holding('punishment.modify.pardon'), { ...timedMute, channels: [MuteChannel.CHAT] }, chatAndVoice, NOW), [
+  assert.deepEqual(allowedModifications(options, { ...timedMute, voiceMute: true }, chatAndVoice, NOW), ['SET_VOICE_MUTE_FALSE']);
+  assert.deepEqual(allowedModifications(options, { ...timedMute, voiceMute: false }, chatAndVoice, NOW), ['SET_VOICE_MUTE_TRUE']);
+  assert.deepEqual(allowedModifications(options, timedMute, chatAndVoice, NOW), []);
+  assert.deepEqual(allowedModifications(holding('punishment.modify.pardon'), { ...timedMute, voiceMute: true }, chatAndVoice, NOW), [
     'MANUAL_PARDON',
   ]);
 });
