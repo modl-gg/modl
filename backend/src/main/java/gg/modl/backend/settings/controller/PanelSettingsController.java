@@ -10,6 +10,7 @@ import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.SettingsFieldGroup;
 import gg.modl.backend.settings.data.DataRetentionSettings;
 import gg.modl.backend.settings.data.GeneralSettings;
 import gg.modl.backend.settings.data.OffenderThresholdSettings;
@@ -208,11 +209,27 @@ public class PanelSettingsController {
         @RequestBody UpdateAIModerationSettingsRequest requestBody,
         HttpServletRequest request
     ) {
+        AiModerationRequestFields.requireWithin(requestBody, SettingsFieldGroup.POLICY);
         Server server = RequestUtil.getRequestServer(request);
         AIModerationSettings settings = PanelSettingsProtoMapper.fromUpdateAIModerationSettingsRequest(requestBody);
         validationRunner.validate(settings);
         VersionedSettings<AIModerationSettings> updated = aiModerationSettingsService.updateAIModerationSettings(
-            server, RequestUtil.requireSessionEmail(request), requestBody.getExpectedVersion(), settings);
+            server, RequestUtil.requireSessionEmail(request), requestBody.getExpectedVersion(), settings,
+            requestBody.hasAllowAutomatedActionsFromVoice() ? requestBody.getAllowAutomatedActionsFromVoice() : null);
+        return PanelSettingsProtoMapper.toAIModerationSettings(updated);
+    }
+
+    @PatchMapping("/ai-moderation/data-flow")
+    @RequiresPanelPermission(rule = PanelAccessRule.SUPER_ADMIN)
+    public gg.modl.proto.modl.v1.AIModerationSettings updateAIModerationDataFlow(
+        @RequestBody UpdateAIModerationSettingsRequest requestBody,
+        HttpServletRequest request
+    ) {
+        AiModerationRequestFields.requireWithin(requestBody, SettingsFieldGroup.DATA_FLOW);
+        VersionedSettings<AIModerationSettings> updated = aiModerationSettingsService.updateDataFlow(
+            RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request), requestBody.getExpectedVersion(),
+            PanelSettingsProtoMapper.reportTranscriptionOf(requestBody),
+            requestBody.hasAnalyzeVoiceReports() ? requestBody.getAnalyzeVoiceReports() : null);
         return PanelSettingsProtoMapper.toAIModerationSettings(updated);
     }
 

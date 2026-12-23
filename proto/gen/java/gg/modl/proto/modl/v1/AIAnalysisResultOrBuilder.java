@@ -113,4 +113,21 @@ public interface AIAnalysisResultOrBuilder extends
    * @return The unverified.
    */
   boolean getUnverified();
+
+  /**
+   * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
+   * @return Whether the punishmentId field is set.
+   */
+  boolean hasPunishmentId();
+  /**
+   * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
+   * @return The punishmentId.
+   */
+  java.lang.String getPunishmentId();
+  /**
+   * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
+   * @return The bytes for punishmentId.
+   */
+  com.google.protobuf.ByteString
+      getPunishmentIdBytes();
 }

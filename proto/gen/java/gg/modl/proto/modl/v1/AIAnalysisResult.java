@@ -32,6 +32,7 @@ private static final long serialVersionUID = 0L;
     rawResponse_ = "";
     appliedBy_ = "";
     quotes_ = java.util.Collections.emptyList();
+    punishmentId_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -878,6 +879,53 @@ private static final long serialVersionUID = 0L;
     return unverified_;
   }
 
+  public static final int PUNISHMENT_ID_FIELD_NUMBER = 10;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object punishmentId_ = "";
+  /**
+   * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
+   * @return Whether the punishmentId field is set.
+   */
+  @java.lang.Override
+  public boolean hasPunishmentId() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
+   * @return The punishmentId.
+   */
+  @java.lang.Override
+  public java.lang.String getPunishmentId() {
+    java.lang.Object ref = punishmentId_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      punishmentId_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
+   * @return The bytes for punishmentId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getPunishmentIdBytes() {
+    java.lang.Object ref = punishmentId_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      punishmentId_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -918,6 +966,9 @@ private static final long serialVersionUID = 0L;
     }
     if (unverified_ != false) {
       output.writeBool(9, unverified_);
+    }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 10, punishmentId_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -960,6 +1011,9 @@ private static final long serialVersionUID = 0L;
     if (unverified_ != false) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(9, unverified_);
+    }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(10, punishmentId_);
     }
     return size;
   }
@@ -1009,6 +1063,11 @@ private static final long serialVersionUID = 0L;
         .equals(other.getQuotesList())) return false;
     if (getUnverified()
         != other.getUnverified()) return false;
+    if (hasPunishmentId() != other.hasPunishmentId()) return false;
+    if (hasPunishmentId()) {
+      if (!getPunishmentId()
+          .equals(other.getPunishmentId())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -1048,6 +1107,10 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + UNVERIFIED_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getUnverified());
+    if (hasPunishmentId()) {
+      hash = (37 * hash) + PUNISHMENT_ID_FIELD_NUMBER;
+      hash = (53 * hash) + getPunishmentId().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -1205,6 +1268,7 @@ private static final long serialVersionUID = 0L;
       }
       bitField0_ = (bitField0_ & ~0x00000080);
       unverified_ = false;
+      punishmentId_ = "";
       return this;
     }
 
@@ -1280,6 +1344,10 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000100) != 0)) {
         result.unverified_ = unverified_;
       }
+      if (((from_bitField0_ & 0x00000200) != 0)) {
+        result.punishmentId_ = punishmentId_;
+        to_bitField0_ |= 0x00000004;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -1350,6 +1418,11 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getUnverified() != false) {
         setUnverified(other.getUnverified());
+      }
+      if (other.hasPunishmentId()) {
+        punishmentId_ = other.punishmentId_;
+        bitField0_ |= 0x00000200;
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1430,6 +1503,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000100;
               break;
             } // case 72
+            case 82: {
+              punishmentId_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000200;
+              break;
+            } // case 82
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2147,6 +2225,85 @@ private static final long serialVersionUID = 0L;
     public Builder clearUnverified() {
       bitField0_ = (bitField0_ & ~0x00000100);
       unverified_ = false;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object punishmentId_ = "";
+    /**
+     * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
+     * @return Whether the punishmentId field is set.
+     */
+    public boolean hasPunishmentId() {
+      return ((bitField0_ & 0x00000200) != 0);
+    }
+    /**
+     * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
+     * @return The punishmentId.
+     */
+    public java.lang.String getPunishmentId() {
+      java.lang.Object ref = punishmentId_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        punishmentId_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
+     * @return The bytes for punishmentId.
+     */
+    public com.google.protobuf.ByteString
+        getPunishmentIdBytes() {
+      java.lang.Object ref = punishmentId_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        punishmentId_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
+     * @param value The punishmentId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPunishmentId(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      punishmentId_ = value;
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPunishmentId() {
+      punishmentId_ = getDefaultInstance().getPunishmentId();
+      bitField0_ = (bitField0_ & ~0x00000200);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string punishment_id = 10 [json_name = "punishmentId"];</code>
+     * @param value The bytes for punishmentId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPunishmentIdBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      punishmentId_ = value;
+      bitField0_ |= 0x00000200;
       onChanged();
       return this;
     }

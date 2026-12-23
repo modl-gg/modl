@@ -3,6 +3,7 @@ package gg.modl.backend.settings.service;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.ReportTranscriptionMode;
 import gg.modl.backend.settings.data.SettingsType;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -11,6 +12,7 @@ import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,9 @@ public class AIModerationSettingsService {
             .compare("automated actions", AIModerationSettings::isEnableAutomatedActions)
             .compare("AI punishment types", AIModerationSettingsService::enabledTypeIds)
             .compare("AI punishment descriptions", AIModerationSettingsService::descriptions)
+            .compare("report transcription", AIModerationSettings::getReportTranscription)
+            .compare("voice report analysis", AIModerationSettings::isAnalyzeVoiceReports)
+            .compare("automated actions from voice", AIModerationSettings::isAllowAutomatedActionsFromVoice)
             .build();
 
     private final SettingsDocumentService documentService;
@@ -46,20 +51,42 @@ public class AIModerationSettingsService {
         long expectedVersion,
         AIModerationSettings newSettings
     ) {
+        return updateAIModerationSettings(server, actorEmail, expectedVersion, newSettings, null);
+    }
+
+    public VersionedSettings<AIModerationSettings> updateAIModerationSettings(
+        Server server,
+        @Nullable String actorEmail,
+        long expectedVersion,
+        AIModerationSettings newSettings,
+        @Nullable Boolean allowAutomatedActionsFromVoice
+    ) {
         Map<String, AIModerationSettings.AIPunishmentConfig> configs =
             AiPunishmentConfigKeys.keyedByOrdinal(newSettings.getAiPunishmentConfigs());
-        AIModerationSettings toPersist = AIModerationSettings.builder()
-            .enableAIReview(newSettings.isEnableAIReview())
-            .enableAutomatedActions(newSettings.isEnableAutomatedActions())
-            .aiPunishmentConfigs(configs)
-            .build();
+        return change(server, actorEmail, expectedVersion, current -> {
+            eligibility.requireEligible(server, current.getAiPunishmentConfigs(), configs);
+            return current.withPolicy(newSettings.isEnableAIReview(), newSettings.isEnableAutomatedActions(), configs,
+                Objects.requireNonNullElse(allowAutomatedActionsFromVoice, current.isAllowAutomatedActionsFromVoice()));
+        });
+    }
 
-        Map<String, Object> encoded = codec().encode(toPersist);
-        return support.change(server, expectedVersion, current -> {
-            eligibility.requireEligible(server, mapToAIModerationSettings(current).getAiPunishmentConfigs(), configs);
-            return encoded;
-        }, write -> CHANGES.summary(write.before(), write.after().data())
-            .ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary))).after();
+    public VersionedSettings<AIModerationSettings> updateDataFlow(
+        Server server,
+        @Nullable String actorEmail,
+        long expectedVersion,
+        @Nullable ReportTranscriptionMode reportTranscription,
+        @Nullable Boolean analyzeVoiceReports
+    ) {
+        return change(server, actorEmail, expectedVersion, current -> current.withDataFlow(
+            Objects.requireNonNullElse(reportTranscription, current.getReportTranscription()),
+            Objects.requireNonNullElse(analyzeVoiceReports, current.isAnalyzeVoiceReports())));
+    }
+
+    private VersionedSettings<AIModerationSettings> change(Server server, @Nullable String actorEmail, long expectedVersion,
+                                                           UnaryOperator<AIModerationSettings> update) {
+        return support.change(server, expectedVersion, current -> codec().encode(update.apply(mapToAIModerationSettings(current))),
+            write -> CHANGES.summary(write.before(), write.after().data())
+                .ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary))).after();
     }
 
     public void forgetPunishmentTypes(Server server, Set<Integer> ordinals) {
@@ -78,11 +105,8 @@ public class AIModerationSettingsService {
     private static AIModerationSettings without(AIModerationSettings settings, Set<String> keys) {
         Map<String, AIModerationSettings.AIPunishmentConfig> remaining = new LinkedHashMap<>(configs(settings));
         remaining.keySet().removeAll(keys);
-        return AIModerationSettings.builder()
-            .enableAIReview(settings.isEnableAIReview())
-            .enableAutomatedActions(settings.isEnableAutomatedActions())
-            .aiPunishmentConfigs(remaining)
-            .build();
+        return settings.withPolicy(settings.isEnableAIReview(), settings.isEnableAutomatedActions(), remaining,
+            settings.isAllowAutomatedActionsFromVoice());
     }
 
     private static SortedSet<String> enabledTypeIds(AIModerationSettings settings) {

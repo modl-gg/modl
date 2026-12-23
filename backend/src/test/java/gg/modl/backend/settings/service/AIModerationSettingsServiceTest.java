@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.ReportTranscriptionMode;
 import gg.modl.backend.support.CommittedAudits;
 import java.nio.file.Path;
 import java.util.Map;
@@ -124,6 +125,42 @@ class AIModerationSettingsServiceTest {
                 .extracting("machineCode")
                 .isEqualTo(AiPunishmentConfigKeys.INVALID);
         }
+    }
+
+    @Test
+    void theVoiceFieldsStartOff() {
+        AIModerationSettings stored = service.getAIModerationSettings(kit.server());
+
+        assertThat(stored.getReportTranscription()).isEqualTo(ReportTranscriptionMode.OFF);
+        assertThat(stored.isAnalyzeVoiceReports()).isFalse();
+        assertThat(stored.isAllowAutomatedActionsFromVoice()).isFalse();
+    }
+
+    @Test
+    void theDataFlowChangeKeepsThePolicyAndAnAbsentFieldKeepsItsValue() {
+        service.updateDataFlow(kit.server(), ACTOR, 1, ReportTranscriptionMode.ON_OPEN, true);
+        VersionedSettings<AIModerationSettings> saved = service.updateDataFlow(kit.server(), ACTOR, 2, null, false);
+
+        assertThat(saved.data().getReportTranscription()).isEqualTo(ReportTranscriptionMode.ON_OPEN);
+        assertThat(saved.data().isAnalyzeVoiceReports()).isFalse();
+        assertThat(saved.data().isEnableAIReview()).isTrue();
+        assertThat(saved.data().getAiPunishmentConfigs()).containsOnlyKeys("6", "7");
+        assertThat(audits.descriptions()).contains("Changed AI moderation settings: report transcription, voice report analysis");
+    }
+
+    @Test
+    void thePolicyChangeKeepsTheDataFlowAndTheVoiceActionSwitchUnlessItIsSent() {
+        service.updateDataFlow(kit.server(), ACTOR, 1, ReportTranscriptionMode.AUTO, true);
+        service.updateAIModerationSettings(kit.server(), ACTOR, 2, settings(true, true, Map.of("6", config("6"))), true);
+
+        VersionedSettings<AIModerationSettings> saved =
+            service.updateAIModerationSettings(kit.server(), ACTOR, 3, settings(false, true, Map.of("6", config("6"))));
+
+        assertThat(saved.data().getReportTranscription()).isEqualTo(ReportTranscriptionMode.AUTO);
+        assertThat(saved.data().isAnalyzeVoiceReports()).isTrue();
+        assertThat(saved.data().isAllowAutomatedActionsFromVoice()).isTrue();
+        assertThat(saved.data().isEnableAIReview()).isFalse();
+        assertThat(audits.descriptions()).anyMatch(summary -> summary.contains("automated actions from voice"));
     }
 
     private static AIModerationSettings settings(boolean review, boolean automated,

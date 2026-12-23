@@ -57,6 +57,7 @@ message AIAnalysisResult {
   optional string applied_by = 7 [json_name = "appliedBy"];
   repeated AiEvidenceQuote quotes = 8;
   bool unverified = 9;
+  optional string punishment_id = 10;
 
   message SuggestedAction {
     int32 punishment_type_id = 1;

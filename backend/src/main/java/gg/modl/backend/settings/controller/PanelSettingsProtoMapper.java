@@ -6,7 +6,9 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValu
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toStruct;
 import static gg.modl.backend.settings.controller.SettingsMetaMapper.toSettingsMeta;
 
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.ReportTranscriptionMode;
 import gg.modl.backend.settings.data.AppealForm;
 import gg.modl.backend.settings.data.AppealFormField;
 import gg.modl.backend.settings.data.AppealFormSection;
@@ -298,12 +300,37 @@ final class PanelSettingsProtoMapper {
             gg.modl.proto.modl.v1.AIModerationSettings.newBuilder()
                 .setVersion(state.version())
                 .setEnableAiReview(settings.isEnableAIReview())
-                .setEnableAutomatedActions(settings.isEnableAutomatedActions());
+                .setEnableAutomatedActions(settings.isEnableAutomatedActions())
+                .setReportTranscription(toReportTranscription(settings.getReportTranscription()))
+                .setAnalyzeVoiceReports(settings.isAnalyzeVoiceReports())
+                .setAllowAutomatedActionsFromVoice(settings.isAllowAutomatedActionsFromVoice());
         if (settings.getAiPunishmentConfigs() != null) {
             settings.getAiPunishmentConfigs().forEach((key, config) ->
                 builder.putAiPunishmentConfigs(key, toAIPunishmentConfig(config)));
         }
         return builder.build();
+    }
+
+    private static gg.modl.proto.modl.v1.ReportTranscriptionMode toReportTranscription(ReportTranscriptionMode mode) {
+        return switch (mode) {
+            case OFF -> gg.modl.proto.modl.v1.ReportTranscriptionMode.REPORT_TRANSCRIPTION_MODE_OFF;
+            case ON_OPEN -> gg.modl.proto.modl.v1.ReportTranscriptionMode.REPORT_TRANSCRIPTION_MODE_ON_OPEN;
+            case AUTO -> gg.modl.proto.modl.v1.ReportTranscriptionMode.REPORT_TRANSCRIPTION_MODE_AUTO;
+        };
+    }
+
+    @Nullable
+    static ReportTranscriptionMode reportTranscriptionOf(gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest request) {
+        if (!request.hasReportTranscription()) {
+            return null;
+        }
+        return switch (request.getReportTranscription()) {
+            case REPORT_TRANSCRIPTION_MODE_OFF -> ReportTranscriptionMode.OFF;
+            case REPORT_TRANSCRIPTION_MODE_ON_OPEN -> ReportTranscriptionMode.ON_OPEN;
+            case REPORT_TRANSCRIPTION_MODE_AUTO -> ReportTranscriptionMode.AUTO;
+            case REPORT_TRANSCRIPTION_MODE_UNSPECIFIED, UNRECOGNIZED ->
+                throw new ValidationException("reportTranscription is not a transcription mode", "INVALID_ARGUMENT");
+        };
     }
 
     private static gg.modl.proto.modl.v1.AIPunishmentConfig toAIPunishmentConfig(

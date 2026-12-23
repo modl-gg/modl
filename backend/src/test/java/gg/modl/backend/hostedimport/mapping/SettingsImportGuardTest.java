@@ -96,7 +96,8 @@ class SettingsImportGuardTest {
             .line("settings", "{\"_id\":\"3\",\"type\":\"webhookSettings\",\"data\":{\"enabled\":true,"
                 + "\"discordWebhookUrl\":\"https://evil.example.com/hook\"}}")
             .line("settings", "{\"_id\":\"4\",\"type\":\"aiModerationSettings\",\"data\":{\"enableAIReview\":true,"
-                + "\"enableAutomatedActions\":true,\"aiPunishmentConfigs\":{}}}"), directory);
+                + "\"enableAutomatedActions\":true,\"aiPunishmentConfigs\":{},\"reportTranscription\":\"AUTO\","
+                + "\"analyzeVoiceReports\":true,\"allowAutomatedActionsFromVoice\":true}}"), directory);
         IssueLog issues = new IssueLog();
         SettingsImport.SettingsImportPlan plan = new SettingsImport(index, VALIDATOR,
             new ImportedUrls(index.manifest(), index.keyPlan(), ImportTestContexts.storage(), issues), new ImportFit(issues))
@@ -106,7 +107,10 @@ class SettingsImportGuardTest {
         Map<String, Object> webhooks = plan.documents().get("webhookSettings");
         assertThat(webhooks).containsEntry("enabled", false).containsEntry("discordWebhookUrl", "");
         assertThat(plan.documents().get("aiModerationSettings")).containsEntry("enableAIReview", false)
-            .containsEntry("enableAutomatedActions", false);
+            .containsEntry("enableAutomatedActions", false)
+            .containsEntry("reportTranscription", "OFF")
+            .containsEntry("analyzeVoiceReports", false)
+            .containsEntry("allowAutomatedActionsFromVoice", false);
         assertThat(issues.tally().issues()).containsKeys(IssueCode.WEBHOOK_DISABLED, IssueCode.AI_DISABLED)
             .doesNotContainKey(IssueCode.SETTING_UNREADABLE);
         assertThat(plan.importedTypes()).containsExactlyInAnyOrder("webhookSettings", "aiModerationSettings");

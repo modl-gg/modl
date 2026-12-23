@@ -7,6 +7,7 @@ import gg.modl.backend.hostedimport.model.IssueLog;
 import gg.modl.backend.hostedimport.storage.ImportedUrls;
 import gg.modl.backend.instance.ServerNames;
 import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.ReportTranscriptionMode;
 import gg.modl.backend.settings.data.CustomPunishmentCategory;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.DeletedPunishmentType;
@@ -172,6 +173,9 @@ public final class SettingsImport {
             }
             settings.setEnableAIReview(false);
             settings.setEnableAutomatedActions(false);
+            settings.setReportTranscription(ReportTranscriptionMode.OFF);
+            settings.setAnalyzeVoiceReports(false);
+            settings.setAllowAutomatedActionsFromVoice(false);
             Map<String, AIModerationSettings.AIPunishmentConfig> configs = new TreeMap<>();
             Objects.requireNonNullElse(settings.getAiPunishmentConfigs(), Map.<String, AIModerationSettings.AIPunishmentConfig>of())
                 .forEach((ordinal, config) -> {
