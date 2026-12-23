@@ -26,6 +26,7 @@ public final class LiveRulesFetcher {
     private final LongFunction<CompletableFuture<Void>> delay;
     private @Nullable String wanted;
     private @Nullable String requested;
+    private @Nullable String refused;
     private @Nullable CompletableFuture<Void> retry;
     private int failures;
 
@@ -52,7 +53,7 @@ public final class LiveRulesFetcher {
             settled();
             return;
         }
-        if (revision.equals(requested) || retry != null) return;
+        if (revision.equals(requested) || revision.equals(refused) || retry != null) return;
         fetch(revision);
     }
 
@@ -63,6 +64,7 @@ public final class LiveRulesFetcher {
     private void forget() {
         wanted = null;
         requested = null;
+        refused = null;
         settled();
         rules.clear();
     }
@@ -89,7 +91,8 @@ public final class LiveRulesFetcher {
         try {
             rules.use(ruleSet.getRevision(), RuleSetCompiler.compile(ruleSet.getRules()));
         } catch (InvalidRuleSetException invalid) {
-            logger.debug("[live] The chat rules from the panel could not be compiled: " + invalid.getMessage());
+            refuse(revision, ruleSet.getRevision(), invalid);
+            return;
         }
         synchronized (this) {
             if (revision.equals(requested)) requested = null;
@@ -100,6 +103,11 @@ public final class LiveRulesFetcher {
                 scheduleRetry();
             }
         }
+    }
+
+    private synchronized void refuse(String revision, String servedRevision, InvalidRuleSetException invalid) {
+        refused = servedRevision;
+        fetchFailed(revision, invalid);
     }
 
     private synchronized void fetchFailed(String revision, @Nullable Throwable failure) {
@@ -127,7 +135,7 @@ public final class LiveRulesFetcher {
         if (retry != scheduled) return;
         retry = null;
         String current = wanted;
-        if (current != null && requested == null && !current.equals(rules.revision())) {
+        if (current != null && requested == null && !current.equals(rules.revision()) && !current.equals(refused)) {
             fetch(current);
         }
     }

@@ -1418,8 +1418,9 @@ live:
   screening_notice: "&7Le chat de ce serveur est vérifié par un service automatisé pour aider l'équipe à le garder sûr."
 
 watch:
-  usage: "&fUtilisation : &a/watchplayer&f <joueur> <heures de {min} à {max}> <raison>"
-  added: "&a{player} est surveillé pendant {hours} heures."
+  usage: "&fUtilisation : &a/{command}&f <joueur> <heures de {min} à {max}> <raison>"
+  added_one: "&a{player} est surveillé pendant 1 heure."
+  added_other: "&a{player} est surveillé pendant {hours} heures."
   error: "&cImpossible de surveiller le joueur : {error}"
 
 standing_gui:

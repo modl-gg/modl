@@ -2,8 +2,10 @@ package gg.modl.minecraft.core.chat.live;
 
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.proto.modl.v1.LiveChatMode;
+import gg.modl.proto.modl.v1.LiveRegexRule;
 import gg.modl.proto.modl.v1.LiveRuleAction;
 import gg.modl.proto.modl.v1.LiveRuleSet;
+import gg.modl.proto.modl.v1.LiveRules;
 import gg.modl.proto.modl.v1.LiveSettingsSummary;
 import org.junit.jupiter.api.Test;
 
@@ -95,6 +97,31 @@ class LiveRulesFetcherTest {
 
         assertTrue(retries.get(10).isCancelled());
         assertEquals(11, requests.size());
+    }
+
+    @Test
+    void aRuleSetThatDoesNotCompileWarnsOnceAndWaitsForANewRevision() {
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OBSERVE, "r4"));
+        requests.get(0).complete(invalidRuleSet("r4"));
+
+        assertEquals(1, logger.warnings.size());
+        assertEquals(Collections.singletonList(LiveRulesFetcher.FIRST_RETRY_MILLIS), waits);
+        retries.get(0).complete(null);
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OBSERVE, "r4"));
+        assertEquals(1, requests.size());
+        assertNull(rules.revision());
+
+        fetcher.apply(summary(LiveChatMode.LIVE_CHAT_MODE_OBSERVE, "r5"));
+        assertEquals(2, requests.size());
+        requests.get(1).complete(ruleSet("r5"));
+        assertEquals("r5", rules.revision());
+        assertEquals(1, logger.warnings.size());
+    }
+
+    private static LiveRuleSet invalidRuleSet(String revision) {
+        return LiveRuleSet.newBuilder().setRevision(revision)
+                .setRules(LiveRules.newBuilder().addRegexRules(LiveRegexRule.newBuilder().setId("broken").setPattern("(unclosed")
+                        .setAction(LiveRuleAction.LIVE_RULE_ACTION_BLOCK))).build();
     }
 
     private static LiveSettingsSummary summary(LiveChatMode mode, String revision) {

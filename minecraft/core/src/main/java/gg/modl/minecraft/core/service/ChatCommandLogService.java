@@ -10,6 +10,7 @@ import lombok.Setter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
@@ -20,7 +21,19 @@ public class ChatCommandLogService {
     private final List<ChatLogEntry> chatBuffer = new ArrayList<>();
     private final List<CommandLogEntry> commandBuffer = new ArrayList<>();
     @Setter private volatile CredentialCommandRedactor commandRedactor = CredentialCommandRedactor.builtIn();
-    @Setter private volatile ChatCommandLogPolicy policy = ChatCommandLogPolicy.everything();
+    private final CopyOnWriteArrayList<Runnable> chatLoggingListeners = new CopyOnWriteArrayList<>();
+    private volatile ChatCommandLogPolicy policy = ChatCommandLogPolicy.everything();
+
+    public void setPolicy(ChatCommandLogPolicy policy) {
+        boolean loggedChat = this.policy.logsChat();
+        this.policy = policy;
+        if (loggedChat != policy.logsChat()) chatLoggingListeners.forEach(Runnable::run);
+    }
+
+    public Runnable onChatLoggingChanged(Runnable listener) {
+        chatLoggingListeners.add(listener);
+        return () -> chatLoggingListeners.remove(listener);
+    }
 
     public void addChatMessage(String uuid, String username, String message, String server) {
         addChatMessage(uuid, username, message, server, false, Collections.<String>emptyList());

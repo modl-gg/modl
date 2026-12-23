@@ -399,8 +399,9 @@ public class PluginLoader {
         registerIfEnabled(configuredCommandAliases, new UnmuteCommand(httpClientHolder, platform, cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new WarnCommand(httpClientHolder, platform, cache, this.localeManager,
                 staffAudiences, playerTargets));
+        String watchAlias = configuredCommandAliases.primaryAlias(WatchPlayerCommand.ALIAS_KEY);
         registerIfEnabled(configuredCommandAliases, new WatchPlayerCommand(httpClientHolder, platform, this.localeManager,
-                playerTargets));
+                playerTargets, watchAlias != null ? watchAlias : WatchPlayerCommand.ALIAS_KEY));
         registerIfEnabled(configuredCommandAliases, new IAmMutedCommand(platform, cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new StandingCommand(httpClientHolder, platform, this.localeManager, configManager, cache));
 

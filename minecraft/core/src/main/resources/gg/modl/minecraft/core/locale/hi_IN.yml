@@ -1417,8 +1417,9 @@ live:
   screening_notice: "&7इस सर्वर की चैट को स्टाफ की मदद के लिए एक स्वचालित सेवा जाँचती है।"
 
 watch:
-  usage: "&fउपयोग: &a/watchplayer&f <खिलाड़ी> <घंटे {min} से {max}> <कारण>"
-  added: "&a{player} पर {hours} घंटे नज़र रखी जाएगी।"
+  usage: "&fउपयोग: &a/{command}&f <खिलाड़ी> <घंटे {min} से {max}> <कारण>"
+  added_one: "&a{player} पर 1 घंटे नज़र रखी जाएगी।"
+  added_other: "&a{player} पर {hours} घंटे नज़र रखी जाएगी।"
   error: "&cखिलाड़ी पर नज़र नहीं रखी जा सकी: {error}"
 
 standing_gui:

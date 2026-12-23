@@ -1088,8 +1088,9 @@ live:
   screening_notice: "&7Der Chat auf diesem Server wird von einem automatisierten Dienst geprüft, damit das Team ihn sicher halten kann."
 
 watch:
-  usage: "&fVerwendung: &a/watchplayer&f <Spieler> <Stunden {min} bis {max}> <Grund>"
-  added: "&a{player} wird {hours} Stunden lang beobachtet."
+  usage: "&fVerwendung: &a/{command}&f <Spieler> <Stunden {min} bis {max}> <Grund>"
+  added_one: "&a{player} wird 1 Stunde lang beobachtet."
+  added_other: "&a{player} wird {hours} Stunden lang beobachtet."
   error: "&cDer Spieler konnte nicht beobachtet werden: {error}"
 
 standing_gui:

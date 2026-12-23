@@ -1120,8 +1120,9 @@ live:
   screening_notice: "&7De chat op deze server wordt gecontroleerd door een geautomatiseerde dienst om het team te helpen hem veilig te houden."
 
 watch:
-  usage: "&fGebruik: &a/watchplayer&f <speler> <uren {min} tot {max}> <reden>"
-  added: "&a{player} wordt {hours} uur in de gaten gehouden."
+  usage: "&fGebruik: &a/{command}&f <speler> <uren {min} tot {max}> <reden>"
+  added_one: "&a{player} wordt 1 uur in de gaten gehouden."
+  added_other: "&a{player} wordt {hours} uur in de gaten gehouden."
   error: "&cDe speler kon niet in de gaten worden gehouden: {error}"
 
 standing_gui:

@@ -1417,8 +1417,9 @@ live:
   screening_notice: "&7本服务器的聊天由自动化服务检查，以帮助管理人员维护安全。"
 
 watch:
-  usage: "&f用法: &a/watchplayer&f <玩家> <{min} 到 {max} 小时> <原因>"
-  added: "&a已观察 {player}，持续 {hours} 小时。"
+  usage: "&f用法: &a/{command}&f <玩家> <{min} 到 {max} 小时> <原因>"
+  added_one: "&a已观察 {player}，持续 1 小时。"
+  added_other: "&a已观察 {player}，持续 {hours} 小时。"
   error: "&c无法观察该玩家: {error}"
 
 standing_gui:

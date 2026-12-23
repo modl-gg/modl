@@ -1418,8 +1418,9 @@ live:
   screening_notice: "&7このサーバーのチャットは、スタッフが安全を保つために自動サービスで確認されています。"
 
 watch:
-  usage: "&f使い方: &a/watchplayer&f <プレイヤー> <{min}〜{max} 時間> <理由>"
-  added: "&a{player} を {hours} 時間監視します。"
+  usage: "&f使い方: &a/{command}&f <プレイヤー> <{min}〜{max} 時間> <理由>"
+  added_one: "&a{player} を 1 時間監視します。"
+  added_other: "&a{player} を {hours} 時間監視します。"
   error: "&cプレイヤーを監視できませんでした: {error}"
 
 standing_gui:

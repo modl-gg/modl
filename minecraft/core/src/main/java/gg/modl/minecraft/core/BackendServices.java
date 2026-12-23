@@ -111,6 +111,8 @@ public final class BackendServices {
                 RealtimeTopics.union(networkTopics, featureTopics));
         if (realtimeConnection != null) realtimeConnection.addListener(linkWatch);
         if (realtimeConnection != null && !featureTopics.isEmpty()) featureSettings.attachTo(realtimeConnection);
+        teardown.push("stop reporting chat logging changes",
+                core.getChatCommandLogService().onChatLoggingChanged(featureSettings::statusChanged));
         if (realtimeConnection != null) teardown.push("stop the realtime client", realtimeConnection::stop);
         if (realtimeConnection != null) {
             teardown.push("stop resuming realtime with a renewed API key",

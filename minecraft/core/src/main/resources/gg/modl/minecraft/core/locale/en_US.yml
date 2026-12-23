@@ -1417,8 +1417,9 @@ live:
   screening_notice: "&7Chat on this server is checked by an automated service to help staff keep it safe."
 
 watch:
-  usage: "&fUsage: &a/watchplayer&f <player> <hours {min} to {max}> <reason>"
-  added: "&a{player} is watched for {hours} hours."
+  usage: "&fUsage: &a/{command}&f <player> <hours {min} to {max}> <reason>"
+  added_one: "&a{player} is watched for 1 hour."
+  added_other: "&a{player} is watched for {hours} hours."
   error: "&cCould not watch the player: {error}"
 
 standing_gui:
