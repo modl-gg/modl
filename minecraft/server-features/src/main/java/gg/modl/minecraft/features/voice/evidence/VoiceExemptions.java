@@ -12,7 +12,6 @@ import gg.modl.voice.format.VoiceCaptureLimits;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -26,7 +25,7 @@ import java.util.function.Supplier;
 public final class VoiceExemptions {
     public static final String PERMISSION = "modl.voice.exempt";
     static final long POLL_SECONDS = 60L;
-    static final long UNPLACED_RETRY_SECONDS = 5L;
+    static final long PENDING_CHECK_SECONDS = 5L;
 
     private final FeatureScheduler scheduler;
     private final FeaturePlayerProvider players;
@@ -34,9 +33,9 @@ public final class VoiceExemptions {
     private final Supplier<@Nullable VoiceApi> backend;
     private final ExemptionTarget target;
     private final PluginLogger logger;
-    private final Set<UUID> unplaced = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> pending = ConcurrentHashMap.newKeySet();
     private volatile @Nullable FeatureTask poll;
-    private volatile @Nullable FeatureTask retry;
+    private volatile @Nullable FeatureTask pendingCheck;
 
     public VoiceExemptions(FeatureScheduler scheduler, FeaturePlayerProvider players, Predicate<UUID> holdsPermission,
                            Supplier<@Nullable VoiceApi> backend, ExemptionTarget target, PluginLogger logger) {
@@ -52,7 +51,7 @@ public final class VoiceExemptions {
         stop();
         poll = scheduler.runTimerAsync(() -> scheduler.runOnMainThread(this::checkOnline), POLL_SECONDS, POLL_SECONDS,
                 TimeUnit.SECONDS);
-        retry = scheduler.runTimerAsync(this::retryUnplaced, UNPLACED_RETRY_SECONDS, UNPLACED_RETRY_SECONDS, TimeUnit.SECONDS);
+        pendingCheck = scheduler.runTimerAsync(this::checkPending, PENDING_CHECK_SECONDS, PENDING_CHECK_SECONDS, TimeUnit.SECONDS);
         scheduler.runOnMainThread(this::checkOnline);
     }
 
@@ -60,27 +59,28 @@ public final class VoiceExemptions {
         FeatureTask running = poll;
         poll = null;
         if (running != null) scheduler.cancelTask(running);
-        FeatureTask retrying = retry;
-        retry = null;
-        if (retrying != null) scheduler.cancelTask(retrying);
-        unplaced.clear();
+        FeatureTask checking = pendingCheck;
+        pendingCheck = null;
+        if (checking != null) scheduler.cancelTask(checking);
+        pending.clear();
     }
 
     public void playerJoined(UUID player) {
-        scheduler.runOnMainThread(() -> check(Collections.singletonList(player)));
+        pending.add(player);
     }
 
     private void checkOnline() {
         check(online());
     }
 
-    private void retryUnplaced() {
-        if (unplaced.isEmpty()) return;
+    void checkPending() {
+        if (pending.isEmpty()) return;
         scheduler.runOnMainThread(() -> {
-            List<UUID> waiting = new ArrayList<>(online());
-            waiting.retainAll(unplaced);
-            unplaced.retainAll(waiting);
-            check(waiting);
+            Set<UUID> waiting = new HashSet<>(pending);
+            pending.removeAll(waiting);
+            List<UUID> online = online();
+            online.retainAll(waiting);
+            check(online);
         });
     }
 
@@ -114,13 +114,11 @@ public final class VoiceExemptions {
 
     private void settle(UUID player, boolean exemptByPermission, VoiceExemptionStatus status) {
         if (exemptByPermission || status.isExempt(player)) {
-            unplaced.remove(player);
             target.exempt(player, true);
         } else if (status.answered(player)) {
-            unplaced.remove(player);
             target.exempt(player, false);
         } else {
-            unplaced.add(player);
+            pending.add(player);
         }
     }
 

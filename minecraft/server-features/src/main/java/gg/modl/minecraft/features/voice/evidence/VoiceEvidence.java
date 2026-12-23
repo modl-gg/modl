@@ -26,6 +26,7 @@ import gg.modl.voice.recording.VoiceCapture;
 import gg.modl.voice.recording.VoiceOutput;
 import gg.modl.voice.recording.VoiceRecorder;
 import lombok.Builder;
+import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -34,7 +35,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -47,7 +50,6 @@ import java.util.function.Supplier;
 public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.ExemptionTarget {
     private static final long MILLIS = 1000L;
     static final long SHED_NOTICE_MILLIS = 60_000L;
-    static final int MAX_REPORTED = 4096;
 
     private final VoiceProcessingNotice notice;
     private final Function<UUID, @Nullable String> names;
@@ -62,9 +64,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     private final LongSupplier clock;
     private final RecentVoiceClips recentClips = new RecentVoiceClips();
     private final Set<UUID> admitted = ConcurrentHashMap.newKeySet();
-    private final Set<UUID> exempt = ConcurrentHashMap.newKeySet();
-    private final Set<UUID> exemptionKnown = ConcurrentHashMap.newKeySet();
-    private final Set<UUID> reported = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Presence> present = new ConcurrentHashMap<>();
     private final VoiceRecorder recorder;
     private volatile VoiceEvidenceSettings settings = VoiceEvidenceSettings.OFF;
 
@@ -102,7 +102,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         recorder.close();
         recentClips.clear();
         admitted.clear();
-        reported.clear();
+        present.clear();
         share.request(0L);
     }
 
@@ -143,24 +143,35 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         recorder.onAudienceSample(speaker, clock.getAsLong(), heard, heard.length, groupHash);
     }
 
+    public void playerJoined(UUID player) {
+        present.putIfAbsent(player, new Presence());
+    }
+
+    public boolean isPresent(UUID player) {
+        return present.containsKey(player);
+    }
+
     public void playerLeft(UUID player) {
-        exemptionKnown.remove(player);
-        exempt.remove(player);
-        reported.remove(player);
+        present.compute(player, (left, presence) -> {
+            recorder.exempt(left, false);
+            return null;
+        });
         if (admitted.remove(player)) recorder.departed(player, clock.getAsLong());
     }
 
     @Override
     public void exempt(UUID player, boolean value) {
-        boolean changed = value ? exempt.add(player) : exempt.remove(player);
-        if (changed) recorder.exempt(player, value);
-        exemptionKnown.add(player);
+        present.computeIfPresent(player, (decided, presence) -> {
+            recorder.exempt(decided, value);
+            return presence.withExemptionKnown();
+        });
     }
 
     public void raiseBuffering(UUID player, VoiceBufferRank rank) {
         if (rank != VoiceBufferRank.VOICE_BUFFER_RANK_REPORTED) return;
-        if (reported.size() >= MAX_REPORTED && !reported.contains(player)) return;
-        if (reported.add(player)) recorder.rank(player, rankOf(player));
+        if (present.computeIfPresent(player, (raised, presence) -> presence.withReported()) != null) {
+            recorder.rank(player, rankOf(player));
+        }
     }
 
     public void staffTargetChanged(UUID player) {
@@ -180,7 +191,8 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
 
     private BufferRank rankOf(UUID player) {
         if (staffTargeted.test(player)) return BufferRank.STAFF;
-        return reported.contains(player) ? BufferRank.REPORTED : BufferRank.EVERYONE;
+        Presence presence = present.get(player);
+        return presence != null && presence.isReported() ? BufferRank.REPORTED : BufferRank.EVERYONE;
     }
 
     public boolean offersCapture(UUID reporter, UUID target) {
@@ -189,7 +201,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
 
     public VoiceBufferState bufferState(UUID target) {
         if (!settings.isEvidenceEnabled()) return VoiceBufferState.OFF;
-        if (exempt.contains(target)) return VoiceBufferState.EXEMPT;
+        if (recorder.isExempt(target)) return VoiceBufferState.EXEMPT;
         return recorder.buffers(target) ? VoiceBufferState.BUFFERED : VoiceBufferState.NOT_BUFFERED;
     }
 
@@ -299,7 +311,8 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
 
     private boolean admit(UUID speaker) {
         if (admitted.contains(speaker)) return true;
-        if (!notice.admitted(speaker) || !exemptionKnown.contains(speaker) || exempt.contains(speaker)) return false;
+        Presence presence = present.get(speaker);
+        if (presence == null || !presence.isExemptionKnown() || !notice.admitted(speaker) || recorder.isExempt(speaker)) return false;
         String name = names.apply(speaker);
         if (name == null) return false;
         recorder.noticed(speaker, name);
@@ -322,5 +335,36 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
 
     Set<UUID> admittedSpeakers() {
         return Collections.unmodifiableSet(admitted);
+    }
+
+    Set<UUID> reportedPlayers() {
+        Set<UUID> reported = new HashSet<>();
+        for (Map.Entry<UUID, Presence> entry : present.entrySet()) {
+            if (entry.getValue().isReported()) reported.add(entry.getKey());
+        }
+        return reported;
+    }
+
+    @Value
+    private static class Presence {
+        boolean exemptionKnown;
+        boolean reported;
+
+        private Presence() {
+            this(false, false);
+        }
+
+        private Presence(boolean exemptionKnown, boolean reported) {
+            this.exemptionKnown = exemptionKnown;
+            this.reported = reported;
+        }
+
+        Presence withExemptionKnown() {
+            return new Presence(true, reported);
+        }
+
+        Presence withReported() {
+            return new Presence(exemptionKnown, true);
+        }
     }
 }

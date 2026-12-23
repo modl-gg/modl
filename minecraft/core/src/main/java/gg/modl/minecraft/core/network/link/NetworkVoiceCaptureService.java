@@ -130,16 +130,19 @@ final class NetworkVoiceCaptureService implements VoiceCaptureService {
     }
 
     private List<String> sharedServers(UUID reporter, UUID target) {
-        List<String> shared = new ArrayList<>(capturingServers(target));
-        shared.retainAll(placements.recentServers(reporter, clock.getAsLong()));
-        return shared;
+        List<String> reporterServers = placements.recentServers(reporter, clock.getAsLong());
+        return capturingServers(target, reporterServers::contains);
     }
 
     private List<String> capturingServers(UUID target) {
+        return capturingServers(target, server -> true);
+    }
+
+    private List<String> capturingServers(UUID target, Predicate<String> eligible) {
         List<String> servers = new ArrayList<>();
         for (String server : placements.recentServers(target, clock.getAsLong())) {
             if (servers.size() == VoiceCaptureLimits.CLIPS_PER_TICKET) break;
-            if (roster.isEnforcedOn(server)) servers.add(server);
+            if (eligible.test(server) && roster.isEnforcedOn(server)) servers.add(server);
         }
         return servers;
     }

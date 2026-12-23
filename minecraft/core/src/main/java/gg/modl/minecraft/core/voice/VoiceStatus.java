@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.voice;
 
 import gg.modl.proto.modl.v1.VoiceFeatureStatus;
+import gg.modl.voice.settings.VoiceNumberSetting;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
@@ -11,7 +12,6 @@ import java.util.List;
 @Value
 public class VoiceStatus {
     static final int MAX_PLUGINS = 4;
-    static final int MAX_SHARE_MB = 512;
     public static final VoiceStatus NONE = new VoiceStatus(Collections.<DetectedVoicePlugin>emptyList(), false, false, null);
 
     List<DetectedVoicePlugin> detected;
@@ -35,7 +35,7 @@ public class VoiceStatus {
         this.nativeMuteIndicator = nativeMuteIndicator;
         this.capturing = capturing;
         this.evidenceActive = evidenceActive;
-        this.memoryShareMb = Math.max(0, Math.min(MAX_SHARE_MB, memoryShareMb));
+        this.memoryShareMb = Math.max(0, Math.min(VoiceNumberSetting.MEMORY_SHARE_MB.max(), memoryShareMb));
         this.bufferShed = evidenceActive && bufferShed;
     }
 

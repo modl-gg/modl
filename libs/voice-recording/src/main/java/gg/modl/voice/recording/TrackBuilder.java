@@ -1,6 +1,7 @@
 package gg.modl.voice.recording;
 
 import gg.modl.voice.format.OggOpusTrackWriter;
+import gg.modl.voice.format.VoicePacketFlags;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;

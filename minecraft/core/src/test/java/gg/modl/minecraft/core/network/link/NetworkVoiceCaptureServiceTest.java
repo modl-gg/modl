@@ -160,6 +160,25 @@ class NetworkVoiceCaptureServiceTest {
     }
 
     @Test
+    void aServerSharedWithTheReporterCountsEvenWhenTheTargetVisitedMoreServersSince() {
+        List<String> names = new ArrayList<>();
+        for (int index = 0; index < VoiceCaptureLimits.CLIPS_PER_TICKET + 1; index++) names.add("server-" + index);
+        members(names.toArray(new String[0]));
+        for (int index = 0; index < names.size(); index++) placed(TARGET, names.get(index), NOW - 10_000L + index);
+        placed(REPORTER, "server-0", NOW - 10_000L);
+
+        CompletableFuture<Boolean> offered = service.offersVoiceCapture(REPORTER, TARGET);
+        List<CompletableFuture<VoiceClipOutcome>> outcomes = service.captureVoice(
+                VoiceCaptureOrder.report(REPORTER, TARGET, "Target", NOW));
+
+        assertEquals(1, offerQueries().size());
+        assertEquals("server-0", offerQueries().get(0).getExpectedServer());
+        assertFalse(offered.isDone());
+        assertEquals(1, outcomes.size());
+        assertEquals("server-0", sent.get(0).getExpectedServer());
+    }
+
+    @Test
     void aReportRaisesTheTargetsBufferingOnTheServersTheyWereOn() {
         members("lobby");
         placed(TARGET, "lobby", NOW);

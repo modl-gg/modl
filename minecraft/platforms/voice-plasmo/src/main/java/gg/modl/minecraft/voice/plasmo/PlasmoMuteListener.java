@@ -2,6 +2,7 @@ package gg.modl.minecraft.voice.plasmo;
 
 import gg.modl.minecraft.core.voice.VoiceEvidenceTap;
 import gg.modl.minecraft.core.voice.VoiceHost;
+import gg.modl.voice.format.VoicePacketFlags;
 import su.plo.voice.api.event.EventPriority;
 import su.plo.voice.api.event.EventSubscribe;
 import su.plo.voice.api.server.event.audio.source.PlayerSpeakEvent;
@@ -63,7 +64,7 @@ public final class PlasmoMuteListener {
     }
 
     static int packetFlags(boolean stereo) {
-        return VoiceEvidenceTap.ENCRYPTED | (stereo ? VoiceEvidenceTap.STEREO : VoiceEvidenceTap.PLAIN);
+        return VoicePacketFlags.ENCRYPTED | (stereo ? VoicePacketFlags.STEREO : VoicePacketFlags.NONE);
     }
 
     static UUID uuidOf(VoicePlayer player) {

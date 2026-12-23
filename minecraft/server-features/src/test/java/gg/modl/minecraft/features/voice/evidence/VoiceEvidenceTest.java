@@ -24,7 +24,7 @@ import gg.modl.proto.modl.v1.VoicePlugin;
 import gg.modl.proto.modl.v1.VoicePluginKind;
 import gg.modl.proto.modl.v1.VoiceSettings;
 import gg.modl.voice.recording.CaptureView;
-import gg.modl.voice.recording.VoicePacketFlags;
+import gg.modl.voice.format.VoicePacketFlags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -87,6 +87,7 @@ class VoiceEvidenceTest {
                 .clock(clock::get)
                 .build();
         evidence.open();
+        for (UUID player : new UUID[]{TARGET, REPORTER, BYSTANDER}) evidence.playerJoined(player);
         buffering(true);
     }
 
@@ -142,6 +143,46 @@ class VoiceEvidenceTest {
         assertFalse(evidence.admittedSpeakers().contains(BYSTANDER));
         assertEquals(VoiceBufferState.EXEMPT, evidence.bufferState(TARGET));
         assertEquals(VoiceBufferState.NOT_BUFFERED, evidence.bufferState(BYSTANDER));
+    }
+
+    @Test
+    void anExemptionLiftedWhileThePlayerWasAwayLetsThemBeBufferedWhenTheyReturn() {
+        noticed(TARGET);
+        evidence.exempt(TARGET, true);
+        evidence.playerLeft(TARGET);
+
+        evidence.playerJoined(TARGET);
+        evidence.exempt(TARGET, false);
+        speak(TARGET, 0, 2_000);
+
+        assertEquals(VoiceBufferState.BUFFERED, evidence.bufferState(TARGET));
+    }
+
+    @Test
+    void anExemptionAnswerForAPlayerWhoAlreadyLeftIsIgnored() {
+        noticed(TARGET);
+        evidence.playerLeft(TARGET);
+        evidence.exempt(TARGET, true);
+
+        evidence.playerJoined(TARGET);
+        assertEquals(VoiceBufferState.NOT_BUFFERED, evidence.bufferState(TARGET));
+        speak(TARGET, 0, 2_000);
+        assertFalse(evidence.admittedSpeakers().contains(TARGET));
+    }
+
+    @Test
+    void reportsOfPlayersWhoAreNotHereDoNotCrowdOutThoseWhoAre() {
+        buffering(false);
+        known(TARGET);
+        for (int index = 0; index <= 4_096; index++) {
+            evidence.raiseBuffering(new UUID(5L, index), VoiceBufferRank.VOICE_BUFFER_RANK_REPORTED);
+        }
+
+        evidence.raiseBuffering(TARGET, VoiceBufferRank.VOICE_BUFFER_RANK_REPORTED);
+        speak(TARGET, 0, 2_000);
+
+        assertEquals(Collections.singleton(TARGET), evidence.reportedPlayers());
+        assertEquals(VoiceBufferState.BUFFERED, evidence.bufferState(TARGET));
     }
 
     @Test

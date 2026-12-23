@@ -9,6 +9,7 @@ import gg.modl.voice.format.ScannedVoiceClip;
 import gg.modl.voice.format.TimeSpan;
 import gg.modl.voice.format.VoiceClipScan;
 import gg.modl.voice.format.VoiceLimits;
+import gg.modl.voice.format.VoicePacketFlags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -128,6 +129,22 @@ class VoiceRecorderTest {
         assertTrue(recorder.heardSpeech(BYSTANDER, TARGET, t, t + 10_000).isEmpty());
         assertTrue(recorder.heardSpeech(REPORTER, BYSTANDER, t, t + 10_000).isEmpty());
         assertTrue(recorder.heardSpeech(REPORTER, TARGET, t + 5_000, t + 5_000).isEmpty());
+    }
+
+    @Test
+    void forgettingASpeakerAlsoForgetsTheirExemption() {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        recorder.exempt(TARGET, true);
+        assertTrue(recorder.isExempt(TARGET));
+
+        recorder.forget(TARGET);
+        recorder.noticed(TARGET, "Target");
+        TestVoice.speak(recorder, TARGET, t, t + 2_000, VoicePacketFlags.NONE);
+
+        assertFalse(recorder.isExempt(TARGET));
+        assertTrue(recorder.buffers(TARGET));
     }
 
     @Test

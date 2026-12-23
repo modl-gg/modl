@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -39,6 +40,7 @@ public final class VoiceEvidenceHost {
     private final PluginLogger logger;
     private final SwitchableVoiceService service;
     private final Map<UUID, String> names = new ConcurrentHashMap<>();
+    private final AtomicBoolean namesRefreshing = new AtomicBoolean();
     private volatile @Nullable Running running;
     private volatile Predicate<UUID> staffTargeted = player -> false;
 
@@ -92,7 +94,10 @@ public final class VoiceEvidenceHost {
                 LocalMediaFiles.SWEEP_PERIOD_SECONDS, TimeUnit.SECONDS);
         Running started = new Running(evidence, exemptions, sweep, statusChanged);
         started.shedCheck = scheduler.runTimerAsync(() -> checkShed(started), SHED_CHECK_SECONDS, SHED_CHECK_SECONDS, TimeUnit.SECONDS);
-        rememberOnlineNames();
+        for (FeaturePlayer online : players.getOnlinePlayers()) {
+            names.put(online.getUniqueId(), online.getName());
+            evidence.playerJoined(online.getUniqueId());
+        }
         running = started;
         runtime.useEvidence(evidence);
         service.use(evidence);
@@ -121,14 +126,15 @@ public final class VoiceEvidenceHost {
     public void playerJoined(UUID player) {
         Running current = running;
         if (current == null) return;
-        scheduler.runOnMainThread(this::rememberOnlineNames);
+        current.evidence.playerJoined(player);
+        if (namesRefreshing.compareAndSet(false, true)) scheduler.runOnMainThread(this::rememberOnlineNames);
         current.exemptions.playerJoined(player);
     }
 
     public void playerLeft(UUID player) {
-        names.remove(player);
         Running current = running;
         if (current != null) current.evidence.playerLeft(player);
+        names.remove(player);
     }
 
     public VoiceStatus describe(VoiceStatus status) {
@@ -138,7 +144,15 @@ public final class VoiceEvidenceHost {
     }
 
     private void rememberOnlineNames() {
-        for (FeaturePlayer online : players.getOnlinePlayers()) names.put(online.getUniqueId(), online.getName());
+        namesRefreshing.set(false);
+        Running current = running;
+        if (current == null) return;
+        for (FeaturePlayer online : players.getOnlinePlayers()) {
+            UUID player = online.getUniqueId();
+            if (names.containsKey(player) || !current.evidence.isPresent(player)) continue;
+            names.put(player, online.getName());
+            if (!current.evidence.isPresent(player)) names.remove(player);
+        }
     }
 
     private void checkShed(Running current) {

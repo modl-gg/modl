@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.voice.VoiceAttachment;
 import gg.modl.minecraft.core.voice.VoiceCapability;
 import gg.modl.minecraft.core.voice.VoiceEvidenceTap;
 import gg.modl.minecraft.core.voice.VoiceHost;
+import gg.modl.voice.format.VoicePacketFlags;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
@@ -112,7 +113,7 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
         boolean whispering = Boolean.TRUE.equals(event.get(SvcBridge.WHISPERING));
         Object opus = event.get(SvcBridge.OPUS);
         if (opus instanceof byte[]) {
-            evidence.onPacket(speaker, (byte[]) opus, whispering ? VoiceEvidenceTap.WHISPER : VoiceEvidenceTap.PLAIN);
+            evidence.onPacket(speaker, (byte[]) opus, whispering ? VoicePacketFlags.WHISPER : VoicePacketFlags.NONE);
         }
         if (evidence.wantsAudience(speaker)) sampleAudience(evidence, speaker, whispering, now);
     }

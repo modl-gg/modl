@@ -6,10 +6,6 @@ import java.util.Collection;
 import java.util.UUID;
 
 public interface VoiceEvidenceTap {
-    int PLAIN = 0;
-    int WHISPER = 1;
-    int ENCRYPTED = 2;
-    int STEREO = 8;
     long NO_GROUP = 0L;
 
     VoiceEvidenceTap NONE = new VoiceEvidenceTap() {

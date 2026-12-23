@@ -1,4 +1,4 @@
-package gg.modl.voice.recording;
+package gg.modl.voice.format;
 
 public final class VoicePacketFlags {
     public static final int NONE = 0;
@@ -10,11 +10,11 @@ public final class VoicePacketFlags {
     private VoicePacketFlags() {
     }
 
-    static boolean has(int flags, int flag) {
+    public static boolean has(int flags, int flag) {
         return (flags & flag) != 0;
     }
 
-    static int channels(int flags) {
+    public static int channels(int flags) {
         return has(flags, STEREO) ? 2 : 1;
     }
 }

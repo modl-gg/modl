@@ -101,7 +101,7 @@ All three need `voice.capture` and the player view rule. Captures are limited to
 | Rule | Meaning |
 |---|---|
 | Notice first | A player is buffered only after they were shown the processing notice in chat, once per session, after they connect to voice chat |
-| Exemptions | Players with the server permission `modl.voice.exempt` (Paper and Folia) or Exempt from voice recording (player window, every server) are never buffered. Each server checks at join and every 60 seconds; until it knows, it buffers nobody it has not checked |
+| Exemptions | Players with the server permission `modl.voice.exempt` (Paper and Folia) or Exempt from voice recording (player window, every server) are never buffered. Each server checks within 5 seconds of a join and every 60 seconds; until it knows, it buffers nobody it has not checked |
 | Live moderation | A clip saved by a live moderation flag holds the flagged player and, when Speakers in staff captures includes them, the players they talk to |
 | Encryption | Plasmo Voice encrypts voice packets; modl decrypts them only when it saves a clip. Without Plasmo Voice's encryption, voice evidence is off on that server |
 

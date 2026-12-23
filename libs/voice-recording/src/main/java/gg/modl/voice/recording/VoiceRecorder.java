@@ -7,6 +7,7 @@ import gg.modl.voice.format.VoiceClipScan;
 import gg.modl.voice.format.VoiceClipFormat;
 import gg.modl.voice.format.VoiceFormatException;
 import gg.modl.voice.format.VoiceLimits;
+import gg.modl.voice.format.VoicePacketFlags;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -152,6 +153,10 @@ public final class VoiceRecorder implements AutoCloseable {
         }
     }
 
+    public boolean isExempt(UUID speaker) {
+        return exempt.contains(speaker);
+    }
+
     public void rank(UUID speaker, BufferRank rank) {
         Speaker existing = speakers.get(speaker);
         if (existing != null) existing.rank(rank);
@@ -159,6 +164,7 @@ public final class VoiceRecorder implements AutoCloseable {
 
     public void forget(UUID speaker) {
         synchronized (admission) {
+            exempt.remove(speaker);
             Speaker removed = speakers.remove(speaker);
             if (removed != null) shed(removed);
         }
@@ -335,6 +341,7 @@ public final class VoiceRecorder implements AutoCloseable {
         synchronized (admission) {
             for (Speaker speaker : new ArrayList<>(speakers.values())) shed(speaker);
             speakers.clear();
+            exempt.clear();
         }
         pool.trim();
     }
