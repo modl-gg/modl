@@ -13,6 +13,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValu
 import com.google.protobuf.Struct;
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
+import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
 import gg.modl.backend.player.dto.response.LinkedAccountsResult;
 import gg.modl.backend.player.dto.response.OnlinePlayerView;
@@ -300,7 +301,9 @@ public final class MinecraftPlayerProtoMapper {
             .setIssued(longValue(punishment.issued()))
             .setAltBlocking(stored.altBlocking())
             .setStatWiping(stored.wipeAfterExpiry())
-            .setUnstarted(stored.isUnstarted());
+            .setUnstarted(stored.isUnstarted())
+            .setAutomatedConfirmed(punishment.modifications().stream()
+                .anyMatch(modification -> PunishmentModificationType.confirmsAutomated(modification.type())));
 
         PunishmentStanding standing = punishment.standing();
         builder.setActive(standing.active()).setIsAppealable(standing.appealable());

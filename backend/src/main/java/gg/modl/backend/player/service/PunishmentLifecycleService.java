@@ -1,5 +1,7 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.ai.decision.AiDecision;
+import gg.modl.backend.ai.decision.AiDecisions;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.database.GeneratedIdInsert;
 import gg.modl.backend.database.UnitOfWork;
@@ -115,6 +117,7 @@ public class PunishmentLifecycleService {
     private final PunishmentPromotion promotion;
     private final MinecraftIssuerAuthorizer issuerAuthorizer;
     private final AltBlockingParents altBlockingParents;
+    private final AiDecisions aiDecisions;
 
     public void validatePunishmentPermission(Server server, String email, int typeOrdinal) {
         validatePunishmentPermission(server, email, typeOrdinal, List.of());
@@ -630,6 +633,7 @@ public class PunishmentLifecycleService {
         if (reason != null && !reason.isBlank()) {
             notes.add(PunishmentEntries.note(reason, now, storedName, issuerId));
         }
+        aiDecisions.judgementDecided(target.punishment(), AiDecision.PARDONED, issuerName);
         return appendPardon(server, target, modification, notes);
     }
 

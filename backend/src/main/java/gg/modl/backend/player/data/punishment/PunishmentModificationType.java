@@ -14,7 +14,8 @@ public enum PunishmentModificationType {
     SET_ALT_BLOCKING_TRUE,
     SET_ALT_BLOCKING_FALSE,
     SET_WIPING_TRUE,
-    SET_WIPING_FALSE;
+    SET_WIPING_FALSE,
+    AUTOMATED_CONFIRMED;
 
     @Nullable
     public PunishmentOptionChange optionChange() {
@@ -53,6 +54,10 @@ public enum PunishmentModificationType {
     public static boolean endsEnforcement(String type) {
         PunishmentModificationType value = fromName(type);
         return value != null && value.endsEnforcement();
+    }
+
+    public static boolean confirmsAutomated(String type) {
+        return fromName(type) == AUTOMATED_CONFIRMED;
     }
 
     public static boolean isDurationChange(String type) {

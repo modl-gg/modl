@@ -14,6 +14,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.ai.decision.AiDecisions;
 import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
@@ -518,7 +519,8 @@ class PlayerLoginServiceContractTest {
             new PunishmentPromotion(database.unitOfWork(), database.clock(), repositories.punishments(), repositories.lock(),
                 calculator, mock(PunishmentRealtimePublisher.class)),
             mock(MinecraftIssuerAuthorizer.class),
-            altBlockingParents);
+            altBlockingParents,
+            mock(AiDecisions.class));
         PlayerPresence presence = new PlayerPresence(database.unitOfWork(), repositories.players(),
             mock(RealtimeEventPublisher.class));
         PlayerNotificationLinks notificationLinks = new PlayerNotificationLinks(mock(PublicUrls.class));

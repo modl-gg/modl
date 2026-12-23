@@ -49,7 +49,7 @@ class PunishmentModificationAuthorizerTest {
         "punishment.view", Set.of(),
         "punishment.modify", Set.of("MANUAL_PARDON", "APPEAL_ACCEPT", "APPEAL_REJECT", "MANUAL_DURATION_CHANGE",
             "APPEAL_DURATION_CHANGE", "SET_ALT_BLOCKING_TRUE", "SET_ALT_BLOCKING_FALSE", "SET_WIPING_TRUE", "SET_WIPING_FALSE"));
-    private static final Set<String> NEVER_FROM_THE_PANEL = Set.of("SYSTEM_PARDON", "ROLLBACK");
+    private static final Set<String> NEVER_FROM_THE_PANEL = Set.of("SYSTEM_PARDON", "ROLLBACK", "AUTOMATED_CONFIRMED");
 
     private final RoleAuthorization roles = mock(RoleAuthorization.class);
     private final PermissionService permissions = mock(PermissionService.class);
@@ -76,11 +76,20 @@ class PunishmentModificationAuthorizerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"SYSTEM_PARDON", "ROLLBACK", "manual_pardon", "SOMETHING_NEW", ""})
+    @ValueSource(strings = {"SYSTEM_PARDON", "ROLLBACK", "AUTOMATED_CONFIRMED", "manual_pardon", "SOMETHING_NEW", ""})
     void unknownAndSystemTypesAreRefusedEvenForTheOwner(String type) {
         when(roles.panelPerformer(SERVER, EMAIL)).thenReturn(new RoleAuthorization.PerformerAuthority(EMAIL, null, true, true));
 
         assertThatThrownBy(() -> require(type, null)).isInstanceOf(ValidationException.class);
+    }
+
+    @Test
+    void mayPardonNeedsThePardonPermission() {
+        staffHolding("punishment.modify.pardon");
+        assertThatCode(() -> authorizer.requireMayPardon(SERVER, EMAIL)).doesNotThrowAnyException();
+
+        staffHolding("punishment.modify.duration");
+        assertThatThrownBy(() -> authorizer.requireMayPardon(SERVER, EMAIL)).isInstanceOf(ForbiddenException.class);
     }
 
     @Test

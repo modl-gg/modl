@@ -38,7 +38,7 @@ public class PlayerStatusCalculator {
         int gameplayPoints = 0;
 
         for (Punishment punishment : punishments) {
-            if (!countsTowardStanding(punishment)) {
+            if (!countsTowardStanding(punishment) || punishment.isUnconfirmedJudgement()) {
                 continue;
             }
 

@@ -44,7 +44,7 @@ class PlayerAccountWireTest {
     private static final Set<String> ACCOUNT_FIELDS_NEVER_SENT = Set.of("pending_notifications");
     private static final Set<String> PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS =
         Set.of("player_uuid", "player_username", "duration", "silent");
-    private static final Set<String> PUNISHMENT_FIELDS_NOT_MAPPED_BEFORE_VOICE_MUTES = Set.of("channels", "automated_confirmed");
+    private static final Set<String> PUNISHMENT_FIELDS_NOT_MAPPED_BEFORE_VOICE_MUTES = Set.of("channels");
     private static final Set<String> PUNISHMENT_FIELDS_NOT_SENT_IN_THE_PROFILE =
         Stream.of(PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS, PUNISHMENT_FIELDS_NOT_MAPPED_BEFORE_VOICE_MUTES)
             .flatMap(Set::stream)
@@ -208,6 +208,11 @@ class PlayerAccountWireTest {
             .setAltBlocking(false)
             .setStatWiping(false)
             .setEffectiveCategory("MUTE")
+            .addModifications(PunishmentModification.newBuilder()
+                .setId("mod-2")
+                .setType("AUTOMATED_CONFIRMED")
+                .setDate(NOW.minusSeconds(40).toEpochMilli()))
+            .setAutomatedConfirmed(true)
             .build();
     }
 

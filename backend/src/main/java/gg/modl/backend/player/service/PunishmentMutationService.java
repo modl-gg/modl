@@ -1,6 +1,9 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.ai.decision.AiDecision;
+import gg.modl.backend.ai.decision.AiDecisions;
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.player.data.punishment.Punishment;
@@ -42,6 +45,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class PunishmentMutationService {
     public static final String APPEAL_REDUCTION_NOT_SHORTER = "APPEAL_REDUCTION_NOT_SHORTER";
+    public static final String NOT_AWAITING_CONFIRMATION = "PUNISHMENT_NOT_AWAITING_CONFIRMATION";
     private static final long PERMANENT_DURATION = -1L;
     static final String STAT_WIPE_NOT_DUE = "No stat wipe is due for this punishment";
 
@@ -55,6 +59,7 @@ public class PunishmentMutationService {
     private final PunishmentRealtimePublisher realtimePublisher;
     private final PlayerStatusCalculator statusCalculator;
     private final TicketChangeAuthorizer ticketChangeAuthorizer;
+    private final AiDecisions aiDecisions;
 
     public void addModification(Server server, UUID playerUuid, String punishmentId, AddModificationRequest request,
                                 PunishmentShortening shortening) {
@@ -98,6 +103,9 @@ public class PunishmentMutationService {
                 .map(decision -> change.withAppealDecision(decision.outcome(), decision.appealTicketId()))
                 .orElse(change);
             punishmentRepository.appendModification(punishmentId, target.version(), modification, patch, List.of());
+            if (PunishmentModificationType.isPardon(request.type())) {
+                aiDecisions.judgementDecided(target.punishment(), AiDecision.PARDONED, request.issuerName());
+            }
             if (optionChange == null) {
                 punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
             }
@@ -108,6 +116,31 @@ public class PunishmentMutationService {
             }
             syncLinkedAppealOutcome(server, punishmentId, request);
             publishChange(server, punishmentId, request.type());
+        });
+    }
+
+    public void confirmAutomated(Server server, UUID playerUuid, String punishmentId, PunishmentIssuer issuer,
+                                 @Nullable String reason) {
+        unitOfWork.write(() -> {
+            PunishmentRecord target = OwnedPunishments.require(punishmentRepository, playerUuid, punishmentId);
+            if (!target.punishment().awaitsConfirmation()) {
+                throw new ConflictException("This punishment is not an automated punishment awaiting confirmation",
+                    NOT_AWAITING_CONFIRMATION);
+            }
+            PunishmentModification modification = new PunishmentModification(
+                IdGenerator.generateShortId(),
+                PunishmentModificationType.AUTOMATED_CONFIRMED.name(),
+                clock.instant(),
+                PunishmentMapper.storedName(issuer.id(), issuer.name()),
+                issuer.id(),
+                reason != null ? reason : "",
+                null,
+                null,
+                null
+            );
+            punishmentRepository.appendModification(punishmentId, target.version(), modification, PunishmentPatch.NONE, List.of());
+            aiDecisions.judgementDecided(target.punishment(), AiDecision.CONFIRMED, issuer.name());
+            publishModified(server, punishmentId);
         });
     }
 

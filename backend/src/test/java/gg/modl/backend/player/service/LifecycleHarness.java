@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 
+import gg.modl.backend.ai.decision.AiDecisions;
 import gg.modl.backend.log.service.LogService;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.UsernameEntry;
@@ -56,6 +57,7 @@ final class LifecycleHarness {
     final MinecraftIssuerAuthorizer issuerAuthorizer = mock(MinecraftIssuerAuthorizer.class);
     final AppealWorkflowTransitionService appeals = mock(AppealWorkflowTransitionService.class);
     final TicketChangeAuthorizer ticketChanges = mock(TicketChangeAuthorizer.class);
+    final AiDecisions decisions = mock(AiDecisions.class);
     final PunishmentTypesFixture types = new PunishmentTypesFixture();
     final PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(types.types(), types.thresholds(), clock);
     final IssuerNameResolver issuers = new IssuerNameResolver(staff);
@@ -72,9 +74,9 @@ final class LifecycleHarness {
             statusCalculator, types.types(), new PunishmentDurationCalculator(types.types(), types.thresholds(), statusCalculator),
             issuers, permissions, mock(RoleAuthorization.class), webhooks, realtime, logs,
             new PunishmentPromotion(unitOfWork, clock, punishments, lock, statusCalculator, realtime), issuerAuthorizer,
-            new AltBlockingParents(punishments, statusCalculator, TestAddressSettings.defaults()));
+            new AltBlockingParents(punishments, statusCalculator, TestAddressSettings.defaults()), decisions);
         mutations = new PunishmentMutationService(unitOfWork, clock, punishments, tickets, appeals, issuers, lifecycle, realtime,
-            statusCalculator, ticketChanges);
+            statusCalculator, ticketChanges, decisions);
         player = Player.builder()
             .id(PLAYER_ID)
             .minecraftUuid(PLAYER_UUID)

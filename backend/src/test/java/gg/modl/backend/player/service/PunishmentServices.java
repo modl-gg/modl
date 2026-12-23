@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.ai.decision.AiDecisions;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
 import gg.modl.backend.iplookup.service.IpLookupService;
@@ -66,7 +67,8 @@ public record PunishmentServices(
             new PunishmentPromotion(database.unitOfWork(), database.clock(), store.punishments(), store.lock(), statusCalculator,
                 realtime),
             mock(MinecraftIssuerAuthorizer.class),
-            altBlockingParents);
+            altBlockingParents,
+            mock(AiDecisions.class));
         PunishmentMutationService mutations = new PunishmentMutationService(
             database.unitOfWork(),
             database.clock(),
@@ -77,7 +79,8 @@ public record PunishmentServices(
             lifecycle,
             realtime,
             statusCalculator,
-            mock(TicketChangeAuthorizer.class));
+            mock(TicketChangeAuthorizer.class),
+            mock(AiDecisions.class));
         PlayerPresence presence = new PlayerPresence(database.unitOfWork(), store.players(), mock(RealtimeEventPublisher.class));
         PlayerLoginService logins = new PlayerLoginService(
             database.unitOfWork(),

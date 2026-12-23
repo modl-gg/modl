@@ -52,6 +52,12 @@ public class PunishmentModificationAuthorizer {
         }
     }
 
+    public void requireMayPardon(Server server, @Nullable String staffEmail) {
+        if (!identifiedPermissions(server, staffEmail).has(PermissionService.PUNISHMENT_MODIFY_PARDON)) {
+            throw new ForbiddenException(NOT_PERMITTED);
+        }
+    }
+
     public PunishmentShortening shorteningBy(Server server, @Nullable String staffEmail) {
         return PunishmentShortening.grantedBy(() -> identifiedPermissions(server, staffEmail)::has);
     }
@@ -79,7 +85,7 @@ public class PunishmentModificationAuthorizer {
             case SET_ALT_BLOCKING_TRUE, SET_ALT_BLOCKING_FALSE, SET_WIPING_TRUE, SET_WIPING_FALSE ->
                 Optional.of(PermissionService.PUNISHMENT_MODIFY_OPTIONS);
             case APPEAL_REJECT -> Optional.of(PermissionService.PUNISHMENT_MODIFY);
-            case SYSTEM_PARDON, ROLLBACK -> Optional.empty();
+            case SYSTEM_PARDON, ROLLBACK, AUTOMATED_CONFIRMED -> Optional.empty();
         };
     }
 
