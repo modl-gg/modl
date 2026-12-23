@@ -2,7 +2,7 @@
 
 Live moderation checks chat as it is sent, without waiting for a report. It runs in three steps: chat rules on the server that runs the core, screening by a moderation service, and escalation to the AI model of [AI Moderation](AI-Moderation). What it finds goes onto automod tickets for staff, and outcomes that have proven themselves can mute on their own.
 
-Settings > Moderation > Live moderation. Viewing needs `admin.settings.view`, rules and outcomes need `admin.settings.modify`, and the modes and the voice scope are owner only. Changes are audited.
+Settings > Moderation > Live moderation. Viewing needs `admin.settings.view`, rules and outcomes need `admin.settings.modify`, and the mode is owner only. Changes are audited.
 
 ## Modes
 
@@ -13,7 +13,7 @@ Settings > Moderation > Live moderation. Viewing needs `admin.settings.view`, ru
 | Observe | findings go onto automod tickets for staff to review |
 | Act | as Observe, and outcomes set to Act mute on their own |
 
-Chat logging must be on (`logging.chat` in `config.yml`); the page warns while no server logs chat. Live moderation checks the logged chat lines, which reach the panel in batches every 3 seconds. Voice offers Off, Measure, and Observe; it needs live transcription ([Transcription](Transcription)).
+Chat logging must be on (`logging.chat` in `config.yml`); the page warns while no server logs chat. Live moderation checks the logged chat lines, which reach the panel in batches every 3 seconds.
 
 ## Chat rules
 
@@ -51,7 +51,7 @@ Matching ignores case, accents, and common letter swaps (`h3ll0` matches `hello`
 | 1 call at a time | 1 to 8 |
 | 300 seconds between escalations of one player | 0 to 86,400 |
 
-As a budget fills, live moderation steps down: at 70% only severe signals are escalated, at 90% only reports are analyzed, and at 100% escalation pauses until the window ends and flags are only counted. Reports keep their own budget.
+Findings of one server are escalated together, up to 5 in one call. Report analysis goes first: while a report is being analyzed, escalations wait for it. As a budget fills, live moderation steps down: at 70% only severe signals are escalated, at 90% only reports are analyzed, and at 100% escalation pauses until the window ends and flags are only counted. Reports keep their own budget.
 
 ## Outcomes
 
@@ -73,11 +73,11 @@ Each player has one open automod ticket per outcome, a chat ticket named `Automo
 | Flagged players: 5% of online players, at least 5, within 60 seconds | 1 to 100%, 2 to 1,000, 10 to 600 seconds |
 | The same flagged line of at least 12 characters from 3 players within 30 seconds | 4 to 256, 2 to 100, 5 to 600 seconds |
 
-The share counts the players online on that server. A raid alerts staff who can view players, at most once per server every 10 minutes. While it lasts, one finding of the raid is escalated and ticketed and the others are counted.
+The share counts the players online on that server. A raid alerts staff who can view players, at most once per server every 10 minutes. While it lasts, one finding from the raid's players or its repeated line is escalated and ticketed and the others are counted. Severe findings, priority alerts, and players outside the raid are handled as usual.
 
 ## Watch list
 
-Staff with `voice.watch` add a player for 1 to 72 hours with a reason: `/watchplayer <player> <hours> <reason>`, or Watch in the player window. Each staff member adds at most 20 players a day, and the list holds at most 512 players. The page lists the watched players, and Stop ends a watch early. With the voice scope Watched players, live voice moderation covers only players on the list and those its criteria select (on the list, live text flags, repeated reports, recent mutes, and optionally new accounts).
+Staff with `voice.watch` add a player for 1 to 72 hours with a reason: `/watchplayer <player> <hours> <reason>`, or Watch in the player window. Each staff member adds at most 20 players a day, and the list holds at most 512 players. The page lists the watched players, and Stop ends a watch early.
 
 ## Privacy
 
@@ -91,7 +91,7 @@ Staff with `voice.watch` add a player for 1 to 72 hours with a reason: `/watchpl
 |---|---|
 | `Live moderation is limited: <budget> budget at 90%. Only reports are analyzed until <time>.` | escalation budget nearly used |
 | `Live moderation paused escalations: budget used up until <time>. Flags are counted, not ticketed.` | escalation budget used up |
-| `Live moderation dropped <n> chat lines in the last minute: the queue is full.` | more chat than the panel can check |
+| `Live moderation dropped <n> chat lines in the last minute: the queue is full.` | more chat than the panel can check; printed once until a minute passes without drops |
 | `Live moderation screening is at its daily limit until <time>. Only rules apply.` | screening budget used up |
 | `Live moderation reached its daily automod ticket limit (<n>).` | Automod tickets per day reached |
 | `Live moderation demoted <type> to flag: agreement fell below 90%.` | an Act outcome lost its readiness |
