@@ -198,6 +198,11 @@ public class VelocityPlatform implements Platform {
         return player != null ? toOnlineAbstractPlayer(player) : null;
     }
 
+    @Override
+    public @Nullable AbstractPlayer knownProfile(String name) {
+        return null;
+    }
+
     private AbstractPlayer toOnlineAbstractPlayer(Player player) {
         return new AbstractPlayer(player.getUniqueId(), player.getUsername(),
                 player.getRemoteAddress().getAddress().getHostAddress(), true);

@@ -8,33 +8,28 @@ import gg.modl.minecraft.api.http.request.PlayerNameRequest;
 import gg.modl.minecraft.api.http.response.PlayerNameResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.integration.mojang.WebPlayer;
 import gg.modl.minecraft.core.util.Throwables;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.function.Function;
 
 import static gg.modl.minecraft.core.util.Java8Collections.failedFuture;
 
 public final class PlayerLookupService {
     private final Platform platform;
     private final HttpClientHolder httpClientHolder;
-    private final Executor mojangLookups;
-    private final Function<String, WebPlayer> mojangNames;
+    private final Executor knownProfileLookups;
     private final boolean queryMojang;
 
-    public PlayerLookupService(Platform platform, HttpClientHolder httpClientHolder, Executor mojangLookups,
-                               Function<String, WebPlayer> mojangNames, boolean queryMojang) {
+    public PlayerLookupService(Platform platform, HttpClientHolder httpClientHolder, Executor knownProfileLookups,
+                               boolean queryMojang) {
         this.platform = platform;
         this.httpClientHolder = httpClientHolder;
-        this.mojangLookups = mojangLookups;
-        this.mojangNames = mojangNames;
+        this.knownProfileLookups = knownProfileLookups;
         this.queryMojang = queryMojang;
     }
 
@@ -47,7 +42,7 @@ public final class PlayerLookupService {
     }
 
     private CompletableFuture<Optional<AbstractPlayer>> playerFrom(Answer answer, String target) {
-        if (answer.unanswered() && queryMojang) return lookupMojang(target);
+        if (answer.unanswered()) return lookupKnownProfile(answer, target);
         Optional<AbstractPlayer> player = answer.account().map(account -> toPlayer(account, target));
         return CompletableFuture.completedFuture(player);
     }
@@ -65,19 +60,18 @@ public final class PlayerLookupService {
         }
     }
 
-    private CompletableFuture<Optional<AbstractPlayer>> lookupMojang(String target) {
+    private CompletableFuture<Optional<AbstractPlayer>> lookupKnownProfile(Answer answer, String target) {
         try {
-            return CompletableFuture.supplyAsync(() -> toPlayer(mojangNames.apply(target)), mojangLookups);
+            return CompletableFuture.supplyAsync(() -> knownProfile(answer, target), knownProfileLookups);
         } catch (RejectedExecutionException saturated) {
             return failedFuture(saturated);
         }
     }
 
-    private static Optional<AbstractPlayer> toPlayer(WebPlayer webPlayer) {
-        UUID uuid = webPlayer.getUuid();
-        String name = webPlayer.getName();
-        if (!webPlayer.isValid() || uuid == null || name == null) return Optional.empty();
-        return Optional.of(new AbstractPlayer(uuid, name, false));
+    private Optional<AbstractPlayer> knownProfile(Answer answer, String target) {
+        AbstractPlayer known = platform.knownProfile(target);
+        if (known == null) throw answer.failed();
+        return Optional.of(known);
     }
 
     private static AbstractPlayer toPlayer(Account account, String target) {
@@ -102,7 +96,11 @@ public final class PlayerLookupService {
                 return response != null && response.isSuccess() ? Optional.ofNullable(response.getPlayer()) : Optional.empty();
             }
             if (failure instanceof ApiClientException && ((ApiClientException) failure).isNotFound()) return Optional.empty();
-            throw new CompletionException(failure);
+            throw failed();
+        }
+
+        CompletionException failed() {
+            return new CompletionException(failure);
         }
     }
 }

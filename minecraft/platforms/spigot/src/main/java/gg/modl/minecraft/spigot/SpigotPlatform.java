@@ -25,6 +25,7 @@ import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
 import lombok.Setter;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import java.util.function.Consumer;
@@ -163,6 +164,16 @@ public class SpigotPlatform implements Platform {
     public @Nullable AbstractPlayer getAbstractPlayer(String username) {
         Player player = Bukkit.getPlayerExact(username);
         return player != null ? toAbstractPlayer(player) : null;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public @Nullable AbstractPlayer knownProfile(String name) {
+        if (!assignsOfflineUuids()) return null;
+        OfflinePlayer known = Bukkit.getOfflinePlayer(name);
+        String knownName = known.getName();
+        if (!known.hasPlayedBefore() || knownName == null) return null;
+        return new AbstractPlayer(known.getUniqueId(), knownName, false);
     }
 
     @Override

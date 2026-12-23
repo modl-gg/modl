@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { TicketFormField, TicketFormSettings } from '../types/forms.ts';
+import type { PublishedTicketForms } from '../hooks/data/ticket-forms.ts';
 import {
   EMAIL_FIELD_ORDER,
   firstMissingRequiredField,
   insertFieldAtOrder,
   ticketEmailField,
+  ticketFormFor,
   ticketFormSubmission,
   visibleFileUploadFields,
   visibleTicketSections,
@@ -123,4 +125,62 @@ await test('the email field is the second unsectioned field', () => {
   const email = ticketEmailField('Email', 'Where we reply', false);
   assert.equal(email.order, EMAIL_FIELD_ORDER);
   assert.deepEqual(unsectionedIds(insertFieldAtOrder(orderedFields, email)), ['first', 'email', 'second', 'third']);
+});
+
+function publishedForm(label: string): TicketFormSettings {
+  return { fields: [field(label, 'text')], sections: [] };
+}
+
+const bugForm = publishedForm('bug');
+const supportForm = publishedForm('support');
+const applicationForm = publishedForm('application');
+const playerForm = publishedForm('player');
+const chatForm = publishedForm('chat');
+
+const published: PublishedTicketForms = {
+  bug: bugForm,
+  support: supportForm,
+  application: applicationForm,
+  player: playerForm,
+  chat: chatForm,
+};
+
+await test('each published category gets its own form', () => {
+  assert.equal(ticketFormFor(published, 'bug'), bugForm);
+  assert.equal(ticketFormFor(published, 'support'), supportForm);
+  assert.equal(ticketFormFor(published, 'application'), applicationForm);
+  assert.equal(ticketFormFor(published, 'player'), playerForm);
+  assert.equal(ticketFormFor(published, 'chat'), chatForm);
+});
+
+await test('aliases and stored names resolve to the form of their category', () => {
+  assert.equal(ticketFormFor(published, 'staff'), applicationForm);
+  assert.equal(ticketFormFor(published, 'apply'), applicationForm);
+  assert.equal(ticketFormFor(published, 'staff_application'), applicationForm);
+  assert.equal(ticketFormFor(published, 'bug_report'), bugForm);
+  assert.equal(ticketFormFor(published, 'general_support'), supportForm);
+  assert.equal(ticketFormFor(published, 'player_report'), playerForm);
+  assert.equal(ticketFormFor(published, ' Chat_Report '), chatForm);
+});
+
+await test('appeals have no published ticket form', () => {
+  assert.equal(ticketFormFor(published, 'appeal'), null);
+  assert.equal(ticketFormFor(published, 'ban_appeal'), null);
+});
+
+await test('an unknown ticket type has no form', () => {
+  assert.equal(ticketFormFor(published, 'feedback'), null);
+  assert.equal(ticketFormFor(published, 'report'), null);
+  assert.equal(ticketFormFor(published, ''), null);
+});
+
+await test('a category whose form is not published has no form', () => {
+  assert.equal(ticketFormFor({ bug: bugForm }, 'support'), null);
+  assert.equal(ticketFormFor({ bug: bugForm }, 'bug'), bugForm);
+});
+
+await test('forms that have not loaded give no form for any type', () => {
+  assert.equal(ticketFormFor(undefined, 'bug'), null);
+  assert.equal(ticketFormFor(undefined, 'staff'), null);
+  assert.equal(ticketFormFor(undefined, 'feedback'), null);
 });

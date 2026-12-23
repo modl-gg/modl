@@ -124,6 +124,11 @@ public final class ModdedPlatform implements Platform {
     }
 
     @Override
+    public @Nullable AbstractPlayer knownProfile(String name) {
+        return assignsOfflineUuids() ? Profiles.knownOffline(server.current(), name) : null;
+    }
+
+    @Override
     public Collection<AbstractPlayer> getOnlinePlayers() {
         List<AbstractPlayer> online = new ArrayList<>();
         for (ServerPlayer player : players()) online.add(toAbstractPlayer(player));

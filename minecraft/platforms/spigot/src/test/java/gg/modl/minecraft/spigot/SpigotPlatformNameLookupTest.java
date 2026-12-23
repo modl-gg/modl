@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
 import gg.modl.minecraft.spigot.command.SignCommands;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.Test;
@@ -14,10 +15,12 @@ import java.util.UUID;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 class SpigotPlatformNameLookupTest {
@@ -56,6 +59,49 @@ class SpigotPlatformNameLookupTest {
             assertNotNull(found);
             assertEquals(steveId, found.getUuid());
             assertEquals("Steve", found.getUsername());
+        }
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void aPlayerWhoPlayedHereBeforeIsAKnownProfileWithThisServersUuid() {
+        UUID offlineId = UUID.randomUUID();
+        OfflinePlayer known = mock(OfflinePlayer.class);
+        when(known.hasPlayedBefore()).thenReturn(true);
+        when(known.getUniqueId()).thenReturn(offlineId);
+        when(known.getName()).thenReturn("Steve");
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getOfflinePlayer("steve")).thenReturn(known);
+
+            AbstractPlayer found = platform.knownProfile("steve");
+
+            assertNotNull(found);
+            assertEquals(offlineId, found.getUuid());
+            assertEquals("Steve", found.getUsername());
+            assertFalse(found.isOnline());
+        }
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void aPlayerWhoNeverPlayedHereIsNoKnownProfile() {
+        OfflinePlayer stranger = mock(OfflinePlayer.class);
+        when(stranger.hasPlayedBefore()).thenReturn(false);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getOfflinePlayer("Stranger")).thenReturn(stranger);
+
+            assertNull(platform.knownProfile("Stranger"));
+        }
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void aServerThatAuthenticatesPlayersLooksUpNoKnownProfile() {
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlineMode).thenReturn(true);
+
+            assertNull(platform.knownProfile("Steve"));
+            bukkit.verify(() -> Bukkit.getOfflinePlayer("Steve"), never());
         }
     }
 }
