@@ -16,15 +16,27 @@ import { LiveNumber, LiveSelect, LiveSwitch } from './LiveFields';
 import { LIVE_RANGES, percentOf, scoreOf } from './live-draft';
 import type { LiveOutcomeTarget } from './LiveRulesEditor';
 
-const OFF = 'off';
-type OutcomeChoice = LiveOutcomeModeId | typeof OFF;
-
-const OUTCOME_LABELS: Record<OutcomeChoice, string> = {
-  off: 'settings.live.outcomes.off',
+const OUTCOME_LABELS: Record<LiveOutcomeModeId, string> = {
   flag: 'settings.live.outcomes.flag',
   act: 'settings.live.outcomes.act',
 };
-const OUTCOME_CHOICES: readonly OutcomeChoice[] = [OFF, 'flag', 'act'];
+const OUTCOME_CHOICES: readonly LiveOutcomeModeId[] = ['flag', 'act'];
+
+const CATEGORY_LABELS: Readonly<Record<string, string>> = {
+  harassment: 'settings.live.screen.categories.harassment',
+  'harassment/threatening': 'settings.live.screen.categories.harassmentThreatening',
+  hate: 'settings.live.screen.categories.hate',
+  'hate/threatening': 'settings.live.screen.categories.hateThreatening',
+  illicit: 'settings.live.screen.categories.illicit',
+  'illicit/violent': 'settings.live.screen.categories.illicitViolent',
+  'self-harm': 'settings.live.screen.categories.selfHarm',
+  'self-harm/intent': 'settings.live.screen.categories.selfHarmIntent',
+  'self-harm/instructions': 'settings.live.screen.categories.selfHarmInstructions',
+  sexual: 'settings.live.screen.categories.sexual',
+  'sexual/minors': 'settings.live.screen.categories.sexualMinors',
+  violence: 'settings.live.screen.categories.violence',
+  'violence/graphic': 'settings.live.screen.categories.violenceGraphic',
+};
 
 const ALERT_LABELS: Record<LiveAlertKindId, string> = {
   selfHarm: 'settings.live.outcomes.alertSelfHarm',
@@ -48,6 +60,10 @@ interface LiveScreenSectionProps {
 
 export function LiveScreenSection({ screen, connectionEditable, disabled, onChange }: LiveScreenSectionProps) {
   const { t } = useTranslation();
+  const categoryLabel = (category: string) => {
+    const key = CATEGORY_LABELS[category];
+    return key === undefined ? category : t(key);
+  };
   return (
     <SettingsSection title={t('settings.live.screen.title')}>
       {connectionEditable && <ScreeningConnectionSettings />}
@@ -56,7 +72,7 @@ export function LiveScreenSection({ screen, connectionEditable, disabled, onChan
       {screen.thresholds.map((threshold, index) => (
         <LiveNumber
           key={threshold.category}
-          label={threshold.category}
+          label={categoryLabel(threshold.category)}
           unit={t('settings.live.percent')}
           value={percentOf(threshold.score)}
           range={LIVE_RANGES.thresholdPercent}
@@ -72,15 +88,17 @@ export function LiveScreenSection({ screen, connectionEditable, disabled, onChan
 
 interface LiveEscalationSectionProps {
   escalation: LiveEscalationValue;
+  modelReady: boolean;
   disabled: boolean;
   onChange: (escalation: LiveEscalationValue) => void;
 }
 
-export function LiveEscalationSection({ escalation, disabled, onChange }: LiveEscalationSectionProps) {
+export function LiveEscalationSection({ escalation, modelReady, disabled, onChange }: LiveEscalationSectionProps) {
   const { t } = useTranslation();
   return (
     <SettingsSection title={t('settings.live.escalation.title')}>
-      <LiveSwitch id="live-escalation-enabled" label={t('settings.live.escalation.enabled')} checked={escalation.enabled} disabled={disabled}
+      <LiveSwitch id="live-escalation-enabled" label={t('settings.live.escalation.enabled')} checked={escalation.enabled}
+        disabled={disabled || (!modelReady && !escalation.enabled)}
         onChange={(enabled) => { onChange({ ...escalation, enabled }); }} />
       {escalation.enabled && (
         <>
@@ -117,13 +135,9 @@ function OutcomeRow({ target, outcomes, stats, disabled, onChange }: OutcomeRowP
   const { t } = useTranslation();
   const rule = outcomes.rules.find((candidate) => candidate.outcomeTarget === target.id);
   const others = outcomes.rules.filter((candidate) => candidate.outcomeTarget !== target.id);
-  const choice: OutcomeChoice = rule?.mode ?? OFF;
+  const choice: LiveOutcomeModeId = rule?.mode ?? 'flag';
   const actAllowed = rule?.mode === 'act' || stats?.ready === true;
-  const choose = (next: OutcomeChoice) => {
-    if (next === OFF) {
-      onChange({ ...outcomes, rules: others });
-      return;
-    }
+  const choose = (next: LiveOutcomeModeId) => {
     onChange({ ...outcomes, rules: [...others, { outcomeTarget: target.id, mode: next, maxMinutes: rule?.maxMinutes ?? 15 }] });
   };
   return (
@@ -131,7 +145,7 @@ function OutcomeRow({ target, outcomes, stats, disabled, onChange }: OutcomeRowP
       <LiveSelect
         label={target.name}
         value={choice}
-        choices={OUTCOME_CHOICES.filter((option) => option !== 'act' || actAllowed).map((option) => ({ value: option, label: t(OUTCOME_LABELS[option]) }))}
+        choices={OUTCOME_CHOICES.map((option) => ({ value: option, label: t(OUTCOME_LABELS[option]), unavailable: option === 'act' && !actAllowed }))}
         disabled={disabled}
         onChange={choose}
       />
@@ -153,11 +167,12 @@ interface LiveOutcomeTableProps {
   outcomes: LiveOutcomesValue;
   targets: readonly LiveOutcomeTarget[];
   stats: readonly LiveOutcomeStatsValue[];
+  classifiesSeparately: boolean;
   disabled: boolean;
   onChange: (outcomes: LiveOutcomesValue) => void;
 }
 
-export function LiveOutcomeTable({ outcomes, targets, stats, disabled, onChange }: LiveOutcomeTableProps) {
+export function LiveOutcomeTable({ outcomes, targets, stats, classifiesSeparately, disabled, onChange }: LiveOutcomeTableProps) {
   const { t } = useTranslation();
   const ticketsWithoutEscalation = outcomes.ticketWithoutEscalation;
   return (
@@ -176,10 +191,12 @@ export function LiveOutcomeTable({ outcomes, targets, stats, disabled, onChange 
       ))}
       <LiveNumber label={t('settings.live.outcomes.ticketsPerDay')} value={outcomes.automodTicketsPerDay} range={LIVE_RANGES.automodTicketsPerDay}
         disabled={disabled} onChange={(automodTicketsPerDay) => { onChange({ ...outcomes, automodTicketsPerDay }); }} />
-      <LiveSwitch id="live-ticket-without-escalation" label={t('settings.live.outcomes.ticketWithoutEscalation')}
-        checked={ticketsWithoutEscalation !== null} disabled={disabled}
-        onChange={(enabled) => { onChange({ ...outcomes, ticketWithoutEscalation: enabled ? 0.97 : null }); }} />
-      {ticketsWithoutEscalation !== null && (
+      {classifiesSeparately && (
+        <LiveSwitch id="live-ticket-without-escalation" label={t('settings.live.outcomes.ticketWithoutEscalation')}
+          checked={ticketsWithoutEscalation !== null} disabled={disabled}
+          onChange={(enabled) => { onChange({ ...outcomes, ticketWithoutEscalation: enabled ? 0.97 : null }); }} />
+      )}
+      {classifiesSeparately && ticketsWithoutEscalation !== null && (
         <LiveNumber label={t('settings.live.outcomes.ticketScore')} unit={t('settings.live.percent')} value={percentOf(ticketsWithoutEscalation)}
           range={LIVE_RANGES.thresholdPercent} disabled={disabled}
           onChange={(percent) => { onChange({ ...outcomes, ticketWithoutEscalation: scoreOf(percent) }); }} />

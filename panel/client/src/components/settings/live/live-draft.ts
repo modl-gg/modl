@@ -23,7 +23,6 @@ export const LIVE_RANGES = {
   repeatMinCharacters: { min: 4, max: 256 },
   repeatPlayers: { min: 2, max: 100 },
   repeatWindowSeconds: { min: 5, max: 600 },
-  slowModeSeconds: { min: 1, max: 300 },
   heuristicThreshold: { min: 0, max: 1_000 },
   heuristicWindowSeconds: { min: 0, max: 3_600 },
 } as const satisfies Record<string, LiveRange>;
@@ -116,8 +115,7 @@ export function isValidLiveDraft(value: LiveModerationValue): boolean {
     && inRange(raid.flaggedWindowSeconds, LIVE_RANGES.flaggedWindowSeconds)
     && inRange(raid.repeatMinCharacters, LIVE_RANGES.repeatMinCharacters)
     && inRange(raid.repeatPlayers, LIVE_RANGES.repeatPlayers)
-    && inRange(raid.repeatWindowSeconds, LIVE_RANGES.repeatWindowSeconds)
-    && (raid.action !== 'slowMode' || (raid.slowModeSeconds !== null && inRange(raid.slowModeSeconds, LIVE_RANGES.slowModeSeconds)));
+    && inRange(raid.repeatWindowSeconds, LIVE_RANGES.repeatWindowSeconds);
 }
 
 export function normalizedRules(rules: LiveRulesValue): LiveRulesValue {
@@ -140,7 +138,6 @@ export function normalizedLiveValue(value: LiveModerationValue): LiveModerationV
         ...value.policy.outcomes,
         rules: value.policy.outcomes.rules.map((rule) => (rule.mode === 'act' ? rule : { ...rule, maxMinutes: null })),
       },
-      raid: value.policy.raid.action === 'slowMode' ? value.policy.raid : { ...value.policy.raid, slowModeSeconds: null },
     },
   };
 }

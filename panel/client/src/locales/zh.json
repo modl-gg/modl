@@ -1547,7 +1547,6 @@
       },
       "health": {
         "title": "状态",
-        "chatLoggingOff": "所有服务器都已关闭聊天记录。",
         "severeOnly": "升级仅限严重信号。",
         "reportsOnly": "升级已暂停，工单仍会创建。",
         "paused": "实时审核已暂停，直到预算重置。",
@@ -1598,7 +1597,22 @@
       },
       "screen": {
         "title": "筛查",
-        "window": "时间窗口"
+        "window": "时间窗口",
+        "categories": {
+          "harassment": "骚扰",
+          "harassmentThreatening": "威胁性骚扰",
+          "hate": "仇恨",
+          "hateThreatening": "威胁性仇恨",
+          "illicit": "违法",
+          "illicitViolent": "暴力违法",
+          "selfHarm": "自残",
+          "selfHarmIntent": "自残意图",
+          "selfHarmInstructions": "自残指导",
+          "sexual": "色情",
+          "sexualMinors": "涉及未成年人的色情内容",
+          "violence": "暴力",
+          "violenceGraphic": "血腥暴力"
+        }
       },
       "escalation": {
         "title": "升级",
@@ -1613,7 +1627,6 @@
       },
       "outcomes": {
         "title": "结果",
-        "off": "关闭",
         "flag": "标记",
         "act": "执行",
         "muteMinutes": "禁言时长",
@@ -1899,6 +1912,7 @@
       "unreviewed": "未审核",
       "decidedBy": "{{name}}：{{decision}}",
       "apply": "应用",
+      "confirm": "确认",
       "dismiss": "忽略",
       "decideFailed": "无法保存决定。",
       "dropped_one": "后续 {{count}} 个事件未添加。",
@@ -2731,6 +2745,7 @@
       "confirm": "关注",
       "failed": "无法关注该玩家。",
       "limit": "已达到每日关注玩家上限。",
+      "full": "观察名单已满。",
       "until": "关注至 {{time}}"
     }
   },

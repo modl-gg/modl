@@ -1547,7 +1547,6 @@
       },
       "health": {
         "title": "Status",
-        "chatLoggingOff": "Chatlogboek staat op alle servers uit.",
         "severeOnly": "Escalatie is beperkt tot ernstige signalen.",
         "reportsOnly": "Escalatie is gepauzeerd; tickets worden nog geopend.",
         "paused": "Live moderatie is gepauzeerd tot het budget wordt vernieuwd.",
@@ -1598,7 +1597,22 @@
       },
       "screen": {
         "title": "Controle",
-        "window": "Venster"
+        "window": "Venster",
+        "categories": {
+          "harassment": "Intimidatie",
+          "harassmentThreatening": "Dreigende intimidatie",
+          "hate": "Haat",
+          "hateThreatening": "Dreigende haat",
+          "illicit": "Illegaal",
+          "illicitViolent": "Gewelddadig illegaal",
+          "selfHarm": "Zelfbeschadiging",
+          "selfHarmIntent": "Intentie tot zelfbeschadiging",
+          "selfHarmInstructions": "Instructies voor zelfbeschadiging",
+          "sexual": "Seksueel",
+          "sexualMinors": "Seksuele inhoud met minderjarigen",
+          "violence": "Geweld",
+          "violenceGraphic": "Expliciet geweld"
+        }
       },
       "escalation": {
         "title": "Escalatie",
@@ -1613,7 +1627,6 @@
       },
       "outcomes": {
         "title": "Uitkomsten",
-        "off": "Uit",
         "flag": "Markeren",
         "act": "Handelen",
         "muteMinutes": "Duur van de mute",
@@ -1899,6 +1912,7 @@
       "unreviewed": "Niet beoordeeld",
       "decidedBy": "{{decision}} door {{name}}",
       "apply": "Toepassen",
+      "confirm": "Bevestigen",
       "dismiss": "Negeren",
       "decideFailed": "De beslissing kon niet worden opgeslagen.",
       "dropped_one": "{{count}} latere episode is niet toegevoegd.",
@@ -2731,6 +2745,7 @@
       "confirm": "Volgen",
       "failed": "Deze speler kon niet worden gevolgd.",
       "limit": "Je hebt de daglimiet voor gevolgde spelers bereikt.",
+      "full": "De volglijst is vol.",
       "until": "Gevolgd tot {{time}}"
     }
   },

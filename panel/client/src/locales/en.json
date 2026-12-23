@@ -1547,7 +1547,6 @@
       },
       "health": {
         "title": "Health",
-        "chatLoggingOff": "Chat logging is off on every server.",
         "severeOnly": "Escalation is limited to severe signals.",
         "reportsOnly": "Escalation is paused; tickets still open.",
         "paused": "Live moderation is paused until the budget resets.",
@@ -1598,7 +1597,22 @@
       },
       "screen": {
         "title": "Screening",
-        "window": "Window"
+        "window": "Window",
+        "categories": {
+          "harassment": "Harassment",
+          "harassmentThreatening": "Threatening harassment",
+          "hate": "Hate",
+          "hateThreatening": "Threatening hate",
+          "illicit": "Illicit",
+          "illicitViolent": "Violent illicit",
+          "selfHarm": "Self-harm",
+          "selfHarmIntent": "Self-harm intent",
+          "selfHarmInstructions": "Self-harm instructions",
+          "sexual": "Sexual",
+          "sexualMinors": "Sexual content involving minors",
+          "violence": "Violence",
+          "violenceGraphic": "Graphic violence"
+        }
       },
       "escalation": {
         "title": "Escalation",
@@ -1613,7 +1627,6 @@
       },
       "outcomes": {
         "title": "Outcomes",
-        "off": "Off",
         "flag": "Flag",
         "act": "Act",
         "muteMinutes": "Mute length",
@@ -1899,6 +1912,7 @@
       "unreviewed": "Not reviewed",
       "decidedBy": "{{decision}} by {{name}}",
       "apply": "Apply",
+      "confirm": "Confirm",
       "dismiss": "Dismiss",
       "decideFailed": "Could not save the decision.",
       "dropped_one": "{{count}} later episode was not added.",
@@ -2731,6 +2745,7 @@
       "confirm": "Watch",
       "failed": "Could not watch this player.",
       "limit": "You reached the daily limit of watched players.",
+      "full": "The watch list is full.",
       "until": "Watched until {{time}}"
     }
   },

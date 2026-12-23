@@ -44,9 +44,6 @@ const VALID: LiveModerationValue = {
       repeatMinCharacters: 12,
       repeatPlayers: 3,
       repeatWindowSeconds: 30,
-      action: 'alert',
-      slowModeSeconds: 10,
-      newAccountChatHold: false,
     },
   },
   dataFlow: {
@@ -88,7 +85,6 @@ await test('saving trims, drops blank lines and duplicates, and clears unused le
   const normalized = normalizedLiveValue(VALID);
   assert.deepEqual(normalized.policy.rules.termLists[0]?.terms, ['slur', 'other']);
   assert.equal(normalized.policy.outcomes.rules[0]?.maxMinutes, null);
-  assert.equal(normalized.policy.raid.slowModeSeconds, null);
   assert.deepEqual(entriesOf(['a', ' a ', '', 'b']), ['a', 'b']);
 });
 

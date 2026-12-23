@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
-import { isWatchLimitReached, useWatchPlayer } from '@/hooks/data/live-moderation';
+import { useWatchPlayer, watchFailure } from '@/hooks/data/live-moderation';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { describeError } from '@/lib/http-error';
 import { wholeNumberInRange } from '@/lib/whole-number';
@@ -12,6 +12,11 @@ import { formatDateWithTime } from '@/utils/date-utils';
 
 const HOURS = { min: 1, max: 72 } as const;
 const MAX_REASON_LENGTH = 200;
+
+const WATCH_FAILURE_KEYS = {
+  limit: 'player.watch.limit',
+  full: 'player.watch.full',
+} as const;
 
 function WatchForm({ minecraftUuid, onDone }: { minecraftUuid: string; onDone: () => void }) {
   const { t } = useTranslation();
@@ -21,8 +26,9 @@ function WatchForm({ minecraftUuid, onDone }: { minecraftUuid: string; onDone: (
   const validHours = wholeNumberInRange(hours, HOURS);
   const watchedUntil = watch.data?.expiresAt ?? null;
   const ready = validHours !== null && reason.trim() !== '' && !watch.isPending;
+  const refusal = watch.isError ? watchFailure(watch.error) : null;
   const failure = watch.isError
-    ? (isWatchLimitReached(watch.error) ? t('player.watch.limit') : describeError(watch.error, t('player.watch.failed')))
+    ? (refusal === null ? describeError(watch.error, t('player.watch.failed')) : t(WATCH_FAILURE_KEYS[refusal]))
     : null;
   return (
     <form

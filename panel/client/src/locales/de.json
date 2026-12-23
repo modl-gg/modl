@@ -1547,7 +1547,6 @@
       },
       "health": {
         "title": "Zustand",
-        "chatLoggingOff": "Die Chatprotokollierung ist auf allen Servern aus.",
         "severeOnly": "Die Eskalation ist auf schwere Signale beschränkt.",
         "reportsOnly": "Die Eskalation ist pausiert; Tickets werden weiter eröffnet.",
         "paused": "Die Live-Moderation ist pausiert, bis das Budget zurückgesetzt wird.",
@@ -1598,7 +1597,22 @@
       },
       "screen": {
         "title": "Prüfung",
-        "window": "Zeitfenster"
+        "window": "Zeitfenster",
+        "categories": {
+          "harassment": "Belästigung",
+          "harassmentThreatening": "Bedrohliche Belästigung",
+          "hate": "Hass",
+          "hateThreatening": "Bedrohlicher Hass",
+          "illicit": "Illegales",
+          "illicitViolent": "Gewaltbezogenes Illegales",
+          "selfHarm": "Selbstverletzung",
+          "selfHarmIntent": "Selbstverletzungsabsicht",
+          "selfHarmInstructions": "Anleitungen zur Selbstverletzung",
+          "sexual": "Sexuelles",
+          "sexualMinors": "Sexuelle Inhalte mit Minderjährigen",
+          "violence": "Gewalt",
+          "violenceGraphic": "Drastische Gewalt"
+        }
       },
       "escalation": {
         "title": "Eskalation",
@@ -1613,7 +1627,6 @@
       },
       "outcomes": {
         "title": "Ergebnisse",
-        "off": "Aus",
         "flag": "Markieren",
         "act": "Handeln",
         "muteMinutes": "Stummschaltdauer",
@@ -1899,6 +1912,7 @@
       "unreviewed": "Nicht geprüft",
       "decidedBy": "{{decision}} von {{name}}",
       "apply": "Anwenden",
+      "confirm": "Bestätigen",
       "dismiss": "Verwerfen",
       "decideFailed": "Die Entscheidung konnte nicht gespeichert werden.",
       "dropped_one": "{{count}} spätere Episode wurde nicht hinzugefügt.",
@@ -2731,6 +2745,7 @@
       "confirm": "Beobachten",
       "failed": "Dieser Spieler konnte nicht beobachtet werden.",
       "limit": "Du hast das Tageslimit für beobachtete Spieler erreicht.",
+      "full": "Die Beobachtungsliste ist voll.",
       "until": "Beobachtet bis {{time}}"
     }
   },

@@ -1548,7 +1548,6 @@
       },
       "health": {
         "title": "Stato",
-        "chatLoggingOff": "La registrazione della chat è disattivata su tutti i server.",
         "severeOnly": "L’escalation è limitata ai segnali gravi.",
         "reportsOnly": "L’escalation è in pausa; i ticket vengono ancora aperti.",
         "paused": "La moderazione dal vivo è in pausa fino al rinnovo del budget.",
@@ -1599,7 +1598,22 @@
       },
       "screen": {
         "title": "Analisi",
-        "window": "Finestra"
+        "window": "Finestra",
+        "categories": {
+          "harassment": "Molestie",
+          "harassmentThreatening": "Molestie minacciose",
+          "hate": "Odio",
+          "hateThreatening": "Odio minaccioso",
+          "illicit": "Illecito",
+          "illicitViolent": "Illecito violento",
+          "selfHarm": "Autolesionismo",
+          "selfHarmIntent": "Intento autolesionista",
+          "selfHarmInstructions": "Istruzioni di autolesionismo",
+          "sexual": "Sessuale",
+          "sexualMinors": "Contenuti sessuali con minori",
+          "violence": "Violenza",
+          "violenceGraphic": "Violenza esplicita"
+        }
       },
       "escalation": {
         "title": "Escalation",
@@ -1614,7 +1628,6 @@
       },
       "outcomes": {
         "title": "Esiti",
-        "off": "Disattivato",
         "flag": "Segnala",
         "act": "Agisci",
         "muteMinutes": "Durata del mute",
@@ -1900,6 +1913,7 @@
       "unreviewed": "Non esaminato",
       "decidedBy": "{{decision}} da {{name}}",
       "apply": "Applica",
+      "confirm": "Conferma",
       "dismiss": "Ignora",
       "decideFailed": "Impossibile salvare la decisione.",
       "dropped_one": "{{count}} episodio successivo non è stato aggiunto.",
@@ -2739,6 +2753,7 @@
       "confirm": "Osserva",
       "failed": "Impossibile osservare questo giocatore.",
       "limit": "Hai raggiunto il limite giornaliero di giocatori osservati.",
+      "full": "L’elenco dei giocatori osservati è pieno.",
       "until": "Osservato fino al {{time}}"
     }
   },

@@ -1548,7 +1548,6 @@
       },
       "health": {
         "title": "État",
-        "chatLoggingOff": "La journalisation du chat est désactivée sur tous les serveurs.",
         "severeOnly": "L’escalade est limitée aux signaux graves.",
         "reportsOnly": "L’escalade est en pause ; les tickets continuent d’être ouverts.",
         "paused": "La modération en direct est en pause jusqu’au renouvellement du budget.",
@@ -1599,7 +1598,22 @@
       },
       "screen": {
         "title": "Analyse",
-        "window": "Fenêtre"
+        "window": "Fenêtre",
+        "categories": {
+          "harassment": "Harcèlement",
+          "harassmentThreatening": "Harcèlement menaçant",
+          "hate": "Haine",
+          "hateThreatening": "Haine menaçante",
+          "illicit": "Illicite",
+          "illicitViolent": "Illicite violent",
+          "selfHarm": "Automutilation",
+          "selfHarmIntent": "Intention d’automutilation",
+          "selfHarmInstructions": "Instructions d’automutilation",
+          "sexual": "Sexuel",
+          "sexualMinors": "Contenu sexuel impliquant des mineurs",
+          "violence": "Violence",
+          "violenceGraphic": "Violence explicite"
+        }
       },
       "escalation": {
         "title": "Escalade",
@@ -1614,7 +1628,6 @@
       },
       "outcomes": {
         "title": "Résultats",
-        "off": "Désactivé",
         "flag": "Signaler",
         "act": "Agir",
         "muteMinutes": "Durée du mute",
@@ -1900,6 +1913,7 @@
       "unreviewed": "Non examiné",
       "decidedBy": "{{decision}} par {{name}}",
       "apply": "Appliquer",
+      "confirm": "Confirmer",
       "dismiss": "Ignorer",
       "decideFailed": "Impossible d’enregistrer la décision.",
       "dropped_one": "{{count}} épisode ultérieur n’a pas été ajouté.",
@@ -2739,6 +2753,7 @@
       "confirm": "Surveiller",
       "failed": "Impossible de surveiller ce joueur.",
       "limit": "Vous avez atteint la limite quotidienne de joueurs surveillés.",
+      "full": "La liste de surveillance est pleine.",
       "until": "Surveillé jusqu’au {{time}}"
     }
   },

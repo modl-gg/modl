@@ -52,7 +52,7 @@ function Episode({ ticketId, episode, targetName, actionable, closed }: EpisodeP
       </div>
       <div className="space-y-0.5 rounded-lg bg-muted/50 p-3 font-mono text-sm">
         {episode.evidence.map((line) => (
-          <p key={line.key} className="wrap-anywhere">
+          <p key={line.key} className={line.bySubject ? 'wrap-anywhere font-semibold' : 'wrap-anywhere text-muted-foreground'}>
             {line.sentAt !== null && <span className="mr-2 text-muted-foreground">{formatTime(new Date(line.sentAt))}</span>}
             {line.voice ? t('ticket.automod.voiceSegment') : line.text}
           </p>
@@ -66,7 +66,10 @@ function Episode({ ticketId, episode, targetName, actionable, closed }: EpisodeP
       )}
       {episode.decision === 'pending' && !closed && (
         <div className="flex gap-2">
-          {actionable && (
+          {episode.punishmentId !== null && (
+            <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => { run('apply'); }}>{t('ticket.automod.confirm')}</Button>
+          )}
+          {episode.punishmentId === null && actionable && (
             <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => { run('apply'); }}>{t('ticket.automod.apply')}</Button>
           )}
           <Button size="sm" variant="ghost" disabled={decide.isPending} onClick={() => { run('dismiss'); }}>{t('ticket.automod.dismiss')}</Button>

@@ -63,6 +63,7 @@ export function LiveNumber({ label, unit, value, range, disabled, onChange }: Li
 export interface LiveChoice<T extends string> {
   value: T;
   label: string;
+  unavailable?: boolean;
 }
 
 interface LiveSelectProps<T extends string> {
@@ -89,7 +90,9 @@ export function LiveSelect<T extends string>({ label, value, choices, disabled, 
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {choices.map((choice) => <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>)}
+            {choices.map((choice) => (
+              <SelectItem key={choice.value} value={choice.value} disabled={choice.unavailable === true}>{choice.label}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
       )}

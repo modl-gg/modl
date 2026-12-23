@@ -19,7 +19,6 @@ import {
   LiveModerationSettingsEnvelopeSchema,
   LiveModerationStatsResponseSchema,
   LiveOutcomeMode,
-  LiveRaidAction,
   LiveRuleHitKind,
   LiveRuleTestRequestSchema,
   LiveRuleTestResponseSchema,
@@ -29,6 +28,7 @@ import {
   type LiveModerationSettingsEnvelope,
   type LiveWatchEntry,
 } from '@proto/modl/v1/live_moderation_panel_pb.ts';
+import { ScreeningKind } from '@proto/modl/v1/screening_pb.ts';
 import {
   AutomodEpisodeDecision,
   AutomodEpisodeSource,
@@ -53,7 +53,7 @@ export type LiveRuleActionId = 'off' | 'flag' | 'warn' | 'block';
 export type LiveMatchModeId = 'wholeWord' | 'anywhere' | 'prefix' | 'suffix';
 export type LiveOutcomeModeId = 'flag' | 'act';
 export type LiveAlertKindId = 'selfHarm' | 'threats';
-export type LiveRaidActionId = 'alert' | 'slowMode';
+export type LiveScreeningKindId = 'none' | 'moderationApi' | 'guardModel';
 export type LiveRuleHitKindId = 'term' | 'regex' | 'heuristic';
 export type LiveLadderStateId = 'normal' | 'severeOnly' | 'reportsOnly' | 'paused';
 export type AutomodDecisionId = 'pending' | 'agreed' | 'disagreed' | 'unreviewed';
@@ -147,14 +147,11 @@ const ALERT_KIND_PROTO: Record<LiveAlertKindId, LiveAlertKind> = {
   selfHarm: LiveAlertKind.SELF_HARM,
   threats: LiveAlertKind.THREATS,
 };
-const RAID_ACTIONS: Record<LiveRaidAction, LiveRaidActionId> = {
-  [LiveRaidAction.UNSPECIFIED]: 'alert',
-  [LiveRaidAction.ALERT]: 'alert',
-  [LiveRaidAction.SLOW_MODE]: 'slowMode',
-};
-const RAID_ACTION_PROTO: Record<LiveRaidActionId, LiveRaidAction> = {
-  alert: LiveRaidAction.ALERT,
-  slowMode: LiveRaidAction.SLOW_MODE,
+const SCREENING_KINDS: Record<ScreeningKind, LiveScreeningKindId> = {
+  [ScreeningKind.UNSPECIFIED]: 'none',
+  [ScreeningKind.NONE]: 'none',
+  [ScreeningKind.MODERATION_API]: 'moderationApi',
+  [ScreeningKind.GUARD_MODEL]: 'guardModel',
 };
 const HIT_KINDS: Record<LiveRuleHitKind, LiveRuleHitKindId | null> = {
   [LiveRuleHitKind.UNSPECIFIED]: null,
@@ -252,9 +249,6 @@ export interface LiveRaidValue {
   repeatMinCharacters: number;
   repeatPlayers: number;
   repeatWindowSeconds: number;
-  action: LiveRaidActionId;
-  slowModeSeconds: number | null;
-  newAccountChatHold: boolean;
 }
 
 export interface LiveVoiceValue {
@@ -286,6 +280,8 @@ export interface VersionedLiveModeration {
   version: number;
   choiceMade: boolean;
   rulesRevision: string;
+  screeningKind: LiveScreeningKindId;
+  escalationReady: boolean;
 }
 
 export interface LiveRuleHitValue {
@@ -338,6 +334,7 @@ export interface AutomodEvidenceValue {
   text: string;
   sentAt: string | null;
   serverName: string;
+  bySubject: boolean;
   voice: boolean;
 }
 
@@ -450,9 +447,6 @@ function versionedOf(envelope: LiveModerationSettingsEnvelope): VersionedLiveMod
           repeatMinCharacters: raid?.repeatMinCharacters ?? 12,
           repeatPlayers: raid?.repeatPlayers ?? 3,
           repeatWindowSeconds: raid?.repeatWindowSeconds ?? 30,
-          action: RAID_ACTIONS[raid?.action ?? LiveRaidAction.ALERT],
-          slowModeSeconds: raid?.slowModeSeconds ?? null,
-          newAccountChatHold: raid?.newAccountChatHold ?? false,
         },
       },
       dataFlow: {
@@ -473,6 +467,8 @@ function versionedOf(envelope: LiveModerationSettingsEnvelope): VersionedLiveMod
     version: envelope.meta === undefined ? 0 : toNum(envelope.meta.version),
     choiceMade: envelope.choiceMadeAt !== undefined,
     rulesRevision: envelope.rulesRevision,
+    screeningKind: SCREENING_KINDS[envelope.screeningKind],
+    escalationReady: envelope.escalationReady,
   };
 }
 
@@ -541,9 +537,6 @@ function policyRequest(expectedVersion: number, policy: LivePolicyValue) {
       repeatMinCharacters: raid.repeatMinCharacters,
       repeatPlayers: raid.repeatPlayers,
       repeatWindowSeconds: raid.repeatWindowSeconds,
-      action: RAID_ACTION_PROTO[raid.action],
-      newAccountChatHold: raid.newAccountChatHold,
-      ...(raid.action === 'slowMode' && raid.slowModeSeconds !== null ? { slowModeSeconds: raid.slowModeSeconds } : {}),
     },
   });
 }
@@ -577,10 +570,13 @@ async function putSettings(path: string, request: ReturnType<typeof policyReques
 }
 
 export function useSaveLiveModeration() {
-  return useVersionedSettingsSave(liveModerationQuery().queryKey, async ({ value }: { expectedVersion: number; value: LiveModerationWrite }) => {
+  const queryClient = useQueryClient();
+  const queryKey = liveModerationQuery().queryKey;
+  return useVersionedSettingsSave(queryKey, async ({ value }: { expectedVersion: number; value: LiveModerationWrite }) => {
     let saved = value.base;
     if (!sameValue(value.value.policy, value.base.value.policy)) {
       saved = await putSettings(LIVE_MODERATION_PATH, policyRequest(saved.version, value.value.policy));
+      queryClient.setQueryData(queryKey, saved);
     }
     if (!sameValue(value.value.dataFlow, value.base.value.dataFlow)) {
       saved = await putSettings(`${LIVE_MODERATION_PATH}/data-flow`, dataFlowRequest(saved.version, value.value.dataFlow));
@@ -730,8 +726,14 @@ export function useStopWatchingPlayer() {
   });
 }
 
-export function isWatchLimitReached(error: unknown): boolean {
-  return apiErrorCode(error) === 'LIVE_WATCH_LIMIT';
+const WATCH_FAILURES: Readonly<Record<string, 'limit' | 'full'>> = {
+  LIVE_WATCH_LIMIT: 'limit',
+  LIVE_WATCH_FULL: 'full',
+};
+
+export function watchFailure(error: unknown): 'limit' | 'full' | null {
+  const code = apiErrorCode(error);
+  return code === null ? null : WATCH_FAILURES[code] ?? null;
 }
 
 function evidenceOf(episode: AutomodEpisode): AutomodEvidenceValue[] {
@@ -744,6 +746,7 @@ function evidenceOf(episode: AutomodEpisode): AutomodEvidenceValue[] {
           text: source.value.text,
           sentAt: tsToIso(source.value.sentAt),
           serverName: source.value.serverName,
+          bySubject: source.value.bySubject,
           voice: false,
         }];
       case 'voice':
@@ -752,6 +755,7 @@ function evidenceOf(episode: AutomodEpisode): AutomodEvidenceValue[] {
           text: '',
           sentAt: null,
           serverName: '',
+          bySubject: true,
           voice: true,
         }];
       case undefined:

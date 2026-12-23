@@ -45,14 +45,22 @@ interface LiveDataFlowProps {
   onChange: (dataFlow: LiveDataFlowValue) => void;
 }
 
-export function LiveModeSection({ dataFlow, disabled, onChange }: LiveDataFlowProps) {
+interface LiveModeSectionProps extends LiveDataFlowProps {
+  chatLoggingAvailable: boolean;
+}
+
+export function LiveModeSection({ dataFlow, disabled, chatLoggingAvailable, onChange }: LiveModeSectionProps) {
   const { t } = useTranslation();
   return (
     <SettingsSection title={t('settings.live.mode.title')}>
       <LiveSelect
         label={t('settings.live.mode.chat')}
         value={dataFlow.chatMode}
-        choices={LIVE_CHAT_MODES.map((mode) => ({ value: mode, label: t(CHAT_MODE_LABELS[mode]) }))}
+        choices={LIVE_CHAT_MODES.map((mode) => ({
+          value: mode,
+          label: t(CHAT_MODE_LABELS[mode]),
+          unavailable: mode !== 'off' && !chatLoggingAvailable,
+        }))}
         disabled={disabled}
         onChange={(chatMode) => { onChange({ ...dataFlow, chatMode }); }}
       />

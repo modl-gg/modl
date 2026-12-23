@@ -1547,7 +1547,6 @@
       },
       "health": {
         "title": "状態",
-        "chatLoggingOff": "すべてのサーバーでチャットログが無効です。",
         "severeOnly": "エスカレーションは重大な兆候に限定されています。",
         "reportsOnly": "エスカレーションは一時停止中です。チケットは引き続き作成されます。",
         "paused": "予算がリセットされるまでライブモデレーションは一時停止中です。",
@@ -1598,7 +1597,22 @@
       },
       "screen": {
         "title": "判定",
-        "window": "期間"
+        "window": "期間",
+        "categories": {
+          "harassment": "嫌がらせ",
+          "harassmentThreatening": "脅迫的な嫌がらせ",
+          "hate": "ヘイト",
+          "hateThreatening": "脅迫的なヘイト",
+          "illicit": "違法行為",
+          "illicitViolent": "暴力的な違法行為",
+          "selfHarm": "自傷",
+          "selfHarmIntent": "自傷の意図",
+          "selfHarmInstructions": "自傷の方法",
+          "sexual": "性的",
+          "sexualMinors": "未成年者に関わる性的内容",
+          "violence": "暴力",
+          "violenceGraphic": "残虐な暴力"
+        }
       },
       "escalation": {
         "title": "エスカレーション",
@@ -1613,7 +1627,6 @@
       },
       "outcomes": {
         "title": "結果",
-        "off": "オフ",
         "flag": "フラグ",
         "act": "対処",
         "muteMinutes": "ミュートの長さ",
@@ -1899,6 +1912,7 @@
       "unreviewed": "未確認",
       "decidedBy": "{{name}}が{{decision}}",
       "apply": "適用",
+      "confirm": "確認",
       "dismiss": "却下",
       "decideFailed": "判断を保存できませんでした。",
       "dropped_one": "後続の{{count}}件は追加されませんでした。",
@@ -2731,6 +2745,7 @@
       "confirm": "監視",
       "failed": "このプレイヤーを監視できませんでした。",
       "limit": "監視できるプレイヤー数の1日の上限に達しました。",
+      "full": "監視リストがいっぱいです。",
       "until": "{{time}}まで監視"
     }
   },

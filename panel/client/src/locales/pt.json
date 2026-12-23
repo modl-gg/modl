@@ -1548,7 +1548,6 @@
       },
       "health": {
         "title": "Estado",
-        "chatLoggingOff": "O registro de chat está desligado em todos os servidores.",
         "severeOnly": "A escalada está limitada a sinais graves.",
         "reportsOnly": "A escalada está pausada; tickets ainda são abertos.",
         "paused": "A moderação ao vivo está pausada até o orçamento ser renovado.",
@@ -1599,7 +1598,22 @@
       },
       "screen": {
         "title": "Análise",
-        "window": "Janela"
+        "window": "Janela",
+        "categories": {
+          "harassment": "Assédio",
+          "harassmentThreatening": "Assédio ameaçador",
+          "hate": "Ódio",
+          "hateThreatening": "Ódio ameaçador",
+          "illicit": "Ilícito",
+          "illicitViolent": "Ilícito violento",
+          "selfHarm": "Automutilação",
+          "selfHarmIntent": "Intenção de automutilação",
+          "selfHarmInstructions": "Instruções de automutilação",
+          "sexual": "Sexual",
+          "sexualMinors": "Conteúdo sexual envolvendo menores",
+          "violence": "Violência",
+          "violenceGraphic": "Violência explícita"
+        }
       },
       "escalation": {
         "title": "Escalada",
@@ -1614,7 +1628,6 @@
       },
       "outcomes": {
         "title": "Resultados",
-        "off": "Desligado",
         "flag": "Sinalizar",
         "act": "Agir",
         "muteMinutes": "Duração do silenciamento",
@@ -1900,6 +1913,7 @@
       "unreviewed": "Não revisado",
       "decidedBy": "{{decision}} por {{name}}",
       "apply": "Aplicar",
+      "confirm": "Confirmar",
       "dismiss": "Descartar",
       "decideFailed": "Não foi possível salvar a decisão.",
       "dropped_one": "{{count}} episódio posterior não foi adicionado.",
@@ -2739,6 +2753,7 @@
       "confirm": "Observar",
       "failed": "Não foi possível observar este jogador.",
       "limit": "Você atingiu o limite diário de jogadores observados.",
+      "full": "A lista de observação está cheia.",
       "until": "Observado até {{time}}"
     }
   },

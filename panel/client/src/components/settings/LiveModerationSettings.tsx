@@ -5,6 +5,7 @@ import { useAiModerationSettings } from '@/hooks/data/settings';
 import {
   EMPTY_LIVE_MODERATION,
   liveSaveFailure,
+  useLiveModerationHealth,
   useLiveModerationSettings,
   useLiveModerationStats,
   useSaveLiveModeration,
@@ -43,6 +44,7 @@ const LiveModerationSettings = () => {
   const { isSuperAdmin, hasPermission } = usePermissions();
   const settings = useLiveModerationSettings();
   const stats = useLiveModerationStats();
+  const health = useLiveModerationHealth();
   const targets = useOutcomeTargets();
   const save = useSaveLiveModeration();
   const draft = useSettingsDraft<VersionedLiveModeration, LiveModerationValue>({
@@ -80,16 +82,18 @@ const LiveModerationSettings = () => {
 
   return (
     <SettingsSections>
-      <LiveModeSection dataFlow={value.dataFlow} disabled={dataFlowDisabled} onChange={changeDataFlow} />
+      <LiveModeSection dataFlow={value.dataFlow} disabled={dataFlowDisabled} chatLoggingAvailable={health.data?.chatLoggingAvailable ?? true}
+        onChange={changeDataFlow} />
       <LiveHealthLines chatMode={value.dataFlow.chatMode} />
       {chatActive && (
         <>
           <LiveRulesEditor rules={value.policy.rules} targets={targets} disabled={disabled} onChange={(rules) => { changePolicy({ rules }); }} />
           <LiveScreenSection screen={value.policy.screen} connectionEditable={isSuperAdmin} disabled={disabled}
             onChange={(screen) => { changePolicy({ screen }); }} />
-          <LiveEscalationSection escalation={value.policy.escalation} disabled={disabled}
+          <LiveEscalationSection escalation={value.policy.escalation} modelReady={settings.data.escalationReady} disabled={disabled}
             onChange={(escalation) => { changePolicy({ escalation }); }} />
-          <LiveOutcomeTable outcomes={value.policy.outcomes} targets={targets} stats={stats.data ?? []} disabled={disabled}
+          <LiveOutcomeTable outcomes={value.policy.outcomes} targets={targets} stats={stats.data ?? []}
+            classifiesSeparately={settings.data.screeningKind === 'moderationApi'} disabled={disabled}
             onChange={(outcomes) => { changePolicy({ outcomes }); }} />
           <LiveRaidSection raid={value.policy.raid} disabled={disabled} onChange={(raid) => { changePolicy({ raid }); }} />
         </>

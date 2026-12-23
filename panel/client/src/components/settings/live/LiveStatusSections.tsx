@@ -29,7 +29,6 @@ export function LiveHealthLines({ chatMode }: { chatMode: LiveChatModeId }) {
   return (
     <SettingsSection title={t('settings.live.health.title')}>
       <ul className="space-y-1.5 text-sm">
-        {!health.data.chatLoggingAvailable && <li className="text-warning">{t('settings.live.health.chatLoggingOff')}</li>}
         {ladder !== null && <li className="text-warning">{t(ladder)}</li>}
         <li>{t('settings.live.health.screened', { share: percent.format(health.data.screenedShare) })}</li>
         {health.data.droppedLinesLastHour > 0 && (
