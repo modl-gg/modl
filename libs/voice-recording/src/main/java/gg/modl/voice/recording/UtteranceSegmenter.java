@@ -4,8 +4,8 @@ import gg.modl.proto.modl.v1.VoiceTrackRole;
 import gg.modl.voice.format.TimeSpan;
 import gg.modl.voice.format.VoiceClipScan;
 import gg.modl.voice.format.VoiceLimits;
-import org.jspecify.annotations.Nullable;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -52,8 +52,7 @@ public final class UtteranceSegmenter {
                 continue;
             }
             sentUntil.put(uuid, end);
-            VoiceSegment segment = segment(speaker, ring, start, end);
-            if (segment != null) segments.add(segment);
+            addSegments(segments, speaker, ring, start, end);
         }
         return segments;
     }
@@ -62,28 +61,49 @@ public final class UtteranceSegmenter {
         return rejected;
     }
 
-    private @Nullable VoiceSegment segment(Speaker speaker, SpeakerRing ring, long startMs, long endMs) {
+    private void addSegments(List<VoiceSegment> into, Speaker speaker, SpeakerRing ring, long startMs, long endMs) {
         RingSnapshot snapshot = ring.snapshot(startMs, endMs);
-        if (snapshot == null) return null;
+        if (snapshot == null) return;
         try {
             SpeechSpans spans = new SpeechSpans();
             snapshot.visit(spans);
             List<TimeSpan> speech = Intervals.intersect(spans.spans(), ReporterView.window(startMs, endMs));
             SelectedTrack selected = new SelectedTrack(new CapturedSpeaker(speaker.uuid(), speaker.name(), snapshot,
                     Collections.<AudienceSample>emptyList(), Collections.<TimeSpan>emptyList()), VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, speech);
+            ByteArrayOutputStream[] outputs = new ByteArrayOutputStream[2];
             List<ComposedTrack> tracks = TrackBuilder.build(selected, startMs, endMs, (int) (endMs - startMs), VoiceLimits.MAX_PLASMO_PACKET_BYTES, 1,
-                    recorder.currentDecryptor(), recorder.logger());
-            ComposedTrack track = tracks.get(0);
-            byte[] ogg = track.bytes();
-            VoiceClipScan.scanSegment(ogg, 0, ogg.length, VoiceLimits.MAX_PLASMO_PACKET_BYTES);
-            List<TimeSpan> relative = new ArrayList<>(speech.size());
-            for (TimeSpan span : speech) relative.add(new TimeSpan(span.startMs() - startMs, span.endMs() - startMs));
-            return new VoiceSegment(speaker.uuid(), startMs, (int) (endMs - startMs), track.channels(), ogg, Collections.unmodifiableList(relative));
+                    recorder.currentDecryptor(), recorder.logger(), channels -> {
+                        ByteArrayOutputStream out = new ByteArrayOutputStream();
+                        outputs[channels - 1] = out;
+                        return out;
+                    });
+            List<VoiceSegment> segments = new ArrayList<>(tracks.size());
+            for (ComposedTrack track : tracks) {
+                ByteArrayOutputStream out = outputs[track.channels() - 1];
+                if (out == null) continue;
+                byte[] ogg = out.toByteArray();
+                VoiceClipScan.scanSegment(ogg, 0, ogg.length, VoiceLimits.MAX_PLASMO_PACKET_BYTES);
+                segments.add(new VoiceSegment(speaker.uuid(), startMs, (int) (endMs - startMs), track.channels(), ogg,
+                        relative(channelSpeech(snapshot, track.channels(), speech, tracks.size()), startMs)));
+            }
+            into.addAll(segments);
         } catch (IOException e) {
             rejected++;
-            return null;
         } finally {
             snapshot.release();
         }
+    }
+
+    private static List<TimeSpan> channelSpeech(RingSnapshot snapshot, int channels, List<TimeSpan> speech, int trackCount) {
+        if (trackCount == 1) return speech;
+        SpeechSpans spans = new SpeechSpans();
+        snapshot.visit(new ChannelRecords(channels, spans));
+        return Intervals.intersect(spans.spans(), speech);
+    }
+
+    private static List<TimeSpan> relative(List<TimeSpan> speech, long startMs) {
+        List<TimeSpan> relative = new ArrayList<>(speech.size());
+        for (TimeSpan span : speech) relative.add(new TimeSpan(span.startMs() - startMs, span.endMs() - startMs));
+        return relative;
     }
 }

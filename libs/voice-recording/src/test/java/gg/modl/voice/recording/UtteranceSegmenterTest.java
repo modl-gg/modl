@@ -7,6 +7,7 @@ import gg.modl.voice.format.VoiceLimits;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayOutputStream;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
@@ -41,11 +42,11 @@ class UtteranceSegmenterTest {
 
         assertEquals(1, segments.size());
         VoiceSegment segment = segments.get(0);
-        assertEquals(WATCHED, segment.getSpeaker());
-        assertEquals(t, segment.getStartedAtMs());
-        assertEquals(11_000, segment.getDurationMs());
-        assertEquals(List.of(new TimeSpan(0, 4_000), new TimeSpan(6_000, 11_000)), segment.getSpans());
-        OpusTrackInfo info = VoiceClipScan.scanSegment(segment.getOggOpus(), 0, segment.getOggOpus().length, VoiceLimits.MAX_PLASMO_PACKET_BYTES);
+        assertEquals(WATCHED, segment.speaker());
+        assertEquals(t, segment.startedAtMs());
+        assertEquals(11_000, segment.durationMs());
+        assertEquals(List.of(new TimeSpan(0, 4_000), new TimeSpan(6_000, 11_000)), segment.spans());
+        OpusTrackInfo info = scan(segment);
         assertEquals(11_000, info.durationMs());
         assertTrue(info.packets() >= 450);
         assertTrue(segmenter.poll(t + 20_000).isEmpty());
@@ -64,11 +65,48 @@ class UtteranceSegmenterTest {
         List<VoiceSegment> first = segmenter.poll(t + 45_000);
 
         assertEquals(1, first.size());
-        assertEquals(30_000, first.get(0).getDurationMs());
-        assertTrue(first.get(0).getOggOpus().length <= VoiceLimits.MAX_SEGMENT_BYTES);
+        assertEquals(30_000, first.get(0).durationMs());
+        assertTrue(first.get(0).oggOpusBytes() <= VoiceLimits.MAX_SEGMENT_BYTES);
         List<VoiceSegment> second = segmenter.poll(t + 47_000);
         assertEquals(1, second.size());
-        assertEquals(t + 30_000, second.get(0).getStartedAtMs());
+        assertEquals(t + 30_000, second.get(0).startedAtMs());
         recorder.close();
+    }
+
+    @Test
+    void aSpeakerWhoSwitchesBetweenMonoAndStereoGetsOneSegmentPerChannelCount() throws Exception {
+        VoiceRecorder recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, new AtomicLong());
+        recorder.noticed(WATCHED, "Watched");
+        recorder.watched(Collections.singleton(WATCHED));
+        UtteranceSegmenter segmenter = recorder.segmenter();
+        long t = TestVoice.START_MS;
+        TestVoice.speak(recorder, WATCHED, t, t + 6_000, VoicePacketFlags.NONE);
+        for (long at = t + 6_000; at < t + 11_000; at += 20) {
+            byte[] packet = TestVoice.packet((int) at, 60);
+            packet[0] = (byte) 0xFC;
+            recorder.onPacket(WATCHED, packet, 0, packet.length, VoicePacketFlags.STEREO, at);
+        }
+
+        List<VoiceSegment> segments = segmenter.poll(t + 13_000);
+
+        assertEquals(2, segments.size());
+        VoiceSegment mono = segments.get(0);
+        VoiceSegment stereo = segments.get(1);
+        assertEquals(1, mono.channels());
+        assertEquals(2, stereo.channels());
+        assertEquals(List.of(new TimeSpan(0, 6_000)), mono.spans());
+        assertEquals(List.of(new TimeSpan(6_000, 11_000)), stereo.spans());
+        assertEquals(2, scan(stereo).channels());
+        assertTrue(scan(stereo).packets() >= 250);
+        recorder.close();
+    }
+
+    private static OpusTrackInfo scan(VoiceSegment segment) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        segment.writeOggOpus(out);
+        byte[] ogg = out.toByteArray();
+        assertEquals(segment.oggOpusBytes(), ogg.length);
+        assertTrue(segment.oggOpus().isReadOnly());
+        return VoiceClipScan.scanSegment(ogg, 0, ogg.length, VoiceLimits.MAX_PLASMO_PACKET_BYTES);
     }
 }

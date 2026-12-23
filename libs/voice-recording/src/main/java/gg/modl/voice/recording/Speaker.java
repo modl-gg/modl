@@ -1,5 +1,6 @@
 package gg.modl.voice.recording;
 
+import gg.modl.evidence.budget.EvidenceShare;
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
@@ -8,7 +9,7 @@ final class Speaker {
     static final long NOT_DEPARTED = -1L;
 
     private final UUID uuid;
-    private final AudienceLog audience = new AudienceLog();
+    private final AudienceLog audience;
     private final MutedAttempts muted = new MutedAttempts();
     private volatile String name;
     private volatile BufferRank rank = BufferRank.EVERYONE;
@@ -16,9 +17,10 @@ final class Speaker {
     private volatile long lastPacketMs;
     private volatile @Nullable SpeakerRing ring;
 
-    Speaker(UUID uuid, String name) {
+    Speaker(UUID uuid, String name, EvidenceShare share) {
         this.uuid = uuid;
         this.name = name;
+        this.audience = new AudienceLog(share);
     }
 
     UUID uuid() {

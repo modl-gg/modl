@@ -10,6 +10,7 @@ final class SlabPool {
     private final ArrayDeque<Slab> idle;
     private final int maxIdle;
     private long allocated;
+    private long pinnedSlabs;
 
     SlabPool(EvidenceShare share, int maxIdle) {
         this.share = share;
@@ -35,12 +36,14 @@ final class SlabPool {
     }
 
     synchronized void pin(Slab slab) {
-        slab.pins++;
+        if (slab.pins++ == 0) pinnedSlabs++;
     }
 
     synchronized void unpin(Slab slab) {
         slab.pins--;
-        if (slab.pins == 0 && slab.released) recycle(slab);
+        if (slab.pins > 0) return;
+        pinnedSlabs--;
+        if (slab.released) recycle(slab);
     }
 
     synchronized boolean pinned(Slab slab) {
@@ -49,6 +52,10 @@ final class SlabPool {
 
     synchronized void trim() {
         while (idle.pollFirst() != null) free();
+    }
+
+    synchronized long pinnedBytes() {
+        return pinnedSlabs * Slab.BYTES;
     }
 
     synchronized int idleSlabs() {

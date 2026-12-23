@@ -29,6 +29,18 @@ class EvidenceShareTest {
     }
 
     @Test
+    void aReservationWithinTheLimitCountsTheLiveBytesToo() {
+        EvidenceShare share = share(1000);
+        share.reserve(600);
+
+        assertFalse(share.reserveWithinLimit(401));
+        assertTrue(share.reserveWithinLimit(400));
+        assertFalse(share.exceeded());
+        assertFalse(share.reserveWithinLimit(1));
+        assertEquals(1000, share.usedBytes());
+    }
+
+    @Test
     void aSnapshotLargerThanTheWholeShareIsRefused() {
         EvidenceShare share = share(1000);
 

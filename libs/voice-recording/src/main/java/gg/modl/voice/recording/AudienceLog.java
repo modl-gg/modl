@@ -1,5 +1,8 @@
 package gg.modl.voice.recording;
 
+import gg.modl.evidence.budget.EvidenceShare;
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -9,22 +12,42 @@ final class AudienceLog {
     static final int MAX_SAMPLES = 1_024;
     static final int MAX_LISTENERS = 64;
 
+    private final EvidenceShare share;
     private final ArrayDeque<AudienceSample> samples = new ArrayDeque<>();
+    private long chargedBytes;
+
+    AudienceLog(EvidenceShare share) {
+        this.share = share;
+    }
 
     synchronized void add(long nowMs, UUID[] listeners, int count, long groupHash) {
-        int kept = Math.max(0, Math.min(Math.min(count, listeners.length), MAX_LISTENERS));
-        if (samples.size() == MAX_SAMPLES) samples.pollFirst();
-        samples.addLast(new AudienceSample(nowMs, listeners, kept, groupHash));
+        if (samples.size() == MAX_SAMPLES) drop(samples.pollFirst());
+        keep(new AudienceSample(nowMs, listeners, bounded(listeners, count), groupHash));
+    }
+
+    synchronized void latestOnly(long nowMs, UUID[] listeners, int count, long groupHash) {
+        clear();
+        keep(new AudienceSample(nowMs, listeners, bounded(listeners, count), groupHash));
     }
 
     synchronized void evict(long cutoffMs) {
         while (samples.size() > 1) {
             AudienceSample first = samples.peekFirst();
             if (first == null || first.atMs() >= cutoffMs) return;
-            samples.pollFirst();
+            drop(samples.pollFirst());
         }
         AudienceSample only = samples.peekFirst();
-        if (only != null && only.atMs() < cutoffMs - AudienceIntervals.SAMPLE_VALIDITY_MS) samples.pollFirst();
+        if (only != null && only.atMs() < cutoffMs - AudienceIntervals.SAMPLE_VALIDITY_MS) drop(samples.pollFirst());
+    }
+
+    synchronized void clear() {
+        samples.clear();
+        share.release(chargedBytes);
+        chargedBytes = 0;
+    }
+
+    synchronized long chargedBytes() {
+        return chargedBytes;
     }
 
     synchronized List<AudienceSample> between(long fromMs, long toMs) {
@@ -46,5 +69,21 @@ final class AudienceLog {
             if (sample.atMs() + AudienceIntervals.SAMPLE_VALIDITY_MS > fromMs && sample.atMs() < toMs && sample.heardBy(listener)) return true;
         }
         return false;
+    }
+
+    private void keep(AudienceSample sample) {
+        samples.addLast(sample);
+        chargedBytes += sample.bytes();
+        share.reserve(sample.bytes());
+    }
+
+    private void drop(@Nullable AudienceSample sample) {
+        if (sample == null) return;
+        chargedBytes -= sample.bytes();
+        share.release(sample.bytes());
+    }
+
+    private static int bounded(UUID[] listeners, int count) {
+        return Math.max(0, Math.min(Math.min(count, listeners.length), MAX_LISTENERS));
     }
 }

@@ -106,6 +106,14 @@ final class SpeakerRing {
         return (long) count * Slab.BYTES;
     }
 
+    synchronized long freeableBytes() {
+        long freeable = 0;
+        for (int i = 0; i < count; i++) {
+            if (!pool.pinned(slab((head + i) % slabs.length))) freeable += Slab.BYTES;
+        }
+        return freeable;
+    }
+
     synchronized long droppedPackets() {
         return droppedPackets;
     }

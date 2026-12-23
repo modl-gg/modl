@@ -6,7 +6,6 @@ import gg.modl.voice.format.VoiceClipScan;
 import gg.modl.voice.format.VoiceClipFormat;
 import gg.modl.voice.format.VoiceFormatException;
 import gg.modl.voice.format.VoiceLimits;
-import gg.modl.proto.modl.v1.VoiceClipManifest;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -42,7 +41,7 @@ public final class VoiceRecorder implements AutoCloseable {
     public static final long NO_GROUP = 0L;
     public static final int MAX_PENDING_CAPTURES = 2;
     static final String PARTIAL_EXTENSION = ".partial";
-    static final long COMPOSE_WORKING_BYTES = 256L * 1024;
+    static final long COMPOSE_WORKING_BYTES = 1024L * 1024;
     private static final int MAX_IDLE_SLABS = 16;
     private static final long MAINTENANCE_PERIOD_MS = 1_000L;
     private static final long SHUTDOWN_DEADLINE_MS = 5_000L;
@@ -121,7 +120,7 @@ public final class VoiceRecorder implements AutoCloseable {
             existing.rejoin();
             return;
         }
-        speakers.putIfAbsent(speaker, new Speaker(speaker, name));
+        speakers.putIfAbsent(speaker, new Speaker(speaker, name, share));
     }
 
     public void departed(UUID speaker, long nowMs) {
@@ -145,8 +144,10 @@ public final class VoiceRecorder implements AutoCloseable {
     }
 
     public void forget(UUID speaker) {
-        Speaker removed = speakers.remove(speaker);
-        if (removed != null) shed(removed);
+        synchronized (admission) {
+            Speaker removed = speakers.remove(speaker);
+            if (removed != null) shed(removed);
+        }
     }
 
     public void onPacket(UUID speakerId, byte[] data, int offset, int length, int flags, long nowMs) {
@@ -176,7 +177,8 @@ public final class VoiceRecorder implements AutoCloseable {
         if (closed || exempt.contains(speakerId)) return;
         Speaker speaker = speakers.get(speakerId);
         if (speaker == null || speaker.departed() || !wanted(speaker)) return;
-        speaker.audience().add(nowMs, listeners, count, groupHash);
+        if (speaker.ring() == null) speaker.audience().latestOnly(nowMs, listeners, count, groupHash);
+        else speaker.audience().add(nowMs, listeners, count, groupHash);
     }
 
     public boolean offersCapture(UUID reporter, UUID target, long nowMs) {
@@ -203,18 +205,14 @@ public final class VoiceRecorder implements AutoCloseable {
         long fromMs = spec.fromMs();
         long toMs = spec.getUntilMs();
         CaptureMaterial material = CaptureMaterial.collect(target, candidates(spec, target, fromMs, toMs), fromMs, toMs);
-        long working = COMPOSE_WORKING_BYTES + 2 * material.recordBytes();
-        if (!share.reserveSnapshot(working)) {
-            material.release();
-            return refused(VoiceCapture.Refusal.MEMORY_BUDGET);
-        }
         CompletableFuture<VoiceCapture> result = new CompletableFuture<>();
         long id = nextCapture.incrementAndGet();
         pending.put(id, result);
         try {
-            writer.execute(() -> write(spec, material, working, id, result));
+            writer.execute(() -> write(spec, material, id, result));
         } catch (RejectedExecutionException e) {
-            finish(id, result, VoiceCapture.refused(closed ? VoiceCapture.Refusal.STOPPED : VoiceCapture.Refusal.WRITER_BUSY), material, working);
+            material.release();
+            finish(id, result, VoiceCapture.refused(closed ? VoiceCapture.Refusal.STOPPED : VoiceCapture.Refusal.WRITER_BUSY));
         }
         return result;
     }
@@ -229,8 +227,9 @@ public final class VoiceRecorder implements AutoCloseable {
         List<Speaker> all = new ArrayList<>(speakers.values());
         for (Speaker speaker : all) {
             if (speaker.departed() && nowMs - speaker.departedAtMs() > windowMs) {
-                speakers.remove(speaker.uuid(), speaker);
-                shed(speaker);
+                synchronized (admission) {
+                    if (speakers.remove(speaker.uuid(), speaker)) shed(speaker);
+                }
                 continue;
             }
             speaker.audience().evict(cutoff);
@@ -244,10 +243,13 @@ public final class VoiceRecorder implements AutoCloseable {
             ring.evict(cutoff);
         }
         if (share.exceeded()) pool.trim();
-        while (share.exceeded()) {
-            Speaker victim = lowest(null);
-            if (victim == null) break;
-            shed(victim);
+        synchronized (admission) {
+            while (share.exceeded() && pool.pinnedBytes() + share.reservedBytes() < share.limitBytes()) {
+                Speaker victim = lowest(null, Collections.<UUID>emptySet(), true);
+                if (victim == null) break;
+                shed(victim);
+                pool.trim();
+            }
         }
     }
 
@@ -291,8 +293,10 @@ public final class VoiceRecorder implements AutoCloseable {
         for (Map.Entry<Long, CompletableFuture<VoiceCapture>> entry : new ArrayList<>(pending.entrySet())) {
             if (entry.getValue().complete(VoiceCapture.refused(VoiceCapture.Refusal.STOPPED))) pending.remove(entry.getKey());
         }
-        for (Speaker speaker : new ArrayList<>(speakers.values())) shed(speaker);
-        speakers.clear();
+        synchronized (admission) {
+            for (Speaker speaker : new ArrayList<>(speakers.values())) shed(speaker);
+            speakers.clear();
+        }
         pool.trim();
     }
 
@@ -338,49 +342,67 @@ public final class VoiceRecorder implements AutoCloseable {
         return candidates;
     }
 
-    private void write(CaptureSpec spec, CaptureMaterial material, long working, long id, CompletableFuture<VoiceCapture> result) {
-        if (closed) {
-            finish(id, result, VoiceCapture.refused(VoiceCapture.Refusal.STOPPED), material, working);
-            return;
+    private void write(CaptureSpec spec, CaptureMaterial material, long id, CompletableFuture<VoiceCapture> result) {
+        VoiceCapture capture;
+        try {
+            capture = compose(spec, material);
+        } finally {
+            material.release();
         }
+        finish(id, result, capture);
+    }
+
+    private VoiceCapture compose(CaptureSpec spec, CaptureMaterial material) {
+        if (closed) return VoiceCapture.refused(VoiceCapture.Refusal.STOPPED);
         ViewSelection selection = material.select(spec);
         VoiceCapture.Refusal refusal = selection.refusal();
-        if (refusal != null) {
-            finish(id, result, VoiceCapture.refused(refusal), material, working);
-            return;
-        }
+        if (refusal != null) return VoiceCapture.refused(refusal);
         String clipId = UUID.randomUUID().toString();
         Path file = output.directory().resolve(clipId + VoiceClipFormat.FILE_EXTENSION);
         Path partial = output.directory().resolve(clipId + VoiceClipFormat.FILE_EXTENSION + PARTIAL_EXTENSION);
         try {
-            ComposedClip composed = composer.compose(spec, selection, decryptor);
-            VoiceClipManifest manifest = composed.manifest();
-            if (manifest == null) {
-                finish(id, result, VoiceCapture.refused(VoiceCapture.Refusal.TOO_LARGE), material, working);
-                return;
+            ClipPlan plan = composer.plan(spec, selection, decryptor);
+            if (plan == null) return VoiceCapture.refused(VoiceCapture.Refusal.TOO_LARGE);
+            long working = plan.archiveBytes() + COMPOSE_WORKING_BYTES;
+            if (!reserveForCompose(working, material.speakers())) return VoiceCapture.refused(VoiceCapture.Refusal.MEMORY_BUDGET);
+            try {
+                byte[] archive = plan.write();
+                VoiceClipScan.scan(archive);
+                try (OutputStream out = output.create(partial)) {
+                    out.write(archive);
+                }
+                Files.move(partial, file, StandardCopyOption.ATOMIC_MOVE);
+                return VoiceCapture.written(new CapturedVoiceClip(clipId, file, archive.length, sha256(archive), plan.manifest()));
+            } finally {
+                share.releaseSnapshot(working);
             }
-            byte[] archive = composed.archive();
-            VoiceClipScan.scan(archive);
-            try (OutputStream out = output.create(partial)) {
-                out.write(archive);
-            }
-            Files.move(partial, file, StandardCopyOption.ATOMIC_MOVE);
-            finish(id, result, VoiceCapture.written(new CapturedVoiceClip(clipId, file, archive.length, sha256(archive), manifest)), material, working);
         } catch (VoiceFormatException e) {
             logger.warning("[voice] The voice clip of " + spec.getTarget() + " would not pass the upload check: " + e.getMessage());
             discard(partial);
-            finish(id, result, VoiceCapture.refused(VoiceCapture.Refusal.UNUPLOADABLE), material, working);
+            return VoiceCapture.refused(VoiceCapture.Refusal.UNUPLOADABLE);
         } catch (IOException | RuntimeException e) {
             logger.log(Level.WARNING, "[voice] Could not write the voice clip of " + spec.getTarget(), e);
             discard(partial);
             discard(file);
-            finish(id, result, VoiceCapture.refused(VoiceCapture.Refusal.WRITE_FAILED), material, working);
+            return VoiceCapture.refused(VoiceCapture.Refusal.WRITE_FAILED);
         }
     }
 
-    private void finish(long id, CompletableFuture<VoiceCapture> result, VoiceCapture capture, CaptureMaterial material, long working) {
-        material.release();
-        share.releaseSnapshot(working);
+    private boolean reserveForCompose(long bytes, Set<UUID> spared) {
+        synchronized (admission) {
+            while (!share.reserveWithinLimit(bytes)) {
+                if (pool.pinnedBytes() + share.reservedBytes() + bytes > share.limitBytes()) return false;
+                pool.trim();
+                if (share.reserveWithinLimit(bytes)) return true;
+                Speaker victim = lowest(null, spared, true);
+                if (victim == null) return false;
+                shed(victim);
+            }
+            return true;
+        }
+    }
+
+    private void finish(long id, CompletableFuture<VoiceCapture> result, VoiceCapture capture) {
         pending.remove(id);
         CapturedVoiceClip written = capture.getClip();
         if (!result.complete(capture) && written != null) discard(written.getFile());
@@ -390,6 +412,7 @@ public final class VoiceRecorder implements AutoCloseable {
         synchronized (admission) {
             SpeakerRing existing = speaker.ring();
             if (existing != null) return existing;
+            if (closed || speaker.departed() || speakers.get(speaker.uuid()) != speaker) return null;
             if (!share.admits(rings + 1, Slab.BYTES) && !makeRoomFor(speaker)) {
                 refusedAdmissions++;
                 return null;
@@ -402,7 +425,7 @@ public final class VoiceRecorder implements AutoCloseable {
     }
 
     private boolean makeRoomFor(Speaker speaker) {
-        Speaker victim = lowest(speaker);
+        Speaker victim = lowest(speaker, Collections.<UUID>emptySet(), false);
         if (victim == null) return false;
         shed(victim);
         return share.admits(rings + 1, Slab.BYTES);
@@ -410,18 +433,20 @@ public final class VoiceRecorder implements AutoCloseable {
 
     private boolean shedBelow(Speaker speaker) {
         synchronized (admission) {
-            Speaker victim = lowest(speaker);
+            Speaker victim = lowest(speaker, Collections.<UUID>emptySet(), true);
             if (victim == null) return false;
             shed(victim);
             return true;
         }
     }
 
-    private @Nullable Speaker lowest(@Nullable Speaker above) {
+    private @Nullable Speaker lowest(@Nullable Speaker above, Set<UUID> spared, boolean mustFree) {
         Speaker lowest = null;
         for (Speaker candidate : speakers.values()) {
-            if (candidate == above || candidate.ring() == null) continue;
+            SpeakerRing ring = candidate.ring();
+            if (candidate == above || ring == null || spared.contains(candidate.uuid())) continue;
             if (above != null && !candidate.ranksBelow(above)) continue;
+            if (mustFree && ring.freeableBytes() + candidate.audience().chargedBytes() == 0) continue;
             if (lowest == null || candidate.shedOrder(lowest) < 0) lowest = candidate;
         }
         return lowest;
@@ -429,6 +454,7 @@ public final class VoiceRecorder implements AutoCloseable {
 
     private void shed(Speaker speaker) {
         synchronized (admission) {
+            speaker.audience().clear();
             SpeakerRing ring = speaker.ring();
             if (ring == null) return;
             speaker.ring(null);

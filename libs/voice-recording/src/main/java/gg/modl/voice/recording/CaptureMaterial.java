@@ -5,7 +5,9 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 final class CaptureMaterial {
@@ -45,15 +47,11 @@ final class CaptureMaterial {
         }
     }
 
-    long recordBytes() {
-        long total = 0;
-        RingSnapshot snapshot = target.snapshot();
-        if (snapshot != null) total += snapshot.recordBytes();
-        for (CapturedSpeaker other : others) {
-            RingSnapshot ring = other.snapshot();
-            if (ring != null) total += ring.recordBytes();
-        }
-        return total;
+    Set<UUID> speakers() {
+        Set<UUID> speakers = new HashSet<>();
+        speakers.add(target.uuid());
+        for (CapturedSpeaker other : others) speakers.add(other.uuid());
+        return speakers;
     }
 
     void release() {

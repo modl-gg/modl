@@ -23,12 +23,6 @@ final class RingSnapshot {
         for (int i = 0; i < slabs.length; i++) SpeakerRing.visitSlab(slabs[i].bytes, i == 0 ? firstOffset : 0, ends[i], fromMs, toMs, visitor);
     }
 
-    long recordBytes() {
-        long[] total = {0};
-        visit((arrival, flags, data, offset, length) -> total[0] += length);
-        return total[0];
-    }
-
     synchronized void release() {
         if (released) return;
         released = true;

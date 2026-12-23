@@ -1,19 +1,18 @@
 package gg.modl.voice.recording;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.UUID;
 
 final class AudienceSample {
+    static final long OVERHEAD_BYTES = 64L;
+    static final long BYTES_PER_LISTENER = 16L;
+
     private final long atMs;
-    private final Set<UUID> listeners;
+    private final long[] listeners;
     private final long groupHash;
 
     AudienceSample(long atMs, UUID[] listeners, int count, long groupHash) {
         this.atMs = atMs;
-        this.listeners = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(listeners).subList(0, count)));
+        this.listeners = sortedDistinct(listeners, count);
         this.groupHash = groupHash;
     }
 
@@ -21,12 +20,27 @@ final class AudienceSample {
         return atMs;
     }
 
-    Set<UUID> listeners() {
-        return listeners;
+    int listenerCount() {
+        return listeners.length / 2;
+    }
+
+    long bytes() {
+        return OVERHEAD_BYTES + BYTES_PER_LISTENER * listenerCount();
     }
 
     boolean heardBy(UUID listener) {
-        return listeners.contains(listener);
+        long most = listener.getMostSignificantBits();
+        long least = listener.getLeastSignificantBits();
+        int low = 0;
+        int high = listenerCount() - 1;
+        while (low <= high) {
+            int middle = (low + high) >>> 1;
+            int order = compare(listeners[2 * middle], listeners[2 * middle + 1], most, least);
+            if (order == 0) return true;
+            if (order < 0) low = middle + 1;
+            else high = middle - 1;
+        }
+        return false;
     }
 
     long groupHash() {
@@ -35,5 +49,30 @@ final class AudienceSample {
 
     boolean grouped() {
         return groupHash != VoiceRecorder.NO_GROUP;
+    }
+
+    private static long[] sortedDistinct(UUID[] listeners, int count) {
+        long[] pairs = new long[2 * count];
+        int kept = 0;
+        for (int i = 0; i < count; i++) {
+            long most = listeners[i].getMostSignificantBits();
+            long least = listeners[i].getLeastSignificantBits();
+            int at = kept;
+            while (at > 0 && compare(pairs[2 * at - 2], pairs[2 * at - 1], most, least) > 0) at--;
+            if (at > 0 && compare(pairs[2 * at - 2], pairs[2 * at - 1], most, least) == 0) continue;
+            System.arraycopy(pairs, 2 * at, pairs, 2 * at + 2, 2 * (kept - at));
+            pairs[2 * at] = most;
+            pairs[2 * at + 1] = least;
+            kept++;
+        }
+        if (kept == count) return pairs;
+        long[] distinct = new long[2 * kept];
+        System.arraycopy(pairs, 0, distinct, 0, distinct.length);
+        return distinct;
+    }
+
+    private static int compare(long mostA, long leastA, long mostB, long leastB) {
+        int byMost = Long.compare(mostA, mostB);
+        return byMost != 0 ? byMost : Long.compare(leastA, leastB);
     }
 }

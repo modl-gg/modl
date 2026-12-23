@@ -325,7 +325,110 @@ class VoiceRecorderTest {
 
         VoiceClipManifest manifest = recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 2_000, 10).build()).get().getClip().getManifest();
 
-        assertEquals(50, decrypted.get());
+        assertEquals(2 * 50, decrypted.get());
         assertEquals(50, manifest.getTracks(0).getPacketCount());
+    }
+
+    @Test
+    void aStereoPacketFromAMonoSpeakerIsCountedInvalidAndTheClipStillPassesTheUploadCheck() throws Exception {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        for (long at = t; at < t + 1_000; at += 20) {
+            byte[] packet = TestVoice.packet((int) at, 60);
+            if (at == t + 500) packet[0] = (byte) 0xFC;
+            recorder.onPacket(TARGET, packet, 0, packet.length, VoicePacketFlags.NONE, at);
+        }
+
+        VoiceCapture capture = recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 2_000, 10).build()).get(10, TimeUnit.SECONDS);
+
+        CapturedVoiceClip clip = capture.getClip();
+        assertNotNull(clip, String.valueOf(capture.getRefusal()));
+        assertEquals(1, clip.getManifest().getTracksCount());
+        assertEquals(49, clip.getManifest().getTracks(0).getPacketCount());
+        VoiceClipScan.scan(Files.readAllBytes(clip.getFile()));
+    }
+
+    @Test
+    void maintenanceDuringACaptureKeepsEveryRingWhileTheReservationFits() throws Exception {
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        EvidenceShare share = TestVoice.share(64L * Slab.BYTES);
+        recorder = new VoiceRecorder(TestVoice.evidence(120), share, blocking(entered, release), Logger.getAnonymousLogger(), clock::get);
+        long t = TestVoice.START_MS;
+        List<UUID> speakers = speakFor(recorder, 5, t, t + 60_000);
+
+        CompletableFuture<VoiceCapture> capture = recorder.capture(TestVoice.spec(speakers.get(0), CaptureView.TARGET_ONLY, t + 60_000, 60).build());
+        assertTrue(entered.await(10, TimeUnit.SECONDS));
+        recorder.maintain(t + 60_000);
+        recorder.maintain(t + 61_000);
+
+        for (UUID speaker : speakers) assertNotNull(recorder.speaker(speaker).ring());
+        assertTrue(share.usedBytes() <= share.limitBytes());
+        release.countDown();
+        assertNotNull(capture.get(10, TimeUnit.SECONDS).getClip());
+        assertEquals(0, share.reservedBytes());
+    }
+
+    @Test
+    void aCaptureThatNeedsRoomShedsOtherSpeakersButNeverItsOwn() throws Exception {
+        EvidenceShare share = TestVoice.share(32L * Slab.BYTES);
+        recorder = TestVoice.recorder(TestVoice.evidence(120), share, directory, clock);
+        long t = TestVoice.START_MS;
+        List<UUID> speakers = speakFor(recorder, 5, t, t + 60_000);
+
+        VoiceCapture capture = recorder.capture(TestVoice.spec(speakers.get(0), CaptureView.TARGET_ONLY, t + 60_000, 60).build()).get(10, TimeUnit.SECONDS);
+        recorder.maintain(t + 61_000);
+
+        assertNotNull(capture.getClip(), String.valueOf(capture.getRefusal()));
+        assertNotNull(recorder.speaker(speakers.get(0)).ring());
+        int buffered = recorder.bufferedSpeakers();
+        assertTrue(buffered > 1 && buffered < 5, "buffered " + buffered);
+        assertTrue(share.usedBytes() <= share.limitBytes());
+    }
+
+    @Test
+    void aCaptureThatCannotFitIsRefusedWithoutSheddingAnyone() throws Exception {
+        EvidenceShare share = TestVoice.share(8L * Slab.BYTES);
+        recorder = TestVoice.recorder(TestVoice.evidence(120), share, directory, clock);
+        long t = TestVoice.START_MS;
+        List<UUID> speakers = speakFor(recorder, 2, t, t + 1_000);
+
+        VoiceCapture capture = recorder.capture(TestVoice.spec(speakers.get(0), CaptureView.TARGET_ONLY, t + 1_000, 10).build()).get(10, TimeUnit.SECONDS);
+
+        assertEquals(VoiceCapture.Refusal.MEMORY_BUDGET, capture.getRefusal());
+        for (UUID speaker : speakers) assertNotNull(recorder.speaker(speaker).ring());
+        assertEquals(0, share.reservedBytes());
+    }
+
+    private static List<UUID> speakFor(VoiceRecorder recorder, int count, long fromMs, long toMs) {
+        List<UUID> speakers = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            UUID speaker = TestVoice.uuid(30 + i);
+            recorder.noticed(speaker, TestVoice.name(speaker));
+            speakers.add(speaker);
+        }
+        for (UUID speaker : speakers) TestVoice.speak(recorder, speaker, fromMs, toMs, VoicePacketFlags.NONE);
+        return speakers;
+    }
+
+    private VoiceOutput blocking(CountDownLatch entered, CountDownLatch release) {
+        return new VoiceOutput() {
+            @Override
+            public Path directory() {
+                return directory;
+            }
+
+            @Override
+            public OutputStream create(Path file) throws IOException {
+                entered.countDown();
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return Files.newOutputStream(file);
+            }
+        };
     }
 }

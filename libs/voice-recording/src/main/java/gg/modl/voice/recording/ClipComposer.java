@@ -8,12 +8,11 @@ import gg.modl.proto.modl.v1.VoiceTrack;
 import gg.modl.proto.modl.v1.VoiceTrackRole;
 import gg.modl.voice.format.SpeakerIds;
 import gg.modl.voice.format.TimeSpan;
-import gg.modl.voice.format.VoiceClipArchiveWriter;
 import gg.modl.voice.format.VoiceClipFormat;
+import gg.modl.voice.format.VoiceClipLayout;
 import gg.modl.voice.format.VoiceLimits;
 import org.jspecify.annotations.Nullable;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -29,38 +28,34 @@ final class ClipComposer {
         this.logger = logger;
     }
 
-    ComposedClip compose(CaptureSpec spec, ViewSelection selection, @Nullable PacketDecryptor decryptor) throws IOException {
+    @Nullable ClipPlan plan(CaptureSpec spec, ViewSelection selection, @Nullable PacketDecryptor decryptor) throws IOException {
         long fromMs = spec.fromMs();
         long toMs = spec.getUntilMs();
         int durationMs = (int) (toMs - fromMs);
         int maxPacketBytes = VoiceClipFormat.maxPacketBytes(spec.getVoicePlugin().getKind());
-        List<ComposedTrack> tracks = new ArrayList<>();
+        ClipPlan.Builder plan = new ClipPlan.Builder(fromMs, toMs, durationMs, maxPacketBytes, decryptor, logger);
+        List<ClipPlan.PlannedTrack> tracks = new ArrayList<>();
         int serial = 1;
         for (SelectedTrack selected : selection.tracks()) {
             boolean target = selected.role() == VoiceTrackRole.VOICE_TRACK_ROLE_TARGET;
             if (!target && !SpeakerIds.name(selected.speaker().name())) continue;
-            for (ComposedTrack track : TrackBuilder.build(selected, fromMs, toMs, durationMs, maxPacketBytes, serial, decryptor, logger)) {
-                tracks.add(track);
-                serial++;
-            }
+            tracks.addAll(plan.measure(selected, serial));
+            serial += ClipPlan.SERIALS_PER_SPEAKER;
         }
         while (true) {
-            VoiceClipManifest manifest = manifest(spec, fromMs, durationMs, tracks);
-            List<byte[]> bytes = new ArrayList<>(tracks.size());
-            for (ComposedTrack track : tracks) bytes.add(track.bytes());
-            if (tracks.size() <= VoiceLimits.MAX_TRACKS && VoiceClipArchiveWriter.size(manifest, bytes) <= VoiceLimits.MAX_COMPRESSED_BYTES) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                VoiceClipArchiveWriter.write(out, manifest, bytes);
-                return new ComposedClip(manifest, out.toByteArray());
+            if (tracks.size() <= VoiceLimits.MAX_TRACKS) {
+                VoiceClipManifest manifest = manifest(spec, fromMs, durationMs, tracks);
+                VoiceClipLayout layout = ClipPlan.layout(manifest, tracks);
+                if (layout.size() <= VoiceLimits.MAX_COMPRESSED_BYTES) return plan.build(manifest, layout, tracks);
             }
-            if (!dropQuietestContext(tracks)) return ComposedClip.tooLarge();
+            if (!dropQuietestContext(tracks)) return null;
         }
     }
 
-    private static boolean dropQuietestContext(List<ComposedTrack> tracks) {
+    private static boolean dropQuietestContext(List<ClipPlan.PlannedTrack> tracks) {
         @Nullable UUID quietest = null;
         long least = Long.MAX_VALUE;
-        for (ComposedTrack track : tracks) {
+        for (ClipPlan.PlannedTrack track : tracks) {
             if (track.selected().role() != VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT) continue;
             long speech = track.selected().speechMs();
             if (speech < least) {
@@ -74,7 +69,7 @@ final class ClipComposer {
         return true;
     }
 
-    private static VoiceClipManifest manifest(CaptureSpec spec, long fromMs, int durationMs, List<ComposedTrack> tracks) {
+    private static VoiceClipManifest manifest(CaptureSpec spec, long fromMs, int durationMs, List<ClipPlan.PlannedTrack> tracks) {
         VoiceClipManifest.Builder manifest = VoiceClipManifest.newBuilder()
                 .setFormatVersion(VoiceClipFormat.FORMAT_VERSION)
                 .setClipStartedAtMs(fromMs)
@@ -91,7 +86,8 @@ final class ClipComposer {
         return manifest.build();
     }
 
-    private static VoiceTrack trackEntry(ComposedTrack track, int index, long fromMs) {
+    private static VoiceTrack trackEntry(ClipPlan.PlannedTrack planned, int index, long fromMs) {
+        ComposedTrack track = planned.track();
         SelectedTrack selected = track.selected();
         VoiceTrack.Builder entry = VoiceTrack.newBuilder()
                 .setIndex(index)
@@ -115,7 +111,7 @@ final class ClipComposer {
         return entry.build();
     }
 
-    private static void addAudience(VoiceClipManifest.Builder manifest, List<ComposedTrack> tracks, long fromMs, int durationMs) {
+    private static void addAudience(VoiceClipManifest.Builder manifest, List<ClipPlan.PlannedTrack> tracks, long fromMs, int durationMs) {
         List<VoiceAudience> samples = new ArrayList<>();
         Set<UUID> seen = new HashSet<>();
         for (int index = 0; index < tracks.size(); index++) {
@@ -137,7 +133,7 @@ final class ClipComposer {
                         .setAtMs((int) (at - fromMs))
                         .setSpeakerIndex(index)
                         .setListenerTracks(bits)
-                        .setOutsideListeners(Math.min(VoiceLimits.MAX_LISTENERS_PER_SAMPLE, sample.listeners().size() - inside.size()))
+                        .setOutsideListeners(Math.min(VoiceLimits.MAX_LISTENERS_PER_SAMPLE, sample.listenerCount() - inside.size()))
                         .build());
             }
         }
@@ -145,7 +141,7 @@ final class ClipComposer {
         manifest.addAllAudience(evenly(samples, VoiceLimits.MAX_AUDIENCE_SAMPLES));
     }
 
-    private static void addMutedAttempts(VoiceClipManifest.Builder manifest, List<ComposedTrack> tracks, long fromMs, int durationMs) {
+    private static void addMutedAttempts(VoiceClipManifest.Builder manifest, List<ClipPlan.PlannedTrack> tracks, long fromMs, int durationMs) {
         if (tracks.isEmpty()) return;
         List<TimeSpan> attempts = tracks.get(0).selected().speaker().mutedAttempts();
         int first = Math.max(0, attempts.size() - VoiceLimits.MAX_MUTED_ATTEMPTS);

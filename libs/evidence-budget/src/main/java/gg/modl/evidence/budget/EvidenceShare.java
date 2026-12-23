@@ -61,6 +61,14 @@ public final class EvidenceShare {
         }
     }
 
+    public boolean reserveWithinLimit(long bytes) {
+        while (true) {
+            long reserved = reservedBytes.get();
+            if (liveBytes.get() + reserved + bytes > limitBytes) return false;
+            if (reservedBytes.compareAndSet(reserved, reserved + bytes)) return true;
+        }
+    }
+
     public void adopt(long bytes) {
         liveBytes.addAndGet(-bytes);
         reservedBytes.addAndGet(bytes);

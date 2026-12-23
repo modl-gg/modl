@@ -3,7 +3,6 @@ package gg.modl.voice.recording;
 import gg.modl.voice.format.OggOpusTrackWriter;
 import org.jspecify.annotations.Nullable;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -18,11 +17,12 @@ final class TrackBuilder implements RecordVisitor {
     private final int firstSerial;
     private final @Nullable PacketDecryptor decryptor;
     private final Logger logger;
+    private final TrackOutputs outputs;
     private final Channel[] channels = new Channel[2];
     private int undecryptable;
 
     private TrackBuilder(SelectedTrack selected, long fromMs, int durationMs, int maxPacketBytes, int firstSerial,
-                         @Nullable PacketDecryptor decryptor, Logger logger) {
+                         @Nullable PacketDecryptor decryptor, Logger logger, TrackOutputs outputs) {
         this.selected = selected;
         this.fromMs = fromMs;
         this.durationMs = durationMs;
@@ -30,11 +30,12 @@ final class TrackBuilder implements RecordVisitor {
         this.firstSerial = firstSerial;
         this.decryptor = decryptor;
         this.logger = logger;
+        this.outputs = outputs;
     }
 
     static List<ComposedTrack> build(SelectedTrack selected, long fromMs, long toMs, int durationMs, int maxPacketBytes, int firstSerial,
-                                     @Nullable PacketDecryptor decryptor, Logger logger) throws IOException {
-        TrackBuilder builder = new TrackBuilder(selected, fromMs, durationMs, maxPacketBytes, firstSerial, decryptor, logger);
+                                     @Nullable PacketDecryptor decryptor, Logger logger, TrackOutputs outputs) throws IOException {
+        TrackBuilder builder = new TrackBuilder(selected, fromMs, durationMs, maxPacketBytes, firstSerial, decryptor, logger, outputs);
         RingSnapshot snapshot = selected.speaker().snapshot();
         try {
             if (snapshot != null) snapshot.visit(builder);
@@ -65,7 +66,7 @@ final class TrackBuilder implements RecordVisitor {
             sourceOffset = 0;
             sourceLength = source.length;
         }
-        int channelCount = VoicePacketFlags.has(flags, VoicePacketFlags.STEREO) ? 2 : 1;
+        int channelCount = ChannelRecords.channelsOf(flags);
         try {
             channel(channelCount).packet(arrivalMs, source, sourceOffset, sourceLength);
         } catch (IOException e) {
@@ -76,8 +77,8 @@ final class TrackBuilder implements RecordVisitor {
     private Channel channel(int count) throws IOException {
         Channel channel = channels[count - 1];
         if (channel == null) {
-            channel = new Channel(count, new ByteArrayOutputStream());
-            channel.writer = new OggOpusTrackWriter(channel.out, firstSerial + count - 1, count, durationMs, maxPacketBytes);
+            channel = new Channel(count);
+            channel.writer = new OggOpusTrackWriter(outputs.open(count), firstSerial + count - 1, count, durationMs, maxPacketBytes);
             channels[count - 1] = channel;
         }
         return channel;
@@ -96,21 +97,19 @@ final class TrackBuilder implements RecordVisitor {
             OggOpusTrackWriter.TrackTiming timing = writer.finish();
             long first = channel.firstMs < 0 ? fromMs : channel.firstMs;
             long last = channel.lastMs < 0 ? fromMs : Math.min(channel.lastMs, toMs);
-            tracks.add(new ComposedTrack(selected, channel.count, channel.out.toByteArray(), timing.packets(), first, last));
+            tracks.add(new ComposedTrack(selected, channel.count, timing.packets(), first, last));
         }
         return tracks;
     }
 
     private final class Channel {
         private final int count;
-        private final ByteArrayOutputStream out;
         private @Nullable OggOpusTrackWriter writer;
         private long firstMs = -1;
         private long lastMs = -1;
 
-        private Channel(int count, ByteArrayOutputStream out) {
+        private Channel(int count) {
             this.count = count;
-            this.out = out;
         }
 
         private void packet(long arrivalMs, byte[] data, int offset, int length) throws IOException {
