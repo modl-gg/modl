@@ -3161,7 +3161,7 @@
       "window": "Buffer window",
       "memoryShare": "Memory budget",
       "clipSeconds": "Clip length",
-      "maxContextSpeakers": "Most speakers per clip",
+      "maxContextSpeakers": "Most other speakers per clip",
       "speakers": "speakers",
       "context": {
         "title": "Speakers in staff captures",

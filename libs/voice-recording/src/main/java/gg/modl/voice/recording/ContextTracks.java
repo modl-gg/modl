@@ -1,7 +1,5 @@
 package gg.modl.voice.recording;
 
-import gg.modl.voice.format.VoiceLimits;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -14,7 +12,7 @@ final class ContextTracks {
         List<SelectedTrack> sorted = new ArrayList<>(context);
         sorted.sort(Comparator.comparingLong(SelectedTrack::speechMs).reversed()
                 .thenComparing(track -> track.speaker().uuid()));
-        int limit = Math.max(0, Math.min(maxContextSpeakers, VoiceLimits.MAX_TRACKS - 2));
+        int limit = Math.max(0, maxContextSpeakers);
         return sorted.size() > limit ? new ArrayList<>(sorted.subList(0, limit)) : sorted;
     }
 }

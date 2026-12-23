@@ -23,6 +23,7 @@ public final class VoiceTestClips {
     public static final String TARGET = "00000000-0000-4000-8000-000000000001";
     public static final String REPORTER = "00000000-0000-4000-8000-000000000002";
     public static final String BYSTANDER = "00000000-0000-4000-8000-000000000003";
+    public static final String SECOND_BYSTANDER = "00000000-0000-4000-8000-000000000004";
     private static final int DURATION_MS = 2_000;
     private static final int FRAME_MS = 20;
     private static final int PACKETS = 25;
@@ -46,6 +47,15 @@ public final class VoiceTestClips {
             .addAudience(VoiceAudience.newBuilder().setAtMs(600).setSpeakerIndex(2).setListenerTracks(0b011).setOutsideListeners(2))
             .addMutedAttempts(MutedAttempt.newBuilder().setSpeakerIndex(2).setStartMs(700).setDurationMs(100))
             .build(), List.of(opus(200), opus(1_000), opus(600)));
+    }
+
+    public static byte[] twoBystanders() {
+        return archive(manifest(TARGET)
+            .addTracks(track(0, TARGET, VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, 200))
+            .addTracks(track(1, REPORTER, VoiceTrackRole.VOICE_TRACK_ROLE_REPORTER, 1_000))
+            .addTracks(track(2, BYSTANDER, VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT, 600))
+            .addTracks(track(3, SECOND_BYSTANDER, VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT, 800))
+            .build(), List.of(opus(200), opus(1_000), opus(600), opus(800)));
     }
 
     public static byte[] ofTarget(String targetUuid) {

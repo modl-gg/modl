@@ -7,14 +7,18 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.capture.CaptureRequesterKind;
+import gg.modl.backend.media.upload.MediaConfirmation;
 import gg.modl.backend.media.upload.MediaFileCheck;
 import gg.modl.backend.serverkey.ServerKeyScope;
+import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.voice.VoiceTestClips;
 import gg.modl.backend.voice.data.ValidatedVoiceClip;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipReason;
 import gg.modl.backend.voice.data.VoicePluginName;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
+import gg.modl.backend.voice.settings.VoiceChatSettings;
+import gg.modl.backend.voice.settings.VoiceChatSettingsStore;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -23,12 +27,19 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class VoiceClipFileValidatorTest {
     private final VoicePlayerNames names = names();
     private final VoiceExemptionService exemptions = mock(VoiceExemptionService.class);
-    private final VoiceClipFileValidator validator = new VoiceClipFileValidator(names, exemptions);
+    private final VoiceChatSettingsStore voiceChat = mock(VoiceChatSettingsStore.class);
+    private final VoiceClipFileValidator validator = new VoiceClipFileValidator(names, exemptions, voiceChat);
+
+    @BeforeEach
+    void contextSpeakerLimit() {
+        limitContextSpeakersTo(VoiceChatSettings.DEFAULTS.maxContextSpeakers());
+    }
 
     private static VoicePlayerNames names() {
         VoicePlayerNames names = mock(VoicePlayerNames.class);
@@ -91,8 +102,30 @@ class VoiceClipFileValidatorTest {
     void aClipOfAnExemptPlayerIsRefused() throws IOException {
         when(exemptions.exempt(VoiceTestClips.TARGET)).thenReturn(true);
 
-        assertThat(check(VoiceTestClips.TARGET, VoiceTestClips.twoSpeakers()).problem())
-            .contains("the clip is of a player exempt from voice capture");
+        MediaFileCheck<ValidatedVoiceClip> check = check(VoiceTestClips.TARGET, VoiceTestClips.twoSpeakers());
+
+        assertThat(check.value()).isEmpty();
+        assertThat(check.refusal()).contains(MediaFileCheck.Refusal.TARGET_EXEMPT);
+        assertThat(check.refusal().orElseThrow().outcome()).isEqualTo(MediaConfirmation.TARGET_EXEMPT);
+    }
+
+    @Test
+    void aClipWithMoreOtherSpeakersThanTheLimitIsRefusedAsInvalid() throws IOException {
+        limitContextSpeakersTo(1);
+
+        assertThat(check(VoiceTestClips.TARGET, VoiceTestClips.threeSpeakers()).value()).isPresent();
+        MediaFileCheck<ValidatedVoiceClip> check = check(VoiceTestClips.TARGET, VoiceTestClips.twoBystanders());
+        assertThat(check.refusal()).contains(MediaFileCheck.Refusal.FILE_INVALID);
+
+        limitContextSpeakersTo(2);
+        assertThat(check(VoiceTestClips.TARGET, VoiceTestClips.twoBystanders()).value()).isPresent();
+    }
+
+    private void limitContextSpeakersTo(int limit) {
+        VoiceChatSettings defaults = VoiceChatSettings.DEFAULTS;
+        when(voiceChat.versioned()).thenReturn(new VersionedSettings<>(new VoiceChatSettings(defaults.voiceMutes(),
+            defaults.evidenceEnabled(), defaults.bufferEveryone(), defaults.windowSeconds(), defaults.contextSpeakers(), limit,
+            defaults.memoryShareMb(), defaults.clipSeconds(), "", null, null), 1L, Instant.EPOCH));
     }
 
     @Test

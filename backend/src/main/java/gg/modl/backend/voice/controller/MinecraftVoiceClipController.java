@@ -81,6 +81,7 @@ public class MinecraftVoiceClipController {
             case NOT_FOUND -> throw VoiceFailures.clipNotFound();
             case UPLOAD_MISSING -> throw VoiceFailures.uploadMissing();
             case FILE_INVALID -> throw VoiceFailures.fileInvalid();
+            case TARGET_EXEMPT -> throw VoiceFailures.targetExempt();
             case RESERVATION_LAPSED -> throw VoiceFailures.uploadExpired();
             case ALREADY_FAILED -> throw VoiceFailures.uploadFailed();
             case TRY_AGAIN -> throw VoiceFailures.validationUnavailable(VALIDATION_RETRY_AFTER);

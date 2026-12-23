@@ -45,7 +45,7 @@ class TicketPublicLinksTest {
         when(instanceContext.instance()).thenReturn(server);
         ticketMedia = mock(TicketMediaRepository.class);
         links = new TicketPublicLinks(new PublicUrls(new InstanceProperties(null, null, null, null, null, null), instanceContext, 8080),
-            new TicketMediaViews(ticketMedia, List.of(new FakeReplays(replays))));
+            new TicketMediaViews(ticketMedia, List.of(new FakeReplays(replays), new UnreadVoiceClips())));
     }
 
     @Test
@@ -72,7 +72,7 @@ class TicketPublicLinksTest {
     }
 
     @Test
-    void theLinksOfManyTicketsAreReadInOneQueryAndSkipVoiceClipsAndUnusableReplays() {
+    void theLinksOfManyTicketsAreReadInOneQueryWithoutLoadingVoiceClipsAndSkipUnusableReplays() {
         server.setPublicUrl("https://panel.example.com");
         Ticket withReplay = Ticket.builder().id("T-1").build();
         Ticket voiceOnly = Ticket.builder().id("T-2").build();
@@ -99,6 +99,23 @@ class TicketPublicLinksTest {
 
     private static TicketMediaView view(String id, MediaStatus status) {
         return new TicketMediaView(MediaKind.REPLAY, id, status, "Target", 2_000, 1, NOW);
+    }
+
+    private record UnreadVoiceClips() implements AttachableMedia {
+        @Override
+        public MediaKind kind() {
+            return MediaKind.VOICE;
+        }
+
+        @Override
+        public Optional<AttachCandidate> find(String mediaId) {
+            throw new AssertionError("a replay link loaded a voice clip");
+        }
+
+        @Override
+        public List<AttachCandidate> findAll(Collection<String> mediaIds) {
+            throw new AssertionError("a replay link loaded voice clips");
+        }
     }
 
     private record FakeReplays(Map<String, AttachCandidate> replays) implements AttachableMedia {

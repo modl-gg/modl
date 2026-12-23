@@ -155,7 +155,7 @@ public final class VoicePanelProto extends com.google.protobuf.GeneratedFile {
       "wSeconds\210\001\001\022W\n\020context_speakers\030\006 \001(\0162\033." +
       "modl.v1.VoiceContextPolicyB\n\272H\007\202\001\004\020\001 \000H\004" +
       "R\017contextSpeakers\210\001\001\022@\n\024max_context_spea" +
-      "kers\030\007 \001(\rB\t\272H\006*\004\030\020(\001H\005R\022maxContextSpeak" +
+      "kers\030\007 \001(\rB\t\272H\006*\004\030\016(\001H\005R\022maxContextSpeak" +
       "ers\210\001\001\0227\n\017memory_share_mb\030\010 \001(\rB\n\272H\007*\005\030\200" +
       "\004(\010H\006R\rmemoryShareMb\210\001\001\0222\n\014clip_seconds\030" +
       "\t \001(\rB\n\272H\007*\005\030\254\002(\017H\007R\013clipSeconds\210\001\001\0226\n\017p" +

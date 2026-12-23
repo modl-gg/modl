@@ -3161,7 +3161,7 @@
       "window": "缓冲时长",
       "memoryShare": "内存预算",
       "clipSeconds": "片段长度",
-      "maxContextSpeakers": "每个片段最多发言者",
+      "maxContextSpeakers": "每个片段最多其他发言者",
       "speakers": "人",
       "context": {
         "title": "工作人员录制中的发言者",

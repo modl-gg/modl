@@ -3161,7 +3161,7 @@
       "window": "Buffervenster",
       "memoryShare": "Geheugenbudget",
       "clipSeconds": "Cliplengte",
-      "maxContextSpeakers": "Maximaal aantal sprekers per clip",
+      "maxContextSpeakers": "Maximaal aantal andere sprekers per clip",
       "speakers": "sprekers",
       "context": {
         "title": "Sprekers in opnames door het team",

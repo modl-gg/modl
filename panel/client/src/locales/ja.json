@@ -3161,7 +3161,7 @@
       "window": "バッファ期間",
       "memoryShare": "メモリ予算",
       "clipSeconds": "クリップの長さ",
-      "maxContextSpeakers": "クリップあたりの最大話者数",
+      "maxContextSpeakers": "クリップあたりのその他の話者の最大数",
       "speakers": "人",
       "context": {
         "title": "スタッフによる録音の話者",

@@ -22,10 +22,10 @@ Settings > Moderation > Voice chat > Voice evidence. Turning it on, the speakers
 | Memory budget | 32 MB | 8 to 512 | Voice's share of the evidence memory it shares with replays. |
 | Clip length | 60 seconds | 15 to the buffer window | The longest clip a report saves. |
 | Speakers in staff captures | The captured player and the players they talk to | | Or the captured player only. Player reports always save what the reporter could hear. |
-| Most speakers per clip | 8 | 1 to 16 | The other speakers a clip can hold beside the reported player and the reporter. |
+| Most other speakers per clip | 8 | 1 to 14 | The other speakers a clip can hold beside the reported player and the reporter. |
 | Privacy contact | empty | 256 characters | Shown on the public page Moderation data (`/privacy/moderation`). |
 
-A clip is a `.modlvoice` file (a stored ZIP of the manifest and one Ogg Opus track per speaker). The server checks every upload before it accepts it and refuses a file that is damaged, compressed, or of another player with `VOICE_FILE_INVALID`. A server behind a proxy uploads only clips the core asked it for. A report lists its clips under Voice evidence, with a spinner until the upload completes; the ticket list filters by Media (Replay, Voice clip).
+A clip is a `.modlvoice` file (a stored ZIP of the manifest and one Ogg Opus track per speaker). The server checks every upload before it accepts it and refuses with `VOICE_FILE_INVALID` a file that is damaged, compressed, of another player, or holding more other speakers than Most other speakers per clip, and with `VOICE_TARGET_EXEMPT` a clip of a player exempt from voice recording. A server behind a proxy uploads only clips the core asked it for. A report lists its clips under Voice evidence, with a spinner until the upload completes; the ticket list filters by Media (Replay, Voice clip).
 
 ## Listening
 

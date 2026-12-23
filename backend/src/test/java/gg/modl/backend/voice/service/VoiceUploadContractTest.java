@@ -12,6 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ServiceUnavailableException;
@@ -28,6 +29,7 @@ import gg.modl.backend.media.upload.MediaValidationGate;
 import gg.modl.backend.player.repository.LoginUpdate;
 import gg.modl.backend.player.repository.PlayerRepositories;
 import gg.modl.backend.player.repository.Presence;
+import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.JooqReplayRepository;
 import gg.modl.backend.replay.service.AttachableReplays;
 import gg.modl.backend.server.data.Server;
@@ -47,8 +49,12 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.data.TicketMedia;
+import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.dto.request.MinecraftCreateTicketRequest;
 import gg.modl.backend.ticket.repository.JooqTicketMediaRepository;
+import gg.modl.backend.ticket.repository.TicketHeaderPatch;
+import gg.modl.backend.ticket.service.MinecraftTicketService;
 import gg.modl.backend.ticket.service.TicketEvidenceService;
 import gg.modl.backend.ticket.service.TicketEvidenceService.MediaRef;
 import gg.modl.backend.voice.VoiceFailures;
@@ -187,13 +193,70 @@ class VoiceUploadContractTest {
     }
 
     @SqlContractTest
+    void aTargetExemptedAfterTheUploadStartedIsRefusedAsExemptAndDiscarded(DialectTarget target) throws IOException {
+        try (Fixture fixture = Fixture.start(target, dataDirectory)) {
+            String clipId = fixture.uploaded(PROXY, VoiceTestClips.twoSpeakers());
+            String storageKey = fixture.clips.findById(clipId).orElseThrow().storageKey();
+            fixture.exempt(VoiceTestClips.TARGET);
+
+            assertThatThrownBy(() -> fixture.controller.confirm(clipId, fixture.request(PROXY)))
+                .isInstanceOf(ConflictException.class)
+                .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_TARGET_EXEMPT);
+
+            assertThat(fixture.clips.findById(clipId).orElseThrow().status()).isEqualTo(MediaStatus.FAILED);
+            verify(fixture.deletions).discard(SERVER, storageKey);
+        }
+    }
+
+    @SqlContractTest
+    void aMemberAttachesAReplayOfTheReportedPlayerOnlyToAnOpenTicketItFiled(DialectTarget target) {
+        try (Fixture fixture = Fixture.start(target, dataDirectory)) {
+            String replayId = fixture.completedReplay(VoiceTestClips.TARGET);
+            TicketEvidenceService evidence = fixture.evidence();
+            MinecraftTicketService tickets = fixture.tickets.minecraftService(evidence);
+            List<MediaRef> replay = List.of(new MediaRef(MediaKind.REPLAY, replayId));
+
+            Ticket filed = tickets.createMinecraftTicket(SERVER, report(null, MEMBER.keyName()));
+            Ticket byAnotherServer = tickets.createMinecraftTicket(SERVER, report(null, "survival"));
+            Ticket unnamed = tickets.createMinecraftTicket(SERVER, report(null, null));
+            Ticket byAPlayer = tickets.createMinecraftTicket(SERVER, report(VoiceTestClips.REPORTER, MEMBER.keyName()));
+
+            assertThat(evidence.attach(filed.getId(), replay, Optional.of(MEMBER))).isEqualTo(replay);
+            assertThat(evidence.attach(byAnotherServer.getId(), replay, Optional.of(MEMBER))).isEmpty();
+            assertThat(evidence.attach(unnamed.getId(), replay, Optional.of(MEMBER))).isEmpty();
+            assertThat(evidence.attach(byAPlayer.getId(), replay, Optional.of(MEMBER))).isEmpty();
+            assertThat(evidence.attach(byAnotherServer.getId(), replay, Optional.empty())).isEqualTo(replay);
+        }
+    }
+
+    @SqlContractTest
+    void aMemberAttachesNothingToAClosedOrLockedTicketWhileAFullKeyStillCan(DialectTarget target) {
+        try (Fixture fixture = Fixture.start(target, dataDirectory)) {
+            String replayId = fixture.completedReplay(VoiceTestClips.TARGET);
+            TicketEvidenceService evidence = fixture.evidence();
+            MinecraftTicketService tickets = fixture.tickets.minecraftService(evidence);
+            List<MediaRef> replay = List.of(new MediaRef(MediaKind.REPLAY, replayId));
+            Ticket closed = tickets.createMinecraftTicket(SERVER, report(null, MEMBER.keyName()));
+            Ticket locked = tickets.createMinecraftTicket(SERVER, report(null, MEMBER.keyName()));
+            fixture.change(closed, TicketStatus.CLOSED, false);
+            fixture.change(locked, TicketStatus.OPEN, true);
+
+            assertThat(evidence.attach(closed.getId(), replay, Optional.of(MEMBER))).isEmpty();
+            assertThat(evidence.attach(locked.getId(), replay, Optional.of(MEMBER))).isEmpty();
+            assertThat(fixture.attached(closed)).isEmpty();
+            assertThat(evidence.attach(closed.getId(), replay, Optional.empty())).isEqualTo(replay);
+            assertThat(fixture.attached(closed)).extracting(TicketMedia::mediaId).containsExactly(replayId);
+        }
+    }
+
+    @SqlContractTest
     void evidenceAttachesOnlyClipsOfTheReportedPlayerThatTheMemberUploaded(DialectTarget target) throws IOException {
         try (Fixture fixture = Fixture.start(target, dataDirectory)) {
             String proxyClip = fixture.uploaded(PROXY, VoiceTestClips.twoSpeakers());
             String otherTarget = fixture.uploaded(PROXY, VoiceTestClips.ofTarget(VoiceTestClips.BYSTANDER),
                 VoiceTestClips.BYSTANDER);
             TicketEvidenceService evidence = fixture.evidence();
-            Ticket report = fixture.tickets.minecraftService(evidence).createMinecraftTicket(SERVER, report(null));
+            Ticket report = fixture.tickets.minecraftService(evidence).createMinecraftTicket(SERVER, report(null, null));
 
             assertThat(evidence.attach(report.getId(), List.of(new MediaRef(MediaKind.VOICE, proxyClip),
                 new MediaRef(MediaKind.VOICE, otherTarget)), Optional.empty()))
@@ -201,10 +264,9 @@ class VoiceUploadContractTest {
             assertThat(evidence.attach(report.getId(), List.of(new MediaRef(MediaKind.VOICE, proxyClip)), Optional.of(MEMBER)))
                 .isEmpty();
 
-            Ticket created = fixture.tickets.minecraftService(evidence).createMinecraftTicket(SERVER, report(MEMBER.keyName()),
+            Ticket created = fixture.tickets.minecraftService(evidence).createMinecraftTicket(SERVER, report(null, MEMBER.keyName()),
                 List.of(proxyClip), Optional.of(MEMBER));
-            assertThat(new JooqTicketMediaRepository(fixture.database().dsl(), fixture.database().insertIfAbsent())
-                .listByTickets(List.of(created.getId()))).isEmpty();
+            assertThat(fixture.attached(created)).isEmpty();
         }
     }
 
@@ -217,9 +279,10 @@ class VoiceUploadContractTest {
             VoicePluginName.SIMPLE_VOICE_CHAT, "2.6.27");
     }
 
-    private static MinecraftCreateTicketRequest report(@Nullable String createdServer) {
-        return new MinecraftCreateTicketRequest(null, null, "player", "Player report", "talking over everyone",
-            VoiceTestClips.TARGET, "Target", List.of(), List.of(), null, createdServer, null, "voice");
+    private static MinecraftCreateTicketRequest report(@Nullable String creatorUuid, @Nullable String createdServer) {
+        return new MinecraftCreateTicketRequest(creatorUuid, creatorUuid == null ? null : "Reporter", "player", "Player report",
+            "talking over everyone",
+            VoiceTestClips.TARGET, "Target", List.of(), List.of(), null, createdServer, null, creatorUuid == null ? "voice" : null);
     }
 
     private static byte[] deflatedLookalike() throws IOException {
@@ -273,7 +336,7 @@ class VoiceUploadContractTest {
             VoiceClipRewriter rewriter = new VoiceClipRewriter(clips, storage, limits, metadata, deletions, database.unitOfWork());
             VoiceClipConfirmationService confirmations = new VoiceClipConfirmationService(clips,
                 new ExemptSpeakerRemoval(clips, exemptions, rewriter), storage, metadata, deletions,
-                new VoiceClipFileValidator(names, exemptions), gate, database.unitOfWork(), database.clock());
+                new VoiceClipFileValidator(names, exemptions, voiceChat), gate, database.unitOfWork(), database.clock());
             return new Fixture(tickets, clips, exemptionRepository, storage, limits, deletions, gate, uploads, confirmations,
                 new MinecraftVoiceClipController(uploads, confirmations));
         }
@@ -318,10 +381,33 @@ class VoiceUploadContractTest {
             }
         }
 
+        String completedReplay(String targetUuid) {
+            ReplayDocument replay = new ReplayDocument();
+            replay.setId("replay-" + targetUuid.substring(30));
+            replay.setStatus(ReplayDocument.STATUS_COMPLETE);
+            replay.setTargetUuid(targetUuid);
+            replay.setCreatedAt(SqlTestDatabase.START);
+            replay.setStorageKey("modl_instance/replays/" + replay.getId() + ".modlreplay");
+            database().unitOfWork().write(() -> replays().insert(replay));
+            return replay.getId();
+        }
+
+        void change(Ticket ticket, TicketStatus status, boolean locked) {
+            database().unitOfWork().write(() -> tickets.tickets().updateHeader(ticket.getId(),
+                tickets.tickets().findById(ticket.getId()).orElseThrow().getVersion(),
+                TicketHeaderPatch.builder().updatedAt(SqlTestDatabase.START).status(status).locked(locked).build()));
+        }
+
+        List<TicketMedia> attached(Ticket ticket) {
+            return new JooqTicketMediaRepository(database().dsl(), database().insertIfAbsent()).listByTicket(ticket.getId());
+        }
+
+        private JooqReplayRepository replays() {
+            return new JooqReplayRepository(database().dsl(), database().jsonColumns(), database().dialect(), database().childRows());
+        }
+
         TicketEvidenceService evidence() {
-            JooqReplayRepository replays = new JooqReplayRepository(database().dsl(), database().jsonColumns(), database().dialect(),
-                database().childRows());
-            return tickets.evidence(List.of(new AttachableVoiceClips(clips), new AttachableReplays(replays)));
+            return tickets.evidence(List.of(new AttachableVoiceClips(clips), new AttachableReplays(replays())));
         }
 
         @Override

@@ -103,8 +103,9 @@ public final class ClaimedUploadConfirmer<U extends PendingUpload, V> {
         }
         Optional<V> validated = check.value();
         if (validated.isEmpty()) {
-            log.warn("{} {} was rejected: {}", label, claim.mediaId(), check.problem().orElse("invalid"));
-            return discard(server, claim, object.key(), MediaConfirmation.FILE_INVALID);
+            MediaFileCheck.Refusal refusal = check.refusal().orElse(MediaFileCheck.Refusal.FILE_INVALID);
+            logRefusal(claim, refusal, check.problem().orElse("invalid"));
+            return discard(server, claim, object.key(), refusal.outcome());
         }
         Recorded recorded = unitOfWork.write(() -> record(server, claim, object, validated.get()));
         return switch (recorded) {
@@ -118,6 +119,13 @@ public final class ClaimedUploadConfirmer<U extends PendingUpload, V> {
                 yield discard(server, claim, object.key(), MediaConfirmation.RESERVATION_LAPSED);
             }
         };
+    }
+
+    private void logRefusal(MediaUploadClaim claim, MediaFileCheck.Refusal refusal, String problem) {
+        switch (refusal) {
+            case FILE_INVALID -> log.warn("{} {} was rejected: {}", label, claim.mediaId(), problem);
+            case TARGET_EXEMPT -> log.debug("{} {} was refused: {}", label, claim.mediaId(), problem);
+        }
     }
 
     private MediaFileCheck<V> validate(U upload, StoredObject object) throws IOException {

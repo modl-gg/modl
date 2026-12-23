@@ -3161,7 +3161,7 @@
       "window": "बफ़र अवधि",
       "memoryShare": "मेमोरी बजट",
       "clipSeconds": "क्लिप की लंबाई",
-      "maxContextSpeakers": "प्रति क्लिप अधिकतम वक्ता",
+      "maxContextSpeakers": "प्रति क्लिप अधिकतम अन्य वक्ता",
       "speakers": "वक्ता",
       "context": {
         "title": "स्टाफ़ कैप्चर में वक्ता",

@@ -3169,7 +3169,7 @@
       "window": "Ventana de almacenamiento",
       "memoryShare": "Presupuesto de memoria",
       "clipSeconds": "Duración del clip",
-      "maxContextSpeakers": "Máximo de hablantes por clip",
+      "maxContextSpeakers": "Máximo de otros hablantes por clip",
       "speakers": "hablantes",
       "context": {
         "title": "Hablantes en capturas del equipo",

@@ -3169,7 +3169,7 @@
       "window": "Janela de memória",
       "memoryShare": "Orçamento de memória",
       "clipSeconds": "Duração do clipe",
-      "maxContextSpeakers": "Máximo de falantes por clipe",
+      "maxContextSpeakers": "Máximo de outros falantes por clipe",
       "speakers": "falantes",
       "context": {
         "title": "Falantes em capturas da equipe",

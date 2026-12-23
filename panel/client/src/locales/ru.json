@@ -3309,7 +3309,7 @@
       "window": "Окно буфера",
       "memoryShare": "Бюджет памяти",
       "clipSeconds": "Длина клипа",
-      "maxContextSpeakers": "Не больше говорящих в клипе",
+      "maxContextSpeakers": "Не больше других говорящих в клипе",
       "speakers": "говорящих",
       "context": {
         "title": "Говорящие в записях персонала",

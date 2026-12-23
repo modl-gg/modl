@@ -3169,7 +3169,7 @@
       "window": "Fenêtre de mémoire",
       "memoryShare": "Budget mémoire",
       "clipSeconds": "Durée du clip",
-      "maxContextSpeakers": "Nombre maximal d'interlocuteurs par clip",
+      "maxContextSpeakers": "Nombre maximal d'autres interlocuteurs par clip",
       "speakers": "interlocuteurs",
       "context": {
         "title": "Interlocuteurs dans les captures de l'équipe",

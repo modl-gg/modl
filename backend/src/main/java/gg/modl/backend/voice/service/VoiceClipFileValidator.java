@@ -5,6 +5,9 @@ import gg.modl.backend.media.upload.MediaFileCheck;
 import gg.modl.backend.media.upload.MediaFileValidator;
 import gg.modl.backend.voice.data.ValidatedVoiceClip;
 import gg.modl.backend.voice.data.VoiceClip;
+import gg.modl.backend.voice.data.VoiceClipSpeaker;
+import gg.modl.backend.voice.data.VoiceSpeakerRole;
+import gg.modl.backend.voice.settings.VoiceChatSettingsStore;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.voice.format.ScannedVoiceClip;
 import gg.modl.voice.format.VoiceFormatException;
@@ -20,6 +23,7 @@ import org.springframework.stereotype.Component;
 public class VoiceClipFileValidator implements MediaFileValidator<VoiceClip, ValidatedVoiceClip> {
     private final VoicePlayerNames names;
     private final VoiceExemptionService exemptions;
+    private final VoiceChatSettingsStore voiceChat;
 
     @Override
     public MediaFileCheck<ValidatedVoiceClip> check(VoiceClip upload, InputStream file, long size) throws IOException {
@@ -40,9 +44,21 @@ public class VoiceClipFileValidator implements MediaFileValidator<VoiceClip, Val
         }
         String targetUuid = UuidUtils.normalize(upload.targetUuid());
         if (exemptions.exempt(targetUuid)) {
-            return MediaFileCheck.invalid("the clip is of a player exempt from voice capture");
+            return MediaFileCheck.targetExempt();
+        }
+        List<VoiceClipSpeaker> speakers = VoiceArchives.speakersOf(manifest);
+        if (contextSpeakers(speakers) > voiceChat.versioned().data().maxContextSpeakers()) {
+            return MediaFileCheck.invalid("the clip holds more other speakers than the context speaker limit");
         }
         return MediaFileCheck.valid(new ValidatedVoiceClip(VoiceArchives.sha256(data), manifest.getDurationMs(),
-            manifest.getFormatVersion(), VoiceArchives.speakersOf(manifest), names.namesOf(List.of(targetUuid)).get(targetUuid)));
+            manifest.getFormatVersion(), speakers, names.namesOf(List.of(targetUuid)).get(targetUuid)));
+    }
+
+    private static long contextSpeakers(List<VoiceClipSpeaker> speakers) {
+        return speakers.stream()
+            .filter(speaker -> speaker.role() == VoiceSpeakerRole.CONTEXT)
+            .map(VoiceClipSpeaker::speakerUuid)
+            .distinct()
+            .count();
     }
 }

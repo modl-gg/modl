@@ -3161,7 +3161,7 @@
       "window": "Pufferzeitraum",
       "memoryShare": "Speicherbudget",
       "clipSeconds": "Cliplänge",
-      "maxContextSpeakers": "Höchstens Sprecher pro Clip",
+      "maxContextSpeakers": "Höchstens weitere Sprecher pro Clip",
       "speakers": "Sprecher",
       "context": {
         "title": "Sprecher in Aufnahmen durch das Team",
