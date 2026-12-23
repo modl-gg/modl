@@ -38,6 +38,7 @@ import gg.modl.backend.auth.signin.SignInCompletion;
 import gg.modl.backend.auth.signin.SignInOutcome;
 import gg.modl.backend.email.EmailService;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.infrastructure.exception.UnauthorizedException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.infrastructure.util.CookieUtil;
@@ -52,6 +53,7 @@ import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.service.StaffLookupCache;
 import gg.modl.backend.staff.service.StaffProfileService;
 import gg.modl.proto.modl.v1.PanelAuthResponse;
+import gg.modl.proto.modl.v1.PanelConsumeLoginLinkRequest;
 import gg.modl.proto.modl.v1.PanelSendEmailCodeRequest;
 import gg.modl.proto.modl.v1.PanelSessionsResponse;
 import gg.modl.proto.modl.v1.PanelUpdateEmailWithCodeRequest;
@@ -198,6 +200,19 @@ class PanelAuthControllerTest {
         ResourceNotFoundException missing = assertThrows(ResourceNotFoundException.class,
             () -> controller.updateProfile(request, PanelUpdateProfileRequest.getDefaultInstance()));
         assertEquals("STAFF_NOT_FOUND", missing.getMachineCode());
+    }
+
+    @Test
+    void anUnknownOrSpentLoginLinkIsRefusedWithItsCode() {
+        PanelAuthController controller = createController(new AuthConfiguration(), mock(SessionService.class));
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/panel/auth/link");
+        request.setAttribute(RequestAttribute.SERVER, server());
+
+        UnauthorizedException refused = assertThrows(UnauthorizedException.class, () -> controller.consumeLoginLink(request,
+            new MockHttpServletResponse(), PanelConsumeLoginLinkRequest.newBuilder().setToken("spent").build()));
+
+        assertEquals(AuthFailures.LOGIN_LINK_INVALID, refused.getMachineCode());
+        verify(signInCompletion, never()).complete(any(), any(), any());
     }
 
     @Test

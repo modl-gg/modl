@@ -290,6 +290,9 @@ public class WebAuthnService {
         PublicKeyCredential<AuthenticatorAssertionResponse, ClientAssertionExtensionOutputs> pkc = parseAssertion(responseJson);
         RelyingParty rp = buildRelyingParty(server, requestOrigin);
         WebAuthnChallenge challenge = consumeChallenge(challengeId);
+        if (credentialRepository.findByCredentialId(pkc.getId().getBase64Url()).isEmpty()) {
+            throw AuthFailures.passkeyNotRecognized();
+        }
 
         AssertionRequest assertionRequest = storedAssertionRequest(challenge);
 

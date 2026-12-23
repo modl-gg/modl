@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -34,6 +36,8 @@ import gg.modl.backend.auth.totp.SecondFactorMethod;
 import gg.modl.backend.auth.totp.SecondFactorVerifier;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.infrastructure.exception.ConflictException;
+import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.infrastructure.exception.UnauthorizedException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.web.HttpOrigin;
@@ -46,8 +50,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -56,6 +63,8 @@ class WebAuthnServiceTest {
     private static final HttpOrigin PANEL_ORIGIN = new HttpOrigin("https", "panel.example.com", -1);
 
     private static final Instant NOW = Instant.parse("2026-11-21T12:00:00Z");
+    private static final String ACCOUNT = "admin@example.com";
+    private static final Pattern CHALLENGE = Pattern.compile("\"challenge\":\"([A-Za-z0-9_-]+)\"");
 
     private WebAuthnChallengeRepository challengeRepository;
     private WebAuthnCredentialRepository credentialRepository;
@@ -285,6 +294,107 @@ class WebAuthnServiceTest {
         assertEquals("INVALID_ARGUMENT", refused.getMachineCode());
         verify(challengeRepository, never()).consumeActive(anyString(), any());
         verifyNoInteractions(credentialRepository);
+    }
+
+    @Test
+    void aRegistrationThePasskeyLibraryRefusesAnswersOnlyTheFixedMessageAndCode() throws Exception {
+        TestAuthenticator authenticator = new TestAuthenticator("panel.example.com", PANEL_ORIGIN.value());
+        String challengeId = webAuthnService.startRegistration(server(), PANEL_ORIGIN, "admin@example.com").challengeId();
+        WebAuthnChallenge stored = storedChallenge();
+        when(challengeRepository.consumeActive(eq(challengeId), any())).thenReturn(Optional.of(stored));
+        String response = authenticator.registration("AAAA");
+
+        ValidationException refused = assertThrows(ValidationException.class, () -> webAuthnService.finishRegistration(server(),
+            PANEL_ORIGIN, sessionCreated(NOW), challengeId, response, "Laptop"));
+
+        assertEquals(AuthFailures.PASSKEY_REGISTRATION_FAILED, refused.getMachineCode());
+        assertEquals(AuthFailures.passkeyRegistrationFailed().getMessage(), refused.getMessage());
+        verify(credentialRepository, never()).insertIfAbsent(any());
+    }
+
+    @Test
+    void anAssertionThePasskeyLibraryRefusesAnswersOnlyTheFixedMessageAndCode() throws Exception {
+        TestAuthenticator authenticator = registeredAuthenticator();
+        String challengeId = discoverableChallenge();
+        String response = authenticator.assertion("AAAA", TestAuthenticator.userHandleOf(ACCOUNT));
+
+        UnauthorizedException refused = assertThrows(UnauthorizedException.class, () -> webAuthnService.finishAuthentication(server(),
+            PANEL_ORIGIN, challengeId, response, email -> true, null));
+
+        assertEquals(AuthFailures.PASSKEY_VERIFICATION_FAILED, refused.getMachineCode());
+        assertEquals(AuthFailures.passkeyVerificationFailed().getMessage(), refused.getMessage());
+        verify(credentialRepository, never()).updateUsage(anyString(), anyLong(), any());
+    }
+
+    @Test
+    void aVerifiedAssertionSignsInTheAccountOfThePasskey() throws Exception {
+        TestAuthenticator authenticator = registeredAuthenticator();
+        String challengeId = discoverableChallenge();
+        String response = authenticator.assertion(storedAssertionChallenge(), TestAuthenticator.userHandleOf(ACCOUNT));
+        when(credentialRepository.updateUsage(eq(authenticator.credentialId()), anyLong(), any())).thenReturn(true);
+
+        assertEquals(ACCOUNT, webAuthnService.finishAuthentication(server(), PANEL_ORIGIN, challengeId, response, email -> true, null));
+    }
+
+    @Test
+    void aVerifiedAssertionForAnAccountWithoutPanelAccessIsRefusedWithItsCode() throws Exception {
+        TestAuthenticator authenticator = registeredAuthenticator();
+        String challengeId = discoverableChallenge();
+        String response = authenticator.assertion(storedAssertionChallenge(), TestAuthenticator.userHandleOf(ACCOUNT));
+
+        ForbiddenException refused = assertThrows(ForbiddenException.class, () -> webAuthnService.finishAuthentication(server(),
+            PANEL_ORIGIN, challengeId, response, email -> false, null));
+
+        assertEquals(AuthFailures.PASSKEY_ACCOUNT_NOT_AUTHORIZED, refused.getMachineCode());
+        verify(credentialRepository, never()).updateUsage(anyString(), anyLong(), any());
+    }
+
+    @Test
+    void aPasskeyThisPanelDoesNotKnowIsNotRecognized() throws Exception {
+        TestAuthenticator authenticator = new TestAuthenticator("panel.example.com", PANEL_ORIGIN.value());
+        String challengeId = discoverableChallenge();
+        String response = authenticator.assertion(storedAssertionChallenge(), TestAuthenticator.userHandleOf(ACCOUNT));
+
+        UnauthorizedException refused = assertThrows(UnauthorizedException.class, () -> webAuthnService.finishAuthentication(server(),
+            PANEL_ORIGIN, challengeId, response, email -> true, null));
+
+        assertEquals(AuthFailures.PASSKEY_NOT_RECOGNIZED, refused.getMachineCode());
+        verify(credentialRepository, never()).updateUsage(anyString(), anyLong(), any());
+    }
+
+    @Test
+    void aPasskeyRemovedWhileItSignsInIsNotRecognized() throws Exception {
+        TestAuthenticator authenticator = registeredAuthenticator();
+        String challengeId = discoverableChallenge();
+        String response = authenticator.assertion(storedAssertionChallenge(), TestAuthenticator.userHandleOf(ACCOUNT));
+
+        UnauthorizedException refused = assertThrows(UnauthorizedException.class, () -> webAuthnService.finishAuthentication(server(),
+            PANEL_ORIGIN, challengeId, response, email -> true, null));
+
+        assertEquals(AuthFailures.PASSKEY_NOT_RECOGNIZED, refused.getMachineCode());
+    }
+
+    private TestAuthenticator registeredAuthenticator() throws Exception {
+        TestAuthenticator authenticator = new TestAuthenticator("panel.example.com", PANEL_ORIGIN.value());
+        String userHandle = Base64.getUrlEncoder().withoutPadding().encodeToString(TestAuthenticator.userHandleOf(ACCOUNT));
+        WebAuthnCredential credential = new WebAuthnCredential("row", ACCOUNT, authenticator.credentialId(),
+            authenticator.publicKeyCose(), 0, userHandle, "Security key", NOW, NOW);
+        when(credentialRepository.findByCredentialId(authenticator.credentialId())).thenReturn(Optional.of(credential));
+        when(credentialRepository.findByUserHandle(userHandle)).thenReturn(Optional.of(credential));
+        return authenticator;
+    }
+
+    private String discoverableChallenge() {
+        String challengeId = webAuthnService.startDiscoverableAuthentication(server(), PANEL_ORIGIN).challengeId();
+        WebAuthnChallenge stored = storedChallenge();
+        when(challengeRepository.consumeActive(eq(challengeId), any())).thenReturn(Optional.of(stored));
+        return challengeId;
+    }
+
+    private String storedAssertionChallenge() {
+        Matcher challenge = CHALLENGE.matcher(storedChallenge().getChallengeJson());
+        assertTrue(challenge.find());
+        return challenge.group(1);
     }
 
     private WebAuthnChallenge storedChallenge() {
