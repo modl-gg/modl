@@ -2,6 +2,7 @@ import { create } from '@bufbuild/protobuf';
 import {
   ProcessingAcknowledgementInputSchema,
   ProcessingAcknowledgementKind,
+  type AcknowledgementRequirement,
   type ProcessingAcknowledgement,
   type ProcessingAcknowledgementInput,
 } from '@proto/modl/v1/settings_pb.ts';
@@ -14,15 +15,16 @@ export interface ProcessingAcknowledgementValue {
   textRevision: number;
   acknowledgedBy: string;
   acknowledgedAt: string | null;
+  subject: string | null;
 }
 
-export const ACKNOWLEDGEMENT_TEXT_REVISIONS: Readonly<Record<AcknowledgementKindId, number>> = {
-  voiceEvidence: 1,
-  reportTranscription: 1,
-  liveTranscription: 1,
-  publicScreening: 1,
-  providerTraining: 1,
-};
+export type AcknowledgementRequirements = Readonly<Partial<Record<AcknowledgementKindId, number>>>;
+
+export interface AcknowledgementRequest {
+  kind: AcknowledgementKindId;
+  textRevision: number;
+  subject?: string;
+}
 
 const KINDS: Record<ProcessingAcknowledgementKind, AcknowledgementKindId | null> = {
   [ProcessingAcknowledgementKind.UNSPECIFIED]: null,
@@ -46,17 +48,41 @@ export function toAcknowledgements(recorded: readonly ProcessingAcknowledgement[
     const kind = KINDS[entry.kind];
     return kind === null
       ? []
-      : [{ kind, textRevision: entry.textRevision, acknowledgedBy: entry.acknowledgedBy, acknowledgedAt: tsToIso(entry.acknowledgedAt) }];
+      : [{
+        kind,
+        textRevision: entry.textRevision,
+        acknowledgedBy: entry.acknowledgedBy,
+        acknowledgedAt: tsToIso(entry.acknowledgedAt),
+        subject: entry.subject === '' ? null : entry.subject,
+      }];
   });
 }
 
-export function acknowledgementInputs(kinds: readonly AcknowledgementKindId[]): ProcessingAcknowledgementInput[] {
-  return kinds.map((kind) => create(ProcessingAcknowledgementInputSchema, {
-    kind: WIRE_KINDS[kind],
-    textRevision: ACKNOWLEDGEMENT_TEXT_REVISIONS[kind],
+export function toRequirements(requirements: readonly AcknowledgementRequirement[]): AcknowledgementRequirements {
+  const revisions: Partial<Record<AcknowledgementKindId, number>> = {};
+  for (const requirement of requirements) {
+    const kind = KINDS[requirement.kind];
+    if (kind !== null) revisions[kind] = requirement.textRevision;
+  }
+  return revisions;
+}
+
+export function acknowledgementRequest(requirements: AcknowledgementRequirements, kind: AcknowledgementKindId,
+  subject?: string): AcknowledgementRequest {
+  return { kind, textRevision: requirements[kind] ?? 0, ...(subject === undefined ? {} : { subject }) };
+}
+
+export function acknowledgementInputs(requests: readonly AcknowledgementRequest[]): ProcessingAcknowledgementInput[] {
+  return requests.map((request) => create(ProcessingAcknowledgementInputSchema, {
+    kind: WIRE_KINDS[request.kind],
+    textRevision: request.textRevision,
+    subject: request.subject ?? '',
   }));
 }
 
-export function holdsAcknowledgement(recorded: readonly ProcessingAcknowledgementValue[], kind: AcknowledgementKindId): boolean {
-  return recorded.some((entry) => entry.kind === kind && entry.textRevision >= ACKNOWLEDGEMENT_TEXT_REVISIONS[kind]);
+export function holdsAcknowledgement(recorded: readonly ProcessingAcknowledgementValue[], requirements: AcknowledgementRequirements,
+  kind: AcknowledgementKindId, subject: string | null): boolean {
+  const revision = requirements[kind];
+  return revision !== undefined
+    && recorded.some((entry) => entry.kind === kind && entry.subject === subject && entry.textRevision >= revision);
 }

@@ -1506,6 +1506,8 @@
       "publicWarning": "Chatzeilen werden zur Prüfung an diesen Anbieter gesendet.",
       "saveFailed": "Die Prüfverbindung konnte nicht gespeichert werden.",
       "removeFailed": "Die Prüfverbindung konnte nicht entfernt werden.",
+      "removeTitle": "Die Prüfverbindung entfernen?",
+      "removeConfirm": "Die gespeicherten Schlüssel, die Adresse und das Modell werden gelöscht.",
       "kind": {
         "label": "Prüfung",
         "none": "Aus",

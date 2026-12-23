@@ -1507,6 +1507,8 @@
       "publicWarning": "As linhas de chat são enviadas a este provedor para triagem.",
       "saveFailed": "Não foi possível salvar a conexão de triagem.",
       "removeFailed": "Não foi possível remover a conexão de triagem.",
+      "removeTitle": "Remover a conexão de triagem?",
+      "removeConfirm": "As chaves, o endereço e o modelo salvos serão excluídos.",
       "kind": {
         "label": "Triagem",
         "none": "Desativada",

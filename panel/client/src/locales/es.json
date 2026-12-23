@@ -1507,6 +1507,8 @@
       "publicWarning": "Las líneas de chat se envían a este proveedor para su revisión.",
       "saveFailed": "No se pudo guardar la conexión de revisión.",
       "removeFailed": "No se pudo eliminar la conexión de revisión.",
+      "removeTitle": "¿Eliminar la conexión de revisión?",
+      "removeConfirm": "Se eliminarán las claves, la dirección y el modelo guardados.",
       "kind": {
         "label": "Revisión",
         "none": "Desactivada",

@@ -18,9 +18,17 @@ import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { tsToIso, toNum } from '@/lib/proto-ui';
 import { optionalField } from '@/lib/defined-fields';
 import { FAILURES, READINESS, RESOLVED_SCOPES, type AiFailureId, type AiReadinessId, type AiResolvedScopeId } from './ai';
-import { acknowledgementInputs, toAcknowledgements, type AcknowledgementKindId, type ProcessingAcknowledgementValue } from './acknowledgements';
+import {
+  acknowledgementInputs,
+  toAcknowledgements,
+  toRequirements,
+  type AcknowledgementRequest,
+  type AcknowledgementRequirements,
+  type ProcessingAcknowledgementValue,
+} from './acknowledgements';
 
 export const SCREENING_SETTINGS_PATH = '/v1/panel/settings/screening';
+export const SCREENING_MODELS_PATH = `${SCREENING_SETTINGS_PATH}/models`;
 const SCREENING_QUERY_KEY = [SCREENING_SETTINGS_PATH] as const;
 
 export type ScreeningKindId = 'none' | 'moderationApi' | 'guardModel';
@@ -63,6 +71,7 @@ export interface ScreeningSettingsState {
   limitsVersion: number;
   health: ScreeningHealthState;
   acknowledgements: ProcessingAcknowledgementValue[];
+  acknowledgementRequirements: AcknowledgementRequirements;
   categories: string[];
 }
 
@@ -83,7 +92,7 @@ export interface ScreeningTestResult {
 
 export interface ScreeningSettingsUpdate {
   limitsWrite?: { expectedVersion: number; limits: ScreeningLimitsValue };
-  acknowledge?: AcknowledgementKindId[];
+  acknowledge?: AcknowledgementRequest[];
 }
 
 export type ScreeningSaveErrorId = 'notReady' | 'managedByConfig' | 'limitsInvalid' | 'acknowledgementRequired';
@@ -147,6 +156,7 @@ function toSettings(response: ScreeningSettingsResponse): ScreeningSettingsState
     limitsVersion: toNum(response.limitsVersion),
     health: toHealth(response.health),
     acknowledgements: toAcknowledgements(response.acknowledgements),
+    acknowledgementRequirements: toRequirements(response.acknowledgementRequirements),
     categories: [...response.categories],
   };
 }

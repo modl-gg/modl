@@ -10,13 +10,12 @@ import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { useCheckOutcome } from '@/hooks/use-check-outcome';
 import { useConfirmation } from '@/hooks/use-confirmation';
-import { holdsAcknowledgement } from '@/hooks/data/acknowledgements';
+import { acknowledgementRequest, holdsAcknowledgement } from '@/hooks/data/acknowledgements';
 import {
   TRANSCRIPTION_MODELS_PATH,
   useRemoveTranscriptionConnection,
   useSaveTranscriptionConnection,
   useTestTranscriptionConnection,
-  useUpdateTranscriptionSettings,
   type TranscriptionSettingsState,
   type TranscriptionTestResult,
 } from '@/hooks/data/transcription-settings';
@@ -44,7 +43,6 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
   const { providerId, draft, edits, changed, choose, edit, reset } = useAiProviderDraft(state);
   const saveConnection = useSaveTranscriptionConnection();
   const removeConnection = useRemoveTranscriptionConnection();
-  const updateSettings = useUpdateTranscriptionSettings();
   const testConnection = useTestTranscriptionConnection();
   const confirmation = useConfirmation();
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -61,9 +59,9 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
   const { managed } = state;
   const configured = managed.provider || managed.apiKey || managed.model || managed.baseUrl;
   const misconfigured = configured && !managed.provider;
-  const trainingHeld = holdsAcknowledgement(state.acknowledgements, 'providerTraining');
+  const trainingHeld = holdsAcknowledgement(state.acknowledgements, state.acknowledgementRequirements, 'providerTraining', providerId);
   const needsTraining = provider?.trainsOnDataByDefault === true && !trainingHeld;
-  const busy = saveConnection.isPending || removeConnection.isPending || testConnection.isPending || updateSettings.isPending;
+  const busy = saveConnection.isPending || removeConnection.isPending || testConnection.isPending;
   const locked = busy || misconfigured;
   const dirty = changed || languagesChanged;
   const complete = draft !== null && canSave(draft) && languages !== null && (!needsTraining || trainingAccepted);
@@ -82,11 +80,10 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
     if (!draft || languages === null) return false;
     setErrorKey(null);
     try {
-      const connection = { ...saveRequest(draft, edits, !needsTraining), languages };
-      await saveConnection.mutateAsync(connection);
-      if (needsTraining) {
-        await updateSettings.mutateAsync({ activeProvider: draft.provider.id, acknowledge: ['providerTraining'] });
-      }
+      const acknowledge = needsTraining
+        ? [acknowledgementRequest(state.acknowledgementRequirements, 'providerTraining', draft.provider.id)]
+        : [];
+      await saveConnection.mutateAsync({ ...saveRequest(draft, edits, true), languages, acknowledge });
       resetAll();
       return true;
     } catch (error) {
@@ -204,7 +201,7 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
               </div>
             </Notice>
           )}
-          {resolvedScope === 'public' && (
+          {resolvedScope !== 'local' && (
             <Notice variant="warning">{t('settings.transcription.publicWarning', { provider: draft.provider.displayName })}</Notice>
           )}
 

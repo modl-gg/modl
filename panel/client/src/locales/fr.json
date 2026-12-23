@@ -1507,6 +1507,8 @@
       "publicWarning": "Les lignes de chat sont envoyées à ce fournisseur pour être filtrées.",
       "saveFailed": "Impossible d'enregistrer la connexion de filtrage.",
       "removeFailed": "Impossible de supprimer la connexion de filtrage.",
+      "removeTitle": "Supprimer la connexion de filtrage ?",
+      "removeConfirm": "Les clés, l'adresse et le modèle enregistrés seront supprimés.",
       "kind": {
         "label": "Filtrage",
         "none": "Désactivé",

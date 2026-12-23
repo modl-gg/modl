@@ -1507,6 +1507,8 @@
       "publicWarning": "Le righe di chat vengono inviate a questo provider per il controllo.",
       "saveFailed": "Impossibile salvare la connessione di controllo.",
       "removeFailed": "Impossibile rimuovere la connessione di controllo.",
+      "removeTitle": "Rimuovere la connessione di controllo?",
+      "removeConfirm": "Le chiavi, l'indirizzo e il modello salvati verranno eliminati.",
       "kind": {
         "label": "Controllo",
         "none": "Disattivato",

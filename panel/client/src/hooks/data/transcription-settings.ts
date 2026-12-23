@@ -33,7 +33,14 @@ import {
   type AiReadinessId,
   type AiResolvedScopeId,
 } from './ai';
-import { acknowledgementInputs, toAcknowledgements, type AcknowledgementKindId, type ProcessingAcknowledgementValue } from './acknowledgements';
+import {
+  acknowledgementInputs,
+  toAcknowledgements,
+  toRequirements,
+  type AcknowledgementRequest,
+  type AcknowledgementRequirements,
+  type ProcessingAcknowledgementValue,
+} from './acknowledgements';
 
 export const TRANSCRIPTION_SETTINGS_PATH = '/v1/panel/settings/transcription';
 export const TRANSCRIPTION_MODELS_PATH = `${TRANSCRIPTION_SETTINGS_PATH}/models`;
@@ -82,6 +89,7 @@ export interface TranscriptionSettingsState {
   pricePerAudioMinute: number | null;
   limitsVersion: number;
   acknowledgements: ProcessingAcknowledgementValue[];
+  acknowledgementRequirements: AcknowledgementRequirements;
   hintTerms: string[];
   health: TranscriptionHealthState;
 }
@@ -105,6 +113,7 @@ export interface TranscriptionConnectionSave {
   model?: string;
   languages: string[];
   activate: boolean;
+  acknowledge: AcknowledgementRequest[];
 }
 
 export interface TranscriptionLimitsWrite {
@@ -117,7 +126,7 @@ export interface TranscriptionLimitsWrite {
 export interface TranscriptionSettingsUpdate {
   activeProvider?: string;
   limitsWrite?: TranscriptionLimitsWrite;
-  acknowledge?: AcknowledgementKindId[];
+  acknowledge?: AcknowledgementRequest[];
   hintTerms?: string[];
 }
 
@@ -214,6 +223,7 @@ function toSettings(response: TranscriptionSettingsResponse): TranscriptionSetti
     pricePerAudioMinute: response.prices?.perAudioMinute ?? null,
     limitsVersion: toNum(response.limitsVersion),
     acknowledgements: toAcknowledgements(response.acknowledgements),
+    acknowledgementRequirements: toRequirements(response.acknowledgementRequirements),
     hintTerms: [...response.hintTerms],
     health: toHealth(response.health),
   };
@@ -259,13 +269,14 @@ function useTranscriptionMutation<Input>(send: (input: Input) => Promise<Transcr
 }
 
 export function useSaveTranscriptionConnection() {
-  return useTranscriptionMutation(async ({ provider, baseUrl, apiKey, model, languages, activate }: TranscriptionConnectionSave) => protoSend(
+  return useTranscriptionMutation(async ({ provider, baseUrl, apiKey, model, languages, activate, acknowledge }: TranscriptionConnectionSave) => protoSend(
     'PUT',
     `${TRANSCRIPTION_SETTINGS_PATH}/connections/${encodeURIComponent(provider)}`,
     SaveTranscriptionConnectionRequestSchema,
     create(SaveTranscriptionConnectionRequestSchema, {
       activate,
       languages,
+      acknowledgements: acknowledgementInputs(acknowledge),
       ...optionalField('baseUrl', baseUrl),
       ...optionalField('apiKey', apiKey),
       ...optionalField('model', model),

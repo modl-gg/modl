@@ -4,31 +4,39 @@ import { PageForm } from '@/components/ui/action-form';
 import { Button } from '@/components/ui/button';
 import { CheckButton } from '@/components/ui/check-button';
 import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCheckOutcome } from '@/hooks/use-check-outcome';
+import { useConfirmation } from '@/hooks/use-confirmation';
 import {
   classifyScreeningSaveFailure,
+  SCREENING_MODELS_PATH,
   useRemoveScreeningConnection,
   useSaveScreeningConnection,
   useScreeningSettings,
   useTestScreeningConnection,
-  type ScreeningConnectionInput,
   type ScreeningKindId,
   type ScreeningSaveErrorId,
   type ScreeningSettingsState,
   type ScreeningTestResult,
 } from '@/hooks/data/screening-settings';
-import { normalizedBaseUrl } from '@/lib/ai-connection';
+import {
+  SCREENING_PROVIDER_IDS,
+  SCREENING_PROVIDER_KINDS,
+  screeningConnections,
+  screeningDraftComplete,
+  screeningInput,
+  screeningKindOf,
+  screeningProvider,
+} from '@/lib/screening-connection';
 import { aiErrorMessageKey } from '../ai-connection/ai-messages';
 import { AiConnectionTestFailure, aiConnectionTestPassed } from '../ai-connection/AiConnectionTestStatus';
+import { AiEndpointField } from '../ai-connection/AiEndpointField';
+import { AiKeyField } from '../ai-connection/AiKeyField';
+import { AiModelPicker } from '../ai-connection/AiModelPicker';
+import { useAiProviderDraft } from '../ai-connection/use-ai-provider-draft';
 import { SettingsLoadPlaceholder } from '../layout/SettingsSections';
 import { useSettingsSaveSource } from '../save/settings-save-scope';
-
-const URL_MAX_LENGTH = 2048;
-const KEY_MAX_LENGTH = 512;
-const MODEL_MAX_LENGTH = 200;
 
 const KIND_LABELS: Record<ScreeningKindId, string> = {
   none: 'settings.screening.kind.none',
@@ -36,7 +44,7 @@ const KIND_LABELS: Record<ScreeningKindId, string> = {
   guardModel: 'settings.screening.kind.guardModel',
 };
 
-const KIND_ORDER: readonly ScreeningKindId[] = ['none', 'moderationApi', 'guardModel'];
+const KIND_ORDER: readonly ScreeningKindId[] = ['none', ...SCREENING_PROVIDER_KINDS];
 
 const ERROR_MESSAGES: Record<ScreeningSaveErrorId, string> = {
   notReady: 'settings.screening.error.notReady',
@@ -50,85 +58,42 @@ function screeningErrorMessageKey(error: unknown, fallbackKey: string): string {
   return reason === null ? aiErrorMessageKey(error, fallbackKey) : ERROR_MESSAGES[reason];
 }
 
-interface ScreeningDraft {
-  kind: ScreeningKindId;
-  moderationApiKey: string;
-  guardBaseUrl: string;
-  guardKey: string;
-  guardModel: string;
-}
-
-function savedDraft({ connection }: ScreeningSettingsState): ScreeningDraft {
-  return {
-    kind: connection.kind,
-    moderationApiKey: '',
-    guardBaseUrl: connection.guardBaseUrl,
-    guardKey: '',
-    guardModel: connection.guardModel ?? '',
-  };
-}
-
-function sameDraft(left: ScreeningDraft, right: ScreeningDraft): boolean {
-  return left.kind === right.kind && left.moderationApiKey === right.moderationApiKey && left.guardKey === right.guardKey
-    && normalizedBaseUrl(left.guardBaseUrl) === normalizedBaseUrl(right.guardBaseUrl) && left.guardModel.trim() === right.guardModel.trim();
-}
-
-function guardKeyApplies(draft: ScreeningDraft, state: ScreeningSettingsState): boolean {
-  return state.connection.hasGuardKey && normalizedBaseUrl(draft.guardBaseUrl) === normalizedBaseUrl(state.connection.guardBaseUrl);
-}
-
-function complete(draft: ScreeningDraft, state: ScreeningSettingsState): boolean {
-  switch (draft.kind) {
-    case 'none':
-      return true;
-    case 'moderationApi':
-      return draft.moderationApiKey.trim() !== '' || state.connection.hasModerationApiKey;
-    case 'guardModel':
-      return draft.guardBaseUrl.trim() !== '' && draft.guardModel.trim() !== '';
-  }
-}
-
-function inputOf(draft: ScreeningDraft): ScreeningConnectionInput {
-  const input: ScreeningConnectionInput = { kind: draft.kind };
-  if (draft.moderationApiKey.trim() !== '') input.moderationApiKey = draft.moderationApiKey.trim();
-  if (draft.kind === 'guardModel') {
-    input.guardBaseUrl = draft.guardBaseUrl.trim();
-    input.guardModel = draft.guardModel.trim();
-    if (draft.guardKey.trim() !== '') input.guardKey = draft.guardKey.trim();
-  }
-  return input;
-}
-
 function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
   const { t } = useTranslation();
   const saveConnection = useSaveScreeningConnection();
   const removeConnection = useRemoveScreeningConnection();
   const testConnection = useTestScreeningConnection();
-  const [edited, setEdited] = useState<ScreeningDraft | null>(null);
+  const confirmation = useConfirmation();
   const [errorKey, setErrorKey] = useState<string | null>(null);
 
-  const saved = savedDraft(state);
-  const draft = edited ?? saved;
-  const dirty = !sameDraft(draft, saved);
+  const providers = SCREENING_PROVIDER_KINDS.map((kind) => screeningProvider(kind, t(KIND_LABELS[kind])));
+  const activeKind = state.connection.kind;
+  const { providerId, draft, edits, changed, choose, edit, reset } = useAiProviderDraft({
+    providers,
+    activeProvider: activeKind === 'none' ? null : SCREENING_PROVIDER_IDS[activeKind],
+    connections: screeningConnections(state),
+  });
+  const kind = screeningKindOf(providerId);
   const { managed } = state;
   const isManaged = managed.kind || managed.apiKey || managed.baseUrl || managed.model;
   const busy = saveConnection.isPending || removeConnection.isPending || testConnection.isPending;
   const locked = busy || isManaged;
-  const ready = complete(draft, state);
-  const input = inputOf(draft);
-  const check = useCheckOutcome<ScreeningTestResult>(JSON.stringify(input));
+  const ready = screeningDraftComplete(kind, draft);
+  const input = screeningInput(kind, draft, edits);
+  const check = useCheckOutcome<ScreeningTestResult>(JSON.stringify([input, draft?.storedKeyApplies]));
   const testResult = check.outcome?.kind === 'result' ? check.outcome.result : null;
-  const resolvedScope = testResult?.resolvedScope ?? (dirty ? null : state.connection.resolvedScope);
+  const resolvedScope = testResult?.resolvedScope ?? (changed ? null : state.connection.resolvedScope);
 
-  const change = (update: Partial<ScreeningDraft>) => {
-    setEdited({ ...draft, ...update });
+  const resetAll = () => {
+    reset();
+    setErrorKey(null);
   };
 
   const save = async (): Promise<boolean> => {
     setErrorKey(null);
     try {
       await saveConnection.mutateAsync(input);
-      setEdited(null);
+      reset();
       return true;
     } catch (error) {
       setErrorKey(screeningErrorMessageKey(error, 'settings.screening.saveFailed'));
@@ -136,7 +101,7 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
     }
   };
 
-  useSettingsSaveSource({ isDirty: dirty && !isManaged, isValid: ready, save, reset: () => { setEdited(null); } });
+  useSettingsSaveSource({ isDirty: changed && !isManaged, isValid: ready, save, reset: resetAll });
 
   const runTest = async () => {
     setErrorKey(null);
@@ -144,10 +109,17 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
   };
 
   const remove = async () => {
+    const confirmed = await confirmation.confirm({
+      title: t('settings.screening.removeTitle'),
+      description: t('settings.screening.removeConfirm'),
+      action: t('settings.ai.remove'),
+      destructive: true,
+    });
+    if (!confirmed) return;
     setErrorKey(null);
     try {
       await removeConnection.mutateAsync(undefined);
-      setEdited(null);
+      reset();
     } catch (error) {
       setErrorKey(screeningErrorMessageKey(error, 'settings.screening.removeFailed'));
     }
@@ -159,117 +131,82 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
       <Field label={t('settings.screening.kind.label')}>
         {(control) => (
           <Select
-            value={draft.kind}
+            value={kind}
             disabled={locked}
-            onValueChange={(kind) => {
-              const chosen = KIND_ORDER.find((candidate) => candidate === kind);
-              if (chosen !== undefined) change({ kind: chosen });
+            onValueChange={(chosen) => {
+              const next = KIND_ORDER.find((candidate) => candidate === chosen);
+              if (next === undefined) return;
+              setErrorKey(null);
+              choose(next === 'none' ? '' : SCREENING_PROVIDER_IDS[next]);
             }}
           >
             <SelectTrigger {...control}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {KIND_ORDER.map((kind) => <SelectItem key={kind} value={kind}>{t(KIND_LABELS[kind])}</SelectItem>)}
+              {KIND_ORDER.map((option) => <SelectItem key={option} value={option}>{t(KIND_LABELS[option])}</SelectItem>)}
             </SelectContent>
           </Select>
         )}
       </Field>
 
-      {draft.kind === 'moderationApi' && (
-        <Field label={t('settings.ai.apiKey')}>
-          {(control) => (
-            <Input
-              {...control}
-              type="password"
-              value={draft.moderationApiKey}
+      {draft && (
+        <>
+          <AiEndpointField
+            draft={draft}
+            disabled={locked}
+            onChange={(baseUrl) => {
+              edit({ baseUrl });
+            }}
+          />
+          <AiKeyField
+            key={providerId}
+            draft={draft}
+            disabled={locked}
+            onChange={(apiKey) => {
+              edit({ apiKey, clearKey: false });
+            }}
+            onClear={() => {
+              edit({ apiKey: '', clearKey: true });
+            }}
+          />
+          {kind === 'guardModel' && (
+            <AiModelPicker
+              key={`model-${providerId}`}
+              draft={draft}
+              modelsPath={SCREENING_MODELS_PATH}
               disabled={locked}
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={KEY_MAX_LENGTH}
-              placeholder={state.connection.hasModerationApiKey ? t('settings.ai.apiKeySavedPlaceholder') : t('settings.ai.apiKeyPlaceholder')}
-              onChange={(event) => {
-                change({ moderationApiKey: event.target.value });
+              onChange={(model) => {
+                edit({ model });
               }}
             />
           )}
-        </Field>
-      )}
-
-      {draft.kind === 'guardModel' && (
-        <>
-          <Field label={t('settings.ai.baseUrl')}>
-            {(control) => (
-              <Input
-                {...control}
-                value={draft.guardBaseUrl}
-                disabled={locked}
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={URL_MAX_LENGTH}
-                onChange={(event) => {
-                  change({ guardBaseUrl: event.target.value });
-                }}
-              />
-            )}
-          </Field>
-          <Field label={t('settings.ai.apiKeyOptional')}>
-            {(control) => (
-              <Input
-                {...control}
-                type="password"
-                value={draft.guardKey}
-                disabled={locked}
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={KEY_MAX_LENGTH}
-                placeholder={guardKeyApplies(draft, state) ? t('settings.ai.apiKeySavedPlaceholder') : t('settings.ai.apiKeyPlaceholder')}
-                onChange={(event) => {
-                  change({ guardKey: event.target.value });
-                }}
-              />
-            )}
-          </Field>
-          <Field label={t('settings.ai.model')}>
-            {(control) => (
-              <Input
-                {...control}
-                value={draft.guardModel}
-                disabled={locked}
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={MODEL_MAX_LENGTH}
-                onChange={(event) => {
-                  change({ guardModel: event.target.value });
-                }}
-              />
-            )}
-          </Field>
+          {resolvedScope !== 'local' && <Notice variant="warning">{t('settings.screening.publicWarning')}</Notice>}
+          <AiConnectionTestFailure outcome={check.outcome} errorMessageKey={screeningErrorMessageKey} />
         </>
       )}
 
-      {resolvedScope === 'public' && draft.kind !== 'none' && <Notice variant="warning">{t('settings.screening.publicWarning')}</Notice>}
-      <AiConnectionTestFailure outcome={check.outcome} errorMessageKey={screeningErrorMessageKey} />
       {errorKey !== null && <Notice variant="error" announce>{t(errorKey)}</Notice>}
 
-      {draft.kind !== 'none' && (
+      {draft && (
         <div className="flex flex-wrap items-center gap-2">
           <CheckButton
             label={t('settings.ai.test')}
             pending={testConnection.isPending}
             disabled={locked || !ready}
-            passed={aiConnectionTestPassed(check.outcome, !dirty && state.connection.verifiedAt !== null)}
+            passed={aiConnectionTestPassed(check.outcome, !changed && state.connection.verifiedAt !== null)}
             onClick={() => {
               void runTest();
             }}
           />
-          {state.connection.kind !== 'none' && !isManaged && (
+          {activeKind !== 'none' && !isManaged && (
             <Button type="button" variant="ghost" disabled={busy} onClick={() => { void remove(); }}>
               {t('settings.ai.remove')}
             </Button>
           )}
         </div>
       )}
+      {confirmation.dialog}
     </PageForm>
   );
 }

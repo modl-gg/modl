@@ -1506,6 +1506,8 @@
       "publicWarning": "Chat lines are sent to this provider for screening.",
       "saveFailed": "Could not save the screening connection.",
       "removeFailed": "Could not remove the screening connection.",
+      "removeTitle": "Remove the screening connection?",
+      "removeConfirm": "The saved keys, address, and model will be deleted.",
       "kind": {
         "label": "Screening",
         "none": "Off",

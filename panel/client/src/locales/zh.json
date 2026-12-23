@@ -1506,6 +1506,8 @@
       "publicWarning": "聊天内容会发送给此提供商进行筛查。",
       "saveFailed": "无法保存筛查连接。",
       "removeFailed": "无法移除筛查连接。",
+      "removeTitle": "移除筛查连接？",
+      "removeConfirm": "已保存的密钥、地址和模型将被删除。",
       "kind": {
         "label": "筛查",
         "none": "关闭",

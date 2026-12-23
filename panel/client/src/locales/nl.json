@@ -1506,6 +1506,8 @@
       "publicWarning": "Chatregels worden ter controle naar deze aanbieder gestuurd.",
       "saveFailed": "De controleverbinding kon niet worden opgeslagen.",
       "removeFailed": "De controleverbinding kon niet worden verwijderd.",
+      "removeTitle": "De controleverbinding verwijderen?",
+      "removeConfirm": "De opgeslagen sleutels, het adres en het model worden verwijderd.",
       "kind": {
         "label": "Controle",
         "none": "Uit",

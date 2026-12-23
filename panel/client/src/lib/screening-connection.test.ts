@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { ScreeningSettingsState } from '@/hooks/data/screening-settings';
+import { draftOf } from './ai-connection.ts';
+import { screeningConnections, screeningDraftComplete, screeningInput, screeningKindOf, screeningProvider } from './screening-connection.ts';
+
+function state(connection: Partial<ScreeningSettingsState['connection']>): ScreeningSettingsState {
+  return {
+    connection: {
+      kind: 'none',
+      hasModerationApiKey: false,
+      guardBaseUrl: '',
+      hasGuardKey: false,
+      guardModel: null,
+      verifiedAt: null,
+      resolvedScope: null,
+      ...connection,
+    },
+    managed: { kind: false, apiKey: false, baseUrl: false, model: false },
+    readiness: 'ready',
+    limits: { linesPerDay: 1, tokensPerDay: 1, concurrentCalls: 1 },
+    limitsVersion: 0,
+    health: { lastFailure: null, pausedUntil: null, linesToday: 0, tokensToday: 0 },
+    acknowledgements: [],
+    acknowledgementRequirements: {},
+    categories: [],
+  };
+}
+
+await test('a guard model keeps its saved key only for the saved address', () => {
+  const saved = state({ kind: 'guardModel', guardBaseUrl: 'http://10.0.0.5:8000/v1', hasGuardKey: true, guardModel: 'guard' });
+  const guard = screeningProvider('guardModel', 'Guard');
+  const connection = screeningConnections(saved).find((info) => info.provider === guard.id) ?? null;
+
+  assert.equal(draftOf(guard, connection, null).storedKeyApplies, true);
+  assert.equal(draftOf(guard, connection, { baseUrl: 'http://10.0.0.6:8000/v1' }).storedKeyApplies, false);
+});
+
+await test('the moderation API needs a key and sends only the key it was given', () => {
+  const moderation = screeningProvider('moderationApi', 'OpenAI');
+  const empty = draftOf(moderation, null, null);
+  const typed = draftOf(moderation, null, { apiKey: ' sk-new ' });
+
+  assert.equal(screeningDraftComplete('moderationApi', empty), false);
+  assert.equal(screeningDraftComplete('moderationApi', typed), true);
+  assert.deepEqual(screeningInput('moderationApi', typed, { apiKey: ' sk-new ' }), { kind: 'moderationApi', moderationApiKey: 'sk-new' });
+});
+
+await test('clearing a guard key sends an empty key', () => {
+  const saved = state({ kind: 'guardModel', guardBaseUrl: 'http://10.0.0.5:8000/v1', hasGuardKey: true, guardModel: 'guard' });
+  const guard = screeningProvider('guardModel', 'Guard');
+  const edits = { apiKey: '', clearKey: true };
+  const draft = draftOf(guard, screeningConnections(saved)[0] ?? null, edits);
+
+  assert.deepEqual(screeningInput('guardModel', draft, edits),
+    { kind: 'guardModel', guardBaseUrl: 'http://10.0.0.5:8000/v1', guardModel: 'guard', guardKey: '' });
+});
+
+await test('provider ids map back to their kind', () => {
+  assert.equal(screeningKindOf('guard-model'), 'guardModel');
+  assert.equal(screeningKindOf('moderation-api'), 'moderationApi');
+  assert.equal(screeningKindOf(''), 'none');
+});
