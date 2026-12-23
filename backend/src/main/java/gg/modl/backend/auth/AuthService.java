@@ -23,6 +23,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j
 public class AuthService {
+    static final int EMAIL_CODE_LENGTH = 6;
+
     private final EmailService emailService;
     private final AuthCodeRepository authCodeRepository;
     private final AuthConfiguration authConfiguration;
@@ -116,7 +118,7 @@ public class AuthService {
             return Optional.empty();
         }
 
-        String code = oneTimeCodeCodec.generateNumericCode(authConfiguration.getEmailCodeLength());
+        String code = oneTimeCodeCodec.generateNumericCode(EMAIL_CODE_LENGTH);
         boolean issued = authCodeRepository.issue(normalizedEmail, oneTimeCodeCodec.hash(code), now,
             limits.codeExpiry(now), limits.cooldownThreshold(now));
         if (!issued) {
