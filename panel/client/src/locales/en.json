@@ -1134,7 +1134,8 @@
         "storage": "Storage",
         "backups": "Backups",
         "email": "Email",
-        "updates": "Updates"
+        "updates": "Updates",
+        "transcription": "Transcription"
       },
       "item": {
         "instance": {
@@ -1173,6 +1174,10 @@
           "checks": "Update checks",
           "available": "Available update",
           "lastFailure": "Last failed update"
+        },
+        "transcription": {
+          "provider": "Provider",
+          "budget": "Report minutes used today"
         }
       }
     },
@@ -1370,7 +1375,8 @@
       "status": "Status",
       "theme": "Theme",
       "customCss": "Custom CSS",
-      "replays": "Replays"
+      "replays": "Replays",
+      "transcription": "Transcription"
     },
     "saveBar": {
       "unsaved": "Unsaved changes",
@@ -1445,6 +1451,77 @@
       "loadFailed": "Could not load the replay settings.",
       "retention": "Retention",
       "recording": "Recording"
+    },
+    "transcription": {
+      "managed": "Some settings come from the server configuration (MODL_TRANSCRIPTION_* or embedded.transcription in connection.yml). Change them there.",
+      "paused": "Transcription is paused until {{time}}.",
+      "baseUrlHint": "The address that ends before /audio/transcriptions. Plain http works only for local and private addresses.",
+      "languages": "Languages",
+      "languagesPlaceholder": "en, de",
+      "trainingWarning": "{{provider}} may use the audio it receives to train its models unless your account opts out.",
+      "trainingAccept": "I understand",
+      "publicWarning": "Voice clips are sent to {{provider}} for transcription.",
+      "heard": "Heard: {{text}}",
+      "saveFailed": "Could not save the transcription connection.",
+      "removeFailed": "Could not remove the transcription connection.",
+      "removeTitle": "Remove this transcription connection?",
+      "removeConfirm": "The saved key and model for {{provider}} will be deleted.",
+      "readiness": {
+        "notConfigured": "No transcription provider is connected.",
+        "keyMissing": "The transcription provider needs an API key.",
+        "modelMissing": "Choose a model to finish the transcription setup.",
+        "baseUrlInvalid": "The transcription server address is missing or not allowed.",
+        "configProviderMissing": "Transcription settings are in the server configuration, but no provider is named there.",
+        "configProviderUnknown": "The transcription provider named in the server configuration is not supported."
+      },
+      "error": {
+        "notReady": "Add the required key and choose a model first.",
+        "managedByConfig": "This setting is managed by the server configuration.",
+        "providerUnknown": "This provider is not supported.",
+        "limitsInvalid": "The limits are outside their allowed ranges.",
+        "languageInvalid": "Enter up to 4 language codes, such as en or de.",
+        "hintsInvalid": "Enter up to 100 terms, one per line, each up to 32 characters.",
+        "acknowledgementRequired": "Confirm the warning first."
+      },
+      "limits": {
+        "reportTitle": "Report limits",
+        "liveTitle": "Live limits",
+        "priceTitle": "Price",
+        "minutesPerHour": "Audio minutes per hour",
+        "minutesPerDay": "Audio minutes per day",
+        "concurrentJobs": "Transcriptions at the same time",
+        "maxMinutesPerClip": "Longest clip in minutes",
+        "autoPerReporterPerHour": "Automatic transcriptions per reporter per hour",
+        "manualPerStaffPerHour": "Manual transcriptions per staff member per hour",
+        "pricePerAudioMinute": "Price per audio minute",
+        "priceRange": "Enter a number from 0 to {{max}}, or leave it empty.",
+        "saveFailed": "Could not save the transcription limits."
+      },
+      "hints": {
+        "title": "Vocabulary",
+        "label": "Names and terms, one per line",
+        "saveFailed": "Could not save the vocabulary."
+      }
+    },
+    "screening": {
+      "managed": "Some settings come from the server configuration (MODL_SCREENING_* or embedded.screening in connection.yml). Change them there.",
+      "publicWarning": "Chat lines are sent to this provider for screening.",
+      "saveFailed": "Could not save the screening connection.",
+      "removeFailed": "Could not remove the screening connection.",
+      "removeTitle": "Remove the screening connection?",
+      "removeConfirm": "The saved keys, address, and model will be deleted.",
+      "kind": {
+        "label": "Screening",
+        "none": "Off",
+        "moderationApi": "OpenAI moderation",
+        "guardModel": "Guard model"
+      },
+      "error": {
+        "notReady": "Add the required key, address, and model first.",
+        "managedByConfig": "This setting is managed by the server configuration.",
+        "limitsInvalid": "The limits are outside their allowed ranges.",
+        "acknowledgementRequired": "Confirm the warning first."
+      }
     }
   },
   "dashboard": {

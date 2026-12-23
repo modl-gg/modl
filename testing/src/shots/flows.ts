@@ -718,6 +718,34 @@ const KEYBOARD_FOCUS: Flow = {
   },
 };
 
+const TRANSCRIPTION_TRAINING_PROVIDER: Flow = {
+  name: "settings/transcription: a provider that trains on audio is saved and switched on with its acknowledgement",
+  async run(context) {
+    const page = await context.page(true);
+    await context.open(page, "/panel/settings/transcription");
+    await page.getByRole("combobox", { name: context.t("settings.ai.provider"), exact: true }).click();
+    await page.getByRole("option", { name: "Mistral", exact: true }).click();
+    await page.getByLabel(context.t("settings.ai.apiKey"), { exact: true }).fill("flow-mistral-key-0123456789");
+    await page.getByRole("button", { name: context.t("settings.ai.model"), exact: true }).click();
+    const search = page.getByRole("combobox", { name: context.t("settings.ai.modelSearch"), exact: true });
+    await search.fill("voxtral-mini-latest");
+    await search.press("Enter");
+    const save = page.getByRole("button", { name: context.t("settings.saveBar.save"), exact: true });
+    await save.waitFor();
+    expect(await save.isDisabled(), "the connection could be saved before the training warning was accepted");
+    await page.getByRole("checkbox", { name: context.t("settings.transcription.trainingAccept"), exact: true }).check();
+    await saveSettings(page, context);
+    const settings = (await context.api("/v1/panel/settings/transcription")).json;
+    expect(jsonString(settings, "activeProvider") === "mistral", "Mistral is not the active transcription provider after one save");
+    expect(findInJson(jsonField(settings, "acknowledgements"), (entry) => jsonString(entry, "subject") === "mistral") !== null,
+      "the training acknowledgement was not recorded for Mistral");
+    await page.reload();
+    await page.getByRole("combobox", { name: context.t("settings.ai.provider"), exact: true }).waitFor();
+    expect(await page.getByRole("checkbox", { name: context.t("settings.transcription.trainingAccept"), exact: true }).count() === 0,
+      "the training warning asks again after it was accepted for Mistral");
+  },
+};
+
 type SettingsEdit =
   | { page: string; role: "textbox" | "spinbutton"; label: string; value: string }
   | { page: string; role: "switch" | "slider"; label: string }
@@ -734,6 +762,7 @@ const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "labels", role: "dialog", open: "settings.tickets.editLabel", label: "settings.tickets.name", value: "Flow label", saveBar: true },
   { page: "quick-replies", role: "dialog", open: "settings.tickets.editCategory", label: "settings.tickets.categoryName", value: "Flow category", saveBar: true },
   { page: "ai-moderation", role: "textbox", label: "settings.ai.limits.callsPerHour", value: "50" },
+  { page: "transcription", role: "textbox", label: "settings.transcription.limits.minutesPerHour", value: "45" },
   { page: "homepage", role: "textbox", label: "settings.homepage.tagline", value: "Flow tagline" },
   { page: "theme", role: "textbox", label: "settings.theme.primaryColor", value: "#1e88e5" },
   { page: "custom-css", role: "textbox", label: "settings.pages.customCss", value: ".flow{color:red}" },
@@ -937,7 +966,7 @@ const CONFIRM_AUTOMATED_MUTE: Flow = {
   },
 };
 
-export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, ...SETTINGS_EDITS.map(settingsFlow)];
+export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, TRANSCRIPTION_TRAINING_PROVIDER, ...SETTINGS_EDITS.map(settingsFlow)];
 
 export interface FlowResult {
   name: string;

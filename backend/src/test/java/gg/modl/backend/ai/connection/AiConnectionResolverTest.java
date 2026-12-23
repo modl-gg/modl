@@ -2,6 +2,9 @@ package gg.modl.backend.ai.connection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import gg.modl.backend.ai.capability.AiCapability;
+import gg.modl.backend.ai.capability.CapabilityEnvironment;
+import gg.modl.backend.ai.capability.CapabilityEnvironmentReader;
 import gg.modl.backend.ai.connection.AiProviderSettings.StoredConnection;
 import gg.modl.backend.ai.http.AiAddressPolicy;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
@@ -11,7 +14,9 @@ import gg.modl.backend.ai.model.AiConnectionState.Readiness;
 import gg.modl.backend.ai.provider.AiProviderCatalog;
 import java.net.URI;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 
 class AiConnectionResolverTest {
     private static final String OPENAI_URL = "https://api.openai.com/v1";
@@ -19,12 +24,12 @@ class AiConnectionResolverTest {
 
     @Test
     void nothingConfiguredIsNotConfigured() {
-        assertThat(resolve(AiEnvironmentProperties.NONE, AiProviderSettings.EMPTY).readiness()).isEqualTo(Readiness.NOT_CONFIGURED);
+        assertThat(resolve(CapabilityEnvironment.NONE, AiProviderSettings.EMPTY).readiness()).isEqualTo(Readiness.NOT_CONFIGURED);
     }
 
     @Test
     void theStoredActiveConnectionIsUsedWithoutEnvironment() {
-        AiConnectionState state = resolve(AiEnvironmentProperties.NONE, stored("openai", STORED_OPENAI));
+        AiConnectionState state = resolve(CapabilityEnvironment.NONE, stored("openai", STORED_OPENAI));
 
         assertThat(state.readiness()).isEqualTo(Readiness.READY);
         assertThat(state.ready().map(AiConnection::apiKey)).contains("stored-key");
@@ -33,13 +38,13 @@ class AiConnectionResolverTest {
 
     @Test
     void readinessReportsTheFirstMissingPiece() {
-        assertThat(resolve(AiEnvironmentProperties.NONE,
+        assertThat(resolve(CapabilityEnvironment.NONE,
             stored("openai", new StoredConnection(OPENAI_URL, null, "m", null, null, null))).readiness()).isEqualTo(Readiness.KEY_MISSING);
-        assertThat(resolve(AiEnvironmentProperties.NONE,
+        assertThat(resolve(CapabilityEnvironment.NONE,
             stored("openai", new StoredConnection(OPENAI_URL, "k", null, null, null, null))).readiness()).isEqualTo(Readiness.MODEL_MISSING);
-        assertThat(resolve(AiEnvironmentProperties.NONE,
+        assertThat(resolve(CapabilityEnvironment.NONE,
             stored("custom", new StoredConnection(null, null, "m", null, null, null))).readiness()).isEqualTo(Readiness.BASE_URL_INVALID);
-        assertThat(resolve(AiEnvironmentProperties.NONE,
+        assertThat(resolve(CapabilityEnvironment.NONE,
             stored("ollama", new StoredConnection("http://localhost:11434/v1", null, "llama", null, null, null))).readiness())
             .isEqualTo(Readiness.READY);
     }
@@ -76,10 +81,20 @@ class AiConnectionResolverTest {
     void anEnvironmentUrlUsesAStoredKeyOnlyForTheSameUrl() {
         StoredConnection local = new StoredConnection("http://10.0.0.5:8000/v1", "stored-key", "m", null, null, null);
 
-        assertThat(resolve(env("custom", null, null, "http://10.0.0.5:8000/v1", null), stored("custom", local))
-            .ready().map(AiConnection::apiKey)).contains("stored-key");
+        AiConnectionState same = resolve(env("custom", null, null, "http://10.0.0.5:8000/v1", null), stored("custom", local));
+        assertThat(same.ready().map(AiConnection::apiKey)).contains("stored-key");
+        assertThat(same.managed()).isEqualTo(new CapabilityEnvironment.Managed(true, false, false, true));
         assertThat(resolve(env("custom", null, null, "http://10.0.0.6:8000/v1", null), stored("custom", local))
             .connection().map(AiConnection::apiKey)).isEmpty();
+    }
+
+    @Test
+    void anEnvironmentProviderAloneKeepsTheSavedKeyAndBaseUrl() {
+        AiConnectionState state = resolve(env("openai", null, null, null, null), stored("openai", STORED_OPENAI));
+
+        assertThat(state.readiness()).isEqualTo(Readiness.READY);
+        assertThat(state.ready().map(AiConnection::apiKey)).contains("stored-key");
+        assertThat(state.managed()).isEqualTo(new CapabilityEnvironment.Managed(true, false, false, false));
     }
 
     @Test
@@ -90,7 +105,7 @@ class AiConnectionResolverTest {
 
     @Test
     void theEnvironmentModelLocksTheModel() {
-        AiConnectionState state = resolve(env("openai", null, "env-model", null, null), stored("openai", STORED_OPENAI));
+        AiConnectionState state = resolve(env("openai", "env-key", "env-model", null, null), stored("openai", STORED_OPENAI));
 
         assertThat(state.ready().map(AiConnection::model)).contains("env-model");
         assertThat(state.managed().model()).isTrue();
@@ -119,24 +134,37 @@ class AiConnectionResolverTest {
 
     @Test
     void aStoredShapeAppliesOnlyToTheConnectionItWasVerifiedFor() {
-        AiConnection verified = resolve(AiEnvironmentProperties.NONE, stored("openai", STORED_OPENAI)).ready().orElseThrow();
+        AiConnection verified = resolve(CapabilityEnvironment.NONE, stored("openai", STORED_OPENAI)).ready().orElseThrow();
         StoredConnection withShape = STORED_OPENAI.withShape(verified.provider().initialShape().withoutEffortHint(),
             verified.fingerprint(), 1L);
 
-        assertThat(resolve(AiEnvironmentProperties.NONE, stored("openai", withShape)).ready().orElseThrow().shape()).isNotNull();
-        assertThat(resolve(env("openai", null, "other-model", null, null), stored("openai", withShape)).ready().orElseThrow().shape())
-            .isNull();
+        assertThat(resolve(CapabilityEnvironment.NONE, stored("openai", withShape)).ready().orElseThrow().shape()).isNotNull();
+        assertThat(resolve(env("openai", "stored-key", "other-model", null, null), stored("openai", withShape)).ready().orElseThrow()
+            .shape()).isNull();
     }
 
-    private static AiConnectionState resolve(AiEnvironmentProperties environment, AiProviderSettings stored) {
+    private static AiConnectionState resolve(CapabilityEnvironment environment, AiProviderSettings stored) {
         return new AiConnectionResolver(environment, new AiProviderCatalog(), new AiBaseUrlPolicy(new AiAddressPolicy())).resolve(stored);
     }
 
-    private static AiEnvironmentProperties env(String provider, String key, String model, String baseUrl, String geminiKey) {
-        return new AiEnvironmentProperties(provider, key, model, baseUrl, geminiKey);
+    private static CapabilityEnvironment env(@Nullable String provider, @Nullable String key, @Nullable String model,
+                                             @Nullable String baseUrl, @Nullable String geminiKey) {
+        MockEnvironment environment = new MockEnvironment();
+        set(environment, "modl.ai.provider", provider);
+        set(environment, "modl.ai.api-key", key);
+        set(environment, "modl.ai.model", model);
+        set(environment, "modl.ai.base-url", baseUrl);
+        set(environment, "modl.ai.gemini-api-key", geminiKey);
+        return new CapabilityEnvironmentReader(environment).read(AiCapability.CHAT);
+    }
+
+    private static void set(MockEnvironment environment, String property, @Nullable String value) {
+        if (value != null) {
+            environment.setProperty(property, value);
+        }
     }
 
     private static AiProviderSettings stored(String active, StoredConnection connection) {
-        return new AiProviderSettings(active, Map.of(active, connection), null, 0L);
+        return new AiProviderSettings(active, Map.of(active, connection), Map.of(), null, 0L);
     }
 }

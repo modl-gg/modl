@@ -73,6 +73,7 @@ message ScreeningSettingsResponse {
   ScreeningHealth health = 6;
   repeated ProcessingAcknowledgement acknowledgements = 7;
   repeated string categories = 8;
+  repeated AcknowledgementRequirement acknowledgement_requirements = 9 [json_name = "acknowledgementRequirements"];
 }
 
 message SaveScreeningConnectionRequest {

@@ -37,6 +37,7 @@ export const SETTINGS_PAGE_IDS = [
   'escalation',
   'player-addresses',
   'replays',
+  'transcription',
   'forms',
   'labels',
   'quick-replies',
@@ -101,6 +102,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDefinition[] = [
       { id: 'escalation', canAccess: punishmentConfigViewers, canModify: punishmentConfigEditors },
       { id: 'player-addresses', canAccess: superAdminOnly, canModify: superAdminOnly },
       { id: 'replays', canAccess: settingsViewers, canModify: settingsEditors },
+      { id: 'transcription', canAccess: superAdminOnly, canModify: superAdminOnly },
     ],
   },
   {

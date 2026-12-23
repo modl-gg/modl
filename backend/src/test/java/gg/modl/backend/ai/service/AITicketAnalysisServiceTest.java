@@ -22,6 +22,9 @@ import gg.modl.backend.ai.analysis.EvidenceLine;
 import gg.modl.backend.ai.analysis.ModerationVerdict;
 import gg.modl.backend.ai.analysis.ReportEvidence;
 import gg.modl.backend.ai.analysis.ReportEvidenceAssembler;
+import gg.modl.backend.ai.capability.CapabilityEnvironment;
+import gg.modl.backend.ai.capability.UsageLedger;
+import gg.modl.backend.ai.capability.UsageLedgerDocument;
 import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.ai.data.AnalysisQuote;
 import gg.modl.backend.ai.decision.AiDecision;
@@ -37,12 +40,9 @@ import gg.modl.backend.ai.model.AiRequestShape;
 import gg.modl.backend.ai.model.AiUsageLimits;
 import gg.modl.backend.ai.prompt.ModerationPromptBuilder;
 import gg.modl.backend.ai.provider.AiProviderCatalog;
-import gg.modl.backend.ai.usage.AiBudgetLedger;
-import gg.modl.backend.ai.usage.AiConcurrencyLimiter;
 import gg.modl.backend.ai.usage.AiReporterLimiter;
 import gg.modl.backend.ai.usage.AiRuntimeState;
 import gg.modl.backend.ai.usage.AiUsageGuard;
-import gg.modl.backend.ai.usage.AiUsageCounters;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.player.data.Player;
@@ -114,7 +114,7 @@ class AITicketAnalysisServiceTest {
 
     private final AiConnections connections = mock(AiConnections.class);
     private final AiCompleter completer = mock(AiCompleter.class);
-    private final AiBudgetLedger ledger = mock(AiBudgetLedger.class);
+    private final UsageLedger ledger = mock(UsageLedger.class);
     private final AIModerationSettingsService settingsService = mock(AIModerationSettingsService.class);
     private final PunishmentLifecycleService lifecycle = mock(PunishmentLifecycleService.class);
     private final PunishmentTypeService types = mock(PunishmentTypeService.class);
@@ -131,7 +131,7 @@ class AITicketAnalysisServiceTest {
     @BeforeEach
     void defaultPunishmentTypes() {
         when(connections.state()).thenReturn(readyState());
-        when(ledger.current(any())).thenReturn(AiUsageCounters.NONE);
+        when(ledger.read()).thenReturn(UsageLedgerDocument.EMPTY);
         when(lifecycle.createAiPunishment(any(), any(), any())).thenReturn(PUNISHMENT_ID);
         when(types.getPunishmentTypeByOrdinal(eq(server), anyInt())).thenAnswer(invocation -> DefaultPunishmentTypes.getAll().stream()
             .filter(type -> type.getOrdinal() == (int) invocation.getArgument(1))
@@ -604,7 +604,7 @@ class AITicketAnalysisServiceTest {
         try (TicketHarness harness = chatReport(target, null)) {
             enable();
             when(connections.state()).thenReturn(new AiConnectionState(AiConnectionState.Readiness.MODEL_MISSING, CONNECTION.provider(),
-                Optional.of(CONNECTION), AiConnectionState.Managed.NONE, AiUsageLimits.DEFAULTS));
+                Optional.of(CONNECTION), CapabilityEnvironment.Managed.NONE, AiUsageLimits.DEFAULTS));
 
             service(harness).analyzeTicketAsync(server, REPORT);
 
@@ -648,7 +648,7 @@ class AITicketAnalysisServiceTest {
             enable();
             answer("0.1");
             when(connections.state()).thenReturn(new AiConnectionState(AiConnectionState.Readiness.READY, CONNECTION.provider(),
-                Optional.of(CONNECTION), AiConnectionState.Managed.NONE, new AiUsageLimits(60, 500, 1, 2, 4096)));
+                Optional.of(CONNECTION), CapabilityEnvironment.Managed.NONE, new AiUsageLimits(60, 500, 1, 2, 4096)));
             AiRuntimeState runtime = runtime();
             AITicketAnalysisService service = service(harness, runtime);
 
@@ -855,7 +855,7 @@ class AITicketAnalysisServiceTest {
 
     private static AiConnectionState readyState() {
         return new AiConnectionState(AiConnectionState.Readiness.READY, CONNECTION.provider(),
-            Optional.of(CONNECTION.withShape(CONNECTION.provider().initialShape())), AiConnectionState.Managed.NONE,
+            Optional.of(CONNECTION.withShape(CONNECTION.provider().initialShape())), CapabilityEnvironment.Managed.NONE,
             AiUsageLimits.DEFAULTS);
     }
 
@@ -935,7 +935,7 @@ class AITicketAnalysisServiceTest {
 
     private AITicketAnalysisService service(TicketHarness harness, AiRuntimeState runtime) {
         Clock clock = harness.database().clock();
-        AiUsageGuard guard = new AiUsageGuard(runtime, new AiReporterLimiter(), new AiConcurrencyLimiter(), ledger, clock);
+        AiUsageGuard guard = new AiUsageGuard(runtime, new AiReporterLimiter(), clock);
         return new AITicketAnalysisService(connections, completer, guard, runtime, settingsService, new AiPunishmentEligibility(types),
             new ReportEvidenceAssembler(), new ModerationPromptBuilder(), new AiAnalysisResponseParser(), writer(harness),
             harness.tickets(), punishments, lifecycle, modificationAuthorizer, decisions, new IssuerNameResolver(harness.staff()),

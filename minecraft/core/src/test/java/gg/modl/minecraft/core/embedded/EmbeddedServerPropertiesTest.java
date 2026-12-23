@@ -122,6 +122,28 @@ class EmbeddedServerPropertiesTest {
     }
 
     @Test
+    void forwardsTheTranscriptionAndScreeningConnections() {
+        EmbeddedSettings settings = EmbeddedSettings.builder()
+                .transcription(AiSettings.builder().provider("speaches").apiKey("tr-secret").model("tiny").baseUrl("http://10.0.0.6:8000/v1")
+                        .build())
+                .screening(AiSettings.builder().provider("moderation-api").apiKey("sc-secret").build())
+                .build();
+
+        Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "internal-key", Collections.emptyMap());
+
+        assertEquals("speaches", properties.get("MODL_TRANSCRIPTION_PROVIDER"));
+        assertEquals("tr-secret", properties.get("MODL_TRANSCRIPTION_API_KEY"));
+        assertEquals("tiny", properties.get("MODL_TRANSCRIPTION_MODEL"));
+        assertEquals("http://10.0.0.6:8000/v1", properties.get("MODL_TRANSCRIPTION_BASE_URL"));
+        assertEquals("moderation-api", properties.get("MODL_SCREENING_KIND"));
+        assertEquals("sc-secret", properties.get("MODL_SCREENING_API_KEY"));
+        assertFalse(properties.containsKey("MODL_SCREENING_MODEL"));
+        assertFalse(properties.containsKey("MODL_SCREENING_BASE_URL"));
+        assertFalse(settings.toString().contains("tr-secret"));
+        assertFalse(settings.toString().contains("sc-secret"));
+    }
+
+    @Test
     void leavesBlankSettingsToTheServerDefaults() {
         Map<String, String> properties = EmbeddedServerProperties.of(EmbeddedSettings.builder().build(), paths, "key",
                 Collections.emptyMap());
@@ -137,6 +159,8 @@ class EmbeddedServerPropertiesTest {
         assertFalse(properties.containsKey("MODL_AI_MODEL"));
         assertFalse(properties.containsKey("MODL_AI_BASE_URL"));
         assertFalse(properties.containsKey("MODL_GEMINI_API_KEY"));
+        assertFalse(properties.containsKey("MODL_TRANSCRIPTION_PROVIDER"));
+        assertFalse(properties.containsKey("MODL_SCREENING_KIND"));
         assertFalse(properties.containsKey("MODL_SMTP_HOST"));
         assertFalse(properties.containsKey("MODL_SMTP_PORT"));
         assertFalse(properties.containsKey("MODL_SERVER_NAME"));

@@ -9,6 +9,7 @@ export const SETTINGS_PAGE_HELP: Readonly<Partial<Record<SettingsPageId, WikiLin
   'sign-in': { page: 'Email-and-Sign-in', section: 'sign-in-methods' },
   'player-addresses': { page: 'Configuration', section: 'player-addresses' },
   replays: { page: 'Replays', section: 'settings' },
+  transcription: { page: 'Transcription' },
   'ai-moderation': { page: 'AI-Moderation' },
   homepage: { page: 'Customizing-the-Public-Pages', section: 'homepage' },
   theme: { page: 'Customizing-the-Public-Pages', section: 'theme' },

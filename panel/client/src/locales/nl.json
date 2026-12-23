@@ -1134,7 +1134,8 @@
         "storage": "Opslag",
         "backups": "Back-ups",
         "email": "E-mail",
-        "updates": "Updates"
+        "updates": "Updates",
+        "transcription": "Transcriptie"
       },
       "item": {
         "instance": {
@@ -1173,6 +1174,10 @@
           "checks": "Updatecontroles",
           "available": "Beschikbare update",
           "lastFailure": "Laatste mislukte update"
+        },
+        "transcription": {
+          "provider": "Aanbieder",
+          "budget": "Meldingsminuten vandaag gebruikt"
         }
       }
     },
@@ -1370,7 +1375,8 @@
       "status": "Status",
       "theme": "Thema",
       "customCss": "Eigen CSS",
-      "replays": "Replays"
+      "replays": "Replays",
+      "transcription": "Transcriptie"
     },
     "saveBar": {
       "unsaved": "Niet-opgeslagen wijzigingen",
@@ -1445,6 +1451,77 @@
       "loadFailed": "De replay-instellingen konden niet worden geladen.",
       "retention": "Bewaren",
       "recording": "Opname"
+    },
+    "transcription": {
+      "managed": "Sommige instellingen komen uit de serverconfiguratie (MODL_TRANSCRIPTION_* of embedded.transcription in connection.yml). Wijzig ze daar.",
+      "paused": "Transcriptie is gepauzeerd tot {{time}}.",
+      "baseUrlHint": "Het adres dat eindigt vóór /audio/transcriptions. Gewone http werkt alleen voor lokale en privéadressen.",
+      "languages": "Talen",
+      "languagesPlaceholder": "en, nl",
+      "trainingWarning": "{{provider}} kan de ontvangen audio gebruiken om zijn modellen te trainen, tenzij je account zich afmeldt.",
+      "trainingAccept": "Ik begrijp het",
+      "publicWarning": "Spraakfragmenten worden voor transcriptie naar {{provider}} gestuurd.",
+      "heard": "Gehoord: {{text}}",
+      "saveFailed": "De transcriptieverbinding kon niet worden opgeslagen.",
+      "removeFailed": "De transcriptieverbinding kon niet worden verwijderd.",
+      "removeTitle": "Deze transcriptieverbinding verwijderen?",
+      "removeConfirm": "De opgeslagen sleutel en het model voor {{provider}} worden verwijderd.",
+      "readiness": {
+        "notConfigured": "Er is geen transcriptieaanbieder verbonden.",
+        "keyMissing": "De transcriptieaanbieder heeft een API-sleutel nodig.",
+        "modelMissing": "Kies een model om de transcriptie in te stellen.",
+        "baseUrlInvalid": "Het adres van de transcriptieserver ontbreekt of is niet toegestaan.",
+        "configProviderMissing": "Er staan transcriptie-instellingen in de serverconfiguratie, maar er is geen aanbieder opgegeven.",
+        "configProviderUnknown": "De transcriptieaanbieder in de serverconfiguratie wordt niet ondersteund."
+      },
+      "error": {
+        "notReady": "Voeg eerst de vereiste sleutel toe en kies een model.",
+        "managedByConfig": "Deze instelling wordt beheerd door de serverconfiguratie.",
+        "providerUnknown": "Deze aanbieder wordt niet ondersteund.",
+        "limitsInvalid": "De limieten vallen buiten de toegestane bereiken.",
+        "languageInvalid": "Voer maximaal 4 taalcodes in, zoals en of nl.",
+        "hintsInvalid": "Voer maximaal 100 termen in, één per regel, elk maximaal 32 tekens.",
+        "acknowledgementRequired": "Bevestig eerst de waarschuwing."
+      },
+      "limits": {
+        "reportTitle": "Limieten voor meldingen",
+        "liveTitle": "Live-limieten",
+        "priceTitle": "Prijs",
+        "minutesPerHour": "Audiominuten per uur",
+        "minutesPerDay": "Audiominuten per dag",
+        "concurrentJobs": "Gelijktijdige transcripties",
+        "maxMinutesPerClip": "Langste fragment in minuten",
+        "autoPerReporterPerHour": "Automatische transcripties per melder per uur",
+        "manualPerStaffPerHour": "Handmatige transcripties per teamlid per uur",
+        "pricePerAudioMinute": "Prijs per audiominuut",
+        "priceRange": "Voer een getal van 0 tot {{max}} in of laat het leeg.",
+        "saveFailed": "De transcriptielimieten konden niet worden opgeslagen."
+      },
+      "hints": {
+        "title": "Woordenlijst",
+        "label": "Namen en termen, één per regel",
+        "saveFailed": "De woordenlijst kon niet worden opgeslagen."
+      }
+    },
+    "screening": {
+      "managed": "Sommige instellingen komen uit de serverconfiguratie (MODL_SCREENING_* of embedded.screening in connection.yml). Wijzig ze daar.",
+      "publicWarning": "Chatregels worden ter controle naar deze aanbieder gestuurd.",
+      "saveFailed": "De controleverbinding kon niet worden opgeslagen.",
+      "removeFailed": "De controleverbinding kon niet worden verwijderd.",
+      "removeTitle": "De controleverbinding verwijderen?",
+      "removeConfirm": "De opgeslagen sleutels, het adres en het model worden verwijderd.",
+      "kind": {
+        "label": "Controle",
+        "none": "Uit",
+        "moderationApi": "OpenAI-moderatie",
+        "guardModel": "Guard-model"
+      },
+      "error": {
+        "notReady": "Voeg eerst de vereiste sleutel, het adres en het model toe.",
+        "managedByConfig": "Deze instelling wordt beheerd door de serverconfiguratie.",
+        "limitsInvalid": "De limieten vallen buiten de toegestane bereiken.",
+        "acknowledgementRequired": "Bevestig eerst de waarschuwing."
+      }
     }
   },
   "dashboard": {

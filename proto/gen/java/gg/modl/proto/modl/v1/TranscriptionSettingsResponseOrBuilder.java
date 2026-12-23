@@ -215,4 +215,28 @@ public interface TranscriptionSettingsResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getHintTermsBytes(int index);
+
+  /**
+   * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 13 [json_name = "acknowledgementRequirements"];</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.AcknowledgementRequirement> 
+      getAcknowledgementRequirementsList();
+  /**
+   * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 13 [json_name = "acknowledgementRequirements"];</code>
+   */
+  gg.modl.proto.modl.v1.AcknowledgementRequirement getAcknowledgementRequirements(int index);
+  /**
+   * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 13 [json_name = "acknowledgementRequirements"];</code>
+   */
+  int getAcknowledgementRequirementsCount();
+  /**
+   * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 13 [json_name = "acknowledgementRequirements"];</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.AcknowledgementRequirementOrBuilder> 
+      getAcknowledgementRequirementsOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 13 [json_name = "acknowledgementRequirements"];</code>
+   */
+  gg.modl.proto.modl.v1.AcknowledgementRequirementOrBuilder getAcknowledgementRequirementsOrBuilder(
+      int index);
 }

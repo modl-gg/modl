@@ -32,6 +32,7 @@ path releases/*-compat.txt build-logic image
 path releases/README.md
 path backend/* backend sql
 path backend/src/main/java/gg/modl/backend/ticket/data/TicketCategory.java panel
+path backend/src/test/resources/golden/acknowledgement-texts.txt panel
 path minecraft/* minecraft
 path libs/*/* lib
 path proto/* proto

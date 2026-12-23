@@ -1,5 +1,6 @@
 package gg.modl.backend.ai.connection;
 
+import gg.modl.backend.ai.capability.CapabilityAudit;
 import gg.modl.backend.ai.connection.AiProviderSettings.StoredConnection;
 import gg.modl.backend.ai.model.AiProviderDefinition;
 import org.jspecify.annotations.Nullable;
@@ -13,14 +14,12 @@ record AiSettingsChange(AiProviderSettings before, AiProviderSettings after) {
         StoredConnection previous = before.connection(provider.id()).orElse(StoredConnection.EMPTY);
         StoredConnection next = after.connection(provider.id()).orElse(StoredConnection.EMPTY);
         List<String> parts = new ArrayList<>();
-        if (!Objects.equals(previous.baseUrl(), next.baseUrl())) {
-            parts.add(next.baseUrl() == null ? "base URL removed" : "base URL set to " + next.baseUrl());
-        }
-        if (!Objects.equals(previous.apiKey(), next.apiKey())) {
-            parts.add(keyChange(previous.apiKey(), next.apiKey()));
-        }
-        if (!Objects.equals(previous.model(), next.model())) {
-            parts.add(next.model() == null ? "model removed" : "model set to " + next.model());
+        CapabilityAudit.valuePart("base URL", previous.baseUrl(), next.baseUrl()).ifPresent(parts::add);
+        CapabilityAudit.keyPart(previous.apiKey(), next.apiKey()).ifPresent(parts::add);
+        CapabilityAudit.valuePart("model", previous.model(), next.model()).ifPresent(parts::add);
+        CapabilityAudit.valuePart("live model", previous.liveModel(), next.liveModel()).ifPresent(parts::add);
+        if (!Objects.equals(previous.prices(), next.prices()) || !Objects.equals(previous.livePrices(), next.livePrices())) {
+            parts.add("changed the prices");
         }
         if (activated(provider)) {
             parts.add("made the active provider");
@@ -47,12 +46,5 @@ record AiSettingsChange(AiProviderSettings before, AiProviderSettings after) {
 
     private boolean activated(AiProviderDefinition provider) {
         return provider.id().equals(after.activeProvider()) && !provider.id().equals(before.activeProvider());
-    }
-
-    private static String keyChange(@Nullable String previous, @Nullable String next) {
-        if (next == null) {
-            return "API key removed";
-        }
-        return previous == null ? "API key added" : "API key replaced";
     }
 }

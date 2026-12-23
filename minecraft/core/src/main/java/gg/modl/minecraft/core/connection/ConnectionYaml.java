@@ -17,6 +17,14 @@ public final class ConnectionYaml {
     public static final String AI_API_KEY = "embedded.ai.api-key";
     public static final String AI_MODEL = "embedded.ai.model";
     public static final String AI_BASE_URL = "embedded.ai.base-url";
+    public static final String TRANSCRIPTION_PROVIDER = "embedded.transcription.provider";
+    public static final String TRANSCRIPTION_API_KEY = "embedded.transcription.api-key";
+    public static final String TRANSCRIPTION_MODEL = "embedded.transcription.model";
+    public static final String TRANSCRIPTION_BASE_URL = "embedded.transcription.base-url";
+    public static final String SCREENING_KIND = "embedded.screening.kind";
+    public static final String SCREENING_API_KEY = "embedded.screening.api-key";
+    public static final String SCREENING_MODEL = "embedded.screening.model";
+    public static final String SCREENING_BASE_URL = "embedded.screening.base-url";
     public static final String SMTP_HOST = "embedded.smtp.host";
     public static final String SMTP_PORT = "embedded.smtp.port";
     public static final String SMTP_USERNAME = "embedded.smtp.username";

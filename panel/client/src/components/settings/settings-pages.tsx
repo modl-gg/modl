@@ -21,6 +21,7 @@ const StaffRolesCard = lazy(async () => import('./StaffRolesCard'));
 const StatusSettings = lazy(async () => import('./StatusSettings'));
 const StorageSettings = lazy(async () => import('./StorageSettings'));
 const TicketAiModerationSettings = lazy(async () => import('./TicketAiModerationSettings'));
+const TranscriptionSettings = lazy(async () => import('./TranscriptionSettings'));
 const ReplaySettings = lazy(async () => import('./ReplaySettings'));
 const QuickRepliesSettings = lazy(async () => import('./TicketSettings').then((module) => ({ default: module.QuickRepliesSettings })));
 const TicketFormsSettings = lazy(async () => import('./TicketSettings').then((module) => ({ default: module.TicketFormsSettings })));
@@ -42,6 +43,7 @@ export const SETTINGS_PAGE_VIEWS: Record<SettingsPageId, ComponentType> = {
   escalation: EscalationSettings,
   'player-addresses': PlayerAddressSettings,
   replays: ReplaySettings,
+  transcription: TranscriptionSettings,
   forms: TicketFormsSettings,
   labels: TicketLabelsSettings,
   'quick-replies': QuickRepliesSettings,

@@ -1135,7 +1135,8 @@
         "storage": "Stockage",
         "backups": "Sauvegardes",
         "email": "E-mail",
-        "updates": "Mises à jour"
+        "updates": "Mises à jour",
+        "transcription": "Transcription"
       },
       "item": {
         "instance": {
@@ -1174,6 +1175,10 @@
           "checks": "Vérification des mises à jour",
           "available": "Mise à jour disponible",
           "lastFailure": "Dernière mise à jour échouée"
+        },
+        "transcription": {
+          "provider": "Fournisseur",
+          "budget": "Minutes de signalements utilisées aujourd'hui"
         }
       }
     },
@@ -1371,7 +1376,8 @@
       "status": "État",
       "theme": "Thème",
       "customCss": "CSS personnalisé",
-      "replays": "Replays"
+      "replays": "Replays",
+      "transcription": "Transcription"
     },
     "saveBar": {
       "unsaved": "Modifications non enregistrées",
@@ -1446,6 +1452,77 @@
       "loadFailed": "Impossible de charger les paramètres des replays.",
       "retention": "Conservation",
       "recording": "Enregistrement"
+    },
+    "transcription": {
+      "managed": "Certains réglages proviennent de la configuration du serveur (MODL_TRANSCRIPTION_* ou embedded.transcription dans connection.yml). Modifiez-les là.",
+      "paused": "La transcription est suspendue jusqu'à {{time}}.",
+      "baseUrlHint": "L'adresse qui se termine avant /audio/transcriptions. Le http simple ne fonctionne qu'avec les adresses locales et privées.",
+      "languages": "Langues",
+      "languagesPlaceholder": "en, fr",
+      "trainingWarning": "{{provider}} peut utiliser l'audio reçu pour entraîner ses modèles, sauf si votre compte le refuse.",
+      "trainingAccept": "Je comprends",
+      "publicWarning": "Les extraits vocaux sont envoyés à {{provider}} pour la transcription.",
+      "heard": "Entendu : {{text}}",
+      "saveFailed": "Impossible d'enregistrer la connexion de transcription.",
+      "removeFailed": "Impossible de supprimer la connexion de transcription.",
+      "removeTitle": "Supprimer cette connexion de transcription ?",
+      "removeConfirm": "La clé et le modèle enregistrés pour {{provider}} seront supprimés.",
+      "readiness": {
+        "notConfigured": "Aucun fournisseur de transcription n'est connecté.",
+        "keyMissing": "Le fournisseur de transcription a besoin d'une clé API.",
+        "modelMissing": "Choisissez un modèle pour terminer la configuration de la transcription.",
+        "baseUrlInvalid": "L'adresse du serveur de transcription est absente ou non autorisée.",
+        "configProviderMissing": "Des réglages de transcription figurent dans la configuration du serveur, mais aucun fournisseur n'y est indiqué.",
+        "configProviderUnknown": "Le fournisseur de transcription indiqué dans la configuration du serveur n'est pas pris en charge."
+      },
+      "error": {
+        "notReady": "Ajoutez d'abord la clé requise et choisissez un modèle.",
+        "managedByConfig": "Ce réglage est géré par la configuration du serveur.",
+        "providerUnknown": "Ce fournisseur n'est pas pris en charge.",
+        "limitsInvalid": "Les limites sont en dehors des plages autorisées.",
+        "languageInvalid": "Saisissez jusqu'à 4 codes de langue, comme en ou fr.",
+        "hintsInvalid": "Saisissez jusqu'à 100 termes, un par ligne, de 32 caractères au maximum.",
+        "acknowledgementRequired": "Confirmez d'abord l'avertissement."
+      },
+      "limits": {
+        "reportTitle": "Limites des signalements",
+        "liveTitle": "Limites en direct",
+        "priceTitle": "Prix",
+        "minutesPerHour": "Minutes audio par heure",
+        "minutesPerDay": "Minutes audio par jour",
+        "concurrentJobs": "Transcriptions simultanées",
+        "maxMinutesPerClip": "Extrait le plus long en minutes",
+        "autoPerReporterPerHour": "Transcriptions automatiques par auteur de signalement et par heure",
+        "manualPerStaffPerHour": "Transcriptions manuelles par membre de l'équipe et par heure",
+        "pricePerAudioMinute": "Prix par minute audio",
+        "priceRange": "Saisissez un nombre de 0 à {{max}} ou laissez le champ vide.",
+        "saveFailed": "Impossible d'enregistrer les limites de transcription."
+      },
+      "hints": {
+        "title": "Vocabulaire",
+        "label": "Noms et termes, un par ligne",
+        "saveFailed": "Impossible d'enregistrer le vocabulaire."
+      }
+    },
+    "screening": {
+      "managed": "Certains réglages proviennent de la configuration du serveur (MODL_SCREENING_* ou embedded.screening dans connection.yml). Modifiez-les là.",
+      "publicWarning": "Les lignes de chat sont envoyées à ce fournisseur pour être filtrées.",
+      "saveFailed": "Impossible d'enregistrer la connexion de filtrage.",
+      "removeFailed": "Impossible de supprimer la connexion de filtrage.",
+      "removeTitle": "Supprimer la connexion de filtrage ?",
+      "removeConfirm": "Les clés, l'adresse et le modèle enregistrés seront supprimés.",
+      "kind": {
+        "label": "Filtrage",
+        "none": "Désactivé",
+        "moderationApi": "Modération OpenAI",
+        "guardModel": "Modèle de garde"
+      },
+      "error": {
+        "notReady": "Ajoutez d'abord la clé, l'adresse et le modèle requis.",
+        "managedByConfig": "Ce réglage est géré par la configuration du serveur.",
+        "limitsInvalid": "Les limites sont en dehors des plages autorisées.",
+        "acknowledgementRequired": "Confirmez d'abord l'avertissement."
+      }
     }
   },
   "dashboard": {

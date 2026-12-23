@@ -15,14 +15,14 @@ import tools.jackson.databind.JsonNode;
 
 @Component
 @RequiredArgsConstructor
-class AiProviderCall {
+public class AiProviderCall {
     static final int MAX_MODEL_PAGES = 10;
     static final int MAX_MODELS = 2000;
     private static final Set<Integer> LIST_UNSUPPORTED_STATUSES = Set.of(404, 405, 501);
 
     private final AiHttpTransport transport;
 
-    JsonNode completion(AiHttpRequest request, AiDeadline deadline) throws AiCallFailedException {
+    public JsonNode completion(AiHttpRequest request, AiDeadline deadline) throws AiCallFailedException {
         AiHttpResponse response = send(request, deadline);
         if (!response.successful()) {
             throw new AiCallFailedException(AiErrorClassifier.classify(response));
@@ -30,7 +30,7 @@ class AiProviderCall {
         return body(response);
     }
 
-    JsonNode listing(AiHttpRequest request, AiDeadline deadline) throws AiCallFailedException {
+    public JsonNode listing(AiHttpRequest request, AiDeadline deadline) throws AiCallFailedException {
         AiHttpResponse response = send(request, deadline);
         if (LIST_UNSUPPORTED_STATUSES.contains(response.status())) {
             throw new AiCallFailedException(AiFailureKind.LIST_UNSUPPORTED);
@@ -43,7 +43,7 @@ class AiProviderCall {
         return body(response);
     }
 
-    static URI resolve(URI baseUrl, String path) {
+    public static URI resolve(URI baseUrl, String path) {
         return URI.create(baseUrl.toString() + path);
     }
 

@@ -1,6 +1,7 @@
 package gg.modl.backend.ai.connection;
 
-import gg.modl.backend.ai.model.AiConnectionState.Managed;
+import gg.modl.backend.ai.http.AiResolvedScope;
+import gg.modl.backend.ai.capability.CapabilityEnvironment.Managed;
 import gg.modl.backend.ai.model.AiConnectionState.Readiness;
 import gg.modl.backend.ai.model.AiProviderDefinition;
 import gg.modl.backend.ai.model.AiRequestShape.OutputMode;
@@ -24,7 +25,11 @@ public record AiSettingsView(
         boolean hasApiKey,
         @Nullable String model,
         @Nullable OutputMode outputMode,
-        @Nullable Instant verifiedAt
+        @Nullable Instant verifiedAt,
+        @Nullable String liveModel,
+        @Nullable AiTokenPrices prices,
+        @Nullable AiTokenPrices livePrices,
+        @Nullable AiResolvedScope resolvedScope
     ) {
     }
 }

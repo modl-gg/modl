@@ -6,6 +6,8 @@ import static gg.modl.backend.ai.model.AiRequestShape.OutputMode.SCHEMA;
 import static gg.modl.backend.ai.model.AiRequestShape.TokenField.MAX_COMPLETION_TOKENS;
 import static gg.modl.backend.ai.model.AiRequestShape.TokenField.MAX_TOKENS;
 
+import gg.modl.backend.ai.capability.CapabilityCatalog;
+import gg.modl.backend.ai.connection.AiCredentialRules;
 import gg.modl.backend.ai.model.AiProtocol;
 import gg.modl.backend.ai.model.AiProviderDefinition;
 import gg.modl.backend.ai.model.AiProviderDefinition.Endpoint;
@@ -25,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
-public class AiProviderCatalog {
+public class AiProviderCatalog implements CapabilityCatalog<AiProviderDefinition> {
     public static final String GEMINI = "gemini";
 
     private static final List<AiProviderDefinition> PROVIDERS = List.of(
@@ -76,10 +78,12 @@ public class AiProviderCatalog {
         this.byId = Map.copyOf(indexed);
     }
 
+    @Override
     public List<AiProviderDefinition> all() {
         return PROVIDERS;
     }
 
+    @Override
     public Optional<AiProviderDefinition> find(@Nullable String id) {
         return id == null ? Optional.empty() : Optional.ofNullable(byId.get(id));
     }
@@ -106,5 +110,10 @@ public class AiProviderCatalog {
 
     private static Endpoint endpoint(Region region, String url) {
         return new Endpoint(region, URI.create(url));
+    }
+
+    @Override
+    public boolean acceptsModel(AiProviderDefinition provider, String model) {
+        return AiCredentialRules.validModel(provider, model);
     }
 }

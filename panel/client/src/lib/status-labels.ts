@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 
-export const STATUS_SECTION_IDS = ['instance', 'network', 'database', 'storage', 'backups', 'email', 'updates'] as const;
+export const STATUS_SECTION_IDS = ['instance', 'network', 'database', 'storage', 'backups', 'email', 'transcription', 'updates'] as const;
 
 export const STATUS_ITEM_KEYS = [
   'instance.version',
@@ -23,6 +23,8 @@ export const STATUS_ITEM_KEYS = [
   'backups.count',
   'backups.schedule',
   'email.delivery',
+  'transcription.provider',
+  'transcription.budget',
   'updates.checks',
   'updates.available',
   'updates.lastFailure',

@@ -8,7 +8,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.ai.capability.CapabilityEnvironment;
 import gg.modl.backend.ai.connection.AiConnectionService;
+import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.model.AiCallFailure;
 import gg.modl.backend.ai.model.AiCompletionRequest;
 import gg.modl.backend.ai.model.AiConnection;
@@ -55,7 +57,7 @@ class AiProbeServiceTest {
     @BeforeEach
     void setUp() {
         when(connections.state()).thenReturn(new AiConnectionState(AiConnectionState.Readiness.READY, CONNECTION.provider(),
-            Optional.of(CONNECTION), AiConnectionState.Managed.NONE, AiUsageLimits.DEFAULTS));
+            Optional.of(CONNECTION), CapabilityEnvironment.Managed.NONE, AiUsageLimits.DEFAULTS));
         AiProtocolClient client = new AiProtocolClient() {
             @Override
             public AiProtocol protocol() {
@@ -76,7 +78,7 @@ class AiProbeServiceTest {
         AiProtocolClients clients = new AiProtocolClients(List.of(client, idle(AiProtocol.ANTHROPIC_MESSAGES), idle(AiProtocol.GEMINI_GENERATE)));
         NegotiatingAiCompleter completer = new NegotiatingAiCompleter(clients, memory, connection -> Optional.empty());
         probe = new AiProbeService(connections, completer, new AiProbeSample(new ModerationPromptBuilder()),
-            new AiAnalysisResponseParser(), memory, runtime, Clock.fixed(Instant.parse("2026-11-22T12:00:00Z"), ZoneOffset.UTC));
+            new AiAnalysisResponseParser(), memory, runtime, Clock.fixed(Instant.parse("2026-11-22T12:00:00Z"), ZoneOffset.UTC), new AiConnectScopes());
     }
 
     @Test
@@ -88,7 +90,7 @@ class AiProbeServiceTest {
         assertThat(result.success()).isTrue();
         assertThat(result.outputMode()).isEqualTo(OutputMode.SCHEMA);
         assertThat(memory.recall(CONNECTION)).isPresent();
-        verify(connections).recordShape(eq(CONNECTION), any(), eq(Instant.parse("2026-11-22T12:00:00Z")));
+        verify(connections).recordVerified(eq(CONNECTION), any(), eq(Instant.parse("2026-11-22T12:00:00Z")), any());
         verify(runtime).reset();
     }
 
@@ -98,7 +100,7 @@ class AiProbeServiceTest {
 
         assertThat(result.success()).isTrue();
         assertThat(result.recordedForEffectiveConnection()).isFalse();
-        verify(connections, never()).recordShape(any(), any(), any());
+        verify(connections, never()).recordVerified(any(), any(), any(), any());
     }
 
     @Test

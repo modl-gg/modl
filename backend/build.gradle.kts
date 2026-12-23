@@ -68,6 +68,7 @@ dependencies {
     implementation(libs.bucket4j.core)
     implementation(libs.dotenv.java)
     implementation(libs.httpclient5)
+    implementation(libs.concentus)
 
     implementation(platform(libs.aws.sdk.bom))
     implementation(libs.aws.sdk.s3) {

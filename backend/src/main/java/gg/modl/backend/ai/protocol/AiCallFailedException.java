@@ -3,19 +3,19 @@ package gg.modl.backend.ai.protocol;
 import gg.modl.backend.ai.model.AiCallFailure;
 import gg.modl.backend.ai.model.AiFailureKind;
 
-final class AiCallFailedException extends Exception {
+public final class AiCallFailedException extends Exception {
     private final transient AiCallFailure failure;
 
-    AiCallFailedException(AiCallFailure failure) {
+    public AiCallFailedException(AiCallFailure failure) {
         super(failure.kind().name(), null, false, false);
         this.failure = failure;
     }
 
-    AiCallFailedException(AiFailureKind kind) {
+    public AiCallFailedException(AiFailureKind kind) {
         this(AiCallFailure.of(kind));
     }
 
-    AiCallFailure failure() {
+    public AiCallFailure failure() {
         return failure;
     }
 }

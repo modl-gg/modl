@@ -452,6 +452,11 @@ public final class SettingsProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_ProcessingAcknowledgement_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_modl_v1_AcknowledgementRequirement_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_modl_v1_AcknowledgementRequirement_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_ProcessingAcknowledgementInput_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -929,66 +934,71 @@ public final class SettingsProto extends com.google.protobuf.GeneratedFile {
       " \001(\tR\rserverAddress\022*\n\016online_players\030\003 " +
       "\001(\005H\000R\ronlinePlayers\210\001\001\022>\n\014footer_links\030" +
       "\004 \003(\0132\033.modl.v1.HomepageFooterLinkR\013foot" +
-      "erLinksB\021\n\017_online_players\"\352\001\n\031Processin" +
+      "erLinksB\021\n\017_online_players\"\204\002\n\031Processin" +
       "gAcknowledgement\022:\n\004kind\030\001 \001(\0162&.modl.v1" +
       ".ProcessingAcknowledgementKindR\004kind\022#\n\r" +
       "text_revision\030\002 \001(\rR\014textRevision\022\'\n\017ack" +
       "nowledged_by\030\003 \001(\tR\016acknowledgedBy\022C\n\017ac" +
       "knowledged_at\030\004 \001(\0132\032.google.protobuf.Ti" +
-      "mestampR\016acknowledgedAt\"\226\001\n\036ProcessingAc" +
-      "knowledgementInput\022F\n\004kind\030\001 \001(\0162&.modl." +
-      "v1.ProcessingAcknowledgementKindB\n\272H\007\202\001\004" +
-      "\020\001 \000R\004kind\022,\n\rtext_revision\030\002 \001(\rB\007\272H\004*\002" +
-      "(\001R\014textRevision*\262\001\n\027ReportTranscription" +
-      "Mode\022)\n%REPORT_TRANSCRIPTION_MODE_UNSPEC" +
-      "IFIED\020\000\022!\n\035REPORT_TRANSCRIPTION_MODE_OFF" +
-      "\020\001\022%\n!REPORT_TRANSCRIPTION_MODE_ON_OPEN\020" +
-      "\002\022\"\n\036REPORT_TRANSCRIPTION_MODE_AUTO\020\003*n\n" +
-      "\nMailSource\022\033\n\027MAIL_SOURCE_UNSPECIFIED\020\000" +
-      "\022\024\n\020MAIL_SOURCE_NONE\020\001\022\026\n\022MAIL_SOURCE_CO" +
-      "NFIG\020\002\022\025\n\021MAIL_SOURCE_PANEL\020\003*\201\002\n\017MailTe" +
-      "stOutcome\022!\n\035MAIL_TEST_OUTCOME_UNSPECIFI" +
-      "ED\020\000\022\037\n\033MAIL_TEST_OUTCOME_DELIVERED\020\001\022$\n" +
-      " MAIL_TEST_OUTCOME_CONNECT_FAILED\020\002\022 \n\034M" +
-      "AIL_TEST_OUTCOME_TLS_FAILED\020\003\022!\n\035MAIL_TE" +
-      "ST_OUTCOME_AUTH_FAILED\020\004\022\036\n\032MAIL_TEST_OU" +
-      "TCOME_REJECTED\020\005\022\037\n\033MAIL_TEST_OUTCOME_TI" +
-      "MED_OUT\020\006*\316\001\n\017PublicThemeFont\022!\n\035PUBLIC_" +
-      "THEME_FONT_UNSPECIFIED\020\000\022\034\n\030PUBLIC_THEME" +
-      "_FONT_SYSTEM\020\001\022\033\n\027PUBLIC_THEME_FONT_INTE" +
-      "R\020\002\022\034\n\030PUBLIC_THEME_FONT_NUNITO\020\003\022\032\n\026PUB" +
-      "LIC_THEME_FONT_LORA\020\004\022#\n\037PUBLIC_THEME_FO" +
-      "NT_SPACE_GROTESK\020\005*\264\001\n\021PublicThemeRadius" +
-      "\022#\n\037PUBLIC_THEME_RADIUS_UNSPECIFIED\020\000\022\034\n" +
-      "\030PUBLIC_THEME_RADIUS_NONE\020\001\022\035\n\031PUBLIC_TH" +
-      "EME_RADIUS_SMALL\020\002\022\036\n\032PUBLIC_THEME_RADIU" +
-      "S_MEDIUM\020\003\022\035\n\031PUBLIC_THEME_RADIUS_LARGE\020" +
-      "\004*\225\001\n\021PublicColorScheme\022#\n\037PUBLIC_COLOR_" +
-      "SCHEME_UNSPECIFIED\020\000\022\036\n\032PUBLIC_COLOR_SCH" +
-      "EME_SYSTEM\020\001\022\035\n\031PUBLIC_COLOR_SCHEME_LIGH" +
-      "T\020\002\022\034\n\030PUBLIC_COLOR_SCHEME_DARK\020\003*\377\001\n\026Ho" +
-      "mepageFooterLinkKind\022)\n%HOMEPAGE_FOOTER_" +
-      "LINK_KIND_UNSPECIFIED\020\000\022%\n!HOMEPAGE_FOOT" +
-      "ER_LINK_KIND_DISCORD\020\001\022#\n\037HOMEPAGE_FOOTE" +
-      "R_LINK_KIND_STORE\020\002\022%\n!HOMEPAGE_FOOTER_L" +
-      "INK_KIND_WEBSITE\020\003\022\"\n\036HOMEPAGE_FOOTER_LI" +
-      "NK_KIND_VOTE\020\004\022#\n\037HOMEPAGE_FOOTER_LINK_K" +
-      "IND_OTHER\020\005*\217\001\n\026HomepageCardActionType\022)" +
-      "\n%HOMEPAGE_CARD_ACTION_TYPE_UNSPECIFIED\020" +
-      "\000\022\"\n\036HOMEPAGE_CARD_ACTION_TYPE_LINK\020\001\022&\n" +
-      "\"HOMEPAGE_CARD_ACTION_TYPE_CATEGORY\020\002*\343\002" +
-      "\n\035ProcessingAcknowledgementKind\022/\n+PROCE" +
-      "SSING_ACKNOWLEDGEMENT_KIND_UNSPECIFIED\020\000" +
-      "\0222\n.PROCESSING_ACKNOWLEDGEMENT_KIND_VOIC" +
-      "E_EVIDENCE\020\001\0228\n4PROCESSING_ACKNOWLEDGEME" +
-      "NT_KIND_REPORT_TRANSCRIPTION\020\002\0226\n2PROCES" +
-      "SING_ACKNOWLEDGEMENT_KIND_LIVE_TRANSCRIP" +
-      "TION\020\003\0224\n0PROCESSING_ACKNOWLEDGEMENT_KIN" +
-      "D_PUBLIC_SCREENING\020\004\0225\n1PROCESSING_ACKNO" +
-      "WLEDGEMENT_KIND_PROVIDER_TRAINING\020\005Bc\n\025g" +
-      "g.modl.proto.modl.v1B\rSettingsProtoP\001\242\002\003" +
-      "MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMet" +
-      "adata\352\002\010Modl::V1b\006proto3"
+      "mestampR\016acknowledgedAt\022\030\n\007subject\030\005 \001(\t" +
+      "R\007subject\"}\n\032AcknowledgementRequirement\022" +
+      ":\n\004kind\030\001 \001(\0162&.modl.v1.ProcessingAcknow" +
+      "ledgementKindR\004kind\022#\n\rtext_revision\030\002 \001" +
+      "(\rR\014textRevision\"\272\001\n\036ProcessingAcknowled" +
+      "gementInput\022F\n\004kind\030\001 \001(\0162&.modl.v1.Proc" +
+      "essingAcknowledgementKindB\n\272H\007\202\001\004\020\001 \000R\004k" +
+      "ind\022,\n\rtext_revision\030\002 \001(\rB\007\272H\004*\002(\001R\014tex" +
+      "tRevision\022\"\n\007subject\030\003 \001(\tB\010\272H\005r\003\030\375\001R\007su" +
+      "bject*\262\001\n\027ReportTranscriptionMode\022)\n%REP" +
+      "ORT_TRANSCRIPTION_MODE_UNSPECIFIED\020\000\022!\n\035" +
+      "REPORT_TRANSCRIPTION_MODE_OFF\020\001\022%\n!REPOR" +
+      "T_TRANSCRIPTION_MODE_ON_OPEN\020\002\022\"\n\036REPORT" +
+      "_TRANSCRIPTION_MODE_AUTO\020\003*n\n\nMailSource" +
+      "\022\033\n\027MAIL_SOURCE_UNSPECIFIED\020\000\022\024\n\020MAIL_SO" +
+      "URCE_NONE\020\001\022\026\n\022MAIL_SOURCE_CONFIG\020\002\022\025\n\021M" +
+      "AIL_SOURCE_PANEL\020\003*\201\002\n\017MailTestOutcome\022!" +
+      "\n\035MAIL_TEST_OUTCOME_UNSPECIFIED\020\000\022\037\n\033MAI" +
+      "L_TEST_OUTCOME_DELIVERED\020\001\022$\n MAIL_TEST_" +
+      "OUTCOME_CONNECT_FAILED\020\002\022 \n\034MAIL_TEST_OU" +
+      "TCOME_TLS_FAILED\020\003\022!\n\035MAIL_TEST_OUTCOME_" +
+      "AUTH_FAILED\020\004\022\036\n\032MAIL_TEST_OUTCOME_REJEC" +
+      "TED\020\005\022\037\n\033MAIL_TEST_OUTCOME_TIMED_OUT\020\006*\316" +
+      "\001\n\017PublicThemeFont\022!\n\035PUBLIC_THEME_FONT_" +
+      "UNSPECIFIED\020\000\022\034\n\030PUBLIC_THEME_FONT_SYSTE" +
+      "M\020\001\022\033\n\027PUBLIC_THEME_FONT_INTER\020\002\022\034\n\030PUBL" +
+      "IC_THEME_FONT_NUNITO\020\003\022\032\n\026PUBLIC_THEME_F" +
+      "ONT_LORA\020\004\022#\n\037PUBLIC_THEME_FONT_SPACE_GR" +
+      "OTESK\020\005*\264\001\n\021PublicThemeRadius\022#\n\037PUBLIC_" +
+      "THEME_RADIUS_UNSPECIFIED\020\000\022\034\n\030PUBLIC_THE" +
+      "ME_RADIUS_NONE\020\001\022\035\n\031PUBLIC_THEME_RADIUS_" +
+      "SMALL\020\002\022\036\n\032PUBLIC_THEME_RADIUS_MEDIUM\020\003\022" +
+      "\035\n\031PUBLIC_THEME_RADIUS_LARGE\020\004*\225\001\n\021Publi" +
+      "cColorScheme\022#\n\037PUBLIC_COLOR_SCHEME_UNSP" +
+      "ECIFIED\020\000\022\036\n\032PUBLIC_COLOR_SCHEME_SYSTEM\020" +
+      "\001\022\035\n\031PUBLIC_COLOR_SCHEME_LIGHT\020\002\022\034\n\030PUBL" +
+      "IC_COLOR_SCHEME_DARK\020\003*\377\001\n\026HomepageFoote" +
+      "rLinkKind\022)\n%HOMEPAGE_FOOTER_LINK_KIND_U" +
+      "NSPECIFIED\020\000\022%\n!HOMEPAGE_FOOTER_LINK_KIN" +
+      "D_DISCORD\020\001\022#\n\037HOMEPAGE_FOOTER_LINK_KIND" +
+      "_STORE\020\002\022%\n!HOMEPAGE_FOOTER_LINK_KIND_WE" +
+      "BSITE\020\003\022\"\n\036HOMEPAGE_FOOTER_LINK_KIND_VOT" +
+      "E\020\004\022#\n\037HOMEPAGE_FOOTER_LINK_KIND_OTHER\020\005" +
+      "*\217\001\n\026HomepageCardActionType\022)\n%HOMEPAGE_" +
+      "CARD_ACTION_TYPE_UNSPECIFIED\020\000\022\"\n\036HOMEPA" +
+      "GE_CARD_ACTION_TYPE_LINK\020\001\022&\n\"HOMEPAGE_C" +
+      "ARD_ACTION_TYPE_CATEGORY\020\002*\343\002\n\035Processin" +
+      "gAcknowledgementKind\022/\n+PROCESSING_ACKNO" +
+      "WLEDGEMENT_KIND_UNSPECIFIED\020\000\0222\n.PROCESS" +
+      "ING_ACKNOWLEDGEMENT_KIND_VOICE_EVIDENCE\020" +
+      "\001\0228\n4PROCESSING_ACKNOWLEDGEMENT_KIND_REP" +
+      "ORT_TRANSCRIPTION\020\002\0226\n2PROCESSING_ACKNOW" +
+      "LEDGEMENT_KIND_LIVE_TRANSCRIPTION\020\003\0224\n0P" +
+      "ROCESSING_ACKNOWLEDGEMENT_KIND_PUBLIC_SC" +
+      "REENING\020\004\0225\n1PROCESSING_ACKNOWLEDGEMENT_" +
+      "KIND_PROVIDER_TRAINING\020\005Bc\n\025gg.modl.prot" +
+      "o.modl.v1B\rSettingsProtoP\001\242\002\003MXX\252\002\007Modl." +
+      "V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Mod" +
+      "l::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -1508,13 +1518,19 @@ public final class SettingsProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_ProcessingAcknowledgement_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_ProcessingAcknowledgement_descriptor,
-        new java.lang.String[] { "Kind", "TextRevision", "AcknowledgedBy", "AcknowledgedAt", });
-    internal_static_modl_v1_ProcessingAcknowledgementInput_descriptor =
+        new java.lang.String[] { "Kind", "TextRevision", "AcknowledgedBy", "AcknowledgedAt", "Subject", });
+    internal_static_modl_v1_AcknowledgementRequirement_descriptor =
       getDescriptor().getMessageType(81);
+    internal_static_modl_v1_AcknowledgementRequirement_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_modl_v1_AcknowledgementRequirement_descriptor,
+        new java.lang.String[] { "Kind", "TextRevision", });
+    internal_static_modl_v1_ProcessingAcknowledgementInput_descriptor =
+      getDescriptor().getMessageType(82);
     internal_static_modl_v1_ProcessingAcknowledgementInput_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_ProcessingAcknowledgementInput_descriptor,
-        new java.lang.String[] { "Kind", "TextRevision", });
+        new java.lang.String[] { "Kind", "TextRevision", "Subject", });
     descriptor.resolveAllFeaturesImmutable();
     com.buf.validate.ValidateProto.getDescriptor();
     com.google.protobuf.StructProto.getDescriptor();

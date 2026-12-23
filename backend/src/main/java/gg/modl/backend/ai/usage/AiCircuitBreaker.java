@@ -69,6 +69,10 @@ public final class AiCircuitBreaker {
         probeStartedAt = null;
     }
 
+    public synchronized boolean probing() {
+        return probeStartedAt != null;
+    }
+
     @Nullable
     public synchronized Instant pausedUntil(Instant now) {
         return pausedUntil != null && now.isBefore(pausedUntil) ? pausedUntil : null;

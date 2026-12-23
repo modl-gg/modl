@@ -18,16 +18,16 @@ import {
   type AiSettingsState,
   type AiTestResult,
 } from '@/hooks/data/ai';
-import { canSave, draftRequest, saveRequest } from '@/lib/ai-connection';
-import { AiConnectionTestFailure, aiConnectionTestPassed } from './AiConnectionTestStatus';
-import { AiEndpointField } from './AiEndpointField';
+import { canSave, draftRequest, environmentMisconfigured, saveRequest } from '@/lib/ai-connection';
+import { AiConnectionTestFailure, aiConnectionTestPassed } from '../ai-connection/AiConnectionTestStatus';
+import { AiEndpointField } from '../ai-connection/AiEndpointField';
 import { AiHealthBanner } from './AiHealthBanner';
-import { AiKeyField } from './AiKeyField';
+import { AiKeyField } from '../ai-connection/AiKeyField';
 import { AiLimitsFields } from './AiLimitsFields';
-import { AiModelPicker } from './AiModelPicker';
-import { AiProviderSelect } from './AiProviderSelect';
-import { aiErrorMessageKey, READINESS_MESSAGES } from './ai-messages';
-import { useAiProviderDraft } from './use-ai-provider-draft';
+import { AiModelPicker } from '../ai-connection/AiModelPicker';
+import { AiProviderSelect } from '../ai-connection/AiProviderSelect';
+import { aiErrorMessageKey, READINESS_MESSAGES } from '../ai-connection/ai-messages';
+import { useAiProviderDraft } from '../ai-connection/use-ai-provider-draft';
 import { useSettingsSaveSource } from '../save/settings-save-scope';
 
 function AiConnectionForm({ state }: { state: AiSettingsState }) {
@@ -41,7 +41,7 @@ function AiConnectionForm({ state }: { state: AiSettingsState }) {
 
   const { managed } = state;
   const configured = managed.provider || managed.apiKey || managed.model || managed.baseUrl;
-  const misconfigured = configured && !managed.provider;
+  const misconfigured = environmentMisconfigured(state.readiness);
   const busy = saveConnection.isPending || removeConnection.isPending || testConnection.isPending;
   const locked = busy || misconfigured;
   const complete = draft !== null && canSave(draft);

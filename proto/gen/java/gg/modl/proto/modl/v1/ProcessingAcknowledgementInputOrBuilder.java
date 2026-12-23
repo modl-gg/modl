@@ -26,4 +26,16 @@ public interface ProcessingAcknowledgementInputOrBuilder extends
    * @return The textRevision.
    */
   int getTextRevision();
+
+  /**
+   * <code>string subject = 3 [json_name = "subject", (.buf.validate.field) = { ... }</code>
+   * @return The subject.
+   */
+  java.lang.String getSubject();
+  /**
+   * <code>string subject = 3 [json_name = "subject", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for subject.
+   */
+  com.google.protobuf.ByteString
+      getSubjectBytes();
 }

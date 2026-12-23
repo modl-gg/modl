@@ -5,6 +5,7 @@ import type {
   AiLimitsValue,
   AiModelOption,
   AiProvider,
+  AiReadinessId,
 } from '@/hooks/data/ai';
 
 export interface AiDraftEdits {
@@ -55,6 +56,10 @@ export function normalizedBaseUrl(raw: string): string {
   } catch {
     return trimmed.replace(/\/+$/u, '');
   }
+}
+
+export function environmentMisconfigured(readiness: AiReadinessId): boolean {
+  return readiness === 'configProviderMissing' || readiness === 'configProviderUnknown';
 }
 
 export function savedConnectionFor(connections: readonly AiConnectionInfo[], providerId: string): AiConnectionInfo | null {

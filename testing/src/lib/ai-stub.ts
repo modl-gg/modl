@@ -14,6 +14,8 @@ const STUB_REQUEST = z.object({
   stub: z.literal("ai"),
   path: z.string(),
   model: z.string().nullable(),
+  contentType: z.string().nullable(),
+  audioBytes: z.number(),
   authPresent: z.boolean(),
   authMatches: z.boolean(),
   responseFormat: z.string().nullable(),

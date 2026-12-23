@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
+import java.net.InetSocketAddress;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -17,16 +18,21 @@ import org.apache.hc.client5.http.ConnectTimeoutException;
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
 import org.apache.hc.client5.http.config.ConnectionConfig;
 import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.entity.mime.HttpMultipartMode;
+import org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.client5.http.protocol.HttpClientContext;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.http.EndpointDetails;
 import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.util.TimeValue;
 import org.apache.hc.core5.util.Timeout;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -45,15 +51,21 @@ public class AiHttpTransport implements DisposableBean {
 
     private final CloseableHttpClient httpsClient;
     private final CloseableHttpClient plainHttpClient;
+    private final AiConnectScopes scopes;
 
     @Autowired
-    public AiHttpTransport(AiAddressPolicy addressPolicy) {
-        this(addressPolicy, AiDnsResolver.HostLookup.SYSTEM);
+    public AiHttpTransport(AiAddressPolicy addressPolicy, AiConnectScopes scopes) {
+        this(addressPolicy, AiDnsResolver.HostLookup.SYSTEM, scopes);
     }
 
     AiHttpTransport(AiAddressPolicy addressPolicy, AiDnsResolver.HostLookup lookup) {
+        this(addressPolicy, lookup, new AiConnectScopes());
+    }
+
+    AiHttpTransport(AiAddressPolicy addressPolicy, AiDnsResolver.HostLookup lookup, AiConnectScopes scopes) {
         this.httpsClient = client(new AiDnsResolver(addressPolicy, lookup, false));
         this.plainHttpClient = client(new AiDnsResolver(addressPolicy, lookup, true));
+        this.scopes = scopes;
     }
 
     public AiHttpResponse exchange(AiHttpRequest request, AiDeadline deadline) throws AiTransportException {
@@ -62,20 +74,31 @@ public class AiHttpTransport implements DisposableBean {
         }
         HttpUriRequestBase message = new HttpUriRequestBase(request.method(), request.uri());
         request.headers().forEach(message::setHeader);
-        if (request.jsonBody() != null) {
-            message.setEntity(new StringEntity(request.jsonBody(), ContentType.APPLICATION_JSON));
+        if (request.responseTimeout() != null) {
+            message.setConfig(RequestConfig.custom()
+                .setConnectionRequestTimeout(POOL_WAIT)
+                .setResponseTimeout(Timeout.of(request.responseTimeout()))
+                .setRedirectsEnabled(false)
+                .build());
         }
         AtomicBoolean timedOut = new AtomicBoolean();
         Thread watchdog = Thread.ofVirtual().name("modl-ai-deadline").start(() -> abortAtDeadline(message, deadline, timedOut));
+        HttpClientContext context = HttpClientContext.create();
         try {
+            if (request.body() != null) {
+                message.setEntity(entity(request.body()));
+            }
             CloseableHttpClient client = "http".equalsIgnoreCase(request.uri().getScheme()) ? plainHttpClient : httpsClient;
-            AiHttpResponse exchanged = client.execute(message, response -> read(message, request, response));
+            AiHttpResponse exchanged = client.execute(message, context, response -> read(message, request, response, scopeOf(context)));
             if (timedOut.get()) {
                 throw new AiTransportException(AiFailureKind.TIMEOUT);
             }
+            remember(request, exchanged.resolvedScope());
             return exchanged;
         } catch (RedirectReceived redirect) {
-            return new AiHttpResponse(redirect.status, Map.of(), "");
+            AiResolvedScope scope = scopeOf(context);
+            remember(request, scope);
+            return new AiHttpResponse(redirect.status, Map.of(), "", scope);
         } catch (ResponseTooLarge tooLarge) {
             throw new AiTransportException(AiFailureKind.RESPONSE_TOO_LARGE);
         } catch (IOException failure) {
@@ -92,8 +115,45 @@ public class AiHttpTransport implements DisposableBean {
         }
     }
 
-    private static AiHttpResponse read(HttpUriRequestBase message, AiHttpRequest request, ClassicHttpResponse response)
-        throws IOException {
+    private void remember(AiHttpRequest request, @Nullable AiResolvedScope scope) {
+        if (scope != null) {
+            scopes.record(request.uri(), scope);
+        }
+    }
+
+    private static HttpEntity entity(AiRequestBody body) {
+        return switch (body) {
+            case AiRequestBody.JsonBody json -> new StringEntity(json.json(), ContentType.APPLICATION_JSON);
+            case AiRequestBody.BinaryBody binary -> new LazyBinaryEntity(binary.content(), ContentType.parse(binary.contentType()));
+            case AiRequestBody.MultipartBody multipart -> multipart(multipart);
+        };
+    }
+
+    private static HttpEntity multipart(AiRequestBody.MultipartBody body) {
+        MultipartEntityBuilder builder = MultipartEntityBuilder.create().setMode(HttpMultipartMode.STRICT)
+            .setContentType(ContentType.create("multipart/form-data"));
+        for (AiRequestBody.Part part : body.parts()) {
+            switch (part) {
+                case AiRequestBody.TextPart text -> builder.addTextBody(text.name(), text.value(),
+                    ContentType.TEXT_PLAIN.withCharset(StandardCharsets.UTF_8));
+                case AiRequestBody.FilePart file -> builder.addPart(file.name(),
+                    new LazyBinaryBody(file.content(), ContentType.parse(file.contentType()), file.fileName()));
+            }
+        }
+        return builder.build();
+    }
+
+    @Nullable
+    private static AiResolvedScope scopeOf(HttpClientContext context) {
+        EndpointDetails endpoint = context.getEndpointDetails();
+        if (endpoint != null && endpoint.getRemoteAddress() instanceof InetSocketAddress remote && remote.getAddress() != null) {
+            return AiResolvedScope.of(remote.getAddress());
+        }
+        return null;
+    }
+
+    private static AiHttpResponse read(HttpUriRequestBase message, AiHttpRequest request, ClassicHttpResponse response,
+                                       @Nullable AiResolvedScope scope) throws IOException {
         int status = response.getCode();
         Map<String, String> headers = new HashMap<>();
         for (Header header : response.getHeaders()) {
@@ -104,7 +164,7 @@ public class AiHttpTransport implements DisposableBean {
             throw new RedirectReceived(status);
         }
         int limit = status >= 200 && status < 300 ? request.responseLimit() : ERROR_BODY_LIMIT;
-        return new AiHttpResponse(status, headers, bounded(message, response.getEntity(), limit));
+        return new AiHttpResponse(status, headers, bounded(message, response.getEntity(), limit), scope);
     }
 
     private static String bounded(HttpUriRequestBase message, HttpEntity entity, int limit) throws IOException {

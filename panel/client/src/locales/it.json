@@ -1135,7 +1135,8 @@
         "storage": "Archiviazione",
         "backups": "Backup",
         "email": "Email",
-        "updates": "Aggiornamenti"
+        "updates": "Aggiornamenti",
+        "transcription": "Trascrizione"
       },
       "item": {
         "instance": {
@@ -1174,6 +1175,10 @@
           "checks": "Controllo degli aggiornamenti",
           "available": "Aggiornamento disponibile",
           "lastFailure": "Ultimo aggiornamento non riuscito"
+        },
+        "transcription": {
+          "provider": "Provider",
+          "budget": "Minuti di segnalazione usati oggi"
         }
       }
     },
@@ -1371,7 +1376,8 @@
       "status": "Stato",
       "theme": "Tema",
       "customCss": "CSS personalizzato",
-      "replays": "Replay"
+      "replays": "Replay",
+      "transcription": "Trascrizione"
     },
     "saveBar": {
       "unsaved": "Modifiche non salvate",
@@ -1446,6 +1452,77 @@
       "loadFailed": "Impossibile caricare le impostazioni dei replay.",
       "retention": "Conservazione",
       "recording": "Registrazione"
+    },
+    "transcription": {
+      "managed": "Alcune impostazioni provengono dalla configurazione del server (MODL_TRANSCRIPTION_* o embedded.transcription in connection.yml). Modificale lì.",
+      "paused": "La trascrizione è in pausa fino a {{time}}.",
+      "baseUrlHint": "L'indirizzo che termina prima di /audio/transcriptions. Il semplice http funziona solo con indirizzi locali e privati.",
+      "languages": "Lingue",
+      "languagesPlaceholder": "en, it",
+      "trainingWarning": "{{provider}} può usare l'audio ricevuto per addestrare i suoi modelli, a meno che il tuo account non lo escluda.",
+      "trainingAccept": "Ho capito",
+      "publicWarning": "Le clip vocali vengono inviate a {{provider}} per la trascrizione.",
+      "heard": "Sentito: {{text}}",
+      "saveFailed": "Impossibile salvare la connessione di trascrizione.",
+      "removeFailed": "Impossibile rimuovere la connessione di trascrizione.",
+      "removeTitle": "Rimuovere questa connessione di trascrizione?",
+      "removeConfirm": "La chiave e il modello salvati per {{provider}} verranno eliminati.",
+      "readiness": {
+        "notConfigured": "Nessun provider di trascrizione è connesso.",
+        "keyMissing": "Il provider di trascrizione richiede una chiave API.",
+        "modelMissing": "Scegli un modello per completare la configurazione della trascrizione.",
+        "baseUrlInvalid": "L'indirizzo del server di trascrizione manca o non è consentito.",
+        "configProviderMissing": "Le impostazioni di trascrizione sono nella configurazione del server, ma non vi è indicato alcun provider.",
+        "configProviderUnknown": "Il provider di trascrizione indicato nella configurazione del server non è supportato."
+      },
+      "error": {
+        "notReady": "Aggiungi prima la chiave richiesta e scegli un modello.",
+        "managedByConfig": "Questa impostazione è gestita dalla configurazione del server.",
+        "providerUnknown": "Questo provider non è supportato.",
+        "limitsInvalid": "I limiti sono fuori dagli intervalli consentiti.",
+        "languageInvalid": "Inserisci fino a 4 codici lingua, come en o it.",
+        "hintsInvalid": "Inserisci fino a 100 termini, uno per riga, ciascuno di massimo 32 caratteri.",
+        "acknowledgementRequired": "Conferma prima l'avviso."
+      },
+      "limits": {
+        "reportTitle": "Limiti delle segnalazioni",
+        "liveTitle": "Limiti in tempo reale",
+        "priceTitle": "Prezzo",
+        "minutesPerHour": "Minuti audio all'ora",
+        "minutesPerDay": "Minuti audio al giorno",
+        "concurrentJobs": "Trascrizioni contemporanee",
+        "maxMinutesPerClip": "Clip più lunga in minuti",
+        "autoPerReporterPerHour": "Trascrizioni automatiche per segnalatore all'ora",
+        "manualPerStaffPerHour": "Trascrizioni manuali per membro dello staff all'ora",
+        "pricePerAudioMinute": "Prezzo per minuto audio",
+        "priceRange": "Inserisci un numero da 0 a {{max}} oppure lascia vuoto.",
+        "saveFailed": "Impossibile salvare i limiti di trascrizione."
+      },
+      "hints": {
+        "title": "Vocabolario",
+        "label": "Nomi e termini, uno per riga",
+        "saveFailed": "Impossibile salvare il vocabolario."
+      }
+    },
+    "screening": {
+      "managed": "Alcune impostazioni provengono dalla configurazione del server (MODL_SCREENING_* o embedded.screening in connection.yml). Modificale lì.",
+      "publicWarning": "Le righe di chat vengono inviate a questo provider per il controllo.",
+      "saveFailed": "Impossibile salvare la connessione di controllo.",
+      "removeFailed": "Impossibile rimuovere la connessione di controllo.",
+      "removeTitle": "Rimuovere la connessione di controllo?",
+      "removeConfirm": "Le chiavi, l'indirizzo e il modello salvati verranno eliminati.",
+      "kind": {
+        "label": "Controllo",
+        "none": "Disattivato",
+        "moderationApi": "Moderazione OpenAI",
+        "guardModel": "Modello guardiano"
+      },
+      "error": {
+        "notReady": "Aggiungi prima la chiave, l'indirizzo e il modello richiesti.",
+        "managedByConfig": "Questa impostazione è gestita dalla configurazione del server.",
+        "limitsInvalid": "I limiti sono fuori dagli intervalli consentiti.",
+        "acknowledgementRequired": "Conferma prima l'avviso."
+      }
     }
   },
   "dashboard": {

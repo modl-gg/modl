@@ -22,6 +22,16 @@ embedded:
     api-key: ""
     model: ""                # model id at the provider
     base-url: ""             # optional override; plain http only for local and private addresses
+  transcription:             # optional, can also be set in the panel
+    provider: ""             # openai, groq, mistral, deepgram, gemini, speaches, ollama, whisper-cpp, vllm, localai, custom
+    api-key: ""
+    model: ""                # model id at the provider
+    base-url: ""             # optional override; plain http only for local and private addresses
+  screening:                 # optional live moderation screening, can also be set in the panel
+    kind: ""                 # moderation-api or guard-model
+    api-key: ""
+    model: ""                # guard model id
+    base-url: ""             # guard model address (OpenAI-compatible)
   smtp:                      # optional, can also be set in the panel; without it, login codes go to the console
     host: ""
     port: 587

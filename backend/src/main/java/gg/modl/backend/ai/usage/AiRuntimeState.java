@@ -1,74 +1,92 @@
 package gg.modl.backend.ai.usage;
 
+import gg.modl.backend.ai.capability.CapabilityLane;
+import gg.modl.backend.ai.capability.UsageBudget;
+import gg.modl.backend.ai.capability.UsageBudgetDocument;
+import gg.modl.backend.ai.capability.UsageCeiling;
+import gg.modl.backend.ai.capability.UsageGuard;
+import gg.modl.backend.ai.capability.UsageLedger;
+import gg.modl.backend.ai.capability.UsageMetric;
+import gg.modl.backend.ai.capability.UsageUnit;
+import gg.modl.backend.ai.capability.UsageWindow;
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.model.AiRuntime;
 import gg.modl.backend.ai.model.AiRuntimeView;
+import gg.modl.backend.ai.model.AiUsageLimits;
+import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.settings.service.SettingsDocumentService;
 import java.time.Clock;
-import java.time.Instant;
+import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j
 public class AiRuntimeState implements AiRuntime {
-    private final AiBudgetLedger ledger;
-    private final Clock clock;
-    private final AiCircuitBreaker breaker = new AiCircuitBreaker();
+    static final Duration QUEUE_WAIT = Duration.ofMinutes(2);
+    private static final UsageUnit ONE_CALL = new UsageUnit.CallsAndTokens(1, 0);
+
+    private final UsageGuard<AiLane> guard;
+    private final Duration queueWait;
     private final AtomicBoolean budgetWarned = new AtomicBoolean();
-    private volatile Outcome lastSuccess = Outcome.NONE;
-    private volatile Outcome lastFailure = Outcome.NONE;
 
-    public AiRuntimeState(AiBudgetLedger ledger, Clock clock) {
-        this.ledger = ledger;
-        this.clock = clock;
+    @Autowired
+    public AiRuntimeState(SettingsDocumentService documents, UnitOfWork unitOfWork, Clock clock) {
+        this(new UsageLedger(UsageBudgetDocument.AI_USAGE, documents, unitOfWork, ChatUsageHistory::read), clock);
     }
 
-    public Optional<AiCircuitBreaker.Pass> admitCall() {
-        return breaker.admit(clock.instant());
+    public AiRuntimeState(UsageLedger ledger, Clock clock) {
+        this(ledger, clock, QUEUE_WAIT);
     }
 
-    public void release(AiCircuitBreaker.Pass pass) {
-        breaker.release(pass);
+    public AiRuntimeState(UsageLedger ledger, Clock clock, Duration queueWait) {
+        this.guard = new UsageGuard<>(AiLane.class, ledger, clock);
+        this.queueWait = queueWait;
+    }
+
+    public UsageGuard.Admission admit(AiUsageLimits limits) {
+        return guard.admitMetered(AiLane.CHAT, new UsageBudget(limits.concurrentCalls(), queueWait, ceilings(limits)));
+    }
+
+    public Optional<AiFailureKind> meter(AiUsageLimits limits) {
+        return guard.meter(AiLane.CHAT, ceilings(limits), ONE_CALL).map(UsageGuard::budgetFailure);
     }
 
     public void recordSuccess() {
-        lastSuccess = new Outcome(null, clock.instant());
-        breaker.recordSuccess();
+        guard.succeeded(AiLane.CHAT);
         budgetWarned.set(false);
     }
 
     public void recordFailure(AiFailureKind kind) {
-        Instant now = clock.instant();
-        lastFailure = new Outcome(kind, now);
-        if (kind == AiFailureKind.HOURLY_BUDGET || kind == AiFailureKind.DAILY_BUDGET) {
-            if (budgetWarned.compareAndSet(false, true)) {
-                log.warn("AI analysis stopped: the {} AI request limit was reached", kind == AiFailureKind.DAILY_BUDGET ? "daily" : "hourly");
-            }
+        if ((kind == AiFailureKind.HOURLY_BUDGET || kind == AiFailureKind.DAILY_BUDGET) && budgetWarned.compareAndSet(false, true)) {
+            log.warn("AI analysis stopped: the {} AI request limit was reached", kind == AiFailureKind.DAILY_BUDGET ? "daily" : "hourly");
         }
-        if (breaker.recordFailure(kind, now)) {
-            log.warn("AI analysis paused until {} after a {} failure", breaker.pausedUntil(now), kind);
+        if (guard.failed(AiLane.CHAT, kind)) {
+            log.warn("AI analysis paused until {} after a {} failure", guard.view(AiLane.CHAT, 1).pausedUntil(), kind);
         }
     }
 
     @Override
     public void reset() {
-        breaker.reset();
-        lastFailure = Outcome.NONE;
+        guard.reset();
         budgetWarned.set(false);
     }
 
     @Override
     public AiRuntimeView view() {
-        Instant now = clock.instant();
-        AiUsageCounters counters = ledger.current(now);
-        return new AiRuntimeView(lastSuccess.at(), lastFailure.kind(), lastFailure.at(), breaker.pausedUntil(now),
-            counters.hourCalls(), counters.dayCalls());
+        CapabilityLane.LaneView lane = guard.view(AiLane.CHAT, 1);
+        UsageGuard.Usage usage = guard.usage();
+        return new AiRuntimeView(lane.lastSuccessAt(), lane.lastFailure(), lane.lastFailureAt(), lane.pausedUntil(),
+            Math.toIntExact(usage.used(AiLane.CHAT, UsageMetric.CALLS, UsageWindow.HOUR)),
+            Math.toIntExact(usage.used(AiLane.CHAT, UsageMetric.CALLS, UsageWindow.DAY)));
     }
 
-    private record Outcome(@Nullable AiFailureKind kind, @Nullable Instant at) {
-        static final Outcome NONE = new Outcome(null, null);
+    private static List<UsageCeiling> ceilings(AiUsageLimits limits) {
+        return List.of(UsageCeiling.perDay(UsageMetric.CALLS, limits.callsPerDay()),
+            UsageCeiling.perHour(UsageMetric.CALLS, limits.callsPerHour()));
     }
 }
