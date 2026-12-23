@@ -953,7 +953,12 @@
       "notConnected": "未接続",
       "playersOnline": "{{number}} 人オンライン",
       "pluginVersionValue": "modl {{version}}",
-      "proxyServersNeedKeys": "プロキシがこれらのサーバーを見つけました。それぞれのキーを作成し、そのサーバーにインストールしてください。"
+      "proxyServersNeedKeys": "プロキシがこれらのサーバーを見つけました。それぞれのキーを作成し、そのサーバーにインストールしてください。",
+      "voicePlugin": {
+        "simpleVoiceChat": "Simple Voice Chat",
+        "plasmoVoice": "Plasmo Voice"
+      },
+      "voicePluginVersion": "{{name}} {{version}}"
     },
     "displayNamePlaceholder": "表示名を入力",
     "emailCodePlaceholder": "コードを入力",
@@ -1137,7 +1142,8 @@
         "backups": "バックアップ",
         "email": "メール",
         "updates": "アップデート",
-        "transcription": "文字起こし"
+        "transcription": "文字起こし",
+        "voice": "ボイスチャット"
       },
       "item": {
         "instance": {
@@ -1181,6 +1187,10 @@
         "transcription": {
           "provider": "プロバイダー",
           "budget": "今日使用した通報の分数"
+        },
+        "voice": {
+          "plugins": "ボイスチャットプラグイン",
+          "evidence": "音声証拠"
         }
       }
     },

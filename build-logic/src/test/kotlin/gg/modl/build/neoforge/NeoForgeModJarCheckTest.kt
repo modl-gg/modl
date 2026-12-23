@@ -7,6 +7,7 @@ import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlDependency
 import gg.modl.build.mods.ModsTomlDialect
 import gg.modl.build.mods.TestJars
+import gg.modl.build.mods.VoiceChatPluginCheck
 import groovy.json.JsonOutput
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -26,6 +27,18 @@ class NeoForgeModJarCheckTest {
 
         assertTrue(problems.any { it.contains("lists the mixin configurations") }, problems.toString())
         assertTrue(problems.any { it.contains("must require Minecraft [1.21.1],[26.4]") }, problems.toString())
+    }
+
+    @Test
+    fun theVoiceChatPluginMustBeAnnotatedAndItsModsOptional() {
+        val entries = layout() + TestJars.voicePlugin(JAVA, annotated = false) +
+            (NeoForgeModLayout.MOD_METADATA to modsToml(ADAPTERS, voiceDependencies = emptyList()))
+
+        val problems = check.check(TestJars.archive(entries))
+
+        assertTrue(problems.any { it.contains("ForgeVoicechatPlugin") }, problems.toString())
+        assertTrue(problems.any { it.contains("voicechat as an optional dependency") }, problems.toString())
+        assertTrue(problems.any { it.contains("plasmovoice as an optional dependency") }, problems.toString())
     }
 
     @Test
@@ -68,6 +81,7 @@ class NeoForgeModJarCheckTest {
             TestJars.classEntry(NeoForgeModLayout.MIXIN_PLUGIN) to TestJars.classFile(NeoForgeModLayout.MIXIN_PLUGIN, JAVA),
             TestJars.classEntry(NeoForgeModLayout.ADAPTERS_CLASS) to TestJars.classFile(NeoForgeModLayout.ADAPTERS_CLASS, JAVA,
                 strings = ADAPTERS.flatMap { listOf(it.minecraft, NeoForgeModLayout.adapterClass(it.id)) }),
+            TestJars.voicePlugin(JAVA),
         )
         ADAPTERS.forEach { adapter ->
             val adapterClass = NeoForgeModLayout.adapterClass(adapter.id)
@@ -81,7 +95,7 @@ class NeoForgeModJarCheckTest {
         return entries
     }
 
-    private fun modsToml(adapters: List<ModAdapter>): ByteArray = ModsToml(
+    private fun modsToml(adapters: List<ModAdapter>, voiceDependencies: List<ModsTomlDependency> = VoiceChatPluginCheck.dependencies()): ByteArray = ModsToml(
         dialect = ModsTomlDialect.NEOFORGE,
         loaderVersion = "[4,)",
         license = ModLoader.LICENSE,
@@ -95,7 +109,7 @@ class NeoForgeModJarCheckTest {
         dependencies = listOf(
             ModsTomlDependency(NeoForgeModLayout.LOADER_MOD, required = true, versionRange = "[21.1.268,)"),
             ModsTomlDependency(NeoForgeModLayout.MINECRAFT_MOD, required = true, versionRange = ModsToml.exactVersions(adapters.map { it.minecraft })),
-        ),
+        ) + voiceDependencies,
     ).write().toByteArray()
 
     private companion object {

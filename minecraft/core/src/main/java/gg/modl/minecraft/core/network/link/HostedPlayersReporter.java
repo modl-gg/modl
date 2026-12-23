@@ -2,33 +2,44 @@ package gg.modl.minecraft.core.network.link;
 
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.proto.modl.v1.HostedPlayersEvent;
+import gg.modl.proto.modl.v1.PlayerPlacement;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public final class HostedPlayersReporter {
     static final int CHUNK_SIZE = 1000;
+    static final int PLACEMENT_CHUNK_SIZE = 256;
     static final long FLUSH_INTERVAL_MILLIS = 250;
+    static final int EVENTS_PER_FLUSH = 2;
+    static final long SNAPSHOT_MILLIS = 5 * 60_000L;
 
-    private final Supplier<Collection<UUID>> hostedPlayers;
+    private final Supplier<Map<UUID, String>> hostedPlayers;
     private final Predicate<RealtimeEnvelope> sender;
     private final PluginLogger logger;
-    private Set<UUID> reported = new HashSet<>();
+    private final LongSupplier clock;
+    private final Deque<HostedPlayersEvent.Builder> queued = new ArrayDeque<>();
+    private Map<UUID, String> reported = new HashMap<>();
     private boolean connected;
+    private boolean snapshotNeeded;
+    private long snapshotQueuedAt;
     private long sequence;
 
-    HostedPlayersReporter(Supplier<Collection<UUID>> hostedPlayers, Predicate<RealtimeEnvelope> sender,
-                          PluginLogger logger) {
-        this.logger = logger;
+    HostedPlayersReporter(Supplier<Map<UUID, String>> hostedPlayers, Predicate<RealtimeEnvelope> sender,
+                          PluginLogger logger, LongSupplier clock) {
         this.hostedPlayers = hostedPlayers;
         this.sender = sender;
+        this.logger = logger;
+        this.clock = clock;
     }
 
     void connected() {
@@ -37,6 +48,11 @@ public final class HostedPlayersReporter {
 
     void flush() {
         reportSafely(this::reportChanges);
+    }
+
+    synchronized void disconnected() {
+        connected = false;
+        queued.clear();
     }
 
     private void reportSafely(Runnable report) {
@@ -49,62 +65,108 @@ public final class HostedPlayersReporter {
 
     private synchronized void reportEverything() {
         connected = true;
-        reported = new HashSet<>();
-        Set<UUID> current = new HashSet<>(hostedPlayers.get());
-        List<String> all = names(current);
-        boolean first = true;
-        for (List<String> chunk : chunks(all)) {
-            if (!send(first, chunk, new ArrayList<String>(), current.size())) return;
-            first = false;
-        }
-        if (first && !send(true, new ArrayList<String>(), new ArrayList<String>(), 0)) return;
-        reported = current;
-    }
-
-    synchronized void disconnected() {
-        connected = false;
+        snapshot();
+        drain();
     }
 
     private synchronized void reportChanges() {
         if (!connected) return;
-        Set<UUID> current = new HashSet<>(hostedPlayers.get());
-        if (current.equals(reported)) return;
-        List<String> joined = new ArrayList<>();
-        for (UUID uuid : current) if (!reported.contains(uuid)) joined.add(uuid.toString());
-        List<String> left = new ArrayList<>();
-        for (UUID uuid : reported) if (!current.contains(uuid)) left.add(uuid.toString());
-        List<List<String>> joinedChunks = chunks(joined);
-        List<List<String>> leftChunks = chunks(left);
-        int rounds = Math.max(joinedChunks.size(), leftChunks.size());
-        for (int index = 0; index < rounds; index++) {
-            List<String> joinedChunk = index < joinedChunks.size() ? joinedChunks.get(index) : new ArrayList<String>();
-            List<String> leftChunk = index < leftChunks.size() ? leftChunks.get(index) : new ArrayList<String>();
-            if (!send(false, joinedChunk, leftChunk, current.size())) return;
+        if (snapshotNeeded || clock.getAsLong() - snapshotQueuedAt >= SNAPSHOT_MILLIS) {
+            snapshot();
+        } else {
+            queueChanges();
         }
+        drain();
+    }
+
+    private void snapshot() {
+        snapshotNeeded = false;
+        snapshotQueuedAt = clock.getAsLong();
+        queued.clear();
+        Map<UUID, String> current = new HashMap<>(hostedPlayers.get());
+        List<List<String>> joined = chunks(names(current.keySet()), CHUNK_SIZE);
+        if (joined.isEmpty()) joined.add(new ArrayList<String>());
+        boolean first = true;
+        for (List<String> chunk : joined) {
+            queued.add(event(current.size()).setReplace(first).addAllJoinedUuids(chunk));
+            first = false;
+        }
+        queuePlacementChunks(placements(current), current.size());
+        queued.getLast().setSnapshotComplete(true);
         reported = current;
     }
 
-    private boolean send(boolean replace, List<String> joined, List<String> left, int onlineCount) {
-        HostedPlayersEvent event = HostedPlayersEvent.newBuilder()
-                .setReplace(replace)
-                .addAllJoinedUuids(joined)
-                .addAllLeftUuids(left)
-                .setSequence(++sequence)
-                .setOnlineCount(onlineCount)
-                .build();
-        return sender.test(RealtimeEnvelope.newBuilder().setHostedPlayers(event).build());
+    private void queueChanges() {
+        Map<UUID, String> current = new HashMap<>(hostedPlayers.get());
+        if (current.equals(reported)) return;
+        List<String> joined = new ArrayList<>();
+        List<String> left = new ArrayList<>();
+        Map<UUID, String> moved = new HashMap<>();
+        for (Map.Entry<UUID, String> player : current.entrySet()) {
+            String before = reported.get(player.getKey());
+            if (before == null) joined.add(player.getKey().toString());
+            if (!player.getValue().equals(before)) moved.put(player.getKey(), player.getValue());
+        }
+        for (UUID uuid : reported.keySet()) if (!current.containsKey(uuid)) left.add(uuid.toString());
+        List<List<String>> joinedChunks = chunks(joined, CHUNK_SIZE);
+        List<List<String>> leftChunks = chunks(left, CHUNK_SIZE);
+        int rounds = Math.max(joinedChunks.size(), leftChunks.size());
+        for (int index = 0; index < rounds; index++) {
+            HostedPlayersEvent.Builder event = event(current.size()).setReplace(false);
+            if (index < joinedChunks.size()) event.addAllJoinedUuids(joinedChunks.get(index));
+            if (index < leftChunks.size()) event.addAllLeftUuids(leftChunks.get(index));
+            queued.add(event);
+        }
+        queuePlacementChunks(placements(moved), current.size());
+        reported = current;
     }
 
-    private static List<String> names(Set<UUID> uuids) {
-        List<String> names = new ArrayList<>(uuids.size());
+    private void queuePlacementChunks(List<PlayerPlacement> placements, int onlineCount) {
+        for (int start = 0; start < placements.size(); start += PLACEMENT_CHUNK_SIZE) {
+            queued.add(event(onlineCount).setReplace(false)
+                    .addAllPlacements(placements.subList(start, Math.min(placements.size(), start + PLACEMENT_CHUNK_SIZE))));
+        }
+    }
+
+    private void drain() {
+        for (int sent = 0; sent < EVENTS_PER_FLUSH; sent++) {
+            HostedPlayersEvent.Builder next = queued.poll();
+            if (next == null) return;
+            HostedPlayersEvent event = next.setSequence(++sequence).build();
+            if (!sender.test(RealtimeEnvelope.newBuilder().setHostedPlayers(event).build())) {
+                queued.clear();
+                snapshotNeeded = true;
+                return;
+            }
+        }
+    }
+
+    private static HostedPlayersEvent.Builder event(int onlineCount) {
+        return HostedPlayersEvent.newBuilder().setOnlineCount(onlineCount);
+    }
+
+    private static List<PlayerPlacement> placements(Map<UUID, String> players) {
+        List<PlayerPlacement> placements = new ArrayList<>();
+        for (Map.Entry<UUID, String> player : players.entrySet()) {
+            if (!ServerNames.isKeyName(player.getValue())) continue;
+            placements.add(PlayerPlacement.newBuilder()
+                    .setMinecraftUuid(player.getKey().toString())
+                    .setServerName(player.getValue())
+                    .build());
+        }
+        return placements;
+    }
+
+    private static List<String> names(Iterable<UUID> uuids) {
+        List<String> names = new ArrayList<>();
         for (UUID uuid : uuids) names.add(uuid.toString());
         return names;
     }
 
-    private static List<List<String>> chunks(List<String> values) {
+    private static List<List<String>> chunks(List<String> values, int size) {
         List<List<String>> chunks = new ArrayList<>();
-        for (int start = 0; start < values.size(); start += CHUNK_SIZE) {
-            chunks.add(new ArrayList<>(values.subList(start, Math.min(values.size(), start + CHUNK_SIZE))));
+        for (int start = 0; start < values.size(); start += size) {
+            chunks.add(new ArrayList<>(values.subList(start, Math.min(values.size(), start + size))));
         }
         return chunks;
     }

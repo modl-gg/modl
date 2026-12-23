@@ -79,4 +79,10 @@ public interface ServerFeatureStatusOrBuilder extends
    * @return The chatLoggingEnabled.
    */
   boolean getChatLoggingEnabled();
+
+  /**
+   * <code>bool server_features_absent = 8 [json_name = "serverFeaturesAbsent"];</code>
+   * @return The serverFeaturesAbsent.
+   */
+  boolean getServerFeaturesAbsent();
 }

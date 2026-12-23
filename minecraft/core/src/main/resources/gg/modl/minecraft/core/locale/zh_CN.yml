@@ -414,6 +414,8 @@ mute:
 
 voice:
   muted_notice: "&c你已在语音聊天中被禁言{for_duration}。"
+  processing_notice: "&7此服务器的语音聊天可能会被录制以用于管理。详情：{url}"
+  processing_notice_unlinked: "&7此服务器的语音聊天可能会被录制以用于管理。"
 
 standing:
   error: "&c加载你的处罚状态失败。请稍后重试。"

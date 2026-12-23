@@ -24,5 +24,4 @@ public interface Platform extends PlatformMessaging, PlatformPlayers, PlatformCo
     default boolean connectToServer(UUID player, String serverName) { return false; }
     default List<ProxyBackend> proxyBackends() { return Collections.emptyList(); }
     default boolean hostsNetworkMembers() { return false; }
-    default boolean hostsServerFeatures() { return false; }
 }

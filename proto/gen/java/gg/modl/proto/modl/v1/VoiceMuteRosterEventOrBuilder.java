@@ -75,10 +75,4 @@ public interface VoiceMuteRosterEventOrBuilder extends
    */
   gg.modl.proto.modl.v1.VoiceMuteEntryOrBuilder getEntriesOrBuilder(
       int index);
-
-  /**
-   * <code>bool retired = 7 [json_name = "retired"];</code>
-   * @return The retired.
-   */
-  boolean getRetired();
 }

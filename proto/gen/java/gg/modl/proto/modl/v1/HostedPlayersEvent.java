@@ -201,6 +201,17 @@ private static final long serialVersionUID = 0L;
     return placements_.get(index);
   }
 
+  public static final int SNAPSHOT_COMPLETE_FIELD_NUMBER = 7;
+  private boolean snapshotComplete_ = false;
+  /**
+   * <code>bool snapshot_complete = 7 [json_name = "snapshotComplete"];</code>
+   * @return The snapshotComplete.
+   */
+  @java.lang.Override
+  public boolean getSnapshotComplete() {
+    return snapshotComplete_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -232,6 +243,9 @@ private static final long serialVersionUID = 0L;
     }
     for (int i = 0; i < placements_.size(); i++) {
       output.writeMessage(6, placements_.get(i));
+    }
+    if (snapshotComplete_ != false) {
+      output.writeBool(7, snapshotComplete_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -274,6 +288,10 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
+    if (snapshotComplete_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(7, snapshotComplete_);
+    }
     return size;
   }
   @java.lang.Override
@@ -310,6 +328,8 @@ private static final long serialVersionUID = 0L;
         != other.getOnlineCount()) return false;
     if (!getPlacementsList()
         .equals(other.getPlacementsList())) return false;
+    if (getSnapshotComplete()
+        != other.getSnapshotComplete()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -341,6 +361,9 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + PLACEMENTS_FIELD_NUMBER;
       hash = (53 * hash) + getPlacementsList().hashCode();
     }
+    hash = (37 * hash) + SNAPSHOT_COMPLETE_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getSnapshotComplete());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -486,6 +509,7 @@ private static final long serialVersionUID = 0L;
         placementsBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000020);
+      snapshotComplete_ = false;
       return this;
     }
 
@@ -548,6 +572,9 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x00000010) != 0)) {
         result.onlineCount_ = onlineCount_;
+      }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.snapshotComplete_ = snapshotComplete_;
       }
     }
 
@@ -618,6 +645,9 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
+      if (other.getSnapshotComplete() != false) {
+        setSnapshotComplete(other.getSnapshotComplete());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -680,6 +710,11 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 50
+            case 56: {
+              snapshotComplete_ = input.readBool();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 56
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1247,6 +1282,38 @@ private static final long serialVersionUID = 0L;
         placements_ = null;
       }
       return placementsBuilder_;
+    }
+
+    private boolean snapshotComplete_ ;
+    /**
+     * <code>bool snapshot_complete = 7 [json_name = "snapshotComplete"];</code>
+     * @return The snapshotComplete.
+     */
+    @java.lang.Override
+    public boolean getSnapshotComplete() {
+      return snapshotComplete_;
+    }
+    /**
+     * <code>bool snapshot_complete = 7 [json_name = "snapshotComplete"];</code>
+     * @param value The snapshotComplete to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSnapshotComplete(boolean value) {
+
+      snapshotComplete_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool snapshot_complete = 7 [json_name = "snapshotComplete"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSnapshotComplete() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      snapshotComplete_ = false;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.HostedPlayersEvent)

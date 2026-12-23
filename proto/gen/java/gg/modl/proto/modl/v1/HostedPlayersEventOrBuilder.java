@@ -101,4 +101,10 @@ public interface HostedPlayersEventOrBuilder extends
    */
   gg.modl.proto.modl.v1.PlayerPlacementOrBuilder getPlacementsOrBuilder(
       int index);
+
+  /**
+   * <code>bool snapshot_complete = 7 [json_name = "snapshotComplete"];</code>
+   * @return The snapshotComplete.
+   */
+  boolean getSnapshotComplete();
 }

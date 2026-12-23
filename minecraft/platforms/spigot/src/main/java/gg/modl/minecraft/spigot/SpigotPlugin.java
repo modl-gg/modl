@@ -44,6 +44,7 @@ import gg.modl.minecraft.spigot.boot.SpigotProxyForwarding;
 import gg.modl.minecraft.spigot.command.DispatchFrames;
 import gg.modl.minecraft.spigot.command.SignCommands;
 import gg.modl.minecraft.spigot.features.ServerFeaturesComponent;
+import gg.modl.minecraft.spigot.voice.SpigotVoice;
 import gg.modl.minecraft.spigot.features.SpigotFeaturesResources;
 import org.bukkit.Bukkit;
 import org.bukkit.event.HandlerList;
@@ -97,6 +98,7 @@ public class SpigotPlugin extends JavaPlugin {
                 ServerFeaturesComponent.anticheatIntegrations(this, polarLoaderAvailable), pluginLogger);
         anticheats = registry;
         getServer().getServicesManager().register(ModlAnticheats.class, registry.api(), this, ServicePriority.Normal);
+        SpigotVoice.registerBridge(this, pluginLogger);
         if (member && connectionConfig != null) {
             enableMemberMode(loaded, connectionConfig);
             return;
@@ -179,7 +181,7 @@ public class SpigotPlugin extends JavaPlugin {
                 anticheats(), chat, signCommands());
         backend.onShutdown("disable the server features", features::disable);
         features.enableStandalone(ticketCreator, loader.getLocalMemberActionSender(), platform::getServerName,
-                loader.getLocaleManager());
+                loader.getLocaleManager(), loader.getVoiceMuteRoster(), loader.getPanelUrl()::known);
         features.uploadReplaysTo(session.getConnections());
         LocalModerationSink moderationSink = LocalModerationSink.attach(features.getModerationReconciler(),
                 loader.getModerationPublisher());

@@ -7,8 +7,6 @@ import gg.modl.minecraft.core.connection.BackendClientIdentity;
 import gg.modl.minecraft.core.connection.ConnectionConfig;
 import gg.modl.minecraft.core.connection.RemoteSettings;
 import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
-import gg.modl.minecraft.core.member.MemberSession;
-import gg.modl.minecraft.core.member.MemberSessionListener;
 import gg.modl.minecraft.core.network.link.NetworkMemberLink;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.AbstractServerFeatures;
@@ -17,7 +15,6 @@ import gg.modl.minecraft.features.config.ServerFeaturesConfig;
 import gg.modl.minecraft.features.link.LinkedCoreLink;
 import gg.modl.minecraft.features.reporter.BackendTicketCreator;
 import lombok.Builder;
-import org.jspecify.annotations.Nullable;
 
 import java.util.function.Supplier;
 
@@ -27,11 +24,11 @@ public final class MemberMode {
     private final AbstractServerFeatures features;
     private final MemberConnection connection;
     private final FeaturesLifecycle<?> lifecycle;
-    private final NetworkLinkSessions sessions;
+    private final MemberLinkSessions sessions;
     private final FeatureSettingsChannel featureSettings;
 
     private MemberMode(AbstractServerFeatures features, MemberConnection connection, FeaturesLifecycle<?> lifecycle,
-                       NetworkLinkSessions sessions, FeatureSettingsChannel featureSettings) {
+                       MemberLinkSessions sessions, FeatureSettingsChannel featureSettings) {
         this.features = features;
         this.connection = connection;
         this.lifecycle = lifecycle;
@@ -46,7 +43,7 @@ public final class MemberMode {
                                                                        boolean debug, FeaturesLifecycle<F> lifecycle,
                                                                        Supplier<RemoteSettings> reloadedRemoteSettings) {
         ServerFeaturesConfig featuresConfig = features.getFeaturesConfig();
-        NetworkLinkSessions sessions = new NetworkLinkSessions(features);
+        MemberLinkSessions sessions = new MemberLinkSessions(features::uploadReplaysTo, features::stopReplayUploads);
         FeatureSettingsChannel featureSettings = new FeatureSettingsChannel(logger);
         MemberConnection connection = MemberConnection.create(config.getRemote(), configPath, request,
                 BackendClientIdentity.newBoot(platformType), debug, logger, sessions);
@@ -54,12 +51,13 @@ public final class MemberMode {
         try {
             LinkedCoreLink coreLink = new LinkedCoreLink();
             features.enableMember(BackendTicketCreator.standalone(logger, connection::httpClient),
-                    coreLink, featuresConfig::getServerName);
+                    coreLink, featuresConfig::getServerName, sessions.panelUrl()::known);
             NetworkMemberLink link = NetworkMemberLink.builder()
                     .moderation(features.getModerationReconciler())
                     .captures(features.memberReplayCaptures())
                     .statWipes(features.memberStatWipes(connection::httpClient, featuresConfig::getServerName))
                     .featureSettings(featureSettings)
+                    .voice(features.memberVoice())
                     .onlinePlayerCount(features::onlinePlayerCount)
                     .serverName(featuresConfig::getServerName)
                     .credentialsRejected(() -> connection.restart(REJECTED_KEY_REASON))
@@ -105,42 +103,6 @@ public final class MemberMode {
         @Override
         public void reload() {
             connection.reload(reloadedRemoteSettings.get());
-        }
-    }
-
-    private static final class NetworkLinkSessions implements MemberSessionListener {
-        private final AbstractServerFeatures features;
-        private volatile @Nullable NetworkMemberLink link;
-
-        private NetworkLinkSessions(AbstractServerFeatures features) {
-            this.features = features;
-        }
-
-        private void use(NetworkMemberLink link) {
-            this.link = link;
-        }
-
-        private void shutdown() {
-            NetworkMemberLink current = link;
-            if (current != null) current.shutdown();
-        }
-
-        @Override
-        public void onConnected(MemberSession session) {
-            features.uploadReplaysTo(session.getConnections());
-            NetworkMemberLink current = link;
-            if (current != null) current.connect(session);
-        }
-
-        @Override
-        public void onDisconnected(MemberSession session) {
-            features.stopReplayUploads();
-            NetworkMemberLink current = link;
-            if (current != null) current.disconnect();
-        }
-
-        @Override
-        public void onDegraded(String reason) {
         }
     }
 }

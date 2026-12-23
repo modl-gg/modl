@@ -24,6 +24,8 @@ public enum StatusItem {
     EMAIL_DELIVERY("email.delivery", StatusSection.EMAIL, "Delivery"),
     TRANSCRIPTION_PROVIDER("transcription.provider", StatusSection.TRANSCRIPTION, "Provider"),
     TRANSCRIPTION_BUDGET("transcription.budget", StatusSection.TRANSCRIPTION, "Report minutes used today"),
+    VOICE_PLUGINS("voice.plugins", StatusSection.VOICE, "Voice chat plugins"),
+    VOICE_EVIDENCE("voice.evidence", StatusSection.VOICE, "Voice evidence"),
     UPDATE_CHECKS("updates.checks", StatusSection.UPDATES, "Update checks"),
     UPDATE_AVAILABLE("updates.available", StatusSection.UPDATES, "Available update"),
     UPDATE_LAST_FAILURE("updates.lastFailure", StatusSection.UPDATES, "Last failed update");

@@ -305,6 +305,9 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   },
   { id: "anticheat-ticket-failures", pattern: ConsolePatterns.anticheatTicketFailed },
   { id: "replay-delivery-failures", pattern: ConsolePatterns.replayNotDelivered },
+  { id: "voice-integration", pattern: ConsolePatterns.voiceIntegrationAttached },
+  { id: "voice-integration-failed", pattern: ConsolePatterns.voiceIntegrationFailed },
+  { id: "voice-runtime-warnings", pattern: ConsolePatterns.voiceRuntimeWarnings },
   {
     id: "staff-mode-custody",
     pattern: new RegExp(

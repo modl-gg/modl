@@ -8,6 +8,7 @@ import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlChecks
+import gg.modl.build.mods.VoiceChatPluginCheck
 import gg.modl.build.mods.ModuleJarRules
 import gg.modl.build.mods.ParsedModsToml
 import java.io.ByteArrayInputStream
@@ -18,7 +19,7 @@ class ForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
     fun check(jar: ArchiveEntries): List<String> {
         val toml = jar.text(ForgeModLayout.MOD_METADATA) ?: return listOf("missing ${ForgeModLayout.MOD_METADATA}")
         val parsed = runCatching { ParsedModsToml.parse(toml, ForgeModLayout.MOD_METADATA) }.getOrElse { return listOf(it.message.orEmpty()) }
-        return metadataProblems(parsed) + packProblems(jar) + mixinProblems(jar) + nestedJarProblems(jar) +
+        return metadataProblems(parsed) + voiceProblems(parsed, jar) + packProblems(jar) + mixinProblems(jar) + nestedJarProblems(jar) +
             ModuleJarRules.packageProblems(jar, ModLoader.FORGE) + ModuleJarRules.classVersionProblems(jar, ModLoader.FORGE, expected.java)
     }
 
@@ -36,6 +37,11 @@ class ForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
         if (dependencies[ForgeModLayout.LOADER_MOD]?.get("mandatory") != MANDATORY) problems += "$label must require ${ForgeModLayout.LOADER_MOD}"
         return problems
     }
+
+    private fun voiceProblems(toml: ParsedModsToml, jar: ArchiveEntries): List<String> =
+        VoiceChatPluginCheck.problems(ForgeModLayout.MOD_METADATA, jar, ModsTomlChecks.dependencies(toml, expected.modId)) {
+            it["mandatory"] == NOT_MANDATORY
+        }
 
     private fun packProblems(jar: ArchiveEntries): List<String> =
         if (jar.json(ModsToml.PACK_METADATA)?.get("pack") is Map<*, *>) emptyList() else listOf("missing ${ModsToml.PACK_METADATA}, which Forge needs to load the mod's resources")
@@ -70,5 +76,6 @@ class ForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
 
     private companion object {
         const val MANDATORY = "true"
+        const val NOT_MANDATORY = "false"
     }
 }

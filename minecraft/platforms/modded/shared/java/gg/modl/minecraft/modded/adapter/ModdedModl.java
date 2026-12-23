@@ -146,7 +146,8 @@ final class ModdedModl implements ServerEvents {
         ModdedServerFeatures features = serverFeatures(prepared.featuresConfig);
         backend.onShutdown("disable the server features", features::disable);
         features.enableStandalone(BackendTicketCreator.standalone(start.logger(), httpClientHolder::getClient),
-                loader.getLocalMemberActionSender(), platform::getServerName, loader.getLocaleManager());
+                loader.getLocalMemberActionSender(), platform::getServerName, loader.getLocaleManager(),
+                loader.getVoiceMuteRoster(), loader.getPanelUrl()::known);
         LocalModerationSink moderationSink = LocalModerationSink.attach(features.getModerationReconciler(),
                 loader.getModerationPublisher());
         backend.onShutdown("stop feeding the moderation state to the server features", moderationSink::detach);
@@ -190,7 +191,8 @@ final class ModdedModl implements ServerEvents {
     private ModdedServerFeatures serverFeatures(ServerFeaturesConfig featuresConfig) {
         ModdedFeaturesContext context = new ModdedFeaturesContext(start.server(), start.dataFolder(), start.logger(),
                 start.loader().minecraftVersion());
-        return new ModdedServerFeatures(context, featuresConfig, start.logger(), serverCommands, start.loader().hasPacketEvents());
+        return new ModdedServerFeatures(context, featuresConfig, start.logger(), serverCommands, start.loader().hasPacketEvents(),
+                start.loader());
     }
 
     private void stopMemberMode() {

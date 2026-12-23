@@ -34,4 +34,18 @@ class RateBucketTest {
         assertThat(bucket.tryAcquire()).isTrue();
         assertThat(bucket.tryAcquire()).isFalse();
     }
+
+    @Test
+    void aBurstLetsAFullRoundThroughAtOnceAndRefillsAtTheSteadyRate() {
+        RateBucket bucket = new RateBucket(2, 5, clock);
+
+        for (int attempt = 0; attempt < 5; attempt++) {
+            assertThat(bucket.tryAcquire()).isTrue();
+        }
+        assertThat(bucket.tryAcquire()).isFalse();
+
+        clock.advance(Duration.ofMillis(500));
+        assertThat(bucket.tryAcquire()).isTrue();
+        assertThat(bucket.tryAcquire()).isFalse();
+    }
 }

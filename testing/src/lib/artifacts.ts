@@ -14,6 +14,7 @@ import { packetEventsPin } from "./packetevents-artifacts";
 import { ARTIFACT_DIR } from "./paths";
 import { settings } from "./settings";
 import { processExists, sha256OfFile } from "./util";
+import { VOICE_ARTIFACTS } from "./voice/artifacts";
 
 type FillProject = "paper" | "folia" | "velocity";
 
@@ -168,6 +169,7 @@ export const ARTIFACTS = {
   },
   ...FABRIC_ARTIFACTS,
   ...FORGE_FAMILY_ARTIFACTS,
+  ...VOICE_ARTIFACTS,
 } as const satisfies Record<string, ArtifactPin | ServerPin>;
 
 export type ArtifactId = keyof typeof ARTIFACTS;

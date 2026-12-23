@@ -20,9 +20,8 @@ import java.util.function.Consumer;
 public final class FeatureSettingsChannel implements RealtimeInbound {
     private final PluginLogger logger;
     private final @Nullable BooleanSupplier chatLoggingEnabled;
-    private @Nullable FeatureSettingsTarget target;
+    private volatile @Nullable FeatureSettingsTarget target;
     private @Nullable RealtimeConnection connection;
-    private final List<Consumer<VoiceSettings>> voiceListeners = new CopyOnWriteArrayList<>();
     private @Nullable FeatureSettings received;
     private long receivedVersion = Long.MIN_VALUE;
     private @Nullable VoiceSettings receivedVoice;
@@ -55,15 +54,13 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         bound.reportStatusTo(this::statusChanged);
         FeatureSettings known = received;
         if (known != null) bound.applyFeatureSettings(known);
+        VoiceSettings knownVoice = receivedVoice;
+        if (knownVoice != null) bound.applyVoiceSettings(knownVoice);
         report();
     }
 
     public synchronized void unbind() {
         target = null;
-    }
-
-    public synchronized @Nullable VoiceSettings voiceSettings() {
-        return receivedVoice;
     }
 
     public synchronized @Nullable LiveSettingsSummary liveSettings() {
@@ -75,11 +72,6 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         return () -> liveListeners.remove(listener);
     }
 
-    public Runnable onVoiceSettings(Consumer<VoiceSettings> listener) {
-        voiceListeners.add(listener);
-        return () -> voiceListeners.remove(listener);
-    }
-
     @Override
     public void receive(RealtimeEnvelope envelope) {
         FeatureSettingsEvent event = envelope.getFeatureSettings();
@@ -87,12 +79,12 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         if (live != null) notifyLive(live);
         VoiceSettings voice = receiveSections(event);
         if (voice == null) return;
-        for (Consumer<VoiceSettings> listener : voiceListeners) {
-            try {
-                listener.accept(voice);
-            } catch (RuntimeException failure) {
-                logger.warning("[voice] Could not apply the voice settings from the panel: " + failure.getMessage());
-            }
+        FeatureSettingsTarget current = target;
+        if (current == null) return;
+        try {
+            current.applyVoiceSettings(voice);
+        } catch (RuntimeException failure) {
+            logger.warning("[voice] Could not apply the voice settings from the panel: " + failure.getMessage());
         }
     }
 

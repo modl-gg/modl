@@ -16,6 +16,8 @@ import gg.modl.minecraft.features.moderation.LocalModerationOps;
 import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
 import gg.modl.minecraft.features.staffmode.StaffModeCore;
 import gg.modl.minecraft.features.staffmode.StaffModePersistence;
+import gg.modl.minecraft.features.voice.VoicePlatform;
+import gg.modl.minecraft.modded.adapter.ModdedLoader;
 import gg.modl.minecraft.modded.adapter.ModdedServer;
 import gg.modl.minecraft.modded.adapter.text.ModdedText;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,6 +34,7 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
     private static volatile @Nullable ModdedServerFeatures active;
 
     private final ModdedFeaturesContext moddedContext;
+    private final ModdedLoader loader;
     private final ModdedServerCommands serverCommands;
     private final boolean packetEvents;
     private final Visibility visibility = new Visibility();
@@ -39,8 +42,9 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
     private long ticks;
 
     public ModdedServerFeatures(ModdedFeaturesContext context, ServerFeaturesConfig featuresConfig, PluginLogger logger,
-                                ModdedServerCommands serverCommands, boolean packetEvents) {
+                                ModdedServerCommands serverCommands, boolean packetEvents, ModdedLoader loader) {
         super(context, featuresConfig, logger, new AnticheatRegistry(Collections.emptyList(), logger));
+        this.loader = loader;
         this.moddedContext = context;
         this.serverCommands = serverCommands;
         this.packetEvents = packetEvents;
@@ -83,6 +87,11 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
 
     @Override
     protected void applyReplaySettings(FeatureSettings previous, FeatureSettings next) {
+    }
+
+    @Override
+    protected VoicePlatform voicePlatform() {
+        return new ModdedVoice(loader, moddedContext.server());
     }
 
     @Override

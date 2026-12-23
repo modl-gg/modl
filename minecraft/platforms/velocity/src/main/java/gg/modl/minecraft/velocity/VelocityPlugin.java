@@ -60,7 +60,8 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
                 @Dependency(id = "litebans", optional = true),
                 @Dependency(id = "libertybans", optional = true),
                 @Dependency(id = "banmanager", optional = true),
-                @Dependency(id = "bansystem", optional = true)
+                @Dependency(id = "bansystem", optional = true),
+                @Dependency(id = VelocityVoice.PLASMO_VOICE, optional = true)
         })
 public final class VelocityPlugin {
 
@@ -74,6 +75,7 @@ public final class VelocityPlugin {
     private final LoadedDriverLibraries driverLibraries = new LoadedDriverLibraries();
     private final VelocityConsoleInput consoleInput = VelocityConsoleInput.ofThisThread();
     private @Nullable PluginLoader prepared;
+    private @Nullable VelocityPlatform preparedPlatform;
     private @Nullable CirrusRegistration menus;
 
     @Inject
@@ -112,6 +114,7 @@ public final class VelocityPlugin {
                 YamlValues.nestedBool(configuration, "debug", false),
                 YamlValues.nestedBool(configuration, "server.query_mojang", false));
         prepared = pluginLoader;
+        preparedPlatform = platform;
     }
 
     private LoginCheck connectCore(BackendSession session) {
@@ -132,11 +135,19 @@ public final class VelocityPlugin {
         registerListener(backend, new ChatListener(pluginLoader.getChatService(),
                 pluginLoader.getCommandInterceptService(), pluginLoader.getChatCommandLogService(),
                 id -> server.getPlayer(id).orElse(null)));
+        VelocityPlatform platform = preparedPlatform;
+        if (platform != null) {
+            VelocityVoice.create(server, pluginLoader, platform, pluginLogger).ifPresent(voice -> {
+                registerListener(backend, new VelocityVoice.Players(voice));
+                voice.install(backend);
+            });
+        }
     }
 
     private void stopCore() {
         PluginLoader pluginLoader = prepared;
         prepared = null;
+        preparedPlatform = null;
         if (pluginLoader != null) pluginLoader.shutdown();
         CirrusRegistration registration = menus;
         menus = null;

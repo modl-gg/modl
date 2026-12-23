@@ -23,6 +23,7 @@ import gg.modl.minecraft.core.service.ReplayRecordingOutcome;
 import gg.modl.minecraft.core.service.ReplayRecordingResult;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.voice.MemberVoiceSink;
 import gg.modl.proto.modl.v1.MemberActionResult;
 import gg.modl.proto.modl.v1.ModerationStateEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
@@ -62,6 +63,7 @@ public final class NetworkMemberLink implements MemberActionSender {
     private final ReplayCaptureHandler captures;
     private final MemberStatWipes statWipes;
     private final FeatureSettingsChannel featureSettings;
+    private final @Nullable MemberVoiceSink voice;
     private final IntSupplier onlinePlayerCount;
     private final Supplier<String> serverName;
     private final Runnable credentialsRejected;
@@ -74,12 +76,14 @@ public final class NetworkMemberLink implements MemberActionSender {
 
     @Builder
     private NetworkMemberLink(ModerationSnapshotListener moderation, ReplayCaptureHandler captures, MemberStatWipes statWipes,
-                              FeatureSettingsChannel featureSettings, IntSupplier onlinePlayerCount, Supplier<String> serverName,
+                              FeatureSettingsChannel featureSettings, @Nullable MemberVoiceSink voice,
+                              IntSupplier onlinePlayerCount, Supplier<String> serverName,
                               Runnable credentialsRejected, String configPath, PluginLogger logger, boolean debugMode) {
         this.moderation = moderation;
         this.captures = captures;
         this.statWipes = statWipes;
         this.featureSettings = featureSettings;
+        this.voice = voice;
         this.onlinePlayerCount = onlinePlayerCount;
         this.serverName = serverName;
         this.credentialsRejected = credentialsRejected;
@@ -119,6 +123,10 @@ public final class NetworkMemberLink implements MemberActionSender {
         connection.register(PayloadCase.MEMBER_ACTION_RESULT, envelope -> onResult(envelope.getMemberActionResult()));
         connection.register(PayloadCase.REPLAY_CAPTURE_REQUEST, envelope -> onReplayRequest(envelope.getReplayCaptureRequest(), connection::send));
         connection.register(PayloadCase.STAT_WIPE_PUSH, envelope -> onStatWipes(envelope.getStatWipePush()));
+        MemberVoiceSink voiceSink = voice;
+        if (voiceSink != null) {
+            connection.register(PayloadCase.VOICE_MUTE_ROSTER, envelope -> voiceSink.roster(envelope.getVoiceMuteRoster()));
+        }
         featureSettings.attachTo(connection);
         connection.addListener(created);
         current = created;

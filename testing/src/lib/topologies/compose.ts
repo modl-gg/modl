@@ -57,10 +57,11 @@ function isPublished(port: number | undefined): port is number {
 
 function publishedPorts(spec: ServerSpec, gatewayServesGame: boolean): string[] {
   const mappings: string[] = [];
-  const { game, rcon, http } = spec.ports;
+  const { game, rcon, http, voice } = spec.ports;
   if (isPublished(game) && !gatewayServesGame) mappings.push(`127.0.0.1:${game}:${CONTAINER_PORTS.game}`);
   if (isPublished(rcon)) mappings.push(`127.0.0.1:${rcon}:${CONTAINER_PORTS.rcon}`);
   if (isPublished(http)) mappings.push(`127.0.0.1:${http}:${CONTAINER_PORTS.http}`);
+  if (isPublished(voice)) mappings.push(`127.0.0.1:${voice}:${voice}/udp`);
   return mappings;
 }
 
@@ -202,6 +203,7 @@ export interface PaperService {
   state: EnvironmentState;
   spec: ServerSpec;
   hostsPanel: boolean;
+  environment?: Record<string, string>;
 }
 
 export function paperService(service: PaperService): Record<string, unknown> {
@@ -215,6 +217,7 @@ export function paperService(service: PaperService): Record<string, unknown> {
     jvmOptions: launch.jvmOptions,
     serverArgs: launch.serverArgs,
     extraVolumes: launch.extraVolumes,
+    ...(service.environment === undefined ? {} : { environment: service.environment }),
     pterodactyl: true,
   });
 }

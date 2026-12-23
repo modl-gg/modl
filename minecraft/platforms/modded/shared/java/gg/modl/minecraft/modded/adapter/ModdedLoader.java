@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.RuntimeLibraryLoader;
 import gg.modl.minecraft.core.connection.DetectedForwarding;
 import gg.modl.minecraft.core.util.PluginLogger;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 
@@ -21,6 +22,8 @@ public interface ModdedLoader {
     Path configDirectory();
 
     boolean isLoaded(String modId);
+
+    @Nullable String modVersion(String modId);
 
     boolean hasPacketEvents();
 

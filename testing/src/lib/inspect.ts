@@ -6,7 +6,22 @@ import { isFabricLine, lineNamed, type PlatformLine } from "./lines";
 import type { Logger } from "./log";
 import { entryText } from "./log-entries";
 import { LOG_START, loadMarks, saveMarks, type LogMark } from "./logs";
-import { DEFAULT_LINE, DEFAULT_REMOTE_BACKEND, isLineName, isRemoteBackendKind, isTopologyName, LINE_NAMES, REMOTE_BACKEND_KINDS, TOPOLOGY_NAMES, type TopologyName, type UpOptions } from "./state";
+import {
+  DEFAULT_LINE,
+  DEFAULT_REMOTE_BACKEND,
+  isLineName,
+  isRemoteBackendKind,
+  isTopologyName,
+  isVoiceHost,
+  LINE_NAMES,
+  REMOTE_BACKEND_KINDS,
+  TOPOLOGY_NAMES,
+  VOICE_HOSTS,
+  type TopologyName,
+  type UpOptions,
+  type VoiceHost,
+} from "./state";
+import { voiceHostUnavailable } from "./voice/hosts";
 
 export interface LogQuery {
   server: string;
@@ -73,6 +88,7 @@ export interface UpRequest {
   deferSetup?: boolean | undefined;
   updateFixture?: boolean | undefined;
   realClient?: boolean | undefined;
+  voice?: string | undefined;
 }
 
 function platformLine(name: string): PlatformLine {
@@ -105,13 +121,19 @@ function fabricLoaderOverride(line: PlatformLine, version: string | undefined): 
   return requireFabricLoaderVersion(version);
 }
 
+function voiceOption(value: string | undefined): VoiceHost {
+  const voice = value ?? "none";
+  if (!isVoiceHost(voice)) throw new Error(`unknown voice plugin '${voice}' (${VOICE_HOSTS.join(", ")})`);
+  return voice;
+}
+
 export function upOptions(request: UpRequest): UpOptions {
   if (!isTopologyName(request.topology)) throw new Error(`unknown topology '${request.topology}' (${TOPOLOGY_NAMES.join(", ")})`);
   const backend = request.backend ?? DEFAULT_REMOTE_BACKEND;
   if (!isRemoteBackendKind(backend)) throw new Error(`unknown remote backend '${backend}' (${REMOTE_BACKEND_KINDS.join(", ")})`);
   const line = platformLine(request.line ?? DEFAULT_LINE);
   requireTopologyOnLine(line, request.topology);
-  return {
+  const options: UpOptions = {
     topology: request.topology,
     fresh: request.fresh ?? false,
     presetAdminEmail: request.adminEmail ?? null,
@@ -123,7 +145,11 @@ export function upOptions(request: UpRequest): UpOptions {
     deferSetup: request.deferSetup ?? false,
     updateFixture: request.updateFixture ?? false,
     realClient: request.realClient ?? false,
+    voice: voiceOption(request.voice),
   };
+  const voiceUnavailable = voiceHostUnavailable(options);
+  if (voiceUnavailable !== null) throw new Error(`--voice ${options.voice}: ${voiceUnavailable}`);
+  return options;
 }
 
 export async function resolvedUpOptions(request: UpRequest, logger: Logger): Promise<UpOptions> {

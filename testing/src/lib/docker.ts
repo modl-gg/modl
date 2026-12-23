@@ -1,4 +1,5 @@
 import { ProcessTimeoutError, runProcess, type CommandResult, type RunOptions } from "./process";
+import type { HostPort } from "./ports";
 import { errorMessage, randomSecret } from "./util";
 import { CHECKOUT_ID, HARNESS_LANE, HARNESS_ROOT } from "./paths";
 
@@ -164,7 +165,7 @@ export type PortHolderOrigin =
   | { kind: "checkout"; path: string; lane: string };
 
 export interface PortHolder {
-  port: number;
+  port: HostPort;
   container: string;
   origin: PortHolderOrigin;
 }
@@ -175,11 +176,11 @@ function portHolderOrigin(harness: string, checkout: string, lane: string, proje
   return { kind: "foreign" };
 }
 
-export async function portHolders(ports: readonly number[]): Promise<PortHolder[]> {
+export async function portHolders(ports: readonly HostPort[]): Promise<PortHolder[]> {
   const labels = [HARNESS_LABEL, CHECKOUT_PATH_LABEL, LANE_LABEL, "com.docker.compose.project"];
   const format = ["{{.Names}}", ...labels.map((label) => `{{.Label "${label}"}}`)].join("\t");
   const holders = await Promise.all(ports.map(async (port) => {
-    const result = await runDocker(["ps", "--filter", `publish=${String(port)}`, "--format", format], { allowFailure: true });
+    const result = await runDocker(["ps", "--filter", `publish=${String(port.port)}/${port.protocol}`, "--format", format], { allowFailure: true });
     return result.stdout.split("\n").filter((line) => line.trim() !== "").map((line): PortHolder => {
       const [container = "", harness = "", checkout = "", lane = "", project = ""] = line.split("\t").map((field) => field.trim());
       return { port, container, origin: portHolderOrigin(harness, checkout, lane, project) };

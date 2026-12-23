@@ -25,6 +25,8 @@ class ModlClasspath private constructor(val dependencies: Provider<DependencySco
             ":minecraft:core",
             ":minecraft:api",
             ":minecraft:server-features",
+            ":minecraft:platforms:voice-svc",
+            ":minecraft:platforms:voice-plasmo",
             ":libs:cirrus:cirrus-common",
             ":libs:libby:libby-core",
         )

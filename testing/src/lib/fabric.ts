@@ -113,6 +113,7 @@ export async function startFabricServerOnce(
 }
 
 export class FabricBuild implements GameServerBuild {
+  readonly voicePlatform = "fabric";
   readonly software = SOFTWARE_NAMES.fabric;
   readonly connectedPlatform = ConnectedPlatforms.fabric;
   readonly regionized = false;
@@ -201,7 +202,7 @@ export class FabricBuild implements GameServerBuild {
     writeText(join(install.dir, LAUNCHER_PROPERTIES), `serverJar=${CONTAINER_INSTALL_DIR}/${MINECRAFT_SERVER_JAR}\n`);
     if (install.forwarding.kind === "velocity") writeText(join(install.dir, PROXY_LITE_CONFIG), proxyLiteConfig(install.forwarding.secret));
     const mods = this.modArtifacts(install.forwarding.kind).map(artifactPath);
-    await installMods(install.dir, [...mods, requireModJar("fabric")]);
+    await installMods(install.dir, [...mods, ...install.extraJars, requireModJar("fabric")]);
   }
 
   worldRules(): readonly string[] {

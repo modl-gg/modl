@@ -16,6 +16,8 @@ import gg.modl.minecraft.features.moderation.LocalModerationOps;
 import gg.modl.minecraft.features.reporter.ModlBackendReplayUploader;
 import gg.modl.minecraft.features.reporter.hook.AnticheatIntegration;
 import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
+import gg.modl.minecraft.features.voice.VoicePlatform;
+import gg.modl.minecraft.spigot.voice.SpigotVoice;
 import gg.modl.minecraft.spigot.command.CommandBlockExecutors;
 import gg.modl.minecraft.spigot.command.SignCommands;
 import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
@@ -123,13 +125,25 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void anticheatEnabled(PluginEnableEvent event) {
-        if (event.getPlugin() != plugin) refreshAnticheats();
+    public void pluginEnabled(PluginEnableEvent event) {
+        if (event.getPlugin() == plugin) return;
+        refreshAnticheats();
+        if (SpigotVoice.isVoicePlugin(event.getPlugin())) {
+            SpigotVoice.registerBridge(plugin, pluginLogger);
+            refreshVoiceIntegrations();
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void anticheatDisabled(PluginDisableEvent event) {
-        if (event.getPlugin() != plugin) context.getScheduler().runLater(this::refreshAnticheats, 1L);
+    public void pluginDisabled(PluginDisableEvent event) {
+        if (event.getPlugin() == plugin) return;
+        context.getScheduler().runLater(this::refreshAnticheats, 1L);
+        if (SpigotVoice.isVoicePlugin(event.getPlugin())) context.getScheduler().runLater(this::refreshVoiceIntegrations, 1L);
+    }
+
+    @Override
+    protected VoicePlatform voicePlatform() {
+        return new SpigotVoice(plugin, context.getScheduler(), chat);
     }
 
     @Override

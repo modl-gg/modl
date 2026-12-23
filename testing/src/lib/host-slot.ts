@@ -2,9 +2,9 @@ export const HARNESS_SLOTS = 8;
 const PORT_STRIDE = 1000;
 
 export const TOPOLOGY_BASE_PORTS = {
-  standalone: { game: 25700, rcon: 25750, panel: 18123 },
-  network: { game: 25701, panel: 18124, lobbyRcon: 25751, survivalRcon: 25752 },
-  remote: { game: 25702, rcon: 25753, panel: 18125 },
+  standalone: { game: 25700, rcon: 25750, panel: 18123, voice: 25760 },
+  network: { game: 25701, panel: 18124, lobbyRcon: 25751, survivalRcon: 25752, voice: 25761 },
+  remote: { game: 25702, rcon: 25753, panel: 18125, voice: 25762 },
 } as const satisfies Record<string, Record<string, number>>;
 
 function slotFromEnvironment(): number {

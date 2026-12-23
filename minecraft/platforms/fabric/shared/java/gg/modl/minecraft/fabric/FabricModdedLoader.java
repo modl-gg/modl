@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.nio.file.Path;
+import org.jspecify.annotations.Nullable;
 
 final class FabricModdedLoader implements ModdedLoader {
     private static final String DISPLAY_NAME = "Fabric";
@@ -53,6 +54,11 @@ final class FabricModdedLoader implements ModdedLoader {
     @Override
     public boolean isLoaded(String modId) {
         return FabricMods.isLoaded(modId);
+    }
+
+    @Override
+    public @Nullable String modVersion(String modId) {
+        return FabricMods.isLoaded(modId) ? FabricMods.versionOf(modId) : null;
     }
 
     @Override

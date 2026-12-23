@@ -953,7 +953,12 @@
       "notConnected": "Niet verbonden",
       "playersOnline": "{{number}} online",
       "pluginVersionValue": "modl {{version}}",
-      "proxyServersNeedKeys": "Je proxy heeft deze servers gevonden. Maak voor elke server een sleutel en installeer die daarna op die server."
+      "proxyServersNeedKeys": "Je proxy heeft deze servers gevonden. Maak voor elke server een sleutel en installeer die daarna op die server.",
+      "voicePlugin": {
+        "simpleVoiceChat": "Simple Voice Chat",
+        "plasmoVoice": "Plasmo Voice"
+      },
+      "voicePluginVersion": "{{name}} {{version}}"
     },
     "displayNamePlaceholder": "Voer een weergavenaam in",
     "emailCodePlaceholder": "Voer de code in",
@@ -1137,7 +1142,8 @@
         "backups": "Back-ups",
         "email": "E-mail",
         "updates": "Updates",
-        "transcription": "Transcriptie"
+        "transcription": "Transcriptie",
+        "voice": "Spraakchat"
       },
       "item": {
         "instance": {
@@ -1181,6 +1187,10 @@
         "transcription": {
           "provider": "Aanbieder",
           "budget": "Meldingsminuten vandaag gebruikt"
+        },
+        "voice": {
+          "plugins": "Spraakchat-plugins",
+          "evidence": "Spraakbewijs"
         }
       }
     },

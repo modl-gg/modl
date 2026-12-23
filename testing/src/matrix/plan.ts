@@ -4,8 +4,9 @@ import { LINES, lineTopologies, type PlatformLine } from "../lib/lines";
 import { MOD_LOADERS, type ModLoaderId } from "../lib/mod-targets";
 import type { TimingPlace } from "../lib/scenario-timings";
 import { NEWEST_TESTED_JAVA } from "../lib/java-runtime";
-import { DEFAULT_LINE, DEFAULT_REMOTE_BACKEND, REMOTE_BACKEND_KINDS, type LineName, type TopologyName, type UpOptions } from "../lib/state";
+import { DEFAULT_LINE, DEFAULT_REMOTE_BACKEND, REMOTE_BACKEND_KINDS, type LineName, type TopologyName, type UpOptions, type VoicePlugin } from "../lib/state";
 import { corePlatform, dataHost, topologyMemoryMegabytes } from "../lib/topologies/index";
+import { voiceHostUnavailable } from "../lib/voice/hosts";
 import { alts } from "../scenarios/alts";
 import { banKick } from "../scenarios/ban-kick";
 import { commandErrors } from "../scenarios/command-errors";
@@ -22,6 +23,7 @@ import { reloadTwice } from "../scenarios/reload-twice";
 import { report } from "../scenarios/report";
 import { setupWizard } from "../scenarios/setup";
 import { smoke } from "../scenarios/smoke";
+import { voiceMute, voiceMuteExpiry } from "../scenarios/voice-mute";
 import { whitelist } from "../scenarios/whitelist";
 
 export const MATRIX_TIERS = ["quick", "full", "ci", ...MOD_LOADERS] as const;
@@ -64,6 +66,9 @@ export interface JobTimings {
 
 const QUICK_STANDALONE: readonly Scenario[] = [smoke, banKick, whitelist, muteChat, gui, report, commandErrors, alts, panelLinkLogin, consoleAllowlist, reloadTwice];
 const QUICK_NETWORK: readonly Scenario[] = [networkMembers, memberKeyScope, wrongMemberApiKey, commandErrors];
+const QUICK_VOICE: readonly Scenario[] = [voiceMute, voiceMuteExpiry];
+const SVC = { voice: "svc" } as const satisfies StageRequest;
+const PLASMO = { voice: "plasmo" } as const satisfies StageRequest;
 const REFERENCE_LINE: LineName = DEFAULT_LINE;
 export const PRESET_OWNER = "owner@modl.test";
 const DEFERRED: StageRequest = { deferSetup: true };
@@ -97,8 +102,49 @@ function newestJavaStage(): Stage {
   return listed("standalone", REFERENCE_LINE, { java: String(NEWEST_TESTED_JAVA) }, [smoke]);
 }
 
+const VOICE_TOPOLOGIES: Record<PlatformLine["matrix"], readonly TopologyName[]> = {
+  current: ["standalone", "network"],
+  legacy: ["remote", "network-bungee"],
+  mod: ["standalone", "network"],
+};
+
+function voiceStages(line: PlatformLine, plugins: readonly { voice: VoicePlugin }[], request: StageRequest): Stage[] {
+  const topologies = VOICE_TOPOLOGIES[line.matrix].filter((topology) => lineTopologies(line).includes(topology));
+  return topologies.flatMap((topology) => {
+    const options = upOptions({ topology, line: line.name });
+    return plugins
+      .filter((plugin) => voiceHostUnavailable({ ...options, voice: plugin.voice }) === null)
+      .map((plugin) => covered(topology, line.name, { ...request, ...plugin }));
+  });
+}
+
+function fullVoiceStages(line: PlatformLine): Stage[] {
+  switch (line.matrix) {
+    case "current":
+      return voiceStages(line, line.name === REFERENCE_LINE ? [SVC, PLASMO] : [SVC], DEFERRED);
+    case "legacy":
+      return voiceStages(line, [SVC], {});
+    case "mod":
+      return [];
+  }
+}
+
+function bungeePlasmoStages(): Stage[] {
+  const options = upOptions({ topology: "network-bungee", line: REFERENCE_LINE });
+  return voiceHostUnavailable({ ...options, ...PLASMO }) === null ? [covered("network-bungee", REFERENCE_LINE, { ...DEFERRED, ...PLASMO })] : [];
+}
+
 function fullPlan(): TierPlan {
-  return { reference: REFERENCE_LINE, stages: [...LINES.flatMap(fullTierStages), ...otherBackendStages(), newestJavaStage()] };
+  return {
+    reference: REFERENCE_LINE,
+    stages: [
+      ...LINES.flatMap(fullTierStages),
+      ...LINES.flatMap(fullVoiceStages),
+      ...bungeePlasmoStages(),
+      ...otherBackendStages(),
+      newestJavaStage(),
+    ],
+  };
 }
 
 const MOD_PROXY_TOPOLOGIES: readonly TopologyName[] = ["network", "remote"];
@@ -112,6 +158,7 @@ function modPlan(loader: ModLoaderId): TierPlan {
     const supporting = lines.filter((line) => lineTopologies(line).includes(topology)).map((line) => line.name);
     for (const line of new Set([supporting.at(0), supporting.at(-1)])) if (line !== undefined) stages.push(covered(topology, line, DEFERRED));
   }
+  stages.push(...voiceStages(newest, [SVC, PLASMO], DEFERRED));
   return { reference: newest.name, stages };
 }
 
@@ -124,9 +171,20 @@ export function tierPlan(tier: MatrixTier): TierPlan {
     case "forge":
       return modPlan(tier);
     case "ci":
-      return { reference: REFERENCE_LINE, stages: [listed("standalone", REFERENCE_LINE, {}, QUICK_STANDALONE)] };
+      return {
+        reference: REFERENCE_LINE,
+        stages: [listed("standalone", REFERENCE_LINE, {}, QUICK_STANDALONE), listed("standalone", REFERENCE_LINE, SVC, QUICK_VOICE)],
+      };
     case "quick":
-      return { reference: REFERENCE_LINE, stages: [listed("standalone", REFERENCE_LINE, {}, QUICK_STANDALONE), listed("network", REFERENCE_LINE, {}, QUICK_NETWORK)] };
+      return {
+        reference: REFERENCE_LINE,
+        stages: [
+          listed("standalone", REFERENCE_LINE, {}, QUICK_STANDALONE),
+          listed("network", REFERENCE_LINE, {}, QUICK_NETWORK),
+          listed("standalone", REFERENCE_LINE, SVC, QUICK_VOICE),
+          listed("network", REFERENCE_LINE, SVC, QUICK_VOICE),
+        ],
+      };
   }
 }
 
@@ -140,6 +198,7 @@ export function stageFlags(request: StageRequest): string[] {
     ...(request.backend === undefined ? [] : ["--backend", request.backend]),
     ...(request.adminEmail === undefined || request.adminEmail === null ? [] : ["--admin-email", request.adminEmail]),
     ...(request.java === undefined ? [] : ["--java", request.java]),
+    ...(request.voice === undefined ? [] : ["--voice", request.voice]),
   ];
 }
 
@@ -147,6 +206,7 @@ function requestNames(request: StageRequest): string[] {
   return [
     ...(request.backend === undefined ? [] : [`backend-${request.backend}`]),
     ...(request.java === undefined ? [] : [`java${request.java}`]),
+    ...(request.voice === undefined ? [] : [`voice-${request.voice}`]),
     ...(request.deferSetup === true ? ["defer-setup"] : []),
     ...(request.adminEmail === undefined || request.adminEmail === null ? [] : ["admin-email"]),
   ];
@@ -157,7 +217,11 @@ function jobId(stage: Stage, request: StageRequest, detail: string | null): stri
 }
 
 function timingPlace(stage: Stage, request: StageRequest): TimingPlace {
-  const variant = [...(request.backend === undefined ? [] : [request.backend]), ...(request.java === undefined ? [] : [`java${request.java}`])].join("+");
+  const variant = [
+    ...(request.backend === undefined ? [] : [request.backend]),
+    ...(request.java === undefined ? [] : [`java${request.java}`]),
+    ...(request.voice === undefined ? [] : [`voice-${request.voice}`]),
+  ].join("+");
   return { topology: stage.topology, line: stage.line, variant: variant === "" ? null : variant };
 }
 
@@ -179,6 +243,8 @@ function placeGroup(scenario: Scenario, stage: Stage, options: UpOptions): strin
       return placeOf(stage);
     case "one-per-core-platform":
       return corePlatform(options);
+    case "one-per-voice-host":
+      return `${stage.line}@${corePlatform(options)}+${options.voice}`;
     case "one-per-backend":
       return `${stage.line}@${dataHost(options)}`;
     case "one":
@@ -186,12 +252,16 @@ function placeGroup(scenario: Scenario, stage: Stage, options: UpOptions): strin
   }
 }
 
+export function stageServes(scenario: Scenario, options: UpOptions): boolean {
+  return notApplicableReason(scenario, options) === null && (scenario.voice !== undefined) === (options.voice !== "none");
+}
+
 function coveredPlaces(scenario: Scenario, plan: TierPlan, candidates: readonly Stage[], request: (stage: Stage) => StageRequest): Set<string> {
   const chosen = new Map<string, Stage>();
   for (const stage of candidates) {
     if (scenario.coverage.lines === "reference" && stage.line !== plan.reference) continue;
     const options = stageOptions(stage, request(stage));
-    if (notApplicableReason(scenario, options) !== null) continue;
+    if (!stageServes(scenario, options)) continue;
     const group = placeGroup(scenario, stage, options);
     const current = chosen.get(group);
     if (current === undefined || scenario.topologies.indexOf(stage.topology) < scenario.topologies.indexOf(current.topology)) chosen.set(group, stage);
@@ -236,7 +306,7 @@ class JobPlanner {
       const dedicated = isDedicatedSetup(scenario);
       const candidates = dedicated ? this.deferredStages : this.coveredStages;
       const request = (stage: Stage) => (dedicated ? dedicatedRequest(stage, scenario) : stage.request);
-      const applicable = candidates.some((stage) => notApplicableReason(scenario, stageOptions(stage, request(stage))) === null);
+      const applicable = candidates.some((stage) => stageServes(scenario, stageOptions(stage, request(stage))));
       return applicable && coveredPlaces(scenario, this.plan, candidates, request).size === 0;
     });
     if (unplaced.length > 0) throw new Error(`these scenarios apply to the plan but its coverage gives them no place: ${unplaced.map((scenario) => scenario.name).join(", ")}`);

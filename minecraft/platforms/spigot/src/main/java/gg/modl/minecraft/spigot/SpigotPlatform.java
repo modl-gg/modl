@@ -106,14 +106,12 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public void sendMessage(UUID uuid, ChatText message) {
-        Player player = Bukkit.getPlayer(uuid);
-        if (player != null && player.isOnline()) chat.send(player, message);
+        chat.sendTo(uuid, message);
     }
 
     @Override
     public void sendActionBar(UUID uuid, ChatText message) {
-        Player player = Bukkit.getPlayer(uuid);
-        if (player != null && player.isOnline()) chat.sendActionBar(player, message);
+        chat.sendActionBarTo(uuid, message);
     }
 
     @Override
@@ -292,11 +290,6 @@ public class SpigotPlatform implements Platform {
     @Override
     public PluginLogger getLogger() {
         return pluginLogger;
-    }
-
-    @Override
-    public boolean hostsServerFeatures() {
-        return true;
     }
 
     @Override

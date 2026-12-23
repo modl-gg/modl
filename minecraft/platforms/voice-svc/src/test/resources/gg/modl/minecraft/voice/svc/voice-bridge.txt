@@ -1,0 +1,14 @@
+modl-voice-bridge 1
+holder bridge java.lang.Object required
+holder service java.lang.Object optional
+holder api java.lang.Object optional
+holder target java.util.function.Consumer optional
+holder gate java.util.function.Predicate optional
+event event java.lang.String required
+event player java.util.UUID required
+microphone whispering java.lang.Boolean required
+microphone opus [B required
+microphone cancel java.lang.Runnable required
+kind microphone
+kind connected
+kind disconnected

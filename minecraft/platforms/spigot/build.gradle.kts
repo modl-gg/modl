@@ -32,6 +32,11 @@ dependencies {
     implementation(project(":minecraft:platforms:adventure-chat"))
     implementation(project(":minecraft:api"))
     implementation(project(":minecraft:server-features"))
+    implementation(project(":minecraft:platforms:voice-svc"))
+    compileOnly(libs.svc.api) {
+        isTransitive = false
+    }
+    implementation(project(":minecraft:platforms:voice-plasmo"))
 
     compileOnly(libs.lamp.common)
     compileOnly(libs.lamp.bukkit)

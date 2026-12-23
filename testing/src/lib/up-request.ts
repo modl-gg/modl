@@ -2,7 +2,7 @@ import { z } from "zod";
 import { NEWEST_FABRIC_LOADER, type UpRequest } from "./inspect";
 import { JAVA_FEATURE_VERSION } from "./java-runtime";
 import { lineChoices, paperLineJava } from "./lines";
-import { LINE_NAMES, REMOTE_BACKEND_KINDS } from "./state";
+import { LINE_NAMES, REMOTE_BACKEND_KINDS, VOICE_HOSTS } from "./state";
 
 function choiceList(choices: readonly string[]): string {
   const last = choices.at(-1) ?? "";
@@ -27,6 +27,10 @@ export const UP_REQUEST_FIELDS = z.object({
   deferSetup: z.boolean().optional().describe("leave the claim or owner sign-in to a scenario or the panel; network and remote then connect their servers on mc_connect"),
   updateFixture: z.boolean().optional().describe("build and sign test releases and add their mirror; the update scenarios need it"),
   realClient: z.boolean().optional().describe("add ViaVersion and ViaBackwards to the standalone Paper for a newer real client"),
+  voice: z
+    .enum(VOICE_HOSTS)
+    .optional()
+    .describe("voice chat plugin on the Minecraft servers, none by default: svc (Simple Voice Chat, with its proxy plugin on networks) or plasmo (Plasmo Voice, with its proxy addon on Velocity)"),
 });
 
 export type UpRequestFields = z.infer<typeof UP_REQUEST_FIELDS>;
@@ -43,5 +47,6 @@ export function upRequestOf(fields: UpRequestFields): Omit<UpRequest, "topology"
     deferSetup: fields.deferSetup,
     updateFixture: fields.updateFixture,
     realClient: fields.realClient,
+    voice: fields.voice,
   };
 }

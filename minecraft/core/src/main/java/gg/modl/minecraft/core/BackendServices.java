@@ -128,6 +128,7 @@ public final class BackendServices {
                         .publisher(core.getModerationPublisher())
                         .availability(core.getNetworkAvailability())
                         .platform(platform)
+                        .voiceMutes(core.getVoiceMuteRoster())
                         .logger(logger)
                         .build()
                 : null;

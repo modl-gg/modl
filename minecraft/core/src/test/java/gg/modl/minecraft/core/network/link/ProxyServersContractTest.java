@@ -13,7 +13,7 @@ class ProxyServersContractTest {
     @Test
     void theReportedServerNameRuleIsTheOneInTheWireContract() {
         assertEquals(rules(ProxiedServer.getDescriptor().findFieldByName("name")).getString().getPattern(),
-                "^" + ProxyServersReporter.SERVER_KEY_NAME.pattern() + "$");
+                "^" + ServerNames.KEY_NAME.pattern() + "$");
     }
 
     @Test

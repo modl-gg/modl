@@ -11,13 +11,15 @@ import type { Logger } from "../lib/log";
 import type { LogMark } from "../lib/logs";
 import { REPORTS_DIR } from "../lib/paths";
 import { settings } from "../lib/settings";
-import type { LineName, TopologyName, UpOptions } from "../lib/state";
+import type { LineName, TopologyName, UpOptions, VoicePlugin } from "../lib/state";
+import type { VoiceClient } from "../lib/voice/client";
+import { voiceClientFor } from "../lib/voice/hosts";
 import { errorDetail, errorMessage, sleep, type Awaitable, truncate, uniquePlayerName, writeJson } from "../lib/util";
 import { JoinRaceLedger, type JoinRaceSource, type KnownJoinRace, type KnownOccurrence } from "./join-race";
 
 export interface Coverage {
   lines: "every" | "reference";
-  topologies: "every" | "one-per-core-platform" | "one-per-backend" | "one";
+  topologies: "every" | "one-per-core-platform" | "one-per-voice-host" | "one-per-backend" | "one";
 }
 
 export const COVERAGE = {
@@ -25,6 +27,7 @@ export const COVERAGE = {
   referenceLine: { lines: "reference", topologies: "every" },
   oneTopology: { lines: "every", topologies: "one" },
   onePerCorePlatform: { lines: "every", topologies: "one-per-core-platform" },
+  perVoiceHost: { lines: "every", topologies: "one-per-voice-host" },
   referenceLinePerBackend: { lines: "reference", topologies: "one-per-backend" },
   once: { lines: "reference", topologies: "one" },
 } as const satisfies Record<string, Coverage>;
@@ -35,6 +38,7 @@ export interface Scenario {
   topologies: readonly TopologyName[];
   lines?: readonly LineName[];
   coverage: Coverage;
+  voice?: readonly VoicePlugin[];
   setupPhase?: SetupPhase;
   exclusive?: boolean;
   unsupportedBy?(options: UpOptions): string | null;
@@ -48,6 +52,7 @@ export function defineScenario(scenario: Scenario): Scenario {
 export function notApplicableReason(scenario: Scenario, options: UpOptions): string | null {
   if (!scenario.topologies.includes(options.topology)) return `runs on ${scenario.topologies.join(", ")}`;
   if (scenario.lines && !scenario.lines.includes(options.line)) return `not applicable on the ${options.line} line (runs on ${scenario.lines.join(", ")})`;
+  if (scenario.voice && !scenario.voice.some((plugin) => plugin === options.voice)) return `needs a voice plugin (up with --voice ${scenario.voice.join(" or --voice ")})`;
   return scenario.unsupportedBy?.(options) ?? null;
 }
 
@@ -131,6 +136,7 @@ export function stepVerdict<T>(record: StepRecord, outcome: { value: T } | null)
 }
 
 const DEFAULT_STEP_TIMEOUT_MS = 120_000;
+const VOICE_CONNECT_TIMEOUT_MS = 30_000;
 const CONNECT_MARGIN_MS = 240_000;
 
 async function withTimeout<T>(body: () => Awaitable<T>, ms: number): Promise<T> {
@@ -150,6 +156,7 @@ async function withTimeout<T>(body: () => Awaitable<T>, ms: number): Promise<T> 
 export class ScenarioContext {
   private readonly pool: BotPool;
   private readonly strays = new Set<TestBot>();
+  private readonly voices = new Set<VoiceClient>();
   private current: StepRecord | null = null;
   private problemsExpectedInStep: RegExp[] = [];
   readonly env: Environment;
@@ -335,7 +342,16 @@ export class ScenarioContext {
     this.pool.quit(username);
   }
 
+  async voice(bot: TestBot, timeoutMs = VOICE_CONNECT_TIMEOUT_MS): Promise<VoiceClient> {
+    const client = voiceClientFor(this.env.state.options, bot.pluginChannels(), this.logger);
+    this.voices.add(client);
+    await client.connect(timeoutMs);
+    return client;
+  }
+
   quitAllBots(): void {
+    for (const voice of this.voices) voice.close();
+    this.voices.clear();
     this.pool.quitAll();
     for (const bot of this.strays) bot.quit();
     this.strays.clear();

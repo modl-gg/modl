@@ -1,4 +1,5 @@
 import { lineOf, lineSummary } from "../lines";
+import { tcpPorts, udpPorts, type HostPort } from "../ports";
 import type { TopologyName, UpOptions } from "../state";
 import { budgetedContainers } from "./cpu-budget";
 import { network, networkBungee } from "./network";
@@ -8,11 +9,8 @@ import type { TopologyDefinition } from "./types";
 
 export const TOPOLOGIES: Record<TopologyName, TopologyDefinition> = { standalone, network, "network-bungee": networkBungee, remote };
 
-export function publishedPorts(definition: TopologyDefinition, options: Parameters<TopologyDefinition["servers"]>[0]): number[] {
-  return definition
-    .servers(options)
-    .flatMap((spec) => [spec.ports.game, spec.ports.rcon, spec.ports.http])
-    .filter((port): port is number => port !== undefined);
+export function publishedPorts(definition: TopologyDefinition, options: Parameters<TopologyDefinition["servers"]>[0]): HostPort[] {
+  return definition.servers(options).flatMap((spec) => [...tcpPorts([spec.ports.game, spec.ports.rcon, spec.ports.http]), ...udpPorts([spec.ports.voice])]);
 }
 
 export function topologyMemoryMegabytes(options: UpOptions): number {

@@ -10,6 +10,7 @@ modlJava {
 
 dependencies {
     implementation(project(":minecraft:core"))
+    implementation(project(":minecraft:platforms:voice-plasmo"))
     compileOnly(libs.plasmo.voice.proxy) {
         isTransitive = false
     }
@@ -26,6 +27,9 @@ dependencies {
         isTransitive = false
     }
     compileOnly(libs.plasmo.slib.api.common) {
+        isTransitive = false
+    }
+    compileOnly(libs.plasmo.kotlin.stdlib) {
         isTransitive = false
     }
 

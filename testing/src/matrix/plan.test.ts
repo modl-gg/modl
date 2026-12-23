@@ -5,7 +5,7 @@ import { corePlatform, dataHost } from "../lib/topologies/index";
 import { notApplicableReason, type Scenario } from "../scenarios/framework";
 import { SCENARIOS } from "../scenarios/index";
 import { setupWizard } from "../scenarios/setup";
-import { isDedicatedSetup, matrixJobs, MATRIX_TIERS, PRESET_OWNER, splitIntoParts, stageFlags, stageOptions, tierPlan, type JobTimings, type MatrixJob, type Stage } from "./plan";
+import { isDedicatedSetup, matrixJobs, MATRIX_TIERS, PRESET_OWNER, splitIntoParts, stageFlags, stageOptions, stageServes, tierPlan, type JobTimings, type MatrixJob, type Stage } from "./plan";
 
 function fixedTimings(scenarioSeconds: number): JobTimings {
   return { scenarioSeconds: () => scenarioSeconds, bootSeconds: () => 90 };
@@ -28,7 +28,7 @@ function coveredStages(stages: readonly Stage[]): Stage[] {
 }
 
 function appliesTo(scenario: Scenario, stage: Stage): boolean {
-  return notApplicableReason(scenario, stageOptions(stage)) === null;
+  return stageServes(scenario, stageOptions(stage));
 }
 
 function ordinary(scenario: Scenario): boolean {
@@ -68,6 +68,9 @@ await test("the full tier repeats a scenario only where its coverage asks", () =
       case "one-per-core-platform":
         assert.equal(places.size, new Set(applicable.map((stage) => corePlatform(stageOptions(stage)))).size, `${scenario.name} runs once per core platform`);
         break;
+      case "one-per-voice-host":
+        assert.equal(places.size, new Set(applicable.map((stage) => `${stage.line}@${corePlatform(stageOptions(stage))}+${stageOptions(stage).voice}`)).size, `${scenario.name} runs once per line, core platform, and voice plugin`);
+        break;
       case "one-per-backend":
         assert.equal(places.size, new Set(applicable.map((stage) => `${stage.line}@${dataHost(stageOptions(stage))}`)).size, `${scenario.name} runs once per backend and line`);
         break;
@@ -86,7 +89,7 @@ await test("every job of a stage that defers setup starts with the setup wizard 
   for (const stage of deferred) {
     const suites = jobs.filter((job) => job.topology === stage.topology && job.line === stage.line && stageKey(job) === [stage.topology, stage.line, ...stageFlags(stage.request)].join(" ") && !SCENARIOS.some((scenario) => isDedicatedSetup(scenario) && job.scenarios[0] === scenario.name));
     assert.ok(suites.length > 0, `${stage.topology} ${stage.line} has no suite`);
-    const lead = appliesTo(setupWizard, stage) ? setupWizard.name : undefined;
+    const lead = notApplicableReason(setupWizard, stageOptions(stage)) === null ? setupWizard.name : undefined;
     for (const job of suites) assert.equal(job.scenarios[0] === setupWizard.name ? setupWizard.name : undefined, lead, job.id);
   }
 });
@@ -117,6 +120,48 @@ await test("the quick and ci tiers run exactly their listed scenarios without de
   }
 });
 
+await test("the quick and ci tiers carry voice jobs, so voice scenarios never drop out of planning", () => {
+  for (const tier of ["quick", "ci"] as const) {
+    const voiceJobs = matrixJobs(tier, fixedTimings(30)).filter((job) => job.flags.includes("--voice"));
+    assert.ok(voiceJobs.some((job) => job.topology === "standalone"), `${tier} has no standalone voice job`);
+    if (tier === "quick") assert.ok(voiceJobs.some((job) => job.topology === "network"), "quick has no network voice job");
+    for (const job of voiceJobs) assert.ok(job.scenarios.length > 0, job.id);
+  }
+});
+
+await test("voice stages run only voice scenarios, and every voice scenario has a place in the full tier", () => {
+  const plan = tierPlan("full");
+  const jobs = matrixJobs("full", fixedTimings(30));
+  for (const job of jobs) {
+    const voiced = job.flags.includes("--voice");
+    for (const name of job.scenarios.filter((scenario) => scenario !== setupWizard.name)) {
+      const scenario = SCENARIOS.find((candidate) => candidate.name === name);
+      assert.equal(scenario?.voice !== undefined, voiced, `${name} in ${job.id}`);
+    }
+  }
+  const voiceStages = coveredStages(plan.stages).filter((stage) => stage.request.voice !== undefined);
+  for (const scenario of SCENARIOS.filter((candidate) => candidate.voice !== undefined)) {
+    if (!voiceStages.some((stage) => appliesTo(scenario, stage))) continue;
+    assert.ok(jobsWith(jobs, scenario).length > 0, `${scenario.name} has no voice job in the full tier`);
+  }
+});
+
+await test("per voice host coverage places a voice scenario once per core platform and voice plugin, on every line it applies to", () => {
+  const plan = tierPlan("full");
+  const jobs = matrixJobs("full", fixedTimings(30));
+  for (const scenario of SCENARIOS.filter((candidate) => candidate.coverage.topologies === "one-per-voice-host")) {
+    const applicable = coveredStages(plan.stages).filter((stage) => appliesTo(scenario, stage));
+    const hosts = new Set(applicable.map((stage) => `${stage.line} ${corePlatform(stageOptions(stage))} ${stageOptions(stage).voice}`));
+    assert.equal(placesOf(jobs, scenario).size, hosts.size, scenario.name);
+    const lines = new Set(applicable.map((stage) => stage.line));
+    assert.deepEqual(new Set(jobsWith(jobs, scenario).map((job) => job.line)), lines, scenario.name);
+  }
+  for (const loader of ["fabric", "neoforge", "forge"] as const) {
+    const modJobs = matrixJobs(loader, fixedTimings(30));
+    assert.ok(modJobs.some((job) => job.flags.includes("--voice")), `${loader} has no voice job`);
+  }
+});
+
 await test("parts take the longest scenario first into the lightest part and keep the original order", () => {
   const seconds: Record<string, number> = { a: 400, b: 300, c: 200, d: 100 };
   const parts = splitIntoParts(["a", "b", "c", "d"], (name) => seconds[name] ?? 0, 600, (name) => name);
@@ -127,7 +172,7 @@ await test("parts take the longest scenario first into the lightest part and kee
 
 await test("a stage longer than the part target is split into parts that each boot fresh with the wizard first", () => {
   const jobs = matrixJobs("full", fixedTimings(300));
-  const parts = jobs.filter((job) => job.id.startsWith("standalone-latest-part"));
+  const parts = jobs.filter((job) => job.id.startsWith("standalone-latest-part") && !job.flags.includes("--voice"));
   assert.ok(parts.length > 1);
   const scenarios = parts.flatMap((job) => job.scenarios.slice(1));
   assert.equal(new Set(scenarios).size, scenarios.length);

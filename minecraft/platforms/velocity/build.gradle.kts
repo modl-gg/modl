@@ -20,6 +20,7 @@ dependencies {
 
     implementation(project(":minecraft:core"))
     implementation(project(":minecraft:platforms:adventure-chat"))
+    implementation(project(":minecraft:platforms:voice-plasmo-proxy"))
 
     compileOnly(libs.lamp.common)
     compileOnly(libs.lamp.brigadier)

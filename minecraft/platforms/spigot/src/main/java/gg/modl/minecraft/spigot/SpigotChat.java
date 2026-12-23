@@ -9,12 +9,14 @@ import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.PublicMethods;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ProxiedCommandSender;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
+import java.util.UUID;
 
 public final class SpigotChat {
     private final ChatComponents components;
@@ -41,6 +43,16 @@ public final class SpigotChat {
         } else {
             reader.sendMessage(text.legacyText());
         }
+    }
+
+    public void sendTo(UUID player, ChatText text) {
+        Player online = Bukkit.getPlayer(player);
+        if (online != null && online.isOnline()) send(online, text);
+    }
+
+    public void sendActionBarTo(UUID player, ChatText text) {
+        Player online = Bukkit.getPlayer(player);
+        if (online != null && online.isOnline()) sendActionBar(online, text);
     }
 
     public void sendActionBar(Player player, ChatText text) {

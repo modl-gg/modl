@@ -16,11 +16,13 @@ import gg.modl.minecraft.core.service.ReplayRecordingOutcome;
 import gg.modl.minecraft.core.service.ReplayRecordingResult;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.voice.VoiceMuteRoster;
 import gg.modl.proto.fixtures.NetworkEnvelopeFixtures;
 import gg.modl.proto.modl.v1.ModerationStateEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ReplayCaptureRequest;
 import gg.modl.proto.modl.v1.ReplayCaptureResult;
+import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -145,10 +147,32 @@ class NetworkEnvelopeFixturesTest {
 
     @Test
     void aCoreReportsItsPlayersAsTheSharedBytes() {
-        new HostedPlayersReporter(() -> Collections.singletonList(staff), sent::add, new RecordingPluginLogger()).connected();
+        new HostedPlayersReporter(() -> Collections.singletonMap(staff, ""), sent::add, new RecordingPluginLogger(),
+                System::currentTimeMillis).connected();
 
         assertEquals(1, sent.size());
         assertArrayEquals(NetworkEnvelopeFixtures.CORE_HOSTED_PLAYERS.bytes(), sent.get(0).toByteArray());
+    }
+
+    @Test
+    void aCoreReportsWhereItsPlayersAreAsTheSharedBytes() {
+        new HostedPlayersReporter(() -> Collections.singletonMap(staff, MEMBER_NAME), sent::add, new RecordingPluginLogger(),
+                System::currentTimeMillis).connected();
+
+        assertEquals(2, sent.size());
+        assertArrayEquals(NetworkEnvelopeFixtures.CORE_HOSTED_PLACEMENTS.bytes(), sent.get(1).toByteArray());
+    }
+
+    @Test
+    void aCoreSendsItsVoiceMutesAsTheSharedRosterBytes() {
+        VoiceMuteRoster roster = new VoiceMuteRoster();
+        roster.mute(staff, VoiceMuteRoster.PERMANENT);
+        new VoiceRosterPublisher(roster, sent::add, () -> true, System::currentTimeMillis, new RecordingPluginLogger()).connected();
+
+        assertEquals(1, sent.size());
+        VoiceMuteRosterEvent published = sent.get(0).getVoiceMuteRoster().toBuilder().setEpoch(NetworkEnvelopeFixtures.VOICE_EPOCH).build();
+        assertArrayEquals(NetworkEnvelopeFixtures.CORE_VOICE_ROSTER.bytes(),
+                RealtimeEnvelope.newBuilder().setVoiceMuteRoster(published).build().toByteArray());
     }
 
     @Test

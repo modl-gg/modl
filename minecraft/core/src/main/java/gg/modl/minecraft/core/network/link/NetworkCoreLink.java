@@ -16,16 +16,17 @@ import gg.modl.minecraft.core.realtime.TerminationReason;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Scheduling;
+import gg.modl.minecraft.core.voice.VoiceMuteRoster;
 import gg.modl.proto.modl.v1.MemberActionRequest;
 import gg.modl.proto.modl.v1.NetworkRosterEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
+import gg.modl.proto.modl.v1.Topic;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
@@ -45,13 +46,15 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
     private final ScheduledExecutorService scheduler;
     private final HostedPlayersReporter hostedPlayers;
     private final ProxyServersReporter proxyServers;
+    private final VoiceRosterPublisher voiceRoster;
     private final PluginLogger logger;
     private volatile @Nullable NetworkReplayService replayService;
     private volatile @Nullable ModerationSnapshot latest;
 
     @Builder
     private NetworkCoreLink(RealtimeConnection connection, MemberActionExecutor executor, ModerationPublisher publisher,
-                            SwitchableNetworkAvailability availability, Platform platform, PluginLogger logger) {
+                            SwitchableNetworkAvailability availability, Platform platform,
+                            VoiceMuteRoster voiceMutes, PluginLogger logger) {
         this.connection = connection;
         this.executor = executor;
         this.publisher = publisher;
@@ -66,8 +69,11 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
         });
         networkThread.setRemoveOnCancelPolicy(true);
         this.scheduler = networkThread;
-        this.hostedPlayers = new HostedPlayersReporter(this::onlinePlayers, connection::send, logger);
+        this.hostedPlayers = new HostedPlayersReporter(this::onlinePlayers, connection::send, logger,
+                System::currentTimeMillis);
         this.proxyServers = new ProxyServersReporter(platform::proxyBackends, connection::send, logger);
+        this.voiceRoster = new VoiceRosterPublisher(voiceMutes, connection::send,
+                () -> connection.accepts(Topic.TOPIC_NETWORK_VOICE), System::currentTimeMillis, logger);
     }
 
     public Runnable install(SyncService syncService, PluginServices services) {
@@ -82,6 +88,8 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
                 HostedPlayersReporter.FLUSH_INTERVAL_MILLIS, TimeUnit.MILLISECONDS, logger);
         Scheduling.withFixedDelay(scheduler, proxyServers::check, ProxyServersReporter.CHECK_INTERVAL_SECONDS,
                 ProxyServersReporter.CHECK_INTERVAL_SECONDS, TimeUnit.SECONDS, logger);
+        Scheduling.withFixedDelay(scheduler, voiceRoster::tick, VoiceRosterPublisher.COALESCE_MILLIS,
+                VoiceRosterPublisher.COALESCE_MILLIS, TimeUnit.MILLISECONDS, logger);
         return () -> {
             publisher.removeSink(this);
             stopUsingRoster.run();
@@ -115,12 +123,14 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
         if (snapshot != null) sendModeration(snapshot);
         submit(hostedPlayers::connected);
         submit(proxyServers::connected);
+        submit(voiceRoster::connected);
     }
 
     @Override
     public void onDisconnected() {
         submit(hostedPlayers::disconnected);
         submit(proxyServers::disconnected);
+        submit(voiceRoster::disconnected);
         roster.clear();
         NetworkReplayService replays = replayService;
         if (replays != null) replays.disconnected();
@@ -160,10 +170,15 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
                 .build());
     }
 
-    private Collection<UUID> onlinePlayers() {
-        List<UUID> online = new ArrayList<>();
-        platform.getOnlinePlayers().forEach(player -> online.add(player.getUuid()));
+    private Map<UUID, String> onlinePlayers() {
+        Map<UUID, String> online = new HashMap<>();
+        platform.getOnlinePlayers().forEach(player -> online.put(player.getUuid(), placementOf(player.getUuid())));
         return online;
+    }
+
+    private String placementOf(UUID player) {
+        String server = platform.getPlayerServer(player);
+        return server == null ? "" : server;
     }
 
     private void submit(Runnable task) {

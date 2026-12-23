@@ -953,7 +953,12 @@
       "notConnected": "कनेक्ट नहीं है",
       "playersOnline": "{{number}} ऑनलाइन",
       "pluginVersionValue": "modl {{version}}",
-      "proxyServersNeedKeys": "आपके प्रॉक्सी ने ये सर्वर ढूंढे हैं। हर एक के लिए एक कुंजी बनाएं, फिर उसे उस सर्वर पर इंस्टॉल करें।"
+      "proxyServersNeedKeys": "आपके प्रॉक्सी ने ये सर्वर ढूंढे हैं। हर एक के लिए एक कुंजी बनाएं, फिर उसे उस सर्वर पर इंस्टॉल करें।",
+      "voicePlugin": {
+        "simpleVoiceChat": "Simple Voice Chat",
+        "plasmoVoice": "Plasmo Voice"
+      },
+      "voicePluginVersion": "{{name}} {{version}}"
     },
     "displayNamePlaceholder": "प्रदर्शन नाम दर्ज करें",
     "emailCodePlaceholder": "कोड दर्ज करें",
@@ -1137,7 +1142,8 @@
         "backups": "बैकअप",
         "email": "ईमेल",
         "updates": "अपडेट",
-        "transcription": "ट्रांसक्रिप्शन"
+        "transcription": "ट्रांसक्रिप्शन",
+        "voice": "वॉइस चैट"
       },
       "item": {
         "instance": {
@@ -1181,6 +1187,10 @@
         "transcription": {
           "provider": "प्रदाता",
           "budget": "आज उपयोग किए गए रिपोर्ट मिनट"
+        },
+        "voice": {
+          "plugins": "वॉइस चैट प्लगइन",
+          "evidence": "वॉइस साक्ष्य"
         }
       }
     },

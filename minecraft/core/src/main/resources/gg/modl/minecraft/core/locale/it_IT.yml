@@ -414,6 +414,8 @@ mute:
 
 voice:
   muted_notice: "&cSei mutato nella chat vocale{for_duration}."
+  processing_notice: "&7La chat vocale di questo server può essere registrata per la moderazione. Dettagli: {url}"
+  processing_notice_unlinked: "&7La chat vocale di questo server può essere registrata per la moderazione."
 
 standing:
   error: "&cImpossibile caricare la tua reputazione. Riprova più tardi."

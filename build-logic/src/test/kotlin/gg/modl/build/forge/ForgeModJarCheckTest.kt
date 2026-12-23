@@ -9,6 +9,7 @@ import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlDependency
 import gg.modl.build.mods.ModsTomlDialect
 import gg.modl.build.mods.TestJars
+import gg.modl.build.mods.VoiceChatPluginCheck
 import groovy.json.JsonOutput
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -39,6 +40,13 @@ class ForgeModJarCheckTest {
     }
 
     @Test
+    fun aVoiceChatPluginWithoutItsAnnotationIsRefused() {
+        val problems = check.check(TestJars.archive(layout() + TestJars.voicePlugin(JAVA, annotated = false)))
+
+        assertEquals(listOf("${ModdedLayout.SIMPLE_VOICE_CHAT_PLUGIN} must carry de.maxhenkel.voicechat.api.ForgeVoicechatPlugin so Simple Voice Chat finds it"), problems)
+    }
+
+    @Test
     fun classesNewerThanJava17AreRefused() {
         val problems = check.check(TestJars.archive(layout() + (TestJars.classEntry(ForgeModLayout.MOD_CLASS) to TestJars.classFile(ForgeModLayout.MOD_CLASS, 21))))
 
@@ -61,7 +69,7 @@ class ForgeModJarCheckTest {
             dependencies = listOf(
                 ModsTomlDependency(ForgeModLayout.LOADER_MOD, required = true, versionRange = "[47.4.29,)"),
                 ModsTomlDependency(ForgeModLayout.MINECRAFT_MOD, required = true, versionRange = ModsToml.exactVersions(listOf(MINECRAFT))),
-            ),
+            ) + VoiceChatPluginCheck.dependencies(),
         )
         val jarJar = mapOf("jars" to listOf(mapOf("identifier" to mapOf("group" to "io.github.llamalad7", "artifact" to "mixinextras-forge"),
             "path" to "META-INF/jarjar/mixinextras-forge-0.5.5.jar")))
@@ -76,6 +84,7 @@ class ForgeModJarCheckTest {
             ForgeModLayout.REFMAP to "{}".toByteArray(),
             ForgeModLayout.JAR_IN_JAR_METADATA to JsonOutput.toJson(jarJar).toByteArray(),
             "META-INF/jarjar/mixinextras-forge-0.5.5.jar" to byteArrayOf(),
+            TestJars.voicePlugin(JAVA),
         )
     }
 

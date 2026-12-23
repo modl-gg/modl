@@ -8,4 +8,8 @@ object ModdedLayout {
     const val ADAPTER_PACKAGE = "$COMMON_PACKAGE.adapter"
     const val MIXIN_PACKAGE = "$ADAPTER_PACKAGE.mixin"
     const val MIXIN_TARGET_PLUGIN = "$ADAPTER_PACKAGE.MixinTargetPlugin"
+    const val SIMPLE_VOICE_CHAT_MOD = "voicechat"
+    const val SIMPLE_VOICE_CHAT_PLUGIN = "gg.modl.minecraft.voice.svc.SvcBridge"
+    const val SIMPLE_VOICE_CHAT_PLUGIN_ANNOTATION = "de/maxhenkel/voicechat/api/ForgeVoicechatPlugin"
+    const val PLASMO_VOICE_MOD = "plasmovoice"
 }

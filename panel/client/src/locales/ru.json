@@ -957,7 +957,12 @@
       "notConnected": "Не подключён",
       "playersOnline": "{{number}} онлайн",
       "pluginVersionValue": "modl {{version}}",
-      "proxyServersNeedKeys": "Ваш прокси нашёл эти серверы. Создайте ключ для каждого и установите его на этот сервер."
+      "proxyServersNeedKeys": "Ваш прокси нашёл эти серверы. Создайте ключ для каждого и установите его на этот сервер.",
+      "voicePlugin": {
+        "simpleVoiceChat": "Simple Voice Chat",
+        "plasmoVoice": "Plasmo Voice"
+      },
+      "voicePluginVersion": "{{name}} {{version}}"
     },
     "displayNamePlaceholder": "Введите отображаемое имя",
     "emailCodePlaceholder": "Введите код",
@@ -1143,7 +1148,8 @@
         "backups": "Резервные копии",
         "email": "Электронная почта",
         "updates": "Обновления",
-        "transcription": "Расшифровка"
+        "transcription": "Расшифровка",
+        "voice": "Голосовой чат"
       },
       "item": {
         "instance": {
@@ -1187,6 +1193,10 @@
         "transcription": {
           "provider": "Провайдер",
           "budget": "Минуты жалоб за сегодня"
+        },
+        "voice": {
+          "plugins": "Плагины голосового чата",
+          "evidence": "Голосовые доказательства"
         }
       }
     },

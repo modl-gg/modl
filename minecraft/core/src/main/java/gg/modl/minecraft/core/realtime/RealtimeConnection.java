@@ -92,6 +92,7 @@ public final class RealtimeConnection {
     private @Nullable Long reconnectDelayOverrideMs;
     private volatile long lastInboundFrameMillis;
     private volatile String advertisedServerVersion = "";
+    private volatile Set<Topic> acceptedTopics = Collections.emptySet();
 
     public RealtimeConnection(BackendConnections connections, int protocolVersion, Set<Topic> topics,
                               Supplier<String> serverName, @Nullable String serverInstanceId,
@@ -153,6 +154,10 @@ public final class RealtimeConnection {
 
     public boolean isConnected() {
         return state == State.CONNECTED;
+    }
+
+    public boolean accepts(Topic topic) {
+        return isConnected() && acceptedTopics.contains(topic);
     }
 
     public boolean send(RealtimeEnvelope envelope) {
@@ -306,6 +311,7 @@ public final class RealtimeConnection {
         synchronized (stateLock) {
             if (state == State.TERMINAL || source != client) return;
             cancelHandshakeDeadlineLocked();
+            acceptedTopics = acceptedBy(envelope);
             state = State.CONNECTED;
             firstConnect = !connectedOnce;
             connectedOnce = true;
@@ -313,6 +319,14 @@ public final class RealtimeConnection {
         send(source, buildSubscribe());
         notifyListeners(listener -> listener.onConnected(firstConnect));
         if (debugMode) logger.info("[Realtime] ServerHello accepted " + envelope.getServerHello().getAcceptedTopicsCount() + " topics");
+    }
+
+    private static Set<Topic> acceptedBy(RealtimeEnvelope hello) {
+        Set<Topic> accepted = EnumSet.noneOf(Topic.class);
+        for (Topic topic : hello.getServerHello().getAcceptedTopicsList()) {
+            if (topic != Topic.UNRECOGNIZED) accepted.add(topic);
+        }
+        return Collections.unmodifiableSet(accepted);
     }
 
     private void handleReconnectAdvice(ReconnectAdvice advice) {

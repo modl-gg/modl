@@ -28,7 +28,17 @@ dependencies {
     compileOnly(libs.plasmo.slib.api.common) {
         isTransitive = false
     }
+    compileOnly(libs.plasmo.kotlin.stdlib) {
+        isTransitive = false
+    }
 
+    testImplementation(libs.plasmo.voice.server) { isTransitive = false }
+    testImplementation(libs.plasmo.voice.server.proxy.common) { isTransitive = false }
+    testImplementation(libs.plasmo.voice.common) { isTransitive = false }
+    testImplementation(libs.plasmo.voice.protocol) { isTransitive = false }
+    testImplementation(libs.plasmo.slib.api.server) { isTransitive = false }
+    testImplementation(libs.plasmo.slib.api.common) { isTransitive = false }
+    testRuntimeOnly(libs.guava)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)

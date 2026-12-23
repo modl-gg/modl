@@ -20,6 +20,7 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
 
 import java.nio.file.Path;
+import org.jspecify.annotations.Nullable;
 
 final class ForgeModdedLoader implements ModdedLoader {
     private static final String DISPLAY_NAME = "Forge";
@@ -57,6 +58,12 @@ final class ForgeModdedLoader implements ModdedLoader {
     @Override
     public boolean isLoaded(String modId) {
         return ModList.get().isLoaded(modId);
+    }
+
+    @Override
+    public @Nullable String modVersion(String modId) {
+        return ModList.get().getModContainerById(modId).map(ModContainer::getModInfo).map(info -> info.getVersion().toString())
+                .orElse(null);
     }
 
     @Override
