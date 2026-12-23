@@ -22,6 +22,7 @@ import gg.modl.minecraft.spigot.command.CommandBlockExecutors;
 import gg.modl.minecraft.spigot.command.SpigotCommandActor;
 import gg.modl.minecraft.spigot.command.SignCommands;
 import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
+import gg.modl.minecraft.spigot.features.SpigotPlayerTasks;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
 import lombok.Setter;
 import org.bukkit.Bukkit;
@@ -48,6 +49,7 @@ public class SpigotPlatform implements Platform {
     private final ProxyForwarding proxyForwarding;
     private final PluginLogger pluginLogger;
     private final FoliaScheduler foliaScheduler;
+    private final SpigotPlayerTasks playerTasks;
     private final SpigotChat chat;
     private final SpigotDisconnects disconnects;
     private @Setter @Nullable StaffAudience staffAudience;
@@ -70,6 +72,7 @@ public class SpigotPlatform implements Platform {
         this.proxyForwarding = proxyForwarding;
         this.pluginLogger = PluginLogger.fromJul(logger);
         this.foliaScheduler = new FoliaScheduler(plugin);
+        this.playerTasks = new SpigotPlayerTasks(plugin, foliaScheduler, FoliaScheduler.isFolia());
         this.skinTextures = NativeSkinTextures.detect(Player.class, pluginLogger);
         this.commandNames = SpigotCommandNames.detect(plugin.getServer(), pluginLogger);
     }
@@ -225,20 +228,7 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public void runForPlayer(UUID uuid, Runnable task) {
-        if (!plugin.isEnabled()) return;
-        Player player = Bukkit.getPlayer(uuid);
-        if (player == null) return;
-        if (FoliaScheduler.isFolia()) {
-            foliaScheduler.runForEntity(player, task, null);
-            return;
-        }
-        if (Bukkit.isPrimaryThread()) {
-            task.run();
-            return;
-        }
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            if (player.isOnline()) task.run();
-        });
+        playerTasks.run(uuid, task);
     }
 
     @Override

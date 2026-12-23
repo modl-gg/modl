@@ -32,17 +32,12 @@ final class ModdedFeatureScheduler implements FeatureScheduler {
 
     @Override
     public void runForPlayer(UUID playerUuid, Runnable task) {
-        server.execute(() -> {
-            if (server.player(playerUuid) != null) task.run();
-        });
+        server.runForPlayer(playerUuid, task);
     }
 
     @Override
     public void runForPlayer(UUID playerUuid, Runnable task, Runnable gone) {
-        server.execute(() -> {
-            if (server.player(playerUuid) != null) task.run();
-            else gone.run();
-        });
+        server.runForPlayer(playerUuid, task, gone);
     }
 
     @Override

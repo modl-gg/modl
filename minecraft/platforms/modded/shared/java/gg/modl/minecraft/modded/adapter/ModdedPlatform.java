@@ -235,9 +235,7 @@ public final class ModdedPlatform implements Platform {
 
     @Override
     public void runForPlayer(UUID player, Runnable task) {
-        server.execute(() -> {
-            if (onlinePlayer(player) != null) task.run();
-        });
+        server.runForPlayer(player, task);
     }
 
     @Override

@@ -12,7 +12,6 @@ import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.spigot.command.SignCommands;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -46,7 +45,7 @@ class SpigotActionBarTest {
 
     @Test
     @SuppressWarnings("deprecation")
-    void theSpigot188ApiSendsTheActionBarThroughPacketEvents() {
+    void theSpigot188ApiSendsTheActionBarThroughPacketEventsAsOneLegacyCodedTextSoA18ClientKeepsTheColors() {
         Player player = mock(Player.class);
         User user = mock(User.class);
         PacketEventsAPI<?> api = mock(PacketEventsAPI.class);
@@ -62,7 +61,7 @@ class SpigotActionBarTest {
 
         ArgumentCaptor<Component> sent = ArgumentCaptor.forClass(Component.class);
         verify(user).sendMessage(sent.capture(), eq(ChatTypes.GAME_INFO));
-        assertEquals("\u00a7cMuted in voice chat", LegacyComponentSerializer.legacySection().serialize(sent.getValue()));
+        assertEquals(Component.text("\u00a7cMuted in voice chat"), sent.getValue());
         verify(player, never()).sendMessage(any(String.class));
     }
 
@@ -107,6 +106,7 @@ class SpigotActionBarTest {
     @Test
     void aPlayerTaskForAPlayerWhoLeftBeforeTheTickIsDropped() {
         Player player = mock(Player.class);
+        when(player.isOnline()).thenReturn(true);
         when(plugin.isEnabled()).thenReturn(true);
         BukkitScheduler scheduler = mock(BukkitScheduler.class);
         List<String> ran = new ArrayList<>();

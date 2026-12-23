@@ -22,6 +22,7 @@ public class SpigotFeatureScheduler implements FeatureScheduler {
     private final PluginLogger logger;
     @Getter private final boolean folia;
     private final FoliaScheduler foliaScheduler;
+    private final SpigotPlayerTasks playerTasks;
     private final @Nullable ScheduledExecutorService delayExecutor;
 
     public SpigotFeatureScheduler(JavaPlugin plugin) {
@@ -33,6 +34,7 @@ public class SpigotFeatureScheduler implements FeatureScheduler {
         this.logger = PluginLogger.fromJul(plugin.getLogger());
         this.folia = folia;
         this.foliaScheduler = new FoliaScheduler(plugin);
+        this.playerTasks = new SpigotPlayerTasks(plugin, foliaScheduler, folia);
         if (!folia) {
             this.delayExecutor = null;
         } else {
@@ -63,28 +65,12 @@ public class SpigotFeatureScheduler implements FeatureScheduler {
 
     @Override
     public void runForPlayer(UUID playerUuid, Runnable task) {
-        if (folia) {
-            Player player = Bukkit.getPlayer(playerUuid);
-            if (player != null && player.isOnline()) {
-                foliaScheduler.runForEntity(player, task);
-            }
-        } else {
-            runOnMainThread(task);
-        }
+        playerTasks.run(playerUuid, task);
     }
 
     @Override
     public void runForPlayer(UUID playerUuid, Runnable task, Runnable gone) {
-        if (!folia) {
-            runOnMainThread(() -> {
-                Player player = Bukkit.getPlayer(playerUuid);
-                if (player != null && player.isOnline()) task.run();
-                else gone.run();
-            });
-            return;
-        }
-        Player player = Bukkit.getPlayer(playerUuid);
-        if (player == null || !player.isOnline() || !foliaScheduler.runForEntity(player, task, gone)) gone.run();
+        playerTasks.run(playerUuid, task, gone);
     }
 
     @Override

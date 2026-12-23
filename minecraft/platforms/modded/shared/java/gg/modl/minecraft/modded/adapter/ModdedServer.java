@@ -121,6 +121,17 @@ public final class ModdedServer {
         else running.execute(task);
     }
 
+    public void runForPlayer(UUID uuid, Runnable task) {
+        runForPlayer(uuid, task, () -> {});
+    }
+
+    public void runForPlayer(UUID uuid, Runnable task, Runnable gone) {
+        execute(() -> {
+            if (player(uuid) != null) task.run();
+            else gone.run();
+        });
+    }
+
     public void later(Runnable task, long delayTicks) {
         long ticks = Math.max(1L, delayTicks);
         synchronized (this) {
