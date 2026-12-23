@@ -36,6 +36,10 @@ export const LiveOutcomeModes = {
   act: "LIVE_OUTCOME_MODE_ACT",
 } as const;
 
+export const LiveLadderStates = {
+  normal: "LIVE_LADDER_STATE_NORMAL",
+} as const;
+
 export const AutomodDecisions = {
   pending: "AUTOMOD_EPISODE_DECISION_PENDING",
   agreed: "AUTOMOD_EPISODE_DECISION_AGREED",

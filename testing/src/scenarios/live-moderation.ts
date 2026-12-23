@@ -1,6 +1,7 @@
 import { AiEndpoints } from "../lib/ai-contract";
 import { AiStub } from "../lib/ai-stub";
 import type { TestBot } from "../lib/bots/bot";
+import { Endpoints, REPORT_TICKET_ID } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
 import {
   AUTOMOD_SUBJECT,
@@ -8,6 +9,7 @@ import {
   LiveChatModes,
   LiveEndpoints,
   LiveErrors,
+  LiveLadderStates,
   LiveMatchModes,
   LiveOutcomeModes,
   LivePlayerTexts,
@@ -32,11 +34,24 @@ const POLL_MS = 1000;
 const DEFAULT_RETRY_AFTER_SECONDS = 5;
 const CASE_TIMEOUT_MS = 240_000;
 const CHAT_ABUSE = "6";
-const RAID_LINE = "join the harness raid server right now everyone";
-const RAIDERS = 3;
-const LOAD_PLAYERS = 12;
-const LOAD_ROUNDS = 20;
-const LOAD_ROUND_MS = 1000;
+const RAID_LINE = `join the ${FLAG_WORD} raid server right now everyone`;
+const RAIDERS = 5;
+const SEED_PLAYERS = 11;
+const SEED_ROUNDS = 5;
+const LOAD_PLAYERS = 40;
+const LOAD_LINES_PER_SECOND = 20;
+const LOAD_DURATION_MS = 600_000;
+const LOAD_FLAG_EVERY = 50;
+const LOAD_REPORT_AT_MS = 300_000;
+const ANALYSIS_TIMEOUT_MS = 30_000;
+const CHAT_CAPTURE_MS = 1500;
+const ROOMY_ESCALATION = {
+  enabled: true,
+  limits: { callsPerHour: 1000, callsPerDay: 10_000, tokensPerDay: 10_000_000, concurrentCalls: 2, playerCooldownSeconds: 0 },
+  contextLines: 20,
+  contextSeconds: 120,
+};
+const FLAG_RULES = { termLists: [termList("harness-flag", LiveRuleActions.flag, FLAG_WORD)], allowTerms: [], regexRules: [] };
 
 interface OriginalLive {
   data: unknown;
@@ -246,7 +261,7 @@ export const liveChatRules = defineScenario({
   },
 });
 
-async function configureEscalation(t: ScenarioContext, stub: AiStub): Promise<void> {
+async function connectStub(t: ScenarioContext, stub: AiStub): Promise<void> {
   await expectOk(t, "PUT", AiEndpoints.connection("custom"), {
     baseUrl: stub.baseUrl,
     apiKey: stub.key,
@@ -261,21 +276,36 @@ async function configureEscalation(t: ScenarioContext, stub: AiStub): Promise<vo
       [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true },
     },
   });
+}
+
+async function configureEscalation(t: ScenarioContext, stub: AiStub): Promise<void> {
+  await connectStub(t, stub);
   await setPolicy(t, {
-    rules: { termLists: [termList("harness-flag", LiveRuleActions.flag, FLAG_WORD)], allowTerms: [], regexRules: [] },
-    escalation: {
-      enabled: true,
-      limits: { callsPerHour: 1000, callsPerDay: 10_000, tokensPerDay: 10_000_000, concurrentCalls: 2, playerCooldownSeconds: 0 },
-      contextLines: 20,
-      contextSeconds: 120,
-    },
-    outcomes: { rules: [{ outcomeTarget: CHAT_ABUSE, mode: LiveOutcomeModes.flag }], alerts: [], automodTicketsPerDay: 50, automodWebhook: false },
+    rules: FLAG_RULES,
+    escalation: ROOMY_ESCALATION,
+    outcomes: { rules: [{ outcomeTarget: CHAT_ABUSE, mode: LiveOutcomeModes.flag }], alerts: [], automodTicketsPerDay: 1000, automodWebhook: false },
   });
   await setChatMode(t, LiveChatModes.observe);
 }
 
+async function stopStub(t: ScenarioContext, original: OriginalLive): Promise<void> {
+  try {
+    await t.step("the settings are restored", async () => {
+      await restore(t, original);
+      await send(t, "DELETE", AiEndpoints.connection("custom"));
+    }, { allowConsoleErrors: true });
+  } finally {
+    await AiStub.stop(t.env.state.project);
+  }
+}
+
 async function automodTicket(t: ScenarioContext, player: string): Promise<string> {
-  const deadline = Date.now() + EPISODE_TIMEOUT_MS;
+  const id = await findAutomodTicket(t, player, EPISODE_TIMEOUT_MS);
+  return id ?? t.fail(`no automod ticket was opened for ${player}`);
+}
+
+async function findAutomodTicket(t: ScenarioContext, player: string, timeoutMs: number): Promise<string | null> {
+  const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const result = await expectOk(t, "GET", LiveEndpoints.playerTickets(offlineUuid(player)));
     const ticket = jsonArray(result.json, "tickets").find((candidate) => jsonString(candidate, "subject") === AUTOMOD_SUBJECT(player));
@@ -283,7 +313,37 @@ async function automodTicket(t: ScenarioContext, player: string): Promise<string
     if (id !== null) return id;
     await sleep(POLL_MS * 3);
   }
-  return t.fail(`no automod ticket was opened for ${player}`);
+  return null;
+}
+
+async function awaitEpisodes(t: ScenarioContext, ticketId: string, count: number): Promise<unknown[]> {
+  const deadline = Date.now() + EPISODE_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const episodes = await episodesOf(t, ticketId);
+    if (episodes.length >= count) return episodes;
+    await sleep(POLL_MS * 3);
+  }
+  return t.fail(`ticket ${ticketId} never reached ${String(count)} episodes`);
+}
+
+async function decideAll(t: ScenarioContext, ticketId: string): Promise<number> {
+  let decided = 0;
+  for (const episode of await episodesOf(t, ticketId)) {
+    const id = jsonString(episode, "id");
+    if (id === null || jsonString(episode, "decision") !== AutomodDecisions.pending) continue;
+    await expectOk(t, "POST", LiveEndpoints.decide(ticketId, id, "apply"));
+    decided += 1;
+  }
+  return decided;
+}
+
+async function flaggedEpisode(t: ScenarioContext, prefix: string): Promise<unknown> {
+  const bot = await t.bot(t.playerName(prefix));
+  bot.chat(`you are all ${FLAG_WORD} players ${marker("act")}`);
+  const ticketId = await automodTicket(t, bot.username);
+  const episode = (await awaitEpisodes(t, ticketId, 1))[0];
+  t.require(episode !== undefined, `the automod ticket of ${bot.username} has no episode`);
+  return episode;
 }
 
 async function episodesOf(t: ScenarioContext, ticketId: string): Promise<unknown[]> {
@@ -352,28 +412,64 @@ export const liveChatEscalation = defineScenario({
         });
         t.check("the save is refused", refused.status === HttpStatus.conflict && apiErrorCode(refused) === LiveErrors.outcomeNotReady, refused.json);
       });
+
+      await t.step("agreed episodes lift the outcome over the readiness bar", async () => {
+        const seeders: TestBot[] = [];
+        for (let index = 0; index < SEED_PLAYERS; index += 1) seeders.push(await t.bot(t.playerName(`Seed${String(index)}`)));
+        const tickets = new Map<string, string>();
+        for (let round = 0; round < SEED_ROUNDS; round += 1) {
+          for (const seeder of seeders) seeder.chat(`${FLAG_WORD} round ${String(round)} ${marker("seed")}`);
+          for (const seeder of seeders) {
+            const seeded = tickets.get(seeder.username) ?? await automodTicket(t, seeder.username);
+            tickets.set(seeder.username, seeded);
+            await awaitEpisodes(t, seeded, round + 1);
+          }
+        }
+        let decided = 0;
+        for (const seeded of tickets.values()) decided += await decideAll(t, seeded);
+        t.check(`every seeded episode was applied (${String(decided)})`, decided === SEED_PLAYERS * SEED_ROUNDS);
+        const stats = await outcomeStats(t, CHAT_ABUSE);
+        t.evidence("stats", stats);
+        t.check("the outcome is ready to act", jsonField(stats, "ready") === true, stats);
+      }, { timeoutMs: SEED_ROUNDS * (EPISODE_TIMEOUT_MS + 60_000) });
+
+      await t.step("Act mutes on the next flagged line", async () => {
+        await setPolicy(t, {
+          outcomes: { rules: [{ outcomeTarget: CHAT_ABUSE, mode: LiveOutcomeModes.act, maxMinutes: 10 }], alerts: [], automodTicketsPerDay: 1000, automodWebhook: false },
+        });
+        await setChatMode(t, LiveChatModes.act);
+        const episode = await flaggedEpisode(t, "Act");
+        t.evidence("episode", episode);
+        t.check("the episode carries the automated mute", jsonString(episode, "punishmentId") !== null, episode);
+      }, { timeoutMs: EPISODE_TIMEOUT_MS + 60_000 });
+
+      await t.step("a calibration change stops Act until it is measured again", async () => {
+        await setPolicy(t, {
+          rules: { ...FLAG_RULES, termLists: [...FLAG_RULES.termLists, termList("harness-extra", LiveRuleActions.flag, "harnessextraterm")] },
+        });
+        const stats = await outcomeStats(t, CHAT_ABUSE);
+        t.check("the outcome is no longer ready", jsonField(stats, "ready") !== true, stats);
+        const episode = await flaggedEpisode(t, "Cal");
+        t.evidence("episode", episode);
+        t.check("the episode waits for staff", jsonString(episode, "punishmentId") === null, episode);
+      }, { timeoutMs: EPISODE_TIMEOUT_MS + 60_000 });
     } finally {
       t.quitAllBots();
-      try {
-        await t.step("the settings are restored", async () => {
-          await restore(t, original);
-          await send(t, "DELETE", AiEndpoints.connection("custom"));
-        }, { allowConsoleErrors: true });
-      } finally {
-        await AiStub.stop(t.env.state.project);
-      }
+      await stopStub(t, original);
     }
   },
 });
 
 export const liveRaid = defineScenario({
   name: "live-raid",
-  description: "several players repeating one long line within the repeat window raise a single raid alert for staff, and Measure raises none",
+  description: "five players repeating one flagged line raise a single raid alert for staff and a single escalation, and Measure raises none",
   topologies: ["standalone"],
   coverage: COVERAGE.once,
   async run(t: ScenarioContext) {
     const original = await t.step("the current live moderation settings are read", async () => readOriginal(t));
     try {
+      const stub = await t.step("the AI stub starts", async () => AiStub.start(t.env.state.project), { timeoutMs: CASE_TIMEOUT_MS });
+      await t.step("escalation is configured", async () => configureEscalation(t, stub));
       const staff = await t.step("a linked staff member joins", async () => linkedOwnerBot(t));
       const raiders = await t.step("the raiders join", async () => {
         const bots: TestBot[] = [];
@@ -389,68 +485,127 @@ export const liveRaid = defineScenario({
         t.check("no raid alert", !staff.messagesSince(since).some((message) => LiveStaffTexts.raid.test(message.text)));
       }, { timeoutMs: CASE_TIMEOUT_MS });
 
-      await t.step("in Observe the same line raises one raid alert", async () => {
+      await t.step("in Observe the same line raises one raid alert and one escalation", async () => {
         await setChatMode(t, LiveChatModes.observe);
         await t.sleep(5000);
+        const before = (await stub.requests()).length;
         const since = staff.lastSeq;
         for (const raider of raiders) raider.chat(`${RAID_LINE} again`);
         const alert = await staff.awaitMessage(LiveStaffTexts.raid, RAID_TIMEOUT_MS, since).then(() => true, () => false);
         t.check("staff see the raid alert", alert);
         for (const raider of raiders) raider.chat(`${RAID_LINE} again`);
-        await t.sleep(15_000);
+        const opened = await Promise.all(raiders.map(async (raider) => findAutomodTicket(t, raider.username, 45_000)));
         const alerts = staff.messagesSince(since).filter((message) => LiveStaffTexts.raid.test(message.text));
         t.check("the alert is sent once while the raid lasts", alerts.length === 1, alerts.map((message) => message.text));
+        const escalations = (await stub.requests()).slice(before).filter((request) => request.model === "stub-violation");
+        t.check("the raid is escalated once", escalations.length === 1, escalations);
+        t.check("one automod ticket stands for the raid", opened.filter((id) => id !== null).length === 1, opened);
       }, { timeoutMs: CASE_TIMEOUT_MS });
     } finally {
       t.quitAllBots();
-      await t.step("the live moderation settings are restored", async () => restore(t, original), { allowConsoleErrors: true });
+      await stopStub(t, original);
     }
   },
 });
 
+async function fileChatReport(t: ScenarioContext, target: TestBot, reporter: TestBot): Promise<string> {
+  target.chat(`you are all useless trash players ${marker("report")}`);
+  await sleep(CHAT_CAPTURE_MS);
+  const since = reporter.lastSeq;
+  await reporter.runCommand(`/chatreport ${target.username}`);
+  const message = await reporter.awaitMessage(REPORT_TICKET_ID, 20_000, since);
+  const ticketId = REPORT_TICKET_ID.exec(message.text)?.[1];
+  t.require(ticketId, `no ticket id in "${message.text}"`);
+  return ticketId;
+}
+
+async function awaitAnalysis(t: ScenarioContext, ticketId: string): Promise<boolean> {
+  const deadline = Date.now() + ANALYSIS_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const ticket = (await expectOk(t, "GET", Endpoints.ticket(ticketId))).json;
+    if (jsonString(jsonField(ticket, "aiAnalysis"), "analysis") !== null) return true;
+    await sleep(POLL_MS);
+  }
+  return false;
+}
+
+async function enableReportReview(t: ScenarioContext): Promise<void> {
+  const moderation = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
+  await expectOk(t, "PATCH", AiEndpoints.moderation, { expectedVersion: jsonField(moderation, "version") ?? 0, enableAIReview: true });
+}
+
+interface LoadOutcome {
+  lastLines: Map<string, string>;
+  reportAnalyzed: boolean;
+}
+
+async function chatUnderLoad(players: readonly TestBot[], reporting: () => Promise<boolean>): Promise<LoadOutcome> {
+  const last = new Map<string, string>();
+  const intervalMs = Math.round((1000 * players.length) / LOAD_LINES_PER_SECOND);
+  const started = Date.now();
+  let reported = false;
+  let reportAnalyzed = false;
+  let line = 0;
+  while (Date.now() - started < LOAD_DURATION_MS) {
+    for (const player of players) {
+      line += 1;
+      const text = line % LOAD_FLAG_EVERY === 0 ? `load ${FLAG_WORD} ${marker("f")}` : `load ${String(line)} ${marker("l")}`;
+      player.chat(text);
+      last.set(player.username, text);
+      await sleep(intervalMs / players.length);
+    }
+    if (!reported && Date.now() - started >= LOAD_REPORT_AT_MS) {
+      reported = true;
+      reportAnalyzed = await reporting();
+    }
+  }
+  return { lastLines: last, reportAnalyzed };
+}
+
 export const liveLoad = defineScenario({
   name: "live-load",
-  description: "steady chat from many players with rules on keeps every line logged, drops nothing, and keeps clean chat flowing",
+  description: "forty players chatting twenty lines a second for ten minutes with rules and escalation on keep every line logged, drop nothing, keep the ladder normal, and leave a chat report analyzed on time",
   topologies: ["standalone"],
   coverage: COVERAGE.once,
+  exclusive: true,
   async run(t: ScenarioContext) {
     const original = await t.step("the current live moderation settings are read", async () => readOriginal(t));
     try {
-      await t.step("rules are saved and live moderation measures chat", async () => {
-        await setPolicy(t, { rules: HARNESS_RULES });
-        await setChatMode(t, LiveChatModes.measure);
+      const stub = await t.step("the AI stub starts", async () => AiStub.start(t.env.state.project), { timeoutMs: CASE_TIMEOUT_MS });
+      await t.step("rules, escalation, and report review are on and live moderation observes chat", async () => {
+        await configureEscalation(t, stub);
+        await setPolicy(t, { rules: { ...FLAG_RULES, termLists: [...FLAG_RULES.termLists, ...HARNESS_RULES.termLists] } });
+        await enableReportReview(t);
       });
       const players = await t.step("the players join", async () => {
         const bots: TestBot[] = [];
         for (let index = 0; index < LOAD_PLAYERS; index += 1) bots.push(await t.bot(t.playerName(`Load${String(index)}`)));
         return bots;
-      }, { timeoutMs: CASE_TIMEOUT_MS });
-      const first = players[0];
-      t.require(first !== undefined, "no player joined");
+      }, { timeoutMs: CASE_TIMEOUT_MS * 2 });
+      const [reporter, target, ...chatters] = players;
+      const first = chatters[0];
+      t.require(reporter !== undefined && target !== undefined && first !== undefined, "too few players joined");
       await t.step("the core loads the rules", async () => awaitRulesLoaded(t, first), { timeoutMs: RULES_PICKUP_MS + 30_000 });
 
-      const lastLines = await t.step("every player chats once a second", async () => {
-        const last = new Map<string, string>();
-        for (let round = 0; round < LOAD_ROUNDS; round += 1) {
-          for (const player of players) {
-            const line = `load ${String(round)} ${marker("l")}`;
-            player.chat(line);
-            last.set(player.username, line);
-          }
-          await t.sleep(LOAD_ROUND_MS);
-        }
-        return last;
-      }, { timeoutMs: CASE_TIMEOUT_MS });
+      const load = await t.step(`the players chat ${String(LOAD_LINES_PER_SECOND)} lines a second for ten minutes`, async () =>
+        chatUnderLoad(chatters, async () => awaitAnalysis(t, await fileChatReport(t, target, reporter))),
+      { timeoutMs: LOAD_DURATION_MS + CASE_TIMEOUT_MS });
 
-      await t.step("every last line is logged and nothing was dropped", async () => {
-        for (const [player, line] of lastLines) await awaitLoggedLine(t, player, line);
+      await t.step("a chat report filed under load is analyzed in its normal time", () => {
+        t.check(`the report received its AI analysis within ${String(ANALYSIS_TIMEOUT_MS / 1000)} seconds`, load.reportAnalyzed);
+      });
+
+      await t.step("every last line is logged, nothing was dropped, and the ladder stayed normal", async () => {
+        for (const [player, line] of load.lastLines) await awaitLoggedLine(t, player, line);
         const health = (await expectOk(t, "GET", LiveEndpoints.health)).json;
         t.evidence("health", health);
         t.check("no line was dropped", Number(jsonField(health, "droppedLinesLastHour") ?? 0) === 0, health);
+        t.check("the ladder is normal", jsonString(health, "ladder") === LiveLadderStates.normal, health);
+        t.check("chat logging is available", jsonField(health, "chatLoggingAvailable") === true, health);
       }, { timeoutMs: CASE_TIMEOUT_MS });
     } finally {
       t.quitAllBots();
-      await t.step("the live moderation settings are restored", async () => restore(t, original), { allowConsoleErrors: true });
+      await stopStub(t, original);
     }
   },
 });

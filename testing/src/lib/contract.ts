@@ -203,12 +203,13 @@ export const HostedImportReasons = {
 } as const;
 
 export const LiveModerationMessages = {
-  limited: /Live moderation is limited: \S+ budget at 90%\. Only reports are analyzed until .+\./,
+  limited: /Live moderation is limited: .+ budget at 90%\. Only reports are analyzed until .+\./,
   paused: /Live moderation paused escalations: budget used up until .+\. Flags are counted, not ticketed\./,
   dropped: /Live moderation dropped \d+ chat lines in the last minute: the queue is full\./,
   screeningLimited: /Live moderation screening is at its daily limit until .+\. Only rules apply\./,
   ticketLimit: /Live moderation reached its daily automod ticket limit \(\d+\)\./,
-  demoted: /Live moderation demoted \S+ to flag: agreement fell below 90%\./,
+  demoted: /Live moderation demoted .+ to flag: (?:agreement fell below 90%|fewer than 50 episodes were decided in the last 30 days)\./,
+  rulesFetchFailed: /Could not load the live moderation chat rules from the panel; modl keeps retrying\./,
 } as const;
 
 export const ImportMessages = {
