@@ -70,6 +70,7 @@ const QUICK_VOICE: readonly Scenario[] = [voiceMute, voiceMuteExpiry];
 const SVC = { voice: "svc" } as const satisfies StageRequest;
 const PLASMO = { voice: "plasmo" } as const satisfies StageRequest;
 const REFERENCE_LINE: LineName = DEFAULT_LINE;
+const BUNGEE_PLASMO_LINE: LineName = "1.21";
 export const PRESET_OWNER = "owner@modl.test";
 const DEFERRED: StageRequest = { deferSetup: true };
 export const SHARD_TARGET_SECONDS = 600;
@@ -130,8 +131,8 @@ function fullVoiceStages(line: PlatformLine): Stage[] {
 }
 
 function bungeePlasmoStages(): Stage[] {
-  const options = upOptions({ topology: "network-bungee", line: REFERENCE_LINE });
-  return voiceHostUnavailable({ ...options, ...PLASMO }) === null ? [covered("network-bungee", REFERENCE_LINE, { ...DEFERRED, ...PLASMO })] : [];
+  const options = upOptions({ topology: "network-bungee", line: BUNGEE_PLASMO_LINE });
+  return voiceHostUnavailable({ ...options, ...PLASMO }) === null ? [covered("network-bungee", BUNGEE_PLASMO_LINE, { ...DEFERRED, ...PLASMO })] : [];
 }
 
 function fullPlan(): TierPlan {
