@@ -58,16 +58,23 @@ final class CapturedSpeaker {
 
     boolean whisperedAt(long atMs) {
         speech();
-        return Intervals.contains(whispered, atMs);
+        return Intervals.containsInSorted(whispered, atMs);
     }
 
     long groupHashAt(long atMs) {
-        long group = VoiceRecorder.NO_GROUP;
-        for (AudienceSample sample : audience) {
-            if (sample.atMs() > atMs) break;
-            group = sample.groupHash();
+        int low = 0;
+        int high = audience.size() - 1;
+        int latest = -1;
+        while (low <= high) {
+            int middle = (low + high) >>> 1;
+            if (audience.get(middle).atMs() <= atMs) {
+                latest = middle;
+                low = middle + 1;
+            } else {
+                high = middle - 1;
+            }
         }
-        return group;
+        return latest < 0 ? VoiceRecorder.NO_GROUP : audience.get(latest).groupHash();
     }
 
     List<TimeSpan> heardBy(UUID listener, long fromMs, long toMs) {

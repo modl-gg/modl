@@ -53,6 +53,7 @@ public final class VoiceRecorder implements AutoCloseable {
     private final Logger logger;
     private final LongSupplier clock;
     private final ClipComposer composer;
+    private final UtteranceSegmenter segmenter;
     private final Map<UUID, Speaker> speakers = new ConcurrentHashMap<>();
     private final Set<UUID> exempt = ConcurrentHashMap.newKeySet();
     private final Map<Long, CompletableFuture<VoiceCapture>> pending = new ConcurrentHashMap<>();
@@ -79,6 +80,7 @@ public final class VoiceRecorder implements AutoCloseable {
         this.writer = new ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(MAX_PENDING_CAPTURES - 1), threads("modl-voice-writer"));
         this.writer.allowCoreThreadTimeOut(true);
         this.maintenance = Executors.newSingleThreadScheduledExecutor(threads("modl-voice-maintenance"));
+        this.segmenter = new UtteranceSegmenter(this);
     }
 
     public void open() {
@@ -136,9 +138,11 @@ public final class VoiceRecorder implements AutoCloseable {
             exempt.remove(speaker);
             return;
         }
-        exempt.add(speaker);
-        Speaker existing = speakers.get(speaker);
-        if (existing != null) shed(existing);
+        synchronized (admission) {
+            exempt.add(speaker);
+            Speaker existing = speakers.get(speaker);
+            if (existing != null) shed(existing);
+        }
     }
 
     public void rank(UUID speaker, BufferRank rank) {
@@ -225,7 +229,7 @@ public final class VoiceRecorder implements AutoCloseable {
     }
 
     public UtteranceSegmenter segmenter() {
-        return new UtteranceSegmenter(this);
+        return segmenter;
     }
 
     public void maintain(long nowMs) {
@@ -428,7 +432,7 @@ public final class VoiceRecorder implements AutoCloseable {
         synchronized (admission) {
             SpeakerRing existing = speaker.ring();
             if (existing != null) return existing;
-            if (closed || speaker.departed() || speakers.get(speaker.uuid()) != speaker) return null;
+            if (closed || speaker.departed() || exempt.contains(speaker.uuid()) || speakers.get(speaker.uuid()) != speaker) return null;
             if (!share.admits(rings + 1, Slab.BYTES) && !makeRoomFor(speaker)) {
                 refusedAdmissions++;
                 speaker.backOff(nowMs + ADMISSION_BACKOFF_MS);

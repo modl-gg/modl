@@ -47,7 +47,7 @@ final class TrackBuilder implements RecordVisitor {
 
     @Override
     public void record(long arrivalMs, int flags, byte[] data, int offset, int length) {
-        if (!Intervals.contains(selected.included(), arrivalMs)) return;
+        if (!Intervals.containsInSorted(selected.included(), arrivalMs)) return;
         byte[] source = data;
         int sourceOffset = offset;
         int sourceLength = length;

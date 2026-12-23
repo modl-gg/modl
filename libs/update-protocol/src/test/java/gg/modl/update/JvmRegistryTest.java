@@ -60,6 +60,17 @@ class JvmRegistryTest {
     }
 
     @Test
+    void aValueOfANonJdkClassIsRefused() {
+        JvmRegistry registry = new JvmRegistry("gg.modl:type=JvmRegistryTest,name=types", "test");
+
+        assertThrows(IllegalArgumentException.class, () -> registry.shared("key", new ModlValue()));
+        assertSame(registry.shared("key", new AtomicLong()), registry.shared("key", new AtomicLong()));
+    }
+
+    private static final class ModlValue {
+    }
+
+    @Test
     void anInvalidNameIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> new JvmRegistry("not a name", "test"));
     }

@@ -16,8 +16,10 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -29,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VoiceRecorderTest {
@@ -414,6 +417,31 @@ class VoiceRecorderTest {
         assertTrue(sample.heardBy(crowd[0]));
         assertFalse(sample.heardBy(crowd[crowd.length - 1]));
         assertEquals(AudienceSample.OVERHEAD_BYTES + AudienceSample.BYTES_PER_LISTENER * AudienceLog.MAX_STORED_LISTENERS, share.liveBytes());
+    }
+
+    @Test
+    void anAudienceSampleKeepsEveryDistinctListenerInAnyArrivalOrder() {
+        EvidenceShare share = TestVoice.share(TestVoice.MIB);
+        UUID[] listeners = new UUID[AudienceLog.MAX_STORED_LISTENERS];
+        for (int i = 0; i < listeners.length; i++) listeners[i] = new UUID((i * 7_919L) % 97 - 48, i % 2 == 0 ? i : -i);
+        listeners[listeners.length - 1] = listeners[3];
+        Collections.shuffle(Arrays.asList(listeners), new Random(7));
+        AudienceLog log = new AudienceLog(share);
+
+        log.add(TestVoice.START_MS, listeners, listeners.length, VoiceRecorder.NO_GROUP);
+
+        AudienceSample sample = log.between(TestVoice.START_MS, TestVoice.START_MS + 1).get(0);
+        for (UUID listener : listeners) assertTrue(sample.heardBy(listener), listener.toString());
+        assertFalse(sample.heardBy(new UUID(1_000, 1_000)));
+        assertEquals(AudienceSample.OVERHEAD_BYTES + AudienceSample.BYTES_PER_LISTENER * (listeners.length - 1), share.liveBytes());
+    }
+
+    @Test
+    void theRecorderOwnsOneSegmenter() {
+        VoiceRecorder recorder = TestVoice.recorder(TestVoice.evidence(60), TestVoice.share(TestVoice.MIB), directory, new AtomicLong());
+
+        assertSame(recorder.segmenter(), recorder.segmenter());
+        recorder.close();
     }
 
     @Test

@@ -131,7 +131,7 @@ final class ClipComposer {
             CapturedSpeaker speaker = track.selected().speaker();
             for (AudienceSample sample : speaker.audience()) {
                 long at = sample.atMs();
-                if (at < fromMs || at - fromMs > durationMs || !Intervals.contains(track.spans(), at)) continue;
+                if (at < fromMs || at - fromMs > durationMs || !Intervals.containsInSorted(track.spans(), at)) continue;
                 if (spokenOnEarlierTrack(tracks, index, speaker, at)) continue;
                 int bits = 0;
                 Set<UUID> inside = new HashSet<>();
@@ -157,7 +157,7 @@ final class ClipComposer {
     private static boolean spokenOnEarlierTrack(List<ClipPlan.PlannedTrack> tracks, int index, CapturedSpeaker speaker, long atMs) {
         for (int earlier = 0; earlier < index; earlier++) {
             ComposedTrack track = tracks.get(earlier).track();
-            if (track.selected().speaker() == speaker && Intervals.contains(track.spans(), atMs)) return true;
+            if (track.selected().speaker() == speaker && Intervals.containsInSorted(track.spans(), atMs)) return true;
         }
         return false;
     }

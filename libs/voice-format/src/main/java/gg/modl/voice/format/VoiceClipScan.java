@@ -45,6 +45,7 @@ public final class VoiceClipScan {
     }
 
     private static VoiceClipManifest manifest(byte[] data, ArchiveEntry entry) throws VoiceFormatException {
+        if (entry.size() > VoiceLimits.MAX_MANIFEST_BYTES) throw new VoiceFormatException(VoiceRefusal.MANIFEST_TOO_LARGE);
         try {
             return VoiceClipManifest.parseFrom(CodedInputStream.newInstance(data, entry.dataOffset(), entry.size()));
         } catch (IOException e) {

@@ -26,6 +26,9 @@ public final class JvmRegistry {
 
     @SuppressWarnings("unchecked")
     public <T> T shared(String key, T created) {
+        if (created.getClass().getClassLoader() != null) {
+            throw new IllegalArgumentException("The " + description + " registry shares only JDK types, not " + created.getClass().getName());
+        }
         MBeanServer server = ManagementFactory.getPlatformMBeanServer();
         try {
             if (!server.isRegistered(name)) {

@@ -56,9 +56,15 @@ final class Intervals {
         return total;
     }
 
-    static boolean contains(List<TimeSpan> spans, long atMs) {
-        for (TimeSpan span : spans) {
-            if (span.contains(atMs)) return true;
+    static boolean containsInSorted(List<TimeSpan> sortedSpans, long atMs) {
+        int low = 0;
+        int high = sortedSpans.size() - 1;
+        while (low <= high) {
+            int middle = (low + high) >>> 1;
+            TimeSpan span = sortedSpans.get(middle);
+            if (atMs < span.startMs()) high = middle - 1;
+            else if (atMs >= span.endMs()) low = middle + 1;
+            else return true;
         }
         return false;
     }

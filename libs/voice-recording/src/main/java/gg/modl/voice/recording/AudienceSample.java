@@ -1,10 +1,14 @@
 package gg.modl.voice.recording;
 
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.UUID;
 
 final class AudienceSample {
     static final long OVERHEAD_BYTES = 64L;
     static final long BYTES_PER_LISTENER = 16L;
+    private static final Comparator<UUID> LISTENER_ORDER = (a, b) ->
+            compare(a.getMostSignificantBits(), a.getLeastSignificantBits(), b.getMostSignificantBits(), b.getLeastSignificantBits());
 
     private final long atMs;
     private final long[] listeners;
@@ -58,17 +62,16 @@ final class AudienceSample {
     }
 
     private static long[] sortedDistinct(UUID[] listeners, int count) {
+        UUID[] sorted = Arrays.copyOf(listeners, count);
+        Arrays.sort(sorted, LISTENER_ORDER);
         long[] pairs = new long[2 * count];
         int kept = 0;
-        for (int i = 0; i < count; i++) {
-            long most = listeners[i].getMostSignificantBits();
-            long least = listeners[i].getLeastSignificantBits();
-            int at = kept;
-            while (at > 0 && compare(pairs[2 * at - 2], pairs[2 * at - 1], most, least) > 0) at--;
-            if (at > 0 && compare(pairs[2 * at - 2], pairs[2 * at - 1], most, least) == 0) continue;
-            System.arraycopy(pairs, 2 * at, pairs, 2 * at + 2, 2 * (kept - at));
-            pairs[2 * at] = most;
-            pairs[2 * at + 1] = least;
+        for (UUID listener : sorted) {
+            long most = listener.getMostSignificantBits();
+            long least = listener.getLeastSignificantBits();
+            if (kept > 0 && compare(pairs[2 * kept - 2], pairs[2 * kept - 1], most, least) == 0) continue;
+            pairs[2 * kept] = most;
+            pairs[2 * kept + 1] = least;
             kept++;
         }
         if (kept == count) return pairs;

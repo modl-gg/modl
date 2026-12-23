@@ -20,6 +20,7 @@ invalid page checksum
 invalid speaker name
 leading bytes before first entry
 manifest not first
+manifest too large
 missing track
 opus packet too large
 too many audience samples

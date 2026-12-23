@@ -23,6 +23,7 @@ public enum VoiceRefusal {
     INVALID_SPEAKER_NAME("invalid speaker name"),
     LEADING_BYTES("leading bytes before first entry"),
     MANIFEST_NOT_FIRST("manifest not first"),
+    MANIFEST_TOO_LARGE("manifest too large"),
     MISSING_TRACK("missing track"),
     OPUS_PACKET_TOO_LARGE("opus packet too large"),
     TOO_MANY_AUDIENCE_SAMPLES("too many audience samples"),

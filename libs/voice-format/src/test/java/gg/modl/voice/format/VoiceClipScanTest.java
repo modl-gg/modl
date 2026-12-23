@@ -22,10 +22,12 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 class VoiceClipScanTest {
     private static final String LETTERED_TARGET = "abcdef00-0000-4000-8000-0000000000fe";
+    private static final byte EMPTY_AUDIENCE_TAG = 0x52;
 
     private interface Crafted {
         byte[] bytes() throws IOException;
@@ -169,6 +171,8 @@ class VoiceClipScanTest {
         });
         crafted.put(VoiceRefusal.MANIFEST_NOT_FIRST, () -> new RawZip().add(VoiceClipFormat.trackEntry(0), track0)
                 .add(VoiceClipFormat.MANIFEST_ENTRY, manifest).bytes());
+        crafted.put(VoiceRefusal.MANIFEST_TOO_LARGE, () -> new RawZip().add(VoiceClipFormat.MANIFEST_ENTRY, withEmptyAudienceSamples(manifest))
+                .add(VoiceClipFormat.trackEntry(0), track0).add(VoiceClipFormat.trackEntry(1), track1).bytes());
         crafted.put(VoiceRefusal.MISSING_TRACK, () -> new RawZip().add(VoiceClipFormat.MANIFEST_ENTRY, manifest)
                 .add(VoiceClipFormat.trackEntry(1), track1).bytes());
         crafted.put(VoiceRefusal.OPUS_PACKET_TOO_LARGE, () -> clip.withTrack(1, largePacketTrack()).archive());
@@ -205,6 +209,14 @@ class VoiceClipScanTest {
         crafted.put(VoiceRefusal.ZIP_COMMENT_PRESENT, () -> standardStored(manifest, track0, track1).comment("hidden").bytes());
         crafted.put(VoiceRefusal.ZIP64_NOT_SUPPORTED, () -> entryChanged(manifest, track0, track1, entry -> entry.versionNeeded = StoredZip.ZIP64_VERSION));
         return crafted;
+    }
+
+    @Test
+    void theLargestValidManifestFitsTheManifestLimit() throws VoiceFormatException {
+        VoiceClipManifest largest = largestValidManifest();
+
+        ManifestCheck.check(largest);
+        assertTrue(largest.getSerializedSize() <= VoiceLimits.MAX_MANIFEST_BYTES, largest.getSerializedSize() + " bytes");
     }
 
     @Test
@@ -295,6 +307,43 @@ class VoiceClipScanTest {
         VoiceFormatException refused = assertThrows(VoiceFormatException.class,
                 () -> VoiceClipScan.scan(withTarget(clip, LETTERED_TARGET, LETTERED_TARGET.toUpperCase(Locale.ROOT)).archive()));
         assertEquals(VoiceRefusal.INVALID_MANIFEST, refused.refusal());
+    }
+
+    private static byte[] withEmptyAudienceSamples(byte[] manifest) {
+        int samples = (VoiceLimits.MAX_MANIFEST_BYTES - manifest.length) / 2 + 1;
+        byte[] padded = new byte[manifest.length + 2 * samples];
+        System.arraycopy(manifest, 0, padded, 0, manifest.length);
+        for (int i = manifest.length; i < padded.length; i += 2) padded[i] = EMPTY_AUDIENCE_TAG;
+        return padded;
+    }
+
+    private static VoiceClipManifest largestValidManifest() {
+        int duration = VoiceLimits.MAX_DURATION_MS;
+        String wide = "\u20ac";
+        VoiceClipManifest.Builder manifest = TestClips.manifest(duration)
+                .setClipStartedAtMs(Long.MAX_VALUE)
+                .setServerName(wide.repeat(64))
+                .setMcVersion(wide.repeat(32))
+                .setVoicePlugin(VoicePlugin.newBuilder().setKind(VoicePluginKind.VOICE_PLUGIN_KIND_PLASMO_VOICE).setVersion(wide.repeat(32)));
+        for (int index = 0; index < VoiceLimits.MAX_TRACKS; index++) {
+            String uuid = index == 0 ? TestClips.TARGET : String.format(Locale.ROOT, "00000000-0000-4000-8000-%012x", 0xabcdef000000L + index);
+            VoiceTrackRole role = index == 0 ? VoiceTrackRole.VOICE_TRACK_ROLE_TARGET : VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT;
+            VoiceTrack.Builder track = TestClips.trackEntry(index, uuid, "Speaker_Name_16c", role)
+                    .setPacketCount(-1).setSpeechMs(duration).setFirstPacketMs(duration).setLastPacketMs(duration).setChannels(2);
+            for (int span = 0; span < VoiceLimits.MAX_SPANS_PER_TRACK; span++) {
+                track.addSpans(VoiceSpan.newBuilder().setStartMs(duration).setEndMs(duration).setWhisper(true).setGroupIdHash(-1L));
+            }
+            manifest.addTracks(track);
+        }
+        for (int i = 0; i < VoiceLimits.MAX_AUDIENCE_SAMPLES; i++) {
+            manifest.addAudience(VoiceAudience.newBuilder().setAtMs(duration).setSpeakerIndex(VoiceLimits.MAX_TRACKS - 1)
+                    .setListenerTracks(0xFFFF).setOutsideListeners(VoiceLimits.MAX_LISTENERS_PER_SAMPLE));
+        }
+        for (int i = 0; i < VoiceLimits.MAX_MUTED_ATTEMPTS; i++) {
+            manifest.addMutedAttempts(MutedAttempt.newBuilder().setSpeakerIndex(VoiceLimits.MAX_TRACKS - 1)
+                    .setStartMs(duration / 2).setDurationMs(duration / 2));
+        }
+        return manifest.build();
     }
 
     private static TestClips.Clip withTarget(TestClips.Clip clip, String targetUuid, String trackUuid) {
