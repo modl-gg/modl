@@ -1383,7 +1383,8 @@
       "customCss": "Свой CSS",
       "replays": "Повторы",
       "transcription": "Расшифровка",
-      "voiceChat": "Голосовой чат"
+      "voiceChat": "Голосовой чат",
+      "liveModeration": "Модерация в реальном времени"
     },
     "saveBar": {
       "unsaved": "Несохранённые изменения",
@@ -1528,6 +1529,136 @@
         "managedByConfig": "Этот параметр задаётся конфигурацией сервера.",
         "limitsInvalid": "Лимиты вне допустимых диапазонов.",
         "acknowledgementRequired": "Сначала подтвердите предупреждение."
+      }
+    },
+    "live": {
+      "loadFailed": "Не удалось загрузить настройки модерации в реальном времени.",
+      "outOfRange": "Введите целое число от {{min}} до {{max}}.",
+      "seconds": "секунд",
+      "minutes": "минут",
+      "percent": "%",
+      "errors": {
+        "notReady": "Этот исход ещё не достиг согласия, необходимого для действий.",
+        "limitsInvalid": "Один из лимитов вне допустимого диапазона.",
+        "rulesInvalid": "Одно из правил чата недействительно."
+      },
+      "mode": {
+        "title": "Режим",
+        "chat": "Чат",
+        "voice": "Голос",
+        "off": "Выключено",
+        "measure": "Измерять",
+        "observe": "Наблюдать",
+        "act": "Действовать"
+      },
+      "health": {
+        "title": "Состояние",
+        "chatLoggingOff": "Журнал чата выключен на всех серверах.",
+        "severeOnly": "Эскалация ограничена серьёзными сигналами.",
+        "reportsOnly": "Эскалация приостановлена; тикеты по-прежнему создаются.",
+        "paused": "Модерация в реальном времени приостановлена до сброса бюджета.",
+        "screened": "За последний час проверено {{share}} строк.",
+        "dropped_one": "За последний час отброшена {{count}} строка.",
+        "dropped_other": "За последний час отброшено {{count}} строки.",
+        "tickets_one": "Сегодня {{count}} тикет автомодерации.",
+        "tickets_other": "Сегодня {{count}} тикета автомодерации.",
+        "projection": "Около {{escalations}} эскалаций и {{lines}} проверенных строк в день.",
+        "dropped_few": "За последний час отброшено {{count}} строки.",
+        "dropped_many": "За последний час отброшено {{count}} строк.",
+        "tickets_few": "Сегодня {{count}} тикета автомодерации.",
+        "tickets_many": "Сегодня {{count}} тикетов автомодерации."
+      },
+      "rules": {
+        "termLists": "Списки слов",
+        "addList": "Добавить список",
+        "match": "Совпадение",
+        "matchWholeWord": "Целое слово",
+        "matchAnywhere": "В любом месте",
+        "matchPrefix": "Начало слова",
+        "matchSuffix": "Конец слова",
+        "action": "Действие",
+        "actionOff": "Выключено",
+        "actionFlag": "Отметить",
+        "actionWarn": "Предупредить",
+        "actionBlock": "Блокировать",
+        "outcome": "Исход",
+        "noOutcome": "Нет",
+        "terms": "Слова, по одному на строку",
+        "allowTerms": "Разрешённые слова, по одному на строку",
+        "regexRules": "Шаблоны",
+        "addRegex": "Добавить шаблон",
+        "pattern": "Шаблон",
+        "patternRequired": "Введите шаблон.",
+        "heuristics": "Эвристики",
+        "heuristicMessageRate": "Частота сообщений",
+        "heuristicRepetition": "Повторяющиеся сообщения",
+        "heuristicSimilarity": "Похожие сообщения",
+        "heuristicCaps": "Заглавные буквы",
+        "heuristicLinks": "Ссылки",
+        "heuristicIpAddresses": "IP-адреса",
+        "heuristicNewAccounts": "Новые аккаунты",
+        "threshold": "Порог",
+        "window": "Окно",
+        "linkAllowlist": "Разрешённые хосты ссылок, по одному на строку",
+        "testTitle": "Проверить строку",
+        "testLine": "Строка",
+        "test": "Проверить",
+        "testFailed": "Не удалось проверить правила.",
+        "hit": "{{rule}}: {{action}}"
+      },
+      "screen": {
+        "title": "Проверка",
+        "window": "Окно"
+      },
+      "escalation": {
+        "title": "Эскалация",
+        "enabled": "Передавать живой модели",
+        "callsPerHour": "Вызовов в час",
+        "callsPerDay": "Вызовов в день",
+        "tokensPerDay": "Токенов в день",
+        "concurrentCalls": "Одновременных вызовов",
+        "playerCooldown": "Пауза для игрока",
+        "contextLines": "Строк контекста",
+        "contextSeconds": "Окно контекста"
+      },
+      "outcomes": {
+        "title": "Исходы",
+        "off": "Выключено",
+        "flag": "Отметить",
+        "act": "Действовать",
+        "muteMinutes": "Длительность мута",
+        "agreement": "Подтверждено {{agreed}} из {{decided}}",
+        "alertSelfHarm": "Оповещать о самоповреждении",
+        "alertThreats": "Оповещать об угрозах",
+        "ticketsPerDay": "Тикетов автомодерации в день",
+        "ticketWithoutEscalation": "Создавать тикеты без эскалации",
+        "ticketScore": "Оценка проверки",
+        "webhook": "Отправлять тикеты автомодерации в вебхуки"
+      },
+      "raid": {
+        "title": "Обнаружение рейдов",
+        "flaggedShare": "Отмеченные игроки",
+        "flaggedFloor": "Минимум отмеченных игроков",
+        "flaggedWindow": "Окно отметок",
+        "repeatPlayers": "Игроки, повторяющие строку",
+        "repeatCharacters": "Минимальная длина строки",
+        "repeatWindow": "Окно повторов"
+      },
+      "voice": {
+        "title": "Голос",
+        "scope": "Игроки",
+        "scopeWatched": "Наблюдаемые игроки",
+        "scopeEveryone": "Все",
+        "staffList": "Игроки из списка наблюдения",
+        "liveTextFlags": "Игроки с отметками в живом тексте",
+        "repeatedReports": "Игроки с повторными жалобами",
+        "recentMutes": "Недавно замученные игроки",
+        "newAccounts": "Новые аккаунты"
+      },
+      "watch": {
+        "title": "Наблюдаемые игроки",
+        "until": "До {{time}}",
+        "stop": "Остановить"
       }
     }
   },
@@ -1777,7 +1908,27 @@
     },
     "playerLabel": "Игрок",
     "replyAction": "Тип ответа",
-    "replyLabel": "Ответ"
+    "replyLabel": "Ответ",
+    "automod": {
+      "title_one": "{{count}} эпизод автомодерации",
+      "title_other": "{{count}} эпизода автомодерации",
+      "agreed": "Подтверждено",
+      "disagreed": "Отклонено",
+      "unreviewed": "Не проверено",
+      "decidedBy": "{{decision}}: {{name}}",
+      "apply": "Применить",
+      "dismiss": "Отклонить",
+      "decideFailed": "Не удалось сохранить решение.",
+      "dropped_one": "{{count}} последующий эпизод не добавлен.",
+      "dropped_other": "{{count}} последующих эпизода не добавлено.",
+      "selfHarm": "Самоповреждение",
+      "threats": "Угрозы",
+      "voiceSegment": "Голосовой фрагмент",
+      "title_few": "{{count}} эпизода автомодерации",
+      "title_many": "{{count}} эпизодов автомодерации",
+      "dropped_few": "{{count}} последующих эпизода не добавлено.",
+      "dropped_many": "{{count}} последующих эпизодов не добавлено."
+    }
   },
   "audit": {
     "title": "Аналитика и аудит",
@@ -2704,7 +2855,16 @@
     "offenderLevel": "{{category}}: {{level}}",
     "addTicketNamed": "Добавить {{ticket}}",
     "loadFailed": "Не удалось загрузить игрока.",
-    "linkedSearchFailed": "Не удалось найти связанные аккаунты."
+    "linkedSearchFailed": "Не удалось найти связанные аккаунты.",
+    "watch": {
+      "action": "Наблюдать",
+      "hours": "Часы",
+      "hoursRange": "Введите целое число от {{min}} до {{max}}.",
+      "confirm": "Наблюдать",
+      "failed": "Не удалось начать наблюдение за игроком.",
+      "limit": "Вы достигли дневного лимита наблюдаемых игроков.",
+      "until": "Под наблюдением до {{time}}"
+    }
   },
   "punishment": {
     "applied": "Наказание применено",

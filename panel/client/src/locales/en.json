@@ -1377,7 +1377,8 @@
       "customCss": "Custom CSS",
       "replays": "Replays",
       "transcription": "Transcription",
-      "voiceChat": "Voice chat"
+      "voiceChat": "Voice chat",
+      "liveModeration": "Live moderation"
     },
     "saveBar": {
       "unsaved": "Unsaved changes",
@@ -1522,6 +1523,132 @@
         "managedByConfig": "This setting is managed by the server configuration.",
         "limitsInvalid": "The limits are outside their allowed ranges.",
         "acknowledgementRequired": "Confirm the warning first."
+      }
+    },
+    "live": {
+      "loadFailed": "Could not load the live moderation settings.",
+      "outOfRange": "Enter a whole number from {{min}} to {{max}}.",
+      "seconds": "seconds",
+      "minutes": "minutes",
+      "percent": "%",
+      "errors": {
+        "notReady": "This outcome has not reached the agreement needed to act.",
+        "limitsInvalid": "A limit is out of range.",
+        "rulesInvalid": "A chat rule is not valid."
+      },
+      "mode": {
+        "title": "Mode",
+        "chat": "Chat",
+        "voice": "Voice",
+        "off": "Off",
+        "measure": "Measure",
+        "observe": "Observe",
+        "act": "Act"
+      },
+      "health": {
+        "title": "Health",
+        "chatLoggingOff": "Chat logging is off on every server.",
+        "severeOnly": "Escalation is limited to severe signals.",
+        "reportsOnly": "Escalation is paused; tickets still open.",
+        "paused": "Live moderation is paused until the budget resets.",
+        "screened": "{{share}} of lines screened in the last hour.",
+        "dropped_one": "{{count}} line dropped in the last hour.",
+        "dropped_other": "{{count}} lines dropped in the last hour.",
+        "tickets_one": "{{count}} automod ticket today.",
+        "tickets_other": "{{count}} automod tickets today.",
+        "projection": "About {{escalations}} escalations and {{lines}} screened lines a day."
+      },
+      "rules": {
+        "termLists": "Term lists",
+        "addList": "Add list",
+        "match": "Match",
+        "matchWholeWord": "Whole word",
+        "matchAnywhere": "Anywhere",
+        "matchPrefix": "Word start",
+        "matchSuffix": "Word end",
+        "action": "Action",
+        "actionOff": "Off",
+        "actionFlag": "Flag",
+        "actionWarn": "Warn",
+        "actionBlock": "Block",
+        "outcome": "Outcome",
+        "noOutcome": "None",
+        "terms": "Terms, one per line",
+        "allowTerms": "Allowed terms, one per line",
+        "regexRules": "Patterns",
+        "addRegex": "Add pattern",
+        "pattern": "Pattern",
+        "patternRequired": "Enter a pattern.",
+        "heuristics": "Heuristics",
+        "heuristicMessageRate": "Message rate",
+        "heuristicRepetition": "Repeated messages",
+        "heuristicSimilarity": "Similar messages",
+        "heuristicCaps": "Capital letters",
+        "heuristicLinks": "Links",
+        "heuristicIpAddresses": "IP addresses",
+        "heuristicNewAccounts": "New accounts",
+        "threshold": "Threshold",
+        "window": "Window",
+        "linkAllowlist": "Allowed link hosts, one per line",
+        "testTitle": "Try a line",
+        "testLine": "Line",
+        "test": "Test",
+        "testFailed": "Could not test the rules.",
+        "hit": "{{rule}}: {{action}}"
+      },
+      "screen": {
+        "title": "Screening",
+        "window": "Window"
+      },
+      "escalation": {
+        "title": "Escalation",
+        "enabled": "Escalate to the live model",
+        "callsPerHour": "Calls per hour",
+        "callsPerDay": "Calls per day",
+        "tokensPerDay": "Tokens per day",
+        "concurrentCalls": "Concurrent calls",
+        "playerCooldown": "Cooldown per player",
+        "contextLines": "Context lines",
+        "contextSeconds": "Context window"
+      },
+      "outcomes": {
+        "title": "Outcomes",
+        "off": "Off",
+        "flag": "Flag",
+        "act": "Act",
+        "muteMinutes": "Mute length",
+        "agreement": "{{agreed}} of {{decided}} agreed",
+        "alertSelfHarm": "Alert on self-harm",
+        "alertThreats": "Alert on threats",
+        "ticketsPerDay": "Automod tickets per day",
+        "ticketWithoutEscalation": "Open tickets without escalation",
+        "ticketScore": "Screening score",
+        "webhook": "Send automod tickets to webhooks"
+      },
+      "raid": {
+        "title": "Raid detection",
+        "flaggedShare": "Flagged players",
+        "flaggedFloor": "Minimum flagged players",
+        "flaggedWindow": "Flag window",
+        "repeatPlayers": "Players repeating a line",
+        "repeatCharacters": "Minimum line length",
+        "repeatWindow": "Repeat window"
+      },
+      "voice": {
+        "title": "Voice",
+        "scope": "Players",
+        "scopeWatched": "Watched players",
+        "scopeEveryone": "Everyone",
+        "staffList": "Players on the watch list",
+        "liveTextFlags": "Players with live text flags",
+        "repeatedReports": "Players with repeated reports",
+        "recentMutes": "Recently muted players",
+        "newAccounts": "New accounts"
+      },
+      "watch": {
+        "title": "Watched players",
+        "until": "Until {{time}}",
+        "stop": "Stop"
       }
     }
   },
@@ -1763,7 +1890,23 @@
     },
     "playerLabel": "Player",
     "replyAction": "Reply as",
-    "replyLabel": "Reply"
+    "replyLabel": "Reply",
+    "automod": {
+      "title_one": "{{count}} automod episode",
+      "title_other": "{{count}} automod episodes",
+      "agreed": "Agreed",
+      "disagreed": "Disagreed",
+      "unreviewed": "Not reviewed",
+      "decidedBy": "{{decision}} by {{name}}",
+      "apply": "Apply",
+      "dismiss": "Dismiss",
+      "decideFailed": "Could not save the decision.",
+      "dropped_one": "{{count}} later episode was not added.",
+      "dropped_other": "{{count}} later episodes were not added.",
+      "selfHarm": "Self-harm",
+      "threats": "Threats",
+      "voiceSegment": "Voice segment"
+    }
   },
   "audit": {
     "tabOverview": "Overview",
@@ -2580,7 +2723,16 @@
     "offenderLevel": "{{category}}: {{level}}",
     "addTicketNamed": "Add {{ticket}}",
     "loadFailed": "Could not load the player.",
-    "linkedSearchFailed": "Could not search for linked accounts."
+    "linkedSearchFailed": "Could not search for linked accounts.",
+    "watch": {
+      "action": "Watch",
+      "hours": "Hours",
+      "hoursRange": "Enter a whole number from {{min}} to {{max}}.",
+      "confirm": "Watch",
+      "failed": "Could not watch this player.",
+      "limit": "You reached the daily limit of watched players.",
+      "until": "Watched until {{time}}"
+    }
   },
   "punishment": {
     "applied": "Punishment applied",

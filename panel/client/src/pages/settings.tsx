@@ -51,6 +51,7 @@ const PAGE_TITLE_KEYS: Record<SettingsPageId, string> = {
   replays: 'settings.pages.replays',
   transcription: 'settings.pages.transcription',
   'voice-chat': 'settings.pages.voiceChat',
+  'live-moderation': 'settings.pages.liveModeration',
   forms: 'settings.pages.forms',
   labels: 'settings.pages.labels',
   'quick-replies': 'settings.pages.quickReplies',

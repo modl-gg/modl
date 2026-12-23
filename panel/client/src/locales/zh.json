@@ -1377,7 +1377,8 @@
       "customCss": "自定义 CSS",
       "replays": "回放",
       "transcription": "转录",
-      "voiceChat": "语音聊天"
+      "voiceChat": "语音聊天",
+      "liveModeration": "实时审核"
     },
     "saveBar": {
       "unsaved": "未保存的更改",
@@ -1522,6 +1523,132 @@
         "managedByConfig": "此设置由服务器配置管理。",
         "limitsInvalid": "限制超出了允许的范围。",
         "acknowledgementRequired": "请先确认警告。"
+      }
+    },
+    "live": {
+      "loadFailed": "无法加载实时审核设置。",
+      "outOfRange": "请输入 {{min}} 到 {{max}} 之间的整数。",
+      "seconds": "秒",
+      "minutes": "分钟",
+      "percent": "%",
+      "errors": {
+        "notReady": "该结果尚未达到执行操作所需的一致率。",
+        "limitsInvalid": "某项限额超出范围。",
+        "rulesInvalid": "某条聊天规则无效。"
+      },
+      "mode": {
+        "title": "模式",
+        "chat": "聊天",
+        "voice": "语音",
+        "off": "关闭",
+        "measure": "统计",
+        "observe": "观察",
+        "act": "执行"
+      },
+      "health": {
+        "title": "状态",
+        "chatLoggingOff": "所有服务器都已关闭聊天记录。",
+        "severeOnly": "升级仅限严重信号。",
+        "reportsOnly": "升级已暂停，工单仍会创建。",
+        "paused": "实时审核已暂停，直到预算重置。",
+        "screened": "过去一小时已筛查 {{share}} 的消息。",
+        "dropped_one": "过去一小时丢弃了 {{count}} 条消息。",
+        "dropped_other": "过去一小时丢弃了 {{count}} 条消息。",
+        "tickets_one": "今天有 {{count}} 个自动审核工单。",
+        "tickets_other": "今天有 {{count}} 个自动审核工单。",
+        "projection": "每天约 {{escalations}} 次升级和 {{lines}} 条筛查消息。"
+      },
+      "rules": {
+        "termLists": "词语列表",
+        "addList": "添加列表",
+        "match": "匹配",
+        "matchWholeWord": "整词",
+        "matchAnywhere": "任意位置",
+        "matchPrefix": "词首",
+        "matchSuffix": "词尾",
+        "action": "操作",
+        "actionOff": "关闭",
+        "actionFlag": "标记",
+        "actionWarn": "警告",
+        "actionBlock": "屏蔽",
+        "outcome": "结果",
+        "noOutcome": "无",
+        "terms": "词语，每行一个",
+        "allowTerms": "允许的词语，每行一个",
+        "regexRules": "模式匹配",
+        "addRegex": "添加模式",
+        "pattern": "模式",
+        "patternRequired": "请输入模式。",
+        "heuristics": "启发式规则",
+        "heuristicMessageRate": "消息频率",
+        "heuristicRepetition": "重复消息",
+        "heuristicSimilarity": "相似消息",
+        "heuristicCaps": "大写字母",
+        "heuristicLinks": "链接",
+        "heuristicIpAddresses": "IP 地址",
+        "heuristicNewAccounts": "新账户",
+        "threshold": "阈值",
+        "window": "时间窗口",
+        "linkAllowlist": "允许的链接主机，每行一个",
+        "testTitle": "测试一行",
+        "testLine": "消息",
+        "test": "测试",
+        "testFailed": "无法测试规则。",
+        "hit": "{{rule}}：{{action}}"
+      },
+      "screen": {
+        "title": "筛查",
+        "window": "时间窗口"
+      },
+      "escalation": {
+        "title": "升级",
+        "enabled": "升级到实时模型",
+        "callsPerHour": "每小时调用次数",
+        "callsPerDay": "每天调用次数",
+        "tokensPerDay": "每天令牌数",
+        "concurrentCalls": "并发调用数",
+        "playerCooldown": "每名玩家冷却时间",
+        "contextLines": "上下文行数",
+        "contextSeconds": "上下文窗口"
+      },
+      "outcomes": {
+        "title": "结果",
+        "off": "关闭",
+        "flag": "标记",
+        "act": "执行",
+        "muteMinutes": "禁言时长",
+        "agreement": "{{decided}} 个中有 {{agreed}} 个一致",
+        "alertSelfHarm": "自残时提醒",
+        "alertThreats": "威胁时提醒",
+        "ticketsPerDay": "每天自动审核工单数",
+        "ticketWithoutEscalation": "不经升级直接创建工单",
+        "ticketScore": "筛查分数",
+        "webhook": "将自动审核工单发送到 Webhook"
+      },
+      "raid": {
+        "title": "突袭检测",
+        "flaggedShare": "被标记玩家",
+        "flaggedFloor": "被标记玩家最少人数",
+        "flaggedWindow": "标记窗口",
+        "repeatPlayers": "重复同一消息的玩家",
+        "repeatCharacters": "消息最短长度",
+        "repeatWindow": "重复窗口"
+      },
+      "voice": {
+        "title": "语音",
+        "scope": "玩家",
+        "scopeWatched": "被关注的玩家",
+        "scopeEveryone": "所有人",
+        "staffList": "关注列表中的玩家",
+        "liveTextFlags": "有实时文字标记的玩家",
+        "repeatedReports": "多次被举报的玩家",
+        "recentMutes": "最近被禁言的玩家",
+        "newAccounts": "新账户"
+      },
+      "watch": {
+        "title": "被关注的玩家",
+        "until": "直到 {{time}}",
+        "stop": "停止"
       }
     }
   },
@@ -1763,7 +1890,23 @@
     },
     "playerLabel": "玩家",
     "replyAction": "回复类型",
-    "replyLabel": "回复"
+    "replyLabel": "回复",
+    "automod": {
+      "title_one": "{{count}} 个自动审核事件",
+      "title_other": "{{count}} 个自动审核事件",
+      "agreed": "一致",
+      "disagreed": "不一致",
+      "unreviewed": "未审核",
+      "decidedBy": "{{name}}：{{decision}}",
+      "apply": "应用",
+      "dismiss": "忽略",
+      "decideFailed": "无法保存决定。",
+      "dropped_one": "后续 {{count}} 个事件未添加。",
+      "dropped_other": "后续 {{count}} 个事件未添加。",
+      "selfHarm": "自残",
+      "threats": "威胁",
+      "voiceSegment": "语音片段"
+    }
   },
   "audit": {
     "title": "数据分析与审计",
@@ -2580,7 +2723,16 @@
     "offenderLevel": "{{category}}：{{level}}",
     "addTicketNamed": "添加 {{ticket}}",
     "loadFailed": "无法加载该玩家。",
-    "linkedSearchFailed": "无法搜索关联账户。"
+    "linkedSearchFailed": "无法搜索关联账户。",
+    "watch": {
+      "action": "关注",
+      "hours": "小时",
+      "hoursRange": "请输入 {{min}} 到 {{max}} 之间的整数。",
+      "confirm": "关注",
+      "failed": "无法关注该玩家。",
+      "limit": "已达到每日关注玩家上限。",
+      "until": "关注至 {{time}}"
+    }
   },
   "punishment": {
     "applied": "已应用处罚",

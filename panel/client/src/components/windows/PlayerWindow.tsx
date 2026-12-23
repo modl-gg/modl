@@ -7,6 +7,7 @@ import { LoadFailure } from '@/components/ui/load-failure';
 import { ResizableWindow } from '@/components/layout/ResizableWindow';
 import { PlayerProfileHeader } from '@/components/player/PlayerProfileHeader';
 import { PlayerProfileTabs } from '@/components/player/PlayerProfileTabs';
+import { PlayerWatchAction } from '@/components/player/PlayerWatchAction';
 import { usePlayerProfile, type PlayerProfileState } from '@/components/player/use-player-profile';
 import { usePlayerWindow, type OpenPlayerWindow } from '@/contexts/PlayerWindowContext';
 
@@ -46,6 +47,7 @@ function PlayerWindowBody({ playerWindow, state, onClose }: {
       return (
         <div className="space-y-6">
           <PlayerProfileHeader playerId={playerWindow.playerId} profile={state.profile} />
+          <PlayerWatchAction minecraftUuid={playerWindow.playerId} />
           <PlayerProfileTabs
             state={state}
             profile={state.profile}

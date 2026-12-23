@@ -1377,7 +1377,8 @@
       "customCss": "Eigenes CSS",
       "replays": "Replays",
       "transcription": "Transkription",
-      "voiceChat": "Sprachchat"
+      "voiceChat": "Sprachchat",
+      "liveModeration": "Live-Moderation"
     },
     "saveBar": {
       "unsaved": "Ungespeicherte Änderungen",
@@ -1522,6 +1523,132 @@
         "managedByConfig": "Diese Einstellung wird von der Serverkonfiguration verwaltet.",
         "limitsInvalid": "Die Limits liegen außerhalb der erlaubten Bereiche.",
         "acknowledgementRequired": "Bestätige zuerst den Hinweis."
+      }
+    },
+    "live": {
+      "loadFailed": "Die Einstellungen der Live-Moderation konnten nicht geladen werden.",
+      "outOfRange": "Gib eine ganze Zahl von {{min}} bis {{max}} ein.",
+      "seconds": "Sekunden",
+      "minutes": "Minuten",
+      "percent": "%",
+      "errors": {
+        "notReady": "Dieses Ergebnis hat die zum Handeln nötige Übereinstimmung noch nicht erreicht.",
+        "limitsInvalid": "Ein Limit liegt außerhalb des Bereichs.",
+        "rulesInvalid": "Eine Chatregel ist ungültig."
+      },
+      "mode": {
+        "title": "Modus",
+        "chat": "Chat",
+        "voice": "Sprache",
+        "off": "Aus",
+        "measure": "Messen",
+        "observe": "Beobachten",
+        "act": "Handeln"
+      },
+      "health": {
+        "title": "Zustand",
+        "chatLoggingOff": "Die Chatprotokollierung ist auf allen Servern aus.",
+        "severeOnly": "Die Eskalation ist auf schwere Signale beschränkt.",
+        "reportsOnly": "Die Eskalation ist pausiert; Tickets werden weiter eröffnet.",
+        "paused": "Die Live-Moderation ist pausiert, bis das Budget zurückgesetzt wird.",
+        "screened": "{{share}} der Zeilen in der letzten Stunde geprüft.",
+        "dropped_one": "{{count}} Zeile in der letzten Stunde verworfen.",
+        "dropped_other": "{{count}} Zeilen in der letzten Stunde verworfen.",
+        "tickets_one": "{{count}} Automod-Ticket heute.",
+        "tickets_other": "{{count}} Automod-Tickets heute.",
+        "projection": "Etwa {{escalations}} Eskalationen und {{lines}} geprüfte Zeilen pro Tag."
+      },
+      "rules": {
+        "termLists": "Begriffslisten",
+        "addList": "Liste hinzufügen",
+        "match": "Treffer",
+        "matchWholeWord": "Ganzes Wort",
+        "matchAnywhere": "Überall",
+        "matchPrefix": "Wortanfang",
+        "matchSuffix": "Wortende",
+        "action": "Aktion",
+        "actionOff": "Aus",
+        "actionFlag": "Markieren",
+        "actionWarn": "Warnen",
+        "actionBlock": "Blockieren",
+        "outcome": "Ergebnis",
+        "noOutcome": "Keins",
+        "terms": "Begriffe, einer pro Zeile",
+        "allowTerms": "Erlaubte Begriffe, einer pro Zeile",
+        "regexRules": "Muster",
+        "addRegex": "Muster hinzufügen",
+        "pattern": "Muster",
+        "patternRequired": "Gib ein Muster ein.",
+        "heuristics": "Heuristiken",
+        "heuristicMessageRate": "Nachrichtenrate",
+        "heuristicRepetition": "Wiederholte Nachrichten",
+        "heuristicSimilarity": "Ähnliche Nachrichten",
+        "heuristicCaps": "Großbuchstaben",
+        "heuristicLinks": "Links",
+        "heuristicIpAddresses": "IP-Adressen",
+        "heuristicNewAccounts": "Neue Konten",
+        "threshold": "Schwelle",
+        "window": "Zeitfenster",
+        "linkAllowlist": "Erlaubte Link-Hosts, einer pro Zeile",
+        "testTitle": "Zeile testen",
+        "testLine": "Zeile",
+        "test": "Testen",
+        "testFailed": "Die Regeln konnten nicht getestet werden.",
+        "hit": "{{rule}}: {{action}}"
+      },
+      "screen": {
+        "title": "Prüfung",
+        "window": "Zeitfenster"
+      },
+      "escalation": {
+        "title": "Eskalation",
+        "enabled": "An das Live-Modell eskalieren",
+        "callsPerHour": "Aufrufe pro Stunde",
+        "callsPerDay": "Aufrufe pro Tag",
+        "tokensPerDay": "Tokens pro Tag",
+        "concurrentCalls": "Gleichzeitige Aufrufe",
+        "playerCooldown": "Abklingzeit pro Spieler",
+        "contextLines": "Kontextzeilen",
+        "contextSeconds": "Kontextfenster"
+      },
+      "outcomes": {
+        "title": "Ergebnisse",
+        "off": "Aus",
+        "flag": "Markieren",
+        "act": "Handeln",
+        "muteMinutes": "Stummschaltdauer",
+        "agreement": "{{agreed}} von {{decided}} bestätigt",
+        "alertSelfHarm": "Bei Selbstverletzung alarmieren",
+        "alertThreats": "Bei Drohungen alarmieren",
+        "ticketsPerDay": "Automod-Tickets pro Tag",
+        "ticketWithoutEscalation": "Tickets ohne Eskalation eröffnen",
+        "ticketScore": "Prüfwert",
+        "webhook": "Automod-Tickets an Webhooks senden"
+      },
+      "raid": {
+        "title": "Raid-Erkennung",
+        "flaggedShare": "Markierte Spieler",
+        "flaggedFloor": "Mindestzahl markierter Spieler",
+        "flaggedWindow": "Markierungsfenster",
+        "repeatPlayers": "Spieler, die eine Zeile wiederholen",
+        "repeatCharacters": "Mindestlänge der Zeile",
+        "repeatWindow": "Wiederholungsfenster"
+      },
+      "voice": {
+        "title": "Sprache",
+        "scope": "Spieler",
+        "scopeWatched": "Beobachtete Spieler",
+        "scopeEveryone": "Alle",
+        "staffList": "Spieler auf der Beobachtungsliste",
+        "liveTextFlags": "Spieler mit Live-Textmarkierungen",
+        "repeatedReports": "Spieler mit wiederholten Meldungen",
+        "recentMutes": "Kürzlich stummgeschaltete Spieler",
+        "newAccounts": "Neue Konten"
+      },
+      "watch": {
+        "title": "Beobachtete Spieler",
+        "until": "Bis {{time}}",
+        "stop": "Beenden"
       }
     }
   },
@@ -1763,7 +1890,23 @@
     },
     "playerLabel": "Spieler",
     "replyAction": "Antwort als",
-    "replyLabel": "Antwort"
+    "replyLabel": "Antwort",
+    "automod": {
+      "title_one": "{{count}} Automod-Episode",
+      "title_other": "{{count}} Automod-Episoden",
+      "agreed": "Bestätigt",
+      "disagreed": "Abgelehnt",
+      "unreviewed": "Nicht geprüft",
+      "decidedBy": "{{decision}} von {{name}}",
+      "apply": "Anwenden",
+      "dismiss": "Verwerfen",
+      "decideFailed": "Die Entscheidung konnte nicht gespeichert werden.",
+      "dropped_one": "{{count}} spätere Episode wurde nicht hinzugefügt.",
+      "dropped_other": "{{count}} spätere Episoden wurden nicht hinzugefügt.",
+      "selfHarm": "Selbstverletzung",
+      "threats": "Drohungen",
+      "voiceSegment": "Sprachabschnitt"
+    }
   },
   "audit": {
     "title": "Analytics & Audit",
@@ -2580,7 +2723,16 @@
     "offenderLevel": "{{category}}: {{level}}",
     "addTicketNamed": "{{ticket}} hinzufügen",
     "loadFailed": "Der Spieler konnte nicht geladen werden.",
-    "linkedSearchFailed": "Die Suche nach verknüpften Konten ist fehlgeschlagen."
+    "linkedSearchFailed": "Die Suche nach verknüpften Konten ist fehlgeschlagen.",
+    "watch": {
+      "action": "Beobachten",
+      "hours": "Stunden",
+      "hoursRange": "Gib eine ganze Zahl von {{min}} bis {{max}} ein.",
+      "confirm": "Beobachten",
+      "failed": "Dieser Spieler konnte nicht beobachtet werden.",
+      "limit": "Du hast das Tageslimit für beobachtete Spieler erreicht.",
+      "until": "Beobachtet bis {{time}}"
+    }
   },
   "punishment": {
     "applied": "Strafe angewendet",

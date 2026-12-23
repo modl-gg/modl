@@ -1378,7 +1378,8 @@
       "customCss": "CSS personalizado",
       "replays": "Repeticiones",
       "transcription": "Transcripción",
-      "voiceChat": "Chat de voz"
+      "voiceChat": "Chat de voz",
+      "liveModeration": "Moderación en vivo"
     },
     "saveBar": {
       "unsaved": "Cambios sin guardar",
@@ -1523,6 +1524,132 @@
         "managedByConfig": "Este ajuste lo gestiona la configuración del servidor.",
         "limitsInvalid": "Los límites están fuera de sus rangos permitidos.",
         "acknowledgementRequired": "Confirma primero el aviso."
+      }
+    },
+    "live": {
+      "loadFailed": "No se pudieron cargar los ajustes de moderación en vivo.",
+      "outOfRange": "Introduce un número entero de {{min}} a {{max}}.",
+      "seconds": "segundos",
+      "minutes": "minutos",
+      "percent": "%",
+      "errors": {
+        "notReady": "Este resultado aún no alcanza el acuerdo necesario para actuar.",
+        "limitsInvalid": "Un límite está fuera de rango.",
+        "rulesInvalid": "Una regla de chat no es válida."
+      },
+      "mode": {
+        "title": "Modo",
+        "chat": "Chat",
+        "voice": "Voz",
+        "off": "Desactivado",
+        "measure": "Medir",
+        "observe": "Observar",
+        "act": "Actuar"
+      },
+      "health": {
+        "title": "Estado",
+        "chatLoggingOff": "El registro de chat está desactivado en todos los servidores.",
+        "severeOnly": "La escalada se limita a señales graves.",
+        "reportsOnly": "La escalada está en pausa; se siguen abriendo tickets.",
+        "paused": "La moderación en vivo está en pausa hasta que se renueve el presupuesto.",
+        "screened": "{{share}} de las líneas revisadas en la última hora.",
+        "dropped_one": "{{count}} línea descartada en la última hora.",
+        "dropped_other": "{{count}} líneas descartadas en la última hora.",
+        "tickets_one": "{{count}} ticket de automoderación hoy.",
+        "tickets_other": "{{count}} tickets de automoderación hoy.",
+        "projection": "Unas {{escalations}} escaladas y {{lines}} líneas revisadas al día."
+      },
+      "rules": {
+        "termLists": "Listas de términos",
+        "addList": "Añadir lista",
+        "match": "Coincidencia",
+        "matchWholeWord": "Palabra completa",
+        "matchAnywhere": "En cualquier parte",
+        "matchPrefix": "Inicio de palabra",
+        "matchSuffix": "Final de palabra",
+        "action": "Acción",
+        "actionOff": "Desactivado",
+        "actionFlag": "Marcar",
+        "actionWarn": "Advertir",
+        "actionBlock": "Bloquear",
+        "outcome": "Resultado",
+        "noOutcome": "Ninguno",
+        "terms": "Términos, uno por línea",
+        "allowTerms": "Términos permitidos, uno por línea",
+        "regexRules": "Patrones",
+        "addRegex": "Añadir patrón",
+        "pattern": "Patrón",
+        "patternRequired": "Introduce un patrón.",
+        "heuristics": "Heurísticas",
+        "heuristicMessageRate": "Ritmo de mensajes",
+        "heuristicRepetition": "Mensajes repetidos",
+        "heuristicSimilarity": "Mensajes similares",
+        "heuristicCaps": "Mayúsculas",
+        "heuristicLinks": "Enlaces",
+        "heuristicIpAddresses": "Direcciones IP",
+        "heuristicNewAccounts": "Cuentas nuevas",
+        "threshold": "Umbral",
+        "window": "Ventana",
+        "linkAllowlist": "Dominios de enlace permitidos, uno por línea",
+        "testTitle": "Probar una línea",
+        "testLine": "Línea",
+        "test": "Probar",
+        "testFailed": "No se pudieron probar las reglas.",
+        "hit": "{{rule}}: {{action}}"
+      },
+      "screen": {
+        "title": "Revisión",
+        "window": "Ventana"
+      },
+      "escalation": {
+        "title": "Escalada",
+        "enabled": "Escalar al modelo en vivo",
+        "callsPerHour": "Llamadas por hora",
+        "callsPerDay": "Llamadas por día",
+        "tokensPerDay": "Tokens por día",
+        "concurrentCalls": "Llamadas simultáneas",
+        "playerCooldown": "Espera por jugador",
+        "contextLines": "Líneas de contexto",
+        "contextSeconds": "Ventana de contexto"
+      },
+      "outcomes": {
+        "title": "Resultados",
+        "off": "Desactivado",
+        "flag": "Marcar",
+        "act": "Actuar",
+        "muteMinutes": "Duración del silencio",
+        "agreement": "{{agreed}} de {{decided}} confirmados",
+        "alertSelfHarm": "Alertar por autolesiones",
+        "alertThreats": "Alertar por amenazas",
+        "ticketsPerDay": "Tickets de automoderación por día",
+        "ticketWithoutEscalation": "Abrir tickets sin escalada",
+        "ticketScore": "Puntuación de revisión",
+        "webhook": "Enviar tickets de automoderación a webhooks"
+      },
+      "raid": {
+        "title": "Detección de raids",
+        "flaggedShare": "Jugadores marcados",
+        "flaggedFloor": "Mínimo de jugadores marcados",
+        "flaggedWindow": "Ventana de marcas",
+        "repeatPlayers": "Jugadores que repiten una línea",
+        "repeatCharacters": "Longitud mínima de línea",
+        "repeatWindow": "Ventana de repetición"
+      },
+      "voice": {
+        "title": "Voz",
+        "scope": "Jugadores",
+        "scopeWatched": "Jugadores vigilados",
+        "scopeEveryone": "Todos",
+        "staffList": "Jugadores en la lista de vigilancia",
+        "liveTextFlags": "Jugadores con marcas de texto en vivo",
+        "repeatedReports": "Jugadores con reportes repetidos",
+        "recentMutes": "Jugadores silenciados recientemente",
+        "newAccounts": "Cuentas nuevas"
+      },
+      "watch": {
+        "title": "Jugadores vigilados",
+        "until": "Hasta {{time}}",
+        "stop": "Detener"
       }
     }
   },
@@ -1764,7 +1891,23 @@
     },
     "playerLabel": "Jugador",
     "replyAction": "Responder como",
-    "replyLabel": "Respuesta"
+    "replyLabel": "Respuesta",
+    "automod": {
+      "title_one": "{{count}} episodio de automoderación",
+      "title_other": "{{count}} episodios de automoderación",
+      "agreed": "Confirmado",
+      "disagreed": "Rechazado",
+      "unreviewed": "Sin revisar",
+      "decidedBy": "{{decision}} por {{name}}",
+      "apply": "Aplicar",
+      "dismiss": "Descartar",
+      "decideFailed": "No se pudo guardar la decisión.",
+      "dropped_one": "{{count}} episodio posterior no se añadió.",
+      "dropped_other": "{{count}} episodios posteriores no se añadieron.",
+      "selfHarm": "Autolesiones",
+      "threats": "Amenazas",
+      "voiceSegment": "Fragmento de voz"
+    }
   },
   "audit": {
     "title": "Analytics y auditoría",
@@ -2588,7 +2731,16 @@
     "offenderLevel": "{{category}}: {{level}}",
     "addTicketNamed": "Añadir {{ticket}}",
     "loadFailed": "No se pudo cargar el jugador.",
-    "linkedSearchFailed": "No se pudieron buscar cuentas vinculadas."
+    "linkedSearchFailed": "No se pudieron buscar cuentas vinculadas.",
+    "watch": {
+      "action": "Vigilar",
+      "hours": "Horas",
+      "hoursRange": "Introduce un número entero de {{min}} a {{max}}.",
+      "confirm": "Vigilar",
+      "failed": "No se pudo vigilar a este jugador.",
+      "limit": "Alcanzaste el límite diario de jugadores vigilados.",
+      "until": "Vigilado hasta {{time}}"
+    }
   },
   "punishment": {
     "applied": "Sanción aplicada",

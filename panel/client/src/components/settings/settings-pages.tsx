@@ -5,6 +5,7 @@ const CustomCssSettings = lazy(async () => import('./CustomCssSettings'));
 const DatabaseSettings = lazy(async () => import('./DatabaseSettings'));
 const DataRetentionSettings = lazy(async () => import('./DataRetentionSettings'));
 const HomepageSettingsPage = lazy(async () => import('./HomepageSettingsPage'));
+const LiveModerationSettings = lazy(async () => import('./LiveModerationSettings'));
 const KnowledgebaseSettings = lazy(async () => import('./KnowledgebaseSettings'));
 const MailSettingsCard = lazy(async () => import('./MailSettingsCard'));
 const MinecraftServersSettings = lazy(async () => import('./MinecraftServersSettings'));
@@ -46,6 +47,7 @@ export const SETTINGS_PAGE_VIEWS: Record<SettingsPageId, ComponentType> = {
   replays: ReplaySettings,
   transcription: TranscriptionSettings,
   'voice-chat': VoiceChatSettings,
+  'live-moderation': LiveModerationSettings,
   forms: TicketFormsSettings,
   labels: TicketLabelsSettings,
   'quick-replies': QuickRepliesSettings,

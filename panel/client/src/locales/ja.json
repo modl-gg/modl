@@ -1377,7 +1377,8 @@
       "customCss": "カスタム CSS",
       "replays": "リプレイ",
       "transcription": "文字起こし",
-      "voiceChat": "ボイスチャット"
+      "voiceChat": "ボイスチャット",
+      "liveModeration": "ライブモデレーション"
     },
     "saveBar": {
       "unsaved": "未保存の変更",
@@ -1522,6 +1523,132 @@
         "managedByConfig": "この設定はサーバー構成で管理されています。",
         "limitsInvalid": "制限値が許可された範囲外です。",
         "acknowledgementRequired": "先に警告を確認してください。"
+      }
+    },
+    "live": {
+      "loadFailed": "ライブモデレーションの設定を読み込めませんでした。",
+      "outOfRange": "{{min}}から{{max}}までの整数を入力してください。",
+      "seconds": "秒",
+      "minutes": "分",
+      "percent": "%",
+      "errors": {
+        "notReady": "この結果は、対処に必要な一致率にまだ達していません。",
+        "limitsInvalid": "上限値が範囲外です。",
+        "rulesInvalid": "チャットルールが無効です。"
+      },
+      "mode": {
+        "title": "モード",
+        "chat": "チャット",
+        "voice": "ボイス",
+        "off": "オフ",
+        "measure": "計測",
+        "observe": "観察",
+        "act": "対処"
+      },
+      "health": {
+        "title": "状態",
+        "chatLoggingOff": "すべてのサーバーでチャットログが無効です。",
+        "severeOnly": "エスカレーションは重大な兆候に限定されています。",
+        "reportsOnly": "エスカレーションは一時停止中です。チケットは引き続き作成されます。",
+        "paused": "予算がリセットされるまでライブモデレーションは一時停止中です。",
+        "screened": "直近1時間で{{share}}の行を判定しました。",
+        "dropped_one": "直近1時間で{{count}}行を破棄しました。",
+        "dropped_other": "直近1時間で{{count}}行を破棄しました。",
+        "tickets_one": "本日の自動モデレーションチケット: {{count}}件",
+        "tickets_other": "本日の自動モデレーションチケット: {{count}}件",
+        "projection": "1日あたり約{{escalations}}件のエスカレーションと{{lines}}行の判定。"
+      },
+      "rules": {
+        "termLists": "語句リスト",
+        "addList": "リストを追加",
+        "match": "一致",
+        "matchWholeWord": "単語全体",
+        "matchAnywhere": "どこでも",
+        "matchPrefix": "単語の先頭",
+        "matchSuffix": "単語の末尾",
+        "action": "動作",
+        "actionOff": "オフ",
+        "actionFlag": "フラグ",
+        "actionWarn": "警告",
+        "actionBlock": "ブロック",
+        "outcome": "結果",
+        "noOutcome": "なし",
+        "terms": "語句 (1行に1つ)",
+        "allowTerms": "許可する語句 (1行に1つ)",
+        "regexRules": "パターン",
+        "addRegex": "パターンを追加",
+        "pattern": "パターン",
+        "patternRequired": "パターンを入力してください。",
+        "heuristics": "ヒューリスティック",
+        "heuristicMessageRate": "メッセージの頻度",
+        "heuristicRepetition": "繰り返しメッセージ",
+        "heuristicSimilarity": "類似メッセージ",
+        "heuristicCaps": "大文字",
+        "heuristicLinks": "リンク",
+        "heuristicIpAddresses": "IPアドレス",
+        "heuristicNewAccounts": "新規アカウント",
+        "threshold": "しきい値",
+        "window": "期間",
+        "linkAllowlist": "許可するリンクのホスト (1行に1つ)",
+        "testTitle": "1行を試す",
+        "testLine": "行",
+        "test": "テスト",
+        "testFailed": "ルールをテストできませんでした。",
+        "hit": "{{rule}}: {{action}}"
+      },
+      "screen": {
+        "title": "判定",
+        "window": "期間"
+      },
+      "escalation": {
+        "title": "エスカレーション",
+        "enabled": "ライブモデルにエスカレーション",
+        "callsPerHour": "1時間あたりの呼び出し",
+        "callsPerDay": "1日あたりの呼び出し",
+        "tokensPerDay": "1日あたりのトークン",
+        "concurrentCalls": "同時呼び出し",
+        "playerCooldown": "プレイヤーごとの待機時間",
+        "contextLines": "文脈の行数",
+        "contextSeconds": "文脈の期間"
+      },
+      "outcomes": {
+        "title": "結果",
+        "off": "オフ",
+        "flag": "フラグ",
+        "act": "対処",
+        "muteMinutes": "ミュートの長さ",
+        "agreement": "{{decided}}件中{{agreed}}件が一致",
+        "alertSelfHarm": "自傷の兆候を通知",
+        "alertThreats": "脅迫を通知",
+        "ticketsPerDay": "1日あたりの自動モデレーションチケット",
+        "ticketWithoutEscalation": "エスカレーションなしでチケットを作成",
+        "ticketScore": "判定スコア",
+        "webhook": "自動モデレーションチケットをWebhookに送信"
+      },
+      "raid": {
+        "title": "レイド検知",
+        "flaggedShare": "フラグ付きプレイヤー",
+        "flaggedFloor": "フラグ付きプレイヤーの最小数",
+        "flaggedWindow": "フラグの期間",
+        "repeatPlayers": "同じ行を繰り返すプレイヤー",
+        "repeatCharacters": "行の最小文字数",
+        "repeatWindow": "繰り返しの期間"
+      },
+      "voice": {
+        "title": "ボイス",
+        "scope": "プレイヤー",
+        "scopeWatched": "監視中のプレイヤー",
+        "scopeEveryone": "全員",
+        "staffList": "監視リストのプレイヤー",
+        "liveTextFlags": "ライブテキストでフラグが付いたプレイヤー",
+        "repeatedReports": "繰り返し報告されたプレイヤー",
+        "recentMutes": "最近ミュートされたプレイヤー",
+        "newAccounts": "新規アカウント"
+      },
+      "watch": {
+        "title": "監視中のプレイヤー",
+        "until": "{{time}}まで",
+        "stop": "停止"
       }
     }
   },
@@ -1763,7 +1890,23 @@
     },
     "playerLabel": "プレイヤー",
     "replyAction": "返信の種類",
-    "replyLabel": "返信"
+    "replyLabel": "返信",
+    "automod": {
+      "title_one": "自動モデレーションの記録 {{count}}件",
+      "title_other": "自動モデレーションの記録 {{count}}件",
+      "agreed": "一致",
+      "disagreed": "不一致",
+      "unreviewed": "未確認",
+      "decidedBy": "{{name}}が{{decision}}",
+      "apply": "適用",
+      "dismiss": "却下",
+      "decideFailed": "判断を保存できませんでした。",
+      "dropped_one": "後続の{{count}}件は追加されませんでした。",
+      "dropped_other": "後続の{{count}}件は追加されませんでした。",
+      "selfHarm": "自傷",
+      "threats": "脅迫",
+      "voiceSegment": "音声区間"
+    }
   },
   "audit": {
     "title": "アナリティクスと監査",
@@ -2580,7 +2723,16 @@
     "offenderLevel": "{{category}}: {{level}}",
     "addTicketNamed": "{{ticket}} を追加",
     "loadFailed": "プレイヤーを読み込めませんでした。",
-    "linkedSearchFailed": "リンクされたアカウントを検索できませんでした。"
+    "linkedSearchFailed": "リンクされたアカウントを検索できませんでした。",
+    "watch": {
+      "action": "監視",
+      "hours": "時間",
+      "hoursRange": "{{min}}から{{max}}までの整数を入力してください。",
+      "confirm": "監視",
+      "failed": "このプレイヤーを監視できませんでした。",
+      "limit": "監視できるプレイヤー数の1日の上限に達しました。",
+      "until": "{{time}}まで監視"
+    }
   },
   "punishment": {
     "applied": "処罰が適用されました",
