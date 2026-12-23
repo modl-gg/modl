@@ -122,7 +122,7 @@ class OffenseLevelSelectionTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"panel", "minecraft", "automatic"})
+    @CsvSource({"panel", "minecraft", "ai"})
     void everyRouteWithoutALevelOrSeverityLetsHistoryDecide(String route) {
         givenPriorOffenses(1);
         CreatePunishmentRequest request = new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, CONFIGURED, null, null, null, null,
@@ -132,7 +132,7 @@ class OffenseLevelSelectionTest {
             case "panel" -> harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, STAFF, request);
             case "minecraft" -> harness.lifecycle.createMinecraftPunishment(server, new MinecraftCreatePunishmentRequest(
                 PLAYER_UUID.toString(), "Mod", null, CONFIGURED, "Rule broken", null, null, null, null, null, null, true));
-            default -> harness.lifecycle.createPunishment(server, PLAYER_UUID, request);
+            default -> harness.lifecycle.createAiPunishment(server, PLAYER_UUID, request);
         }
 
         assertThat(harness.inserted().data().offenseLevel()).isEqualTo("medium");

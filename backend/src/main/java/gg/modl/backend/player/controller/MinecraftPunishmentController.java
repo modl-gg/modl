@@ -4,6 +4,7 @@ import gg.modl.backend.infrastructure.authorization.MemberAccessible;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
+import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.player.dto.request.CreateUploadTokenRequest;
@@ -27,7 +28,6 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
@@ -136,7 +136,7 @@ public class MinecraftPunishmentController {
         Server server = RequestUtil.getRequestServer(httpRequest);
         PunishmentOperationResult result = punishmentLifecycleService.acknowledgePunishment(
             server,
-            UUID.fromString(request.playerUuid()),
+            UuidUtils.requireCanonical(request.playerUuid()),
             request.punishmentId(),
             request.success()
         ).requireApplicable();

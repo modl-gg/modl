@@ -23,7 +23,6 @@ import gg.modl.backend.ticket.service.TicketMessages;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -76,9 +75,9 @@ public class AiAnalysisWriter {
             .aiAnalysis(analysis)
             .build());
         reportCloser.closeForAction(server, ticketId, TicketMessages.systemReply(issuer.name(), CLOSING_REPLY, "Close", now));
-        punishmentLifecycleService.createPunishment(server, playerUuid, new CreatePunishmentRequest(
+        punishmentLifecycleService.createAiPunishment(server, playerUuid, new CreatePunishmentRequest(
             issuer.name(), issuer.id(), issuer.kind(), suggestion.getPunishmentTypeId(), null, null, List.of(ticket.getId()),
-            suggestion.getSeverity(), null, Map.of("aiGenerated", true), reason, null));
+            suggestion.getSeverity(), null, null, reason, null));
         String typeName = punishmentTypeService.getPunishmentTypeName(server, suggestion.getPunishmentTypeId());
         TicketNote staffNote = TicketNote.builder()
             .text("AI Analysis by " + issuer.name() + ": " + typeName + " (" + suggestion.getSeverity() + "). Reason: " + reason)

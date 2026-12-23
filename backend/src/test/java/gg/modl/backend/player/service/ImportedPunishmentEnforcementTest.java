@@ -53,7 +53,7 @@ class ImportedPunishmentEnforcementTest {
 
     @Test
     void theImportedBansAndMutesInForceOfOnlinePlayersArePushedOnceTheUnitCommits() {
-        when(players.findOnlineUuids(null)).thenReturn(Set.of(ONLINE));
+        when(players.findAllOnlineUuids()).thenReturn(Set.of(ONLINE));
         PunishmentRecord ban = record("ban", 2, ResolvedCategory.BAN, null, NOW.minus(Duration.ofDays(30)));
         PunishmentRecord mute = record("mute", 1, ResolvedCategory.MUTE, Duration.ofDays(1).toMillis(), NOW.minusSeconds(60));
         PunishmentRecord expired = record("expired", 2, ResolvedCategory.BAN, Duration.ofDays(1).toMillis(),
@@ -74,7 +74,7 @@ class ImportedPunishmentEnforcementTest {
 
     @Test
     void nothingIsReadOrPushedWhenNoImportedPlayerIsOnline() {
-        when(players.findOnlineUuids(null)).thenReturn(Set.of(ONLINE));
+        when(players.findAllOnlineUuids()).thenReturn(Set.of(ONLINE));
 
         unitOfWork.write(() -> enforcement.enforceAfterCommit(server, List.of(imported(OFFLINE, "offline-ban"))));
 

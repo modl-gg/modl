@@ -25,6 +25,7 @@ import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.PendingTwoFactorDelivery;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -47,7 +48,6 @@ import org.springframework.stereotype.Service;
 public class MinecraftSyncService {
     private static final long DEFAULT_SYNC_WINDOW_SECONDS = 30;
     static final Duration COMMIT_OVERLAP = Duration.ofSeconds(10);
-    static final int MAX_ONLINE_PLAYERS = 10_000;
 
     private final UnitOfWork unitOfWork;
     private final Clock clock;
@@ -57,7 +57,6 @@ public class MinecraftSyncService {
     private final PlayerStatusCalculator statusCalculator;
     private final PunishmentTypeService punishmentTypeService;
     private final PunishmentLifecycleService punishmentLifecycleService;
-    private final MinecraftChatLogService minecraftChatLogService;
     private final IssuerNameResolver issuerNameResolver;
     private final SyncStaffEventService syncStaffEventService;
     private final SyncActiveStaffService syncActiveStaffService;
@@ -69,9 +68,7 @@ public class MinecraftSyncService {
         Server server,
         @Nullable String lastSyncTimestamp,
         List<OnlinePlayerInput> onlinePlayers,
-        @Nullable String serverName,
-        List<ChatLogInput> chatLogs,
-        List<CommandLogInput> commandLogs
+        @Nullable String serverName
     ) {
         Instant now = Instant.ofEpochMilli(clock.millis());
         Set<String> onlineUuids = collectOnlineUuids(onlinePlayers);
@@ -112,8 +109,6 @@ public class MinecraftSyncService {
 
         List<ActiveStaffMemberView> activeStaffMembers = syncActiveStaffService.getActiveStaffMembers(server, onlinePlayerIps);
 
-        submitLogs(server, chatLogs, commandLogs);
-
         Long staffPermissionsUpdatedAt = server.getStaffPermissionsUpdatedAt() != null
             ? server.getStaffPermissionsUpdatedAt().toEpochMilli()
             : null;
@@ -124,7 +119,6 @@ public class MinecraftSyncService {
 
         SyncDataView data = new SyncDataView(
             punishments.pending(),
-            List.of(),
             punishments.recentlyModified(),
             playerNotifications,
             staffNotifications,
@@ -244,31 +238,6 @@ public class MinecraftSyncService {
         return verifications;
     }
 
-    private void submitLogs(Server server, List<ChatLogInput> chatLogs, List<CommandLogInput> commandLogs) {
-        if (chatLogs != null && !chatLogs.isEmpty()) {
-            minecraftChatLogService.submitChatLogs(server, chatLogs.stream()
-                .map(entry -> new MinecraftChatLogService.ChatLogCommand(
-                    entry.uuid(),
-                    entry.username(),
-                    entry.message(),
-                    entry.timestamp(),
-                    entry.server()
-                ))
-                .toList());
-        }
-        if (commandLogs != null && !commandLogs.isEmpty()) {
-            minecraftChatLogService.submitCommandLogs(server, commandLogs.stream()
-                .map(entry -> new MinecraftChatLogService.CommandLogCommand(
-                    entry.uuid(),
-                    entry.username(),
-                    entry.command(),
-                    entry.timestamp(),
-                    entry.server()
-                ))
-                .toList());
-        }
-    }
-
     private Instant parseLastSync(@Nullable String lastSyncTimestamp, Instant now) {
         Instant fallback = now.minusSeconds(DEFAULT_SYNC_WINDOW_SECONDS);
         if (lastSyncTimestamp == null || lastSyncTimestamp.isBlank()) {
@@ -291,8 +260,9 @@ public class MinecraftSyncService {
 
     private Set<String> collectOnlineUuids(List<OnlinePlayerInput> onlinePlayers) {
         Set<String> onlineUuids = new HashSet<>();
-        if (onlinePlayers != null && onlinePlayers.size() > MAX_ONLINE_PLAYERS) {
-            throw new ValidationException("A sync can list at most " + MAX_ONLINE_PLAYERS + " online players", "INVALID_ARGUMENT");
+        if (onlinePlayers != null && onlinePlayers.size() > RequestValidationLimits.SYNC_ONLINE_PLAYERS_MAX) {
+            throw new ValidationException("A sync can list at most " + RequestValidationLimits.SYNC_ONLINE_PLAYERS_MAX
+                + " online players", "INVALID_ARGUMENT");
         }
         if (onlinePlayers != null) {
             for (OnlinePlayerInput onlinePlayer : onlinePlayers) {
@@ -305,11 +275,5 @@ public class MinecraftSyncService {
     }
 
     public record OnlinePlayerInput(String uuid, String username, String ipAddress) {
-    }
-
-    public record ChatLogInput(String uuid, String username, String message, long timestamp, String server) {
-    }
-
-    public record CommandLogInput(String uuid, String username, String command, long timestamp, String server) {
     }
 }

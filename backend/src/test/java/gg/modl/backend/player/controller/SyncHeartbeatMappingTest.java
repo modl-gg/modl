@@ -17,7 +17,7 @@ class SyncHeartbeatMappingTest {
     @Test
     void aV2SyncReportsNamePlayersAndPluginVersion() {
         V2SyncRequest request = new V2SyncRequest("2026-11-21T00:00:00Z",
-            List.of(new OnlinePlayer("0f8fad5b-d9cb-469f-a165-70867728950e", "Steve", "203.0.113.7")), "Network", List.of(), List.of(),
+            List.of(new OnlinePlayer("0f8fad5b-d9cb-469f-a165-70867728950e", "Steve", "203.0.113.7")), "Network",
             "instance-1");
 
         assertThat(SyncRequestMapper.toHeartbeat(request, PLUGIN_VERSION))
@@ -26,7 +26,7 @@ class SyncHeartbeatMappingTest {
 
     @Test
     void aV2SyncWithoutOptionalListsOrPluginVersionStillReports() {
-        V2SyncRequest request = new V2SyncRequest(null, null, null, null, null, "instance-1");
+        V2SyncRequest request = new V2SyncRequest(null, null, null, "instance-1");
 
         assertThat(SyncRequestMapper.toHeartbeat(request, null)).isEqualTo(new ServerHeartbeat("instance-1", "", 0, ""));
     }

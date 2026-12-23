@@ -16,7 +16,10 @@ import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeIndex;
+import gg.modl.backend.settings.service.PunishmentTypeService;
+import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.ApplicationJson;
 import gg.modl.proto.modl.v1.SimplePunishment;
 import java.time.Instant;
@@ -59,7 +62,7 @@ class SimplePunishmentViewGoldenTest {
         when(statusCalculator.getEffectiveExpiry(punishment)).thenReturn(Instant.ofEpochMilli(1_800_000_000_000L));
         when(statusCalculator.getEffectiveCategory(punishment)).thenReturn(ResolvedCategory.MUTE);
 
-        SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, Map.of());
+        SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of());
         Map<String, Object> legacy = legacyToSimplePunishment(punishment, PunishmentTypeIndex.byOrdinal(types),
             statusCalculator, Map.of());
 
@@ -85,7 +88,7 @@ class SimplePunishmentViewGoldenTest {
         data.put("silent", true);
         Punishment punishment = punishment(6, "Mod", null, List.of(), List.of(), data);
 
-        SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, List.of(), statusCalculator, Map.of());
+        SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, lookupOf(List.of()), statusCalculator, Map.of());
 
         assertTrue(view.silent());
         assertTrue(SimplePunishmentProto.of(view).getSilent());
@@ -96,7 +99,7 @@ class SimplePunishmentViewGoldenTest {
         Map<String, Object> data = new HashMap<>();
         Punishment punishment = punishment(6, "Mod", null, List.of(), List.of(autoNote()), data);
 
-        SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, List.of(), statusCalculator, Map.of());
+        SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, lookupOf(List.of()), statusCalculator, Map.of());
         Map<String, Object> legacy = legacyToSimplePunishment(punishment, PunishmentTypeIndex.byOrdinal(List.of()),
             statusCalculator, Map.of());
 
@@ -119,7 +122,7 @@ class SimplePunishmentViewGoldenTest {
             "toggled", null, null, null);
         Punishment punishment = punishment(6, null, "staff-77", List.of(modification), List.of(), data);
 
-        SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, List.of(), statusCalculator, Map.of());
+        SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, lookupOf(List.of()), statusCalculator, Map.of());
         Map<String, Object> legacy = legacyToSimplePunishment(punishment, PunishmentTypeIndex.byOrdinal(List.of()),
             statusCalculator, Map.of());
 
@@ -127,6 +130,27 @@ class SimplePunishmentViewGoldenTest {
         assertEquals(0L, view.modifications().get(0).effectiveDuration());
         assertEquals("Unknown Staff", view.issuerName());
         assertEquals("Console", view.modifications().get(0).issuerName());
+    }
+
+    @Test
+    void aRemovedTypeKeepsItsStoredNameAndOtherwiseSerializesLikeLegacyMap() throws Exception {
+        PunishmentTypeService service = mock(PunishmentTypeService.class);
+        Server server = TestServers.server("Demo", "owner@example.com");
+        when(service.getPunishmentTypes(server)).thenReturn(List.of());
+        when(service.getPunishmentTypeName(server, 6)).thenReturn("Griefing");
+        Map<String, Object> data = new HashMap<>();
+        data.put("reason", "broke spawn");
+        Punishment punishment = punishment(6, "Mod", null, List.of(), List.of(autoNote()), data);
+
+        SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, PunishmentTypeLookup.of(server, service),
+            statusCalculator, Map.of());
+        Map<String, Object> legacy = legacyToSimplePunishment(punishment, PunishmentTypeIndex.byOrdinal(List.of()),
+            statusCalculator, Map.of());
+        legacy.put("type", "Griefing");
+
+        assertSameJson(legacy, view);
+        assertNull(view.description());
+        assertNull(view.playerDescription());
     }
 
     private void assertSameJson(Map<String, Object> legacy, SimplePunishmentView view) throws Exception {
@@ -208,5 +232,9 @@ class SimplePunishmentViewGoldenTest {
             new ArrayList<>(),
             data
         );
+    }
+
+    private static PunishmentTypeLookup lookupOf(List<PunishmentType> types) {
+        return PunishmentTypeLookup.ofLiveTypes(PunishmentTypeIndex.byOrdinal(types));
     }
 }

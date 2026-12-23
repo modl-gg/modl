@@ -15,7 +15,6 @@ import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record4;
 import org.jooq.SelectJoinStep;
-import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
 
 final class PlayerSessionRows {
@@ -103,9 +102,9 @@ final class PlayerSessionRows {
             .execute();
     }
 
-    static Condition ownedBy(@Nullable String serverNameOrNull) {
-        String serverName = PlayerColumns.fitOrNull(PLAYERS.SESSION_SERVER_NAME, serverNameOrNull);
-        return serverName == null ? DSL.noCondition() : PLAYERS.SESSION_SERVER_NAME.eq(serverName);
+    private static Condition ownedBy(@Nullable String serverName) {
+        String owner = PlayerColumns.fitOrNull(PLAYERS.SESSION_SERVER_NAME, serverName);
+        return owner == null ? PLAYERS.SESSION_SERVER_NAME.isNull() : PLAYERS.SESSION_SERVER_NAME.eq(owner);
     }
 
     private static Condition settled(Field<Instant> moment, Instant settledBefore) {

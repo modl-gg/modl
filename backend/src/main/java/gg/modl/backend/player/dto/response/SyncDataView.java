@@ -5,7 +5,6 @@ import java.util.List;
 
 public record SyncDataView(
     List<SyncPunishmentEntry> pendingPunishments,
-    List<SyncPunishmentEntry> recentlyStartedPunishments,
     List<SyncPunishmentEntry> recentlyModifiedPunishments,
     List<PlayerNotificationView> playerNotifications,
     List<StaffNoticeView> staffNotifications,

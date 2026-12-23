@@ -73,12 +73,12 @@ class PlayerFacingReasonDeliveryTest {
         when(punishments.findSyncRelevant(any(), any(), any())).thenReturn(Map.of(PLAYER_ID, List.of(punishment)));
         MinecraftSyncService service = new MinecraftSyncService(new DirectUnitOfWork(), clock, players, punishments,
             mock(StaffRepository.class), calculator, types, lifecycle,
-            mock(MinecraftChatLogService.class), issuers, mock(SyncStaffEventService.class),
+            issuers, mock(SyncStaffEventService.class),
             mock(SyncActiveStaffService.class), mock(PublicUrls.class), new PlayerNotificationLinks(mock(PublicUrls.class)),
             presence());
 
         SyncResult result = service.sync(server, NOW.minusSeconds(120).toString(),
-            List.of(new OnlinePlayerInput(PLAYER.toString(), "Steve", null)), "lobby", List.of(), List.of());
+            List.of(new OnlinePlayerInput(PLAYER.toString(), "Steve", null)), "lobby");
 
         List<SyncPunishmentEntry> sent = new ArrayList<>(result.data().pendingPunishments());
         sent.addAll(result.data().recentlyModifiedPunishments());

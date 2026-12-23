@@ -26,6 +26,9 @@ import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.PunishmentStore;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentData;
+import gg.modl.backend.player.data.punishment.PunishmentModification;
+import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.PunishmentState;
 import gg.modl.backend.player.data.punishment.PunishmentStatus;
@@ -49,7 +52,9 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -59,6 +64,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.io.TempDir;
 
 class PunishmentLifecycleOwnershipContractTest {
+    private static final PunishmentIssuer MOD = PunishmentIssuer.staff("Mod", null);
     private static final long DAY = Duration.ofDays(1).toMillis();
     private static final PunishmentIssuer OWNER = PunishmentIssuer.staff("Owner", null);
 
@@ -133,6 +139,52 @@ class PunishmentLifecycleOwnershipContractTest {
     }
 
     @SqlContractTest
+    void aParentPardonAlsoPardonsTheLinkedBanQueuedBehindTheAltsOwnBan(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            PunishmentServices services = services(database);
+            PunishmentStore store = services.store();
+            String alt = givenAltBlockedParent(store, "main", "alt", "PARENTID");
+            store.issue(alt, draft("ALTSBANS", BAN, DAY, NOW, null), ResolvedCategory.BAN);
+            String linkedId = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(alt), MOD, linkedBanTo("PARENTID"));
+            assertThat(store.punishment(linkedId).isUnstarted()).isTrue();
+
+            services.lifecycle().pardonPunishment(server, "PARENTID", "Moderator", null, "appeal", null);
+
+            Punishment linked = store.punishment(linkedId);
+            assertThat(linked.isPardoned()).isTrue();
+            assertThat(linked.getModifications()).extracting(PunishmentModification::type)
+                .containsExactly(PunishmentModificationType.SYSTEM_PARDON.name());
+
+            services.lifecycle().pardonPunishment(server, "ALTSBANS", "Moderator", null, "served", null);
+
+            assertThat(store.punishment(linkedId).isPardoned()).isTrue();
+            assertThat(store.punishment(linkedId).getStarted()).isNull();
+            assertThat(login(services, alt)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void aParentDurationChangeReachesTheLinkedBanQueuedBehindTheAltsOwnBan(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            PunishmentServices services = services(database);
+            PunishmentStore store = services.store();
+            String alt = givenAltBlockedParent(store, "main", "alt", "PARENTID");
+            store.issue(alt, draft("ALTSBANS", BAN, DAY, NOW, null), ResolvedCategory.BAN);
+            String linkedId = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(alt), MOD, linkedBanTo("PARENTID"));
+
+            services.mutations().changeDuration(server, "PARENTID", 3 * DAY, "Moderator", null, Shortenings.PERMITTED);
+
+            Punishment linked = store.punishment(linkedId);
+            assertThat(linked.getModifications()).singleElement().satisfies(change -> {
+                assertThat(change.type()).isEqualTo(PunishmentModificationType.MANUAL_DURATION_CHANGE.name());
+                assertThat(change.effectiveDuration()).isEqualTo(3 * DAY);
+            });
+            assertThat(linked.isUnstarted()).isTrue();
+            assertThat(linked.getStarted()).isNull();
+        }
+    }
+
+    @SqlContractTest
     void aPardonStartsTheQueuedMuteOfAnOnlinePlayer(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             PunishmentServices services = services(database);
@@ -174,10 +226,10 @@ class PunishmentLifecycleOwnershipContractTest {
             PunishmentServices services = services(database);
             String player = services.store().addPlayer("muted");
             UUID uuid = PunishmentStore.uuidOf(player);
-            String current = services.lifecycle().createPunishment(server, uuid, request(MUTE, DAY));
+            String current = services.lifecycle().createPanelPunishment(server, uuid, MOD, request(MUTE, DAY));
             services.lifecycle().acknowledgePunishment(server, uuid, current, true);
 
-            String queued = services.lifecycle().createPunishment(server, uuid, request(MUTE, DAY));
+            String queued = services.lifecycle().createPanelPunishment(server, uuid, MOD, request(MUTE, DAY));
 
             verify(services.realtime(), never()).punishmentIssued(eq(server), argThat(issued -> issued.punishment().getId().equals(queued)));
             verify(services.realtime()).punishmentQueued(eq(server), argThat(issued -> issued.punishment().getId().equals(queued)));
@@ -266,7 +318,7 @@ class PunishmentLifecycleOwnershipContractTest {
             String player = services.store().addPlayer("offline");
             UUID uuid = PunishmentStore.uuidOf(player);
 
-            assertThatThrownBy(() -> services.lifecycle().createPunishment(server, uuid, request(KICK, null)))
+            assertThatThrownBy(() -> services.lifecycle().createPanelPunishment(server, uuid, MOD, request(KICK, null)))
                 .isInstanceOfSatisfying(ConflictException.class,
                     refused -> assertThat(refused.getMachineCode()).isEqualTo(PunishmentLifecycleService.TARGET_OFFLINE));
             assertThat(login(services, player)).isEmpty();
@@ -280,7 +332,7 @@ class PunishmentLifecycleOwnershipContractTest {
             String player = "kicked";
             services.store().addPlayers(List.of(player), true);
             UUID uuid = PunishmentStore.uuidOf(player);
-            String kick = services.lifecycle().createPunishment(server, uuid, request(KICK, null));
+            String kick = services.lifecycle().createPanelPunishment(server, uuid, MOD, request(KICK, null));
 
             assertThat(services.lifecycle().acknowledgePunishment(server, uuid, kick, false).status())
                 .isEqualTo(PunishmentOperationStatus.NO_OP);
@@ -325,7 +377,7 @@ class PunishmentLifecycleOwnershipContractTest {
                 new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, 999, null, null, null, null, null, null, "x", null));
 
             for (CreatePunishmentRequest request : oversized) {
-                assertThatThrownBy(() -> services.lifecycle().createPunishment(server, uuid, request))
+                assertThatThrownBy(() -> services.lifecycle().createPanelPunishment(server, uuid, MOD, request))
                     .isInstanceOf(ValidationException.class);
             }
             assertThat(services.store().punishments().findByPlayer(player)).isEmpty();
@@ -399,6 +451,11 @@ class PunishmentLifecycleOwnershipContractTest {
 
     private static CreatePunishmentRequest request(int ordinal, Long duration) {
         return new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, ordinal, null, null, null, null, null, null, "Rule broken", duration);
+    }
+
+    private static CreatePunishmentRequest linkedBanTo(String parentId) {
+        return new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, Punishment.LINKED_BAN_TYPE_ORDINAL, null, null,
+            null, null, null, new HashMap<>(Map.of(PunishmentData.LINKED_BAN_ID, parentId)), "Ban evasion", null);
     }
 
     private static List<String> ids(List<PunishmentRecord> records) {

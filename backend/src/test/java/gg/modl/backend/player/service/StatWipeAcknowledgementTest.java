@@ -13,8 +13,6 @@ import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
-import gg.modl.backend.server.data.Server;
-import gg.modl.backend.support.TestServers;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -27,13 +25,12 @@ class StatWipeAcknowledgementTest {
     private static final long DAY = Duration.ofDays(1).toMillis();
 
     private final LifecycleHarness harness = new LifecycleHarness();
-    private final Server server = TestServers.server("Server", "owner@example.com");
 
     @Test
     void aStatWipeOfAPunishmentStillInForceCannotBeMarkedDone() {
         harness.store(punishment("ACTIVE01", NOW.minus(Duration.ofHours(1)), true));
 
-        PunishmentOperationResult result = harness.mutations.acknowledgeStatWipe(server, "ACTIVE01", () -> true);
+        PunishmentOperationResult result = harness.mutations.completeStatWipe("ACTIVE01");
 
         assertThat(result.status()).isEqualTo(PunishmentOperationStatus.NO_OP);
         assertThat(result.message()).isEqualTo(PunishmentMutationService.STAT_WIPE_NOT_DUE);
@@ -44,7 +41,7 @@ class StatWipeAcknowledgementTest {
     void aDueStatWipeIsMarkedDoneOnce() {
         harness.store(punishment("EXPIRED1", NOW.minus(Duration.ofDays(2)), true));
 
-        PunishmentOperationResult result = harness.mutations.acknowledgeStatWipe(server, "EXPIRED1", () -> true);
+        PunishmentOperationResult result = harness.mutations.completeStatWipe("EXPIRED1");
 
         assertThat(result.status()).isEqualTo(PunishmentOperationStatus.SUCCESS);
         verify(harness.punishments).patch(eq("EXPIRED1"), eq(4), any());
@@ -54,7 +51,7 @@ class StatWipeAcknowledgementTest {
     void aPunishmentWithoutAStatWipeIsLeftAlone() {
         harness.store(punishment("NOWIPE01", NOW.minus(Duration.ofDays(2)), false));
 
-        assertThat(harness.mutations.acknowledgeStatWipe(server, "NOWIPE01", () -> true).status())
+        assertThat(harness.mutations.completeStatWipe("NOWIPE01").status())
             .isEqualTo(PunishmentOperationStatus.NO_OP);
         verify(harness.punishments, never()).patch(anyString(), anyInt(), any());
     }

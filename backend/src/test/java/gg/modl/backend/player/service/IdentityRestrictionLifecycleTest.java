@@ -35,6 +35,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class IdentityRestrictionLifecycleTest {
+    private static final PunishmentIssuer MOD = PunishmentIssuer.staff("Mod", null);
     private static final int MANUAL_BAN = 2;
     private static final long DAY = 86_400_000L;
 
@@ -43,7 +44,7 @@ class IdentityRestrictionLifecycleTest {
 
     @Test
     void aNameRestrictionBansUntilTheNameChanges() {
-        harness.lifecycle.createPunishment(server, PLAYER_UUID, request(NAME_RESTRICTED, null));
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(NAME_RESTRICTED, null));
 
         Punishment issued = harness.inserted();
         assertThat(issued.data().enforcementCategory()).isEqualTo(ResolvedCategory.BAN);
@@ -68,14 +69,14 @@ class IdentityRestrictionLifecycleTest {
 
     @Test
     void aClientCannotChooseTheBlockedName() {
-        harness.lifecycle.createPunishment(server, PLAYER_UUID, request(NAME_RESTRICTED, Map.of("blockedName", "SomeoneElse")));
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(NAME_RESTRICTED, Map.of("blockedName", "SomeoneElse")));
 
         assertThat(harness.inserted().data().blockedName()).isEqualTo(PLAYER_NAME);
     }
 
     @Test
     void aSkinRestrictionWithoutAKnownSkinIsRefusedInsteadOfBanningForever() {
-        assertThatThrownBy(() -> harness.lifecycle.createPunishment(server, PLAYER_UUID, request(SKIN_RESTRICTED, null)))
+        assertThatThrownBy(() -> harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(SKIN_RESTRICTED, null)))
             .isInstanceOf(ValidationException.class)
             .hasMessageContaining("manual ban");
 
@@ -87,7 +88,7 @@ class IdentityRestrictionLifecycleTest {
     void aNameRestrictionOnAnUnknownNameIsRefused() {
         harness.player.getUsernames().clear();
 
-        assertThatThrownBy(() -> harness.lifecycle.createPunishment(server, PLAYER_UUID, request(NAME_RESTRICTED, null)))
+        assertThatThrownBy(() -> harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(NAME_RESTRICTED, null)))
             .isInstanceOf(ValidationException.class);
     }
 
@@ -96,7 +97,7 @@ class IdentityRestrictionLifecycleTest {
         Punishment running = punishment("RUNNING1", MANUAL_BAN, new HashMap<>(Map.of("enforcementCategory", "BAN")));
         when(harness.punishments.findByPlayer(LifecycleHarness.PLAYER_ID)).thenReturn(List.of(running));
 
-        harness.lifecycle.createPunishment(server, PLAYER_UUID, request(NAME_RESTRICTED, null));
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, MOD, request(NAME_RESTRICTED, null));
 
         assertThat(harness.inserted().data().status()).isEqualTo(PunishmentStatus.UNSTARTED);
         verify(harness.realtime, never()).punishmentIssued(any(), any());

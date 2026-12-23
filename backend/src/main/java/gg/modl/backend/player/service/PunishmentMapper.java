@@ -15,10 +15,8 @@ import gg.modl.backend.player.dto.response.PunishmentStanding;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.settings.data.PunishmentType;
-import gg.modl.backend.settings.service.PunishmentTypeIndex;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -121,25 +119,6 @@ public final class PunishmentMapper {
 
     static @Nullable String storedName(@Nullable String issuerId, @Nullable String issuerName) {
         return issuerId != null ? null : issuerName;
-    }
-
-    public static String offenseDisplayStatus(String offenseLevel) {
-        return switch (offenseLevel) {
-            case "first" -> "low";
-            default -> offenseLevel;
-        };
-    }
-
-    public static SimplePunishmentView toSimplePunishment(Punishment punishment, List<PunishmentType> types, PlayerStatusCalculator statusCalculator) {
-        return toSimplePunishment(punishment, PunishmentTypeIndex.byOrdinal(types), statusCalculator, Collections.emptyMap());
-    }
-
-    public static SimplePunishmentView toSimplePunishment(Punishment punishment, List<PunishmentType> types, PlayerStatusCalculator statusCalculator, Map<String, String> resolvedIssuers) {
-        return toSimplePunishment(punishment, PunishmentTypeIndex.byOrdinal(types), statusCalculator, resolvedIssuers);
-    }
-
-    public static SimplePunishmentView toSimplePunishment(Punishment punishment, Map<Integer, PunishmentType> typesByOrdinal, PlayerStatusCalculator statusCalculator, Map<String, String> resolvedIssuers) {
-        return toSimplePunishment(punishment, PunishmentTypeLookup.ofLiveTypes(typesByOrdinal), statusCalculator, resolvedIssuers);
     }
 
     public static SimplePunishmentView toSimplePunishment(Punishment punishment, PunishmentTypeLookup types, PlayerStatusCalculator statusCalculator, Map<String, String> resolvedIssuers) {

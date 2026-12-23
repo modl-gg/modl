@@ -164,7 +164,7 @@ class AITicketAnalysisServiceTest {
 
             assertRefused(AITicketAnalysisService.SUGGESTION_TYPE_INELIGIBLE,
                 () -> service(harness).applyAISuggestion(server, REPORT, ACTOR));
-            verify(lifecycle, never()).createPunishment(any(), any(), any());
+            verify(lifecycle, never()).createAiPunishment(any(), any(), any());
         }
     }
 
@@ -175,7 +175,7 @@ class AITicketAnalysisServiceTest {
 
             assertRefused(AITicketAnalysisService.SUGGESTION_TYPE_INELIGIBLE,
                 () -> service(harness).applyAISuggestion(server, REPORT, ACTOR));
-            verify(lifecycle, never()).createPunishment(any(), any(), any());
+            verify(lifecycle, never()).createAiPunishment(any(), any(), any());
         }
     }
 
@@ -194,7 +194,7 @@ class AITicketAnalysisServiceTest {
             assertFalse(stored.isLocked());
             assertNull(stored.getAiAnalysis().getAppliedBy());
             assertEquals(List.of(), stored.getNotes());
-            verify(lifecycle, never()).createPunishment(any(), any(), any());
+            verify(lifecycle, never()).createAiPunishment(any(), any(), any());
             verify(lifecycle, never()).validatePunishmentPermission(any(), any(), anyInt());
         }
     }
@@ -237,7 +237,7 @@ class AITicketAnalysisServiceTest {
             assertEquals(1, stored.getReplies().size());
             assertEquals(1, stored.getNotes().size());
             verify(playerLock).lock("player-1");
-            verify(lifecycle, times(1)).createPunishment(eq(server), eq(UUID.fromString(REPORTED)), any());
+            verify(lifecycle, times(1)).createAiPunishment(eq(server), eq(UUID.fromString(REPORTED)), any());
         }
     }
 
@@ -355,7 +355,7 @@ class AITicketAnalysisServiceTest {
                 assertTrue(harness.stored(REPORT).getAiAnalysis().isWasAppliedAutomatically());
             }
         }
-        verify(lifecycle, times(2)).createPunishment(any(), any(), any());
+        verify(lifecycle, times(2)).createAiPunishment(any(), any(), any());
     }
 
     @SqlContractTest
@@ -376,7 +376,7 @@ class AITicketAnalysisServiceTest {
                 assertEquals(TicketStatus.OPEN, harness.stored(REPORT).getStatus());
             }
         }
-        verify(lifecycle, never()).createPunishment(any(), any(), any());
+        verify(lifecycle, never()).createAiPunishment(any(), any(), any());
         verify(completer, never()).complete(any(), any(), any(), any());
     }
 
@@ -392,7 +392,7 @@ class AITicketAnalysisServiceTest {
             assertFalse(stored.getAiAnalysis().isWasAppliedAutomatically());
             assertEquals(TicketStatus.CLOSED, stored.getStatus());
             assertEquals(List.of(STAFF_CLOSE_REPLY), stored.getReplies().stream().map(TicketReply::getId).toList());
-            verify(lifecycle, never()).createPunishment(any(), any(), any());
+            verify(lifecycle, never()).createAiPunishment(any(), any(), any());
         }
     }
 
@@ -410,7 +410,7 @@ class AITicketAnalysisServiceTest {
             service(harness).analyzeTicketAsync(server, REPORT);
 
             assertTrue(harness.stored(REPORT).getAiAnalysis().isDismissed());
-            verify(lifecycle, never()).createPunishment(any(), any(), any());
+            verify(lifecycle, never()).createAiPunishment(any(), any(), any());
         }
     }
 
@@ -474,7 +474,7 @@ class AITicketAnalysisServiceTest {
                 threads.shutdownNow();
             }
 
-            verify(lifecycle, times(1)).createPunishment(any(), any(), any());
+            verify(lifecycle, times(1)).createAiPunishment(any(), any(), any());
             Ticket stored = harness.stored(REPORT);
             assertEquals(1, stored.getReplies().size());
             assertTrue(stored.getAiAnalysis().isWasAppliedAutomatically());
@@ -485,7 +485,7 @@ class AITicketAnalysisServiceTest {
     void aFailedPunishmentRollsBackAndKeepsTheSuggestion(DialectTarget target) {
         try (TicketHarness harness = chatReport(target, null)) {
             answer("0.99");
-            when(lifecycle.createPunishment(any(), any(), any())).thenThrow(new IllegalStateException("no player"));
+            when(lifecycle.createAiPunishment(any(), any(), any())).thenThrow(new IllegalStateException("no player"));
 
             service(harness).analyzeTicketAsync(server, REPORT);
 
@@ -505,7 +505,7 @@ class AITicketAnalysisServiceTest {
             service(harness).analyzeTicketAsync(server, REPORT);
 
             assertNull(harness.stored(REPORT).getAiAnalysis());
-            verify(lifecycle, never()).createPunishment(any(), any(), any());
+            verify(lifecycle, never()).createAiPunishment(any(), any(), any());
         }
     }
 
@@ -538,7 +538,7 @@ class AITicketAnalysisServiceTest {
             assertEquals("ServerDerivedStaff", stored.getAiAnalysis().getAppliedBy());
             assertFalse(stored.getAiAnalysis().isWasAppliedAutomatically());
             assertEquals("ServerDerivedStaff", stored.getNotes().getFirst().getIssuerName());
-            verify(lifecycle, times(1)).createPunishment(any(), any(),
+            verify(lifecycle, times(1)).createAiPunishment(any(), any(),
                 argThat(request -> "staff-7".equals(request.issuerId()) && "ServerDerivedStaff".equals(request.issuerName())));
         }
     }
@@ -549,7 +549,7 @@ class AITicketAnalysisServiceTest {
             staffClosesTheReport(harness);
 
             assertRefused(AITicketAnalysisService.TICKET_CLOSED, () -> service(harness).applyAISuggestion(server, REPORT, ACTOR));
-            verify(lifecycle, never()).createPunishment(any(), any(), any());
+            verify(lifecycle, never()).createAiPunishment(any(), any(), any());
         }
     }
 
@@ -682,7 +682,7 @@ class AITicketAnalysisServiceTest {
     void theTicketIsAlreadyClosedWhenThePunishmentClosesItsLinkedTickets(DialectTarget target) {
         try (TicketHarness harness = chatReport(target, null)) {
             answer("0.95");
-            when(lifecycle.createPunishment(any(), any(), any())).thenAnswer(invocation -> {
+            when(lifecycle.createAiPunishment(any(), any(), any())).thenAnswer(invocation -> {
                 staffClosesTheReport(harness);
                 return "punishment-1";
             });
@@ -703,7 +703,7 @@ class AITicketAnalysisServiceTest {
         Ticket stored = harness.stored(REPORT);
         assertTrue(stored.getAiAnalysis() == null || !stored.getAiAnalysis().isWasAppliedAutomatically());
         assertEquals(TicketStatus.OPEN, stored.getStatus());
-        verify(lifecycle, never()).createPunishment(any(), any(), any());
+        verify(lifecycle, never()).createAiPunishment(any(), any(), any());
     }
 
     private void assertOnlySuggested(TicketHarness harness) {
@@ -711,7 +711,7 @@ class AITicketAnalysisServiceTest {
         assertNotNull(stored.getAiAnalysis());
         assertFalse(stored.getAiAnalysis().isWasAppliedAutomatically());
         assertEquals(TicketStatus.OPEN, stored.getStatus());
-        verify(lifecycle, never()).createPunishment(any(), any(), any());
+        verify(lifecycle, never()).createAiPunishment(any(), any(), any());
     }
 
     private TicketHarness chatReport(DialectTarget target, AIAnalysisResult analysis) {

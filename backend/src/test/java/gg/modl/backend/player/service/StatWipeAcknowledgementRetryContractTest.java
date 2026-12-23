@@ -54,7 +54,7 @@ class StatWipeAcknowledgementRetryContractTest {
             PunishmentOperationResult survival = acknowledge(acknowledgements, "survival");
 
             assertThat(survival.status()).isEqualTo(PunishmentOperationStatus.NO_OP);
-            assertThat(survival.message()).isEqualTo(PunishmentMutationService.STAT_WIPE_AWAITING_OTHER_SERVERS);
+            assertThat(survival.message()).isEqualTo(StatWipeAcknowledgements.AWAITING_OTHER_SERVERS);
             assertThat(store.punishment(WIPE).data().statWipeCompleted()).isFalse();
 
             assertThat(acknowledge(acknowledgements, "lobby").status()).isEqualTo(PunishmentOperationStatus.SUCCESS);

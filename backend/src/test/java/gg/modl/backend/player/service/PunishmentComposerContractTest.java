@@ -77,9 +77,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.jooq.DSLContext;
 import org.jooq.ExecuteContext;
 import org.jooq.ExecuteListener;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.io.TempDir;
 
 class PunishmentComposerContractTest {
+    private static final PunishmentIssuer MOD = PunishmentIssuer.staff("Mod", null);
     private static final String STAFF_IP = "203.0.113.7";
     private static final long DAY = Duration.ofDays(1).toMillis();
     private static final String OWNER = "owner@example.com";
@@ -97,7 +99,7 @@ class PunishmentComposerContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentServices services = services(database);
             String player = services.store().addPlayer("offline");
-            String id = services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(player),
+            String id = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
                 request(BAN, null, null, DAY));
 
             database.clock().advance(Duration.ofDays(2));
@@ -116,7 +118,7 @@ class PunishmentComposerContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentServices services = services(database);
             String player = services.store().addPlayer("muted");
-            String id = services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(player),
+            String id = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
                 request(MUTE, null, null, DAY));
 
             database.clock().advance(Duration.ofDays(2));
@@ -332,11 +334,13 @@ class PunishmentComposerContractTest {
                 players.add("p" + index);
             }
             services.store().addPlayers(players, true);
+            database.unitOfWork().write(() -> database.dsl().update(PLAYERS).set(PLAYERS.SESSION_SERVER_NAME, "lobby").execute());
+            MinecraftSyncService sync = syncService(database, services, mock(StaffRepository.class));
 
-            sync(database, services, players);
+            runSync(sync, database, players, "lobby");
             assertThat(database.dsl().fetchCount(PLAYERS, PLAYERS.IS_ONLINE.eq(false))).isZero();
 
-            sync(database, services, players.subList(0, players.size() - 1));
+            runSync(sync, database, players.subList(0, players.size() - 1), "lobby");
             assertThat(database.dsl().select(PLAYERS.ID).from(PLAYERS).where(PLAYERS.IS_ONLINE.eq(false)).fetch(PLAYERS.ID))
                 .containsExactly("p1199");
         }
@@ -681,7 +685,7 @@ class PunishmentComposerContractTest {
 
             assertThat(store.punishment("EXPIRED1").data().wipeAfterExpiry()).isFalse();
             assertThat(loginResult(services, player).pendingStatWipes()).isEmpty();
-            assertThat(services.mutations().acknowledgeStatWipe(server, "EXPIRED1", () -> true).success()).isFalse();
+            assertThat(services.mutations().completeStatWipe("EXPIRED1").success()).isFalse();
         }
     }
 
@@ -693,7 +697,7 @@ class PunishmentComposerContractTest {
             String banned = store.addPlayer("banned");
             String alt = store.addPlayer("alt");
             store.link(banned, alt);
-            String id = services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(banned),
+            String id = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(banned), MOD,
                 request(DELETABLE, "lenient", Map.of("altBlocking", true), null));
             Punishment before = store.punishment(id);
             Instant activeUntil = store.activeUntil(id);
@@ -721,7 +725,7 @@ class PunishmentComposerContractTest {
             PunishmentServices services = services(database);
             String player = services.store().addPlayer("p1");
 
-            assertThatThrownBy(() -> services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(player),
+            assertThatThrownBy(() -> services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
                 request(999, null, null, null))).isInstanceOf(ValidationException.class);
             assertThat(services.store().punishments().findByPlayer(player)).isEmpty();
         }
@@ -740,7 +744,7 @@ class PunishmentComposerContractTest {
                     request(BAN, null, null, duration));
                 assertThat(store.activeUntil(created)).isEqualTo(PunishmentState.MAX);
 
-                String timed = services.lifecycle().createPunishment(server, uuid, request(MUTE, null, null, DAY));
+                String timed = services.lifecycle().createPanelPunishment(server, uuid, MOD, request(MUTE, null, null, DAY));
                 Instant startedBefore = store.punishment(timed).getStarted();
                 assertThat(services.mutations().changeDuration(server, timed, duration, "Moderator", null, Shortenings.PERMITTED).success()).isTrue();
                 assertThat(store.activeUntil(timed)).isEqualTo(PunishmentState.MAX);
@@ -756,7 +760,7 @@ class PunishmentComposerContractTest {
             PunishmentServices services = services(database);
             String player = services.store().addPlayer("retried");
 
-            String id = services.lifecycle().createPunishment(server, PunishmentStore.uuidOf(player),
+            String id = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
                 request(BAN, null, null, DAY));
 
             assertThat(retries.injected()).isPositive();
@@ -805,10 +809,15 @@ class PunishmentComposerContractTest {
     }
 
     private SyncResult runSync(MinecraftSyncService sync, SqlTestDatabase database, List<String> online) {
+        return runSync(sync, database, online, null);
+    }
+
+    private SyncResult runSync(MinecraftSyncService sync, SqlTestDatabase database, List<String> online,
+                               @Nullable String serverName) {
         List<OnlinePlayerInput> inputs = online.stream()
             .map(player -> new OnlinePlayerInput(PunishmentStore.uuidOf(player).toString(), "Player", null))
             .toList();
-        return sync.sync(server, database.clock().instant().minusSeconds(30).toString(), inputs, null, List.of(), List.of());
+        return sync.sync(server, database.clock().instant().minusSeconds(30).toString(), inputs, serverName);
     }
 
     private MinecraftSyncService syncService(SqlTestDatabase database, PunishmentServices services, StaffRepository staff) {
@@ -821,7 +830,6 @@ class PunishmentComposerContractTest {
             services.statusCalculator(),
             types.types(),
             services.lifecycle(),
-            mock(MinecraftChatLogService.class),
             services.issuerNameResolver(),
             mock(SyncStaffEventService.class),
             mock(SyncActiveStaffService.class),

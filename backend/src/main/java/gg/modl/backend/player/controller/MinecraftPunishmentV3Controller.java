@@ -9,6 +9,7 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
+import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentView;
@@ -47,7 +48,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -167,7 +167,7 @@ public class MinecraftPunishmentV3Controller {
         Server server = RequestUtil.getRequestServer(httpRequest);
         PunishmentOperationResult result = punishmentLifecycleService.acknowledgePunishment(
             server,
-            UUID.fromString(request.getPlayerUuid()),
+            UuidUtils.requireCanonical(request.getPlayerUuid()),
             request.getPunishmentId(),
             request.getSuccess()
         ).requireApplicable();

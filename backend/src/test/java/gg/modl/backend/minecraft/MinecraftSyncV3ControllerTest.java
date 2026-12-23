@@ -21,6 +21,7 @@ import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
+import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.player.controller.MinecraftSyncV3Controller;
 import gg.modl.backend.player.service.MinecraftSyncService;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
@@ -31,6 +32,7 @@ import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.dto.response.SyncResult;
 import gg.modl.backend.server.connection.ConnectedServerRegistry;
 import gg.modl.backend.server.data.Server;
+import gg.modl.proto.modl.v1.SyncChatLogEntry;
 import gg.modl.proto.modl.v1.SyncOnlinePlayer;
 import gg.modl.proto.modl.v1.SyncRequest;
 import gg.modl.proto.modl.v1.SyncResponse;
@@ -66,9 +68,7 @@ class MinecraftSyncV3ControllerTest {
             same(server),
             eq("2026-05-12T00:00:00Z"),
             any(),
-            eq("hub"),
-            any(),
-            any()
+            eq("hub")
         )).thenReturn(new SyncResult(
             "2026-05-12T00:00:01Z",
             new SyncDataView(
@@ -90,7 +90,6 @@ class MinecraftSyncV3ControllerTest {
                         List.of(),
                         false
                     ))),
-                List.of(),
                 List.of(),
                 List.of(),
                 List.of(),
@@ -135,9 +134,28 @@ class MinecraftSyncV3ControllerTest {
             same(server),
             eq("2026-05-12T00:00:00Z"),
             any(),
-            eq("hub"),
-            any(),
-            any()
+            eq("hub")
         );
+    }
+
+    @Test
+    void v3SyncIgnoresLogsAnOlderPluginStillSends() throws Exception {
+        when(minecraftSyncService.sync(same(server), any(), any(), eq("hub"))).thenReturn(new SyncResult(
+            "2026-05-12T00:00:01Z",
+            new SyncDataView(List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null,
+                "https://panel.example.com", List.of())));
+        SyncRequest.Builder request = SyncRequest.newBuilder().setServerName("hub");
+        for (int index = 0; index <= RequestValidationLimits.CHAT_LOG_BATCH_MAX_ENTRIES; index++) {
+            request.addChatLogs(SyncChatLogEntry.newBuilder().setUuid("11111111-2222-3333-4444-555555555555")
+                .setUsername("Byteful").setMessage("hello " + index).setServer("hub").setTimestamp(index));
+        }
+
+        mockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/sync")
+                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .content(request.build().toByteArray()))
+            .andExpect(status().isOk());
+
+        verify(minecraftSyncService).sync(same(server), any(), any(), eq("hub"));
     }
 }

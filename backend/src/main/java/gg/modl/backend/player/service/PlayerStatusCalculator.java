@@ -5,6 +5,7 @@ import gg.modl.backend.player.data.punishment.PunishmentDataView;
 import gg.modl.backend.player.data.punishment.PunishmentState;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.data.OffenderLevel;
 import gg.modl.backend.settings.data.OffenderThresholdSettings;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
@@ -66,10 +67,8 @@ public class PlayerStatusCalculator {
             }
         }
 
-        String socialStatus = thresholdSettings.getSocialOffenderLevel(socialPoints);
-        String gameplayStatus = thresholdSettings.getGameplayOffenderLevel(gameplayPoints);
-
-        return new PlayerStatus(socialStatus, gameplayStatus, socialPoints, gameplayPoints);
+        return new PlayerStatus(thresholdSettings.socialLevel(socialPoints), thresholdSettings.gameplayLevel(gameplayPoints),
+            socialPoints, gameplayPoints);
     }
 
     public boolean isPunishmentActive(Punishment punishment) {
@@ -137,8 +136,8 @@ public class PlayerStatusCalculator {
     }
 
     public record PlayerStatus(
-        String social,
-        String gameplay,
+        OffenderLevel social,
+        OffenderLevel gameplay,
         int socialPoints,
         int gameplayPoints
     ) {

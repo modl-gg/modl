@@ -56,6 +56,13 @@ class MemberRequestPolicyTest {
     }
 
     @Test
+    void aReportFiledByAPlayerOnAMemberIsRefusedAsNotAutomated() {
+        assertThatThrownBy(() -> policy.admitTicket(member(), ticket("player", PLAYER, OTHER, null)))
+            .isInstanceOf(ForbiddenException.class)
+            .hasMessage("A server behind a proxy may only file automated anticheat player reports");
+    }
+
+    @Test
     void aMemberReportCarriesTheAutoReporterPriorityAndNoTagsOrChat() {
         MinecraftCreateTicketRequest submitted = new MinecraftCreateTicketRequest(null, null, "player", "Cheating", "Detected",
             PLAYER, "Steve", List.of("forged chat"), List.of("pinned"), "critical", null, null, "Grim");

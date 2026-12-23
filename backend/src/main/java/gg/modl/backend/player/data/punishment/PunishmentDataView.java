@@ -158,10 +158,6 @@ public final class PunishmentDataView {
         values.put(PunishmentData.STAT_WIPE_COMPLETED_AT, completedAt);
     }
 
-    public void setPendingAcknowledgement(boolean pendingAcknowledgement) {
-        mutable().put(PunishmentData.PENDING_ACKNOWLEDGEMENT, pendingAcknowledgement);
-    }
-
     public boolean removePendingAcknowledgement() {
         return data != null && Boolean.TRUE.equals(data.remove(PunishmentData.PENDING_ACKNOWLEDGEMENT));
     }

@@ -131,7 +131,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<?> handleIllegalArgument(IllegalArgumentException ex, HttpServletRequest request) {
-        log.warn("Unhandled IllegalArgumentException. Consider replacing with a typed exception at the throw site", ex);
+        log.warn("Unhandled IllegalArgumentException for {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
         return respond(request, HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", "Invalid argument");
     }
 

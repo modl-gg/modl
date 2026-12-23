@@ -28,28 +28,4 @@ final class MinecraftSyncProtoMapper {
             pluginVersion
         );
     }
-
-    static List<MinecraftSyncService.ChatLogInput> toChatLogs(SyncRequest request) {
-        return request.getChatLogsList().stream()
-            .map(entry -> new MinecraftSyncService.ChatLogInput(
-                entry.getUuid(),
-                entry.getUsername(),
-                entry.getMessage(),
-                entry.getTimestamp(),
-                entry.getServer()
-            ))
-            .toList();
-    }
-
-    static List<MinecraftSyncService.CommandLogInput> toCommandLogs(SyncRequest request) {
-        return request.getCommandLogsList().stream()
-            .map(entry -> new MinecraftSyncService.CommandLogInput(
-                entry.getUuid(),
-                entry.getUsername(),
-                entry.getCommand(),
-                entry.getTimestamp(),
-                entry.getServer()
-            ))
-            .toList();
-    }
 }

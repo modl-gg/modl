@@ -50,7 +50,7 @@ public class PlayerStandingService {
             .limit(PUNISHMENT_LIMIT)
             .map(punishment -> entryOf(punishment, types))
             .toList();
-        return new PlayerStandingView(status.social(), status.gameplay(), status.socialPoints(), status.gameplayPoints(), entries);
+        return new PlayerStandingView(status.social().displayName(), status.gameplay().displayName(), status.socialPoints(), status.gameplayPoints(), entries);
     }
 
     private Entry entryOf(Punishment punishment, PunishmentTypeLookup types) {

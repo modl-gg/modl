@@ -254,7 +254,7 @@ public class SyncService {
 
     private SyncRequest buildSyncRequest(Collection<AbstractPlayer> onlinePlayers) {
         return new SyncRequest(lastSyncTimestamp, buildOnlinePlayersList(onlinePlayers), platform.getServerName(),
-                serverInstanceId, null, null);
+                serverInstanceId);
     }
 
     static <T> List<T> filterByUsername(List<T> entries, Function<T, @Nullable String> usernameAccessor) {

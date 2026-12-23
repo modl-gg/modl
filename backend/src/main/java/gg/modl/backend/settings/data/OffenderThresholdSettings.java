@@ -23,16 +23,16 @@ public class OffenderThresholdSettings {
         return OffenderThresholdSettings.builder().build();
     }
 
-    public String getSocialOffenderLevel(int points) {
-        return social.getOffenderLevel(points);
+    public OffenderLevel socialLevel(int points) {
+        return social.levelFor(points);
     }
 
-    public String getGameplayOffenderLevel(int points) {
-        return gameplay.getOffenderLevel(points);
+    public OffenderLevel gameplayLevel(int points) {
+        return gameplay.levelFor(points);
     }
 
-    public String getOffenseLevelInternal(int points, boolean isSocial) {
-        return isSocial ? social.getOffenseLevelInternal(points) : gameplay.getOffenseLevelInternal(points);
+    public OffenderLevel levelFor(int points, boolean isSocial) {
+        return isSocial ? socialLevel(points) : gameplayLevel(points);
     }
 
     @Data
@@ -62,24 +62,11 @@ public class OffenderThresholdSettings {
             return (long) pointExpiryMonths * 30L * 24L * 60L * 60L * 1000L;
         }
 
-        public String getOffenderLevel(int points) {
+        public OffenderLevel levelFor(int points) {
             if (points >= habitual) {
-                return "Habitual";
-            } else if (points >= medium) {
-                return "Medium";
-            } else {
-                return "Low";
+                return OffenderLevel.HABITUAL;
             }
-        }
-
-        public String getOffenseLevelInternal(int points) {
-            if (points >= habitual) {
-                return "habitual";
-            } else if (points >= medium) {
-                return "medium";
-            } else {
-                return "first";
-            }
+            return points >= medium ? OffenderLevel.MEDIUM : OffenderLevel.FIRST;
         }
     }
 }

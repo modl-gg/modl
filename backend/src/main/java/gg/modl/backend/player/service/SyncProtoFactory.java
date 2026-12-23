@@ -42,9 +42,6 @@ public class SyncProtoFactory {
         data.pendingPunishments().stream()
             .map(this::toPendingPunishment)
             .forEach(builder::addPendingPunishments);
-        data.recentlyStartedPunishments().stream()
-            .map(this::toPendingPunishment)
-            .forEach(builder::addRecentlyStartedPunishments);
         data.recentlyModifiedPunishments().stream()
             .map(this::toModifiedPunishment)
             .forEach(builder::addRecentlyModifiedPunishments);

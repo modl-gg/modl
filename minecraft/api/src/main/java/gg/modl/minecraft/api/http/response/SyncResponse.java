@@ -18,7 +18,6 @@ public class SyncResponse {
     @Getter @Builder @NoArgsConstructor @AllArgsConstructor
     public static class SyncData {
         private List<PendingPunishment> pendingPunishments;
-        private List<PendingPunishment> recentlyStartedPunishments;
         private List<ModifiedPunishment> recentlyModifiedPunishments;
         private List<PlayerNotification> playerNotifications;
         private List<ActiveStaffMember> activeStaffMembers;
