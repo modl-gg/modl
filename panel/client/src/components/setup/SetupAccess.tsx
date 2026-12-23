@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Notice } from '@/components/ui/notice';
 import { useSetupStatus } from '@/hooks/data/setup';
+import { useHomePath } from '@/hooks/use-home-path';
 import { ClaimForm } from './ClaimForm';
 import { OwnerSignInForm } from './OwnerSignInForm';
 
@@ -39,6 +40,7 @@ export function SetupAccessLoading() {
 export function SetupAccess() {
   const { t } = useTranslation();
   const { data: status, isLoading, isError, refetch } = useSetupStatus();
+  const homePath = useHomePath();
 
   if (isLoading) return <SetupAccessLoading />;
 
@@ -55,7 +57,7 @@ export function SetupAccess() {
 
   switch (status.phase) {
     case 'ready':
-      return <Redirect to="/" replace />;
+      return <Redirect to={homePath} replace />;
     case 'unclaimed':
       return <ClaimForm />;
     case 'owner-sign-in':

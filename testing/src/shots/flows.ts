@@ -633,6 +633,46 @@ const ARTICLE_IMAGE: Flow = {
   },
 };
 
+async function showHomepage(context: FlowContext): Promise<void> {
+  const current = await context.api("/v1/panel/settings/homepage");
+  const data = JSON_OBJECT.parse(jsonField(current.json, "data"));
+  const saved = await context.api("/v1/panel/settings/homepage", "PUT", { expectedVersion: jsonField(jsonField(current.json, "_meta"), "version") ?? 0, settings: { ...data, enabled: true } });
+  expect(saved.status === HttpStatus.ok, `the homepage settings answered ${String(saved.status)}: ${saved.text.slice(0, 200)}`);
+}
+
+const HOMEPAGE_OFF: Flow = {
+  name: "settings/homepage: with the homepage off the root opens the panel and the knowledgebase stays public",
+  async run(context) {
+    const owner = await context.page(true);
+    await context.open(owner, "/panel/settings/homepage");
+    const shown = owner.getByRole("switch", { name: context.t("settings.homepage.enabled"), exact: true });
+    await shown.waitFor();
+    expect((await shown.getAttribute("aria-checked")) === "true", "the homepage is not shown on the seeded panel");
+    try {
+      await shown.click();
+      await saveSettings(owner, context);
+      await owner.getByRole("button", { name: context.t("settings.homepage.openHomepage"), exact: true }).waitFor({ state: "hidden" });
+      const audit = await context.api("/v1/panel/logs?limit=20");
+      expect(audit.text.includes("Changed the homepage: shown"), "turning the homepage off left no audit entry");
+      const visitor = await context.page(false);
+      await context.open(visitor, "/");
+      await visitor.waitForURL((url) => url.pathname === "/panel/auth");
+      await context.open(owner, "/");
+      await owner.waitForURL((url) => url.pathname === "/panel");
+      await visible(owner.getByRole("heading", { name: context.t("dashboard.title") }));
+      await context.open(visitor, "/knowledgebase");
+      await visible(visitor.locator('[data-modl="page-title"]'));
+      expect(new URL(visitor.url()).pathname === "/knowledgebase", `the knowledgebase moved to ${visitor.url()}`);
+    } finally {
+      await showHomepage(context);
+    }
+    const returning = await context.page(false);
+    await context.open(returning, "/");
+    await visible(returning.locator('[data-modl-page="home"]'));
+    expect(new URL(returning.url()).pathname === "/", `the homepage did not come back: ${returning.url()}`);
+  },
+};
+
 async function holdsFocus(locator: Locator, within: boolean): Promise<boolean> {
   return (await locator.and(locator.page().locator(within ? ":focus-within" : ":focus")).count()) === 1;
 }
@@ -768,7 +808,7 @@ function settingsFlow(edit: SettingsEdit): Flow {
   };
 }
 
-export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, ACCEPT_REPORT, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, KEYBOARD_FOCUS, ...SETTINGS_EDITS.map(settingsFlow)];
+export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, ACCEPT_REPORT, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, ...SETTINGS_EDITS.map(settingsFlow)];
 
 export interface FlowResult {
   name: string;

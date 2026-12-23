@@ -8,17 +8,19 @@ import gg.modl.backend.homepage.data.HomepageCardAction;
 import gg.modl.backend.homepage.data.HomepageCardEdit;
 import gg.modl.backend.homepage.data.HomepageLayout;
 import gg.modl.backend.homepage.data.PublishedHomepage;
+import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.proto.modl.v1.HomepageCardActionType;
 import gg.modl.proto.modl.v1.HomepageCardDraft;
 import gg.modl.proto.modl.v1.HomepageFooterLinkKind;
 import gg.modl.proto.modl.v1.HomepageSettings;
+import gg.modl.proto.modl.v1.HomepageSettingsEnvelope;
 import gg.modl.proto.modl.v1.PublicHomepageResponse;
 import java.util.List;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
 class HomepageSettingsProtoMapperTest {
-    private static final HomepageLayout SETTINGS = new HomepageLayout("Since 2012", "play.example.net", true,
+    private static final HomepageLayout SETTINGS = new HomepageLayout(true, "Since 2012", "play.example.net", true,
         List.of(new FooterLink("Store", "https://store.example.net", FooterLinkKind.STORE)));
 
     @Test
@@ -43,14 +45,33 @@ class HomepageSettingsProtoMapperTest {
         List<FooterLink> links = List.of(FooterLinkKind.values()).stream()
             .map(kind -> new FooterLink(kind.name(), "https://example.net", kind))
             .toList();
-        HomepageLayout settings = new HomepageLayout("", "", false, links);
+        HomepageLayout settings = new HomepageLayout(true, "", "", false, links);
 
         HomepageSettings wire = HomepageSettings.newBuilder()
             .addAllFooterLinks(HomepageSettingsProtoMapper.toPublicResponse(new PublishedHomepage(settings, OptionalInt.empty()))
                 .getFooterLinksList())
             .build();
 
-        assertThat(HomepageSettingsProtoMapper.layoutOf(wire)).isEqualTo(settings);
+        assertThat(HomepageSettingsProtoMapper.editOf(wire).over(HomepageLayout.DEFAULT, 0)).isEqualTo(settings);
+    }
+
+    @Test
+    void anEditWithoutTheSwitchLeavesItToTheStoredValue() {
+        HomepageLayout hidden = new HomepageLayout(false, "", "", false, List.of(), 4);
+
+        assertThat(HomepageSettingsProtoMapper.editOf(HomepageSettings.getDefaultInstance()).enabled()).isNull();
+        assertThat(HomepageSettingsProtoMapper.editOf(HomepageSettings.getDefaultInstance()).over(hidden, 4)).isEqualTo(hidden);
+        assertThat(HomepageSettingsProtoMapper.editOf(HomepageSettings.newBuilder().setEnabled(true).build()).over(hidden, 4).enabled())
+            .isTrue();
+    }
+
+    @Test
+    void theSettingsEnvelopeAlwaysCarriesTheSwitch() {
+        HomepageSettingsEnvelope envelope = HomepageSettingsProtoMapper.toEnvelope(
+            new VersionedSettings<>(new HomepageLayout(false, "", "", false, List.of()), 2, null), List.of());
+
+        assertThat(envelope.getData().hasEnabled()).isTrue();
+        assertThat(envelope.getData().getEnabled()).isFalse();
     }
 
     @Test

@@ -6,7 +6,6 @@ import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.ReplayRetentionSettings;
 import gg.modl.backend.settings.data.SettingsType;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -16,14 +15,16 @@ public class ReplayRetentionSettingsService {
     public static final String DAYS_INVALID = "REPLAY_RETENTION_DAYS_INVALID";
     private static final int MIN_DAYS = 1;
     private static final int MAX_DAYS = 365;
+    private static final SettingsCodec<ReplayRetentionSettings> CODEC =
+        SettingsCodec.withDefaults(ReplayRetentionSettings.class, ReplayRetentionSettings::defaults);
 
     private final VersionedSettingsSupport<ReplayRetentionSettings> support;
     private final PanelActionAuditor auditor;
 
     public ReplayRetentionSettingsService(SettingsDocumentService settingsDocumentService, PanelActionAuditor auditor) {
         this.support = VersionedSettingsSupport.of(
-            settingsDocumentService, SettingsType.REPLAY_RETENTION, this::mapToSettings,
-            data -> codec().decodeForWrite(data));
+            settingsDocumentService, SettingsType.REPLAY_RETENTION, ReplayRetentionSettingsService::decode,
+            CODEC::decodeForWrite);
         this.auditor = auditor;
     }
 
@@ -53,8 +54,8 @@ public class ReplayRetentionSettingsService {
         }).after();
     }
 
-    private Map<String, Object> patched(Map<String, Object> data, @Nullable Boolean enabled, @Nullable Integer days) {
-        ReplayRetentionSettings merged = normalizeForRead(codec().decodeForWrite(withDefaults(data)));
+    private static Map<String, Object> patched(Map<String, Object> data, @Nullable Boolean enabled, @Nullable Integer days) {
+        ReplayRetentionSettings merged = clamped(CODEC.decodeForWrite(data));
         if (enabled != null) {
             merged.setEnabled(enabled);
         }
@@ -70,36 +71,13 @@ public class ReplayRetentionSettingsService {
         return settings.isEnabled() ? CountedUnits.days(settings.getDays()) : "kept until deleted";
     }
 
-    private ReplayRetentionSettings mapToSettings(Map<String, Object> data) {
-        if (data == null || data.isEmpty()) {
-            return ReplayRetentionSettings.defaults();
-        }
-        return normalizeForRead(codec().decode(withDefaults(data)));
+    private static ReplayRetentionSettings decode(Map<String, Object> data) {
+        return clamped(CODEC.decode(data));
     }
 
-    private static Map<String, Object> withDefaults(@Nullable Map<String, Object> data) {
-        Map<String, Object> merged = new LinkedHashMap<>();
-        ReplayRetentionSettings defaults = ReplayRetentionSettings.defaults();
-        merged.put("enabled", defaults.isEnabled());
-        merged.put("days", defaults.getDays());
-        if (data != null) {
-            merged.putAll(data);
-        }
-        return merged;
-    }
-
-    private SettingsCodec<ReplayRetentionSettings> codec() {
-        return SettingsCodec.of(ReplayRetentionSettings.class, ReplayRetentionSettings::defaults);
-    }
-
-    private ReplayRetentionSettings normalizeForRead(ReplayRetentionSettings settings) {
-        ReplayRetentionSettings normalized = settings != null ? settings : ReplayRetentionSettings.defaults();
-        if (normalized.getDays() < MIN_DAYS) {
-            normalized.setDays(MIN_DAYS);
-        } else if (normalized.getDays() > MAX_DAYS) {
-            normalized.setDays(MAX_DAYS);
-        }
-        return normalized;
+    private static ReplayRetentionSettings clamped(ReplayRetentionSettings settings) {
+        settings.setDays(Math.clamp(settings.getDays(), MIN_DAYS, MAX_DAYS));
+        return settings;
     }
 
     private static void requireDaysInRange(int days) {

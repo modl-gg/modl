@@ -8,6 +8,7 @@ import gg.modl.backend.homepage.data.HomepageCard;
 import gg.modl.backend.homepage.data.HomepageCardAction;
 import gg.modl.backend.homepage.data.HomepageCardEdit;
 import gg.modl.backend.homepage.data.HomepageLayout;
+import gg.modl.backend.homepage.data.HomepageLayoutEdit;
 import gg.modl.backend.homepage.repository.JooqHomepageCardRepository;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
@@ -33,6 +34,8 @@ import org.junit.jupiter.api.io.TempDir;
 class KnowledgebaseCategoryDeletionContractTest {
     private static final String OWNER = "owner@example.com";
 
+    private static final HomepageLayoutEdit NO_TEXT = new HomepageLayoutEdit(null, "", "", false, List.of());
+
     @TempDir
     Path dataDirectory;
 
@@ -42,7 +45,7 @@ class KnowledgebaseCategoryDeletionContractTest {
             Services services = Services.on(kit);
             KnowledgebaseCategory deleted = services.category("Guides");
             KnowledgebaseCategory kept = services.category("Rules");
-            VersionedSettings<HomepageLayout> saved = services.homepage().change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, List.of(
+            VersionedSettings<HomepageLayout> saved = services.homepage().change(kit.server(), OWNER, 0, NO_TEXT, List.of(
                 category(null, "Guides", deleted.getId()),
                 link(null, "Appeal", "/appeal"),
                 category(null, "Rules", kept.getId()),
@@ -59,7 +62,7 @@ class KnowledgebaseCategoryDeletionContractTest {
 
             List<HomepageCardEdit> unchanged = remaining.stream().map(KnowledgebaseCategoryDeletionContractTest::editOf).toList();
             VersionedSettings<HomepageLayout> resaved = services.homepage().change(kit.server(), OWNER, afterDelete.version(),
-                new HomepageLayout("Survival since 2012", "", false, List.of()), unchanged);
+                new HomepageLayoutEdit(null, "Survival since 2012", "", false, List.of()), unchanged);
             assertThat(resaved.data().tagline()).isEqualTo("Survival since 2012");
         }
     }
@@ -69,7 +72,7 @@ class KnowledgebaseCategoryDeletionContractTest {
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
             Services services = Services.on(kit);
             KnowledgebaseCategory unused = services.category("News");
-            VersionedSettings<HomepageLayout> saved = services.homepage().change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT,
+            VersionedSettings<HomepageLayout> saved = services.homepage().change(kit.server(), OWNER, 0, NO_TEXT,
                 List.of(link(null, "Appeal", "/appeal")));
 
             assertThat(services.categories().deleteCategory(kit.server(), unused.getId())).isTrue();

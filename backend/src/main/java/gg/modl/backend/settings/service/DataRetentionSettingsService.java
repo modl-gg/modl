@@ -7,7 +7,6 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.DataRetentionSettings;
 import gg.modl.backend.settings.data.DataRetentionSettings.RetentionPeriod;
 import gg.modl.backend.settings.data.SettingsType;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -17,7 +16,7 @@ public class DataRetentionSettingsService {
     private static final String CHAT_LOG_DAYS = "chatLogDays";
     private static final String AUDIT_LOG_DAYS = "auditLogDays";
     private static final SettingsCodec<DataRetentionSettings> CODEC =
-        SettingsCodec.of(DataRetentionSettings.class, DataRetentionSettings::defaults);
+        SettingsCodec.withDefaults(DataRetentionSettings.class, DataRetentionSettings::defaults);
 
     private final VersionedSettingsSupport<DataRetentionSettings> support;
     private final PanelActionAuditor auditor;
@@ -63,7 +62,7 @@ public class DataRetentionSettingsService {
         @Nullable Integer chatLogDays,
         @Nullable Integer auditLogDays
     ) {
-        DataRetentionSettings stored = clamped(CODEC.decodeForWrite(withDefaults(data)));
+        DataRetentionSettings stored = clamped(CODEC.decodeForWrite(data));
         data.put(CHAT_LOG_DAYS, requireWithin(chatLogDays, stored.getChatLogDays(), DataRetentionSettings.CHAT_LOG_PERIOD,
             "Chat and command log retention"));
         data.put(AUDIT_LOG_DAYS, requireWithin(auditLogDays, stored.getAuditLogDays(), DataRetentionSettings.AUDIT_LOG_PERIOD,
@@ -72,15 +71,7 @@ public class DataRetentionSettingsService {
     }
 
     private static DataRetentionSettings decode(Map<String, Object> data) {
-        return clamped(CODEC.decode(withDefaults(data)));
-    }
-
-    private static Map<String, Object> withDefaults(@Nullable Map<String, Object> data) {
-        Map<String, Object> merged = new LinkedHashMap<>(CODEC.encode(DataRetentionSettings.defaults()));
-        if (data != null) {
-            merged.putAll(data);
-        }
-        return merged;
+        return clamped(CODEC.decode(data));
     }
 
     private static DataRetentionSettings clamped(DataRetentionSettings decoded) {

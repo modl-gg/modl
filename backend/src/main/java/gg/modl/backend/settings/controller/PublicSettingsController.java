@@ -4,6 +4,7 @@ import gg.modl.backend.auth.WebAuthnService;
 import gg.modl.backend.auth.controller.SignInProtoMapper;
 import gg.modl.backend.auth.settings.SignInSettingsService;
 import gg.modl.backend.email.EmailCapability;
+import gg.modl.backend.homepage.service.HomepageSettingsService;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.server.data.Server;
@@ -32,6 +33,7 @@ public class PublicSettingsController {
     private final PublicThemeService themes;
     private final CustomCssService stylesheets;
     private final WebAuthnService passkeys;
+    private final HomepageSettingsService homepage;
 
     @GetMapping
     public PublicSettingsResponse getPublicSettings(HttpServletRequest request) {
@@ -44,6 +46,7 @@ public class PublicSettingsController {
             .setTheme(PublicThemeProtoMapper.toProto(themes.current()))
             .setCustomCssRevision(stylesheets.published().revision())
             .setPasskeyRpId(passkeys.relyingPartyId().orElse(""))
+            .setHomepageEnabled(homepage.current().enabled())
             .build();
     }
 }

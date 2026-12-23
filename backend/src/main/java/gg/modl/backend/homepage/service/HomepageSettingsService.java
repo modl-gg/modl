@@ -3,6 +3,7 @@ package gg.modl.backend.homepage.service;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.homepage.data.HomepageCardEdit;
 import gg.modl.backend.homepage.data.HomepageLayout;
+import gg.modl.backend.homepage.data.HomepageLayoutEdit;
 import gg.modl.backend.homepage.data.PublishedHomepage;
 import gg.modl.backend.knowledgebase.service.KnowledgebaseCategoryDeletionListener;
 import gg.modl.backend.log.service.PanelActionAuditor;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class HomepageSettingsService implements KnowledgebaseCategoryDeletionListener {
     private static final FieldChanges<HomepageLayout> CHANGES = FieldChanges.<HomepageLayout>summarizedAs("Changed the homepage: ")
+        .compare("shown", HomepageLayout::enabled)
         .compare("tagline", HomepageLayout::tagline)
         .compare("server address", HomepageLayout::serverAddress)
         .compare("player count", HomepageLayout::showPlayerCount)
@@ -40,7 +42,7 @@ public class HomepageSettingsService implements KnowledgebaseCategoryDeletionLis
     public HomepageSettingsService(SettingsDocumentService documents, UnitOfWork unitOfWork, PanelActionAuditor auditor,
                                    OnlinePlayerCount onlinePlayers, HomepageCardService cardService) {
         this.document = new CachedSettingsDocument<>(SettingsType.PUBLIC_HOMEPAGE,
-            SettingsCodec.of(HomepageLayout.class, () -> HomepageLayout.DEFAULT), documents, unitOfWork);
+            SettingsCodec.withDefaults(HomepageLayout.class, () -> HomepageLayout.DEFAULT), documents, unitOfWork);
         this.unitOfWork = unitOfWork;
         this.cardService = cardService;
         this.auditor = auditor;
@@ -61,12 +63,12 @@ public class HomepageSettingsService implements KnowledgebaseCategoryDeletionLis
     }
 
     public VersionedSettings<HomepageLayout> change(Server server, String actorEmail, long expectedVersion,
-                                                      HomepageLayout requested, List<HomepageCardEdit> cards) {
-        HomepageLayout validated = HomepageSettingsValues.validated(requested);
+                                                      HomepageLayoutEdit requested, List<HomepageCardEdit> cards) {
+        HomepageLayoutEdit validated = HomepageSettingsValues.validated(requested);
         List<HomepageCardEdit> validCards = HomepageCardValues.validated(cards);
         return unitOfWork.write(() -> {
             boolean cardsChanged = cardService.replaceWith(validCards);
-            SettingsWrite<HomepageLayout> written = document.changeExpecting(expectedVersion, stored -> validated.withCardsRevision(
+            SettingsWrite<HomepageLayout> written = document.changeExpecting(expectedVersion, stored -> validated.over(stored,
                 cardsChanged ? stored.cardsRevision() + 1 : stored.cardsRevision()));
             List<String> changed = new ArrayList<>(CHANGES.between(written.before(), written.after().data()));
             if (cardsChanged) {

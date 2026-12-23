@@ -1,5 +1,5 @@
 import { Suspense, lazy } from "react";
-import { Switch, Route, useLocation } from "wouter";
+import { Switch, Route, Redirect, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,7 +9,7 @@ import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { ProtectedRoute, AuthRoute } from "@/lib/protected-route";
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useDocumentTitle } from "@/hooks/use-document-title";
-import { usePublicSettings } from "@/hooks/use-public-settings";
+import { useHomepageEnabled, usePublicSettings } from "@/hooks/use-public-settings";
 import { useLanguagePreference } from "@/hooks/use-language-preference";
 import { RealtimeProvider } from "@/hooks/use-realtime";
 import { PlayerWindowProvider } from "@/contexts/PlayerWindowContext";
@@ -23,6 +23,7 @@ import { ReplayDialogHost } from "@/components/replays/ReplayDialogHost";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { Button } from "@/components/ui/button";
 import { isNavPathActive } from "@/lib/nav-active";
+import { homepageRedirect } from "@/lib/home-path";
 import { SETTINGS_ROOT_PATH } from "@/lib/settings-access";
 import { cn } from "@/lib/utils";
 
@@ -120,6 +121,7 @@ function SharedReplayRoute() {
 
 function Router() {
   const [location] = useLocation();
+  const homepageEnabled = useHomepageEnabled();
 
   if (isSharedReplayPage(location)) return <SharedReplayRoute />;
 
@@ -150,6 +152,9 @@ function Router() {
       </PublicMain>
     );
   }
+
+  const redirect = homepageRedirect(location, homepageEnabled);
+  if (redirect !== null) return <Redirect to={redirect} replace />;
 
   if (!location.startsWith("/panel")) {
     return (

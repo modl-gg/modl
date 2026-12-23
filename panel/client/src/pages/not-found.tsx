@@ -1,18 +1,16 @@
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import { useTranslation } from 'react-i18next';
+import { useHomePath } from "@/hooks/use-home-path";
+import { PANEL_HOME_PATH } from "@/lib/return-path";
 
 export default function NotFound() {
   const { t } = useTranslation();
   const [, setLocation] = useLocation();
+  const homePath = useHomePath();
 
   const handleReturnHome = () => {
-    const currentPath = window.location.pathname;
-    if (currentPath.startsWith('/panel')) {
-      setLocation('/panel');
-    } else {
-      setLocation('/');
-    }
+    setLocation(window.location.pathname.startsWith(PANEL_HOME_PATH) ? PANEL_HOME_PATH : homePath);
   };
 
   return (

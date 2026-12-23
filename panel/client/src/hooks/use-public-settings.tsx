@@ -20,6 +20,7 @@ export interface PublicSettingsData {
   theme: PublicTheme;
   customCssRevision: string;
   passkeyRpId: string;
+  homepageEnabled: boolean;
 }
 
 export function usePublicSettings() {
@@ -38,6 +39,7 @@ export function usePublicSettings() {
         theme: toPublicTheme(settings.theme),
         customCssRevision: settings.customCssRevision,
         passkeyRpId: settings.passkeyRpId,
+        homepageEnabled: settings.homepageEnabled,
       };
     },
     staleTime: 1000 * 30,
@@ -45,6 +47,11 @@ export function usePublicSettings() {
     refetchOnWindowFocus: true,
     ...RATE_LIMIT_AWARE_RETRY,
   });
+}
+
+export function useHomepageEnabled(): boolean {
+  const { data } = usePublicSettings();
+  return data?.homepageEnabled ?? true;
 }
 
 export function useSignInMethod(): SignInMethodId {

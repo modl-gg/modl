@@ -36,7 +36,7 @@ public class PanelHomepageSettingsController {
     public HomepageSettingsEnvelope update(@RequestBody UpdateHomepageSettingsRequest body, HttpServletRequest request) {
         Server server = RequestUtil.getRequestServer(request);
         VersionedSettings<HomepageLayout> saved = settings.change(server, RequestUtil.requireSessionEmail(request), body.getExpectedVersion(),
-            HomepageSettingsProtoMapper.layoutOf(body.getSettings()), HomepageSettingsProtoMapper.cardsOf(body.getSettings()));
+            HomepageSettingsProtoMapper.editOf(body.getSettings()), HomepageSettingsProtoMapper.cardsOf(body.getSettings()));
         return envelope(server, saved);
     }
 
