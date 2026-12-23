@@ -11,6 +11,7 @@ import gg.modl.backend.database.jooq.tables.records.TicketNotesRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketRepliesRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketsRecord;
 import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.staff.data.StaffNameKey;
 import gg.modl.backend.ticket.data.AppealSubject;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
@@ -23,7 +24,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.jooq.Field;
@@ -88,7 +88,7 @@ final class TicketRows {
         String authorName = reply.getName();
         if (authorName != null) {
             row.setAuthorName(TextLimits.require(TICKET_REPLIES.AUTHOR_NAME, authorName));
-            row.setAuthorNameLower(TextLimits.require(TICKET_REPLIES.AUTHOR_NAME_LOWER, lowerCase(authorName)));
+            row.setAuthorNameLower(TextLimits.require(TICKET_REPLIES.AUTHOR_NAME_LOWER, StaffNameKey.of(authorName)));
         }
         row.setAvatar(reply.getAvatar());
         row.setContent(reply.getContent());
@@ -268,10 +268,6 @@ final class TicketRows {
     @Nullable
     private static String reference(TableField<?, String> field, @Nullable String value) {
         return value != null && TextLimits.canMatch(field, value) ? TextLimits.require(field, value) : null;
-    }
-
-    static String lowerCase(String value) {
-        return value.toLowerCase(Locale.ROOT);
     }
 
     @Nullable

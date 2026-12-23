@@ -20,6 +20,7 @@ import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.settings.data.SupportedLanguages;
 import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.staff.data.StaffNameKey;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
@@ -84,7 +85,7 @@ public class JooqStaffRepository implements StaffRepository {
                                  Instant updatedAt) {
         return unitOfWork.write(() -> dsl.update(STAFF)
             .set(STAFF.USERNAME, valueOrUnchanged(STAFF.USERNAME, username))
-            .set(STAFF.USERNAME_LOWER, valueOrUnchanged(STAFF.USERNAME_LOWER, username == null ? null : StaffUsernameKey.of(username)))
+            .set(STAFF.USERNAME_LOWER, valueOrUnchanged(STAFF.USERNAME_LOWER, StaffNameKey.ofNullable(username)))
             .set(STAFF.LANGUAGE, valueOrUnchanged(STAFF.LANGUAGE, language))
             .set(STAFF.DATE_FORMAT, valueOrUnchanged(STAFF.DATE_FORMAT, dateFormat))
             .set(STAFF.UPDATED_AT, updatedAt)
@@ -176,7 +177,7 @@ public class JooqStaffRepository implements StaffRepository {
 
     @Override
     public List<Staff> findByUsernames(Collection<String> usernames) {
-        List<String> lowered = usernames.stream().map(StaffUsernameKey::of).toList();
+        List<String> lowered = usernames.stream().map(StaffNameKey::of).toList();
         return InClauseChunks.<String, Staff>collect(matchable(STAFF.USERNAME_LOWER, lowered),
                 chunk -> fetchStaff(STAFF.USERNAME_LOWER.in(chunk)))
             .stream()
@@ -401,7 +402,7 @@ public class JooqStaffRepository implements StaffRepository {
     }
 
     private static Condition matchesUsername(String username) {
-        return matches(STAFF.USERNAME_LOWER, StaffUsernameKey.of(username));
+        return matches(STAFF.USERNAME_LOWER, StaffNameKey.of(username));
     }
 
     private static Condition matchesMinecraftUuid(@Nullable String uuid) {
@@ -418,7 +419,7 @@ public class JooqStaffRepository implements StaffRepository {
         row.setId(TextLimits.require(STAFF.ID, id != null ? id : EntityIds.next()));
         row.setEmail(TextLimits.require(STAFF.EMAIL, EmailAddressUtil.requireNormalized(staff.getEmail())));
         row.setUsername(TextLimits.require(STAFF.USERNAME, staff.getUsername()));
-        row.setUsernameLower(TextLimits.require(STAFF.USERNAME_LOWER, StaffUsernameKey.of(staff.getUsername())));
+        row.setUsernameLower(TextLimits.require(STAFF.USERNAME_LOWER, StaffNameKey.of(staff.getUsername())));
         row.setRoleId(TextLimits.requireIfPresent(STAFF.ROLE_ID, staff.getRoleId()));
         row.setAssignedMinecraftUuid(storedMinecraftUuid(staff.getAssignedMinecraftUuid()));
         row.setAssignedMinecraftUsername(storedMinecraftUsername(staff.getAssignedMinecraftUsername()));

@@ -154,6 +154,7 @@
     "profileRejected": {
       "displayNameInvalid": "表示名に制御文字や不可視文字は使用できません。",
       "displayNameTaken": "この表示名はすでに別のスタッフが使用しています。",
+      "displayNameReserved": "この表示名は予約されています。別の名前を選んでください。",
       "languageUnsupported": "この言語はサポートされていません。",
       "dateFormatUnsupported": "この日付形式はサポートされていません。"
     },

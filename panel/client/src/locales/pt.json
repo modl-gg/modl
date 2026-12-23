@@ -154,6 +154,7 @@
     "profileRejected": {
       "displayNameInvalid": "Um nome de exibição não pode conter caracteres de controle ou invisíveis.",
       "displayNameTaken": "Outro membro da equipe já usa este nome de exibição.",
+      "displayNameReserved": "Este nome de exibição está reservado. Escolha outro.",
       "languageUnsupported": "Este idioma não é compatível.",
       "dateFormatUnsupported": "Este formato de data não é compatível."
     },

@@ -8,6 +8,8 @@ import gg.modl.backend.staff.repository.StaffRepository;
 
 final class StaffUsernames {
     static final int ATTEMPTS = 5;
+    private static final String SUFFIX_SEPARATOR = "_";
+    private static final int FIRST_SUFFIX_NUMBER = 2;
     static final String INVALID_CODE = "STAFF_USERNAME_INVALID";
     static final String TAKEN_CODE = "STAFF_USERNAME_TAKEN";
     private static final String INVALID_MESSAGE = "A username cannot be blank or contain control or invisible characters";
@@ -52,8 +54,8 @@ final class StaffUsernames {
 
     private static String freeUsername(StaffRepository staffRepository, String baseUsername, UsernameHolder holder) {
         String candidate = withSuffix(baseUsername, "");
-        for (int suffix = 1; isUnavailable(staffRepository, candidate, holder); suffix++) {
-            candidate = withSuffix(baseUsername, Integer.toString(suffix));
+        for (int number = FIRST_SUFFIX_NUMBER; isUnavailable(staffRepository, candidate, holder); number++) {
+            candidate = withSuffix(baseUsername, SUFFIX_SEPARATOR + number);
         }
         return candidate;
     }

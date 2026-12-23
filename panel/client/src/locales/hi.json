@@ -154,6 +154,7 @@
     "profileRejected": {
       "displayNameInvalid": "नाम में नियंत्रण या अदृश्य वर्ण नहीं हो सकते।",
       "displayNameTaken": "कोई अन्य स्टाफ़ सदस्य पहले से यह नाम उपयोग करता है।",
+      "displayNameReserved": "यह नाम आरक्षित है। कोई दूसरा नाम चुनें।",
       "languageUnsupported": "यह भाषा समर्थित नहीं है।",
       "dateFormatUnsupported": "यह तारीख का प्रारूप समर्थित नहीं है।"
     },

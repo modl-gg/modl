@@ -154,6 +154,7 @@
     "profileRejected": {
       "displayNameInvalid": "Een weergavenaam mag geen besturings- of onzichtbare tekens bevatten.",
       "displayNameTaken": "Een ander teamlid gebruikt deze weergavenaam al.",
+      "displayNameReserved": "Deze weergavenaam is gereserveerd. Kies een andere.",
       "languageUnsupported": "Deze taal wordt niet ondersteund.",
       "dateFormatUnsupported": "Deze datumnotatie wordt niet ondersteund."
     },

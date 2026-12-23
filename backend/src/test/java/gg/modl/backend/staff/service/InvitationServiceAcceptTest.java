@@ -144,7 +144,7 @@ class InvitationServiceAcceptTest {
 
         Staff staff = service.acceptInvitation(server, TOKEN, null);
 
-        assertEquals("helper1", staff.getUsername());
+        assertEquals("helper_2", staff.getUsername());
         verify(staffRepository, times(2)).insert(any(Staff.class));
     }
 

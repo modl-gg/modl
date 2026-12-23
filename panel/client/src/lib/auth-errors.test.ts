@@ -72,6 +72,7 @@ await test('any other staff verification failure can be retried', () => {
 await test('a refused profile change names the field that was refused', () => {
   assert.equal(profileRejectionKey('STAFF_USERNAME_INVALID'), 'settings.profileRejected.displayNameInvalid');
   assert.equal(profileRejectionKey('STAFF_USERNAME_TAKEN'), 'settings.profileRejected.displayNameTaken');
+  assert.equal(profileRejectionKey('STAFF_USERNAME_RESERVED'), 'settings.profileRejected.displayNameReserved');
   assert.equal(profileRejectionKey('PROFILE_LANGUAGE_UNSUPPORTED'), 'settings.profileRejected.languageUnsupported');
   assert.equal(profileRejectionKey('PROFILE_DATE_FORMAT_UNSUPPORTED'), 'settings.profileRejected.dateFormatUnsupported');
 });

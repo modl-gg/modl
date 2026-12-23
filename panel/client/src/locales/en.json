@@ -154,6 +154,7 @@
     "profileRejected": {
       "displayNameInvalid": "A display name cannot contain control or invisible characters.",
       "displayNameTaken": "Another staff member already uses this display name.",
+      "displayNameReserved": "This display name is reserved. Choose another one.",
       "languageUnsupported": "This language is not supported.",
       "dateFormatUnsupported": "This date format is not supported."
     },

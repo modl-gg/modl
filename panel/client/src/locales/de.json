@@ -154,6 +154,7 @@
     "profileRejected": {
       "displayNameInvalid": "Ein Anzeigename darf keine Steuer- oder unsichtbaren Zeichen enthalten.",
       "displayNameTaken": "Ein anderes Teammitglied verwendet diesen Anzeigenamen bereits.",
+      "displayNameReserved": "Dieser Anzeigename ist reserviert. Wähle einen anderen.",
       "languageUnsupported": "Diese Sprache wird nicht unterstützt.",
       "dateFormatUnsupported": "Dieses Datumsformat wird nicht unterstützt."
     },
