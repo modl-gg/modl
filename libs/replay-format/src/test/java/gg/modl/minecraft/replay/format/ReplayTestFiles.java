@@ -154,7 +154,13 @@ final class ReplayTestFiles {
     static String streamed(List<byte[]> frames) {
         ReplayFrameCheck check = ReplayFileScan.streaming();
         try {
-            for (byte[] frame : frames) check.accept(frame);
+            for (byte[] frame : frames) {
+                if (ReplayFileScan.isEndFrame(frame)) {
+                    check.acceptEnd(frame);
+                } else {
+                    check.accept(frame);
+                }
+            }
             check.finish();
             return null;
         } catch (ReplayFormatException e) {
@@ -182,7 +188,10 @@ final class ReplayTestFiles {
     private static List<byte[]> decodedFrames(byte[] file) {
         try (ReplayFileReader reader = ReplayFileReader.open(new ByteArrayInputStream(file), ReplayLimits.MAX_UNCOMPRESSED_BYTES)) {
             List<byte[]> frames = new ArrayList<>();
-            for (byte[] frame = reader.nextRaw(); frame != null; frame = reader.nextRaw()) frames.add(frame);
+            boolean read = true;
+            while (read) {
+                read = reader.scanNext(frame -> frames.add(frame.readRawBytes(frame.getBytesUntilLimit())));
+            }
             return frames;
         } catch (IOException e) {
             return null;

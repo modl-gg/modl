@@ -41,20 +41,10 @@ public final class ReplayFileReader implements Closeable {
     }
 
     public @Nullable ReplayFrame next() throws IOException {
-        byte @Nullable [] frame = nextRaw();
-        if (frame == null) return null;
-        try {
-            return ReplayFrame.parseFrom(frame);
-        } catch (IOException e) {
-            throw classified(e);
-        }
-    }
-
-    byte @Nullable [] nextRaw() throws IOException {
         try {
             int length = nextFrameLength();
             if (length == NO_FRAME) return null;
-            return frames.readRawBytes(length);
+            return ReplayFrame.parseFrom(frames.readRawBytes(length));
         } catch (IOException e) {
             throw classified(e);
         }

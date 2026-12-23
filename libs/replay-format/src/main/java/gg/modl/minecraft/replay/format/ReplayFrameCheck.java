@@ -7,11 +7,17 @@ interface ReplayFrameCheck {
         }
 
         @Override
+        public void acceptEnd(byte[] frame) {
+        }
+
+        @Override
         public void finish() {
         }
     };
 
     void accept(byte[] frame) throws ReplayFormatException;
+
+    void acceptEnd(byte[] frame) throws ReplayFormatException;
 
     void finish() throws ReplayFormatException;
 }
