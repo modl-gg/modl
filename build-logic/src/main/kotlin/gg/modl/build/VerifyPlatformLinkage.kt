@@ -92,9 +92,6 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
         abstract val runtimeGates: SetProperty<String>
 
         @get:Input
-        abstract val additionalRoots: SetProperty<String>
-
-        @get:Input
         abstract val serverLibraryPackages: SetProperty<String>
 
         @get:Input
@@ -106,7 +103,6 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
         init {
             entrypointKey.convention(SERVER_ENTRYPOINT_KEY)
             runtimeGates.convention(emptySet())
-            additionalRoots.convention(emptySet())
             serverLibraryPackages.convention(emptySet())
             unavailableServerPackages.convention(emptySet())
         }
@@ -127,7 +123,6 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
                 ),
                 pluginPackages = pluginPackages,
                 runtimeLoadedPackages = runtimeLoaded,
-                additionalRoots = additionalRoots.get().map(::internalName).toSet(),
             )
         }
 

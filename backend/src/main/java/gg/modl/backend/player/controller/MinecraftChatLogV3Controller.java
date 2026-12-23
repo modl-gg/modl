@@ -52,7 +52,9 @@ public class MinecraftChatLogV3Controller {
             request.getUsername(),
             request.getMessage(),
             request.getTimestamp(),
-            request.getServer()
+            request.getServer(),
+            request.getBlocked(),
+            request.getRuleHitsList()
         );
     }
 

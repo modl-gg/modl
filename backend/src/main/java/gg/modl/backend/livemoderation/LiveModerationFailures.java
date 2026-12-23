@@ -6,12 +6,27 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 public final class LiveModerationFailures {
     public static final String LIVE_RULE_INVALID = "LIVE_RULE_INVALID";
     public static final String LIVE_VOICE_OFF = "LIVE_VOICE_OFF";
+    public static final String LIVE_OUTCOME_NOT_READY = "LIVE_OUTCOME_NOT_READY";
+    public static final String LIVE_LIMITS_INVALID = "LIVE_LIMITS_INVALID";
+    public static final String LIVE_WATCH_LIMIT = "LIVE_WATCH_LIMIT";
 
     private LiveModerationFailures() {
     }
 
     public static ValidationException ruleInvalid(String rule, String problem) {
         return new ValidationException("Live moderation rule " + rule + " is invalid: " + problem, LIVE_RULE_INVALID);
+    }
+
+    public static ConflictException outcomeNotReady(String outcomeTarget) {
+        return new ConflictException("Outcome " + outcomeTarget + " has not reached the agreement needed to act", LIVE_OUTCOME_NOT_READY);
+    }
+
+    public static ValidationException limitsInvalid(String problem) {
+        return new ValidationException(problem, LIVE_LIMITS_INVALID);
+    }
+
+    public static ConflictException watchLimit() {
+        return new ConflictException("You reached the daily limit of watched players", LIVE_WATCH_LIMIT);
     }
 
     public static ConflictException voiceOff() {

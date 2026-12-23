@@ -1,5 +1,6 @@
 package gg.modl.backend.database.sql;
 
+import static gg.modl.backend.database.jooq.Tables.AUTOMOD_EPISODES;
 import static gg.modl.backend.database.jooq.Tables.DATABASE_DEPARTURE;
 import static gg.modl.backend.database.jooq.Tables.INSTANCE_SECRETS;
 import static gg.modl.backend.database.jooq.Tables.INSTANCE_STATE;
@@ -68,7 +69,8 @@ class SchemaEqualsModelTest {
         "modl_storage_files.size_bytes",
         "modl_storage_reservations.reserved_bytes", "modl_chat_logs.id", "modl_command_logs.id", "modl_audit_logs.id",
         "modl_staff_totp.last_used_step", "modl_storage_transfers.copied_objects", "modl_storage_transfers.copied_bytes",
-        "modl_storage_transfers.skipped_objects", "modl_storage_transfers.failed_objects");
+        "modl_storage_transfers.skipped_objects", "modl_storage_transfers.failed_objects", "modl_voice_logs.id",
+        "modl_live_outcomes.id");
     private static final Set<String> ASCII_COLUMNS = Set.of("modl_webauthn_credentials.credential_id");
     private static final String PLAYER_ID = "p1";
     private static final Map<String, Consumer<DSLContext>> CHECK_VIOLATIONS = Map.ofEntries(
@@ -107,6 +109,9 @@ class SchemaEqualsModelTest {
             .set(SERVER_KEYS.SCOPE, "MEMBER").set(SERVER_KEYS.KEY_HASH, "h").set(SERVER_KEYS.KEY_HINT, "hint")
             .set(SERVER_KEYS.CREATED_AT, START)
             .execute()),
+        Map.entry("modl_automod_episodes: source IN ('CHAT', 'VOICE')", dsl -> automodEpisode(dsl, "SIGN", "PENDING")),
+        Map.entry("modl_automod_episodes: decision IN ('PENDING', 'AGREED', 'DISAGREED', 'UNREVIEWED')",
+            dsl -> automodEpisode(dsl, "CHAT", "MAYBE")),
         Map.entry("modl_ip_lookups: vpn IN ('YES', 'NO', 'UNKNOWN')", dsl -> dsl.insertInto(IP_LOOKUPS)
             .set(IP_LOOKUPS.IP, "203.0.113.1").set(IP_LOOKUPS.PROVIDER, "test").set(IP_LOOKUPS.VPN, "MAYBE")
             .set(IP_LOOKUPS.LOOKED_UP_AT, START)
@@ -377,6 +382,30 @@ class SchemaEqualsModelTest {
             .set(STORAGE_TRANSFERS.STATE, state)
             .set(STORAGE_TRANSFERS.STARTED_AT, START)
             .set(STORAGE_TRANSFERS.UPDATED_AT, START)
+            .execute();
+    }
+
+    private static void automodEpisode(DSLContext dsl, String source, String decision) {
+        String ticketId = "t-automod-" + source + "-" + decision;
+        dsl.insertInto(TICKETS)
+            .set(TICKETS.ID, ticketId)
+            .set(TICKETS.TYPE, "chat")
+            .set(TICKETS.STATUS, "open")
+            .set(TICKETS.PRIORITY, "normal")
+            .set(TICKETS.PUBLIC_ACCESS_KEY, "key")
+            .set(TICKETS.CREATED_AT, START)
+            .set(TICKETS.UPDATED_AT, START)
+            .execute();
+        dsl.insertInto(AUTOMOD_EPISODES)
+            .set(AUTOMOD_EPISODES.ID, "e-" + source + "-" + decision)
+            .set(AUTOMOD_EPISODES.TICKET_ID, ticketId)
+            .set(AUTOMOD_EPISODES.PLAYER_ID, PLAYER_ID)
+            .set(AUTOMOD_EPISODES.OUTCOME_TARGET, "1")
+            .set(AUTOMOD_EPISODES.SOURCE, source)
+            .set(AUTOMOD_EPISODES.OPENED_AT, START)
+            .set(AUTOMOD_EPISODES.EVIDENCE_JSON, "[]")
+            .set(AUTOMOD_EPISODES.DECISION, decision)
+            .set(AUTOMOD_EPISODES.FINGERPRINT, "f")
             .execute();
     }
 

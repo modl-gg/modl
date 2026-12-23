@@ -1,0 +1,92 @@
+package gg.modl.backend.livemoderation.episode;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Component;
+
+@Component
+public class EpisodeTracker {
+    static final int CAPACITY = 10_000;
+    static final Duration DEBOUNCE = Duration.ofSeconds(20);
+    static final int MAX_SIGNALS = 20;
+
+    private final Map<String, PlayerEpisodes> players = new LinkedHashMap<>(256, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, PlayerEpisodes> eldest) {
+            return size() > CAPACITY;
+        }
+    };
+
+    public synchronized void offer(LiveSignal signal, Instant now) {
+        PlayerEpisodes episodes = players.computeIfAbsent(signal.playerId(), ignored -> new PlayerEpisodes());
+        if (episodes.pending.isEmpty()) {
+            episodes.firstSignalAt = now;
+        }
+        if (episodes.pending.size() < MAX_SIGNALS) {
+            episodes.pending.add(signal);
+        }
+    }
+
+    public synchronized List<EpisodeCandidate> due(Instant now, Duration cooldown) {
+        List<EpisodeCandidate> due = new ArrayList<>();
+        Iterator<Map.Entry<String, PlayerEpisodes>> entries = players.entrySet().iterator();
+        while (entries.hasNext()) {
+            PlayerEpisodes episodes = entries.next().getValue();
+            if (episodes.pending.isEmpty() || episodes.inFlight || episodes.firstSignalAt == null
+                || episodes.firstSignalAt.plus(DEBOUNCE).isAfter(now)) {
+                continue;
+            }
+            LiveSignal first = episodes.pending.getFirst();
+            EpisodeCandidate candidate = new EpisodeCandidate(first.playerId(), first.minecraftUuid(), first.username(),
+                first.serverName(), episodes.pending);
+            boolean coolingDown = episodes.lastEscalatedAt != null && episodes.lastEscalatedAt.plus(cooldown).isAfter(now);
+            episodes.pending = new ArrayList<>();
+            episodes.firstSignalAt = null;
+            if (coolingDown && candidate.severity() <= episodes.lastSeverity) {
+                continue;
+            }
+            episodes.inFlight = true;
+            due.add(candidate);
+        }
+        return due;
+    }
+
+    public synchronized void finished(String playerId, Instant now, int severity) {
+        PlayerEpisodes episodes = players.get(playerId);
+        if (episodes != null) {
+            episodes.inFlight = false;
+            episodes.lastEscalatedAt = now;
+            episodes.lastSeverity = severity;
+        }
+    }
+
+    public synchronized List<String> recentlyFlagged(Instant since, int limit) {
+        List<String> flagged = new ArrayList<>();
+        List<Map.Entry<String, PlayerEpisodes>> newestFirst = new ArrayList<>(players.entrySet());
+        for (int index = newestFirst.size() - 1; index >= 0 && flagged.size() < limit; index--) {
+            Instant at = newestFirst.get(index).getValue().lastEscalatedAt;
+            if (at != null && !at.isBefore(since)) {
+                flagged.add(newestFirst.get(index).getKey());
+            }
+        }
+        return flagged;
+    }
+
+    public synchronized void clear() {
+        players.clear();
+    }
+
+    private static final class PlayerEpisodes {
+        private List<LiveSignal> pending = new ArrayList<>();
+        private @Nullable Instant firstSignalAt;
+        private boolean inFlight;
+        private @Nullable Instant lastEscalatedAt;
+        private int lastSeverity;
+    }
+}

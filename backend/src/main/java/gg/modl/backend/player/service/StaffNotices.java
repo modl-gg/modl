@@ -29,6 +29,7 @@ public class StaffNotices {
     private static final String UNKNOWN = "Unknown";
     private static final String CREATED_SERVER = "createdServer";
     private static final String ISSUER = "issuer", ACTION = "action", PLAYER = "player", TYPE_NAME = "typeName";
+    private static final String ALERT = "alert", SERVER_NAME = "server", PLAYERS = "players";
 
     private final Clock clock;
     private final PublicUrls publicUrls;
@@ -75,6 +76,25 @@ public class StaffNotices {
             issuerName + ": " + action.pastTense() + " " + issued.playerUsername() + " (" + typeName + ")",
             punishment.getIssued().toEpochMilli(),
             data);
+    }
+
+    public StaffNoticeView livePriorityAlert(String alert, String player, String serverName) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put(ALERT, alert);
+        data.put(PLAYER, player);
+        data.put(SERVER_NAME, serverName);
+        long now = clock.millis();
+        return new StaffNoticeView("live_alert_" + alert + "_" + player + "_" + now, StaffNoticeType.LIVE_PRIORITY_ALERT,
+            "Live moderation alert (" + alert + "): " + player + " on " + serverName, now, data);
+    }
+
+    public StaffNoticeView liveRaid(String serverName, int players) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put(SERVER_NAME, serverName);
+        data.put(PLAYERS, Integer.toString(players));
+        long now = clock.millis();
+        return new StaffNoticeView("live_raid_" + serverName + "_" + now, StaffNoticeType.LIVE_RAID,
+            "Possible chat raid on " + serverName + ": " + players + " players", now, data);
     }
 
     public Optional<StaffNoticeView> latestPardon(SyncPunishmentEntry modified) {

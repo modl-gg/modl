@@ -1,0 +1,18 @@
+package gg.modl.backend.livemoderation.episode;
+
+import gg.modl.backend.livemoderation.ingest.WindowLine;
+import org.jspecify.annotations.Nullable;
+
+public record LiveSignal(
+    String playerId,
+    String minecraftUuid,
+    String username,
+    String serverName,
+    SignalSource source,
+    @Nullable String outcomeTarget,
+    @Nullable String category,
+    double score,
+    int severity,
+    WindowLine line
+) {
+}

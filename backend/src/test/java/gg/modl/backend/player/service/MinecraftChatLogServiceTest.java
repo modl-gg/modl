@@ -5,6 +5,7 @@ import static gg.modl.backend.database.jooq.Tables.COMMAND_LOGS;
 import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.log.repository.JooqChatLogRepository;
@@ -22,10 +23,12 @@ import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.context.ApplicationEventPublisher;
 
 class MinecraftChatLogServiceTest {
     private static final String STEVE = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
@@ -64,9 +67,9 @@ class MinecraftChatLogServiceTest {
                 new ChatLogCommand(STEVE, "Steve", "tie second", 42, "survival")));
 
             assertThat(service.getChatLogs(server, STEVE.toUpperCase(Locale.ROOT), 100)).containsExactly(
-                new ChatLogEntryView(STEVE, "Steve", "tie second", 42, "survival"),
-                new ChatLogEntryView(STEVE, "Steve", "tie first", 42, ""),
-                new ChatLogEntryView(STEVE, "Steve", "older", 10, "lobby"));
+                new ChatLogEntryView(STEVE, "Steve", "tie second", 42, "survival", false, List.of()),
+                new ChatLogEntryView(STEVE, "Steve", "tie first", 42, "", false, List.of()),
+                new ChatLogEntryView(STEVE, "Steve", "older", 10, "lobby", false, List.of()));
             assertThat(service.getChatLogs(server, STEVE, 1)).hasSize(1);
             assertThat(service.getChatLogs(server, ALEX, 100)).isEmpty();
         }
@@ -124,9 +127,9 @@ class MinecraftChatLogServiceTest {
                 new ChatLogCommand(ALEX, " ", "unnamed", 6, "lobby")));
 
             assertThat(service.getChatLogs(server, STEVE, 10))
-                .containsExactly(new ChatLogEntryView(STEVE, wideName, "", 5, "s".repeat(64)));
+                .containsExactly(new ChatLogEntryView(STEVE, wideName, "", 5, "s".repeat(64), false, List.of()));
             assertThat(service.getChatLogs(server, ALEX, 10))
-                .containsExactly(new ChatLogEntryView(ALEX, "Unknown", "unnamed", 6, "lobby"));
+                .containsExactly(new ChatLogEntryView(ALEX, "Unknown", "unnamed", 6, "lobby", false, List.of()));
             assertThat(database.dsl().fetchCount(CHAT_LOGS)).isEqualTo(2);
         }
     }
@@ -162,13 +165,54 @@ class MinecraftChatLogServiceTest {
         }
     }
 
+    @SqlContractTest
+    void blockedLinesKeepTheirValidRuleHitsAndAreAnnouncedAfterCommit(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, directory, new RetryInjection())) {
+            List<ChatLinesStored> stored = new ArrayList<>();
+            MinecraftChatLogService service = service(database, event -> {
+                if (event instanceof ChatLinesStored lines) {
+                    stored.add(lines);
+                }
+            });
+
+            service.submitChatLogs(server, List.of(
+                new ChatLogCommand(STEVE, "Steve", "blocked words", 10, "lobby", true, List.of("term:abc", "bogus hit", "regex:r1")),
+                new ChatLogCommand(ALEX, "Alex", "fine", 11, "lobby")));
+
+            assertThat(service.getChatLogs(server, STEVE, 10))
+                .containsExactly(new ChatLogEntryView(STEVE, "Steve", "blocked words", 10, "lobby", true, List.of("term:abc", "regex:r1")));
+            assertThat(stored).singleElement().satisfies(event -> assertThat(event.lines())
+                .extracting(StoredChatLine::text, StoredChatLine::blocked, StoredChatLine::ruleHits)
+                .containsExactly(tuple("blocked words", true, List.of("term:abc", "regex:r1")), tuple("fine", false, List.of())));
+        }
+    }
+
+    @SqlContractTest
+    void nothingIsAnnouncedWhenTheUnitRollsBack(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
+            List<Object> events = new ArrayList<>();
+            MinecraftChatLogService service = service(database, events::add);
+
+            assertThatThrownBy(() -> database.unitOfWork().write(() -> {
+                service.submitChatLogs(server, List.of(new ChatLogCommand(STEVE, "Steve", "hi", 1, "lobby")));
+                throw new IllegalStateException("the sync failed");
+            })).isInstanceOf(IllegalStateException.class);
+
+            assertThat(events).isEmpty();
+        }
+    }
+
     private static MinecraftChatLogService service(SqlTestDatabase database) {
+        return service(database, event -> { });
+    }
+
+    private static MinecraftChatLogService service(SqlTestDatabase database, ApplicationEventPublisher events) {
         JooqPlayerRepository players = new JooqPlayerRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(),
             database.upserts(), database.childRows(), database.jsonColumns(), PlayerRepositories.NOTIFICATION_EXPIRY,
             database.clock());
         return new MinecraftChatLogService(
             new JooqChatLogRepository(database.dsl(), database.unitOfWork()),
             new JooqCommandLogRepository(database.dsl(), database.unitOfWork()),
-            players, database.unitOfWork(), database.sequencer(), database.clock());
+            players, database.unitOfWork(), database.sequencer(), database.clock(), events);
     }
 }

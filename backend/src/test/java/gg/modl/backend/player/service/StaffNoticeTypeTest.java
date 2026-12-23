@@ -9,6 +9,7 @@ class StaffNoticeTypeTest {
     @Test
     void thePluginMapsExactlyTheseNoticeTypesToAnAudienceAndDropsAnyOther() {
         assertThat(Arrays.stream(StaffNoticeType.values()).map(Enum::name))
-            .containsExactlyInAnyOrder("TICKET_CREATED", "PUNISHMENT_ISSUED", "PUNISHMENT_PARDONED");
+            .containsExactlyInAnyOrder("TICKET_CREATED", "PUNISHMENT_ISSUED", "PUNISHMENT_PARDONED", "LIVE_PRIORITY_ALERT",
+                "LIVE_RAID");
     }
 }

@@ -5,6 +5,7 @@ GET /v1/minecraft/players/{uuid}/command-logs
 GET /v1/minecraft/players/{uuid}/standing
 GET /v2/minecraft/compatibility
 GET /v3/minecraft/dashboard/stats
+GET /v3/minecraft/live-moderation/rules
 GET /v3/minecraft/players
 GET /v3/minecraft/players/by-name
 GET /v3/minecraft/players/online
@@ -49,6 +50,7 @@ POST /v3/minecraft/players/pardon
 POST /v3/minecraft/players/sync
 POST /v3/minecraft/players/update-server
 POST /v3/minecraft/players/{uuid}/notes
+POST /v3/minecraft/players/{uuid}/watch
 POST /v3/minecraft/punishments/acknowledge
 POST /v3/minecraft/punishments/create
 POST /v3/minecraft/punishments/dynamic

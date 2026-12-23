@@ -1,0 +1,137 @@
+package gg.modl.backend.livemoderation.settings;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import gg.modl.backend.infrastructure.exception.BaseApplicationException;
+import gg.modl.backend.livemoderation.LiveModerationFailures;
+import gg.modl.backend.livemoderation.escalate.LiveModelConnection;
+import gg.modl.backend.livemoderation.outcome.LiveCalibration;
+import gg.modl.backend.livemoderation.outcome.Readiness;
+import gg.modl.backend.livemoderation.outcome.ReadinessCalculator;
+import gg.modl.backend.livemoderation.rules.LiveRuleCompiler;
+import gg.modl.backend.livemoderation.screen.LiveScreening;
+import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.network.FeatureSettingsChanged;
+import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.data.SettingsFieldGroup;
+import gg.modl.backend.settings.service.SettingsWrite;
+import gg.modl.backend.settings.service.VersionedSettings;
+import gg.modl.backend.support.MutableClock;
+import gg.modl.backend.support.TestServers;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
+
+class LiveModerationSettingsServiceTest {
+    private static final String TARGET = "4";
+    private static final String FINGERPRINT = "fingerprint";
+
+    private final LiveModerationSettingsStore store = mock(LiveModerationSettingsStore.class);
+    private final LiveCalibration calibration = mock(LiveCalibration.class);
+    private final ReadinessCalculator readiness = mock(ReadinessCalculator.class);
+    private final LiveScreening screening = mock(LiveScreening.class);
+    private final LiveModelConnection liveModel = mock(LiveModelConnection.class);
+    private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
+    private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    private final Server server = TestServers.server("server", "owner@example.com");
+    private LiveModerationSettings stored = LiveModerationSettings.DEFAULTS;
+    private LiveModerationSettingsService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new LiveModerationSettingsService(store, new LiveRuleCompiler(), calibration, readiness, screening, liveModel, auditor,
+            events, new MutableClock(Instant.parse("2026-12-01T12:00:00Z")));
+        when(calibration.fingerprint(any())).thenReturn(FINGERPRINT);
+        when(liveModel.ready()).thenReturn(Optional.empty());
+        when(store.current()).thenAnswer(invocation -> stored);
+        when(store.versioned()).thenAnswer(invocation -> new VersionedSettings<>(stored, 1, null));
+        when(store.updateExpecting(anyLong(), any(), any())).thenAnswer(invocation -> {
+            UnaryOperator<LiveModerationSettings> change = invocation.getArgument(1);
+            Consumer<SettingsWrite<LiveModerationSettings>> sameUnit = invocation.getArgument(2);
+            LiveModerationSettings before = stored;
+            stored = change.apply(before);
+            VersionedSettings<LiveModerationSettings> after = new VersionedSettings<>(stored, 2, null);
+            sameUnit.accept(new SettingsWrite<>(before, after));
+            return after;
+        });
+    }
+
+    @Test
+    void anOutcomeCannotActBeforeItsAgreementIsProven() {
+        when(readiness.of(TARGET, FINGERPRINT)).thenReturn(Readiness.of(TARGET, 49, 49));
+
+        assertThatThrownBy(() -> service.update(server, "owner@example.com", SettingsFieldGroup.POLICY, 1, acting()))
+            .isInstanceOfSatisfying(BaseApplicationException.class,
+                failure -> assertThat(failure.getMachineCode()).isEqualTo(LiveModerationFailures.LIVE_OUTCOME_NOT_READY));
+        verify(store, never()).updateExpecting(anyLong(), any(), any());
+    }
+
+    @Test
+    void aReadyOutcomeMayActAndTheChangeIsAuditedAndPushedToServers() {
+        when(readiness.of(TARGET, FINGERPRINT)).thenReturn(Readiness.of(TARGET, 60, 60));
+
+        VersionedSettings<LiveModerationSettings> saved = service.update(server, "owner@example.com", SettingsFieldGroup.POLICY, 1, acting());
+
+        assertThat(saved.data().outcomes().acts(TARGET)).isTrue();
+        verify(auditor).recordStaffAction(eq(server), eq("owner@example.com"), anyString());
+        verify(events).publishEvent(any(FeatureSettingsChanged.class));
+    }
+
+    @Test
+    void anActingOutcomeNeedsAMuteLength() {
+        LiveOutcomePolicy outcomes = new LiveOutcomePolicy(List.of(new LiveOutcomePolicy.OutcomeRule(TARGET, LiveOutcomeMode.ACT, null)),
+            LiveOutcomePolicy.DEFAULTS.alerts(), LiveOutcomePolicy.DEFAULTS.automodTicketsPerDay(),
+            LiveOutcomePolicy.DEFAULTS.ticketWithoutEscalation(), false);
+
+        assertThatThrownBy(() -> service.update(server, null, SettingsFieldGroup.POLICY, 1, policy(outcomes)))
+            .isInstanceOfSatisfying(BaseApplicationException.class,
+                failure -> assertThat(failure.getMachineCode()).isEqualTo(LiveModerationFailures.LIVE_LIMITS_INVALID));
+    }
+
+    @Test
+    void theDataFlowFieldsCannotBeChangedThroughThePolicyGroup() {
+        LiveModerationSettingsChange mode = new LiveModerationSettingsChange(LiveChatMode.MEASURE, null, null, null, null, null, null, null);
+
+        assertThatThrownBy(() -> service.update(server, null, SettingsFieldGroup.POLICY, 1, mode))
+            .isInstanceOf(BaseApplicationException.class);
+        assertThat(service.update(server, null, SettingsFieldGroup.DATA_FLOW, 1, mode).data().chatMode()).isEqualTo(LiveChatMode.MEASURE);
+    }
+
+    @Test
+    void theScreeningNoticeIsSentOnlyWhileChatIsReadAndLeavesTheServer() {
+        when(screening.sendsToPublicProvider()).thenReturn(true);
+
+        assertThat(service.screeningNotice(LiveModerationSettings.DEFAULTS)).isFalse();
+        service.update(server, null, SettingsFieldGroup.DATA_FLOW, 1,
+            new LiveModerationSettingsChange(LiveChatMode.OBSERVE, null, null, null, null, null, null, null));
+        assertThat(service.screeningNotice(stored)).isTrue();
+
+        when(screening.sendsToPublicProvider()).thenReturn(false);
+        assertThat(service.screeningNotice(stored)).isFalse();
+    }
+
+    private static LiveModerationSettingsChange acting() {
+        LiveOutcomePolicy outcomes = new LiveOutcomePolicy(List.of(new LiveOutcomePolicy.OutcomeRule(TARGET, LiveOutcomeMode.ACT, 10)),
+            LiveOutcomePolicy.DEFAULTS.alerts(), LiveOutcomePolicy.DEFAULTS.automodTicketsPerDay(),
+            LiveOutcomePolicy.DEFAULTS.ticketWithoutEscalation(), false);
+        return policy(outcomes);
+    }
+
+    private static LiveModerationSettingsChange policy(LiveOutcomePolicy outcomes) {
+        return new LiveModerationSettingsChange(null, null, null, null, null, outcomes, null, null);
+    }
+}

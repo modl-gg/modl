@@ -89,7 +89,7 @@ class BindingRoundTripContractTest {
             long chatId = database.sequencer().next();
             long auditId = database.sequencer().next();
             KernelRows.insert(database,
-                new ChatLogsRecord(chatId, "p1", "Steve", "hello", "lobby", KernelRows.NOW),
+                new ChatLogsRecord(chatId, "p1", "Steve", "hello", "lobby", KernelRows.NOW, false, null),
                 new AuditLogsRecord(auditId, "info", "system", "started", null, KernelRows.NOW));
 
             assertTrue(chatId > SEQUENCER_SCALE_FLOOR);
@@ -104,7 +104,7 @@ class BindingRoundTripContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             List<ChatLogsRecord> rows = new ArrayList<>();
             for (int line = 0; line < BATCH_ROWS; line++) {
-                rows.add(new ChatLogsRecord(database.sequencer().next(), "p1", "Steve", "line " + line, "lobby", KernelRows.NOW));
+                rows.add(new ChatLogsRecord(database.sequencer().next(), "p1", "Steve", "line " + line, "lobby", KernelRows.NOW, false, null));
             }
 
             database.unitOfWork().write(() -> database.dsl().batchInsert(rows).execute());
@@ -117,7 +117,7 @@ class BindingRoundTripContractTest {
     @SqlContractTest
     void textWithSupplementaryCharactersRoundTrips(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
-            KernelRows.insert(database, new ChatLogsRecord(1L, "p1", "😀name", SUPPLEMENTARY_TEXT, "lobby", KernelRows.NOW));
+            KernelRows.insert(database, new ChatLogsRecord(1L, "p1", "😀name", SUPPLEMENTARY_TEXT, "lobby", KernelRows.NOW, false, null));
 
             ChatLogsRecord stored = database.dsl().fetchSingle(CHAT_LOGS, CHAT_LOGS.ID.eq(1L));
 

@@ -416,7 +416,7 @@ public final class PanelTicketProtoMapper {
         };
     }
 
-    private static gg.modl.proto.modl.v1.AIAnalysisResult toAiAnalysis(AIAnalysisResult analysis) {
+    public static gg.modl.proto.modl.v1.AIAnalysisResult toAiAnalysis(AIAnalysisResult analysis) {
         gg.modl.proto.modl.v1.AIAnalysisResult.Builder builder = gg.modl.proto.modl.v1.AIAnalysisResult.newBuilder()
             .setAnalysis(stringValue(analysis.getAnalysis()))
             .setCreatedAt(longValue(analysis.getCreatedAt()))

@@ -1,0 +1,93 @@
+package gg.modl.backend.livemoderation;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.util.EnumMap;
+import java.util.Map;
+import org.springframework.stereotype.Component;
+
+@Component
+public class LiveStats {
+    static final int HOURS = 24 * 7;
+    private static final long HOUR_SECONDS = Duration.ofHours(1).toSeconds();
+    private static final long NO_HOUR = Long.MIN_VALUE;
+
+    private final Clock clock;
+    private final Bucket[] buckets = new Bucket[HOURS];
+
+    public LiveStats(Clock clock) {
+        this.clock = clock;
+        for (int slot = 0; slot < HOURS; slot++) {
+            buckets[slot] = new Bucket(NO_HOUR);
+        }
+    }
+
+    public synchronized void add(Counter counter, long amount) {
+        if (amount <= 0) {
+            return;
+        }
+        long hour = currentHour();
+        int slot = (int) Math.floorMod(hour, (long) HOURS);
+        if (buckets[slot].hour != hour) {
+            buckets[slot] = new Bucket(hour);
+        }
+        buckets[slot].counts.merge(counter, amount, Long::sum);
+    }
+
+    public synchronized long lastHour(Counter counter) {
+        long hour = currentHour();
+        long total = 0;
+        for (Bucket bucket : buckets) {
+            if (bucket.hour == hour) {
+                total += bucket.count(counter);
+            }
+        }
+        return total;
+    }
+
+    public synchronized Window measured(Counter counter) {
+        long hour = currentHour();
+        long total = 0;
+        long earliest = hour;
+        for (Bucket bucket : buckets) {
+            if (bucket.hour > hour - HOURS && bucket.hour <= hour && !bucket.counts.isEmpty()) {
+                total += bucket.count(counter);
+                earliest = Math.min(earliest, bucket.hour);
+            }
+        }
+        return new Window(total, (int) (hour - earliest + 1));
+    }
+
+    private long currentHour() {
+        return Math.floorDiv(clock.instant().getEpochSecond(), HOUR_SECONDS);
+    }
+
+    private static final class Bucket {
+        private final long hour;
+        private final Map<Counter, Long> counts = new EnumMap<>(Counter.class);
+
+        private Bucket(long hour) {
+            this.hour = hour;
+        }
+
+        private long count(Counter counter) {
+            return counts.getOrDefault(counter, 0L);
+        }
+    }
+
+    public enum Counter {
+        LINES,
+        SCREENED_LINES,
+        SCREENED_TOKENS,
+        ESCALATIONS,
+        ESCALATION_TOKENS,
+        DROPPED_LINES,
+        FLAGS
+    }
+
+    public record Window(long total, int hours) {
+        public long perDay() {
+            return hours <= 0 ? 0 : total * 24 / hours;
+        }
+    }
+}

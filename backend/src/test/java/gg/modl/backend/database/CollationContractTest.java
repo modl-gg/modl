@@ -86,7 +86,7 @@ class CollationContractTest {
     void dayBucketsStartAtUtcMidnight(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             KernelRows.insertAll(database, IntStream.range(0, SENT.size())
-                .mapToObj(row -> new ChatLogsRecord((long) row + 1, PLAYER, "Steve", "line", "lobby", SENT.get(row)))
+                .mapToObj(row -> new ChatLogsRecord((long) row + 1, PLAYER, "Steve", "line", "lobby", SENT.get(row), false, null))
                 .toList());
             Field<Long> dayStart = TimeBuckets.dayStart(CHAT_LOGS.SENT_AT);
 
