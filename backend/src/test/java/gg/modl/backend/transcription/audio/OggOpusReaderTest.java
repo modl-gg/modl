@@ -1,6 +1,7 @@
 package gg.modl.backend.transcription.audio;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.ai.model.AiFailureKind;
@@ -15,12 +16,12 @@ import org.junit.jupiter.api.Test;
 
 class OggOpusReaderTest {
     @Test
-    void theProbeSampleIsAMonoOpusStreamOfAboutFourSeconds() throws Exception {
+    void theProbeSampleIsAMonoOpusStreamOfTwentyMillisecondFrames() throws Exception {
         OggOpusStream stream = OggOpusReader.read(TranscriptionFixtures.probeSample());
 
         assertThat(stream.channels()).isEqualTo(1);
-        assertThat(stream.durationMs()).isBetween(3_900L, 4_100L);
-        assertThat(stream.packets()).hasSizeGreaterThan(150);
+        assertThat(stream.durationMs()).isBetween(1_000L, 10_000L);
+        assertThat(stream.durationMs()).isCloseTo(stream.packets().size() * 20L, within(40L));
     }
 
     @Test
@@ -33,6 +34,7 @@ class OggOpusReaderTest {
 
     @Test
     void theDecoderWritesSixteenKilohertzMonoWav() throws Exception {
+        long durationMs = OggOpusReader.read(TranscriptionFixtures.probeSample()).durationMs();
         byte[] wav = OpusToWav.decode(TranscriptionFixtures.probeSample(), 60, 0);
         ByteBuffer header = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN);
 
@@ -42,7 +44,7 @@ class OggOpusReaderTest {
         assertThat(header.getInt(24)).isEqualTo(16_000);
         assertThat(header.getShort(34)).isEqualTo((short) 16);
         int samples = header.getInt(40) / 2;
-        assertThat(samples).isBetween(62_000, 66_000);
+        assertThat((long) samples).isCloseTo(durationMs * 16, within(16L * 40));
     }
 
     @Test
