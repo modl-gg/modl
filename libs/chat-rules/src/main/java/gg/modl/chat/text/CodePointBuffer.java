@@ -45,6 +45,10 @@ final class CodePointBuffer {
         return values[size - 1];
     }
 
+    void replaceLast(int codePoint) {
+        values[size - 1] = codePoint;
+    }
+
     void removeLast() {
         size--;
     }

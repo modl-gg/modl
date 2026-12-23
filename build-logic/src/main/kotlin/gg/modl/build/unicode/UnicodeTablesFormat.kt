@@ -4,7 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 
 object UnicodeTablesFormat {
-    const val MAGIC = "MODLUCT3"
+    const val MAGIC = "MODLUCT4"
     const val BLOCK_BITS = 7
     const val IDENTITY = -1
     const val LENGTH_SHIFT = 21
@@ -27,6 +27,12 @@ object UnicodeTablesFormat {
             writeTable(out, folds)
             writeTable(out, skeletons)
             writeTable(out, tables.properties)
+            out.writeInt(tables.compositions.size)
+            tables.compositions.forEach { composition ->
+                out.writeInt(composition.base)
+                out.writeInt(composition.mark)
+                out.writeInt(composition.composite)
+            }
         }
         return bytes.toByteArray()
     }

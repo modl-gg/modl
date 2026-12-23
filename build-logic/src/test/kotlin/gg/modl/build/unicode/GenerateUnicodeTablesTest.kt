@@ -58,12 +58,12 @@ class GenerateUnicodeTablesTest {
         assertNull(tables.folds[0x304C])
         assertNull(tables.folds[0x0301])
         assertNull(tables.folds[0x3099])
-        assertEquals(NormalizationTables.FLAG_MARK, tables.properties[0x0301] and NormalizationTables.FLAG_MARK)
-        assertEquals(NormalizationTables.FLAG_MARK, tables.properties[0x3099] and NormalizationTables.FLAG_MARK)
+        assertEquals(NormalizationTables.FLAG_NONSPACING_MARK, tables.properties[0x0301] and NormalizationTables.FLAG_NONSPACING_MARK)
+        assertEquals(NormalizationTables.FLAG_NONSPACING_MARK, tables.properties[0x3099] and NormalizationTables.FLAG_NONSPACING_MARK)
         assertEquals(NormalizationTables.FLAG_OPTIONAL_MARKS, tables.properties['a'.code] and NormalizationTables.FLAG_OPTIONAL_MARKS)
         assertEquals(NormalizationTables.FLAG_OPTIONAL_MARKS, tables.properties[' '.code] and NormalizationTables.FLAG_OPTIONAL_MARKS)
         assertEquals(0, tables.properties[0x304B] and NormalizationTables.FLAG_OPTIONAL_MARKS)
-        assertEquals(0, tables.properties[0x093E] and NormalizationTables.FLAG_MARK)
+        assertEquals(0, tables.properties[0x093E] and NormalizationTables.FLAG_NONSPACING_MARK)
     }
 
     @Test
@@ -82,6 +82,16 @@ class GenerateUnicodeTablesTest {
 
         assertArrayEquals(intArrayOf(0x0915, 0x093C), tables.folds[0x0958])
         assertNull(tables.folds[0x0929])
+    }
+
+    @Test
+    fun keptMarksComposeOnlyFromIncludedCanonicalPairs() {
+        val tables = NormalizationTables.build(UnicodeCharacterDatabase.parse(FILES))
+
+        assertEquals(
+            listOf(Triple(0x0928, 0x093C, 0x0929), Triple(0x304B, 0x3099, 0x304C)),
+            tables.compositions.map { Triple(it.base, it.mark, it.composite) },
+        )
     }
 
     @Test

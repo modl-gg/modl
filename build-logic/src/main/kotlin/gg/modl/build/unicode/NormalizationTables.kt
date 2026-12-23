@@ -5,7 +5,10 @@ class NormalizationTables private constructor(
     val skeletons: Array<IntArray?>,
     val properties: IntArray,
     val scriptSets: List<LongArray>,
+    val compositions: List<Composition>,
 ) {
+    class Composition(val base: Int, val mark: Int, val composite: Int)
+
     companion object {
         const val SPACE = 0x20
         const val CLASS_SEPARATOR = 0
@@ -14,7 +17,7 @@ class NormalizationTables private constructor(
         const val CLASS_DIGIT = 3
         const val CLASS_MARK = 4
         const val CLASS_BITS = 3
-        const val FLAG_MARK = 1 shl CLASS_BITS
+        const val FLAG_NONSPACING_MARK = 1 shl CLASS_BITS
         const val FLAG_OPTIONAL_MARKS = 1 shl (CLASS_BITS + 1)
         const val SCRIPT_SHIFT = CLASS_BITS + 2
         const val EVERY_SCRIPT = 0
@@ -22,8 +25,8 @@ class NormalizationTables private constructor(
 
         private const val LATIN = "Latin"
         private const val MAX_ROUNDS = 32
-        private val MARK_CATEGORIES = setOf("Mn", "Me")
-        private val WORD_MARK_CATEGORIES = MARK_CATEGORIES + "Mc"
+        private val NONSPACING_MARK_CATEGORIES = setOf("Mn", "Me")
+        private val WORD_MARK_CATEGORIES = NONSPACING_MARK_CATEGORIES + "Mc"
         private val DROPPED_CATEGORIES = setOf("Cc", "Cs")
         private val UPPER_CATEGORIES = setOf("Lu", "Lt")
         private const val DIGIT_CATEGORY = "Nd"
@@ -54,7 +57,7 @@ class NormalizationTables private constructor(
             val scriptSets = mutableListOf(LongArray(scriptWords(scriptBits)) { -1L })
             val setIndex = mutableMapOf<List<Long>, Int>()
             val properties = IntArray(UnicodeCharacterDatabase.CODE_POINTS) { codePoint ->
-                val scripts = if (isMark(database, codePoint)) {
+                val scripts = if (isNonspacingMark(database, codePoint)) {
                     markScriptSet(database, codePoint, scriptBits)
                 } else {
                     scriptSetOf(database.script(codePoint), scriptBits)
@@ -71,8 +74,29 @@ class NormalizationTables private constructor(
                     skeletons[codePoint] = folding.asciiLookalike(codePoint, alphanumeric = true)
                 }
             }
-            return NormalizationTables(folds, skeletons, properties, scriptSets)
+            return NormalizationTables(folds, skeletons, properties, scriptSets, compositions(database, folds))
         }
+
+        private fun compositions(database: UnicodeCharacterDatabase, folds: Array<IntArray?>): List<Composition> {
+            val compositions = (0 until UnicodeCharacterDatabase.CODE_POINTS).mapNotNull { composite ->
+                database.canonicalDecomposition(composite)
+                    ?.takeIf { it.size == 2 && !database.isCompositionExcluded(composite) }
+                    ?.let { Composition(it[0], it[1], composite) }
+                    ?.takeIf { composesInFoldedText(database, folds, it) }
+            }.sortedWith(compareBy<Composition>({ it.base }, { it.mark }))
+            compositions.zipWithNext().forEach { (first, second) ->
+                check(first.base != second.base || first.mark != second.mark) {
+                    "U+%04X and U+%04X compose from the same pair".format(first.composite, second.composite)
+                }
+            }
+            return compositions
+        }
+
+        private fun composesInFoldedText(database: UnicodeCharacterDatabase, folds: Array<IntArray?>, composition: Composition): Boolean =
+            isNonspacingMark(database, composition.mark) &&
+                !isNonspacingMark(database, composition.base) &&
+                keepsMark(database, composition.base, composition.mark) &&
+                listOf(composition.base, composition.mark, composition.composite).all { folds[it] == null }
 
         private fun foreignWordCharacter(database: UnicodeCharacterDatabase, codePoint: Int): Boolean {
             val script = database.script(codePoint) ?: return false
@@ -92,12 +116,13 @@ class NormalizationTables private constructor(
         }
 
         private fun markFlags(database: UnicodeCharacterDatabase, codePoint: Int): Int = when {
-            isMark(database, codePoint) -> FLAG_MARK
+            isNonspacingMark(database, codePoint) -> FLAG_NONSPACING_MARK
             takesOptionalMarks(database, codePoint) -> FLAG_OPTIONAL_MARKS
             else -> 0
         }
 
-        private fun isMark(database: UnicodeCharacterDatabase, codePoint: Int): Boolean = database.category(codePoint) in MARK_CATEGORIES
+        private fun isNonspacingMark(database: UnicodeCharacterDatabase, codePoint: Int): Boolean =
+            database.category(codePoint) in NONSPACING_MARK_CATEGORIES
 
         private fun takesOptionalMarks(database: UnicodeCharacterDatabase, codePoint: Int): Boolean =
             database.script(codePoint)?.let { it in OPTIONAL_MARK_SCRIPTS } ?: true
@@ -165,7 +190,7 @@ class NormalizationTables private constructor(
         private fun withoutDroppedMarks(sequence: IntArray): IntArray {
             var base: Int? = null
             val kept = sequence.filter { current ->
-                if (isMark(database, current)) {
+                if (isNonspacingMark(database, current)) {
                     base?.let { keepsMark(database, it, current) } ?: true
                 } else {
                     base = current
@@ -178,7 +203,7 @@ class NormalizationTables private constructor(
         private fun keepsAMark(sequence: IntArray): Boolean {
             var base: Int? = null
             return sequence.any { current ->
-                if (isMark(database, current)) {
+                if (isNonspacingMark(database, current)) {
                     base?.let { keepsMark(database, it, current) } ?: false
                 } else {
                     base = current
@@ -216,7 +241,7 @@ class NormalizationTables private constructor(
                 database.isDefaultIgnorable(codePoint) -> EMPTY
                 database.isWhiteSpace(codePoint) -> if (codePoint == SPACE) null else intArrayOf(SPACE)
                 category in DROPPED_CATEGORIES -> EMPTY
-                isMark(database, codePoint) -> database.decomposition(codePoint)
+                isNonspacingMark(database, codePoint) -> database.decomposition(codePoint)
                 else -> decomposition(codePoint) ?: database.caseFolding(codePoint)
             }
         }

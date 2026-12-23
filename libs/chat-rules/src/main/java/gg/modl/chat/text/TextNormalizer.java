@@ -24,13 +24,17 @@ public final class TextNormalizer {
         return UnicodeTables.mappingLength(entry) == 1 ? TABLES.mappingAt(entry, 0) : NO_SINGLE_CODE_POINT;
     }
 
-    public static boolean isCombiningMark(int codePoint) {
-        return TABLES.isMark(codePoint);
+    public static boolean isNonspacingMark(int codePoint) {
+        return TABLES.isNonspacingMark(codePoint);
     }
 
     public static boolean keepsMark(int base, int mark) {
-        return base != NO_BASE && TABLES.isMark(mark) && !TABLES.isMark(base) && !TABLES.takesOptionalMarks(base)
+        return base != NO_BASE && TABLES.isNonspacingMark(mark) && !TABLES.isNonspacingMark(base) && !TABLES.takesOptionalMarks(base)
                 && TABLES.shareScript(base, mark);
+    }
+
+    public static boolean keepsMarkApart(int base, int mark) {
+        return keepsMark(base, mark) && TABLES.composite(base, mark) == UnicodeTables.NO_COMPOSITE;
     }
 
     public static NormalizedText normalize(String text) {
@@ -78,16 +82,23 @@ public final class TextNormalizer {
     }
 
     private static int appendFolded(CodePointBuffer folded, int codePoint, int base) {
-        if (TABLES.isMark(codePoint)) {
-            if (keepsMark(base, codePoint)) {
-                folded.add(codePoint);
-            }
-            return base;
+        if (TABLES.isNonspacingMark(codePoint)) {
+            return keepsMark(base, codePoint) ? appendKeptMark(folded, codePoint, base) : base;
         }
         if (codePoint != SPACE || !(folded.isEmpty() || folded.last() == SPACE)) {
             folded.add(codePoint);
         }
         return codePoint;
+    }
+
+    private static int appendKeptMark(CodePointBuffer folded, int mark, int base) {
+        int composite = !folded.isEmpty() && folded.last() == base ? TABLES.composite(base, mark) : UnicodeTables.NO_COMPOSITE;
+        if (composite == UnicodeTables.NO_COMPOSITE) {
+            folded.add(mark);
+            return base;
+        }
+        folded.replaceLast(composite);
+        return composite;
     }
 
     private static boolean inRun(int codePoint) {

@@ -106,6 +106,20 @@ class TermRulesTest {
     }
 
     @Test
+    void halfWidthAndDecomposedKanaMatchTheirPrecomposedForm() {
+        ChatRuleEngine fullWidth = compile(withTerms(terms("words", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD,
+                LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "\u30ac\u30a4\u30b8\u30f3", "\u3070\u304b")));
+        ChatRuleEngine halfWidth = compile(withTerms(terms("words", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD,
+                LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "\uff76\uff9e\uff72\uff7c\uff9e\uff9d")));
+
+        assertTrue(evaluate(fullWidth, "\uff76\uff9e\uff72\uff7c\uff9e\uff9d").blocks());
+        assertTrue(evaluate(fullWidth, "\u306f\u3099\u304b").blocks());
+        assertTrue(evaluate(halfWidth, "\u30ac\u30a4\u30b8\u30f3").blocks());
+        assertFalse(evaluate(fullWidth, "\uff76\uff72\uff7c\uff9d").blocks());
+        assertFalse(evaluate(fullWidth, "\u306f\u304b").blocks());
+    }
+
+    @Test
     void aMentionIsNotALeetSpelling() {
         ChatRuleEngine engine = compile(withTerms(terms("words", LiveMatchMode.LIVE_MATCH_MODE_PREFIX,
                 LiveRuleAction.LIVE_RULE_ACTION_FLAG, "abo")));

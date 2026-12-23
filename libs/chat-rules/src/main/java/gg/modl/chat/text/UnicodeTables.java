@@ -16,16 +16,18 @@ final class UnicodeTables {
     static final int CLASS_DIGIT = 3;
     static final int CLASS_MARK = 4;
     static final int EVERY_SCRIPT = 0;
+    static final int NO_COMPOSITE = -1;
 
-    private static final byte[] MAGIC = "MODLUCT3".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] MAGIC = "MODLUCT4".getBytes(StandardCharsets.US_ASCII);
     private static final int LENGTH_SHIFT = 21;
     private static final int PAYLOAD_MASK = (1 << LENGTH_SHIFT) - 1;
     private static final int CLASS_BITS = 3;
     private static final int CLASS_MASK = (1 << CLASS_BITS) - 1;
-    private static final int FLAG_MARK = 1 << CLASS_BITS;
+    private static final int FLAG_NONSPACING_MARK = 1 << CLASS_BITS;
     private static final int FLAG_OPTIONAL_MARKS = 1 << (CLASS_BITS + 1);
     private static final int SCRIPT_SHIFT = CLASS_BITS + 2;
     private static final int MAX_BLOCK_BITS = 16;
+    private static final int PAIR_SHIFT = 21;
 
     static final UnicodeTables INSTANCE = load();
 
@@ -36,9 +38,11 @@ final class UnicodeTables {
     private final CodePointTable folds;
     private final CodePointTable skeletons;
     private final CodePointTable properties;
+    private final long[] compositionPairs;
+    private final int[] composites;
 
     private UnicodeTables(String unicodeVersion, String sha256, long[][] scriptSets, int[] sequences, CodePointTable folds,
-            CodePointTable skeletons, CodePointTable properties) {
+            CodePointTable skeletons, CodePointTable properties, long[] compositionPairs, int[] composites) {
         this.unicodeVersion = unicodeVersion;
         this.sha256 = sha256;
         this.scriptSets = scriptSets;
@@ -46,6 +50,8 @@ final class UnicodeTables {
         this.folds = folds;
         this.skeletons = skeletons;
         this.properties = properties;
+        this.compositionPairs = compositionPairs;
+        this.composites = composites;
     }
 
     private static UnicodeTables load() {
@@ -83,10 +89,35 @@ final class UnicodeTables {
         CodePointTable folds = CodePointTable.read(in, blockBits);
         CodePointTable skeletons = CodePointTable.read(in, blockBits);
         CodePointTable properties = CodePointTable.read(in, blockBits);
+        int compositionCount = in.readInt();
+        if (compositionCount < 0 || compositionCount > CODE_POINTS) {
+            throw new IOException("Invalid composition count " + compositionCount);
+        }
+        long[] compositionPairs = new long[compositionCount];
+        int[] composites = new int[compositionCount];
+        for (int i = 0; i < compositionCount; i++) {
+            compositionPairs[i] = pair(codePoint(in), codePoint(in));
+            composites[i] = codePoint(in);
+            if (i > 0 && compositionPairs[i] <= compositionPairs[i - 1]) {
+                throw new IOException("The compositions are not sorted by their pair");
+            }
+        }
         if (in.read() >= 0) {
             throw new IOException("The Unicode tables carry trailing bytes");
         }
-        return new UnicodeTables(version, sha256, scriptSets, sequences, folds, skeletons, properties);
+        return new UnicodeTables(version, sha256, scriptSets, sequences, folds, skeletons, properties, compositionPairs, composites);
+    }
+
+    private static int codePoint(DataInputStream in) throws IOException {
+        int codePoint = in.readInt();
+        if (codePoint < 0 || codePoint >= CODE_POINTS) {
+            throw new IOException("Invalid code point " + codePoint);
+        }
+        return codePoint;
+    }
+
+    private static long pair(int base, int mark) {
+        return ((long) base << PAIR_SHIFT) | mark;
     }
 
     String unicodeVersion() {
@@ -121,8 +152,16 @@ final class UnicodeTables {
         return properties.get(codePoint) & CLASS_MASK;
     }
 
-    boolean isMark(int codePoint) {
-        return hasFlag(codePoint, FLAG_MARK);
+    boolean isNonspacingMark(int codePoint) {
+        return hasFlag(codePoint, FLAG_NONSPACING_MARK);
+    }
+
+    int composite(int base, int mark) {
+        if (base < 0 || base >= CODE_POINTS || mark < 0 || mark >= CODE_POINTS) {
+            return NO_COMPOSITE;
+        }
+        int found = Arrays.binarySearch(compositionPairs, pair(base, mark));
+        return found < 0 ? NO_COMPOSITE : composites[found];
     }
 
     boolean takesOptionalMarks(int codePoint) {

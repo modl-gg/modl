@@ -57,6 +57,16 @@ class TextNormalizerTest {
     }
 
     @Test
+    void keptMarksComposeOntoTheirBase() {
+        assertFalse(TextNormalizer.keepsMarkApart(0x304B, 0x3099));
+        assertFalse(TextNormalizer.keepsMarkApart(0x0928, 0x093C));
+        assertTrue(TextNormalizer.keepsMarkApart(0x0915, 0x093C));
+        assertFalse(TextNormalizer.keepsMarkApart('e', 0x0301));
+        assertEquals("\u304c", TextNormalizer.fold("\u304b\u3099"));
+        assertEquals("\u30d1", TextNormalizer.fold("\uff8a\uff9f"));
+    }
+
+    @Test
     void loneSurrogatesAreDropped() {
         assertEquals("ab", TextNormalizer.fold("a\ud800b\udc00"));
     }

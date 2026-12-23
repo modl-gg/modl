@@ -5,6 +5,7 @@ import java.util.BitSet
 class UnicodeCharacterDatabase private constructor(
     private val categories: Array<String>,
     private val decompositions: Map<Int, IntArray>,
+    private val compatibilityDecompositions: BitSet,
     private val caseFoldings: Map<Int, IntArray>,
     private val whiteSpace: BitSet,
     private val defaultIgnorable: BitSet,
@@ -16,6 +17,9 @@ class UnicodeCharacterDatabase private constructor(
     fun category(codePoint: Int): String = categories[codePoint]
 
     fun decomposition(codePoint: Int): IntArray? = decompositions[codePoint]
+
+    fun canonicalDecomposition(codePoint: Int): IntArray? =
+        decompositions[codePoint]?.takeUnless { compatibilityDecompositions[codePoint] }
 
     fun caseFolding(codePoint: Int): IntArray? = caseFoldings[codePoint]
 
@@ -36,6 +40,7 @@ class UnicodeCharacterDatabase private constructor(
     companion object {
         const val CODE_POINTS = 0x110000
         const val UNASSIGNED = "Cn"
+        private const val COMPATIBILITY_TAG = "<"
         private const val RANGE_FIRST = ", First>"
         private const val RANGE_LAST = ", Last>"
         private const val WHITE_SPACE = "White_Space"
@@ -46,7 +51,8 @@ class UnicodeCharacterDatabase private constructor(
         fun parse(files: Map<UnicodeSource, String>): UnicodeCharacterDatabase {
             val categories = Array(CODE_POINTS) { UNASSIGNED }
             val decompositions = sortedMapOf<Int, IntArray>()
-            parseUnicodeData(files.getValue(UnicodeSource.UNICODE_DATA), categories, decompositions)
+            val compatibilityDecompositions = BitSet(CODE_POINTS)
+            parseUnicodeData(files.getValue(UnicodeSource.UNICODE_DATA), categories, decompositions, compatibilityDecompositions)
             val scripts = arrayOfNulls<String>(CODE_POINTS)
             records(files.getValue(UnicodeSource.SCRIPTS)).forEach { fields ->
                 range(fields[0]).forEach { scripts[it] = fields[1] }
@@ -54,6 +60,7 @@ class UnicodeCharacterDatabase private constructor(
             return UnicodeCharacterDatabase(
                 categories = categories,
                 decompositions = decompositions,
+                compatibilityDecompositions = compatibilityDecompositions,
                 caseFoldings = caseFoldings(files.getValue(UnicodeSource.CASE_FOLDING)),
                 whiteSpace = property(files.getValue(UnicodeSource.PROP_LIST), WHITE_SPACE),
                 defaultIgnorable = property(files.getValue(UnicodeSource.DERIVED_CORE_PROPERTIES), DEFAULT_IGNORABLE),
@@ -67,7 +74,12 @@ class UnicodeCharacterDatabase private constructor(
             )
         }
 
-        private fun parseUnicodeData(text: String, categories: Array<String>, decompositions: MutableMap<Int, IntArray>) {
+        private fun parseUnicodeData(
+            text: String,
+            categories: Array<String>,
+            decompositions: MutableMap<Int, IntArray>,
+            compatibilityDecompositions: BitSet,
+        ) {
             var rangeStart: Int? = null
             records(text).forEach { fields ->
                 val codePoint = fields[0].toInt(HEX)
@@ -83,11 +95,14 @@ class UnicodeCharacterDatabase private constructor(
                     else -> categories[codePoint] = category
                 }
                 decomposition(fields[5])?.let { decompositions[codePoint] = it }
+                if (fields[5].startsWith(COMPATIBILITY_TAG)) {
+                    compatibilityDecompositions.set(codePoint)
+                }
             }
         }
 
         private fun decomposition(field: String): IntArray? {
-            val mapping = if (field.startsWith("<")) field.substringAfter('>') else field
+            val mapping = if (field.startsWith(COMPATIBILITY_TAG)) field.substringAfter('>') else field
             return codePoints(mapping).takeIf { it.isNotEmpty() }
         }
 

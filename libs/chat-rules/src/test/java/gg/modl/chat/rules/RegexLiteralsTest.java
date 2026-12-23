@@ -26,8 +26,12 @@ class RegexLiteralsTest {
     private static final List<String> PATTERNS = Arrays.asList("join my server", "\\bsell(ing)? (accounts?|alts?)\\b", "(?i)FREE\\s+ranks",
             "(?i:ABC)def", "\\Qa.b\\E", "x\\x{41}y", "colou?r", "(?:ab|cd)(?:ef|gh)", "free\\s*ranks?|cheap\\s+gold", "[a-z]+\\d{3}",
             "a{2,}", "^$", "foo|.*", "ab{", "Discord", "ab+c", "(ab){2}x", "(?P<name>no)thing", "a[bc]d", "x(?i)yz|w", "t[\\]x]+st",
-            "(?s)ki.l", "\\bgg\\b", "(ab|a)(c|bc)", "(?-i:ab)(?i)cd", "re{0,1}d", "z{0}zz", "FREE [A-Z]+", "\u212Aill");
-    private static final String ALPHABET = "abcdefghiklnorstuwxyz .!-[]";
+            "(?s)ki.l", "\\bgg\\b", "(ab|a)(c|bc)", "(?-i:ab)(?i)cd", "re{0,1}d", "z{0}zz", "FREE [A-Z]+", "\u212Aill",
+            "\u304c\u304b", "(\u304c|\u3070)\u304b", "\u30ac\u30a4", "\u0915\u093c\u093e", "\u0929\u093e", "\u0915\u094d\u0937",
+            "(?i)\u0414\u0420\u0423\u0413", "\u0434\u0440?\u0443", "\u0e2a\u0e34", "\u304b\u304b");
+    private static final List<String> ALPHABETS = Arrays.asList("abcdefghiklnorstuwxyz .!-[]",
+            "\u304b\u304c\u306f\u3070\u3099\u309a\uff76\uff9e\u30ab\u30a4 \u0915\u0928\u0937\u093c\u093e\u094d\u0958"
+                    + "\u0414\u0434\u0420\u0440\u0423\u0443\u0413\u0433\u0e2a\u0e34\u0301\u0334");
     private static final int RANDOM_TEXTS = 4_000;
     private static final int MAX_TEXT_LENGTH = 24;
 
@@ -56,18 +60,10 @@ class RegexLiteralsTest {
 
     @Test
     void aMessageThatMatchesAlwaysContainsARequiredAtom() {
-        Random random = new Random(7);
-        List<String> texts = new ArrayList<>();
-        for (int i = 0; i < RANDOM_TEXTS; i++) {
-            StringBuilder text = new StringBuilder();
-            int length = random.nextInt(MAX_TEXT_LENGTH);
-            for (int j = 0; j < length; j++) {
-                text.append(ALPHABET.charAt(random.nextInt(ALPHABET.length())));
-            }
-            texts.add(text.toString());
-        }
+        List<String> texts = randomTexts(new Random(7));
         texts.addAll(Arrays.asList("join Discord", "FREE RANKS", "kill", "sell alts", "free  ranks", "abcdef", "a.b", "colour", "abab x", "nothing", "t]x]st", "kill", "gg",
-                "abc", "cd", "rd", "red", "zz", "cafe", "caf\u00e9"));
+                "abc", "cd", "rd", "red", "zz", "cafe", "caf\u00e9", "\u304b\u3099\u304b", "\uff76\uff9e\u30a4", "\u0958\u093e",
+                "\u0928\u093c\u093e", "\u0414\u0440\u0423\u0433", "\u0e2a\u0e34"));
         for (String pattern : PATTERNS) {
             Pattern compiled = RegexRule.compile(pattern);
             List<String> atoms = atoms(pattern);
@@ -98,13 +94,7 @@ class RegexLiteralsTest {
             rules.addRegexRules(regex("rule" + i, patterns.get(i), LiveRuleAction.LIVE_RULE_ACTION_FLAG));
         }
         ChatRuleEngine engine = compile(rules.build());
-        Random random = new Random(11);
-        for (int i = 0; i < RANDOM_TEXTS; i++) {
-            StringBuilder text = new StringBuilder();
-            for (int j = random.nextInt(MAX_TEXT_LENGTH); j > 0; j--) {
-                text.append(ALPHABET.charAt(random.nextInt(ALPHABET.length())));
-            }
-            String message = text.toString();
+        for (String message : randomTexts(new Random(11))) {
             String folded = TextNormalizer.fold(message);
             List<String> expected = new ArrayList<>();
             for (int rule = 0; rule < patterns.size(); rule++) {
@@ -124,7 +114,7 @@ class RegexLiteralsTest {
     @CsvSource({"caf\u00e9, 233", "(?i)CAF\u00c9, 201", "(?-i)x\\x{41}y, 65", "\uff47old, 65351", "\ufb01re, 64257", "a\\tb, 9",
             "(?:e|\u00e8)t\u00e9, 232", "cafe\u0301, 769", "\u0645\u064e\u0631\u062d\u0628\u0627, 1614",
             "\u05e9\u05b8\u05dc\u05d5\u05b9\u05dd, 1464", "\u3099x, 12441", "(\u304b)\u3099, 12441", "\u3070\u0334\u304b, 820",
-            "\u0915\u0301, 769"})
+            "\u0915\u0301, 769", "\u304b\u3099, 12441", "\u306f\u309a, 12442", "\u0928\u093c, 2364"})
     void literalsThatFoldingAlwaysChangesAreRefused(String pattern, int codePoint) {
         assertEquals(OptionalInt.of(codePoint), RegexLiterals.of(pattern).unmatchableCodePoint(), pattern);
 
@@ -143,7 +133,7 @@ class RegexLiteralsTest {
     @Test
     void literalsThatFoldingKeepsAreAccepted() {
         for (String pattern : Arrays.asList("Discord", "(?i)\u0414\u0420\u0423\u0413", "\u212Aill", "\\p{Lu}x", "\u0434\u0440\u0443\u0433",
-                "\u304b\u3099", "\u0915\u093c\u093e", "\u0e2a\u0e27\u0e31\u0e2a")) {
+                "\u304c", "\u0929", "\u0915\u093c\u093e", "\u0e2a\u0e27\u0e31\u0e2a")) {
             assertEquals(OptionalInt.empty(), RegexLiterals.of(pattern).unmatchableCodePoint(), pattern);
         }
     }
@@ -174,6 +164,20 @@ class RegexLiteralsTest {
         assertEquals(1, refused.problems().size());
         assertEquals(RuleLimits.MAX_UNFILTERED_REGEX_RULES, refused.problems().get(0).index());
         assertEquals(RuleProblem.Reason.NEEDS_LITERAL, refused.problems().get(0).reason());
+    }
+
+    private static List<String> randomTexts(Random random) {
+        List<String> texts = new ArrayList<>();
+        for (String alphabet : ALPHABETS) {
+            for (int i = 0; i < RANDOM_TEXTS; i++) {
+                StringBuilder text = new StringBuilder();
+                for (int j = random.nextInt(MAX_TEXT_LENGTH); j > 0; j--) {
+                    text.append(alphabet.charAt(random.nextInt(alphabet.length())));
+                }
+                texts.add(text.toString());
+            }
+        }
+        return texts;
     }
 
     private static List<String> atoms(String pattern) {

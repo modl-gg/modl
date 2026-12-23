@@ -367,22 +367,20 @@ final class RegexLiterals {
 
     private Info literal(int codePoint) {
         int folded = TextNormalizer.foldedCodePoint(codePoint);
-        if (folded != TextNormalizer.NO_SINGLE_CODE_POINT && (folded == codePoint || (caseInsensitive && sameIgnoringCase(codePoint, folded)))
-                && survivesFolding(folded)) {
-            return Info.of(folded);
+        boolean mark = TextNormalizer.isNonspacingMark(folded);
+        boolean folds = folded != TextNormalizer.NO_SINGLE_CODE_POINT
+                && (folded == codePoint || (caseInsensitive && sameIgnoringCase(codePoint, folded)));
+        boolean survives = folds && (!mark || TextNormalizer.keepsMarkApart(literalBase, folded));
+        if (!survives) {
+            if (unmatchable == TextNormalizer.NO_SINGLE_CODE_POINT) {
+                unmatchable = codePoint;
+            }
+            return withoutBase(Info.ANY);
         }
-        if (unmatchable == TextNormalizer.NO_SINGLE_CODE_POINT) {
-            unmatchable = codePoint;
+        if (!mark) {
+            literalBase = folded;
         }
-        return withoutBase(Info.ANY);
-    }
-
-    private boolean survivesFolding(int folded) {
-        if (TextNormalizer.isCombiningMark(folded)) {
-            return TextNormalizer.keepsMark(literalBase, folded);
-        }
-        literalBase = folded;
-        return true;
+        return Info.of(folded);
     }
 
     private Info withoutBase(Info info) {

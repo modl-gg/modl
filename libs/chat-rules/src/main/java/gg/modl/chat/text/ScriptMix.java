@@ -30,7 +30,7 @@ final class ScriptMix {
     }
 
     private static boolean hasOwnScript(int codePoint) {
-        return CharacterClasses.isWordCharacter(codePoint) && !TABLES.isMark(codePoint);
+        return CharacterClasses.isWordCharacter(codePoint) && !TABLES.isNonspacingMark(codePoint);
     }
 
     private static boolean intersects(CodePointBuffer text, int start, int end, int first) {
