@@ -1,6 +1,7 @@
 package gg.modl.minecraft.replay.format;
 
 import com.google.protobuf.CodedOutputStream;
+import gg.modl.proto.modl.v1.ReplayEnd;
 import gg.modl.proto.modl.v1.ReplayFrame;
 
 import java.io.BufferedOutputStream;
@@ -18,14 +19,18 @@ public final class ReplayFileWriter implements Closeable {
     private final byte[] length = new byte[MAX_LENGTH_BYTES];
 
     public ReplayFileWriter(OutputStream target) throws IOException {
-        this(target, ReplayFrameCheck.NONE);
+        this(target, ReplayFileScan.streaming());
     }
 
-    public ReplayFileWriter(OutputStream target, ReplayFrameCheck check) throws IOException {
+    ReplayFileWriter(OutputStream target, ReplayFrameCheck check) throws IOException {
         target.write(ReplayFileFormat.magic());
         target.write(ReplayFileFormat.versionBytes());
         this.compressed = new BufferedOutputStream(new GZIPOutputStream(target, BUFFER_BYTES), BUFFER_BYTES);
         this.check = check;
+    }
+
+    public static ReplayFileWriter unchecked(OutputStream target) throws IOException {
+        return new ReplayFileWriter(target, ReplayFrameCheck.NONE);
     }
 
     public void write(ReplayFrame frame) throws IOException {
@@ -41,7 +46,8 @@ public final class ReplayFileWriter implements Closeable {
         compressed.write(bytes);
     }
 
-    public void finish() throws ReplayFormatException {
+    public void end(ReplayEnd end) throws IOException {
+        write(ReplayFrame.newBuilder().setEnd(end).build());
         check.finish();
     }
 

@@ -45,7 +45,7 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
         scan.finish();
     }
 
-    public static ReplayFrameCheck streaming() {
+    static ReplayFrameCheck streaming() {
         return new Streaming(new ReplayFileScan());
     }
 

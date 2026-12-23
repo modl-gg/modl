@@ -165,12 +165,12 @@ class ReplayBoundsTest {
     }
 
     @Test
-    void aReplayWithoutItsEndFrameDoesNotFinish() throws IOException {
+    void theEndFrameClosesTheReplayToEveryLaterFrame() throws IOException {
         try (BoundedReplayWriter writer = new BoundedReplayWriter(new ByteArrayOutputStream(), ReplayBounds.UPLOAD)) {
             writer.write(header());
-            assertEquals("missing end frame", assertThrows(ReplayFormatException.class, writer::finish).getMessage());
-            writer.write(ReplayFrame.newBuilder().setEnd(ReplayEnd.getDefaultInstance()).build());
-            writer.finish();
+            writer.end(ReplayEnd.getDefaultInstance());
+            assertEquals("data after the end frame", assertThrows(ReplayFormatException.class,
+                    () -> writer.write(ReplayFrame.newBuilder().setStrings(ReplayStringTable.newBuilder().addValues("b")).build())).getMessage());
         }
     }
 

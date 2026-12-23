@@ -22,18 +22,28 @@ class ReplayFileWriterTest {
     void framesRoundTripBehindTheMagicAndVersion() throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ReplayFrame header = ReplayFrame.newBuilder().setHeader(ReplayHeader.newBuilder().setFormatVersion(5).setReplayId("r")).build();
-        ReplayFrame end = ReplayFrame.newBuilder().setEnd(ReplayEnd.newBuilder().setDurationMs(42)).build();
+        ReplayEnd end = ReplayEnd.newBuilder().setDurationMs(42).build();
         try (ReplayFileWriter writer = new ReplayFileWriter(out)) {
             writer.write(header);
-            writer.write(end);
+            writer.end(end);
         }
         byte[] file = out.toByteArray();
         assertArrayEquals(new byte[]{'M', 'O', 'D', 'L', 0, 5}, Arrays.copyOf(file, 6));
         try (ReplayFileReader reader = ReplayFileReader.open(new ByteArrayInputStream(file), ReplayLimits.MAX_UNCOMPRESSED_BYTES)) {
             assertEquals(header, reader.next());
-            assertEquals(end, reader.next());
+            assertEquals(ReplayFrame.newBuilder().setEnd(end).build(), reader.next());
             assertNull(reader.next());
         }
+        assertNull(ReplayTestFiles.problem(file));
+    }
+
+    @Test
+    void theUncheckedWriterWritesFramesTheScanRefuses() throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (ReplayFileWriter writer = ReplayFileWriter.unchecked(out)) {
+            writer.write(ReplayTestFiles.end());
+        }
+        assertEquals("missing header", ReplayTestFiles.problem(out.toByteArray()));
     }
 
     @Test
@@ -46,8 +56,7 @@ class ReplayFileWriterTest {
         try (ReplayFileWriter writer = new ReplayFileWriter(out, recording(seen))) {
             writer.write(header);
             writer.write(strings);
-            writer.write(end);
-            writer.finish();
+            writer.end(end.getEnd());
         }
 
         assertEquals(3, seen.size());
@@ -62,15 +71,17 @@ class ReplayFileWriterTest {
     }
 
     @Test
-    void theStreamingScanRefusesAFrameBeforeItIsWrittenAndAReplayWithoutItsEnd() throws IOException {
+    void theDefaultWriterRefusesAFrameBeforeItIsWrittenAndAnyFrameAfterTheEnd() throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        try (ReplayFileWriter writer = new ReplayFileWriter(out, ReplayFileScan.streaming())) {
-            ReplayFormatException early = assertThrows(ReplayFormatException.class, () -> writer.write(ReplayTestFiles.end()));
+        try (ReplayFileWriter writer = new ReplayFileWriter(out)) {
+            ReplayFormatException early = assertThrows(ReplayFormatException.class, () -> writer.end(ReplayEnd.getDefaultInstance()));
             assertEquals("missing header", early.getMessage());
         }
-        try (ReplayFileWriter writer = new ReplayFileWriter(new ByteArrayOutputStream(), ReplayFileScan.streaming())) {
+        try (ReplayFileWriter writer = new ReplayFileWriter(new ByteArrayOutputStream())) {
             writer.write(ReplayTestFiles.header());
-            assertEquals("missing end frame", assertThrows(ReplayFormatException.class, writer::finish).getMessage());
+            writer.end(ReplayEnd.getDefaultInstance());
+            ReplayFormatException late = assertThrows(ReplayFormatException.class, () -> writer.write(ReplayTestFiles.strings(1)));
+            assertEquals("data after the end frame", late.getMessage());
         }
     }
 

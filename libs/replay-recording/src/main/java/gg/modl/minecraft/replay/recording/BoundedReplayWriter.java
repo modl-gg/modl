@@ -1,12 +1,11 @@
 package gg.modl.minecraft.replay.recording;
 
 import com.google.protobuf.CodedOutputStream;
-import gg.modl.minecraft.replay.format.ReplayFileScan;
 import gg.modl.minecraft.replay.format.ReplayFileWriter;
-import gg.modl.minecraft.replay.format.ReplayFormatException;
 import gg.modl.minecraft.replay.format.ReplayLimits;
 import gg.modl.minecraft.replay.format.ReplayWorld;
 import gg.modl.minecraft.replay.recording.ReplayTooLargeException.Overflow;
+import gg.modl.proto.modl.v1.ReplayEnd;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import gg.modl.proto.modl.v1.ReplayWorldSection;
 
@@ -31,10 +30,22 @@ final class BoundedReplayWriter implements Closeable {
     BoundedReplayWriter(OutputStream target, ReplayBounds bounds) throws IOException {
         this.bounds = bounds;
         this.counted = new CountingOutputStream(target);
-        this.writer = new ReplayFileWriter(counted, ReplayFileScan.streaming());
+        this.writer = new ReplayFileWriter(counted);
     }
 
     void write(ReplayFrame frame) throws IOException {
+        account(frame);
+        writer.write(frame);
+        checkFileSize();
+    }
+
+    void end(ReplayEnd end) throws IOException {
+        account(ReplayFrame.newBuilder().setEnd(end).build());
+        writer.end(end);
+        checkFileSize();
+    }
+
+    private void account(ReplayFrame frame) throws ReplayTooLargeException {
         int size = frame.getSerializedSize();
         check(size <= ReplayLimits.MAX_FRAME_BYTES, "frame size", Overflow.SIZE);
         uncompressedBytes += size + CodedOutputStream.computeUInt32SizeNoTag(size);
@@ -66,17 +77,15 @@ final class BoundedReplayWriter implements Closeable {
             default:
                 break;
         }
-        writer.write(frame);
-        check(counted.count <= bounds.getCompressedBytes(), "file size", Overflow.SIZE);
-    }
-
-    void finish() throws ReplayFormatException {
-        writer.finish();
     }
 
     @Override
     public void close() throws IOException {
         writer.close();
+        checkFileSize();
+    }
+
+    private void checkFileSize() throws ReplayTooLargeException {
         check(counted.count <= bounds.getCompressedBytes(), "file size", Overflow.SIZE);
     }
 

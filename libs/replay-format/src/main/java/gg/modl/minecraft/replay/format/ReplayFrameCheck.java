@@ -1,6 +1,6 @@
 package gg.modl.minecraft.replay.format;
 
-public interface ReplayFrameCheck {
+interface ReplayFrameCheck {
     ReplayFrameCheck NONE = new ReplayFrameCheck() {
         @Override
         public void accept(byte[] frame) {

@@ -1,6 +1,5 @@
 package gg.modl.minecraft.replay.format;
 
-import com.google.protobuf.CodedInputStream;
 import com.google.protobuf.CodedOutputStream;
 import com.google.protobuf.WireFormat;
 import gg.modl.proto.modl.v1.ReplayBlockPalette;
@@ -13,7 +12,6 @@ import gg.modl.proto.modl.v1.ReplayStringTable;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -26,8 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 final class ReplayTestFiles {
-    private static final int BUFFER_BYTES = 8192;
-    private static final int MAX_FRAME_LENGTH_BYTES = 5;
     private static final Set<String> READER_CLASSIFICATIONS = Set.of("Replay file is malformed", "Replay file is truncated");
 
     private ReplayTestFiles() {
@@ -57,7 +53,7 @@ final class ReplayTestFiles {
     static byte[] withVersion(int version, List<ReplayFrame> frames) {
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            try (ReplayFileWriter writer = new ReplayFileWriter(out)) {
+            try (ReplayFileWriter writer = ReplayFileWriter.unchecked(out)) {
                 for (ReplayFrame frame : frames) writer.write(frame);
             }
             byte[] file = out.toByteArray();
@@ -184,21 +180,9 @@ final class ReplayTestFiles {
     }
 
     private static List<byte[]> decodedFrames(byte[] file) {
-        int prefix = ReplayFileFormat.prefixLength();
-        if (file.length < prefix || file.length > ReplayLimits.MAX_COMPRESSED_BYTES || !ReplayFileFormat.hasMagic(file)
-                || ReplayFileFormat.versionOf(file) != ReplayFileFormat.FORMAT_VERSION) {
-            return null;
-        }
-        try (InputStream decoded = SingleMemberGzipInputStream.open(new ByteArrayInputStream(file, prefix, file.length - prefix), BUFFER_BYTES)) {
-            CodedInputStream in = CodedInputStream.newInstance(decoded);
+        try (ReplayFileReader reader = ReplayFileReader.open(new ByteArrayInputStream(file), ReplayLimits.MAX_UNCOMPRESSED_BYTES)) {
             List<byte[]> frames = new ArrayList<>();
-            while (!in.isAtEnd()) {
-                int start = in.getTotalBytesRead();
-                long length = in.readRawVarint64();
-                boolean framed = in.getTotalBytesRead() - start <= MAX_FRAME_LENGTH_BYTES && length >= 0 && length <= ReplayLimits.MAX_FRAME_BYTES;
-                if (!framed || in.getTotalBytesRead() + length > ReplayLimits.MAX_UNCOMPRESSED_BYTES) return null;
-                frames.add(in.readRawBytes((int) length));
-            }
+            for (byte[] frame = reader.nextRaw(); frame != null; frame = reader.nextRaw()) frames.add(frame);
             return frames;
         } catch (IOException e) {
             return null;

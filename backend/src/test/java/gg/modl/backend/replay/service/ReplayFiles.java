@@ -32,7 +32,7 @@ final class ReplayFiles {
     static byte[] of(int version, List<ReplayFrame> frames) {
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            try (ReplayFileWriter writer = new ReplayFileWriter(out)) {
+            try (ReplayFileWriter writer = ReplayFileWriter.unchecked(out)) {
                 for (ReplayFrame frame : frames) writer.write(frame);
             }
             byte[] file = out.toByteArray();
