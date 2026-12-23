@@ -898,6 +898,26 @@ class JooqPunishmentRepositoryContractTest {
     }
 
     @SqlContractTest
+    void issuerMatchesPreferTheStaffIdAndMatchTheNameOnlyOnRowsWithoutOne(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentStore store = PunishmentStore.on(database);
+            String player = store.addPlayer("p1");
+            store.issue(player, issued(draft("OWN", BAN, null, NOW, null), NOW, "Bob", "staff-bob"), ResolvedCategory.BAN);
+            store.issue(player, issued(draft("OTHER", BAN, null, NOW, null), NOW, "bob", "staff-other"), ResolvedCategory.BAN);
+            store.issue(player, issued(draft("UNATTRIBUTED", BAN, null, NOW, null), NOW, "BOB", null), ResolvedCategory.BAN);
+
+            assertThat(store.punishments().pageIdsByIssuer(new IssuerMatch("Bob", "staff-bob"), null, null, null, 10))
+                .containsExactly("OWN", "UNATTRIBUTED");
+            assertThat(store.punishments().pageIdsByIssuer(new IssuerMatch("Bob", null), null, null, null, 10))
+                .containsExactly("OTHER", "OWN", "UNATTRIBUTED");
+            assertThat(recordIds(store.punishments().findRecentByIssuer(new IssuerMatch("Bob", "staff-bob"), NOW, 10)))
+                .containsExactlyInAnyOrder("OWN", "UNATTRIBUTED");
+            assertThat(listed(store, filtered(new IssuerMatch("Bob", "staff-bob"), null, PunishmentListQuery.Evidence.ANY)))
+                .containsExactlyInAnyOrder("OWN", "UNATTRIBUTED");
+        }
+    }
+
+    @SqlContractTest
     void issuerMatchesOnlyStaffRowsThatShareTheName(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentStore store = PunishmentStore.on(database);

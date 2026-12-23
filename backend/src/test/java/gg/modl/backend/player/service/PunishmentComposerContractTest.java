@@ -864,6 +864,7 @@ class PunishmentComposerContractTest {
         staff.setId(id);
         staff.setEmail(id + "@example.com");
         staff.setUsername(id);
+        staff.setUsernameLower(id);
         staff.setAssignedMinecraftUuid(uuid.toString());
         staff.setTwoFactorPendingDelivery(pending);
         staff.setTwoFactorSessionIp(STAFF_IP);

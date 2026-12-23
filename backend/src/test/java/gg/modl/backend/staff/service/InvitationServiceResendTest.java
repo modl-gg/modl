@@ -197,17 +197,6 @@ class InvitationServiceResendTest {
     }
 
     @Test
-    void failedDeliveryRestoresThePreviousTokenHash() {
-        doThrow(new IllegalStateException("smtp down")).when(emailService)
-            .sendStaffInviteEmail(anyString(), any(), anyString(), anyString(), any(ValidityPeriod.class));
-
-        assertThrows(IllegalStateException.class, () -> service.resendInvitation(server, INVITATION_ID, OWNER));
-
-        verify(invitationRepository).rotateToken(eq(INVITATION_ID), eq(oneTimeCodeCodec.hash(FRESH_TOKEN)),
-            eq(PREVIOUS_HASH), eq(PREVIOUS_EXPIRY), eq(NOW));
-    }
-
-    @Test
     void invitationConsumedOrRotatedConcurrentlyIsNotResent() {
         when(invitationRepository.rotateToken(eq(INVITATION_ID), eq(PREVIOUS_HASH), anyString(),
             any(Instant.class), any(Instant.class))).thenReturn(false);

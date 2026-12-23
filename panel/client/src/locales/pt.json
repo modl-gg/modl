@@ -144,11 +144,19 @@
     "passwordTooLong": "Use no máximo 128 caracteres.",
     "confirmPassword": "Confirmar senha",
     "passwordMismatch": "As senhas não coincidem.",
+    "passkeyNotRecognized": "Esta chave de acesso não está registrada neste painel.",
+    "passkeyAccountNotAuthorized": "A conta desta chave de acesso não tem acesso ao painel.",
     "insecureTitle": "Esta conexão não é criptografada",
     "insecureDesc": "Senhas enviadas por HTTP sem criptografia podem ser lidas e reutilizadas. Use HTTPS."
   },
   "settings": {
     "panelDisplayName": "Nome de Exibição do Painel",
+    "profileRejected": {
+      "displayNameInvalid": "Um nome de exibição não pode conter caracteres de controle ou invisíveis.",
+      "displayNameTaken": "Outro membro da equipe já usa este nome de exibição.",
+      "languageUnsupported": "Este idioma não é compatível.",
+      "dateFormatUnsupported": "Este formato de data não é compatível."
+    },
     "email": "E-mail",
     "language": "Idioma",
     "emailChangeWarning": "Para sua segurança, confirmar um novo e-mail desconectará suas outras sessões e removerá as chaves de acesso, portanto você precisará configurá-las novamente após entrar.",

@@ -144,11 +144,19 @@
     "passwordTooLong": "128文字以内で入力してください。",
     "confirmPassword": "パスワードの確認",
     "passwordMismatch": "パスワードが一致しません。",
+    "passkeyNotRecognized": "このパスキーはこのパネルに登録されていません。",
+    "passkeyAccountNotAuthorized": "このパスキーのアカウントにはパネルへのアクセス権がありません。",
     "insecureTitle": "この接続は暗号化されていません",
     "insecureDesc": "暗号化されていないHTTPで送信したパスワードは盗み見られ、再利用される可能性があります。HTTPSを使用してください。"
   },
   "settings": {
     "panelDisplayName": "パネル表示名",
+    "profileRejected": {
+      "displayNameInvalid": "表示名に制御文字や不可視文字は使用できません。",
+      "displayNameTaken": "この表示名はすでに別のスタッフが使用しています。",
+      "languageUnsupported": "この言語はサポートされていません。",
+      "dateFormatUnsupported": "この日付形式はサポートされていません。"
+    },
     "email": "メールアドレス",
     "language": "言語",
     "emailChangeWarning": "セキュリティのため、新しいメールアドレスを確認すると、他のセッションがサインアウトされ、パスキーが削除されます。サインイン後に再設定する必要があります。",

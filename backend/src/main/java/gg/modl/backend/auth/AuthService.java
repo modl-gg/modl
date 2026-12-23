@@ -2,7 +2,6 @@ package gg.modl.backend.auth;
 
 import gg.modl.backend.auth.data.AuthCode;
 import gg.modl.backend.auth.repository.AuthCodeRepository;
-import gg.modl.backend.auth.signin.AttemptReservation;
 import gg.modl.backend.auth.signin.CredentialAttempts;
 import gg.modl.backend.auth.signin.SignInClient;
 import gg.modl.backend.database.UnitOfWork;
@@ -23,6 +22,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j
 public class AuthService {
+    static final int EMAIL_CODE_LENGTH = 6;
+
     private final EmailService emailService;
     private final AuthCodeRepository authCodeRepository;
     private final AuthConfiguration authConfiguration;
@@ -58,18 +59,7 @@ public class AuthService {
     }
 
     public boolean verifySignInCode(Server server, String email, String code, SignInClient client) {
-        AttemptReservation reservation = credentialAttempts.reserveEmailCode(email, client.network());
-        boolean verified;
-        try {
-            verified = verifyCode(server, email, code);
-        } catch (RuntimeException failure) {
-            reservation.refund();
-            throw failure;
-        }
-        if (verified) {
-            reservation.succeeded();
-        }
-        return verified;
+        return credentialAttempts.reserveEmailCode(email, client.network()).passes(() -> verifyCode(server, email, code));
     }
 
     public boolean verifyCode(Server server, String email, String code) {
@@ -116,7 +106,7 @@ public class AuthService {
             return Optional.empty();
         }
 
-        String code = oneTimeCodeCodec.generateNumericCode(authConfiguration.getEmailCodeLength());
+        String code = oneTimeCodeCodec.generateNumericCode(EMAIL_CODE_LENGTH);
         boolean issued = authCodeRepository.issue(normalizedEmail, oneTimeCodeCodec.hash(code), now,
             limits.codeExpiry(now), limits.cooldownThreshold(now));
         if (!issued) {

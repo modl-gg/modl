@@ -222,7 +222,7 @@ class MinecraftStaffV3ControllerTest {
 
         ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
         assertEquals(404, error.getStatusCode());
-        assertEquals("NOT_FOUND", error.getCode());
+        assertEquals("STAFF_NOT_FOUND", error.getCode());
         assertEquals("Staff member not found", error.getMessage());
         verify(staffService).updateMinecraftStaffRole(same(server), eq("missing-staff"), eq("Admin"), any());
     }
@@ -314,7 +314,7 @@ class MinecraftStaffV3ControllerTest {
 
         ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
         assertEquals(404, error.getStatusCode());
-        assertEquals("NOT_FOUND", error.getCode());
+        assertEquals("STAFF_NOT_FOUND", error.getCode());
         assertEquals("Staff member not found", error.getMessage());
     }
 

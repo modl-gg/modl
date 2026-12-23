@@ -224,7 +224,6 @@ const AuthPage = () => {
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       pattern="[0-9]*"
-                      maxLength={6}
                       disabled={isSubmitting}
                     />
                   </FormControl>

@@ -1,7 +1,6 @@
 package gg.modl.backend.auth.password;
 
 import gg.modl.backend.auth.repository.StaffCredentialRepository;
-import gg.modl.backend.auth.signin.AttemptReservation;
 import gg.modl.backend.auth.signin.CredentialAttempts;
 import gg.modl.backend.auth.signin.SignInClient;
 import java.util.Optional;
@@ -19,22 +18,14 @@ public class PasswordVerification {
 
     public String verify(String identity, String normalizedPassword, SignInClient client, BooleanSupplier accountEligible,
                          Supplier<? extends RuntimeException> refusal) {
-        AttemptReservation reservation = credentialAttempts.reservePassword(identity, client.network());
-        Optional<String> storedHash;
-        boolean accepted;
-        try {
-            storedHash = credentialRepository.findPasswordHash(identity);
-            boolean eligible = accountEligible.getAsBoolean();
-            accepted = matches(normalizedPassword, storedHash) && eligible;
-        } catch (RuntimeException failure) {
-            reservation.refund();
-            throw failure;
-        }
-        if (!accepted) {
-            throw refusal.get();
-        }
-        reservation.succeeded();
-        return storedHash.orElseThrow();
+        return credentialAttempts.reservePassword(identity, client.network())
+            .require(() -> acceptedHash(identity, normalizedPassword, accountEligible), refusal);
+    }
+
+    private Optional<String> acceptedHash(String identity, String normalizedPassword, BooleanSupplier accountEligible) {
+        Optional<String> storedHash = credentialRepository.findPasswordHash(identity);
+        boolean eligible = accountEligible.getAsBoolean();
+        return matches(normalizedPassword, storedHash) && eligible ? storedHash : Optional.empty();
     }
 
     private boolean matches(String normalizedPassword, Optional<String> storedHash) {

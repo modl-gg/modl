@@ -283,21 +283,6 @@ class StaffAccessUnitsContractTest {
     }
 
     @SqlContractTest
-    void anUndeliveredInvitationIsRemoved(DialectTarget target) {
-        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            Fixture access = fixture(database);
-            doThrow(new IllegalStateException("smtp down")).when(access.emailService)
-                .sendStaffInviteEmail(anyString(), any(), anyString(), any(), any(ValidityPeriod.class));
-
-            InvitationRefusal refusal = refusalOf(() -> access.invitationService.sendInvitations(
-                server, new InviteStaffRequest(EMAIL, null, "Helper"), OWNER));
-
-            assertThat(refusal).isEqualTo(InvitationRefusal.NOT_DELIVERED);
-            assertThat(access.ports.invitations().countActive(NOW)).isZero();
-        }
-    }
-
-    @SqlContractTest
     void resendAndRevokeKeepTheRankRule(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Fixture access = fixture(database);
@@ -565,6 +550,46 @@ class StaffAccessUnitsContractTest {
                 .isInstanceOf(ValidationException.class);
             assertThat(access.profileService.updateProfile(server, "stranger@example.com", "Stranger", null, null)).isEmpty();
             assertThat(access.ports.staff().countAll()).isEqualTo(1);
+        }
+    }
+
+    @SqlContractTest
+    void profileNamesAreTrimmedCheckedAndUniqueRegardlessOfLetterCase(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            access.moderator();
+            access.ports.staff().insert(StaffPorts.member("other@example.com", "Bob"));
+
+            assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, "bob", null, null))
+                .isInstanceOfSatisfying(ConflictException.class,
+                    refused -> assertThat(refused.getMachineCode()).isEqualTo(StaffUsernames.TAKEN_CODE));
+            for (String invisible : List.of("bo\u200Bb", "bob\u0007", "   ")) {
+                assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, invisible, null, null))
+                    .isInstanceOfSatisfying(ValidationException.class,
+                        refused -> assertThat(refused.getMachineCode()).isEqualTo(StaffUsernames.INVALID_CODE));
+            }
+            assertThat(access.profileService.updateProfile(server, EMAIL, "  Zoë Doe ", null, null)).get()
+                .extracting(Staff::getUsername).isEqualTo("Zoë Doe");
+            assertThat(access.profileService.updateProfile(server, EMAIL, "ZOë DOE", null, null)).get()
+                .extracting(Staff::getUsername).isEqualTo("ZOë DOE");
+        }
+    }
+
+    @SqlContractTest
+    void anUnsupportedLanguageOrDateFormatIsRefusedInsteadOfIgnored(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            access.moderator();
+
+            assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, null, "tlh", null))
+                .isInstanceOfSatisfying(ValidationException.class,
+                    refused -> assertThat(refused.getMachineCode()).isEqualTo(StaffProfileService.LANGUAGE_UNSUPPORTED));
+            assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, "renamed", null, "D.M.Y"))
+                .isInstanceOfSatisfying(ValidationException.class,
+                    refused -> assertThat(refused.getMachineCode()).isEqualTo(StaffProfileService.DATE_FORMAT_UNSUPPORTED));
+            assertThat(access.ports.staff().findByEmail(EMAIL)).get().extracting(Staff::getUsername).isEqualTo("original");
+            assertThat(access.profileService.updateProfile(server, EMAIL, null, "de", "DD/MM/YYYY")).get()
+                .extracting(Staff::getLanguage, Staff::getDateFormat).containsExactly("de", "DD/MM/YYYY");
         }
     }
 

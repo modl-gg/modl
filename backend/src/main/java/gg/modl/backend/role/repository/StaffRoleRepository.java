@@ -19,8 +19,6 @@ public interface StaffRoleRepository {
 
     Optional<StaffRole> findHighestOrdered();
 
-    List<StaffRole> findCustomRolesWithOrderZero();
-
     boolean existsByNameIgnoreCase(String roleName);
 
     boolean existsByNameIgnoreCaseExcludingId(String roleName, String excludedRoleId);
@@ -30,8 +28,6 @@ public interface StaffRoleRepository {
     boolean insertIfAbsent(StaffRole role);
 
     void updateOrder(Map<String, Integer> orderById);
-
-    void repairOrderFromZero(Map<String, Integer> orderById);
 
     boolean deleteById(String roleId);
 }

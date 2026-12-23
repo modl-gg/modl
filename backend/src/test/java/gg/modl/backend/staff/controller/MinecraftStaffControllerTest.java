@@ -73,6 +73,6 @@ class MinecraftStaffControllerTest {
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.status").value(404))
             .andExpect(jsonPath("$.message").value("Staff member not found"))
-            .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+            .andExpect(jsonPath("$.code").value("STAFF_NOT_FOUND"));
     }
 }

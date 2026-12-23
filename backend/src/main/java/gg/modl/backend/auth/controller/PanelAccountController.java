@@ -2,6 +2,7 @@ package gg.modl.backend.auth.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.addressValue;
 
+import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.auth.link.LinkCodeIssue;
 import gg.modl.backend.auth.link.MinecraftAccountLinkService;
 import gg.modl.backend.auth.session.AuthSessionData;
@@ -10,7 +11,6 @@ import gg.modl.backend.auth.signin.SensitiveOperation;
 import gg.modl.backend.auth.signin.SignInClientResolver;
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
-import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.server.data.Server;
@@ -60,7 +60,7 @@ public class PanelAccountController {
     public Staff2faPendingApprovalResponse getTwoFactorRequest(@RequestBody Staff2faVerifyRequest body, HttpServletRequest request) {
         StaffTwoFactorService.PendingApproval pending = staffTwoFactorService
             .pendingApproval(RequestUtil.getRequestServer(request), body.getToken(), RequestUtil.requireSessionEmail(request))
-            .orElseThrow(PanelAccountController::invalidTwoFactorLink);
+            .orElseThrow(AuthFailures::twoFactorLinkInvalid);
         return Staff2faPendingApprovalResponse.newBuilder()
             .setIp(addressValue(pending.ip()))
             .setRequestedAt(pending.requestedAt())
@@ -70,7 +70,7 @@ public class PanelAccountController {
     @PostMapping("/two-factor/verify")
     public Staff2faVerifyResponse verifyTwoFactor(@RequestBody Staff2faVerifyRequest body, HttpServletRequest request) {
         if (!staffTwoFactorService.verify(RequestUtil.getRequestServer(request), body.getToken(), RequestUtil.requireSessionEmail(request))) {
-            throw invalidTwoFactorLink();
+            throw AuthFailures.twoFactorLinkInvalid();
         }
         return Staff2faVerifyResponse.newBuilder().setStatus(VERIFIED).build();
     }
@@ -79,10 +79,5 @@ public class PanelAccountController {
     public ResponseEntity<Void> unlinkMinecraftAccount(HttpServletRequest request) {
         minecraftAccountLinkService.unlink(RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request));
         return ResponseEntity.noContent().build();
-    }
-
-    private static ResourceNotFoundException invalidTwoFactorLink() {
-        return new ResourceNotFoundException(
-            "This verification link is invalid, expired, already used, or belongs to another staff account", "TWO_FACTOR_LINK_INVALID");
     }
 }

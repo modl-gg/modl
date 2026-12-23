@@ -126,6 +126,7 @@ class PlayerImportRepositoryContractTest {
             staff.setId("staff0000000001");
             staff.setEmail("mod@example.com");
             staff.setUsername("Mod");
+            staff.setUsernameLower("mod");
             staff.setCreatedAt(NOW);
             staff.setUpdatedAt(NOW);
             database.unitOfWork().write(() -> database.dsl().insertInto(STAFF).set(staff).execute());

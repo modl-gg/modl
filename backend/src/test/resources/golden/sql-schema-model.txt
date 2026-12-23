@@ -465,12 +465,13 @@ table modl_staff
   column last_seen_at BIGINT Instant null
   column created_at BIGINT Instant not null
   column updated_at BIGINT Instant not null
+  column username_lower VARCHAR(64) String not null
   primary key pk_modl_staff (id)
   index modl_idx_staff_role (role_id)
   unique index modl_uq_staff_assigned_minecraft_uuid (assigned_minecraft_uuid)
   unique index modl_uq_staff_email (email)
   unique index modl_uq_staff_two_factor_token_hash (two_factor_token_hash)
-  unique index modl_uq_staff_username (username)
+  unique index modl_uq_staff_username_lower (username_lower)
 table modl_staff_credentials
   column email VARCHAR(254) String not null
   column password_hash VARCHAR(255) String not null

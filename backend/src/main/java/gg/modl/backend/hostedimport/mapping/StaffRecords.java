@@ -23,14 +23,14 @@ public final class StaffRecords {
         ArchiveDocument source = candidate.source();
         Instant created = Objects.requireNonNullElse(source.instant("createdAt"), fallback);
         String language = source.string("language");
-        String dateFormat = fit.columnIfPresent(STAFF.DATE_FORMAT, source.text("dateFormat"));
+        String dateFormat = source.text("dateFormat");
         return Staff.builder()
             .id(candidate.targetId())
             .email(candidate.email())
             .username(fit.column(STAFF.USERNAME, candidate.username().trim()))
             .roleId(candidate.roleId())
             .language(language != null && SupportedLanguages.isSupported(language) ? language : SupportedLanguages.DEFAULT)
-            .dateFormat(dateFormat == null || dateFormat.isBlank() ? Staff.DEFAULT_DATE_FORMAT : dateFormat)
+            .dateFormat(Staff.supportedDateFormatOrDefault(dateFormat))
             .ticketSubscriptionSettings(subscriptionSettings(source).orElse(null))
             .lastSeen(source.instant("lastSeen"))
             .createdAt(created)

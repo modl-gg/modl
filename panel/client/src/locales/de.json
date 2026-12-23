@@ -144,11 +144,19 @@
     "passwordTooLong": "Verwende höchstens 128 Zeichen.",
     "confirmPassword": "Passwort bestätigen",
     "passwordMismatch": "Die Passwörter stimmen nicht überein.",
+    "passkeyNotRecognized": "Dieser Passkey ist in diesem Panel nicht registriert.",
+    "passkeyAccountNotAuthorized": "Das Konto dieses Passkeys hat keinen Zugriff auf das Panel.",
     "insecureTitle": "Diese Verbindung ist nicht verschlüsselt",
     "insecureDesc": "Über einfaches HTTP gesendete Passwörter können mitgelesen und wiederverwendet werden. Verwende HTTPS."
   },
   "settings": {
     "panelDisplayName": "Anzeigename im Panel",
+    "profileRejected": {
+      "displayNameInvalid": "Ein Anzeigename darf keine Steuer- oder unsichtbaren Zeichen enthalten.",
+      "displayNameTaken": "Ein anderes Teammitglied verwendet diesen Anzeigenamen bereits.",
+      "languageUnsupported": "Diese Sprache wird nicht unterstützt.",
+      "dateFormatUnsupported": "Dieses Datumsformat wird nicht unterstützt."
+    },
     "email": "E-Mail",
     "language": "Sprache",
     "emailChangeWarning": "Aus Sicherheitsgründen werden durch das Bestätigen einer neuen E-Mail-Adresse deine anderen Sitzungen abgemeldet und vorhandene Passkeys entfernt. Du musst sie nach dem erneuten Anmelden neu einrichten.",

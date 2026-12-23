@@ -5,14 +5,15 @@ import PageContainer from '@/components/layout/PageContainer';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { useStaffTwoFactorRequest, useVerifyStaffTwoFactor, type StaffTwoFactorRequest } from '@/hooks/data/account';
-import { ApiHttpError } from '@/lib/http-error';
+import { apiErrorCode } from '@/lib/http-error';
+import { staffTwoFactorLinkFailureOf } from '@/lib/auth-errors';
 import { PANEL_SIGN_IN_PATH, signInPathReturningTo } from '@/lib/return-path';
 import { formatDateWithTime } from '@/utils/date-utils';
 
 type VerifyState = 'checking' | 'confirm' | 'verifying' | 'verified' | 'invalid' | 'failed';
 
 function failureState(error: unknown): VerifyState {
-  return error instanceof ApiHttpError && error.status === 404 ? 'invalid' : 'failed';
+  return staffTwoFactorLinkFailureOf(apiErrorCode(error));
 }
 
 const STATE_MESSAGES: Record<VerifyState, string> = {

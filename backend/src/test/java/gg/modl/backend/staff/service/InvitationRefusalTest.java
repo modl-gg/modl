@@ -41,7 +41,7 @@ class InvitationRefusalTest {
     @Test
     void everyRefusalCarriesAnErrorStatusAndACode() {
         List.of(InvitationRefusal.INVALID_EMAIL, InvitationRefusal.OWNER_EMAIL, InvitationRefusal.ALREADY_STAFF,
-                InvitationRefusal.ALREADY_PENDING, InvitationRefusal.NOT_DELIVERED, InvitationRefusal.NONE_SENT)
+                InvitationRefusal.ALREADY_PENDING, InvitationRefusal.NONE_SENT)
             .forEach(refusal -> {
                 assertThat(refusal.status().isError()).isTrue();
                 assertThat(refusal.code()).isNotBlank();

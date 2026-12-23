@@ -1,7 +1,10 @@
+import { useTranslation } from 'react-i18next';
 import { useUpdateProfile, type ProfileChanges } from '@/hooks/data/account';
 import { useAuth } from '@/hooks/use-auth';
 import { resolveLanguage } from '@/hooks/use-language-preference';
+import { profileRejectionKey } from '@/lib/auth-errors';
 import { isValidDisplayName } from '@/lib/display-name';
+import { apiErrorCode } from '@/lib/http-error';
 import { usePublicSettings } from '@/hooks/use-public-settings';
 import { DEFAULT_DATE_FORMAT } from '@/utils/date-utils';
 import { useSettingsDraft } from './save/use-settings-draft';
@@ -27,6 +30,7 @@ function samePreferences(preferences: ProfilePreferences): ProfilePreferences {
 }
 
 export function useProfilePreferencesDraft() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { data: publicSettings } = usePublicSettings();
   const updateProfile = useUpdateProfile();
@@ -41,6 +45,10 @@ export function useProfilePreferencesDraft() {
     fallback: NO_PREFERENCES,
     valueOf: samePreferences,
     isValid: (preferences) => isValidDisplayName(preferences.username),
+    describeRejection: (error) => {
+      const key = profileRejectionKey(apiErrorCode(error));
+      return key === null ? null : t(key);
+    },
     save: async (preferences, saved) => {
       await updateProfile.mutateAsync(changedPreferences(preferences, saved));
       return { ...preferences, username: preferences.username.trim() };

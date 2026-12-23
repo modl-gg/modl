@@ -19,7 +19,6 @@ import gg.modl.backend.auth.settings.SignInSettingsService;
 import gg.modl.backend.auth.signin.SecondFactorPolicy;
 import gg.modl.backend.auth.signin.SignInAttempt;
 import gg.modl.backend.auth.signin.SignInClientResolver;
-import gg.modl.backend.infrastructure.exception.UnauthorizedException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.service.PermissionService;
@@ -110,7 +109,7 @@ public class PanelAuthController {
 
         Server server = RequestUtil.getRequestServer(request);
         String email = panelLoginLinkService.consume(server, requestData.getToken())
-            .orElseThrow(() -> new UnauthorizedException("The login link is invalid or has expired"));
+            .orElseThrow(AuthFailures::loginLinkInvalid);
 
         return ResponseEntity.ok(signInResponder.signIn(server, SignInAttempt.of(email, AuthMethod.LOGIN_LINK),
             AuthResponseMessage.LOGIN_SUCCESS, request, response));

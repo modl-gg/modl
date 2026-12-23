@@ -55,14 +55,14 @@ public class JooqStaffRepository implements StaffRepository {
                 staff.setId(row.getId());
                 return StaffInsertOutcome.INSERTED;
             }
-            return classifyConflict(row.getEmail(), row.getUsername());
+            return classifyConflict(row.getEmail(), row.getUsernameLower());
         });
     }
 
-    private StaffInsertOutcome classifyConflict(String email, String username) {
+    private StaffInsertOutcome classifyConflict(String email, String usernameLower) {
         List<String> holderEmails = dsl.select(STAFF.EMAIL)
             .from(STAFF)
-            .where(STAFF.EMAIL.eq(email).or(STAFF.USERNAME.eq(username)))
+            .where(STAFF.EMAIL.eq(email).or(STAFF.USERNAME_LOWER.eq(usernameLower)))
             .fetch(STAFF.EMAIL);
         if (holderEmails.contains(email)) {
             return StaffInsertOutcome.EMAIL_TAKEN;
@@ -84,6 +84,7 @@ public class JooqStaffRepository implements StaffRepository {
                                  Instant updatedAt) {
         return unitOfWork.write(() -> dsl.update(STAFF)
             .set(STAFF.USERNAME, valueOrUnchanged(STAFF.USERNAME, username))
+            .set(STAFF.USERNAME_LOWER, valueOrUnchanged(STAFF.USERNAME_LOWER, username == null ? null : StaffUsernameKey.of(username)))
             .set(STAFF.LANGUAGE, valueOrUnchanged(STAFF.LANGUAGE, language))
             .set(STAFF.DATE_FORMAT, valueOrUnchanged(STAFF.DATE_FORMAT, dateFormat))
             .set(STAFF.UPDATED_AT, updatedAt)
@@ -170,13 +171,14 @@ public class JooqStaffRepository implements StaffRepository {
 
     @Override
     public Optional<Staff> findByUsername(String username) {
-        return fetchOne(matches(STAFF.USERNAME, username));
+        return fetchOne(matchesUsername(username));
     }
 
     @Override
     public List<Staff> findByUsernames(Collection<String> usernames) {
-        return InClauseChunks.<String, Staff>collect(matchable(STAFF.USERNAME, usernames),
-                chunk -> fetchStaff(STAFF.USERNAME.in(chunk)))
+        List<String> lowered = usernames.stream().map(StaffUsernameKey::of).toList();
+        return InClauseChunks.<String, Staff>collect(matchable(STAFF.USERNAME_LOWER, lowered),
+                chunk -> fetchStaff(STAFF.USERNAME_LOWER.in(chunk)))
             .stream()
             .sorted(Comparator.comparing(Staff::getCreatedAt).thenComparing(Staff::getId))
             .toList();
@@ -195,12 +197,12 @@ public class JooqStaffRepository implements StaffRepository {
 
     @Override
     public boolean existsByUsername(String username) {
-        return dsl.fetchExists(STAFF, matches(STAFF.USERNAME, username));
+        return dsl.fetchExists(STAFF, matchesUsername(username));
     }
 
     @Override
     public boolean existsByUsernameExcludingId(String username, String excludedStaffId) {
-        return dsl.fetchExists(STAFF, matches(STAFF.USERNAME, username).and(differsFrom(STAFF.ID, excludedStaffId)));
+        return dsl.fetchExists(STAFF, matchesUsername(username).and(differsFrom(STAFF.ID, excludedStaffId)));
     }
 
     @Override
@@ -398,6 +400,10 @@ public class JooqStaffRepository implements StaffRepository {
         return matches(STAFF.EMAIL, EmailAddressUtil.normalize(email));
     }
 
+    private static Condition matchesUsername(String username) {
+        return matches(STAFF.USERNAME_LOWER, StaffUsernameKey.of(username));
+    }
+
     private static Condition matchesMinecraftUuid(@Nullable String uuid) {
         return matches(STAFF.ASSIGNED_MINECRAFT_UUID, UuidUtils.normalizeIfPresent(uuid));
     }
@@ -412,6 +418,7 @@ public class JooqStaffRepository implements StaffRepository {
         row.setId(TextLimits.require(STAFF.ID, id != null ? id : EntityIds.next()));
         row.setEmail(TextLimits.require(STAFF.EMAIL, EmailAddressUtil.requireNormalized(staff.getEmail())));
         row.setUsername(TextLimits.require(STAFF.USERNAME, staff.getUsername()));
+        row.setUsernameLower(TextLimits.require(STAFF.USERNAME_LOWER, StaffUsernameKey.of(staff.getUsername())));
         row.setRoleId(TextLimits.requireIfPresent(STAFF.ROLE_ID, staff.getRoleId()));
         row.setAssignedMinecraftUuid(storedMinecraftUuid(staff.getAssignedMinecraftUuid()));
         row.setAssignedMinecraftUsername(storedMinecraftUsername(staff.getAssignedMinecraftUsername()));

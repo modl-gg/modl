@@ -1,6 +1,6 @@
 package gg.modl.backend.staff.controller;
 
-import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.server.data.Server;
@@ -34,7 +34,7 @@ public class MinecraftStaff2faController {
         Server server = RequestUtil.getRequestServer(httpRequest);
         StaffTwoFactorService.TwoFactorTokenResult tokenResult = staffTwoFactorService
             .generateToken(server, request.minecraftUuid(), request.ip())
-            .orElseThrow(() -> new ResourceNotFoundException("Staff member not found"));
+            .orElseThrow(AuthFailures::staffNotFound);
 
         return ResponseEntity.ok(Map.of(
             "token", tokenResult.token(),

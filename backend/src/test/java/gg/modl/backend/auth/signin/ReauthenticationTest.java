@@ -115,6 +115,22 @@ class ReauthenticationTest {
     }
 
     @Test
+    void codeChecksThatFailAtRuntimeDoNotSpendTheSecondFactorBudget() {
+        AuthSessionData old = session(AuthMethod.EMAIL_CODE, Duration.ofDays(3));
+        IllegalStateException outage = new IllegalStateException("database moving");
+        when(authService.verifyCode(server, EMAIL, "333333")).thenThrow(outage);
+        when(verifier.verify(EMAIL, "444444")).thenThrow(outage);
+        for (int attempt = 0; attempt < 6; attempt++) {
+            assertThatThrownBy(() -> require(old, SensitiveOperation.ADD_CREDENTIAL, new CredentialProof(null, "333333")))
+                .isSameAs(outage);
+            assertThatThrownBy(() -> require(session(AuthMethod.PASSWORD, Duration.ZERO), SensitiveOperation.MANAGE_TOTP,
+                new CredentialProof(null, "444444"))).isSameAs(outage);
+        }
+
+        assertCode(() -> require(old, SensitiveOperation.ADD_CREDENTIAL, new CredentialProof(null, "222222")), "SECOND_FACTOR_INVALID");
+    }
+
+    @Test
     void removingACredentialFollowsTheSameRuleAsAddingOne() {
         AuthSessionData old = session(AuthMethod.EMAIL_CODE, Duration.ofHours(2));
         assertThatCode(() -> require(session(AuthMethod.EMAIL_CODE, Duration.ofMinutes(15)), SensitiveOperation.REMOVE_CREDENTIAL,

@@ -74,11 +74,6 @@ public class JooqStaffRoleRepository implements StaffRoleRepository {
     }
 
     @Override
-    public List<StaffRole> findCustomRolesWithOrderZero() {
-        return fetchRoles(STAFF_ROLES.IS_DEFAULT.isFalse().and(STAFF_ROLES.SORT_ORDER.eq(0)));
-    }
-
-    @Override
     public boolean existsByNameIgnoreCase(String roleName) {
         return dsl.fetchExists(STAFF_ROLES, hasName(roleName));
     }
@@ -127,16 +122,6 @@ public class JooqStaffRoleRepository implements StaffRoleRepository {
             new TreeMap<>(orderById).forEach((id, order) -> dsl.update(STAFF_ROLES)
                 .set(STAFF_ROLES.SORT_ORDER, order)
                 .where(hasId(id))
-                .execute());
-        });
-    }
-
-    @Override
-    public void repairOrderFromZero(Map<String, Integer> orderById) {
-        unitOfWork.write(() -> {
-            new TreeMap<>(orderById).forEach((id, order) -> dsl.update(STAFF_ROLES)
-                .set(STAFF_ROLES.SORT_ORDER, order)
-                .where(hasId(id).and(STAFF_ROLES.SORT_ORDER.eq(0)).and(STAFF_ROLES.IS_DEFAULT.isFalse()))
                 .execute());
         });
     }

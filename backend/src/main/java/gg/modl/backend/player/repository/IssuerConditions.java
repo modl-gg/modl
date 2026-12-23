@@ -15,13 +15,28 @@ public final class IssuerConditions {
     }
 
     public static Condition issuedByStaff(Collection<String> names, @Nullable String staffId) {
-        List<String> lowered = names.stream().map(name -> name.toLowerCase(Locale.ROOT)).toList();
-        Condition byName = ColumnLookups.matchesAny(PUNISHMENTS.ISSUER_NAME_LOWER, lowered);
-        Condition byId = ColumnLookups.matches(PUNISHMENTS.ISSUER_ID, staffId);
-        return PUNISHMENTS.ISSUER_KIND.eq(PunishmentIssuerKind.STAFF.name()).and(byName.or(byId));
+        if (staffId == null) {
+            return issuedByStaffKind(byName(names));
+        }
+        Condition unattributed = PUNISHMENTS.ISSUER_ID.isNull().and(byName(names));
+        return issuedByStaffKind(ColumnLookups.matches(PUNISHMENTS.ISSUER_ID, staffId).or(unattributed));
     }
 
     static Condition issuedByStaff(IssuerMatch issuer) {
-        return issuedByStaff(issuer.issuerName() == null ? List.of() : List.of(issuer.issuerName()), issuer.issuerId());
+        return issuedByStaff(names(issuer), issuer.issuerId());
+    }
+
+    private static Condition issuedByStaffKind(Condition issuer) {
+        return PUNISHMENTS.ISSUER_KIND.eq(PunishmentIssuerKind.STAFF.name()).and(issuer);
+    }
+
+    private static Condition byName(Collection<String> names) {
+        List<String> lowered = names.stream().map(name -> name.toLowerCase(Locale.ROOT)).toList();
+        return ColumnLookups.matchesAny(PUNISHMENTS.ISSUER_NAME_LOWER, lowered);
+    }
+
+    private static List<String> names(IssuerMatch issuer) {
+        String name = issuer.issuerName();
+        return name == null ? List.of() : List.of(name);
     }
 }

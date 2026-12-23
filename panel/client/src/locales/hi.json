@@ -144,11 +144,19 @@
     "passwordTooLong": "अधिकतम 128 अक्षर उपयोग करें।",
     "confirmPassword": "पासवर्ड की पुष्टि करें",
     "passwordMismatch": "पासवर्ड मेल नहीं खाते।",
+    "passkeyNotRecognized": "यह पासकी इस पैनल पर पंजीकृत नहीं है।",
+    "passkeyAccountNotAuthorized": "इस पासकी के खाते को पैनल तक पहुँच नहीं है।",
     "insecureTitle": "यह कनेक्शन एन्क्रिप्टेड नहीं है",
     "insecureDesc": "सादे HTTP पर भेजे गए पासवर्ड पढ़े और दोबारा उपयोग किए जा सकते हैं। HTTPS का उपयोग करें।"
   },
   "settings": {
     "panelDisplayName": "पैनल का नाम",
+    "profileRejected": {
+      "displayNameInvalid": "नाम में नियंत्रण या अदृश्य वर्ण नहीं हो सकते।",
+      "displayNameTaken": "कोई अन्य स्टाफ़ सदस्य पहले से यह नाम उपयोग करता है।",
+      "languageUnsupported": "यह भाषा समर्थित नहीं है।",
+      "dateFormatUnsupported": "यह तारीख का प्रारूप समर्थित नहीं है।"
+    },
     "email": "ईमेल",
     "language": "भाषा",
     "emailChangeWarning": "आपकी सुरक्षा के लिए, एक नए ईमेल की पुष्टि करने से आपके अन्य सत्रों से साइन आउट हो जाएगा और कोई भी पासकी हट जाएगी, और साइन इन करने के बाद आपको उन्हें फिर से सेट करना होगा।",

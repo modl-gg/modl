@@ -14,7 +14,10 @@ export type AuthFailure =
   | 'owner-password-required'
   | 'owner-factor-required'
   | 'passkey-limit'
-  | 'passkey-address';
+  | 'passkey-address'
+  | 'passkey-registration'
+  | 'passkey-not-recognized'
+  | 'passkey-account-not-authorized';
 
 const FAILURES_BY_CODE: ReadonlyMap<string, AuthFailure> = new Map<string, AuthFailure>([
   ['INVALID_CREDENTIALS', 'invalid-credentials'],
@@ -35,6 +38,9 @@ const FAILURES_BY_CODE: ReadonlyMap<string, AuthFailure> = new Map<string, AuthF
   ['OWNER_SECOND_FACTOR_REQUIRED', 'owner-factor-required'],
   ['PASSKEY_LIMIT_REACHED', 'passkey-limit'],
   ['PASSKEY_ADDRESS_UNSUPPORTED', 'passkey-address'],
+  ['PASSKEY_REGISTRATION_FAILED', 'passkey-registration'],
+  ['PASSKEY_NOT_RECOGNIZED', 'passkey-not-recognized'],
+  ['PASSKEY_ACCOUNT_NOT_AUTHORIZED', 'passkey-account-not-authorized'],
 ]);
 
 export const AUTH_FAILURE_KEYS: Readonly<Record<AuthFailure, string>> = {
@@ -54,6 +60,9 @@ export const AUTH_FAILURE_KEYS: Readonly<Record<AuthFailure, string>> = {
   'owner-factor-required': 'settings.signIn.ownerFactorRequired',
   'passkey-limit': 'settings.passkey.limitReached',
   'passkey-address': 'pages.secondFactor.passkeyNeedsPanelDomain',
+  'passkey-registration': 'settings.passkey.registerFailed',
+  'passkey-not-recognized': 'auth.passkeyNotRecognized',
+  'passkey-account-not-authorized': 'auth.passkeyAccountNotAuthorized',
 };
 
 export function authFailureOf(code: string | null): AuthFailure | null {
@@ -69,4 +78,37 @@ const SECONDS_PER_MINUTE = 60;
 
 export function minutesUntilRetry(retryAfterSeconds: number | null): number {
   return Math.max(1, Math.ceil((retryAfterSeconds ?? SECONDS_PER_MINUTE) / SECONDS_PER_MINUTE));
+}
+
+export type LoginLinkFailure = 'expired' | 'rate-limited' | 'unavailable';
+
+const LOGIN_LINK_FAILURES_BY_CODE: ReadonlyMap<string, LoginLinkFailure> = new Map<string, LoginLinkFailure>([
+  ['LOGIN_LINK_INVALID', 'expired'],
+  ['INVALID_ARGUMENT', 'expired'],
+  ['NOT_FOUND', 'expired'],
+  ['RATE_LIMITED', 'rate-limited'],
+  ['TOO_MANY_ATTEMPTS', 'rate-limited'],
+]);
+
+export function loginLinkFailureOf(code: string | null): LoginLinkFailure {
+  return code === null ? 'unavailable' : LOGIN_LINK_FAILURES_BY_CODE.get(code) ?? 'unavailable';
+}
+
+export type StaffTwoFactorLinkFailure = 'invalid' | 'failed';
+
+const STAFF_TWO_FACTOR_LINK_INVALID_CODES: ReadonlySet<string> = new Set(['TWO_FACTOR_LINK_INVALID', 'INVALID_ARGUMENT', 'NOT_FOUND']);
+
+export function staffTwoFactorLinkFailureOf(code: string | null): StaffTwoFactorLinkFailure {
+  return code !== null && STAFF_TWO_FACTOR_LINK_INVALID_CODES.has(code) ? 'invalid' : 'failed';
+}
+
+const PROFILE_REJECTION_KEYS: ReadonlyMap<string, string> = new Map<string, string>([
+  ['STAFF_USERNAME_INVALID', 'settings.profileRejected.displayNameInvalid'],
+  ['STAFF_USERNAME_TAKEN', 'settings.profileRejected.displayNameTaken'],
+  ['PROFILE_LANGUAGE_UNSUPPORTED', 'settings.profileRejected.languageUnsupported'],
+  ['PROFILE_DATE_FORMAT_UNSUPPORTED', 'settings.profileRejected.dateFormatUnsupported'],
+]);
+
+export function profileRejectionKey(code: string | null): string | null {
+  return code === null ? null : PROFILE_REJECTION_KEYS.get(code) ?? null;
 }

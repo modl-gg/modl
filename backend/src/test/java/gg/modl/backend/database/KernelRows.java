@@ -9,6 +9,7 @@ import gg.modl.backend.support.sql.SqlTestDatabase;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.jooq.TableRecord;
 
@@ -27,6 +28,7 @@ final class KernelRows {
         staff.setId(id);
         staff.setEmail(email);
         staff.setUsername(username);
+        staff.setUsernameLower(username.toLowerCase(Locale.ROOT));
         staff.setCreatedAt(NOW);
         staff.setUpdatedAt(NOW);
         return staff;

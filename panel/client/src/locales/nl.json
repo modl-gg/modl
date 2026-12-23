@@ -144,11 +144,19 @@
     "passwordTooLong": "Gebruik hoogstens 128 tekens.",
     "confirmPassword": "Wachtwoord bevestigen",
     "passwordMismatch": "De wachtwoorden komen niet overeen.",
+    "passkeyNotRecognized": "Deze passkey is niet geregistreerd in dit paneel.",
+    "passkeyAccountNotAuthorized": "Het account van deze passkey heeft geen toegang tot het paneel.",
     "insecureTitle": "Deze verbinding is niet versleuteld",
     "insecureDesc": "Wachtwoorden die via gewone HTTP worden verstuurd, kunnen worden meegelezen en hergebruikt. Gebruik HTTPS."
   },
   "settings": {
     "panelDisplayName": "Weergavenaam in panel",
+    "profileRejected": {
+      "displayNameInvalid": "Een weergavenaam mag geen besturings- of onzichtbare tekens bevatten.",
+      "displayNameTaken": "Een ander teamlid gebruikt deze weergavenaam al.",
+      "languageUnsupported": "Deze taal wordt niet ondersteund.",
+      "dateFormatUnsupported": "Deze datumnotatie wordt niet ondersteund."
+    },
     "email": "E-mail",
     "language": "Taal",
     "emailChangeWarning": "Voor je veiligheid worden bij het bevestigen van een nieuw e-mailadres je andere sessies afgemeld en bestaande passkeys verwijderd, dus je moet ze na het opnieuw inloggen opnieuw instellen.",

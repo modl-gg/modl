@@ -210,6 +210,7 @@ class JooqImportTargetRepositoryContractTest {
         staff.setId(id);
         staff.setEmail(email);
         staff.setUsername(id);
+        staff.setUsernameLower(id);
         staff.setCreatedAt(NOW);
         staff.setUpdatedAt(NOW);
         return staff;
