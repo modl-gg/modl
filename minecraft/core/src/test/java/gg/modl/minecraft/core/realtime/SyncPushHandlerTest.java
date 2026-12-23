@@ -1,7 +1,7 @@
 package gg.modl.minecraft.core.realtime;
 
-import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.service.ChatCommandLogService;
+import gg.modl.minecraft.core.service.sync.MuteChannelChange;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.service.sync.SyncServiceContext;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
@@ -9,8 +9,7 @@ import gg.modl.proto.modl.v1.Heartbeat;
 import gg.modl.proto.modl.v1.PermissionInvalidatedEvent;
 import gg.modl.proto.modl.v1.PunishmentPushEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
-import gg.modl.proto.modl.v1.SimplePunishment;
-import gg.modl.proto.modl.v1.SyncInForce;
+import gg.modl.proto.modl.v1.SyncMuteChannels;
 import gg.modl.proto.modl.v1.SyncRequestedEvent;
 import org.junit.jupiter.api.Test;
 
@@ -49,18 +48,17 @@ class SyncPushHandlerTest {
     }
 
     @Test
-    void aPunishmentPushWithInForceEntriesReconcilesThoseEntries() {
+    void aPunishmentPushWithMuteChannelsChangesThoseMutes() {
         handler.onConnected(true);
         sync.calls.clear();
 
         handler.receive(RealtimeEnvelope.newBuilder().setEventId("push-1")
-                .setPunishmentPush(PunishmentPushEvent.newBuilder().addInForce(SyncInForce.newBuilder()
-                        .setMinecraftUuid(UUID.randomUUID().toString()).setUsername("Muted")
-                        .setVoiceMute(SimplePunishment.newBuilder().setId("MUTE0001").setType("Voice Abuse")
-                                .setCategory("MUTE").setMutesVoice(true).setStarted(true))))
+                .setPunishmentPush(PunishmentPushEvent.newBuilder().addMuteChannels(SyncMuteChannels.newBuilder()
+                        .setMinecraftUuid(UUID.randomUUID().toString()).setPunishmentId("MUTE0001")
+                        .setMutesChat(true).setMutesVoice(false)))
                 .build());
 
-        assertEquals(Collections.singletonList("in-force MUTE0001"), sync.calls);
+        assertEquals(Collections.singletonList("channels MUTE0001 chat=true voice=false"), sync.calls);
     }
 
     @Test
@@ -98,10 +96,8 @@ class SyncPushHandlerTest {
         }
 
         @Override
-        public void applyInForce(List<SyncResponse.InForce> snapshot) {
-            for (SyncResponse.InForce inForce : snapshot) {
-                calls.add("in-force " + (inForce.getVoiceMute() == null ? "none" : inForce.getVoiceMute().getId()));
-            }
+        public void applyMuteChannelChange(MuteChannelChange change) {
+            calls.add("channels " + change.getPunishmentId() + " chat=" + change.isChat() + " voice=" + change.isVoice());
         }
 
         @Override

@@ -55,7 +55,7 @@ public class PunishmentMutationService {
     private final PunishmentRealtimePublisher realtimePublisher;
     private final PlayerStatusCalculator statusCalculator;
     private final TicketChangeAuthorizer ticketChangeAuthorizer;
-    private final InForcePushes inForcePushes;
+    private final MuteChannelPushes muteChannelPushes;
 
     public void addModification(Server server, UUID playerUuid, String punishmentId, AddModificationRequest request,
                                 PunishmentShortening shortening) {
@@ -262,7 +262,7 @@ public class PunishmentMutationService {
             punishmentLifecycleService.liftAutomaticLinkedBans(server, punishmentId, shortening);
         }
         if (change.changesMuteChannels()) {
-            inForcePushes.publishAfterCommit(server, target);
+            muteChannelPushes.publishAfterCommit(server, punishmentId);
             punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
         } else {
             publishModified(server, punishmentId);

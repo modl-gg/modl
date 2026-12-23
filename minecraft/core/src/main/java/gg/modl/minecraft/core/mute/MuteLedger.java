@@ -131,6 +131,16 @@ public final class MuteLedger {
         });
     }
 
+    public void changeChannels(String punishmentId, boolean chat, boolean voice) {
+        change(MuteTransition.Cause.ENDED, () -> {
+            SimplePunishment held = mutes.get(punishmentId);
+            if (held == null) return;
+            SimplePunishment changed = held.withChannels(chat, voice);
+            if (coversASlot(changed)) put(changed);
+            else remove(punishmentId);
+        });
+    }
+
     public void close() {
         change(MuteTransition.Cause.CLOSED, () -> {
             for (String id : new ArrayList<>(mutes.keySet())) remove(id);

@@ -363,8 +363,8 @@ public class SyncService {
         punishmentExecutor.processModifiedPunishment(modified);
     }
 
-    public void applyInForce(List<SyncResponse.InForce> snapshot) {
-        punishmentExecutor.applyInForcePush(snapshot);
+    public void applyMuteChannelChange(MuteChannelChange change) {
+        punishmentExecutor.changeMuteChannels(change);
     }
 
     public void applyPlayerNotification(SyncResponse.PlayerNotification notification) {

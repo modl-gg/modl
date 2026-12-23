@@ -31,7 +31,7 @@ private static final long serialVersionUID = 0L;
     pending_ = java.util.Collections.emptyList();
     modified_ = java.util.Collections.emptyList();
     serverName_ = "";
-    inForce_ = java.util.Collections.emptyList();
+    muteChannels_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -227,45 +227,45 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int IN_FORCE_FIELD_NUMBER = 4;
+  public static final int MUTE_CHANNELS_FIELD_NUMBER = 4;
   @SuppressWarnings("serial")
-  private java.util.List<gg.modl.proto.modl.v1.SyncInForce> inForce_;
+  private java.util.List<gg.modl.proto.modl.v1.SyncMuteChannels> muteChannels_;
   /**
-   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
    */
   @java.lang.Override
-  public java.util.List<gg.modl.proto.modl.v1.SyncInForce> getInForceList() {
-    return inForce_;
+  public java.util.List<gg.modl.proto.modl.v1.SyncMuteChannels> getMuteChannelsList() {
+    return muteChannels_;
   }
   /**
-   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
    */
   @java.lang.Override
-  public java.util.List<? extends gg.modl.proto.modl.v1.SyncInForceOrBuilder> 
-      getInForceOrBuilderList() {
-    return inForce_;
+  public java.util.List<? extends gg.modl.proto.modl.v1.SyncMuteChannelsOrBuilder> 
+      getMuteChannelsOrBuilderList() {
+    return muteChannels_;
   }
   /**
-   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
    */
   @java.lang.Override
-  public int getInForceCount() {
-    return inForce_.size();
+  public int getMuteChannelsCount() {
+    return muteChannels_.size();
   }
   /**
-   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
    */
   @java.lang.Override
-  public gg.modl.proto.modl.v1.SyncInForce getInForce(int index) {
-    return inForce_.get(index);
+  public gg.modl.proto.modl.v1.SyncMuteChannels getMuteChannels(int index) {
+    return muteChannels_.get(index);
   }
   /**
-   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
    */
   @java.lang.Override
-  public gg.modl.proto.modl.v1.SyncInForceOrBuilder getInForceOrBuilder(
+  public gg.modl.proto.modl.v1.SyncMuteChannelsOrBuilder getMuteChannelsOrBuilder(
       int index) {
-    return inForce_.get(index);
+    return muteChannels_.get(index);
   }
 
   private byte memoizedIsInitialized = -1;
@@ -291,8 +291,8 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 3, serverName_);
     }
-    for (int i = 0; i < inForce_.size(); i++) {
-      output.writeMessage(4, inForce_.get(i));
+    for (int i = 0; i < muteChannels_.size(); i++) {
+      output.writeMessage(4, muteChannels_.get(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -321,10 +321,10 @@ private static final long serialVersionUID = 0L;
     }
 
         {
-          final int count = inForce_.size();
+          final int count = muteChannels_.size();
           for (int i = 0; i < count; i++) {
             size += com.google.protobuf.CodedOutputStream
-              .computeMessageSizeNoTag(inForce_.get(i));
+              .computeMessageSizeNoTag(muteChannels_.get(i));
           }
           size += 1 * count;
         }
@@ -361,8 +361,8 @@ private static final long serialVersionUID = 0L;
       if (!getServerName()
           .equals(other.getServerName())) return false;
     }
-    if (!getInForceList()
-        .equals(other.getInForceList())) return false;
+    if (!getMuteChannelsList()
+        .equals(other.getMuteChannelsList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -386,9 +386,9 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + SERVER_NAME_FIELD_NUMBER;
       hash = (53 * hash) + getServerName().hashCode();
     }
-    if (getInForceCount() > 0) {
-      hash = (37 * hash) + IN_FORCE_FIELD_NUMBER;
-      hash = (53 * hash) + getInForceList().hashCode();
+    if (getMuteChannelsCount() > 0) {
+      hash = (37 * hash) + MUTE_CHANNELS_FIELD_NUMBER;
+      hash = (53 * hash) + getMuteChannelsList().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -536,11 +536,11 @@ private static final long serialVersionUID = 0L;
       }
       bitField0_ = (bitField0_ & ~0x00000002);
       serverName_ = "";
-      if (inForceBuilder_ == null) {
-        inForce_ = java.util.Collections.emptyList();
+      if (muteChannelsBuilder_ == null) {
+        muteChannels_ = java.util.Collections.emptyList();
       } else {
-        inForce_ = null;
-        inForceBuilder_.clear();
+        muteChannels_ = null;
+        muteChannelsBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000008);
       return this;
@@ -594,14 +594,14 @@ private static final long serialVersionUID = 0L;
       } else {
         result.modified_ = modifiedBuilder_.build();
       }
-      if (inForceBuilder_ == null) {
+      if (muteChannelsBuilder_ == null) {
         if (((bitField0_ & 0x00000008) != 0)) {
-          inForce_ = java.util.Collections.unmodifiableList(inForce_);
+          muteChannels_ = java.util.Collections.unmodifiableList(muteChannels_);
           bitField0_ = (bitField0_ & ~0x00000008);
         }
-        result.inForce_ = inForce_;
+        result.muteChannels_ = muteChannels_;
       } else {
-        result.inForce_ = inForceBuilder_.build();
+        result.muteChannels_ = muteChannelsBuilder_.build();
       }
     }
 
@@ -684,29 +684,29 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000004;
         onChanged();
       }
-      if (inForceBuilder_ == null) {
-        if (!other.inForce_.isEmpty()) {
-          if (inForce_.isEmpty()) {
-            inForce_ = other.inForce_;
+      if (muteChannelsBuilder_ == null) {
+        if (!other.muteChannels_.isEmpty()) {
+          if (muteChannels_.isEmpty()) {
+            muteChannels_ = other.muteChannels_;
             bitField0_ = (bitField0_ & ~0x00000008);
           } else {
-            ensureInForceIsMutable();
-            inForce_.addAll(other.inForce_);
+            ensureMuteChannelsIsMutable();
+            muteChannels_.addAll(other.muteChannels_);
           }
           onChanged();
         }
       } else {
-        if (!other.inForce_.isEmpty()) {
-          if (inForceBuilder_.isEmpty()) {
-            inForceBuilder_.dispose();
-            inForceBuilder_ = null;
-            inForce_ = other.inForce_;
+        if (!other.muteChannels_.isEmpty()) {
+          if (muteChannelsBuilder_.isEmpty()) {
+            muteChannelsBuilder_.dispose();
+            muteChannelsBuilder_ = null;
+            muteChannels_ = other.muteChannels_;
             bitField0_ = (bitField0_ & ~0x00000008);
-            inForceBuilder_ = 
+            muteChannelsBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
-                 internalGetInForceFieldBuilder() : null;
+                 internalGetMuteChannelsFieldBuilder() : null;
           } else {
-            inForceBuilder_.addAllMessages(other.inForce_);
+            muteChannelsBuilder_.addAllMessages(other.muteChannels_);
           }
         }
       }
@@ -766,15 +766,15 @@ private static final long serialVersionUID = 0L;
               break;
             } // case 26
             case 34: {
-              gg.modl.proto.modl.v1.SyncInForce m =
+              gg.modl.proto.modl.v1.SyncMuteChannels m =
                   input.readMessage(
-                      gg.modl.proto.modl.v1.SyncInForce.parser(),
+                      gg.modl.proto.modl.v1.SyncMuteChannels.parser(),
                       extensionRegistry);
-              if (inForceBuilder_ == null) {
-                ensureInForceIsMutable();
-                inForce_.add(m);
+              if (muteChannelsBuilder_ == null) {
+                ensureMuteChannelsIsMutable();
+                muteChannels_.add(m);
               } else {
-                inForceBuilder_.addMessage(m);
+                muteChannelsBuilder_.addMessage(m);
               }
               break;
             } // case 34
@@ -1504,238 +1504,238 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.util.List<gg.modl.proto.modl.v1.SyncInForce> inForce_ =
+    private java.util.List<gg.modl.proto.modl.v1.SyncMuteChannels> muteChannels_ =
       java.util.Collections.emptyList();
-    private void ensureInForceIsMutable() {
+    private void ensureMuteChannelsIsMutable() {
       if (!((bitField0_ & 0x00000008) != 0)) {
-        inForce_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncInForce>(inForce_);
+        muteChannels_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncMuteChannels>(muteChannels_);
         bitField0_ |= 0x00000008;
        }
     }
 
     private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.SyncInForce, gg.modl.proto.modl.v1.SyncInForce.Builder, gg.modl.proto.modl.v1.SyncInForceOrBuilder> inForceBuilder_;
+        gg.modl.proto.modl.v1.SyncMuteChannels, gg.modl.proto.modl.v1.SyncMuteChannels.Builder, gg.modl.proto.modl.v1.SyncMuteChannelsOrBuilder> muteChannelsBuilder_;
 
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public java.util.List<gg.modl.proto.modl.v1.SyncInForce> getInForceList() {
-      if (inForceBuilder_ == null) {
-        return java.util.Collections.unmodifiableList(inForce_);
+    public java.util.List<gg.modl.proto.modl.v1.SyncMuteChannels> getMuteChannelsList() {
+      if (muteChannelsBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(muteChannels_);
       } else {
-        return inForceBuilder_.getMessageList();
+        return muteChannelsBuilder_.getMessageList();
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public int getInForceCount() {
-      if (inForceBuilder_ == null) {
-        return inForce_.size();
+    public int getMuteChannelsCount() {
+      if (muteChannelsBuilder_ == null) {
+        return muteChannels_.size();
       } else {
-        return inForceBuilder_.getCount();
+        return muteChannelsBuilder_.getCount();
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public gg.modl.proto.modl.v1.SyncInForce getInForce(int index) {
-      if (inForceBuilder_ == null) {
-        return inForce_.get(index);
+    public gg.modl.proto.modl.v1.SyncMuteChannels getMuteChannels(int index) {
+      if (muteChannelsBuilder_ == null) {
+        return muteChannels_.get(index);
       } else {
-        return inForceBuilder_.getMessage(index);
+        return muteChannelsBuilder_.getMessage(index);
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public Builder setInForce(
-        int index, gg.modl.proto.modl.v1.SyncInForce value) {
-      if (inForceBuilder_ == null) {
+    public Builder setMuteChannels(
+        int index, gg.modl.proto.modl.v1.SyncMuteChannels value) {
+      if (muteChannelsBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
-        ensureInForceIsMutable();
-        inForce_.set(index, value);
+        ensureMuteChannelsIsMutable();
+        muteChannels_.set(index, value);
         onChanged();
       } else {
-        inForceBuilder_.setMessage(index, value);
+        muteChannelsBuilder_.setMessage(index, value);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public Builder setInForce(
-        int index, gg.modl.proto.modl.v1.SyncInForce.Builder builderForValue) {
-      if (inForceBuilder_ == null) {
-        ensureInForceIsMutable();
-        inForce_.set(index, builderForValue.build());
+    public Builder setMuteChannels(
+        int index, gg.modl.proto.modl.v1.SyncMuteChannels.Builder builderForValue) {
+      if (muteChannelsBuilder_ == null) {
+        ensureMuteChannelsIsMutable();
+        muteChannels_.set(index, builderForValue.build());
         onChanged();
       } else {
-        inForceBuilder_.setMessage(index, builderForValue.build());
+        muteChannelsBuilder_.setMessage(index, builderForValue.build());
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public Builder addInForce(gg.modl.proto.modl.v1.SyncInForce value) {
-      if (inForceBuilder_ == null) {
+    public Builder addMuteChannels(gg.modl.proto.modl.v1.SyncMuteChannels value) {
+      if (muteChannelsBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
-        ensureInForceIsMutable();
-        inForce_.add(value);
+        ensureMuteChannelsIsMutable();
+        muteChannels_.add(value);
         onChanged();
       } else {
-        inForceBuilder_.addMessage(value);
+        muteChannelsBuilder_.addMessage(value);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public Builder addInForce(
-        int index, gg.modl.proto.modl.v1.SyncInForce value) {
-      if (inForceBuilder_ == null) {
+    public Builder addMuteChannels(
+        int index, gg.modl.proto.modl.v1.SyncMuteChannels value) {
+      if (muteChannelsBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
-        ensureInForceIsMutable();
-        inForce_.add(index, value);
+        ensureMuteChannelsIsMutable();
+        muteChannels_.add(index, value);
         onChanged();
       } else {
-        inForceBuilder_.addMessage(index, value);
+        muteChannelsBuilder_.addMessage(index, value);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public Builder addInForce(
-        gg.modl.proto.modl.v1.SyncInForce.Builder builderForValue) {
-      if (inForceBuilder_ == null) {
-        ensureInForceIsMutable();
-        inForce_.add(builderForValue.build());
+    public Builder addMuteChannels(
+        gg.modl.proto.modl.v1.SyncMuteChannels.Builder builderForValue) {
+      if (muteChannelsBuilder_ == null) {
+        ensureMuteChannelsIsMutable();
+        muteChannels_.add(builderForValue.build());
         onChanged();
       } else {
-        inForceBuilder_.addMessage(builderForValue.build());
+        muteChannelsBuilder_.addMessage(builderForValue.build());
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public Builder addInForce(
-        int index, gg.modl.proto.modl.v1.SyncInForce.Builder builderForValue) {
-      if (inForceBuilder_ == null) {
-        ensureInForceIsMutable();
-        inForce_.add(index, builderForValue.build());
+    public Builder addMuteChannels(
+        int index, gg.modl.proto.modl.v1.SyncMuteChannels.Builder builderForValue) {
+      if (muteChannelsBuilder_ == null) {
+        ensureMuteChannelsIsMutable();
+        muteChannels_.add(index, builderForValue.build());
         onChanged();
       } else {
-        inForceBuilder_.addMessage(index, builderForValue.build());
+        muteChannelsBuilder_.addMessage(index, builderForValue.build());
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public Builder addAllInForce(
-        java.lang.Iterable<? extends gg.modl.proto.modl.v1.SyncInForce> values) {
-      if (inForceBuilder_ == null) {
-        ensureInForceIsMutable();
+    public Builder addAllMuteChannels(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.SyncMuteChannels> values) {
+      if (muteChannelsBuilder_ == null) {
+        ensureMuteChannelsIsMutable();
         com.google.protobuf.AbstractMessageLite.Builder.addAll(
-            values, inForce_);
+            values, muteChannels_);
         onChanged();
       } else {
-        inForceBuilder_.addAllMessages(values);
+        muteChannelsBuilder_.addAllMessages(values);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public Builder clearInForce() {
-      if (inForceBuilder_ == null) {
-        inForce_ = java.util.Collections.emptyList();
+    public Builder clearMuteChannels() {
+      if (muteChannelsBuilder_ == null) {
+        muteChannels_ = java.util.Collections.emptyList();
         bitField0_ = (bitField0_ & ~0x00000008);
         onChanged();
       } else {
-        inForceBuilder_.clear();
+        muteChannelsBuilder_.clear();
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public Builder removeInForce(int index) {
-      if (inForceBuilder_ == null) {
-        ensureInForceIsMutable();
-        inForce_.remove(index);
+    public Builder removeMuteChannels(int index) {
+      if (muteChannelsBuilder_ == null) {
+        ensureMuteChannelsIsMutable();
+        muteChannels_.remove(index);
         onChanged();
       } else {
-        inForceBuilder_.remove(index);
+        muteChannelsBuilder_.remove(index);
       }
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public gg.modl.proto.modl.v1.SyncInForce.Builder getInForceBuilder(
+    public gg.modl.proto.modl.v1.SyncMuteChannels.Builder getMuteChannelsBuilder(
         int index) {
-      return internalGetInForceFieldBuilder().getBuilder(index);
+      return internalGetMuteChannelsFieldBuilder().getBuilder(index);
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public gg.modl.proto.modl.v1.SyncInForceOrBuilder getInForceOrBuilder(
+    public gg.modl.proto.modl.v1.SyncMuteChannelsOrBuilder getMuteChannelsOrBuilder(
         int index) {
-      if (inForceBuilder_ == null) {
-        return inForce_.get(index);  } else {
-        return inForceBuilder_.getMessageOrBuilder(index);
+      if (muteChannelsBuilder_ == null) {
+        return muteChannels_.get(index);  } else {
+        return muteChannelsBuilder_.getMessageOrBuilder(index);
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public java.util.List<? extends gg.modl.proto.modl.v1.SyncInForceOrBuilder> 
-         getInForceOrBuilderList() {
-      if (inForceBuilder_ != null) {
-        return inForceBuilder_.getMessageOrBuilderList();
+    public java.util.List<? extends gg.modl.proto.modl.v1.SyncMuteChannelsOrBuilder> 
+         getMuteChannelsOrBuilderList() {
+      if (muteChannelsBuilder_ != null) {
+        return muteChannelsBuilder_.getMessageOrBuilderList();
       } else {
-        return java.util.Collections.unmodifiableList(inForce_);
+        return java.util.Collections.unmodifiableList(muteChannels_);
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public gg.modl.proto.modl.v1.SyncInForce.Builder addInForceBuilder() {
-      return internalGetInForceFieldBuilder().addBuilder(
-          gg.modl.proto.modl.v1.SyncInForce.getDefaultInstance());
+    public gg.modl.proto.modl.v1.SyncMuteChannels.Builder addMuteChannelsBuilder() {
+      return internalGetMuteChannelsFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.SyncMuteChannels.getDefaultInstance());
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public gg.modl.proto.modl.v1.SyncInForce.Builder addInForceBuilder(
+    public gg.modl.proto.modl.v1.SyncMuteChannels.Builder addMuteChannelsBuilder(
         int index) {
-      return internalGetInForceFieldBuilder().addBuilder(
-          index, gg.modl.proto.modl.v1.SyncInForce.getDefaultInstance());
+      return internalGetMuteChannelsFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.SyncMuteChannels.getDefaultInstance());
     }
     /**
-     * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+     * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
      */
-    public java.util.List<gg.modl.proto.modl.v1.SyncInForce.Builder> 
-         getInForceBuilderList() {
-      return internalGetInForceFieldBuilder().getBuilderList();
+    public java.util.List<gg.modl.proto.modl.v1.SyncMuteChannels.Builder> 
+         getMuteChannelsBuilderList() {
+      return internalGetMuteChannelsFieldBuilder().getBuilderList();
     }
     private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.SyncInForce, gg.modl.proto.modl.v1.SyncInForce.Builder, gg.modl.proto.modl.v1.SyncInForceOrBuilder> 
-        internalGetInForceFieldBuilder() {
-      if (inForceBuilder_ == null) {
-        inForceBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
-            gg.modl.proto.modl.v1.SyncInForce, gg.modl.proto.modl.v1.SyncInForce.Builder, gg.modl.proto.modl.v1.SyncInForceOrBuilder>(
-                inForce_,
+        gg.modl.proto.modl.v1.SyncMuteChannels, gg.modl.proto.modl.v1.SyncMuteChannels.Builder, gg.modl.proto.modl.v1.SyncMuteChannelsOrBuilder> 
+        internalGetMuteChannelsFieldBuilder() {
+      if (muteChannelsBuilder_ == null) {
+        muteChannelsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.SyncMuteChannels, gg.modl.proto.modl.v1.SyncMuteChannels.Builder, gg.modl.proto.modl.v1.SyncMuteChannelsOrBuilder>(
+                muteChannels_,
                 ((bitField0_ & 0x00000008) != 0),
                 getParentForChildren(),
                 isClean());
-        inForce_ = null;
+        muteChannels_ = null;
       }
-      return inForceBuilder_;
+      return muteChannelsBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.PunishmentPushEvent)

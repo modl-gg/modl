@@ -84,6 +84,13 @@ message SyncInForce {
   repeated SimplePunishment mutes = 6;
 }
 
+message SyncMuteChannels {
+  string minecraft_uuid = 1;
+  string punishment_id = 2;
+  bool mutes_chat = 3;
+  bool mutes_voice = 4;
+}
+
 message SyncPendingPunishment {
   string minecraft_uuid = 1;
   string username = 2;

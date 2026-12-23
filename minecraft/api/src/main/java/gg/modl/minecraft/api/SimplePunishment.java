@@ -42,6 +42,11 @@ public class SimplePunishment {
         return isMute() && voiceChannel;
     }
 
+    public SimplePunishment withChannels(boolean chat, boolean voice) {
+        return new SimplePunishment(type, category, expiration, description, id, issuerName, issuedAt, playerDescription,
+                started, ordinal, silent, chat, voice);
+    }
+
     public boolean isKick() {
         return PunishmentTypeClassifiers.active().isKick(ordinal);
     }

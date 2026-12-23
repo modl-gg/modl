@@ -1,6 +1,5 @@
 package gg.modl.backend.player.service;
 
-import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.StaffNoticeView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
@@ -152,19 +151,12 @@ public class PunishmentRealtimePublisher {
             issuerNameResolver.resolveForPunishments(server, changed.stream().map(PunishmentRecord::punishment).toList()));
     }
 
-    public void muteChannelsChanged(Server server, PunishmentRecord changed, List<Punishment> enforcementRelevant) {
+    public void muteChannelsChanged(Server server, PunishmentRecord changed) {
         guard(() -> {
             invalidatePanelViews(server, List.of(changed));
-            PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
-            MuteChannelResolver channels = muteChannelRules.forRequest(types);
-            Map<String, String> issuers = issuerNameResolver.resolveForPunishments(server, enforcementRelevant);
-            List<InForceEntries.Delivered> delivered = EnforcedPunishmentChoice
-                .select(enforcementRelevant, statusCalculator, channels).stream()
-                .map(enforced -> new InForceEntries.Delivered(enforced, PunishmentMapper.toSimplePunishment(
-                    enforced.punishment(), types, statusCalculator, issuers, enforced.channels())))
-                .toList();
-            publisher.pushInForce(server, syncProtoFactory.toInForce(
-                InForceEntries.of(changed.playerMinecraftUuid(), changed.playerUsername(), delivered)));
+            MuteChannelResolver channels = muteChannelRules.forRequest(PunishmentTypeLookup.of(server, punishmentTypeService));
+            publisher.pushMuteChannels(server,
+                syncProtoFactory.toMuteChannels(changed, channels.enforced(changed.punishment())));
         });
     }
 

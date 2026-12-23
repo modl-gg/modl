@@ -121,26 +121,26 @@ public interface PunishmentPushEventOrBuilder extends
       getServerNameBytes();
 
   /**
-   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
    */
-  java.util.List<gg.modl.proto.modl.v1.SyncInForce> 
-      getInForceList();
+  java.util.List<gg.modl.proto.modl.v1.SyncMuteChannels> 
+      getMuteChannelsList();
   /**
-   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
    */
-  gg.modl.proto.modl.v1.SyncInForce getInForce(int index);
+  gg.modl.proto.modl.v1.SyncMuteChannels getMuteChannels(int index);
   /**
-   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
    */
-  int getInForceCount();
+  int getMuteChannelsCount();
   /**
-   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
    */
-  java.util.List<? extends gg.modl.proto.modl.v1.SyncInForceOrBuilder> 
-      getInForceOrBuilderList();
+  java.util.List<? extends gg.modl.proto.modl.v1.SyncMuteChannelsOrBuilder> 
+      getMuteChannelsOrBuilderList();
   /**
-   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
    */
-  gg.modl.proto.modl.v1.SyncInForceOrBuilder getInForceOrBuilder(
+  gg.modl.proto.modl.v1.SyncMuteChannelsOrBuilder getMuteChannelsOrBuilder(
       int index);
 }

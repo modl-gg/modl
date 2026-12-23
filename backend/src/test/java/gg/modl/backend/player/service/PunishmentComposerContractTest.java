@@ -932,9 +932,8 @@ class PunishmentComposerContractTest {
 
     private void verifyMuteChannelsPushed(PunishmentServices services, String holder) {
         verify(services.realtime()).muteChannelsChanged(eq(server),
-            argThat(changed -> changed.punishment().getId().equals(holder)),
-            argThat(current -> current.stream().anyMatch(punishment -> punishment.getId().equals(holder)
-                && punishment.data().voiceMuteOverride().equals(Optional.of(false)))));
+            argThat(current -> current.punishment().getId().equals(holder)
+                && current.punishment().data().voiceMuteOverride().equals(Optional.of(false))));
         verify(services.realtime(), never()).punishmentModified(eq(server),
             argThat(changed -> changed.punishment().getId().equals(holder)));
     }

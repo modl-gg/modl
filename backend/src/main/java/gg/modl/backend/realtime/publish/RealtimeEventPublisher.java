@@ -11,8 +11,8 @@ import gg.modl.proto.modl.v1.PunishmentPushEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.Staff2faPushEvent;
 import gg.modl.proto.modl.v1.StaffNotificationPushEvent;
-import gg.modl.proto.modl.v1.SyncInForce;
 import gg.modl.proto.modl.v1.SyncModifiedPunishment;
+import gg.modl.proto.modl.v1.SyncMuteChannels;
 import gg.modl.proto.modl.v1.SyncPendingPunishment;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import gg.modl.proto.modl.v1.SyncRequestReason;
@@ -74,8 +74,8 @@ public class RealtimeEventPublisher {
         }
     }
 
-    public void pushInForce(Server server, SyncInForce inForce) {
-        PunishmentPushEvent event = PunishmentPushEvent.newBuilder().addInForce(inForce).build();
+    public void pushMuteChannels(Server server, SyncMuteChannels channels) {
+        PunishmentPushEvent event = PunishmentPushEvent.newBuilder().addMuteChannels(channels).build();
         publish(server.getId(), Topic.TOPIC_MINECRAFT_PUNISHMENTS, envelope -> envelope.setPunishmentPush(event));
     }
 

@@ -33,7 +33,7 @@ import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.SimplePunishment;
-import gg.modl.proto.modl.v1.SyncInForce;
+import gg.modl.proto.modl.v1.SyncMuteChannels;
 import gg.modl.proto.modl.v1.SyncPendingPunishment;
 import java.time.Clock;
 import java.time.Instant;
@@ -185,23 +185,20 @@ class VoiceMuteDeliveryTest {
     }
 
     @Test
-    void aVoiceToggleIsPushedWithEveryMuteInForceAndTheChannelsEachCovers() {
+    void aVoiceTogglePushesOnlyTheChangedMuteWithTheChannelsItNowCovers() {
         givenTypes();
-        when(issuers.resolveForPunishments(any(), any())).thenReturn(Map.of());
         Punishment chat = mute("CHAT0001", CHAT_TYPE, 900);
         chat.data().setVoiceMute(false);
-        Punishment both = mute("BOTH0001", CHAT_TYPE, 60);
 
         publisher(TestMuteChannelRules.enforcing(calculator)).muteChannelsChanged(server,
-            new PunishmentRecord(PLAYER_ID, PLAYER.toString(), "Steve", both, 1), List.of(chat, both));
+            new PunishmentRecord(PLAYER_ID, PLAYER.toString(), "Steve", chat, 1));
 
-        ArgumentCaptor<SyncInForce> pushed = ArgumentCaptor.captor();
-        verify(realtime).pushInForce(any(), pushed.capture());
-        assertThat(pushed.getValue().getMute().getId()).isEqualTo("CHAT0001");
-        assertThat(pushed.getValue().getVoiceMute().getId()).isEqualTo("BOTH0001");
-        assertThat(pushed.getValue().getVoiceMute().getMutesChat()).isTrue();
-        assertThat(pushed.getValue().getVoiceMute().getMutesVoice()).isTrue();
-        assertThat(pushed.getValue().getMutesList()).extracting(SimplePunishment::getId).containsExactly("CHAT0001", "BOTH0001");
+        ArgumentCaptor<SyncMuteChannels> pushed = ArgumentCaptor.captor();
+        verify(realtime).pushMuteChannels(any(), pushed.capture());
+        assertThat(pushed.getValue().getMinecraftUuid()).isEqualTo(PLAYER.toString());
+        assertThat(pushed.getValue().getPunishmentId()).isEqualTo("CHAT0001");
+        assertThat(pushed.getValue().getMutesChat()).isTrue();
+        assertThat(pushed.getValue().getMutesVoice()).isFalse();
     }
 
     private PunishmentRealtimePublisher publisher(MuteChannelRules rules) {
