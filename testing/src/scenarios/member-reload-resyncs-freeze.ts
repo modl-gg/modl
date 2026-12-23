@@ -1,4 +1,4 @@
-import { ConsoleCommands, ConsolePatterns, PlayerCommands, StaffMessages } from "../lib/contract";
+import { ConsoleCommands, ConsolePatterns, PlayerCommands, StaffMessages, ViaVersionProblems } from "../lib/contract";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { measuredMovement, probeMovement, reloadUnsupported } from "./support";
 
@@ -14,10 +14,11 @@ export const memberReloadResyncsFreeze = defineScenario({
   async run(t: ScenarioContext) {
     const target = await t.step("a target joins through the proxy", async () => t.bot(t.playerName("Frz")));
 
-    await t.step(`the target moves to ${MEMBER}`, async () => {
+    const onMember = await t.step(`the target moves to ${MEMBER}`, async () => {
       const switches = target.serverSwitches;
       target.chat(PlayerCommands.switchServer(MEMBER));
       await target.awaitServerSwitch(switches);
+      return target.serverSwitches;
     });
 
     await t.step(`the proxy console freezes the target on ${MEMBER}`, async () => {
@@ -29,18 +30,26 @@ export const memberReloadResyncsFreeze = defineScenario({
       t.check("the target cannot move before the reload", measuredMovement(t, probe, target.username) <= HELD_WITHIN_BLOCKS, probe);
     });
 
-    await t.step(`${MEMBER} reloads and rejoins the modl network`, async () => {
+    const reloadedAt = await t.step(`${MEMBER} reloads and rejoins the modl network`, async () => {
       const log = t.env.log(MEMBER);
       const since = await log.mark();
       await t.sendReload(MEMBER);
       await log.waitFor(ConsolePatterns.bukkitReloadComplete, { since, timeoutMs: 120_000, requireRunning: true });
       await log.waitFor(ConsolePatterns.memberBooted, { since, timeoutMs: 240_000, requireRunning: true, failOn: ConsolePatterns.pluginFailed });
       await log.waitFor(ConsolePatterns.memberNetworkConnected, { since, timeoutMs: 60_000, requireRunning: true });
+      return since;
     }, { timeoutMs: 420_000 });
 
     await t.step("the target is still frozen after the reload", async () => {
       const probe = await probeMovement(target);
       t.evidence("movement after the reload", probe);
+      if (target.serverSwitches !== onMember) {
+        const drop = (await t.env.log(MEMBER).find(ViaVersionProblems.droppedAfterReload(target.username), reloadedAt)).at(0);
+        t.require(drop !== undefined, `${target.username} left ${MEMBER} after the reload, so its freeze there could not be measured`);
+        t.inconclusive(`${MEMBER} dropped ${target.username} after the reload because the reloaded ViaVersion could not load its classes any more, `
+          + `and the proxy moved it to another server: ${drop.text}`);
+        return;
+      }
       t.check("the target cannot move after the reload (position held within 0.2 blocks)", measuredMovement(t, probe, target.username) <= HELD_WITHIN_BLOCKS, probe);
     }, { timeoutMs: 30_000 });
 

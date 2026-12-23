@@ -253,19 +253,22 @@ export interface MovementProbe {
   moved: number | null;
   from: { x: number; y: number; z: number } | null;
   to: { x: number; y: number; z: number } | null;
+  switchedServers: boolean;
 }
 
 export async function probeMovement(bot: TestBot, walkMs = 2000): Promise<MovementProbe> {
   await sleep(500);
+  const switches = bot.serverSwitches;
   const from = bot.status().position;
   await bot.wander(walkMs);
   await sleep(500);
   const to = bot.status().position;
   const moved = from && to ? Math.hypot(to.x - from.x, to.z - from.z) : null;
-  return { moved, from, to };
+  return { moved, from, to, switchedServers: bot.serverSwitches !== switches };
 }
 
 export function measuredMovement(t: ScenarioContext, probe: MovementProbe, who: string): number {
+  t.require(!probe.switchedServers, `${who} switched servers during the walk, so its movement on one server could not be measured`);
   t.require(probe.moved !== null, `${who} had no position before or after the walk, so its movement could not be measured`);
   return probe.moved;
 }

@@ -525,6 +525,12 @@ export const PaperProblems = {
   ),
 } as const;
 
+export const ViaVersionProblems = {
+  droppedAfterReload: (player: string) => new RegExp(
+    `(?:^|: )${escapeRegExp(player)} lost connection: .*The plugin classloader for ViaVersion has thrown a zip file error`,
+  ),
+} as const;
+
 export const CommandErrorMessages = {
   missingArgument: (root: string) => new RegExp(`Missing argument \\S+\\. Usage: /${escapeRegExp(root)}\\b`),
   unknownSubcommand: (input: string) => new RegExp(`No command matches /${escapeRegExp(input)}\\. Did you mean:`),
