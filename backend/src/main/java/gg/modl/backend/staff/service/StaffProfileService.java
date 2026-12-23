@@ -69,7 +69,7 @@ public class StaffProfileService {
             throw new ValidationException(ReservedStaffNames.RESERVED_MESSAGE);
         }
         if (staffRepository.existsByUsernameExcludingId(newUsername, staff.requireId())) {
-            throw new ConflictException("Username already in use");
+            throw new ConflictException("Username already in use", StaffUsernames.TAKEN_CODE);
         }
         return newUsername;
     }

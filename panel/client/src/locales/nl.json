@@ -151,6 +151,12 @@
   },
   "settings": {
     "panelDisplayName": "Weergavenaam in panel",
+    "profileRejected": {
+      "displayNameInvalid": "Een weergavenaam mag geen besturings- of onzichtbare tekens bevatten.",
+      "displayNameTaken": "Een ander teamlid gebruikt deze weergavenaam al.",
+      "languageUnsupported": "Deze taal wordt niet ondersteund.",
+      "dateFormatUnsupported": "Deze datumnotatie wordt niet ondersteund."
+    },
     "email": "E-mail",
     "language": "Taal",
     "emailChangeWarning": "Voor je veiligheid worden bij het bevestigen van een nieuw e-mailadres je andere sessies afgemeld en bestaande passkeys verwijderd, dus je moet ze na het opnieuw inloggen opnieuw instellen.",

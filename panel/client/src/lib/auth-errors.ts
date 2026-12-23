@@ -101,3 +101,14 @@ const STAFF_TWO_FACTOR_LINK_INVALID_CODES: ReadonlySet<string> = new Set(['TWO_F
 export function staffTwoFactorLinkFailureOf(code: string | null): StaffTwoFactorLinkFailure {
   return code !== null && STAFF_TWO_FACTOR_LINK_INVALID_CODES.has(code) ? 'invalid' : 'failed';
 }
+
+const PROFILE_REJECTION_KEYS: ReadonlyMap<string, string> = new Map<string, string>([
+  ['STAFF_USERNAME_INVALID', 'settings.profileRejected.displayNameInvalid'],
+  ['STAFF_USERNAME_TAKEN', 'settings.profileRejected.displayNameTaken'],
+  ['PROFILE_LANGUAGE_UNSUPPORTED', 'settings.profileRejected.languageUnsupported'],
+  ['PROFILE_DATE_FORMAT_UNSUPPORTED', 'settings.profileRejected.dateFormatUnsupported'],
+]);
+
+export function profileRejectionKey(code: string | null): string | null {
+  return code === null ? null : PROFILE_REJECTION_KEYS.get(code) ?? null;
+}

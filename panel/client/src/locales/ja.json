@@ -151,6 +151,12 @@
   },
   "settings": {
     "panelDisplayName": "パネル表示名",
+    "profileRejected": {
+      "displayNameInvalid": "表示名に制御文字や不可視文字は使用できません。",
+      "displayNameTaken": "この表示名はすでに別のスタッフが使用しています。",
+      "languageUnsupported": "この言語はサポートされていません。",
+      "dateFormatUnsupported": "この日付形式はサポートされていません。"
+    },
     "email": "メールアドレス",
     "language": "言語",
     "emailChangeWarning": "セキュリティのため、新しいメールアドレスを確認すると、他のセッションがサインアウトされ、パスキーが削除されます。サインイン後に再設定する必要があります。",

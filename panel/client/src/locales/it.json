@@ -151,6 +151,12 @@
   },
   "settings": {
     "panelDisplayName": "Nome Visualizzato nel Pannello",
+    "profileRejected": {
+      "displayNameInvalid": "Un nome visualizzato non può contenere caratteri di controllo o invisibili.",
+      "displayNameTaken": "Un altro membro dello staff usa già questo nome visualizzato.",
+      "languageUnsupported": "Questa lingua non è supportata.",
+      "dateFormatUnsupported": "Questo formato data non è supportato."
+    },
     "email": "Email",
     "language": "Lingua",
     "emailChangeWarning": "Per la tua sicurezza, confermare una nuova email disconnette le tue altre sessioni e rimuove eventuali passkey, quindi dovrai configurarle di nuovo dopo aver effettuato l'accesso.",

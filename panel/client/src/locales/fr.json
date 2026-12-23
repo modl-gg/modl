@@ -151,6 +151,12 @@
   },
   "settings": {
     "panelDisplayName": "Nom d'affichage du panel",
+    "profileRejected": {
+      "displayNameInvalid": "Un nom d'affichage ne peut pas contenir de caractères de contrôle ou invisibles.",
+      "displayNameTaken": "Un autre membre de l'équipe utilise déjà ce nom d'affichage.",
+      "languageUnsupported": "Cette langue n'est pas prise en charge.",
+      "dateFormatUnsupported": "Ce format de date n'est pas pris en charge."
+    },
     "email": "E-mail",
     "language": "Langue",
     "emailChangeWarning": "Pour votre sécurité, la confirmation d'un nouvel e-mail déconnecte vos autres sessions et supprime toutes les clés d'accès, vous devrez donc les configurer à nouveau après vous être connecté.",

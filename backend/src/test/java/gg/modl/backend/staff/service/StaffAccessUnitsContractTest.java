@@ -561,7 +561,8 @@ class StaffAccessUnitsContractTest {
             access.ports.staff().insert(StaffPorts.member("other@example.com", "Bob"));
 
             assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, "bob", null, null))
-                .isInstanceOf(ConflictException.class);
+                .isInstanceOfSatisfying(ConflictException.class,
+                    refused -> assertThat(refused.getMachineCode()).isEqualTo(StaffUsernames.TAKEN_CODE));
             for (String invisible : List.of("bo\u200Bb", "bob\u0007", "   ")) {
                 assertThatThrownBy(() -> access.profileService.updateProfile(server, EMAIL, invisible, null, null))
                     .isInstanceOfSatisfying(ValidationException.class,

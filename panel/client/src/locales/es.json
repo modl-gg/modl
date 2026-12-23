@@ -151,6 +151,12 @@
   },
   "settings": {
     "panelDisplayName": "Nombre mostrado en el panel",
+    "profileRejected": {
+      "displayNameInvalid": "Un nombre mostrado no puede contener caracteres de control ni invisibles.",
+      "displayNameTaken": "Otro miembro del equipo ya usa este nombre mostrado.",
+      "languageUnsupported": "Este idioma no es compatible.",
+      "dateFormatUnsupported": "Este formato de fecha no es compatible."
+    },
     "email": "Correo electrónico",
     "language": "Idioma",
     "emailChangeWarning": "Por tu seguridad, confirmar un nuevo correo cerrará tus otras sesiones y eliminará las llaves de acceso, por lo que deberás configurarlas de nuevo tras iniciar sesión.",

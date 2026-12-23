@@ -9,6 +9,7 @@ import gg.modl.backend.staff.repository.StaffRepository;
 final class StaffUsernames {
     static final int ATTEMPTS = 5;
     static final String INVALID_CODE = "STAFF_USERNAME_INVALID";
+    static final String TAKEN_CODE = "STAFF_USERNAME_TAKEN";
     private static final String INVALID_MESSAGE = "A username cannot be blank or contain control or invisible characters";
 
     private StaffUsernames() {

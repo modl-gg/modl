@@ -151,6 +151,12 @@
   },
   "settings": {
     "panelDisplayName": "Display name",
+    "profileRejected": {
+      "displayNameInvalid": "A display name cannot contain control or invisible characters.",
+      "displayNameTaken": "Another staff member already uses this display name.",
+      "languageUnsupported": "This language is not supported.",
+      "dateFormatUnsupported": "This date format is not supported."
+    },
     "email": "Email",
     "language": "Language",
     "emailChangeWarning": "For your security, confirming a new email signs out your other sessions and removes any passkeys, so you'll need to set them up again after signing in.",
