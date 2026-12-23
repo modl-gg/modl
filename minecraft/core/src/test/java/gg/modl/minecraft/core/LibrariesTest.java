@@ -26,11 +26,12 @@ class LibrariesTest {
     private static final LibraryRelocation PROTOBUF = new LibraryRelocation("com{}google{}protobuf", "gg{}modl{}libs{}protobuf");
     private static final LibraryRelocation GSON = new LibraryRelocation("com{}google{}gson", "gg{}modl{}libs{}gson");
     private static final LibraryRelocation BUF_VALIDATE = new LibraryRelocation("com{}buf{}validate", "gg{}modl{}libs{}bufvalidate");
+    private static final LibraryRelocation RE2J = new LibraryRelocation("com{}google{}re2j", "gg{}modl{}libs{}re2j");
 
     @Test
     void relocatedLibrariesUseThePackagesTheShadedPluginClassesReference() {
-        assertEquals(Arrays.asList(PROTOBUF, GSON, BUF_VALIDATE), LibraryVersions.RELOCATIONS);
-        Arrays.asList(LibraryVersions.PROTOBUF_JAVA, LibraryVersions.GSON, Libraries.PROTO)
+        assertEquals(Arrays.asList(PROTOBUF, GSON, BUF_VALIDATE, RE2J), LibraryVersions.RELOCATIONS);
+        Arrays.asList(LibraryVersions.PROTOBUF_JAVA, LibraryVersions.GSON, Libraries.PROTO, LibraryVersions.RE2J)
                 .forEach(library -> assertEquals(LibraryVersions.RELOCATIONS, library.getRelocations(), library.toString()));
     }
 
@@ -64,7 +65,8 @@ class LibrariesTest {
                 union(union(lampPlatforms.keySet(), sharedClassLoaderPlatforms), bundlingPlatforms));
         lampPlatforms.forEach((platform, lamp) -> {
             List<LibraryRecord> libraries = Libraries.forPlatform(platform);
-            assertTrue(libraries.containsAll(Arrays.asList(LibraryVersions.PROTOBUF_JAVA, Libraries.PROTO, LibraryVersions.GSON, lamp)),
+            assertTrue(libraries.containsAll(Arrays.asList(LibraryVersions.PROTOBUF_JAVA, Libraries.PROTO, LibraryVersions.GSON,
+                            LibraryVersions.RE2J, lamp)),
                     platform.name());
             assertEquals(1, libraries.stream().filter(library -> library.getArtifactId().matches("lamp\\{}(bukkit|bungee|velocity)")).count(),
                     platform.name());
@@ -75,7 +77,7 @@ class LibrariesTest {
     void fabricLoadsEveryLibraryRelocatedBecauseAllModsShareOneClassLoader() {
         List<LibraryRecord> fabric = Libraries.forPlatform(PlatformType.FABRIC);
         List<String> modules = fabric.stream().map(LibraryRecord::getArtifactId).collect(Collectors.toList());
-        assertEquals(Arrays.asList("protobuf-java", "proto", "snakeyaml", "gson", "Java-WebSocket", "lamp{}common", "lamp{}brigadier"),
+        assertEquals(Arrays.asList("protobuf-java", "proto", "snakeyaml", "gson", "Java-WebSocket", "lamp{}common", "lamp{}brigadier", "re2j"),
                 modules);
         fabric.forEach(library -> assertEquals(LibraryVersions.SHARED_CLASS_LOADER_RELOCATIONS, library.getRelocations(),
                 library.toString()));

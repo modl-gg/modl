@@ -1,0 +1,197 @@
+package gg.modl.chat.text;
+
+public final class TextNormalizer {
+    public static final int MAX_CODE_POINTS = 2048;
+
+    private static final UnicodeTables TABLES = UnicodeTables.INSTANCE;
+    private static final int SPACE = NormalizedText.WORD_SEPARATOR;
+    private static final int MIN_JOINED_LETTERS = 3;
+
+    private TextNormalizer() {
+    }
+
+    public static String fold(String text) {
+        return folded(text).toString();
+    }
+
+    public static NormalizedText normalize(String text) {
+        CodePointBuffer folded = folded(text);
+        WordList words = new WordList();
+        CodePointBuffer run = new CodePointBuffer(MAX_CODE_POINTS);
+        int position = 0;
+        while (position < folded.size()) {
+            if (!inRun(folded.get(position))) {
+                position++;
+                continue;
+            }
+            int end = position;
+            while (end < folded.size() && inRun(folded.get(end))) {
+                end++;
+            }
+            readRun(folded, position, end, run);
+            splitRun(run, words);
+            position = end;
+        }
+        return NormalizedText.of(folded.toString(), words.joined());
+    }
+
+    private static CodePointBuffer folded(String text) {
+        CodePointBuffer folded = new CodePointBuffer(MAX_CODE_POINTS);
+        int index = 0;
+        while (index < text.length() && !folded.isFull()) {
+            int codePoint = text.codePointAt(index);
+            index += Character.charCount(codePoint);
+            int entry = TABLES.foldEntry(codePoint);
+            if (entry == UnicodeTables.IDENTITY) {
+                appendFolded(folded, codePoint);
+                continue;
+            }
+            int length = UnicodeTables.mappingLength(entry);
+            for (int i = 0; i < length; i++) {
+                appendFolded(folded, TABLES.mappingAt(entry, i));
+            }
+        }
+        if (!folded.isEmpty() && folded.last() == SPACE) {
+            folded.removeLast();
+        }
+        return folded;
+    }
+
+    private static void appendFolded(CodePointBuffer folded, int codePoint) {
+        if (codePoint == SPACE && (folded.isEmpty() || folded.last() == SPACE)) {
+            return;
+        }
+        folded.add(codePoint);
+    }
+
+    private static boolean inRun(int codePoint) {
+        return CharacterClasses.isWordCharacter(codePoint) || Leet.isSymbol(codePoint);
+    }
+
+    private static void readRun(CodePointBuffer folded, int start, int end, CodePointBuffer run) {
+        run.clear();
+        boolean mixed = ScriptMix.isMixed(folded, start, end);
+        for (int i = start; i < end; i++) {
+            int codePoint = folded.get(i);
+            int entry = mixed ? TABLES.skeletonEntry(codePoint) : UnicodeTables.IDENTITY;
+            if (entry == UnicodeTables.IDENTITY) {
+                run.add(codePoint);
+                continue;
+            }
+            int length = UnicodeTables.mappingLength(entry);
+            for (int j = 0; j < length; j++) {
+                run.add(TABLES.mappingAt(entry, j));
+            }
+        }
+    }
+
+    private static void splitRun(CodePointBuffer run, WordList words) {
+        boolean hasLetter = false;
+        for (int i = 0; i < run.size() && !hasLetter; i++) {
+            hasLetter = CharacterClasses.isLetter(run.get(i));
+        }
+        for (int i = 0; i < run.size(); i++) {
+            int codePoint = run.get(i);
+            int letter = hasLetter ? leetLetter(run, i) : Leet.NONE;
+            if (letter != Leet.NONE) {
+                words.append(letter);
+            } else if (CharacterClasses.isWordCharacter(codePoint)) {
+                words.append(codePoint);
+            } else {
+                words.endWord();
+            }
+        }
+        words.endWord();
+    }
+
+    private static int leetLetter(CodePointBuffer run, int index) {
+        int codePoint = run.get(index);
+        if (CharacterClasses.isAsciiDigit(codePoint)) {
+            return Leet.digitLetter(codePoint);
+        }
+        if (!Leet.isSymbol(codePoint) || !wordFollows(run, index)) {
+            return Leet.NONE;
+        }
+        return Leet.isLeadingSymbol(codePoint) || wordPrecedes(run, index) ? Leet.symbolLetter(codePoint) : Leet.NONE;
+    }
+
+    private static boolean wordFollows(CodePointBuffer run, int index) {
+        for (int i = index + 1; i < run.size(); i++) {
+            if (CharacterClasses.isWordCharacter(run.get(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean wordPrecedes(CodePointBuffer run, int index) {
+        for (int i = index - 1; i >= 0; i--) {
+            if (CharacterClasses.isWordCharacter(run.get(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static final class WordList {
+        private final CodePointBuffer letters = new CodePointBuffer(MAX_CODE_POINTS);
+        private final CodePointBuffer starts = new CodePointBuffer(MAX_CODE_POINTS);
+        private int wordStart = -1;
+
+        void append(int codePoint) {
+            if (wordStart < 0) {
+                wordStart = letters.size();
+            }
+            letters.add(codePoint);
+        }
+
+        void endWord() {
+            if (wordStart >= 0 && letters.size() > wordStart) {
+                starts.add(wordStart);
+            }
+            wordStart = -1;
+        }
+
+        int[] joined() {
+            endWord();
+            CodePointBuffer out = new CodePointBuffer(MAX_CODE_POINTS);
+            int word = 0;
+            while (word < starts.size()) {
+                int singles = singleLetterWordsFrom(word);
+                if (singles >= MIN_JOINED_LETTERS) {
+                    beginWord(out);
+                    for (int i = word; i < word + singles; i++) {
+                        out.add(letters.get(starts.get(i)));
+                    }
+                    word += singles;
+                    continue;
+                }
+                beginWord(out);
+                for (int i = starts.get(word); i < end(word); i++) {
+                    out.add(letters.get(i));
+                }
+                word++;
+            }
+            return out.toArray();
+        }
+
+        private int singleLetterWordsFrom(int word) {
+            int count = 0;
+            while (word + count < starts.size() && end(word + count) - starts.get(word + count) == 1) {
+                count++;
+            }
+            return count;
+        }
+
+        private int end(int word) {
+            return word + 1 < starts.size() ? starts.get(word + 1) : letters.size();
+        }
+
+        private static void beginWord(CodePointBuffer out) {
+            if (!out.isEmpty()) {
+                out.add(SPACE);
+            }
+        }
+
+    }
+}

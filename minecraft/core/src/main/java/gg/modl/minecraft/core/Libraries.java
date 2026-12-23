@@ -25,7 +25,8 @@ public final class Libraries {
             LibraryVersions.GSON,
             LibraryVersions.JAVA_WEBSOCKET,
             LibraryVersions.LAMP_COMMON,
-            LibraryVersions.LAMP_BRIGADIER
+            LibraryVersions.LAMP_BRIGADIER,
+            LibraryVersions.RE2J
     ));
 
     private static final Map<PlatformType, List<LibraryRecord>> BY_PLATFORM = byPlatform();

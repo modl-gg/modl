@@ -1,0 +1,50 @@
+Hello World	hello world	hello world
+HELLO   World!!	hello world!!	hello world
+  padded\u{9}\u{A} text  	padded text	padded text
+\u{FF26}\u{FF55}\u{FF4C}\u{FF4C}\u{FF57}\u{FF49}\u{FF44}\u{FF54}\u{FF48}	fullwidth	fullwidth
+\u{FB01}ne \u{FB02}ow	fine flow	fine flow
+Caf\u{E9} cr\u{E8}me	cafe creme	cafe creme
+Cafe\u{301}	cafe	cafe
+stra\u{DF}e	strasse	strasse
+\u{130}stanbul	istanbul	istanbul
+\u{131}diot	idiot	idiot
+\u{1C5}	dz	dz
+x\u{B2}	x2	x2
+\u{2122}	tm	tm
+\u{24D7}\u{24D4}\u{24DB}\u{24DB}\u{24DE}	hello	hello
+\u{1D41B}\u{1D428}\u{1D425}\u{1D41D}	bold	bold
+f\u{200B}uck	fuck	fuck
+f\u{200C}\u{200D}u\u{2060}c\u{FEFF}k	fuck	fuck
+b\u{202E}ad\u{202C}	bad	bad
+b\u{2066}a\u{2069}d\u{200F}	bad	bad
+\u{0}ctrl\u{7}	ctrl	ctrl
+h3ll0 w0rld	h3ll0 w0rld	hello world
+sh!t	sh!t	shit
+hello!	hello!	hello
+$hit	$hit	shit
+@steve	@steve	asteve
+a55	a55	ass
+n1gg3r	n1gg3r	nigger
+1488	1488	1488
+room 101	room 101	room 101
+f u c k	f u c k	fuck
+f.u.c.k	f.u.c.k	fuck
+f-u-c-k you	f-u-c-k you	fuck you
+k y s now	k y s now	kys now
+a b	a b	a b
+fuuuuuck	fuuuuuck	fuuuuuck
+\u{440}\u{430}\u{443}\u{440}\u{430}l	\u{440}\u{430}\u{443}\u{440}\u{430}l	paypal
+p\u{430}ypal	p\u{430}ypal	paypal
+\u{13AA}pple	\u{13AA}pple	apple
+\u{43F}\u{440}\u{438}\u{432}\u{435}\u{442}	\u{43F}\u{440}\u{438}\u{432}\u{435}\u{442}	\u{43F}\u{440}\u{438}\u{432}\u{435}\u{442}
+\u{41F}\u{440}\u{438}\u{432}\u{435}\u{442} \u{43C}\u{438}\u{440}	\u{43F}\u{440}\u{438}\u{432}\u{435}\u{442} \u{43C}\u{438}\u{440}	\u{43F}\u{440}\u{438}\u{432}\u{435}\u{442} \u{43C}\u{438}\u{440}
+\u{441}\u{440}\u{430}\u{441}\u{435}	\u{441}\u{440}\u{430}\u{441}\u{435}	\u{441}\u{440}\u{430}\u{441}\u{435}
+\u{3BA}\u{3B1}\u{3BB}\u{3B7}\u{3BC}\u{3AD}\u{3C1}\u{3B1}	\u{3BA}\u{3B1}\u{3BB}\u{3B7}\u{3BC}\u{3B5}\u{3C1}\u{3B1}	\u{3BA}\u{3B1}\u{3BB}\u{3B7}\u{3BC}\u{3B5}\u{3C1}\u{3B1}
+\u{D55C}\u{AD6D}\u{C5B4}	\u{D55C}\u{AD6D}\u{C5B4}	\u{D55C}\u{AD6D}\u{C5B4}
+\u{65E5}\u{672C}\u{8A9E}\u{3072}\u{3089}\u{304C}\u{306A}	\u{65E5}\u{672C}\u{8A9E}\u{3072}\u{3089}\u{304B}\u{306A}	\u{65E5}\u{672C}\u{8A9E}\u{3072}\u{3089}\u{304B}\u{306A}
+\u{1F600} smile	\u{1F600} smile	smile
+hello.world	hello.world	hello world
+discord.gg/abc	discord.gg/abc	discord gg abc
+1.2.3.4	1.2.3.4	1234
+		
+!!!	!!!	

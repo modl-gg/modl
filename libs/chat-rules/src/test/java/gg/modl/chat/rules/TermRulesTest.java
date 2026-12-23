@@ -1,0 +1,117 @@
+package gg.modl.chat.rules;
+
+import gg.modl.proto.modl.v1.LiveMatchMode;
+import gg.modl.proto.modl.v1.LiveRuleAction;
+import gg.modl.proto.modl.v1.LiveRules;
+import gg.modl.proto.modl.v1.LiveTermList;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.util.Arrays;
+import java.util.Collections;
+
+import static gg.modl.chat.rules.TestRules.compile;
+import static gg.modl.chat.rules.TestRules.evaluate;
+import static gg.modl.chat.rules.TestRules.terms;
+import static gg.modl.chat.rules.TestRules.withTerms;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class TermRulesTest {
+    @ParameterizedTest
+    @CsvSource({
+            "LIVE_MATCH_MODE_WHOLE_WORD, you are a jerk, true",
+            "LIVE_MATCH_MODE_WHOLE_WORD, jerks everywhere, false",
+            "LIVE_MATCH_MODE_WHOLE_WORD, what a jerk!, true",
+            "LIVE_MATCH_MODE_ANYWHERE, superjerkish, true",
+            "LIVE_MATCH_MODE_PREFIX, jerkface, true",
+            "LIVE_MATCH_MODE_PREFIX, bigjerk, false",
+            "LIVE_MATCH_MODE_SUFFIX, bigjerk, true",
+            "LIVE_MATCH_MODE_SUFFIX, jerkface, false",
+    })
+    void matchModesRespectWordBoundaries(LiveMatchMode mode, String message, boolean blocked) {
+        ChatRuleEngine engine = compile(withTerms(terms("insults", mode, LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "jerk")));
+
+        assertEquals(blocked, evaluate(engine, message).blocks(), message);
+    }
+
+    @Test
+    void obfuscatedSpellingsMatchTheNormalizedTerm() {
+        ChatRuleEngine engine = compile(withTerms(terms("insults", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD,
+                LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "idiot")));
+
+        for (String message : Arrays.asList("IDIOT", "1d10t", "i d i o t", "i.d.i.o.t", "\u0131diot", "idi\u200bot",
+                "\uff49\uff44\uff49\uff4f\uff54", "idiooooot", "\u0456diot")) {
+            assertTrue(evaluate(engine, message).blocks(), message);
+        }
+    }
+
+    @Test
+    void doubledLettersInATermMustStayDoubled() {
+        ChatRuleEngine engine = compile(withTerms(terms("names", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD,
+                LiveRuleAction.LIVE_RULE_ACTION_FLAG, "nigger")));
+
+        assertEquals(RuleAction.FLAG, evaluate(engine, "n1gg3r").action());
+        assertEquals(RuleAction.FLAG, evaluate(engine, "niggggger").action());
+        assertEquals(RuleAction.NONE, evaluate(engine, "the niger river").action());
+    }
+
+    @Test
+    void wholeScriptCyrillicIsNotFoldedOntoLatinTerms() {
+        ChatRuleEngine engine = compile(withTerms(terms("words", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD,
+                LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "cpace", "xye")));
+
+        assertFalse(evaluate(engine, "\u0441\u0440\u0430\u0441\u0435").blocks());
+        assertFalse(evaluate(engine, "\u0445\u0443\u0435").blocks());
+        assertTrue(evaluate(engine, "c\u0440ace").blocks());
+    }
+
+    @Test
+    void allowTermsProtectTheWordsThatContainADeniedTerm() {
+        LiveRules rules = LiveRules.newBuilder()
+                .addTermLists(terms("anatomy", LiveMatchMode.LIVE_MATCH_MODE_ANYWHERE, LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "cunt", "ass"))
+                .addAllAllowTerms(Arrays.asList("Scunthorpe", "class", "assassin"))
+                .build();
+        ChatRuleEngine engine = compile(rules);
+
+        assertFalse(evaluate(engine, "I live in Scunthorpe").blocks());
+        assertFalse(evaluate(engine, "first class assassin").blocks());
+        assertTrue(evaluate(engine, "what an ass").blocks());
+        assertTrue(evaluate(engine, "scunthorpe is full of cunts").blocks());
+    }
+
+    @Test
+    void eachListHitsOnceWithItsActionAndTarget() {
+        LiveTermList mild = LiveTermList.newBuilder().setId("mild").setMatchMode(LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD)
+                .setAction(LiveRuleAction.LIVE_RULE_ACTION_WARN).setOutcomeTarget("chat-abuse").addTerms("dang").addTerms("darn").build();
+        LiveTermList severe = terms("severe", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD, LiveRuleAction.LIVE_RULE_ACTION_FLAG, "heck");
+        ChatRuleEngine engine = compile(withTerms(mild, severe));
+
+        RuleVerdict verdict = evaluate(engine, "dang darn dang heck");
+
+        assertEquals(Arrays.asList("term:mild", "term:severe"), verdict.loggedHitIds());
+        assertEquals(RuleAction.WARN, verdict.action());
+        assertEquals("chat-abuse", verdict.outcomeTarget());
+    }
+
+    @Test
+    void offListsAreValidatedButNeverHit() {
+        ChatRuleEngine engine = compile(withTerms(terms("off", LiveMatchMode.LIVE_MATCH_MODE_ANYWHERE, LiveRuleAction.LIVE_RULE_ACTION_OFF, "word")));
+
+        RuleVerdict verdict = evaluate(engine, "word");
+
+        assertEquals(RuleAction.NONE, verdict.action());
+        assertTrue(verdict.hits().isEmpty());
+        assertNull(verdict.outcomeTarget());
+    }
+
+    @Test
+    void anEmptyRuleSetAllowsEverything() {
+        ChatRuleEngine engine = compile(LiveRules.getDefaultInstance());
+
+        assertEquals(Collections.emptyList(), evaluate(engine, "anything at all").hits());
+    }
+}
