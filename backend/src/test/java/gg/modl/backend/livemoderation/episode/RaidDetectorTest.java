@@ -122,6 +122,50 @@ class RaidDetectorTest {
     }
 
     @Test
+    void playersWhoRepeatALineDuringAHeldRaidJoinItWithoutASecondAlert() {
+        for (int player = 0; player < 5; player++) {
+            detector.flagged("lobby", "p" + player, START, 40, POLICY);
+        }
+        assertThat(detector.collapse("lobby", "p0", List.of(), false, START)).isEqualTo(RaidDetector.Collapse.FIRST);
+        String line = RaidDetector.normalized("join the raid server right now everyone");
+
+        for (int raider = 0; raider < 3; raider++) {
+            assertThat(detector.line("lobby", "r" + raider, line, true, START.plusSeconds(60), POLICY)).isEmpty();
+        }
+
+        assertThat(detector.collapse("lobby", "r0", List.of(), false, START.plusSeconds(80))).isEqualTo(RaidDetector.Collapse.COLLAPSED);
+        assertThat(detector.collapse("lobby", "late", List.of(line), false, START.plusSeconds(80)))
+            .isEqualTo(RaidDetector.Collapse.COLLAPSED);
+        assertThat(detector.collapse("lobby", "bystander", List.of("you are all terrible"), false, START.plusSeconds(80)))
+            .isEqualTo(RaidDetector.Collapse.NONE);
+    }
+
+    @Test
+    void aLineRepeatedByTooFewPlayersDuringAHeldRaidStaysOutsideIt() {
+        for (int player = 0; player < 5; player++) {
+            detector.flagged("lobby", "p" + player, START, 40, POLICY);
+        }
+        String line = RaidDetector.normalized("join the raid server right now everyone");
+        detector.line("lobby", "r0", line, true, START, POLICY);
+        detector.line("lobby", "r1", line, true, START, POLICY);
+
+        assertThat(detector.collapse("lobby", "r0", List.of(line), false, START)).isEqualTo(RaidDetector.Collapse.NONE);
+    }
+
+    @Test
+    void clearingEndsTheHoldSoTheNextRaidAlertsAgain() {
+        for (int player = 0; player < 5; player++) {
+            detector.flagged("lobby", "p" + player, START, 40, POLICY);
+        }
+        detector.clear();
+
+        for (int player = 5; player < 9; player++) {
+            assertThat(detector.flagged("lobby", "p" + player, START.plusSeconds(1), 40, POLICY)).isEmpty();
+        }
+        assertThat(detector.flagged("lobby", "p9", START.plusSeconds(1), 40, POLICY)).isPresent();
+    }
+
+    @Test
     void cleanRepeatedLinesNeverStartARaid() {
         for (int player = 0; player < 20; player++) {
             assertThat(detector.line("lobby", "p" + player, "hello everyone how are you", false, START, POLICY)).isEmpty();
