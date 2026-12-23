@@ -21,6 +21,7 @@ public final class NetworkLimits {
     public static final Duration ACTION_RESULT_TIMEOUT = Duration.ofSeconds(30);
     public static final int PENDING_CAPTURES_PER_CORE = 64;
     public static final Duration CAPTURE_DEADLINE = Duration.ofMinutes(10);
+    public static final Duration VOICE_CAPTURE_DEADLINE = Duration.ofMinutes(3);
     public static final Duration RETIRE_AFTER = Duration.ofMinutes(2);
     public static final int HOSTED_PLAYERS_PER_CONNECTION = 5000;
     public static final int HOSTED_PLAYER_EVENT_BURST = eventsFor(HOSTED_PLAYERS_PER_CONNECTION, HOSTED_UUIDS_PER_EVENT)

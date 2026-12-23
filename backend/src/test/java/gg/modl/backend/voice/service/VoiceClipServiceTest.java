@@ -1,10 +1,12 @@
 package gg.modl.backend.voice.service;
 
+import gg.modl.backend.ticket.service.TicketEvidenceService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -59,6 +61,7 @@ class VoiceClipServiceTest {
     private VoiceChatSettingsStore voiceChat;
     private VoiceStoragePressure pressure;
     private VoiceExemptionService exemptions;
+    private TicketEvidenceService ticketEvidence;
     private VoiceClipService service;
 
     @BeforeEach
@@ -75,8 +78,9 @@ class VoiceClipServiceTest {
             .thenReturn(new UploadTarget("https://storage.example/upload", "PUT", Map.of(), NOW.plus(UploadTarget.VALIDITY)));
         pressure = mock(VoiceStoragePressure.class);
         exemptions = mock(VoiceExemptionService.class);
+        ticketEvidence = mock(TicketEvidenceService.class);
         service = new VoiceClipService(clips, captureGrants, voiceChat, exemptions, pressure, limits, storage,
-            new ImmediateUnitOfWork(), clock);
+            ticketEvidence, new ImmediateUnitOfWork(), clock);
     }
 
     @Test
@@ -104,7 +108,7 @@ class VoiceClipServiceTest {
     void aMemberUploadRecordsTheGrantItClaimed() {
         when(captureGrants.claim(MediaKind.VOICE, "request-1", "lobby", VoiceTestClips.TARGET))
             .thenReturn(Optional.of(new CaptureGrant(MediaKind.VOICE, "request-1", "lobby", VoiceTestClips.TARGET,
-                CaptureRequesterKind.CORE, "staff-uuid")));
+                CaptureRequesterKind.CORE, "staff-uuid", null)));
 
         service.initUpload(server, MEMBER, upload("request-1"));
 
@@ -141,7 +145,7 @@ class VoiceClipServiceTest {
     @Test
     void aFailedReservationRestoresTheGrant() {
         CaptureGrant grant = new CaptureGrant(MediaKind.VOICE, "request-1", "lobby", VoiceTestClips.TARGET,
-            CaptureRequesterKind.CORE, "staff-uuid");
+            CaptureRequesterKind.CORE, "staff-uuid", null);
         when(captureGrants.claim(MediaKind.VOICE, "request-1", "lobby", VoiceTestClips.TARGET)).thenReturn(Optional.of(grant));
         doThrow(new StorageLimitExceededException("full")).when(pressure).reserve(any(), anyString(), anyLong());
 
@@ -155,7 +159,7 @@ class VoiceClipServiceTest {
     @Test
     void aFailedInsertRestoresTheGrant() {
         CaptureGrant grant = new CaptureGrant(MediaKind.VOICE, "request-1", "lobby", VoiceTestClips.TARGET,
-            CaptureRequesterKind.CORE, "staff-uuid");
+            CaptureRequesterKind.CORE, "staff-uuid", null);
         when(captureGrants.claim(MediaKind.VOICE, "request-1", "lobby", VoiceTestClips.TARGET)).thenReturn(Optional.of(grant));
         doThrow(new IllegalStateException("database unavailable")).when(clips).insert(any());
 
@@ -163,6 +167,30 @@ class VoiceClipServiceTest {
 
         verify(captureGrants).restore(grant);
         verify(limits).cancel(anyString());
+    }
+
+    @Test
+    void aClipForABackendCaptureIsLinkedToItsTicketInTheInsertUnit() {
+        CaptureGrant grant = new CaptureGrant(MediaKind.VOICE, "flag-1", "lobby", VoiceTestClips.TARGET,
+            CaptureRequesterKind.BACKEND, null, "ticket-7");
+        when(captureGrants.claim(MediaKind.VOICE, "flag-1", "lobby", VoiceTestClips.TARGET)).thenReturn(Optional.of(grant));
+
+        service.initUpload(server, MEMBER, upload("flag-1"));
+
+        verify(clips).insert(any());
+        verify(ticketEvidence).linkRequestedCapture(eq("ticket-7"), any());
+    }
+
+    @Test
+    void aClipForACoreCaptureIsNotLinkedToATicket() {
+        CaptureGrant grant = new CaptureGrant(MediaKind.VOICE, "request-1", "lobby", VoiceTestClips.TARGET,
+            CaptureRequesterKind.CORE, "instance", null);
+        when(captureGrants.claim(MediaKind.VOICE, "request-1", "lobby", VoiceTestClips.TARGET)).thenReturn(Optional.of(grant));
+
+        service.initUpload(server, MEMBER, upload("request-1"));
+
+        verify(clips).insert(any());
+        verify(ticketEvidence, never()).linkRequestedCapture(anyString(), any());
     }
 
     @Test

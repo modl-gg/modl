@@ -77,7 +77,7 @@ class NetworkHubOverloadTest {
             new RealtimeOutboundExecutor(workers));
         NetworkOutbound outbound = new NetworkOutbound(new RealtimeCodec(properties, clock), operations);
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new PendingReplayCaptures(clock), new StatWipeDeliveries(clock), serverKeys,
+            new PendingMemberActions(clock), new CaptureRequests(clock), new StatWipeDeliveries(clock), serverKeys,
             FeatureSettingsEvent::getDefaultInstance, new NetworkVoiceRoster(registry, outbound, clock), clock);
     }
 

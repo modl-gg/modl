@@ -43,6 +43,11 @@ public class TicketEvidenceService {
         });
     }
 
+    public void linkRequestedCapture(String ticketId, MediaRef media) {
+        tickets.findById(ticketId).ifPresent(ticket -> link(ticket.getId(),
+            admitted(ticket.getReportedPlayerUuid(), List.of(media), Optional.empty())));
+    }
+
     private static boolean filedBy(Ticket ticket, MinecraftCredential member) {
         String keyName = member.keyName();
         return keyName != null && ticket.getCreatorUuid() == null && ticket.createdServer().filter(keyName::equals).isPresent();

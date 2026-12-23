@@ -447,7 +447,7 @@ class VoiceUploadContractTest {
             VoiceChatSettingsStore voiceChat = mock(VoiceChatSettingsStore.class);
             when(voiceChat.versioned()).thenReturn(new VersionedSettings<>(evidenceOn(), 1L, SqlTestDatabase.START));
             VoiceClipService uploads = new VoiceClipService(clips, noGrants, voiceChat, exemptions, pressure, limits, storage,
-                database.unitOfWork(), database.clock());
+                mock(TicketEvidenceService.class), database.unitOfWork(), database.clock());
             AtomicReference<Runnable> afterValidation = new AtomicReference<>(() -> { });
             VoiceClipFileValidator validator = new VoiceClipFileValidator(names, exemptions, voiceChat) {
                 @Override

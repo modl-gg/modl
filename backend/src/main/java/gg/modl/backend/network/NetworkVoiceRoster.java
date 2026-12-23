@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -52,6 +53,14 @@ public class NetworkVoiceRoster {
     synchronized void coreJoined(NetworkSession core) {
         dirty |= rosters.coreJoined(core.instanceId(), core.coreIdentity(), core.connectionId());
         dirty |= placements.coreJoined(core);
+    }
+
+    public synchronized Optional<String> placementOf(String playerUuid) {
+        return placements.serverOf(playerUuid);
+    }
+
+    public synchronized boolean placedOn(String playerUuid, String serverName) {
+        return placements.serverOf(playerUuid).filter(PlayerPlacementIndex.normalized(serverName)::equals).isPresent();
     }
 
     synchronized void coreClosed(String coreConnectionId) {

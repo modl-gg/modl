@@ -50,6 +50,7 @@ POST /v3/minecraft/players/pardon
 POST /v3/minecraft/players/sync
 POST /v3/minecraft/players/update-server
 POST /v3/minecraft/players/{uuid}/notes
+POST /v3/minecraft/players/{uuid}/voice-capture
 POST /v3/minecraft/players/{uuid}/watch
 POST /v3/minecraft/punishments/acknowledge
 POST /v3/minecraft/punishments/create
@@ -72,6 +73,7 @@ POST /v3/minecraft/tickets/{id}/claim
 POST /v3/minecraft/tickets/{ticketId}/evidence
 POST /v3/minecraft/voice-clips/upload
 POST /v3/minecraft/voice-clips/{clipId}/confirm
+POST /v3/minecraft/voice/exemptions
 PUT /v1/minecraft/migration/jobs/{jobId}/file
 PUT /v3/minecraft/roles/{id}/permissions
 PUT /v3/minecraft/staff/{id}/role

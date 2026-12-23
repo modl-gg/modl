@@ -22,6 +22,8 @@ import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.UploadTarget;
 import gg.modl.backend.storage.service.StorageKeyUtils;
+import gg.modl.backend.ticket.service.TicketEvidenceService;
+import gg.modl.backend.ticket.service.TicketEvidenceService.MediaRef;
 import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
@@ -47,6 +49,7 @@ public class VoiceClipService {
     private final VoiceStoragePressure storagePressure;
     private final StorageLimitPolicy storageLimitPolicy;
     private final ObjectStorage objectStorage;
+    private final TicketEvidenceService ticketEvidence;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -83,7 +86,11 @@ public class VoiceClipService {
             throw e;
         }
         try {
-            unitOfWork.write(() -> clips.insert(clip));
+            unitOfWork.write(() -> {
+                clips.insert(clip);
+                grant.flatMap(CaptureGrant::ticketToAttach)
+                    .ifPresent(ticketId -> ticketEvidence.linkRequestedCapture(ticketId, new MediaRef(MediaKind.VOICE, clip.id())));
+            });
         } catch (RuntimeException e) {
             grant.ifPresent(captureGrants::restore);
             storageLimitPolicy.cancel(storageKey);

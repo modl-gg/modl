@@ -40,6 +40,12 @@ import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.StatWipePushEvent;
 import gg.modl.proto.modl.v1.SyncPendingStatWipe;
 import gg.modl.proto.modl.v1.Topic;
+import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
+import gg.modl.proto.modl.v1.VoiceCaptureReason;
+import gg.modl.proto.modl.v1.VoiceCaptureRequest;
+import gg.modl.proto.modl.v1.VoiceCaptureRequesterKind;
+import gg.modl.proto.modl.v1.VoiceCaptureResult;
+import gg.modl.proto.modl.v1.VoiceCaptureView;
 import gg.modl.proto.modl.v1.VoiceFeatureStatus;
 import gg.modl.proto.modl.v1.VoiceMuteEntry;
 import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
@@ -67,7 +73,7 @@ class NetworkHubTest {
     @BeforeEach
     void setUp() {
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
+            new PendingMemberActions(clock), new CaptureRequests(clock), statWipeDeliveries, serverKeys,
             FeatureSettingsEvent::getDefaultInstance, new NetworkVoiceRoster(registry, outbound, clock), clock);
         when(serverKeys.findById("lobby-key")).thenReturn(Optional.of(key(false)));
     }
@@ -605,7 +611,7 @@ class NetworkHubTest {
     @Test
     void aServerIsWelcomedEvenWhenTheFeatureSettingsCannotBeRead() {
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
+            new PendingMemberActions(clock), new CaptureRequests(clock), statWipeDeliveries, serverKeys,
             () -> {
                 throw new IllegalStateException("settings unavailable");
             }, new NetworkVoiceRoster(registry, outbound, clock), clock);
@@ -621,7 +627,7 @@ class NetworkHubTest {
     @Test
     void aServerWhoseSettingsReadFailsGetsTheLastKnownOnes() {
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
+            new PendingMemberActions(clock), new CaptureRequests(clock), statWipeDeliveries, serverKeys,
             () -> {
                 throw new IllegalStateException("settings unavailable");
             }, new NetworkVoiceRoster(registry, outbound, clock), clock);
@@ -778,7 +784,7 @@ class NetworkHubTest {
 
     private NetworkHub hubOver(NetworkSessionRegistry sessions) {
         return new NetworkHub(sessions, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
+            new PendingMemberActions(clock), new CaptureRequests(clock), statWipeDeliveries, serverKeys,
             FeatureSettingsEvent::getDefaultInstance, new NetworkVoiceRoster(sessions, outbound, clock), clock);
     }
 
@@ -825,7 +831,7 @@ class NetworkHubTest {
             .setVoice(VoiceSettings.newBuilder().setVersion(6).setProcessingActive(true)).build();
         AtomicBoolean readable = new AtomicBoolean();
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
+            new PendingMemberActions(clock), new CaptureRequests(clock), statWipeDeliveries, serverKeys,
             () -> {
                 if (!readable.get()) {
                     throw new IllegalStateException("settings unavailable");
@@ -863,6 +869,45 @@ class NetworkHubTest {
         assertThat(toSurvival.getEntriesList()).extracting(VoiceMuteEntry::getMinecraftUuid).containsExactly(TARGET);
         assertThat(toSurvival.getEntries(0).hasUntilMs()).isFalse();
         assertThat(toSurvival.getEpoch()).isEqualTo(toLobby.getEpoch()).isNotEqualTo("e1");
+    }
+
+    @Test
+    void aVoiceCaptureGoesOnlyToTheNamedVoiceMemberAndItsResultReturnsToTheCore() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        outbound.sent.clear();
+
+        hub.accept(core, voiceCapture("v1", "survival"));
+        assertThat(only(core, PayloadCase.VOICE_CAPTURE_RESULT).getVoiceCaptureResult().getOutcome())
+            .isEqualTo(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED);
+
+        outbound.sent.clear();
+        hub.accept(core, voiceCapture("v2", "LOBBY"));
+        VoiceCaptureRequest routed = only(lobby, PayloadCase.VOICE_CAPTURE_REQUEST).getVoiceCaptureRequest();
+        assertThat(routed.getRequesterKind()).isEqualTo(VoiceCaptureRequesterKind.VOICE_CAPTURE_REQUESTER_KIND_CORE);
+        assertThat(routed.getRequesterInstanceId()).isEqualTo("proxy-instance");
+        assertThat(routed.hasTicketId()).isFalse();
+        hub.accept(lobby, RealtimeEnvelope.newBuilder().setVoiceCaptureResult(VoiceCaptureResult.newBuilder()
+            .setRequestId("v2").setOutcome(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_CAPTURED).setClipId("clip-1")).build());
+        assertThat(only(core, PayloadCase.VOICE_CAPTURE_RESULT).getVoiceCaptureResult().getClipId()).isEqualTo("clip-1");
+    }
+
+    @Test
+    void aBackendVoiceCaptureGoesToTheServerThePlayerIsOnWithItsTicket() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.accept(core, placements(placement(TARGET, "lobby")));
+        outbound.sent.clear();
+
+        Optional<String> requestId = hub.requestBackendVoiceCapture(
+            new BackendVoiceCapture(TARGET, "ticket-9", 60, clock.instant()));
+
+        VoiceCaptureRequest routed = only(lobby, PayloadCase.VOICE_CAPTURE_REQUEST).getVoiceCaptureRequest();
+        assertThat(requestId).contains(routed.getRequestId());
+        assertThat(routed.getRequesterKind()).isEqualTo(VoiceCaptureRequesterKind.VOICE_CAPTURE_REQUESTER_KIND_BACKEND);
+        assertThat(routed.getView()).isEqualTo(VoiceCaptureView.VOICE_CAPTURE_VIEW_TARGET_ONLY);
+        assertThat(routed.getTicketId()).isEqualTo("ticket-9");
+        assertThat(hub.requestBackendVoiceCapture(new BackendVoiceCapture(STAFF, "ticket-9", 60, clock.instant()))).isEmpty();
     }
 
     @Test
@@ -1138,6 +1183,14 @@ class NetworkHubTest {
         hub.publishVoiceRosters();
         assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList())
             .extracting(VoiceMuteEntry::getMinecraftUuid).containsExactly(TARGET);
+    }
+
+    private static RealtimeEnvelope voiceCapture(String requestId, String server) {
+        return RealtimeEnvelope.newBuilder().setVoiceCaptureRequest(VoiceCaptureRequest.newBuilder().setRequestId(requestId)
+            .setTargetUuid(TARGET).setExpectedServer(server)
+            .setRequesterKind(VoiceCaptureRequesterKind.VOICE_CAPTURE_REQUESTER_KIND_CORE).setSeconds(60)
+            .setReason(VoiceCaptureReason.VOICE_CAPTURE_REASON_REPORT).setView(VoiceCaptureView.VOICE_CAPTURE_VIEW_REPORTER)
+            .setReporterUuid(STAFF).setTicketId("forged")).build();
     }
 
     private RealtimeConnectionState voiceCore(String instanceId) {
