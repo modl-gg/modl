@@ -398,7 +398,7 @@ export interface PanelTicketAiSuggestedAction {
 
 export type PanelTicketAiQuote =
   | { kind: 'chat'; lineIndex: number; text: string }
-  | { kind: 'voice'; clipId: string; speakerUuid: string; segmentIndex: number };
+  | { kind: 'voice'; clipId: string; speakerUuid: string; lineKey: string };
 
 export interface PanelTicketAiAnalysis {
   analysis: string;
@@ -445,15 +445,25 @@ function mapTicketMedia(media: readonly TicketMedia[]): PanelTicketMedia[] {
 
 const TICKETS_MEDIA_PATH = `${PANEL_TICKETS_PATH}/media`;
 
+const TICKETS_MEDIA_BATCH = 50;
+
+async function fetchTicketsMedia(ids: readonly string[]): Promise<PanelTicketMedia[]> {
+  const params = new URLSearchParams();
+  ids.forEach((id) => { params.append('ids', id); });
+  const response = await protoFetch(TicketsMediaResponseSchema, `${TICKETS_MEDIA_PATH}?${params.toString()}`);
+  return ids.flatMap((id) => mapTicketMedia(response.byTicket[id]?.media ?? []));
+}
+
 export function useTicketsMedia(ticketIds: readonly string[], { enabled = true }: QueryGate = {}) {
   const ids = [...new Set(ticketIds)].sort();
   return useQuery({
     queryKey: [...PANEL_TICKETS_QUERY_ROOT, 'media', ids] as const,
     queryFn: async (): Promise<PanelTicketMedia[]> => {
-      const params = new URLSearchParams();
-      ids.forEach((id) => { params.append('ids', id); });
-      const response = await protoFetch(TicketsMediaResponseSchema, `${TICKETS_MEDIA_PATH}?${params.toString()}`);
-      return ids.flatMap((id) => mapTicketMedia(response.byTicket[id]?.media ?? []));
+      const batches: string[][] = [];
+      for (let start = 0; start < ids.length; start += TICKETS_MEDIA_BATCH) {
+        batches.push(ids.slice(start, start + TICKETS_MEDIA_BATCH));
+      }
+      return (await Promise.all(batches.map(fetchTicketsMedia))).flat();
     },
     enabled: enabled && ids.length > 0,
     refetchOnWindowFocus: false,
@@ -581,7 +591,7 @@ function mapAiQuote(quote: AiEvidenceQuote): PanelTicketAiQuote[] {
         kind: 'voice',
         clipId: quote.source.value.clipId,
         speakerUuid: quote.source.value.speakerUuid,
-        segmentIndex: quote.source.value.segmentIndex,
+        lineKey: quote.source.value.lineKey,
       }];
     case undefined:
       return [];

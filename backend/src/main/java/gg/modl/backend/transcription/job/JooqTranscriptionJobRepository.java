@@ -128,19 +128,21 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
             .set(TRANSCRIPTION_JOBS.PROVIDER, TextLimits.canMatch(TRANSCRIPTION_JOBS.PROVIDER, settlement.provider()) ? settlement.provider() : null)
             .set(TRANSCRIPTION_JOBS.MODEL, TextLimits.canMatch(TRANSCRIPTION_JOBS.MODEL, settlement.model()) ? settlement.model() : null)
             .set(TRANSCRIPTION_JOBS.ERROR_CODE, TextLimits.requireIfPresent(TRANSCRIPTION_JOBS.ERROR_CODE, settlement.errorCode()))
-            .set(TRANSCRIPTION_JOBS.SUBMITTED_MS, Math.max(0, settlement.submittedMs()))
+            .set(TRANSCRIPTION_JOBS.SUBMITTED_MS, TRANSCRIPTION_JOBS.SUBMITTED_MS.plus(Math.max(0, settlement.newlySubmittedMs())))
             .set(TRANSCRIPTION_JOBS.UPDATED_AT, now)
             .where(heldBy(jobId, attempts))
             .execute() == 1;
     }
 
     @Override
-    public boolean retryLater(String jobId, int attempts, boolean countAttempt, String errorCode, Instant notBefore, Instant now) {
+    public boolean retryLater(String jobId, int attempts, boolean countAttempt, String errorCode, long newlySubmittedMs, Instant notBefore,
+                              Instant now) {
         return dsl.update(TRANSCRIPTION_JOBS)
             .set(TRANSCRIPTION_JOBS.STATUS, TranscriptionJobStatus.QUEUED.name())
             .set(TRANSCRIPTION_JOBS.ATTEMPTS, countAttempt ? attempts : Math.max(0, attempts - 1))
             .set(TRANSCRIPTION_JOBS.LEASE_EXPIRES_AT, notBefore)
             .set(TRANSCRIPTION_JOBS.ERROR_CODE, TextLimits.require(TRANSCRIPTION_JOBS.ERROR_CODE, errorCode))
+            .set(TRANSCRIPTION_JOBS.SUBMITTED_MS, TRANSCRIPTION_JOBS.SUBMITTED_MS.plus(Math.max(0, newlySubmittedMs)))
             .set(TRANSCRIPTION_JOBS.UPDATED_AT, now)
             .where(heldBy(jobId, attempts))
             .execute() == 1;
@@ -210,27 +212,6 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
             .where(TRANSCRIPTION_JOBS.CLIP_ID.eq(clipId))
             .fetchOne(0, Long.class);
         return total == null ? 0 : total;
-    }
-
-    @Override
-    public int deleteSettledBefore(TranscriptionJobStatus status, Instant cutoff, int limit) {
-        if (!status.settled()) {
-            throw new IllegalArgumentException("Only settled jobs are swept");
-        }
-        List<String> ids = dsl.select(TRANSCRIPTION_JOBS.ID)
-            .from(TRANSCRIPTION_JOBS)
-            .where(TRANSCRIPTION_JOBS.STATUS.eq(status.name()))
-            .and(TRANSCRIPTION_JOBS.UPDATED_AT.lt(cutoff))
-            .orderBy(TRANSCRIPTION_JOBS.UPDATED_AT, TRANSCRIPTION_JOBS.ID)
-            .limit(Math.max(1, limit))
-            .fetch(TRANSCRIPTION_JOBS.ID);
-        if (ids.isEmpty()) {
-            return 0;
-        }
-        return dsl.deleteFrom(TRANSCRIPTION_JOBS)
-            .where(TRANSCRIPTION_JOBS.ID.in(ids))
-            .and(TRANSCRIPTION_JOBS.STATUS.eq(status.name()))
-            .execute();
     }
 
     @Override

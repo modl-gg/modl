@@ -1837,7 +1837,8 @@
         "playerInvalid": "O jogador denunciado não é válido.",
         "notAwaitingConfirmation": "Esta punição já foi confirmada ou terminou."
       },
-      "voiceQuoteRemoved": "O clipe de voz citado foi removido."
+      "voiceQuoteRemoved": "A linha de voz citada não está mais disponível.",
+      "voiceQuoteLoadFailed": "Não foi possível carregar a linha de voz citada."
     },
     "appeal": {
       "attachedReports": "Denúncias anexadas",
@@ -3496,6 +3497,20 @@
     },
     "transcript": {
       "title": "Transcrição"
+    },
+    "labels": {
+      "title": "Rótulos",
+      "verdict": "Veredito para {{name}}",
+      "notes": "Notas",
+      "notesFor": "Notas sobre {{name}}",
+      "save": "Salvar rótulos",
+      "saved": "Rótulos salvos.",
+      "saveFailed": "Não foi possível salvar os rótulos.",
+      "verdicts": {
+        "abusive": "Abusivo",
+        "clean": "Normal",
+        "unsure": "Incerto"
+      }
     },
     "transcribe": {
       "title": "Transcrever",

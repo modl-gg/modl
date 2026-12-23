@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class TranscriptionJobs {
     static final Duration REQUEST_WINDOW = Duration.ofHours(1);
+    static final Duration COVERAGE_WINDOW = Duration.ofDays(7);
 
     private final TranscriptionJobRepository jobs;
     private final VoiceClipRepository clips;
@@ -137,7 +138,7 @@ public class TranscriptionJobs {
     }
 
     public Coverage coverage() {
-        Instant since = clock.instant().minus(TranscriptionJobRetentionTask.DONE_KEPT);
+        Instant since = clock.instant().minus(COVERAGE_WINDOW);
         return unitOfWork.read(() -> new Coverage(jobs.countSettledSince(TranscriptionJobStatus.DONE, since),
             jobs.countSettledSince(TranscriptionJobStatus.FAILED, since), jobs.countSettledSince(TranscriptionJobStatus.SKIPPED, since)));
     }

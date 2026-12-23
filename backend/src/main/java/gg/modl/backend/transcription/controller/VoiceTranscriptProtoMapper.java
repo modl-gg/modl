@@ -52,6 +52,7 @@ public final class VoiceTranscriptProtoMapper {
             segments.add(VoiceTranscriptSegment.newBuilder()
                 .setTrackIndex(transcript.trackIndex())
                 .setSegmentIndex(line.index())
+                .setLineKey(line.key())
                 .setStartMs(Math.toIntExact(Math.clamp(line.startMs(), 0L, Integer.MAX_VALUE)))
                 .setEndMs(Math.toIntExact(Math.clamp(line.endMs(), 0L, Integer.MAX_VALUE)))
                 .setText(line.text())

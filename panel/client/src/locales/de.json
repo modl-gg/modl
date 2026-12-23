@@ -1836,7 +1836,8 @@
         "playerInvalid": "Der gemeldete Spieler ist ungültig.",
         "notAwaitingConfirmation": "Diese Strafe wurde bereits bestätigt oder ist beendet."
       },
-      "voiceQuoteRemoved": "Der zitierte Sprachclip wurde entfernt."
+      "voiceQuoteRemoved": "Die zitierte Sprachzeile ist nicht mehr verfügbar.",
+      "voiceQuoteLoadFailed": "Die zitierte Sprachzeile konnte nicht geladen werden."
     },
     "appeal": {
       "attachedReports": "Angehängte Meldungen",
@@ -3488,6 +3489,20 @@
     },
     "transcript": {
       "title": "Transkript"
+    },
+    "labels": {
+      "title": "Bewertungen",
+      "verdict": "Bewertung für {{name}}",
+      "notes": "Notizen",
+      "notesFor": "Notizen zu {{name}}",
+      "save": "Bewertungen speichern",
+      "saved": "Bewertungen gespeichert.",
+      "saveFailed": "Die Bewertungen konnten nicht gespeichert werden.",
+      "verdicts": {
+        "abusive": "Beleidigend",
+        "clean": "Unbedenklich",
+        "unsure": "Unklar"
+      }
     },
     "transcribe": {
       "title": "Transkribieren",

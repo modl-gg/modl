@@ -25,7 +25,8 @@ public interface TranscriptionJobRepository {
 
     boolean finish(String jobId, int attempts, Settlement settlement, Instant now);
 
-    boolean retryLater(String jobId, int attempts, boolean countAttempt, String errorCode, Instant notBefore, Instant now);
+    boolean retryLater(String jobId, int attempts, boolean countAttempt, String errorCode, long newlySubmittedMs, Instant notBefore,
+                       Instant now);
 
     boolean requeue(String jobId, TranscriptionRequester requestedBy, @Nullable String requestedById, boolean fullTrack, Instant now);
 
@@ -37,13 +38,11 @@ public interface TranscriptionJobRepository {
 
     long countSettledSince(TranscriptionJobStatus status, Instant since);
 
-    int deleteSettledBefore(TranscriptionJobStatus status, Instant cutoff, int limit);
-
     int deleteTracks(String clipId, Collection<Integer> trackIndexes);
 
     void moveTrack(String clipId, int fromIndex, int toIndex);
 
     record Settlement(TranscriptionJobStatus status, @Nullable String provider, @Nullable String model, @Nullable String errorCode,
-                      long submittedMs) {
+                      long newlySubmittedMs) {
     }
 }

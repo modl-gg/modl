@@ -244,6 +244,7 @@ message VoiceTranscriptSegment {
   string text = 5;
   bool low_confidence = 6 [json_name = "lowConfidence"];
   bool model_transcript = 7 [json_name = "modelTranscript"];
+  string line_key = 8 [json_name = "lineKey"];
 }
 
 message VoiceTranscriptTrack {

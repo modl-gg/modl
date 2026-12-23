@@ -1837,7 +1837,8 @@
         "playerInvalid": "El jugador reportado no es válido.",
         "notAwaitingConfirmation": "Esta sanción ya se confirmó o ha terminado."
       },
-      "voiceQuoteRemoved": "El clip de voz citado fue eliminado."
+      "voiceQuoteRemoved": "La línea de voz citada ya no está disponible.",
+      "voiceQuoteLoadFailed": "No se pudo cargar la línea de voz citada."
     },
     "appeal": {
       "attachedReports": "Reportes adjuntos",
@@ -3496,6 +3497,20 @@
     },
     "transcript": {
       "title": "Transcripción"
+    },
+    "labels": {
+      "title": "Etiquetas",
+      "verdict": "Veredicto para {{name}}",
+      "notes": "Notas",
+      "notesFor": "Notas sobre {{name}}",
+      "save": "Guardar etiquetas",
+      "saved": "Etiquetas guardadas.",
+      "saveFailed": "No se pudieron guardar las etiquetas.",
+      "verdicts": {
+        "abusive": "Abusivo",
+        "clean": "Limpio",
+        "unsure": "Dudoso"
+      }
     },
     "transcribe": {
       "title": "Transcribir",

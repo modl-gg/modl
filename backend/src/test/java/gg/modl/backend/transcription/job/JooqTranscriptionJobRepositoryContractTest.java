@@ -96,12 +96,13 @@ class JooqTranscriptionJobRepositoryContractTest {
             database.unitOfWork().write(() -> jobs.claim(jobs.findById("job").orElseThrow(), NOW.plus(LEASE), NOW));
             Instant later = NOW.plusSeconds(60);
 
-            assertThat(database.unitOfWork().write(() -> jobs.retryLater("job", 1, false, "BUDGET", later, NOW))).isTrue();
+            assertThat(database.unitOfWork().write(() -> jobs.retryLater("job", 1, false, "BUDGET", 300, later, NOW))).isTrue();
 
             TranscriptionJob waiting = jobs.findById("job").orElseThrow();
             assertThat(waiting.status()).isEqualTo(TranscriptionJobStatus.QUEUED);
             assertThat(waiting.attempts()).isZero();
             assertThat(waiting.errorCode()).isEqualTo("BUDGET");
+            assertThat(jobs.submittedForClip("clip")).isEqualTo(300);
             assertThat(jobs.findClaimable(TranscriptionLane.REPORT, NOW.plusSeconds(59), 10)).isEmpty();
             assertThat(jobs.findClaimable(TranscriptionLane.REPORT, later, 10)).hasSize(1);
         }
@@ -136,7 +137,25 @@ class JooqTranscriptionJobRepositoryContractTest {
     }
 
     @SqlContractTest
-    void settledJobsAreCountedAndSweptByStatusAndAge(DialectTarget target) {
+    void submittedSpeechAddsUpAcrossRetriesAndRequeues(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqTranscriptionJobRepository jobs = prepare(database, "clip");
+            database.unitOfWork().write(() -> jobs.enqueue(queued("job", "clip", 0, NOW)));
+            database.unitOfWork().write(() -> jobs.claim(jobs.findById("job").orElseThrow(), NOW.plus(LEASE), NOW));
+            database.unitOfWork().write(() -> jobs.retryLater("job", 1, true, "TIMEOUT", 500, NOW, NOW));
+            database.unitOfWork().write(() -> jobs.claim(jobs.findById("job").orElseThrow(), NOW.plus(LEASE), NOW));
+            database.unitOfWork().write(() -> jobs.finish("job", 2, done(1_000), NOW));
+            database.unitOfWork().write(() -> jobs.requeue("job", TranscriptionRequester.STAFF, STAFF_ID, true, NOW));
+
+            assertThat(jobs.submittedForClip("clip")).isEqualTo(1_500);
+            database.unitOfWork().write(() -> jobs.claim(jobs.findById("job").orElseThrow(), NOW.plus(LEASE), NOW));
+            database.unitOfWork().write(() -> jobs.finish("job", 1, done(2_000), NOW));
+            assertThat(jobs.submittedForClip("clip")).isEqualTo(3_500);
+        }
+    }
+
+    @SqlContractTest
+    void settledJobsAreCountedByStatusAndAge(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqTranscriptionJobRepository jobs = prepare(database, "clip");
             database.unitOfWork().write(() -> {
@@ -151,9 +170,6 @@ class JooqTranscriptionJobRepositoryContractTest {
             assertThat(jobs.countSettledSince(TranscriptionJobStatus.DONE, NOW)).isEqualTo(2);
             assertThat(jobs.countSettledSince(TranscriptionJobStatus.SKIPPED, NOW)).isEqualTo(1);
             assertThat(jobs.countSettledSince(TranscriptionJobStatus.DONE, NOW.plusSeconds(1))).isZero();
-            assertThat(database.unitOfWork().write(() -> jobs.deleteSettledBefore(TranscriptionJobStatus.DONE, NOW.plusSeconds(1), 1))).isEqualTo(1);
-            assertThat(database.unitOfWork().write(() -> jobs.deleteSettledBefore(TranscriptionJobStatus.DONE, NOW.plusSeconds(1), 10))).isEqualTo(1);
-            assertThat(jobs.findByClip("clip")).extracting(TranscriptionJob::id).containsExactly("c");
         }
     }
 

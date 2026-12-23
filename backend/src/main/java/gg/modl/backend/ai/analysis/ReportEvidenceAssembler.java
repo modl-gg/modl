@@ -67,7 +67,7 @@ public class ReportEvidenceAssembler {
                         continue;
                     }
                     lines.add(new VoiceLineEvidence(VOICE_REF_PREFIX + (lines.size() + 1), clip.clip().id(),
-                        speaker.get().speakerUuid(), line.index(), Math.max(1L, clipStart + line.startMs()), clipStart + line.endMs(), handle, text,
+                        speaker.get().speakerUuid(), line.key(), Math.max(1L, clipStart + line.startMs()), clipStart + line.endMs(), handle, text,
                         trust(clip.clip(), transcript, line)));
                 }
             }

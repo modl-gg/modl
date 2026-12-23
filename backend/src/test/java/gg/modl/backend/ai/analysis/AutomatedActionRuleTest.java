@@ -89,7 +89,7 @@ class AutomatedActionRuleTest {
     }
 
     private static VoiceLineEvidence voice(String speaker, VoiceSegmentTrust trust) {
-        return new VoiceLineEvidence("L9", "clip", "speaker", 2, 0L, 1_000L, speaker, "spoken words", trust);
+        return new VoiceLineEvidence("L9", "clip", "speaker", "line-2", 0L, 1_000L, speaker, "spoken words", trust);
     }
 
     private static ModerationVerdict verdict(double confidence, List<EvidenceLine> quoted, EvidenceLine... lines) {

@@ -808,7 +808,7 @@ function evidenceOf(episode: AutomodEpisode): AutomodEvidenceValue[] {
         }];
       case 'voice':
         return [{
-          key: `voice-${source.value.clipId}-${source.value.speakerUuid}-${String(source.value.segmentIndex)}-${String(index)}`,
+          key: `voice-${source.value.clipId}-${source.value.speakerUuid}-${source.value.lineKey}-${String(index)}`,
           text: '',
           sentAt: null,
           serverName: '',

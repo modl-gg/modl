@@ -8,6 +8,7 @@ import {
   apiErrorCode,
   describeError,
   isFeedbackShown,
+  isForbiddenError,
   isRetryableHttpError,
   parseRetryAfterSeconds,
   serverErrorMessage,
@@ -29,6 +30,8 @@ await test('server errors are retried', () => {
 
 await test('authorization failures are not retried', () => {
   assert.equal(isRetryableHttpError(new ApiHttpError(403, 'Forbidden', 'Insufficient permissions')), false);
+  assert.equal(isForbiddenError(new ApiHttpError(403, 'Forbidden', '')), true);
+  assert.equal(isForbiddenError(new ApiHttpError(404, 'Not Found', '')), false);
   assert.equal(isRetryableHttpError(new ApiHttpError(401, 'Unauthorized', '')), false);
 });
 

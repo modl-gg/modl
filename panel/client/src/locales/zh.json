@@ -1836,7 +1836,8 @@
         "playerInvalid": "被举报的玩家无效。",
         "notAwaitingConfirmation": "此处罚已确认或已结束。"
       },
-      "voiceQuoteRemoved": "被引用的语音片段已删除。"
+      "voiceQuoteRemoved": "被引用的语音内容已不可用。",
+      "voiceQuoteLoadFailed": "无法加载被引用的语音内容。"
     },
     "appeal": {
       "attachedReports": "附加的举报",
@@ -3488,6 +3489,20 @@
     },
     "transcript": {
       "title": "转写文本"
+    },
+    "labels": {
+      "title": "标签",
+      "verdict": "{{name}} 的判定",
+      "notes": "备注",
+      "notesFor": "{{name}} 的备注",
+      "save": "保存标签",
+      "saved": "标签已保存。",
+      "saveFailed": "无法保存标签。",
+      "verdicts": {
+        "abusive": "违规",
+        "clean": "正常",
+        "unsure": "不确定"
+      }
     },
     "transcribe": {
       "title": "转写",

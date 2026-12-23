@@ -1836,7 +1836,8 @@
         "playerInvalid": "The reported player is not valid.",
         "notAwaitingConfirmation": "This punishment was already confirmed or has ended."
       },
-      "voiceQuoteRemoved": "The quoted voice clip was removed."
+      "voiceQuoteRemoved": "The quoted voice line is no longer available.",
+      "voiceQuoteLoadFailed": "Could not load the quoted voice line."
     },
     "appeal": {
       "attachedReports": "Attached reports",
@@ -3488,6 +3489,20 @@
     },
     "transcript": {
       "title": "Transcript"
+    },
+    "labels": {
+      "title": "Labels",
+      "verdict": "Verdict for {{name}}",
+      "notes": "Notes",
+      "notesFor": "Notes for {{name}}",
+      "save": "Save labels",
+      "saved": "Labels saved.",
+      "saveFailed": "The labels could not be saved.",
+      "verdicts": {
+        "abusive": "Abusive",
+        "clean": "Clean",
+        "unsure": "Unsure"
+      }
     },
     "transcribe": {
       "title": "Transcribe",

@@ -62,7 +62,9 @@ function AttachedVoiceClips({ ticketIds }: { readonly ticketIds: readonly string
   const openVoiceClip = useOpenVoiceClip();
   const allowed = hasPermission(PERMISSIONS.VOICE_LISTEN) && hasPermission(PERMISSIONS.TICKET_VIEW_ALL);
   const media = useTicketsMedia(ticketIds, { enabled: allowed });
-  const clips = (media.data ?? []).filter((entry) => entry.kind === 'voice' && entry.status === 'complete');
+  const clips = [...new Map((media.data ?? [])
+    .filter((entry) => entry.kind === 'voice' && entry.status === 'complete')
+    .map((entry) => [entry.id, entry] as const)).values()];
   if (!allowed || clips.length === 0) return null;
   return (
     <div data-punishment-voice>
@@ -70,7 +72,7 @@ function AttachedVoiceClips({ ticketIds }: { readonly ticketIds: readonly string
       <ul className="space-y-1">
         {clips.map((clip) => (
           <li key={clip.id} className="flex items-center gap-3 text-sm">
-            <span className="min-w-0 flex-1 truncate">{clip.targetName}</span>
+            <span className="min-w-0 flex-1 truncate">{formatDateWithTime(clip.capturedAt)}</span>
             <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatClipTime(clip.durationMs)}</span>
             <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => { openVoiceClip(clip.id); }}>
               {t('ticket.voice.listen')}

@@ -751,7 +751,7 @@ export function isSetupPhase(value: string): value is SetupPhase {
 
 export const SetupHosts = { plugin: "SETUP_HOST_PLUGIN", standalone: "SETUP_HOST_STANDALONE" } as const;
 
-export const SettingsErrors = { serverNameManaged: "SERVER_NAME_MANAGED_BY_CONFIG" } as const;
+export const SettingsErrors = { serverNameManaged: "SERVER_NAME_MANAGED_BY_CONFIG", acknowledgementRequired: "ACKNOWLEDGEMENT_REQUIRED" } as const;
 
 export const AuthErrors = { unauthenticated: "UNAUTHENTICATED" } as const;
 

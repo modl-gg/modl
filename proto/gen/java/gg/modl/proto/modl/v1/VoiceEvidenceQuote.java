@@ -30,6 +30,7 @@ private static final long serialVersionUID = 0L;
   private VoiceEvidenceQuote() {
     clipId_ = "";
     speakerUuid_ = "";
+    lineKey_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -89,17 +90,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int SEGMENT_INDEX_FIELD_NUMBER = 3;
-  private int segmentIndex_ = 0;
-  /**
-   * <code>uint32 segment_index = 3 [json_name = "segmentIndex"];</code>
-   * @return The segmentIndex.
-   */
-  @java.lang.Override
-  public int getSegmentIndex() {
-    return segmentIndex_;
-  }
-
   public static final int SPEAKER_UUID_FIELD_NUMBER = 4;
   @SuppressWarnings("serial")
   private volatile java.lang.Object speakerUuid_ = "";
@@ -139,6 +129,45 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int LINE_KEY_FIELD_NUMBER = 5;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object lineKey_ = "";
+  /**
+   * <code>string line_key = 5 [json_name = "lineKey"];</code>
+   * @return The lineKey.
+   */
+  @java.lang.Override
+  public java.lang.String getLineKey() {
+    java.lang.Object ref = lineKey_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      lineKey_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string line_key = 5 [json_name = "lineKey"];</code>
+   * @return The bytes for lineKey.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getLineKeyBytes() {
+    java.lang.Object ref = lineKey_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      lineKey_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -156,11 +185,11 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(clipId_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, clipId_);
     }
-    if (segmentIndex_ != 0) {
-      output.writeUInt32(3, segmentIndex_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(speakerUuid_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 4, speakerUuid_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(lineKey_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 5, lineKey_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -169,12 +198,11 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(clipId_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(1, clipId_);
     }
-    if (segmentIndex_ != 0) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeUInt32Size(3, segmentIndex_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(speakerUuid_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(4, speakerUuid_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(lineKey_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(5, lineKey_);
     }
     return size;
   }
@@ -202,10 +230,10 @@ private static final long serialVersionUID = 0L;
 
     if (!getClipId()
         .equals(other.getClipId())) return false;
-    if (getSegmentIndex()
-        != other.getSegmentIndex()) return false;
     if (!getSpeakerUuid()
         .equals(other.getSpeakerUuid())) return false;
+    if (!getLineKey()
+        .equals(other.getLineKey())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -219,10 +247,10 @@ private static final long serialVersionUID = 0L;
     hash = (19 * hash) + getDescriptor().hashCode();
     hash = (37 * hash) + CLIP_ID_FIELD_NUMBER;
     hash = (53 * hash) + getClipId().hashCode();
-    hash = (37 * hash) + SEGMENT_INDEX_FIELD_NUMBER;
-    hash = (53 * hash) + getSegmentIndex();
     hash = (37 * hash) + SPEAKER_UUID_FIELD_NUMBER;
     hash = (53 * hash) + getSpeakerUuid().hashCode();
+    hash = (37 * hash) + LINE_KEY_FIELD_NUMBER;
+    hash = (53 * hash) + getLineKey().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -355,8 +383,8 @@ private static final long serialVersionUID = 0L;
       super.clear();
       bitField0_ = 0;
       clipId_ = "";
-      segmentIndex_ = 0;
       speakerUuid_ = "";
+      lineKey_ = "";
       return this;
     }
 
@@ -394,10 +422,10 @@ private static final long serialVersionUID = 0L;
         result.clipId_ = clipId_;
       }
       if (((from_bitField0_ & 0x00000002) != 0)) {
-        result.segmentIndex_ = segmentIndex_;
+        result.speakerUuid_ = speakerUuid_;
       }
       if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.speakerUuid_ = speakerUuid_;
+        result.lineKey_ = lineKey_;
       }
     }
 
@@ -418,11 +446,13 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000001;
         onChanged();
       }
-      if (other.getSegmentIndex() != 0) {
-        setSegmentIndex(other.getSegmentIndex());
-      }
       if (!other.getSpeakerUuid().isEmpty()) {
         speakerUuid_ = other.speakerUuid_;
+        bitField0_ |= 0x00000002;
+        onChanged();
+      }
+      if (!other.getLineKey().isEmpty()) {
+        lineKey_ = other.lineKey_;
         bitField0_ |= 0x00000004;
         onChanged();
       }
@@ -455,16 +485,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000001;
               break;
             } // case 10
-            case 24: {
-              segmentIndex_ = input.readUInt32();
-              bitField0_ |= 0x00000002;
-              break;
-            } // case 24
             case 34: {
               speakerUuid_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000004;
+              bitField0_ |= 0x00000002;
               break;
             } // case 34
+            case 42: {
+              lineKey_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 42
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -554,38 +584,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private int segmentIndex_ ;
-    /**
-     * <code>uint32 segment_index = 3 [json_name = "segmentIndex"];</code>
-     * @return The segmentIndex.
-     */
-    @java.lang.Override
-    public int getSegmentIndex() {
-      return segmentIndex_;
-    }
-    /**
-     * <code>uint32 segment_index = 3 [json_name = "segmentIndex"];</code>
-     * @param value The segmentIndex to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSegmentIndex(int value) {
-
-      segmentIndex_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>uint32 segment_index = 3 [json_name = "segmentIndex"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSegmentIndex() {
-      bitField0_ = (bitField0_ & ~0x00000002);
-      segmentIndex_ = 0;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object speakerUuid_ = "";
     /**
      * <code>string speaker_uuid = 4 [json_name = "speakerUuid"];</code>
@@ -629,7 +627,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       speakerUuid_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
@@ -639,7 +637,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearSpeakerUuid() {
       speakerUuid_ = getDefaultInstance().getSpeakerUuid();
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000002);
       onChanged();
       return this;
     }
@@ -653,6 +651,78 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       speakerUuid_ = value;
+      bitField0_ |= 0x00000002;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object lineKey_ = "";
+    /**
+     * <code>string line_key = 5 [json_name = "lineKey"];</code>
+     * @return The lineKey.
+     */
+    public java.lang.String getLineKey() {
+      java.lang.Object ref = lineKey_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        lineKey_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string line_key = 5 [json_name = "lineKey"];</code>
+     * @return The bytes for lineKey.
+     */
+    public com.google.protobuf.ByteString
+        getLineKeyBytes() {
+      java.lang.Object ref = lineKey_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        lineKey_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string line_key = 5 [json_name = "lineKey"];</code>
+     * @param value The lineKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setLineKey(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      lineKey_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string line_key = 5 [json_name = "lineKey"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearLineKey() {
+      lineKey_ = getDefaultInstance().getLineKey();
+      bitField0_ = (bitField0_ & ~0x00000004);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string line_key = 5 [json_name = "lineKey"];</code>
+     * @param value The bytes for lineKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setLineKeyBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      lineKey_ = value;
       bitField0_ |= 0x00000004;
       onChanged();
       return this;

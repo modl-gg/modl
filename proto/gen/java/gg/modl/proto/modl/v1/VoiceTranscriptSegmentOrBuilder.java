@@ -57,4 +57,16 @@ public interface VoiceTranscriptSegmentOrBuilder extends
    * @return The modelTranscript.
    */
   boolean getModelTranscript();
+
+  /**
+   * <code>string line_key = 8 [json_name = "lineKey"];</code>
+   * @return The lineKey.
+   */
+  java.lang.String getLineKey();
+  /**
+   * <code>string line_key = 8 [json_name = "lineKey"];</code>
+   * @return The bytes for lineKey.
+   */
+  com.google.protobuf.ByteString
+      getLineKeyBytes();
 }

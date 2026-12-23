@@ -1,6 +1,7 @@
 package gg.modl.backend.transcription.transcript;
 
 import gg.modl.backend.transcription.job.TranscriptionJob;
+import gg.modl.backend.transcription.job.TranscriptionJobStatus;
 import org.jspecify.annotations.Nullable;
 
 public enum TrackTranscriptState {
@@ -12,6 +13,9 @@ public enum TrackTranscriptState {
     SKIPPED;
 
     static TrackTranscriptState of(@Nullable TranscriptionJob job, boolean transcribed) {
+        if (job != null && !job.status().settled()) {
+            return job.status() == TranscriptionJobStatus.RUNNING ? RUNNING : QUEUED;
+        }
         if (transcribed) {
             return DONE;
         }

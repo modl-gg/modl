@@ -438,7 +438,7 @@ public final class PanelTicketProtoMapper {
                 .setVoice(VoiceEvidenceQuote.newBuilder()
                     .setClipId(voice.clipId())
                     .setSpeakerUuid(voice.speakerUuid())
-                    .setSegmentIndex(voice.segmentIndex()))
+                    .setLineKey(voice.lineKey()))
                 .build();
         };
     }

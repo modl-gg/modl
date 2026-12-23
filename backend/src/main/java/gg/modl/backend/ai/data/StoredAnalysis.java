@@ -67,7 +67,7 @@ public record StoredAnalysis(
         @Nullable String text,
         @Nullable String clipId,
         @Nullable String speakerUuid,
-        @Nullable Integer segmentIndex
+        @Nullable String lineKey
     ) {
         private static final String CHAT = "chat";
         private static final String VOICE = "voice";
@@ -76,7 +76,7 @@ public record StoredAnalysis(
             return switch (quote) {
                 case AnalysisQuote.ChatQuote chat -> new StoredQuote(CHAT, chat.lineIndex(), chat.text(), null, null, null);
                 case AnalysisQuote.VoiceQuote voice ->
-                    new StoredQuote(VOICE, null, null, voice.clipId(), voice.speakerUuid(), voice.segmentIndex());
+                    new StoredQuote(VOICE, null, null, voice.clipId(), voice.speakerUuid(), voice.lineKey());
             };
         }
 
@@ -84,8 +84,8 @@ public record StoredAnalysis(
             if (CHAT.equals(source) && lineIndex != null && text != null) {
                 return Optional.of(new AnalysisQuote.ChatQuote(lineIndex, text));
             }
-            if (VOICE.equals(source) && clipId != null && speakerUuid != null && segmentIndex != null) {
-                return Optional.of(new AnalysisQuote.VoiceQuote(clipId, speakerUuid, segmentIndex));
+            if (VOICE.equals(source) && clipId != null && speakerUuid != null && lineKey != null) {
+                return Optional.of(new AnalysisQuote.VoiceQuote(clipId, speakerUuid, lineKey));
             }
             return Optional.empty();
         }

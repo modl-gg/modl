@@ -3,6 +3,7 @@ package gg.modl.backend.transcription.job;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -53,7 +54,7 @@ class TranscriptionWorkerTest {
         when(settings.usable()).thenReturn(Optional.of(connection));
         when(usage.budget(any())).thenReturn(new UsageBudget(1, List.of()));
         when(jobs.claim(any(), any(), any())).thenReturn(true);
-        when(jobs.retryLater(anyString(), anyInt(), anyBoolean(), anyString(), any(), any())).thenReturn(true);
+        when(jobs.retryLater(anyString(), anyInt(), anyBoolean(), anyString(), anyLong(), any(), any())).thenReturn(true);
     }
 
     @AfterEach
@@ -105,7 +106,7 @@ class TranscriptionWorkerTest {
             worker.dispatch();
 
             busy.await();
-            verify(jobs).retryLater(eq("live"), eq(1), eq(false), eq("BUSY"), eq(NOW), eq(NOW));
+            verify(jobs).retryLater(eq("live"), eq(1), eq(false), eq("BUSY"), eq(0L), eq(NOW), eq(NOW));
             verify(runner, never()).run(argThat(job -> "live".equals(job.id())));
         } finally {
             release.countDown();

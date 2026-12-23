@@ -13,6 +13,8 @@ import gg.modl.backend.transcription.transcript.TranscriptLine;
 import gg.modl.backend.transcription.transcript.VoiceTranscript;
 import gg.modl.backend.transcription.usage.TranscriptionLane;
 import gg.modl.backend.voice.data.VoiceClip;
+import gg.modl.backend.voice.data.VoiceClipSpeaker;
+import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +25,7 @@ import org.junit.jupiter.api.Test;
 class AnalysisRoundTest {
     private static final Instant CREATED = Instant.parse("2026-06-01T12:00:00Z");
     private static final ChatLineEvidence CHAT = new ChatLineEvidence("L1", 0, 0L, SpeakerHandles.SUBJECT, "bad chat");
-    private static final VoiceLineEvidence VOICE = new VoiceLineEvidence("V1", "clip", "speaker", 0, 0L, 1_000L, SpeakerHandles.SUBJECT,
+    private static final VoiceLineEvidence VOICE = new VoiceLineEvidence("V1", "clip", "speaker", "line-0", 0L, 1_000L, SpeakerHandles.SUBJECT,
         "bad words", new VoiceSegmentTrust(true, true, true, false, 0.1, false, false));
 
     @Test
@@ -82,12 +84,25 @@ class AnalysisRoundTest {
             CREATED.plusSeconds(900)).kind()).isEqualTo(AnalysisRound.Kind.NONE);
     }
 
+    @Test
+    void aTrackRemapOfTheSameTranscriptStartsNoRevision() {
+        ReportVoice before = voice(TranscriptionJobStatus.DONE, true, 1);
+        AIAnalysisResult first = result(List.copyOf(before.transcribedTracks()), false);
+
+        assertThat(AnalysisRound.decide(ticket(first), voice(TranscriptionJobStatus.DONE, true, 0), evidence(CHAT, VOICE),
+            CREATED.plusSeconds(900)).kind()).isEqualTo(AnalysisRound.Kind.NONE);
+    }
+
     private static ReportVoice voice(TranscriptionJobStatus status, boolean transcribed) {
+        return voice(status, transcribed, 0);
+    }
+
+    private static ReportVoice voice(TranscriptionJobStatus status, boolean transcribed, int trackIndex) {
         VoiceClip clip = VoiceClip.builder().id("clip").status(MediaStatus.COMPLETE).build();
         TranscriptionJob job = TranscriptionJob.builder()
             .id("job")
             .clipId("clip")
-            .trackIndex(0)
+            .trackIndex(trackIndex)
             .lane(TranscriptionLane.REPORT)
             .status(status)
             .requestedBy(TranscriptionRequester.REPORT)
@@ -95,10 +110,11 @@ class AnalysisRoundTest {
             .updatedAt(CREATED)
             .build();
         List<VoiceTranscript> transcripts = transcribed
-            ? List.of(new VoiceTranscript("clip", 0, "speaches", "whisper", "en", true, true, false, true,
+            ? List.of(new VoiceTranscript("clip", trackIndex, "speaches", "whisper", "en", true, true, false, true,
                 List.of(new TranscriptLine(0, 0, 1_000, "bad words", 0.1, false, false)), CREATED))
             : List.of();
-        return new ReportVoice(List.of(new ReportVoice.Clip(clip, List.of(), new ClipTranscription("clip", transcripts, List.of(job)))),
+        List<VoiceClipSpeaker> speakers = List.of(new VoiceClipSpeaker(trackIndex, "speaker", VoiceSpeakerRole.TARGET, 1_000));
+        return new ReportVoice(List.of(new ReportVoice.Clip(clip, speakers, new ClipTranscription("clip", transcripts, List.of(job)))),
             Map.of());
     }
 

@@ -6,7 +6,7 @@ public record VoiceLineEvidence(
     String ref,
     String clipId,
     String speakerUuid,
-    int segmentIndex,
+    String lineKey,
     long startMs,
     long endMs,
     String speakerHandle,
@@ -25,7 +25,7 @@ public record VoiceLineEvidence(
 
     @Override
     public AnalysisQuote quote(String quotedText) {
-        return new AnalysisQuote.VoiceQuote(clipId, speakerUuid, segmentIndex);
+        return new AnalysisQuote.VoiceQuote(clipId, speakerUuid, lineKey);
     }
 
     @Override

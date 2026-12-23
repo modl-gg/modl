@@ -1,8 +1,8 @@
 import { AiEndpoints } from "../lib/ai-contract";
 import { AiStub, type StubRequest } from "../lib/ai-stub";
-import { Endpoints, ReportTranscriptionModes, TranscriptStatuses, VoiceReportEndpoints } from "../lib/contract";
+import { Endpoints, ReportTranscriptionModes, SettingsErrors, TranscriptStatuses, VoiceReportEndpoints } from "../lib/contract";
 import { execInContainer, removeSidecar, startSidecar } from "../lib/docker";
-import { HttpStatus, jsonArray, jsonField, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
+import { HttpStatus, apiErrorCode, jsonArray, jsonField, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
 import { decodeVoiceClipUpload, encodeVoiceClipUpload, encodeVoiceEvidence } from "../lib/minecraft-api";
 import { offlineUuid, sleep } from "../lib/util";
 import { voiceClipFixture, type VoiceSpeaker } from "../lib/voice-clip-fixture";
@@ -27,7 +27,7 @@ const REPORT_TRANSCRIPTION_KIND = "PROCESSING_ACKNOWLEDGEMENT_KIND_REPORT_TRANSC
 const ACKNOWLEDGEMENT_REVISION = 1;
 const ROOMY_AI_LIMITS = { callsPerHour: 1000, callsPerDay: 10_000, reportsPerReporterPerHour: 50, concurrentCalls: 2, maxOutputTokens: 4096 };
 
-const SPEACHES_IMAGE = "ghcr.io/speaches-ai/speaches:0.8.3-cpu";
+const SPEACHES_IMAGE = "ghcr.io/speaches-ai/speaches:0.8.3-cpu@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8";
 const SPEACHES_ALIAS = "speaches";
 const SPEACHES_PORT = 8000;
 const SPEACHES_MODEL = "Systran/faster-whisper-tiny.en";
@@ -267,7 +267,7 @@ async function checkReadiness(t: ScenarioContext): Promise<void> {
       reportTranscription: ReportTranscriptionModes.auto,
     });
     t.check("turning transcription on without the acknowledgement is refused", refused.status === HttpStatus.badRequest
-      || refused.status === HttpStatus.conflict, refused.json);
+      && apiErrorCode(refused) === SettingsErrors.acknowledgementRequired, refused.json);
   });
 }
 

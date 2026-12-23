@@ -1837,7 +1837,8 @@
         "playerInvalid": "Il giocatore segnalato non è valido.",
         "notAwaitingConfirmation": "Questa sanzione è già stata confermata o è terminata."
       },
-      "voiceQuoteRemoved": "La clip vocale citata è stata rimossa."
+      "voiceQuoteRemoved": "La riga vocale citata non è più disponibile.",
+      "voiceQuoteLoadFailed": "Impossibile caricare la riga vocale citata."
     },
     "appeal": {
       "attachedReports": "Segnalazioni allegate",
@@ -3496,6 +3497,20 @@
     },
     "transcript": {
       "title": "Trascrizione"
+    },
+    "labels": {
+      "title": "Etichette",
+      "verdict": "Valutazione per {{name}}",
+      "notes": "Note",
+      "notesFor": "Note su {{name}}",
+      "save": "Salva etichette",
+      "saved": "Etichette salvate.",
+      "saveFailed": "Impossibile salvare le etichette.",
+      "verdicts": {
+        "abusive": "Offensivo",
+        "clean": "Corretto",
+        "unsure": "Incerto"
+      }
     },
     "transcribe": {
       "title": "Trascrivi",

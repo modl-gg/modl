@@ -106,7 +106,7 @@ public class TranscriptionWorker implements DisposableBean {
             counter.decrementAndGet();
             log.debug("Transcription job {} waits for a free worker", job.id());
             Instant now = clock.instant();
-            unitOfWork.write(() -> jobs.retryLater(job.id(), job.attempts(), false, "BUSY", now, now));
+            unitOfWork.write(() -> jobs.retryLater(job.id(), job.attempts(), false, "BUSY", 0, now, now));
         }
     }
 

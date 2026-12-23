@@ -1836,7 +1836,8 @@
         "playerInvalid": "De gerapporteerde speler is ongeldig.",
         "notAwaitingConfirmation": "Deze straf is al bevestigd of is beëindigd."
       },
-      "voiceQuoteRemoved": "De geciteerde spraakclip is verwijderd."
+      "voiceQuoteRemoved": "De geciteerde spraakregel is niet meer beschikbaar.",
+      "voiceQuoteLoadFailed": "De geciteerde spraakregel kon niet worden geladen."
     },
     "appeal": {
       "attachedReports": "Bijgevoegde meldingen",
@@ -3488,6 +3489,20 @@
     },
     "transcript": {
       "title": "Transcript"
+    },
+    "labels": {
+      "title": "Labels",
+      "verdict": "Oordeel over {{name}}",
+      "notes": "Notities",
+      "notesFor": "Notities over {{name}}",
+      "save": "Labels opslaan",
+      "saved": "Labels opgeslagen.",
+      "saveFailed": "De labels konden niet worden opgeslagen.",
+      "verdicts": {
+        "abusive": "Beledigend",
+        "clean": "In orde",
+        "unsure": "Onzeker"
+      }
     },
     "transcribe": {
       "title": "Transcriberen",

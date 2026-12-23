@@ -249,37 +249,38 @@ public final class TranscriptionProto extends com.google.protobuf.GeneratedFile 
       "Ms\022,\n\017upstream_status\030\005 \001(\005H\000R\016upstreamS" +
       "tatus\210\001\001\022?\n\016resolved_scope\030\006 \001(\0162\030.modl." +
       "v1.AiResolvedScopeR\rresolvedScopeB\022\n\020_up" +
-      "stream_status\"\366\001\n\026VoiceTranscriptSegment" +
+      "stream_status\"\221\002\n\026VoiceTranscriptSegment" +
       "\022\037\n\013track_index\030\001 \001(\rR\ntrackIndex\022#\n\rseg" +
       "ment_index\030\002 \001(\rR\014segmentIndex\022\031\n\010start_" +
       "ms\030\003 \001(\rR\007startMs\022\025\n\006end_ms\030\004 \001(\rR\005endMs" +
       "\022\022\n\004text\030\005 \001(\tR\004text\022%\n\016low_confidence\030\006" +
       " \001(\010R\rlowConfidence\022)\n\020model_transcript\030" +
-      "\007 \001(\010R\017modelTranscript\"\265\002\n\024VoiceTranscri" +
-      "ptTrack\022\037\n\013track_index\030\001 \001(\rR\ntrackIndex" +
-      "\0221\n\006status\030\002 \001(\0162\031.modl.v1.TranscriptSta" +
-      "tusR\006status\022#\n\rprovider_name\030\003 \001(\tR\014prov" +
-      "iderName\022\024\n\005model\030\004 \001(\tR\005model\022\037\n\010langua" +
-      "ge\030\005 \001(\tH\000R\010language\210\001\001\022A\n\016transcribed_a" +
-      "t\030\006 \001(\0132\032.google.protobuf.TimestampR\rtra" +
-      "nscribedAt\022\035\n\nfull_track\030\007 \001(\010R\tfullTrac" +
-      "kB\013\n\t_language\"\337\001\n\027VoiceTranscriptRespon" +
-      "se\022\027\n\007clip_id\030\001 \001(\tR\006clipId\0225\n\006tracks\030\002 " +
-      "\003(\0132\035.modl.v1.VoiceTranscriptTrackR\006trac" +
-      "ks\022;\n\010segments\030\003 \003(\0132\037.modl.v1.VoiceTran" +
-      "scriptSegmentR\010segments\0227\n\027transcription" +
-      "_available\030\004 \001(\010R\026transcriptionAvailable" +
-      "\";\n\032TranscribeVoiceClipRequest\022\035\n\nall_tr" +
-      "acks\030\001 \001(\010R\tallTracks*\360\001\n\020TranscriptStat" +
-      "us\022!\n\035TRANSCRIPT_STATUS_UNSPECIFIED\020\000\022#\n" +
-      "\037TRANSCRIPT_STATUS_NOT_REQUESTED\020\001\022\034\n\030TR" +
-      "ANSCRIPT_STATUS_QUEUED\020\002\022\035\n\031TRANSCRIPT_S" +
-      "TATUS_RUNNING\020\003\022\032\n\026TRANSCRIPT_STATUS_DON" +
-      "E\020\004\022\034\n\030TRANSCRIPT_STATUS_FAILED\020\005\022\035\n\031TRA" +
-      "NSCRIPT_STATUS_SKIPPED\020\006Bh\n\025gg.modl.prot" +
-      "o.modl.v1B\022TranscriptionProtoP\001\242\002\003MXX\252\002\007" +
-      "Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352" +
-      "\002\010Modl::V1b\006proto3"
+      "\007 \001(\010R\017modelTranscript\022\031\n\010line_key\030\010 \001(\t" +
+      "R\007lineKey\"\265\002\n\024VoiceTranscriptTrack\022\037\n\013tr" +
+      "ack_index\030\001 \001(\rR\ntrackIndex\0221\n\006status\030\002 " +
+      "\001(\0162\031.modl.v1.TranscriptStatusR\006status\022#" +
+      "\n\rprovider_name\030\003 \001(\tR\014providerName\022\024\n\005m" +
+      "odel\030\004 \001(\tR\005model\022\037\n\010language\030\005 \001(\tH\000R\010l" +
+      "anguage\210\001\001\022A\n\016transcribed_at\030\006 \001(\0132\032.goo" +
+      "gle.protobuf.TimestampR\rtranscribedAt\022\035\n" +
+      "\nfull_track\030\007 \001(\010R\tfullTrackB\013\n\t_languag" +
+      "e\"\337\001\n\027VoiceTranscriptResponse\022\027\n\007clip_id" +
+      "\030\001 \001(\tR\006clipId\0225\n\006tracks\030\002 \003(\0132\035.modl.v1" +
+      ".VoiceTranscriptTrackR\006tracks\022;\n\010segment" +
+      "s\030\003 \003(\0132\037.modl.v1.VoiceTranscriptSegment" +
+      "R\010segments\0227\n\027transcription_available\030\004 " +
+      "\001(\010R\026transcriptionAvailable\";\n\032Transcrib" +
+      "eVoiceClipRequest\022\035\n\nall_tracks\030\001 \001(\010R\ta" +
+      "llTracks*\360\001\n\020TranscriptStatus\022!\n\035TRANSCR" +
+      "IPT_STATUS_UNSPECIFIED\020\000\022#\n\037TRANSCRIPT_S" +
+      "TATUS_NOT_REQUESTED\020\001\022\034\n\030TRANSCRIPT_STAT" +
+      "US_QUEUED\020\002\022\035\n\031TRANSCRIPT_STATUS_RUNNING" +
+      "\020\003\022\032\n\026TRANSCRIPT_STATUS_DONE\020\004\022\034\n\030TRANSC" +
+      "RIPT_STATUS_FAILED\020\005\022\035\n\031TRANSCRIPT_STATU" +
+      "S_SKIPPED\020\006Bh\n\025gg.modl.proto.modl.v1B\022Tr" +
+      "anscriptionProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Mod" +
+      "l\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006p" +
+      "roto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -384,7 +385,7 @@ public final class TranscriptionProto extends com.google.protobuf.GeneratedFile 
     internal_static_modl_v1_VoiceTranscriptSegment_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceTranscriptSegment_descriptor,
-        new java.lang.String[] { "TrackIndex", "SegmentIndex", "StartMs", "EndMs", "Text", "LowConfidence", "ModelTranscript", });
+        new java.lang.String[] { "TrackIndex", "SegmentIndex", "StartMs", "EndMs", "Text", "LowConfidence", "ModelTranscript", "LineKey", });
     internal_static_modl_v1_VoiceTranscriptTrack_descriptor =
       getDescriptor().getMessageType(16);
     internal_static_modl_v1_VoiceTranscriptTrack_fieldAccessorTable = new

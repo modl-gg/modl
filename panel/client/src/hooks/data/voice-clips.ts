@@ -13,7 +13,11 @@ import {
   DeleteVoiceClipRequestSchema,
   PreserveVoiceClipRequestSchema,
   SharedVoiceClipResponseSchema,
+  SubmitVoiceClipLabelsRequestSchema,
+  VoiceClipLabelSchema,
   VoiceClipResponseSchema,
+  VoiceClipVerdict,
+  type RecordedVoiceClipLabel,
   type VoiceClipResponse,
   type VoiceTrackSummary,
 } from '@proto/modl/v1/voice_panel_pb.ts';
@@ -31,6 +35,15 @@ export type VoiceClipStatusId = MediaStatusId;
 export type VoiceReasonId = 'report' | 'staff' | 'liveFlag';
 export type MediaAccessKindId = 'play' | 'download' | 'transcript';
 export type TranscriptStatusId = 'notRequested' | 'queued' | 'running' | 'done' | 'failed' | 'skipped';
+export type VoiceVerdictId = 'abusive' | 'clean' | 'unsure';
+
+export const VOICE_VERDICTS: readonly VoiceVerdictId[] = ['abusive', 'clean', 'unsure'];
+
+export interface VoiceTrackLabel {
+  readonly trackIndex: number;
+  readonly verdict: VoiceVerdictId;
+  readonly notes: string;
+}
 
 export interface VoiceTrackInfo {
   readonly index: number;
@@ -44,6 +57,7 @@ export interface VoiceTrackInfo {
 export interface VoiceTranscriptLine {
   readonly trackIndex: number;
   readonly segmentIndex: number;
+  readonly lineKey: string;
   readonly startMs: number;
   readonly endMs: number;
   readonly text: string;
@@ -94,6 +108,7 @@ export interface VoiceClip {
   readonly preserved: { readonly by: string; readonly reason: string; readonly at: number | null } | null;
   readonly minimizedAt: number | null;
   readonly access: readonly VoiceAccessEntry[];
+  readonly labels: readonly VoiceTrackLabel[];
 }
 
 export interface SharedVoiceClip {
@@ -141,6 +156,19 @@ const TRANSCRIPT_STATUSES: Readonly<Record<TranscriptStatus, TranscriptStatusId>
   [TranscriptStatus.SKIPPED]: 'skipped',
 };
 
+const VERDICTS: Readonly<Record<VoiceClipVerdict, VoiceVerdictId | null>> = {
+  [VoiceClipVerdict.UNSPECIFIED]: null,
+  [VoiceClipVerdict.ABUSIVE]: 'abusive',
+  [VoiceClipVerdict.CLEAN]: 'clean',
+  [VoiceClipVerdict.UNSURE]: 'unsure',
+};
+
+const VERDICT_VALUES: Readonly<Record<VoiceVerdictId, VoiceClipVerdict>> = {
+  abusive: VoiceClipVerdict.ABUSIVE,
+  clean: VoiceClipVerdict.CLEAN,
+  unsure: VoiceClipVerdict.UNSURE,
+};
+
 const TRANSCRIPT_POLL_MS = 5_000;
 
 const PLUGIN_NAMES: Readonly<Record<VoicePluginKind, string>> = {
@@ -158,6 +186,13 @@ function trackOf(track: VoiceTrackSummary): VoiceTrackInfo {
     speechMs: track.speechMs,
     transcript: TRANSCRIPT_STATUSES[track.transcript],
   };
+}
+
+function labelsOf(labels: readonly RecordedVoiceClipLabel[]): VoiceTrackLabel[] {
+  return labels.flatMap((label) => {
+    const verdict = VERDICTS[label.verdict];
+    return verdict === null ? [] : [{ trackIndex: label.trackIndex, verdict, notes: label.notes }];
+  });
 }
 
 function accessOf(entry: MediaAccessEntry): VoiceAccessEntry {
@@ -193,6 +228,7 @@ function clipOf(clip: VoiceClipResponse): VoiceClip {
     },
     minimizedAt: epochOf(clip.minimizedAt),
     access: clip.access.map(accessOf),
+    labels: labelsOf(clip.labels),
   };
 }
 
@@ -205,6 +241,7 @@ function linesOf(segments: readonly VoiceTranscriptSegment[]): VoiceTranscriptLi
     .map((segment) => ({
       trackIndex: segment.trackIndex,
       segmentIndex: segment.segmentIndex,
+      lineKey: segment.lineKey,
       startMs: segment.startMs,
       endMs: segment.endMs,
       text: segment.text,
@@ -365,6 +402,22 @@ export function usePreserveVoiceClip(clipId: string) {
     `${clipPath(clipId)}/preserve`,
     PreserveVoiceClipRequestSchema,
     create(PreserveVoiceClipRequestSchema, { reason }),
+    VoiceClipResponseSchema,
+  ));
+}
+
+export function useLabelVoiceClip(clipId: string) {
+  return useClipMutation(clipId, async (labels: readonly VoiceTrackLabel[]) => protoSend(
+    'POST',
+    `${clipPath(clipId)}/label`,
+    SubmitVoiceClipLabelsRequestSchema,
+    create(SubmitVoiceClipLabelsRequestSchema, {
+      labels: labels.map((label) => create(VoiceClipLabelSchema, {
+        trackIndex: label.trackIndex,
+        verdict: VERDICT_VALUES[label.verdict],
+        notes: label.notes,
+      })),
+    }),
     VoiceClipResponseSchema,
   ));
 }

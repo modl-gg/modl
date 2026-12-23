@@ -1836,7 +1836,8 @@
         "playerInvalid": "報告されたプレイヤーが無効です。",
         "notAwaitingConfirmation": "この処罰はすでに確定済みか、終了しています。"
       },
-      "voiceQuoteRemoved": "引用されたボイスクリップは削除されました。"
+      "voiceQuoteRemoved": "引用されたボイスの行は利用できなくなりました。",
+      "voiceQuoteLoadFailed": "引用されたボイスの行を読み込めませんでした。"
     },
     "appeal": {
       "attachedReports": "添付された通報",
@@ -3488,6 +3489,20 @@
     },
     "transcript": {
       "title": "文字起こし"
+    },
+    "labels": {
+      "title": "ラベル",
+      "verdict": "{{name}} の判定",
+      "notes": "メモ",
+      "notesFor": "{{name}} のメモ",
+      "save": "ラベルを保存",
+      "saved": "ラベルを保存しました。",
+      "saveFailed": "ラベルを保存できませんでした。",
+      "verdicts": {
+        "abusive": "問題あり",
+        "clean": "問題なし",
+        "unsure": "不明"
+      }
     },
     "transcribe": {
       "title": "文字起こし",

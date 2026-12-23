@@ -6,22 +6,16 @@ import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import gg.modl.backend.ticket.repository.TicketMediaRepository.OpenReport;
-import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.service.ReportTicketCreated;
 import gg.modl.backend.ticket.service.TicketMediaAttached;
 import gg.modl.backend.transcription.job.ClipTranscribed;
-import gg.modl.backend.transcription.job.ReportTranscriptionTrigger;
 import gg.modl.backend.voice.service.VoiceClipCompleted;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
@@ -36,9 +30,8 @@ public class ReportAnalysisScheduler {
     static final int SWEEP_MAX_PAGES = 10;
 
     private final AITicketAnalysisService analysis;
-    private final ReportTranscriptionTrigger transcription;
+    private final ReportFollowUp followUp;
     private final InstanceContext instanceContext;
-    private final TicketRepository tickets;
     private final TicketMediaRepository ticketMedia;
     private final ScheduledDatabaseJobs scheduled;
     private final UnitOfWork unitOfWork;
@@ -47,25 +40,24 @@ public class ReportAnalysisScheduler {
 
     @EventListener
     public void reportCreated(ReportTicketCreated created) {
-        reportChanged(created.ticketId());
+        followUp.reportChanged(created.ticketId());
     }
 
     @EventListener
     public void mediaAttached(TicketMediaAttached attached) {
         if (attached.kinds().contains(MediaKind.VOICE)) {
-            reportChanged(attached.ticketId());
+            followUp.reportChanged(attached.ticketId());
         }
     }
 
     @EventListener
     public void clipCompleted(VoiceClipCompleted completed) {
-        ticketsOf(completed.clipId()).forEach(this::reportChanged);
+        followUp.clipCompleted(completed.clipId());
     }
 
     @EventListener
     public void clipTranscribed(ClipTranscribed transcribed) {
-        Server server = instanceContext.instance();
-        ticketsOf(transcribed.clipId()).forEach(ticketId -> analysis.analyzeTicketAsync(server, ticketId));
+        followUp.clipTranscribed(transcribed.clipId());
     }
 
     @Scheduled(fixedDelayString = "PT1M", initialDelayString = "PT2M")
@@ -91,17 +83,5 @@ public class ReportAnalysisScheduler {
             cursor = waiting.getLast();
         }
         swept.set(cursor);
-    }
-
-    private void reportChanged(String ticketId) {
-        Server server = instanceContext.instance();
-        Optional<Ticket> ticket = unitOfWork.read(() -> tickets.findById(ticketId));
-        ticket.ifPresent(found -> transcription.reportChanged(server, found));
-        analysis.analyzeTicketAsync(server, ticketId);
-    }
-
-    private Set<String> ticketsOf(String clipId) {
-        return new TreeSet<>(unitOfWork.read(() -> ticketMedia.ticketIdsByMediaId(MediaKind.VOICE, List.of(clipId)))
-            .getOrDefault(clipId, Set.of()));
     }
 }

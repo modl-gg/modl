@@ -72,6 +72,8 @@ public class TranscriptionJobRunner {
     static final String NOT_READY = "NOT_READY";
     static final String INTERRUPTED = "INTERRUPTED";
     static final String ATTEMPTS_EXHAUSTED = "ATTEMPTS_EXHAUSTED";
+    static final String DECODER_BUSY = "DECODER_BUSY";
+    static final String DECODE_TIMEOUT = "DECODE_TIMEOUT";
     private static final Set<AiFailureKind> RETRIED = Set.copyOf(EnumSet.of(AiFailureKind.RATE_LIMITED, AiFailureKind.CONNECT,
         AiFailureKind.TLS, AiFailureKind.TIMEOUT, AiFailureKind.PROVIDER_ERROR, AiFailureKind.INVALID_RESPONSE, AiFailureKind.BUSY,
         AiFailureKind.REDIRECT));
@@ -169,6 +171,7 @@ public class TranscriptionJobRunner {
         TranscriptionProviderDefinition provider = connection.provider();
         List<Segment> segments = new ArrayList<>();
         String language = null;
+        long sentMs = 0;
         try {
             for (int part = 0; part < requests.size(); part++) {
                 SpeechRequest request = requests.get(part);
@@ -180,15 +183,15 @@ public class TranscriptionJobRunner {
                 TranscriptSegments result = clients.forProtocol(provider.protocol())
                     .transcribe(connection, new TranscriptionRequest(audio, hints), AiDeadline.after(TranscriptionTimeouts.RESPONSE));
                 admitted.spent(TranscriptionUsage.requestCharge(provider, request.durationMs()));
+                sentMs += request.durationMs();
                 segments.addAll(onClipTimeline(result, request.offsets()));
                 language = language == null ? result.language() : language;
             }
         } catch (AiCallFailedException e) {
-            failed(job, admitted, e.failure().kind());
+            failed(job, admitted, e.failure().kind(), sentMs);
             return;
         } catch (AudioDecodeException e) {
-            admitted.failed(e.kind());
-            settle(job, TranscriptionJobStatus.FAILED, AUDIO_INVALID, connection, 0);
+            decodeFailed(job, admitted, e.kind(), connection, sentMs);
             return;
         }
         List<TranscriptLine> lines = SegmentFilter.filter(segments, new SegmentFilter.Context(spans, SpeechSpans.totalMs(spans),
@@ -313,22 +316,33 @@ public class TranscriptionJobRunner {
         retry(job, false, refusal == null ? AiFailureKind.BUSY.name() : refusal.name(), admission.paused() ? PAUSED_BACKOFF : RETRY_BACKOFF);
     }
 
-    private void failed(TranscriptionJob job, UsageGuard.Admitted admitted, AiFailureKind kind) {
+    private void failed(TranscriptionJob job, UsageGuard.Admitted admitted, AiFailureKind kind, long sentMs) {
         boolean paused = admitted.failed(kind);
         log.info("Transcription of voice clip {} track {} failed: kind {}", job.clipId(), job.trackIndex(), kind);
         if (CONFIGURATION.contains(kind)) {
             pause.paused(TranscriptionPauseNotice.CONFIGURATION);
-            retry(job, false, kind.name(), PAUSED_BACKOFF);
+            retry(job, false, kind.name(), PAUSED_BACKOFF, sentMs);
             return;
         }
         if (paused) {
             pause.paused(TranscriptionPauseNotice.PROVIDER_FAILING);
         }
         if (RETRIED.contains(kind)) {
-            retry(job, true, kind.name(), paused ? PAUSED_BACKOFF : RETRY_BACKOFF.multipliedBy(Math.max(1, job.attempts())));
+            retry(job, true, kind.name(), paused ? PAUSED_BACKOFF : RETRY_BACKOFF.multipliedBy(Math.max(1, job.attempts())), sentMs);
             return;
         }
-        settle(job, TranscriptionJobStatus.FAILED, kind.name(), null, 0);
+        settle(job, TranscriptionJobStatus.FAILED, kind.name(), null, sentMs);
+    }
+
+    private void decodeFailed(TranscriptionJob job, UsageGuard.Admitted admitted, AiFailureKind kind, TranscriptionConnection connection,
+                              long sentMs) {
+        admitted.released();
+        log.info("Audio of voice clip {} track {} could not be prepared for transcription: kind {}", job.clipId(), job.trackIndex(), kind);
+        switch (kind) {
+            case BUSY -> retry(job, false, DECODER_BUSY, RETRY_BACKOFF, sentMs);
+            case TIMEOUT -> retry(job, true, DECODE_TIMEOUT, RETRY_BACKOFF, sentMs);
+            default -> settle(job, TranscriptionJobStatus.FAILED, AUDIO_INVALID, connection, sentMs);
+        }
     }
 
     private boolean renewed(TranscriptionJob job) {
@@ -337,17 +351,21 @@ public class TranscriptionJobRunner {
     }
 
     private void retry(TranscriptionJob job, boolean countAttempt, String errorCode, Duration delay) {
+        retry(job, countAttempt, errorCode, delay, 0);
+    }
+
+    private void retry(TranscriptionJob job, boolean countAttempt, String errorCode, Duration delay, long sentMs) {
         if (countAttempt && job.lastAttempt()) {
-            settle(job, TranscriptionJobStatus.FAILED, errorCode, null, 0);
+            settle(job, TranscriptionJobStatus.FAILED, errorCode, null, sentMs);
             return;
         }
         Instant now = clock.instant();
-        unitOfWork.write(() -> jobs.retryLater(job.id(), job.attempts(), countAttempt, errorCode, now.plus(delay), now));
+        unitOfWork.write(() -> jobs.retryLater(job.id(), job.attempts(), countAttempt, errorCode, sentMs, now.plus(delay), now));
     }
 
     void exhausted(TranscriptionJob job) {
         settle(job, new TranscriptionJobRepository.Settlement(TranscriptionJobStatus.FAILED, job.provider(), job.model(),
-            ATTEMPTS_EXHAUSTED, job.submittedMs()));
+            ATTEMPTS_EXHAUSTED, 0));
     }
 
     private void settle(TranscriptionJob job, TranscriptionJobStatus status, String errorCode, @Nullable TranscriptionConnection connection,

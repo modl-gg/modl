@@ -1,11 +1,14 @@
 package gg.modl.backend.transcription.job;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.role.service.PermissionService;
@@ -38,8 +41,9 @@ class ReportTranscriptionTriggerTest {
     private final TranscriptionJobs jobs = mock(TranscriptionJobs.class);
     private final RoleAuthorization roles = mock(RoleAuthorization.class);
     private final PermissionService permissions = mock(PermissionService.class);
-    private final DeferredReportTranscription deferred = mock(DeferredReportTranscription.class);
-    private final ReportTranscriptionTrigger trigger = new ReportTranscriptionTrigger(moderation, media, jobs, deferred, roles, permissions,
+    private final DeferredReportTranscription deferred = spy(new DeferredReportTranscription(moderation, jobs, roles, permissions,
+        mock(ScheduledDatabaseJobs.class)));
+    private final ReportTranscriptionTrigger trigger = new ReportTranscriptionTrigger(moderation, media, jobs, deferred,
         new ImmediateUnitOfWork());
     private static final List<TicketMediaView> MEDIA = List.of(view(MediaKind.VOICE, "clip"), view(MediaKind.REPLAY, "replay"));
 
@@ -49,8 +53,13 @@ class ReportTranscriptionTriggerTest {
         when(media.listByTicket("ticket")).thenReturn(List.of(new TicketMedia("ticket", MediaKind.VOICE, "clip", Instant.EPOCH),
             new TicketMedia("ticket", MediaKind.REPLAY, "replay", Instant.EPOCH)));
         when(roles.panelPerformer(SERVER, STAFF)).thenReturn(new RoleAuthorization.PerformerAuthority(STAFF, ROLE, false, true));
+        when(roles.panelPerformer(SERVER, null)).thenReturn(RoleAuthorization.PerformerAuthority.unidentified());
         when(permissions.hasPermission(SERVER, ROLE, PermissionService.PUNISHMENT_VIEW)).thenReturn(true);
         when(permissions.hasPermission(SERVER, ROLE, PermissionService.VOICE_LISTEN)).thenReturn(true);
+        doAnswer(call -> {
+            deferred.requestOnOpen(call.getArgument(0), call.getArgument(1), call.getArgument(2), call.getArgument(3));
+            return null;
+        }).when(deferred).opened(any(), any(), any(), any());
     }
 
     @Test
@@ -70,8 +79,8 @@ class ReportTranscriptionTriggerTest {
         verify(jobs, never()).requestAutomatic(any(), any(), any());
 
         trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), MEDIA);
-        verify(deferred).request(List.of("clip"), TranscriptionRequester.ON_OPEN, REPORTER);
-        verify(jobs, never()).requestAutomatic(any(), any(), any());
+        verify(deferred).opened(SERVER, STAFF, REPORTER, List.of("clip"));
+        verify(jobs).requestAutomatic(List.of("clip"), TranscriptionRequester.ON_OPEN, REPORTER);
     }
 
     @Test
@@ -81,30 +90,29 @@ class ReportTranscriptionTriggerTest {
 
         trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), MEDIA);
 
-        verify(deferred, never()).request(any(), any(), any());
         verify(jobs, never()).requestAutomatic(any(), any(), any());
     }
 
     @Test
-    void openingAReportWithoutVoiceLooksUpNothing() {
+    void openingAReportWithoutVoiceHandsNothingOff() {
         mode(ReportTranscriptionMode.ON_OPEN);
 
         trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), List.of(view(MediaKind.REPLAY, "replay")));
 
-        verify(roles, never()).panelPerformer(any(), any());
-        verify(jobs, never()).awaitingTranscription(any());
+        verify(deferred, never()).opened(any(), any(), any(), any());
+        verify(moderation, never()).getAIModerationSettings(any());
     }
 
     @Test
     void staffWhoMayNotListenOpenNothing() {
         mode(ReportTranscriptionMode.ON_OPEN);
         when(permissions.hasPermission(SERVER, ROLE, PermissionService.VOICE_LISTEN)).thenReturn(false);
-        when(roles.panelPerformer(SERVER, null)).thenReturn(RoleAuthorization.PerformerAuthority.unidentified());
 
         trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), MEDIA);
         trigger.reportOpened(SERVER, null, ticket(TicketStatus.OPEN), MEDIA);
 
-        verify(deferred, never()).request(any(), any(), any());
+        verify(jobs, never()).awaitingTranscription(any());
+        verify(jobs, never()).requestAutomatic(any(), any(), any());
     }
 
     @Test
@@ -118,7 +126,6 @@ class ReportTranscriptionTriggerTest {
         trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.CLOSED), MEDIA);
 
         verify(jobs, never()).requestAutomatic(any(), any(), any());
-        verify(deferred, never()).request(any(), any(), any());
     }
 
     private void mode(ReportTranscriptionMode mode) {

@@ -16,7 +16,9 @@ import { useConfirmAutomatedPunishment, usePunishmentById } from '@/hooks/data/p
 import { useVoiceClip, useVoiceTranscript } from '@/hooks/data/voice-clips';
 import { useOpenVoiceClip } from '@/components/voice/use-voice-dialog';
 import { formatClipTime } from '@/components/voice/voice-lanes';
-import { apiErrorCode, describeError } from '@/lib/http-error';
+import { matchVoiceQuote } from './voice-quote-match';
+import { apiErrorCode, describeError, isForbiddenError } from '@/lib/http-error';
+import { canViewPlayers } from '@/lib/permissions';
 import { formatDateWithTime } from '@/utils/date-utils';
 
 const SUGGESTION_ERROR_KEYS: Readonly<Record<string, string>> = {
@@ -45,7 +47,7 @@ function quoteKey(quote: PanelTicketAiQuote): string {
     case 'chat':
       return `chat:${String(quote.lineIndex)}`;
     case 'voice':
-      return `voice:${quote.clipId}:${quote.speakerUuid}:${String(quote.segmentIndex)}`;
+      return `voice:${quote.clipId}:${quote.speakerUuid}:${quote.lineKey}`;
   }
 }
 
@@ -89,22 +91,26 @@ function ChatQuoteLine({ quote, line }: { quote: ChatQuote; line: PanelTicketCha
   );
 }
 
+function VoiceQuoteNotice({ text, testId }: { text: string; testId: string }) {
+  return <blockquote className="border-l-2 pl-3 text-sm italic text-muted-foreground" data-testid={testId}>{text}</blockquote>;
+}
+
 function VoiceQuoteLine({ quote }: { quote: VoiceQuote }) {
   const { t } = useTranslation();
   const openVoiceClip = useOpenVoiceClip();
   const clip = useVoiceClip(quote.clipId);
   const transcript = useVoiceTranscript(quote.clipId, clip.data?.status === 'complete');
-  if (clip.isPending || (clip.data?.status === 'complete' && transcript.isPending)) return null;
-  const track = clip.data?.tracks.find((candidate) => candidate.speakerUuid === quote.speakerUuid);
-  const line = track === undefined ? undefined
-    : transcript.data?.lines.find((entry) => entry.trackIndex === track.index && entry.segmentIndex === quote.segmentIndex);
-  if (track === undefined || line === undefined) {
-    return (
-      <blockquote className="border-l-2 pl-3 text-sm italic text-muted-foreground" data-testid="ai-quote-removed">
-        {t('ticket.ai.voiceQuoteRemoved')}
-      </blockquote>
-    );
+  const failure = clip.error ?? transcript.error;
+  if (failure !== null) {
+    if (isForbiddenError(failure)) return null;
+    return <VoiceQuoteNotice text={describeError(failure, t('ticket.ai.voiceQuoteLoadFailed'))} testId="ai-quote-failed" />;
   }
+  if (clip.isPending || (clip.data?.status === 'complete' && transcript.isPending)) return null;
+  const match = matchVoiceQuote(quote, clip.data?.tracks ?? [], transcript.data?.lines ?? []);
+  if (match === null) {
+    return <VoiceQuoteNotice text={t('ticket.ai.voiceQuoteRemoved')} testId="ai-quote-removed" />;
+  }
+  const { track, line } = match;
   return (
     <blockquote className="border-l-2 pl-3 text-sm text-muted-foreground wrap-anywhere" data-testid="ai-quote">
       <button type="button" className="text-left hover:text-foreground" onClick={() => { openVoiceClip(quote.clipId, line.startMs); }}>
@@ -127,8 +133,8 @@ function AiQuote({ quote, chatMessages, canListen }: { quote: PanelTicketAiQuote
 
 function AiVerdict({ analysis, chatMessages }: { analysis: PanelTicketAiAnalysis; chatMessages: readonly PanelTicketChatLine[] }) {
   const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
-  const canListen = hasPermission(PERMISSIONS.VOICE_LISTEN);
+  const { hasPermission, userPermissions } = usePermissions();
+  const canListen = hasPermission(PERMISSIONS.VOICE_LISTEN) && canViewPlayers(userPermissions);
   return (
     <div className="space-y-2">
       <p className="text-sm">{analysis.analysis}</p>

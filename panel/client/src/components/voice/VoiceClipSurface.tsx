@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Notice } from '@/components/ui/notice';
 import { useVoiceClip, useVoiceClipArchive, useVoiceTranscript } from '@/hooks/data/voice-clips';
+import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { VoiceAccessList } from './VoiceAccessList';
+import { VoiceClipLabels } from './VoiceClipLabels';
 import { VoiceClipPlayer, type VoiceClipControls } from './VoiceClipPlayer';
 import { VoiceProvenance } from './VoiceProvenance';
 import { VoiceTranscriptList } from './VoiceTranscriptList';
@@ -27,6 +29,7 @@ export function ArchiveSpinner() {
 
 export function VoiceClipSurface({ clipId, startMs }: { readonly clipId: string; readonly startMs: number | null }) {
   const { t } = useTranslation();
+  const { hasPermission } = usePermissions();
   const clip = useVoiceClip(clipId);
   const complete = clip.data?.status === 'complete';
   const file = useVoiceClipArchive(clipId, complete);
@@ -77,6 +80,7 @@ export function VoiceClipSurface({ clipId, startMs }: { readonly clipId: string;
         targetTrack={targetTrack}
         onSeek={(timeMs) => { controlsRef.current?.seek(timeMs); }}
       />
+      {complete && hasPermission(PERMISSIONS.PUNISHMENT_MODIFY) && <VoiceClipLabels key={details.id} clip={details} />}
       <VoiceProvenance clip={details} />
       <VoiceAccessList entries={details.access} />
     </div>

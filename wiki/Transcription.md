@@ -85,7 +85,7 @@ Each clip modl transcribes is sent to the connected provider, together with the 
 | Faint lines | low confidence, a provider without speech probability, or a language model |
 | Retries | up to 3 attempts; a restart resumes queued and running jobs |
 | Manual | Transcribe on a voice clip (player view rule, `voice.listen`, and `ticket.reply.all`): the reported player's track by default, or all tracks |
-| Retention | transcripts are kept with their clip and deleted with it; finished jobs are removed after 7 days |
+| Retention | transcripts and transcription jobs are kept with their clip and deleted with it |
 
 The voice clip window lists the transcript as one timeline (time, speaker, text); clicking a line plays from there. A shared clip shows the reported player's transcript. Voice data exports include each track's transcript.
 
@@ -100,7 +100,7 @@ Usage is counted in submitted audio minutes, rounded up to the provider's minimu
 | 60 report audio minutes per hour | 1 to 6,000 |
 | 600 report audio minutes per day | 1 to 100,000 |
 | 1 report transcription at a time | 1 to 8 |
-| 10 minutes longest clip | 1 to 60 |
+| 10 audio minutes sent per clip, re-runs included | 1 to 60 |
 | 5 automatic transcriptions per reporter per hour | 1 to 1,000 |
 | 10 manual transcriptions per staff member per hour | 1 to 1,000 |
 | 30 live audio minutes per hour | 1 to 6,000 |

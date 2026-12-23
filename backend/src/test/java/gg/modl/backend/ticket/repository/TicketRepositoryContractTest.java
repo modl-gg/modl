@@ -71,7 +71,7 @@ class TicketRepositoryContractTest {
                 .rawResponse("{\"raw\":true}")
                 .confidence(0.9)
                 .appliedBy("Mod")
-                .quotes(List.of(new AnalysisQuote.ChatQuote(0, "hello"), new AnalysisQuote.VoiceQuote("clip-1", "speaker-2", 7)))
+                .quotes(List.of(new AnalysisQuote.ChatQuote(0, "hello"), new AnalysisQuote.VoiceQuote("clip-1", "speaker-2", "line-7")))
                 .unverified(true)
                 .punishmentId("ABCDEFGH")
                 .build();

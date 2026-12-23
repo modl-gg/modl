@@ -20,13 +20,13 @@ const DESKTOP_DARK = VARIANTS.find((variant) => variant.id === "dark-desktop");
 const LOCALE_FILE = join(REPO_ROOT, "panel", "client", "src", "locales", "en.json");
 const LOCALE = z.record(z.string(), z.unknown());
 
-export function localeLookup(): (key: string) => string {
+export function localeLookup(): (key: string, values?: Readonly<Record<string, string>>) => string {
   const root: unknown = LOCALE.parse(JSON.parse(readFileSync(LOCALE_FILE, "utf8")));
-  return (key) => {
+  return (key, values = {}) => {
     let current: unknown = root;
     for (const part of key.split(".")) current = jsonField(current, part);
     if (typeof current !== "string") throw new Error(`the panel locale has no string ${key}`);
-    return current;
+    return current.replace(/\{\{(\w+)\}\}/g, (placeholder, name: string) => values[name] ?? placeholder);
   };
 }
 
@@ -278,6 +278,29 @@ const VOICE_EVIDENCE: Flow = {
       const access = (await context.api(`/v1/panel/voice-clips/${encodeURIComponent(clipId ?? "")}/access`)).json;
       return findInJson(access, (candidate) => jsonString(candidate, "access") === "MEDIA_ACCESS_KIND_PLAY") !== null;
     }, "opening the voice clip recorded no play access");
+  },
+};
+
+const VOICE_LABEL: Flow = {
+  name: "label the reported player's voice track and see the label stored",
+  async run(context) {
+    const id = await context.ticketIdWithSubject(`${EXAMPLE_PLAYER.name} is insulting players`);
+    const ticket = (await context.api(`/v1/panel/tickets/${encodeURIComponent(id)}`)).json;
+    const clipId = jsonString(findInJson(ticket, (candidate) => jsonString(candidate, "kind") === "MEDIA_KIND_VOICE"), "id") ?? "";
+    expect(clipId !== "", "the seeded report has no voice clip");
+    const page = await context.page(true);
+    await context.open(page, `/panel/tickets/${encodeURIComponent(id)}`);
+    await page.getByRole("button", { name: context.t("ticket.voice.listen"), exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: EXAMPLE_PLAYER.name });
+    const verdict = dialog.getByRole("radiogroup", { name: context.t("voiceClip.labels.verdict", { name: EXAMPLE_PLAYER.name }), exact: true });
+    await verdict.getByRole("radio", { name: context.t("voiceClip.labels.verdicts.abusive"), exact: true }).click();
+    await dialog.getByRole("textbox", { name: context.t("voiceClip.labels.notesFor", { name: EXAMPLE_PLAYER.name }), exact: true }).fill("Flow label");
+    await dialog.getByRole("button", { name: context.t("voiceClip.labels.save"), exact: true }).click();
+    await eventually(async () => {
+      const clip = (await context.api(`/v1/panel/voice-clips/${encodeURIComponent(clipId)}`)).json;
+      return findInJson(clip, (candidate) => jsonString(candidate, "verdict") === "VOICE_CLIP_VERDICT_ABUSIVE"
+        && jsonString(candidate, "notes") === "Flow label") !== null;
+    }, "saving the voice label stored nothing");
   },
 };
 
@@ -1151,7 +1174,7 @@ const CONFIRM_AUTOMATED_MUTE: Flow = {
   },
 };
 
-export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, VOICE_EVIDENCE, VOICE_SHARE, REPLAY_SHARE, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, TRANSCRIPTION_TRAINING_PROVIDER, VOICE_REPORTS_SETTINGS, VOICE_TRANSCRIBE_ACTION, ...SETTINGS_EDITS.map(settingsFlow)];
+export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, VOICE_EVIDENCE, VOICE_LABEL, VOICE_SHARE, REPLAY_SHARE, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, TRANSCRIPTION_TRAINING_PROVIDER, VOICE_REPORTS_SETTINGS, VOICE_TRANSCRIBE_ACTION, ...SETTINGS_EDITS.map(settingsFlow)];
 
 export interface FlowResult {
   name: string;

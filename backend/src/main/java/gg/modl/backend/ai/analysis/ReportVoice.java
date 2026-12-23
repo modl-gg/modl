@@ -6,6 +6,7 @@ import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -30,18 +31,23 @@ public record ReportVoice(List<Clip> clips, Map<String, String> speakerNames) {
         for (Clip clip : clips) {
             clip.transcription().transcripts().stream()
                 .filter(transcript -> !transcript.lines().isEmpty())
-                .forEach(transcript -> tracks.add(trackKey(clip.clip().id(), transcript.trackIndex())));
+                .forEach(transcript -> clip.speakerOf(transcript.trackIndex())
+                    .ifPresent(speaker -> tracks.add(speakerKey(clip.clip().id(), speaker.speakerUuid()))));
         }
         return tracks;
     }
 
-    public static String trackKey(String clipId, int trackIndex) {
-        return clipId + "/" + trackIndex;
+    static String speakerKey(String clipId, String speakerUuid) {
+        return clipId + "/" + speakerUuid;
     }
 
     public record Clip(VoiceClip clip, List<VoiceClipSpeaker> speakers, ClipTranscription transcription) {
         public Clip {
             speakers = List.copyOf(speakers);
+        }
+
+        Optional<VoiceClipSpeaker> speakerOf(int trackIndex) {
+            return speakers.stream().filter(speaker -> speaker.trackIndex() == trackIndex).findFirst();
         }
 
         boolean pending() {

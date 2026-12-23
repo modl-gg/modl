@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -25,6 +26,7 @@ import gg.modl.backend.media.capture.CaptureRequesterKind;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.transcription.TranscriptionFixtures;
+import gg.modl.backend.transcription.audio.AudioDecodeException;
 import gg.modl.backend.transcription.audio.OpusToWav;
 import gg.modl.backend.transcription.audio.TranscriptionAudioPreparer;
 import gg.modl.backend.transcription.job.TranscriptionJobRepository.Settlement;
@@ -91,11 +93,14 @@ class TranscriptionJobRunnerTest {
         when(hints.hints(any(), anyString())).thenReturn(List.of("Speaker0", "Speaker1", "survival"));
         when(jobs.renew(anyString(), anyInt(), any(), any())).thenReturn(true);
         when(jobs.finish(anyString(), anyInt(), any(), any())).thenReturn(true);
-        when(jobs.retryLater(anyString(), anyInt(), anyBoolean(), anyString(), any(), any())).thenReturn(true);
+        when(jobs.retryLater(anyString(), anyInt(), anyBoolean(), anyString(), anyLong(), any(), any())).thenReturn(true);
         when(usage.admit(any(), any(), anyList())).thenReturn(new UsageGuard.Admission(admitted, null, false, null));
-        runner = new TranscriptionJobRunner(clips, storage, settings, usage, TranscriptionFixtures.clients(scopes),
-            new TranscriptionAudioPreparer(decoder), hints, jobs, transcripts, pause, events, new ImmediateUnitOfWork(afterCommit),
-            Clock.fixed(NOW, ZoneOffset.UTC));
+        runner = runnerWith(new TranscriptionAudioPreparer(decoder));
+    }
+
+    private TranscriptionJobRunner runnerWith(TranscriptionAudioPreparer preparer) {
+        return new TranscriptionJobRunner(clips, storage, settings, usage, TranscriptionFixtures.clients(scopes), preparer, hints, jobs,
+            transcripts, pause, events, new ImmediateUnitOfWork(afterCommit), Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @AfterEach
@@ -120,7 +125,7 @@ class TranscriptionJobRunnerTest {
         ArgumentCaptor<Settlement> settlement = ArgumentCaptor.forClass(Settlement.class);
         verify(jobs).finish(eq("job"), eq(1), settlement.capture(), eq(NOW));
         assertThat(settlement.getValue().status()).isEqualTo(TranscriptionJobStatus.DONE);
-        assertThat(settlement.getValue().submittedMs()).isEqualTo(TARGET_SPEECH_MS);
+        assertThat(settlement.getValue().newlySubmittedMs()).isEqualTo(TARGET_SPEECH_MS);
         ArgumentCaptor<TranscriptionJob> followUp = ArgumentCaptor.forClass(TranscriptionJob.class);
         verify(jobs).enqueue(followUp.capture());
         assertThat(followUp.getValue().trackIndex()).isEqualTo(1);
@@ -155,7 +160,48 @@ class TranscriptionJobRunnerTest {
         verify(admitted).failed(AiFailureKind.PROVIDER_ERROR);
         verify(admitted, never()).succeeded();
         verify(transcripts, never()).save(any());
-        verify(jobs).retryLater(eq("job"), eq(1), eq(true), eq(AiFailureKind.PROVIDER_ERROR.name()), any(), eq(NOW));
+        verify(jobs).retryLater(eq("job"), eq(1), eq(true), eq(AiFailureKind.PROVIDER_ERROR.name()), eq(0L), any(), eq(NOW));
+    }
+
+    @Test
+    void aBusyDecoderRetriesWithoutUsingAnAttemptOrTouchingTheProviderBreaker() throws Exception {
+        runnerWith(decoderFailing(AiFailureKind.BUSY)).run(job(0, false));
+
+        assertThat(server.requests()).isEmpty();
+        verify(admitted).released();
+        verify(admitted, never()).failed(any());
+        verify(jobs).retryLater(eq("job"), eq(1), eq(false), eq(TranscriptionJobRunner.DECODER_BUSY), eq(0L), eq(NOW.plusSeconds(60)),
+            eq(NOW));
+        verify(jobs, never()).finish(anyString(), anyInt(), any(), any());
+    }
+
+    @Test
+    void aDecodeTimeoutRetriesWithAnAttemptAndLeavesTheProviderBreakerAlone() throws Exception {
+        runnerWith(decoderFailing(AiFailureKind.TIMEOUT)).run(job(0, false));
+
+        verify(admitted).released();
+        verify(admitted, never()).failed(any());
+        verify(pause, never()).paused(any());
+        verify(jobs).retryLater(eq("job"), eq(1), eq(true), eq(TranscriptionJobRunner.DECODE_TIMEOUT), eq(0L), any(), eq(NOW));
+    }
+
+    @Test
+    void invalidAudioFailsTheTrackWithoutTouchingTheProviderBreaker() throws Exception {
+        runnerWith(decoderFailing(AiFailureKind.INVALID_REQUEST)).run(job(0, false));
+
+        verify(admitted).released();
+        verify(admitted, never()).failed(any());
+        ArgumentCaptor<Settlement> settlement = ArgumentCaptor.forClass(Settlement.class);
+        verify(jobs).finish(eq("job"), eq(1), settlement.capture(), eq(NOW));
+        assertThat(settlement.getValue().status()).isEqualTo(TranscriptionJobStatus.FAILED);
+        assertThat(settlement.getValue().errorCode()).isEqualTo(TranscriptionJobRunner.AUDIO_INVALID);
+        verify(jobs, never()).enqueue(any());
+    }
+
+    private static TranscriptionAudioPreparer decoderFailing(AiFailureKind kind) throws AudioDecodeException {
+        TranscriptionAudioPreparer preparer = mock(TranscriptionAudioPreparer.class);
+        when(preparer.prepare(any(), any(), anyLong(), anyString())).thenThrow(new AudioDecodeException(kind));
+        return preparer;
     }
 
     @Test
@@ -166,7 +212,7 @@ class TranscriptionJobRunnerTest {
 
         verify(admitted).failed(AiFailureKind.AUTH);
         verify(pause).paused(TranscriptionPauseNotice.CONFIGURATION);
-        verify(jobs).retryLater(eq("job"), eq(1), eq(false), eq(AiFailureKind.AUTH.name()), any(), eq(NOW));
+        verify(jobs).retryLater(eq("job"), eq(1), eq(false), eq(AiFailureKind.AUTH.name()), eq(0L), any(), eq(NOW));
     }
 
     @Test
@@ -178,7 +224,7 @@ class TranscriptionJobRunnerTest {
 
         assertThat(server.requests()).isEmpty();
         verify(pause).paused(TranscriptionPauseNotice.BUDGET);
-        verify(jobs).retryLater(eq("job"), eq(1), eq(false), anyString(), eq(NOW.plusSeconds(600)), eq(NOW));
+        verify(jobs).retryLater(eq("job"), eq(1), eq(false), anyString(), eq(0L), eq(NOW.plusSeconds(600)), eq(NOW));
     }
 
     @Test
@@ -217,7 +263,7 @@ class TranscriptionJobRunnerTest {
         runner.run(job(0, false));
 
         verify(pause).paused(TranscriptionPauseNotice.NOT_READY);
-        verify(jobs).retryLater(eq("job"), eq(1), eq(false), eq(TranscriptionJobRunner.NOT_READY), any(), eq(NOW));
+        verify(jobs).retryLater(eq("job"), eq(1), eq(false), eq(TranscriptionJobRunner.NOT_READY), eq(0L), any(), eq(NOW));
     }
 
     @Test

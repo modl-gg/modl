@@ -145,6 +145,12 @@ public final class UsageGuard<L extends Enum<L>> {
             }
         }
 
+        public void released() {
+            if (settle()) {
+                refund();
+            }
+        }
+
         public boolean failed(AiFailureKind kind) {
             if (!settle()) {
                 return false;
