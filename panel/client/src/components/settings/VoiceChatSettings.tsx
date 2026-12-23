@@ -20,7 +20,7 @@ import {
 } from '@/hooks/data/voice-chat-settings';
 import { describeError } from '@/lib/http-error';
 import { PRIVACY_CONTACT_MAX_LENGTH, VOICE_SETTING_RANGES, type VoiceNumberSetting } from '@/lib/voice-setting-bounds';
-import { wholeNumberInRange } from '@/lib/whole-number';
+import { wholeNumberInRange, type WholeNumberRange } from '@/lib/whole-number';
 import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { useSettingsDraft } from './save/use-settings-draft';
@@ -83,11 +83,21 @@ function draftOf({ value }: VersionedVoiceChatSettings): VoiceChatDraft {
   };
 }
 
-function parsedNumbers(numbers: NumberDrafts): Record<VoiceNumberSetting, number> | null {
+function rangesOf(numbers: NumberDrafts): Readonly<Record<VoiceNumberSetting, WholeNumberRange>> {
   const windowSeconds = wholeNumberInRange(numbers.windowSeconds, VOICE_SETTING_RANGES.windowSeconds);
-  const maxContextSpeakers = wholeNumberInRange(numbers.maxContextSpeakers, VOICE_SETTING_RANGES.maxContextSpeakers);
-  const memoryShareMb = wholeNumberInRange(numbers.memoryShareMb, VOICE_SETTING_RANGES.memoryShareMb);
-  const clipSeconds = wholeNumberInRange(numbers.clipSeconds, VOICE_SETTING_RANGES.clipSeconds);
+  const clip = VOICE_SETTING_RANGES.clipSeconds;
+  return {
+    ...VOICE_SETTING_RANGES,
+    clipSeconds: windowSeconds === null ? clip : { min: clip.min, max: Math.min(clip.max, windowSeconds) },
+  };
+}
+
+function parsedNumbers(numbers: NumberDrafts): Record<VoiceNumberSetting, number> | null {
+  const ranges = rangesOf(numbers);
+  const windowSeconds = wholeNumberInRange(numbers.windowSeconds, ranges.windowSeconds);
+  const maxContextSpeakers = wholeNumberInRange(numbers.maxContextSpeakers, ranges.maxContextSpeakers);
+  const memoryShareMb = wholeNumberInRange(numbers.memoryShareMb, ranges.memoryShareMb);
+  const clipSeconds = wholeNumberInRange(numbers.clipSeconds, ranges.clipSeconds);
   if (windowSeconds === null || maxContextSpeakers === null || memoryShareMb === null || clipSeconds === null) return null;
   return { windowSeconds, maxContextSpeakers, memoryShareMb, clipSeconds };
 }
@@ -110,14 +120,14 @@ function valueOf(draft: VoiceChatDraft): VoiceChatValue | null {
 
 interface NumberFieldProps {
   readonly definition: NumberFieldDefinition;
+  readonly range: WholeNumberRange;
   readonly value: string;
   readonly disabled: boolean;
   readonly onChange: (value: string) => void;
 }
 
-function NumberField({ definition, value, disabled, onChange }: NumberFieldProps) {
+function NumberField({ definition, range, value, disabled, onChange }: NumberFieldProps) {
   const { t } = useTranslation();
-  const range = VOICE_SETTING_RANGES[definition.setting];
   const invalid = wholeNumberInRange(value, range) === null;
   return (
     <Field label={t(definition.labelKey)} error={invalid ? t('settings.replays.outOfRange', { min: range.min, max: range.max }) : null}>
@@ -198,6 +208,7 @@ const VoiceChatSettings = () => {
     draft.update((current) => ({ ...current, numbers: { ...current.numbers, [setting]: text } }));
   };
   const contactTooLong = value.privacyContact.trim().length > PRIVACY_CONTACT_MAX_LENGTH;
+  const ranges = rangesOf(value.numbers);
 
   return (
     <SettingsSections>
@@ -244,10 +255,10 @@ const VoiceChatSettings = () => {
               disabled={!flowEditable}
               onChange={(bufferEveryone) => { draft.update((current) => ({ ...current, bufferEveryone })); }}
             />
-            <NumberField definition={EVIDENCE_WINDOW} value={value.numbers.windowSeconds} disabled={!flowEditable}
+            <NumberField definition={EVIDENCE_WINDOW} range={ranges.windowSeconds} value={value.numbers.windowSeconds} disabled={!flowEditable}
               onChange={(text) => { changeNumber('windowSeconds', text); }} />
             {POLICY_NUMBERS.map((definition) => (
-              <NumberField key={definition.setting} definition={definition} value={value.numbers[definition.setting]} disabled={!canModify}
+              <NumberField key={definition.setting} definition={definition} range={ranges[definition.setting]} value={value.numbers[definition.setting]} disabled={!canModify}
                 onChange={(text) => { changeNumber(definition.setting, text); }} />
             ))}
             <RadioGroup
@@ -267,7 +278,7 @@ const VoiceChatSettings = () => {
               ))}
             </RadioGroup>
             {value.contextSpeakers === 'targetAndConversation' && (
-              <NumberField definition={CONTEXT_LIMIT} value={value.numbers.maxContextSpeakers} disabled={!flowEditable}
+              <NumberField definition={CONTEXT_LIMIT} range={ranges.maxContextSpeakers} value={value.numbers.maxContextSpeakers} disabled={!flowEditable}
                 onChange={(text) => { changeNumber('maxContextSpeakers', text); }} />
             )}
           </>

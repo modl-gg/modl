@@ -3300,6 +3300,7 @@
       "contextIncluded": "Die Stimmen der Spieler, die mit dem gemeldeten Spieler sprechen, können mitgespeichert werden.",
       "clipRetention_one": "Sprachclips werden {{count}} Tag aufbewahrt, oder länger, solange eine offene Meldung oder Strafe sie braucht.",
       "clipRetention_other": "Sprachclips werden {{count}} Tage aufbewahrt, oder länger, solange eine offene Meldung oder Strafe sie braucht.",
+      "kept": "Ein von einem Administrator behaltener Clip wird gespeichert, bis er freigegeben wird, und ein geteilter Clip, bis sein Link abläuft oder widerrufen wird.",
       "logRetention_one": "Sprachaktivitätsprotokolle werden {{count}} Tag aufbewahrt.",
       "logRetention_other": "Sprachaktivitätsprotokolle werden {{count}} Tage aufbewahrt.",
       "transcription": "Gespeicherte Clips werden zur Transkription an {{provider}} gesendet."

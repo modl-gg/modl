@@ -178,7 +178,7 @@ function TicketWorkspace({ ticket }: { ticket: PanelTicket }) {
         <AppealPunishmentCard punishmentId={ticket.appealPunishmentId} />
       )}
 
-      <TicketReplayCard media={ticket.media} replayUrl={ticket.replayUrl} />
+      <TicketReplayCard media={ticket.media} />
 
       <TicketVoiceSection media={ticket.media} />
 

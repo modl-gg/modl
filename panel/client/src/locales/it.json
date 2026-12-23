@@ -3308,6 +3308,7 @@
       "contextIncluded": "Le voci dei giocatori che parlano con il giocatore segnalato possono essere salvate insieme.",
       "clipRetention_one": "Le clip vocali vengono conservate per {{count}} giorno, o più a lungo finché una segnalazione o una sanzione aperta ne ha bisogno.",
       "clipRetention_other": "Le clip vocali vengono conservate per {{count}} giorni, o più a lungo finché una segnalazione o una sanzione aperta ne ha bisogno.",
+      "kept": "Una clip conservata da un amministratore resta salvata finché non viene rilasciata, e una clip condivisa finché il suo link non scade o viene revocato.",
       "logRetention_one": "I registri di attività vocale vengono conservati per {{count}} giorno.",
       "logRetention_other": "I registri di attività vocale vengono conservati per {{count}} giorni.",
       "transcription": "Le clip salvate vengono inviate a {{provider}} per la trascrizione."

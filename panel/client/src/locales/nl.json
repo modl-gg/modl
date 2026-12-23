@@ -3300,6 +3300,7 @@
       "contextIncluded": "De stemmen van spelers die met de gemelde speler praten, kunnen mee worden opgeslagen.",
       "clipRetention_one": "Spraakclips worden {{count}} dag bewaard, of langer zolang een open melding of straf ze nodig heeft.",
       "clipRetention_other": "Spraakclips worden {{count}} dagen bewaard, of langer zolang een open melding of straf ze nodig heeft.",
+      "kept": "Een clip die een beheerder bewaart, wordt opgeslagen tot hij wordt vrijgegeven, en een gedeelde clip tot de link verloopt of wordt ingetrokken.",
       "logRetention_one": "Spraakactiviteitslogs worden {{count}} dag bewaard.",
       "logRetention_other": "Spraakactiviteitslogs worden {{count}} dagen bewaard.",
       "transcription": "Opgeslagen clips worden voor transcriptie naar {{provider}} gestuurd."

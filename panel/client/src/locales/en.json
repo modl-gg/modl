@@ -3300,6 +3300,7 @@
       "contextIncluded": "The voices of players talking with the reported player can be saved with it.",
       "clipRetention_one": "Voice clips are kept for {{count}} day, or longer while an open report or punishment needs them.",
       "clipRetention_other": "Voice clips are kept for {{count}} days, or longer while an open report or punishment needs them.",
+      "kept": "A clip kept by an administrator is stored until it is released, and a shared clip until its link expires or is revoked.",
       "logRetention_one": "Voice activity logs are kept for {{count}} day.",
       "logRetention_other": "Voice activity logs are kept for {{count}} days.",
       "transcription": "Saved clips are sent to {{provider}} for transcription."

@@ -166,7 +166,13 @@ function ClipActions({ clip, panelLink, onDeleted }: { readonly clip: VoiceClip;
         <IconAction icon={Lock} label={t('voiceClip.preserve.title')} onClick={() => { setReasonAction('preserve'); }} />
       )}
       {hasPermission(PERMISSIONS.PUNISHMENT_MODIFY) && (
-        <IconAction icon={Trash2} label={t('voiceClip.delete.title')} destructive onClick={() => { setReasonAction('delete'); }} />
+        <IconAction
+          icon={Trash2}
+          label={t('voiceClip.delete.title')}
+          destructive
+          disabled={clip.preserved !== null}
+          onClick={() => { setReasonAction('delete'); }}
+        />
       )}
       {sharing && (
         <Suspense fallback={null}>

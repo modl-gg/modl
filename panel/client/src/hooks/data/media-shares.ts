@@ -43,11 +43,6 @@ const COLLECTION_PATHS: Readonly<Record<MediaKindId, string>> = {
   voice: '/v1/panel/voice-clips',
 };
 
-const NEVER_EXPIRING_KINDS: ReadonlySet<MediaKindId> = new Set(['replay']);
-
-export function expiryChoicesFor(kind: MediaKindId): readonly ShareExpiryChoice[] {
-  return NEVER_EXPIRING_KINDS.has(kind) ? SHARE_EXPIRY_CHOICES : SHARE_EXPIRY_CHOICES.filter((choice) => choice !== 'never');
-}
 
 export interface MediaShare {
   readonly id: string;
@@ -57,6 +52,11 @@ export interface MediaShare {
   readonly revokedAt: number | null;
   readonly viewCount: number;
   readonly lastViewedAt: number | null;
+}
+
+export interface MediaShareListing {
+  readonly shares: readonly MediaShare[];
+  readonly expiries: readonly ShareExpiryChoice[];
 }
 
 export interface CreatedMediaShare {
@@ -80,8 +80,12 @@ function shareOf(share: MediaShareMessage): MediaShare {
   };
 }
 
-function sharesOf(response: MediaSharesResponse): readonly MediaShare[] {
-  return response.shares.map(shareOf);
+function listingOf(response: MediaSharesResponse): MediaShareListing {
+  const offered = new Set(response.expiries);
+  return {
+    shares: response.shares.map(shareOf),
+    expiries: SHARE_EXPIRY_CHOICES.filter((choice) => offered.has(EXPIRY_VALUES[choice])),
+  };
 }
 
 function sharesPath(kind: MediaKindId, mediaId: string): string {
@@ -95,7 +99,7 @@ function sharesQueryKey(kind: MediaKindId, mediaId: string) {
 export function useMediaShares(kind: MediaKindId, mediaId: string) {
   return useQuery({
     queryKey: sharesQueryKey(kind, mediaId),
-    queryFn: async () => sharesOf(await protoFetch(MediaSharesResponseSchema, sharesPath(kind, mediaId))),
+    queryFn: async () => listingOf(await protoFetch(MediaSharesResponseSchema, sharesPath(kind, mediaId))),
     retry: false,
     refetchOnWindowFocus: false,
   });
@@ -117,7 +121,8 @@ export function useCreateMediaShare(kind: MediaKindId, mediaId: string) {
       return { share: shareOf(created.share), url: created.url };
     },
     onSuccess: (created) => {
-      queryClient.setQueryData<readonly MediaShare[]>(sharesQueryKey(kind, mediaId), (current) => current && [created.share, ...current]);
+      queryClient.setQueryData<MediaShareListing>(sharesQueryKey(kind, mediaId),
+        (current) => current && { ...current, shares: [created.share, ...current.shares] });
       void queryClient.invalidateQueries({ queryKey: sharesQueryKey(kind, mediaId) });
     },
   });
@@ -126,13 +131,13 @@ export function useCreateMediaShare(kind: MediaKindId, mediaId: string) {
 export function useRevokeMediaShare(kind: MediaKindId, mediaId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (shareId: string): Promise<readonly MediaShare[]> => sharesOf(await protoFetch(
+    mutationFn: async (shareId: string): Promise<MediaShareListing> => listingOf(await protoFetch(
       MediaSharesResponseSchema,
       `${sharesPath(kind, mediaId)}/${encodeURIComponent(shareId)}`,
       { method: 'DELETE' },
     )),
-    onSuccess: (shares) => {
-      queryClient.setQueryData(sharesQueryKey(kind, mediaId), shares);
+    onSuccess: (listing) => {
+      queryClient.setQueryData(sharesQueryKey(kind, mediaId), listing);
     },
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: sharesQueryKey(kind, mediaId) });

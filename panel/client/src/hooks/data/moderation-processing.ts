@@ -5,7 +5,7 @@ import { protoFetch } from '@/lib/proto-fetch';
 
 export interface ModerationProcessing {
   readonly voiceEvidence: boolean;
-  readonly voiceWindowSeconds: number;
+  readonly voiceClipSeconds: number;
   readonly voiceClipDays: number;
   readonly voiceLogDays: number;
   readonly chatLogDays: number;
@@ -24,7 +24,7 @@ export function useModerationProcessing() {
       const facts = await protoFetch(ModerationProcessingResponseSchema, MODERATION_PROCESSING_PATH);
       return {
         voiceEvidence: facts.voiceEvidence,
-        voiceWindowSeconds: facts.voiceWindowSeconds,
+        voiceClipSeconds: facts.voiceClipSeconds,
         voiceClipDays: facts.voiceClipDays,
         voiceLogDays: facts.voiceLogDays,
         chatLogDays: facts.chatLogDays,

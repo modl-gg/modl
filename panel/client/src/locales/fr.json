@@ -3308,6 +3308,7 @@
       "contextIncluded": "Les voix des joueurs qui parlent avec le joueur signalé peuvent être enregistrées avec elle.",
       "clipRetention_one": "Les clips vocaux sont conservés {{count}} jour, ou plus longtemps tant qu'un signalement ou une sanction en cours en a besoin.",
       "clipRetention_other": "Les clips vocaux sont conservés {{count}} jours, ou plus longtemps tant qu'un signalement ou une sanction en cours en a besoin.",
+      "kept": "Un extrait conservé par un administrateur est stocké jusqu'à ce qu'il soit libéré, et un extrait partagé jusqu'à l'expiration ou la révocation de son lien.",
       "logRetention_one": "Les journaux d'activité vocale sont conservés {{count}} jour.",
       "logRetention_other": "Les journaux d'activité vocale sont conservés {{count}} jours.",
       "transcription": "Les clips enregistrés sont envoyés à {{provider}} pour être transcrits."

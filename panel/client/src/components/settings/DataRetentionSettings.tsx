@@ -10,22 +10,19 @@ import {
   type OperatorLimitSetting,
   type VersionedLimits,
 } from '@/hooks/data/operations';
+import { inclusiveRangeOf } from '@/lib/proto-bounds';
 import { wholeNumberInRange, type WholeNumberRange } from '@/lib/whole-number';
+import { PatchDataRetentionSettingsRequestSchema } from '@proto/modl/v1/settings_pb.ts';
 import { DaysField } from './DaysField';
 import { ReplayRetentionSection, useReplayRetentionDraft } from './ReplayRetentionSection';
 import { SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { useSettingsDraft } from './save/use-settings-draft';
 
-const CHAT_LOG_DAYS: WholeNumberRange = { min: 1, max: 3650 };
-const AUDIT_LOG_DAYS: WholeNumberRange = { min: 30, max: 3650 };
-const VOICE_CLIP_DAYS: WholeNumberRange = { min: 1, max: 365 };
-const VOICE_LOG_DAYS: WholeNumberRange = { min: 1, max: 90 };
-
 const LOG_RANGES = {
-  chatLogDays: CHAT_LOG_DAYS,
-  auditLogDays: AUDIT_LOG_DAYS,
-  voiceClipDays: VOICE_CLIP_DAYS,
-  voiceLogDays: VOICE_LOG_DAYS,
+  chatLogDays: inclusiveRangeOf(PatchDataRetentionSettingsRequestSchema.field.chatLogDays),
+  auditLogDays: inclusiveRangeOf(PatchDataRetentionSettingsRequestSchema.field.auditLogDays),
+  voiceClipDays: inclusiveRangeOf(PatchDataRetentionSettingsRequestSchema.field.voiceClipDays),
+  voiceLogDays: inclusiveRangeOf(PatchDataRetentionSettingsRequestSchema.field.voiceLogDays),
 } as const;
 
 type LogRetentionField = keyof typeof LOG_RANGES;
@@ -58,10 +55,10 @@ function logRetentionOf(envelope: DataRetentionEnvelope): LogRetentionDraft {
 }
 
 function parsedLogRetention(draft: LogRetentionDraft): Record<LogRetentionField, number> | null {
-  const chatLogDays = wholeNumberInRange(draft.chatLogDays, CHAT_LOG_DAYS);
-  const auditLogDays = wholeNumberInRange(draft.auditLogDays, AUDIT_LOG_DAYS);
-  const voiceClipDays = wholeNumberInRange(draft.voiceClipDays, VOICE_CLIP_DAYS);
-  const voiceLogDays = wholeNumberInRange(draft.voiceLogDays, VOICE_LOG_DAYS);
+  const chatLogDays = wholeNumberInRange(draft.chatLogDays, LOG_RANGES.chatLogDays);
+  const auditLogDays = wholeNumberInRange(draft.auditLogDays, LOG_RANGES.auditLogDays);
+  const voiceClipDays = wholeNumberInRange(draft.voiceClipDays, LOG_RANGES.voiceClipDays);
+  const voiceLogDays = wholeNumberInRange(draft.voiceLogDays, LOG_RANGES.voiceLogDays);
   if (chatLogDays === null || auditLogDays === null || voiceClipDays === null || voiceLogDays === null) return null;
   return { chatLogDays, auditLogDays, voiceClipDays, voiceLogDays };
 }

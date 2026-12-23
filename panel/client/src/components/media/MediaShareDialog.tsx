@@ -14,7 +14,6 @@ import { useNow } from '@/hooks/use-now';
 import { useToast } from '@/hooks/use-toast';
 import {
   DEFAULT_SHARE_EXPIRY,
-  expiryChoicesFor,
   useCreateMediaShare,
   useMediaShares,
   useRevokeMediaShare,
@@ -53,8 +52,8 @@ const CREATE_FAILURE_KEYS: ReadonlyMap<string, string> = new Map([
   ['RATE_LIMITED', 'media.share.rateLimited'],
 ]);
 
-function isExpiryChoice(kind: MediaKindId, value: string): value is ShareExpiryChoice {
-  return expiryChoicesFor(kind).some((choice) => choice === value);
+function isExpiryChoice(choices: readonly ShareExpiryChoice[], value: string): value is ShareExpiryChoice {
+  return choices.some((choice) => choice === value);
 }
 
 function CreatedLink({ created }: { created: CreatedMediaShare }) {
@@ -141,12 +140,12 @@ function ShareList({ kind, mediaId }: { kind: MediaKindId; mediaId: string }) {
       </div>
     );
   }
-  if (shares.data.length === 0) return null;
+  if (shares.data.shares.length === 0) return null;
 
   return (
     <>
       <ul className="max-h-72 divide-y overflow-y-auto rounded-md border">
-        {shares.data.map((share) => (
+        {shares.data.shares.map((share) => (
           <ShareRow key={share.id} share={share} now={now} revoking={revoke.isPending} onRevoke={(target) => { void confirmRevoke(target); }} />
         ))}
       </ul>
@@ -162,7 +161,8 @@ function ShareCreator({ kind, mediaId }: { kind: MediaKindId; mediaId: string })
   const [created, setCreated] = useState<CreatedMediaShare | null>(null);
   const createShare = useCreateMediaShare(kind, mediaId);
   const shares = useMediaShares(kind, mediaId);
-  const createdOpen = created !== null && !isShareRevoked(created.share.id, shares.data);
+  const createdOpen = created !== null && !isShareRevoked(created.share.id, shares.data?.shares);
+  const choices = shares.data?.expiries ?? [];
 
   const submit = () => {
     createShare.mutate(expiry, {
@@ -177,15 +177,15 @@ function ShareCreator({ kind, mediaId }: { kind: MediaKindId; mediaId: string })
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <Select value={expiry} onValueChange={(value) => { if (isExpiryChoice(kind, value)) setExpiry(value); }}>
+        <Select value={expiry} onValueChange={(value) => { if (isExpiryChoice(choices, value)) setExpiry(value); }}>
           <SelectTrigger aria-label={t('media.share.expiry.label')} className="w-44">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {expiryChoicesFor(kind).map((choice) => <SelectItem key={choice} value={choice}>{t(EXPIRY_LABEL_KEYS[choice])}</SelectItem>)}
+            {choices.map((choice) => <SelectItem key={choice} value={choice}>{t(EXPIRY_LABEL_KEYS[choice])}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Button type="button" disabled={createShare.isPending} onClick={submit}>
+        <Button type="button" disabled={createShare.isPending || !choices.includes(expiry)} onClick={submit}>
           {createShare.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
           {t('media.share.create')}
         </Button>

@@ -4,7 +4,7 @@ import type { WholeNumberRange } from './whole-number.ts';
 
 export function inclusiveRangeOf(descriptor: DescField): WholeNumberRange {
   const rules = getOption(descriptor, validateRules).type;
-  if (rules.case !== 'uint32') throw new Error(`${descriptor.name} has no uint32 rules`);
+  if (rules.case !== 'uint32' && rules.case !== 'int32') throw new Error(`${descriptor.name} has no whole number rules`);
   const { greaterThan, lessThan } = rules.value;
   if (greaterThan.case !== 'gte' || lessThan.case !== 'lte') throw new Error(`${descriptor.name} has no inclusive range`);
   return { min: greaterThan.value, max: lessThan.value };

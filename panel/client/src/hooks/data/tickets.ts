@@ -414,6 +414,7 @@ export interface PanelTicketMedia {
   targetName: string;
   durationMs: number;
   trackCount: number;
+  capturedAt: string | null;
 }
 
 const MEDIA_KINDS: Readonly<Record<MediaKind, MediaKindId | null>> = {
@@ -432,6 +433,7 @@ function mapTicketMedia(media: readonly TicketMedia[]): PanelTicketMedia[] {
       targetName: entry.targetName,
       durationMs: entry.durationMs,
       trackCount: entry.trackCount,
+      capturedAt: timestampToIso(entry.capturedAt) ?? null,
     }];
   });
 }
@@ -860,11 +862,21 @@ export function useVerifyTicketCode() {
   });
 }
 
+const PENDING_MEDIA_REFRESH_MS = 5_000;
+const PENDING_MEDIA_MAX_REFRESHES = 60;
+
+function hasPendingMedia(ticket: PanelTicket | null | undefined): boolean {
+  return ticket?.media.some((entry) => entry.status === 'pending') ?? false;
+}
+
 export function usePanelTicket(id: string) {
   return useQuery({
     ...panelTicketQuery(id),
     enabled: !!id,
-    refetchOnWindowFocus: true
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) => (hasPendingMedia(query.state.data) && query.state.dataUpdateCount < PENDING_MEDIA_MAX_REFRESHES
+      ? PENDING_MEDIA_REFRESH_MS
+      : false),
   });
 }
 

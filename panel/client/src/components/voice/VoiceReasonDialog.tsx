@@ -6,8 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { maxLengthOf } from '@/lib/proto-bounds';
+import { PreserveVoiceClipRequestSchema } from '@proto/modl/v1/voice_panel_pb.ts';
 
-export const REASON_MAX_LENGTH = 500;
+const REASON_MAX_LENGTH = maxLengthOf(PreserveVoiceClipRequestSchema.field.reason);
 
 interface VoiceReasonDialogProps {
   readonly title: string;
