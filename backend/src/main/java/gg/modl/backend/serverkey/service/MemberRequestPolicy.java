@@ -2,10 +2,7 @@ package gg.modl.backend.serverkey.service;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
-import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.instance.MinecraftCredential;
-import gg.modl.backend.replay.repository.ReplayRepository;
-import gg.modl.backend.replay.util.ReplayReferenceUtil;
 import gg.modl.backend.serverkey.ServerKeyErrors;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketPriority;
@@ -13,19 +10,12 @@ import gg.modl.backend.ticket.dto.request.MinecraftCreateTicketRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Optional;
-import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 public class MemberRequestPolicy {
     static final String TICKET_REFUSED =
         "A server behind a proxy may only file automated anticheat player reports";
-    static final String REPLAY_REFUSED =
-        "A server behind a proxy may only attach a replay of the player it reports";
-
-    private final ReplayRepository replays;
 
     public MinecraftCreateTicketRequest admitTicket(HttpServletRequest httpRequest, MinecraftCreateTicketRequest request) {
         Optional<MinecraftCredential> member = memberCredential(httpRequest);
@@ -34,9 +24,6 @@ public class MemberRequestPolicy {
         }
         if (!isAnticheatReport(request)) {
             throw new ForbiddenException(TICKET_REFUSED, ServerKeyErrors.SCOPE);
-        }
-        if (request.replayUrl() != null && !isReplayOfReportedPlayer(request.replayUrl(), request.reportedPlayerUuid())) {
-            throw new ForbiddenException(REPLAY_REFUSED, ServerKeyErrors.SCOPE);
         }
         return new MinecraftCreateTicketRequest(
             request.creatorUuid(),
@@ -55,15 +42,8 @@ public class MemberRequestPolicy {
         );
     }
 
-    private boolean isReplayOfReportedPlayer(String replayUrl, @Nullable String reportedPlayerUuid) {
-        String replayId = ReplayReferenceUtil.extractReplayId(replayUrl);
-        if (replayId == null || reportedPlayerUuid == null) {
-            return false;
-        }
-        String reported = UuidUtils.normalize(reportedPlayerUuid);
-        return replays.findById(replayId)
-            .map(replay -> replay.getTargetUuid() != null && UuidUtils.normalize(replay.getTargetUuid()).equals(reported))
-            .orElse(false);
+    public Optional<MinecraftCredential> member(HttpServletRequest httpRequest) {
+        return memberCredential(httpRequest);
     }
 
     private static boolean isAnticheatReport(MinecraftCreateTicketRequest request) {

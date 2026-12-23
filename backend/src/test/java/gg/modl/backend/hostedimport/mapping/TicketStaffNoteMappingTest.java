@@ -49,7 +49,7 @@ class TicketStaffNoteMappingTest {
 
     private Ticket map(String json) throws IOException {
         ArchiveIndex index = ImportTestContexts.index(new HostedArchiveFixture(), directory);
-        return new TicketMapper(ImportTestContexts.context(index), id -> "/replays/" + id, ticket -> "key")
+        return new TicketMapper(ImportTestContexts.context(index), ticket -> "key")
             .map(document(json))
             .orElseThrow();
     }

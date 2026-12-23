@@ -708,7 +708,9 @@
       "replaysExemption": "附加到未关闭工单，或附加到仍在生效或尚未开始的处罚所对应工单的回放会被保留。",
       "replaysDisabledWarning": "回放会一直保留到你删除为止，因此可能占满磁盘。",
       "loadFailed": "无法加载数据保留设置。",
-      "replaysKeep": "删除时间"
+      "replaysKeep": "删除时间",
+      "voiceClips": "语音片段",
+      "voiceLogs": "语音活动日志"
     },
     "page": {
       "title": "设置",
@@ -1160,7 +1162,8 @@
           "backend": "上传文件存储位置",
           "used": "上传文件",
           "transfer": "文件复制",
-          "diskFree": "可用磁盘空间"
+          "diskFree": "可用磁盘空间",
+          "voiceClips": "语音片段"
         },
         "backups": {
           "latest": "最近一次夜间备份",
@@ -1256,6 +1259,7 @@
       },
       "group": {
         "replays": "回放",
+        "voice": "语音片段",
         "evidence": "证据",
         "tickets": "工单和申诉",
         "articles": "文章",
@@ -1599,7 +1603,12 @@
     "removeLabel": "移除 {{label}}",
     "selectTicket": "选择 {{ticket}}",
     "previousPage": "上一页",
-    "nextPage": "下一页"
+    "nextPage": "下一页",
+    "media": {
+      "label": "媒体",
+      "replay": "回放",
+      "voice": "语音片段"
+    }
   },
   "ticket": {
     "backToTickets": "返回工单列表",
@@ -1763,7 +1772,13 @@
     },
     "playerLabel": "玩家",
     "replyAction": "回复类型",
-    "replyLabel": "回复"
+    "replyLabel": "回复",
+    "voice": {
+      "title": "语音证据",
+      "listen": "收听",
+      "tracks_one": "{{count}} 条音轨",
+      "tracks_other": "{{count}} 条音轨"
+    }
   },
   "audit": {
     "title": "数据分析与审计",
@@ -2476,7 +2491,8 @@
       "names": "历史曾用名",
       "punish": "惩罚",
       "addresses": "地址",
-      "label": "部分"
+      "label": "部分",
+      "voice": "语音"
     },
     "unstarted": "未开始",
     "noEvidence": "未添加证据",
@@ -3065,8 +3081,6 @@
     "fullscreen": "全屏",
     "exitFullscreen": "退出全屏",
     "loading": "正在加载回放",
-    "copyLink": "复制链接",
-    "copyLinkFailed": "无法复制链接。",
     "failure": {
       "replayMissing": "此回放已不存在。",
       "replayUnreadable": "无法读取此回放文件。",
@@ -3111,36 +3125,7 @@
       "discardDescription": "您尚未提交的标注将会丢失。",
       "discard": "放弃标注"
     },
-    "world": "回放世界",
-    "share": {
-      "title": "分享回放",
-      "link": "分享链接",
-      "shownOnce": "此链接只显示一次。",
-      "revoked": "已撤销",
-      "expired": "已过期",
-      "neverExpires": "永不过期",
-      "expires": "{{date}} 过期",
-      "views_one": "{{count}} 次观看",
-      "views_other": "{{count}} 次观看",
-      "lastViewed": "最后观看于 {{date}}",
-      "revoke": "撤销链接",
-      "revokeTitle": "撤销此链接?",
-      "revokeDescription": "任何人都无法再通过此链接观看回放。",
-      "revokeFailed": "无法撤销链接。",
-      "loadFailed": "无法加载链接。",
-      "limitReached": "此回放的链接数量已达上限。",
-      "createFailed": "无法创建链接。",
-      "create": "创建链接",
-      "unavailable": "此链接已不可用。",
-      "expiry": {
-        "label": "有效期",
-        "oneDay": "1 天",
-        "sevenDays": "7 天",
-        "thirtyDays": "30 天",
-        "never": "永不"
-      },
-      "rateLimited": "创建的链接过多。请稍后再试。"
-    }
+    "world": "回放世界"
   },
   "voice": {
     "loadFailed": "无法加载语音聊天设置。",
@@ -3166,6 +3151,166 @@
     "modificationRecord": {
       "on": "已启用语音禁言",
       "off": "已停用语音禁言"
+    },
+    "evidence": {
+      "title": "语音证据",
+      "enabled": "随举报保存语音片段",
+      "warning": "modl 会在服务器内存中保留最近几分钟的语音聊天，并在玩家被举报时在此服务器上保存一段片段。开启前请告知你的玩家，例如在规则或隐私政策中说明。",
+      "acknowledge": "已告知我的玩家语音聊天会被录制",
+      "bufferEveryone": "缓冲所有玩家",
+      "window": "缓冲时长",
+      "memoryShare": "内存预算",
+      "clipSeconds": "片段长度",
+      "maxContextSpeakers": "每个片段最多其他发言者",
+      "speakers": "人",
+      "context": {
+        "title": "工作人员录制中的发言者",
+        "targetOnly": "仅被录制的玩家",
+        "targetAndConversation": "被录制的玩家及与其交谈的玩家"
+      }
+    },
+    "privacy": {
+      "title": "隐私",
+      "contact": "隐私联系方式",
+      "contactTooLong": "最多使用 {{max}} 个字符。"
+    }
+  },
+  "media": {
+    "copyLink": "复制链接",
+    "copyLinkFailed": "无法复制链接。",
+    "share": {
+      "title": {
+        "replay": "分享回放",
+        "voice": "分享语音片段"
+      },
+      "link": "分享链接",
+      "shownOnce": "此链接只显示一次。",
+      "revoked": "已撤销",
+      "expired": "已过期",
+      "neverExpires": "永不过期",
+      "expires": "{{date}} 过期",
+      "views_one": "{{count}} 次观看",
+      "views_other": "{{count}} 次观看",
+      "lastViewed": "最后观看于 {{date}}",
+      "revoke": "撤销链接",
+      "revokeTitle": "撤销此链接?",
+      "revokeDescription": {
+        "replay": "任何人都无法再通过此链接观看回放。",
+        "voice": "此后无人能通过此链接收听该语音片段。"
+      },
+      "revokeFailed": "无法撤销链接。",
+      "loadFailed": "无法加载链接。",
+      "limitReached": "此录制已达到链接上限。",
+      "createFailed": "无法创建链接。",
+      "create": "创建链接",
+      "unavailable": "此链接已不可用。",
+      "expiry": {
+        "label": "有效期",
+        "oneDay": "1 天",
+        "sevenDays": "7 天",
+        "thirtyDays": "30 天",
+        "never": "永不"
+      },
+      "rateLimited": "创建的链接过多。请稍后再试。",
+      "missing": "此录制已不存在。"
+    }
+  },
+  "voiceClip": {
+    "title": "语音片段",
+    "reason": "原因",
+    "player": {
+      "play": "播放",
+      "pause": "暂停",
+      "position": "播放位置",
+      "rate": "播放速度",
+      "rateValue": "{{rate}}×",
+      "solo": "仅播放 {{name}}"
+    },
+    "access": {
+      "title": "访问记录",
+      "play": "播放",
+      "download": "下载",
+      "transcript": "查看了转写"
+    },
+    "provenance": {
+      "server": "服务器",
+      "reason": "录制原因",
+      "reasons": {
+        "report": "玩家举报",
+        "staff": "工作人员请求",
+        "liveFlag": "实时审核标记"
+      },
+      "requestedBy": "请求者",
+      "uploadedBy": "上传者",
+      "voicePlugin": "语音插件",
+      "sha256": "SHA-256",
+      "preservedBy": "保留者",
+      "minimized": "已缩减为仅被举报的玩家"
+    },
+    "download": {
+      "title": "下载",
+      "clip": "片段文件",
+      "mix": "混合音频 (WAV)",
+      "provenance": "附来源信息的片段 (ZIP)",
+      "track": "音轨：{{name}}"
+    },
+    "preserve": {
+      "title": "保留片段"
+    },
+    "release": {
+      "title": "取消保留"
+    },
+    "delete": {
+      "title": "删除片段"
+    },
+    "failure": {
+      "load": "无法加载语音片段。",
+      "missing": "此语音片段已不存在。",
+      "processing": "语音片段仍在上传中。",
+      "failed": "语音片段上传失败。",
+      "unreadable": "语音片段文件已损坏。",
+      "download": "下载失败。",
+      "action": "操作失败。"
+    },
+    "data": {
+      "export": "导出语音数据",
+      "purge": "删除语音数据",
+      "exempt": "免于语音录制",
+      "unexempt": "结束豁免",
+      "purged": "已删除：{{deleted}}。已重写：{{rewritten}}。已保留：{{preserved}}。",
+      "purgedPartly": "已删除：{{deleted}}。已重写：{{rewritten}}。已保留：{{preserved}}。失败：{{failed}}。"
+    }
+  },
+  "privacy": {
+    "title": "审核数据的处理方式",
+    "loading": "加载中",
+    "loadFailed": "无法加载此页面。",
+    "chat": {
+      "title": "聊天",
+      "retention_one": "聊天和命令日志保留 {{count}} 天。",
+      "retention_other": "聊天和命令日志保留 {{count}} 天。",
+      "analysis": "被举报的聊天会发送到 {{provider}} 进行分析。"
+    },
+    "voice": {
+      "title": "语音聊天",
+      "off": "语音聊天不会被录制。",
+      "window_one": "玩家被举报时，最多保存最近 {{count}} 秒的语音聊天作为证据。",
+      "window_other": "玩家被举报时，最多保存最近 {{count}} 秒的语音聊天作为证据。",
+      "reportView_one": "举报可能会保存举报者能听到时被举报玩家的声音、举报者本人的声音，以及举报者能听到的最多 {{count}} 名其他玩家的声音。",
+      "reportView_other": "举报可能会保存举报者能听到时被举报玩家的声音、举报者本人的声音，以及举报者能听到的最多 {{count}} 名其他玩家的声音。",
+      "staffCapture": {
+        "targetOnly": "由工作人员发起的录制仅保存被录制玩家的声音。",
+        "contextIncluded": "由工作人员发起的录制还可能保存与被录制玩家交谈的玩家的声音。"
+      },
+      "clipRetention_one": "语音片段保留 {{count}} 天；在未结的举报或处罚需要时会保留更久。",
+      "clipRetention_other": "语音片段保留 {{count}} 天；在未结的举报或处罚需要时会保留更久。",
+      "kept": "管理员保留的片段会一直存储到被释放为止，共享的片段会一直存储到其链接过期或被撤销为止。",
+      "logRetention_one": "语音活动日志保留 {{count}} 天。",
+      "logRetention_other": "语音活动日志保留 {{count}} 天。",
+      "transcription": "保存的片段会发送给 {{provider}} 进行转写。"
+    },
+    "contact": {
+      "title": "隐私联系方式"
     }
   }
 }

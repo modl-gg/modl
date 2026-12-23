@@ -17,6 +17,7 @@ public enum StatusItem {
     STORAGE_USED("storage.used", StatusSection.STORAGE, "Uploads"),
     STORAGE_TRANSFER("storage.transfer", StatusSection.STORAGE, "File copy"),
     DISK_FREE("storage.diskFree", StatusSection.STORAGE, "Free disk space"),
+    VOICE_STORAGE("storage.voiceClips", StatusSection.STORAGE, "Voice clips removed early"),
     BACKUP_LATEST("backups.latest", StatusSection.BACKUPS, "Latest nightly backup"),
     BACKUP_COUNT("backups.count", StatusSection.BACKUPS, "Nightly backups kept"),
     BACKUP_SCHEDULE("backups.schedule", StatusSection.BACKUPS, "Schedule"),

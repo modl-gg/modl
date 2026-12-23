@@ -15,6 +15,7 @@ import { ImportCounts, ImportIssues } from './ImportIssues';
 import { ImportProgress } from './ImportTransfer';
 import { UNKNOWN_ERROR_KEY, importFailureKey } from './import-failure';
 import { reasonKey } from './import-labels';
+import { saveBlob } from '@/lib/save-blob';
 
 const FOLLOW_UP_KEYS = [
   'pages.setup.import.followUp.apiKey',
@@ -28,7 +29,6 @@ const FOLLOW_UP_KEYS = [
   'pages.setup.import.followUp.oldLinks',
 ] as const;
 
-const DOWNLOAD_URL_LIFETIME_MS = 60_000;
 
 type PausedExit = 'abandon' | 'finish';
 
@@ -86,12 +86,7 @@ export function ImportReport() {
 
   const download = () => {
     const record = { ...view, issues: view.issues.map((issue) => ({ ...issue, code: issueCodeName(issue.code) })) };
-    const blob = new Blob([JSON.stringify(record, null, 2)], { type: 'application/json' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `modl-import-report-${view.exportId}.json`;
-    link.click();
-    window.setTimeout(() => { URL.revokeObjectURL(link.href); }, DOWNLOAD_URL_LIFETIME_MS);
+    saveBlob(new Blob([JSON.stringify(record, null, 2)], { type: 'application/json' }), `modl-import-report-${view.exportId}.json`);
   };
 
   return (

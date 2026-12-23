@@ -19,9 +19,11 @@ import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
-import gg.modl.backend.replay.data.ReplayShare;
-import gg.modl.backend.replay.share.CreatedReplayShare;
-import gg.modl.backend.replay.share.ReplayShareExpiry;
+import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.share.CreatedMediaShare;
+import gg.modl.backend.media.share.MediaShare;
+import gg.modl.backend.media.share.MediaShareExpiry;
+import gg.modl.backend.media.share.MediaShareFailures;
 import gg.modl.backend.replay.share.ReplayShareService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
@@ -39,8 +41,8 @@ class PanelReplayShareControllerTest {
     private static final String SHARES = RESTMappingV1.PANEL_REPLAYS + "/r1/shares";
     private static final String STAFF_EMAIL = "staff@example.com";
     private static final Instant CREATED = Instant.parse("2026-11-24T10:00:00Z");
-    private static final ReplayShare OPEN = new ReplayShare("s1", "r1", "hash", "Moderator", CREATED, null, null, 3L,
-        CREATED.plusSeconds(60));
+    private static final MediaShare OPEN = new MediaShare("s1", MediaKind.REPLAY, "r1", "hash", "Moderator", CREATED, null, null,
+        3L, CREATED.plusSeconds(60));
 
     private final Server server = TestServers.server("server", "owner@example.com");
     private ReplayShareService shares;
@@ -58,11 +60,11 @@ class PanelReplayShareControllerTest {
 
     @Test
     void creatingALinkReturnsItsTokenOnceWithoutTheStoredHash() throws Exception {
-        when(shares.create(server, STAFF_EMAIL, "r1", ReplayShareExpiry.NEVER))
-            .thenReturn(new CreatedReplayShare(OPEN, "token", "https://panel.example/replay/shared/token"));
+        when(shares.create(server, STAFF_EMAIL, "r1", MediaShareExpiry.NEVER))
+            .thenReturn(new CreatedMediaShare(OPEN, "token", "https://panel.example/replay/shared/token"));
 
         mockMvc.perform(signedIn(post(SHARES)).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"expiry\":\"REPLAY_SHARE_EXPIRY_NEVER\"}"))
+                .content("{\"kind\":\"MEDIA_KIND_REPLAY\",\"expiry\":\"MEDIA_SHARE_EXPIRY_NEVER\"}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.token").value("token"))
             .andExpect(jsonPath("$.url").value("https://panel.example/replay/shared/token"))
@@ -93,7 +95,8 @@ class PanelReplayShareControllerTest {
 
     @Test
     void revokingALinkAnswersWithTheRemainingList() throws Exception {
-        ReplayShare revoked = new ReplayShare("s1", "r1", "hash", "Moderator", CREATED, null, CREATED.plusSeconds(120), 3L, null);
+        MediaShare revoked = new MediaShare("s1", MediaKind.REPLAY, "r1", "hash", "Moderator", CREATED, null,
+            CREATED.plusSeconds(120), 3L, null);
         when(shares.revoke(server, STAFF_EMAIL, "r1", "s1")).thenReturn(List.of(revoked));
 
         mockMvc.perform(signedIn(delete(SHARES + "/s1")))
@@ -105,14 +108,14 @@ class PanelReplayShareControllerTest {
     void anUnknownReplayIsNotFoundWithItsCode() throws Exception {
         when(shares.list(eq("missing"))).thenThrow(new ResourceNotFoundException("Replay not found", ReplayShareService.REPLAY_NOT_FOUND));
         when(shares.revoke(any(), any(), eq("r1"), eq("missing")))
-            .thenThrow(new ResourceNotFoundException("Share link not found", ReplayShareService.SHARE_NOT_FOUND));
+            .thenThrow(new ResourceNotFoundException("Share link not found", MediaShareFailures.SHARE_NOT_FOUND));
 
         mockMvc.perform(signedIn(get(RESTMappingV1.PANEL_REPLAYS + "/missing/shares")))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.code").value("REPLAY_NOT_FOUND"));
         mockMvc.perform(signedIn(delete(SHARES + "/missing")))
             .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.code").value("REPLAY_SHARE_NOT_FOUND"));
+            .andExpect(jsonPath("$.code").value("MEDIA_SHARE_NOT_FOUND"));
     }
 
     private MockHttpServletRequestBuilder signedIn(MockHttpServletRequestBuilder request) {

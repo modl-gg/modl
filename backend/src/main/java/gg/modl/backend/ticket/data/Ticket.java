@@ -18,6 +18,8 @@ import org.jspecify.annotations.Nullable;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Ticket {
+    public static final String CREATED_SERVER = "createdServer";
+
     private String id;
 
     private TicketCategory type;
@@ -77,9 +79,6 @@ public class Ticket {
     @Nullable
     private String replayUrl;
 
-    @Nullable
-    private String replayId;
-
     private boolean emailAuthEnabled;
     private boolean hidden;
 
@@ -94,6 +93,13 @@ public class Ticket {
 
     public Optional<String> appealedPunishmentId() {
         return AppealSubject.punishmentIdOf(data);
+    }
+
+    public Optional<String> createdServer() {
+        if (data != null && data.get(CREATED_SERVER) instanceof String server && !server.isBlank()) {
+            return Optional.of(server);
+        }
+        return Optional.empty();
     }
 
     public boolean isClosed() {

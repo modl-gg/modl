@@ -142,6 +142,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | `modl cannot start: the storage set by MODL_STORAGE cannot be used: <reason>.` | The bucket belongs to another modl installation (its `modl_instance/.modl-instance` differs) or holds files without that marker. Give each installation its own bucket; if the files are this installation's, store the text the line names as `modl_instance/.modl-instance`. |
 | `This modl installation cannot use the storage for uploaded files: <reason>.` | The ownership marker of the storage uploads go to no longer matches this installation. Fix it as above, or move the uploads to storage of their own in Settings > System > Storage. |
 | `modl cannot read the versioning state of the S3 bucket <bucket>` | Allow `s3:GetBucketVersioning` for the modl keys ([Database and Storage](Database-and-Storage)). Until then, deleted files may stay in the bucket as old versions. |
+| `Voice clips are being removed early: storage is full (<used> of <limit>).` | The total storage limit is reached, so the oldest voice clips nothing holds are deleted before their period ends. Raise the limit in Settings > System > Storage or shorten the voice clip period in Settings > System > Data retention ([Voice Chat](Voice-Chat#retention)). |
 
 ## Sign-in
 

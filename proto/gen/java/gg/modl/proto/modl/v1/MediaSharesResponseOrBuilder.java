@@ -33,4 +33,33 @@ public interface MediaSharesResponseOrBuilder extends
    */
   gg.modl.proto.modl.v1.MediaShareOrBuilder getSharesOrBuilder(
       int index);
+
+  /**
+   * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+   * @return A list containing the expiries.
+   */
+  java.util.List<gg.modl.proto.modl.v1.MediaShareExpiry> getExpiriesList();
+  /**
+   * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+   * @return The count of expiries.
+   */
+  int getExpiriesCount();
+  /**
+   * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+   * @param index The index of the element to return.
+   * @return The expiries at the given index.
+   */
+  gg.modl.proto.modl.v1.MediaShareExpiry getExpiries(int index);
+  /**
+   * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+   * @return A list containing the enum numeric values on the wire for expiries.
+   */
+  java.util.List<java.lang.Integer>
+  getExpiriesValueList();
+  /**
+   * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+   * @param index The index of the value to return.
+   * @return The enum numeric value on the wire of expiries at the given index.
+   */
+  int getExpiriesValue(int index);
 }

@@ -6,11 +6,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.media.upload.MediaUploadClaim;
+import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.replay.data.ReplayDocument;
-import gg.modl.backend.replay.data.ReplayLabel;
 import gg.modl.backend.replay.data.ReplayLabel.CheatDetail;
 import gg.modl.backend.replay.data.ReplayLabel.TimeRange;
-import gg.modl.backend.replay.data.ReplayUploadClaim;
+import gg.modl.backend.replay.data.ReplayLabel;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
@@ -104,9 +105,9 @@ class JooqReplayRepositoryContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqReplayRepository repository = repository(database);
             database.unitOfWork().write(() -> repository.insert(replay("replay", ReplayDocument.STATUS_PENDING, NOW, "key")));
-            ReplayUploadClaim first = new ReplayUploadClaim("replay", NOW.plusSeconds(120));
-            ReplayUploadClaim second = new ReplayUploadClaim("replay", NOW.plusSeconds(130));
-            ReplayUploadClaim afterLease = new ReplayUploadClaim("replay", NOW.plusSeconds(240));
+            MediaUploadClaim first = new MediaUploadClaim("replay", NOW.plusSeconds(120));
+            MediaUploadClaim second = new MediaUploadClaim("replay", NOW.plusSeconds(130));
+            MediaUploadClaim afterLease = new MediaUploadClaim("replay", NOW.plusSeconds(240));
 
             assertThat(claim(database, repository, first, NOW)).isTrue();
             assertThat(claim(database, repository, second, NOW.plusSeconds(10))).isFalse();
@@ -114,11 +115,11 @@ class JooqReplayRepositoryContractTest {
 
             assertThat(database.unitOfWork().write(() -> repository.holdClaim(first)).booleanValue()).isFalse();
             assertThat(database.unitOfWork().write(() -> repository.holdClaim(afterLease)).booleanValue()).isTrue();
-            assertThat(database.unitOfWork().write(() -> repository.completeUpload(first, 1, 5)).booleanValue()).isFalse();
+            assertThat(database.unitOfWork().write(() -> repository.completeUpload(first, new UploadedFile("key", 1), 5)).booleanValue()).isFalse();
             assertThat(database.unitOfWork().write(() -> repository.failUpload(first)).booleanValue()).isFalse();
             assertThat(database.unitOfWork().write(() -> repository.releaseUpload(first)).booleanValue()).isFalse();
             assertThat(repository.findById("replay")).get().extracting(ReplayDocument::getStatus).isEqualTo(ReplayDocument.STATUS_PENDING);
-            assertThat(claim(database, repository, new ReplayUploadClaim("missing", NOW.plusSeconds(120)), NOW)).isFalse();
+            assertThat(claim(database, repository, new MediaUploadClaim("missing", NOW.plusSeconds(120)), NOW)).isFalse();
         }
     }
 
@@ -127,12 +128,12 @@ class JooqReplayRepositoryContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqReplayRepository repository = repository(database);
             database.unitOfWork().write(() -> repository.insert(replay("replay", ReplayDocument.STATUS_PENDING, NOW, "key")));
-            ReplayUploadClaim first = new ReplayUploadClaim("replay", NOW.plusSeconds(120));
+            MediaUploadClaim first = new MediaUploadClaim("replay", NOW.plusSeconds(120));
             claim(database, repository, first, NOW);
 
             assertThat(database.unitOfWork().write(() -> repository.releaseUpload(first)).booleanValue()).isTrue();
 
-            assertThat(claim(database, repository, new ReplayUploadClaim("replay", NOW.plusSeconds(121)), NOW.plusSeconds(1))).isTrue();
+            assertThat(claim(database, repository, new MediaUploadClaim("replay", NOW.plusSeconds(121)), NOW.plusSeconds(1))).isTrue();
         }
     }
 
@@ -144,30 +145,31 @@ class JooqReplayRepositoryContractTest {
                 repository.insert(replay("complete", ReplayDocument.STATUS_PENDING, NOW, "key-complete"));
                 repository.insert(replay("failed", ReplayDocument.STATUS_PENDING, NOW, "key-failed"));
             });
-            ReplayUploadClaim completing = new ReplayUploadClaim("complete", NOW.plusSeconds(120));
-            ReplayUploadClaim failing = new ReplayUploadClaim("failed", NOW.plusSeconds(120));
+            MediaUploadClaim completing = new MediaUploadClaim("complete", NOW.plusSeconds(120));
+            MediaUploadClaim failing = new MediaUploadClaim("failed", NOW.plusSeconds(120));
             claim(database, repository, completing, NOW);
             claim(database, repository, failing, NOW);
             assertThat(repository.findById("complete")).get().extracting(ReplayDocument::getFormatVersion).isNull();
 
-            assertThat(database.unitOfWork().write(() -> repository.completeUpload(completing, 1234, 5)).booleanValue()).isTrue();
+            assertThat(database.unitOfWork().write(() -> repository.completeUpload(completing, new UploadedFile("key-rewritten", 1234), 5)).booleanValue()).isTrue();
             assertThat(database.unitOfWork().write(() -> repository.failUpload(failing)).booleanValue()).isTrue();
-            assertThat(database.unitOfWork().write(() -> repository.completeUpload(completing, 1, 5)).booleanValue()).isFalse();
+            assertThat(database.unitOfWork().write(() -> repository.completeUpload(completing, new UploadedFile("key-complete", 1), 5)).booleanValue()).isFalse();
             assertThat(database.unitOfWork().write(() -> repository.failUpload(failing)).booleanValue()).isFalse();
 
             assertThat(repository.findById("complete")).get().satisfies(stored -> {
                 assertThat(stored.getStatus()).isEqualTo(ReplayDocument.STATUS_COMPLETE);
                 assertThat(stored.getFileSize()).isEqualTo(1234);
+                assertThat(stored.getStorageKey()).isEqualTo("key-rewritten");
                 assertThat(stored.getFormatVersion()).isEqualTo(5);
             });
             assertThat(repository.findById("failed")).get().extracting(ReplayDocument::getStatus).isEqualTo(ReplayDocument.STATUS_FAILED);
             Instant later = NOW.plusSeconds(600);
-            assertThat(claim(database, repository, new ReplayUploadClaim("complete", later.plusSeconds(120)), later)).isFalse();
-            assertThat(claim(database, repository, new ReplayUploadClaim("failed", later.plusSeconds(120)), later)).isFalse();
+            assertThat(claim(database, repository, new MediaUploadClaim("complete", later.plusSeconds(120)), later)).isFalse();
+            assertThat(claim(database, repository, new MediaUploadClaim("failed", later.plusSeconds(120)), later)).isFalse();
         }
     }
 
-    private static boolean claim(SqlTestDatabase database, JooqReplayRepository repository, ReplayUploadClaim claim, Instant now) {
+    private static boolean claim(SqlTestDatabase database, JooqReplayRepository repository, MediaUploadClaim claim, Instant now) {
         return database.unitOfWork().write(() -> repository.claimUpload(claim, now));
     }
 
@@ -207,7 +209,7 @@ class JooqReplayRepositoryContractTest {
                 repository.insert(replay("empty-key", ReplayDocument.STATUS_COMPLETE, expired, ""));
                 repository.insert(replay("validating", ReplayDocument.STATUS_PENDING, expired, "key-validating"));
             });
-            claim(database, repository, new ReplayUploadClaim("validating", NOW.plusSeconds(120)), NOW);
+            claim(database, repository, new MediaUploadClaim("validating", NOW.plusSeconds(120)), NOW);
 
             assertThat(repository.findExpiredWithStorageKey(NOW, null, 10)).extracting(ReplayDocument::getId)
                 .containsExactly("complete", "failed");
@@ -231,9 +233,9 @@ class JooqReplayRepositoryContractTest {
                 repository.insert(replay("lease-after-cutoff", ReplayDocument.STATUS_PENDING, old, "key-after"));
                 repository.insert(replay("lease-before-cutoff", ReplayDocument.STATUS_PENDING, old, "key-before"));
             });
-            claim(database, repository, new ReplayUploadClaim("validating", NOW.plusSeconds(120)), NOW);
-            claim(database, repository, new ReplayUploadClaim("lease-after-cutoff", NOW.minusSeconds(60)), NOW.minusSeconds(180));
-            claim(database, repository, new ReplayUploadClaim("lease-before-cutoff", NOW.minusSeconds(5400)), NOW.minusSeconds(5520));
+            claim(database, repository, new MediaUploadClaim("validating", NOW.plusSeconds(120)), NOW);
+            claim(database, repository, new MediaUploadClaim("lease-after-cutoff", NOW.minusSeconds(60)), NOW.minusSeconds(180));
+            claim(database, repository, new MediaUploadClaim("lease-before-cutoff", NOW.minusSeconds(5400)), NOW.minusSeconds(5520));
 
             assertThat(repository.findAbandonedUploads(cutoff, null, 10)).extracting(ReplayDocument::getId)
                 .containsExactly("abandoned", "abandoned-no-key", "lease-before-cutoff");
@@ -303,7 +305,7 @@ class JooqReplayRepositoryContractTest {
     }
 
     private static JooqReplayRepository repository(SqlTestDatabase database) {
-        return new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect());
+        return new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows());
     }
 
     private static ReplayLabel label() {

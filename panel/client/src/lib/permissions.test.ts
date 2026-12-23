@@ -35,14 +35,14 @@ await test('the assigned ticket updates card needs only the ticket view permissi
 });
 
 await test('the player tickets feed needs the ticket view permission', () => {
-  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW, PERMISSIONS.PUNISHMENT_MODIFY], true).tickets, false);
-  assert.equal(playerProfileAccess([PERMISSIONS.TICKET_REPLY_ALL, PERMISSIONS.TICKET_CLOSE_ALL], true).tickets, false);
-  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW, PERMISSIONS.TICKET_VIEW_ALL], false).tickets, true);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW, PERMISSIONS.PUNISHMENT_MODIFY], true, false).tickets, false);
+  assert.equal(playerProfileAccess([PERMISSIONS.TICKET_REPLY_ALL, PERMISSIONS.TICKET_CLOSE_ALL], true, false).tickets, false);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW, PERMISSIONS.TICKET_VIEW_ALL], false, false).tickets, true);
 });
 
 await test('the punish tab needs a punishment type the staff member can apply', () => {
-  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], false).punish, false);
-  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], true).punish, true);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], false, false).punish, false);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], true, false).punish, true);
 });
 
 await test('ticket notes need their own permissions, not the ticket view and reply permissions', () => {
@@ -56,4 +56,9 @@ await test('attaching tickets to a new punishment needs both the link and the ti
   assert.equal(canAttachTicketsAtCreation([PERMISSIONS.PUNISHMENT_MODIFY_TICKETS]), false);
   assert.equal(canAttachTicketsAtCreation([PERMISSIONS.TICKET_CLOSE_ALL]), false);
   assert.equal(canAttachTicketsAtCreation([PERMISSIONS.PUNISHMENT_MODIFY_TICKETS, PERMISSIONS.TICKET_CLOSE_ALL]), true);
+});
+
+await test('the voice data tab is only for the super admin', () => {
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_MODIFY], true, false).voiceData, false);
+  assert.equal(playerProfileAccess([], false, true).voiceData, true);
 });

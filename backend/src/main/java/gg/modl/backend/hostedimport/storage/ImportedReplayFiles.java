@@ -3,9 +3,9 @@ package gg.modl.backend.hostedimport.storage;
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.hostedimport.storage.ImportedKeyPlan.PlannedObject;
+import gg.modl.backend.media.upload.MediaValidationGate;
 import gg.modl.backend.replay.service.ReplayFileCheck;
 import gg.modl.backend.replay.service.ReplayFileValidator;
-import gg.modl.backend.replay.service.ReplayValidationGate;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.service.StorageDeletionService;
@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 public class ImportedReplayFiles {
     private final ImportedFileWriter fileWriter;
     private final ReplayFileValidator validator;
-    private final ReplayValidationGate validationGate;
+    private final MediaValidationGate validationGate;
     private final StorageDeletionService storageDeletionService;
 
     public ReplayFileVerdict check(Server server, PlannedObject replayFile) {
@@ -43,7 +43,7 @@ public class ImportedReplayFiles {
     }
 
     private Optional<ReplayFileCheck> scan(PlannedObject replayFile) {
-        ReplayValidationGate.Permit permit = enterGate();
+        MediaValidationGate.Permit permit = enterGate();
         try {
             return fileWriter.readStored(replayFile, validator::checkAnyVersion);
         } finally {
@@ -51,7 +51,7 @@ public class ImportedReplayFiles {
         }
     }
 
-    private ReplayValidationGate.Permit enterGate() {
+    private MediaValidationGate.Permit enterGate() {
         try {
             return validationGate.enter();
         } catch (InterruptedException e) {

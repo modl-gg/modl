@@ -51,6 +51,8 @@ https://github.com/user-attachments/assets/86094b75-3b7e-4f5d-bbb5-5a3705dfe535
 | `player.note` | Notes on player profiles | yes | yes | yes | yes |
 | `player.warn` | `/warn` | yes | yes | yes | yes |
 | `replay.share` | Create and revoke public replay links ([Replays](Replays#share-links)); also needs the player view rule | yes | yes | | |
+| `voice.listen` | Listen to and download voice clips ([Voice Chat](Voice-Chat#listening)); also needs the player view rule | yes | | | |
+| `voice.share` | Create and revoke public voice clip links ([Voice Chat](Voice-Chat#sharing)); also needs the player view rule | yes | | | |
 | `ticket.view.all` | View tickets and appeals, without internal notes; the panel's Tickets page and the dashboard's updates on assigned tickets; receive ticket and report alerts in game; open the in-game Reports and Tickets menus, linked tickets, and `/reports` | yes | yes | yes | yes |
 | `ticket.view.all.notes` | View internal staff notes on tickets (granted on its own) | yes | yes | yes | yes |
 | `ticket.reply.all` | Reply to tickets, create tickets, dismiss AI suggestions | yes | yes | yes | yes |

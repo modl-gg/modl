@@ -1,8 +1,10 @@
 package gg.modl.voice.settings;
 
+import gg.modl.voice.format.VoiceLimits;
+
 public enum VoiceNumberSetting {
     WINDOW_SECONDS(30, 300, 120, "The buffer window", "seconds"),
-    MAX_CONTEXT_SPEAKERS(1, 16, 8, "The context speaker limit", "speakers"),
+    MAX_CONTEXT_SPEAKERS(1, VoiceLimits.MAX_CONTEXT_SPEAKERS, 8, "The context speaker limit", "speakers"),
     MEMORY_SHARE_MB(8, 512, 32, "The voice memory share", "MB"),
     CLIP_SECONDS(15, 300, 60, "The clip length", "seconds");
 

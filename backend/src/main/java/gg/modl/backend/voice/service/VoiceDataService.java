@@ -1,0 +1,214 @@
+package gg.modl.backend.voice.service;
+
+import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.infrastructure.scheduling.KeysetDrainer;
+import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.capture.CaptureRequesterKind;
+import gg.modl.backend.media.deletion.MediaDeletionService;
+import gg.modl.backend.server.data.Server;
+import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.voice.data.VoiceClip;
+import gg.modl.backend.voice.data.VoiceClipSpeaker;
+import gg.modl.backend.voice.repository.VoiceClipRepository;
+import gg.modl.backend.voice.service.VoiceClipRewriter.Marks;
+import gg.modl.backend.voice.service.VoiceClipRewriter.Outcome;
+import gg.modl.voice.format.ArchiveEntry;
+import gg.modl.voice.format.ScannedVoiceClip;
+import gg.modl.voice.format.VoiceFormatException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Service;
+import tools.jackson.databind.json.JsonMapper;
+
+@Service
+@RequiredArgsConstructor
+public class VoiceDataService {
+    static final int PAGE_SIZE = 200;
+    static final String INDEX_FILE = "index.json";
+    private static final int UNTIL_EXHAUSTED = Integer.MAX_VALUE;
+
+    private final VoiceClipRepository clips;
+    private final VoiceDataExports exports;
+    private final MediaDeletionService deletions;
+    private final VoiceClipRewriter rewriter;
+    private final ObjectStorage objectStorage;
+    private final PanelActionAuditor auditor;
+    private final JsonMapper jsonMapper;
+    private final UnitOfWork unitOfWork;
+    private final Clock clock;
+
+    public VoiceDataExport export(Server server, @Nullable String actorEmail, String playerUuid, String reason) {
+        String uuid = UuidUtils.normalize(playerUuid);
+        VoiceDataExports.Grant grant = exports.issue(uuid, clock.instant());
+        auditor.recordModerationAction(server, actorEmail, "Exported the voice data of " + uuid + ": " + reason);
+        return new VoiceDataExport(uuid, grant.token(), grant.expiresAt());
+    }
+
+    public Optional<String> exportedPlayer(String token) {
+        return exports.playerOf(token, clock.instant());
+    }
+
+    public void writeArchive(String playerUuid, OutputStream out) {
+        List<IndexedClip> index = new ArrayList<>();
+        try (ZipOutputStream zip = new ZipOutputStream(out)) {
+            forEachInvolvedPage(playerUuid, page -> writePage(zip, playerUuid, page, index));
+            zip.putNextEntry(new ZipEntry(INDEX_FILE));
+            zip.write(jsonMapper.writeValueAsBytes(new ExportIndex(playerUuid, index)));
+            zip.closeEntry();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    public VoiceDataPurge purge(Server server, @Nullable String actorEmail, String playerUuid, String reason) {
+        String uuid = UuidUtils.normalize(playerUuid);
+        PurgeTally tally = new PurgeTally();
+        boolean finished = false;
+        try {
+            forEachInvolvedPage(uuid, page -> purgePage(server, uuid, page, tally));
+            finished = true;
+        } finally {
+            auditor.recordModerationAction(server, actorEmail, (finished ? "Purged" : "Partly purged") + " the voice data of " + uuid
+                + " (" + tally.deleted + " deleted, " + tally.rewritten + " rewritten, " + tally.preserved + " kept, "
+                + tally.failed + " failed): " + reason);
+        }
+        return new VoiceDataPurge(tally.deleted, tally.rewritten, tally.preserved, tally.failed);
+    }
+
+    private void forEachInvolvedPage(String playerUuid, Consumer<List<VoiceClip>> handler) {
+        KeysetDrainer.<String, String>drain(UNTIL_EXHAUSTED, PAGE_SIZE,
+            (after, limit) -> clips.findIdsInvolving(playerUuid, after, limit),
+            List::getLast,
+            ids -> {
+                handler.accept(clips.findByIds(ids));
+                return ids.size();
+            });
+    }
+
+    private void purgePage(Server server, String uuid, List<VoiceClip> page, PurgeTally tally) {
+        List<String> deleted = new ArrayList<>();
+        Map<String, List<VoiceClipSpeaker>> speakers = clips.speakersOf(page.stream().map(VoiceClip::id).toList());
+        for (VoiceClip clip : page) {
+            if (clip.preserved()) {
+                tally.preserved++;
+            } else if (clip.targetUuid().equals(uuid)) {
+                deleted.add(clip.id());
+            } else if (!speaks(speakers.getOrDefault(clip.id(), List.of()), uuid)) {
+                tally.count(unitOfWork.write(() -> clips.forgetRequester(clip.id(), uuid)));
+            } else {
+                tally.count(rewriter.rewrite(server, clip, archive -> VoiceArchives.without(archive, uuid), Marks.forgetting(uuid))
+                    == Outcome.REWRITTEN);
+            }
+        }
+        tally.deleted += Math.toIntExact(deletions.delete(server, MediaKind.VOICE, deleted));
+    }
+
+    private static boolean speaks(List<VoiceClipSpeaker> speakers, String uuid) {
+        return speakers.stream().anyMatch(speaker -> speaker.speakerUuid().equals(uuid));
+    }
+
+    private void writePage(ZipOutputStream zip, String playerUuid, List<VoiceClip> page, List<IndexedClip> index) {
+        Map<String, List<VoiceClipSpeaker>> speakers = clips.speakersOf(page.stream().map(VoiceClip::id).toList());
+        for (VoiceClip clip : page) {
+            List<VoiceClipSpeaker> own = speakers.getOrDefault(clip.id(), List.of()).stream()
+                .filter(speaker -> speaker.speakerUuid().equals(playerUuid))
+                .toList();
+            boolean written = !own.isEmpty() && archiveOf(clip).map(archive -> writeTracks(zip, clip, own, archive)).orElse(false);
+            index.add(IndexedClip.of(clip, playerUuid, own, written));
+        }
+    }
+
+    private Optional<byte[]> archiveOf(VoiceClip clip) {
+        Optional<String> key = clip.completedStorageKey();
+        if (key.isEmpty()) {
+            return Optional.empty();
+        }
+        try (InputStream in = objectStorage.read(key.get())) {
+            return VoiceArchives.readBounded(in, clip.fileSize());
+        } catch (IOException | RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static boolean writeTracks(ZipOutputStream zip, VoiceClip clip, List<VoiceClipSpeaker> own, byte[] archive) {
+        ScannedVoiceClip scanned;
+        try {
+            scanned = VoiceArchives.scan(archive);
+        } catch (VoiceFormatException e) {
+            return false;
+        }
+        if (own.stream().anyMatch(speaker -> speaker.trackIndex() >= scanned.manifest().getTracksCount())) {
+            return false;
+        }
+        try {
+            for (VoiceClipSpeaker speaker : own) {
+                ArchiveEntry track = scanned.track(speaker.trackIndex());
+                zip.putNextEntry(new ZipEntry(trackFile(clip, speaker)));
+                zip.write(archive, track.dataOffset(), track.size());
+                zip.closeEntry();
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return true;
+    }
+
+    private static String trackFile(VoiceClip clip, VoiceClipSpeaker speaker) {
+        return clip.id() + "/track-" + speaker.trackIndex() + ".opus";
+    }
+
+    private static final class PurgeTally {
+        private int deleted;
+        private int rewritten;
+        private int preserved;
+        private int failed;
+
+        private void count(boolean changed) {
+            if (changed) {
+                rewritten++;
+            } else {
+                failed++;
+            }
+        }
+    }
+
+    record ExportIndex(String playerUuid, List<IndexedClip> clips) {
+    }
+
+    record IndexedClip(String clipId, String createdAt, String server, String reason, boolean preserved, boolean requested,
+                       List<String> roles, List<String> files, boolean readable) {
+        static IndexedClip of(VoiceClip clip, String playerUuid, List<VoiceClipSpeaker> own, boolean written) {
+            return new IndexedClip(clip.id(), clip.createdAt().toString(), clip.serverName(),
+                clip.reason().name().toLowerCase(Locale.ROOT), clip.preserved(), requestedBy(clip, playerUuid),
+                own.stream().map(speaker -> speaker.role().name().toLowerCase(Locale.ROOT)).toList(),
+                written ? own.stream().map(speaker -> trackFile(clip, speaker)).toList() : List.of(),
+                written || own.isEmpty());
+        }
+
+        private static boolean requestedBy(VoiceClip clip, String playerUuid) {
+            return clip.requesterKind() == CaptureRequesterKind.CORE && playerUuid.equals(clip.requesterId());
+        }
+    }
+
+    public record VoiceDataExport(String playerUuid, String token, Instant expiresAt) {
+    }
+
+    public record VoiceDataPurge(int deletedClips, int rewrittenClips, int preservedClips, int failedClips) {
+    }
+}

@@ -2,6 +2,10 @@ package gg.modl.backend.ticket.service;
 
 import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.instance.MinecraftCredential;
+import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.attach.MemberScope;
 import gg.modl.backend.replay.util.ReplayReferenceUtil;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
@@ -21,11 +25,11 @@ import gg.modl.backend.ticket.dto.response.MinecraftTicketDetailReplyView;
 import gg.modl.backend.ticket.dto.response.MinecraftTicketDetailView;
 import gg.modl.backend.ticket.dto.response.MinecraftTicketListItemView;
 import gg.modl.backend.ticket.dto.response.MinecraftTicketLookupView;
-import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.ticket.repository.ListedTicket;
 import gg.modl.backend.ticket.repository.ThreadDigest;
 import gg.modl.backend.ticket.repository.TicketHeaderPatch;
 import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.TicketEvidenceService.MediaRef;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -60,6 +64,7 @@ public class MinecraftTicketService {
 
     private final TicketRepository ticketRepository;
     private final TicketInserter ticketInserter;
+    private final TicketEvidenceService evidence;
     private final TicketOpenedAnnouncer openedAnnouncer;
     private final TicketPublicLinks ticketPublicLinks;
     private final PublicRecordAccessService recordAccessService;
@@ -72,7 +77,31 @@ public class MinecraftTicketService {
     private final Clock clock;
 
     public Ticket createMinecraftTicket(Server server, MinecraftCreateTicketRequest request) {
-        return unitOfWork.write(() -> createMinecraftTicketInternal(server, request, false));
+        return createMinecraftTicket(server, request, List.of(), Optional.empty());
+    }
+
+    public Ticket createMinecraftTicket(Server server, MinecraftCreateTicketRequest request, List<String> voiceClipIds,
+                                       Optional<MinecraftCredential> member) {
+        return unitOfWork.write(() -> createWithEvidence(server, request, voiceClipIds, member, false));
+    }
+
+    public Ticket createUnfinishedMinecraftTicket(Server server, MinecraftCreateTicketRequest request) {
+        return unitOfWork.write(() -> createWithEvidence(server, request, List.of(), Optional.empty(), true));
+    }
+
+    private Ticket createWithEvidence(Server server, MinecraftCreateTicketRequest request, List<String> voiceClipIds,
+                                      Optional<MinecraftCredential> member, boolean unfinished) {
+        String reportedUuid = UuidUtils.normalizeIfPresent(request.reportedPlayerUuid());
+        List<MediaRef> requested = new ArrayList<>();
+        String replayId = ReplayReferenceUtil.extractReplayId(request.replayUrl());
+        if (replayId != null) {
+            requested.add(new MediaRef(MediaKind.REPLAY, replayId));
+        }
+        voiceClipIds.forEach(id -> requested.add(new MediaRef(MediaKind.VOICE, id)));
+        List<MediaRef> admitted = evidence.admitted(reportedUuid, requested, member.map(MemberScope::filing));
+        Ticket created = createMinecraftTicketInternal(server, request, unfinished);
+        evidence.link(created.getId(), admitted);
+        return created;
     }
 
     private Ticket createMinecraftTicketInternal(Server server, MinecraftCreateTicketRequest request, boolean unfinished) {
@@ -93,7 +122,7 @@ public class MinecraftTicketService {
 
         Map<String, Object> ticketData = new HashMap<>();
         if (request.createdServer() != null && !request.createdServer().isBlank()) {
-            ticketData.put("createdServer", request.createdServer());
+            ticketData.put(Ticket.CREATED_SERVER, request.createdServer());
         }
 
         Ticket ticket = Ticket.builder()
@@ -111,8 +140,6 @@ public class MinecraftTicketService {
             .chatMessages(unfinished ? null : chatMessages)
             .data(ticketData.isEmpty() ? null : ticketData)
             .priority(TicketPriority.resolveOrDefault(request.priority()))
-            .replayUrl(request.replayUrl())
-            .replayId(ReplayReferenceUtil.extractReplayId(request.replayUrl()))
             .locked(false)
             .created(now)
             .updatedAt(now)
@@ -144,10 +171,6 @@ public class MinecraftTicketService {
             String ticketId = created.getId();
             unitOfWork.afterCommit(() -> events.publishEvent(new ReportTicketCreated(ticketId)));
         }
-    }
-
-    public Ticket createUnfinishedMinecraftTicket(Server server, MinecraftCreateTicketRequest request) {
-        return unitOfWork.write(() -> createMinecraftTicketInternal(server, request, true));
     }
 
     @Nullable
@@ -257,10 +280,7 @@ public class MinecraftTicketService {
     }
 
     public List<MinecraftReportView> getMinecraftReports(Server server, String status, int limit) {
-        return ticketRepository.findReports(requestedStatus(status), null, limit)
-            .stream()
-            .map(this::toMinecraftReport)
-            .toList();
+        return toMinecraftReports(ticketRepository.findReports(requestedStatus(status), null, limit));
     }
 
     @Nullable
@@ -269,7 +289,12 @@ public class MinecraftTicketService {
         return first == null ? null : first.getContent();
     }
 
-    private MinecraftReportView toMinecraftReport(ListedTicket listed) {
+    private List<MinecraftReportView> toMinecraftReports(List<ListedTicket> listed) {
+        Map<String, String> replays = ticketPublicLinks.replays(listed.stream().map(ListedTicket::ticket).toList());
+        return listed.stream().map(entry -> toMinecraftReport(entry, replays.get(entry.ticket().getId()))).toList();
+    }
+
+    private MinecraftReportView toMinecraftReport(ListedTicket listed, @Nullable String replayUrl) {
         Ticket ticket = listed.ticket();
         return new MinecraftReportView(
             ticket.getId(),
@@ -285,7 +310,7 @@ public class MinecraftTicketService {
             ticket.getCreated(),
             ticket.getAssignedTo(),
             ticket.getChatMessages(),
-            ticketPublicLinks.replay(ticket)
+            replayUrl
         );
     }
 
@@ -299,10 +324,7 @@ public class MinecraftTicketService {
 
     private List<MinecraftReportView> reportsAgainst(@Nullable TicketStatus status, String playerUuid, int limit) {
         String reportedPlayer = UuidUtils.requireCanonical(playerUuid).toString();
-        return ticketRepository.findReports(status, reportedPlayer, limit)
-            .stream()
-            .map(this::toMinecraftReport)
-            .toList();
+        return toMinecraftReports(ticketRepository.findReports(status, reportedPlayer, limit));
     }
 
     public ReportOperationResult dismissMinecraftReport(Server server, String ticketId, MinecraftIssuer issuer, String dismissedBy,
@@ -421,7 +443,7 @@ public class MinecraftTicketService {
             ticket.isLocked(),
             replies,
             ticket.getChatMessages(),
-            ticketPublicLinks.replay(ticket)
+            ticketPublicLinks.replays(List.of(ticket)).get(ticket.getId())
         );
     }
 

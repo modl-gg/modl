@@ -1,28 +1,31 @@
 package gg.modl.backend.replay.repository;
 
+import gg.modl.backend.media.upload.MediaUploadClaim;
+import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
-import gg.modl.backend.replay.data.ReplayUploadClaim;
-import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 public interface ReplayRepository {
     void insert(ReplayDocument replay);
 
-    boolean claimUpload(ReplayUploadClaim claim, Instant now);
+    boolean claimUpload(MediaUploadClaim claim, Instant now);
 
-    boolean holdClaim(ReplayUploadClaim claim);
+    boolean holdClaim(MediaUploadClaim claim);
 
-    boolean completeUpload(ReplayUploadClaim claim, long fileSize, int formatVersion);
+    boolean completeUpload(MediaUploadClaim claim, UploadedFile file, int formatVersion);
 
-    boolean failUpload(ReplayUploadClaim claim);
+    boolean failUpload(MediaUploadClaim claim);
 
-    boolean releaseUpload(ReplayUploadClaim claim);
+    boolean releaseUpload(MediaUploadClaim claim);
 
     Optional<ReplayDocument> findById(String replayId);
+
+    List<ReplayDocument> findByIds(Collection<String> replayIds);
 
     boolean labelIfUnlabeled(String replayId, List<ReplayLabel> labels);
 
@@ -37,6 +40,8 @@ public interface ReplayRepository {
     List<ReplayDocument> findByStorageKeys(Collection<String> storageKeys);
 
     List<ReplayDocument> lockForDeletion(Collection<String> replayIds);
+
+    void lockForShare(String replayId);
 
     long deleteByIds(Collection<String> replayIds);
 }

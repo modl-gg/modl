@@ -1,14 +1,14 @@
 package gg.modl.backend.infrastructure.filter;
 
-import gg.modl.backend.auth.controller.PanelAuthController;
-import gg.modl.backend.auth.controller.PasswordAuthController;
-import gg.modl.backend.auth.controller.SecondFactorSignInController;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.auth.controller.PanelAuthController;
+import gg.modl.backend.auth.controller.PasswordAuthController;
+import gg.modl.backend.auth.controller.SecondFactorSignInController;
 import gg.modl.backend.auth.controller.WebAuthnController;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.infrastructure.authorization.PanelAccessPolicyResolver;
@@ -54,7 +54,7 @@ class PanelAuthorizationMatrixTest {
         "/v1;x=y/panel;a=b/settings/api-keys/panel/reveal"
     );
 
-    private enum Kind { PERMISSION, PERMISSION_PREFIX, PERMIT, PLAYER_READ, REPLAY_SHARING, SUPER_ADMIN }
+    private enum Kind { PERMISSION, PERMISSION_PREFIX, PERMIT, PLAYER_READ, PLAYER_VIEW_WITH, SUPER_ADMIN }
 
     private record Row(String method, String path, Kind kind, String permission) {
         static Row permission(String method, String path, String permission) {
@@ -73,8 +73,8 @@ class PanelAuthorizationMatrixTest {
             return new Row("GET", path, Kind.PLAYER_READ, null);
         }
 
-        static Row replaySharing(String method, String path) {
-            return new Row(method, path, Kind.REPLAY_SHARING, null);
+        static Row playerViewWith(String method, String path, String permission) {
+            return new Row(method, path, Kind.PLAYER_VIEW_WITH, permission);
         }
 
         static Row superAdminOnly(String method, String path) {
@@ -103,9 +103,23 @@ class PanelAuthorizationMatrixTest {
         Row.permission("POST", "/v1/panel/replays/r1/label", "punishment.modify"),
         Row.playerRead("/v1/panel/replays/r1"),
         Row.playerRead("/v1/panel/replays/r1/file"),
-        Row.replaySharing("GET", "/v1/panel/replays/r1/shares"),
-        Row.replaySharing("POST", "/v1/panel/replays/r1/shares"),
-        Row.replaySharing("DELETE", "/v1/panel/replays/r1/shares/s1"),
+        Row.playerViewWith("GET", "/v1/panel/replays/r1/shares", "replay.share"),
+        Row.playerViewWith("POST", "/v1/panel/replays/r1/shares", "replay.share"),
+        Row.playerViewWith("DELETE", "/v1/panel/replays/r1/shares/s1", "replay.share"),
+        Row.playerViewWith("GET", "/v1/panel/voice-clips/v1", "voice.listen"),
+        Row.playerViewWith("GET", "/v1/panel/voice-clips/v1/file", "voice.listen"),
+        Row.playerViewWith("GET", "/v1/panel/voice-clips/v1/access", "voice.listen"),
+        Row.playerViewWith("GET", "/v1/panel/voice-clips/v1/shares", "voice.share"),
+        Row.playerViewWith("POST", "/v1/panel/voice-clips/v1/shares", "voice.share"),
+        Row.playerViewWith("DELETE", "/v1/panel/voice-clips/v1/shares/s1", "voice.share"),
+        Row.permission("DELETE", "/v1/panel/voice-clips/v1", "punishment.modify"),
+        Row.superAdminOnly("POST", "/v1/panel/voice-clips/v1/preserve"),
+        Row.superAdminOnly("DELETE", "/v1/panel/voice-clips/v1/preserve"),
+        Row.superAdminOnly("POST", "/v1/panel/players/uuid1/voice-data/export"),
+        Row.superAdminOnly("GET", "/v1/panel/players/uuid1/voice-data/export/token"),
+        Row.superAdminOnly("POST", "/v1/panel/players/uuid1/voice-data/purge"),
+        Row.superAdminOnly("GET", "/v1/panel/players/uuid1/voice-exempt"),
+        Row.superAdminOnly("PUT", "/v1/panel/players/uuid1/voice-exempt"),
         Row.permission("POST", "/v1/panel/players/uuid1/notes", "player.note"),
         Row.permission("POST", "/v1/panel/players/uuid1/punishments/p1/notes", "punishment.modify.note"),
         Row.permission("POST", "/v1/panel/players/uuid1/punishments/p1/evidence", "punishment.modify.evidence"),
@@ -523,9 +537,9 @@ class PanelAuthorizationMatrixTest {
                 .when(permissionService.hasAnyPermissionWithPrefix(mocks.server(), ROLE, row.permission())).thenReturn(true);
             case PERMIT -> { }
             case PLAYER_READ -> lenient().when(permissionService.hasPermission(mocks.server(), ROLE, "punishment.view")).thenReturn(true);
-            case REPLAY_SHARING -> {
+            case PLAYER_VIEW_WITH -> {
                 lenient().when(permissionService.hasPermission(mocks.server(), ROLE, "punishment.view")).thenReturn(true);
-                lenient().when(permissionService.hasPermission(mocks.server(), ROLE, "replay.share")).thenReturn(true);
+                lenient().when(permissionService.hasPermission(mocks.server(), ROLE, row.permission())).thenReturn(true);
             }
             case SUPER_ADMIN -> lenient()
                 .when(permissionService.hasPermission(eq(mocks.server()), eq(ROLE), anyString())).thenReturn(true);

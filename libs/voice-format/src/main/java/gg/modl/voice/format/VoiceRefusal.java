@@ -20,6 +20,7 @@ public enum VoiceRefusal {
     INVALID_OPUS_PACKET("invalid opus packet"),
     INVALID_OPUS_TAGS("invalid opus tags"),
     INVALID_PAGE_CHECKSUM("invalid page checksum"),
+    INVALID_REPORTER_TRACKS("invalid reporter tracks"),
     INVALID_SPEAKER_NAME("invalid speaker name"),
     LEADING_BYTES("leading bytes before first entry"),
     MANIFEST_NOT_FIRST("manifest not first"),

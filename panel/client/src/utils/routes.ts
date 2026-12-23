@@ -1,4 +1,4 @@
-export const PUBLIC_PAGE_IDS = ['home', 'knowledgebase', 'article', 'appeal', 'submit-ticket', 'ticket', 'upload-evidence'] as const;
+export const PUBLIC_PAGE_IDS = ['home', 'knowledgebase', 'article', 'appeal', 'submit-ticket', 'ticket', 'upload-evidence', 'privacy'] as const;
 
 export type PublicPageId = (typeof PUBLIC_PAGE_IDS)[number];
 
@@ -9,6 +9,7 @@ const PUBLIC_PAGE_PREFIXES: readonly (readonly [string, PublicPageId])[] = [
   ['/submit-ticket', 'submit-ticket'],
   ['/ticket/', 'ticket'],
   ['/upload-evidence/', 'upload-evidence'],
+  ['/privacy/', 'privacy'],
 ];
 
 export function publicPageOf(path: string): PublicPageId | null {

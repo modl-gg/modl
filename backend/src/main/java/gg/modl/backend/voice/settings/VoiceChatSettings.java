@@ -1,5 +1,6 @@
 package gg.modl.backend.voice.settings;
 
+import gg.modl.backend.voice.data.VoiceClipReason;
 import gg.modl.voice.settings.VoiceNumberSetting;
 import org.jspecify.annotations.Nullable;
 
@@ -39,6 +40,10 @@ public record VoiceChatSettings(
             VoiceNumberSetting.MAX_CONTEXT_SPEAKERS.bounded(maxContextSpeakers),
             VoiceNumberSetting.MEMORY_SHARE_MB.bounded(memoryShareMb), clip, contact, evidenceChoiceMadeAt,
             evidenceAcknowledgement);
+    }
+
+    public int contextSpeakerLimit(VoiceClipReason reason) {
+        return reason == VoiceClipReason.STAFF && contextSpeakers == VoiceContextSpeakers.TARGET_ONLY ? 0 : maxContextSpeakers;
     }
 
     public boolean processingActive() {

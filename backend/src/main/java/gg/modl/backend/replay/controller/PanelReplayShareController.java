@@ -4,10 +4,13 @@ import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
+import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.controller.MediaShareProtoMapper;
 import gg.modl.backend.replay.share.ReplayShareService;
-import gg.modl.proto.modl.v1.CreateReplayShareRequest;
-import gg.modl.proto.modl.v1.CreateReplayShareResponse;
-import gg.modl.proto.modl.v1.ReplaySharesResponse;
+import gg.modl.backend.role.service.PermissionService;
+import gg.modl.proto.modl.v1.CreateMediaShareRequest;
+import gg.modl.proto.modl.v1.CreateMediaShareResponse;
+import gg.modl.proto.modl.v1.MediaSharesResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,26 +23,26 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping(RESTMappingV1.PANEL_REPLAYS + "/{replayId}/shares")
-@RequiresPanelPermission(rule = PanelAccessRule.REPLAY_SHARING)
+@RequiresPanelPermission(rule = PanelAccessRule.PLAYER_VIEW_WITH_PERMISSION, value = PermissionService.REPLAY_SHARE)
 @RequiredArgsConstructor
 public class PanelReplayShareController {
     private final ReplayShareService shareService;
 
     @PostMapping
-    public CreateReplayShareResponse create(@PathVariable String replayId, @RequestBody CreateReplayShareRequest body,
+    public CreateMediaShareResponse create(@PathVariable String replayId, @RequestBody CreateMediaShareRequest body,
                                             HttpServletRequest request) {
-        return ReplayShareProtoMapper.toCreated(shareService.create(RequestUtil.getRequestServer(request),
-            RequestUtil.requireSessionEmail(request), replayId, ReplayShareProtoMapper.expiryOf(body.getExpiry())));
+        return MediaShareProtoMapper.toCreated(shareService.create(RequestUtil.getRequestServer(request),
+            RequestUtil.requireSessionEmail(request), replayId, MediaShareProtoMapper.expiryOf(body, MediaKind.REPLAY)));
     }
 
     @GetMapping
-    public ReplaySharesResponse list(@PathVariable String replayId) {
-        return ReplayShareProtoMapper.toList(shareService.list(replayId));
+    public MediaSharesResponse list(@PathVariable String replayId) {
+        return MediaShareProtoMapper.toList(shareService.list(replayId), shareService.expiries());
     }
 
     @DeleteMapping("/{shareId}")
-    public ReplaySharesResponse revoke(@PathVariable String replayId, @PathVariable String shareId, HttpServletRequest request) {
-        return ReplayShareProtoMapper.toList(shareService.revoke(RequestUtil.getRequestServer(request),
-            RequestUtil.requireSessionEmail(request), replayId, shareId));
+    public MediaSharesResponse revoke(@PathVariable String replayId, @PathVariable String shareId, HttpServletRequest request) {
+        return MediaShareProtoMapper.toList(shareService.revoke(RequestUtil.getRequestServer(request),
+            RequestUtil.requireSessionEmail(request), replayId, shareId), shareService.expiries());
     }
 }

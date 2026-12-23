@@ -39,4 +39,10 @@ public interface VoiceDataPurgeResponseOrBuilder extends
    * @return The deletedWatchEntries.
    */
   int getDeletedWatchEntries();
+
+  /**
+   * <code>int32 failed_clips = 6 [json_name = "failedClips"];</code>
+   * @return The failedClips.
+   */
+  int getFailedClips();
 }

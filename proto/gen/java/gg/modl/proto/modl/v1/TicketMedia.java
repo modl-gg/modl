@@ -31,6 +31,7 @@ private static final long serialVersionUID = 0L;
     kind_ = 0;
     id_ = "";
     status_ = 0;
+    targetName_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -51,6 +52,7 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.TicketMedia.class, gg.modl.proto.modl.v1.TicketMedia.Builder.class);
   }
 
+  private int bitField0_;
   public static final int KIND_FIELD_NUMBER = 1;
   private int kind_ = 0;
   /**
@@ -126,6 +128,93 @@ private static final long serialVersionUID = 0L;
     return result == null ? gg.modl.proto.modl.v1.MediaStatus.UNRECOGNIZED : result;
   }
 
+  public static final int TARGET_NAME_FIELD_NUMBER = 4;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object targetName_ = "";
+  /**
+   * <code>string target_name = 4 [json_name = "targetName"];</code>
+   * @return The targetName.
+   */
+  @java.lang.Override
+  public java.lang.String getTargetName() {
+    java.lang.Object ref = targetName_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      targetName_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string target_name = 4 [json_name = "targetName"];</code>
+   * @return The bytes for targetName.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getTargetNameBytes() {
+    java.lang.Object ref = targetName_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      targetName_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int DURATION_MS_FIELD_NUMBER = 5;
+  private int durationMs_ = 0;
+  /**
+   * <code>uint32 duration_ms = 5 [json_name = "durationMs"];</code>
+   * @return The durationMs.
+   */
+  @java.lang.Override
+  public int getDurationMs() {
+    return durationMs_;
+  }
+
+  public static final int TRACK_COUNT_FIELD_NUMBER = 6;
+  private int trackCount_ = 0;
+  /**
+   * <code>uint32 track_count = 6 [json_name = "trackCount"];</code>
+   * @return The trackCount.
+   */
+  @java.lang.Override
+  public int getTrackCount() {
+    return trackCount_;
+  }
+
+  public static final int CAPTURED_AT_FIELD_NUMBER = 7;
+  private com.google.protobuf.Timestamp capturedAt_;
+  /**
+   * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+   * @return Whether the capturedAt field is set.
+   */
+  @java.lang.Override
+  public boolean hasCapturedAt() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+   * @return The capturedAt.
+   */
+  @java.lang.Override
+  public com.google.protobuf.Timestamp getCapturedAt() {
+    return capturedAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : capturedAt_;
+  }
+  /**
+   * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+   */
+  @java.lang.Override
+  public com.google.protobuf.TimestampOrBuilder getCapturedAtOrBuilder() {
+    return capturedAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : capturedAt_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -149,6 +238,18 @@ private static final long serialVersionUID = 0L;
     if (status_ != gg.modl.proto.modl.v1.MediaStatus.MEDIA_STATUS_UNSPECIFIED.getNumber()) {
       output.writeEnum(3, status_);
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(targetName_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 4, targetName_);
+    }
+    if (durationMs_ != 0) {
+      output.writeUInt32(5, durationMs_);
+    }
+    if (trackCount_ != 0) {
+      output.writeUInt32(6, trackCount_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeMessage(7, getCapturedAt());
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -163,6 +264,21 @@ private static final long serialVersionUID = 0L;
     if (status_ != gg.modl.proto.modl.v1.MediaStatus.MEDIA_STATUS_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(3, status_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(targetName_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(4, targetName_);
+    }
+    if (durationMs_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeUInt32Size(5, durationMs_);
+    }
+    if (trackCount_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeUInt32Size(6, trackCount_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(7, getCapturedAt());
     }
     return size;
   }
@@ -192,6 +308,17 @@ private static final long serialVersionUID = 0L;
     if (!getId()
         .equals(other.getId())) return false;
     if (status_ != other.status_) return false;
+    if (!getTargetName()
+        .equals(other.getTargetName())) return false;
+    if (getDurationMs()
+        != other.getDurationMs()) return false;
+    if (getTrackCount()
+        != other.getTrackCount()) return false;
+    if (hasCapturedAt() != other.hasCapturedAt()) return false;
+    if (hasCapturedAt()) {
+      if (!getCapturedAt()
+          .equals(other.getCapturedAt())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -209,6 +336,16 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getId().hashCode();
     hash = (37 * hash) + STATUS_FIELD_NUMBER;
     hash = (53 * hash) + status_;
+    hash = (37 * hash) + TARGET_NAME_FIELD_NUMBER;
+    hash = (53 * hash) + getTargetName().hashCode();
+    hash = (37 * hash) + DURATION_MS_FIELD_NUMBER;
+    hash = (53 * hash) + getDurationMs();
+    hash = (37 * hash) + TRACK_COUNT_FIELD_NUMBER;
+    hash = (53 * hash) + getTrackCount();
+    if (hasCapturedAt()) {
+      hash = (37 * hash) + CAPTURED_AT_FIELD_NUMBER;
+      hash = (53 * hash) + getCapturedAt().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -328,13 +465,19 @@ private static final long serialVersionUID = 0L;
 
     // Construct using gg.modl.proto.modl.v1.TicketMedia.newBuilder()
     private Builder() {
-
+      maybeForceBuilderInitialization();
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessage.BuilderParent parent) {
       super(parent);
-
+      maybeForceBuilderInitialization();
+    }
+    private void maybeForceBuilderInitialization() {
+      if (com.google.protobuf.GeneratedMessage
+              .alwaysUseFieldBuilders) {
+        internalGetCapturedAtFieldBuilder();
+      }
     }
     @java.lang.Override
     public Builder clear() {
@@ -343,6 +486,14 @@ private static final long serialVersionUID = 0L;
       kind_ = 0;
       id_ = "";
       status_ = 0;
+      targetName_ = "";
+      durationMs_ = 0;
+      trackCount_ = 0;
+      capturedAt_ = null;
+      if (capturedAtBuilder_ != null) {
+        capturedAtBuilder_.dispose();
+        capturedAtBuilder_ = null;
+      }
       return this;
     }
 
@@ -385,6 +536,23 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000004) != 0)) {
         result.status_ = status_;
       }
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.targetName_ = targetName_;
+      }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.durationMs_ = durationMs_;
+      }
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.trackCount_ = trackCount_;
+      }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.capturedAt_ = capturedAtBuilder_ == null
+            ? capturedAt_
+            : capturedAtBuilder_.build();
+        to_bitField0_ |= 0x00000001;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -409,6 +577,20 @@ private static final long serialVersionUID = 0L;
       }
       if (other.status_ != 0) {
         setStatusValue(other.getStatusValue());
+      }
+      if (!other.getTargetName().isEmpty()) {
+        targetName_ = other.targetName_;
+        bitField0_ |= 0x00000008;
+        onChanged();
+      }
+      if (other.getDurationMs() != 0) {
+        setDurationMs(other.getDurationMs());
+      }
+      if (other.getTrackCount() != 0) {
+        setTrackCount(other.getTrackCount());
+      }
+      if (other.hasCapturedAt()) {
+        mergeCapturedAt(other.getCapturedAt());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -449,6 +631,28 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 24
+            case 34: {
+              targetName_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 34
+            case 40: {
+              durationMs_ = input.readUInt32();
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 40
+            case 48: {
+              trackCount_ = input.readUInt32();
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 48
+            case 58: {
+              input.readMessage(
+                  internalGetCapturedAtFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 58
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -640,6 +844,261 @@ private static final long serialVersionUID = 0L;
       status_ = 0;
       onChanged();
       return this;
+    }
+
+    private java.lang.Object targetName_ = "";
+    /**
+     * <code>string target_name = 4 [json_name = "targetName"];</code>
+     * @return The targetName.
+     */
+    public java.lang.String getTargetName() {
+      java.lang.Object ref = targetName_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        targetName_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string target_name = 4 [json_name = "targetName"];</code>
+     * @return The bytes for targetName.
+     */
+    public com.google.protobuf.ByteString
+        getTargetNameBytes() {
+      java.lang.Object ref = targetName_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        targetName_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string target_name = 4 [json_name = "targetName"];</code>
+     * @param value The targetName to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTargetName(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      targetName_ = value;
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string target_name = 4 [json_name = "targetName"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTargetName() {
+      targetName_ = getDefaultInstance().getTargetName();
+      bitField0_ = (bitField0_ & ~0x00000008);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string target_name = 4 [json_name = "targetName"];</code>
+     * @param value The bytes for targetName to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTargetNameBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      targetName_ = value;
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+
+    private int durationMs_ ;
+    /**
+     * <code>uint32 duration_ms = 5 [json_name = "durationMs"];</code>
+     * @return The durationMs.
+     */
+    @java.lang.Override
+    public int getDurationMs() {
+      return durationMs_;
+    }
+    /**
+     * <code>uint32 duration_ms = 5 [json_name = "durationMs"];</code>
+     * @param value The durationMs to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDurationMs(int value) {
+
+      durationMs_ = value;
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>uint32 duration_ms = 5 [json_name = "durationMs"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDurationMs() {
+      bitField0_ = (bitField0_ & ~0x00000010);
+      durationMs_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private int trackCount_ ;
+    /**
+     * <code>uint32 track_count = 6 [json_name = "trackCount"];</code>
+     * @return The trackCount.
+     */
+    @java.lang.Override
+    public int getTrackCount() {
+      return trackCount_;
+    }
+    /**
+     * <code>uint32 track_count = 6 [json_name = "trackCount"];</code>
+     * @param value The trackCount to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTrackCount(int value) {
+
+      trackCount_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>uint32 track_count = 6 [json_name = "trackCount"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTrackCount() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      trackCount_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private com.google.protobuf.Timestamp capturedAt_;
+    private com.google.protobuf.SingleFieldBuilder<
+        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> capturedAtBuilder_;
+    /**
+     * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+     * @return Whether the capturedAt field is set.
+     */
+    public boolean hasCapturedAt() {
+      return ((bitField0_ & 0x00000040) != 0);
+    }
+    /**
+     * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+     * @return The capturedAt.
+     */
+    public com.google.protobuf.Timestamp getCapturedAt() {
+      if (capturedAtBuilder_ == null) {
+        return capturedAt_ == null ? com.google.protobuf.Timestamp.getDefaultInstance() : capturedAt_;
+      } else {
+        return capturedAtBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+     */
+    public Builder setCapturedAt(com.google.protobuf.Timestamp value) {
+      if (capturedAtBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        capturedAt_ = value;
+      } else {
+        capturedAtBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+     */
+    public Builder setCapturedAt(
+        com.google.protobuf.Timestamp.Builder builderForValue) {
+      if (capturedAtBuilder_ == null) {
+        capturedAt_ = builderForValue.build();
+      } else {
+        capturedAtBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+     */
+    public Builder mergeCapturedAt(com.google.protobuf.Timestamp value) {
+      if (capturedAtBuilder_ == null) {
+        if (((bitField0_ & 0x00000040) != 0) &&
+          capturedAt_ != null &&
+          capturedAt_ != com.google.protobuf.Timestamp.getDefaultInstance()) {
+          getCapturedAtBuilder().mergeFrom(value);
+        } else {
+          capturedAt_ = value;
+        }
+      } else {
+        capturedAtBuilder_.mergeFrom(value);
+      }
+      if (capturedAt_ != null) {
+        bitField0_ |= 0x00000040;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+     */
+    public Builder clearCapturedAt() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      capturedAt_ = null;
+      if (capturedAtBuilder_ != null) {
+        capturedAtBuilder_.dispose();
+        capturedAtBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+     */
+    public com.google.protobuf.Timestamp.Builder getCapturedAtBuilder() {
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return internalGetCapturedAtFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+     */
+    public com.google.protobuf.TimestampOrBuilder getCapturedAtOrBuilder() {
+      if (capturedAtBuilder_ != null) {
+        return capturedAtBuilder_.getMessageOrBuilder();
+      } else {
+        return capturedAt_ == null ?
+            com.google.protobuf.Timestamp.getDefaultInstance() : capturedAt_;
+      }
+    }
+    /**
+     * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder> 
+        internalGetCapturedAtFieldBuilder() {
+      if (capturedAtBuilder_ == null) {
+        capturedAtBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            com.google.protobuf.Timestamp, com.google.protobuf.Timestamp.Builder, com.google.protobuf.TimestampOrBuilder>(
+                getCapturedAt(),
+                getParentForChildren(),
+                isClean());
+        capturedAt_ = null;
+      }
+      return capturedAtBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.TicketMedia)

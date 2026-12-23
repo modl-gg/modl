@@ -43,4 +43,43 @@ public interface TicketMediaOrBuilder extends
    * @return The status.
    */
   gg.modl.proto.modl.v1.MediaStatus getStatus();
+
+  /**
+   * <code>string target_name = 4 [json_name = "targetName"];</code>
+   * @return The targetName.
+   */
+  java.lang.String getTargetName();
+  /**
+   * <code>string target_name = 4 [json_name = "targetName"];</code>
+   * @return The bytes for targetName.
+   */
+  com.google.protobuf.ByteString
+      getTargetNameBytes();
+
+  /**
+   * <code>uint32 duration_ms = 5 [json_name = "durationMs"];</code>
+   * @return The durationMs.
+   */
+  int getDurationMs();
+
+  /**
+   * <code>uint32 track_count = 6 [json_name = "trackCount"];</code>
+   * @return The trackCount.
+   */
+  int getTrackCount();
+
+  /**
+   * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+   * @return Whether the capturedAt field is set.
+   */
+  boolean hasCapturedAt();
+  /**
+   * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+   * @return The capturedAt.
+   */
+  com.google.protobuf.Timestamp getCapturedAt();
+  /**
+   * <code>.google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];</code>
+   */
+  com.google.protobuf.TimestampOrBuilder getCapturedAtOrBuilder();
 }

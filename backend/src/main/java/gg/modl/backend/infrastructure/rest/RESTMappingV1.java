@@ -135,6 +135,10 @@ public final class RESTMappingV1 {
     public static final String MINECRAFT_REPLAYS = PREFIX_MINECRAFT + REPLAYS;
     public static final String PANEL_REPLAYS = PREFIX_PANEL + REPLAYS;
     public static final String PUBLIC_SHARED_REPLAYS = PREFIX_PUBLIC + REPLAYS + "/shared";
+    private static final String VOICE_CLIPS = "/voice-clips";
+    public static final String PANEL_VOICE_CLIPS = PREFIX_PANEL + VOICE_CLIPS;
+    public static final String PUBLIC_SHARED_VOICE_CLIPS = PREFIX_PUBLIC + VOICE_CLIPS + "/shared";
+    public static final String PUBLIC_MODERATION_PROCESSING = PREFIX_PUBLIC + "/moderation-processing";
 
     private RESTMappingV1() {
     }

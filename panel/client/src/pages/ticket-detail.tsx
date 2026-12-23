@@ -10,6 +10,7 @@ import { TicketMessageItem } from '@/components/tickets/TicketMessageItem';
 import { TicketNotesPanel } from '@/components/tickets/TicketNotesPanel';
 import { TicketReopenForm } from '@/components/tickets/TicketReopenForm';
 import { TicketReplayCard } from '@/components/tickets/TicketReplayCard';
+import { TicketVoiceSection } from '@/components/tickets/TicketVoiceSection';
 import { TicketReplyComposer } from '@/components/tickets/TicketReplyComposer';
 import { TicketSummaryCard } from '@/components/tickets/TicketSummaryCard';
 import { useTicketReopen } from '@/components/tickets/use-ticket-reopen';
@@ -177,7 +178,9 @@ function TicketWorkspace({ ticket }: { ticket: PanelTicket }) {
         <AppealPunishmentCard punishmentId={ticket.appealPunishmentId} />
       )}
 
-      {ticket.replayUrl && <TicketReplayCard replayUrl={ticket.replayUrl} />}
+      <TicketReplayCard media={ticket.media} />
+
+      <TicketVoiceSection media={ticket.media} />
 
       {category === 'chat' && ticket.chatMessages.length > 0 && <TicketChatLog lines={ticket.chatMessages} />}
 

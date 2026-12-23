@@ -78,7 +78,9 @@ async function screenContext(backend: ShotsBackend): Promise<ScreenContext> {
   const appealId = jsonString(appeal, "id");
   const publicSource = appealId ?? reportTicketId;
   const publicTicketPath = publicSource === null ? null : publicPathOf(await panelGet(backend, `/v1/panel/tickets/${encodeURIComponent(publicSource)}`));
-  return { reportTicketId, publicTicketPath };
+  const reportTicket = reportTicketId === null ? null : await panelGet(backend, `/v1/panel/tickets/${encodeURIComponent(reportTicketId)}`);
+  const voiceMedia = reportTicket === null ? null : findInJson(reportTicket.json, (candidate) => jsonString(candidate, "kind") === "MEDIA_KIND_VOICE");
+  return { reportTicketId, publicTicketPath, voiceClipId: jsonString(voiceMedia, "id") };
 }
 
 function wantsSetup(flags: RunFlags): boolean {

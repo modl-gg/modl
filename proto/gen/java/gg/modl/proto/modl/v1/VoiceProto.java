@@ -132,7 +132,7 @@ public final class VoiceProto extends com.google.protobuf.GeneratedFile {
       "\030\006 \001(\rB\n\272H\007*\005\030\254\002(\017R\013clipSeconds\022F\n\020conte" +
       "xt_speakers\030\007 \001(\0162\033.modl.v1.VoiceContext" +
       "PolicyR\017contextSpeakers\022;\n\024max_context_s" +
-      "peakers\030\010 \001(\rB\t\272H\006*\004\030\020(\001R\022maxContextSpea" +
+      "peakers\030\010 \001(\rB\t\272H\006*\004\030\016(\001R\022maxContextSpea" +
       "kers\022+\n\021processing_active\030\t \001(\010R\020process" +
       "ingActive\"j\n\013VoicePlugin\0228\n\004kind\030\001 \001(\0162\030" +
       ".modl.v1.VoicePluginKindB\n\272H\007\202\001\004\020\001 \000R\004ki" +

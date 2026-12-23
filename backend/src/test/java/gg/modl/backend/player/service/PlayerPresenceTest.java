@@ -14,8 +14,8 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.player.repository.LoginRecord;
 import gg.modl.backend.player.repository.LoginUpdate;
-import gg.modl.backend.player.repository.Presence;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.repository.Presence;
 import gg.modl.backend.player.repository.SessionReport;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
@@ -45,7 +45,7 @@ class PlayerPresenceTest {
 
     @Test
     void aLoginRefreshesThePlayerWindowOnlyAfterItCommits() {
-        when(players.recordLogin(any())).thenReturn(new LoginRecord(PLAYER_ID, false));
+        when(players.recordLogin(any())).thenReturn(new LoginRecord(PLAYER_ID, false, false));
         List<Boolean> publishedInsideTheUnit = new ArrayList<>();
         doAnswer(invocation -> {
             publishedInsideTheUnit.add(unitOfWork.inWrite());

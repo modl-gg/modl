@@ -65,6 +65,12 @@ public final class StorageKeyUtils {
         return key.substring(0, key.lastIndexOf('/') + 1);
     }
 
+    public static String siblingKey(String key) {
+        String fileName = extractFileName(key);
+        int dotIndex = fileName.lastIndexOf('.');
+        return parentPrefix(key) + UUID.randomUUID() + (dotIndex >= 0 ? fileName.substring(dotIndex) : "");
+    }
+
     public static String extractFileName(String key) {
         return key.substring(key.lastIndexOf("/") + 1);
     }

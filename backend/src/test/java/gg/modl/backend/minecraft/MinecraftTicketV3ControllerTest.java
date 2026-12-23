@@ -1,9 +1,10 @@
 package gg.modl.backend.minecraft;
 
-import gg.modl.backend.support.TestServers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyList;
 import static org.mockito.Mockito.argThat;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
@@ -27,6 +28,8 @@ import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.serverkey.service.MemberRequestPolicy;
+import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.controller.MinecraftTicketsV3Controller;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
@@ -41,8 +44,6 @@ import gg.modl.backend.ticket.dto.response.MinecraftTicketLookupView;
 import gg.modl.backend.ticket.repository.ListedTicket;
 import gg.modl.backend.ticket.repository.ThreadDigest;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
-import gg.modl.backend.replay.repository.ReplayRepository;
-import gg.modl.backend.serverkey.service.MemberRequestPolicy;
 import gg.modl.proto.modl.v1.ApiError;
 import gg.modl.proto.modl.v1.ClaimTicketResponse;
 import gg.modl.proto.modl.v1.MinecraftClaimTicketRequest;
@@ -74,7 +75,7 @@ class MinecraftTicketV3ControllerTest {
         ticketService = mock(MinecraftTicketService.class);
         server = TestServers.server("Demo", "admin@example.com");
 
-        mockMvc = MockMvcBuilders.standaloneSetup(new MinecraftTicketsV3Controller(ticketService, new MemberRequestPolicy(mock(ReplayRepository.class))))
+        mockMvc = MockMvcBuilders.standaloneSetup(new MinecraftTicketsV3Controller(ticketService, new MemberRequestPolicy()))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()), new ProtoValidationAdvice())
             .setMessageConverters(new ProtoBinaryHttpMessageConverter(), new ProtoJsonHttpMessageConverter())
             .defaultRequest(get("/").requestAttr(RequestAttribute.SERVER, server))
@@ -97,8 +98,9 @@ class MinecraftTicketV3ControllerTest {
                 && List.of("urgent").equals(request.tags())
                 && "high".equals(request.priority())
                 && "lobby".equals(request.createdServer())
-                && "https://cdn.example/replay.modl".equals(request.replayUrl()))
-        )).thenReturn(ticket);
+                && "https://cdn.example/replay.modl".equals(request.replayUrl())),
+            anyList(),
+            any())).thenReturn(ticket);
         when(ticketService.publicUrl(ticket)).thenReturn(publicUrl(ticket));
 
         MinecraftCreateTicketRequest request = MinecraftCreateTicketRequest.newBuilder()
@@ -197,8 +199,9 @@ class MinecraftTicketV3ControllerTest {
             argThat(request -> request.creatorUuid() == null
                 && request.creatorName() == null
                 && "Anti-cheat".equals(request.automatedSource())
-                && REPORTED_PLAYER_UUID.equals(request.reportedPlayerUuid()))
-        )).thenReturn(ticket);
+                && REPORTED_PLAYER_UUID.equals(request.reportedPlayerUuid())),
+            anyList(),
+            any())).thenReturn(ticket);
 
         MinecraftCreateTicketRequest request = MinecraftCreateTicketRequest.newBuilder()
             .setAutomatedSource("Anti-cheat")
@@ -214,7 +217,7 @@ class MinecraftTicketV3ControllerTest {
                 .content(request.toByteArray()))
             .andExpect(status().isOk());
 
-        verify(ticketService).createMinecraftTicket(same(server), argThat(created -> created.automatedSource() != null));
+        verify(ticketService).createMinecraftTicket(same(server), argThat(created -> created.automatedSource() != null), anyList(), any());
     }
 
     @Test

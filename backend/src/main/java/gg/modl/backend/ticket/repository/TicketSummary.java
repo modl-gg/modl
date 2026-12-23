@@ -30,7 +30,6 @@ public class TicketSummary {
     boolean hidden;
     @Nullable AppealWorkflowStatus appealWorkflowStatus;
     @Nullable String appealPunishmentId;
-    @Nullable String replayId;
     @ToString.Exclude
     String publicAccessKey;
     int replyCount;

@@ -708,7 +708,9 @@
       "replaysExemption": "Las repeticiones adjuntas a tickets abiertos, o al ticket de una sanción vigente o que aún no ha comenzado, se conservan.",
       "replaysDisabledWarning": "Las repeticiones se conservan hasta que las elimines, así que pueden llenar el disco.",
       "loadFailed": "No se pudo cargar la configuración de retención de datos.",
-      "replaysKeep": "Eliminar después de"
+      "replaysKeep": "Eliminar después de",
+      "voiceClips": "Clips de voz",
+      "voiceLogs": "Registros de actividad de voz"
     },
     "page": {
       "title": "Configuración",
@@ -1161,7 +1163,8 @@
           "backend": "Archivos subidos guardados en",
           "used": "Archivos subidos",
           "transfer": "Copia de archivos",
-          "diskFree": "Espacio libre en disco"
+          "diskFree": "Espacio libre en disco",
+          "voiceClips": "Clips de voz"
         },
         "backups": {
           "latest": "Última copia nocturna",
@@ -1257,6 +1260,7 @@
       },
       "group": {
         "replays": "Repeticiones",
+        "voice": "Clips de voz",
         "evidence": "Pruebas",
         "tickets": "Tickets y apelaciones",
         "articles": "Artículos",
@@ -1600,7 +1604,12 @@
     "removeLabel": "Quitar {{label}}",
     "selectTicket": "Seleccionar {{ticket}}",
     "previousPage": "Página anterior",
-    "nextPage": "Página siguiente"
+    "nextPage": "Página siguiente",
+    "media": {
+      "label": "Medios",
+      "replay": "Repetición",
+      "voice": "Clip de voz"
+    }
   },
   "ticket": {
     "backToTickets": "Volver a Tickets",
@@ -1764,7 +1773,13 @@
     },
     "playerLabel": "Jugador",
     "replyAction": "Responder como",
-    "replyLabel": "Respuesta"
+    "replyLabel": "Respuesta",
+    "voice": {
+      "title": "Prueba de voz",
+      "listen": "Escuchar",
+      "tracks_one": "{{count}} pista",
+      "tracks_other": "{{count}} pistas"
+    }
   },
   "audit": {
     "title": "Analytics y auditoría",
@@ -2484,7 +2499,8 @@
       "names": "Nombres",
       "punish": "Sancionar",
       "addresses": "Direcciones",
-      "label": "Sección"
+      "label": "Sección",
+      "voice": "Voz"
     },
     "unstarted": "No iniciado",
     "noEvidence": "No se añadió evidencia",
@@ -3073,8 +3089,6 @@
     "fullscreen": "Pantalla completa",
     "exitFullscreen": "Salir de pantalla completa",
     "loading": "Cargando repetición",
-    "copyLink": "Copiar enlace",
-    "copyLinkFailed": "No se pudo copiar el enlace.",
     "failure": {
       "replayMissing": "Esta repetición ya no existe.",
       "replayUnreadable": "No se puede leer este archivo de repetición.",
@@ -3119,36 +3133,7 @@
       "discardDescription": "Se perderán las etiquetas que no has enviado.",
       "discard": "Descartar etiquetas"
     },
-    "world": "Mundo de la repetición",
-    "share": {
-      "title": "Compartir repetición",
-      "link": "Enlace para compartir",
-      "shownOnce": "Este enlace solo se muestra una vez.",
-      "revoked": "Revocado",
-      "expired": "Caducado",
-      "neverExpires": "No caduca",
-      "expires": "Caduca el {{date}}",
-      "views_one": "{{count}} visualización",
-      "views_other": "{{count}} visualizaciones",
-      "lastViewed": "Visto por última vez el {{date}}",
-      "revoke": "Revocar enlace",
-      "revokeTitle": "¿Revocar este enlace?",
-      "revokeDescription": "Nadie podrá ver la repetición con este enlace.",
-      "revokeFailed": "No se pudo revocar el enlace.",
-      "loadFailed": "No se pudieron cargar los enlaces.",
-      "limitReached": "Esta repetición ha alcanzado su límite de enlaces.",
-      "createFailed": "No se pudo crear el enlace.",
-      "create": "Crear enlace",
-      "unavailable": "Este enlace ya no está disponible.",
-      "expiry": {
-        "label": "Validez",
-        "oneDay": "1 día",
-        "sevenDays": "7 días",
-        "thirtyDays": "30 días",
-        "never": "Nunca"
-      },
-      "rateLimited": "Se han creado demasiados enlaces. Inténtalo más tarde."
-    }
+    "world": "Mundo de la repetición"
   },
   "voice": {
     "loadFailed": "No se pudo cargar la configuración del chat de voz.",
@@ -3174,6 +3159,166 @@
     "modificationRecord": {
       "on": "Silencio de voz activado",
       "off": "Silencio de voz desactivado"
+    },
+    "evidence": {
+      "title": "Pruebas de voz",
+      "enabled": "Guardar clips de voz con los reportes",
+      "warning": "modl guarda los últimos minutos del chat de voz en la memoria del servidor y guarda un clip en este servidor cuando se reporta a un jugador. Informa a tus jugadores, por ejemplo en tus reglas o en tu política de privacidad, antes de activarlo.",
+      "acknowledge": "Mis jugadores saben que el chat de voz se graba",
+      "bufferEveryone": "Almacenar a todos los jugadores",
+      "window": "Ventana de almacenamiento",
+      "memoryShare": "Presupuesto de memoria",
+      "clipSeconds": "Duración del clip",
+      "maxContextSpeakers": "Máximo de otros hablantes por clip",
+      "speakers": "hablantes",
+      "context": {
+        "title": "Hablantes en capturas del equipo",
+        "targetOnly": "Solo el jugador capturado",
+        "targetAndConversation": "El jugador capturado y los jugadores con los que habla"
+      }
+    },
+    "privacy": {
+      "title": "Privacidad",
+      "contact": "Contacto de privacidad",
+      "contactTooLong": "Usa como máximo {{max}} caracteres."
+    }
+  },
+  "media": {
+    "copyLink": "Copiar enlace",
+    "copyLinkFailed": "No se pudo copiar el enlace.",
+    "share": {
+      "title": {
+        "replay": "Compartir repetición",
+        "voice": "Compartir clip de voz"
+      },
+      "link": "Enlace para compartir",
+      "shownOnce": "Este enlace solo se muestra una vez.",
+      "revoked": "Revocado",
+      "expired": "Caducado",
+      "neverExpires": "No caduca",
+      "expires": "Caduca el {{date}}",
+      "views_one": "{{count}} visualización",
+      "views_other": "{{count}} visualizaciones",
+      "lastViewed": "Visto por última vez el {{date}}",
+      "revoke": "Revocar enlace",
+      "revokeTitle": "¿Revocar este enlace?",
+      "revokeDescription": {
+        "replay": "Nadie podrá ver la repetición con este enlace.",
+        "voice": "Nadie podrá escuchar el clip de voz con este enlace."
+      },
+      "revokeFailed": "No se pudo revocar el enlace.",
+      "loadFailed": "No se pudieron cargar los enlaces.",
+      "limitReached": "Esta grabación ha alcanzado su límite de enlaces.",
+      "createFailed": "No se pudo crear el enlace.",
+      "create": "Crear enlace",
+      "unavailable": "Este enlace ya no está disponible.",
+      "expiry": {
+        "label": "Validez",
+        "oneDay": "1 día",
+        "sevenDays": "7 días",
+        "thirtyDays": "30 días",
+        "never": "Nunca"
+      },
+      "rateLimited": "Se han creado demasiados enlaces. Inténtalo más tarde.",
+      "missing": "Esta grabación ya no existe."
+    }
+  },
+  "voiceClip": {
+    "title": "Clip de voz",
+    "reason": "Motivo",
+    "player": {
+      "play": "Reproducir",
+      "pause": "Pausa",
+      "position": "Posición",
+      "rate": "Velocidad de reproducción",
+      "rateValue": "{{rate}}×",
+      "solo": "Reproducir solo a {{name}}"
+    },
+    "access": {
+      "title": "Accesos",
+      "play": "reprodujo",
+      "download": "descargó",
+      "transcript": "leyó la transcripción"
+    },
+    "provenance": {
+      "server": "Servidor",
+      "reason": "Capturado por",
+      "reasons": {
+        "report": "Reporte de jugador",
+        "staff": "Solicitud del staff",
+        "liveFlag": "Marca de moderación en vivo"
+      },
+      "requestedBy": "Solicitado por",
+      "uploadedBy": "Subido por",
+      "voicePlugin": "Plugin de voz",
+      "sha256": "SHA-256",
+      "preservedBy": "Conservado por",
+      "minimized": "Reducido al jugador reportado"
+    },
+    "download": {
+      "title": "Descargar",
+      "clip": "Archivo del clip",
+      "mix": "Audio mezclado (WAV)",
+      "provenance": "Clip con procedencia (ZIP)",
+      "track": "Pista: {{name}}"
+    },
+    "preserve": {
+      "title": "Conservar clip"
+    },
+    "release": {
+      "title": "Liberar clip"
+    },
+    "delete": {
+      "title": "Eliminar clip"
+    },
+    "failure": {
+      "load": "No se pudo cargar el clip de voz.",
+      "missing": "Este clip de voz ya no existe.",
+      "processing": "El clip de voz todavía se está subiendo.",
+      "failed": "La subida del clip de voz falló.",
+      "unreadable": "El archivo del clip de voz está dañado.",
+      "download": "La descarga falló.",
+      "action": "La acción falló."
+    },
+    "data": {
+      "export": "Exportar datos de voz",
+      "purge": "Eliminar datos de voz",
+      "exempt": "Excluir de la grabación de voz",
+      "unexempt": "Terminar la exclusión",
+      "purged": "Eliminados: {{deleted}}. Reescritos: {{rewritten}}. Conservados: {{preserved}}.",
+      "purgedPartly": "Eliminados: {{deleted}}. Reescritos: {{rewritten}}. Conservados: {{preserved}}. Fallidos: {{failed}}."
+    }
+  },
+  "privacy": {
+    "title": "Cómo se procesan los datos de moderación",
+    "loading": "Cargando",
+    "loadFailed": "No se pudo cargar esta página.",
+    "chat": {
+      "title": "Chat",
+      "retention_one": "Los registros de chat y comandos se conservan {{count}} día.",
+      "retention_other": "Los registros de chat y comandos se conservan {{count}} días.",
+      "analysis": "El chat reportado se envía a {{provider}} para su análisis."
+    },
+    "voice": {
+      "title": "Chat de voz",
+      "off": "El chat de voz no se graba.",
+      "window_one": "Cuando se reporta a un jugador, se guarda como prueba hasta el último {{count}} segundo del chat de voz.",
+      "window_other": "Cuando se reporta a un jugador, se guardan como prueba hasta los últimos {{count}} segundos del chat de voz.",
+      "reportView_one": "Un reporte puede guardar la voz del jugador reportado mientras el autor del reporte podía oírla, la voz del propio autor y la voz de hasta {{count}} jugador más que el autor podía oír.",
+      "reportView_other": "Un reporte puede guardar la voz del jugador reportado mientras el autor del reporte podía oírla, la voz del propio autor y las voces de hasta {{count}} jugadores más que el autor podía oír.",
+      "staffCapture": {
+        "targetOnly": "Una captura iniciada por el equipo guarda solo la voz del jugador capturado.",
+        "contextIncluded": "Una captura iniciada por el equipo también puede guardar las voces de los jugadores que hablan con el jugador capturado."
+      },
+      "clipRetention_one": "Los clips de voz se conservan {{count}} día, o más mientras un reporte o una sanción abiertos los necesiten.",
+      "clipRetention_other": "Los clips de voz se conservan {{count}} días, o más mientras un reporte o una sanción abiertos los necesiten.",
+      "kept": "Un clip que un administrador conserva se guarda hasta que se libera, y un clip compartido hasta que su enlace caduca o se revoca.",
+      "logRetention_one": "Los registros de actividad de voz se conservan {{count}} día.",
+      "logRetention_other": "Los registros de actividad de voz se conservan {{count}} días.",
+      "transcription": "Los clips guardados se envían a {{provider}} para su transcripción."
+    },
+    "contact": {
+      "title": "Contacto de privacidad"
     }
   }
 }

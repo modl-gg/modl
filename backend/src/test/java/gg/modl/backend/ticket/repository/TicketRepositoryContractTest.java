@@ -20,12 +20,14 @@ import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.ReferenceViolationException;
 import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
+import gg.modl.backend.ticket.data.TicketMedia;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketPriority;
 import gg.modl.backend.ticket.data.TicketReply;
@@ -33,6 +35,7 @@ import gg.modl.backend.ticket.data.TicketStatus;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -87,7 +90,6 @@ class TicketRepositoryContractTest {
                 .reportedPlayer("Reported")
                 .reportedPlayerUuid(REPORTED)
                 .replayUrl("https://replays.example/?id=replay-1")
-                .replayId("replay-1")
                 .tags(List.of("vip", "bug", "vip"))
                 .assignedTo(List.of("zed", "amy"))
                 .formData(Map.of("$field.one", "value"))
@@ -114,7 +116,6 @@ class TicketRepositoryContractTest {
             assertEquals("https://cdn.example/avatar.png", stored.getCreatorAvatar());
             assertEquals("Reported", stored.getReportedPlayer());
             assertEquals(REPORTED, stored.getReportedPlayerUuid());
-            assertEquals("replay-1", stored.getReplayId());
             assertEquals("https://replays.example/?id=replay-1", stored.getReplayUrl());
             assertEquals(TicketHarness.ACCESS_KEY, stored.getPublicAccessKey());
             assertEquals(List.of("bug", "vip"), stored.getTags());
@@ -404,11 +405,10 @@ class TicketRepositoryContractTest {
     }
 
     @SqlContractTest
-    void referencesTooLongForTheirColumnAreStoredAsNoReference(DialectTarget target) {
+    void aLegacyReplayLinkIsKeptWhole(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
-            harness.insert(ticket("A-1").replayId("r".repeat(65)).replayUrl("r".repeat(65)));
+            harness.insert(ticket("A-1").replayUrl("r".repeat(65)));
 
-            assertNull(harness.stored("A-1").getReplayId());
             assertEquals("r".repeat(65), harness.stored("A-1").getReplayUrl());
         }
     }
@@ -526,9 +526,16 @@ class TicketRepositoryContractTest {
 
             assertEquals(List.of("A-2", "A-1", "A-3"), ids(harness.tickets().findByPlayer(CREATOR.toUpperCase(Locale.ROOT))));
             assertEquals(List.of("A-4", "A-1"), ids(harness.tickets().findRecentByCreator(CREATOR, 2)));
-            assertEquals(List.of("A-2"), ids(harness.tickets().findPlayerTicketsWithReplayUrl(CREATOR, 10)));
+            assertEquals(List.of("A-2"), ids(harness.tickets().findPlayerTicketsWithReplay(CREATOR, 10)));
             harness.insert(ticket("A-6").reportedPlayerUuid(CREATOR).created(LATER.plusSeconds(1)).replayUrl(""));
-            assertEquals(List.of("A-2"), ids(harness.tickets().findPlayerTicketsWithReplayUrl(CREATOR, 1)));
+            assertEquals(List.of("A-2"), ids(harness.tickets().findPlayerTicketsWithReplay(CREATOR, 1)));
+            JooqTicketMediaRepository media = new JooqTicketMediaRepository(harness.database().dsl(),
+                harness.database().insertIfAbsent());
+            harness.database().unitOfWork().write(() -> {
+                media.attach(new TicketMedia("A-6", MediaKind.REPLAY, "replay-6", NOW));
+                media.attach(new TicketMedia("A-1", MediaKind.VOICE, "clip-1", NOW));
+            });
+            assertEquals(List.of("A-6", "A-2"), ids(harness.tickets().findPlayerTicketsWithReplay(CREATOR, 10)));
         }
     }
 
@@ -662,22 +669,69 @@ class TicketRepositoryContractTest {
     }
 
     @SqlContractTest
-    void replayReferencesCanBeHeldListedAndCleared(DialectTarget target) {
+    void attachedReplaysAreHeldAndListedByTicket(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
             harness.insert(
-                ticket("A-1").replayId("open-replay").replayUrl("open-replay"),
-                ticket("A-2").replayId("closed-replay").replayUrl("closed-replay").status(TicketStatus.CLOSED),
-                ticket("A-3").replayId("draft-replay").replayUrl("draft-replay").status(TicketStatus.UNFINISHED));
+                ticket("A-1"),
+                ticket("A-2").status(TicketStatus.CLOSED),
+                ticket("A-3").status(TicketStatus.UNFINISHED));
             List<String> replays = List.of("open-replay", "closed-replay", "draft-replay");
 
-            assertEquals(Set.of("open-replay", "draft-replay"),
-                harness.tickets().findReplayIdsReferencedByUnresolvedTicket(replays));
-            assertEquals(Map.of("A-1", "open-replay", "A-2", "closed-replay", "A-3", "draft-replay"),
-                harness.tickets().findReplayIdsByTicketId(replays));
-            assertEquals(1, harness.tickets().clearReplayReferences(List.of("closed-replay", " ")));
-            assertNull(harness.stored("A-2").getReplayUrl());
-            assertNull(harness.stored("A-2").getReplayId());
-            assertEquals("open-replay", harness.stored("A-1").getReplayId());
+            JooqTicketMediaRepository media = new JooqTicketMediaRepository(harness.database().dsl(),
+                harness.database().insertIfAbsent());
+            harness.database().unitOfWork().write(() -> {
+                media.attach(new TicketMedia("A-1", MediaKind.REPLAY, "open-replay", NOW));
+                media.attach(new TicketMedia("A-2", MediaKind.REPLAY, "closed-replay", NOW));
+                media.attach(new TicketMedia("A-3", MediaKind.REPLAY, "draft-replay", NOW));
+            });
+            assertEquals(Set.of("open-replay", "draft-replay"), media.findHeldByUnresolvedTicket(MediaKind.REPLAY, replays));
+            assertEquals(Map.of("open-replay", Set.of("A-1"), "closed-replay", Set.of("A-2"), "draft-replay", Set.of("A-3")),
+                media.ticketIdsByMediaId(MediaKind.REPLAY, replays));
+            assertEquals(Set.of(), media.findHeldByUnresolvedTicket(MediaKind.VOICE, replays));
+            assertEquals(List.of(new TicketMedia("A-2", MediaKind.REPLAY, "closed-replay", NOW)),
+                media.listByTickets(List.of("A-2", "A-404"), EnumSet.allOf(MediaKind.class)).get("A-2"));
+            assertEquals(Set.of("A-2"), media.listByTickets(List.of("A-2", "A-404"), EnumSet.allOf(MediaKind.class)).keySet());
+        }
+    }
+
+    @SqlContractTest
+    void ticketMediaIsListedOnlyForTheKindsAsked(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            harness.insert(ticket("K-1"), ticket("K-2"));
+            JooqTicketMediaRepository media = new JooqTicketMediaRepository(harness.database().dsl(),
+                harness.database().insertIfAbsent());
+            harness.database().unitOfWork().write(() -> {
+                media.attach(new TicketMedia("K-1", MediaKind.VOICE, "clip-1", NOW));
+                media.attach(new TicketMedia("K-1", MediaKind.REPLAY, "replay-1", NOW));
+                media.attach(new TicketMedia("K-2", MediaKind.VOICE, "clip-2", NOW));
+            });
+
+            assertEquals(Map.of("K-1", List.of(new TicketMedia("K-1", MediaKind.REPLAY, "replay-1", NOW))),
+                media.listByTickets(List.of("K-1", "K-2"), EnumSet.of(MediaKind.REPLAY)));
+            assertEquals(Set.of("K-1", "K-2"), media.listByTickets(List.of("K-1", "K-2"), EnumSet.of(MediaKind.VOICE)).keySet());
+            assertEquals(Map.of(), media.listByTickets(List.of("K-1", "K-2"), EnumSet.noneOf(MediaKind.class)));
+        }
+    }
+
+    @SqlContractTest
+    void searchFiltersByAttachedMedia(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            harness.insert(ticket("VOICE-1"), ticket("REPLAY-1"), ticket("BOTH-1"),
+                ticket("NONE-1"));
+            JooqTicketMediaRepository media = new JooqTicketMediaRepository(harness.database().dsl(),
+                harness.database().insertIfAbsent());
+            harness.database().unitOfWork().write(() -> {
+                media.attach(new TicketMedia("VOICE-1", MediaKind.VOICE, "clip-1", NOW));
+                media.attach(new TicketMedia("REPLAY-1", MediaKind.REPLAY, "replay-1", NOW));
+                media.attach(new TicketMedia("BOTH-1", MediaKind.VOICE, "clip-2", NOW));
+                media.attach(new TicketMedia("BOTH-1", MediaKind.REPLAY, "replay-2", NOW));
+            });
+
+            assertEquals(Set.of("VOICE-1", "BOTH-1"), found(harness, mediaFilter(List.of(MediaKind.VOICE))));
+            assertEquals(Set.of("REPLAY-1", "BOTH-1"), found(harness, mediaFilter(List.of(MediaKind.REPLAY))));
+            assertEquals(Set.of("VOICE-1", "REPLAY-1", "BOTH-1"),
+                found(harness, mediaFilter(List.of(MediaKind.VOICE, MediaKind.REPLAY))));
+            assertEquals(Set.of("VOICE-1", "REPLAY-1", "BOTH-1", "NONE-1"), found(harness, mediaFilter(List.of())));
         }
     }
 
@@ -701,6 +755,10 @@ class TicketRepositoryContractTest {
     private static TicketSearchFilter filter(String search, String status, List<String> types, String author,
                                              List<String> labels, List<String> assignees) {
         return new TicketSearchFilter(search, status, types, author, labels, assignees);
+    }
+
+    private static TicketSearchFilter mediaFilter(List<MediaKind> media) {
+        return new TicketSearchFilter(null, null, List.of(), null, List.of(), List.of(), media);
     }
 
     private static Set<String> found(TicketHarness harness, TicketSearchFilter filter) {

@@ -30,12 +30,13 @@ class StorageSettingsProtoMapperTest {
         assertThat(response.getCapacityBytes()).isEqualTo(4_096L);
         assertThat(response.getUsageList()).extracting(StorageUsageGroupView::getGroup).containsExactly(
             StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_REPLAYS,
+            StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_VOICE,
             StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_EVIDENCE,
             StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_TICKETS,
             StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_ARTICLES,
             StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_ICONS,
             StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_OTHER);
-        assertThat(response.getUsageList()).extracting(StorageUsageGroupView::getBytes).containsExactly(0L, 10L, 20L, 30L, 40L, 50L);
-        assertThat(response.getUsageList()).extracting(StorageUsageGroupView::getFiles).containsExactly(0L, 1L, 2L, 3L, 4L, 5L);
+        assertThat(response.getUsageList()).extracting(StorageUsageGroupView::getBytes).containsExactly(0L, 10L, 20L, 30L, 40L, 50L, 60L);
+        assertThat(response.getUsageList()).extracting(StorageUsageGroupView::getFiles).containsExactly(0L, 1L, 2L, 3L, 4L, 5L, 6L);
     }
 }

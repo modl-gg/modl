@@ -5,9 +5,10 @@ import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
-import gg.modl.backend.role.service.PermissionService;
+import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
+import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.request.BulkTicketUpdateRequest;
@@ -20,7 +21,6 @@ import gg.modl.backend.ticket.service.TicketReplyService;
 import gg.modl.backend.ticket.service.TicketSearchService;
 import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.ticket.service.TicketSubscriptionService;
-import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.proto.modl.v1.AISuggestionActionResponse;
 import gg.modl.proto.modl.v1.AddNoteRequest;
 import gg.modl.proto.modl.v1.AddReplyRequest;
@@ -77,12 +77,13 @@ public class PanelTicketController {
         @RequestParam(required = false) @Nullable String author,
         @RequestParam(required = false) @Nullable List<String> labels,
         @RequestParam(required = false) @Nullable List<String> assignee,
+        @RequestParam(required = false) @Nullable List<String> media,
         @RequestParam(defaultValue = "newest") String sort,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
         PaginatedTicketsResponse response = ticketSearchService.searchTickets(
-            server, page, limit, search, status, type, author, labels, assignee, sort);
+            server, page, limit, search, status, type, author, labels, assignee, media, sort);
         return ResponseEntity.ok(PanelTicketProtoMapper.toPaginatedTicketsResponse(response));
     }
 
@@ -93,10 +94,11 @@ public class PanelTicketController {
         @RequestParam(required = false) @Nullable String author,
         @RequestParam(required = false) @Nullable List<String> labels,
         @RequestParam(required = false) @Nullable List<String> assignee,
+        @RequestParam(required = false) @Nullable List<String> media,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        Map<String, Long> counts = ticketSearchService.getTicketCounts(server, search, type, author, labels, assignee);
+        Map<String, Long> counts = ticketSearchService.getTicketCounts(server, search, type, author, labels, assignee, media);
         return ResponseEntity.ok(PanelTicketProtoMapper.toTicketCountsResponse(counts));
     }
 

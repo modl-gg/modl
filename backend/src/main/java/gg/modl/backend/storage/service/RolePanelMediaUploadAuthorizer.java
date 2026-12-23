@@ -55,7 +55,7 @@ public class RolePanelMediaUploadAuthorizer implements PanelMediaUploadAuthorize
                 || permissions.has(PermissionService.TICKET_REPLY_ALL);
             case ARTICLE -> permissions.has(PermissionService.ADMIN_SETTINGS_MODIFY_CONTENT);
             case SERVER_ICON -> permissions.has(PermissionService.ADMIN_SETTINGS_MODIFY);
-            case REPLAY -> false;
+            case REPLAY, VOICE -> false;
         };
     }
 }

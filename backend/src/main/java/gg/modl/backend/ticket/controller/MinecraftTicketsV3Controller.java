@@ -64,7 +64,9 @@ public class MinecraftTicketsV3Controller {
         Server server = RequestUtil.getRequestServer(httpRequest);
         Ticket ticket = minecraftTicketService.createMinecraftTicket(
             server,
-            memberRequestPolicy.admitTicket(httpRequest, MinecraftTicketProtoMapper.toCreateTicketRequest(request))
+            memberRequestPolicy.admitTicket(httpRequest, MinecraftTicketProtoMapper.toCreateTicketRequest(request)),
+            request.getVoiceClipIdsList(),
+            memberRequestPolicy.member(httpRequest)
         );
 
         return ResponseEntity.ok(MinecraftTicketProtoMapper.toCreateTicketResponse(

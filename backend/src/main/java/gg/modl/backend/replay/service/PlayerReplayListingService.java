@@ -46,9 +46,10 @@ public class PlayerReplayListingService {
 
         Map<String, String> replayIdsByStorageKey = new HashMap<>();
         directReplays.forEach(replay -> replay.completedStorageKey().ifPresent(key -> replayIdsByStorageKey.put(key, replay.getId())));
-        List<Ticket> tickets = ticketRepository.findPlayerTicketsWithReplayUrl(normalizedPlayerUuid, 100);
+        List<Ticket> tickets = ticketRepository.findPlayerTicketsWithReplay(normalizedPlayerUuid, 100);
+        Map<String, String> ticketReplays = ticketPublicLinks.replays(tickets);
         for (Ticket ticket : tickets) {
-            String replayUrl = ReplayReferenceUtil.normalize(ticket.getReplayUrl());
+            String replayUrl = ReplayReferenceUtil.normalize(ticketReplays.get(ticket.getId()));
             if (replayUrl == null) {
                 continue;
             }
@@ -63,7 +64,7 @@ public class PlayerReplayListingService {
             if (responses.containsKey(key)) {
                 continue;
             }
-            responses.put(key, PlayerReplayResponse.fromTicket(ticket, ticketPublicLinks.replay(ticket), replayId));
+            responses.put(key, PlayerReplayResponse.fromTicket(ticket, ticketReplays.get(ticket.getId()), replayId));
         }
 
         return List.copyOf(responses.values());

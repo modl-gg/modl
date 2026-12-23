@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { isMediaKindId, type MediaKindId } from '@/hooks/data/media-shares';
 import { DEFAULT_TICKET_LIST_FILTERS, useTickets, useTicketStatusCounts, useBulkUpdateTickets, useTicketLabels, useStaff, useAddTicketTag, useRemoveTicketTag, type TicketLabel, type TicketListItem } from '@/hooks/use-data';
 import { useIsMobile } from '@/hooks/use-mobile';
 import PageContainer from '@/components/layout/PageContainer';
@@ -256,6 +257,7 @@ const Tickets = () => {
   const [labelFilters, setLabelFilters] = useState<string[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.labels]);
   const [assigneeFilter, setAssigneeFilter] = useState<string[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.assignees]);
   const [typeFilter, setTypeFilter] = useState<string[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.types]);
+  const [mediaFilter, setMediaFilter] = useState<MediaKindId[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.media]);
   const [sortOption, setSortOption] = useState<string>(DEFAULT_TICKET_LIST_FILTERS.sort);
   const [currentPage, setCurrentPage] = useState<number>(DEFAULT_TICKET_LIST_FILTERS.page);
 
@@ -299,6 +301,11 @@ const Tickets = () => {
     resetPageAndSelection();
   }, [resetPageAndSelection]);
 
+  const handleMediaFilterChange = useCallback((value: string[]) => {
+    setMediaFilter(value.filter(isMediaKindId));
+    resetPageAndSelection();
+  }, [resetPageAndSelection]);
+
   const handleSortChange = useCallback((value: string) => {
     setSortOption(value);
     resetPageAndSelection();
@@ -312,6 +319,7 @@ const Tickets = () => {
     types: typeFilter,
     labels: labelFilters,
     assignees: assigneeFilter,
+    media: mediaFilter,
     sort: sortOption,
   });
 
@@ -320,6 +328,7 @@ const Tickets = () => {
     types: typeFilter,
     labels: labelFilters,
     assignees: assigneeFilter,
+    media: mediaFilter,
   });
 
   const { data: labelsData } = useTicketLabels();
@@ -370,7 +379,8 @@ const Tickets = () => {
     debouncedSearchQuery.length > 0 ||
     labelFilters.length > 0 ||
     assigneeFilter.length > 0 ||
-    typeFilter.length > 0;
+    typeFilter.length > 0 ||
+    mediaFilter.length > 0;
 
   const clearAllFilters = useCallback(() => {
     setSearchQuery('');
@@ -378,6 +388,7 @@ const Tickets = () => {
     setLabelFilters([]);
     setAssigneeFilter([]);
     setTypeFilter([]);
+    setMediaFilter([]);
     setCurrentPage(1);
     setSelectedTickets(new Set());
   }, []);
@@ -476,6 +487,11 @@ const Tickets = () => {
     { value: 'staff', label: t('tickets.staffApplication') },
   ];
 
+  const mediaOptions = [
+    { value: 'replay', label: t('tickets.media.replay') },
+    { value: 'voice', label: t('tickets.media.voice') },
+  ];
+
   const sortOptions = [
     { value: 'newest', label: t('tickets.newest') },
     { value: 'oldest', label: t('tickets.oldest') },
@@ -544,6 +560,14 @@ const Tickets = () => {
             options={typeOptions}
             selected={typeFilter}
             onChange={handleTypeFilterChange}
+            multiSelect
+          />
+
+          <FilterDropdown
+            label={t('tickets.media.label')}
+            options={mediaOptions}
+            selected={mediaFilter}
+            onChange={handleMediaFilterChange}
             multiSelect
           />
 

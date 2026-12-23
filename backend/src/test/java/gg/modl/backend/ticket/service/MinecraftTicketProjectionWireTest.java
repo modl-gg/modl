@@ -20,7 +20,6 @@ import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.ListedTicket;
 import gg.modl.backend.ticket.repository.ThreadDigest;
 import gg.modl.backend.ticket.repository.TicketRepository;
-import org.springframework.context.ApplicationEventPublisher;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,6 +28,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import tools.jackson.databind.JsonNode;
 
 class MinecraftTicketProjectionWireTest {
@@ -41,8 +41,9 @@ class MinecraftTicketProjectionWireTest {
     private final MinecraftTicketService service = new MinecraftTicketService(
         ticketRepository,
         mock(TicketInserter.class),
+        mock(TicketEvidenceService.class),
         mock(TicketOpenedAnnouncer.class),
-        new TicketPublicLinks(publicUrls()),
+        new TicketPublicLinks(publicUrls(), mock(TicketMediaViews.class)),
         mock(PublicRecordAccessService.class),
         mock(MinecraftIssuerAuthorizer.class),
         new TicketMessages(mock(TicketContentService.class)),

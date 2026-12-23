@@ -1,24 +1,38 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useOpenReplay } from '@/components/replays/use-replay-dialog';
-import { replayIdFromReference } from '@/lib/replay-reference';
+import type { PanelTicketMedia } from '@/hooks/data/tickets';
+import { formatDateWithTime } from '@/utils/date-utils';
 
-export function TicketReplayCard({ replayUrl }: { replayUrl: string }) {
+export function TicketReplayCard({ media }: { media: readonly PanelTicketMedia[] }) {
   const { t } = useTranslation();
   const openReplay = useOpenReplay();
-  const replayId = replayIdFromReference(replayUrl, window.location.origin);
-  if (!replayId) return null;
+  const replays = media.filter((entry) => entry.kind === 'replay' && entry.status !== 'failed');
+  if (replays.length === 0) return null;
 
   return (
-    <Card className="shadow-card">
-      <CardContent className="py-3">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-medium">{t('ticket.replay.title')}</p>
-          <Button type="button" variant="outline" size="sm" onClick={() => { openReplay(replayId); }}>
-            {t('ticket.replay.view')}
-          </Button>
-        </div>
+    <Card className="shadow-card" data-ticket-replay>
+      <CardContent className="space-y-2 py-3">
+        <h3 className="text-sm font-medium">{t('ticket.replay.title')}</h3>
+        <ul className="divide-y">
+          {replays.map((replay) => (
+            <li key={replay.id} className="flex items-center gap-3 py-2 text-sm">
+              <span className="min-w-0 flex-1 truncate">{replay.targetName}</span>
+              {replay.capturedAt !== null && (
+                <span className="text-xs tabular-nums text-muted-foreground">{formatDateWithTime(replay.capturedAt)}</span>
+              )}
+              {replay.status === 'pending'
+                ? <LoadingSpinner className="h-4 w-4 text-muted-foreground" />
+                : (
+                  <Button type="button" variant="outline" size="sm" onClick={() => { openReplay(replay.id); }}>
+                    {t('ticket.replay.view')}
+                  </Button>
+                )}
+            </li>
+          ))}
+        </ul>
       </CardContent>
     </Card>
   );

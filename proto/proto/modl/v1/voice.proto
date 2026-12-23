@@ -47,7 +47,7 @@ message VoiceSettings {
     json_name = "maxContextSpeakers",
     (buf.validate.field).uint32 = {
       gte: 1
-      lte: 16
+      lte: 14
     }
   ];
   bool processing_active = 9 [json_name = "processingActive"];

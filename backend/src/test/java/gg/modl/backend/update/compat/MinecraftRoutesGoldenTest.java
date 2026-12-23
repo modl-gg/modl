@@ -12,11 +12,11 @@ import gg.modl.backend.infrastructure.rest.ClassifiedRoute;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.infrastructure.rest.RouteGroups;
+import gg.modl.backend.media.upload.MediaConfirmation;
 import gg.modl.backend.network.NetworkRolePolicy;
 import gg.modl.backend.replay.controller.MinecraftReplayController;
 import gg.modl.backend.replay.dto.InitReplayUploadRequest;
 import gg.modl.backend.replay.dto.InitReplayUploadResponse;
-import gg.modl.backend.replay.service.ReplayConfirmation;
 import gg.modl.backend.replay.service.ReplayConfirmationService;
 import gg.modl.backend.replay.service.ReplayService;
 import gg.modl.backend.support.ControllerRoutes;
@@ -90,7 +90,7 @@ class MinecraftRoutesGoldenTest {
         when(replays.initUpload(any(), anyString(), anyLong(), any(), any()))
             .thenReturn(new InitReplayUploadResponse(REPLAY_ID, "https://storage.invalid/upload", "PUT", Map.of()));
         ReplayConfirmationService confirmations = mock(ReplayConfirmationService.class);
-        when(confirmations.confirmUpload(any(), anyString())).thenReturn(ReplayConfirmation.CONFIRMED);
+        when(confirmations.confirmUpload(any(), anyString())).thenReturn(MediaConfirmation.CONFIRMED);
         MinecraftReplayController controller = new MinecraftReplayController(replays, confirmations);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute(RequestAttribute.SERVER, TestServers.server("Server", "owner@example.com"));

@@ -39,12 +39,12 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import org.jspecify.annotations.Nullable;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Row2;
 import org.jooq.impl.DSL;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -79,6 +79,14 @@ public class JooqPlayerRepository implements PlayerRepository {
     @Override
     public Optional<Player> findByMinecraftUuid(String uuid, PlayerParts... parts) {
         return snapshot(parts, () -> headerByUuid(uuid).flatMap(header -> assemble(List.of(header), parts).stream().findFirst()));
+    }
+
+    @Override
+    public Optional<LoginIdentity> findLoginIdentity(String minecraftUuid) {
+        return dsl.select(PLAYERS.ID, PLAYERS.VOICE_EXEMPT_AT)
+            .from(PLAYERS)
+            .where(PLAYERS.MINECRAFT_UUID.eq(PlayerColumns.uuid(minecraftUuid)))
+            .fetchOptional(row -> new LoginIdentity(row.value1(), row.value2() != null));
     }
 
     @Override

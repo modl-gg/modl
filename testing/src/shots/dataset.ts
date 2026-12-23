@@ -14,7 +14,8 @@ import { SHOTS_DATASETS } from "./paths";
 export const VIRTUAL_NOW = Date.parse("2026-06-15T14:00:00.000Z");
 const SEED_END = VIRTUAL_NOW - 10 * 60_000;
 const BOOT_LEAD_MS = 2 * 60_000;
-const DATASET_SOURCES = ["seed/dataset.ts", "shots/dataset.ts", "lib/instance.ts", "lib/setup-choices.ts"].map((file) => join(SOURCE_DIR, file));
+const DATASET_SOURCES = ["seed/dataset.ts", "shots/dataset.ts", "lib/instance.ts", "lib/setup-choices.ts", "lib/voice-clip-fixture.ts"]
+  .map((file) => join(SOURCE_DIR, file));
 const PRODUCT_SOURCES = [
   "backend/src/main/java/gg/modl/backend/server/service/ServerProvisioningService.java",
   "backend/src/main/java/gg/modl/backend/settings/data/AIModerationSettings.java",
@@ -24,6 +25,7 @@ const PRODUCT_SOURCES = [
   "backend/src/main/java/gg/modl/backend/role/service/RoleService.java",
   "backend/src/main/java/gg/modl/backend/role/service/PermissionService.java",
   "backend/src/main/java/gg/modl/backend/knowledgebase/data/StarterArticles.java",
+  "libs/voice-format/src/test/resources/gg/modl/voice/format/golden-v1.modlvoice",
 ].map((file) => join(REPO_ROOT, file));
 const MIGRATIONS = join(REPO_ROOT, "backend", "src", "main", "resources", "db", "migration", "sqlite");
 
@@ -82,6 +84,13 @@ class StrictTargets implements MinecraftTarget, PanelTarget {
       this.backend.instance().apiWithCredentials(path, { method: "POST", protobuf: body, auth: "api-key" }));
     requireSuccess(result, label);
     return result.bytes;
+  }
+
+  async putUpload(url: string, headers: Readonly<Record<string, string>>, body: Buffer, label: string): Promise<boolean> {
+    const result = await this.backend.request(async () =>
+      this.backend.instance().http.request(url, { method: "PUT", octets: body, headers: { ...headers }, auth: "none" }));
+    requireSuccess(result, label);
+    return true;
   }
 
   async patch(path: string, body: unknown, label: string): Promise<unknown> {

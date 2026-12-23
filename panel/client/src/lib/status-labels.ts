@@ -19,6 +19,7 @@ export const STATUS_ITEM_KEYS = [
   'storage.used',
   'storage.transfer',
   'storage.diskFree',
+  'storage.voiceClips',
   'backups.latest',
   'backups.count',
   'backups.schedule',

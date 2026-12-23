@@ -708,7 +708,9 @@
       "replaysExemption": "Replays die aan open tickets zijn gekoppeld, of aan het ticket van een straf die loopt of nog niet is begonnen, blijven bewaard.",
       "replaysDisabledWarning": "Replays blijven bewaard totdat je ze verwijdert en kunnen zo de schijf vullen.",
       "loadFailed": "Kan de instellingen voor gegevensbewaring niet laden.",
-      "replaysKeep": "Verwijderen na"
+      "replaysKeep": "Verwijderen na",
+      "voiceClips": "Spraakclips",
+      "voiceLogs": "Spraakactiviteitslogs"
     },
     "page": {
       "title": "Instellingen",
@@ -1160,7 +1162,8 @@
           "backend": "Uploads opgeslagen in",
           "used": "Uploads",
           "transfer": "Bestandskopie",
-          "diskFree": "Vrije schijfruimte"
+          "diskFree": "Vrije schijfruimte",
+          "voiceClips": "Spraakclips"
         },
         "backups": {
           "latest": "Laatste nachtelijke back-up",
@@ -1256,6 +1259,7 @@
       },
       "group": {
         "replays": "Replays",
+        "voice": "Spraakclips",
         "evidence": "Bewijs",
         "tickets": "Tickets en beroepen",
         "articles": "Artikelen",
@@ -1599,7 +1603,12 @@
     "removeLabel": "{{label}} verwijderen",
     "selectTicket": "{{ticket}} selecteren",
     "previousPage": "Vorige pagina",
-    "nextPage": "Volgende pagina"
+    "nextPage": "Volgende pagina",
+    "media": {
+      "label": "Media",
+      "replay": "Replay",
+      "voice": "Spraakclip"
+    }
   },
   "ticket": {
     "backToTickets": "Terug naar Tickets",
@@ -1763,7 +1772,13 @@
     },
     "playerLabel": "Speler",
     "replyAction": "Antwoorden als",
-    "replyLabel": "Antwoord"
+    "replyLabel": "Antwoord",
+    "voice": {
+      "title": "Spraakbewijs",
+      "listen": "Luisteren",
+      "tracks_one": "{{count}} spoor",
+      "tracks_other": "{{count}} sporen"
+    }
   },
   "audit": {
     "title": "Analytics & audit",
@@ -2476,7 +2491,8 @@
       "names": "Namen",
       "punish": "Bestraffen",
       "addresses": "Adressen",
-      "label": "Onderdeel"
+      "label": "Onderdeel",
+      "voice": "Spraak"
     },
     "unstarted": "Niet gestart",
     "noEvidence": "Geen bewijs toegevoegd",
@@ -3065,8 +3081,6 @@
     "fullscreen": "Volledig scherm",
     "exitFullscreen": "Volledig scherm sluiten",
     "loading": "Replay laden",
-    "copyLink": "Link kopiëren",
-    "copyLinkFailed": "De link kon niet worden gekopieerd.",
     "failure": {
       "replayMissing": "Deze replay bestaat niet meer.",
       "replayUnreadable": "Dit replaybestand kan niet worden gelezen.",
@@ -3111,36 +3125,7 @@
       "discardDescription": "De labels die je nog niet hebt verstuurd, gaan verloren.",
       "discard": "Labels weggooien"
     },
-    "world": "Replaywereld",
-    "share": {
-      "title": "Replay delen",
-      "link": "Deellink",
-      "shownOnce": "Deze link wordt maar één keer getoond.",
-      "revoked": "Ingetrokken",
-      "expired": "Verlopen",
-      "neverExpires": "Verloopt nooit",
-      "expires": "Verloopt op {{date}}",
-      "views_one": "{{count}} weergave",
-      "views_other": "{{count}} weergaven",
-      "lastViewed": "Laatst bekeken op {{date}}",
-      "revoke": "Link intrekken",
-      "revokeTitle": "Deze link intrekken?",
-      "revokeDescription": "Niemand kan de replay nog met deze link bekijken.",
-      "revokeFailed": "De link kon niet worden ingetrokken.",
-      "loadFailed": "De links konden niet worden geladen.",
-      "limitReached": "Deze replay heeft het maximale aantal links bereikt.",
-      "createFailed": "De link kon niet worden gemaakt.",
-      "create": "Link maken",
-      "unavailable": "Deze link is niet meer beschikbaar.",
-      "expiry": {
-        "label": "Geldigheid",
-        "oneDay": "1 dag",
-        "sevenDays": "7 dagen",
-        "thirtyDays": "30 dagen",
-        "never": "Nooit"
-      },
-      "rateLimited": "Er zijn te veel links gemaakt. Probeer het later opnieuw."
-    }
+    "world": "Replaywereld"
   },
   "voice": {
     "loadFailed": "De spraakchatinstellingen konden niet worden geladen.",
@@ -3166,6 +3151,166 @@
     "modificationRecord": {
       "on": "Spraakmute ingeschakeld",
       "off": "Spraakmute uitgeschakeld"
+    },
+    "evidence": {
+      "title": "Spraakbewijs",
+      "enabled": "Spraakclips bij meldingen opslaan",
+      "warning": "modl bewaart de laatste minuten van de spraakchat in het servergeheugen en slaat een clip op deze server op wanneer een speler wordt gemeld. Laat je spelers dit weten, bijvoorbeeld in je regels of privacybeleid, voordat je dit inschakelt.",
+      "acknowledge": "Mijn spelers weten dat de spraakchat wordt opgenomen",
+      "bufferEveryone": "Elke speler bufferen",
+      "window": "Buffervenster",
+      "memoryShare": "Geheugenbudget",
+      "clipSeconds": "Cliplengte",
+      "maxContextSpeakers": "Maximaal aantal andere sprekers per clip",
+      "speakers": "sprekers",
+      "context": {
+        "title": "Sprekers in opnames door het team",
+        "targetOnly": "Alleen de opgenomen speler",
+        "targetAndConversation": "De opgenomen speler en de spelers met wie die praat"
+      }
+    },
+    "privacy": {
+      "title": "Privacy",
+      "contact": "Privacycontact",
+      "contactTooLong": "Gebruik maximaal {{max}} tekens."
+    }
+  },
+  "media": {
+    "copyLink": "Link kopiëren",
+    "copyLinkFailed": "De link kon niet worden gekopieerd.",
+    "share": {
+      "title": {
+        "replay": "Replay delen",
+        "voice": "Spraakclip delen"
+      },
+      "link": "Deellink",
+      "shownOnce": "Deze link wordt maar één keer getoond.",
+      "revoked": "Ingetrokken",
+      "expired": "Verlopen",
+      "neverExpires": "Verloopt nooit",
+      "expires": "Verloopt op {{date}}",
+      "views_one": "{{count}} weergave",
+      "views_other": "{{count}} weergaven",
+      "lastViewed": "Laatst bekeken op {{date}}",
+      "revoke": "Link intrekken",
+      "revokeTitle": "Deze link intrekken?",
+      "revokeDescription": {
+        "replay": "Niemand kan de replay nog met deze link bekijken.",
+        "voice": "Niemand kan de spraakclip nog beluisteren met deze link."
+      },
+      "revokeFailed": "De link kon niet worden ingetrokken.",
+      "loadFailed": "De links konden niet worden geladen.",
+      "limitReached": "Deze opname heeft de linklimiet bereikt.",
+      "createFailed": "De link kon niet worden gemaakt.",
+      "create": "Link maken",
+      "unavailable": "Deze link is niet meer beschikbaar.",
+      "expiry": {
+        "label": "Geldigheid",
+        "oneDay": "1 dag",
+        "sevenDays": "7 dagen",
+        "thirtyDays": "30 dagen",
+        "never": "Nooit"
+      },
+      "rateLimited": "Er zijn te veel links gemaakt. Probeer het later opnieuw.",
+      "missing": "Deze opname bestaat niet meer."
+    }
+  },
+  "voiceClip": {
+    "title": "Spraakclip",
+    "reason": "Reden",
+    "player": {
+      "play": "Afspelen",
+      "pause": "Pauzeren",
+      "position": "Positie",
+      "rate": "Afspeelsnelheid",
+      "rateValue": "{{rate}}×",
+      "solo": "Alleen {{name}} afspelen"
+    },
+    "access": {
+      "title": "Toegang",
+      "play": "afgespeeld",
+      "download": "gedownload",
+      "transcript": "transcript gelezen"
+    },
+    "provenance": {
+      "server": "Server",
+      "reason": "Opgenomen voor",
+      "reasons": {
+        "report": "Spelermelding",
+        "staff": "Verzoek van het team",
+        "liveFlag": "Markering van live moderatie"
+      },
+      "requestedBy": "Aangevraagd door",
+      "uploadedBy": "Geüpload door",
+      "voicePlugin": "Spraakplugin",
+      "sha256": "SHA-256",
+      "preservedBy": "Bewaard door",
+      "minimized": "Beperkt tot de gemelde speler"
+    },
+    "download": {
+      "title": "Downloaden",
+      "clip": "Clipbestand",
+      "mix": "Gemixte audio (WAV)",
+      "provenance": "Clip met herkomst (ZIP)",
+      "track": "Spoor: {{name}}"
+    },
+    "preserve": {
+      "title": "Clip bewaren"
+    },
+    "release": {
+      "title": "Clip vrijgeven"
+    },
+    "delete": {
+      "title": "Clip verwijderen"
+    },
+    "failure": {
+      "load": "De spraakclip kon niet worden geladen.",
+      "missing": "Deze spraakclip bestaat niet meer.",
+      "processing": "De spraakclip wordt nog geüpload.",
+      "failed": "Het uploaden van de spraakclip is mislukt.",
+      "unreadable": "Het bestand van de spraakclip is beschadigd.",
+      "download": "Het downloaden is mislukt.",
+      "action": "De actie is mislukt."
+    },
+    "data": {
+      "export": "Spraakgegevens exporteren",
+      "purge": "Spraakgegevens verwijderen",
+      "exempt": "Uitzonderen van spraakopname",
+      "unexempt": "Uitzondering beëindigen",
+      "purged": "Verwijderd: {{deleted}}. Herschreven: {{rewritten}}. Bewaard: {{preserved}}.",
+      "purgedPartly": "Verwijderd: {{deleted}}. Herschreven: {{rewritten}}. Bewaard: {{preserved}}. Mislukt: {{failed}}."
+    }
+  },
+  "privacy": {
+    "title": "Hoe moderatiegegevens worden verwerkt",
+    "loading": "Laden",
+    "loadFailed": "Deze pagina kon niet worden geladen.",
+    "chat": {
+      "title": "Chat",
+      "retention_one": "Chat- en commandologs worden {{count}} dag bewaard.",
+      "retention_other": "Chat- en commandologs worden {{count}} dagen bewaard.",
+      "analysis": "Gemelde chat wordt ter analyse naar {{provider}} gestuurd."
+    },
+    "voice": {
+      "title": "Spraakchat",
+      "off": "De spraakchat wordt niet opgenomen.",
+      "window_one": "Wanneer een speler wordt gemeld, wordt tot de laatste {{count}} seconde van de spraakchat als bewijs opgeslagen.",
+      "window_other": "Wanneer een speler wordt gemeld, worden tot de laatste {{count}} seconden van de spraakchat als bewijs opgeslagen.",
+      "reportView_one": "Een melding kan de stem van de gemelde speler opslaan zolang de melder die kon horen, de eigen stem van de melder en de stem van maximaal {{count}} andere speler die de melder kon horen.",
+      "reportView_other": "Een melding kan de stem van de gemelde speler opslaan zolang de melder die kon horen, de eigen stem van de melder en de stemmen van maximaal {{count}} andere spelers die de melder kon horen.",
+      "staffCapture": {
+        "targetOnly": "Een opname die het team start, slaat alleen de stem van de opgenomen speler op.",
+        "contextIncluded": "Een opname die het team start, kan ook de stemmen opslaan van spelers die met de opgenomen speler praten."
+      },
+      "clipRetention_one": "Spraakclips worden {{count}} dag bewaard, of langer zolang een open melding of straf ze nodig heeft.",
+      "clipRetention_other": "Spraakclips worden {{count}} dagen bewaard, of langer zolang een open melding of straf ze nodig heeft.",
+      "kept": "Een clip die een beheerder bewaart, wordt opgeslagen tot hij wordt vrijgegeven, en een gedeelde clip tot de link verloopt of wordt ingetrokken.",
+      "logRetention_one": "Spraakactiviteitslogs worden {{count}} dag bewaard.",
+      "logRetention_other": "Spraakactiviteitslogs worden {{count}} dagen bewaard.",
+      "transcription": "Opgeslagen clips worden voor transcriptie naar {{provider}} gestuurd."
+    },
+    "contact": {
+      "title": "Privacycontact"
     }
   }
 }

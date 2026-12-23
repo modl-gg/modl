@@ -4,6 +4,7 @@ import java.util.List;
 
 public record LoginCheckResult(
     List<SimplePunishmentView> activePunishments,
-    List<PendingStatWipeView> pendingStatWipes
+    List<PendingStatWipeView> pendingStatWipes,
+    boolean voiceExempt
 ) {
 }

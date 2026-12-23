@@ -8,6 +8,7 @@ public record PlayerJoinResult(
     boolean created,
     List<SimplePunishmentView> activePunishments,
     List<PlayerNotificationView> pendingNotifications,
-    @Nullable Instant sessionStartedAt
+    @Nullable Instant sessionStartedAt,
+    boolean voiceExempt
 ) {
 }

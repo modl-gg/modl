@@ -13,11 +13,11 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.impl.DSL;
+import org.jspecify.annotations.Nullable;
 
 final class PlayerSightings {
     private final DSLContext dsl;
@@ -37,7 +37,7 @@ final class PlayerSightings {
             String id = EntityIds.next();
             if (writer.insertHeader(firstSighting(id, username, update))) {
                 writer.adoptUsername(id, username, update.loggedInAt());
-                return withAddress(id, true, update);
+                return withAddress(id, true, false, update);
             }
             existing = findHeader(update.minecraftUuid());
         }
@@ -48,7 +48,7 @@ final class PlayerSightings {
         if (renamed) {
             writer.adoptUsername(player.getId(), username, update.loggedInAt());
         }
-        return withAddress(player.getId(), false, update);
+        return withAddress(player.getId(), false, player.getVoiceExemptAt() != null, update);
     }
 
     private static PlayersRecord firstSighting(String id, String username, LoginUpdate update) {
@@ -108,12 +108,12 @@ final class PlayerSightings {
         return PlayerColumns.storedSkinHash(update.skinHash());
     }
 
-    private LoginRecord withAddress(String id, boolean created, LoginUpdate update) {
+    private LoginRecord withAddress(String id, boolean created, boolean voiceExempt, LoginUpdate update) {
         String address = PlayerColumns.storableAddress(update.ip());
         if (address != null) {
             recordAddress(id, address, update.geo(), update.loggedInAt());
         }
-        return new LoginRecord(id, created);
+        return new LoginRecord(id, created, voiceExempt);
     }
 
     void recordAddress(String playerId, String address, @Nullable IpGeo geo, Instant seenAt) {

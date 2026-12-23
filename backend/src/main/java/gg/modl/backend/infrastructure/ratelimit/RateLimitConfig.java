@@ -1,10 +1,10 @@
 package gg.modl.backend.infrastructure.ratelimit;
 
 import gg.modl.backend.infrastructure.rest.ClassifiedRoute;
-import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RESTMappingV2;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
+import gg.modl.backend.instance.MinecraftCredential;
 import io.github.bucket4j.Bucket;
 import java.time.Duration;
 import java.util.List;
@@ -94,8 +94,12 @@ public class RateLimitConfig {
         Map.entry(RESTMappingV1.PANEL_ACCOUNT + "/minecraft-link", RateLimitTier.ACCOUNT_MINECRAFT_LINK)
     );
     private static final PathContainer.Options DECODED_PATH = PathContainer.Options.create('/', false);
-    private static final PathPattern REPLAY_SHARES =
-        PathPatternParser.defaultInstance.parse(RESTMappingV1.PANEL_REPLAYS + "/{replayId}/shares");
+    private static final List<PathPattern> MEDIA_SHARES = List.of(
+        PathPatternParser.defaultInstance.parse(RESTMappingV1.PANEL_REPLAYS + "/{replayId}/shares"),
+        PathPatternParser.defaultInstance.parse(RESTMappingV1.PANEL_VOICE_CLIPS + "/{clipId}/shares"));
+    private static final List<PathPattern> PUBLIC_SHARED_FILES = List.of(
+        PathPatternParser.defaultInstance.parse(RESTMappingV1.PUBLIC_SHARED_REPLAYS + "/{token}/file"),
+        PathPatternParser.defaultInstance.parse(RESTMappingV1.PUBLIC_SHARED_VOICE_CLIPS + "/{token}/file"));
     private static final List<PathPattern> CREDENTIAL_EXCHANGES = RESTMappingV1.PANEL_AUTH_CREDENTIAL_EXCHANGES.stream()
         .map(PathPatternParser.defaultInstance::parse)
         .toList();
@@ -172,13 +176,12 @@ public class RateLimitConfig {
     }
 
     private static boolean isCredentialExchange(String path) {
-        PathContainer container = PathContainer.parsePath(path, DECODED_PATH);
-        return CREDENTIAL_EXCHANGES.stream().anyMatch(pattern -> pattern.matches(container));
+        return matchesAny(CREDENTIAL_EXCHANGES, path);
     }
 
     private RateLimitTier resolvePanelTier(String path, String method) {
-        if (isReplayShareCreation(path, method)) {
-            return RateLimitTier.REPLAY_SHARE_CREATE;
+        if ("POST".equalsIgnoreCase(method) && matchesAny(MEDIA_SHARES, path)) {
+            return RateLimitTier.MEDIA_SHARE_CREATE;
         }
         if (path.contains("/audit/") || path.contains("/analytics/")) {
             return RateLimitTier.PANEL_AUDIT;
@@ -190,6 +193,9 @@ public class RateLimitConfig {
     }
 
     private RateLimitTier resolvePublicTier(String path, String method) {
+        if (!isWriteMethod(method) && matchesAny(PUBLIC_SHARED_FILES, path)) {
+            return RateLimitTier.PUBLIC_SHARED_FILE;
+        }
         if (isWriteMethod(method) && PUBLIC_UPLOAD_PREFIXES.stream().anyMatch(path::startsWith)) {
             return RateLimitTier.PUBLIC_MEDIA_UPLOAD;
         }
@@ -231,8 +237,9 @@ public class RateLimitConfig {
         return false;
     }
 
-    private static boolean isReplayShareCreation(String path, String method) {
-        return "POST".equalsIgnoreCase(method) && REPLAY_SHARES.matches(PathContainer.parsePath(path, DECODED_PATH));
+    private static boolean matchesAny(List<PathPattern> patterns, String path) {
+        PathContainer container = PathContainer.parsePath(path, DECODED_PATH);
+        return patterns.stream().anyMatch(pattern -> pattern.matches(container));
     }
 
     private static boolean isWriteMethod(String method) {
@@ -259,6 +266,7 @@ public class RateLimitConfig {
         PUBLIC_TICKET_CREATE(2, Duration.ofMinutes(1)),
         PUBLIC_TICKET_INTERACT(10, Duration.ofMinutes(1)),
         PUBLIC_TICKET_VERIFY(10, Duration.ofMinutes(1)),
+        PUBLIC_SHARED_FILE(30, Duration.ofMinutes(10)),
         STORAGE_OBJECT_READ(600, Duration.ofMinutes(1)),
         STORAGE_OBJECT_UPLOAD(30, Duration.ofMinutes(1)),
         SETUP_CLAIM(10, Duration.ofMinutes(1)),
@@ -281,7 +289,7 @@ public class RateLimitConfig {
         AUTH_PASSWORD(10, Duration.ofMinutes(1)),
         AUTH_SECOND_FACTOR(10, Duration.ofMinutes(1)),
         ACCOUNT_MINECRAFT_LINK(10, Duration.ofMinutes(1)),
-        REPLAY_SHARE_CREATE(30, Duration.ofHours(1), RateLimitScope.ACCOUNT);
+        MEDIA_SHARE_CREATE(30, Duration.ofHours(1), RateLimitScope.ACCOUNT);
 
         private final BucketSpec bucketSpec;
         private final RateLimitScope scope;

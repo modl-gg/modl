@@ -90,10 +90,11 @@ export function dashboardFeedAccess(granted: readonly string[]): DashboardFeedAc
 export interface PlayerProfileAccess {
   readonly tickets: boolean;
   readonly punish: boolean;
+  readonly voiceData: boolean;
 }
 
-export function playerProfileAccess(granted: readonly string[], canApplyAnyPunishmentType: boolean): PlayerProfileAccess {
-  return { tickets: granted.includes(PERMISSIONS.TICKET_VIEW_ALL), punish: canApplyAnyPunishmentType };
+export function playerProfileAccess(granted: readonly string[], canApplyAnyPunishmentType: boolean, superAdmin: boolean): PlayerProfileAccess {
+  return { tickets: granted.includes(PERMISSIONS.TICKET_VIEW_ALL), punish: canApplyAnyPunishmentType, voiceData: superAdmin };
 }
 
 export interface TicketNoteAccess {

@@ -70,6 +70,7 @@ public class MinecraftReplayController {
             case NOT_FOUND -> throw new ResourceNotFoundException("Replay not found", "REPLAY_NOT_FOUND");
             case UPLOAD_MISSING -> throw new ValidationException("The replay upload is missing from storage", "REPLAY_UPLOAD_MISSING");
             case FILE_INVALID -> throw new ValidationException("The uploaded file is not a valid replay", "REPLAY_FILE_INVALID");
+            case TARGET_EXEMPT -> throw new ConflictException("The replay upload was refused", "REPLAY_UPLOAD_FAILED");
             case RESERVATION_LAPSED -> throw new ConflictException("The replay upload reservation expired", "REPLAY_UPLOAD_EXPIRED");
             case ALREADY_FAILED -> throw new ConflictException("The replay upload was already refused", "REPLAY_UPLOAD_FAILED");
             case TRY_AGAIN -> throw new ServiceUnavailableException("The replay cannot be checked right now", "REPLAY_VALIDATION_UNAVAILABLE",

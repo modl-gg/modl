@@ -6,6 +6,7 @@ export type ScreenAccess = "owner" | "anonymous";
 export interface ScreenContext {
   reportTicketId: string | null;
   publicTicketPath: string | null;
+  voiceClipId: string | null;
 }
 
 export interface Screen {
@@ -48,6 +49,13 @@ export const PANEL_SCREENS: readonly Screen[] = [
   fixed("player-page", "owner", `/panel/player/${EXAMPLE_PLAYER.uuid}`),
   fixed("tickets", "owner", "/panel/tickets"),
   { id: "ticket-report", access: "owner", path: (context) => (context.reportTicketId === null ? null : `/panel/tickets/${encodeURIComponent(context.reportTicketId)}`) },
+  {
+    id: "voice-clip",
+    access: "owner",
+    path: (context) => (context.reportTicketId === null || context.voiceClipId === null
+      ? null
+      : `/panel/tickets/${encodeURIComponent(context.reportTicketId)}?voice=${encodeURIComponent(context.voiceClipId)}`),
+  },
   fixed("audit", "owner", "/panel/audit"),
   ...SETTINGS_PAGES.map((page) => fixed(`settings-${page}`, "owner", `/panel/settings/${page}`)),
   fixed("public-home", "anonymous", "/"),
@@ -55,6 +63,7 @@ export const PANEL_SCREENS: readonly Screen[] = [
   fixed("public-article", "anonymous", "/article/server-rules"),
   fixed("public-appeal", "anonymous", "/appeal"),
   fixed("public-submit-ticket", "anonymous", "/submit-ticket"),
+  fixed("public-privacy", "anonymous", "/privacy/moderation"),
   { id: "public-ticket", access: "anonymous", path: (context) => context.publicTicketPath },
   fixed("sign-in", "anonymous", "/panel/auth"),
 ];

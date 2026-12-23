@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.serverkey.service.MemberRequestPolicy;
 import gg.modl.backend.support.ApplicationJson;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.dto.request.DismissReportRequest;
@@ -22,8 +23,6 @@ import gg.modl.backend.ticket.dto.response.MinecraftV1Response;
 import gg.modl.backend.ticket.repository.ListedTicket;
 import gg.modl.backend.ticket.repository.ThreadDigest;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
-import gg.modl.backend.replay.repository.ReplayRepository;
-import gg.modl.backend.serverkey.service.MemberRequestPolicy;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.List;
@@ -44,7 +43,7 @@ class MinecraftTicketV1EnvelopeGoldenTest {
     @BeforeEach
     void setUp() {
         ticketService = mock(MinecraftTicketService.class);
-        ticketsController = new MinecraftTicketsController(ticketService, new MemberRequestPolicy(mock(ReplayRepository.class)));
+        ticketsController = new MinecraftTicketsController(ticketService, new MemberRequestPolicy());
         reportsController = new MinecraftReportsController(ticketService);
         request = mock(HttpServletRequest.class);
         when(request.getAttribute(RequestAttribute.SERVER)).thenReturn(mock(Server.class));

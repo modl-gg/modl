@@ -42,6 +42,24 @@ class StorageReservationRepositoryContractTest {
     }
 
     @SqlContractTest
+    void findingAReservationLeavesItInPlaceAndAReplacementKeepsItsDeadlineAndOrigin(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            StorageReservation reservation = new StorageReservation(KEY, 900, true, NOW.plusSeconds(900), NOW, UploadOrigin.ANONYMOUS);
+            storage.reservations().reserve(reservation);
+
+            assertThat(storage.reservations().find(KEY)).contains(reservation);
+            assertThat(storage.hasReservation(KEY)).isTrue();
+            assertThat(storage.reservations().find("modl_instance/tickets/new/missing.png")).isEmpty();
+
+            String replacementKey = "modl_instance/tickets/new/replacement.png";
+            storage.reservations().reserve(reservation.replacedBy(replacementKey, 400));
+            assertThat(storage.reservations().find(replacementKey))
+                .contains(new StorageReservation(replacementKey, 400, false, NOW.plusSeconds(900), NOW, UploadOrigin.ANONYMOUS));
+            assertThat(storage.reservations().sumReserved()).isEqualTo(new ReservedBytes(1_300, 400));
+        }
+    }
+
+    @SqlContractTest
     void onlyReservationsGrantedBeforeTheCutoffCount(DialectTarget target) {
         try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
             storage.reservations().reserve(new StorageReservation(KEY, 10, false, NOW.plusSeconds(900), NOW, UploadOrigin.ANONYMOUS));

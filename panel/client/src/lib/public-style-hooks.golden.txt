@@ -2,6 +2,7 @@ data-modl-page=appeal
 data-modl-page=article
 data-modl-page=home
 data-modl-page=knowledgebase
+data-modl-page=privacy
 data-modl-page=submit-ticket
 data-modl-page=ticket
 data-modl-page=upload-evidence

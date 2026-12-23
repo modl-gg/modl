@@ -1,0 +1,66 @@
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { Notice } from '@/components/ui/notice';
+import { useVoiceClip, useVoiceClipArchive } from '@/hooks/data/voice-clips';
+import { VoiceAccessList } from './VoiceAccessList';
+import { VoiceClipPlayer } from './VoiceClipPlayer';
+import { VoiceProvenance } from './VoiceProvenance';
+import { readVoiceArchive, type VoiceArchive } from './voice-archive';
+
+type ParsedArchive = { readonly archive: VoiceArchive } | { readonly failed: true };
+
+export function parseArchive(bytes: Uint8Array<ArrayBuffer> | undefined): ParsedArchive | null {
+  if (bytes === undefined) return null;
+  try {
+    return { archive: readVoiceArchive(bytes) };
+  } catch {
+    return { failed: true };
+  }
+}
+
+export function ArchiveSpinner() {
+  return <div className="flex justify-center py-10"><LoadingSpinner className="h-6 w-6 text-muted-foreground" /></div>;
+}
+
+export function VoiceClipSurface({ clipId }: { readonly clipId: string }) {
+  const { t } = useTranslation();
+  const clip = useVoiceClip(clipId);
+  const complete = clip.data?.status === 'complete';
+  const file = useVoiceClipArchive(clipId, complete);
+  const parsed = useMemo(() => parseArchive(file.data), [file.data]);
+  const tracks = clip.data?.tracks;
+  const speakerNames = useMemo(() => new Map((tracks ?? []).map((track) => [track.index, track.speakerName])), [tracks]);
+
+  if (clip.isPending) return <ArchiveSpinner />;
+  if (clip.isError) {
+    return (
+      <div className="flex items-center justify-between gap-3">
+        <Notice variant="error" announce className="flex-1">{t('voiceClip.failure.load')}</Notice>
+        <Button type="button" variant="outline" size="sm" onClick={() => { void clip.refetch(); }}>{t('common.retry')}</Button>
+      </div>
+    );
+  }
+  if (clip.data === null) return <Notice variant="error">{t('voiceClip.failure.missing')}</Notice>;
+  const details = clip.data;
+
+  return (
+    <div className="space-y-5">
+      {details.status === 'pending' && <Notice variant="info">{t('voiceClip.failure.processing')}</Notice>}
+      {details.status === 'failed' && <Notice variant="error">{t('voiceClip.failure.failed')}</Notice>}
+      {complete && file.isPending && <ArchiveSpinner />}
+      {complete && file.isError && (
+        <div className="flex items-center justify-between gap-3">
+          <Notice variant="error" announce className="flex-1">{t('voiceClip.failure.load')}</Notice>
+          <Button type="button" variant="outline" size="sm" onClick={() => { void file.refetch(); }}>{t('common.retry')}</Button>
+        </div>
+      )}
+      {parsed !== null && ('failed' in parsed
+        ? <Notice variant="error">{t('voiceClip.failure.unreadable')}</Notice>
+        : <VoiceClipPlayer archive={parsed.archive} durationMs={parsed.archive.manifest.durationMs} speakerNames={speakerNames} />)}
+      <VoiceProvenance clip={details} />
+      <VoiceAccessList entries={details.access} />
+    </div>
+  );
+}

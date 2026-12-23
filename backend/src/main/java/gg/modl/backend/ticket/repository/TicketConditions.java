@@ -2,21 +2,23 @@ package gg.modl.backend.ticket.repository;
 
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import static gg.modl.backend.database.jooq.Tables.TICKET_ASSIGNEES;
+import static gg.modl.backend.database.jooq.Tables.TICKET_MEDIA;
 import static gg.modl.backend.database.jooq.Tables.TICKET_REPLIES;
 import static gg.modl.backend.database.jooq.Tables.TICKET_TAGS;
 
 import gg.modl.backend.database.ColumnLookups;
 import gg.modl.backend.database.FreeText;
 import gg.modl.backend.infrastructure.util.CanonicalAliasIndex;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.util.TicketAssigneeUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 import org.jooq.Condition;
 import org.jooq.impl.DSL;
+import org.jspecify.annotations.Nullable;
 
 final class TicketConditions {
     private static final String FILTER_ALL = "all";
@@ -36,7 +38,17 @@ final class TicketConditions {
             types(filter.types()),
             author(filter.author()),
             labels(filter.labels()),
-            assignees(filter.assignees()));
+            assignees(filter.assignees()),
+            media(filter.media()));
+    }
+
+    static Condition media(List<MediaKind> kinds) {
+        if (kinds.isEmpty()) {
+            return DSL.noCondition();
+        }
+        return DSL.exists(DSL.selectOne().from(TICKET_MEDIA)
+            .where(TICKET_MEDIA.TICKET_ID.eq(TICKETS.ID))
+            .and(TICKET_MEDIA.MEDIA_KIND.in(kinds.stream().distinct().map(MediaKind::id).toList())));
     }
 
     static Condition notUnfinished() {

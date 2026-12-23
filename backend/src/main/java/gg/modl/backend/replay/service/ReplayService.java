@@ -10,6 +10,7 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.util.ByteFormatUtil;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
+import gg.modl.backend.media.StoredMediaFile;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
 import gg.modl.backend.replay.dto.InitReplayUploadResponse;
@@ -35,7 +36,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @RequiredArgsConstructor
 public class ReplayService {
-    private static final String REPLAY_FILE_NAME = "replay.modlreplay";
+    public static final String REPLAY_FILE_NAME = "replay.modlreplay";
     private static final String REPLAY_CONTENT_TYPE = "application/octet-stream";
 
     private final ReplayRepository replayRepository;
@@ -130,12 +131,12 @@ public class ReplayService {
             ));
     }
 
-    public Optional<ReplayFile> completedFile(String replayId) {
+    public Optional<StoredMediaFile> completedFile(String replayId) {
         if (!TextLimits.canMatch(REPLAYS.ID, replayId)) return Optional.empty();
         return replayRepository.findById(replayId)
             .flatMap(ReplayDocument::completedStorageKey)
             .flatMap(objectStorage::stat)
-            .map(object -> new ReplayFile(objectStorage, object));
+            .map(object -> new StoredMediaFile(objectStorage, object));
     }
 
     public static String panelFileUrl(String replayId) {

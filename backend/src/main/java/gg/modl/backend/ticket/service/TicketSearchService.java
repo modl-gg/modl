@@ -1,7 +1,9 @@
 package gg.modl.backend.ticket.service;
 
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.PaginationHelper;
 import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
@@ -14,6 +16,7 @@ import gg.modl.backend.ticket.repository.TicketSearchPage;
 import gg.modl.backend.ticket.repository.TicketSortOption;
 import gg.modl.backend.ticket.repository.TicketSummary;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -28,9 +31,9 @@ public class TicketSearchService {
     public PaginatedTicketsResponse searchTickets(Server server, int page, int limit, @Nullable String search,
                                                   @Nullable String status, @Nullable List<String> types,
                                                   @Nullable String author, @Nullable List<String> labels,
-                                                  @Nullable List<String> assignees, String sort) {
+                                                  @Nullable List<String> assignees, @Nullable List<String> media, String sort) {
         TicketSearchPage searchPage = ticketRepository.search(
-            filter(search, status, types, author, labels, assignees), TicketSortOption.from(sort), page, limit);
+            filter(search, status, types, author, labels, assignees, media), TicketSortOption.from(sort), page, limit);
 
         List<TicketListItemResponse> ticketItems = searchPage.tickets().stream().map(this::toListItemResponse).toList();
         int totalPages = PaginationHelper.calculateTotalPages(searchPage.total(), limit);
@@ -51,9 +54,20 @@ public class TicketSearchService {
 
     private static TicketSearchFilter filter(@Nullable String search, @Nullable String status, @Nullable List<String> types,
                                              @Nullable String author, @Nullable List<String> labels,
-                                             @Nullable List<String> assignees) {
+                                             @Nullable List<String> assignees, @Nullable List<String> media) {
         return new TicketSearchFilter(search, status, Objects.requireNonNullElse(types, List.of()), author,
-            Objects.requireNonNullElse(labels, List.of()), Objects.requireNonNullElse(assignees, List.of()));
+            Objects.requireNonNullElse(labels, List.of()), Objects.requireNonNullElse(assignees, List.of()), mediaKinds(media));
+    }
+
+    private static List<MediaKind> mediaKinds(@Nullable List<String> media) {
+        if (media == null) {
+            return List.of();
+        }
+        return media.stream()
+            .map(value -> MediaKind.fromId(value.strip().toUpperCase(Locale.ROOT))
+                .orElseThrow(() -> new ValidationException("Unknown media filter")))
+            .distinct()
+            .toList();
     }
 
     private TicketListItemResponse toListItemResponse(TicketSummary ticket) {
@@ -78,8 +92,8 @@ public class TicketSearchService {
 
     public Map<String, Long> getTicketCounts(Server server, @Nullable String search, @Nullable List<String> types,
                                              @Nullable String author, @Nullable List<String> labels,
-                                             @Nullable List<String> assignees) {
-        TicketCounts counts = ticketRepository.count(filter(search, null, types, author, labels, assignees));
+                                             @Nullable List<String> assignees, @Nullable List<String> media) {
+        TicketCounts counts = ticketRepository.count(filter(search, null, types, author, labels, assignees, media));
         return Map.of("open", counts.open(), "closed", counts.closed());
     }
 

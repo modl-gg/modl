@@ -103,6 +103,17 @@ private static final long serialVersionUID = 0L;
     return deletedWatchEntries_;
   }
 
+  public static final int FAILED_CLIPS_FIELD_NUMBER = 6;
+  private int failedClips_ = 0;
+  /**
+   * <code>int32 failed_clips = 6 [json_name = "failedClips"];</code>
+   * @return The failedClips.
+   */
+  @java.lang.Override
+  public int getFailedClips() {
+    return failedClips_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -132,6 +143,9 @@ private static final long serialVersionUID = 0L;
     if (deletedWatchEntries_ != 0) {
       output.writeInt32(5, deletedWatchEntries_);
     }
+    if (failedClips_ != 0) {
+      output.writeInt32(6, failedClips_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -155,6 +169,10 @@ private static final long serialVersionUID = 0L;
     if (deletedWatchEntries_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt32Size(5, deletedWatchEntries_);
+    }
+    if (failedClips_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt32Size(6, failedClips_);
     }
     return size;
   }
@@ -190,6 +208,8 @@ private static final long serialVersionUID = 0L;
         != other.getDeletedVoiceLogs()) return false;
     if (getDeletedWatchEntries()
         != other.getDeletedWatchEntries()) return false;
+    if (getFailedClips()
+        != other.getFailedClips()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -211,6 +231,8 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getDeletedVoiceLogs();
     hash = (37 * hash) + DELETED_WATCH_ENTRIES_FIELD_NUMBER;
     hash = (53 * hash) + getDeletedWatchEntries();
+    hash = (37 * hash) + FAILED_CLIPS_FIELD_NUMBER;
+    hash = (53 * hash) + getFailedClips();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -347,6 +369,7 @@ private static final long serialVersionUID = 0L;
       preservedClips_ = 0;
       deletedVoiceLogs_ = 0;
       deletedWatchEntries_ = 0;
+      failedClips_ = 0;
       return this;
     }
 
@@ -395,6 +418,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000010) != 0)) {
         result.deletedWatchEntries_ = deletedWatchEntries_;
       }
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.failedClips_ = failedClips_;
+      }
     }
 
     @java.lang.Override
@@ -423,6 +449,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getDeletedWatchEntries() != 0) {
         setDeletedWatchEntries(other.getDeletedWatchEntries());
+      }
+      if (other.getFailedClips() != 0) {
+        setFailedClips(other.getFailedClips());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -473,6 +502,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000010;
               break;
             } // case 40
+            case 48: {
+              failedClips_ = input.readInt32();
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 48
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -646,6 +680,38 @@ private static final long serialVersionUID = 0L;
     public Builder clearDeletedWatchEntries() {
       bitField0_ = (bitField0_ & ~0x00000010);
       deletedWatchEntries_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private int failedClips_ ;
+    /**
+     * <code>int32 failed_clips = 6 [json_name = "failedClips"];</code>
+     * @return The failedClips.
+     */
+    @java.lang.Override
+    public int getFailedClips() {
+      return failedClips_;
+    }
+    /**
+     * <code>int32 failed_clips = 6 [json_name = "failedClips"];</code>
+     * @param value The failedClips to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFailedClips(int value) {
+
+      failedClips_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>int32 failed_clips = 6 [json_name = "failedClips"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFailedClips() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      failedClips_ = 0;
       onChanged();
       return this;
     }

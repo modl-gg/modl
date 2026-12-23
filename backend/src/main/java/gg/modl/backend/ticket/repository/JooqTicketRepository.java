@@ -10,7 +10,6 @@ import static java.util.stream.Collectors.mapping;
 import static java.util.stream.Collectors.toCollection;
 import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toMap;
-import static java.util.stream.Collectors.toSet;
 
 import gg.modl.backend.database.ChildRows;
 import gg.modl.backend.database.ColumnLookups;
@@ -27,6 +26,7 @@ import gg.modl.backend.database.jooq.tables.records.TicketRepliesRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketTagsRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketsRecord;
 import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.staff.data.StaffNameKey;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
@@ -48,13 +48,13 @@ import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
-import org.jspecify.annotations.Nullable;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.SortField;
 import org.jooq.TableField;
 import org.jooq.impl.DSL;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -70,7 +70,7 @@ public class JooqTicketRepository implements TicketRepository {
     private static final List<Field<?>> SUMMARY_FIELDS = List.of(
         TICKETS.ID, TICKETS.TYPE, TICKETS.SUBJECT, TICKETS.STATUS, TICKETS.PRIORITY, TICKETS.CREATOR_UUID,
         TICKETS.CREATOR_NAME, TICKETS.REPORTED_PLAYER_NAME, TICKETS.REPORTED_PLAYER_UUID, TICKETS.IS_LOCKED,
-        TICKETS.IS_HIDDEN, TICKETS.APPEAL_WORKFLOW_STATUS, TICKETS.APPEAL_PUNISHMENT_ID, TICKETS.REPLAY_ID, TICKETS.PUBLIC_ACCESS_KEY,
+        TICKETS.IS_HIDDEN, TICKETS.APPEAL_WORKFLOW_STATUS, TICKETS.APPEAL_PUNISHMENT_ID, TICKETS.PUBLIC_ACCESS_KEY,
         TICKETS.REPLY_COUNT, TICKETS.CREATED_AT, TICKETS.UPDATED_AT, TICKETS.VERSION);
 
     private final DSLContext dsl;
@@ -204,8 +204,9 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
-    public List<Ticket> findPlayerTicketsWithReplayUrl(String playerUuid, int limit) {
-        Condition withReplay = TICKETS.REPLAY_URL.isNotNull().and(TICKETS.REPLAY_URL.ne(""));
+    public List<Ticket> findPlayerTicketsWithReplay(String playerUuid, int limit) {
+        Condition withReplay = TICKETS.REPLAY_URL.isNotNull().and(TICKETS.REPLAY_URL.ne(""))
+            .or(TicketConditions.media(List.of(MediaKind.REPLAY)));
         return unitOfWork.read(() -> listed(involving(playerUuid, withReplay, Math.min(limit, MINECRAFT_LIST_LIMIT))));
     }
 
@@ -424,39 +425,6 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
-    public long clearReplayReferences(Collection<String> replayIds) {
-        List<String> keys = replayKeys(replayIds);
-        Supplier<Integer> clearing = () -> InClauseChunks.<String>sum(keys, chunk -> dsl.update(TICKETS)
-            .setNull(TICKETS.REPLAY_URL)
-            .setNull(TICKETS.REPLAY_ID)
-            .set(TICKETS.VERSION, TICKETS.VERSION.plus(1))
-            .where(TICKETS.REPLAY_ID.in(chunk))
-            .execute());
-        return unitOfWork.write(clearing);
-    }
-
-    @Override
-    public Map<String, String> findReplayIdsByTicketId(Collection<String> replayIds) {
-        return InClauseChunks.collect(replayKeys(replayIds), chunk -> dsl.select(TICKETS.ID, TICKETS.REPLAY_ID)
-                .from(TICKETS)
-                .where(TICKETS.REPLAY_ID.in(chunk))
-                .fetch())
-            .stream()
-            .collect(toMap(row -> row.value1(), row -> row.value2()));
-    }
-
-    @Override
-    public Set<String> findReplayIdsReferencedByUnresolvedTicket(Collection<String> replayIds) {
-        return InClauseChunks.collect(replayKeys(replayIds), chunk -> dsl.selectDistinct(TICKETS.REPLAY_ID)
-                .from(TICKETS)
-                .where(TICKETS.REPLAY_ID.in(chunk))
-                .and(TICKETS.STATUS.ne(TicketStatus.CLOSED.getId()))
-                .fetch(TICKETS.REPLAY_ID))
-            .stream()
-            .collect(toSet());
-    }
-
-    @Override
     public Map<String, TicketReply> firstReplies(Collection<String> ticketIds) {
         Map<String, TicketReply> first = new LinkedHashMap<>();
         edgeReplies(ticketKeys(ticketIds), seq -> DSL.min(seq))
@@ -661,11 +629,6 @@ public class JooqTicketRepository implements TicketRepository {
 
     private static List<String> ticketKeys(Collection<String> ids) {
         return ColumnLookups.matchable(TICKETS.ID, ids);
-    }
-
-    private static List<String> replayKeys(Collection<String> replayIds) {
-        return ColumnLookups.matchable(
-            TICKETS.REPLAY_ID, replayIds.stream().filter(id -> id != null && !id.isBlank()).toList());
     }
 
     private static List<String> assigneeKeys(@Nullable Collection<String> assignees) {

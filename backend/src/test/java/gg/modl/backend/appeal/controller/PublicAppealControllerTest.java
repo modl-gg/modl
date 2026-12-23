@@ -11,7 +11,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.appeal.service.AppealService;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
@@ -21,6 +20,7 @@ import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.infrastructure.util.IdGenerator;
+import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
@@ -32,14 +32,17 @@ import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
+import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import gg.modl.backend.ticket.service.PublicRecordAccessService;
 import gg.modl.backend.ticket.service.PublicRecordVerificationService;
 import gg.modl.backend.ticket.service.TicketAccessKeys;
 import gg.modl.backend.ticket.service.TicketEmailVerificationService;
+import gg.modl.backend.ticket.service.TicketMediaViews;
 import gg.modl.backend.ticket.service.TicketPublicLinks;
 import gg.modl.backend.ticket.service.TicketResponseAssembler;
 import gg.modl.backend.ticket.service.VerificationCodeSent;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,8 +69,8 @@ class PublicAppealControllerTest {
         PublicUrls publicUrls = mock(PublicUrls.class);
         when(publicUrls.ticket(any(), any())).thenAnswer(invocation ->
             "https://panel.example.com/ticket/" + invocation.getArgument(0) + "?key=" + invocation.getArgument(1));
-        assembler = new TicketResponseAssembler(mock(StaffRepository.class), new TicketPublicLinks(publicUrls),
-            new StoredMediaLinks(mock(ObjectStorage.class)));
+        assembler = new TicketResponseAssembler(mock(StaffRepository.class), new TicketPublicLinks(publicUrls, mock(TicketMediaViews.class)),
+            new StoredMediaLinks(mock(ObjectStorage.class)), new TicketMediaViews(mock(TicketMediaRepository.class), List.of()));
         PublicRecordAccessService recordAccessService = new PublicRecordAccessService(
             new TicketAccessKeys(new IdGenerator()), verificationService, () -> true);
         PublicRecordVerificationService recordVerificationService =

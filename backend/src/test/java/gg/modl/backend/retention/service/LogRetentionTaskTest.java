@@ -29,7 +29,7 @@ class LogRetentionTaskTest {
     void setUp() {
         records = mock(AgeRetainedRecords.class);
         settingsService = mock(DataRetentionSettingsService.class);
-        when(settingsService.getDataRetentionSettings(server)).thenReturn(new DataRetentionSettings(30, 365));
+        when(settingsService.getDataRetentionSettings(server)).thenReturn(new DataRetentionSettings(30, 365, 10, 7));
     }
 
     @Test

@@ -10,29 +10,57 @@ import {
   type OperatorLimitSetting,
   type VersionedLimits,
 } from '@/hooks/data/operations';
+import { inclusiveRangeOf } from '@/lib/proto-bounds';
 import { wholeNumberInRange, type WholeNumberRange } from '@/lib/whole-number';
+import { PatchDataRetentionSettingsRequestSchema } from '@proto/modl/v1/settings_pb.ts';
 import { DaysField } from './DaysField';
 import { ReplayRetentionSection, useReplayRetentionDraft } from './ReplayRetentionSection';
 import { SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { useSettingsDraft } from './save/use-settings-draft';
 
-const CHAT_LOG_DAYS: WholeNumberRange = { min: 1, max: 3650 };
-const AUDIT_LOG_DAYS: WholeNumberRange = { min: 30, max: 3650 };
+const LOG_RANGES = {
+  chatLogDays: inclusiveRangeOf(PatchDataRetentionSettingsRequestSchema.field.chatLogDays),
+  auditLogDays: inclusiveRangeOf(PatchDataRetentionSettingsRequestSchema.field.auditLogDays),
+  voiceClipDays: inclusiveRangeOf(PatchDataRetentionSettingsRequestSchema.field.voiceClipDays),
+  voiceLogDays: inclusiveRangeOf(PatchDataRetentionSettingsRequestSchema.field.voiceLogDays),
+} as const;
+
+type LogRetentionField = keyof typeof LOG_RANGES;
+
+const LOG_FIELDS: readonly LogRetentionField[] = ['chatLogDays', 'auditLogDays', 'voiceClipDays', 'voiceLogDays'];
+
+const LOG_LABEL_KEYS: Readonly<Record<LogRetentionField, string>> = {
+  chatLogDays: 'settings.dataRetention.chatLogs',
+  auditLogDays: 'settings.dataRetention.auditLog',
+  voiceClipDays: 'settings.dataRetention.voiceClips',
+  voiceLogDays: 'settings.dataRetention.voiceLogs',
+};
 
 type DataRetentionEnvelope = NonNullable<ReturnType<typeof useDataRetentionSettings>['data']>;
 
-interface LogRetentionDraft {
-  chatLogDays: string;
-  auditLogDays: string;
-}
+type LogRetentionDraft = Readonly<Record<LogRetentionField, string>>;
 
 type LimitDrafts = Partial<Record<OperatorLimitId, string>>;
 
-const EMPTY_LOG_RETENTION: LogRetentionDraft = { chatLogDays: '', auditLogDays: '' };
+const EMPTY_LOG_RETENTION: LogRetentionDraft = { chatLogDays: '', auditLogDays: '', voiceClipDays: '', voiceLogDays: '' };
 const NO_LIMIT_DRAFTS: LimitDrafts = {};
 
 function logRetentionOf(envelope: DataRetentionEnvelope): LogRetentionDraft {
-  return { chatLogDays: String(envelope.data.chatLogDays), auditLogDays: String(envelope.data.auditLogDays) };
+  return {
+    chatLogDays: String(envelope.data.chatLogDays),
+    auditLogDays: String(envelope.data.auditLogDays),
+    voiceClipDays: String(envelope.data.voiceClipDays),
+    voiceLogDays: String(envelope.data.voiceLogDays),
+  };
+}
+
+function parsedLogRetention(draft: LogRetentionDraft): Record<LogRetentionField, number> | null {
+  const chatLogDays = wholeNumberInRange(draft.chatLogDays, LOG_RANGES.chatLogDays);
+  const auditLogDays = wholeNumberInRange(draft.auditLogDays, LOG_RANGES.auditLogDays);
+  const voiceClipDays = wholeNumberInRange(draft.voiceClipDays, LOG_RANGES.voiceClipDays);
+  const voiceLogDays = wholeNumberInRange(draft.voiceLogDays, LOG_RANGES.voiceLogDays);
+  if (chatLogDays === null || auditLogDays === null || voiceClipDays === null || voiceLogDays === null) return null;
+  return { chatLogDays, auditLogDays, voiceClipDays, voiceLogDays };
 }
 
 function limitDraftsOf(limits: VersionedLimits): LimitDrafts {
@@ -66,12 +94,11 @@ function useRetentionDrafts() {
     snapshot: dataRetention.data ?? undefined,
     fallback: EMPTY_LOG_RETENTION,
     valueOf: logRetentionOf,
-    isValid: (draft) => wholeNumberInRange(draft.chatLogDays, CHAT_LOG_DAYS) !== null && wholeNumberInRange(draft.auditLogDays, AUDIT_LOG_DAYS) !== null,
+    isValid: (draft) => parsedLogRetention(draft) !== null,
     save: async (draft, base) => {
-      const chatLogDays = wholeNumberInRange(draft.chatLogDays, CHAT_LOG_DAYS);
-      const auditLogDays = wholeNumberInRange(draft.auditLogDays, AUDIT_LOG_DAYS);
-      if (chatLogDays === null || auditLogDays === null) return null;
-      return updateDataRetention.mutateAsync({ expectedVersion: base._meta.version, chatLogDays, auditLogDays });
+      const values = parsedLogRetention(draft);
+      if (values === null) return null;
+      return updateDataRetention.mutateAsync({ expectedVersion: base._meta.version, ...values });
     },
   });
 
@@ -118,22 +145,17 @@ const DataRetentionSettings = () => {
     <SettingsSections>
       <SettingsSection>
         <p className="text-sm text-muted-foreground">{t('settings.dataRetention.description')}</p>
-        <DaysField
-          id="chat-log-retention-days"
-          label={t('settings.dataRetention.chatLogs')}
-          value={logs.value.chatLogDays}
-          range={CHAT_LOG_DAYS}
-          disabled={disabled}
-          onChange={(chatLogDays) => { logs.update((current) => ({ ...current, chatLogDays })); }}
-        />
-        <DaysField
-          id="audit-log-retention-days"
-          label={t('settings.dataRetention.auditLog')}
-          value={logs.value.auditLogDays}
-          range={AUDIT_LOG_DAYS}
-          disabled={disabled}
-          onChange={(auditLogDays) => { logs.update((current) => ({ ...current, auditLogDays })); }}
-        />
+        {LOG_FIELDS.map((field) => (
+          <DaysField
+            key={field}
+            id={`retention-${field}`}
+            label={t(LOG_LABEL_KEYS[field])}
+            value={logs.value[field]}
+            range={LOG_RANGES[field]}
+            disabled={disabled}
+            onChange={(value) => { logs.update((current) => ({ ...current, [field]: value })); }}
+          />
+        ))}
         {limits.limits.map((limit) => (
           <DaysField
             key={limit.id}

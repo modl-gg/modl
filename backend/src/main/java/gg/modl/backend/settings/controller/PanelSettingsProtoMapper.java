@@ -8,8 +8,6 @@ import static gg.modl.backend.settings.controller.SettingsMetaMapper.toSettingsM
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.settings.data.AIModerationSettings;
-import gg.modl.backend.settings.service.AiModerationSettingsChange;
-import gg.modl.backend.settings.data.ReportTranscriptionMode;
 import gg.modl.backend.settings.data.AppealForm;
 import gg.modl.backend.settings.data.AppealFormField;
 import gg.modl.backend.settings.data.AppealFormSection;
@@ -24,10 +22,12 @@ import gg.modl.backend.settings.data.PunishmentPoints;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.QuickResponseSettings;
 import gg.modl.backend.settings.data.ReplayRetentionSettings;
+import gg.modl.backend.settings.data.ReportTranscriptionMode;
 import gg.modl.backend.settings.data.TicketFormSettings;
 import gg.modl.backend.settings.data.TicketLabelSettings;
 import gg.modl.backend.settings.data.WebhookSettings;
 import gg.modl.backend.settings.data.WebhookSettingsChange;
+import gg.modl.backend.settings.service.AiModerationSettingsChange;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.webhook.WebhookDeliveryFailure;
 import gg.modl.proto.modl.v1.ApiKeyExistsResponse;
@@ -90,7 +90,9 @@ final class PanelSettingsProtoMapper {
         return DataRetentionSettingsEnvelope.newBuilder()
             .setData(gg.modl.proto.modl.v1.DataRetentionSettings.newBuilder()
                 .setChatLogDays(data.getChatLogDays())
-                .setAuditLogDays(data.getAuditLogDays()))
+                .setAuditLogDays(data.getAuditLogDays())
+                .setVoiceClipDays(data.getVoiceClipDays())
+                .setVoiceLogDays(data.getVoiceLogDays()))
             .setMeta(toSettingsMeta(settings))
             .build();
     }

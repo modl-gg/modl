@@ -16,8 +16,14 @@ public final class VoiceFailures {
     public static final String VOICE_VALIDATION_UNAVAILABLE = "VOICE_VALIDATION_UNAVAILABLE";
     public static final String VOICE_CAPTURE_REQUEST_INVALID = "VOICE_CAPTURE_REQUEST_INVALID";
     public static final String VOICE_SHARE_NOT_FOUND = "VOICE_SHARE_NOT_FOUND";
+    public static final String VOICE_EXPORT_NOT_FOUND = "VOICE_EXPORT_NOT_FOUND";
     public static final String VOICE_SEGMENT_INVALID = "VOICE_SEGMENT_INVALID";
     public static final String VOICE_SEGMENT_SPEAKER_REFUSED = "VOICE_SEGMENT_SPEAKER_REFUSED";
+    public static final String VOICE_EVIDENCE_DISABLED = "VOICE_EVIDENCE_DISABLED";
+    public static final String VOICE_CLIP_NOT_PRESERVABLE = "VOICE_CLIP_NOT_PRESERVABLE";
+    public static final String VOICE_CLIP_NOT_PRESERVED = "VOICE_CLIP_NOT_PRESERVED";
+    public static final String VOICE_CLIP_PRESERVED = "VOICE_CLIP_PRESERVED";
+    public static final String VOICE_TARGET_EXEMPT = "VOICE_TARGET_EXEMPT";
 
     private VoiceFailures() {
     }
@@ -50,8 +56,32 @@ public final class VoiceFailures {
         return new ForbiddenException("The voice clip does not answer a capture request for this server", VOICE_CAPTURE_REQUEST_INVALID);
     }
 
+    public static ConflictException evidenceDisabled() {
+        return new ConflictException("Voice evidence is off on this instance", VOICE_EVIDENCE_DISABLED);
+    }
+
+    public static ConflictException targetExempt() {
+        return new ConflictException("The player is exempt from voice capture", VOICE_TARGET_EXEMPT);
+    }
+
+    public static ConflictException notPreservable() {
+        return new ConflictException("Only a complete voice clip can be preserved", VOICE_CLIP_NOT_PRESERVABLE);
+    }
+
+    public static ConflictException notPreserved() {
+        return new ConflictException("The voice clip is not preserved", VOICE_CLIP_NOT_PRESERVED);
+    }
+
+    public static ConflictException clipPreserved() {
+        return new ConflictException("A kept voice clip must be released before it is deleted", VOICE_CLIP_PRESERVED);
+    }
+
     public static ResourceNotFoundException shareNotFound() {
         return new ResourceNotFoundException("Voice clip not found", VOICE_SHARE_NOT_FOUND);
+    }
+
+    public static ResourceNotFoundException exportNotFound() {
+        return new ResourceNotFoundException("The voice data export expired", VOICE_EXPORT_NOT_FOUND);
     }
 
     public static ValidationException segmentInvalid() {

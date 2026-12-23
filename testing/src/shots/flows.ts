@@ -261,6 +261,116 @@ const LINKED_TICKETS: Flow = {
   },
 };
 
+const VOICE_EVIDENCE: Flow = {
+  name: "listen to the voice clip of a report and see the access recorded",
+  async run(context) {
+    const id = await context.ticketIdWithSubject(`${EXAMPLE_PLAYER.name} is insulting players`);
+    const ticket = (await context.api(`/v1/panel/tickets/${encodeURIComponent(id)}`)).json;
+    const clipId = jsonString(findInJson(ticket, (candidate) => jsonString(candidate, "kind") === "MEDIA_KIND_VOICE"), "id");
+    expect(clipId !== null, "the seeded report has no voice clip");
+    const page = await context.page(true);
+    await context.open(page, `/panel/tickets/${encodeURIComponent(id)}`);
+    await page.getByRole("button", { name: context.t("ticket.voice.listen"), exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: EXAMPLE_PLAYER.name });
+    await visible(dialog.getByRole("slider", { name: context.t("voiceClip.player.position") }));
+    await visible(dialog.getByText(context.t("voiceClip.provenance.reasons.report"), { exact: true }));
+    await eventually(async () => {
+      const access = (await context.api(`/v1/panel/voice-clips/${encodeURIComponent(clipId ?? "")}/access`)).json;
+      return findInJson(access, (candidate) => jsonString(candidate, "access") === "MEDIA_ACCESS_KIND_PLAY") !== null;
+    }, "opening the voice clip recorded no play access");
+  },
+};
+
+const REPLAY_FIXTURE = join(REPO_ROOT, "libs", "replay-format", "src", "test", "resources", "fixtures", "v5", "latest.modlreplay");
+const SHARE_TOKEN = /\/(?:replay|voice)\/([A-Za-z0-9_-]+)$/;
+
+async function publicStatus(context: FlowContext, path: string): Promise<{ status: number; code: string | null }> {
+  const response = await fetch(`${context.backend.baseUrl}${path}`);
+  const body: unknown = response.headers.get("content-type")?.includes("json") === true ? await response.json() : null;
+  return { status: response.status, code: jsonString(body, "code") };
+}
+
+async function createShareLink(page: Page, context: FlowContext, titleKey: string): Promise<string> {
+  await page.getByRole("button", { name: context.t(titleKey), exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: context.t(titleKey) });
+  await dialog.getByRole("button", { name: context.t("media.share.create"), exact: true }).click();
+  const link = dialog.getByRole("textbox", { name: context.t("media.share.link") });
+  await visible(link);
+  const token = SHARE_TOKEN.exec(await link.inputValue())?.[1];
+  if (token === undefined) throw new Error("the share dialog showed no share link");
+  return token;
+}
+
+async function revokeShareLink(page: Page, context: FlowContext, titleKey: string): Promise<void> {
+  const dialog = page.getByRole("dialog", { name: context.t(titleKey) });
+  await dialog.getByRole("button", { name: context.t("media.share.revoke"), exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: context.t("media.share.revoke"), exact: true }).click();
+  await visible(dialog.getByText(context.t("media.share.revoked"), { exact: true }));
+}
+
+async function expectShareGone(context: FlowContext, path: string, code: string): Promise<void> {
+  await eventually(async () => {
+    const answer = await publicStatus(context, path);
+    return answer.status === HttpStatus.notFound && answer.code === code;
+  }, `the revoked share ${path} is still served`);
+}
+
+async function uploadReplay(context: FlowContext): Promise<string> {
+  const bytes = readFileSync(REPLAY_FIXTURE);
+  const init = await context.minecraft("/v1/minecraft/replays/upload", {
+    mcVersion: "26.1", fileSize: bytes.length, targetUuid: EXAMPLE_PLAYER.uuid, targetName: EXAMPLE_PLAYER.name,
+  });
+  const replayId = jsonString(init, "replayId");
+  const uploadUrl = jsonString(init, "uploadUrl");
+  if (replayId === null || uploadUrl === null) throw new Error("the replay upload answered no upload target");
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(jsonObject(init, "requiredHeaders") ?? {})) if (typeof value === "string") headers.set(name, value);
+  const put = await fetch(new URL(uploadUrl, context.backend.baseUrl), { method: "PUT", headers, body: bytes });
+  expect(put.ok, `the replay file upload answered ${String(put.status)}`);
+  await context.minecraft(`/v1/minecraft/replays/confirm/${encodeURIComponent(replayId)}`, {});
+  return replayId;
+}
+
+const REPLAY_SHARE: Flow = {
+  name: "share a replay, play it logged out, and revoke the link",
+  async run(context) {
+    const replayId = await uploadReplay(context);
+    const page = await context.page(true);
+    await context.open(page, `/panel?replay=${encodeURIComponent(replayId)}`);
+    const token = await createShareLink(page, context, "media.share.title.replay");
+    const path = `/v1/public/replays/shared/${encodeURIComponent(token)}`;
+    expect((await publicStatus(context, path)).status === HttpStatus.ok, "the new replay share is not served");
+    const visitor = await context.page(false);
+    await context.open(visitor, `/replay/${encodeURIComponent(token)}`);
+    await eventually(async () => (await visitor.getByText(context.t("media.share.unavailable"), { exact: true }).count()) === 0
+      && (await publicStatus(context, `${path}/file`)).status === HttpStatus.ok, "the logged-out visitor cannot load the shared replay");
+    await revokeShareLink(page, context, "media.share.title.replay");
+    await expectShareGone(context, path, "REPLAY_SHARE_NOT_FOUND");
+    await visitor.reload();
+    await visible(visitor.getByText(context.t("media.share.unavailable"), { exact: true }));
+  },
+};
+
+const VOICE_SHARE: Flow = {
+  name: "share a voice clip, play it logged out, and revoke the link",
+  async run(context) {
+    const id = await context.ticketIdWithSubject(`${EXAMPLE_PLAYER.name} is insulting players`);
+    const page = await context.page(true);
+    await context.open(page, `/panel/tickets/${encodeURIComponent(id)}`);
+    await page.getByRole("button", { name: context.t("ticket.voice.listen"), exact: true }).click();
+    const token = await createShareLink(page, context, "media.share.title.voice");
+    const path = `/v1/public/voice-clips/shared/${encodeURIComponent(token)}`;
+    expect((await publicStatus(context, path)).status === HttpStatus.ok, "the new voice share is not served");
+    const visitor = await context.page(false);
+    await context.open(visitor, `/voice/${encodeURIComponent(token)}`);
+    await visible(visitor.getByRole("slider", { name: context.t("voiceClip.player.position") }));
+    await revokeShareLink(page, context, "media.share.title.voice");
+    await expectShareGone(context, path, "VOICE_SHARE_NOT_FOUND");
+    await visitor.reload();
+    await visible(visitor.getByText(context.t("media.share.unavailable"), { exact: true }));
+  },
+};
+
 const ACCEPT_REPLY = "we have accepted this and the reported player will be receiving a punishment";
 const GENERIC_ACCEPTANCE = "Report accepted - punishment has been issued.";
 
@@ -967,7 +1077,7 @@ const CONFIRM_AUTOMATED_MUTE: Flow = {
   },
 };
 
-export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, TRANSCRIPTION_TRAINING_PROVIDER, ...SETTINGS_EDITS.map(settingsFlow)];
+export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, VOICE_EVIDENCE, VOICE_SHARE, REPLAY_SHARE, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, TRANSCRIPTION_TRAINING_PROVIDER, ...SETTINGS_EDITS.map(settingsFlow)];
 
 export interface FlowResult {
   name: string;

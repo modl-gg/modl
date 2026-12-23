@@ -7,8 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -17,7 +17,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.ai.service.AITicketAnalysisService;
 import gg.modl.backend.appeal.controller.PanelAppealController;
 import gg.modl.backend.appeal.controller.PublicAppealController;
@@ -33,6 +32,7 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.infrastructure.util.IdGenerator;
+import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
@@ -40,14 +40,15 @@ import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PlayerStatusCalculator;
 import gg.modl.backend.player.service.PunishmentMutationService;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
+import gg.modl.backend.server.data.Server;
+import gg.modl.backend.serverkey.service.MemberRequestPolicy;
+import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
+import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.support.ApplicationJson;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
-import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
-import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
@@ -62,8 +63,6 @@ import gg.modl.backend.ticket.service.PublicRecordVerificationService;
 import gg.modl.backend.ticket.service.TicketAccessKeys;
 import gg.modl.backend.ticket.service.TicketNoteVisibility;
 import gg.modl.backend.ticket.service.TicketSearchService;
-import gg.modl.backend.replay.repository.ReplayRepository;
-import gg.modl.backend.serverkey.service.MemberRequestPolicy;
 import gg.modl.proto.modl.v1.DismissReportRequest;
 import gg.modl.proto.modl.v1.MinecraftCreateTicketRequest;
 import java.nio.file.Path;
@@ -309,8 +308,8 @@ class TicketIdentityRoutesTest {
                 new PublicTicketController(harness.ticketService(), harness.replyService(), access, verification, realtime,
                     new ClientIpResolver()),
                 new PublicAppealController(appeals, access, verification, realtime, new ClientIpResolver()),
-                new MinecraftTicketsController(minecraft, new MemberRequestPolicy(mock(ReplayRepository.class))),
-                new MinecraftTicketsV3Controller(minecraft, new MemberRequestPolicy(mock(ReplayRepository.class))),
+                new MinecraftTicketsController(minecraft, new MemberRequestPolicy()),
+                new MinecraftTicketsV3Controller(minecraft, new MemberRequestPolicy()),
                 new MinecraftReportsController(minecraft),
                 new MinecraftReportsV3Controller(minecraft))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()), new ProtoValidationAdvice())

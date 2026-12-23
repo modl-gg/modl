@@ -13,6 +13,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.media.upload.MediaConfirmation;
+import gg.modl.backend.media.upload.MediaValidationGate;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.JooqReplayRepository;
 import gg.modl.backend.server.data.Server;
@@ -68,7 +70,7 @@ class ReplayUploadContractTest {
             storedBySubmitted.put(SUPPLEMENTARY.repeat(limit + 1), SUPPLEMENTARY.repeat(limit));
             storedBySubmitted.put("1.21\u0000.11", "1.21.11");
             ReplayService service = service(database);
-            JooqReplayRepository repository = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect());
+            JooqReplayRepository repository = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows());
 
             storedBySubmitted.forEach((submitted, stored) -> {
                 String replayId = service.initUpload(server, submitted, FILE_SIZE, null, null).replayId();
@@ -94,19 +96,19 @@ class ReplayUploadContractTest {
             String replayId = pendingReplay(database);
             ExecutorService first = Executors.newSingleThreadExecutor();
             try {
-                Future<ReplayConfirmation> validating = first.submit(() -> confirmations.confirmUpload(server, replayId));
+                Future<MediaConfirmation> validating = first.submit(() -> confirmations.confirmUpload(server, replayId));
                 assertThat(reading.await(10, TimeUnit.SECONDS)).isTrue();
 
-                assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(ReplayConfirmation.TRY_AGAIN);
+                assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(MediaConfirmation.TRY_AGAIN);
 
                 proceed.countDown();
-                assertThat(validating.get(10, TimeUnit.SECONDS)).isEqualTo(ReplayConfirmation.CONFIRMED);
+                assertThat(validating.get(10, TimeUnit.SECONDS)).isEqualTo(MediaConfirmation.CONFIRMED);
             } finally {
                 first.shutdownNow();
             }
-            assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(ReplayConfirmation.CONFIRMED);
+            assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(MediaConfirmation.CONFIRMED);
             assertThat(reads.get()).isEqualTo(1);
-            assertThat(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect()).findById(replayId)).get()
+            assertThat(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows()).findById(replayId)).get()
                 .extracting(ReplayDocument::getStatus).isEqualTo(ReplayDocument.STATUS_COMPLETE);
         }
     }
@@ -129,14 +131,14 @@ class ReplayUploadContractTest {
             String replayId = pendingReplay(database);
             ExecutorService slow = Executors.newSingleThreadExecutor();
             try {
-                Future<ReplayConfirmation> stale = slow.submit(() -> confirmations.confirmUpload(server, replayId));
+                Future<MediaConfirmation> stale = slow.submit(() -> confirmations.confirmUpload(server, replayId));
                 assertThat(reading.await(10, TimeUnit.SECONDS)).isTrue();
                 database.clock().advance(ReplayConfirmationService.VALIDATION_LEASE.plusSeconds(1));
 
-                assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(ReplayConfirmation.CONFIRMED);
+                assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(MediaConfirmation.CONFIRMED);
 
                 proceed.countDown();
-                assertThat(stale.get(10, TimeUnit.SECONDS)).isEqualTo(ReplayConfirmation.TRY_AGAIN);
+                assertThat(stale.get(10, TimeUnit.SECONDS)).isEqualTo(MediaConfirmation.TRY_AGAIN);
             } finally {
                 slow.shutdownNow();
             }
@@ -155,12 +157,12 @@ class ReplayUploadContractTest {
             ReplayConfirmationService confirmations = confirmations(database, storage, deletions);
             String replayId = pendingReplay(database);
 
-            assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(ReplayConfirmation.TRY_AGAIN);
-            assertThat(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect()).findById(replayId)).get()
+            assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(MediaConfirmation.TRY_AGAIN);
+            assertThat(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows()).findById(replayId)).get()
                 .extracting(ReplayDocument::getStatus).isEqualTo(ReplayDocument.STATUS_PENDING);
             verifyNoInteractions(deletions);
 
-            assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(ReplayConfirmation.CONFIRMED);
+            assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(MediaConfirmation.CONFIRMED);
         }
     }
 
@@ -172,10 +174,10 @@ class ReplayUploadContractTest {
             ReplayConfirmationService confirmations = confirmations(database, storage, deletions);
             String replayId = pendingReplay(database);
 
-            assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(ReplayConfirmation.FILE_INVALID);
-            assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(ReplayConfirmation.ALREADY_FAILED);
+            assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(MediaConfirmation.FILE_INVALID);
+            assertThat(confirmations.confirmUpload(server, replayId)).isEqualTo(MediaConfirmation.ALREADY_FAILED);
 
-            assertThat(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect()).findById(replayId)).get()
+            assertThat(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows()).findById(replayId)).get()
                 .extracting(ReplayDocument::getStatus).isEqualTo(ReplayDocument.STATUS_FAILED);
             verify(deletions, times(1)).discard(eq(server), anyString());
         }
@@ -187,7 +189,7 @@ class ReplayUploadContractTest {
         ObjectStorage storage = mock(ObjectStorage.class);
         when(storage.presignUpload(anyString(), anyString(), anyLong()))
             .thenReturn(new UploadTarget("/upload", "PUT", Map.of(), SqlTestDatabase.START.plusSeconds(600)));
-        return new ReplayService(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect()), storage, limits,
+        return new ReplayService(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows()), storage, limits,
             database.unitOfWork(), database.clock());
     }
 
@@ -204,8 +206,8 @@ class ReplayUploadContractTest {
 
     private static ReplayConfirmationService confirmations(SqlTestDatabase database, ObjectStorage storage,
                                                            StorageDeletionService deletions, StorageMetadataService metadata) {
-        return new ReplayConfirmationService(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect()), storage, metadata,
-            deletions, new ReplayFileValidator(), new ReplayValidationGate(), database.unitOfWork(), database.clock());
+        return new ReplayConfirmationService(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows()), storage, mock(StorageLimitPolicy.class), metadata,
+            deletions, new ReplayFileValidator(), new MediaValidationGate(), database.unitOfWork(), database.clock());
     }
 
     private static ObjectStorage storageServing(Answer<InputStream> read) {

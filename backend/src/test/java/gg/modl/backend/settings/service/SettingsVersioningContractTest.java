@@ -16,8 +16,8 @@ import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.StaleClientVersionException;
 import gg.modl.backend.database.TransactionalUnitOfWork;
 import gg.modl.backend.instance.InstanceTestKit;
-import gg.modl.backend.instance.ParallelCalls;
 import gg.modl.backend.instance.ParallelCalls.Outcome;
+import gg.modl.backend.instance.ParallelCalls;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.DataRetentionSettings;
@@ -320,7 +320,7 @@ class SettingsVersioningContractTest {
 
             assertThat(shown.data()).isEqualTo(DataRetentionSettings.defaults());
             assertThat(shown.version()).isEqualTo(version);
-            assertThatThrownBy(() -> service.patchDataRetentionSettings(kit.server(), "owner@example.com", version, 33, null))
+            assertThatThrownBy(() -> service.patchDataRetentionSettings(kit.server(), "owner@example.com", version, new DataRetentionChange(33, null, null, null)))
                 .isInstanceOfSatisfying(UnreadableSettingsException.class,
                     refused -> assertThat(refused.getMachineCode()).isEqualTo(UnreadableSettingsException.CODE));
             assertThat(kit.storedText(type)).isEqualTo(MALFORMED);

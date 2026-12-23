@@ -4,8 +4,8 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.CountedUnits;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.DataRetentionSettings;
 import gg.modl.backend.settings.data.DataRetentionSettings.RetentionPeriod;
+import gg.modl.backend.settings.data.DataRetentionSettings;
 import gg.modl.backend.settings.data.SettingsType;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 public class DataRetentionSettingsService {
     private static final String CHAT_LOG_DAYS = "chatLogDays";
     private static final String AUDIT_LOG_DAYS = "auditLogDays";
+    private static final String VOICE_CLIP_DAYS = "voiceClipDays";
+    private static final String VOICE_LOG_DAYS = "voiceLogDays";
     private static final SettingsCodec<DataRetentionSettings> CODEC =
         SettingsCodec.withDefaults(DataRetentionSettings.class, DataRetentionSettings::defaults);
 
@@ -39,16 +41,17 @@ public class DataRetentionSettingsService {
         Server server,
         String actorEmail,
         long expectedVersion,
-        @Nullable Integer chatLogDays,
-        @Nullable Integer auditLogDays
+        DataRetentionChange change
     ) {
-        return support.change(server, expectedVersion, data -> patched(data, chatLogDays, auditLogDays), write -> {
+        return support.change(server, expectedVersion, data -> patched(data, change), write -> {
             DataRetentionSettings before = write.before();
             DataRetentionSettings after = write.after().data();
             if (!after.equals(before)) {
                 auditor.recordStaffAction(server, actorEmail, "Changed data retention: chat and command logs "
                     + change(before.getChatLogDays(), after.getChatLogDays()) + ", audit log "
-                    + change(before.getAuditLogDays(), after.getAuditLogDays()));
+                    + change(before.getAuditLogDays(), after.getAuditLogDays()) + ", voice clips "
+                    + change(before.getVoiceClipDays(), after.getVoiceClipDays()) + ", voice logs "
+                    + change(before.getVoiceLogDays(), after.getVoiceLogDays()));
             }
         }).after();
     }
@@ -57,16 +60,16 @@ public class DataRetentionSettingsService {
         return CountedUnits.days(beforeDays) + " to " + CountedUnits.days(afterDays);
     }
 
-    private static Map<String, Object> patched(
-        Map<String, Object> data,
-        @Nullable Integer chatLogDays,
-        @Nullable Integer auditLogDays
-    ) {
+    private static Map<String, Object> patched(Map<String, Object> data, DataRetentionChange change) {
         DataRetentionSettings stored = clamped(CODEC.decodeForWrite(data));
-        data.put(CHAT_LOG_DAYS, requireWithin(chatLogDays, stored.getChatLogDays(), DataRetentionSettings.CHAT_LOG_PERIOD,
+        data.put(CHAT_LOG_DAYS, requireWithin(change.chatLogDays(), stored.getChatLogDays(), DataRetentionSettings.CHAT_LOG_PERIOD,
             "Chat and command log retention"));
-        data.put(AUDIT_LOG_DAYS, requireWithin(auditLogDays, stored.getAuditLogDays(), DataRetentionSettings.AUDIT_LOG_PERIOD,
+        data.put(AUDIT_LOG_DAYS, requireWithin(change.auditLogDays(), stored.getAuditLogDays(), DataRetentionSettings.AUDIT_LOG_PERIOD,
             "Audit log retention"));
+        data.put(VOICE_CLIP_DAYS, requireWithin(change.voiceClipDays(), stored.getVoiceClipDays(),
+            DataRetentionSettings.VOICE_CLIP_PERIOD, "Voice clip retention"));
+        data.put(VOICE_LOG_DAYS, requireWithin(change.voiceLogDays(), stored.getVoiceLogDays(),
+            DataRetentionSettings.VOICE_LOG_PERIOD, "Voice log retention"));
         return data;
     }
 
@@ -77,6 +80,8 @@ public class DataRetentionSettingsService {
     private static DataRetentionSettings clamped(DataRetentionSettings decoded) {
         decoded.setChatLogDays(DataRetentionSettings.CHAT_LOG_PERIOD.clamp(decoded.getChatLogDays()));
         decoded.setAuditLogDays(DataRetentionSettings.AUDIT_LOG_PERIOD.clamp(decoded.getAuditLogDays()));
+        decoded.setVoiceClipDays(DataRetentionSettings.VOICE_CLIP_PERIOD.clamp(decoded.getVoiceClipDays()));
+        decoded.setVoiceLogDays(DataRetentionSettings.VOICE_LOG_PERIOD.clamp(decoded.getVoiceLogDays()));
         return decoded;
     }
 

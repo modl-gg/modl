@@ -18,9 +18,9 @@ import gg.modl.proto.modl.v1.StorageTransferView;
 import gg.modl.proto.modl.v1.StorageUsageGroupKind;
 import gg.modl.proto.modl.v1.StorageUsageGroupView;
 import gg.modl.proto.modl.v1.TestS3ConnectionResponse;
-import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 final class StorageSettingsProtoMapper {
     private StorageSettingsProtoMapper() {
@@ -45,6 +45,7 @@ final class StorageSettingsProtoMapper {
     private static StorageUsageGroupKind toUsageGroup(StorageUsageGroup group) {
         return switch (group) {
             case REPLAYS -> StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_REPLAYS;
+            case VOICE -> StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_VOICE;
             case EVIDENCE -> StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_EVIDENCE;
             case TICKETS -> StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_TICKETS;
             case ARTICLES -> StorageUsageGroupKind.STORAGE_USAGE_GROUP_KIND_ARTICLES;

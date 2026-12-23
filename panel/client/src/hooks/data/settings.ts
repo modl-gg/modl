@@ -682,6 +682,8 @@ const DATA_RETENTION_PATH = '/v1/panel/settings/data-retention';
 export interface DataRetentionSettings {
   chatLogDays: number;
   auditLogDays: number;
+  voiceClipDays: number;
+  voiceLogDays: number;
 }
 
 export function useDataRetentionSettings() {
@@ -693,7 +695,12 @@ export function useDataRetentionSettings() {
         return null;
       }
       return {
-        data: { chatLogDays: envelope.data.chatLogDays, auditLogDays: envelope.data.auditLogDays },
+        data: {
+          chatLogDays: envelope.data.chatLogDays,
+          auditLogDays: envelope.data.auditLogDays,
+          voiceClipDays: envelope.data.voiceClipDays,
+          voiceLogDays: envelope.data.voiceLogDays,
+        },
         _meta: envelope._meta,
       };
     },
@@ -706,18 +713,22 @@ export function useUpdateDataRetentionSettings() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ expectedVersion, chatLogDays, auditLogDays }: DataRetentionSettings & { expectedVersion: number }): Promise<SettingsEnvelope<DataRetentionSettings>> => {
+    mutationFn: async ({ expectedVersion, chatLogDays, auditLogDays, voiceClipDays, voiceLogDays }: DataRetentionSettings & { expectedVersion: number }): Promise<SettingsEnvelope<DataRetentionSettings>> => {
       const envelope = await protoSend(
         'PATCH',
         DATA_RETENTION_PATH,
         PatchDataRetentionSettingsRequestSchema,
-        create(PatchDataRetentionSettingsRequestSchema, { expectedVersion: BigInt(expectedVersion), chatLogDays, auditLogDays }),
+        create(PatchDataRetentionSettingsRequestSchema, {
+          expectedVersion: BigInt(expectedVersion), chatLogDays, auditLogDays, voiceClipDays, voiceLogDays,
+        }),
         DataRetentionSettingsEnvelopeSchema,
       );
       return {
         data: {
           chatLogDays: envelope.data?.chatLogDays ?? chatLogDays,
           auditLogDays: envelope.data?.auditLogDays ?? auditLogDays,
+          voiceClipDays: envelope.data?.voiceClipDays ?? voiceClipDays,
+          voiceLogDays: envelope.data?.voiceLogDays ?? voiceLogDays,
         },
         _meta: metaToShape(envelope.meta),
       };

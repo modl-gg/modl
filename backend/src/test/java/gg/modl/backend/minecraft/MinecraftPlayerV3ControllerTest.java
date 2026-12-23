@@ -7,8 +7,8 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,7 +16,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.google.protobuf.Struct;
-import gg.modl.backend.player.dto.response.AutomatedReview;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
@@ -26,39 +25,40 @@ import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.player.controller.MinecraftPlayerV3Controller;
+import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.data.punishment.MuteChannels;
+import gg.modl.backend.player.dto.request.OnlinePlayerPage;
+import gg.modl.backend.player.dto.response.AutomatedReview;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
 import gg.modl.backend.player.dto.response.LinkedAccountsResult;
-import gg.modl.backend.player.dto.request.OnlinePlayerPage;
+import gg.modl.backend.player.dto.response.LoginCheckResult;
 import gg.modl.backend.player.dto.response.OnlinePlayerView;
 import gg.modl.backend.player.dto.response.OnlinePlayersResult;
 import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
 import gg.modl.backend.player.dto.response.PardonResult;
-import gg.modl.backend.player.dto.response.PlayerFetchResult;
-import gg.modl.backend.player.dto.response.LoginCheckResult;
-import gg.modl.backend.player.dto.response.PlayerJoinResult;
-import gg.modl.backend.player.dto.response.PlayerLookupResult;
-import gg.modl.backend.player.dto.response.PlayerProfileResult;
 import gg.modl.backend.player.dto.response.PendingStatWipeView;
 import gg.modl.backend.player.dto.response.PlayerAccountView;
+import gg.modl.backend.player.dto.response.PlayerFetchResult;
+import gg.modl.backend.player.dto.response.PlayerJoinResult;
+import gg.modl.backend.player.dto.response.PlayerLookupResult;
 import gg.modl.backend.player.dto.response.PlayerLookupView;
 import gg.modl.backend.player.dto.response.PlayerNoteView;
 import gg.modl.backend.player.dto.response.PlayerNotificationView;
+import gg.modl.backend.player.dto.response.PlayerProfileResult;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
-import gg.modl.backend.ticket.dto.response.MinecraftReportView;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.dto.response.SimpleActionResult;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
-import gg.modl.backend.player.service.MinecraftPlayerService;
 import gg.modl.backend.player.service.MinecraftLogin;
+import gg.modl.backend.player.service.MinecraftPlayerService;
 import gg.modl.backend.player.service.PlayerLoginService;
 import gg.modl.backend.player.service.PlayerLookupService;
-import gg.modl.backend.player.data.PlayerNoteKind;
+import gg.modl.backend.player.service.TestPunishmentViews;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
-import gg.modl.backend.player.service.TestPunishmentViews;
+import gg.modl.backend.ticket.dto.response.MinecraftReportView;
 import gg.modl.proto.modl.v1.Account;
 import gg.modl.proto.modl.v1.ApiError;
 import gg.modl.proto.modl.v1.CreatePlayerNoteRequest;
@@ -70,9 +70,9 @@ import gg.modl.proto.modl.v1.PardonPlayerRequest;
 import gg.modl.proto.modl.v1.PardonResponse;
 import gg.modl.proto.modl.v1.PlayerDisconnectRequest;
 import gg.modl.proto.modl.v1.PlayerGetResponse;
-import gg.modl.proto.modl.v1.PlayerLoginRequest;
 import gg.modl.proto.modl.v1.PlayerJoinResponse;
 import gg.modl.proto.modl.v1.PlayerLoginCheckResponse;
+import gg.modl.proto.modl.v1.PlayerLoginRequest;
 import gg.modl.proto.modl.v1.PlayerLookupRequest;
 import gg.modl.proto.modl.v1.PlayerLookupResponse;
 import gg.modl.proto.modl.v1.PlayerNameResponse;
@@ -122,7 +122,8 @@ class MinecraftPlayerV3ControllerTest {
     void v3LoginCheckAcceptsBinaryRequestAndReturnsBinaryResponse() throws Exception {
         when(playerLoginService.check(same(server), eq(login()))).thenReturn(new LoginCheckResult(
             List.of(ban()),
-            List.of(new PendingStatWipeView(PLAYER_UUID.toString(), "Byteful", "punishment-1"))));
+            List.of(new PendingStatWipeView(PLAYER_UUID.toString(), "Byteful", "punishment-1")),
+            false));
 
         MvcResult result = postBinary("/players/login-check", loginRequest().toByteArray())
             .andExpect(status().isOk())
@@ -153,7 +154,8 @@ class MinecraftPlayerV3ControllerTest {
             List.of(),
             List.of(new PlayerNotificationView("notification-1", "PLAYER_WARNING", "Warned", 1_700_000_000_000L,
                 PLAYER_UUID.toString(), Map.of("count", 2, "read", false))),
-            Instant.ofEpochMilli(1_700_000_000_123L)));
+            Instant.ofEpochMilli(1_700_000_000_123L),
+            false));
 
         MvcResult result = postBinary("/players/join", loginRequest().toByteArray())
             .andExpect(status().isCreated())
@@ -179,7 +181,7 @@ class MinecraftPlayerV3ControllerTest {
     @Test
     void v3JoinOfARefusedPlayerAnswersWithoutASessionStart() throws Exception {
         when(playerLoginService.join(same(server), eq(login())))
-            .thenReturn(new PlayerJoinResult(false, List.of(ban()), List.of(), null));
+            .thenReturn(new PlayerJoinResult(false, List.of(ban()), List.of(), null, false));
 
         MvcResult result = postBinary("/players/join", loginRequest().toByteArray())
             .andExpect(status().isOk())

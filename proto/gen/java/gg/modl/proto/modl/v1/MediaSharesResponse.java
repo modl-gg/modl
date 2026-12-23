@@ -29,6 +29,7 @@ private static final long serialVersionUID = 0L;
   }
   private MediaSharesResponse() {
     shares_ = java.util.Collections.emptyList();
+    expiries_ = emptyIntList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -90,6 +91,65 @@ private static final long serialVersionUID = 0L;
     return shares_.get(index);
   }
 
+  public static final int EXPIRIES_FIELD_NUMBER = 2;
+  @SuppressWarnings("serial")
+  private com.google.protobuf.Internal.IntList expiries_ =
+      emptyIntList();
+  private static final     com.google.protobuf.Internal.IntListAdapter.IntConverter<
+      gg.modl.proto.modl.v1.MediaShareExpiry> expiries_converter_ =
+          new com.google.protobuf.Internal.IntListAdapter.IntConverter<
+              gg.modl.proto.modl.v1.MediaShareExpiry>() {
+            public gg.modl.proto.modl.v1.MediaShareExpiry convert(int from) {
+              gg.modl.proto.modl.v1.MediaShareExpiry result = gg.modl.proto.modl.v1.MediaShareExpiry.forNumber(from);
+              return result == null ? gg.modl.proto.modl.v1.MediaShareExpiry.UNRECOGNIZED : result;
+            }
+          };
+  /**
+   * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+   * @return A list containing the expiries.
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.MediaShareExpiry> getExpiriesList() {
+    return new com.google.protobuf.Internal.IntListAdapter<
+        gg.modl.proto.modl.v1.MediaShareExpiry>(expiries_, expiries_converter_);
+  }
+  /**
+   * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+   * @return The count of expiries.
+   */
+  @java.lang.Override
+  public int getExpiriesCount() {
+    return expiries_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+   * @param index The index of the element to return.
+   * @return The expiries at the given index.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.MediaShareExpiry getExpiries(int index) {
+    return expiries_converter_.convert(expiries_.getInt(index));
+  }
+  /**
+   * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+   * @return A list containing the enum numeric values on the wire for expiries.
+   */
+  @java.lang.Override
+  public java.util.List<java.lang.Integer>
+  getExpiriesValueList() {
+    return expiries_;
+  }
+  /**
+   * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+   * @param index The index of the value to return.
+   * @return The enum numeric value on the wire of expiries at the given index.
+   */
+  @java.lang.Override
+  public int getExpiriesValue(int index) {
+    return expiries_.getInt(index);
+  }
+  private int expiriesMemoizedSerializedSize;
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -104,8 +164,16 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
+    getSerializedSize();
     for (int i = 0; i < shares_.size(); i++) {
       output.writeMessage(1, shares_.get(i));
+    }
+    if (getExpiriesList().size() > 0) {
+      output.writeUInt32NoTag(18);
+      output.writeUInt32NoTag(expiriesMemoizedSerializedSize);
+    }
+    for (int i = 0; i < expiries_.size(); i++) {
+      output.writeEnumNoTag(expiries_.getInt(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -120,6 +188,18 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
+    {
+      int dataSize = 0;
+      for (int i = 0; i < expiries_.size(); i++) {
+        dataSize += com.google.protobuf.CodedOutputStream
+          .computeEnumSizeNoTag(expiries_.getInt(i));
+      }
+      size += dataSize;
+      if (!getExpiriesList().isEmpty()) {  size += 1;
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt32SizeNoTag(dataSize);
+      }expiriesMemoizedSerializedSize = dataSize;
+    }
     return size;
   }
   @java.lang.Override
@@ -146,6 +226,7 @@ private static final long serialVersionUID = 0L;
 
     if (!getSharesList()
         .equals(other.getSharesList())) return false;
+    if (!expiries_.equals(other.expiries_)) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -160,6 +241,10 @@ private static final long serialVersionUID = 0L;
     if (getSharesCount() > 0) {
       hash = (37 * hash) + SHARES_FIELD_NUMBER;
       hash = (53 * hash) + getSharesList().hashCode();
+    }
+    if (getExpiriesCount() > 0) {
+      hash = (37 * hash) + EXPIRIES_FIELD_NUMBER;
+      hash = (53 * hash) + expiries_.hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -299,6 +384,7 @@ private static final long serialVersionUID = 0L;
         sharesBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000001);
+      expiries_ = emptyIntList();
       return this;
     }
 
@@ -345,6 +431,10 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartial0(gg.modl.proto.modl.v1.MediaSharesResponse result) {
       int from_bitField0_ = bitField0_;
+      if (((from_bitField0_ & 0x00000002) != 0)) {
+        expiries_.makeImmutable();
+        result.expiries_ = expiries_;
+      }
     }
 
     @java.lang.Override
@@ -385,6 +475,17 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
+      if (!other.expiries_.isEmpty()) {
+        if (expiries_.isEmpty()) {
+          expiries_ = other.expiries_;
+          expiries_.makeImmutable();
+          bitField0_ |= 0x00000002;
+        } else {
+          ensureExpiriesIsMutable();
+          expiries_.addAll(other.expiries_);
+        }
+        onChanged();
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -422,6 +523,22 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 10
+            case 16: {
+              int tmpRaw = input.readEnum();
+              ensureExpiriesIsMutable();
+              expiries_.addInt(tmpRaw);
+              break;
+            } // case 16
+            case 18: {
+              int length = input.readRawVarint32();
+              int limit = input.pushLimit(length);
+              ensureExpiriesIsMutable();
+              while (input.getBytesUntilLimit() > 0) {
+                expiries_.addInt(input.readEnum());
+              }
+              input.popLimit(limit);
+              break;
+            } // case 18
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -671,6 +788,144 @@ private static final long serialVersionUID = 0L;
         shares_ = null;
       }
       return sharesBuilder_;
+    }
+
+    private com.google.protobuf.Internal.IntList expiries_ = emptyIntList();
+    private void ensureExpiriesIsMutable() {
+      if (!expiries_.isModifiable()) {
+        expiries_ = makeMutableCopy(expiries_);
+      }
+      bitField0_ |= 0x00000002;
+    }
+    /**
+     * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+     * @return A list containing the expiries.
+     */
+    public java.util.List<gg.modl.proto.modl.v1.MediaShareExpiry> getExpiriesList() {
+      return new com.google.protobuf.Internal.IntListAdapter<
+          gg.modl.proto.modl.v1.MediaShareExpiry>(expiries_, expiries_converter_);
+    }
+    /**
+     * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+     * @return The count of expiries.
+     */
+    public int getExpiriesCount() {
+      return expiries_.size();
+    }
+    /**
+     * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+     * @param index The index of the element to return.
+     * @return The expiries at the given index.
+     */
+    public gg.modl.proto.modl.v1.MediaShareExpiry getExpiries(int index) {
+      return expiries_converter_.convert(expiries_.getInt(index));
+    }
+    /**
+     * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+     * @param index The index to set the value at.
+     * @param value The expiries to set.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder setExpiries(
+        int index, gg.modl.proto.modl.v1.MediaShareExpiry value) {
+      java.util.Objects.requireNonNull(value);
+      ensureExpiriesIsMutable();
+      expiries_.setInt(index, value.getNumber());
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+     * @param value The expiries to add.
+     * @return This builder for chaining.
+     */
+    public Builder addExpiries(gg.modl.proto.modl.v1.MediaShareExpiry value) {
+      java.util.Objects.requireNonNull(value);
+      ensureExpiriesIsMutable();
+      expiries_.addInt(value.getNumber());
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+     * @param values The expiries to add.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder addAllExpiries(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.MediaShareExpiry> values) {
+      ensureExpiriesIsMutable();
+      for (gg.modl.proto.modl.v1.MediaShareExpiry value : values) {
+        expiries_.addInt(value.getNumber());
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearExpiries() {
+      expiries_ = emptyIntList();
+      bitField0_ = (bitField0_ & ~0x00000002);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+     * @return A list containing the enum numeric values on the wire for expiries.
+     */
+    public java.util.List<java.lang.Integer>
+    getExpiriesValueList() {
+      expiries_.makeImmutable();
+      return expiries_;
+    }
+    /**
+     * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+     * @param index The index of the value to return.
+     * @return The enum numeric value on the wire of expiries at the given index.
+     */
+    public int getExpiriesValue(int index) {
+      return expiries_.getInt(index);
+    }
+    /**
+     * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+     * @param index The index to set the value at.
+     * @param value The enum numeric value on the wire for expiries to set.
+     * @return This builder for chaining.
+     */
+    public Builder setExpiriesValue(
+        int index, int value) {
+      ensureExpiriesIsMutable();
+      expiries_.setInt(index, value);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+     * @param value The enum numeric value on the wire for expiries to add.
+     * @return This builder for chaining.
+     */
+    public Builder addExpiriesValue(int value) {
+      ensureExpiriesIsMutable();
+      expiries_.addInt(value);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.MediaShareExpiry expiries = 2 [json_name = "expiries"];</code>
+     * @param values The enum numeric values on the wire for expiries to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllExpiriesValue(
+        java.lang.Iterable<java.lang.Integer> values) {
+      ensureExpiriesIsMutable();
+      for (int value : values) {
+        expiries_.addInt(value);
+      }
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.MediaSharesResponse)

@@ -210,6 +210,10 @@ message TicketMedia {
   MediaKind kind = 1;
   string id = 2;
   MediaStatus status = 3;
+  string target_name = 4 [json_name = "targetName"];
+  uint32 duration_ms = 5 [json_name = "durationMs"];
+  uint32 track_count = 6 [json_name = "trackCount"];
+  google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];
 }
 
 message AiEvidenceQuote {

@@ -80,6 +80,16 @@ public class StorageLimitPolicy {
         admit(key, bytes, uploadDeadline, Admission.AUTHENTICATED);
     }
 
+    public boolean reserveReplacement(String uploadKey, String replacementKey, long bytes) {
+        return unitOfWork.write(() -> reservationRepository.find(uploadKey)
+            .filter(upload -> bytes >= 0 && bytes <= upload.bytes())
+            .map(upload -> {
+                reservationRepository.reserve(upload.replacedBy(replacementKey, bytes));
+                return true;
+            })
+            .orElse(false));
+    }
+
     public void reservePublic(String key, long bytes, Instant uploadDeadline, PublicUpload upload) {
         Bucket clientBudget = bucketPool.resolveBucket(PUBLIC_CLIENT_BUDGET, upload.clientNetwork());
         admit(key, bytes, uploadDeadline, new Admission() {

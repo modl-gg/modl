@@ -101,7 +101,7 @@ export interface StorageSettings {
   usage: StorageUsageGroup[];
 }
 
-export type StorageUsageGroupId = 'replays' | 'evidence' | 'tickets' | 'articles' | 'icons' | 'other';
+export type StorageUsageGroupId = 'replays' | 'voice' | 'evidence' | 'tickets' | 'articles' | 'icons' | 'other';
 
 export interface StorageUsageGroup {
   group: StorageUsageGroupId;
@@ -111,6 +111,7 @@ export interface StorageUsageGroup {
 
 const USAGE_GROUP_IDS: ReadonlyMap<StorageUsageGroupKind, StorageUsageGroupId> = new Map([
   [StorageUsageGroupKind.REPLAYS, 'replays'],
+  [StorageUsageGroupKind.VOICE, 'voice'],
   [StorageUsageGroupKind.EVIDENCE, 'evidence'],
   [StorageUsageGroupKind.TICKETS, 'tickets'],
   [StorageUsageGroupKind.ARTICLES, 'articles'],

@@ -4,7 +4,7 @@ import { deflateRawSync } from 'node:zlib';
 import { AssetLoadError } from '../AssetLibrary.ts';
 import { assetPath, sourceJars } from './AssetSelection.ts';
 import { packFiles, unpackFiles } from './FileBundle.ts';
-import { crc32 } from './crc32.ts';
+import { crc32 } from '../../../lib/crc32.ts';
 import { JarReader } from './JarReader.ts';
 import { trustedObjectUrl } from './mojangVersions.ts';
 import { Zip64ArchiveError, readEndRecord } from './ZipDirectory.ts';

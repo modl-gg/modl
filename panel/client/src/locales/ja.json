@@ -708,7 +708,9 @@
       "replaysExemption": "対応中のチケット、または有効中かまだ開始していない処罰のチケットに添付されたリプレイは保持されます。",
       "replaysDisabledWarning": "リプレイは削除するまで保持されるため、ディスクがいっぱいになる可能性があります。",
       "loadFailed": "データ保持の設定を読み込めませんでした。",
-      "replaysKeep": "削除までの期間"
+      "replaysKeep": "削除までの期間",
+      "voiceClips": "ボイスクリップ",
+      "voiceLogs": "ボイス活動ログ"
     },
     "page": {
       "title": "設定",
@@ -1160,7 +1162,8 @@
           "backend": "アップロードの保存先",
           "used": "アップロード",
           "transfer": "ファイルのコピー",
-          "diskFree": "ディスクの空き容量"
+          "diskFree": "ディスクの空き容量",
+          "voiceClips": "ボイスクリップ"
         },
         "backups": {
           "latest": "最新の夜間バックアップ",
@@ -1256,6 +1259,7 @@
       },
       "group": {
         "replays": "リプレイ",
+        "voice": "ボイスクリップ",
         "evidence": "証拠",
         "tickets": "チケットと申し立て",
         "articles": "記事",
@@ -1599,7 +1603,12 @@
     "removeLabel": "{{label}} を外す",
     "selectTicket": "{{ticket}} を選択",
     "previousPage": "前のページ",
-    "nextPage": "次のページ"
+    "nextPage": "次のページ",
+    "media": {
+      "label": "メディア",
+      "replay": "リプレイ",
+      "voice": "ボイスクリップ"
+    }
   },
   "ticket": {
     "backToTickets": "チケット一覧に戻る",
@@ -1763,7 +1772,13 @@
     },
     "playerLabel": "プレイヤー",
     "replyAction": "返信の種類",
-    "replyLabel": "返信"
+    "replyLabel": "返信",
+    "voice": {
+      "title": "ボイスの証拠",
+      "listen": "聞く",
+      "tracks_one": "{{count}} トラック",
+      "tracks_other": "{{count}} トラック"
+    }
   },
   "audit": {
     "title": "アナリティクスと監査",
@@ -2476,7 +2491,8 @@
       "names": "名前履歴",
       "punish": "処罰する",
       "addresses": "アドレス",
-      "label": "セクション"
+      "label": "セクション",
+      "voice": "ボイス"
     },
     "unstarted": "未開始",
     "noEvidence": "証拠は追加されていません",
@@ -3065,8 +3081,6 @@
     "fullscreen": "全画面",
     "exitFullscreen": "全画面を終了",
     "loading": "リプレイを読み込み中",
-    "copyLink": "リンクをコピー",
-    "copyLinkFailed": "リンクをコピーできませんでした。",
     "failure": {
       "replayMissing": "このリプレイはもう存在しません。",
       "replayUnreadable": "このリプレイファイルを読み取れません。",
@@ -3111,36 +3125,7 @@
       "discardDescription": "まだ送信していないラベルは失われます。",
       "discard": "ラベルを破棄"
     },
-    "world": "リプレイのワールド",
-    "share": {
-      "title": "リプレイを共有",
-      "link": "共有リンク",
-      "shownOnce": "このリンクは一度だけ表示されます。",
-      "revoked": "取り消し済み",
-      "expired": "期限切れ",
-      "neverExpires": "無期限",
-      "expires": "{{date}}に期限切れ",
-      "views_one": "{{count}}回表示",
-      "views_other": "{{count}}回表示",
-      "lastViewed": "最終表示 {{date}}",
-      "revoke": "リンクを取り消す",
-      "revokeTitle": "このリンクを取り消しますか?",
-      "revokeDescription": "このリンクではリプレイを見られなくなります。",
-      "revokeFailed": "リンクを取り消せませんでした。",
-      "loadFailed": "リンクを読み込めませんでした。",
-      "limitReached": "このリプレイのリンク数が上限に達しました。",
-      "createFailed": "リンクを作成できませんでした。",
-      "create": "リンクを作成",
-      "unavailable": "このリンクは利用できなくなりました。",
-      "expiry": {
-        "label": "有効期限",
-        "oneDay": "1日",
-        "sevenDays": "7日",
-        "thirtyDays": "30日",
-        "never": "無期限"
-      },
-      "rateLimited": "作成されたリンクが多すぎます。しばらくしてからもう一度お試しください。"
-    }
+    "world": "リプレイのワールド"
   },
   "voice": {
     "loadFailed": "ボイスチャットの設定を読み込めませんでした。",
@@ -3166,6 +3151,166 @@
     "modificationRecord": {
       "on": "ボイスミュートを有効化",
       "off": "ボイスミュートを無効化"
+    },
+    "evidence": {
+      "title": "ボイスの証拠",
+      "enabled": "通報にボイスクリップを保存する",
+      "warning": "modl はボイスチャットの直近数分をサーバーのメモリに保持し、プレイヤーが通報されるとこのサーバーにクリップを保存します。有効にする前に、ルールやプライバシーポリシーなどでプレイヤーに知らせてください。",
+      "acknowledge": "ボイスチャットが録音されることをプレイヤーに知らせています",
+      "bufferEveryone": "すべてのプレイヤーをバッファする",
+      "window": "バッファ期間",
+      "memoryShare": "メモリ予算",
+      "clipSeconds": "クリップの長さ",
+      "maxContextSpeakers": "クリップあたりのその他の話者の最大数",
+      "speakers": "人",
+      "context": {
+        "title": "スタッフによる録音の話者",
+        "targetOnly": "録音対象のプレイヤーのみ",
+        "targetAndConversation": "録音対象のプレイヤーと会話相手のプレイヤー"
+      }
+    },
+    "privacy": {
+      "title": "プライバシー",
+      "contact": "プライバシーの連絡先",
+      "contactTooLong": "{{max}} 文字以内で入力してください。"
+    }
+  },
+  "media": {
+    "copyLink": "リンクをコピー",
+    "copyLinkFailed": "リンクをコピーできませんでした。",
+    "share": {
+      "title": {
+        "replay": "リプレイを共有",
+        "voice": "ボイスクリップを共有"
+      },
+      "link": "共有リンク",
+      "shownOnce": "このリンクは一度だけ表示されます。",
+      "revoked": "取り消し済み",
+      "expired": "期限切れ",
+      "neverExpires": "無期限",
+      "expires": "{{date}}に期限切れ",
+      "views_one": "{{count}}回表示",
+      "views_other": "{{count}}回表示",
+      "lastViewed": "最終表示 {{date}}",
+      "revoke": "リンクを取り消す",
+      "revokeTitle": "このリンクを取り消しますか?",
+      "revokeDescription": {
+        "replay": "このリンクではリプレイを見られなくなります。",
+        "voice": "このリンクではボイスクリップを聞けなくなります。"
+      },
+      "revokeFailed": "リンクを取り消せませんでした。",
+      "loadFailed": "リンクを読み込めませんでした。",
+      "limitReached": "この録画はリンクの上限に達しました。",
+      "createFailed": "リンクを作成できませんでした。",
+      "create": "リンクを作成",
+      "unavailable": "このリンクは利用できなくなりました。",
+      "expiry": {
+        "label": "有効期限",
+        "oneDay": "1日",
+        "sevenDays": "7日",
+        "thirtyDays": "30日",
+        "never": "無期限"
+      },
+      "rateLimited": "作成されたリンクが多すぎます。しばらくしてからもう一度お試しください。",
+      "missing": "この録画はもう存在しません。"
+    }
+  },
+  "voiceClip": {
+    "title": "ボイスクリップ",
+    "reason": "理由",
+    "player": {
+      "play": "再生",
+      "pause": "一時停止",
+      "position": "再生位置",
+      "rate": "再生速度",
+      "rateValue": "{{rate}}×",
+      "solo": "{{name}} のみ再生"
+    },
+    "access": {
+      "title": "アクセス",
+      "play": "再生",
+      "download": "ダウンロード",
+      "transcript": "文字起こしを閲覧"
+    },
+    "provenance": {
+      "server": "サーバー",
+      "reason": "記録の理由",
+      "reasons": {
+        "report": "プレイヤーの通報",
+        "staff": "スタッフの依頼",
+        "liveFlag": "ライブモデレーションのフラグ"
+      },
+      "requestedBy": "依頼者",
+      "uploadedBy": "アップロード元",
+      "voicePlugin": "ボイスプラグイン",
+      "sha256": "SHA-256",
+      "preservedBy": "保持者",
+      "minimized": "通報されたプレイヤーのみに縮小済み"
+    },
+    "download": {
+      "title": "ダウンロード",
+      "clip": "クリップファイル",
+      "mix": "ミックス音声 (WAV)",
+      "provenance": "出所情報付きクリップ (ZIP)",
+      "track": "トラック: {{name}}"
+    },
+    "preserve": {
+      "title": "クリップを保持"
+    },
+    "release": {
+      "title": "クリップの保持を解除"
+    },
+    "delete": {
+      "title": "クリップを削除"
+    },
+    "failure": {
+      "load": "ボイスクリップを読み込めませんでした。",
+      "missing": "このボイスクリップはもう存在しません。",
+      "processing": "ボイスクリップはまだアップロード中です。",
+      "failed": "ボイスクリップのアップロードに失敗しました。",
+      "unreadable": "ボイスクリップのファイルが破損しています。",
+      "download": "ダウンロードに失敗しました。",
+      "action": "操作に失敗しました。"
+    },
+    "data": {
+      "export": "ボイスデータをエクスポート",
+      "purge": "ボイスデータを削除",
+      "exempt": "ボイス録音から除外",
+      "unexempt": "除外を終了",
+      "purged": "削除: {{deleted}}。書き換え: {{rewritten}}。保持: {{preserved}}。",
+      "purgedPartly": "削除: {{deleted}}。書き換え: {{rewritten}}。保持: {{preserved}}。失敗: {{failed}}。"
+    }
+  },
+  "privacy": {
+    "title": "モデレーションデータの扱い",
+    "loading": "読み込み中",
+    "loadFailed": "このページを読み込めませんでした。",
+    "chat": {
+      "title": "チャット",
+      "retention_one": "チャットとコマンドのログは {{count}} 日間保存されます。",
+      "retention_other": "チャットとコマンドのログは {{count}} 日間保存されます。",
+      "analysis": "報告されたチャットは分析のために {{provider}} に送信されます。"
+    },
+    "voice": {
+      "title": "ボイスチャット",
+      "off": "ボイスチャットは録音されません。",
+      "window_one": "プレイヤーが通報されると、ボイスチャットの直近 {{count}} 秒までが証拠として保存されます。",
+      "window_other": "プレイヤーが通報されると、ボイスチャットの直近 {{count}} 秒までが証拠として保存されます。",
+      "reportView_one": "通報では、通報者に聞こえていた間の通報されたプレイヤーの声、通報者自身の声、通報者に聞こえていた最大 {{count}} 人の他のプレイヤーの声が保存されることがあります。",
+      "reportView_other": "通報では、通報者に聞こえていた間の通報されたプレイヤーの声、通報者自身の声、通報者に聞こえていた最大 {{count}} 人の他のプレイヤーの声が保存されることがあります。",
+      "staffCapture": {
+        "targetOnly": "スタッフが開始した録音では、録音対象のプレイヤーの声だけが保存されます。",
+        "contextIncluded": "スタッフが開始した録音では、録音対象のプレイヤーと会話しているプレイヤーの声も保存されることがあります。"
+      },
+      "clipRetention_one": "ボイスクリップは {{count}} 日間保存され、未解決の通報や処罰に必要な間はそれ以上保存されます。",
+      "clipRetention_other": "ボイスクリップは {{count}} 日間保存され、未解決の通報や処罰に必要な間はそれ以上保存されます。",
+      "kept": "管理者が保持したクリップは解除されるまで、共有されたクリップはリンクの期限切れまたは取り消しまで保存されます。",
+      "logRetention_one": "ボイス活動ログは {{count}} 日間保存されます。",
+      "logRetention_other": "ボイス活動ログは {{count}} 日間保存されます。",
+      "transcription": "保存されたクリップは文字起こしのため {{provider}} に送信されます。"
+    },
+    "contact": {
+      "title": "プライバシーの連絡先"
     }
   }
 }

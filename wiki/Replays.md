@@ -60,3 +60,5 @@ Share replay in the replay window header creates a link for people without a pan
 | Views | One view per opening of the link per network (an IP address, an IPv6 /64) every 10 minutes, written once a minute; loading or seeking in the file does not count. |
 | Limits | 25 open links per replay (the 25 newest closed links stay listed); 30 new links per hour per staff member. Expired, revoked, and unknown links all answer 404 `REPLAY_SHARE_NOT_FOUND`. |
 | Audit | Creating and revoking a link are audit log entries. |
+
+Voice clips have share links of their own ([Voice Chat](Voice-Chat#sharing)).

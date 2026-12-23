@@ -1,6 +1,7 @@
 package gg.modl.voice.recording;
 
 import gg.modl.evidence.budget.EvidenceShare;
+import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.proto.modl.v1.VoiceTrack;
 import gg.modl.proto.modl.v1.VoiceTrackRole;
@@ -32,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VoiceRecorderTest {
@@ -169,6 +171,15 @@ class VoiceRecorderTest {
                 recorder.capture(TestVoice.spec(REPORTER, CaptureView.TARGET_ONLY, t + 2_000, 10).build()).get().getRefusal());
         assertEquals(VoiceCapture.Refusal.NOT_BUFFERED,
                 recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 2_000, 10).build()).get().getRefusal());
+    }
+
+    @Test
+    void aReporterViewIsRefusedForAnyReasonButAReport() {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        CaptureSpec staff = TestVoice.spec(TARGET, CaptureView.REPORTER, TestVoice.START_MS + 2_000, 10).reporter(REPORTER)
+                .reason(VoiceCaptureReason.VOICE_CAPTURE_REASON_STAFF).build();
+
+        assertThrows(IllegalArgumentException.class, () -> recorder.capture(staff));
     }
 
     @Test

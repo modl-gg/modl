@@ -1,7 +1,14 @@
 package gg.modl.backend.ticket.service;
 
 import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.dto.response.TicketMediaView;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -10,6 +17,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class TicketPublicLinks {
     private final PublicUrls publicUrls;
+    private final TicketMediaViews mediaViews;
 
     @Nullable
     public String of(Ticket ticket) {
@@ -27,8 +35,24 @@ public class TicketPublicLinks {
     }
 
     @Nullable
-    public String replay(Ticket ticket) {
-        String replayId = ticket.getReplayId();
-        return replayId == null || replayId.isBlank() ? ticket.getReplayUrl() : publicUrls.replay(replayId);
+    public String replay(Ticket ticket, List<TicketMediaView> attached) {
+        return attached.stream()
+            .filter(media -> media.kind() == MediaKind.REPLAY && media.status().attachable())
+            .findFirst()
+            .map(media -> publicUrls.replay(media.id()))
+            .orElse(ticket.getReplayUrl());
+    }
+
+    public Map<String, String> replays(Collection<Ticket> tickets) {
+        Map<String, List<TicketMediaView>> attached = mediaViews.ofTickets(tickets.stream().map(Ticket::getId).toList(),
+            EnumSet.of(MediaKind.REPLAY));
+        Map<String, String> links = new HashMap<>();
+        for (Ticket ticket : tickets) {
+            String link = replay(ticket, attached.getOrDefault(ticket.getId(), List.of()));
+            if (link != null) {
+                links.put(ticket.getId(), link);
+            }
+        }
+        return links;
     }
 }

@@ -1,11 +1,11 @@
 import { Suspense, lazy, useRef, useState, useSyncExternalStore, type MouseEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Link2, Share2, Tag } from 'lucide-react';
+import { Share2, Tag } from 'lucide-react';
+import { MediaCopyLinkAction } from '@/components/media/MediaCopyLinkAction';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { IconAction } from '@/components/ui/icon-action';
 import { useConfirmation } from '@/hooks/use-confirmation';
-import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { REPLAY_COMPLETE_STATUS, useReplayMetadata } from '@/hooks/data/replays';
 import { useNavigationBlocker } from '@/lib/guarded-location';
@@ -17,7 +17,7 @@ import { formatDateWithTime } from '@/utils/date-utils';
 import { DarkSpinner, DarkSurface, ReplayViewerSurface } from './ReplayViewerSurface';
 import { useReplayDialogParam } from './use-replay-dialog';
 
-const ReplayShareDialog = lazy(async () => import('./ReplayShareDialog').then((module) => ({ default: module.ReplayShareDialog })));
+const MediaShareDialog = lazy(async () => import('@/components/media/MediaShareDialog').then((module) => ({ default: module.MediaShareDialog })));
 
 const HTTP_FORBIDDEN = 403;
 
@@ -98,19 +98,6 @@ function ReplayHeading({ replayId }: { readonly replayId: string }) {
   );
 }
 
-function CopyLinkAction({ panelLink }: { readonly panelLink: string }) {
-  const { t } = useTranslation();
-  const { copy, copiedValue } = useCopyToClipboard(t('replayViewer.copyLinkFailed'));
-  return (
-    <IconAction
-      icon={copiedValue === panelLink ? Check : Link2}
-      label={copiedValue === panelLink ? t('common.copied') : t('replayViewer.copyLink')}
-      onMouseDown={keepFocus}
-      onClick={(event) => { void copy(panelLink, event.currentTarget); }}
-    />
-  );
-}
-
 function ShareReplayAction({ replayId, shortcutScope }: { readonly replayId: string; readonly shortcutScope: RefObject<HTMLElement | null> }) {
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
@@ -119,11 +106,12 @@ function ShareReplayAction({ replayId, shortcutScope }: { readonly replayId: str
   if (!hasPermission(PERMISSIONS.REPLAY_SHARE) || data?.status !== REPLAY_COMPLETE_STATUS) return null;
   return (
     <>
-      <IconAction icon={Share2} label={t('replayViewer.share.title')} onMouseDown={keepFocus} onClick={() => { setOpen(true); }} />
+      <IconAction icon={Share2} label={t('media.share.title.replay')} onMouseDown={keepFocus} onClick={() => { setOpen(true); }} />
       {open && (
         <Suspense fallback={null}>
-          <ReplayShareDialog
-            replayId={replayId}
+          <MediaShareDialog
+            kind="replay"
+            mediaId={replayId}
             open
             onOpenChange={setOpen}
             onCloseAutoFocus={(event) => {
@@ -214,7 +202,7 @@ function ReplayDialog({ replayId, panelLink, onClose }: ReplayDialogProps) {
           <ReplayHeading replayId={replayId} />
           <div className="flex shrink-0 items-center gap-1">
             {canLabel && <LabelToggle open={labelView === 'open'} onToggle={toggleLabels} />}
-            <CopyLinkAction panelLink={panelLink} />
+            <MediaCopyLinkAction panelLink={panelLink} onMouseDown={keepFocus} />
             <ShareReplayAction replayId={replayId} shortcutScope={contentRef} />
           </div>
         </header>
