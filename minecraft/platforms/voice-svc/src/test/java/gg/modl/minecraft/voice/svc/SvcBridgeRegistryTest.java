@@ -4,15 +4,20 @@ import de.maxhenkel.voicechat.api.BukkitVoicechatService;
 import de.maxhenkel.voicechat.api.ServerPlayer;
 import de.maxhenkel.voicechat.api.VoicechatConnection;
 import de.maxhenkel.voicechat.api.VoicechatPlugin;
+import de.maxhenkel.voicechat.api.VoicechatServerApi;
 import de.maxhenkel.voicechat.api.events.Event;
 import de.maxhenkel.voicechat.api.events.EventRegistration;
 import de.maxhenkel.voicechat.api.events.MicrophonePacketEvent;
+import de.maxhenkel.voicechat.api.events.PlayerConnectedEvent;
+import de.maxhenkel.voicechat.api.events.PlayerDisconnectedEvent;
+import de.maxhenkel.voicechat.api.events.VoicechatServerStartedEvent;
 import de.maxhenkel.voicechat.api.packets.MicrophonePacket;
 import gg.modl.minecraft.core.voice.VoiceBridges;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.ArrayList;
@@ -85,6 +90,41 @@ class SvcBridgeRegistryTest {
         assertEquals(true, event.get(SvcBridge.WHISPERING));
         ((Runnable) event.get(SvcBridge.CANCEL)).run();
         assertTrue(cancelled.get());
+
+        handlers.get(PlayerConnectedEvent.class).accept(connected(speaker));
+        handlers.get(PlayerDisconnectedEvent.class).accept(disconnected(speaker));
+        assertEquals(3, received.size());
+        assertEquals(SvcBridge.CONNECTED, received.get(1).get(SvcBridge.EVENT));
+        assertEquals(speaker, received.get(1).get(SvcBridge.PLAYER));
+        assertEquals(SvcBridge.DISCONNECTED, received.get(2).get(SvcBridge.EVENT));
+        assertEquals(speaker, received.get(2).get(SvcBridge.PLAYER));
+
+        VoicechatServerApi api = Fakes.of(VoicechatServerApi.class, Fakes.answers());
+        Map<String, Function<Object[], Object>> started = Fakes.answers();
+        started.put("getVoicechat", args -> api);
+        handlers.get(VoicechatServerStartedEvent.class).accept(Fakes.of(VoicechatServerStartedEvent.class, started));
+        assertSame(api, holder.get(SvcBridge.API));
+    }
+
+    private static PlayerConnectedEvent connected(UUID player) {
+        Map<String, Function<Object[], Object>> event = Fakes.answers();
+        event.put("getConnection", args -> connection(player));
+        return Fakes.of(PlayerConnectedEvent.class, event);
+    }
+
+    private static PlayerDisconnectedEvent disconnected(UUID player) {
+        Map<String, Function<Object[], Object>> event = Fakes.answers();
+        event.put("getPlayerUuid", args -> player);
+        return Fakes.of(PlayerDisconnectedEvent.class, event);
+    }
+
+    private static VoicechatConnection connection(UUID player) {
+        Map<String, Function<Object[], Object>> answers = Fakes.answers();
+        answers.put("getUuid", args -> player);
+        ServerPlayer serverPlayer = Fakes.of(ServerPlayer.class, answers);
+        Map<String, Function<Object[], Object>> connection = Fakes.answers();
+        connection.put("getPlayer", args -> serverPlayer);
+        return Fakes.of(VoicechatConnection.class, connection);
     }
 
     private static EventRegistration recording(Map<Class<?>, Consumer<Event>> handlers) {
@@ -98,12 +138,7 @@ class SvcBridgeRegistryTest {
     }
 
     private static MicrophonePacketEvent microphone(UUID speaker, AtomicBoolean cancelled) {
-        Map<String, Function<Object[], Object>> player = Fakes.answers();
-        player.put("getUuid", args -> speaker);
-        ServerPlayer serverPlayer = Fakes.of(ServerPlayer.class, player);
-        Map<String, Function<Object[], Object>> connection = Fakes.answers();
-        connection.put("getPlayer", args -> serverPlayer);
-        VoicechatConnection sender = Fakes.of(VoicechatConnection.class, connection);
+        VoicechatConnection sender = connection(speaker);
         Map<String, Function<Object[], Object>> packet = Fakes.answers();
         packet.put("isWhispering", args -> true);
         packet.put("getOpusEncodedData", args -> new byte[] {1, 2, 3});
@@ -120,6 +155,9 @@ class SvcBridgeRegistryTest {
 
     private static final class ChildFirstLoader extends URLClassLoader {
         private static final String OWN_PACKAGE = SvcBridge.class.getPackage().getName() + ".";
+        private static final String PLATFORM_PACKAGE = "java.";
+
+        private volatile boolean closed;
 
         private ChildFirstLoader(URL classes, ClassLoader parent) {
             super(new URL[] {classes}, parent);
@@ -128,12 +166,19 @@ class SvcBridgeRegistryTest {
         @Override
         protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
             synchronized (getClassLoadingLock(name)) {
+                if (closed && !name.startsWith(PLATFORM_PACKAGE)) throw new ClassNotFoundException(name + " after the loader closed");
                 if (!name.startsWith(OWN_PACKAGE)) return super.loadClass(name, resolve);
                 Class<?> loaded = findLoadedClass(name);
                 if (loaded == null) loaded = findClass(name);
                 if (resolve) resolveClass(loaded);
                 return loaded;
             }
+        }
+
+        @Override
+        public void close() throws IOException {
+            closed = true;
+            super.close();
         }
     }
 }

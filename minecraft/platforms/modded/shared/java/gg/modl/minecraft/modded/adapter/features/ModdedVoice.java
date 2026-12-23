@@ -54,9 +54,4 @@ final class ModdedVoice implements VoicePlatform, VoicePlayers {
     public void sendMessage(UUID player, ChatText text) {
         messages.sendMessage(player, text);
     }
-
-    @Override
-    public boolean hasPermission(UUID player, String node) {
-        return false;
-    }
 }

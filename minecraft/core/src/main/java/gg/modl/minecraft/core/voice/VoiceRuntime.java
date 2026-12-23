@@ -17,7 +17,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 public final class VoiceRuntime implements VoiceHost {
-    static final long EXEMPTION_REFRESH_SECONDS = 60L;
     static final long STATUS_CHECK_SECONDS = 5L;
     private static final String THREAD_NAME = "modl-voice";
 
@@ -27,12 +26,12 @@ public final class VoiceRuntime implements VoiceHost {
     private final VoiceIntegrationRegistry registry;
     private final MutedSpeakerNotices mutedSpeakers;
     private final VoiceProcessingNotice processing;
-    private final VoiceExemptions exemptions;
     private final Set<UUID> online = ConcurrentHashMap.newKeySet();
     private volatile VoiceEvidenceTap evidence = VoiceEvidenceTap.NONE;
     private volatile Runnable statusChanged = VoiceRuntime::nobodyListens;
     private volatile VoiceStatus reportedStatus = VoiceStatus.NONE;
-    private @Nullable ScheduledExecutorService scheduler;
+    private boolean started;
+    private @Nullable ScheduledExecutorService watcher;
 
     @Builder
     private VoiceRuntime(List<VoiceIntegration> integrations, VoiceMuteRoster roster, VoicePlayers players,
@@ -43,34 +42,26 @@ public final class VoiceRuntime implements VoiceHost {
         this.registry = new VoiceIntegrationRegistry(integrations, logger);
         this.mutedSpeakers = new MutedSpeakerNotices(roster, players, texts, System::currentTimeMillis);
         this.processing = new VoiceProcessingNotice(players, texts);
-        this.exemptions = new VoiceExemptions(players);
     }
 
     public synchronized void start() {
-        if (scheduler != null) return;
-        ScheduledExecutorService started = Executors.newSingleThreadScheduledExecutor(task -> {
-            Thread thread = new Thread(task, THREAD_NAME);
-            thread.setDaemon(true);
-            return thread;
-        });
-        scheduler = started;
-        Scheduling.withFixedDelay(started, this::refreshExemptions, EXEMPTION_REFRESH_SECONDS, EXEMPTION_REFRESH_SECONDS,
-                TimeUnit.SECONDS, logger);
-        Scheduling.withFixedDelay(started, this::checkIntegrations, STATUS_CHECK_SECONDS, STATUS_CHECK_SECONDS,
-                TimeUnit.SECONDS, logger);
+        if (started) return;
+        started = true;
         registry.enable(this);
+        watchIntegrations();
         reportStatus();
     }
 
     public synchronized void stop() {
-        ScheduledExecutorService running = scheduler;
-        scheduler = null;
+        started = false;
+        watchIntegrations();
         registry.disable();
-        if (running != null) running.shutdownNow();
     }
 
     public void refreshIntegrations() {
-        if (registry.refresh()) reportStatus();
+        boolean changed = registry.refresh();
+        watchIntegrations();
+        if (changed) reportStatus();
     }
 
     public VoiceStatus status() {
@@ -91,22 +82,16 @@ public final class VoiceRuntime implements VoiceHost {
 
     public void playerJoined(UUID player) {
         online.add(player);
-        exemptions.refresh(player);
     }
 
     public void playerLeft(UUID player) {
         online.remove(player);
         mutedSpeakers.forget(player);
         processing.playerLeft(player);
-        exemptions.playerLeft(player);
     }
 
     public VoiceProcessingNotice processingNotice() {
         return processing;
-    }
-
-    public VoiceExemptions exemptions() {
-        return exemptions;
     }
 
     @Override
@@ -145,16 +130,33 @@ public final class VoiceRuntime implements VoiceHost {
     }
 
     private void checkIntegrations() {
-        if (registry.retryPending() || !registry.status().equals(reportedStatus)) reportStatus();
+        boolean retried = registry.retryPending();
+        boolean announced = registry.announceReady();
+        if (retried || announced || !registry.status().equals(reportedStatus)) reportStatus();
+        watchIntegrations();
+    }
+
+    private synchronized void watchIntegrations() {
+        boolean wanted = started && registry.needsWatching();
+        ScheduledExecutorService running = watcher;
+        if (wanted && running == null) {
+            ScheduledExecutorService next = Executors.newSingleThreadScheduledExecutor(task -> {
+                Thread thread = new Thread(task, THREAD_NAME);
+                thread.setDaemon(true);
+                return thread;
+            });
+            watcher = next;
+            Scheduling.withFixedDelay(next, this::checkIntegrations, STATUS_CHECK_SECONDS, STATUS_CHECK_SECONDS,
+                    TimeUnit.SECONDS, logger);
+        } else if (!wanted && running != null) {
+            watcher = null;
+            running.shutdownNow();
+        }
     }
 
     private void reportStatus() {
         reportedStatus = registry.status();
         statusChanged.run();
-    }
-
-    private void refreshExemptions() {
-        for (UUID player : online) exemptions.refresh(player);
     }
 
     private static void nobodyListens() {

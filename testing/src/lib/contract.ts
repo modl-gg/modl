@@ -133,7 +133,7 @@ export const ConsolePatterns = {
   importUnreadablePlayer: new RegExp(`${IMPORT_SOURCE} import could not read player \\S+: `),
   replayLink: /\/replay\?id=([A-Za-z0-9_-]+)/,
   anticheatTicketFailed: /\[anticheat\] (?:Failed to create|Error creating) report ticket: /,
-  voiceIntegrationAttached: /Voice chat integration: (?:Simple Voice Chat|Plasmo Voice)(?: \S+)?(?: \((?:mutes|evidence)(?:, (?:mutes|evidence))*\))?$/m,
+  voiceIntegrationAttached: /Voice chat integration: (?:Simple Voice Chat|Plasmo Voice)(?: \S+)? \((?:mutes|evidence)(?:, (?:mutes|evidence))*\)$/m,
   voiceIntegrationFailed: /Voice chat integration failed: (?:Simple Voice Chat|Plasmo Voice)(?: \S+)? is not supported \(.+\)\./,
   voiceRuntimeWarnings:
     /\[voice\] (?:More than \d+ online players are voice muted; members enforce the first \d+ until fewer are muted|Could not apply the voice settings from the panel: |Could not detach a voice chat integration: )/,

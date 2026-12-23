@@ -1,6 +1,7 @@
 package gg.modl.minecraft.features.voice;
 
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;
+import gg.modl.proto.fixtures.NetworkEnvelopeFixtures;
 import gg.modl.proto.modl.v1.VoiceMuteEntry;
 import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,13 @@ class VoiceMuteRosterReconcilerTest {
     private final VoiceMuteRosterReconciler reconciler = new VoiceMuteRosterReconciler(roster);
     private final UUID first = UUID.randomUUID();
     private final UUID second = UUID.randomUUID();
+
+    @Test
+    void aMemberEnforcesTheSharedNetworkRosterBytes() {
+        reconciler.roster(NetworkEnvelopeFixtures.MEMBER_VOICE_ROSTER.envelope().getVoiceMuteRoster());
+
+        assertEquals(VoiceMuteRoster.PERMANENT, roster.mutedUntil(UUID.fromString(NetworkEnvelopeFixtures.STAFF)));
+    }
 
     @Test
     void aCompleteRosterReplacesWhatTheMemberEnforces() {

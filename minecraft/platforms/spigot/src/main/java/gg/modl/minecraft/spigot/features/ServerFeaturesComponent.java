@@ -125,7 +125,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void anticheatEnabled(PluginEnableEvent event) {
+    public void pluginEnabled(PluginEnableEvent event) {
         if (event.getPlugin() == plugin) return;
         refreshAnticheats();
         if (SpigotVoice.isVoicePlugin(event.getPlugin())) {
@@ -135,7 +135,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void anticheatDisabled(PluginDisableEvent event) {
+    public void pluginDisabled(PluginDisableEvent event) {
         if (event.getPlugin() == plugin) return;
         context.getScheduler().runLater(this::refreshAnticheats, 1L);
         if (SpigotVoice.isVoicePlugin(event.getPlugin())) context.getScheduler().runLater(this::refreshVoiceIntegrations, 1L);

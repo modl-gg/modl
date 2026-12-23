@@ -55,7 +55,8 @@ class VoiceIntegrationRegistryTest {
         svc.refusal = new VoiceIntegrationNotReady("it has not loaded modl's voice chat plugin yet");
         VoiceIntegrationRegistry registry = new VoiceIntegrationRegistry(Collections.<VoiceIntegration>singletonList(svc), logger);
 
-        assertFalse(registry.enable(host));
+        assertTrue(registry.enable(host));
+        assertEquals(1, registry.status().getDetected().size());
         assertFalse(registry.retryPending());
         assertTrue(logger.warnings().isEmpty());
         assertFalse(registry.status().isMutesActive());
@@ -93,11 +94,50 @@ class VoiceIntegrationRegistryTest {
         registry.enable(host);
         assertFalse(registry.status().isMutesActive());
 
+        assertTrue(logger.infos().isEmpty());
+        assertFalse(registry.announceReady());
+
         plasmo.capabilities.add(VoiceCapability.MUTE);
         plasmo.capabilities.add(VoiceCapability.NATIVE_MUTE_INDICATOR);
 
         assertTrue(registry.status().isMutesActive());
         assertTrue(registry.status().isNativeMuteIndicator());
+        assertTrue(registry.announceReady());
+        assertFalse(registry.announceReady());
+        assertEquals(Collections.singletonList("Voice chat integration: Plasmo Voice 2.1.17 (mutes)"), logger.infos());
+    }
+
+    @Test
+    void theInstalledVersionIsReadOnlyWhenTheRegistryRefreshes() {
+        FakeIntegration svc = new FakeIntegration(VoicePluginType.SIMPLE_VOICE_CHAT, "2.6.27", EnumSet.of(VoiceCapability.MUTE));
+        svc.refusal = new VoiceIntegrationNotReady("it has not loaded modl's voice chat plugin yet");
+        VoiceIntegrationRegistry registry = new VoiceIntegrationRegistry(Collections.<VoiceIntegration>singletonList(svc), logger);
+        registry.enable(host);
+        int reads = svc.versionReads;
+
+        registry.status();
+        registry.retryPending();
+        registry.announceReady();
+        assertEquals(reads, svc.versionReads);
+
+        svc.version = null;
+        assertEquals(1, registry.status().getDetected().size());
+        assertTrue(registry.refresh());
+        assertTrue(registry.status().getDetected().isEmpty());
+        assertFalse(registry.needsWatching());
+    }
+
+    @Test
+    void nothingNeedsWatchingWithoutAPluginAndAnAttachedOneDoes() {
+        FakeIntegration svc = new FakeIntegration(VoicePluginType.SIMPLE_VOICE_CHAT, "2.6.27", EnumSet.of(VoiceCapability.MUTE));
+        svc.version = null;
+        VoiceIntegrationRegistry registry = new VoiceIntegrationRegistry(Collections.<VoiceIntegration>singletonList(svc), logger);
+        registry.enable(host);
+        assertFalse(registry.needsWatching());
+
+        svc.version = "2.6.27";
+        assertTrue(registry.refresh());
+        assertTrue(registry.needsWatching());
     }
 
     @Test
@@ -117,6 +157,7 @@ class VoiceIntegrationRegistryTest {
         private @Nullable RuntimeException refusal;
         private int attached;
         private int detached;
+        private int versionReads;
 
         private FakeIntegration(VoicePluginType type, String version, Set<VoiceCapability> capabilities) {
             this.type = type;
@@ -131,6 +172,7 @@ class VoiceIntegrationRegistryTest {
 
         @Override
         public @Nullable String installedVersion() {
+            versionReads++;
             return version;
         }
 

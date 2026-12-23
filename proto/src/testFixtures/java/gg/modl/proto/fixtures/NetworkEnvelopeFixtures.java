@@ -28,13 +28,18 @@ public enum NetworkEnvelopeFixtures {
     CORE_ROSTER("hub-to-core.network-roster"),
     CORE_STAT_WIPES("core-to-hub.stat-wipe-push"),
     MEMBER_STAT_WIPES("hub-to-member.stat-wipe-push"),
-    CORE_PROXY_SERVERS("core-to-hub.proxy-servers");
+    CORE_PROXY_SERVERS("core-to-hub.proxy-servers"),
+    CORE_HOSTED_PLACEMENTS("core-to-hub.hosted-placements"),
+    CORE_VOICE_ROSTER("core-to-hub.voice-mute-roster"),
+    MEMBER_VOICE_ROSTER("hub-to-member.voice-mute-roster");
 
     public static final String STAFF = "0f8fad5b-d9cb-469f-a165-70867728950e";
     public static final String TARGET = "1f8fad5b-d9cb-469f-a165-70867728950e";
     public static final String CORE_INSTANCE = "proxy-instance";
     public static final String MEMBER_NAME = "lobby";
     public static final String MEMBER_ADDRESS = "lobby:25565";
+    public static final String VOICE_EPOCH = "0123456789abcdef";
+    public static final String NETWORK_VOICE_SOURCE = "network";
 
     private static final String DIRECTORY = "/network/";
     static final String EXTENSION = ".binpb";

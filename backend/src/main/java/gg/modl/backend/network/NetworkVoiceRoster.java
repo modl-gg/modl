@@ -28,6 +28,7 @@ public class NetworkVoiceRoster {
     private final String epoch;
     private long revision;
     private boolean dirty;
+    private boolean published;
 
     public NetworkVoiceRoster(NetworkSessionRegistry registry, NetworkOutbound outbound, Clock clock) {
         this.registry = registry;
@@ -88,7 +89,7 @@ public class NetworkVoiceRoster {
             .filter(core -> core.subscribedTo(Topic.TOPIC_NETWORK_VOICE))
             .toList();
         if (voiceCores.isEmpty() && !placements.hasSources()) {
-            return false;
+            return published;
         }
         return voiceCores.stream().allMatch(core -> placements.isSettled(core.instanceId()) && rosters.hasRoster(core.instanceId()));
     }
@@ -102,6 +103,7 @@ public class NetworkVoiceRoster {
             return;
         }
         sent.put(member.connectionId(), entries);
+        published = true;
         long round = ++revision;
         for (VoiceMuteRosterEvent page : pages(entries, round)) {
             outbound.sendLatest(member, SLOT + page.getPage(),

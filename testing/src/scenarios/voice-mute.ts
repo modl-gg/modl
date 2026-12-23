@@ -283,7 +283,7 @@ async function reloadAndRejoin(t: ScenarioContext, pair: Pair, label: string, be
 export const voiceMuteReload = defineScenario({
   name: "voice-mute-reload",
   description:
-    "a voice mute in force before /reload confirm with a replaced modl jar still silences the speaker afterwards without a new mute, and a second /reload leaves one integration that enforces new mutes",
+    "a voice mute first enforced after /reload confirm with a replaced modl jar silences the speaker, a mute in force before a second replaced-jar /reload still silences the speaker afterwards without a new mute, and new mutes still apply after it",
   topologies: ["standalone"],
   coverage: COVERAGE.perVoiceHost,
   voice: ["svc", "plasmo"],
@@ -291,26 +291,29 @@ export const voiceMuteReload = defineScenario({
   async run(t: ScenarioContext) {
     const pair = await joinPair(t, "Vr");
     const target = pair.speakerBot.username;
+    const pluginJar = join(t.env.server(t.coreServer).dataDir, "plugins", "modl.jar");
+    const replaceJar = async (): Promise<void> => {
+      await replaceSharedFile(t.env.state.pluginJar, pluginJar);
+    };
     await t.step("the chat and voice mute type exists", async () => t.instance.ensureMuteType(CHAT_AND_VOICE_TYPE, VoiceScopes.chatAndVoice));
     await voiceReaches(t, pair, "voice reaches the listener before the reloads");
 
-    await t.step("a chat and voice mute silences the speaker before the reload", async () => {
+    await reloadAndRejoin(t, pair, "/reload with a replaced modl jar before any mute", replaceJar);
+    await t.step("the first muted speech after the replaced-jar /reload is silenced", async () => {
+      t.check("the listener hears the speaker after the reload", await settlesTo(t, pair, true));
       await punish(t, target, CHAT_AND_VOICE_TYPE);
-      t.check("the listener no longer hears the speaker", await settlesTo(t, pair, false));
+      t.check("the muted speaker is silent", await settlesTo(t, pair, false));
     });
-    await reloadAndRejoin(t, pair, "/reload with a replaced modl jar", async () => {
-      await replaceSharedFile(t.env.state.pluginJar, join(t.env.server(t.coreServer).dataDir, "plugins", "modl.jar"));
-    });
-    await t.step("the mute from before the reload still silences the speaker without being issued again", async () => {
+
+    await reloadAndRejoin(t, pair, "a second /reload with a replaced modl jar", replaceJar);
+    await t.step("the mute from before the second reload still silences the speaker without being issued again", async () => {
       t.check("the muted speaker is silent", await settlesTo(t, pair, false));
       t.check("the muted speaker stays silent", await staysSilent(t, pair));
       await unmute(t, pair);
       t.check("the listener hears the speaker after the unmute", await settlesTo(t, pair, true));
     });
 
-    await reloadAndRejoin(t, pair, "a second /reload");
     await t.step("after the second /reload a new voice mute silences the speaker and unmute restores it", async () => {
-      t.check("the listener hears the speaker", await settlesTo(t, pair, true));
       await punish(t, target, CHAT_AND_VOICE_TYPE);
       t.check("the muted speaker is silent", await settlesTo(t, pair, false));
       await unmute(t, pair);

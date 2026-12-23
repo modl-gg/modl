@@ -10,6 +10,4 @@ public interface VoicePlayers {
     void sendActionBar(UUID player, ChatText text);
 
     void sendMessage(UUID player, ChatText text);
-
-    boolean hasPermission(UUID player, String node);
 }

@@ -69,11 +69,6 @@ final class RecordingVoiceHost implements VoiceHost {
             @Override
             public void sendMessage(UUID player, ChatText text) {
             }
-
-            @Override
-            public boolean hasPermission(UUID player, String node) {
-                return false;
-            }
         };
     }
 

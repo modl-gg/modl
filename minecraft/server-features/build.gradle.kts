@@ -14,6 +14,7 @@ dependencies {
     compileOnly(libs.protobuf.java)
 
     testImplementation(project(":proto"))
+    testImplementation(testFixtures(project(":proto")))
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.gson)

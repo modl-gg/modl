@@ -23,13 +23,12 @@ public final class VelocityVoice {
                                        PluginLogger logger) {
         if (installedVersion(server) == null) return Optional.empty();
         return Optional.of(ProxyVoice.create(new PlasmoProxyIntegration(() -> installedVersion(server)), loader.getVoiceMuteRoster(),
-                platform, (player, node) -> server.getPlayer(player).map(online -> online.hasPermission(node)).orElse(false),
-                loader::getLocaleManager, loader.getPanelUrl()::known, logger));
+                platform, loader::getLocaleManager, loader.getPanelUrl()::known, logger));
     }
 
     private static @Nullable String installedVersion(ProxyServer server) {
         Optional<PluginContainer> plugin = server.getPluginManager().getPlugin(PLASMO_VOICE);
-        return plugin.flatMap(container -> container.getDescription().getVersion()).orElse(null);
+        return plugin.map(container -> container.getDescription().getVersion().orElse("")).orElse(null);
     }
 
     public static final class Players {

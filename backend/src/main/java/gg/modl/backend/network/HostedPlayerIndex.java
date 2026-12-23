@@ -2,6 +2,7 @@ package gg.modl.backend.network;
 
 import gg.modl.proto.modl.v1.HostedPlayersEvent;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -12,30 +13,18 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class HostedPlayerIndex {
-    private final Map<String, Set<String>> byCore = new ConcurrentHashMap<>();
+    private final Map<String, Hosted> byCore = new ConcurrentHashMap<>();
 
     void apply(String coreConnectionId, HostedPlayersEvent event) {
-        Set<String> hosted = byCore.computeIfAbsent(coreConnectionId, ignored -> ConcurrentHashMap.newKeySet());
-        synchronized (hosted) {
-            if (event.getReplace()) {
-                hosted.clear();
-            }
-            event.getLeftUuidsList().forEach(uuid -> hosted.remove(normalized(uuid)));
-            for (String uuid : event.getJoinedUuidsList()) {
-                if (hosted.size() >= NetworkLimits.HOSTED_PLAYERS_PER_CONNECTION) {
-                    break;
-                }
-                hosted.add(normalized(uuid));
-            }
-        }
+        byCore.computeIfAbsent(coreConnectionId, ignored -> new Hosted()).apply(event);
     }
 
     Optional<String> coreHosting(String playerUuid, List<String> candidateCores) {
         String wanted = normalized(playerUuid);
         List<String> hosting = new ArrayList<>();
         for (String core : candidateCores) {
-            Set<String> hosted = byCore.get(core);
-            if (hosted != null && hosted.contains(wanted)) {
+            Hosted hosted = byCore.get(core);
+            if (hosted != null && hosted.hosts(wanted)) {
                 hosting.add(core);
             }
         }
@@ -48,5 +37,39 @@ public class HostedPlayerIndex {
 
     private static String normalized(String uuid) {
         return uuid.toLowerCase(Locale.ROOT);
+    }
+
+    private static final class Hosted {
+        private Set<String> current = new HashSet<>();
+        private Set<String> lastComplete = new HashSet<>();
+        private boolean complete;
+
+        private synchronized void apply(HostedPlayersEvent event) {
+            if (event.getReplace()) {
+                if (complete) {
+                    lastComplete = current;
+                }
+                current = new HashSet<>();
+                complete = false;
+            }
+            for (String uuid : event.getLeftUuidsList()) {
+                current.remove(normalized(uuid));
+                lastComplete.remove(normalized(uuid));
+            }
+            for (String uuid : event.getJoinedUuidsList()) {
+                if (current.size() >= NetworkLimits.HOSTED_PLAYERS_PER_CONNECTION) {
+                    break;
+                }
+                current.add(normalized(uuid));
+            }
+            if (event.getSnapshotComplete()) {
+                complete = true;
+                lastComplete = new HashSet<>();
+            }
+        }
+
+        private synchronized boolean hosts(String player) {
+            return current.contains(player) || lastComplete.contains(player);
+        }
     }
 }

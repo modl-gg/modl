@@ -4,8 +4,6 @@ import gg.modl.minecraft.core.Scheduler;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.voice.VoicePlayers;
 import gg.modl.minecraft.spigot.SpigotChat;
-import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
 
 import java.util.UUID;
 
@@ -31,11 +29,5 @@ final class SpigotVoicePlayers implements VoicePlayers {
     @Override
     public void sendMessage(UUID player, ChatText text) {
         chat.sendTo(player, text);
-    }
-
-    @Override
-    public boolean hasPermission(UUID player, String node) {
-        Player online = Bukkit.getPlayer(player);
-        return online != null && online.hasPermission(node);
     }
 }

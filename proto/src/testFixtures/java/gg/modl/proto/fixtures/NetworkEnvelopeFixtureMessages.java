@@ -9,6 +9,7 @@ import gg.modl.proto.modl.v1.MemberActionStatus;
 import gg.modl.proto.modl.v1.ModerationStateEvent;
 import gg.modl.proto.modl.v1.NetworkMember;
 import gg.modl.proto.modl.v1.NetworkRosterEvent;
+import gg.modl.proto.modl.v1.PlayerPlacement;
 import gg.modl.proto.modl.v1.ProxiedServer;
 import gg.modl.proto.modl.v1.ProxyServersEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
@@ -23,12 +24,16 @@ import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.StaffSession;
 import gg.modl.proto.modl.v1.StatWipePushEvent;
 import gg.modl.proto.modl.v1.SyncPendingStatWipe;
+import gg.modl.proto.modl.v1.VoiceMuteEntry;
+import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
 
 import static gg.modl.proto.fixtures.NetworkEnvelopeFixtures.CORE_INSTANCE;
 import static gg.modl.proto.fixtures.NetworkEnvelopeFixtures.MEMBER_ADDRESS;
 import static gg.modl.proto.fixtures.NetworkEnvelopeFixtures.MEMBER_NAME;
+import static gg.modl.proto.fixtures.NetworkEnvelopeFixtures.NETWORK_VOICE_SOURCE;
 import static gg.modl.proto.fixtures.NetworkEnvelopeFixtures.STAFF;
 import static gg.modl.proto.fixtures.NetworkEnvelopeFixtures.TARGET;
+import static gg.modl.proto.fixtures.NetworkEnvelopeFixtures.VOICE_EPOCH;
 
 public final class NetworkEnvelopeFixtureMessages {
     static final String MEMBER_INSTANCE = "lobby-instance";
@@ -97,6 +102,13 @@ public final class NetworkEnvelopeFixtureMessages {
                             .setPunishmentId(WIPE_ID))).build();
             case CORE_PROXY_SERVERS -> envelope().setProxyServers(ProxyServersEvent.newBuilder()
                     .addServers(ProxiedServer.newBuilder().setName(MEMBER_NAME).setAddress(MEMBER_ADDRESS))).build();
+            case CORE_HOSTED_PLACEMENTS -> envelope().setHostedPlayers(HostedPlayersEvent.newBuilder()
+                    .addPlacements(PlayerPlacement.newBuilder().setMinecraftUuid(STAFF).setServerName(MEMBER_NAME))
+                    .setSequence(2)
+                    .setOnlineCount(1)
+                    .setSnapshotComplete(true)).build();
+            case CORE_VOICE_ROSTER -> envelope().setVoiceMuteRoster(voiceRoster()).build();
+            case MEMBER_VOICE_ROSTER -> envelope().setVoiceMuteRoster(voiceRoster().setSourceInstanceId(NETWORK_VOICE_SOURCE)).build();
         };
     }
 
@@ -110,6 +122,15 @@ public final class NetworkEnvelopeFixtureMessages {
                 .setRevision(7)
                 .addFrozen(FrozenPlayer.newBuilder().setMinecraftUuid(TARGET).setStaffUuid(STAFF).setFrozenAt(42))
                 .addStaff(StaffSession.newBuilder().setMinecraftUuid(STAFF).setStaffMode(true).setVanished(true).setTargetUuid(TARGET));
+    }
+
+    private static VoiceMuteRosterEvent.Builder voiceRoster() {
+        return VoiceMuteRosterEvent.newBuilder()
+                .setEpoch(VOICE_EPOCH)
+                .setRevision(1)
+                .setPage(0)
+                .setPageCount(1)
+                .addEntries(VoiceMuteEntry.newBuilder().setMinecraftUuid(STAFF));
     }
 
     private static MemberActionRequest.Builder memberAction() {

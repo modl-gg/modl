@@ -1,6 +1,7 @@
 package gg.modl.minecraft.voice.svc;
 
 import de.maxhenkel.voicechat.api.ForgeVoicechatPlugin;
+import de.maxhenkel.voicechat.api.ServerPlayer;
 import de.maxhenkel.voicechat.api.VoicechatApi;
 import de.maxhenkel.voicechat.api.VoicechatConnection;
 import de.maxhenkel.voicechat.api.VoicechatPlugin;
@@ -14,7 +15,9 @@ import de.maxhenkel.voicechat.api.packets.MicrophonePacket;
 import gg.modl.minecraft.core.voice.VoiceBridges;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -39,6 +42,12 @@ public final class SvcBridge implements VoicechatPlugin {
     public static final String MICROPHONE = "microphone";
     public static final String CONNECTED = "connected";
     public static final String DISCONNECTED = "disconnected";
+
+    static final List<Class<?>> RESOLVED_AT_CREATION = Arrays.asList(
+            VoicechatApi.class, VoicechatServerApi.class, VoicechatConnection.class, ServerPlayer.class,
+            EventRegistration.class, MicrophonePacketEvent.class, MicrophonePacket.class,
+            PlayerConnectedEvent.class, PlayerDisconnectedEvent.class, VoicechatServerStartedEvent.class,
+            Consumer.class, Predicate.class, HashMap.class, UUID.class, Boolean.class, Cancel.class);
 
     private final Map<String, Object> holder;
 

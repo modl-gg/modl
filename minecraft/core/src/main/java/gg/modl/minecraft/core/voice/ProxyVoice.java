@@ -14,7 +14,6 @@ import gg.modl.proto.modl.v1.VoiceSettings;
 import java.util.Collections;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.BiPredicate;
 import java.util.function.Supplier;
 
 public final class ProxyVoice implements FeatureSettingsTarget {
@@ -27,12 +26,12 @@ public final class ProxyVoice implements FeatureSettingsTarget {
     }
 
     public static ProxyVoice create(VoiceIntegration integration, VoiceMuteRoster roster, Platform platform,
-                                    BiPredicate<UUID, String> permissions, Supplier<LocaleManager> locale,
-                                    Supplier<Optional<String>> panelUrl, PluginLogger logger) {
+                                    Supplier<LocaleManager> locale, Supplier<Optional<String>> panelUrl,
+                                    PluginLogger logger) {
         return new ProxyVoice(VoiceRuntime.builder()
                 .integrations(Collections.singletonList(integration))
                 .roster(roster)
-                .players(new PlatformVoicePlayers(platform, platform, permissions))
+                .players(new PlatformVoicePlayers(platform, platform))
                 .texts(new LocaleVoiceTexts(locale, panelUrl))
                 .logger(logger)
                 .build(), platform);

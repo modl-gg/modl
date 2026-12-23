@@ -334,6 +334,24 @@ class NetworkHubTest {
     }
 
     @Test
+    void theHubTurnsTheSharedVoiceEnvelopesIntoTheRosterBytesTheMembersTestAgainst() {
+        RealtimeConnectionState core = voiceCore(NetworkEnvelopeFixtures.CORE_INSTANCE);
+        RealtimeConnectionState member = voiceMember("lobby-key", NetworkEnvelopeFixtures.MEMBER_NAME);
+        outbound.sent.clear();
+
+        accept(core, NetworkEnvelopeFixtures.CORE_HOSTED_PLAYERS);
+        accept(core, NetworkEnvelopeFixtures.CORE_HOSTED_PLACEMENTS);
+        accept(core, NetworkEnvelopeFixtures.CORE_VOICE_ROSTER);
+        hub.publishVoiceRosters();
+
+        RealtimeEnvelope roster = only(member, PayloadCase.VOICE_MUTE_ROSTER);
+        RealtimeEnvelope withFixtureEpoch = roster.toBuilder()
+            .setVoiceMuteRoster(roster.getVoiceMuteRoster().toBuilder().setEpoch(NetworkEnvelopeFixtures.VOICE_EPOCH))
+            .build();
+        assertThat(withFixtureEpoch.toByteArray()).isEqualTo(NetworkEnvelopeFixtures.MEMBER_VOICE_ROSTER.bytes());
+    }
+
+    @Test
     void aSecondServerWithTheSameNameReplacesTheFirstAndCapturesReachTheNewest() {
         RealtimeConnectionState core = core("proxy-instance");
         RealtimeConnectionState first = member("lobby-key", "lobby");
@@ -930,6 +948,26 @@ class NetworkHubTest {
         hub.accept(other, voiceRoster("e2", 1, 0, 1));
         hub.accept(core, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET)));
         hub.publishVoiceRosters();
+        hub.onClosed(new RealtimeConnectionClosedEvent(core));
+        outbound.sent.clear();
+
+        hub.publishVoiceRosters();
+        assertThat(outbound.to(lobby.getConnectionId())).extracting(RealtimeEnvelope::getPayloadCase)
+            .doesNotContain(PayloadCase.VOICE_MUTE_ROSTER);
+
+        clock.advance(NetworkLimits.RETIRE_AFTER.plusSeconds(1));
+        hub.publishVoiceRosters();
+        assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList()).isEmpty();
+    }
+
+    @Test
+    void theVoiceMutesOfTheOnlyCoreAreLiftedOnceItIsRetired() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.accept(core, placements(placement(TARGET, "lobby")));
+        hub.accept(core, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET)));
+        hub.publishVoiceRosters();
+        assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList()).hasSize(1);
         hub.onClosed(new RealtimeConnectionClosedEvent(core));
         outbound.sent.clear();
 

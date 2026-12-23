@@ -9,6 +9,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 public final class VoiceIntegrationRegistry {
@@ -17,6 +18,7 @@ public final class VoiceIntegrationRegistry {
     private final Map<VoicePluginType, Attached> attached = new EnumMap<>(VoicePluginType.class);
     private final Map<VoicePluginType, String> failed = new EnumMap<>(VoicePluginType.class);
     private final Map<VoicePluginType, String> pending = new EnumMap<>(VoicePluginType.class);
+    private final Map<VoicePluginType, String> installed = new EnumMap<>(VoicePluginType.class);
     private @Nullable VoiceHost host;
 
     public VoiceIntegrationRegistry(List<VoiceIntegration> integrations, PluginLogger logger) {
@@ -41,6 +43,8 @@ public final class VoiceIntegrationRegistry {
         for (VoiceIntegration integration : integrations) {
             String version = installedVersion(integration);
             VoicePluginType type = integration.type();
+            String previous = version == null ? installed.remove(type) : installed.put(type, version);
+            changed |= !Objects.equals(previous, version);
             Attached existing = attached.get(type);
             if (existing != null && !existing.version.equals(version)) {
                 attached.remove(type);
@@ -65,22 +69,33 @@ public final class VoiceIntegrationRegistry {
         boolean changed = false;
         for (VoiceIntegration integration : integrations) {
             String waiting = pending.get(integration.type());
-            if (waiting == null) continue;
-            String version = installedVersion(integration);
-            if (version == null) {
-                pending.remove(integration.type());
-            } else if (!attached.containsKey(integration.type())) {
-                changed |= attach(integration, version, current);
-            }
+            if (waiting != null && !attached.containsKey(integration.type())) changed |= attach(integration, waiting, current);
         }
         return changed;
+    }
+
+    public synchronized boolean announceReady() {
+        boolean announced = false;
+        for (Attached running : attached.values()) {
+            if (running.announced) continue;
+            Set<VoiceCapability> capabilities = currentCapabilities(running);
+            if (capabilities.isEmpty()) continue;
+            running.announced = true;
+            logger.info(attachedLine(running.plugin, capabilities));
+            announced = true;
+        }
+        return announced;
+    }
+
+    public synchronized boolean needsWatching() {
+        return !pending.isEmpty() || !attached.isEmpty();
     }
 
     public synchronized VoiceStatus status() {
         List<DetectedVoicePlugin> detected = new ArrayList<>();
         Set<VoiceCapability> capabilities = EnumSet.noneOf(VoiceCapability.class);
         for (VoiceIntegration integration : integrations) {
-            String version = installedVersion(integration);
+            String version = installed.get(integration.type());
             if (version != null) detected.add(new DetectedVoicePlugin(integration.type(), version));
         }
         for (Attached running : attached.values()) capabilities.addAll(currentCapabilities(running));
@@ -106,12 +121,10 @@ public final class VoiceIntegrationRegistry {
         DetectedVoicePlugin plugin = new DetectedVoicePlugin(integration.type(), version);
         try {
             VoiceAttachment attachment = integration.attach(current);
-            Set<VoiceCapability> capabilities = EnumSet.noneOf(VoiceCapability.class);
-            capabilities.addAll(attachment.capabilities());
-            attached.put(integration.type(), new Attached(version, attachment));
+            attached.put(integration.type(), new Attached(version, plugin, attachment));
             failed.remove(integration.type());
             pending.remove(integration.type());
-            logger.info(attachedLine(plugin, capabilities));
+            announceReady();
             return true;
         } catch (VoiceIntegrationNotReady waiting) {
             if (!version.equals(pending.put(integration.type(), version))) {
@@ -168,10 +181,13 @@ public final class VoiceIntegrationRegistry {
 
     private static final class Attached {
         private final String version;
+        private final DetectedVoicePlugin plugin;
         private final VoiceAttachment attachment;
+        private boolean announced;
 
-        private Attached(String version, VoiceAttachment attachment) {
+        private Attached(String version, DetectedVoicePlugin plugin, VoiceAttachment attachment) {
             this.version = version;
+            this.plugin = plugin;
             this.attachment = attachment;
         }
     }

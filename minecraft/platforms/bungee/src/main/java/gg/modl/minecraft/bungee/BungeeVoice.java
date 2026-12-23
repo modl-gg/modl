@@ -4,7 +4,6 @@ import gg.modl.minecraft.core.PluginLoader;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.voice.ProxyVoice;
 import gg.modl.minecraft.voice.plasmo.proxy.PlasmoProxyIntegration;
-import net.md_5.bungee.api.connection.ProxiedPlayer;
 import net.md_5.bungee.api.event.PlayerDisconnectEvent;
 import net.md_5.bungee.api.event.PostLoginEvent;
 import net.md_5.bungee.api.plugin.Listener;
@@ -23,10 +22,7 @@ public final class BungeeVoice {
     static Optional<ProxyVoice> create(Plugin plugin, PluginLoader loader, BungeePlatform platform, PluginLogger logger) {
         if (installedVersion(plugin) == null) return Optional.empty();
         return Optional.of(ProxyVoice.create(new PlasmoProxyIntegration(() -> installedVersion(plugin)), loader.getVoiceMuteRoster(),
-                platform, (player, node) -> {
-                    ProxiedPlayer online = plugin.getProxy().getPlayer(player);
-                    return online != null && online.hasPermission(node);
-                }, loader::getLocaleManager, loader.getPanelUrl()::known, logger));
+                platform, loader::getLocaleManager, loader.getPanelUrl()::known, logger));
     }
 
     private static @Nullable String installedVersion(Plugin plugin) {
