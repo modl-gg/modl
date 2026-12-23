@@ -120,6 +120,20 @@ class PlayerLoginServiceContractTest {
     }
 
     @SqlContractTest
+    void theCheckNamesWhenAKnownPlayerWasFirstSeen(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Logins logins = logins(database);
+
+            assertThat(logins.check("Steve", HOME).firstSeen()).isNull();
+            Instant joinedAt = database.clock().instant();
+            logins.join("Steve", HOME);
+            database.clock().advance(Duration.ofHours(3));
+
+            assertThat(logins.check("Steve", HOME).firstSeen()).isEqualTo(joinedAt);
+        }
+    }
+
+    @SqlContractTest
     void aCheckDuringADatabaseMoveIsRefusedAsMoving(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             Logins logins = logins(database);

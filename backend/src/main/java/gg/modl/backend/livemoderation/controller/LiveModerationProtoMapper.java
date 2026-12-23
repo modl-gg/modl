@@ -17,8 +17,12 @@ import gg.modl.backend.livemoderation.settings.LiveUsageLimits;
 import gg.modl.backend.livemoderation.settings.LiveVoicePolicy;
 import gg.modl.backend.settings.controller.SettingsMetaMapper;
 import gg.modl.backend.settings.service.VersionedSettings;
+import gg.modl.chat.rules.Heuristic;
 import gg.modl.proto.modl.v1.LiveAlertRule;
+import gg.modl.proto.modl.v1.LiveBounds;
 import gg.modl.proto.modl.v1.LiveEscalationSettings;
+import gg.modl.proto.modl.v1.LiveHeuristicBounds;
+import gg.modl.proto.modl.v1.LiveHeuristicLimits;
 import gg.modl.proto.modl.v1.LiveModerationSettingsEnvelope;
 import gg.modl.proto.modl.v1.LiveOutcomeDefaults;
 import gg.modl.proto.modl.v1.LiveOutcomeRule;
@@ -39,7 +43,41 @@ import java.util.Map;
 import java.util.Set;
 
 final class LiveModerationProtoMapper {
+    private static final LiveHeuristicLimits HEURISTIC_LIMITS = heuristicLimits();
+
     private LiveModerationProtoMapper() {
+    }
+
+    private static LiveHeuristicLimits heuristicLimits() {
+        LiveHeuristicLimits.Builder limits = LiveHeuristicLimits.newBuilder();
+        for (Heuristic heuristic : Heuristic.values()) {
+            LiveHeuristicBounds bounds = boundsOf(heuristic);
+            switch (heuristic) {
+                case MESSAGE_RATE -> limits.setMessageRate(bounds);
+                case REPETITION -> limits.setRepetition(bounds);
+                case SIMILARITY -> limits.setSimilarity(bounds);
+                case CAPS -> limits.setCaps(bounds);
+                case LINKS -> limits.setLinks(bounds);
+                case IP_ADDRESSES -> limits.setIpAddresses(bounds);
+                case NEW_ACCOUNTS -> limits.setNewAccounts(bounds);
+            }
+        }
+        return limits.build();
+    }
+
+    private static LiveHeuristicBounds boundsOf(Heuristic heuristic) {
+        LiveHeuristicBounds.Builder bounds = LiveHeuristicBounds.newBuilder();
+        if (heuristic.threshold().isUsed()) {
+            bounds.setThreshold(toProto(heuristic.threshold()));
+        }
+        if (heuristic.windowSeconds().isUsed()) {
+            bounds.setWindowSeconds(toProto(heuristic.windowSeconds()));
+        }
+        return bounds.build();
+    }
+
+    private static LiveBounds toProto(Heuristic.Bounds bounds) {
+        return LiveBounds.newBuilder().setMin(bounds.min()).setMax(bounds.max()).build();
     }
 
     static LiveModerationSettingsEnvelope toEnvelope(VersionedSettings<LiveModerationSettings> versioned, String rulesRevision,
@@ -62,7 +100,8 @@ final class LiveModerationProtoMapper {
             .setEscalationReady(escalationReady)
             .setOutcomeDefaults(LiveOutcomeDefaults.newBuilder()
                 .setMuteMinutes(LiveOutcomePolicy.OutcomeRule.DEFAULT_MINUTES)
-                .setTicketWithoutEscalation(LiveOutcomePolicy.DEFAULT_TICKET_WITHOUT_ESCALATION));
+                .setTicketWithoutEscalation(LiveOutcomePolicy.DEFAULT_TICKET_WITHOUT_ESCALATION))
+            .setHeuristicLimits(HEURISTIC_LIMITS);
         Long chosen = settings.choiceMadeAt();
         if (chosen != null) {
             envelope.setChoiceMadeAt(toTimestamp(Instant.ofEpochMilli(chosen)));

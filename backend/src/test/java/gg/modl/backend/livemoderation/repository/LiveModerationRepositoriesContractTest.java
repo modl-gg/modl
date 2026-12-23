@@ -126,9 +126,9 @@ class LiveModerationRepositoriesContractTest {
             database.unitOfWork().write(() -> repository.decide("e2", EpisodeDecision.DISAGREED, "staff", NOW, null));
             database.unitOfWork().write(() -> database.dsl().update(TICKETS).set(TICKETS.STATUS, "closed").where(TICKETS.ID.eq("t1")).execute());
 
-            assertThat(repository.findClosedTicketsWithPendingEpisodes(10)).containsExactly("t1");
-            assertThat(database.unitOfWork().write(() -> repository.markUnreviewed("t1", NOW.plusSeconds(9)))).isEqualTo(1);
-            assertThat(repository.findClosedTicketsWithPendingEpisodes(10)).isEmpty();
+            assertThat(repository.findClosedTicketsWithPendingEpisodesWithoutAction(10)).containsExactly("t1");
+            assertThat(database.unitOfWork().write(() -> repository.markUnreviewedWithoutAction("t1", NOW.plusSeconds(9)))).isEqualTo(1);
+            assertThat(repository.findClosedTicketsWithPendingEpisodesWithoutAction(10)).isEmpty();
             assertThat(repository.findEpisode("e1").orElseThrow().decision()).isEqualTo(EpisodeDecision.UNREVIEWED);
             assertThat(repository.findEpisode("e2").orElseThrow().decision()).isEqualTo(EpisodeDecision.DISAGREED);
             assertThat(repository.findIdleOpenTickets(NOW.plusSeconds(1), 10)).containsExactly("t2");

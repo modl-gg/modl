@@ -47,15 +47,15 @@ public class AutomodTicketCloser {
         List<String> idle = unitOfWork.read(() -> episodes.findIdleOpenTickets(now.minus(IDLE), BATCH));
         for (String ticketId : idle) {
             unitOfWork.write(() -> {
-                episodes.markUnreviewed(ticketId, now);
+                episodes.markUnreviewedWithoutAction(ticketId, now);
                 closer.closeForAction(instanceContext.instance(), ticketId,
                     TicketMessages.systemReply(AiAnalysisWriter.AI_MODERATOR, CLOSE_REPLY, "Close", now));
                 return null;
             });
         }
-        List<String> closed = unitOfWork.read(() -> episodes.findClosedTicketsWithPendingEpisodes(BATCH));
+        List<String> closed = unitOfWork.read(() -> episodes.findClosedTicketsWithPendingEpisodesWithoutAction(BATCH));
         for (String ticketId : closed) {
-            unitOfWork.write(() -> episodes.markUnreviewed(ticketId, now));
+            unitOfWork.write(() -> episodes.markUnreviewedWithoutAction(ticketId, now));
         }
     }
 }

@@ -7,7 +7,9 @@ import gg.modl.backend.player.service.ChatLinesStored;
 import gg.modl.backend.player.service.StoredChatLine;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
 import jakarta.annotation.PreDestroy;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -30,15 +32,18 @@ public class LiveChatIngest {
     private final LivePipeline pipeline;
     private final LiveModerationNotices notices;
     private final LiveStats stats;
-    private final FairServerQueue<StoredChatLine> queue;
+    private final Clock clock;
+    private final FairServerQueue<ReceivedLine> queue;
     private final AtomicBoolean running = new AtomicBoolean();
     private volatile @Nullable Thread worker;
 
-    public LiveChatIngest(LiveModerationSettingsStore settings, LivePipeline pipeline, LiveModerationNotices notices, LiveStats stats) {
+    public LiveChatIngest(LiveModerationSettingsStore settings, LivePipeline pipeline, LiveModerationNotices notices, LiveStats stats,
+                          Clock clock) {
         this.settings = settings;
         this.pipeline = pipeline;
         this.notices = notices;
         this.stats = stats;
+        this.clock = clock;
         this.queue = new FairServerQueue<>(capacityFor(Runtime.getRuntime().maxMemory()));
     }
 
@@ -59,8 +64,9 @@ public class LiveChatIngest {
         if (!running.get() || !settings.current().chatMode().ingests()) {
             return;
         }
+        Instant receivedAt = clock.instant();
         for (StoredChatLine line : stored.lines()) {
-            queue.offer(line.serverName(), line);
+            queue.offer(line.serverName(), new ReceivedLine(line, receivedAt));
         }
     }
 
@@ -84,7 +90,7 @@ public class LiveChatIngest {
         while (running.get()) {
             try {
                 long wait = Math.max(0, nextTick - System.nanoTime());
-                Optional<StoredChatLine> line = queue.poll(wait, TimeUnit.NANOSECONDS);
+                Optional<ReceivedLine> line = queue.poll(wait, TimeUnit.NANOSECONDS);
                 line.ifPresent(this::process);
                 long now = System.nanoTime();
                 if (now >= nextTick) {
@@ -102,7 +108,7 @@ public class LiveChatIngest {
         }
     }
 
-    private void process(StoredChatLine line) {
+    private void process(ReceivedLine line) {
         try {
             pipeline.accept(line);
         } catch (RuntimeException failed) {

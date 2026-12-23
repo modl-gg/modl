@@ -33,7 +33,6 @@ import gg.modl.backend.settings.service.AiPunishmentEligibility;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
@@ -206,10 +205,7 @@ public class EpisodeHandler {
 
     private static List<EpisodeEvidence> evidenceOf(PendingEscalation pending) {
         EpisodeCandidate candidate = pending.candidate();
-        List<WindowLine> lines = new ArrayList<>(pending.context());
-        pending.signalLines().stream().filter(line -> !lines.contains(line)).forEach(lines::add);
-        lines.sort(Comparator.comparing(WindowLine::sentAt).thenComparingLong(WindowLine::chatLogId));
-        return lines.stream()
+        return pending.lines().stream()
             .map(line -> new EpisodeEvidence(line.chatLogId(), line.text(), line.sentAt(), candidate.serverName(),
                 line.playerId().equals(candidate.playerId())))
             .toList();

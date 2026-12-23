@@ -107,11 +107,7 @@ public class RaidDetector {
     }
 
     private static void trim(Deque<Mark> marks, Instant before) {
-        Mark first = marks.peekFirst();
-        while (first != null && first.at().isBefore(before)) {
-            marks.pollFirst();
-            first = marks.peekFirst();
-        }
+        marks.removeIf(mark -> mark.at().isBefore(before));
     }
 
     private static Set<String> distinctPlayers(Deque<Mark> marks) {

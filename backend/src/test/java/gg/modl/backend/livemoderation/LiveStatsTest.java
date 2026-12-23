@@ -36,6 +36,14 @@ class LiveStatsTest {
     }
 
     @Test
+    void nothingMeasuredCoversNoHours() {
+        LiveStats.Window window = stats.measured(LiveStats.Counter.ESCALATIONS);
+
+        assertThat(window.hours()).isZero();
+        assertThat(window.perDay()).isZero();
+    }
+
+    @Test
     void aBucketIsReusedOnlyForItsOwnHour() {
         stats.add(LiveStats.Counter.LINES, 5);
         clock.advance(Duration.ofHours(LiveStats.HOURS));

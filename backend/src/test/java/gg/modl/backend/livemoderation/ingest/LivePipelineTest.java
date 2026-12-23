@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -66,6 +67,7 @@ import gg.modl.chat.rules.MatchMode;
 import gg.modl.chat.rules.RuleAction;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -88,6 +90,7 @@ class LivePipelineTest {
     private final LiveUsage usage = mock(LiveUsage.class);
     private final DegradationLadder ladder = new DegradationLadder(usage, mock(LiveModerationNotices.class));
     private final LiveEscalationPool pool = mock(LiveEscalationPool.class);
+    private final LiveScreeningPool screeningPool = mock(LiveScreeningPool.class);
     private final LiveEscalator escalator = mock(LiveEscalator.class);
     private final LiveOutcomeWriter writer = mock(LiveOutcomeWriter.class);
     private final LiveAlerts alerts = mock(LiveAlerts.class);
@@ -108,10 +111,14 @@ class LivePipelineTest {
         RaidDetector raids = new RaidDetector();
         EpisodeHandler episodes = new EpisodeHandler(window, pendingFlags, raids, ladder, escalator, writer, alerts, calibration, readiness,
             aiSettings, eligibility, punishmentTypes, instance);
-        pipeline = new LivePipeline(store, new LiveRuleCompiler(), window, screening, new EpisodeTracker(), raids, episodes, pool, alerts,
+        pipeline = new LivePipeline(store, new LiveRuleCompiler(), window, screening, new EpisodeTracker(), raids, episodes, pool, screeningPool, alerts,
             onlinePlayers, new LiveStats(clock), clock);
         when(pool.submit(anyInt(), any())).thenAnswer(call -> {
             call.<Runnable>getArgument(1).run();
+            return true;
+        });
+        when(screeningPool.submit(any())).thenAnswer(call -> {
+            call.<Runnable>getArgument(0).run();
             return true;
         });
         useShare(0.0);
@@ -413,6 +420,45 @@ class LivePipelineTest {
     }
 
     @Test
+    void screeningRunsOffTheIngestThreadAndItsOutcomeLandsOnALaterTick() {
+        use(settings(LiveChatMode.OBSERVE, false, List.of()));
+        when(screening.screen(any())).thenReturn(screened(ScreeningKind.MODERATION_API, 0.99));
+        List<Runnable> submitted = new ArrayList<>();
+        doAnswer(call -> submitted.add(call.getArgument(0))).when(screeningPool).submit(any());
+
+        pipeline.accept(line("p1", "Alex", "lobby", "you are awful", List.of()));
+        pipeline.tick();
+
+        verify(screening, never()).screen(any());
+        assertThat(submitted).hasSize(1);
+        submitted.getFirst().run();
+        pipeline.tick();
+        settle();
+
+        verify(writer).record(any(), anyInt());
+    }
+
+    @Test
+    void aBusyScreeningThreadKeepsTheBufferForTheNextTick() {
+        use(settings(LiveChatMode.OBSERVE, false, List.of()));
+        when(screening.screen(any())).thenReturn(screened(ScreeningKind.MODERATION_API, 0.99));
+        doReturn(false).doAnswer(call -> {
+            call.<Runnable>getArgument(0).run();
+            return true;
+        }).when(screeningPool).submit(any());
+
+        pipeline.accept(line("p1", "Alex", "lobby", "you are awful", List.of()));
+        pipeline.tick();
+        verify(screening, never()).screen(any());
+
+        pipeline.tick();
+        settle();
+
+        verify(screening, times(1)).screen(any());
+        verify(writer).record(any(), anyInt());
+    }
+
+    @Test
     void repeatedCleanLinesNeverStartARaid() {
         use(settings(LiveChatMode.OBSERVE, false, List.of()));
 
@@ -443,9 +489,10 @@ class LivePipelineTest {
             LiveRaidPolicy.DEFAULTS, LiveVoicePolicy.DEFAULTS);
     }
 
-    private StoredChatLine line(String playerId, String username, String server, String text, List<String> hits) {
+    private ReceivedLine line(String playerId, String username, String server, String text, List<String> hits) {
         chatLogId++;
-        return new StoredChatLine(chatLogId, playerId, "uuid-" + playerId, username, server, text, clock.instant(), false, hits);
+        return new ReceivedLine(new StoredChatLine(chatLogId, playerId, "uuid-" + playerId, username, server, text, clock.instant(),
+            false, hits), clock.instant());
     }
 
     private static ScreenOutcome screened(ScreeningKind kind, double score) {

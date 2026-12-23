@@ -1,12 +1,14 @@
 package gg.modl.backend.livemoderation;
 
 import gg.modl.backend.ai.capability.CapabilityLane;
+import gg.modl.backend.ai.connection.AiTokenPrices;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.livemoderation.budget.DegradationLadder;
 import gg.modl.backend.livemoderation.budget.LadderState;
 import gg.modl.backend.livemoderation.budget.LiveUsage;
 import gg.modl.backend.livemoderation.budget.UsageWindowEnds;
 import gg.modl.backend.livemoderation.episode.PendingFlags;
+import gg.modl.backend.livemoderation.escalate.LiveModelConnection;
 import gg.modl.backend.livemoderation.outcome.LiveCalibration;
 import gg.modl.backend.livemoderation.outcome.Readiness;
 import gg.modl.backend.livemoderation.outcome.ReadinessCalculator;
@@ -19,12 +21,17 @@ import gg.modl.backend.server.connection.ConnectedServersView;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
 public class LiveModerationReports {
+    private static final double TOKENS_PER_PRICE_UNIT = 1_000_000;
+    private static final int HOURS_PER_DAY = 24;
+
     private final LiveModerationSettingsStore settings;
     private final LiveCalibration calibration;
     private final ReadinessCalculator readiness;
@@ -32,6 +39,7 @@ public class LiveModerationReports {
     private final DegradationLadder ladder;
     private final LiveUsage usage;
     private final LiveStats stats;
+    private final LiveModelConnection liveModel;
     private final AutomodEpisodeRepository episodes;
     private final ConnectedServersView servers;
     private final UnitOfWork unitOfWork;
@@ -39,7 +47,7 @@ public class LiveModerationReports {
 
     public LiveModerationReports(LiveModerationSettingsStore settings, LiveCalibration calibration, ReadinessCalculator readiness,
                                  PendingFlags pendingFlags, DegradationLadder ladder, LiveUsage usage, LiveStats stats,
-                                 AutomodEpisodeRepository episodes, ConnectedServersView servers, UnitOfWork unitOfWork, Clock clock) {
+                                 LiveModelConnection liveModel, AutomodEpisodeRepository episodes, ConnectedServersView servers, UnitOfWork unitOfWork, Clock clock) {
         this.settings = settings;
         this.calibration = calibration;
         this.readiness = readiness;
@@ -47,6 +55,7 @@ public class LiveModerationReports {
         this.ladder = ladder;
         this.usage = usage;
         this.stats = stats;
+        this.liveModel = liveModel;
         this.episodes = episodes;
         this.servers = servers;
         this.unitOfWork = unitOfWork;
@@ -85,10 +94,21 @@ public class LiveModerationReports {
         LiveStats.Window escalations = stats.measured(LiveStats.Counter.ESCALATIONS);
         LiveStats.Window screenedLines = stats.measured(LiveStats.Counter.SCREENED_LINES);
         LiveStats.Window screenedTokens = stats.measured(LiveStats.Counter.SCREENED_TOKENS);
-        LiveStats.Window escalationTokens = stats.measured(LiveStats.Counter.ESCALATION_TOKENS);
-        int hours = Math.max(Math.max(escalations.hours(), screenedLines.hours()), 1);
-        return new Projection(escalations.perDay(), screenedLines.perDay(), screenedTokens.perDay(), escalationTokens.perDay(),
-            Math.max(1, (hours + 23) / 24));
+        long inputTokens = stats.measured(LiveStats.Counter.ESCALATION_INPUT_TOKENS).perDay();
+        long outputTokens = stats.measured(LiveStats.Counter.ESCALATION_OUTPUT_TOKENS).perDay();
+        int hours = Math.max(escalations.hours(), screenedLines.hours());
+        Double cost = liveModel.prices().flatMap(prices -> costOf(prices, inputTokens, outputTokens)).orElse(null);
+        return new Projection(escalations.perDay(), screenedLines.perDay(), screenedTokens.perDay(), inputTokens + outputTokens,
+            cost, (hours + HOURS_PER_DAY - 1) / HOURS_PER_DAY);
+    }
+
+    private static Optional<Double> costOf(AiTokenPrices prices, long inputTokens, long outputTokens) {
+        Double input = prices.inputPerMillionTokens();
+        Double output = prices.outputPerMillionTokens();
+        if (input == null || output == null) {
+            return Optional.empty();
+        }
+        return Optional.of((inputTokens * input + outputTokens * output) / TOKENS_PER_PRICE_UNIT);
     }
 
     public record OutcomeLine(Readiness readiness, int pendingFlags) {
@@ -105,6 +125,6 @@ public class LiveModerationReports {
     }
 
     public record Projection(long escalationsPerDay, long screeningLinesPerDay, long screeningTokensPerDay, long escalationTokensPerDay,
-                             int measuredDays) {
+                             @Nullable Double costPerDay, int measuredDays) {
     }
 }

@@ -50,13 +50,15 @@ public class LiveStats {
         long hour = currentHour();
         long total = 0;
         long earliest = hour;
+        boolean measuredAny = false;
         for (Bucket bucket : buckets) {
             if (bucket.hour > hour - HOURS && bucket.hour <= hour && !bucket.counts.isEmpty()) {
                 total += bucket.count(counter);
                 earliest = Math.min(earliest, bucket.hour);
+                measuredAny = true;
             }
         }
-        return new Window(total, (int) (hour - earliest + 1));
+        return new Window(total, measuredAny ? (int) (hour - earliest + 1) : 0);
     }
 
     private long currentHour() {
@@ -81,7 +83,8 @@ public class LiveStats {
         SCREENED_LINES,
         SCREENED_TOKENS,
         ESCALATIONS,
-        ESCALATION_TOKENS,
+        ESCALATION_INPUT_TOKENS,
+        ESCALATION_OUTPUT_TOKENS,
         DROPPED_LINES,
         FLAGS
     }

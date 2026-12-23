@@ -6,11 +6,13 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -18,6 +20,8 @@ public class ServerChatWindow {
     public static final int LINES_PER_SERVER = 200;
     static final int LINES_BEFORE_SUBJECT_LINE = 5;
     static final int MAX_SERVERS = 256;
+    private static final Pattern NOT_NAME = Pattern.compile("[^a-z0-9_.*+]+");
+    private static final Pattern TRAILING_DOTS = Pattern.compile("\\.+$");
 
     private final Map<String, Deque<WindowLine>> windows = new HashMap<>();
 
@@ -56,7 +60,7 @@ public class ServerChatWindow {
                 for (int before = Math.max(0, index - LINES_BEFORE_SUBJECT_LINE); before <= index; before++) {
                     kept[before] = true;
                 }
-            } else if (line.text().toLowerCase(Locale.ROOT).contains(subjectKey)
+            } else if (wordsOf(line.text()).contains(subjectKey)
                 || namedBySubject.contains(line.username().toLowerCase(Locale.ROOT))) {
                 kept[index] = true;
             }
@@ -75,13 +79,26 @@ public class ServerChatWindow {
     }
 
     private static Set<String> namesIn(List<WindowLine> lines, String subjectPlayerId) {
-        Set<String> speakers = new LinkedHashSet<>();
-        lines.forEach(line -> speakers.add(line.username().toLowerCase(Locale.ROOT)));
-        Set<String> named = new LinkedHashSet<>();
+        Set<String> spoken = new HashSet<>();
         lines.stream()
             .filter(line -> line.playerId().equals(subjectPlayerId))
-            .map(line -> line.text().toLowerCase(Locale.ROOT))
-            .forEach(text -> speakers.stream().filter(text::contains).forEach(named::add));
+            .forEach(line -> spoken.addAll(wordsOf(line.text())));
+        Set<String> named = new LinkedHashSet<>();
+        lines.stream()
+            .map(line -> line.username().toLowerCase(Locale.ROOT))
+            .filter(spoken::contains)
+            .forEach(named::add);
         return named;
+    }
+
+    private static Set<String> wordsOf(String text) {
+        Set<String> words = new HashSet<>();
+        for (String word : NOT_NAME.split(text.toLowerCase(Locale.ROOT))) {
+            if (!word.isEmpty()) {
+                words.add(word);
+                words.add(TRAILING_DOTS.matcher(word).replaceAll(""));
+            }
+        }
+        return words;
     }
 }

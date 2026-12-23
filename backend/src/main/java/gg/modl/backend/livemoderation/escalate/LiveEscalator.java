@@ -79,14 +79,16 @@ public class LiveEscalator {
         ModerationPromptBuilder.EpisodesPrompt prompt = promptBuilder.buildEpisodesPrompt(episodes, offered);
         int maxOutputTokens = MAX_OUTPUT_TOKENS_PER_EPISODE * episodes.size();
         long characters = (long) prompt.systemInstruction().length() + prompt.userContent().length();
-        long estimate = characters / CHARACTERS_PER_TOKEN + maxOutputTokens;
+        long inputTokens = characters / CHARACTERS_PER_TOKEN;
+        long estimate = inputTokens + maxOutputTokens;
         UsageGuard.Admission admission = usage.admit(limits, estimate);
         if (admission.granted().isEmpty()) {
             log.debug("Live escalation skipped: {}", admission.refusal());
             return none;
         }
         stats.add(LiveStats.Counter.ESCALATIONS, episodes.size());
-        stats.add(LiveStats.Counter.ESCALATION_TOKENS, estimate);
+        stats.add(LiveStats.Counter.ESCALATION_INPUT_TOKENS, inputTokens);
+        stats.add(LiveStats.Counter.ESCALATION_OUTPUT_TOKENS, maxOutputTokens);
         try (UsageGuard.Admitted admitted = admission.granted().get()) {
             AiCompletionRequest request = new AiCompletionRequest(prompt.systemInstruction(), prompt.userContent(),
                 ModerationSchema.forEpisodes(prompt.typeIds(), prompt.episodeIds()), maxOutputTokens);

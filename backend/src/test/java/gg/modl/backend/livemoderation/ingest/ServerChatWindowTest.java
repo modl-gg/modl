@@ -42,6 +42,21 @@ class ServerChatWindowTest {
     }
 
     @Test
+    void namesMatchOnlyAsWholeWords() {
+        say("p1", "Al", "bye everyone, see you jeb");
+        for (int filler = 0; filler < 6; filler++) {
+            say("bystander", "Bystander", "filler " + filler);
+        }
+        say("p2", "Notch", "the gallery is open");
+        say("p3", "Ev", "hi");
+        say("p4", "Jeb", "thanks Al.");
+
+        assertThat(texts(window.contextFor("lobby", "p1", "Al", START.plusSeconds(60), 20, CONTEXT)))
+            .contains("thanks Al.")
+            .doesNotContain("the gallery is open", "hi");
+    }
+
+    @Test
     void theContextIsCappedToTheNewestLinesAndOtherServersAreIgnored() {
         for (int line = 0; line < 10; line++) {
             say("p1", "Steve", "line " + line);

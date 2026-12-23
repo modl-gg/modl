@@ -34,9 +34,9 @@ public interface AutomodEpisodeRepository {
 
     void updateVerdict(String episodeId, AIAnalysisResult verdict);
 
-    int markUnreviewed(String ticketId, Instant at);
+    int markUnreviewedWithoutAction(String ticketId, Instant at);
 
     List<String> findIdleOpenTickets(Instant lastEpisodeBefore, int limit);
 
-    List<String> findClosedTicketsWithPendingEpisodes(int limit);
+    List<String> findClosedTicketsWithPendingEpisodesWithoutAction(int limit);
 }

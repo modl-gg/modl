@@ -58,6 +58,7 @@ import gg.modl.proto.modl.v1.ReportsResponse;
 import gg.modl.proto.modl.v1.SimpleResponse;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import gg.modl.proto.modl.v1.UsernameEntry;
+import java.time.Instant;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -73,6 +74,10 @@ public final class MinecraftPlayerProtoMapper {
         result.pendingStatWipes().stream()
             .map(MinecraftPlayerProtoMapper::toPendingStatWipe)
             .forEach(response::addPendingStatWipes);
+        Instant firstSeen = result.firstSeen();
+        if (firstSeen != null) {
+            response.setFirstSeenAt(firstSeen.toEpochMilli());
+        }
         return response.build();
     }
 

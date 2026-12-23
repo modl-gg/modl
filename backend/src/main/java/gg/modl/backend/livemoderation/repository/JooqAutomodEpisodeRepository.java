@@ -190,7 +190,7 @@ public class JooqAutomodEpisodeRepository implements AutomodEpisodeRepository {
     }
 
     @Override
-    public int markUnreviewed(String ticketId, Instant at) {
+    public int markUnreviewedWithoutAction(String ticketId, Instant at) {
         UnitFrame.requireWrite();
         return dsl.update(AUTOMOD_EPISODES)
             .set(AUTOMOD_EPISODES.DECISION, EpisodeDecision.UNREVIEWED.name())
@@ -198,6 +198,7 @@ public class JooqAutomodEpisodeRepository implements AutomodEpisodeRepository {
             .set(AUTOMOD_EPISODES.VERSION, AUTOMOD_EPISODES.VERSION.plus(1))
             .where(ColumnLookups.matches(AUTOMOD_EPISODES.TICKET_ID, ticketId))
             .and(AUTOMOD_EPISODES.DECISION.eq(EpisodeDecision.PENDING.name()))
+            .and(AUTOMOD_EPISODES.PUNISHMENT_ID.isNull())
             .execute();
     }
 
@@ -214,13 +215,14 @@ public class JooqAutomodEpisodeRepository implements AutomodEpisodeRepository {
     }
 
     @Override
-    public List<String> findClosedTicketsWithPendingEpisodes(int limit) {
+    public List<String> findClosedTicketsWithPendingEpisodesWithoutAction(int limit) {
         return dsl.selectDistinct(AUTOMOD_TICKETS.TICKET_ID)
             .from(AUTOMOD_TICKETS)
             .join(TICKETS).on(TICKETS.ID.eq(AUTOMOD_TICKETS.TICKET_ID))
             .join(AUTOMOD_EPISODES).on(AUTOMOD_EPISODES.TICKET_ID.eq(AUTOMOD_TICKETS.TICKET_ID))
             .where(TICKETS.STATUS.eq(TicketStatus.CLOSED.getId()))
             .and(AUTOMOD_EPISODES.DECISION.eq(EpisodeDecision.PENDING.name()))
+            .and(AUTOMOD_EPISODES.PUNISHMENT_ID.isNull())
             .orderBy(AUTOMOD_TICKETS.TICKET_ID)
             .limit(limit)
             .fetch(AUTOMOD_TICKETS.TICKET_ID);

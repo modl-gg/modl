@@ -74,13 +74,17 @@ final class LiveModerationReportMapper {
     }
 
     static LiveModerationProjectionResponse toProto(LiveModerationReports.Projection projection) {
-        return LiveModerationProjectionResponse.newBuilder()
+        LiveModerationProjectionResponse.Builder response = LiveModerationProjectionResponse.newBuilder()
             .setEscalationsPerDay(projection.escalationsPerDay())
             .setScreeningLinesPerDay(projection.screeningLinesPerDay())
             .setScreeningTokensPerDay(projection.screeningTokensPerDay())
             .setEscalationTokensPerDay(projection.escalationTokensPerDay())
-            .setMeasuredDays(projection.measuredDays())
-            .build();
+            .setMeasuredDays(projection.measuredDays());
+        Double cost = projection.costPerDay();
+        if (cost != null) {
+            response.setCostPerDay(cost);
+        }
+        return response.build();
     }
 
     private static LiveLaneHealth toProto(CapabilityLane.LaneView lane, Instant now) {

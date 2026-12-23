@@ -31,6 +31,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -55,17 +57,19 @@ public class LivePipeline {
     private final RaidDetector raids;
     private final EpisodeHandler episodes;
     private final LiveEscalationPool escalations;
+    private final LiveScreeningPool screenings;
     private final LiveAlerts alerts;
     private final OnlinePlayerCount onlinePlayers;
     private final LiveStats stats;
     private final Clock clock;
     private final Map<String, PendingScreen> screenBuffer = new LinkedHashMap<>();
+    private final Queue<ScreenedWindow> screened = new ConcurrentLinkedQueue<>();
     private Instant nextScreenAt = Instant.EPOCH;
 
     public LivePipeline(LiveModerationSettingsStore settingsStore, LiveRuleCompiler compiler, ServerChatWindow window,
                         LiveScreening screening, EpisodeTracker tracker, RaidDetector raids, EpisodeHandler episodes,
-                        LiveEscalationPool escalations, LiveAlerts alerts, OnlinePlayerCount onlinePlayers, LiveStats stats,
-                        Clock clock) {
+                        LiveEscalationPool escalations, LiveScreeningPool screenings, LiveAlerts alerts,
+                        OnlinePlayerCount onlinePlayers, LiveStats stats, Clock clock) {
         this.settingsStore = settingsStore;
         this.compiler = compiler;
         this.window = window;
@@ -74,26 +78,29 @@ public class LivePipeline {
         this.raids = raids;
         this.episodes = episodes;
         this.escalations = escalations;
+        this.screenings = screenings;
         this.alerts = alerts;
         this.onlinePlayers = onlinePlayers;
         this.stats = stats;
         this.clock = clock;
     }
 
-    public void accept(StoredChatLine line) {
+    void accept(ReceivedLine received) {
         LiveModerationSettings settings = settingsStore.current();
         if (!settings.chatMode().ingests()) {
             return;
         }
+        StoredChatLine line = received.line();
         Instant now = clock.instant();
+        Instant receivedAt = received.receivedAt();
         stats.add(LiveStats.Counter.LINES, 1);
         WindowLine windowLine = new WindowLine(line.chatLogId(), line.playerId(), line.username(), line.text(), line.sentAt());
         window.append(line.serverName(), windowLine);
         CompiledRules rules = compiler.compiled(settings.rules());
         List<ResolvedHit> flags = rules.resolve(line.ruleHits()).stream().filter(hit -> hit.severity() >= SEVERITY_FLAG).toList();
         if (settings.chatMode().opensEpisodes()) {
-            raids.line(line.serverName(), line.playerId(), RaidDetector.normalized(line.text()), !line.blocked() && !flags.isEmpty(), now,
-                settings.raid()).ifPresent(this::raidAlert);
+            raids.line(line.serverName(), line.playerId(), RaidDetector.normalized(line.text()), !line.blocked() && !flags.isEmpty(),
+                receivedAt, settings.raid()).ifPresent(this::raidAlert);
         }
         for (ResolvedHit hit : flags) {
             tracker.offer(new LiveSignal(line.playerId(), line.minecraftUuid(), line.username(), line.serverName(), SignalSource.RULES,
@@ -102,12 +109,12 @@ public class LivePipeline {
         if (!flags.isEmpty()) {
             stats.add(LiveStats.Counter.FLAGS, 1);
             if (settings.chatMode().opensEpisodes()) {
-                raids.flagged(line.serverName(), line.playerId(), now, onlinePlayers.on(line.serverName()), settings.raid())
+                raids.flagged(line.serverName(), line.playerId(), receivedAt, onlinePlayers.on(line.serverName()), settings.raid())
                     .ifPresent(this::raidAlert);
             }
         }
         if (!line.blocked()) {
-            bufferForScreening(line, windowLine);
+            bufferForScreening(line, windowLine, receivedAt);
         }
     }
 
@@ -115,13 +122,14 @@ public class LivePipeline {
         LiveModerationSettings settings = settingsStore.current();
         if (!settings.chatMode().ingests()) {
             screenBuffer.clear();
+            screened.clear();
             return;
         }
         Instant now = clock.instant();
-        if (!now.isBefore(nextScreenAt)) {
+        if (!now.isBefore(nextScreenAt) && submitScreening()) {
             nextScreenAt = now.plusSeconds(settings.screen().windowSeconds());
-            screenBuffered(settings, now);
         }
+        applyScreened(settings, now);
         Duration cooldown = Duration.ofSeconds(settings.escalation().limits().playerCooldownSeconds());
         List<EpisodeCandidate> due = new ArrayList<>(tracker.due(now, cooldown));
         due.sort(STRONGEST_FIRST);
@@ -180,47 +188,65 @@ public class LivePipeline {
         tracker.finished(candidate.playerId(), clock.instant(), candidate.severity());
     }
 
-    private void bufferForScreening(StoredChatLine line, WindowLine windowLine) {
+    private void bufferForScreening(StoredChatLine line, WindowLine windowLine, Instant receivedAt) {
         PendingScreen pending = screenBuffer.get(line.playerId());
         if (pending == null) {
             if (screenBuffer.size() >= MAX_SCREEN_PLAYERS) {
                 return;
             }
-            pending = new PendingScreen(line, new ArrayList<>());
+            pending = new PendingScreen(line);
             screenBuffer.put(line.playerId(), pending);
         }
-        if (pending.lines().size() < MAX_SCREEN_LINES_PER_PLAYER) {
-            pending.lines().add(windowLine);
-        }
+        pending.add(windowLine, receivedAt);
     }
 
-    private void screenBuffered(LiveModerationSettings settings, Instant now) {
+    private boolean submitScreening() {
         if (screenBuffer.isEmpty()) {
-            return;
+            return true;
         }
         List<PendingScreen> pending = List.copyOf(screenBuffer.values());
+        if (!screenings.submit(() -> screen(pending))) {
+            return false;
+        }
         screenBuffer.clear();
+        return true;
+    }
+
+    private void screen(List<PendingScreen> pending) {
         List<ScreenItem> items = pending.stream()
             .map(screen -> new ScreenItem(screen.first().playerId(), screen.lines().stream().map(WindowLine::text).toList()))
             .toList();
-        ScreenOutcome outcome = screening.screen(items);
-        stats.add(LiveStats.Counter.SCREENED_LINES, items.stream()
-            .filter(item -> outcome.scores().containsKey(item.subjectPlayerId()))
-            .mapToLong(item -> item.lines().size())
-            .sum());
-        for (PendingScreen screen : pending) {
-            StoredChatLine first = screen.first();
-            outcome.of(first.playerId()).strongestOver(settings.screen()).ifPresent(category -> {
-                int severity = settings.outcomes().ticketsWithoutEscalation(outcome.kind(), category.getValue())
-                    ? SEVERITY_SEVERE : SEVERITY_SCREENED;
-                WindowLine last = screen.lines().getLast();
-                tracker.offer(new LiveSignal(first.playerId(), first.minecraftUuid(), first.username(), first.serverName(),
-                    SignalSource.SCREENING, outcome.kind(), null, category.getKey(), category.getValue(), severity, last), now);
-                if (settings.chatMode().opensEpisodes()) {
-                    raids.flagged(first.serverName(), first.playerId(), now, onlinePlayers.on(first.serverName()), settings.raid())
-                        .ifPresent(this::raidAlert);
-                }
-            });
+        try {
+            ScreenOutcome outcome = screening.screen(items);
+            stats.add(LiveStats.Counter.SCREENED_LINES, items.stream()
+                .filter(item -> outcome.scores().containsKey(item.subjectPlayerId()))
+                .mapToLong(item -> item.lines().size())
+                .sum());
+            screened.add(new ScreenedWindow(pending, outcome));
+        } catch (RuntimeException failed) {
+            log.warn("Live moderation could not screen {} players", items.size(), failed);
+        }
+    }
+
+    private void applyScreened(LiveModerationSettings settings, Instant now) {
+        ScreenedWindow done = screened.poll();
+        while (done != null) {
+            ScreenOutcome outcome = done.outcome();
+            for (PendingScreen screen : done.pending()) {
+                StoredChatLine first = screen.first();
+                outcome.of(first.playerId()).strongestOver(settings.screen()).ifPresent(category -> {
+                    int severity = settings.outcomes().ticketsWithoutEscalation(outcome.kind(), category.getValue())
+                        ? SEVERITY_SEVERE : SEVERITY_SCREENED;
+                    WindowLine last = screen.lines().getLast();
+                    tracker.offer(new LiveSignal(first.playerId(), first.minecraftUuid(), first.username(), first.serverName(),
+                        SignalSource.SCREENING, outcome.kind(), null, category.getKey(), category.getValue(), severity, last), now);
+                    if (settings.chatMode().opensEpisodes()) {
+                        raids.flagged(first.serverName(), first.playerId(), screen.lastReceivedAt(),
+                            onlinePlayers.on(first.serverName()), settings.raid()).ifPresent(this::raidAlert);
+                    }
+                });
+            }
+            done = screened.poll();
         }
     }
 
@@ -228,6 +254,35 @@ public class LivePipeline {
         alerts.raid(raid.server(), raid.players());
     }
 
-    private record PendingScreen(StoredChatLine first, List<WindowLine> lines) {
+    private record ScreenedWindow(List<PendingScreen> pending, ScreenOutcome outcome) {
+    }
+
+    private static final class PendingScreen {
+        private final StoredChatLine first;
+        private final List<WindowLine> lines = new ArrayList<>();
+        private Instant lastReceivedAt = Instant.EPOCH;
+
+        private PendingScreen(StoredChatLine first) {
+            this.first = first;
+        }
+
+        private void add(WindowLine line, Instant receivedAt) {
+            if (lines.size() < MAX_SCREEN_LINES_PER_PLAYER) {
+                lines.add(line);
+                lastReceivedAt = receivedAt;
+            }
+        }
+
+        private StoredChatLine first() {
+            return first;
+        }
+
+        private List<WindowLine> lines() {
+            return lines;
+        }
+
+        private Instant lastReceivedAt() {
+            return lastReceivedAt;
+        }
     }
 }
