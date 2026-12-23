@@ -3,6 +3,8 @@ package gg.modl.backend.ai.connection;
 import gg.modl.backend.ai.capability.AiCapability;
 import gg.modl.backend.ai.capability.CapabilityEndpoints;
 import gg.modl.backend.ai.capability.CapabilityEnvironmentReader;
+import gg.modl.backend.ai.capability.CapabilityScopes;
+import gg.modl.backend.ai.capability.CapabilityScopes.ScopedEndpoint;
 import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
 import gg.modl.backend.ai.capability.EndpointInput;
 import gg.modl.backend.ai.capability.EndpointValues;
@@ -25,8 +27,8 @@ import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
@@ -47,7 +49,7 @@ public class AiConnectionService implements AiConnections {
     private final AiShapeMemory shapeMemory;
     private final AiRuntime runtime;
     private final CapabilitySettingsWrites writes;
-    private final AiScopeResolver scopes;
+    private final CapabilityScopes scopes;
 
     public AiConnectionService(CapabilityEnvironmentReader environment, AiSettingsStore store, AiProviderCatalog catalog,
                                AiBaseUrlPolicy baseUrlPolicy, AiShapeMemory shapeMemory, AiRuntime runtime, CapabilitySettingsWrites writes,
@@ -59,7 +61,7 @@ public class AiConnectionService implements AiConnections {
         this.shapeMemory = shapeMemory;
         this.runtime = runtime;
         this.writes = writes;
-        this.scopes = scopes;
+        this.scopes = new CapabilityScopes(scopes);
     }
 
     @Override
@@ -84,7 +86,7 @@ public class AiConnectionService implements AiConnections {
         for (AiProviderDefinition provider : catalog.all()) {
             if (stored.connection(provider.id()).isPresent() || provider.id().equals(environmentProvider)) {
                 resolver.effective(provider, stored).connection()
-                    .ifPresent(connection -> connections.add(info(connection, stored, provider.id().equals(active))));
+                    .ifPresent(connection -> connections.add(info(connection, stored)));
             }
         }
         return new AiSettingsView(catalog.all(), active, connections, state.managed(), state.readiness(), state.limits(),
@@ -157,20 +159,18 @@ public class AiConnectionService implements AiConnections {
 
     @Override
     public void recordResolvedScope(AiConnection used, AiResolvedScope scope) {
-        store.update(current -> {
-            String providerId = used.provider().id();
-            Optional<StoredConnection> saved = current.connection(providerId);
-            if (saved.isEmpty() || !Objects.equals(saved.get().baseUrl(), used.baseUrl().toString())
-                || saved.get().resolvedScope() == scope) {
-                return current;
-            }
-            return current.withConnection(providerId, saved.get().withResolvedScope(scope));
-        });
+        String providerId = used.provider().id();
+        store.update(current -> CapabilityScopes.withScope(current, current.connection(providerId), used.baseUrl(), scope,
+            rescoped(providerId)));
     }
 
     private void recordScopeOf(AiProviderDefinition provider) {
-        resolver.effective(provider, store.current()).connection()
-            .ifPresent(connection -> scopes.resolve(connection.baseUrl()).ifPresent(scope -> recordResolvedScope(connection, scope)));
+        resolver.effective(provider, store.current()).connection().ifPresent(connection -> scopes.recordAfterSave(connection.baseUrl(),
+            store::update, current -> current.connection(provider.id()), rescoped(provider.id())));
+    }
+
+    private static BiFunction<AiProviderSettings, ScopedEndpoint<StoredConnection>, AiProviderSettings> rescoped(String providerId) {
+        return (current, scoped) -> current.withConnection(providerId, scoped.saved().withResolvedScope(scoped.scope()));
     }
 
     private static AiProviderSettings withLive(AiProviderSettings current, AiProviderDefinition provider, AiConnectionInput input,
@@ -227,13 +227,12 @@ public class AiConnectionService implements AiConnections {
             settings -> resolver.resolve(settings).ready().map(AiConnection::fingerprint), runtime::reset);
     }
 
-    private ConnectionInfo info(AiConnection connection, AiProviderSettings stored, boolean active) {
+    private ConnectionInfo info(AiConnection connection, AiProviderSettings stored) {
         AiRequestShape shape = connection.shape();
         StoredConnection saved = stored.connection(connection.provider().id()).orElse(StoredConnection.EMPTY);
         Instant verifiedAt = shape == null || saved.verifiedAt() == null ? null : Instant.ofEpochMilli(saved.verifiedAt());
         URI baseUrl = connection.baseUrl();
-        Optional<AiResolvedScope> live = active ? scopes.resolve(baseUrl) : scopes.known(baseUrl);
-        AiResolvedScope scope = live.orElse(Objects.equals(saved.baseUrl(), baseUrl.toString()) ? saved.resolvedScope() : null);
+        AiResolvedScope scope = scopes.shown(baseUrl, stored.connection(connection.provider().id()));
         return new ConnectionInfo(connection.provider().id(), baseUrl.toString(), connection.apiKey() != null,
             connection.model(), shape == null ? null : shape.outputMode(), verifiedAt, saved.liveModel(), saved.prices(),
             saved.livePrices(), scope);

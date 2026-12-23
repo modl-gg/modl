@@ -40,11 +40,15 @@ public final class CapabilityLane {
 
     public boolean failed(AiFailureKind kind, Instant now) {
         lastFailure = new Outcome(kind, now);
-        if (kind == AiFailureKind.RATE_LIMITED) {
+        if (kind == AiFailureKind.RATE_LIMITED && canBackOff()) {
             concurrency.backOff(configuredConcurrency);
             return false;
         }
         return breaker.recordFailure(kind, now);
+    }
+
+    private boolean canBackOff() {
+        return concurrency.limit(configuredConcurrency) > 1 && !breaker.probing();
     }
 
     public LaneView view(int configured, Instant now) {

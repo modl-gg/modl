@@ -206,6 +206,7 @@ class PanelAuthorizationMatrixTest {
         Row.superAdminOnly("PUT", "/v1/panel/settings/screening"),
         Row.superAdminOnly("PUT", "/v1/panel/settings/screening/connection"),
         Row.superAdminOnly("DELETE", "/v1/panel/settings/screening/connection"),
+        Row.superAdminOnly("POST", "/v1/panel/settings/screening/models"),
         Row.superAdminOnly("POST", "/v1/panel/settings/screening/test"),
         Row.permit("POST", "/v1/panel/account/minecraft-link"),
         Row.permit("DELETE", "/v1/panel/account/minecraft-link"),

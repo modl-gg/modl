@@ -106,7 +106,7 @@ public class GeminiAudioTranscriptionClient implements TranscriptionClient {
         TranscriptBuilder transcript = new TranscriptBuilder(durationMs);
         for (JsonNode segment : answer.path("segments").values()) {
             transcript.add(TranscriptBuilder.seconds(segment.path("start_seconds")), TranscriptBuilder.seconds(segment.path("end_seconds")),
-                AiJson.text(segment, "text"), null, null);
+                AiJson.text(segment, "text"), TranscriptSegments.Scores.NONE);
         }
         return transcript.build(AiJson.text(answer, "language"));
     }

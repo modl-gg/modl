@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.instance.InstanceTestKit;
-import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import java.nio.file.Path;
@@ -69,6 +68,6 @@ class UsageGuardTest {
     }
 
     private static UsageGuard<Lane> guard(InstanceTestKit kit) {
-        return new UsageGuard<>(Lane.class, new UsageLedger(SettingsType.TRANSCRIPTION_USAGE, kit.documents(), kit.unitOfWork()), CLOCK);
+        return new UsageGuard<>(Lane.class, new UsageLedger(UsageBudgetDocument.TRANSCRIPTION_USAGE, kit.documents(), kit.unitOfWork()), CLOCK);
     }
 }

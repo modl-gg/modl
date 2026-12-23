@@ -27,7 +27,7 @@ embedded:
     base-url: ""
 ```
 
-- Any of the provider, key, or base URL set in `connection.yml` or the environment fixes all three; the model stays editable unless it is set too.
+- A provider, key, base URL, or model set in `connection.yml` or the environment fixes that field. A key also fixes the provider and base URL, and a key saved in the panel is used only with the base URL it was saved for.
 - The base URL ends before `/audio/transcriptions`. Plain `http` works only for local and private addresses. Changing the base URL drops the saved key.
 - A provider that trains on audio by default needs the owner to confirm the warning before it is used (see [Privacy](#privacy)).
 - Test (5 per minute) sends a short bundled clip and shows the text the provider returned.
@@ -90,7 +90,7 @@ Usage is counted in submitted audio minutes, rounded up to the provider's minimu
 | 300 live audio minutes per day | 1 to 100,000 |
 | 1 live transcription at a time | 1 to 8 |
 
-The price per audio minute is optional; modl uses it only to estimate cost. A rate limit from the provider lowers how many requests run at once until requests succeed again; repeated failures pause transcription for a while.
+The price per audio minute is optional; modl uses it only to estimate cost. A rate limit from the provider lowers how many requests run at once until requests succeed again; repeated failures, including rate limits while only one request runs, pause transcription for a while.
 
 ## Accuracy
 

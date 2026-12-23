@@ -4,6 +4,8 @@ import gg.modl.backend.ai.capability.AiCapability;
 import gg.modl.backend.ai.capability.CapabilityEndpoint;
 import gg.modl.backend.ai.capability.CapabilityEndpoints;
 import gg.modl.backend.ai.capability.CapabilityEnvironmentReader;
+import gg.modl.backend.ai.capability.CapabilityScopes;
+import gg.modl.backend.ai.capability.CapabilityScopes.ScopedEndpoint;
 import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
 import gg.modl.backend.ai.capability.EndpointInput;
 import gg.modl.backend.ai.capability.EndpointResolution;
@@ -24,7 +26,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -45,7 +46,7 @@ public class ScreeningSettingsService {
     private final CapabilitySettingsWrites writes;
     private final AuditActors auditActors;
     private final InstanceContext instance;
-    private final AiScopeResolver scopes;
+    private final CapabilityScopes scopes;
     private final List<ScreeningSettingsListener> listeners;
     private final Clock clock;
 
@@ -59,7 +60,7 @@ public class ScreeningSettingsService {
         this.writes = writes;
         this.auditActors = auditActors;
         this.instance = instance;
-        this.scopes = scopes;
+        this.scopes = new CapabilityScopes(scopes);
         this.listeners = List.copyOf(listeners);
         this.clock = clock;
     }
@@ -79,8 +80,8 @@ public class ScreeningSettingsService {
         Optional<CapabilityEndpoint<ScreeningProvider>> endpoint = resolution.endpoint();
         Instant verifiedAt = endpoint.flatMap(effective -> stored.verification(effective.provider().id())
             .flatMap(verification -> verification.verifiedFor(Optional.of(effective.fingerprint())))).orElse(null);
-        AiResolvedScope scope = endpoint.flatMap(effective -> scopes.resolve(effective.baseUrl())
-            .or(() -> storedScope(stored, effective))).orElse(null);
+        AiResolvedScope scope = endpoint.map(effective -> scopes.shown(effective.baseUrl(), stored.connection(effective.provider().id())))
+            .orElse(null);
         Optional<CapabilityEndpoint<ScreeningProvider>> guard = effectiveOf(ScreeningCatalog.GUARD_MODEL, stored);
         Optional<CapabilityEndpoint<ScreeningProvider>> moderation = effectiveOf(ScreeningCatalog.MODERATION_API, stored);
         return new ScreeningSettingsView(state.kind(),
@@ -130,7 +131,7 @@ public class ScreeningSettingsService {
         if (limits != null && !limits.limits().withinBounds()) {
             throw new ValidationException("The screening limits are outside their allowed ranges", LIMITS_INVALID);
         }
-        String acknowledgedBy = auditActors.account(instance.instance(), actorEmail).displayName();
+        String acknowledgedBy = acknowledgements.isEmpty() ? "" : auditActors.account(instance.instance(), actorEmail).displayName();
         Instant now = clock.instant();
         mutate(actorEmail, current -> {
             ScreeningSettings next = current.withAcknowledgements(current.effectiveAcknowledgements()
@@ -161,11 +162,10 @@ public class ScreeningSettingsService {
     }
 
     private void recordScopeOf(ScreeningProvider provider) {
-        effectiveOf(provider, store.current()).ifPresent(endpoint -> scopes.resolve(endpoint.baseUrl())
-            .ifPresent(scope -> store.update(current -> current.connection(provider.id())
-                .filter(saved -> Objects.equals(saved.baseUrl(), endpoint.baseUrl().toString()) && saved.resolvedScope() != scope)
-                .map(saved -> current.withConnection(provider.id(), saved.withResolvedScope(scope)))
-                .orElse(current))));
+        effectiveOf(provider, store.current()).ifPresent(endpoint -> scopes.recordAfterSave(endpoint.baseUrl(), store::update,
+            current -> current.connection(provider.id()),
+            (ScreeningSettings current, ScopedEndpoint<StoredScreeningConnection> scoped) ->
+                current.withConnection(provider.id(), scoped.saved().withResolvedScope(scoped.scope()))));
     }
 
     private EndpointResolution<ScreeningProvider> resolve(ScreeningSettings stored) {
@@ -177,12 +177,6 @@ public class ScreeningSettingsService {
             return Optional.empty();
         }
         return endpoints.effective(provider, stored.connection(provider.id())).endpoint();
-    }
-
-    private static Optional<AiResolvedScope> storedScope(ScreeningSettings stored, CapabilityEndpoint<ScreeningProvider> endpoint) {
-        return stored.connection(endpoint.provider().id())
-            .filter(saved -> Objects.equals(saved.baseUrl(), endpoint.baseUrl().toString()))
-            .map(StoredScreeningConnection::resolvedScope);
     }
 
     private void mutate(String actorEmail, UnaryOperator<ScreeningSettings> change,

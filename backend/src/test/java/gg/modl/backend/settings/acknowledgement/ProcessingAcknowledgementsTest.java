@@ -49,6 +49,21 @@ class ProcessingAcknowledgementsTest {
         assertCode(List.of(new AcknowledgementInput(AcknowledgementKind.REPORT_TRANSCRIPTION, 0)), SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
     }
 
+    @Test
+    void aRevisionNewerThanThePublishedTextIsAnInvalidArgument() {
+        int published = AcknowledgementKind.REPORT_TRANSCRIPTION.textRevision();
+        assertCode(List.of(new AcknowledgementInput(AcknowledgementKind.REPORT_TRANSCRIPTION, published + 1)), "INVALID_ARGUMENT");
+    }
+
+    @Test
+    void aRecordedAcknowledgementIsCurrentOnlyForThePublishedRevision() {
+        int published = AcknowledgementKind.REPORT_TRANSCRIPTION.textRevision();
+
+        assertThat(new ProcessingAcknowledgement(AcknowledgementKind.REPORT_TRANSCRIPTION, published, "Admin", 0, null).current()).isTrue();
+        assertThat(new ProcessingAcknowledgement(AcknowledgementKind.REPORT_TRANSCRIPTION, published + 1, "Admin", 0, null).current())
+            .isFalse();
+    }
+
     private static AcknowledgementInput training(String provider) {
         return new AcknowledgementInput(AcknowledgementKind.PROVIDER_TRAINING, AcknowledgementKind.PROVIDER_TRAINING.textRevision(), provider);
     }

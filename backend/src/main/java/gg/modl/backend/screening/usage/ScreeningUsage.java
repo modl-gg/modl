@@ -1,8 +1,8 @@
 package gg.modl.backend.screening.usage;
 
-import gg.modl.backend.ai.capability.AiCapability;
 import gg.modl.backend.ai.capability.CapabilityLane;
 import gg.modl.backend.ai.capability.UsageBudget;
+import gg.modl.backend.ai.capability.UsageBudgetDocument;
 import gg.modl.backend.ai.capability.UsageCeiling;
 import gg.modl.backend.ai.capability.UsageGuard;
 import gg.modl.backend.ai.capability.UsageLedger;
@@ -24,7 +24,7 @@ public class ScreeningUsage implements ScreeningSettingsListener {
     private final ScreeningSettingsStore store;
 
     public ScreeningUsage(SettingsDocumentService documents, UnitOfWork unitOfWork, ScreeningSettingsStore store, Clock clock) {
-        this.guard = new UsageGuard<>(ScreeningLane.class, new UsageLedger(AiCapability.SCREENING.ledgerDocument(), documents, unitOfWork),
+        this.guard = new UsageGuard<>(ScreeningLane.class, new UsageLedger(UsageBudgetDocument.LIVE_USAGE, documents, unitOfWork),
             clock);
         this.store = store;
     }

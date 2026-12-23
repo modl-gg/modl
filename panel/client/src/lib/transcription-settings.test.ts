@@ -9,6 +9,7 @@ import {
   parsedLanguages,
   parsedLimits,
   parsedPrice,
+  transcriptionConnectionWrite,
   DEFAULT_LIVE_TRANSCRIPTION_LIMITS,
   DEFAULT_TRANSCRIPTION_LIMITS,
 } from './transcription-settings.ts';
@@ -61,4 +62,13 @@ await test('languages are lowercased, deduplicated, and capped at four codes', (
 await test('hint terms are one per line, deduplicated without case, and length checked', () => {
   assert.deepEqual(parsedHintTerms('byteful\n  Survival \nBYTEFUL\n\n'), ['byteful', 'Survival']);
   assert.equal(parsedHintTerms('x'.repeat(33)), null);
+});
+
+await test('an accepted training warning alone saves only the acknowledgement of an existing connection', () => {
+  const unchanged = { connectionChanged: false, needsTraining: true, trainingAccepted: true, connectionExists: true };
+  assert.equal(transcriptionConnectionWrite(unchanged), 'acknowledgement');
+  assert.equal(transcriptionConnectionWrite({ ...unchanged, trainingAccepted: false }), 'none');
+  assert.equal(transcriptionConnectionWrite({ ...unchanged, connectionExists: false }), 'none');
+  assert.equal(transcriptionConnectionWrite({ ...unchanged, needsTraining: false }), 'none');
+  assert.equal(transcriptionConnectionWrite({ ...unchanged, connectionChanged: true }), 'connection');
 });

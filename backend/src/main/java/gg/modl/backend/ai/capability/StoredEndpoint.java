@@ -1,5 +1,6 @@
 package gg.modl.backend.ai.capability;
 
+import gg.modl.backend.ai.http.AiResolvedScope;
 import org.jspecify.annotations.Nullable;
 
 public interface StoredEndpoint {
@@ -18,6 +19,11 @@ public interface StoredEndpoint {
         public @Nullable String model() {
             return null;
         }
+
+        @Override
+        public @Nullable AiResolvedScope resolvedScope() {
+            return null;
+        }
     };
 
     @Nullable
@@ -28,4 +34,7 @@ public interface StoredEndpoint {
 
     @Nullable
     String model();
+
+    @Nullable
+    AiResolvedScope resolvedScope();
 }

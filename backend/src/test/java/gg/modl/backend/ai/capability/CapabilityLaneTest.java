@@ -3,6 +3,7 @@ package gg.modl.backend.ai.capability;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.ai.model.AiFailureKind;
+import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
@@ -10,17 +11,45 @@ class CapabilityLaneTest {
     private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
 
     @Test
-    void aRateLimitLowersTheLanesConcurrencyInsteadOfPausingIt() {
+    void aRateLimitAboveTheFloorLowersTheLanesConcurrencyWithoutPausingIt() {
         CapabilityLane lane = new CapabilityLane();
-        for (int attempt = 0; attempt < 10; attempt++) {
-            try (CapabilityLane.Pass pass = lane.admit(4, NOW).admitted().orElseThrow()) {
-                assertThat(pass.failed(AiFailureKind.RATE_LIMITED, NOW)).isFalse();
-            }
+        try (CapabilityLane.Pass pass = lane.admit(4, NOW).admitted().orElseThrow()) {
+            assertThat(pass.failed(AiFailureKind.RATE_LIMITED, NOW)).isFalse();
         }
 
         assertThat(lane.view(4, NOW).pausedUntil()).isNull();
-        assertThat(lane.view(4, NOW).concurrencyLimit()).isEqualTo(1);
+        assertThat(lane.view(4, NOW).concurrencyLimit()).isEqualTo(2);
         assertThat(lane.admit(4, NOW).admitted()).isPresent();
+    }
+
+    @Test
+    void repeatedRateLimitsAtTheFloorPauseTheLane() {
+        CapabilityLane lane = new CapabilityLane();
+        boolean paused = false;
+        for (int attempt = 0; attempt < 5; attempt++) {
+            try (CapabilityLane.Pass pass = lane.admit(1, NOW).admitted().orElseThrow()) {
+                paused = pass.failed(AiFailureKind.RATE_LIMITED, NOW);
+            }
+        }
+
+        assertThat(paused).isTrue();
+        assertThat(lane.view(1, NOW).pausedUntil()).isNotNull();
+        assertThat(lane.admit(1, NOW).paused()).isTrue();
+    }
+
+    @Test
+    void aRateLimitOnTheProbeReopensThePause() {
+        CapabilityLane lane = new CapabilityLane();
+        try (CapabilityLane.Pass pass = lane.admit(4, NOW).admitted().orElseThrow()) {
+            pass.failed(AiFailureKind.AUTH, NOW);
+        }
+        Instant later = NOW.plus(Duration.ofHours(1));
+
+        try (CapabilityLane.Pass probe = lane.admit(4, later).admitted().orElseThrow()) {
+            assertThat(probe.failed(AiFailureKind.RATE_LIMITED, later)).isTrue();
+        }
+
+        assertThat(lane.view(4, later).pausedUntil()).isNotNull();
     }
 
     @Test

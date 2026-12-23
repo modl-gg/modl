@@ -6,14 +6,13 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 public enum AiCapability {
-    CHAT(SettingsType.AI_PROVIDER, SettingsType.AI_USAGE, "modl.ai", "provider", "AI", "AI",
+    CHAT(SettingsType.AI_PROVIDER, "modl.ai", "provider", "AI", "AI",
         new KeyAlias("gemini-api-key", AiProviderCatalog.GEMINI)),
-    TRANSCRIPTION(SettingsType.TRANSCRIPTION_PROVIDER, SettingsType.TRANSCRIPTION_USAGE, "modl.transcription", "provider",
+    TRANSCRIPTION(SettingsType.TRANSCRIPTION_PROVIDER, "modl.transcription", "provider",
         "TRANSCRIPTION", "transcription", null),
-    SCREENING(SettingsType.SCREENING_PROVIDER, SettingsType.LIVE_USAGE, "modl.screening", "kind", "SCREENING", "screening", null);
+    SCREENING(SettingsType.SCREENING_PROVIDER, "modl.screening", "kind", "SCREENING", "screening", null);
 
     private final SettingsType connectionDocument;
-    private final SettingsType ledgerDocument;
     private final String propertyPrefix;
     private final String providerProperty;
     private final String codePrefix;
@@ -21,10 +20,9 @@ public enum AiCapability {
     @Nullable
     private final KeyAlias keyAlias;
 
-    AiCapability(SettingsType connectionDocument, SettingsType ledgerDocument, String propertyPrefix, String providerProperty,
+    AiCapability(SettingsType connectionDocument, String propertyPrefix, String providerProperty,
                  String codePrefix, String noun, @Nullable KeyAlias keyAlias) {
         this.connectionDocument = connectionDocument;
-        this.ledgerDocument = ledgerDocument;
         this.propertyPrefix = propertyPrefix;
         this.providerProperty = providerProperty;
         this.codePrefix = codePrefix;
@@ -34,10 +32,6 @@ public enum AiCapability {
 
     public SettingsType connectionDocument() {
         return connectionDocument;
-    }
-
-    public SettingsType ledgerDocument() {
-        return ledgerDocument;
     }
 
     public String providerUnknownCode() {

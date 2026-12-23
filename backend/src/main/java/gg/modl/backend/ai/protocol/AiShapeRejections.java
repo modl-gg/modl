@@ -10,7 +10,7 @@ import tools.jackson.databind.JsonNode;
 final class AiShapeRejections {
     private static final List<String> OUTPUT_FORMAT_MARKERS = List.of(
         "response_format", "json_schema", "json_object", "responseformat", "response_schema", "output_config.format",
-        "output_format", "structured output", "json mode", "requested parameters");
+        "output_format", "structured output", "json mode", "requested parameters", "verbose_json", "timestamp_granularities");
     private static final List<String> TOKEN_FIELDS = List.of("max_tokens", "max_completion_tokens");
     private static final List<String> TOKEN_FIELD_COMPLAINTS = List.of("unsupported", "unknown", "unrecognized", "deprecated");
     private static final Pattern EFFORT = Pattern.compile("reasoning_effort|output_config\\.effort|\\beffort\\b");

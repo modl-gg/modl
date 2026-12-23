@@ -16,8 +16,8 @@ final class TranscriptBuilder {
         this.durationMs = durationMs;
     }
 
-    TranscriptBuilder add(double startSeconds, double endSeconds, @Nullable String text, @Nullable Double noSpeechProb,
-                          @Nullable Double avgLogProb) throws AiCallFailedException {
+    TranscriptBuilder add(double startSeconds, double endSeconds, @Nullable String text, TranscriptSegments.Scores scores)
+        throws AiCallFailedException {
         if (text == null) {
             return this;
         }
@@ -33,12 +33,12 @@ final class TranscriptBuilder {
         long end = Math.max(start, clamp(Math.round(endSeconds * 1000), limit));
         String bounded = cleaned.length() > TranscriptSegments.MAX_SEGMENT_CHARS
             ? cleaned.substring(0, TranscriptSegments.MAX_SEGMENT_CHARS) : cleaned;
-        segments.add(new TranscriptSegments.Segment(start, end, bounded, probability(noSpeechProb), finite(avgLogProb)));
+        segments.add(new TranscriptSegments.Segment(start, end, bounded, scores));
         return this;
     }
 
     TranscriptBuilder whole(@Nullable String text) throws AiCallFailedException {
-        return add(0, durationMs / 1000.0, text, null, null);
+        return add(0, durationMs / 1000.0, text, TranscriptSegments.Scores.NONE);
     }
 
     boolean empty() {
@@ -60,16 +60,6 @@ final class TranscriptBuilder {
 
     private static long clamp(long value, long limit) {
         return Math.max(0, Math.min(value, limit));
-    }
-
-    @Nullable
-    private static Double probability(@Nullable Double value) {
-        return value == null || !Double.isFinite(value) ? null : Math.max(0, Math.min(1, value));
-    }
-
-    @Nullable
-    private static Double finite(@Nullable Double value) {
-        return value == null || !Double.isFinite(value) ? null : value;
     }
 
     @Nullable

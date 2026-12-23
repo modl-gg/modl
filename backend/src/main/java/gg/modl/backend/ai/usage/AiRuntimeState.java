@@ -1,8 +1,8 @@
 package gg.modl.backend.ai.usage;
 
-import gg.modl.backend.ai.capability.AiCapability;
 import gg.modl.backend.ai.capability.CapabilityLane;
 import gg.modl.backend.ai.capability.UsageBudget;
+import gg.modl.backend.ai.capability.UsageBudgetDocument;
 import gg.modl.backend.ai.capability.UsageCeiling;
 import gg.modl.backend.ai.capability.UsageGuard;
 import gg.modl.backend.ai.capability.UsageLedger;
@@ -36,7 +36,7 @@ public class AiRuntimeState implements AiRuntime {
 
     @Autowired
     public AiRuntimeState(SettingsDocumentService documents, UnitOfWork unitOfWork, Clock clock) {
-        this(new UsageLedger(AiCapability.CHAT.ledgerDocument(), documents, unitOfWork, ChatUsageHistory::read), clock);
+        this(new UsageLedger(UsageBudgetDocument.AI_USAGE, documents, unitOfWork, ChatUsageHistory::read), clock);
     }
 
     public AiRuntimeState(UsageLedger ledger, Clock clock) {

@@ -24,6 +24,6 @@ await test('every acknowledged warning matches the text its revision was publish
     const [kind, revision, key, digest] = line.split(' ');
     if (key === undefined || key === '-') continue;
     assert.equal(createHash('sha256').update(text(key)).digest('hex'), digest,
-      `${key} changed: bump the ${String(kind)} revision past ${String(revision)} and add its line to acknowledgement-texts.txt`);
+      `${key} changed: bump the ${String(kind)} revision past ${String(revision)} and replace its line (revision and digest) in acknowledgement-texts.txt`);
   }
 });

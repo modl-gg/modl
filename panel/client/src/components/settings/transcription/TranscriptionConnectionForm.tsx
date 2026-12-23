@@ -16,11 +16,12 @@ import {
   useRemoveTranscriptionConnection,
   useSaveTranscriptionConnection,
   useTestTranscriptionConnection,
+  useUpdateTranscriptionSettings,
   type TranscriptionSettingsState,
   type TranscriptionTestResult,
 } from '@/hooks/data/transcription-settings';
 import { canSave, draftRequest, saveRequest } from '@/lib/ai-connection';
-import { languagesText, parsedLanguages } from '@/lib/transcription-settings';
+import { languagesText, parsedLanguages, transcriptionConnectionWrite } from '@/lib/transcription-settings';
 import { AiConnectionTestFailure, aiConnectionTestPassed } from '../ai-connection/AiConnectionTestStatus';
 import { AiEndpointField } from '../ai-connection/AiEndpointField';
 import { AiKeyField } from '../ai-connection/AiKeyField';
@@ -42,6 +43,7 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
   const trainingId = useId();
   const { providerId, draft, edits, changed, choose, edit, reset } = useAiProviderDraft(state);
   const saveConnection = useSaveTranscriptionConnection();
+  const updateSettings = useUpdateTranscriptionSettings();
   const removeConnection = useRemoveTranscriptionConnection();
   const testConnection = useTestTranscriptionConnection();
   const confirmation = useConfirmation();
@@ -61,10 +63,17 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
   const misconfigured = configured && !managed.provider;
   const trainingHeld = holdsAcknowledgement(state.acknowledgements, state.acknowledgementRequirements, 'providerTraining', providerId);
   const needsTraining = provider?.trainsOnDataByDefault === true && !trainingHeld;
-  const busy = saveConnection.isPending || removeConnection.isPending || testConnection.isPending;
+  const busy = saveConnection.isPending || removeConnection.isPending || testConnection.isPending || updateSettings.isPending;
   const locked = busy || misconfigured;
   const dirty = changed || languagesChanged;
-  const complete = draft !== null && canSave(draft) && languages !== null && (!needsTraining || trainingAccepted);
+  const write = transcriptionConnectionWrite({
+    connectionChanged: dirty,
+    needsTraining,
+    trainingAccepted,
+    connectionExists: saved !== null || managed.provider,
+  });
+  const complete = write === 'acknowledgement'
+    || (draft !== null && canSave(draft) && languages !== null && (!needsTraining || trainingAccepted));
   const request = draft && languages ? { ...draftRequest(draft), languages } : null;
   const check = useCheckOutcome<TranscriptionTestResult>(JSON.stringify([request, draft?.storedKeyApplies]));
   const testResult = check.outcome?.kind === 'result' ? check.outcome.result : null;
@@ -83,7 +92,11 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
       const acknowledge = needsTraining
         ? [acknowledgementRequest(state.acknowledgementRequirements, 'providerTraining', draft.provider.id)]
         : [];
-      await saveConnection.mutateAsync({ ...saveRequest(draft, edits, true), languages, acknowledge });
+      if (write === 'acknowledgement') {
+        await updateSettings.mutateAsync({ acknowledge });
+      } else {
+        await saveConnection.mutateAsync({ ...saveRequest(draft, edits, true), languages, acknowledge });
+      }
       resetAll();
       return true;
     } catch (error) {
@@ -92,7 +105,7 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
     }
   };
 
-  useSettingsSaveSource({ isDirty: dirty && !misconfigured, isValid: complete, save, reset: resetAll });
+  useSettingsSaveSource({ isDirty: write !== 'none' && !misconfigured, isValid: complete, save, reset: resetAll });
 
   const runTest = async () => {
     if (!request) return;

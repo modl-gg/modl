@@ -3,6 +3,8 @@ package gg.modl.backend.transcription.settings;
 import gg.modl.backend.ai.capability.AiCapability;
 import gg.modl.backend.ai.capability.CapabilityEndpoints;
 import gg.modl.backend.ai.capability.CapabilityEnvironmentReader;
+import gg.modl.backend.ai.capability.CapabilityScopes;
+import gg.modl.backend.ai.capability.CapabilityScopes.ScopedEndpoint;
 import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
 import gg.modl.backend.ai.capability.EndpointInput;
 import gg.modl.backend.ai.capability.EndpointValues;
@@ -26,7 +28,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -51,7 +52,7 @@ public class TranscriptionSettingsService {
     private final CapabilitySettingsWrites writes;
     private final AuditActors auditActors;
     private final InstanceContext instance;
-    private final AiScopeResolver scopes;
+    private final CapabilityScopes scopes;
     private final List<TranscriptionSettingsListener> listeners;
     private final Clock clock;
 
@@ -66,7 +67,7 @@ public class TranscriptionSettingsService {
         this.writes = writes;
         this.auditActors = auditActors;
         this.instance = instance;
-        this.scopes = scopes;
+        this.scopes = new CapabilityScopes(scopes);
         this.listeners = List.copyOf(listeners);
         this.clock = clock;
     }
@@ -94,7 +95,7 @@ public class TranscriptionSettingsService {
         for (TranscriptionProviderDefinition provider : catalog.all()) {
             if (stored.connection(provider.id()).isPresent() || provider.id().equals(environmentProvider)) {
                 resolver.effective(provider, stored).connection()
-                    .ifPresent(connection -> connections.add(info(connection, stored, provider.id().equals(active))));
+                    .ifPresent(connection -> connections.add(info(connection, stored)));
             }
         }
         return new TranscriptionSettingsView(catalog.all(), active, connections, state.managed(), state.readiness(),
@@ -177,11 +178,10 @@ public class TranscriptionSettingsService {
     }
 
     private void recordScopeOf(TranscriptionProviderDefinition provider) {
-        resolver.effective(provider, store.current()).connection().ifPresent(connection -> scopes.resolve(connection.baseUrl())
-            .ifPresent(scope -> store.update(current -> current.connection(provider.id())
-                .filter(saved -> Objects.equals(saved.baseUrl(), connection.baseUrl().toString()) && saved.resolvedScope() != scope)
-                .map(saved -> current.withConnection(provider.id(), saved.withResolvedScope(scope)))
-                .orElse(current))));
+        resolver.effective(provider, store.current()).connection().ifPresent(connection -> scopes.recordAfterSave(connection.baseUrl(),
+            store::update, current -> current.connection(provider.id()),
+            (TranscriptionSettings current, ScopedEndpoint<StoredTranscriptionConnection> scoped) ->
+                current.withConnection(provider.id(), scoped.saved().withResolvedScope(scoped.scope()))));
     }
 
     private static boolean trainingAcknowledged(TranscriptionSettings settings, TranscriptionProviderDefinition provider) {
@@ -232,12 +232,9 @@ public class TranscriptionSettingsService {
             .map(TranscriptionConnection::fingerprint);
     }
 
-    private TranscriptionSettingsView.ConnectionInfo info(TranscriptionConnection connection, TranscriptionSettings stored,
-                                                          boolean active) {
-        StoredTranscriptionConnection saved = stored.connection(connection.provider().id()).orElse(StoredTranscriptionConnection.EMPTY);
+    private TranscriptionSettingsView.ConnectionInfo info(TranscriptionConnection connection, TranscriptionSettings stored) {
         URI baseUrl = connection.baseUrl();
-        Optional<AiResolvedScope> live = active ? scopes.resolve(baseUrl) : scopes.known(baseUrl);
-        AiResolvedScope scope = live.orElse(Objects.equals(saved.baseUrl(), baseUrl.toString()) ? saved.resolvedScope() : null);
+        AiResolvedScope scope = scopes.shown(baseUrl, stored.connection(connection.provider().id()));
         Instant verifiedAt = stored.verification(connection.provider().id())
             .flatMap(verification -> verification.verifiedFor(Optional.of(connection.fingerprint()))).orElse(null);
         return new TranscriptionSettingsView.ConnectionInfo(connection.provider().id(), baseUrl.toString(),

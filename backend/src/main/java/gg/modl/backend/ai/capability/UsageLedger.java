@@ -1,7 +1,6 @@
 package gg.modl.backend.ai.capability;
 
 import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.settings.service.SettingsDocumentService.RawSettingsState;
@@ -21,12 +20,13 @@ public final class UsageLedger {
     private final UnitOfWork unitOfWork;
     private final EarlierFormat earlierFormat;
 
-    public UsageLedger(SettingsType type, SettingsDocumentService documents, UnitOfWork unitOfWork) {
-        this(type, documents, unitOfWork, EarlierFormat.NONE);
+    public UsageLedger(UsageBudgetDocument budget, SettingsDocumentService documents, UnitOfWork unitOfWork) {
+        this(budget, documents, unitOfWork, EarlierFormat.NONE);
     }
 
-    public UsageLedger(SettingsType type, SettingsDocumentService documents, UnitOfWork unitOfWork, EarlierFormat earlierFormat) {
-        this.type = type.id();
+    public UsageLedger(UsageBudgetDocument budget, SettingsDocumentService documents, UnitOfWork unitOfWork,
+                       EarlierFormat earlierFormat) {
+        this.type = budget.settingsType().id();
         this.documents = documents;
         this.unitOfWork = unitOfWork;
         this.earlierFormat = earlierFormat;

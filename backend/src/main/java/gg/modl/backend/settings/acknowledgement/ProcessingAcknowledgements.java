@@ -45,6 +45,9 @@ public record ProcessingAcknowledgements(List<ProcessingAcknowledgement> recorde
             if (input.textRevision() < input.kind().textRevision()) {
                 throw SettingsFailures.acknowledgementRequired(input.kind().description());
             }
+            if (input.textRevision() != input.kind().textRevision()) {
+                throw new ValidationException("This acknowledgement names a warning text that was never published");
+            }
             if (!holds(input.kind(), input.subject())) {
                 next.removeIf(acknowledgement -> acknowledgement.covers(input.kind(), input.subject()));
                 next.add(new ProcessingAcknowledgement(input.kind(), input.textRevision(), acknowledgedBy, now.toEpochMilli(),

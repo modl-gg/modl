@@ -30,7 +30,7 @@ embedded:
     base-url: ""
 ```
 
-- Any of the provider, key, or base URL set in `connection.yml` or the environment fixes all three; the model stays editable unless it is set too.
+- A provider, key, base URL, or model set in `connection.yml` or the environment fixes that field. A key also fixes the provider and base URL, and a key saved in the panel is used only with the base URL it was saved for.
 - For OpenAI-compatible providers the base URL ends before `/chat/completions`. Plain `http` works only for local and private addresses.
 - From Docker, reach a model on the host at `host.docker.internal`; the compose file maps it, also on Linux.
 - Give local models a large context (Ollama: `OLLAMA_CONTEXT_LENGTH=16000`); reported chat can be up to 32,000 characters. Test small models on a few reports before turning on automatic actions.

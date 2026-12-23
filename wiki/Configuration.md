@@ -118,16 +118,16 @@ For `modl-server.jar` and Docker, in `.env` in the working directory or in the e
 | `MODL_SMTP_PASSWORD` | | |
 | `MODL_SMTP_FROM` | | Sender. Required unless the username is an email address. |
 | `MODL_SMTP_STARTTLS` | `true` | Ignored on port 465. |
-| `MODL_AI_PROVIDER` | | [AI Moderation](AI-Moderation) provider id. Any of provider, key, or base URL fixes all three. |
+| `MODL_AI_PROVIDER` | | [AI Moderation](AI-Moderation) provider id. Each variable fixes its field; a key also fixes the provider and base URL. |
 | `MODL_AI_API_KEY` | | |
 | `MODL_AI_MODEL` | | Model id at the provider. |
 | `MODL_AI_BASE_URL` | | Override the provider address. |
 | `MODL_GEMINI_API_KEY` | | Gemini key, used when `MODL_AI_API_KEY` is empty and the provider is empty or `gemini`. |
-| `MODL_TRANSCRIPTION_PROVIDER` | | [Transcription](Transcription) provider id. Any of provider, key, or base URL fixes all three. |
+| `MODL_TRANSCRIPTION_PROVIDER` | | [Transcription](Transcription) provider id. Each variable fixes its field; a key also fixes the provider and base URL. |
 | `MODL_TRANSCRIPTION_API_KEY` | | |
 | `MODL_TRANSCRIPTION_MODEL` | | Model id at the provider. |
 | `MODL_TRANSCRIPTION_BASE_URL` | | Override the provider address. |
-| `MODL_SCREENING_KIND` | | Live chat screening: `moderation-api` (OpenAI moderation) or `guard-model` (an OpenAI-compatible guard model). Any of kind, key, or base URL fixes all three. |
+| `MODL_SCREENING_KIND` | | Live chat screening: `moderation-api` (OpenAI moderation) or `guard-model` (an OpenAI-compatible guard model). Each variable fixes its field; a key also fixes the kind and base URL. |
 | `MODL_SCREENING_API_KEY` | | |
 | `MODL_SCREENING_MODEL` | | Guard model id. |
 | `MODL_SCREENING_BASE_URL` | | Guard model address, or another moderation endpoint. |

@@ -13,17 +13,12 @@ public record CapabilityEnvironment(@Nullable String provider, @Nullable String 
         baseUrl = trimToNull(baseUrl);
     }
 
-    public boolean connectionLocked() {
-        return provider != null || apiKey != null || baseUrl != null;
-    }
-
     public boolean anySet() {
-        return connectionLocked() || model != null;
+        return provider != null || apiKey != null || model != null || baseUrl != null;
     }
 
     public Managed managed() {
-        boolean locked = connectionLocked();
-        return new Managed(locked, locked, model != null, locked);
+        return new Managed(provider != null || apiKey != null, apiKey != null, model != null, baseUrl != null || apiKey != null);
     }
 
     @Override

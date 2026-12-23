@@ -78,22 +78,23 @@ class AiConnectionResolverTest {
     }
 
     @Test
-    void anEnvironmentUrlLocksTheKeyWithIt() {
+    void anEnvironmentUrlUsesAStoredKeyOnlyForTheSameUrl() {
         StoredConnection local = new StoredConnection("http://10.0.0.5:8000/v1", "stored-key", "m", null, null, null);
 
-        AiConnectionState state = resolve(env("custom", null, null, "http://10.0.0.5:8000/v1", null), stored("custom", local));
-
-        assertThat(state.connection().map(AiConnection::apiKey)).isEmpty();
-        assertThat(state.managed()).isEqualTo(new CapabilityEnvironment.Managed(true, true, false, true));
+        AiConnectionState same = resolve(env("custom", null, null, "http://10.0.0.5:8000/v1", null), stored("custom", local));
+        assertThat(same.ready().map(AiConnection::apiKey)).contains("stored-key");
+        assertThat(same.managed()).isEqualTo(new CapabilityEnvironment.Managed(true, false, false, true));
+        assertThat(resolve(env("custom", null, null, "http://10.0.0.6:8000/v1", null), stored("custom", local))
+            .connection().map(AiConnection::apiKey)).isEmpty();
     }
 
     @Test
-    void anEnvironmentProviderAloneLocksTheKeyAndTheBaseUrl() {
+    void anEnvironmentProviderAloneKeepsTheSavedKeyAndBaseUrl() {
         AiConnectionState state = resolve(env("openai", null, null, null, null), stored("openai", STORED_OPENAI));
 
-        assertThat(state.readiness()).isEqualTo(Readiness.KEY_MISSING);
-        assertThat(state.managed().apiKey()).isTrue();
-        assertThat(state.managed().baseUrl()).isTrue();
+        assertThat(state.readiness()).isEqualTo(Readiness.READY);
+        assertThat(state.ready().map(AiConnection::apiKey)).contains("stored-key");
+        assertThat(state.managed()).isEqualTo(new CapabilityEnvironment.Managed(true, false, false, false));
     }
 
     @Test

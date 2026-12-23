@@ -70,10 +70,9 @@ public class DeepgramListenClient implements TranscriptionClient {
         JsonNode utterances = results.path("utterances");
         if (utterances.isArray()) {
             for (JsonNode utterance : utterances.values()) {
-                Double confidence = TranscriptBuilder.optionalNumber(utterance.path("confidence"));
                 transcript.add(TranscriptBuilder.seconds(utterance.path("start")), TranscriptBuilder.seconds(utterance.path("end")),
-                    AiJson.text(utterance, "transcript"), null,
-                    confidence == null || confidence <= 0 ? null : Math.log(Math.min(1, confidence)));
+                    AiJson.text(utterance, "transcript"),
+                    TranscriptSegments.Scores.confidence(TranscriptBuilder.optionalNumber(utterance.path("confidence"))));
             }
         }
         JsonNode channel = results.path("channels").path(0);

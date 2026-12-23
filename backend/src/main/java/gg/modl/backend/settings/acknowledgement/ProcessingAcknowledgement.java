@@ -7,7 +7,7 @@ import org.jspecify.annotations.Nullable;
 public record ProcessingAcknowledgement(AcknowledgementKind kind, int textRevision, String acknowledgedBy, long acknowledgedAt,
                                         @Nullable String subject) {
     public boolean current() {
-        return textRevision >= kind.textRevision();
+        return textRevision == kind.textRevision();
     }
 
     public boolean covers(AcknowledgementKind wanted, @Nullable String wantedSubject) {

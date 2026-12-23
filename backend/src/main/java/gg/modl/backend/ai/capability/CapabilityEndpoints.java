@@ -17,6 +17,7 @@ public final class CapabilityEndpoints<P extends CapabilityProvider> {
     private final CapabilityEnvironment environment;
     private final CapabilityCatalog<P> catalog;
     private final AiBaseUrlPolicy baseUrlPolicy;
+    private final Optional<P> environmentMatch;
 
     public CapabilityEndpoints(AiCapability capability, CapabilityEnvironment environment, CapabilityCatalog<P> catalog,
                                AiBaseUrlPolicy baseUrlPolicy) {
@@ -24,6 +25,7 @@ public final class CapabilityEndpoints<P extends CapabilityProvider> {
         this.environment = environment;
         this.catalog = catalog;
         this.baseUrlPolicy = baseUrlPolicy;
+        this.environmentMatch = catalog.find(environment.provider());
     }
 
     public Managed managed() {
@@ -32,11 +34,11 @@ public final class CapabilityEndpoints<P extends CapabilityProvider> {
 
     @Nullable
     public String environmentProvider() {
-        return environment.provider();
+        return environmentMatch.map(CapabilityProvider::id).orElse(environment.provider());
     }
 
     public boolean manages(P provider) {
-        return provider.id().equals(environment.provider());
+        return environmentMatch.map(CapabilityProvider::id).filter(provider.id()::equals).isPresent();
     }
 
     public EndpointResolution<P> resolve(@Nullable String activeProvider, Function<String, Optional<? extends StoredEndpoint>> stored) {
@@ -49,7 +51,7 @@ public final class CapabilityEndpoints<P extends CapabilityProvider> {
                 .map(provider -> effective(provider, stored.apply(provider.id())))
                 .orElseGet(() -> failed(Readiness.NOT_CONFIGURED));
         }
-        return catalog.find(configured)
+        return environmentMatch
             .map(provider -> effective(provider, stored.apply(provider.id())))
             .orElseGet(() -> failed(Readiness.CONFIG_PROVIDER_UNKNOWN));
     }
@@ -58,11 +60,12 @@ public final class CapabilityEndpoints<P extends CapabilityProvider> {
         boolean managedProvider = manages(provider);
         Managed managed = managedProvider ? environment.managed() : Managed.NONE;
         StoredEndpoint saved = orNone(stored);
-        URI baseUrl = managedProvider ? environmentUrl(provider) : storedUrl(provider, saved);
+        URI baseUrl = managed.baseUrl() ? environmentUrl(provider) : storedUrl(provider, saved);
         if (baseUrl == null) {
             return new EndpointResolution<>(Readiness.BASE_URL_INVALID, provider, Optional.empty(), managed);
         }
-        String apiKey = managedProvider ? environment.apiKey() : keyBoundTo(saved, baseUrl);
+        String environmentKey = environment.apiKey();
+        String apiKey = managed.apiKey() && environmentKey != null ? environmentKey : keyBoundTo(saved, baseUrl);
         String model = managedProvider && environment.model() != null ? environment.model()
             : provider.presetModel().orElse(saved.model());
         CapabilityEndpoint<P> endpoint = new CapabilityEndpoint<>(provider, baseUrl, apiKey, model);

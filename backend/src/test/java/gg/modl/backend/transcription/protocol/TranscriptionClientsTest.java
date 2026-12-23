@@ -72,6 +72,23 @@ class TranscriptionClientsTest {
                 assertThat(segment.text()).isEqualTo("plain words");
                 assertThat(segment.endMs()).isEqualTo(4_000);
             });
+
+            transcribe(connection);
+
+            assertThat(server.requests()).hasSize(3);
+            assertThat(field(server.requests().getLast().body(), "response_format")).isEqualTo("json");
+        }
+    }
+
+    @Test
+    void aRefusalThatIsNotAboutTheOutputFormatIsNotSentAgain() throws Exception {
+        try (LocalAiServer server = LocalAiServer.start()) {
+            server.json("/v1/audio/transcriptions", 400, "{\"error\":{\"message\":\"The audio file is too long\"}}");
+            TranscriptionConnection connection = TranscriptionFixtures.connection("groq", server, "gsk", "whisper-large-v3", List.of());
+
+            assertThatThrownBy(() -> transcribe(connection)).isInstanceOfSatisfying(AiCallFailedException.class,
+                failure -> assertThat(failure.failure().kind()).isEqualTo(AiFailureKind.INVALID_REQUEST));
+            assertThat(server.requests()).hasSize(1);
         }
     }
 
@@ -108,6 +125,8 @@ class TranscriptionClientsTest {
             assertThat(transcript.segments()).singleElement().satisfies(segment -> {
                 assertThat(segment.text()).isEqualTo("good game");
                 assertThat(segment.startMs()).isEqualTo(500);
+                assertThat(segment.confidence()).isEqualTo(0.9);
+                assertThat(segment.avgLogProb()).isNull();
             });
             assertThat(transcript.language()).isEqualTo("en");
         }

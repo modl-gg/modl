@@ -8,6 +8,7 @@ import gg.modl.backend.transcription.protocol.DeepgramListenClient;
 import gg.modl.backend.transcription.protocol.GeminiAudioTranscriptionClient;
 import gg.modl.backend.transcription.protocol.OpenAiTranscriptionClient;
 import gg.modl.backend.transcription.protocol.TranscriptionClients;
+import gg.modl.backend.transcription.protocol.TranscriptionShapeMemory;
 import gg.modl.backend.transcription.provider.TranscriptionConnection;
 import gg.modl.backend.transcription.provider.TranscriptionProviderCatalog;
 import java.io.IOException;
@@ -25,8 +26,8 @@ public final class TranscriptionFixtures {
 
     public static TranscriptionClients clients(AiConnectScopes scopes) {
         AiProviderCall call = AiProviderCallFactory.local(scopes);
-        return new TranscriptionClients(List.of(new OpenAiTranscriptionClient(call), new DeepgramListenClient(call),
-            new GeminiAudioTranscriptionClient(call)));
+        return new TranscriptionClients(List.of(new OpenAiTranscriptionClient(call, new TranscriptionShapeMemory()),
+            new DeepgramListenClient(call), new GeminiAudioTranscriptionClient(call)));
     }
 
     public static TranscriptionConnection connection(String provider, LocalAiServer server, @Nullable String key, String model,

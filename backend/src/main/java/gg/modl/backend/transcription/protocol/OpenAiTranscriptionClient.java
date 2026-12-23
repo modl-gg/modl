@@ -4,6 +4,7 @@ import gg.modl.backend.ai.http.AiHttpRequest;
 import gg.modl.backend.ai.http.AiRequestBody;
 import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.model.AiFailureKind;
+import gg.modl.backend.ai.model.AiShapeRejection;
 import gg.modl.backend.ai.protocol.AiCallFailedException;
 import gg.modl.backend.ai.protocol.AiJson;
 import gg.modl.backend.ai.protocol.AiProviderCall;
@@ -24,9 +25,11 @@ public class OpenAiTranscriptionClient implements TranscriptionClient {
     static final String PATH = "/audio/transcriptions";
 
     private final AiProviderCall call;
+    private final TranscriptionShapeMemory shapes;
 
-    public OpenAiTranscriptionClient(AiProviderCall call) {
+    public OpenAiTranscriptionClient(AiProviderCall call, TranscriptionShapeMemory shapes) {
         this.call = call;
+        this.shapes = shapes;
     }
 
     @Override
@@ -37,15 +40,17 @@ public class OpenAiTranscriptionClient implements TranscriptionClient {
     @Override
     public TranscriptSegments transcribe(TranscriptionConnection connection, TranscriptionRequest request, AiDeadline deadline)
         throws AiCallFailedException {
-        TranscriptionResponseShape shape = connection.provider().responseShape();
+        TranscriptionResponseShape shape = shapes.shapeFor(connection);
         try {
             return send(connection, request, deadline, shape);
         } catch (AiCallFailedException failure) {
-            if (shape != TranscriptionResponseShape.VERBOSE_JSON_SEGMENTS || failure.failure().kind() != AiFailureKind.INVALID_REQUEST
+            if (shape != TranscriptionResponseShape.VERBOSE_JSON_SEGMENTS || failure.failure().rejection() != AiShapeRejection.OUTPUT_FORMAT
                 || deadline.expired()) {
                 throw failure;
             }
-            return send(connection, request, deadline, TranscriptionResponseShape.JSON_TEXT);
+            TranscriptSegments plain = send(connection, request, deadline, TranscriptionResponseShape.JSON_TEXT);
+            shapes.remember(connection, TranscriptionResponseShape.JSON_TEXT);
+            return plain;
         }
     }
 
@@ -92,8 +97,9 @@ public class OpenAiTranscriptionClient implements TranscriptionClient {
         if (segments.isArray()) {
             for (JsonNode segment : segments.values()) {
                 transcript.add(TranscriptBuilder.seconds(segment.path("start")), TranscriptBuilder.seconds(segment.path("end")),
-                    AiJson.text(segment, "text"), TranscriptBuilder.optionalNumber(segment.path("no_speech_prob")),
-                    TranscriptBuilder.optionalNumber(segment.path("avg_logprob")));
+                    AiJson.text(segment, "text"), TranscriptSegments.Scores.whisper(
+                        TranscriptBuilder.optionalNumber(segment.path("no_speech_prob")),
+                        TranscriptBuilder.optionalNumber(segment.path("avg_logprob"))));
             }
         }
         if (transcript.empty()) {

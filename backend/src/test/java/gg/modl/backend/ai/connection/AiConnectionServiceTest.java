@@ -225,14 +225,19 @@ class AiConnectionServiceTest {
     }
 
     @SqlContractTest
-    void aConfiguredBaseUrlLocksTheKeyWithIt(DialectTarget target) {
+    void aConfiguredBaseUrlLeavesTheKeyToThePanelForThatUrl(DialectTarget target) {
         CapabilityEnvironment managed = new CapabilityEnvironment(OPENAI, null, "m", "https://gateway.example/v1");
         run(target, managed, (kit, service) -> {
-            assertThatThrownBy(() -> service.saveConnection(OWNER, OPENAI, new AiConnectionInput(null, "sk-1", null, true)))
+            assertThatThrownBy(() -> service.saveConnection(OWNER, OPENAI,
+                new AiConnectionInput("https://elsewhere.example/v1", null, null, true)))
                 .isInstanceOf(ConflictException.class)
                 .hasFieldOrPropertyWithValue("machineCode", AiConnectionService.MANAGED_BY_CONFIG);
 
-            assertThat(service.state().readiness()).isEqualTo(Readiness.KEY_MISSING);
+            service.saveConnection(OWNER, OPENAI, new AiConnectionInput(null, "sk-1", null, true));
+
+            AiConnection connection = service.state().ready().orElseThrow();
+            assertThat(connection.apiKey()).isEqualTo("sk-1");
+            assertThat(connection.baseUrl().toString()).isEqualTo("https://gateway.example/v1");
         });
     }
 

@@ -67,6 +67,7 @@ public class RateLimitConfig {
         Map.entry(RESTMappingV1.PANEL_SETTINGS + "/ai/test", RateLimitTier.AI_PROBE),
         Map.entry(RESTMappingV1.PANEL_SETTINGS + "/transcription/models", RateLimitTier.AI_PROBE),
         Map.entry(RESTMappingV1.PANEL_SETTINGS + "/transcription/test", RateLimitTier.CAPABILITY_PROBE),
+        Map.entry(RESTMappingV1.PANEL_SETTINGS + "/screening/models", RateLimitTier.AI_PROBE),
         Map.entry(RESTMappingV1.PANEL_SETTINGS + "/screening/test", RateLimitTier.CAPABILITY_PROBE),
         Map.entry(RESTMappingV1.PANEL_SETTINGS + "/player-addresses/test", RateLimitTier.IP_LOOKUP_TEST),
         Map.entry(RESTMappingV1.PANEL_SETTINGS_DATABASE + "/test", RateLimitTier.DATABASE_TEST),

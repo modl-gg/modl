@@ -123,6 +123,15 @@ class ScreeningSettingsServiceTest {
     }
 
     @SqlContractTest
+    void anEnvironmentKindInAnotherSpellingStillManagesTheConnection(DialectTarget target) {
+        MockEnvironment environment = new MockEnvironment()
+            .withProperty("modl.screening.kind", "MODERATION_API")
+            .withProperty("modl.screening.api-key", "sk-env-moderation");
+        run(target, environment, service -> assertThat(service.state().ready())
+            .hasValueSatisfying(connection -> assertThat(connection.apiKey()).isEqualTo("sk-env-moderation")));
+    }
+
+    @SqlContractTest
     void onlyThePublicScreeningAcknowledgementIsAcceptedAndItNamesTheHost(DialectTarget target) {
         int revision = AcknowledgementKind.PUBLIC_SCREENING.textRevision();
         run(target, new MockEnvironment(), service -> {

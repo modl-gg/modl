@@ -1,8 +1,8 @@
 package gg.modl.backend.transcription.usage;
 
-import gg.modl.backend.ai.capability.AiCapability;
 import gg.modl.backend.ai.capability.CapabilityLane;
 import gg.modl.backend.ai.capability.UsageBudget;
+import gg.modl.backend.ai.capability.UsageBudgetDocument;
 import gg.modl.backend.ai.capability.UsageCeiling;
 import gg.modl.backend.ai.capability.UsageGuard;
 import gg.modl.backend.ai.capability.UsageLedger;
@@ -30,7 +30,7 @@ public class TranscriptionUsage implements TranscriptionSettingsListener {
 
     public TranscriptionUsage(SettingsDocumentService documents, UnitOfWork unitOfWork, TranscriptionSettingsStore store, Clock clock) {
         this.guard = new UsageGuard<>(TranscriptionLane.class,
-            new UsageLedger(AiCapability.TRANSCRIPTION.ledgerDocument(), documents, unitOfWork), clock);
+            new UsageLedger(UsageBudgetDocument.TRANSCRIPTION_USAGE, documents, unitOfWork), clock);
         this.store = store;
     }
 

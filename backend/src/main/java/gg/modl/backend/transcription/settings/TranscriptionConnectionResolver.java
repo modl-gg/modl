@@ -33,7 +33,7 @@ public final class TranscriptionConnectionResolver {
     }
 
     static TranscriptionConnection connectionOf(CapabilityEndpoint<TranscriptionProviderDefinition> endpoint, List<String> languages) {
-        return new TranscriptionConnection(endpoint.provider(), endpoint.baseUrl(), endpoint.apiKey(), endpoint.model(), languages);
+        return new TranscriptionConnection(endpoint, languages);
     }
 
     private static TranscriptionConnectionState state(EndpointResolution<TranscriptionProviderDefinition> resolution,

@@ -188,6 +188,7 @@ class RateLimitConfigTest {
         assertEquals(RateLimitConfig.RateLimitTier.CAPABILITY_PROBE, tierFor("/v1/panel/settings/transcription/test", "POST"));
         assertEquals(RateLimitConfig.RateLimitTier.CAPABILITY_PROBE, tierFor("/v1/panel/settings/screening/test", "POST"));
         assertEquals(RateLimitConfig.RateLimitTier.AI_PROBE, tierFor("/v1/panel/settings/transcription/models", "POST"));
+        assertEquals(RateLimitConfig.RateLimitTier.AI_PROBE, tierFor("/v1/panel/settings/screening/models", "POST"));
         assertEquals(5, RateLimitConfig.RateLimitTier.CAPABILITY_PROBE.getCapacity());
         assertTrue(RateLimitConfig.RateLimitTier.CAPABILITY_PROBE.isAccountScoped());
         assertEquals(RateLimitConfig.RateLimitTier.IP_LOOKUP_TEST, tierFor("/v1/panel/settings/player-addresses/test", "POST"));
