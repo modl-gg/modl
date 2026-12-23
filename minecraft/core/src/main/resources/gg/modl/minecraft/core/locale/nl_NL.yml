@@ -1306,7 +1306,7 @@ help:
       usage: "replay <status|record|stop|capture> [speler]"
       description: "Beheer replay-opnames"
     voiceclip:
-      usage: "voiceclip <status|capture|attach> <player>"
+      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
       description: "Recente spraak van een speler vastleggen in een ticket"
     modl_reload:
       usage: "modl reload"

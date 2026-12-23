@@ -1218,7 +1218,7 @@ help:
       usage: "replay <status|record|stop|capture> [player]"
       description: "Manage replay recordings"
     voiceclip:
-      usage: "voiceclip <status|capture|attach> <player>"
+      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
       description: "Capture a player's recent voice into a ticket"
     modl_reload:
       usage: "modl reload"

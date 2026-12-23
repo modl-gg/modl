@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.Setter;
 import org.jspecify.annotations.Nullable;
 
+import java.util.concurrent.CompletableFuture;
+
 @Getter @Setter
 public class ReportData {
     private String reason;
@@ -13,12 +15,16 @@ public class ReportData {
     private boolean chatReport;
     private boolean replayCapture;
     private boolean attachReplay;
-    private boolean voiceCapture;
+    private CompletableFuture<Boolean> voiceOffer = CompletableFuture.completedFuture(false);
     private boolean attachVoice;
 
     public ReportData(String reason, boolean chatReport) {
         this.reason = reason;
         this.chatReport = chatReport;
+    }
+
+    public boolean isVoiceCapture() {
+        return Boolean.TRUE.equals(voiceOffer.getNow(false));
     }
 
     public boolean hasEvidenceStep() {

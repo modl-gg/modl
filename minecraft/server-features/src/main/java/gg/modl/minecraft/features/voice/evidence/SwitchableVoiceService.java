@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureOrder;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureService;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
+import gg.modl.proto.modl.v1.VoiceBufferRank;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import org.jspecify.annotations.Nullable;
 
@@ -24,15 +25,21 @@ public final class SwitchableVoiceService implements VoiceCaptureService {
     }
 
     @Override
-    public boolean offersVoiceCapture(UUID reporter, UUID target) {
+    public CompletableFuture<Boolean> offersVoiceCapture(UUID reporter, UUID target) {
         VoiceEvidence evidence = current;
-        return evidence != null && evidence.offersCapture(reporter, target);
+        return CompletableFuture.completedFuture(evidence != null && evidence.offersCapture(reporter, target));
     }
 
     @Override
     public VoiceBufferState bufferState(UUID target) {
         VoiceEvidence evidence = current;
         return evidence == null ? VoiceBufferState.OFF : evidence.bufferState(target);
+    }
+
+    @Override
+    public void raiseBuffering(UUID target, VoiceBufferRank rank) {
+        VoiceEvidence evidence = current;
+        if (evidence != null) evidence.raiseBuffering(target, rank);
     }
 
     @Override

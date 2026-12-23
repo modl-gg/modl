@@ -1218,7 +1218,7 @@ help:
       usage: "replay <status|record|stop|capture> [игрок]"
       description: "Управление записями реплеев"
     voiceclip:
-      usage: "voiceclip <status|capture|attach> <player>"
+      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
       description: "Сохранить недавний голос игрока в тикет"
     modl_reload:
       usage: "modl reload"

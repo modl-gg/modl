@@ -11,6 +11,7 @@ import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureOrder;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
 import gg.modl.minecraft.features.media.LocalMediaFiles;
+import gg.modl.proto.modl.v1.VoiceBufferRank;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceCaptureView;
@@ -33,8 +34,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -52,7 +55,10 @@ class VoiceEvidenceTest {
     @TempDir
     Path dataFolder;
     private final AtomicLong clock = new AtomicLong(START_MS);
-    private final List<VoiceClipUploadRequest> uploads = new ArrayList<>();
+    private final List<VoiceClipUploadRequest> uploads = new CopyOnWriteArrayList<>();
+    private final List<CompletableFuture<String>> heldUploads = new CopyOnWriteArrayList<>();
+    private final List<Runnable> heldGrants = new CopyOnWriteArrayList<>();
+    private volatile boolean holdUploads;
     private VoiceProcessingNotice notice;
     private VoiceEvidence evidence;
 
@@ -73,9 +79,7 @@ class VoiceEvidenceTest {
                 .clock(clock::get)
                 .build();
         evidence.open();
-        evidence.apply(VoiceSettings.newBuilder().setEvidenceEnabled(true).setBufferEveryone(true)
-                .setWindowSeconds(120).setClipSeconds(60).setMemoryShareMb(16)
-                .setContextSpeakers(VoiceContextPolicy.VOICE_CONTEXT_POLICY_TARGET_AND_CONVERSATION).build());
+        buffering(true);
     }
 
     @AfterEach
@@ -162,13 +166,78 @@ class VoiceEvidenceTest {
     }
 
     @Test
+    void twoReportsOfTheSameSpeechWhileTheFirstIsStillUploadingShareOneClip() throws Exception {
+        UUID secondReporter = new UUID(0L, 4L);
+        known(TARGET, REPORTER, secondReporter);
+        speak(TARGET, 1_000, 5_000, REPORTER, secondReporter);
+        clock.set(START_MS + 10_000);
+        holdUploads = true;
+
+        CompletableFuture<VoiceClipOutcome> first = report();
+        CompletableFuture<VoiceClipOutcome> second = evidence.capture(
+                VoiceCaptureOrder.report(secondReporter, TARGET, "Target", clock.get()), null);
+        awaitUploads(1);
+        heldGrants.get(0).run();
+
+        assertEquals("clip-1", first.get(10, TimeUnit.SECONDS).getClipId());
+        assertEquals("clip-1", second.get(10, TimeUnit.SECONDS).getClipId());
+        assertEquals(1, uploads.size());
+        heldUploads.get(0).complete("clip-1");
+    }
+
+    @Test
+    void aClipIsReportedOnceGrantedAndAFailedUploadIsNotReused() throws Exception {
+        known(TARGET, REPORTER);
+        speak(TARGET, 1_000, 5_000, REPORTER);
+        clock.set(START_MS + 10_000);
+        holdUploads = true;
+
+        CompletableFuture<VoiceClipOutcome> first = report();
+        awaitUploads(1);
+        heldGrants.get(0).run();
+        assertEquals("clip-1", first.get(10, TimeUnit.SECONDS).getClipId());
+        heldUploads.get(0).completeExceptionally(new IllegalStateException("confirm failed"));
+
+        holdUploads = false;
+        clock.set(START_MS + 11_000);
+        assertEquals("clip-2", report().get(10, TimeUnit.SECONDS).getClipId());
+    }
+
+    @Test
+    void withoutBufferingEveryoneOnlyReportedAndStaffTargetedPlayersAreBuffered() {
+        buffering(false);
+        known(TARGET, REPORTER, BYSTANDER);
+        speak(TARGET, 0, 2_000, REPORTER);
+        speak(BYSTANDER, 0, 2_000, REPORTER);
+        assertEquals(VoiceBufferState.NOT_BUFFERED, evidence.bufferState(TARGET));
+        assertEquals(VoiceBufferState.NOT_BUFFERED, evidence.bufferState(BYSTANDER));
+
+        evidence.raiseBuffering(TARGET, VoiceBufferRank.VOICE_BUFFER_RANK_REPORTED);
+        evidence.rankStaffTargets(Collections.singleton(BYSTANDER));
+        speak(TARGET, 2_000, 4_000, REPORTER);
+        speak(BYSTANDER, 2_000, 4_000, REPORTER);
+
+        assertEquals(VoiceBufferState.BUFFERED, evidence.bufferState(TARGET));
+        assertEquals(VoiceBufferState.BUFFERED, evidence.bufferState(BYSTANDER));
+        assertEquals(VoiceBufferState.NOT_BUFFERED, evidence.bufferState(REPORTER));
+    }
+
+    @Test
+    void settingsMissingTheirLimitsAreTreatedAsNotReceived() throws Exception {
+        evidence.apply(VoiceSettings.newBuilder().setEvidenceEnabled(true).setBufferEveryone(true).build());
+
+        assertEquals(VoiceBufferState.OFF, evidence.bufferState(TARGET));
+        assertEquals(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_DISABLED, report().get(10, TimeUnit.SECONDS).getOutcome());
+    }
+
+    @Test
     void aLiveFlagCapturesOnlyTheTarget() {
         VoiceCaptureOrder flag = VoiceCaptureOrder.builder().target(TARGET).targetName("Target")
                 .reason(VoiceCaptureReason.VOICE_CAPTURE_REASON_LIVE_FLAG)
                 .view(VoiceCaptureView.VOICE_CAPTURE_VIEW_CONVERSATION).untilMs(START_MS).build();
 
         assertEquals(CaptureView.TARGET_ONLY, VoiceEvidence.viewOf(flag, VoiceEvidenceSettings.of(VoiceSettings.newBuilder()
-                .setEvidenceEnabled(true)
+                .setEvidenceEnabled(true).setWindowSeconds(120).setClipSeconds(60).setMemoryShareMb(16).setMaxContextSpeakers(4)
                 .setContextSpeakers(VoiceContextPolicy.VOICE_CONTEXT_POLICY_TARGET_AND_CONVERSATION).build())));
     }
 
@@ -185,9 +254,29 @@ class VoiceEvidenceTest {
         return evidence.capture(VoiceCaptureOrder.report(REPORTER, TARGET, "Target", clock.get()), null);
     }
 
-    private CompletableFuture<String> upload(File clip, VoiceClipUploadRequest request) {
+    private CompletableFuture<String> upload(File clip, VoiceClipUploadRequest request, Consumer<String> granted) {
         uploads.add(request);
-        return CompletableFuture.completedFuture("clip-" + uploads.size());
+        String clipId = "clip-" + uploads.size();
+        if (holdUploads) {
+            CompletableFuture<String> stored = new CompletableFuture<>();
+            heldUploads.add(stored);
+            heldGrants.add(() -> granted.accept(clipId));
+            return stored;
+        }
+        granted.accept(clipId);
+        return CompletableFuture.completedFuture(clipId);
+    }
+
+    private void buffering(boolean everyone) {
+        evidence.apply(VoiceSettings.newBuilder().setEvidenceEnabled(true).setBufferEveryone(everyone)
+                .setWindowSeconds(120).setClipSeconds(60).setMemoryShareMb(16).setMaxContextSpeakers(4)
+                .setContextSpeakers(VoiceContextPolicy.VOICE_CONTEXT_POLICY_TARGET_AND_CONVERSATION).build());
+    }
+
+    private void awaitUploads(int count) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (heldGrants.size() < count && System.nanoTime() < deadline) Thread.sleep(10);
+        assertEquals(count, heldGrants.size());
     }
 
     private void noticed(UUID... players) {

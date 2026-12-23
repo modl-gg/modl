@@ -30,12 +30,12 @@ public class VoiceCaptureOrder {
                 .build();
     }
 
-    public static VoiceCaptureOrder staff(UUID target, String targetName, boolean conversation, long nowMs) {
+    public static VoiceCaptureOrder staff(UUID target, String targetName, long nowMs) {
         return VoiceCaptureOrder.builder()
                 .target(target)
                 .targetName(targetName)
                 .reason(VoiceCaptureReason.VOICE_CAPTURE_REASON_STAFF)
-                .view(conversation ? VoiceCaptureView.VOICE_CAPTURE_VIEW_CONVERSATION : VoiceCaptureView.VOICE_CAPTURE_VIEW_TARGET_ONLY)
+                .view(VoiceCaptureView.VOICE_CAPTURE_VIEW_CONVERSATION)
                 .untilMs(nowMs)
                 .build();
     }

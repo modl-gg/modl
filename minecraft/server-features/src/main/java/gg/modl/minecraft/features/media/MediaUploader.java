@@ -31,6 +31,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 
 public final class MediaUploader<R> implements AutoCloseable {
     private static final String USER_AGENT = "modl-minecraft";
@@ -42,6 +43,7 @@ public final class MediaUploader<R> implements AutoCloseable {
     private final String label;
     private final BackendConnections connections;
     private final ExecutorService uploadExecutor;
+    private final ExecutorService confirmExecutor;
     private final boolean ownsUploadExecutor;
     private final Object admission = new Object();
     private boolean accepting = true;
@@ -51,39 +53,43 @@ public final class MediaUploader<R> implements AutoCloseable {
     private final Set<HttpURLConnection> openStorageUploads = ConcurrentHashMap.newKeySet();
 
     private MediaUploader(BackendConnections connections, MediaUploadKind<R> kind, ExecutorService uploadExecutor,
-                          boolean ownsUploadExecutor) {
+                          ExecutorService confirmExecutor, boolean ownsUploadExecutor) {
         this.authority = new BackendMediaUploadAuthority<>(connections, kind);
         this.label = kind.label();
         this.connections = connections;
         this.uploadExecutor = uploadExecutor;
+        this.confirmExecutor = confirmExecutor;
         this.ownsUploadExecutor = ownsUploadExecutor;
     }
 
     public static <R> MediaUploader<R> direct(BackendConnections connections, MediaUploadKind<R> kind, String threadName) {
-        return new MediaUploader<>(connections, kind, createUploadExecutor(threadName), true);
+        return new MediaUploader<>(connections, kind, createUploadExecutor(threadName),
+                createUploadExecutor(threadName + "-confirm"), true);
     }
 
     public static <R> MediaUploader<R> direct(BackendConnections connections, MediaUploadKind<R> kind,
                                               ExecutorService uploadExecutor) {
-        return new MediaUploader<>(connections, kind, uploadExecutor, false);
+        return new MediaUploader<>(connections, kind, uploadExecutor, uploadExecutor, false);
     }
 
     public CompletableFuture<String> upload(File file, R request) {
+        return upload(file, request, mediaId -> { });
+    }
+
+    public CompletableFuture<String> upload(File file, R request, Consumer<String> granted) {
         CompletableFuture<String> future = new CompletableFuture<>();
         Long uploadId = nextUploadId.incrementAndGet();
         Runnable uploadTask = () -> {
             try {
                 throwIfAbandoned();
                 MediaUploadGrant grant = authority.requestUpload(request);
+                granted.accept(grant.getMediaId());
                 throwIfAbandoned();
                 uploadToStorage(file, grant);
                 throwIfAbandoned();
-                authority.confirmUpload(grant);
-                future.complete(grant.getMediaId());
+                confirmLater(grant, future, uploadId);
             } catch (Exception e) {
-                future.completeExceptionally(new RuntimeException(capitalized(label) + " upload failed: " + e.getMessage(), e));
-            } finally {
-                pendingUploads.remove(uploadId);
+                failed(future, uploadId, e);
             }
         };
 
@@ -112,12 +118,37 @@ public final class MediaUploader<R> implements AutoCloseable {
         }
     }
 
+    private void confirmLater(MediaUploadGrant grant, CompletableFuture<String> future, Long uploadId) {
+        Runnable confirm = () -> {
+            try {
+                throwIfAbandoned();
+                authority.confirmUpload(grant);
+                future.complete(grant.getMediaId());
+                pendingUploads.remove(uploadId);
+            } catch (Exception e) {
+                failed(future, uploadId, e);
+            }
+        };
+        try {
+            confirmExecutor.execute(confirm);
+        } catch (RejectedExecutionException closing) {
+            confirm.run();
+        }
+    }
+
+    private void failed(CompletableFuture<String> future, Long uploadId, Exception cause) {
+        future.completeExceptionally(new RuntimeException(capitalized(label) + " upload failed: " + cause.getMessage(), cause));
+        pendingUploads.remove(uploadId);
+    }
+
     @Override
     public void close() {
         synchronized (admission) {
             accepting = false;
         }
-        if (ownsUploadExecutor) uploadExecutor.shutdown();
+        if (!ownsUploadExecutor) return;
+        uploadExecutor.shutdown();
+        confirmExecutor.shutdown();
     }
 
     public void awaitClosed(long timeout, TimeUnit unit) {
@@ -130,7 +161,10 @@ public final class MediaUploader<R> implements AutoCloseable {
         if (pendingUploads.values().stream().allMatch(CompletableFuture::isDone)) return;
         abandoned.set(true);
         openStorageUploads.forEach(HttpURLConnection::disconnect);
-        if (ownsUploadExecutor) uploadExecutor.shutdownNow();
+        if (ownsUploadExecutor) {
+            uploadExecutor.shutdownNow();
+            confirmExecutor.shutdownNow();
+        }
         RejectedExecutionException exception = closedException();
         pendingUploads.values().forEach(future -> future.completeExceptionally(exception));
     }

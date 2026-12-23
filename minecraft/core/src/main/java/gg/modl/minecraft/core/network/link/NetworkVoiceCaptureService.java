@@ -1,15 +1,20 @@
 package gg.modl.minecraft.core.network.link;
 
+import gg.modl.minecraft.core.evidence.EvidenceCapture;
 import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureOrder;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureService;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
+import gg.modl.proto.modl.v1.VoiceBufferRank;
+import gg.modl.proto.modl.v1.VoiceBufferRankRequest;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureRequest;
 import gg.modl.proto.modl.v1.VoiceCaptureRequesterKind;
 import gg.modl.proto.modl.v1.VoiceCaptureResult;
-import org.jspecify.annotations.Nullable;
+import gg.modl.proto.modl.v1.VoiceOfferAnswer;
+import gg.modl.proto.modl.v1.VoiceOfferQuery;
+import gg.modl.voice.format.VoiceCaptureDeadlines;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -27,16 +32,14 @@ import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 
 final class NetworkVoiceCaptureService implements VoiceCaptureService {
-    static final long RESULT_TIMEOUT_SECONDS = 200L;
-    static final int REQUESTED_SECONDS = 300;
-
     private final NetworkRoster roster;
     private final RecentPlacements placements;
     private final Predicate<RealtimeEnvelope> sender;
     private final BooleanSupplier voiceAccepted;
     private final ScheduledExecutorService scheduler;
     private final LongSupplier clock;
-    private final Map<String, PendingClip> pending = new ConcurrentHashMap<>();
+    private final Map<String, Pending<VoiceClipOutcome>> pendingClips = new ConcurrentHashMap<>();
+    private final Map<String, Offer> pendingOffers = new ConcurrentHashMap<>();
 
     NetworkVoiceCaptureService(NetworkRoster roster, RecentPlacements placements, Predicate<RealtimeEnvelope> sender,
                                BooleanSupplier voiceAccepted, ScheduledExecutorService scheduler, LongSupplier clock) {
@@ -49,19 +52,30 @@ final class NetworkVoiceCaptureService implements VoiceCaptureService {
     }
 
     @Override
-    public boolean offersVoiceCapture(UUID reporter, UUID target) {
-        if (!voiceAccepted.getAsBoolean()) return false;
-        long since = clock.getAsLong() - RecentPlacements.KEEP_MILLIS;
-        for (String server : placements.serversSince(target, since)) {
-            if (roster.isEnforcedOn(server) && placements.serversSince(reporter, since).contains(server)) return true;
-        }
-        return false;
+    public CompletableFuture<Boolean> offersVoiceCapture(UUID reporter, UUID target) {
+        if (!voiceAccepted.getAsBoolean()) return CompletableFuture.completedFuture(false);
+        List<String> shared = new ArrayList<>(capturingServers(target));
+        shared.retainAll(placements.recentServers(reporter, clock.getAsLong()));
+        if (shared.isEmpty()) return CompletableFuture.completedFuture(false);
+        Offer offer = new Offer(shared.size());
+        for (String server : shared) ask(offer, reporter, target, server);
+        return offer.heard;
     }
 
     @Override
     public VoiceBufferState bufferState(UUID target) {
         if (!voiceAccepted.getAsBoolean()) return VoiceBufferState.OFF;
         return capturingServers(target).isEmpty() ? VoiceBufferState.NOT_BUFFERED : VoiceBufferState.ON_NETWORK_SERVERS;
+    }
+
+    @Override
+    public void raiseBuffering(UUID target, VoiceBufferRank rank) {
+        if (!voiceAccepted.getAsBoolean()) return;
+        for (String server : capturingServers(target)) {
+            boolean sent = sender.test(RealtimeEnvelope.newBuilder().setVoiceBufferRank(VoiceBufferRankRequest.newBuilder()
+                    .setTargetUuid(target.toString()).setExpectedServer(server).setRank(rank)).build());
+            if (!sent) return;
+        }
     }
 
     @Override
@@ -75,32 +89,76 @@ final class NetworkVoiceCaptureService implements VoiceCaptureService {
     }
 
     void onResult(VoiceCaptureResult result) {
-        finish(result.getRequestId(), VoiceClipOutcome.of(result.getOutcome(), result.hasClipId() ? result.getClipId() : null));
+        Pending<VoiceClipOutcome> waiting = pendingClips.remove(result.getRequestId());
+        if (waiting != null) waiting.complete(VoiceClipOutcome.of(result.getOutcome(), result.hasClipId() ? result.getClipId() : null));
+    }
+
+    void onOfferAnswer(VoiceOfferAnswer answer) {
+        Offer offer = pendingOffers.remove(answer.getRequestId());
+        if (offer != null) offer.answered(answer.getHeard());
     }
 
     void disconnected() {
-        for (String requestId : new ArrayList<>(pending.keySet())) {
-            finish(requestId, VoiceClipOutcome.refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED));
+        for (String requestId : new ArrayList<>(pendingClips.keySet())) {
+            Pending<VoiceClipOutcome> waiting = pendingClips.remove(requestId);
+            if (waiting != null) waiting.complete(VoiceClipOutcome.refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED));
+        }
+        for (String requestId : new ArrayList<>(pendingOffers.keySet())) {
+            Offer offer = pendingOffers.remove(requestId);
+            if (offer != null) offer.answered(false);
         }
     }
 
     private List<String> capturingServers(UUID target) {
         List<String> servers = new ArrayList<>();
-        for (String server : placements.serversSince(target, clock.getAsLong() - RecentPlacements.KEEP_MILLIS)) {
+        for (String server : placements.recentServers(target, clock.getAsLong())) {
+            if (servers.size() == EvidenceCapture.MAX_VOICE_CLIPS) break;
             if (roster.isEnforcedOn(server)) servers.add(server);
         }
         return servers;
     }
 
+    private void ask(Offer offer, UUID reporter, UUID target, String server) {
+        String requestId = UUID.randomUUID().toString();
+        pendingOffers.put(requestId, offer);
+        if (!expireLater(requestId, offer, VoiceCaptureDeadlines.OFFER_MILLIS)) {
+            pendingOffers.remove(requestId);
+            offer.answered(false);
+            return;
+        }
+        VoiceOfferQuery query = VoiceOfferQuery.newBuilder()
+                .setRequestId(requestId)
+                .setTargetUuid(target.toString())
+                .setReporterUuid(reporter.toString())
+                .setExpectedServer(server)
+                .build();
+        if (!sender.test(RealtimeEnvelope.newBuilder().setVoiceOfferQuery(query).build()) && pendingOffers.remove(requestId) != null) {
+            offer.answered(false);
+        }
+    }
+
+    private boolean expireLater(String requestId, Offer offer, long delayMillis) {
+        try {
+            offer.expireWith(scheduler.schedule(() -> {
+                if (pendingOffers.remove(requestId) != null) offer.answered(false);
+            }, delayMillis, TimeUnit.MILLISECONDS));
+            return true;
+        } catch (RejectedExecutionException stopped) {
+            return false;
+        }
+    }
+
     private CompletableFuture<VoiceClipOutcome> request(VoiceCaptureOrder order, String server) {
         String requestId = UUID.randomUUID().toString();
-        PendingClip clip = new PendingClip();
-        pending.put(requestId, clip);
+        Pending<VoiceClipOutcome> clip = new Pending<>();
+        pendingClips.put(requestId, clip);
         try {
-            clip.expireWith(scheduler.schedule(() -> finish(requestId,
-                    VoiceClipOutcome.refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_TIMED_OUT)), RESULT_TIMEOUT_SECONDS, TimeUnit.SECONDS));
+            clip.expireWith(scheduler.schedule(() -> {
+                Pending<VoiceClipOutcome> waiting = pendingClips.remove(requestId);
+                if (waiting != null) waiting.complete(VoiceClipOutcome.refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_TIMED_OUT));
+            }, VoiceCaptureDeadlines.CORE_MILLIS, TimeUnit.MILLISECONDS));
         } catch (RejectedExecutionException stopped) {
-            pending.remove(requestId);
+            pendingClips.remove(requestId);
             return refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED);
         }
         VoiceCaptureRequest.Builder request = VoiceCaptureRequest.newBuilder()
@@ -108,46 +166,59 @@ final class NetworkVoiceCaptureService implements VoiceCaptureService {
                 .setTargetUuid(order.getTarget().toString())
                 .setExpectedServer(server)
                 .setRequesterKind(VoiceCaptureRequesterKind.VOICE_CAPTURE_REQUESTER_KIND_CORE)
-                .setSeconds(REQUESTED_SECONDS)
                 .setReason(order.getReason())
                 .setView(order.getView())
                 .setUntilMs(order.getUntilMs());
         if (order.getReporter() != null) request.setReporterUuid(order.getReporter().toString());
         if (!sender.test(RealtimeEnvelope.newBuilder().setVoiceCaptureRequest(request).build())) {
-            finish(requestId, VoiceClipOutcome.refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED));
+            Pending<VoiceClipOutcome> waiting = pendingClips.remove(requestId);
+            if (waiting != null) waiting.complete(VoiceClipOutcome.refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED));
         }
-        return clip.outcome;
-    }
-
-    private void finish(String requestId, VoiceClipOutcome outcome) {
-        PendingClip waiting = pending.remove(requestId);
-        if (waiting != null) waiting.complete(outcome);
+        return clip.result;
     }
 
     private static CompletableFuture<VoiceClipOutcome> refused(VoiceCaptureOutcome outcome) {
         return CompletableFuture.completedFuture(VoiceClipOutcome.refused(outcome));
     }
 
-    private static final class PendingClip {
-        private final CompletableFuture<VoiceClipOutcome> outcome = new CompletableFuture<>();
-        private @Nullable ScheduledFuture<?> timeout;
+    private static class Pending<T> {
+        final CompletableFuture<T> result = new CompletableFuture<>();
+        private final List<ScheduledFuture<?>> timeouts = new ArrayList<>();
 
-        private synchronized void expireWith(ScheduledFuture<?> scheduled) {
-            if (outcome.isDone()) {
+        synchronized void expireWith(ScheduledFuture<?> scheduled) {
+            if (result.isDone()) {
                 scheduled.cancel(false);
                 return;
             }
-            timeout = scheduled;
+            timeouts.add(scheduled);
         }
 
-        private void complete(VoiceClipOutcome answer) {
-            ScheduledFuture<?> scheduled;
+        void complete(T answer) {
+            List<ScheduledFuture<?>> scheduled;
             synchronized (this) {
-                scheduled = timeout;
-                timeout = null;
+                scheduled = new ArrayList<>(timeouts);
+                timeouts.clear();
             }
-            if (scheduled != null) scheduled.cancel(false);
-            outcome.complete(answer);
+            for (ScheduledFuture<?> timeout : scheduled) timeout.cancel(false);
+            result.complete(answer);
+        }
+    }
+
+    private static final class Offer extends Pending<Boolean> {
+        private final CompletableFuture<Boolean> heard = result;
+        private int unanswered;
+
+        private Offer(int asked) {
+            this.unanswered = asked;
+        }
+
+        private void answered(boolean wasHeard) {
+            boolean settled;
+            synchronized (this) {
+                unanswered--;
+                settled = wasHeard || unanswered <= 0;
+            }
+            if (settled) complete(wasHeard);
         }
     }
 }

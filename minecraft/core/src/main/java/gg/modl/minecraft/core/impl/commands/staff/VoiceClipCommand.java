@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.ConsumeRemaining;
 import gg.modl.minecraft.core.command.PlayerTargets;
 import gg.modl.minecraft.core.command.RequiresPermission;
+import gg.modl.minecraft.core.command.RequiresPlayerView;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.player.PlayerName;
@@ -39,9 +40,11 @@ import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor
-@Command("voiceclip")
+@Command(VoiceClipCommand.ALIAS_KEY)
 @StaffOnly
+@RequiresPlayerView
 public class VoiceClipCommand {
+    public static final String ALIAS_KEY = "voiceclip";
     static final int MAX_REASON_LENGTH = 200;
     static final int MAX_TICKET_ID_LENGTH = 64;
     private static final String TICKET_TYPE = "player";
@@ -50,6 +53,7 @@ public class VoiceClipCommand {
     private final Platform platform;
     private final LocaleManager localeManager;
     private final PlayerTargets targets;
+    private final String commandAlias;
 
     public void help(CommandActor actor) {
         for (ChatText line : localeManager.textLines("voiceclip.usage")) ChatTextActor.reply(actor, line);
@@ -72,7 +76,7 @@ public class VoiceClipCommand {
     public void capture(CommandActor actor, AuthorizedStaff issuer, @Named("player") PlayerName target,
                         @Named("reason") @ConsumeRemaining String reason) {
         if (issuer.isConsole()) {
-            reply(actor, "voiceclip.console_needs_ticket", mapOf("command", "voiceclip"));
+            reply(actor, "voiceclip.console_needs_ticket", mapOf("command", commandAlias));
             return;
         }
         start(actor, issuer, target, reason, null);
@@ -115,12 +119,12 @@ public class VoiceClipCommand {
                          @Nullable String ticketId) {
         VoiceCaptureService voice = PluginServices.voice();
         if (voice == null) {
-            reply(actor, "voiceclip.state.off", mapOf("player", name));
+            reply(actor, "voiceclip.state.evidence_off", mapOf("player", name));
             return;
         }
         reply(actor, "voiceclip.capturing", mapOf("player", name));
         List<CompletableFuture<VoiceClipOutcome>> outcomes =
-                voice.captureVoice(VoiceCaptureOrder.staff(target, name, true, System.currentTimeMillis()));
+                voice.captureVoice(VoiceCaptureOrder.staff(target, name, System.currentTimeMillis()));
         Futures.whenComplete(CompletableFuture.allOf(outcomes.toArray(new CompletableFuture<?>[0])), (done, failure) -> {
             List<String> clipIds = capturedClips(outcomes);
             if (clipIds.isEmpty()) {

@@ -559,5 +559,10 @@ class AbstractServerFeaturesTest {
         @Override
         public void clearTarget(UUID staff) {
         }
+
+        @Override
+        public Set<UUID> targetedPlayers() {
+            return Collections.emptySet();
+        }
     }
 }

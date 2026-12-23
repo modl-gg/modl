@@ -10,6 +10,7 @@ import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureOrder;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
 import gg.modl.minecraft.features.media.LocalMediaFiles;
+import gg.modl.proto.modl.v1.VoiceBufferRank;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceCaptureView;
@@ -17,6 +18,7 @@ import gg.modl.proto.modl.v1.VoiceClipUploadRequest;
 import gg.modl.proto.modl.v1.VoicePlugin;
 import gg.modl.proto.modl.v1.VoiceSettings;
 import gg.modl.voice.format.TimeSpan;
+import gg.modl.voice.recording.BufferRank;
 import gg.modl.voice.recording.CaptureSpec;
 import gg.modl.voice.recording.CaptureView;
 import gg.modl.voice.recording.CapturedVoiceClip;
@@ -32,6 +34,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -43,6 +46,8 @@ import java.util.function.Supplier;
 
 public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.ExemptionTarget {
     private static final long MILLIS = 1000L;
+    static final long SHED_NOTICE_MILLIS = 60_000L;
+    static final int MAX_REPORTED = 4096;
 
     private final VoiceProcessingNotice notice;
     private final Function<UUID, @Nullable String> names;
@@ -58,6 +63,8 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     private final Set<UUID> admitted = ConcurrentHashMap.newKeySet();
     private final Set<UUID> exempt = ConcurrentHashMap.newKeySet();
     private final Set<UUID> exemptionKnown = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> reported = ConcurrentHashMap.newKeySet();
+    private volatile Set<UUID> staffTargets = Collections.emptySet();
     private final VoiceRecorder recorder;
     private volatile VoiceEvidenceSettings settings = VoiceEvidenceSettings.OFF;
 
@@ -93,6 +100,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         recorder.close();
         recentClips.clear();
         admitted.clear();
+        reported.clear();
         share.request(0L);
     }
 
@@ -136,6 +144,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     public void playerLeft(UUID player) {
         exemptionKnown.remove(player);
         exempt.remove(player);
+        reported.remove(player);
         if (admitted.remove(player)) recorder.departed(player, clock.getAsLong());
     }
 
@@ -144,6 +153,33 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         boolean changed = value ? exempt.add(player) : exempt.remove(player);
         if (changed) recorder.exempt(player, value);
         exemptionKnown.add(player);
+    }
+
+    public void raiseBuffering(UUID player, VoiceBufferRank rank) {
+        if (rank != VoiceBufferRank.VOICE_BUFFER_RANK_REPORTED) return;
+        if (reported.size() >= MAX_REPORTED && !reported.contains(player)) return;
+        if (reported.add(player)) recorder.rank(player, rankOf(player));
+    }
+
+    public void rankStaffTargets(Set<UUID> targets) {
+        Set<UUID> previous = staffTargets;
+        if (previous.equals(targets)) return;
+        Set<UUID> next = Collections.unmodifiableSet(new HashSet<>(targets));
+        staffTargets = next;
+        Set<UUID> changed = new HashSet<>(previous);
+        changed.addAll(next);
+        for (UUID player : changed) {
+            if (previous.contains(player) != next.contains(player)) recorder.rank(player, rankOf(player));
+        }
+    }
+
+    public boolean bufferShed() {
+        return settings.isEvidenceEnabled() && recorder.ranOutOfRoomSince(clock.getAsLong() - SHED_NOTICE_MILLIS);
+    }
+
+    private BufferRank rankOf(UUID player) {
+        if (staffTargets.contains(player)) return BufferRank.STAFF;
+        return reported.contains(player) ? BufferRank.REPORTED : BufferRank.EVERYONE;
     }
 
     public boolean offersCapture(UUID reporter, UUID target) {
@@ -165,10 +201,16 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         long fromMs = untilMs - current.getClipSeconds() * MILLIS;
         UUID reporter = order.getReporter();
         CaptureView view = viewOf(order, current);
+        CompletableFuture<VoiceClipOutcome> outcome = new CompletableFuture<>();
+        RecentVoiceClips.Tracked tracked = null;
         if (view == CaptureView.REPORTER && reporter != null) {
             List<TimeSpan> heard = recorder.heardSpeech(reporter, order.getTarget(), fromMs, untilMs + 1);
-            String reused = recentClips.covering(order.getTarget(), heard, clock.getAsLong(), current.getClipSeconds() * MILLIS);
-            if (reused != null) return CompletableFuture.completedFuture(VoiceClipOutcome.captured(reused));
+            synchronized (recentClips) {
+                CompletableFuture<VoiceClipOutcome> shared = recentClips.covering(order.getTarget(), heard, clock.getAsLong(),
+                        current.getClipSeconds() * MILLIS);
+                if (shared != null) return shared;
+                if (!heard.isEmpty()) tracked = recentClips.track(order.getTarget(), heard, clock.getAsLong(), outcome);
+            }
         }
         CaptureSpec spec = CaptureSpec.builder()
                 .target(order.getTarget())
@@ -182,7 +224,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
                 .voicePlugin(plugin)
                 .maxContextSpeakers(view == CaptureView.TARGET_ONLY ? 0 : current.getMaxContextSpeakers())
                 .build();
-        CompletableFuture<VoiceClipOutcome> outcome = new CompletableFuture<>();
+        RecentVoiceClips.Tracked sharedWith = tracked;
         Futures.whenComplete(recorder.capture(spec), (capture, failure) -> {
             if (failure != null || capture == null) {
                 logger.warning("[voice] Could not capture the voice of " + order.getTargetName()
@@ -190,13 +232,13 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
                 outcome.complete(VoiceClipOutcome.refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_FAILED));
                 return;
             }
-            deliver(order, capture, captureRequestId, spec, outcome);
+            deliver(order, capture, captureRequestId, spec, outcome, sharedWith);
         }, logger);
         return outcome;
     }
 
     private void deliver(VoiceCaptureOrder order, VoiceCapture capture, @Nullable String captureRequestId, CaptureSpec spec,
-                         CompletableFuture<VoiceClipOutcome> outcome) {
+                         CompletableFuture<VoiceClipOutcome> outcome, RecentVoiceClips.@Nullable Tracked tracked) {
         CapturedVoiceClip clip = capture.getClip();
         VoiceCapture.Refusal refusal = capture.getRefusal();
         if (clip == null) {
@@ -214,18 +256,17 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
                 .setReason(spec.getReason())
                 .setVoicePlugin(spec.getVoicePlugin());
         if (captureRequestId != null) request.setCaptureRequestId(captureRequestId);
-        Futures.whenComplete(sender.upload(clip.getFile().toFile(), request.build()), (clipId, failure) -> {
-            deleteQuietly(clip);
-            if (failure != null || clipId == null) {
-                logger.warning("[voice] Voice clip upload failed for " + order.getTargetName()
-                        + (failure == null ? "" : ": " + failure.getMessage()));
-                outcome.complete(VoiceClipOutcome.refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_UPLOAD_FAILED));
-                return;
-            }
-            if (spec.getView() == CaptureView.REPORTER) {
-                recentClips.remember(order.getTarget(), clipId, clock.getAsLong(), clip.getManifest());
-            }
+        CompletableFuture<String> stored = sender.upload(clip.getFile().toFile(), request.build(), clipId -> {
+            if (tracked != null) tracked.captured(clip.getManifest());
             outcome.complete(VoiceClipOutcome.captured(clipId));
+        });
+        Futures.whenComplete(stored, (clipId, failure) -> {
+            deleteQuietly(clip);
+            if (failure == null && clipId != null) return;
+            if (tracked != null) tracked.forget();
+            logger.warning("[voice] Voice clip upload failed for " + order.getTargetName()
+                    + (failure == null ? "" : ": " + failure.getMessage()));
+            outcome.complete(VoiceClipOutcome.refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_UPLOAD_FAILED));
         }, logger);
     }
 
@@ -262,6 +303,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         String name = names.apply(speaker);
         if (name == null) return false;
         recorder.noticed(speaker, name);
+        recorder.rank(speaker, rankOf(speaker));
         admitted.add(speaker);
         return true;
     }

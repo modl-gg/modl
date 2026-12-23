@@ -1274,7 +1274,7 @@ help:
       usage: "replay <status|record|stop|capture> [spieler]"
       description: "Replay-Aufnahmen verwalten"
     voiceclip:
-      usage: "voiceclip <status|capture|attach> <player>"
+      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
       description: "Die letzte Sprache eines Spielers in einem Ticket speichern"
     modl_reload:
       usage: "modl reload"

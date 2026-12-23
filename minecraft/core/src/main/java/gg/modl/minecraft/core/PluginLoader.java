@@ -417,8 +417,9 @@ public class PluginLoader {
         String watchAlias = configuredCommandAliases.primaryAlias(WatchPlayerCommand.ALIAS_KEY);
         registerIfEnabled(configuredCommandAliases, new WatchPlayerCommand(httpClientHolder, platform, this.localeManager,
                 playerTargets, watchAlias != null ? watchAlias : WatchPlayerCommand.ALIAS_KEY));
+        String voiceClipAlias = configuredCommandAliases.primaryAlias(VoiceClipCommand.ALIAS_KEY);
         registerIfEnabled(configuredCommandAliases, new VoiceClipCommand(httpClientHolder, platform, this.localeManager,
-                playerTargets));
+                playerTargets, voiceClipAlias != null ? voiceClipAlias : VoiceClipCommand.ALIAS_KEY));
         registerIfEnabled(configuredCommandAliases, new IAmMutedCommand(platform, cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new StandingCommand(httpClientHolder, platform, this.localeManager, configManager, cache));
 

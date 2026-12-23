@@ -57,6 +57,7 @@ public final class EvidenceCaptureCoordinator implements AutoCloseable {
         private final List<CompletableFuture<VoiceClipOutcome>> voice = new ArrayList<>();
         private final CompletableFuture<List<String>> voiceInTime = new CompletableFuture<>();
         private final List<CompletableFuture<VoiceClipOutcome>> late = new ArrayList<>();
+        private final List<String> overflow = new ArrayList<>();
         private final CompletableFuture<EvidenceCapture> ready;
 
         private @Nullable ScheduledFuture<?> deadline;
@@ -84,9 +85,12 @@ public final class EvidenceCaptureCoordinator implements AutoCloseable {
 
         public void ticketCreated(String ticketId) {
             List<CompletableFuture<VoiceClipOutcome>> pending;
+            List<String> beyondTheTicket;
             synchronized (this) {
                 pending = new ArrayList<>(late);
+                beyondTheTicket = new ArrayList<>(overflow);
             }
+            for (String clipId : beyondTheTicket) attachLate(ticketId, clipId);
             for (CompletableFuture<VoiceClipOutcome> clip : pending) {
                 Futures.whenSucceeded(clip, outcome -> {
                     String clipId = outcome == null ? null : outcome.getClipId();
@@ -115,7 +119,9 @@ public final class EvidenceCaptureCoordinator implements AutoCloseable {
                 }
                 VoiceClipOutcome outcome = clip.getNow(null);
                 String clipId = outcome == null ? null : outcome.getClipId();
-                if (clipId != null && !clipIds.contains(clipId)) clipIds.add(clipId);
+                if (clipId == null || clipIds.contains(clipId) || overflow.contains(clipId)) continue;
+                if (clipIds.size() < EvidenceCapture.MAX_VOICE_CLIPS) clipIds.add(clipId);
+                else overflow.add(clipId);
             }
             voiceInTime.complete(clipIds);
         }

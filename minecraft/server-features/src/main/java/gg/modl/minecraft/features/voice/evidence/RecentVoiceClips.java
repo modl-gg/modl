@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features.voice.evidence;
 
+import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.proto.modl.v1.VoiceSpan;
 import gg.modl.proto.modl.v1.VoiceTrack;
@@ -16,36 +17,37 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 final class RecentVoiceClips {
     static final long TOLERANCE_MS = 500L;
     static final int MAX_CLIPS_PER_TARGET = 4;
     static final int MAX_TARGETS = 512;
 
-    private final Map<UUID, Deque<Remembered>> clips = new HashMap<>();
+    private final Map<UUID, Deque<Tracked>> clips = new HashMap<>();
 
-    synchronized @Nullable String covering(UUID target, List<TimeSpan> heard, long nowMs, long maxAgeMs) {
+    synchronized @Nullable CompletableFuture<VoiceClipOutcome> covering(UUID target, List<TimeSpan> heard, long nowMs, long maxAgeMs) {
         if (heard.isEmpty()) return null;
-        Deque<Remembered> remembered = clips.get(target);
-        if (remembered == null) return null;
-        prune(remembered, nowMs, maxAgeMs);
-        if (remembered.isEmpty()) {
+        Deque<Tracked> tracked = clips.get(target);
+        if (tracked == null) return null;
+        prune(tracked, nowMs, maxAgeMs);
+        if (tracked.isEmpty()) {
             clips.remove(target);
             return null;
         }
-        for (Remembered clip : remembered) {
-            if (clip.covers(heard)) return clip.clipId;
+        for (Tracked clip : tracked) {
+            if (clip.covers(heard)) return clip.outcome;
         }
         return null;
     }
 
-    synchronized void remember(UUID target, String clipId, long capturedAtMs, VoiceClipManifest manifest) {
-        List<TimeSpan> covered = targetSpans(manifest);
-        if (covered.isEmpty()) return;
+    synchronized Tracked track(UUID target, List<TimeSpan> heard, long startedAtMs, CompletableFuture<VoiceClipOutcome> outcome) {
         if (!clips.containsKey(target) && clips.size() >= MAX_TARGETS) dropOldestTarget();
-        Deque<Remembered> remembered = clips.computeIfAbsent(target, ignored -> new ArrayDeque<>());
-        remembered.addFirst(new Remembered(clipId, capturedAtMs, covered));
-        while (remembered.size() > MAX_CLIPS_PER_TARGET) remembered.removeLast();
+        Deque<Tracked> tracked = clips.computeIfAbsent(target, ignored -> new ArrayDeque<>());
+        Tracked clip = new Tracked(target, startedAtMs, heard, outcome);
+        tracked.addFirst(clip);
+        while (tracked.size() > MAX_CLIPS_PER_TARGET) tracked.removeLast();
+        return clip;
     }
 
     synchronized void clear() {
@@ -65,19 +67,35 @@ final class RecentVoiceClips {
         return Collections.emptyList();
     }
 
-    private static void prune(Deque<Remembered> remembered, long nowMs, long maxAgeMs) {
-        Iterator<Remembered> clips = remembered.iterator();
+    private synchronized void cover(Tracked clip, List<TimeSpan> covered) {
+        if (covered.isEmpty()) {
+            forget(clip);
+            return;
+        }
+        clip.covered = covered;
+    }
+
+    private synchronized void forget(Tracked clip) {
+        Deque<Tracked> tracked = clips.get(clip.target);
+        if (tracked == null) return;
+        tracked.remove(clip);
+        if (tracked.isEmpty()) clips.remove(clip.target);
+    }
+
+    private static void prune(Deque<Tracked> tracked, long nowMs, long maxAgeMs) {
+        Iterator<Tracked> clips = tracked.iterator();
         while (clips.hasNext()) {
-            if (nowMs - clips.next().capturedAtMs > maxAgeMs) clips.remove();
+            Tracked clip = clips.next();
+            if (nowMs - clip.startedAtMs > maxAgeMs || clip.refused()) clips.remove();
         }
     }
 
     private void dropOldestTarget() {
         UUID oldest = null;
         long oldestAt = Long.MAX_VALUE;
-        for (Map.Entry<UUID, Deque<Remembered>> entry : clips.entrySet()) {
-            Remembered newest = entry.getValue().peekFirst();
-            long at = newest == null ? Long.MIN_VALUE : newest.capturedAtMs;
+        for (Map.Entry<UUID, Deque<Tracked>> entry : clips.entrySet()) {
+            Tracked newest = entry.getValue().peekFirst();
+            long at = newest == null ? Long.MIN_VALUE : newest.startedAtMs;
             if (at < oldestAt) {
                 oldestAt = at;
                 oldest = entry.getKey();
@@ -86,15 +104,31 @@ final class RecentVoiceClips {
         if (oldest != null) clips.remove(oldest);
     }
 
-    private static final class Remembered {
-        private final String clipId;
-        private final long capturedAtMs;
-        private final List<TimeSpan> covered;
+    final class Tracked {
+        private final UUID target;
+        private final long startedAtMs;
+        private final CompletableFuture<VoiceClipOutcome> outcome;
+        private List<TimeSpan> covered;
 
-        private Remembered(String clipId, long capturedAtMs, List<TimeSpan> covered) {
-            this.clipId = clipId;
-            this.capturedAtMs = capturedAtMs;
-            this.covered = covered;
+        private Tracked(UUID target, long startedAtMs, List<TimeSpan> heard, CompletableFuture<VoiceClipOutcome> outcome) {
+            this.target = target;
+            this.startedAtMs = startedAtMs;
+            this.covered = Collections.unmodifiableList(new ArrayList<>(heard));
+            this.outcome = outcome;
+        }
+
+        void captured(VoiceClipManifest manifest) {
+            cover(this, targetSpans(manifest));
+        }
+
+        void forget() {
+            RecentVoiceClips.this.forget(this);
+        }
+
+        private boolean refused() {
+            if (!outcome.isDone()) return false;
+            VoiceClipOutcome settled = outcome.getNow(null);
+            return settled == null || !settled.isCaptured();
         }
 
         private boolean covers(List<TimeSpan> heard) {

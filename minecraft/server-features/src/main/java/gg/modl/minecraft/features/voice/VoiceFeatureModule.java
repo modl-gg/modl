@@ -6,7 +6,9 @@ import gg.modl.minecraft.features.ServerFeatureModule;
 import gg.modl.minecraft.features.voice.evidence.VoiceEvidenceHost;
 import gg.modl.proto.modl.v1.VoiceSettings;
 
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 public final class VoiceFeatureModule implements ServerFeatureModule {
     private final VoiceRuntime runtime;
@@ -27,7 +29,7 @@ public final class VoiceFeatureModule implements ServerFeatureModule {
     @Override
     public void start() {
         runtime.onStatusChange(statusChanged);
-        evidence.start();
+        evidence.start(statusChanged);
         runtime.start();
     }
 
@@ -64,6 +66,10 @@ public final class VoiceFeatureModule implements ServerFeatureModule {
         runtime.onStatusChange(null);
         runtime.stop();
         evidence.stop();
+    }
+
+    public void rankStaffTargetsFrom(Supplier<Set<UUID>> targets) {
+        evidence.rankStaffTargetsFrom(targets);
     }
 
     public VoiceRuntime runtime() {

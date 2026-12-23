@@ -1218,7 +1218,7 @@ help:
       usage: "replay <status|record|stop|capture> [player]"
       description: "管理回放录制"
     voiceclip:
-      usage: "voiceclip <status|capture|attach> <player>"
+      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
       description: "将玩家最近的语音保存到工单"
     modl_reload:
       usage: "modl reload"

@@ -8,11 +8,8 @@ import lombok.Value;
 @Value
 final class VoiceEvidenceSettings {
     static final long MEBIBYTE = 1024L * 1024L;
-    static final int DEFAULT_CLIP_SECONDS = 60;
-    static final int DEFAULT_WINDOW_SECONDS = 120;
-    static final int DEFAULT_CONTEXT_SPEAKERS = 4;
-    static final VoiceEvidenceSettings OFF = new VoiceEvidenceSettings(false, false, DEFAULT_WINDOW_SECONDS, 0L,
-            DEFAULT_CLIP_SECONDS, false, DEFAULT_CONTEXT_SPEAKERS);
+    static final VoiceEvidenceSettings OFF = new VoiceEvidenceSettings(false, false, VoicePolicy.MIN_WINDOW_SECONDS, 0L,
+            0, false, 0);
 
     boolean evidenceEnabled;
     boolean bufferEveryone;
@@ -23,13 +20,17 @@ final class VoiceEvidenceSettings {
     int maxContextSpeakers;
 
     static VoiceEvidenceSettings of(VoiceSettings settings) {
-        int window = settings.getWindowSeconds() == 0 ? DEFAULT_WINDOW_SECONDS : settings.getWindowSeconds();
-        int clip = settings.getClipSeconds() == 0 ? DEFAULT_CLIP_SECONDS : Math.min(settings.getClipSeconds(), window);
-        int context = settings.getMaxContextSpeakers() == 0 ? DEFAULT_CONTEXT_SPEAKERS : settings.getMaxContextSpeakers();
-        boolean enabled = settings.getEvidenceEnabled();
-        return new VoiceEvidenceSettings(enabled, settings.getBufferEveryone(), window,
-                enabled ? settings.getMemoryShareMb() * MEBIBYTE : 0L, clip,
-                settings.getContextSpeakers() == VoiceContextPolicy.VOICE_CONTEXT_POLICY_TARGET_AND_CONVERSATION, context);
+        if (!settings.getEvidenceEnabled() || !complete(settings)) return OFF;
+        int window = settings.getWindowSeconds();
+        return new VoiceEvidenceSettings(true, settings.getBufferEveryone(), window,
+                settings.getMemoryShareMb() * MEBIBYTE, Math.min(settings.getClipSeconds(), window),
+                settings.getContextSpeakers() == VoiceContextPolicy.VOICE_CONTEXT_POLICY_TARGET_AND_CONVERSATION,
+                settings.getMaxContextSpeakers());
+    }
+
+    private static boolean complete(VoiceSettings settings) {
+        return settings.getWindowSeconds() > 0 && settings.getClipSeconds() > 0 && settings.getMaxContextSpeakers() > 0
+                && settings.getMemoryShareMb() > 0;
     }
 
     VoicePolicy policy() {

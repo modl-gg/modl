@@ -77,6 +77,11 @@ public final class FeatureModerationOps implements LocalModerationOps {
     }
 
     @Override
+    public Set<UUID> targetedPlayers() {
+        return staffModeCore.targetedPlayers();
+    }
+
+    @Override
     public void setTarget(UUID staff, UUID target) {
         staffModeCore.setTarget(staff, target);
     }

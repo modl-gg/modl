@@ -18,6 +18,8 @@ import gg.modl.minecraft.core.network.VoiceCaptureHandler;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureRequest;
 import gg.modl.proto.modl.v1.VoiceCaptureResult;
+import gg.modl.proto.modl.v1.VoiceOfferAnswer;
+import gg.modl.proto.modl.v1.VoiceOfferQuery;
 import gg.modl.minecraft.core.realtime.ConnectionListener;
 import gg.modl.minecraft.core.realtime.RealtimeConnection;
 import gg.modl.minecraft.core.realtime.RealtimeTopics;
@@ -139,6 +141,10 @@ public final class NetworkMemberLink implements MemberActionSender {
         if (voiceHandler != null) {
             connection.register(PayloadCase.VOICE_CAPTURE_REQUEST,
                     envelope -> onVoiceRequest(voiceHandler, envelope.getVoiceCaptureRequest(), connection));
+            connection.register(PayloadCase.VOICE_OFFER_QUERY,
+                    envelope -> onVoiceOffer(voiceHandler, envelope.getVoiceOfferQuery(), connection));
+            connection.register(PayloadCase.VOICE_BUFFER_RANK,
+                    envelope -> voiceHandler.raiseBuffering(envelope.getVoiceBufferRank()));
         }
         featureSettings.attachTo(connection);
         connection.addListener(created);
@@ -233,6 +239,20 @@ public final class NetworkMemberLink implements MemberActionSender {
                     : result;
             connection.send(RealtimeEnvelope.newBuilder().setVoiceCaptureResult(answer).build());
         }, logger);
+    }
+
+    void onVoiceOffer(VoiceCaptureHandler handler, VoiceOfferQuery query, RealtimeConnection connection) {
+        boolean heard;
+        try {
+            heard = handler.offers(query);
+        } catch (RuntimeException failure) {
+            logger.debug("[voice] Could not answer a voice offer query: " + failure);
+            heard = false;
+        }
+        if (!connection.accepts(Topic.TOPIC_NETWORK_VOICE)) return;
+        connection.send(RealtimeEnvelope.newBuilder()
+                .setVoiceOfferAnswer(VoiceOfferAnswer.newBuilder().setRequestId(query.getRequestId()).setHeard(heard))
+                .build());
     }
 
     void onReplayRequest(ReplayCaptureRequest request, Consumer<RealtimeEnvelope> reply) {

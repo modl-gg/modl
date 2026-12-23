@@ -130,6 +130,7 @@ public final class BackendServices {
                         .platform(platform)
                         .voiceMutes(core.getVoiceMuteRoster())
                         .voiceEvidence(featureSettings::voiceEvidenceEnabled)
+                        .voiceWindowMillis(featureSettings::voiceWindowMillis)
                         .logger(logger)
                         .build()
                 : null;

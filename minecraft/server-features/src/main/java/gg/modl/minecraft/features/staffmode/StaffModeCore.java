@@ -185,6 +185,10 @@ public class StaffModeCore {
         return targetByStaff.get(staff);
     }
 
+    public Set<UUID> targetedPlayers() {
+        return new HashSet<>(targetByStaff.values());
+    }
+
     public Set<UUID> sessionPlayers() {
         Set<UUID> players = new HashSet<>(staffModeActive);
         players.addAll(vanished);

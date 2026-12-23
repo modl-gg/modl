@@ -1218,7 +1218,7 @@ help:
       usage: "replay <status|record|stop|capture> [खिलाड़ी]"
       description: "रीप्ले रिकॉर्डिंग मैनेज करें"
     voiceclip:
-      usage: "voiceclip <status|capture|attach> <player>"
+      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
       description: "किसी खिलाड़ी की हाल की आवाज़ को टिकट में कैप्चर करें"
     modl_reload:
       usage: "modl reload"

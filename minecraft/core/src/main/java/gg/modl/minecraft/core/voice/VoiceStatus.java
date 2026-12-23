@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.voice;
 
 import gg.modl.proto.modl.v1.VoiceFeatureStatus;
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -11,37 +12,40 @@ import java.util.List;
 public class VoiceStatus {
     static final int MAX_PLUGINS = 4;
     static final int MAX_SHARE_MB = 512;
-    public static final VoiceStatus NONE = new VoiceStatus(Collections.<DetectedVoicePlugin>emptyList(), false, false);
+    public static final VoiceStatus NONE = new VoiceStatus(Collections.<DetectedVoicePlugin>emptyList(), false, false, null);
 
     List<DetectedVoicePlugin> detected;
     boolean mutesActive;
     boolean nativeMuteIndicator;
-    boolean capture;
+    @Nullable DetectedVoicePlugin capturing;
     boolean evidenceActive;
     int memoryShareMb;
-
-    public VoiceStatus(List<DetectedVoicePlugin> detected, boolean mutesActive, boolean nativeMuteIndicator) {
-        this(detected, mutesActive, nativeMuteIndicator, false, false, 0);
-    }
+    boolean bufferShed;
 
     public VoiceStatus(List<DetectedVoicePlugin> detected, boolean mutesActive, boolean nativeMuteIndicator,
-                       boolean capture) {
-        this(detected, mutesActive, nativeMuteIndicator, capture, false, 0);
+                       @Nullable DetectedVoicePlugin capturing) {
+        this(detected, mutesActive, nativeMuteIndicator, capturing, false, 0, false);
     }
 
     private VoiceStatus(List<DetectedVoicePlugin> detected, boolean mutesActive, boolean nativeMuteIndicator,
-                        boolean capture, boolean evidenceActive, int memoryShareMb) {
+                        @Nullable DetectedVoicePlugin capturing, boolean evidenceActive, int memoryShareMb, boolean bufferShed) {
         List<DetectedVoicePlugin> kept = new ArrayList<>(detected.subList(0, Math.min(detected.size(), MAX_PLUGINS)));
         this.detected = Collections.unmodifiableList(kept);
         this.mutesActive = mutesActive;
         this.nativeMuteIndicator = nativeMuteIndicator;
-        this.capture = capture;
+        this.capturing = capturing;
         this.evidenceActive = evidenceActive;
         this.memoryShareMb = Math.max(0, Math.min(MAX_SHARE_MB, memoryShareMb));
+        this.bufferShed = evidenceActive && bufferShed;
     }
 
-    public VoiceStatus withEvidence(boolean active, int shareMb) {
-        return new VoiceStatus(detected, mutesActive, nativeMuteIndicator, capture, capture && active, active ? shareMb : 0);
+    public boolean isCapture() {
+        return capturing != null;
+    }
+
+    public VoiceStatus withEvidence(boolean active, int shareMb, boolean shed) {
+        boolean evidence = isCapture() && active;
+        return new VoiceStatus(detected, mutesActive, nativeMuteIndicator, capturing, evidence, evidence ? shareMb : 0, shed);
     }
 
     public VoiceFeatureStatus toProto() {
@@ -49,7 +53,8 @@ public class VoiceStatus {
                 .setVoiceMutesActive(mutesActive)
                 .setNativeMuteIndicator(nativeMuteIndicator)
                 .setVoiceEvidenceActive(evidenceActive)
-                .setVoiceMemoryShareMb(memoryShareMb);
+                .setVoiceMemoryShareMb(memoryShareMb)
+                .setVoiceBufferShed(bufferShed);
         for (DetectedVoicePlugin plugin : detected) {
             status.addDetectedVoicePlugins(plugin.toProto());
         }

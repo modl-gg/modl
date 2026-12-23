@@ -474,6 +474,11 @@ class ModerationReconcilerTest {
             operations.add("clear target " + staff);
             targets.remove(staff);
         }
+
+        @Override
+        public Set<UUID> targetedPlayers() {
+            return new HashSet<>(targets.values());
+        }
     }
 
     private static final class ThreadRecordingOps extends RecordingOps {

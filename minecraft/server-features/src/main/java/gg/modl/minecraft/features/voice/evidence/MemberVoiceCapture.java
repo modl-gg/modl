@@ -6,9 +6,11 @@ import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Uuids;
+import gg.modl.proto.modl.v1.VoiceBufferRankRequest;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureRequest;
 import gg.modl.proto.modl.v1.VoiceCaptureResult;
+import gg.modl.proto.modl.v1.VoiceOfferQuery;
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
@@ -59,6 +61,21 @@ public final class MemberVoiceCapture implements VoiceCaptureHandler {
             result.complete(resultOf(request, outcome));
         }, logger);
         return result;
+    }
+
+    @Override
+    public boolean offers(VoiceOfferQuery query) {
+        VoiceEvidence current = evidence.get();
+        UUID target = Uuids.parse(query.getTargetUuid());
+        UUID reporter = Uuids.parse(query.getReporterUuid());
+        return current != null && target != null && reporter != null && current.offersCapture(reporter, target);
+    }
+
+    @Override
+    public void raiseBuffering(VoiceBufferRankRequest request) {
+        VoiceEvidence current = evidence.get();
+        UUID target = Uuids.parse(request.getTargetUuid());
+        if (current != null && target != null) current.raiseBuffering(target, request.getRank());
     }
 
     private static CompletableFuture<VoiceCaptureResult> answered(VoiceCaptureRequest request, VoiceClipOutcome outcome) {

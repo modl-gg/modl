@@ -65,6 +65,22 @@ class EvidenceCaptureCoordinatorTest {
     }
 
     @Test
+    void clipsBeyondWhatATicketCarriesAreAttachedOnceTheTicketExists() throws Exception {
+        List<CompletableFuture<VoiceClipOutcome>> clips = new ArrayList<>();
+        for (int index = 0; index < EvidenceCapture.MAX_VOICE_CLIPS + 2; index++) {
+            clips.add(CompletableFuture.completedFuture(VoiceClipOutcome.captured("clip-" + index)));
+        }
+        EvidenceCaptureCoordinator.Gathering gathering = coordinator.gather(CompletableFuture.completedFuture(null), clips);
+
+        EvidenceCapture evidence = gathering.ready().get(5, TimeUnit.SECONDS);
+        assertEquals(EvidenceCapture.MAX_VOICE_CLIPS, evidence.getVoiceClipIds().size());
+        assertTrue(attached.isEmpty());
+        gathering.ticketCreated("ticket-1");
+
+        assertEquals(Arrays.asList("ticket-1:clip-4", "ticket-1:clip-5"), attached);
+    }
+
+    @Test
     void failedCapturesAndRefusalsLeaveNoClipAndNeverFailTheTicket() throws Exception {
         CompletableFuture<String> replay = new CompletableFuture<>();
         replay.completeExceptionally(new IllegalStateException("replay failed"));

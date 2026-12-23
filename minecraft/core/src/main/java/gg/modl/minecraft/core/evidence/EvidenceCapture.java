@@ -9,6 +9,7 @@ import java.util.List;
 
 @Value
 public class EvidenceCapture {
+    public static final int MAX_VOICE_CLIPS = 4;
     public static final EvidenceCapture NONE = new EvidenceCapture(null, Collections.<String>emptyList());
 
     @Nullable String replayUrl;

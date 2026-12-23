@@ -30,6 +30,8 @@ public interface LocalModerationOps {
 
     @Nullable UUID targetOf(UUID staff);
 
+    Set<UUID> targetedPlayers();
+
     void setTarget(UUID staff, UUID target);
 
     void clearTarget(UUID staff);

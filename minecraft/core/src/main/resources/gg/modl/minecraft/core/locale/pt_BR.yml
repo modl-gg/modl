@@ -1219,7 +1219,7 @@ help:
       usage: "replay <status|record|stop|capture> [jogador]"
       description: "Gerenciar as gravações de replay"
     voiceclip:
-      usage: "voiceclip <status|capture|attach> <player>"
+      usage: "voiceclip <status|capture|attach> [ticket] <player> [reason]"
       description: "Capturar a voz recente de um jogador em um ticket"
     modl_reload:
       usage: "modl reload"

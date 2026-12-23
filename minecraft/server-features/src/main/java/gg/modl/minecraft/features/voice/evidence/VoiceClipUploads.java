@@ -10,6 +10,7 @@ import java.io.File;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 public final class VoiceClipUploads implements VoiceClipSender {
     private static final String THREAD_NAME = "modl-voice-upload";
@@ -17,21 +18,26 @@ public final class VoiceClipUploads implements VoiceClipSender {
 
     private volatile @Nullable MediaUploader<VoiceClipUploadRequest> current;
 
-    public void uploadTo(@Nullable BackendConnections connections) {
-        MediaUploader<VoiceClipUploadRequest> next = connections == null ? null
-                : MediaUploader.direct(connections, VoiceUploadKind.INSTANCE, THREAD_NAME);
-        MediaUploader<VoiceClipUploadRequest> previous;
-        synchronized (this) {
-            previous = current;
-            current = next;
-        }
+    public void uploadTo(BackendConnections connections) {
+        MediaUploader<VoiceClipUploadRequest> previous = swap(MediaUploader.direct(connections, VoiceUploadKind.INSTANCE, THREAD_NAME));
+        if (previous != null) previous.close();
+    }
+
+    public void stop() {
+        MediaUploader<VoiceClipUploadRequest> previous = swap(null);
         if (previous != null) previous.awaitClosed(SHUTDOWN_GRACE_SECONDS, TimeUnit.SECONDS);
     }
 
+    private synchronized @Nullable MediaUploader<VoiceClipUploadRequest> swap(@Nullable MediaUploader<VoiceClipUploadRequest> next) {
+        MediaUploader<VoiceClipUploadRequest> previous = current;
+        current = next;
+        return previous;
+    }
+
     @Override
-    public CompletableFuture<String> upload(File clip, VoiceClipUploadRequest request) {
+    public CompletableFuture<String> upload(File clip, VoiceClipUploadRequest request, Consumer<String> granted) {
         MediaUploader<VoiceClipUploadRequest> uploader = current;
-        if (uploader != null) return uploader.upload(clip, request);
+        if (uploader != null) return uploader.upload(clip, request, granted);
         CompletableFuture<String> refused = new CompletableFuture<>();
         refused.completeExceptionally(new RejectedExecutionException("modl is not connected to the panel"));
         return refused;

@@ -33,6 +33,7 @@ dependencies {
     implementation(project(":libs:update-protocol"))
     implementation(project(":libs:replay-format"))
     implementation(project(":libs:chat-rules"))
+    implementation(project(":libs:voice-format"))
     compileOnly(project(":proto")) { isTransitive = false }
     protoLibrary(project(":proto"))
     implementation(project(":libs:cirrus:cirrus-api"))

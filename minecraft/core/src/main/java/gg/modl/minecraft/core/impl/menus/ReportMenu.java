@@ -103,7 +103,7 @@ public class ReportMenu extends TitledMenu {
             registerActionHandler("category_" + configSlot, click -> {
                 ReportData reportData = new ReportData(text.title(finalSlot).plainText(), finalSlot.isChatReport());
                 reportData.setReplayCapture(finalSlot.isReplayCapture() && replayOffered());
-                reportData.setVoiceCapture(ReportVoice.offered(PluginServices.get(), reporter.getUuid(), target.getUuid()));
+                reportData.setVoiceOffer(ReportVoice.offered(PluginServices.get(), reporter.getUuid(), target.getUuid()));
 
                 if (reportData.hasEvidenceStep()) {
                     ActionHandlers.openMenu(new ReportChatLogMenu(

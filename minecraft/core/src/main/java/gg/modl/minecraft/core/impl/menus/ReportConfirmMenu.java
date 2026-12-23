@@ -184,7 +184,8 @@ public class ReportConfirmMenu extends TitledMenu {
             replayFuture = CompletableFuture.completedFuture(null);
         }
         PluginServices services = PluginServices.get();
-        List<CompletableFuture<VoiceClipOutcome>> voiceClips = reportData.isAttachVoice()
+        ReportVoice.reported(target.getUuid());
+        List<CompletableFuture<VoiceClipOutcome>> voiceClips = reportData.isAttachVoice() && reportData.isVoiceCapture()
                 ? ReportVoice.capture(services, reporter.getUuid(), target.getUuid(), target.getUsername())
                 : Collections.<CompletableFuture<VoiceClipOutcome>>emptyList();
         EvidenceCaptureCoordinator.Gathering evidence = services.getEvidenceCaptures().gather(replayFuture, voiceClips);
