@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { queryOptions, useQuery, useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { queryOptions, useQuery, useMutation, useQueryClient, type DataTag, type QueryKey } from '@tanstack/react-query';
 import { create, type Message, type MessageInitShape } from '@bufbuild/protobuf';
 import type { GenMessage } from '@bufbuild/protobuf/codegenv2';
 import {
@@ -295,52 +295,47 @@ function isStaleOrForbiddenWrite(error: unknown): boolean {
   return isConflictError(error) || (error instanceof ApiHttpError && error.status === 403);
 }
 
-export function useVersionedSettingsSave<Value, Saved>(
-  path: string,
-  send: (write: SettingsWrite<Value>) => Promise<Saved>,
+interface VersionedSettingsSave<Result, Data> {
+  readonly cached: (result: Result) => Data;
+  readonly dependentQueries?: readonly QueryKey[];
+}
+
+export function useVersionedSettingsSave<Value, Result, Data>(
+  queryKey: DataTag<QueryKey, Data, Error>,
+  send: (write: SettingsWrite<Value>) => Promise<Result>,
+  { cached, dependentQueries = [] }: VersionedSettingsSave<Result, Data>,
 ) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: send,
-    onSuccess: (saved) => {
-      queryClient.setQueryData([path], saved);
+    onSuccess: (result) => {
+      queryClient.setQueryData(queryKey, cached(result));
+      for (const dependent of dependentQueries) {
+        void queryClient.invalidateQueries({ queryKey: dependent });
+      }
     },
     onError: async (error) => {
       if (isStaleOrForbiddenWrite(error)) {
-        await queryClient.invalidateQueries({ queryKey: [path] });
+        await queryClient.invalidateQueries({ queryKey });
       }
     },
   });
 }
 
 function useSectionSettingsMutation<Envelope extends SettingsEnvelopeMessage, Value>(
-  path: string,
+  queryKey: DataTag<QueryKey, DecodedSettingsEnvelope<Envelope> | null, Error>,
   send: (write: SettingsWrite<Value>) => Promise<Envelope>,
   toValue: (data: NonNullable<Envelope['data']> | null) => Value,
   dependentQueries: readonly QueryKey[] = [],
 ) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (write: SettingsWrite<Value>) => {
-      const envelope = toSettingsEnvelope(await send(write));
-      return { envelope, saved: { value: toValue(envelope.data), version: envelope._meta.version } };
-    },
-    onSuccess: ({ envelope }) => {
-      queryClient.setQueryData([path], envelope);
-      for (const queryKey of dependentQueries) {
-        void queryClient.invalidateQueries({ queryKey });
-      }
-    },
-    onError: async (error) => {
-      if (isStaleOrForbiddenWrite(error)) {
-        await queryClient.invalidateQueries({ queryKey: [path] });
-      }
-    },
-  });
+  return useVersionedSettingsSave(queryKey, async (write: SettingsWrite<Value>) => {
+    const envelope = toSettingsEnvelope(await send(write));
+    return { envelope, saved: { value: toValue(envelope.data), version: envelope._meta.version } };
+  }, { cached: ({ envelope }) => envelope, dependentQueries });
 }
 
 export function usePatchTicketForms() {
-  return useSectionSettingsMutation(TICKET_FORMS_PATH, async ({ expectedVersion, value }: SettingsWrite<TicketFormsDocument>) => protoSend(
+  return useSectionSettingsMutation(ticketFormSettingsQuery().queryKey, async ({ expectedVersion, value }: SettingsWrite<TicketFormsDocument>) => protoSend(
     'PATCH',
     TICKET_FORMS_PATH,
     PatchTicketFormSettingsRequestSchema,
@@ -350,7 +345,7 @@ export function usePatchTicketForms() {
 }
 
 export function usePatchQuickResponses() {
-  return useSectionSettingsMutation(QUICK_RESPONSES_PATH, async ({ expectedVersion, value }: SettingsWrite<QuickResponsesConfiguration>) => protoSend(
+  return useSectionSettingsMutation(quickResponseSettingsQuery().queryKey, async ({ expectedVersion, value }: SettingsWrite<QuickResponsesConfiguration>) => protoSend(
     'PATCH',
     QUICK_RESPONSES_PATH,
     PatchQuickResponsesRequestSchema,
@@ -360,7 +355,7 @@ export function usePatchQuickResponses() {
 }
 
 export function usePatchStatusThresholds() {
-  return useSectionSettingsMutation(STATUS_THRESHOLDS_PATH, async ({ expectedVersion, value }: SettingsWrite<StatusThresholds>) => protoSend(
+  return useSectionSettingsMutation(statusThresholdSettingsQuery().queryKey, async ({ expectedVersion, value }: SettingsWrite<StatusThresholds>) => protoSend(
     'PATCH',
     STATUS_THRESHOLDS_PATH,
     PatchStatusThresholdSettingsRequestSchema,
@@ -370,7 +365,7 @@ export function usePatchStatusThresholds() {
 }
 
 export function usePatchTicketLabels() {
-  return useSectionSettingsMutation(TICKET_LABELS_PATH, async ({ expectedVersion, value }: SettingsWrite<TicketLabel[]>) => protoSend(
+  return useSectionSettingsMutation(ticketLabelSettingsQuery().queryKey, async ({ expectedVersion, value }: SettingsWrite<TicketLabel[]>) => protoSend(
     'PATCH',
     TICKET_LABELS_PATH,
     PatchTicketLabelSettingsRequestSchema,

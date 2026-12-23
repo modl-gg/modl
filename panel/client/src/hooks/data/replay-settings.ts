@@ -1,5 +1,5 @@
 import { create } from '@bufbuild/protobuf';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import {
   ReplaySettingsSchema,
 } from '@proto/modl/v1/replay_pb.ts';
@@ -62,23 +62,24 @@ function versionedOf(envelope: ReplaySettingsEnvelope): VersionedReplaySettings 
   };
 }
 
+const replaySettingsQuery = () => queryOptions({
+  queryKey: [REPLAY_SETTINGS_PATH],
+  queryFn: async () => versionedOf(await protoFetch(ReplaySettingsEnvelopeSchema, REPLAY_SETTINGS_PATH)),
+  refetchOnWindowFocus: false,
+});
+
 export function useReplaySettings({ enabled = true }: QueryGate = {}) {
-  return useQuery({
-    queryKey: [REPLAY_SETTINGS_PATH],
-    enabled,
-    queryFn: async () => versionedOf(await protoFetch(ReplaySettingsEnvelopeSchema, REPLAY_SETTINGS_PATH)),
-    refetchOnWindowFocus: false,
-  });
+  return useQuery({ ...replaySettingsQuery(), enabled });
 }
 
 export function useSaveReplaySettings() {
-  return useVersionedSettingsSave(REPLAY_SETTINGS_PATH, async ({ expectedVersion, value }: SettingsWrite<ReplaySettings>): Promise<VersionedReplaySettings | null> => versionedOf(await protoSend(
+  return useVersionedSettingsSave(replaySettingsQuery().queryKey, async ({ expectedVersion, value }: SettingsWrite<ReplaySettings>) => versionedOf(await protoSend(
     'PUT',
     REPLAY_SETTINGS_PATH,
     UpdateReplaySettingsRequestSchema,
     create(UpdateReplaySettingsRequestSchema, { expectedVersion: BigInt(expectedVersion), settings: create(ReplaySettingsSchema, value) }),
     ReplaySettingsEnvelopeSchema,
-  )));
+  )), { cached: (saved) => saved });
 }
 
 export function useReplayServerStatuses({ enabled = true }: QueryGate = {}) {

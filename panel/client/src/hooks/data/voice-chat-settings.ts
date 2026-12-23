@@ -1,5 +1,5 @@
 import { create } from '@bufbuild/protobuf';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { VoiceMutesMode } from '@proto/modl/v1/voice_pb.ts';
 import {
   UpdateVoiceChatSettingsRequestSchema,
@@ -35,21 +35,22 @@ function voiceMutesModeOf(policy: VoiceChatPolicy): VoiceMutesMode {
   return policy.enforceVoiceMutes ? VoiceMutesMode.ENFORCE : VoiceMutesMode.OFF;
 }
 
+const voiceChatSettingsQuery = () => queryOptions({
+  queryKey: [VOICE_CHAT_SETTINGS_PATH],
+  queryFn: async () => versionedOf(await protoFetch(VoiceChatSettingsEnvelopeSchema, VOICE_CHAT_SETTINGS_PATH)),
+  refetchOnWindowFocus: false,
+});
+
 export function useVoiceChatSettings({ enabled = true }: QueryGate = {}) {
-  return useQuery({
-    queryKey: [VOICE_CHAT_SETTINGS_PATH],
-    enabled,
-    queryFn: async () => versionedOf(await protoFetch(VoiceChatSettingsEnvelopeSchema, VOICE_CHAT_SETTINGS_PATH)),
-    refetchOnWindowFocus: false,
-  });
+  return useQuery({ ...voiceChatSettingsQuery(), enabled });
 }
 
 export function useSaveVoiceChatPolicy() {
-  return useVersionedSettingsSave(VOICE_CHAT_SETTINGS_PATH, async ({ expectedVersion, value }: SettingsWrite<VoiceChatPolicy>): Promise<VersionedVoiceChatPolicy | null> => versionedOf(await protoSend(
+  return useVersionedSettingsSave(voiceChatSettingsQuery().queryKey, async ({ expectedVersion, value }: SettingsWrite<VoiceChatPolicy>) => versionedOf(await protoSend(
     'PUT',
     VOICE_CHAT_SETTINGS_PATH,
     UpdateVoiceChatSettingsRequestSchema,
     create(UpdateVoiceChatSettingsRequestSchema, { expectedVersion: BigInt(expectedVersion), voiceMutes: voiceMutesModeOf(value) }),
     VoiceChatSettingsEnvelopeSchema,
-  )));
+  )), { cached: (saved) => saved });
 }
