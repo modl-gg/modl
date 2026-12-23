@@ -4,28 +4,26 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runDocker, runOneShot } from "../lib/docker";
 import { createLogger } from "../lib/log";
-import { HARNESS_ROOT, REPO_ROOT } from "../lib/paths";
+import { REPO_ROOT } from "../lib/paths";
 import { errorMessage } from "../lib/util";
 import { lengthPrefixed, opusPackets } from "./ogg-packets";
+import { CHECKSUM_FILE, OUTPUT_DIR, PROBE_SAMPLE, SAMPLES } from "./voice-samples";
 
 const log = createLogger("fixture:voice");
-const OUTPUT_DIR = join(HARNESS_ROOT, "fixtures", "voice");
 const PROBE_RESOURCE = join(REPO_ROOT, "backend", "src", "main", "resources", "gg", "modl", "backend", "transcription", "transcription-probe.opus");
-const CHECKSUM_FILE = "SHA256SUMS";
 const WORK_MOUNT = "/work";
 const BUILD_TIMEOUT_MS = 600_000;
 const RENDER_TIMEOUT_MS = 300_000;
-const PROBE_SAMPLE = "probe";
 
-const SAMPLES: readonly { name: string; speech: string | null }[] = [
-  { name: PROBE_SAMPLE, speech: "modl voice test banana seven" },
-  { name: "pangram", speech: "the quick brown fox jumps over the lazy dog" },
-  { name: "pink-noise", speech: null },
-];
+const BASE_IMAGE = "debian:bookworm-20261123-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e";
+const SNAPSHOT = "http://snapshot.debian.org/archive/debian/20261123T000000Z";
+const PACKAGES = ["espeak-ng=1.51+dfsg-10+deb12u2", "opus-tools=0.2-1+b1", "sox=14.4.2+git20190427-3.5"];
+const UPDATE_PROBE_FLAG = "--update-probe";
 
 const DOCKERFILE = [
-  "FROM debian:bookworm-slim",
-  "RUN apt-get update && apt-get install -y --no-install-recommends espeak-ng opus-tools sox && rm -rf /var/lib/apt/lists/*",
+  `FROM ${BASE_IMAGE}`,
+  `RUN rm -f /etc/apt/sources.list.d/debian.sources && echo 'deb [check-valid-until=no] ${SNAPSHOT} bookworm main' > /etc/apt/sources.list`
+    + ` && apt-get update && apt-get install -y --no-install-recommends ${PACKAGES.join(" ")} && rm -rf /var/lib/apt/lists/*`,
   "",
 ].join("\n");
 
@@ -61,7 +59,7 @@ function sha256(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-async function render(): Promise<void> {
+async function render(updateProbe: boolean): Promise<void> {
   const name = await ensureImage();
   const work = mkdtempSync(join(tmpdir(), "modl-voice-"));
   try {
@@ -81,17 +79,17 @@ async function render(): Promise<void> {
       writeFileSync(join(OUTPUT_DIR, `${sample.name}.opus`), ogg);
       writeFileSync(join(OUTPUT_DIR, `${sample.name}.packets`), packets);
       sums.push(`${sha256(ogg)}  ${sample.name}.opus`, `${sha256(packets)}  ${sample.name}.packets`);
-      if (sample.name === PROBE_SAMPLE) writeFileSync(PROBE_RESOURCE, ogg);
+      if (updateProbe && sample.name === PROBE_SAMPLE) writeFileSync(PROBE_RESOURCE, ogg);
     }
     writeFileSync(join(OUTPUT_DIR, CHECKSUM_FILE), `${sums.join("\n")}\n`);
-    log.info(`wrote ${String(SAMPLES.length)} samples to ${OUTPUT_DIR} and ${PROBE_RESOURCE} (image ${name})`);
+    log.info(`wrote ${String(SAMPLES.length)} samples to ${OUTPUT_DIR}${updateProbe ? ` and ${PROBE_RESOURCE}` : ""} (image ${name})`);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
 }
 
 try {
-  await render();
+  await render(process.argv.slice(2).includes(UPDATE_PROBE_FLAG));
 } catch (error) {
   log.error(errorMessage(error));
   process.exitCode = 1;

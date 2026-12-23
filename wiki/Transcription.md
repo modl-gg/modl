@@ -29,8 +29,7 @@ embedded:
 
 - Any of the provider, key, or base URL set in `connection.yml` or the environment fixes all three; the model stays editable unless it is set too.
 - The base URL ends before `/audio/transcriptions`. Plain `http` works only for local and private addresses. Changing the base URL drops the saved key.
-- A provider that trains on audio by default needs the owner to confirm the warning before it is used.
-- When the connected address is public, the page warns that voice clips are sent to that provider.
+- A provider that trains on audio by default needs the owner to confirm the warning before it is used (see [Privacy](#privacy)).
 - Test (5 per minute) sends a short bundled clip and shows the text the provider returned.
 - Ollama and whisper.cpp receive 16 kHz WAV, converted by modl; the others receive the Ogg Opus clip as recorded.
 - Ollama and Gemini run audio-capable language models rather than speech-to-text models.
@@ -55,10 +54,25 @@ whisper.cpp: `whisper-server -m models/ggml-base.en.bin --port 8090 --inference-
 
 From Docker, reach a server on the host at `host.docker.internal`.
 
+## Privacy
+
+Each clip modl transcribes is sent to the connected provider, together with the vocabulary list. modl never stores the audio it sends; what the provider keeps, and whether it trains on the audio, follows the provider's own terms. A local server keeps the audio on your own machines.
+
+| Provider | Data terms |
+|---|---|
+| OpenAI | [Your data](https://platform.openai.com/docs/guides/your-data) |
+| Groq | [Your data](https://console.groq.com/docs/your-data) |
+| Mistral | [Terms and privacy policy](https://mistral.ai/terms) |
+| Deepgram | [Privacy policy](https://deepgram.com/privacy), [Model Improvement Partnership](https://developers.deepgram.com/docs/the-deepgram-model-improvement-partnership-program) |
+| Google Gemini | [Gemini API terms](https://ai.google.dev/gemini-api/terms) (free and paid tiers differ) |
+
+- A provider that trains on audio by default (Mistral, and Gemini on the free tier) is used only after the owner confirms the warning for that provider. The confirmation is kept per provider; another provider asks again.
+- While the address is not known to be local or private, the page warns that voice clips are sent to that provider.
+
 ## Languages and vocabulary
 
 - Languages: up to 4 codes such as `en` or `de`. With one code, providers that take a language get it; otherwise the language is detected.
-- Vocabulary: up to 100 names and terms (32 characters each), one per line. modl adds them to the provider's prompt or keyword list where the provider supports one (OpenAI, Groq, Deepgram, and the local servers except Ollama).
+- Vocabulary: up to 100 names and terms (32 characters each), one per line. modl adds them to the provider's prompt or keyword list where the provider supports one: OpenAI, Groq, Deepgram, Speaches, whisper.cpp, vLLM, and LocalAI. Mistral, Gemini, Ollama, and Custom ignore the list.
 
 ## Limits and billing
 
