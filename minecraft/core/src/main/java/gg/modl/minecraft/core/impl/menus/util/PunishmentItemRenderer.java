@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.impl.menus.util;
 
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.Note;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.core.PluginServices;
@@ -54,6 +55,7 @@ public final class PunishmentItemRenderer {
         vars.put("punishment_type", typeName);
         vars.put("details", titleDetails(locale, punishment, typeName, isKick));
         vars.put("status_line", statusLine);
+        vars.put("channels", channelsLine(locale, punishment));
         vars.put("notes", notesText);
         vars.put("modifications", ChatText.joinLines(ModificationLines.of(locale, punishment.getModifications())));
         vars.put("reason", locale.renderedReason(punishment.getIssuedReason()));
@@ -84,6 +86,13 @@ public final class PunishmentItemRenderer {
                 "note_date", MenuItems.formatDate(note.getDate()),
                 "note_issuer", locale.orUnknown(note.getIssuerName()),
                 "note", ChatText.value(note.getText())));
+    }
+
+    static ChatText channelsLine(LocaleManager locale, Punishment punishment) {
+        boolean chat = punishment.mutes(MuteSlot.CHAT);
+        boolean voice = punishment.mutes(MuteSlot.VOICE);
+        if (!chat && !voice) return ChatText.empty();
+        return locale.text(STATUS_KEY_PREFIX + ".channels", mapOf("channels", locale.muteChannels(chat, voice)));
     }
 
     static List<ChatText> renderLore(List<ChatText> template, Map<String, ?> vars) {

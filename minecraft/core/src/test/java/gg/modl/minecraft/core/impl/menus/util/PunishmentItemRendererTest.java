@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
 import dev.simplix.cirrus.item.CirrusItem;
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.Note;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.core.PluginServices;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -95,5 +97,22 @@ class PunishmentItemRendererTest {
         assertTrue(formatted.contains(locale.unknownWord().legacyText()));
         assertTrue(formatted.contains(locale.formatDate(NOTE_DATE).legacyText()));
         assertFalse(formatted.contains("{note_issuer}"));
+    }
+
+    @Test
+    void aMuteNamesTheChannelsItCoversAndABanNamesNone() {
+        Punishment mute = Punishment.builder().id("MUTE0001").typeOrdinal(6).issuerName("Console")
+                .issued(NOTE_DATE).started(NOTE_DATE).channels(Arrays.asList(MuteSlot.CHAT, MuteSlot.VOICE)).build();
+        Punishment voiceOnly = Punishment.builder().id("MUTE0002").typeOrdinal(6).issuerName("Console")
+                .issued(NOTE_DATE).started(NOTE_DATE).channels(Collections.singletonList(MuteSlot.VOICE)).build();
+        Punishment ban = Punishment.builder().id("BAN00004").typeOrdinal(2).issuerName("Console")
+                .issued(NOTE_DATE).started(NOTE_DATE).build();
+
+        assertEquals("Muted in chat and voice chat", PunishmentItemRenderer.channelsLine(locale, mute).plainText());
+        assertEquals("Muted in voice chat", PunishmentItemRenderer.channelsLine(locale, voiceOnly).plainText());
+        assertTrue(PunishmentItemRenderer.channelsLine(locale, ban).isEmpty());
+        StringBuilder lore = new StringBuilder();
+        PunishmentItemRenderer.renderSubject(mute).lore().forEach(line -> lore.append(line.asLegacyText()).append('\n'));
+        assertTrue(lore.toString().contains("Muted in chat and voice chat"));
     }
 }

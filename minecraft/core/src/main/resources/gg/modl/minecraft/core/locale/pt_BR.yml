@@ -694,6 +694,7 @@ menus:
     title_inactive: "&f&l&m{punishment_type}{details}"
     lore:
       - "&7{status_line}"
+      - "{channels}"
       - "&f "
       - "{notes}"
       - "&f "
@@ -709,6 +710,7 @@ menus:
     status_permanent: "&7Nunca expira"
     status_unstarted: "&7Punição ainda não iniciada"
     note_format: "&e{note_date} {note_issuer}&f: {note}"
+    channels: "&7Silenciado {channels}"
 
   recent_item:
     title_active: "&f&l{punishment_type}{details}"
