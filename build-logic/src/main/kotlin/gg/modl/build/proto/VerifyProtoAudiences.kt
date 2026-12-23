@@ -36,6 +36,6 @@ abstract class VerifyProtoAudiences : DefaultTask() {
             throw GradleException("The Minecraft wire proto files in ${ProtoAudiences.WIRE_FILES} are not a closed set:\n" +
                 problems.joinToString("\n") { "  $it" })
         }
-        report.get().asFile.writeText("${audiences.wireFiles.size} wire files of ${sources.size} import only wire files\n")
+        report.get().asFile.writeText("${audiences.wireFiles.size} of ${sources.size} proto files are wire files, and they import only wire files\n")
     }
 }

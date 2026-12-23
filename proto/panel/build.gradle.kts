@@ -7,6 +7,7 @@ plugins {
 
 modlJava {
     host = ModuleHost.SERVER
+    release = providers.gradleProperty("modl.serverJava").map(String::toInt)
 }
 
 modlProto {

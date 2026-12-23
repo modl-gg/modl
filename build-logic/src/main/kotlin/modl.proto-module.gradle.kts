@@ -1,15 +1,20 @@
+import gg.modl.build.JavaStrictness
+import gg.modl.build.ModlJavaExtension
 import gg.modl.build.library
 import gg.modl.build.proto.ModlProtoExtension
 import gg.modl.build.proto.ProtoAudiences
 import gg.modl.build.proto.SelectGeneratedProtoSources
 import gg.modl.build.versionCatalog
-import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
     id("modl.java")
 }
 
 group = "gg.modl"
+
+the<ModlJavaExtension>().apply {
+    strictness = JavaStrictness.EXEMPT
+}
 
 val modlProto = extensions.create<ModlProtoExtension>("modlProto")
 
@@ -27,10 +32,6 @@ sourceSets.main {
 
 dependencies {
     api(versionCatalog.library("protobuf-java"))
-}
-
-tasks.compileJava {
-    options.errorprone.enabled = false
 }
 
 tasks.jar {

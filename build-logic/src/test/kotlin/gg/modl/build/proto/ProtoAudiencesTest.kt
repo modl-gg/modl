@@ -55,9 +55,10 @@ class ProtoAudiencesTest {
     }
 
     @Test
-    fun aDuplicateOrForeignEntryIsRefused() {
+    fun aDuplicateForeignOrPanelNamedEntryIsRefused() {
         assertThrows<GradleException> { ProtoAudiences.parse("modl/v1/common.proto\nmodl/v1/common.proto\n") }
         assertThrows<GradleException> { ProtoAudiences.parse("google/protobuf/timestamp.proto\n") }
+        assertThrows<GradleException> { ProtoAudiences.parse("modl/v1/ticket_panel.proto\n") }
     }
 
     @Test

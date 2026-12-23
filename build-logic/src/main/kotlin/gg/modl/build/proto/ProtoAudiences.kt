@@ -20,6 +20,7 @@ class ProtoAudiences private constructor(val wireFiles: Set<String>) {
         const val PROTO_SOURCES = "proto/proto"
         const val GENERATED_JAVA = "proto/gen/java"
         const val OWN_ROOT = "modl/"
+        const val PANEL_SUFFIX = "_panel.proto"
 
         private val IMPORT = Regex("""^import\s+(?:public\s+|weak\s+)?"([^"]+)"\s*;""")
         private val SOURCE = Regex("""^// source: (\S+)$""")
@@ -31,6 +32,8 @@ class ProtoAudiences private constructor(val wireFiles: Set<String>) {
             if (duplicates.isNotEmpty()) throw GradleException("$WIRE_FILES lists ${duplicates.sorted()} more than once")
             val foreign = entries.filterNot { it.startsWith(OWN_ROOT) && it.endsWith(".proto") }
             if (foreign.isNotEmpty()) throw GradleException("$WIRE_FILES lists $foreign, which are not modl proto files")
+            val panelNamed = entries.filter { it.endsWith(PANEL_SUFFIX) }
+            if (panelNamed.isNotEmpty()) throw GradleException("$WIRE_FILES lists $panelNamed, whose $PANEL_SUFFIX name marks them as panel files")
             return ProtoAudiences(entries.toSet())
         }
 
