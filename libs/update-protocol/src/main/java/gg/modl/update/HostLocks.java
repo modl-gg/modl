@@ -2,16 +2,7 @@ package gg.modl.update;
 
 import org.jspecify.annotations.Nullable;
 
-import javax.management.InstanceAlreadyExistsException;
-import javax.management.JMException;
-import javax.management.MBeanServer;
-import javax.management.ObjectName;
-import javax.management.modelmbean.InvalidTargetObjectTypeException;
-import javax.management.modelmbean.ModelMBeanInfoSupport;
-import javax.management.modelmbean.ModelMBeanOperationInfo;
-import javax.management.modelmbean.RequiredModelMBean;
 import java.io.IOException;
-import java.lang.management.ManagementFactory;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
@@ -29,9 +20,9 @@ import java.util.function.BooleanSupplier;
 
 public final class HostLocks {
     public static final String REGISTRY_NAME = "gg.modl:type=HostLocks";
-    public static final String REGISTRY_OPERATION = "putIfAbsent";
+    public static final String REGISTRY_OPERATION = JvmRegistry.OPERATION;
 
-    private static final String OBJECT = Object.class.getName();
+    private static final JvmRegistry REGISTRY = new JvmRegistry(REGISTRY_NAME, "modl host locks");
     private static final long RETRY_MILLIS = 250;
 
     private HostLocks() {
@@ -171,51 +162,8 @@ public final class HostLocks {
         return keptChannel(key(lockFile)).get();
     }
 
-    @SuppressWarnings("unchecked")
     static <T> T shared(String key, T created) {
-        MBeanServer server = ManagementFactory.getPlatformMBeanServer();
-        ObjectName name = registryName();
-        try {
-            if (!server.isRegistered(name)) {
-                register(server, name);
-            }
-            Object existing = server.invoke(name, REGISTRY_OPERATION, new Object[] {key, created}, new String[] {OBJECT, OBJECT});
-            return existing == null ? created : (T) existing;
-        } catch (JMException e) {
-            throw new IllegalStateException("The modl lock registry is not available", e);
-        }
-    }
-
-    private static void register(MBeanServer server, ObjectName name) throws JMException {
-        ConcurrentHashMap<String, Object> entries = new ConcurrentHashMap<String, Object>();
-        ModelMBeanOperationInfo putIfAbsent;
-        try {
-            putIfAbsent = new ModelMBeanOperationInfo(REGISTRY_OPERATION,
-                ConcurrentHashMap.class.getMethod(REGISTRY_OPERATION, Object.class, Object.class));
-        } catch (NoSuchMethodException e) {
-            throw new IllegalStateException("ConcurrentHashMap has no putIfAbsent", e);
-        }
-        ModelMBeanInfoSupport info = new ModelMBeanInfoSupport(ConcurrentHashMap.class.getName(), "modl host locks", null, null,
-            new ModelMBeanOperationInfo[] {putIfAbsent}, null);
-        RequiredModelMBean registry = new RequiredModelMBean(info);
-        try {
-            registry.setManagedResource(entries, "ObjectReference");
-        } catch (InvalidTargetObjectTypeException e) {
-            throw new IllegalStateException("The lock registry could not manage its entries", e);
-        }
-        try {
-            server.registerMBean(registry, name);
-        } catch (InstanceAlreadyExistsException registeredByAnotherStart) {
-            return;
-        }
-    }
-
-    private static ObjectName registryName() {
-        try {
-            return new ObjectName(REGISTRY_NAME);
-        } catch (JMException e) {
-            throw new IllegalStateException("Invalid lock registry name", e);
-        }
+        return REGISTRY.shared(key, created);
     }
 
     private static String key(Path path) {
