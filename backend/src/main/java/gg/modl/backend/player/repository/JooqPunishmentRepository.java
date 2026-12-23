@@ -396,7 +396,7 @@ public class JooqPunishmentRepository implements PunishmentRepository {
     @Override
     public List<String> pageIdsByIssuer(IssuerMatch issuer, @Nullable Instant issuedFrom, @Nullable Instant issuedUntil,
                                         @Nullable String afterId, int limit) {
-        Condition issued = IssuerConditions.issuedByStaffMember(issuer);
+        Condition issued = IssuerConditions.issuedByStaff(issuer);
         if (issuedFrom != null) {
             issued = issued.and(PUNISHMENTS.ISSUED_AT.ge(issuedFrom));
         }

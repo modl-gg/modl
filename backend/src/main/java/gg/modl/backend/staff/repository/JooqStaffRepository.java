@@ -83,8 +83,8 @@ public class JooqStaffRepository implements StaffRepository {
     public boolean updateProfile(String staffId, @Nullable String username, @Nullable String language, @Nullable String dateFormat,
                                  Instant updatedAt) {
         return unitOfWork.write(() -> dsl.update(STAFF)
-            .set(STAFF.USERNAME, valueOrUnchanged(STAFF.USERNAME, username == null ? null : username.strip()))
-            .set(STAFF.USERNAME_LOWER, valueOrUnchanged(STAFF.USERNAME_LOWER, username == null ? null : lowered(username)))
+            .set(STAFF.USERNAME, valueOrUnchanged(STAFF.USERNAME, username))
+            .set(STAFF.USERNAME_LOWER, valueOrUnchanged(STAFF.USERNAME_LOWER, username == null ? null : StaffUsernameKey.of(username)))
             .set(STAFF.LANGUAGE, valueOrUnchanged(STAFF.LANGUAGE, language))
             .set(STAFF.DATE_FORMAT, valueOrUnchanged(STAFF.DATE_FORMAT, dateFormat))
             .set(STAFF.UPDATED_AT, updatedAt)
@@ -176,7 +176,7 @@ public class JooqStaffRepository implements StaffRepository {
 
     @Override
     public List<Staff> findByUsernames(Collection<String> usernames) {
-        List<String> lowered = usernames.stream().map(JooqStaffRepository::lowered).toList();
+        List<String> lowered = usernames.stream().map(StaffUsernameKey::of).toList();
         return InClauseChunks.<String, Staff>collect(matchable(STAFF.USERNAME_LOWER, lowered),
                 chunk -> fetchStaff(STAFF.USERNAME_LOWER.in(chunk)))
             .stream()
@@ -401,18 +401,7 @@ public class JooqStaffRepository implements StaffRepository {
     }
 
     private static Condition matchesUsername(String username) {
-        return matches(STAFF.USERNAME_LOWER, lowered(username));
-    }
-
-    private static String lowered(String username) {
-        StringBuilder lowered = new StringBuilder(username.strip());
-        for (int index = 0; index < lowered.length(); index++) {
-            char character = lowered.charAt(index);
-            if (character >= 'A' && character <= 'Z') {
-                lowered.setCharAt(index, (char) (character + ('a' - 'A')));
-            }
-        }
-        return lowered.toString();
+        return matches(STAFF.USERNAME_LOWER, StaffUsernameKey.of(username));
     }
 
     private static Condition matchesMinecraftUuid(@Nullable String uuid) {
@@ -428,8 +417,8 @@ public class JooqStaffRepository implements StaffRepository {
         String id = staff.getId();
         row.setId(TextLimits.require(STAFF.ID, id != null ? id : EntityIds.next()));
         row.setEmail(TextLimits.require(STAFF.EMAIL, EmailAddressUtil.requireNormalized(staff.getEmail())));
-        row.setUsername(TextLimits.require(STAFF.USERNAME, staff.getUsername().strip()));
-        row.setUsernameLower(TextLimits.require(STAFF.USERNAME_LOWER, lowered(staff.getUsername())));
+        row.setUsername(TextLimits.require(STAFF.USERNAME, staff.getUsername()));
+        row.setUsernameLower(TextLimits.require(STAFF.USERNAME_LOWER, StaffUsernameKey.of(staff.getUsername())));
         row.setRoleId(TextLimits.requireIfPresent(STAFF.ROLE_ID, staff.getRoleId()));
         row.setAssignedMinecraftUuid(storedMinecraftUuid(staff.getAssignedMinecraftUuid()));
         row.setAssignedMinecraftUsername(storedMinecraftUsername(staff.getAssignedMinecraftUsername()));

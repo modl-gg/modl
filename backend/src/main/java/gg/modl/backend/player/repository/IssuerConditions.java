@@ -15,21 +15,15 @@ public final class IssuerConditions {
     }
 
     public static Condition issuedByStaff(Collection<String> names, @Nullable String staffId) {
-        Condition byId = ColumnLookups.matches(PUNISHMENTS.ISSUER_ID, staffId);
-        return issuedByStaffKind(byName(names).or(byId));
+        if (staffId == null) {
+            return issuedByStaffKind(byName(names));
+        }
+        Condition unattributed = PUNISHMENTS.ISSUER_ID.isNull().and(byName(names));
+        return issuedByStaffKind(ColumnLookups.matches(PUNISHMENTS.ISSUER_ID, staffId).or(unattributed));
     }
 
     static Condition issuedByStaff(IssuerMatch issuer) {
         return issuedByStaff(names(issuer), issuer.issuerId());
-    }
-
-    static Condition issuedByStaffMember(IssuerMatch issuer) {
-        String staffId = issuer.issuerId();
-        if (staffId == null) {
-            return issuedByStaff(issuer);
-        }
-        Condition unattributed = PUNISHMENTS.ISSUER_ID.isNull().and(byName(names(issuer)));
-        return issuedByStaffKind(ColumnLookups.matches(PUNISHMENTS.ISSUER_ID, staffId).or(unattributed));
     }
 
     private static Condition issuedByStaffKind(Condition issuer) {

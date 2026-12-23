@@ -222,11 +222,11 @@ class StaffRepositoryContractTest {
     void trailingSpacesMatchOnEveryDialect(DialectTarget target) {
         try (SqlTestDatabase database = start(target)) {
             StaffRepository staff = StaffPorts.on(database).staff();
-            staff.insert(member("a@example.com", "alice "));
+            staff.insert(member("a@example.com", "alice"));
 
-            assertThat(staff.findByUsername("alice")).get().extracting(Staff::getUsername).isEqualTo("alice");
-            assertThat(staff.existsByUsername("alice  ")).isTrue();
-            assertThat(staff.insert(member("b@example.com", "alice"))).isEqualTo(StaffInsertOutcome.USERNAME_TAKEN);
+            assertThat(staff.findByUsername("alice ")).get().extracting(Staff::getUsername).isEqualTo("alice");
+            assertThat(staff.existsByUsername("ALICE  ")).isTrue();
+            assertThat(staff.insert(member("b@example.com", "Alice "))).isEqualTo(StaffInsertOutcome.USERNAME_TAKEN);
         }
     }
 
