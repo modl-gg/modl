@@ -9,6 +9,7 @@ public final class LiveModerationFailures {
     public static final String LIVE_OUTCOME_NOT_READY = "LIVE_OUTCOME_NOT_READY";
     public static final String LIVE_LIMITS_INVALID = "LIVE_LIMITS_INVALID";
     public static final String LIVE_WATCH_LIMIT = "LIVE_WATCH_LIMIT";
+    public static final String LIVE_WATCH_FULL = "LIVE_WATCH_FULL";
 
     private LiveModerationFailures() {
     }
@@ -27,6 +28,10 @@ public final class LiveModerationFailures {
 
     public static ConflictException watchLimit() {
         return new ConflictException("You reached the daily limit of watched players", LIVE_WATCH_LIMIT);
+    }
+
+    public static ConflictException watchFull() {
+        return new ConflictException("The watch list is full", LIVE_WATCH_FULL);
     }
 
     public static ConflictException voiceOff() {

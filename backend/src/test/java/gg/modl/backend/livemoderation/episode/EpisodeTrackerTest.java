@@ -3,6 +3,7 @@ package gg.modl.backend.livemoderation.episode;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.livemoderation.ingest.WindowLine;
+import gg.modl.backend.screening.settings.ScreeningKind;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -63,7 +64,7 @@ class EpisodeTrackerTest {
     }
 
     private static LiveSignal signal(String playerId, int severity) {
-        return new LiveSignal(playerId, "uuid-" + playerId, "name-" + playerId, "lobby", SignalSource.RULES, "1", null, 1.0, severity,
+        return new LiveSignal(playerId, "uuid-" + playerId, "name-" + playerId, "lobby", SignalSource.RULES, ScreeningKind.NONE, "1", null, 1.0, severity,
             new WindowLine(1, playerId, "name-" + playerId, "text", START));
     }
 }

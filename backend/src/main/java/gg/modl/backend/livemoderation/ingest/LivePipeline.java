@@ -1,5 +1,6 @@
 package gg.modl.backend.livemoderation.ingest;
 
+import gg.modl.backend.ai.analysis.AutomatedActionRule;
 import gg.modl.backend.ai.analysis.ReportEvidence;
 import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.instance.InstanceContext;
@@ -16,6 +17,7 @@ import gg.modl.backend.livemoderation.escalate.LiveEscalator;
 import gg.modl.backend.livemoderation.escalate.LiveEvidence;
 import gg.modl.backend.livemoderation.escalate.LiveVerdict;
 import gg.modl.backend.livemoderation.outcome.EpisodeDraft;
+import gg.modl.backend.livemoderation.outcome.EpisodeWrite;
 import gg.modl.backend.livemoderation.outcome.LiveAlerts;
 import gg.modl.backend.livemoderation.outcome.LiveCalibration;
 import gg.modl.backend.livemoderation.outcome.LiveOutcomeWriter;
@@ -47,11 +49,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -64,6 +68,10 @@ public class LivePipeline {
     static final int SEVERITY_FLAG = 1;
     static final int SEVERITY_SCREENED = 2;
     static final int SEVERITY_SEVERE = LadderState.SEVERE;
+    private static final Comparator<EpisodeCandidate> STRONGEST_FIRST = Comparator
+        .comparingInt(EpisodeCandidate::severity)
+        .thenComparingDouble(candidate -> candidate.strongest().map(LiveSignal::score).orElse(0.0))
+        .reversed();
 
     private final LiveModerationSettingsStore settingsStore;
     private final LiveRuleCompiler compiler;
@@ -126,23 +134,19 @@ public class LivePipeline {
         WindowLine windowLine = new WindowLine(line.chatLogId(), line.playerId(), line.username(), line.text(), line.sentAt());
         window.append(line.serverName(), windowLine);
         CompiledRules rules = compiler.compiled(settings.rules());
-        List<ResolvedHit> hits = rules.resolve(line.ruleHits());
+        List<ResolvedHit> flags = rules.resolve(line.ruleHits()).stream().filter(hit -> hit.severity() >= SEVERITY_FLAG).toList();
         if (settings.chatMode().opensEpisodes()) {
-            raids.line(line.serverName(), line.playerId(), normalized(line.text()), !line.blocked(), now, settings.raid())
-                .ifPresent(this::raidAlert);
+            raids.line(line.serverName(), line.playerId(), normalized(line.text()), !line.blocked() && !flags.isEmpty(), now,
+                settings.raid()).ifPresent(this::raidAlert);
         }
-        boolean flagged = false;
-        for (ResolvedHit hit : hits) {
-            if (hit.severity() >= SEVERITY_FLAG) {
-                flagged = true;
-                tracker.offer(new LiveSignal(line.playerId(), line.minecraftUuid(), line.username(), line.serverName(), SignalSource.RULES,
-                    hit.outcomeTarget(), null, 1.0, hit.severity(), windowLine), now);
-            }
+        for (ResolvedHit hit : flags) {
+            tracker.offer(new LiveSignal(line.playerId(), line.minecraftUuid(), line.username(), line.serverName(), SignalSource.RULES,
+                ScreeningKind.NONE, hit.outcomeTarget(), null, 1.0, hit.severity(), windowLine), now);
         }
-        if (flagged) {
+        if (!flags.isEmpty()) {
             stats.add(LiveStats.Counter.FLAGS, 1);
             if (settings.chatMode().opensEpisodes()) {
-                raids.flagged(line.serverName(), line.playerId(), now, onlinePlayers.total(), settings.raid())
+                raids.flagged(line.serverName(), line.playerId(), now, onlinePlayers.on(line.serverName()), settings.raid())
                     .ifPresent(this::raidAlert);
             }
         }
@@ -163,7 +167,9 @@ public class LivePipeline {
             screenBuffered(settings, now);
         }
         Duration cooldown = Duration.ofSeconds(settings.escalation().limits().playerCooldownSeconds());
-        for (EpisodeCandidate candidate : tracker.due(now, cooldown)) {
+        List<EpisodeCandidate> due = new ArrayList<>(tracker.due(now, cooldown));
+        due.sort(STRONGEST_FIRST);
+        for (EpisodeCandidate candidate : due) {
             try {
                 handle(settings, candidate, now);
             } catch (RuntimeException failed) {
@@ -172,11 +178,6 @@ public class LivePipeline {
                 tracker.finished(candidate.playerId(), now, candidate.severity());
             }
         }
-    }
-
-    public void reset() {
-        screenBuffer.clear();
-        nextScreenAt = Instant.EPOCH;
     }
 
     private void bufferForScreening(StoredChatLine line, WindowLine windowLine) {
@@ -203,18 +204,20 @@ public class LivePipeline {
             .map(screen -> new ScreenItem(screen.first().playerId(), screen.lines().stream().map(WindowLine::text).toList()))
             .toList();
         ScreenOutcome outcome = screening.screen(items);
-        if (outcome.kind() != ScreeningKind.NONE) {
-            stats.add(LiveStats.Counter.SCREENED_LINES, items.stream().mapToLong(item -> item.lines().size()).sum());
-        }
+        stats.add(LiveStats.Counter.SCREENED_LINES, items.stream()
+            .filter(item -> outcome.scores().containsKey(item.subjectPlayerId()))
+            .mapToLong(item -> item.lines().size())
+            .sum());
         for (PendingScreen screen : pending) {
             StoredChatLine first = screen.first();
             outcome.of(first.playerId()).strongestOver(settings.screen()).ifPresent(category -> {
-                int severity = settings.outcomes().ticketsWithoutEscalation(category.getValue()) ? SEVERITY_SEVERE : SEVERITY_SCREENED;
+                int severity = settings.outcomes().ticketsWithoutEscalation(outcome.kind(), category.getValue())
+                    ? SEVERITY_SEVERE : SEVERITY_SCREENED;
                 WindowLine last = screen.lines().getLast();
                 tracker.offer(new LiveSignal(first.playerId(), first.minecraftUuid(), first.username(), first.serverName(),
-                    SignalSource.SCREENING, null, category.getKey(), category.getValue(), severity, last), now);
+                    SignalSource.SCREENING, outcome.kind(), null, category.getKey(), category.getValue(), severity, last), now);
                 if (settings.chatMode().opensEpisodes()) {
-                    raids.flagged(first.serverName(), first.playerId(), now, onlinePlayers.total(), settings.raid())
+                    raids.flagged(first.serverName(), first.playerId(), now, onlinePlayers.on(first.serverName()), settings.raid())
                         .ifPresent(this::raidAlert);
                 }
             });
@@ -225,15 +228,26 @@ public class LivePipeline {
         if (!settings.chatMode().opensEpisodes()) {
             return;
         }
-        alertsFor(settings, candidate);
+        Set<LiveAlertKind> matched = matchedAlerts(settings, candidate);
+        Optional<String> ticketId = raids.collapse(candidate.serverName(), now) == RaidDetector.Collapse.COLLAPSED
+            ? countCollapsed(candidate)
+            : escalateOrRecord(settings, candidate, now);
+        for (LiveAlertKind kind : matched) {
+            alerts.priority(kind, candidate.playerId(), candidate.username(), candidate.serverName(), ticketId.orElse(null));
+        }
+    }
+
+    private Optional<String> countCollapsed(EpisodeCandidate candidate) {
+        candidate.strongest().map(LivePipeline::targetOf).ifPresent(pendingFlags::count);
+        return Optional.empty();
+    }
+
+    private Optional<String> escalateOrRecord(LiveModerationSettings settings, EpisodeCandidate candidate, Instant now) {
         LadderState state = ladder.current(settings.escalation().limits());
         Optional<String> directTarget = directTarget(settings, candidate);
         if (!state.tickets()) {
-            directTarget.ifPresent(pendingFlags::count);
-            if (directTarget.isEmpty()) {
-                candidate.strongest().map(LivePipeline::targetOf).ifPresent(pendingFlags::count);
-            }
-            return;
+            directTarget.or(() -> candidate.strongest().map(LivePipeline::targetOf)).ifPresent(pendingFlags::count);
+            return Optional.empty();
         }
         Server server = instanceContext.instance();
         String fingerprint = calibration.fingerprint(settings);
@@ -246,28 +260,30 @@ public class LivePipeline {
             stats.add(LiveStats.Counter.ESCALATIONS, 1);
             Optional<LiveVerdict> verdict = escalator.escalate(evidence, offered, settings.escalation().limits());
             if (verdict.isPresent()) {
-                if (verdict.get().violation()) {
-                    String target = verdict.get().outcomeTarget().orElseThrow();
-                    EpisodeDraft.AutomatedMute act = automatedMute(server, settings, ai, verdict.get(), target, fingerprint);
-                    record(settings, candidate, target, evidenceOf(candidate, context), verdict.get().verdict().result(), fingerprint, act);
+                if (!verdict.get().violation()) {
+                    return Optional.empty();
                 }
-                return;
+                String target = verdict.get().outcomeTarget().orElseThrow();
+                EpisodeDraft.AutomatedMute act = automatedMute(server, settings, ai, verdict.get(), target, fingerprint);
+                return record(settings, candidate, target, evidenceOf(candidate, context), verdict.get().verdict().result(), fingerprint,
+                    act);
             }
         }
-        directTarget.ifPresent(target -> record(settings, candidate, target, evidenceOf(candidate, context), null, fingerprint, null));
+        return directTarget.flatMap(target -> record(settings, candidate, target, evidenceOf(candidate, context), null, fingerprint, null));
     }
 
     private void raidAlert(RaidDetector.RaidVerdict raid) {
         alerts.raid(raid.server(), raid.players());
     }
 
-    private void alertsFor(LiveModerationSettings settings, EpisodeCandidate candidate) {
+    private static Set<LiveAlertKind> matchedAlerts(LiveModerationSettings settings, EpisodeCandidate candidate) {
+        Set<LiveAlertKind> matched = EnumSet.noneOf(LiveAlertKind.class);
         for (LiveAlertKind kind : settings.outcomes().alerts()) {
-            boolean matched = candidate.signals().stream().anyMatch(signal -> alertMatches(kind, signal));
-            if (matched) {
-                alerts.priority(kind, candidate.playerId(), candidate.username(), candidate.serverName());
+            if (candidate.signals().stream().anyMatch(signal -> alertMatches(kind, signal))) {
+                matched.add(kind);
             }
         }
+        return matched;
     }
 
     private Optional<String> directTarget(LiveModerationSettings settings, EpisodeCandidate candidate) {
@@ -280,7 +296,7 @@ public class LivePipeline {
         }
         return candidate.signals().stream()
             .filter(signal -> signal.source() == SignalSource.SCREENING && signal.category() != null
-                && settings.outcomes().ticketsWithoutEscalation(signal.score()))
+                && settings.outcomes().ticketsWithoutEscalation(signal.screenedBy(), signal.score()))
             .max(Comparator.comparingDouble(LiveSignal::score))
             .map(LiveSignal::category);
     }
@@ -289,7 +305,8 @@ public class LivePipeline {
                                                                LiveVerdict verdict, String target, String fingerprint) {
         AIAnalysisResult result = verdict.verdict().result();
         AIAnalysisResult.SuggestedAction suggestion = result.getSuggestedAction();
-        if (!settings.chatMode().mayAct() || suggestion == null || result.isUnverified() || !settings.outcomes().acts(target)) {
+        if (!settings.chatMode().mayAct() || suggestion == null || !settings.outcomes().acts(target)
+            || !AutomatedActionRule.permits(verdict.verdict(), ai)) {
             return null;
         }
         Optional<LiveOutcomePolicy.OutcomeRule> rule = settings.outcomes().ruleFor(target);
@@ -305,10 +322,12 @@ public class LivePipeline {
         return new EpisodeDraft.AutomatedMute(ordinal, suggestion.getSeverity(), minutes, result.getAnalysis());
     }
 
-    private void record(LiveModerationSettings settings, EpisodeCandidate candidate, String target, List<EpisodeEvidence> evidence,
-                        @Nullable AIAnalysisResult verdict, String fingerprint, EpisodeDraft.@Nullable AutomatedMute act) {
-        writer.record(new EpisodeDraft(candidate.playerId(), candidate.minecraftUuid(), candidate.username(), target, EpisodeSource.CHAT,
-            evidence, verdict, fingerprint, act), settings.outcomes().automodTicketsPerDay());
+    private Optional<String> record(LiveModerationSettings settings, EpisodeCandidate candidate, String target,
+                                    List<EpisodeEvidence> evidence, @Nullable AIAnalysisResult verdict, String fingerprint,
+                                    EpisodeDraft.@Nullable AutomatedMute act) {
+        EpisodeWrite written = writer.record(new EpisodeDraft(candidate.playerId(), candidate.minecraftUuid(), candidate.username(), target,
+            EpisodeSource.CHAT, evidence, verdict, fingerprint, act), settings.outcomes().automodTicketsPerDay());
+        return Optional.ofNullable(written.ticketId());
     }
 
     private static List<WindowLine> signalLines(EpisodeCandidate candidate) {

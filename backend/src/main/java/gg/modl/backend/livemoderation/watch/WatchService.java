@@ -1,6 +1,7 @@
 package gg.modl.backend.livemoderation.watch;
 
 import static gg.modl.backend.database.jooq.Tables.LIVE_WATCH;
+import static gg.modl.backend.database.jooq.Tables.LIVE_WATCH_ADDS;
 
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitOfWork;
@@ -16,6 +17,7 @@ import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.service.IssuerNameResolver;
+import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
@@ -24,7 +26,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -36,6 +37,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class WatchService {
     public static final int MAX_ADDS_PER_STAFF_PER_DAY = 20;
+    public static final int MAX_WATCHED = 512;
+    static final Duration QUOTA_RETENTION = Duration.ofDays(1);
     static final int MAX_LISTED = 500;
     static final String CONSOLE = "Console";
 
@@ -46,8 +49,6 @@ public class WatchService {
     private final LogService auditLog;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
-    private final Map<String, Integer> addsToday = new HashMap<>();
-    private LocalDate countedDay = LocalDate.MIN;
 
     public WatchService(LiveWatchRepository watches, PlayerRepository players, MinecraftIssuerAuthorizer issuerAuthorizer,
                         IssuerNameResolver issuerNames, LogService auditLog, UnitOfWork unitOfWork, Clock clock) {
@@ -74,16 +75,15 @@ public class WatchService {
         });
     }
 
-    public WatchEntry addFromPanel(Server server, String staffName, String minecraftUuid, WatchRequest request) {
-        return add(server, staffName, staffName, minecraftUuid, request);
+    public WatchEntry addFromPanel(Server server, PunishmentIssuer staff, String minecraftUuid, WatchRequest request) {
+        return add(server, quotaKey(staff.id(), staff.name()), staff.name(), minecraftUuid, request);
     }
 
     public WatchEntry addFromMinecraft(Server server, MinecraftIssuer issuer, String minecraftUuid, WatchRequest request) {
         issuerAuthorizer.requirePermission(server, issuer, PermissionService.VOICE_WATCH);
         String staffId = issuer.staffId();
-        String limitKey = staffId == null ? CONSOLE : staffId;
         String name = staffId == null ? CONSOLE : issuerNames.resolve(staffId, null, server);
-        return add(server, limitKey, name, minecraftUuid, request);
+        return add(server, quotaKey(staffId, CONSOLE), name, minecraftUuid, request);
     }
 
     public void remove(Server server, String staffName, String minecraftUuid) {
@@ -104,13 +104,20 @@ public class WatchService {
         if (reason.isEmpty()) {
             throw new ValidationException("Give a reason");
         }
-        takeDailyAdd(limitKey);
         Instant now = clock.instant();
         Instant expiresAt = now.plus(Duration.ofHours(request.hours()));
+        Instant dayStart = LocalDate.ofInstant(now, clock.getZone()).atStartOfDay(clock.getZone()).toInstant();
         String by = TextLimits.require(LIVE_WATCH.ADDED_BY, addedBy);
         Player player = unitOfWork.write(() -> {
             Player found = players.findByMinecraftUuid(minecraftUuid, PlayerParts.USERNAMES)
                 .orElseThrow(() -> new ResourceNotFoundException("Player not found"));
+            if (!watches.exists(found.getId(), now) && watches.countActive(now) >= MAX_WATCHED) {
+                throw LiveModerationFailures.watchFull();
+            }
+            if (watches.countAddsSince(limitKey, dayStart) >= MAX_ADDS_PER_STAFF_PER_DAY) {
+                throw LiveModerationFailures.watchLimit();
+            }
+            watches.recordAdd(limitKey, now, now.plus(QUOTA_RETENTION));
             watches.put(new LiveWatchRow(found.getId(), found.getMinecraftUuid().toString(), reason, by, now, expiresAt));
             return found;
         });
@@ -119,17 +126,8 @@ public class WatchService {
         return new WatchEntry(player.getMinecraftUuid().toString(), usernameOf(player), reason, by, expiresAt);
     }
 
-    private synchronized void takeDailyAdd(String staff) {
-        LocalDate today = LocalDate.now(clock);
-        if (!today.equals(countedDay)) {
-            addsToday.clear();
-            countedDay = today;
-        }
-        int used = addsToday.getOrDefault(staff, 0);
-        if (used >= MAX_ADDS_PER_STAFF_PER_DAY) {
-            throw LiveModerationFailures.watchLimit();
-        }
-        addsToday.put(staff, used + 1);
+    private static String quotaKey(@Nullable String staffId, String name) {
+        return TextLimits.require(LIVE_WATCH_ADDS.STAFF_KEY, staffId != null ? staffId : name);
     }
 
     private static String usernameOf(@Nullable Player player) {

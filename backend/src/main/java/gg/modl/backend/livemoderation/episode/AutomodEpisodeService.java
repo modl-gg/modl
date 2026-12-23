@@ -15,10 +15,13 @@ import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.repository.PlayerPunishmentLock;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
 import gg.modl.backend.player.service.PunishmentModificationAuthorizer;
+import gg.modl.backend.player.service.PunishmentMutationService;
+import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.AIModerationSettingsService;
 import gg.modl.backend.settings.service.AiPunishmentEligibility;
@@ -26,7 +29,6 @@ import gg.modl.backend.ticket.service.TicketChange;
 import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
 import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.time.Clock;
-import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -44,6 +46,8 @@ public class AutomodEpisodeService {
     private final PlayerRepository players;
     private final PlayerPunishmentLock playerLock;
     private final PunishmentLifecycleService punishments;
+    private final PunishmentMutationService mutations;
+    private final PunishmentRepository punishmentRecords;
     private final PunishmentModificationAuthorizer modificationAuthorizer;
     private final AIModerationSettingsService aiSettings;
     private final AiPunishmentEligibility eligibility;
@@ -56,6 +60,7 @@ public class AutomodEpisodeService {
 
     public AutomodEpisodeService(AutomodEpisodeRepository episodes, AgreementRecorder agreements, PlayerRepository players,
                                  PlayerPunishmentLock playerLock, PunishmentLifecycleService punishments,
+                                 PunishmentMutationService mutations, PunishmentRepository punishmentRecords,
                                  PunishmentModificationAuthorizer modificationAuthorizer, AIModerationSettingsService aiSettings,
                                  AiPunishmentEligibility eligibility, IssuerNameResolver issuerNames,
                                  TicketChangeAuthorizer changeAuthorizer, TicketPanelInvalidation panelInvalidation,
@@ -65,6 +70,8 @@ public class AutomodEpisodeService {
         this.players = players;
         this.playerLock = playerLock;
         this.punishments = punishments;
+        this.mutations = mutations;
+        this.punishmentRecords = punishmentRecords;
         this.modificationAuthorizer = modificationAuthorizer;
         this.aiSettings = aiSettings;
         this.eligibility = eligibility;
@@ -86,6 +93,12 @@ public class AutomodEpisodeService {
     public void apply(Server server, String ticketId, String episodeId, String actingEmail) {
         changeAuthorizer.requirePermitted(server, actingEmail, EnumSet.of(TicketChange.STATUS));
         AutomodEpisodeRow episode = unitOfWork.read(() -> requireEpisode(ticketId, episodeId));
+        String automated = episode.punishmentId();
+        if (automated != null) {
+            modificationAuthorizer.requireMayConfirm(server, actingEmail);
+            confirm(server, ticketId, episodeId, automated, issuerNames.panelIssuer(server, actingEmail));
+            return;
+        }
         AIAnalysisResult verdict = episode.verdict();
         AIAnalysisResult.SuggestedAction suggestion = verdict == null ? null : verdict.getSuggestedAction();
         if (verdict == null || suggestion == null) {
@@ -99,9 +112,7 @@ public class AutomodEpisodeService {
         PunishmentIssuer issuer = issuerNames.panelIssuer(server, actingEmail);
         unitOfWork.write(() -> {
             AutomodEpisodeRow current = requirePending(ticketId, episodeId);
-            Player player = players.findByIds(List.of(current.playerId())).stream().findFirst()
-                .orElseThrow(() -> new ResourceNotFoundException("Player not found"));
-            playerLock.lock(player.getId());
+            Player player = lockedPlayer(current.playerId());
             String punishmentId = punishments.createAiPunishment(server, player.getMinecraftUuid(), new CreatePunishmentRequest(
                 issuer.name(), issuer.id(), issuer.kind(), suggestion.getPunishmentTypeId(), null, null, List.of(ticketId),
                 suggestion.getSeverity(), null, null, verdict.getAnalysis(), null));
@@ -120,17 +131,44 @@ public class AutomodEpisodeService {
             modificationAuthorizer.requireMayPardon(server, actingEmail);
         }
         PunishmentIssuer issuer = issuerNames.panelIssuer(server, actingEmail);
-        Instant now = clock.instant();
         unitOfWork.write(() -> {
             AutomodEpisodeRow current = requirePending(ticketId, episodeId);
-            agreements.decideInUnit(current, false, issuer.name(), now, null);
-            decisions.suggestionDecided(ticketId, automated, AiDecision.DISMISSED, issuer);
+            boolean pardonDecides = automated != null && pardon(server, current, automated, issuer);
+            agreements.decideInUnit(current, false, issuer.name(), clock.instant(), null);
+            if (!pardonDecides) {
+                decisions.suggestionDecided(ticketId, automated, AiDecision.DISMISSED, issuer);
+            }
             panelInvalidation.afterCommit(server, ticketId);
             return null;
         });
-        if (automated != null) {
-            punishments.pardonPunishment(server, automated, issuer.name(), issuer.id(), DISMISSED_REASON, null);
-        }
+    }
+
+    private void confirm(Server server, String ticketId, String episodeId, String automated, PunishmentIssuer issuer) {
+        unitOfWork.write(() -> {
+            AutomodEpisodeRow current = requirePending(ticketId, episodeId);
+            Player player = lockedPlayer(current.playerId());
+            mutations.confirmAutomated(server, player.getMinecraftUuid(), automated, issuer, null);
+            agreements.decideInUnit(current, true, issuer.name(), clock.instant(), null);
+            panelInvalidation.afterCommit(server, ticketId);
+            return null;
+        });
+    }
+
+    private boolean pardon(Server server, AutomodEpisodeRow episode, String automated, PunishmentIssuer issuer) {
+        lockedPlayer(episode.playerId());
+        boolean awaitsConfirmation = punishmentRecords.lockById(automated)
+            .map(record -> record.punishment().awaitsConfirmation())
+            .orElse(false);
+        boolean pardoned = punishments.pardonPunishment(server, automated, issuer.name(), issuer.id(), DISMISSED_REASON, null).status()
+            == PunishmentOperationStatus.SUCCESS;
+        return pardoned && awaitsConfirmation;
+    }
+
+    private Player lockedPlayer(String playerId) {
+        Player player = players.findByIds(List.of(playerId)).stream().findFirst()
+            .orElseThrow(() -> new ResourceNotFoundException("Player not found"));
+        playerLock.lock(player.getId());
+        return player;
     }
 
     private AutomodEpisodeRow requireEpisode(String ticketId, String episodeId) {

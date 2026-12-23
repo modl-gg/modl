@@ -9,6 +9,7 @@ import gg.modl.backend.livemoderation.watch.WatchEntry;
 import gg.modl.backend.livemoderation.watch.WatchRequest;
 import gg.modl.backend.livemoderation.watch.WatchService;
 import gg.modl.backend.player.service.IssuerNameResolver;
+import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.LiveWatchEntry;
@@ -43,8 +44,8 @@ public class PanelLiveWatchController {
     @PostMapping("/{uuid}")
     public LiveWatchEntry add(@PathVariable String uuid, @RequestBody WatchPlayerRequest body, HttpServletRequest request) {
         Server server = RequestUtil.getRequestServer(request);
-        String staffName = issuerNames.panelIssuer(server, RequestUtil.requireSessionEmail(request)).name();
-        return toProto(watchService.addFromPanel(server, staffName, uuid, new WatchRequest(body.getHours(), body.getReason())));
+        PunishmentIssuer staff = issuerNames.panelIssuer(server, RequestUtil.requireSessionEmail(request));
+        return toProto(watchService.addFromPanel(server, staff, uuid, new WatchRequest(body.getHours(), body.getReason())));
     }
 
     @DeleteMapping("/{uuid}")

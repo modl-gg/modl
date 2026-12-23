@@ -21,6 +21,7 @@ public class RaidDetector {
     private final Map<String, Deque<Mark>> flagged = new HashMap<>();
     private final Map<String, Deque<Mark>> repeats = new HashMap<>();
     private final Map<String, Instant> raidUntil = new HashMap<>();
+    private final Map<String, Instant> escalatedRaid = new HashMap<>();
 
     public synchronized Optional<RaidVerdict> flagged(String server, String playerId, Instant now, int onlinePlayers,
                                                       LiveRaidPolicy policy) {
@@ -51,15 +52,27 @@ public class RaidDetector {
         return distinct >= policy.repeatPlayers() ? raid(server, now, RaidKind.REPEATED_LINE, distinct) : Optional.empty();
     }
 
-    public synchronized boolean inRaid(String server, Instant now) {
+    synchronized boolean inRaid(String server, Instant now) {
         Instant until = raidUntil.get(server);
         return until != null && until.isAfter(now);
+    }
+
+    public synchronized Collapse collapse(String server, Instant now) {
+        Instant until = raidUntil.get(server);
+        if (until == null || !until.isAfter(now)) {
+            return Collapse.NONE;
+        }
+        if (until.equals(escalatedRaid.put(server, until))) {
+            return Collapse.COLLAPSED;
+        }
+        return Collapse.FIRST;
     }
 
     public synchronized void clear() {
         flagged.clear();
         repeats.clear();
         raidUntil.clear();
+        escalatedRaid.clear();
     }
 
     private Optional<RaidVerdict> raid(String server, Instant now, RaidKind kind, int players) {
@@ -93,6 +106,12 @@ public class RaidDetector {
         Set<String> players = new HashSet<>();
         marks.forEach(mark -> players.add(mark.playerId()));
         return players.size();
+    }
+
+    public enum Collapse {
+        NONE,
+        FIRST,
+        COLLAPSED
     }
 
     public enum RaidKind {

@@ -1,5 +1,6 @@
 package gg.modl.backend.livemoderation.settings;
 
+import gg.modl.backend.screening.settings.ScreeningKind;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
@@ -24,8 +25,8 @@ public record LiveOutcomePolicy(
         automodTicketsPerDay = Math.max(1, Math.min(1_000, automodTicketsPerDay));
     }
 
-    public boolean ticketsWithoutEscalation(double score) {
-        return ticketWithoutEscalation != null && score >= ticketWithoutEscalation;
+    public boolean ticketsWithoutEscalation(ScreeningKind screenedBy, double score) {
+        return screenedBy == ScreeningKind.MODERATION_API && ticketWithoutEscalation != null && score >= ticketWithoutEscalation;
     }
 
     public Optional<OutcomeRule> ruleFor(String outcomeTarget) {

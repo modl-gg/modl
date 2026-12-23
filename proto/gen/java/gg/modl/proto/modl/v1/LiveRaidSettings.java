@@ -28,7 +28,6 @@ private static final long serialVersionUID = 0L;
     super(builder);
   }
   private LiveRaidSettings() {
-    action_ = 0;
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -49,7 +48,6 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.LiveRaidSettings.class, gg.modl.proto.modl.v1.LiveRaidSettings.Builder.class);
   }
 
-  private int bitField0_;
   public static final int FLAGGED_SHARE_PERCENT_FIELD_NUMBER = 1;
   private int flaggedSharePercent_ = 0;
   /**
@@ -116,54 +114,6 @@ private static final long serialVersionUID = 0L;
     return repeatWindowSeconds_;
   }
 
-  public static final int ACTION_FIELD_NUMBER = 7;
-  private int action_ = 0;
-  /**
-   * <code>.modl.v1.LiveRaidAction action = 7 [json_name = "action", (.buf.validate.field) = { ... }</code>
-   * @return The enum numeric value on the wire for action.
-   */
-  @java.lang.Override public int getActionValue() {
-    return action_;
-  }
-  /**
-   * <code>.modl.v1.LiveRaidAction action = 7 [json_name = "action", (.buf.validate.field) = { ... }</code>
-   * @return The action.
-   */
-  @java.lang.Override public gg.modl.proto.modl.v1.LiveRaidAction getAction() {
-    gg.modl.proto.modl.v1.LiveRaidAction result = gg.modl.proto.modl.v1.LiveRaidAction.forNumber(action_);
-    return result == null ? gg.modl.proto.modl.v1.LiveRaidAction.UNRECOGNIZED : result;
-  }
-
-  public static final int SLOW_MODE_SECONDS_FIELD_NUMBER = 8;
-  private int slowModeSeconds_ = 0;
-  /**
-   * <code>optional uint32 slow_mode_seconds = 8 [json_name = "slowModeSeconds", (.buf.validate.field) = { ... }</code>
-   * @return Whether the slowModeSeconds field is set.
-   */
-  @java.lang.Override
-  public boolean hasSlowModeSeconds() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>optional uint32 slow_mode_seconds = 8 [json_name = "slowModeSeconds", (.buf.validate.field) = { ... }</code>
-   * @return The slowModeSeconds.
-   */
-  @java.lang.Override
-  public int getSlowModeSeconds() {
-    return slowModeSeconds_;
-  }
-
-  public static final int NEW_ACCOUNT_CHAT_HOLD_FIELD_NUMBER = 9;
-  private boolean newAccountChatHold_ = false;
-  /**
-   * <code>bool new_account_chat_hold = 9 [json_name = "newAccountChatHold"];</code>
-   * @return The newAccountChatHold.
-   */
-  @java.lang.Override
-  public boolean getNewAccountChatHold() {
-    return newAccountChatHold_;
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -196,15 +146,6 @@ private static final long serialVersionUID = 0L;
     if (repeatWindowSeconds_ != 0) {
       output.writeUInt32(6, repeatWindowSeconds_);
     }
-    if (action_ != gg.modl.proto.modl.v1.LiveRaidAction.LIVE_RAID_ACTION_UNSPECIFIED.getNumber()) {
-      output.writeEnum(7, action_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      output.writeUInt32(8, slowModeSeconds_);
-    }
-    if (newAccountChatHold_ != false) {
-      output.writeBool(9, newAccountChatHold_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -232,18 +173,6 @@ private static final long serialVersionUID = 0L;
     if (repeatWindowSeconds_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeUInt32Size(6, repeatWindowSeconds_);
-    }
-    if (action_ != gg.modl.proto.modl.v1.LiveRaidAction.LIVE_RAID_ACTION_UNSPECIFIED.getNumber()) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeEnumSize(7, action_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeUInt32Size(8, slowModeSeconds_);
-    }
-    if (newAccountChatHold_ != false) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(9, newAccountChatHold_);
     }
     return size;
   }
@@ -281,14 +210,6 @@ private static final long serialVersionUID = 0L;
         != other.getRepeatPlayers()) return false;
     if (getRepeatWindowSeconds()
         != other.getRepeatWindowSeconds()) return false;
-    if (action_ != other.action_) return false;
-    if (hasSlowModeSeconds() != other.hasSlowModeSeconds()) return false;
-    if (hasSlowModeSeconds()) {
-      if (getSlowModeSeconds()
-          != other.getSlowModeSeconds()) return false;
-    }
-    if (getNewAccountChatHold()
-        != other.getNewAccountChatHold()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -312,15 +233,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getRepeatPlayers();
     hash = (37 * hash) + REPEAT_WINDOW_SECONDS_FIELD_NUMBER;
     hash = (53 * hash) + getRepeatWindowSeconds();
-    hash = (37 * hash) + ACTION_FIELD_NUMBER;
-    hash = (53 * hash) + action_;
-    if (hasSlowModeSeconds()) {
-      hash = (37 * hash) + SLOW_MODE_SECONDS_FIELD_NUMBER;
-      hash = (53 * hash) + getSlowModeSeconds();
-    }
-    hash = (37 * hash) + NEW_ACCOUNT_CHAT_HOLD_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getNewAccountChatHold());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -458,9 +370,6 @@ private static final long serialVersionUID = 0L;
       repeatMinCharacters_ = 0;
       repeatPlayers_ = 0;
       repeatWindowSeconds_ = 0;
-      action_ = 0;
-      slowModeSeconds_ = 0;
-      newAccountChatHold_ = false;
       return this;
     }
 
@@ -512,18 +421,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000020) != 0)) {
         result.repeatWindowSeconds_ = repeatWindowSeconds_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
-        result.action_ = action_;
-      }
-      int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000080) != 0)) {
-        result.slowModeSeconds_ = slowModeSeconds_;
-        to_bitField0_ |= 0x00000001;
-      }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
-        result.newAccountChatHold_ = newAccountChatHold_;
-      }
-      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -555,15 +452,6 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getRepeatWindowSeconds() != 0) {
         setRepeatWindowSeconds(other.getRepeatWindowSeconds());
-      }
-      if (other.action_ != 0) {
-        setActionValue(other.getActionValue());
-      }
-      if (other.hasSlowModeSeconds()) {
-        setSlowModeSeconds(other.getSlowModeSeconds());
-      }
-      if (other.getNewAccountChatHold() != false) {
-        setNewAccountChatHold(other.getNewAccountChatHold());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -619,21 +507,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000020;
               break;
             } // case 48
-            case 56: {
-              action_ = input.readEnum();
-              bitField0_ |= 0x00000040;
-              break;
-            } // case 56
-            case 64: {
-              slowModeSeconds_ = input.readUInt32();
-              bitField0_ |= 0x00000080;
-              break;
-            } // case 64
-            case 72: {
-              newAccountChatHold_ = input.readBool();
-              bitField0_ |= 0x00000100;
-              break;
-            } // case 72
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -839,130 +712,6 @@ private static final long serialVersionUID = 0L;
     public Builder clearRepeatWindowSeconds() {
       bitField0_ = (bitField0_ & ~0x00000020);
       repeatWindowSeconds_ = 0;
-      onChanged();
-      return this;
-    }
-
-    private int action_ = 0;
-    /**
-     * <code>.modl.v1.LiveRaidAction action = 7 [json_name = "action", (.buf.validate.field) = { ... }</code>
-     * @return The enum numeric value on the wire for action.
-     */
-    @java.lang.Override public int getActionValue() {
-      return action_;
-    }
-    /**
-     * <code>.modl.v1.LiveRaidAction action = 7 [json_name = "action", (.buf.validate.field) = { ... }</code>
-     * @param value The enum numeric value on the wire for action to set.
-     * @return This builder for chaining.
-     */
-    public Builder setActionValue(int value) {
-      action_ = value;
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.modl.v1.LiveRaidAction action = 7 [json_name = "action", (.buf.validate.field) = { ... }</code>
-     * @return The action.
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.LiveRaidAction getAction() {
-      gg.modl.proto.modl.v1.LiveRaidAction result = gg.modl.proto.modl.v1.LiveRaidAction.forNumber(action_);
-      return result == null ? gg.modl.proto.modl.v1.LiveRaidAction.UNRECOGNIZED : result;
-    }
-    /**
-     * <code>.modl.v1.LiveRaidAction action = 7 [json_name = "action", (.buf.validate.field) = { ... }</code>
-     * @param value The action to set.
-     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
-     * @return This builder for chaining.
-     */
-    public Builder setAction(gg.modl.proto.modl.v1.LiveRaidAction value) {
-      java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00000040;
-      action_ = value.getNumber();
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>.modl.v1.LiveRaidAction action = 7 [json_name = "action", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAction() {
-      bitField0_ = (bitField0_ & ~0x00000040);
-      action_ = 0;
-      onChanged();
-      return this;
-    }
-
-    private int slowModeSeconds_ ;
-    /**
-     * <code>optional uint32 slow_mode_seconds = 8 [json_name = "slowModeSeconds", (.buf.validate.field) = { ... }</code>
-     * @return Whether the slowModeSeconds field is set.
-     */
-    @java.lang.Override
-    public boolean hasSlowModeSeconds() {
-      return ((bitField0_ & 0x00000080) != 0);
-    }
-    /**
-     * <code>optional uint32 slow_mode_seconds = 8 [json_name = "slowModeSeconds", (.buf.validate.field) = { ... }</code>
-     * @return The slowModeSeconds.
-     */
-    @java.lang.Override
-    public int getSlowModeSeconds() {
-      return slowModeSeconds_;
-    }
-    /**
-     * <code>optional uint32 slow_mode_seconds = 8 [json_name = "slowModeSeconds", (.buf.validate.field) = { ... }</code>
-     * @param value The slowModeSeconds to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSlowModeSeconds(int value) {
-
-      slowModeSeconds_ = value;
-      bitField0_ |= 0x00000080;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional uint32 slow_mode_seconds = 8 [json_name = "slowModeSeconds", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSlowModeSeconds() {
-      bitField0_ = (bitField0_ & ~0x00000080);
-      slowModeSeconds_ = 0;
-      onChanged();
-      return this;
-    }
-
-    private boolean newAccountChatHold_ ;
-    /**
-     * <code>bool new_account_chat_hold = 9 [json_name = "newAccountChatHold"];</code>
-     * @return The newAccountChatHold.
-     */
-    @java.lang.Override
-    public boolean getNewAccountChatHold() {
-      return newAccountChatHold_;
-    }
-    /**
-     * <code>bool new_account_chat_hold = 9 [json_name = "newAccountChatHold"];</code>
-     * @param value The newAccountChatHold to set.
-     * @return This builder for chaining.
-     */
-    public Builder setNewAccountChatHold(boolean value) {
-
-      newAccountChatHold_ = value;
-      bitField0_ |= 0x00000100;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>bool new_account_chat_hold = 9 [json_name = "newAccountChatHold"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearNewAccountChatHold() {
-      bitField0_ = (bitField0_ & ~0x00000100);
-      newAccountChatHold_ = false;
       onChanged();
       return this;
     }

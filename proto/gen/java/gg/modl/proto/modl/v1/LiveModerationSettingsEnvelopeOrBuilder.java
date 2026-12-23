@@ -102,4 +102,21 @@ public interface LiveModerationSettingsEnvelopeOrBuilder extends
    */
   gg.modl.proto.modl.v1.ProcessingAcknowledgementOrBuilder getAcknowledgementsOrBuilder(
       int index);
+
+  /**
+   * <code>.modl.v1.ScreeningKind screening_kind = 7 [json_name = "screeningKind"];</code>
+   * @return The enum numeric value on the wire for screeningKind.
+   */
+  int getScreeningKindValue();
+  /**
+   * <code>.modl.v1.ScreeningKind screening_kind = 7 [json_name = "screeningKind"];</code>
+   * @return The screeningKind.
+   */
+  gg.modl.proto.modl.v1.ScreeningKind getScreeningKind();
+
+  /**
+   * <code>bool escalation_ready = 8 [json_name = "escalationReady"];</code>
+   * @return The escalationReady.
+   */
+  boolean getEscalationReady();
 }

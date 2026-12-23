@@ -195,6 +195,17 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int BY_SUBJECT_FIELD_NUMBER = 5;
+  private boolean bySubject_ = false;
+  /**
+   * <code>bool by_subject = 5 [json_name = "bySubject"];</code>
+   * @return The bySubject.
+   */
+  @java.lang.Override
+  public boolean getBySubject() {
+    return bySubject_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -221,6 +232,9 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(serverName_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 4, serverName_);
     }
+    if (bySubject_ != false) {
+      output.writeBool(5, bySubject_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -237,6 +251,10 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(serverName_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(4, serverName_);
+    }
+    if (bySubject_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(5, bySubject_);
     }
     return size;
   }
@@ -273,6 +291,8 @@ private static final long serialVersionUID = 0L;
     }
     if (!getServerName()
         .equals(other.getServerName())) return false;
+    if (getBySubject()
+        != other.getBySubject()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -294,6 +314,9 @@ private static final long serialVersionUID = 0L;
     }
     hash = (37 * hash) + SERVER_NAME_FIELD_NUMBER;
     hash = (53 * hash) + getServerName().hashCode();
+    hash = (37 * hash) + BY_SUBJECT_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getBySubject());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -439,6 +462,7 @@ private static final long serialVersionUID = 0L;
         sentAtBuilder_ = null;
       }
       serverName_ = "";
+      bySubject_ = false;
       return this;
     }
 
@@ -488,6 +512,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000008) != 0)) {
         result.serverName_ = serverName_;
       }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.bySubject_ = bySubject_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -520,6 +547,9 @@ private static final long serialVersionUID = 0L;
         serverName_ = other.serverName_;
         bitField0_ |= 0x00000008;
         onChanged();
+      }
+      if (other.getBySubject() != false) {
+        setBySubject(other.getBySubject());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -567,6 +597,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 34
+            case 40: {
+              bySubject_ = input.readBool();
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 40
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -915,6 +950,38 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       serverName_ = value;
       bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+
+    private boolean bySubject_ ;
+    /**
+     * <code>bool by_subject = 5 [json_name = "bySubject"];</code>
+     * @return The bySubject.
+     */
+    @java.lang.Override
+    public boolean getBySubject() {
+      return bySubject_;
+    }
+    /**
+     * <code>bool by_subject = 5 [json_name = "bySubject"];</code>
+     * @param value The bySubject to set.
+     * @return This builder for chaining.
+     */
+    public Builder setBySubject(boolean value) {
+
+      bySubject_ = value;
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool by_subject = 5 [json_name = "bySubject"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearBySubject() {
+      bitField0_ = (bitField0_ & ~0x00000010);
+      bySubject_ = false;
       onChanged();
       return this;
     }

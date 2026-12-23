@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -42,12 +43,12 @@ public class LiveAlerts {
         this.clock = clock;
     }
 
-    public void priority(LiveAlertKind kind, String playerId, String player, String serverName) {
+    public void priority(LiveAlertKind kind, String playerId, String player, String serverName, @Nullable String ticketId) {
         if (!admitPriority(kind, playerId)) {
             return;
         }
-        push(staffNotices.livePriorityAlert(kind.outcomeTarget(), player, serverName));
-        digest.priorityAlert(kind, player, serverName);
+        push(staffNotices.livePriorityAlert(kind.outcomeTarget(), player, serverName, ticketId));
+        digest.priorityAlert(kind, player, serverName, ticketId);
     }
 
     public void raid(String serverName, int players) {

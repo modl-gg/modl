@@ -4,7 +4,10 @@ import gg.modl.backend.ai.capability.CapabilityDigest;
 import gg.modl.backend.livemoderation.escalate.LiveModelConnection;
 import gg.modl.backend.livemoderation.rules.LiveRuleCompiler;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
+import gg.modl.backend.livemoderation.settings.LiveScreenPolicy;
+import gg.modl.backend.screening.settings.ScreeningCatalog;
 import gg.modl.backend.screening.settings.ScreeningConnection;
+import gg.modl.backend.screening.settings.ScreeningKind;
 import gg.modl.backend.screening.settings.ScreeningSettingsService;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -26,10 +29,15 @@ public class LiveCalibration {
         Optional<ScreeningConnection> screen = screening.state().ready();
         String screenPart = screen.map(connection -> connection.kind().name() + "|" + connection.baseUrl().getHost() + "|"
             + (connection.model() == null ? "" : connection.model())).orElse("none");
-        String thresholds = settings.screen().thresholds().entrySet().stream()
-            .map(entry -> entry.getKey() + "=" + entry.getValue())
-            .collect(Collectors.joining(","));
+        String thresholds = effectiveThresholds(screen.map(ScreeningConnection::kind).orElse(ScreeningKind.NONE), settings.screen());
         return CapabilityDigest.of(screenPart, liveModel.fingerprint(), thresholds, Integer.toString(settings.screen().windowSeconds()),
             rules.compiled(settings.rules()).revision());
+    }
+
+    static String effectiveThresholds(ScreeningKind kind, LiveScreenPolicy screen) {
+        return ScreeningCatalog.categories(kind).stream()
+            .sorted()
+            .map(category -> category + "=" + screen.thresholdFor(category))
+            .collect(Collectors.joining(","));
     }
 }

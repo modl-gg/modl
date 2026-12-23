@@ -60,4 +60,10 @@ public interface AutomodChatEvidenceOrBuilder extends
    */
   com.google.protobuf.ByteString
       getServerNameBytes();
+
+  /**
+   * <code>bool by_subject = 5 [json_name = "bySubject"];</code>
+   * @return The bySubject.
+   */
+  boolean getBySubject();
 }

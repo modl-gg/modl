@@ -1,6 +1,7 @@
 package gg.modl.backend.livemoderation;
 
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.livemoderation.outcome.Readiness;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -18,7 +19,9 @@ public class LiveModerationNotices {
     static final String DROPPED = "Live moderation dropped {} chat lines in the last minute: the queue is full.";
     static final String SCREENING_LIMITED = "Live moderation screening is at its daily limit until {}. Only rules apply.";
     static final String TICKET_LIMIT = "Live moderation reached its daily automod ticket limit ({}).";
-    static final String DEMOTED = "Live moderation demoted {} to flag: agreement fell below 90%.";
+    static final String DEMOTED = "Live moderation demoted {} to flag: {}.";
+    static final String LOW_AGREEMENT = "agreement fell below 90%";
+    static final String TOO_FEW_DECIDED = "fewer than 50 episodes were decided in the last 30 days";
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT);
     private static final int MAX_REMEMBERED = 256;
 
@@ -51,8 +54,15 @@ public class LiveModerationNotices {
         once("tickets:" + LocalDate.now(clock), TICKET_LIMIT, limit);
     }
 
-    public void demoted(String outcome) {
-        notice.publish(DEMOTED, outcome);
+    public void demoted(String outcome, String reason) {
+        notice.publish(DEMOTED, outcome, reason);
+    }
+
+    public static String demotionReason(Readiness.Shortfall shortfall) {
+        return switch (shortfall) {
+            case TOO_FEW_DECIDED -> TOO_FEW_DECIDED;
+            case LOW_AGREEMENT, NONE -> LOW_AGREEMENT;
+        };
     }
 
     private synchronized void once(String key, String message, Object... arguments) {

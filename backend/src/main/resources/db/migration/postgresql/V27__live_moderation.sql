@@ -67,9 +67,17 @@ CREATE INDEX modl_idx_live_outcomes_episode ON modl_live_outcomes (episode_id);
 CREATE TABLE modl_live_watch (
     player_id VARCHAR(36) COLLATE "C" NOT NULL PRIMARY KEY,
     minecraft_uuid VARCHAR(36) COLLATE "C" NOT NULL,
-    reason TEXT COLLATE "C" NOT NULL,
+    reason VARCHAR(200) COLLATE "C" NOT NULL,
     added_by VARCHAR(100) COLLATE "C" NOT NULL,
     added_at BIGINT NOT NULL,
     expires_at BIGINT NOT NULL
 );
 CREATE INDEX modl_idx_live_watch_expires ON modl_live_watch (expires_at, player_id);
+CREATE TABLE modl_live_watch_adds (
+    id VARCHAR(36) COLLATE "C" NOT NULL PRIMARY KEY,
+    staff_key VARCHAR(100) COLLATE "C" NOT NULL,
+    added_at BIGINT NOT NULL,
+    expires_at BIGINT NOT NULL
+);
+CREATE INDEX modl_idx_live_watch_adds_staff ON modl_live_watch_adds (staff_key, added_at, id);
+CREATE INDEX modl_idx_live_watch_adds_expires ON modl_live_watch_adds (expires_at, id);

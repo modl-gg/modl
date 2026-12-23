@@ -29,7 +29,7 @@ public class StaffNotices {
     private static final String UNKNOWN = "Unknown";
     private static final String CREATED_SERVER = "createdServer";
     private static final String ISSUER = "issuer", ACTION = "action", PLAYER = "player", TYPE_NAME = "typeName";
-    private static final String ALERT = "alert", SERVER_NAME = "server", PLAYERS = "players";
+    private static final String ALERT = "alert", SERVER_NAME = "server", PLAYERS = "players", TICKET_ID = "ticketId";
 
     private final Clock clock;
     private final PublicUrls publicUrls;
@@ -43,7 +43,7 @@ public class StaffNotices {
         String creatorName = Objects.requireNonNullElse(ticket.getCreatorName(), UNKNOWN);
 
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("ticketId", ticket.getId());
+        data.put(TICKET_ID, ticket.getId());
         data.put("creatorName", creatorName);
         data.put("subject", Objects.requireNonNullElse(ticket.getSubject(), ""));
         data.put("firstReplyContent", openingText(opening));
@@ -78,14 +78,19 @@ public class StaffNotices {
             data);
     }
 
-    public StaffNoticeView livePriorityAlert(String alert, String player, String serverName) {
+    public StaffNoticeView livePriorityAlert(String alert, String player, String serverName, @Nullable String ticketId) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put(ALERT, alert);
         data.put(PLAYER, player);
         data.put(SERVER_NAME, serverName);
+        String message = "Live moderation alert (" + alert + "): " + player + " on " + serverName;
+        if (ticketId != null) {
+            data.put(TICKET_ID, ticketId);
+            message += " " + publicUrls.staffTicket(ticketId);
+        }
         long now = clock.millis();
-        return new StaffNoticeView("live_alert_" + alert + "_" + player + "_" + now, StaffNoticeType.LIVE_PRIORITY_ALERT,
-            "Live moderation alert (" + alert + "): " + player + " on " + serverName, now, data);
+        return new StaffNoticeView("live_alert_" + alert + "_" + player + "_" + now, StaffNoticeType.LIVE_PRIORITY_ALERT, message, now,
+            data);
     }
 
     public StaffNoticeView liveRaid(String serverName, int players) {

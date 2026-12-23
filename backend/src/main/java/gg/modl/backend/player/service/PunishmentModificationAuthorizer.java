@@ -58,6 +58,12 @@ public class PunishmentModificationAuthorizer {
         }
     }
 
+    public void requireMayConfirm(Server server, @Nullable String staffEmail) {
+        if (!identifiedPermissions(server, staffEmail).has(PermissionService.PUNISHMENT_MODIFY)) {
+            throw new ForbiddenException(NOT_PERMITTED);
+        }
+    }
+
     public PunishmentShortening shorteningBy(Server server, @Nullable String staffEmail) {
         return PunishmentShortening.grantedBy(() -> identifiedPermissions(server, staffEmail)::has);
     }

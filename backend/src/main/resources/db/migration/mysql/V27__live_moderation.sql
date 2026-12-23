@@ -67,9 +67,17 @@ CREATE INDEX modl_idx_live_outcomes_episode ON modl_live_outcomes (episode_id);
 CREATE TABLE modl_live_watch (
     player_id VARCHAR(36) NOT NULL PRIMARY KEY,
     minecraft_uuid VARCHAR(36) NOT NULL,
-    reason TEXT NOT NULL,
+    reason VARCHAR(200) NOT NULL,
     added_by VARCHAR(100) NOT NULL,
     added_at BIGINT NOT NULL,
     expires_at BIGINT NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE INDEX modl_idx_live_watch_expires ON modl_live_watch (expires_at, player_id);
+CREATE TABLE modl_live_watch_adds (
+    id VARCHAR(36) NOT NULL PRIMARY KEY,
+    staff_key VARCHAR(100) NOT NULL,
+    added_at BIGINT NOT NULL,
+    expires_at BIGINT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+CREATE INDEX modl_idx_live_watch_adds_staff ON modl_live_watch_adds (staff_key, added_at, id);
+CREATE INDEX modl_idx_live_watch_adds_expires ON modl_live_watch_adds (expires_at, id);

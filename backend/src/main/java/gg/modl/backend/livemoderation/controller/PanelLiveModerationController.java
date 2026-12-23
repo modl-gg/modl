@@ -57,7 +57,7 @@ public class PanelLiveModerationController {
     }
 
     @PostMapping("/test")
-    @RequiresPanelPermission(PermissionService.ADMIN_SETTINGS_VIEW)
+    @RequiresPanelPermission(PermissionService.ADMIN_SETTINGS_MODIFY)
     public LiveRuleTestResponse test(@RequestBody LiveRuleTestRequest body) {
         return LiveModerationReportMapper.toProto(tester.test(body.getText(),
             body.hasRules() ? LiveRulesProtos.fromProto(body.getRules()) : null));
@@ -86,6 +86,6 @@ public class PanelLiveModerationController {
 
     private LiveModerationSettingsEnvelope envelope(VersionedSettings<LiveModerationSettings> versioned) {
         return LiveModerationProtoMapper.toEnvelope(versioned, settingsService.rulesRevision(versioned.data()),
-            settingsService.fingerprint(versioned.data()));
+            settingsService.fingerprint(versioned.data()), settingsService.screeningKind(), settingsService.escalationReady());
     }
 }

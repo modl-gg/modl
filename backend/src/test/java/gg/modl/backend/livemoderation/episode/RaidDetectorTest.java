@@ -78,4 +78,24 @@ class RaidDetectorTest {
 
         assertThat(detector.line("hub", "p3", line, true, START, POLICY)).isEmpty();
     }
+
+    @Test
+    void aRaidEscalatesOnceAndCollapsesTheRestUntilItsHoldEnds() {
+        assertThat(detector.collapse("lobby", START)).isEqualTo(RaidDetector.Collapse.NONE);
+        for (int player = 0; player < 5; player++) {
+            detector.flagged("lobby", "p" + player, START, 40, POLICY);
+        }
+
+        assertThat(detector.collapse("lobby", START)).isEqualTo(RaidDetector.Collapse.FIRST);
+        assertThat(detector.collapse("lobby", START.plusSeconds(5))).isEqualTo(RaidDetector.Collapse.COLLAPSED);
+        assertThat(detector.collapse("hub", START)).isEqualTo(RaidDetector.Collapse.NONE);
+        assertThat(detector.collapse("lobby", START.plus(RaidDetector.RAID_HOLD))).isEqualTo(RaidDetector.Collapse.NONE);
+    }
+
+    @Test
+    void cleanRepeatedLinesNeverStartARaid() {
+        for (int player = 0; player < 20; player++) {
+            assertThat(detector.line("lobby", "p" + player, "hello everyone how are you", false, START, POLICY)).isEmpty();
+        }
+    }
 }

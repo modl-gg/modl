@@ -31,6 +31,7 @@ private static final long serialVersionUID = 0L;
     rulesRevision_ = "";
     calibrationFingerprint_ = "";
     acknowledgements_ = java.util.Collections.emptyList();
+    screeningKind_ = 0;
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -249,6 +250,35 @@ private static final long serialVersionUID = 0L;
     return acknowledgements_.get(index);
   }
 
+  public static final int SCREENING_KIND_FIELD_NUMBER = 7;
+  private int screeningKind_ = 0;
+  /**
+   * <code>.modl.v1.ScreeningKind screening_kind = 7 [json_name = "screeningKind"];</code>
+   * @return The enum numeric value on the wire for screeningKind.
+   */
+  @java.lang.Override public int getScreeningKindValue() {
+    return screeningKind_;
+  }
+  /**
+   * <code>.modl.v1.ScreeningKind screening_kind = 7 [json_name = "screeningKind"];</code>
+   * @return The screeningKind.
+   */
+  @java.lang.Override public gg.modl.proto.modl.v1.ScreeningKind getScreeningKind() {
+    gg.modl.proto.modl.v1.ScreeningKind result = gg.modl.proto.modl.v1.ScreeningKind.forNumber(screeningKind_);
+    return result == null ? gg.modl.proto.modl.v1.ScreeningKind.UNRECOGNIZED : result;
+  }
+
+  public static final int ESCALATION_READY_FIELD_NUMBER = 8;
+  private boolean escalationReady_ = false;
+  /**
+   * <code>bool escalation_ready = 8 [json_name = "escalationReady"];</code>
+   * @return The escalationReady.
+   */
+  @java.lang.Override
+  public boolean getEscalationReady() {
+    return escalationReady_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -281,6 +311,12 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < acknowledgements_.size(); i++) {
       output.writeMessage(6, acknowledgements_.get(i));
     }
+    if (screeningKind_ != gg.modl.proto.modl.v1.ScreeningKind.SCREENING_KIND_UNSPECIFIED.getNumber()) {
+      output.writeEnum(7, screeningKind_);
+    }
+    if (escalationReady_ != false) {
+      output.writeBool(8, escalationReady_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -312,6 +348,14 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
+    if (screeningKind_ != gg.modl.proto.modl.v1.ScreeningKind.SCREENING_KIND_UNSPECIFIED.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(7, screeningKind_);
+    }
+    if (escalationReady_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(8, escalationReady_);
+    }
     return size;
   }
   @java.lang.Override
@@ -357,6 +401,9 @@ private static final long serialVersionUID = 0L;
         .equals(other.getCalibrationFingerprint())) return false;
     if (!getAcknowledgementsList()
         .equals(other.getAcknowledgementsList())) return false;
+    if (screeningKind_ != other.screeningKind_) return false;
+    if (getEscalationReady()
+        != other.getEscalationReady()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -388,6 +435,11 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + ACKNOWLEDGEMENTS_FIELD_NUMBER;
       hash = (53 * hash) + getAcknowledgementsList().hashCode();
     }
+    hash = (37 * hash) + SCREENING_KIND_FIELD_NUMBER;
+    hash = (53 * hash) + screeningKind_;
+    hash = (37 * hash) + ESCALATION_READY_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getEscalationReady());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -552,6 +604,8 @@ private static final long serialVersionUID = 0L;
         acknowledgementsBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000020);
+      screeningKind_ = 0;
+      escalationReady_ = false;
       return this;
     }
 
@@ -623,6 +677,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000010) != 0)) {
         result.calibrationFingerprint_ = calibrationFingerprint_;
       }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.screeningKind_ = screeningKind_;
+      }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.escalationReady_ = escalationReady_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -682,6 +742,12 @@ private static final long serialVersionUID = 0L;
             acknowledgementsBuilder_.addAllMessages(other.acknowledgements_);
           }
         }
+      }
+      if (other.screeningKind_ != 0) {
+        setScreeningKindValue(other.getScreeningKindValue());
+      }
+      if (other.getEscalationReady() != false) {
+        setEscalationReady(other.getEscalationReady());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -751,6 +817,16 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 50
+            case 56: {
+              screeningKind_ = input.readEnum();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 56
+            case 64: {
+              escalationReady_ = input.readBool();
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 64
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1501,6 +1577,90 @@ private static final long serialVersionUID = 0L;
         acknowledgements_ = null;
       }
       return acknowledgementsBuilder_;
+    }
+
+    private int screeningKind_ = 0;
+    /**
+     * <code>.modl.v1.ScreeningKind screening_kind = 7 [json_name = "screeningKind"];</code>
+     * @return The enum numeric value on the wire for screeningKind.
+     */
+    @java.lang.Override public int getScreeningKindValue() {
+      return screeningKind_;
+    }
+    /**
+     * <code>.modl.v1.ScreeningKind screening_kind = 7 [json_name = "screeningKind"];</code>
+     * @param value The enum numeric value on the wire for screeningKind to set.
+     * @return This builder for chaining.
+     */
+    public Builder setScreeningKindValue(int value) {
+      screeningKind_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.ScreeningKind screening_kind = 7 [json_name = "screeningKind"];</code>
+     * @return The screeningKind.
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.ScreeningKind getScreeningKind() {
+      gg.modl.proto.modl.v1.ScreeningKind result = gg.modl.proto.modl.v1.ScreeningKind.forNumber(screeningKind_);
+      return result == null ? gg.modl.proto.modl.v1.ScreeningKind.UNRECOGNIZED : result;
+    }
+    /**
+     * <code>.modl.v1.ScreeningKind screening_kind = 7 [json_name = "screeningKind"];</code>
+     * @param value The screeningKind to set.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder setScreeningKind(gg.modl.proto.modl.v1.ScreeningKind value) {
+      java.util.Objects.requireNonNull(value);
+      bitField0_ |= 0x00000040;
+      screeningKind_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.ScreeningKind screening_kind = 7 [json_name = "screeningKind"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearScreeningKind() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      screeningKind_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private boolean escalationReady_ ;
+    /**
+     * <code>bool escalation_ready = 8 [json_name = "escalationReady"];</code>
+     * @return The escalationReady.
+     */
+    @java.lang.Override
+    public boolean getEscalationReady() {
+      return escalationReady_;
+    }
+    /**
+     * <code>bool escalation_ready = 8 [json_name = "escalationReady"];</code>
+     * @param value The escalationReady to set.
+     * @return This builder for chaining.
+     */
+    public Builder setEscalationReady(boolean value) {
+
+      escalationReady_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool escalation_ready = 8 [json_name = "escalationReady"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearEscalationReady() {
+      bitField0_ = (bitField0_ & ~0x00000080);
+      escalationReady_ = false;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.LiveModerationSettingsEnvelope)

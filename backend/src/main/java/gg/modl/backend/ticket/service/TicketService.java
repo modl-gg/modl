@@ -8,6 +8,8 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.player.service.IssuerNameResolver;
+import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.TicketFormSettings;
 import gg.modl.backend.settings.service.TicketFormSettingsService;
@@ -66,6 +68,8 @@ public class TicketService {
     private final TicketReplyAppender replyAppender;
     private final TicketPanelInvalidation panelInvalidation;
     private final PanelActionAuditor auditor;
+    private final TicketClosureListener closureListener;
+    private final IssuerNameResolver issuerNames;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -182,7 +186,7 @@ public class TicketService {
         requireWithinLimits(request);
         changeAuthorizer.requirePermitted(server, staffEmail, changes);
         Ticket updated = unitOfWork.write(() -> {
-            Ticket applied = applyUpdate(server, ticketId, request);
+            Ticket applied = applyUpdate(server, ticketId, request, staffEmail);
             auditor.recordStaffAction(server, staffEmail, "Updated ticket " + applied.getId() + " (" + TicketChange.describe(changes) + ")");
             return applied;
         });
@@ -209,7 +213,7 @@ public class TicketService {
         }
     }
 
-    private Ticket applyUpdate(Server server, String ticketId, UpdateTicketRequest request) {
+    private Ticket applyUpdate(Server server, String ticketId, UpdateTicketRequest request, @Nullable String staffEmail) {
         Ticket ticket = requireTicket(ticketId);
         String id = ticket.getId();
         if (request.data() != null) {
@@ -254,6 +258,7 @@ public class TicketService {
             unitOfWork.afterCommit(() -> notificationService.notifyTicketReply(server, saved, storedReply));
         }
         if (!ticket.getStatus().isTerminal() && saved.getStatus().isTerminal()) {
+            closureListener.closedWithoutAction(id, issuerNames.panelIssuer(server, staffEmail));
             unitOfWork.afterCommit(() -> notificationService.notifyTicketClosed(server, saved));
         }
         return saved;
@@ -315,6 +320,8 @@ public class TicketService {
                 }
             }
             if (!closed.isEmpty()) {
+                PunishmentIssuer closedBy = issuerNames.panelIssuer(server, staffEmail);
+                closed.forEach(id -> closureListener.closedWithoutAction(id, closedBy));
                 unitOfWork.afterCommit(() -> closed.forEach(id -> ticketRepository.findById(id)
                     .ifPresent(ticket -> notificationService.notifyTicketClosed(server, ticket))));
             }

@@ -187,7 +187,7 @@ public final class LiveModerationProto extends com.google.protobuf.GeneratedFile
       "}-[0-9a-fA-F]{12}$R\014watchedUuids\022\032\n\010ever" +
       "yone\030\003 \001(\010R\010everyone\"\270\001\n\022WatchPlayerRequ" +
       "est\022\037\n\005hours\030\001 \001(\rB\t\272H\006*\004\030H(\001R\005hours\022.\n\006" +
-      "reason\030\002 \001(\tB\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S.*R\006re" +
+      "reason\030\002 \001(\tB\026\272H\023r\021\020\001\030\310\0012\n(?s).*\\S.*R\006re" +
       "ason\022)\n\tissuer_id\030\003 \001(\tB\007\272H\004r\002\030@H\000R\010issu" +
       "erId\210\001\001\022\030\n\007console\030\004 \001(\010R\007consoleB\014\n\n_is" +
       "suer_id*\226\001\n\014LiveChatMode\022\036\n\032LIVE_CHAT_MO" +

@@ -1,6 +1,7 @@
 package gg.modl.backend.livemoderation.episode;
 
 import gg.modl.backend.livemoderation.ingest.WindowLine;
+import gg.modl.backend.screening.settings.ScreeningKind;
 import org.jspecify.annotations.Nullable;
 
 public record LiveSignal(
@@ -9,6 +10,7 @@ public record LiveSignal(
     String username,
     String serverName,
     SignalSource source,
+    ScreeningKind screenedBy,
     @Nullable String outcomeTarget,
     @Nullable String category,
     double score,

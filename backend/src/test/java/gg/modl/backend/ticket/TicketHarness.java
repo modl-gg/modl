@@ -10,6 +10,7 @@ import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PlayerStatusCalculator;
 import gg.modl.backend.player.service.StaffNotices;
 import gg.modl.backend.player.service.SyncProtoFactory;
@@ -35,6 +36,7 @@ import gg.modl.backend.ticket.repository.JooqTicketVerificationRepository;
 import gg.modl.backend.ticket.service.AppealWorkflowTransitionService;
 import gg.modl.backend.ticket.service.ContactEmailPolicy;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
+import gg.modl.backend.ticket.service.TicketClosureListener;
 import gg.modl.backend.ticket.service.PublicRecordAccessService;
 import gg.modl.backend.ticket.service.ReportCloser;
 import gg.modl.backend.ticket.service.TicketAccessKeys;
@@ -173,6 +175,8 @@ public record TicketHarness(
             appender(),
             panelInvalidation(),
             auditor,
+            mock(TicketClosureListener.class),
+            mock(IssuerNameResolver.class),
             database.unitOfWork(),
             database.clock());
     }
@@ -208,7 +212,7 @@ public record TicketHarness(
         PublicRecordAccessService access = new PublicRecordAccessService(
             new TicketAccessKeys(new IdGenerator()), verificationService, DELIVERY);
         return new MinecraftTicketService(tickets, inserter(), announcer(), links(), access, issuerAuthorizer,
-            messages(), panelInvalidation(), reportCloser(), events, database.unitOfWork(), database.clock());
+            messages(), panelInvalidation(), reportCloser(), mock(TicketClosureListener.class), events, database.unitOfWork(), database.clock());
     }
 
     public AppealWorkflowTransitionService transitions() {

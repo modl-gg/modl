@@ -10,7 +10,14 @@ public record Readiness(String outcomeTarget, int decided, int agreed, double lo
     }
 
     public boolean ready() {
-        return decided >= MIN_DECIDED && lowerBound >= MIN_LOWER_BOUND;
+        return shortfall() == Shortfall.NONE;
+    }
+
+    public Shortfall shortfall() {
+        if (decided < MIN_DECIDED) {
+            return Shortfall.TOO_FEW_DECIDED;
+        }
+        return lowerBound >= MIN_LOWER_BOUND ? Shortfall.NONE : Shortfall.LOW_AGREEMENT;
     }
 
     static double wilsonLowerBound(int decided, int agreed) {
@@ -23,5 +30,11 @@ public record Readiness(String outcomeTarget, int decided, int agreed, double lo
         double centre = p + z2 / (2 * n);
         double margin = Z * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n));
         return Math.max(0, (centre - margin) / (1 + z2 / n));
+    }
+
+    public enum Shortfall {
+        NONE,
+        TOO_FEW_DECIDED,
+        LOW_AGREEMENT
     }
 }

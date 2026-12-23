@@ -6,7 +6,9 @@ import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.protocol.AiCallFailedException;
 import gg.modl.backend.ai.protocol.AiJson;
 import gg.modl.backend.ai.protocol.AiProviderCall;
+import gg.modl.backend.screening.settings.ScreeningCatalog;
 import gg.modl.backend.screening.settings.ScreeningConnection;
+import gg.modl.backend.screening.settings.ScreeningKind;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,11 +25,26 @@ import tools.jackson.databind.node.ObjectNode;
 public class ScreeningCall {
     static final String PROBE_TEXT = "modl screening test";
     static final int GUARD_MAX_TOKENS = 2048;
+    static final int MODERATION_MAX_INPUTS = 32;
+    private static final int GUARD_BASE_TOKENS = 64;
+    private static final int GUARD_TOKENS_PER_SCORE = 24;
     private static final SecureRandom NONCE = new SecureRandom();
     private final AiProviderCall call;
 
     public ScreeningCall(AiProviderCall call) {
         this.call = call;
+    }
+
+    public static int maxItemsPerCall(ScreeningKind kind) {
+        return switch (kind) {
+            case NONE -> 0;
+            case MODERATION_API -> MODERATION_MAX_INPUTS;
+            case GUARD_MODEL -> (GUARD_MAX_TOKENS - GUARD_BASE_TOKENS) / guardTokensPerItem(ScreeningCatalog.categories(kind).size());
+        };
+    }
+
+    private static int guardTokensPerItem(int categories) {
+        return GUARD_TOKENS_PER_SCORE * Math.max(1, categories);
     }
 
     public void probe(ScreeningConnection connection, AiDeadline deadline) throws AiCallFailedException {
@@ -60,6 +77,9 @@ public class ScreeningCall {
 
     public List<Map<String, Double>> moderate(ScreeningConnection connection, List<String> inputs, AiDeadline deadline)
         throws AiCallFailedException {
+        if (inputs.size() > MODERATION_MAX_INPUTS) {
+            throw new AiCallFailedException(AiFailureKind.INVALID_REQUEST);
+        }
         ObjectNode body = AiJson.object();
         body.put("model", connection.model() == null ? "" : connection.model());
         ArrayNode input = body.putArray("input");
@@ -80,6 +100,10 @@ public class ScreeningCall {
 
     public Map<String, Map<String, Double>> guard(ScreeningConnection connection, Map<String, List<String>> items,
                                                   List<String> categories, AiDeadline deadline) throws AiCallFailedException {
+        int maxTokens = GUARD_BASE_TOKENS + items.size() * guardTokensPerItem(categories.size());
+        if (maxTokens > GUARD_MAX_TOKENS) {
+            throw new AiCallFailedException(AiFailureKind.INVALID_REQUEST);
+        }
         String nonce = Long.toHexString(NONCE.nextLong());
         ObjectNode payload = AiJson.object();
         ArrayNode list = payload.putArray("items");
@@ -92,7 +116,7 @@ public class ScreeningCall {
         ObjectNode body = AiJson.object();
         body.put("model", connection.model() == null ? "" : connection.model());
         body.put("temperature", 0);
-        body.put("max_tokens", Math.min(GUARD_MAX_TOKENS, 64 + items.size() * 24 * Math.max(1, categories.size())));
+        body.put("max_tokens", maxTokens);
         ArrayNode messages = body.putArray("messages");
         messages.addObject().put("role", "system").put("content", guardSystem(String.join(", ", categories), nonce));
         messages.addObject().put("role", "user")

@@ -10,7 +10,6 @@ import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettingsChange;
 import gg.modl.backend.livemoderation.settings.LiveOutcomeMode;
 import gg.modl.backend.livemoderation.settings.LiveOutcomePolicy;
-import gg.modl.backend.livemoderation.settings.LiveRaidAction;
 import gg.modl.backend.livemoderation.settings.LiveRaidPolicy;
 import gg.modl.backend.livemoderation.settings.LiveRulesProtos;
 import gg.modl.backend.livemoderation.settings.LiveScreenPolicy;
@@ -25,6 +24,9 @@ import gg.modl.proto.modl.v1.LiveOutcomeRule;
 import gg.modl.proto.modl.v1.LiveOutcomeSettings;
 import gg.modl.proto.modl.v1.LiveRaidSettings;
 import gg.modl.proto.modl.v1.LiveScreenSettings;
+import gg.modl.backend.screening.controller.ScreeningKindProtos;
+import gg.modl.backend.screening.settings.ScreeningCatalog;
+import gg.modl.backend.screening.settings.ScreeningKind;
 import gg.modl.proto.modl.v1.LiveScreenThreshold;
 import gg.modl.proto.modl.v1.LiveVoiceSettings;
 import gg.modl.proto.modl.v1.LiveWatchedCriteria;
@@ -40,21 +42,23 @@ final class LiveModerationProtoMapper {
     }
 
     static LiveModerationSettingsEnvelope toEnvelope(VersionedSettings<LiveModerationSettings> versioned, String rulesRevision,
-                                                     String fingerprint) {
+                                                     String fingerprint, ScreeningKind screeningKind, boolean escalationReady) {
         LiveModerationSettings settings = versioned.data();
         LiveModerationSettingsEnvelope.Builder envelope = LiveModerationSettingsEnvelope.newBuilder()
             .setData(gg.modl.proto.modl.v1.LiveModerationSettings.newBuilder()
                 .setChatMode(LiveModerationProtos.toProto(settings.chatMode()))
                 .setVoiceMode(LiveModerationProtos.toProto(settings.voiceMode()))
                 .setRules(LiveRulesProtos.toProto(settings.rules()))
-                .setScreen(toProto(settings.screen()))
+                .setScreen(toProto(settings.screen(), screeningKind))
                 .setEscalation(toProto(settings.escalation()))
                 .setOutcomes(toProto(settings.outcomes()))
                 .setRaid(toProto(settings.raid()))
                 .setVoice(toProto(settings.voice())))
             .setMeta(SettingsMetaMapper.toSettingsMeta(versioned))
             .setRulesRevision(rulesRevision)
-            .setCalibrationFingerprint(fingerprint);
+            .setCalibrationFingerprint(fingerprint)
+            .setScreeningKind(ScreeningKindProtos.toProto(screeningKind))
+            .setEscalationReady(escalationReady);
         Long chosen = settings.choiceMadeAt();
         if (chosen != null) {
             envelope.setChoiceMadeAt(toTimestamp(Instant.ofEpochMilli(chosen)));
@@ -91,10 +95,10 @@ final class LiveModerationProtoMapper {
         return change.build();
     }
 
-    private static LiveScreenSettings toProto(LiveScreenPolicy screen) {
+    private static LiveScreenSettings toProto(LiveScreenPolicy screen, ScreeningKind screeningKind) {
         LiveScreenSettings.Builder builder = LiveScreenSettings.newBuilder().setWindowSeconds(screen.windowSeconds());
-        screen.thresholds().forEach((category, score) ->
-            builder.addThresholds(LiveScreenThreshold.newBuilder().setCategory(category).setScore(score)));
+        ScreeningCatalog.categories(screeningKind).forEach(category -> builder.addThresholds(
+            LiveScreenThreshold.newBuilder().setCategory(category).setScore(screen.thresholdFor(category))));
         return builder.build();
     }
 
@@ -192,32 +196,19 @@ final class LiveModerationProtoMapper {
     }
 
     private static LiveRaidSettings toProto(LiveRaidPolicy raid) {
-        LiveRaidSettings.Builder builder = LiveRaidSettings.newBuilder()
+        return LiveRaidSettings.newBuilder()
             .setFlaggedSharePercent(raid.flaggedSharePercent())
             .setFlaggedFloorPlayers(raid.flaggedFloorPlayers())
             .setFlaggedWindowSeconds(raid.flaggedWindowSeconds())
             .setRepeatMinCharacters(raid.repeatMinCharacters())
             .setRepeatPlayers(raid.repeatPlayers())
             .setRepeatWindowSeconds(raid.repeatWindowSeconds())
-            .setAction(raid.action() == LiveRaidAction.SLOW_MODE ? gg.modl.proto.modl.v1.LiveRaidAction.LIVE_RAID_ACTION_SLOW_MODE
-                : gg.modl.proto.modl.v1.LiveRaidAction.LIVE_RAID_ACTION_ALERT)
-            .setNewAccountChatHold(raid.newAccountChatHold());
-        Integer seconds = raid.slowModeSeconds();
-        if (seconds != null) {
-            builder.setSlowModeSeconds(seconds);
-        }
-        return builder.build();
+            .build();
     }
 
     private static LiveRaidPolicy fromProto(LiveRaidSettings raid) {
-        LiveRaidAction action = switch (raid.getAction()) {
-            case LIVE_RAID_ACTION_ALERT -> LiveRaidAction.ALERT;
-            case LIVE_RAID_ACTION_SLOW_MODE -> LiveRaidAction.SLOW_MODE;
-            case LIVE_RAID_ACTION_UNSPECIFIED, UNRECOGNIZED -> throw new ValidationException("Choose a raid action");
-        };
         return new LiveRaidPolicy(raid.getFlaggedSharePercent(), raid.getFlaggedFloorPlayers(), raid.getFlaggedWindowSeconds(),
-            raid.getRepeatMinCharacters(), raid.getRepeatPlayers(), raid.getRepeatWindowSeconds(), action,
-            raid.hasSlowModeSeconds() ? raid.getSlowModeSeconds() : null, raid.getNewAccountChatHold());
+            raid.getRepeatMinCharacters(), raid.getRepeatPlayers(), raid.getRepeatWindowSeconds());
     }
 
     private static LiveVoiceSettings toProto(LiveVoicePolicy voice) {

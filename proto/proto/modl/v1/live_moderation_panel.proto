@@ -4,6 +4,7 @@ package modl.v1;
 import "google/protobuf/timestamp.proto";
 import "buf/validate/validate.proto";
 import "modl/v1/live_moderation.proto";
+import "modl/v1/screening.proto";
 import "modl/v1/settings.proto";
 import "modl/v1/voice.proto";
 
@@ -153,19 +154,7 @@ message LiveOutcomeSettings {
   bool automod_webhook = 5 [json_name = "automodWebhook"];
 }
 
-enum LiveRaidAction {
-  LIVE_RAID_ACTION_UNSPECIFIED = 0;
-  LIVE_RAID_ACTION_ALERT = 1;
-  LIVE_RAID_ACTION_SLOW_MODE = 2;
-}
-
 message LiveRaidSettings {
-  option (buf.validate.message).cel = {
-    id: "live_raid.slow_mode_has_seconds"
-    message: "the slow mode action needs slow_mode_seconds"
-    expression: "this.action != 2 || has(this.slow_mode_seconds)"
-  };
-
   uint32 flagged_share_percent = 1 [
     json_name = "flaggedSharePercent",
     (buf.validate.field).uint32 = {
@@ -208,18 +197,6 @@ message LiveRaidSettings {
       lte: 600
     }
   ];
-  LiveRaidAction action = 7 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
-  optional uint32 slow_mode_seconds = 8 [
-    json_name = "slowModeSeconds",
-    (buf.validate.field).uint32 = {
-      gte: 1
-      lte: 300
-    }
-  ];
-  bool new_account_chat_hold = 9 [json_name = "newAccountChatHold"];
 }
 
 message LiveWatchedCriteria {
@@ -256,6 +233,8 @@ message LiveModerationSettingsEnvelope {
   string rules_revision = 4 [json_name = "rulesRevision"];
   string calibration_fingerprint = 5 [json_name = "calibrationFingerprint"];
   repeated ProcessingAcknowledgement acknowledgements = 6;
+  ScreeningKind screening_kind = 7 [json_name = "screeningKind"];
+  bool escalation_ready = 8 [json_name = "escalationReady"];
 }
 
 message UpdateLiveModerationSettingsRequest {

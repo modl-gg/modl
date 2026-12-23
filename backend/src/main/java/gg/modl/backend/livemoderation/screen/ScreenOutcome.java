@@ -16,8 +16,4 @@ public record ScreenOutcome(ScreeningKind kind, Map<String, ScreenScores> scores
         ScreenScores found = scores.get(subjectPlayerId);
         return found == null ? ScreenScores.NONE : found;
     }
-
-    public boolean classifiesSeparately() {
-        return kind == ScreeningKind.MODERATION_API;
-    }
 }

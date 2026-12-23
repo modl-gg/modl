@@ -1,5 +1,6 @@
 package gg.modl.backend.livemoderation.outcome;
 
+import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.livemoderation.settings.LiveAlertKind;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
 import gg.modl.backend.webhook.DiscordWebhookDelivery;
@@ -8,6 +9,7 @@ import gg.modl.backend.webhook.WebhookPublisher;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -21,11 +23,15 @@ public class AutomodDigest {
 
     private final LiveModerationSettingsStore settings;
     private final WebhookPublisher publisher;
+    private final LiveOutcomeNames names;
+    private final PublicUrls urls;
     private final Map<String, Integer> episodes = new TreeMap<>();
 
-    public AutomodDigest(LiveModerationSettingsStore settings, WebhookPublisher publisher) {
+    public AutomodDigest(LiveModerationSettingsStore settings, WebhookPublisher publisher, LiveOutcomeNames names, PublicUrls urls) {
         this.settings = settings;
         this.publisher = publisher;
+        this.names = names;
+        this.urls = urls;
     }
 
     public synchronized void episodeRecorded(String outcomeTarget) {
@@ -34,9 +40,10 @@ public class AutomodDigest {
         }
     }
 
-    public void priorityAlert(LiveAlertKind kind, String player, String server) {
+    public void priorityAlert(LiveAlertKind kind, String player, String server, @Nullable String ticketId) {
         if (enabled()) {
-            send(PRIORITY_TITLE, kind.outcomeTarget() + ": " + player + " on " + server);
+            String line = names.nameOf(kind.outcomeTarget()) + ": " + player + " on " + server;
+            send(PRIORITY_TITLE, ticketId == null ? line : line + "\n" + urls.staffTicket(ticketId));
         }
     }
 
@@ -54,7 +61,7 @@ public class AutomodDigest {
         }
         int total = counted.values().stream().mapToInt(Integer::intValue).sum();
         String lines = counted.entrySet().stream()
-            .map(entry -> entry.getKey() + ": " + entry.getValue())
+            .map(entry -> names.nameOf(entry.getKey()) + ": " + entry.getValue())
             .collect(Collectors.joining("\n"));
         send(DIGEST_TITLE, total + (total == 1 ? " new episode" : " new episodes") + " in the last 10 minutes\n" + lines);
     }

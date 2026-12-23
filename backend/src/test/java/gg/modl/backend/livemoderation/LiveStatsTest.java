@@ -45,4 +45,14 @@ class LiveStatsTest {
         assertThat(stats.lastHour(LiveStats.Counter.LINES)).isEqualTo(1);
         assertThat(stats.measured(LiveStats.Counter.LINES).total()).isEqualTo(1);
     }
+
+    @Test
+    void theLastHourCarriesTheUnexpiredShareOfThePreviousHour() {
+        clock.advance(Duration.ofMinutes(59));
+        stats.add(LiveStats.Counter.LINES, 60);
+        clock.advance(Duration.ofMinutes(16));
+        stats.add(LiveStats.Counter.LINES, 10);
+
+        assertThat(stats.lastHour(LiveStats.Counter.LINES)).isEqualTo(55);
+    }
 }

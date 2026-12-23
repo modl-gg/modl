@@ -68,11 +68,12 @@ public class LiveOutcomeWriter {
         EpisodeWrite written;
         try {
             written = unitOfWork.write(() -> store(server, draft, ticketsPerDay));
-        } catch (BaseApplicationException | IllegalStateException | IllegalArgumentException refused) {
+        } catch (BaseApplicationException refused) {
             if (draft.act() == null) {
                 throw refused;
             }
-            log.info("The automated live moderation action for player {} was refused; keeping the episode for review", draft.playerId());
+            log.info("The automated live moderation action for player {} was refused ({}); keeping the episode for review",
+                draft.playerId(), refused.getMachineCode());
             written = unitOfWork.write(() -> store(server, draft.withoutAction(), ticketsPerDay));
         }
         if (written.result() == EpisodeWrite.Result.TICKET_LIMIT) {

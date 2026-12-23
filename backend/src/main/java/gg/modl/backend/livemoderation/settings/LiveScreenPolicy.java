@@ -1,5 +1,6 @@
 package gg.modl.backend.livemoderation.settings;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -10,7 +11,7 @@ public record LiveScreenPolicy(Map<String, Double> thresholds, int windowSeconds
     public static final LiveScreenPolicy DEFAULTS = new LiveScreenPolicy(Map.of(), 10);
 
     public LiveScreenPolicy {
-        thresholds = thresholds == null ? Map.of() : Map.copyOf(new TreeMap<>(thresholds));
+        thresholds = Collections.unmodifiableSortedMap(new TreeMap<>(thresholds == null ? Map.of() : thresholds));
         windowSeconds = Math.max(MIN_WINDOW_SECONDS, Math.min(MAX_WINDOW_SECONDS, windowSeconds));
     }
 

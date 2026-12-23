@@ -35,14 +35,15 @@ public class LiveStats {
     }
 
     public synchronized long lastHour(Counter counter) {
-        long hour = currentHour();
-        long total = 0;
-        for (Bucket bucket : buckets) {
-            if (bucket.hour == hour) {
-                total += bucket.count(counter);
-            }
-        }
-        return total;
+        long second = clock.instant().getEpochSecond();
+        long hour = Math.floorDiv(second, HOUR_SECONDS);
+        double previousShare = 1.0 - (double) Math.floorMod(second, HOUR_SECONDS) / HOUR_SECONDS;
+        return Math.round(countAt(hour, counter) + countAt(hour - 1, counter) * previousShare);
+    }
+
+    private long countAt(long hour, Counter counter) {
+        Bucket bucket = buckets[(int) Math.floorMod(hour, (long) HOURS)];
+        return bucket.hour == hour ? bucket.count(counter) : 0;
     }
 
     public synchronized Window measured(Counter counter) {

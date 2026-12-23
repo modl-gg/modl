@@ -13,4 +13,8 @@ public interface LiveWatchRepository {
     int countActive(Instant now);
 
     List<LiveWatchRow> findActive(Instant now, int limit);
+
+    int countAddsSince(String staffKey, Instant since);
+
+    void recordAdd(String staffKey, Instant at, Instant expiresAt);
 }

@@ -115,7 +115,7 @@ public enum LiveRuleHitKind
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.LiveModerationPanelProto.getDescriptor().getEnumType(3);
+    return gg.modl.proto.modl.v1.LiveModerationPanelProto.getDescriptor().getEnumType(2);
   }
 
   private static final LiveRuleHitKind[] VALUES = values();

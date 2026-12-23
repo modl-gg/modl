@@ -29,7 +29,7 @@ class LiveAlertsTest {
 
     @BeforeEach
     void setUp() {
-        when(staffNotices.livePriorityAlert(anyString(), anyString(), anyString())).thenReturn(mock(StaffNoticeView.class));
+        when(staffNotices.livePriorityAlert(anyString(), anyString(), anyString(), any())).thenReturn(mock(StaffNoticeView.class));
         when(protos.toStaffNotification(any())).thenReturn(SyncStaffNotification.getDefaultInstance());
         alerts = new LiveAlerts(staffNotices, protos, mock(RealtimeEventPublisher.class),
             mock(InstanceContext.class), digest, clock);
@@ -37,26 +37,34 @@ class LiveAlertsTest {
 
     @Test
     void priorityAlertsReachStaffAtMostOncePerPlayerAndKindPerHour() {
-        alerts.priority(LiveAlertKind.SELF_HARM, "player-1", "Alex", "lobby");
-        alerts.priority(LiveAlertKind.SELF_HARM, "player-1", "Alex", "lobby");
+        alerts.priority(LiveAlertKind.SELF_HARM, "player-1", "Alex", "lobby", null);
+        alerts.priority(LiveAlertKind.SELF_HARM, "player-1", "Alex", "lobby", null);
         clock.advance(Duration.ofMinutes(59));
-        alerts.priority(LiveAlertKind.SELF_HARM, "player-1", "Alex", "lobby");
+        alerts.priority(LiveAlertKind.SELF_HARM, "player-1", "Alex", "lobby", null);
 
-        verify(staffNotices, times(1)).livePriorityAlert(anyString(), anyString(), anyString());
-        verify(digest, times(1)).priorityAlert(any(), anyString(), anyString());
+        verify(staffNotices, times(1)).livePriorityAlert(anyString(), anyString(), anyString(), any());
+        verify(digest, times(1)).priorityAlert(any(), anyString(), anyString(), any());
 
         clock.advance(Duration.ofMinutes(1));
-        alerts.priority(LiveAlertKind.SELF_HARM, "player-1", "Alex", "lobby");
+        alerts.priority(LiveAlertKind.SELF_HARM, "player-1", "Alex", "lobby", null);
 
-        verify(staffNotices, times(2)).livePriorityAlert(anyString(), anyString(), anyString());
+        verify(staffNotices, times(2)).livePriorityAlert(anyString(), anyString(), anyString(), any());
     }
 
     @Test
     void otherPlayersAndKindsAreThrottledSeparately() {
-        alerts.priority(LiveAlertKind.SELF_HARM, "player-1", "Alex", "lobby");
-        alerts.priority(LiveAlertKind.THREATS, "player-1", "Alex", "lobby");
-        alerts.priority(LiveAlertKind.SELF_HARM, "player-2", "Sam", "lobby");
+        alerts.priority(LiveAlertKind.SELF_HARM, "player-1", "Alex", "lobby", null);
+        alerts.priority(LiveAlertKind.THREATS, "player-1", "Alex", "lobby", null);
+        alerts.priority(LiveAlertKind.SELF_HARM, "player-2", "Sam", "lobby", null);
 
-        verify(staffNotices, times(3)).livePriorityAlert(anyString(), anyString(), anyString());
+        verify(staffNotices, times(3)).livePriorityAlert(anyString(), anyString(), anyString(), any());
+    }
+
+    @Test
+    void theTicketTravelsWithTheAlert() {
+        alerts.priority(LiveAlertKind.SELF_HARM, "player-1", "Alex", "lobby", "CHAT-1");
+
+        verify(staffNotices).livePriorityAlert("self-harm", "Alex", "lobby", "CHAT-1");
+        verify(digest).priorityAlert(LiveAlertKind.SELF_HARM, "Alex", "lobby", "CHAT-1");
     }
 }

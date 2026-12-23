@@ -78,7 +78,7 @@ public class LiveModerationReports {
             .map(ConnectedServer::features)
             .anyMatch(features -> features != null && features.chatLoggingEnabled());
         return new Health(lines == 0 ? 0 : Math.min(1.0, (double) screened / lines), stats.lastHour(LiveStats.Counter.DROPPED_LINES),
-            ladder.current(current.escalation().limits()), usage.view(current.escalation().limits()), ticketsToday, chatLogging);
+            ladder.last(), usage.view(current.escalation().limits()), ticketsToday, chatLogging);
     }
 
     public Projection projection() {

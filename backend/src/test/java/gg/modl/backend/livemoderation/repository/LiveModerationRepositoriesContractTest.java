@@ -153,6 +153,36 @@ class LiveModerationRepositoriesContractTest {
     }
 
     @SqlContractTest
+    void watchAddsAreCountedPerStaffSinceAGivenTime(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqLiveWatchRepository repository = new JooqLiveWatchRepository(database.dsl(), database.upserts());
+            database.unitOfWork().write(() -> {
+                repository.recordAdd("staff-1", NOW, NOW.plus(Duration.ofDays(1)));
+                repository.recordAdd("staff-1", NOW.plusSeconds(10), NOW.plus(Duration.ofDays(1)));
+                repository.recordAdd("staff-2", NOW.plusSeconds(10), NOW.plus(Duration.ofDays(1)));
+                return null;
+            });
+
+            assertThat(repository.countAddsSince("staff-1", NOW)).isEqualTo(2);
+            assertThat(repository.countAddsSince("staff-1", NOW.plusSeconds(5))).isEqualTo(1);
+            assertThat(repository.countAddsSince("staff-2", NOW)).isEqualTo(1);
+            assertThat(repository.countAddsSince("s".repeat(500), NOW)).isZero();
+        }
+    }
+
+    @SqlContractTest
+    void anOverlongWatchReasonIsRefused(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqLiveWatchRepository repository = new JooqLiveWatchRepository(database.dsl(), database.upserts());
+
+            assertThatThrownBy(() -> database.unitOfWork().write(() -> {
+                repository.put(new LiveWatchRow("p1", "u1", "r".repeat(201), "staff", NOW, NOW.plusSeconds(60)));
+                return null;
+            })).isInstanceOf(ValueTooLongException.class);
+        }
+    }
+
+    @SqlContractTest
     void anOverlongWatchActorIsRefused(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqLiveWatchRepository repository = new JooqLiveWatchRepository(database.dsl(), database.upserts());

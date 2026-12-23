@@ -115,7 +115,7 @@ public enum LiveBreakerState
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.LiveModerationPanelProto.getDescriptor().getEnumType(6);
+    return gg.modl.proto.modl.v1.LiveModerationPanelProto.getDescriptor().getEnumType(5);
   }
 
   private static final LiveBreakerState[] VALUES = values();

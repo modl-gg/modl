@@ -78,7 +78,8 @@ public class PanelAutomodEpisodesController {
                 .setChatLogId(Long.toString(line.chatLogId()))
                 .setText(line.text())
                 .setSentAt(toTimestamp(line.sentAt()))
-                .setServerName(line.serverName())));
+                .setServerName(line.serverName())
+                .setBySubject(line.bySubject())));
         }
         AIAnalysisResult verdict = episode.verdict();
         if (verdict != null) {

@@ -19,6 +19,8 @@ import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.LiveSettingsSummary;
+import gg.modl.backend.screening.settings.ScreeningCatalog;
+import gg.modl.backend.screening.settings.ScreeningKind;
 import java.time.Clock;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -68,6 +70,14 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
 
     public String fingerprint(LiveModerationSettings settings) {
         return calibration.fingerprint(settings);
+    }
+
+    public ScreeningKind screeningKind() {
+        return screening.configuredKind();
+    }
+
+    public boolean escalationReady() {
+        return liveModel.ready().isPresent();
     }
 
     public VersionedSettings<LiveModerationSettings> update(Server server, @Nullable String actorEmail, SettingsFieldGroup group,
@@ -170,6 +180,14 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
         LiveRuleDocument rules = change.rules();
         if (rules != null) {
             compiler.compile(rules);
+        }
+        LiveScreenPolicy screen = change.screen();
+        if (screen != null) {
+            for (String category : screen.thresholds().keySet()) {
+                if (!ScreeningCatalog.MODERATION_CATEGORIES.contains(category)) {
+                    throw LiveModerationFailures.limitsInvalid("Unknown screening category " + category);
+                }
+            }
         }
         LiveEscalationPolicy escalation = change.escalation();
         if (escalation != null && !escalation.limits().withinBounds()) {
