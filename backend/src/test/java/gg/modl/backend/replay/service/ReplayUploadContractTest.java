@@ -206,7 +206,7 @@ class ReplayUploadContractTest {
 
     private static ReplayConfirmationService confirmations(SqlTestDatabase database, ObjectStorage storage,
                                                            StorageDeletionService deletions, StorageMetadataService metadata) {
-        return new ReplayConfirmationService(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows()), storage, metadata,
+        return new ReplayConfirmationService(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect(), database.childRows()), storage, mock(StorageLimitPolicy.class), metadata,
             deletions, new ReplayFileValidator(), new MediaValidationGate(), database.unitOfWork(), database.clock());
     }
 

@@ -1,6 +1,7 @@
 package gg.modl.backend.voice.repository;
 
 import gg.modl.backend.media.upload.MediaUploadClaim;
+import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.voice.data.ValidatedVoiceClip;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
@@ -23,7 +24,7 @@ public interface VoiceClipRepository {
 
     boolean holdClaim(MediaUploadClaim claim);
 
-    boolean completeUpload(MediaUploadClaim claim, long fileSize, ValidatedVoiceClip validated);
+    boolean completeUpload(MediaUploadClaim claim, UploadedFile file, ValidatedVoiceClip validated);
 
     boolean failUpload(MediaUploadClaim claim);
 

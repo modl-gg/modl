@@ -10,6 +10,7 @@ import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.jooq.tables.records.ReplaysRecord;
 import gg.modl.backend.media.upload.MediaUploadClaim;
+import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
 import java.time.Instant;
@@ -84,10 +85,11 @@ public class JooqReplayRepository implements ReplayRepository {
     }
 
     @Override
-    public boolean completeUpload(MediaUploadClaim claim, long fileSize, int formatVersion) {
+    public boolean completeUpload(MediaUploadClaim claim, UploadedFile file, int formatVersion) {
         return dsl.update(REPLAYS)
             .set(REPLAYS.STATUS, ReplayDocument.STATUS_COMPLETE)
-            .set(REPLAYS.FILE_SIZE, fileSize)
+            .set(REPLAYS.STORAGE_KEY, TextLimits.require(REPLAYS.STORAGE_KEY, file.storageKey()))
+            .set(REPLAYS.FILE_SIZE, file.size())
             .set(REPLAYS.FORMAT_VERSION, formatVersion)
             .setNull(REPLAYS.VALIDATION_LEASE_EXPIRES_AT)
             .where(heldBy(claim))

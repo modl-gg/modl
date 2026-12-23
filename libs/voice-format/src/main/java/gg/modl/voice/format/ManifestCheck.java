@@ -9,6 +9,8 @@ import gg.modl.proto.modl.v1.VoicePluginKind;
 import gg.modl.proto.modl.v1.VoiceSpan;
 import gg.modl.proto.modl.v1.VoiceTrack;
 import gg.modl.proto.modl.v1.VoiceTrackRole;
+import java.util.HashSet;
+import java.util.Set;
 
 final class ManifestCheck {
     private static final int MAX_SERVER_NAME = 64;
@@ -35,6 +37,7 @@ final class ManifestCheck {
         if (tracks > VoiceLimits.MAX_TRACKS) throw new VoiceFormatException(VoiceRefusal.TOO_MANY_TRACKS);
         if (tracks < 1) throw invalid("no tracks");
         for (int i = 0; i < tracks; i++) checkTrack(manifest, duration, manifest.getTracks(i), i);
+        checkReporter(manifest);
         if (manifest.getAudienceCount() > VoiceLimits.MAX_AUDIENCE_SAMPLES) throw new VoiceFormatException(VoiceRefusal.TOO_MANY_AUDIENCE_SAMPLES);
         for (VoiceAudience sample : manifest.getAudienceList()) checkAudience(duration, sample, tracks);
         if (manifest.getMutedAttemptsCount() > VoiceLimits.MAX_MUTED_ATTEMPTS) throw new VoiceFormatException(VoiceRefusal.TOO_MANY_MUTED_ATTEMPTS);
@@ -71,6 +74,25 @@ final class ManifestCheck {
             if (end < start || end > duration || start < previousEnd) throw invalid("spans of track " + position);
             previousEnd = end;
         }
+    }
+
+    private static void checkReporter(VoiceClipManifest manifest) throws VoiceFormatException {
+        Set<String> reporters = new HashSet<>();
+        for (VoiceTrack track : manifest.getTracksList()) {
+            if (track.getRole() == VoiceTrackRole.VOICE_TRACK_ROLE_REPORTER) reporters.add(track.getSpeakerUuid());
+        }
+        if (reporters.isEmpty()) return;
+        if (manifest.getReason() != VoiceCaptureReason.VOICE_CAPTURE_REASON_REPORT) throw reporterTracks("reporter tracks outside a report");
+        if (reporters.size() > 1) throw reporterTracks("reporter tracks of more than one speaker");
+        for (VoiceTrack track : manifest.getTracksList()) {
+            if (track.getRole() == VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT && reporters.contains(track.getSpeakerUuid())) {
+                throw reporterTracks("the reporter also has a context track");
+            }
+        }
+    }
+
+    private static VoiceFormatException reporterTracks(String detail) {
+        return new VoiceFormatException(VoiceRefusal.INVALID_REPORTER_TRACKS, detail);
     }
 
     private static void checkAudience(long duration, VoiceAudience sample, int tracks) throws VoiceFormatException {

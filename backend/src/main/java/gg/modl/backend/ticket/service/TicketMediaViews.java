@@ -37,9 +37,7 @@ public class TicketMediaViews {
     }
 
     public Map<String, List<TicketMediaView>> ofTickets(Collection<String> ticketIds, Set<MediaKind> resolved) {
-        Map<String, List<TicketMedia>> attached = new LinkedHashMap<>();
-        ticketMedia.listByTickets(ticketIds).forEach((ticketId, media) ->
-            attached.put(ticketId, media.stream().filter(entry -> resolved.contains(entry.kind())).toList()));
+        Map<String, List<TicketMedia>> attached = ticketMedia.listByTickets(ticketIds, resolved);
         Map<MediaKind, Map<String, AttachCandidate>> found = candidates(attached.values().stream().flatMap(List::stream).toList());
         Map<String, List<TicketMediaView>> views = new LinkedHashMap<>();
         attached.forEach((ticketId, media) -> views.put(ticketId, media.stream()

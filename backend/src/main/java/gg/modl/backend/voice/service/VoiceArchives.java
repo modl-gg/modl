@@ -2,10 +2,12 @@ package gg.modl.backend.voice.service;
 
 import gg.modl.backend.infrastructure.util.DigestUtils;
 import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.voice.data.VoiceClipReason;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import gg.modl.proto.modl.v1.MutedAttempt;
 import gg.modl.proto.modl.v1.VoiceAudience;
+import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.proto.modl.v1.VoicePlugin;
 import gg.modl.proto.modl.v1.VoiceSpan;
@@ -55,6 +57,15 @@ public final class VoiceArchives {
                 Math.toIntExact(Math.min(Integer.MAX_VALUE, Integer.toUnsignedLong(track.getSpeechMs())))));
         }
         return speakers;
+    }
+
+    public static Optional<VoiceClipReason> reasonOf(VoiceCaptureReason reason) {
+        return switch (reason) {
+            case VOICE_CAPTURE_REASON_STAFF -> Optional.of(VoiceClipReason.STAFF);
+            case VOICE_CAPTURE_REASON_LIVE_FLAG -> Optional.of(VoiceClipReason.LIVE_FLAG);
+            case VOICE_CAPTURE_REASON_REPORT -> Optional.of(VoiceClipReason.REPORT);
+            case VOICE_CAPTURE_REASON_UNSPECIFIED, UNRECOGNIZED -> Optional.empty();
+        };
     }
 
     public static RewrittenArchive targetOnly(byte[] archive) throws IOException {

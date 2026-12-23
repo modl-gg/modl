@@ -1,6 +1,7 @@
 package gg.modl.backend.replay.repository;
 
 import gg.modl.backend.media.upload.MediaUploadClaim;
+import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
 import java.time.Instant;
@@ -16,7 +17,7 @@ public interface ReplayRepository {
 
     boolean holdClaim(MediaUploadClaim claim);
 
-    boolean completeUpload(MediaUploadClaim claim, long fileSize, int formatVersion);
+    boolean completeUpload(MediaUploadClaim claim, UploadedFile file, int formatVersion);
 
     boolean failUpload(MediaUploadClaim claim);
 

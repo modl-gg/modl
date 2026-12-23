@@ -13,6 +13,7 @@ import gg.modl.backend.storage.UploadTarget;
 import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.data.VoiceClipReason;
 import gg.modl.backend.voice.data.VoicePluginName;
+import gg.modl.backend.voice.service.VoiceArchives;
 import gg.modl.backend.voice.service.VoiceClipConfirmationService;
 import gg.modl.backend.voice.service.VoiceClipService;
 import gg.modl.backend.voice.service.VoiceClipUpload;
@@ -89,12 +90,7 @@ public class MinecraftVoiceClipController {
     }
 
     static VoiceClipReason reasonOf(VoiceCaptureReason reason) {
-        return switch (reason) {
-            case VOICE_CAPTURE_REASON_STAFF -> VoiceClipReason.STAFF;
-            case VOICE_CAPTURE_REASON_LIVE_FLAG -> VoiceClipReason.LIVE_FLAG;
-            case VOICE_CAPTURE_REASON_REPORT -> VoiceClipReason.REPORT;
-            case VOICE_CAPTURE_REASON_UNSPECIFIED, UNRECOGNIZED -> throw new ValidationException("The capture reason is not known");
-        };
+        return VoiceArchives.reasonOf(reason).orElseThrow(() -> new ValidationException("The capture reason is not known"));
     }
 
     static VoicePluginName pluginOf(VoicePluginKind kind) {

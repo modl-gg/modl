@@ -2,6 +2,7 @@ package gg.modl.voice.format;
 
 import gg.modl.proto.modl.v1.MutedAttempt;
 import gg.modl.proto.modl.v1.VoiceAudience;
+import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.proto.modl.v1.VoicePlugin;
 import gg.modl.proto.modl.v1.VoicePluginKind;
@@ -15,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -26,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 class VoiceClipScanTest {
+    private static final String SECOND_REPORTER = "00000000-0000-4000-8000-000000000003";
     private static final String LETTERED_TARGET = "abcdef00-0000-4000-8000-0000000000fe";
     private static final byte EMPTY_AUDIENCE_TAG = 0x52;
 
@@ -162,6 +165,8 @@ class VoiceClipScanTest {
             changed[RawOgg.pageStart(changed, 2) + 22] ^= 0x01;
             return clip.withTrack(1, changed).archive();
         });
+        crafted.put(VoiceRefusal.INVALID_REPORTER_TRACKS, () -> clip.withManifest(clip.manifest.toBuilder()
+                .setReason(VoiceCaptureReason.VOICE_CAPTURE_REASON_STAFF).build()).archive());
         crafted.put(VoiceRefusal.INVALID_SPEAKER_NAME, () -> clip.withManifest(clip.manifest.toBuilder()
                 .setTracks(1, clip.manifest.getTracks(1).toBuilder().setSpeakerName("not a name!")).build()).archive());
         crafted.put(VoiceRefusal.LEADING_BYTES, () -> {
@@ -282,6 +287,41 @@ class VoiceClipScanTest {
         VoiceFormatException refused = assertThrows(VoiceFormatException.class,
                 () -> VoiceClipScan.scan(clip.withManifest(swapped).withTrack(0, clip.tracks.get(1)).withTrack(1, clip.tracks.get(0)).archive()));
         assertEquals(VoiceRefusal.INVALID_MANIFEST, refused.refusal());
+    }
+
+    @Test
+    void reporterTracksOfASecondSpeakerAreRefused() throws IOException {
+        TestClips.Clip clip = TestClips.valid();
+        VoiceClipManifest twoReporters = clip.manifest.toBuilder()
+                .addTracks(clip.manifest.getTracks(1).toBuilder().setIndex(2).setSpeakerUuid(SECOND_REPORTER))
+                .build();
+        TestClips.Clip smuggled = new TestClips.Clip(twoReporters, List.of(clip.tracks.get(0), clip.tracks.get(1), clip.tracks.get(1)));
+
+        VoiceFormatException refused = assertThrows(VoiceFormatException.class, () -> VoiceClipScan.scan(smuggled.archive()));
+        assertEquals(VoiceRefusal.INVALID_REPORTER_TRACKS, refused.refusal());
+    }
+
+    @Test
+    void aReporterWhoAlsoHasAContextTrackIsRefused() throws IOException {
+        TestClips.Clip clip = TestClips.valid();
+        VoiceClipManifest doubled = clip.manifest.toBuilder()
+                .addTracks(clip.manifest.getTracks(1).toBuilder().setIndex(2).setRole(VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT))
+                .build();
+        TestClips.Clip smuggled = new TestClips.Clip(doubled, List.of(clip.tracks.get(0), clip.tracks.get(1), clip.tracks.get(1)));
+
+        VoiceFormatException refused = assertThrows(VoiceFormatException.class, () -> VoiceClipScan.scan(smuggled.archive()));
+        assertEquals(VoiceRefusal.INVALID_REPORTER_TRACKS, refused.refusal());
+    }
+
+    @Test
+    void oneReporterWithAMonoAndAStereoTrackPassesTheScan() throws IOException {
+        TestClips.Clip clip = TestClips.valid();
+        byte[] stereo = TestClips.track(2_000, 1_000, TestClips.sine(20, 660, 2), 2);
+        VoiceClipManifest twoTracks = clip.manifest.toBuilder()
+                .addTracks(clip.manifest.getTracks(1).toBuilder().setIndex(2).setChannels(2))
+                .build();
+
+        VoiceClipScan.scan(new TestClips.Clip(twoTracks, List.of(clip.tracks.get(0), clip.tracks.get(1), stereo)).archive());
     }
 
     @Test

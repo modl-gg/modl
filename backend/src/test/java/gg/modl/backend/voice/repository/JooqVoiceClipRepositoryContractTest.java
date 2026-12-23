@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.capture.CaptureRequesterKind;
 import gg.modl.backend.media.upload.MediaUploadClaim;
+import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
@@ -28,6 +29,7 @@ class JooqVoiceClipRepositoryContractTest {
     private static final String REPORTER = "00000000-0000-4000-8000-000000000002";
     private static final String BYSTANDER = "00000000-0000-4000-8000-000000000003";
     private static final String SOURCE_KEY = "modl_instance/voice/source.modlvoice";
+    private static final String REPLACED_KEY = "modl_instance/voice/replaced.modlvoice";
 
     @TempDir
     Path dataDirectory;
@@ -44,12 +46,13 @@ class JooqVoiceClipRepositoryContractTest {
             assertThat(database.unitOfWork().write(() -> clips.claimUpload(second, NOW.plusSeconds(1)))).isFalse();
             assertThat(database.unitOfWork().write(() -> clips.holdClaim(second))).isFalse();
             assertThat(database.unitOfWork().write(() -> clips.claimUpload(second, NOW.plusSeconds(120)))).isTrue();
-            assertThat(database.unitOfWork().write(() -> clips.completeUpload(first, 900, validated("Target")))).isFalse();
-            assertThat(database.unitOfWork().write(() -> clips.completeUpload(second, 900, validated("Target")))).isTrue();
+            assertThat(database.unitOfWork().write(() -> clips.completeUpload(first, new UploadedFile(SOURCE_KEY, 900), validated("Target")))).isFalse();
+            assertThat(database.unitOfWork().write(() -> clips.completeUpload(second, new UploadedFile(REPLACED_KEY, 900), validated("Target")))).isTrue();
 
             VoiceClip stored = clips.findById("clip").orElseThrow();
             assertThat(stored.status()).isEqualTo(MediaStatus.COMPLETE);
             assertThat(stored.fileSize()).isEqualTo(900);
+            assertThat(stored.storageKey()).isEqualTo(REPLACED_KEY);
             assertThat(stored.trackCount()).isEqualTo(2);
             assertThat(stored.targetName()).isEqualTo("Target");
             assertThat(clips.speakers("clip")).extracting(VoiceClipSpeaker::speakerUuid).containsExactly(TARGET, REPORTER);
@@ -65,7 +68,7 @@ class JooqVoiceClipRepositoryContractTest {
             MediaUploadClaim claim = new MediaUploadClaim("clip", NOW.plusSeconds(120));
             database.unitOfWork().write(() -> clips.claimUpload(claim, NOW));
 
-            assertThat(database.unitOfWork().write(() -> clips.completeUpload(claim, 900, validated("n".repeat(65))))).isTrue();
+            assertThat(database.unitOfWork().write(() -> clips.completeUpload(claim, new UploadedFile(SOURCE_KEY, 900), validated("n".repeat(65))))).isTrue();
 
             assertThat(clips.findById("clip").orElseThrow().targetName()).isNull();
         }
@@ -129,7 +132,7 @@ class JooqVoiceClipRepositoryContractTest {
             database.unitOfWork().write(() -> {
                 clips.insert(pending("clip", TARGET).toBuilder().requesterId(REPORTER).build());
                 clips.claimUpload(claim, NOW);
-                clips.completeUpload(claim, 900, validated("Target"));
+                clips.completeUpload(claim, new UploadedFile(SOURCE_KEY, 900), validated("Target"));
             });
             List<VoiceClipSpeaker> targetOnly = List.of(speaker(0, TARGET, VoiceSpeakerRole.TARGET));
 
@@ -243,7 +246,7 @@ class JooqVoiceClipRepositoryContractTest {
         database.unitOfWork().write(() -> {
             clips.insert(pending(id, targetUuid));
             clips.claimUpload(claim, NOW);
-            clips.completeUpload(claim, 900, new ValidatedVoiceClip("a".repeat(64), 2_000, 1, speakers, null));
+            clips.completeUpload(claim, new UploadedFile(SOURCE_KEY, 900), new ValidatedVoiceClip("a".repeat(64), 2_000, 1, speakers, null));
         });
     }
 

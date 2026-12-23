@@ -15,10 +15,12 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.media.upload.MediaConfirmation;
 import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.media.upload.MediaValidationGate;
+import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.service.StorageDeletionService;
@@ -53,6 +55,9 @@ class ReplayConfirmationServiceTest {
     private ObjectStorage objectStorage;
 
     @Mock
+    private StorageLimitPolicy storageLimitPolicy;
+
+    @Mock
     private StorageMetadataService storageMetadataService;
 
     @Mock
@@ -64,13 +69,13 @@ class ReplayConfirmationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ReplayConfirmationService(replayRepository, objectStorage, storageMetadataService, storageDeletionService,
+        service = new ReplayConfirmationService(replayRepository, objectStorage, storageLimitPolicy, storageMetadataService, storageDeletionService,
             new ReplayFileValidator(), gate, new ImmediateUnitOfWork(), new MutableClock(NOW));
         lenient().when(replayRepository.findById("replay-1")).thenReturn(Optional.of(replay(ReplayDocument.STATUS_PENDING)));
         lenient().when(replayRepository.claimUpload(CLAIM, NOW)).thenReturn(true);
         lenient().when(replayRepository.failUpload(CLAIM)).thenReturn(true);
         lenient().when(replayRepository.holdClaim(CLAIM)).thenReturn(true);
-        lenient().when(replayRepository.completeUpload(CLAIM, 1500L, 5)).thenReturn(true);
+        lenient().when(replayRepository.completeUpload(CLAIM, new UploadedFile(KEY, 1500L), 5)).thenReturn(true);
     }
 
     @Test
@@ -79,7 +84,7 @@ class ReplayConfirmationServiceTest {
         when(storageMetadataService.confirmUpload(server, KEY, 1500L, "application/octet-stream")).thenReturn(UploadConfirmation.RECORDED);
 
         assertEquals(MediaConfirmation.CONFIRMED, service.confirmUpload(server, "replay-1"));
-        verify(replayRepository).completeUpload(CLAIM, 1500L, 5);
+        verify(replayRepository).completeUpload(CLAIM, new UploadedFile(KEY, 1500L), 5);
         verify(storageDeletionService, never()).discard(any(), anyString());
     }
 
@@ -115,7 +120,7 @@ class ReplayConfirmationServiceTest {
 
         assertEquals(MediaConfirmation.TRY_AGAIN, service.confirmUpload(server, "replay-1"));
         verify(storageMetadataService, never()).confirmUpload(any(), anyString(), anyLong(), anyString());
-        verify(replayRepository, never()).completeUpload(any(), anyLong(), anyInt());
+        verify(replayRepository, never()).completeUpload(any(), any(), anyInt());
         verifyNoInteractions(storageDeletionService);
     }
 

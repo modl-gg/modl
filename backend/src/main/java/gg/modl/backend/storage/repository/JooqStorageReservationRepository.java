@@ -42,6 +42,17 @@ public class JooqStorageReservationRepository implements StorageReservationRepos
     }
 
     @Override
+    public Optional<StorageReservation> find(String key) {
+        if (!StorageKeyQueries.canBeStored(STORAGE_RESERVATIONS.STORAGE_KEY, key)) {
+            return Optional.empty();
+        }
+        String bound = TextLimits.require(STORAGE_RESERVATIONS.STORAGE_KEY, key);
+        return dsl.selectFrom(STORAGE_RESERVATIONS)
+            .where(STORAGE_RESERVATIONS.STORAGE_KEY.eq(bound))
+            .fetchOptional(JooqStorageReservationRepository::toReservation);
+    }
+
+    @Override
     public Optional<StorageReservation> claim(String key) {
         if (!StorageKeyQueries.canBeStored(STORAGE_RESERVATIONS.STORAGE_KEY, key)) {
             return Optional.empty();

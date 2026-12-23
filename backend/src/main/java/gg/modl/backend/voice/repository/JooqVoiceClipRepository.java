@@ -16,6 +16,7 @@ import gg.modl.backend.database.jooq.tables.records.VoiceClipsRecord;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.capture.CaptureRequesterKind;
 import gg.modl.backend.media.upload.MediaUploadClaim;
+import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.voice.data.ValidatedVoiceClip;
 import gg.modl.backend.voice.data.VoiceClip;
@@ -109,10 +110,11 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
     }
 
     @Override
-    public boolean completeUpload(MediaUploadClaim claim, long fileSize, ValidatedVoiceClip validated) {
+    public boolean completeUpload(MediaUploadClaim claim, UploadedFile file, ValidatedVoiceClip validated) {
         boolean completed = dsl.update(VOICE_CLIPS)
             .set(VOICE_CLIPS.STATUS, MediaStatus.COMPLETE.id())
-            .set(VOICE_CLIPS.FILE_SIZE, fileSize)
+            .set(VOICE_CLIPS.STORAGE_KEY, TextLimits.require(VOICE_CLIPS.STORAGE_KEY, file.storageKey()))
+            .set(VOICE_CLIPS.FILE_SIZE, file.size())
             .set(VOICE_CLIPS.FORMAT_VERSION, validated.formatVersion())
             .set(VOICE_CLIPS.SHA256, validated.sha256())
             .set(VOICE_CLIPS.DURATION_MS, validated.durationMs())

@@ -10,7 +10,7 @@ public interface ClaimedUploads<U extends PendingUpload, V> {
 
     boolean hold(MediaUploadClaim claim);
 
-    boolean complete(MediaUploadClaim claim, long fileSize, V validated);
+    boolean complete(MediaUploadClaim claim, UploadedFile file, V validated);
 
     boolean fail(MediaUploadClaim claim);
 

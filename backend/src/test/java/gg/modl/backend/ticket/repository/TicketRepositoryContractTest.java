@@ -35,6 +35,7 @@ import gg.modl.backend.ticket.data.TicketStatus;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -688,8 +689,27 @@ class TicketRepositoryContractTest {
                 media.ticketIdsByMediaId(MediaKind.REPLAY, replays));
             assertEquals(Set.of(), media.findHeldByUnresolvedTicket(MediaKind.VOICE, replays));
             assertEquals(List.of(new TicketMedia("A-2", MediaKind.REPLAY, "closed-replay", NOW)),
-                media.listByTickets(List.of("A-2", "A-404")).get("A-2"));
-            assertEquals(Set.of("A-2"), media.listByTickets(List.of("A-2", "A-404")).keySet());
+                media.listByTickets(List.of("A-2", "A-404"), EnumSet.allOf(MediaKind.class)).get("A-2"));
+            assertEquals(Set.of("A-2"), media.listByTickets(List.of("A-2", "A-404"), EnumSet.allOf(MediaKind.class)).keySet());
+        }
+    }
+
+    @SqlContractTest
+    void ticketMediaIsListedOnlyForTheKindsAsked(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            harness.insert(ticket("K-1"), ticket("K-2"));
+            JooqTicketMediaRepository media = new JooqTicketMediaRepository(harness.database().dsl(),
+                harness.database().insertIfAbsent());
+            harness.database().unitOfWork().write(() -> {
+                media.attach(new TicketMedia("K-1", MediaKind.VOICE, "clip-1", NOW));
+                media.attach(new TicketMedia("K-1", MediaKind.REPLAY, "replay-1", NOW));
+                media.attach(new TicketMedia("K-2", MediaKind.VOICE, "clip-2", NOW));
+            });
+
+            assertEquals(Map.of("K-1", List.of(new TicketMedia("K-1", MediaKind.REPLAY, "replay-1", NOW))),
+                media.listByTickets(List.of("K-1", "K-2"), EnumSet.of(MediaKind.REPLAY)));
+            assertEquals(Set.of("K-1", "K-2"), media.listByTickets(List.of("K-1", "K-2"), EnumSet.of(MediaKind.VOICE)).keySet());
+            assertEquals(Map.of(), media.listByTickets(List.of("K-1", "K-2"), EnumSet.noneOf(MediaKind.class)));
         }
     }
 

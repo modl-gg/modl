@@ -17,6 +17,7 @@ invalid opus head
 invalid opus packet
 invalid opus tags
 invalid page checksum
+invalid reporter tracks
 invalid speaker name
 leading bytes before first entry
 manifest not first

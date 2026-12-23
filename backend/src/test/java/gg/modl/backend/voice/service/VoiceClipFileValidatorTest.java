@@ -15,16 +15,19 @@ import gg.modl.backend.voice.VoiceTestClips;
 import gg.modl.backend.voice.data.ValidatedVoiceClip;
 import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipReason;
+import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.data.VoicePluginName;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import gg.modl.backend.voice.settings.VoiceChatSettings;
 import gg.modl.backend.voice.settings.VoiceChatSettingsStore;
+import gg.modl.proto.modl.v1.VoiceClipManifest;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,12 +54,10 @@ class VoiceClipFileValidatorTest {
     void aWellFormedClipOfTheTargetIsAcceptedWithItsSpeakers() throws IOException {
         byte[] archive = VoiceTestClips.twoSpeakers();
 
-        MediaFileCheck<ValidatedVoiceClip> check = check(VoiceTestClips.TARGET, archive);
+        ValidatedVoiceClip validated = valid(check(VoiceTestClips.TARGET, archive));
 
-        assertThat(check.problem()).isEmpty();
-        ValidatedVoiceClip validated = check.value().orElseThrow();
         assertThat(validated.sha256()).isEqualTo(VoiceArchives.sha256(archive));
-        assertThat(validated.speakers()).extracting(speaker -> speaker.role())
+        assertThat(validated.speakers()).extracting(VoiceClipSpeaker::role)
             .containsExactly(VoiceSpeakerRole.TARGET, VoiceSpeakerRole.REPORTER);
         assertThat(validated.speakers().get(1).speakerUuid()).isEqualTo(VoiceTestClips.REPORTER);
         assertThat(validated.targetName()).isEqualTo("Target");
@@ -64,7 +65,7 @@ class VoiceClipFileValidatorTest {
 
     @Test
     void bytesThatAreNotAnArchiveAreRefused() throws IOException {
-        assertThat(check(VoiceTestClips.TARGET, "not a clip".getBytes(StandardCharsets.UTF_8)).problem()).isPresent();
+        assertInvalid(check(VoiceTestClips.TARGET, "not a clip".getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test
@@ -79,7 +80,7 @@ class VoiceClipFileValidatorTest {
             zip.closeEntry();
         }
 
-        assertThat(check(VoiceTestClips.TARGET, out.toByteArray()).problem()).isPresent();
+        assertInvalid(check(VoiceTestClips.TARGET, out.toByteArray()));
     }
 
     @Test
@@ -88,14 +89,14 @@ class VoiceClipFileValidatorTest {
         byte[] padded = new byte[archive.length + 22];
         System.arraycopy(archive, 0, padded, 0, archive.length);
 
-        assertThat(check(VoiceTestClips.TARGET, padded).problem()).isPresent();
+        assertInvalid(check(VoiceTestClips.TARGET, padded));
     }
 
     @Test
     void aClipOfAnotherPlayerIsRefused() throws IOException {
         byte[] archive = VoiceTestClips.twoSpeakers();
 
-        assertThat(check("00000000-0000-4000-8000-000000000009", archive).problem()).contains("the clip is of another player");
+        assertThat(assertInvalid(check("00000000-0000-4000-8000-000000000009", archive)).problem()).isEqualTo("the clip is of another player");
     }
 
     @Test
@@ -104,21 +105,81 @@ class VoiceClipFileValidatorTest {
 
         MediaFileCheck<ValidatedVoiceClip> check = check(VoiceTestClips.TARGET, VoiceTestClips.twoSpeakers());
 
-        assertThat(check.value()).isEmpty();
-        assertThat(check.refusal()).contains(MediaFileCheck.Refusal.TARGET_EXEMPT);
-        assertThat(check.refusal().orElseThrow().outcome()).isEqualTo(MediaConfirmation.TARGET_EXEMPT);
+        assertThat(check).isInstanceOfSatisfying(MediaFileCheck.Refused.class, refused -> {
+            assertThat(refused.refusal()).isEqualTo(MediaFileCheck.Refusal.TARGET_EXEMPT);
+            assertThat(refused.refusal().outcome()).isEqualTo(MediaConfirmation.TARGET_EXEMPT);
+        });
     }
 
     @Test
-    void aClipWithMoreOtherSpeakersThanTheLimitIsRefusedAsInvalid() throws IOException {
+    void bystandersCarriedAsReporterTracksAreRefusedByTheFormat() throws IOException {
         limitContextSpeakersTo(1);
 
-        assertThat(check(VoiceTestClips.TARGET, VoiceTestClips.threeSpeakers()).value()).isPresent();
-        MediaFileCheck<ValidatedVoiceClip> check = check(VoiceTestClips.TARGET, VoiceTestClips.twoBystanders());
-        assertThat(check.refusal()).contains(MediaFileCheck.Refusal.FILE_INVALID);
+        assertThat(assertInvalid(check(VoiceTestClips.TARGET, VoiceTestClips.bystandersAsReporters())).problem())
+            .isEqualTo("INVALID_REPORTER_TRACKS");
+    }
+
+    @Test
+    void aReporterTrackOnAStaffClipIsRefusedByTheFormat() throws IOException {
+        assertThat(assertInvalid(validator.check(upload(VoiceTestClips.TARGET, VoiceClipReason.STAFF),
+            stream(VoiceTestClips.staffWithReporterTrack()), VoiceTestClips.staffWithReporterTrack().length)).problem())
+            .isEqualTo("INVALID_REPORTER_TRACKS");
+    }
+
+    @Test
+    void aClipWhoseReasonDiffersFromItsUploadIsRefused() throws IOException {
+        byte[] report = VoiceTestClips.twoSpeakers();
+        byte[] staff = VoiceTestClips.staffTargetOnly();
+
+        assertThat(assertInvalid(validator.check(upload(VoiceTestClips.TARGET, VoiceClipReason.STAFF), stream(report), report.length))
+            .problem()).isEqualTo("the clip reason differs from its upload");
+        assertInvalid(validator.check(upload(VoiceTestClips.TARGET, VoiceClipReason.REPORT), stream(staff), staff.length));
+        valid(validator.check(upload(VoiceTestClips.TARGET, VoiceClipReason.STAFF), stream(staff), staff.length));
+    }
+
+    @Test
+    void oneOtherSpeakerWithAMonoAndAStereoTrackCountsOnce() throws IOException {
+        limitContextSpeakersTo(1);
+        byte[] archive = VoiceTestClips.bystanderInMonoAndStereo();
+
+        ValidatedVoiceClip validated = valid(check(VoiceTestClips.TARGET, archive));
+
+        assertThat(validated.sha256()).isEqualTo(VoiceArchives.sha256(archive));
+        assertThat(validated.speakers()).extracting(VoiceClipSpeaker::speakerUuid)
+            .containsExactly(VoiceTestClips.TARGET, VoiceTestClips.REPORTER, VoiceTestClips.BYSTANDER, VoiceTestClips.BYSTANDER);
+    }
+
+    @Test
+    void otherSpeakersBeyondTheLimitAreDroppedQuietestFirst() throws IOException {
+        limitContextSpeakersTo(1);
+
+        MediaFileCheck.Rewritten<ValidatedVoiceClip> rewritten = rewritten(check(VoiceTestClips.TARGET, VoiceTestClips.quietAndLoudBystanders()));
+
+        assertThat(rewritten.value().speakers()).extracting(VoiceClipSpeaker::speakerUuid)
+            .containsExactly(VoiceTestClips.TARGET, VoiceTestClips.REPORTER, VoiceTestClips.SECOND_BYSTANDER);
+        byte[] file = rewritten.open().readAllBytes();
+        assertThat(rewritten.size()).isEqualTo(file.length);
+        assertThat(rewritten.value().sha256()).isEqualTo(VoiceArchives.sha256(file));
+        VoiceClipManifest manifest = VoiceArchives.scan(file).manifest();
+        assertThat(manifest.getTracksCount()).isEqualTo(3);
+        assertThat(manifest.getAudience(0).getSpeakerIndex()).isEqualTo(2);
+        assertThat(manifest.getAudience(0).getListenerTracks()).isEqualTo(0b111);
 
         limitContextSpeakersTo(2);
-        assertThat(check(VoiceTestClips.TARGET, VoiceTestClips.twoBystanders()).value()).isPresent();
+        valid(check(VoiceTestClips.TARGET, VoiceTestClips.quietAndLoudBystanders()));
+    }
+
+    @Test
+    void anExemptReporterOrOtherSpeakerIsRemovedBeforeTheClipIsRecorded() throws IOException {
+        when(exemptions.exemptAmong(anyCollection())).thenReturn(Set.of(VoiceTestClips.REPORTER));
+
+        MediaFileCheck.Rewritten<ValidatedVoiceClip> rewritten = rewritten(check(VoiceTestClips.TARGET, VoiceTestClips.threeSpeakers()));
+
+        assertThat(rewritten.value().speakers()).extracting(VoiceClipSpeaker::speakerUuid)
+            .containsExactly(VoiceTestClips.TARGET, VoiceTestClips.BYSTANDER);
+        assertThat(VoiceArchives.scan(rewritten.open().readAllBytes()).manifest().getTracksList())
+            .extracting(track -> track.getSpeakerUuid())
+            .containsExactly(VoiceTestClips.TARGET, VoiceTestClips.BYSTANDER);
     }
 
     private void limitContextSpeakersTo(int limit) {
@@ -131,17 +192,40 @@ class VoiceClipFileValidatorTest {
     @Test
     void aFileShorterThanItsDeclaredSizeIsRefused() throws IOException {
         byte[] archive = VoiceTestClips.twoSpeakers();
-        MediaFileCheck<ValidatedVoiceClip> check = validator.check(upload(VoiceTestClips.TARGET),
-            new ByteArrayInputStream(archive), archive.length + 1L);
 
-        assertThat(check.problem()).isPresent();
+        assertInvalid(validator.check(upload(VoiceTestClips.TARGET), stream(archive), archive.length + 1L));
+    }
+
+    private static ValidatedVoiceClip valid(MediaFileCheck<ValidatedVoiceClip> check) {
+        assertThat(check).isInstanceOf(MediaFileCheck.Valid.class);
+        return ((MediaFileCheck.Valid<ValidatedVoiceClip>) check).value();
+    }
+
+    private static MediaFileCheck.Rewritten<ValidatedVoiceClip> rewritten(MediaFileCheck<ValidatedVoiceClip> check) {
+        assertThat(check).isInstanceOf(MediaFileCheck.Rewritten.class);
+        return (MediaFileCheck.Rewritten<ValidatedVoiceClip>) check;
+    }
+
+    private static MediaFileCheck.Refused<ValidatedVoiceClip> assertInvalid(MediaFileCheck<ValidatedVoiceClip> check) {
+        assertThat(check).isInstanceOf(MediaFileCheck.Refused.class);
+        MediaFileCheck.Refused<ValidatedVoiceClip> refused = (MediaFileCheck.Refused<ValidatedVoiceClip>) check;
+        assertThat(refused.refusal()).isEqualTo(MediaFileCheck.Refusal.FILE_INVALID);
+        return refused;
+    }
+
+    private static ByteArrayInputStream stream(byte[] data) {
+        return new ByteArrayInputStream(data);
     }
 
     private MediaFileCheck<ValidatedVoiceClip> check(String target, byte[] data) throws IOException {
-        return validator.check(upload(target), new ByteArrayInputStream(data), data.length);
+        return validator.check(upload(target), stream(data), data.length);
     }
 
     private static VoiceClip upload(String target) {
+        return upload(target, VoiceClipReason.REPORT);
+    }
+
+    private static VoiceClip upload(String target, VoiceClipReason reason) {
         return VoiceClip.builder()
             .id("clip")
             .targetUuid(target)
@@ -152,7 +236,7 @@ class VoiceClipFileValidatorTest {
             .storageKey("modl_instance/voice-clips/clip.modlvoice")
             .status(MediaStatus.PENDING)
             .uploaderScope(ServerKeyScope.FULL)
-            .reason(VoiceClipReason.REPORT)
+            .reason(reason)
             .requesterKind(CaptureRequesterKind.CORE)
             .voicePlugin(VoicePluginName.SIMPLE_VOICE_CHAT)
             .createdAt(Instant.EPOCH)

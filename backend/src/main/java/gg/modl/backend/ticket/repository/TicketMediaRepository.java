@@ -12,7 +12,7 @@ public interface TicketMediaRepository {
 
     List<TicketMedia> listByTicket(String ticketId);
 
-    Map<String, List<TicketMedia>> listByTickets(Collection<String> ticketIds);
+    Map<String, List<TicketMedia>> listByTickets(Collection<String> ticketIds, Set<MediaKind> kinds);
 
     Map<String, Set<String>> ticketIdsByMediaId(MediaKind kind, Collection<String> mediaIds);
 

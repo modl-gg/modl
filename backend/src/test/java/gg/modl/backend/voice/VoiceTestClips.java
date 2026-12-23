@@ -58,6 +58,47 @@ public final class VoiceTestClips {
             .build(), List.of(opus(200), opus(1_000), opus(600), opus(800)));
     }
 
+    public static byte[] staffWithReporterTrack() {
+        return archive(manifest(TARGET).setReason(VoiceCaptureReason.VOICE_CAPTURE_REASON_STAFF)
+            .addTracks(track(0, TARGET, VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, 200))
+            .addTracks(track(1, REPORTER, VoiceTrackRole.VOICE_TRACK_ROLE_REPORTER, 1_000))
+            .build(), List.of(opus(200), opus(1_000)));
+    }
+
+    public static byte[] staffTargetOnly() {
+        return archive(manifest(TARGET).setReason(VoiceCaptureReason.VOICE_CAPTURE_REASON_STAFF)
+            .addTracks(track(0, TARGET, VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, 200))
+            .build(), List.of(opus(200)));
+    }
+
+    public static byte[] bystandersAsReporters() {
+        return archive(manifest(TARGET)
+            .addTracks(track(0, TARGET, VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, 200))
+            .addTracks(track(1, REPORTER, VoiceTrackRole.VOICE_TRACK_ROLE_REPORTER, 1_000))
+            .addTracks(track(2, BYSTANDER, VoiceTrackRole.VOICE_TRACK_ROLE_REPORTER, 600))
+            .addTracks(track(3, SECOND_BYSTANDER, VoiceTrackRole.VOICE_TRACK_ROLE_REPORTER, 800))
+            .build(), List.of(opus(200), opus(1_000), opus(600), opus(800)));
+    }
+
+    public static byte[] bystanderInMonoAndStereo() {
+        return archive(manifest(TARGET)
+            .addTracks(track(0, TARGET, VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, 200))
+            .addTracks(track(1, REPORTER, VoiceTrackRole.VOICE_TRACK_ROLE_REPORTER, 1_000))
+            .addTracks(track(2, BYSTANDER, VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT, 600))
+            .addTracks(track(3, BYSTANDER, VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT, 800).setChannels(2))
+            .build(), List.of(opus(200), opus(1_000), opus(600), opus(800, 2)));
+    }
+
+    public static byte[] quietAndLoudBystanders() {
+        return archive(manifest(TARGET)
+            .addTracks(track(0, TARGET, VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, 200))
+            .addTracks(track(1, REPORTER, VoiceTrackRole.VOICE_TRACK_ROLE_REPORTER, 1_000))
+            .addTracks(track(2, BYSTANDER, VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT, 600).setSpeechMs(100))
+            .addTracks(track(3, SECOND_BYSTANDER, VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT, 800))
+            .addAudience(VoiceAudience.newBuilder().setAtMs(900).setSpeakerIndex(3).setListenerTracks(0b1111))
+            .build(), List.of(opus(200), opus(1_000), opus(600), opus(800)));
+    }
+
     public static byte[] ofTarget(String targetUuid) {
         return archive(manifest(targetUuid)
             .addTracks(track(0, targetUuid, VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, 200))
@@ -85,10 +126,14 @@ public final class VoiceTestClips {
     }
 
     private static byte[] opus(int startMs) {
+        return opus(startMs, 1);
+    }
+
+    private static byte[] opus(int startMs, int channels) {
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            OggOpusTrackWriter writer = new OggOpusTrackWriter(out, 1, 1, DURATION_MS, VoiceLimits.MAX_SVC_PACKET_BYTES);
-            byte[] packet = OpusSilence.packet20ms();
+            OggOpusTrackWriter writer = new OggOpusTrackWriter(out, 1, channels, DURATION_MS, VoiceLimits.MAX_SVC_PACKET_BYTES);
+            byte[] packet = OpusSilence.packet(channels, 1);
             for (int i = 0; i < PACKETS; i++) {
                 writer.packet(startMs + (long) i * FRAME_MS, packet, 0, packet.length);
             }

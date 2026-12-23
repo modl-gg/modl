@@ -12,10 +12,12 @@ import gg.modl.backend.media.upload.MediaFileCheck;
 import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.media.upload.MediaValidationGate;
 import gg.modl.backend.media.upload.PendingUpload;
+import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.storage.service.StorageMetadataService;
 import java.time.Clock;
@@ -32,7 +34,7 @@ public class ReplayConfirmationService {
 
     private final ClaimedUploadConfirmer<ReplayUpload, Integer> confirmer;
 
-    public ReplayConfirmationService(ReplayRepository replayRepository, ObjectStorage objectStorage,
+    public ReplayConfirmationService(ReplayRepository replayRepository, ObjectStorage objectStorage, StorageLimitPolicy storageLimitPolicy,
                                      StorageMetadataService storageMetadataService, StorageDeletionService storageDeletionService,
                                      ReplayFileValidator fileValidator, MediaValidationGate validationGate, UnitOfWork unitOfWork,
                                      Clock clock) {
@@ -42,6 +44,7 @@ public class ReplayConfirmationService {
             .uploads(new ReplayUploads(replayRepository))
             .validator((upload, file, size) -> toCheck(fileValidator.check(file)))
             .objectStorage(objectStorage)
+            .storageLimitPolicy(storageLimitPolicy)
             .storageMetadataService(storageMetadataService)
             .storageDeletionService(storageDeletionService)
             .validationGate(validationGate)
@@ -86,8 +89,8 @@ public class ReplayConfirmationService {
         }
 
         @Override
-        public boolean complete(MediaUploadClaim claim, long fileSize, Integer formatVersion) {
-            return replays.completeUpload(claim, fileSize, formatVersion);
+        public boolean complete(MediaUploadClaim claim, UploadedFile file, Integer formatVersion) {
+            return replays.completeUpload(claim, file, formatVersion);
         }
 
         @Override

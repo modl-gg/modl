@@ -11,6 +11,8 @@ import java.util.Set;
 public interface StorageReservationRepository {
     void reserve(StorageReservation reservation);
 
+    Optional<StorageReservation> find(String key);
+
     Optional<StorageReservation> claim(String key);
 
     boolean markLanded(String key);

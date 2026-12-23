@@ -1,6 +1,7 @@
 package gg.modl.voice.recording;
 
 import gg.modl.evidence.budget.EvidenceShare;
+import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.voice.format.TimeSpan;
 import gg.modl.voice.format.VoiceClipScan;
 import gg.modl.voice.format.VoiceClipFormat;
@@ -211,6 +212,9 @@ public final class VoiceRecorder implements AutoCloseable {
         if (exempt.contains(spec.getTarget())) return refused(VoiceCapture.Refusal.EXEMPT);
         if (spec.getSeconds() < 1 || spec.getSeconds() * 1000L > VoiceLimits.MAX_DURATION_MS) throw new IllegalArgumentException("seconds " + spec.getSeconds());
         if (spec.getView() == CaptureView.REPORTER && spec.getReporter() == null) throw new IllegalArgumentException("A reporter view needs a reporter");
+        if (spec.getView() == CaptureView.REPORTER && spec.getReason() != VoiceCaptureReason.VOICE_CAPTURE_REASON_REPORT) {
+            throw new IllegalArgumentException("A reporter view is only for reports");
+        }
         Speaker target = speakers.get(spec.getTarget());
         if (target == null || target.ring() == null) return refused(VoiceCapture.Refusal.NOT_BUFFERED);
         long fromMs = spec.fromMs();

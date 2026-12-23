@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.ValueTooLongException;
 import gg.modl.backend.media.upload.MediaUploadClaim;
+import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel.CheatDetail;
 import gg.modl.backend.replay.data.ReplayLabel.TimeRange;
@@ -114,7 +115,7 @@ class JooqReplayRepositoryContractTest {
 
             assertThat(database.unitOfWork().write(() -> repository.holdClaim(first)).booleanValue()).isFalse();
             assertThat(database.unitOfWork().write(() -> repository.holdClaim(afterLease)).booleanValue()).isTrue();
-            assertThat(database.unitOfWork().write(() -> repository.completeUpload(first, 1, 5)).booleanValue()).isFalse();
+            assertThat(database.unitOfWork().write(() -> repository.completeUpload(first, new UploadedFile("key", 1), 5)).booleanValue()).isFalse();
             assertThat(database.unitOfWork().write(() -> repository.failUpload(first)).booleanValue()).isFalse();
             assertThat(database.unitOfWork().write(() -> repository.releaseUpload(first)).booleanValue()).isFalse();
             assertThat(repository.findById("replay")).get().extracting(ReplayDocument::getStatus).isEqualTo(ReplayDocument.STATUS_PENDING);
@@ -150,14 +151,15 @@ class JooqReplayRepositoryContractTest {
             claim(database, repository, failing, NOW);
             assertThat(repository.findById("complete")).get().extracting(ReplayDocument::getFormatVersion).isNull();
 
-            assertThat(database.unitOfWork().write(() -> repository.completeUpload(completing, 1234, 5)).booleanValue()).isTrue();
+            assertThat(database.unitOfWork().write(() -> repository.completeUpload(completing, new UploadedFile("key-rewritten", 1234), 5)).booleanValue()).isTrue();
             assertThat(database.unitOfWork().write(() -> repository.failUpload(failing)).booleanValue()).isTrue();
-            assertThat(database.unitOfWork().write(() -> repository.completeUpload(completing, 1, 5)).booleanValue()).isFalse();
+            assertThat(database.unitOfWork().write(() -> repository.completeUpload(completing, new UploadedFile("key-complete", 1), 5)).booleanValue()).isFalse();
             assertThat(database.unitOfWork().write(() -> repository.failUpload(failing)).booleanValue()).isFalse();
 
             assertThat(repository.findById("complete")).get().satisfies(stored -> {
                 assertThat(stored.getStatus()).isEqualTo(ReplayDocument.STATUS_COMPLETE);
                 assertThat(stored.getFileSize()).isEqualTo(1234);
+                assertThat(stored.getStorageKey()).isEqualTo("key-rewritten");
                 assertThat(stored.getFormatVersion()).isEqualTo(5);
             });
             assertThat(repository.findById("failed")).get().extracting(ReplayDocument::getStatus).isEqualTo(ReplayDocument.STATUS_FAILED);

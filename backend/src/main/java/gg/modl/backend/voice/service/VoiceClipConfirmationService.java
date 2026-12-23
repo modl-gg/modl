@@ -6,8 +6,10 @@ import gg.modl.backend.media.upload.ClaimedUploads;
 import gg.modl.backend.media.upload.MediaConfirmation;
 import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.media.upload.MediaValidationGate;
+import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.storage.service.StorageMetadataService;
 import gg.modl.backend.voice.data.ValidatedVoiceClip;
@@ -21,21 +23,20 @@ import org.springframework.stereotype.Service;
 @Service
 public class VoiceClipConfirmationService {
     private final VoiceClipRepository clips;
-    private final ExemptSpeakerRemoval exemptSpeakers;
     private final ClaimedUploadConfirmer<VoiceClip, ValidatedVoiceClip> confirmer;
 
-    public VoiceClipConfirmationService(VoiceClipRepository clips, ExemptSpeakerRemoval exemptSpeakers, ObjectStorage objectStorage,
+    public VoiceClipConfirmationService(VoiceClipRepository clips, ObjectStorage objectStorage, StorageLimitPolicy storageLimitPolicy,
                                         StorageMetadataService storageMetadataService,
                                         StorageDeletionService storageDeletionService, VoiceClipFileValidator validator,
                                         MediaValidationGate validationGate, UnitOfWork unitOfWork, Clock clock) {
         this.clips = clips;
-        this.exemptSpeakers = exemptSpeakers;
         this.confirmer = ClaimedUploadConfirmer.<VoiceClip, ValidatedVoiceClip>builder()
             .label("Voice clip")
             .contentType(VoiceClipService.CONTENT_TYPE)
             .uploads(new VoiceUploads(clips))
             .validator(validator)
             .objectStorage(objectStorage)
+            .storageLimitPolicy(storageLimitPolicy)
             .storageMetadataService(storageMetadataService)
             .storageDeletionService(storageDeletionService)
             .validationGate(validationGate)
@@ -49,11 +50,7 @@ public class VoiceClipConfirmationService {
         if (clip.isEmpty() || !uploadedBy(clip.get(), uploaderKeyId)) {
             return MediaConfirmation.NOT_FOUND;
         }
-        MediaConfirmation confirmation = confirmer.confirm(server, clipId);
-        if (confirmation == MediaConfirmation.CONFIRMED && !exemptSpeakers.removeFrom(server, clipId)) {
-            return MediaConfirmation.TRY_AGAIN;
-        }
-        return confirmation;
+        return confirmer.confirm(server, clipId);
     }
 
     private static boolean uploadedBy(VoiceClip clip, Optional<String> uploaderKeyId) {
@@ -78,8 +75,8 @@ public class VoiceClipConfirmationService {
         }
 
         @Override
-        public boolean complete(MediaUploadClaim claim, long fileSize, ValidatedVoiceClip validated) {
-            return clips.completeUpload(claim, fileSize, validated);
+        public boolean complete(MediaUploadClaim claim, UploadedFile file, ValidatedVoiceClip validated) {
+            return clips.completeUpload(claim, file, validated);
         }
 
         @Override

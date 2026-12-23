@@ -41,6 +41,7 @@ import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.local.LocalObjectStorage;
 import gg.modl.backend.storage.local.UploadSigner;
 import gg.modl.backend.storage.service.StorageDeletionService;
+import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.storage.service.StorageMetadataService;
 import gg.modl.backend.storage.service.UploadConfirmation;
 import gg.modl.backend.support.TestServers;
@@ -174,14 +175,20 @@ class VoiceUploadContractTest {
     }
 
     @SqlContractTest
-    void anExemptSpeakerIsRemovedFromAConfirmedClipAndAnExemptTargetIsRefused(DialectTarget target) throws IOException {
+    void anExemptSpeakerIsRemovedBeforeTheClipIsRecordedAndAnExemptTargetIsRefused(DialectTarget target) throws IOException {
         try (Fixture fixture = Fixture.start(target, dataDirectory)) {
             String clipId = fixture.uploaded(PROXY, VoiceTestClips.twoSpeakers());
+            String uploadKey = fixture.clips.findById(clipId).orElseThrow().storageKey();
             fixture.exempt(VoiceTestClips.REPORTER);
 
             assertThat(fixture.confirm(clipId, PROXY)).isEqualTo(MediaConfirmation.CONFIRMED);
 
             VoiceClip stored = fixture.clips.findById(clipId).orElseThrow();
+            assertThat(stored.status()).isEqualTo(MediaStatus.COMPLETE);
+            assertThat(stored.storageKey()).isNotEqualTo(uploadKey).startsWith(StorageKeyUtils.parentPrefix(uploadKey));
+            assertThat(stored.fileSize()).isEqualTo(fixture.read(stored).length);
+            verify(fixture.limits).reserveReplacement(uploadKey, stored.storageKey(), stored.fileSize());
+            verify(fixture.deletions).discard(SERVER, uploadKey);
             assertThat(stored.trackCount()).isEqualTo(1);
             assertThat(fixture.clips.speakers(clipId)).extracting(VoiceClipSpeaker::speakerUuid).containsExactly(VoiceTestClips.TARGET);
             assertThat(VoiceArchives.scan(fixture.read(stored)).manifest().getTracksCount()).isEqualTo(1);
@@ -333,9 +340,8 @@ class VoiceUploadContractTest {
             when(voiceChat.versioned()).thenReturn(new VersionedSettings<>(evidenceOn(), 1L, SqlTestDatabase.START));
             VoiceClipService uploads = new VoiceClipService(clips, noGrants, voiceChat, exemptions, mock(VoiceStoragePressure.class),
                 limits, storage, database.unitOfWork(), database.clock());
-            VoiceClipRewriter rewriter = new VoiceClipRewriter(clips, storage, limits, metadata, deletions, database.unitOfWork());
-            VoiceClipConfirmationService confirmations = new VoiceClipConfirmationService(clips,
-                new ExemptSpeakerRemoval(clips, exemptions, rewriter), storage, metadata, deletions,
+            when(limits.reserveReplacement(anyString(), anyString(), anyLong())).thenReturn(true);
+            VoiceClipConfirmationService confirmations = new VoiceClipConfirmationService(clips, storage, limits, metadata, deletions,
                 new VoiceClipFileValidator(names, exemptions, voiceChat), gate, database.unitOfWork(), database.clock());
             return new Fixture(tickets, clips, exemptionRepository, storage, limits, deletions, gate, uploads, confirmations,
                 new MinecraftVoiceClipController(uploads, confirmations));

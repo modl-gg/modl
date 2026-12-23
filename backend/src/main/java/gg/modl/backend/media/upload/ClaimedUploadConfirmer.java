@@ -3,8 +3,10 @@ package gg.modl.backend.media.upload;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.service.StorageDeletionService;
+import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.storage.service.StorageMetadataService;
 import gg.modl.backend.storage.service.UploadConfirmation;
 import java.io.IOException;
@@ -13,6 +15,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +30,7 @@ public final class ClaimedUploadConfirmer<U extends PendingUpload, V> {
     private final ClaimedUploads<U, V> uploads;
     private final MediaFileValidator<U, V> validator;
     private final ObjectStorage objectStorage;
+    private final StorageLimitPolicy storageLimitPolicy;
     private final StorageMetadataService storageMetadataService;
     private final StorageDeletionService storageDeletionService;
     private final MediaValidationGate validationGate;
@@ -36,13 +40,14 @@ public final class ClaimedUploadConfirmer<U extends PendingUpload, V> {
     @Builder
     private ClaimedUploadConfirmer(String label, String contentType, ClaimedUploads<U, V> uploads,
                                    MediaFileValidator<U, V> validator, ObjectStorage objectStorage,
-                                   StorageMetadataService storageMetadataService, StorageDeletionService storageDeletionService,
+                                   StorageLimitPolicy storageLimitPolicy, StorageMetadataService storageMetadataService, StorageDeletionService storageDeletionService,
                                    MediaValidationGate validationGate, UnitOfWork unitOfWork, Clock clock) {
         this.label = label;
         this.contentType = contentType;
         this.uploads = uploads;
         this.validator = validator;
         this.objectStorage = objectStorage;
+        this.storageLimitPolicy = storageLimitPolicy;
         this.storageMetadataService = storageMetadataService;
         this.storageDeletionService = storageDeletionService;
         this.validationGate = validationGate;
@@ -101,13 +106,22 @@ public final class ClaimedUploadConfirmer<U extends PendingUpload, V> {
         } catch (IOException | RuntimeException e) {
             return retryLater(claim, e);
         }
-        Optional<V> validated = check.value();
-        if (validated.isEmpty()) {
-            MediaFileCheck.Refusal refusal = check.refusal().orElse(MediaFileCheck.Refusal.FILE_INVALID);
-            logRefusal(claim, refusal, check.problem().orElse("invalid"));
-            return discard(server, claim, object.key(), refusal.outcome());
-        }
-        Recorded recorded = unitOfWork.write(() -> record(server, claim, object, validated.get()));
+        return switch (check) {
+            case MediaFileCheck.Refused<V> refused -> {
+                logRefusal(claim, refused);
+                yield discard(server, claim, object.key(), refused.refusal().outcome());
+            }
+            case MediaFileCheck.Valid<V> valid -> complete(server, claim, new UploadedFile(object.key(), object.size()), valid.value());
+            case MediaFileCheck.Rewritten<V> rewritten -> completeRewritten(server, claim, object.key(), rewritten);
+        };
+    }
+
+    private MediaConfirmation complete(Server server, MediaUploadClaim claim, UploadedFile file, V validated) {
+        Recorded recorded = unitOfWork.write(() -> record(server, claim, file, validated));
+        return settle(server, claim, file.storageKey(), recorded);
+    }
+
+    private MediaConfirmation settle(Server server, MediaUploadClaim claim, String uploadKey, Recorded recorded) {
         return switch (recorded) {
             case COMPLETED -> {
                 log.debug("{} {} confirmed", label, claim.mediaId());
@@ -116,15 +130,46 @@ public final class ClaimedUploadConfirmer<U extends PendingUpload, V> {
             case CLAIM_LOST -> MediaConfirmation.TRY_AGAIN;
             case RESERVATION_LAPSED -> {
                 log.warn("{} {} was confirmed after its upload reservation lapsed", label, claim.mediaId());
-                yield discard(server, claim, object.key(), MediaConfirmation.RESERVATION_LAPSED);
+                yield discard(server, claim, uploadKey, MediaConfirmation.RESERVATION_LAPSED);
             }
         };
     }
 
-    private void logRefusal(MediaUploadClaim claim, MediaFileCheck.Refusal refusal, String problem) {
-        switch (refusal) {
-            case FILE_INVALID -> log.warn("{} {} was rejected: {}", label, claim.mediaId(), problem);
-            case TARGET_EXEMPT -> log.debug("{} {} was refused: {}", label, claim.mediaId(), problem);
+    private MediaConfirmation completeRewritten(Server server, MediaUploadClaim claim, String uploadKey, MediaFileCheck.Rewritten<V> rewritten) {
+        String replacementKey = StorageKeyUtils.siblingKey(uploadKey);
+        if (!storageLimitPolicy.reserveReplacement(uploadKey, replacementKey, rewritten.size())) {
+            return settle(server, claim, uploadKey, Recorded.RESERVATION_LAPSED);
+        }
+        try (InputStream file = rewritten.open()) {
+            objectStorage.write(replacementKey, file, rewritten.size(), contentType);
+        } catch (IOException | RuntimeException e) {
+            removeReplacement(server, replacementKey);
+            return retryLater(claim, e);
+        }
+        UploadedFile replacement = new UploadedFile(replacementKey, rewritten.size());
+        Recorded recorded;
+        try {
+            recorded = unitOfWork.write(() -> record(server, claim, replacement, rewritten.value()));
+        } catch (RuntimeException e) {
+            removeReplacement(server, replacementKey);
+            throw e;
+        }
+        if (recorded == Recorded.COMPLETED) {
+            storageDeletionService.discard(server, uploadKey);
+        } else {
+            removeReplacement(server, replacementKey);
+        }
+        return settle(server, claim, uploadKey, recorded);
+    }
+
+    private void removeReplacement(Server server, String replacementKey) {
+        storageDeletionService.delete(server, List.of(replacementKey));
+    }
+
+    private void logRefusal(MediaUploadClaim claim, MediaFileCheck.Refused<V> refused) {
+        switch (refused.refusal()) {
+            case FILE_INVALID -> log.warn("{} {} was rejected: {}", label, claim.mediaId(), refused.problem());
+            case TARGET_EXEMPT -> log.debug("{} {} was refused: {}", label, claim.mediaId(), refused.problem());
         }
     }
 
@@ -136,7 +181,7 @@ public final class ClaimedUploadConfirmer<U extends PendingUpload, V> {
 
     private MediaConfirmation retryLater(MediaUploadClaim claim, Exception failure) {
         unitOfWork.write(() -> uploads.release(claim));
-        log.warn("{} {} could not be read for validation and stays pending: {}", label, claim.mediaId(), failure.toString());
+        log.warn("{} {} could not be validated and stays pending: {}", label, claim.mediaId(), failure.toString());
         return MediaConfirmation.TRY_AGAIN;
     }
 
@@ -150,15 +195,15 @@ public final class ClaimedUploadConfirmer<U extends PendingUpload, V> {
         return outcome;
     }
 
-    private Recorded record(Server server, MediaUploadClaim claim, StoredObject object, V validated) {
+    private Recorded record(Server server, MediaUploadClaim claim, UploadedFile file, V validated) {
         if (!uploads.hold(claim)) {
             return Recorded.CLAIM_LOST;
         }
-        UploadConfirmation confirmation = storageMetadataService.confirmUpload(server, object.key(), object.size(), contentType);
+        UploadConfirmation confirmation = storageMetadataService.confirmUpload(server, file.storageKey(), file.size(), contentType);
         if (!confirmation.recorded()) {
             return Recorded.RESERVATION_LAPSED;
         }
-        return uploads.complete(claim, object.size(), validated) ? Recorded.COMPLETED : Recorded.CLAIM_LOST;
+        return uploads.complete(claim, file, validated) ? Recorded.COMPLETED : Recorded.CLAIM_LOST;
     }
 
     private static Optional<MediaConfirmation> settledOutcome(PendingUpload upload) {

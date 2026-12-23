@@ -20,6 +20,7 @@ import gg.modl.backend.ticket.dto.response.TicketMediaView;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -80,16 +81,15 @@ class TicketPublicLinksTest {
         Ticket failed = Ticket.builder().id("T-4").build();
         Ticket missing = Ticket.builder().id("T-5").build();
         List<String> ids = List.of("T-1", "T-2", "T-3", "T-4", "T-5");
-        when(ticketMedia.listByTickets(ids)).thenReturn(Map.of(
-            "T-1", List.of(new TicketMedia("T-1", MediaKind.VOICE, "clip-1", NOW), new TicketMedia("T-1", MediaKind.REPLAY, "r-1", NOW)),
-            "T-2", List.of(new TicketMedia("T-2", MediaKind.VOICE, "clip-2", NOW)),
+        when(ticketMedia.listByTickets(ids, EnumSet.of(MediaKind.REPLAY))).thenReturn(Map.of(
+            "T-1", List.of(new TicketMedia("T-1", MediaKind.REPLAY, "r-1", NOW)),
             "T-4", List.of(new TicketMedia("T-4", MediaKind.REPLAY, "r-failed", NOW)),
             "T-5", List.of(new TicketMedia("T-5", MediaKind.REPLAY, "r-gone", NOW))));
 
         assertThat(links.replays(List.of(withReplay, voiceOnly, legacy, failed, missing))).isEqualTo(Map.of(
             "T-1", "https://panel.example.com/replay?id=r-1",
             "T-3", "https://cdn.example/old.modlreplay"));
-        verify(ticketMedia).listByTickets(ids);
+        verify(ticketMedia).listByTickets(ids, EnumSet.of(MediaKind.REPLAY));
     }
 
     private static AttachCandidate replay(String id, MediaStatus status) {

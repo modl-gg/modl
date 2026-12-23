@@ -42,6 +42,26 @@ class StorageLimitPolicyTest {
     }
 
     @SqlContractTest
+    void aReplacementReusesItsUploadReservationEvenWhenTheStorageLimitIsReached(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory, new RetryInjection())) {
+            StorageLimitPolicy policy = policy(storage, 1L);
+            policy.reserve(KEY, 2048L, UPLOAD_DEADLINE);
+            storage.file("modl_instance/replays/a", GIBIBYTE - 2048L);
+            String replacement = "modl_instance/evidence/PUN-1/replacement.mp4";
+
+            assertThat(policy.reserveReplacement(KEY, replacement, 3000L)).isFalse();
+            assertThat(policy.reserveReplacement("modl_instance/evidence/PUN-1/missing.mp4", replacement, 10L)).isFalse();
+            assertThat(storage.hasReservation(replacement)).isFalse();
+
+            assertThat(policy.reserveReplacement(KEY, replacement, 1024L)).isTrue();
+
+            assertThat(storage.reservations().claim(replacement)).contains(new StorageReservation(
+                replacement, 1024L, false, UPLOAD_DEADLINE.plus(StorageLimitPolicy.CONFIRMATION_GRACE), NOW, UploadOrigin.AUTHENTICATED));
+            assertThat(storage.hasReservation(KEY)).isTrue();
+        }
+    }
+
+    @SqlContractTest
     void confirmedAndOutstandingBytesCountAgainstTheTotalStorageLimit(DialectTarget target) {
         try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
             storage.file("modl_instance/replays/a", GIBIBYTE / 2);

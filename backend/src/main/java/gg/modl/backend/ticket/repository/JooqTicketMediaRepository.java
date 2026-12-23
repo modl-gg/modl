@@ -15,6 +15,7 @@ import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.ticket.data.TicketMedia;
 import gg.modl.backend.ticket.data.TicketStatus;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,14 +43,19 @@ public class JooqTicketMediaRepository implements TicketMediaRepository {
 
     @Override
     public List<TicketMedia> listByTicket(String ticketId) {
-        return listByTickets(List.of(ticketId)).getOrDefault(ticketId, List.of());
+        return listByTickets(List.of(ticketId), EnumSet.allOf(MediaKind.class)).getOrDefault(ticketId, List.of());
     }
 
     @Override
-    public Map<String, List<TicketMedia>> listByTickets(Collection<String> ticketIds) {
+    public Map<String, List<TicketMedia>> listByTickets(Collection<String> ticketIds, Set<MediaKind> kinds) {
+        if (kinds.isEmpty()) {
+            return Map.of();
+        }
+        List<String> kindIds = kinds.stream().map(MediaKind::id).sorted().toList();
         List<String> keys = ticketIds.stream().filter(id -> TextLimits.canMatch(TICKET_MEDIA.TICKET_ID, id)).distinct().sorted().toList();
         return InClauseChunks.<String, TicketMedia>collect(keys, chunk -> dsl.selectFrom(TICKET_MEDIA)
                 .where(TICKET_MEDIA.TICKET_ID.in(chunk))
+                .and(TICKET_MEDIA.MEDIA_KIND.in(kindIds))
                 .orderBy(TICKET_MEDIA.TICKET_ID, TICKET_MEDIA.ATTACHED_AT, TICKET_MEDIA.MEDIA_KIND, TICKET_MEDIA.MEDIA_ID)
                 .fetch(row -> new TicketMedia(row.getTicketId(), MediaKind.fromId(row.getMediaKind()).orElseThrow(), row.getMediaId(),
                     row.getAttachedAt())))

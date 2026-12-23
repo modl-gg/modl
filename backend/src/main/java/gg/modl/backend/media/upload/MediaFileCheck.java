@@ -1,44 +1,54 @@
 package gg.modl.backend.media.upload;
 
-import java.util.Optional;
-import org.jspecify.annotations.Nullable;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 
-public final class MediaFileCheck<V> {
-    private final @Nullable Refusal refusal;
-    private final @Nullable String problem;
-    private final @Nullable V value;
-
-    private MediaFileCheck(@Nullable Refusal refusal, @Nullable String problem, @Nullable V value) {
-        this.refusal = refusal;
-        this.problem = problem;
-        this.value = value;
+public sealed interface MediaFileCheck<V> {
+    static <V> MediaFileCheck<V> valid(V value) {
+        return new Valid<>(value);
     }
 
-    public static <V> MediaFileCheck<V> invalid(String problem) {
-        return new MediaFileCheck<>(Refusal.FILE_INVALID, problem, null);
+    static <V> MediaFileCheck<V> rewritten(V value, byte[] file) {
+        return new Rewritten<>(value, file);
     }
 
-    public static <V> MediaFileCheck<V> targetExempt() {
-        return new MediaFileCheck<>(Refusal.TARGET_EXEMPT, "the target is exempt from capture", null);
+    static <V> MediaFileCheck<V> invalid(String problem) {
+        return new Refused<>(Refusal.FILE_INVALID, problem);
     }
 
-    public static <V> MediaFileCheck<V> valid(V value) {
-        return new MediaFileCheck<>(null, null, value);
+    static <V> MediaFileCheck<V> targetExempt() {
+        return new Refused<>(Refusal.TARGET_EXEMPT, "the target is exempt from capture");
     }
 
-    public Optional<Refusal> refusal() {
-        return Optional.ofNullable(refusal);
+    record Valid<V>(V value) implements MediaFileCheck<V> {
     }
 
-    public Optional<String> problem() {
-        return Optional.ofNullable(problem);
+    final class Rewritten<V> implements MediaFileCheck<V> {
+        private final V value;
+        private final byte[] file;
+
+        private Rewritten(V value, byte[] file) {
+            this.value = value;
+            this.file = file.clone();
+        }
+
+        public V value() {
+            return value;
+        }
+
+        public long size() {
+            return file.length;
+        }
+
+        public InputStream open() {
+            return new ByteArrayInputStream(file);
+        }
     }
 
-    public Optional<V> value() {
-        return Optional.ofNullable(value);
+    record Refused<V>(Refusal refusal, String problem) implements MediaFileCheck<V> {
     }
 
-    public enum Refusal {
+    enum Refusal {
         FILE_INVALID(MediaConfirmation.FILE_INVALID),
         TARGET_EXEMPT(MediaConfirmation.TARGET_EXEMPT);
 
