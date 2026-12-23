@@ -2,7 +2,6 @@ package gg.modl.backend.auth;
 
 import gg.modl.backend.auth.data.AuthCode;
 import gg.modl.backend.auth.repository.AuthCodeRepository;
-import gg.modl.backend.auth.signin.AttemptReservation;
 import gg.modl.backend.auth.signin.CredentialAttempts;
 import gg.modl.backend.auth.signin.SignInClient;
 import gg.modl.backend.database.UnitOfWork;
@@ -60,18 +59,7 @@ public class AuthService {
     }
 
     public boolean verifySignInCode(Server server, String email, String code, SignInClient client) {
-        AttemptReservation reservation = credentialAttempts.reserveEmailCode(email, client.network());
-        boolean verified;
-        try {
-            verified = verifyCode(server, email, code);
-        } catch (RuntimeException failure) {
-            reservation.refund();
-            throw failure;
-        }
-        if (verified) {
-            reservation.succeeded();
-        }
-        return verified;
+        return credentialAttempts.reserveEmailCode(email, client.network()).passes(() -> verifyCode(server, email, code));
     }
 
     public boolean verifyCode(Server server, String email, String code) {

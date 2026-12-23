@@ -52,15 +52,13 @@ public class SignInCompletion {
     public IssuedSession completeChallenge(Server server, String token, String code, SignInClient client) {
         SecondFactorChallenge challenge = challenges.find(token).filter(SecondFactorChallenge::acceptsCode)
             .orElseThrow(AuthFailures::challengeExpired);
-        AttemptReservation reservation = credentialAttempts.reserveSecondFactor(challenge.email());
-        Optional<IssuedSession> issued = unitOfWork.write(() -> verifyAndIssue(server, challenge, code, client));
-        if (issued.isEmpty()) {
-            challenges.recordFailure(token);
-            throw AuthFailures.secondFactorInvalid();
-        }
-        reservation.succeeded();
+        IssuedSession issued = credentialAttempts.reserveSecondFactor(challenge.email())
+            .require(() -> unitOfWork.write(() -> verifyAndIssue(server, challenge, code, client)), () -> {
+                challenges.recordFailure(token);
+                return AuthFailures.secondFactorInvalid();
+            });
         challenges.close(token);
-        return issued.get();
+        return issued;
     }
 
     public IssuedSession continueAfterIdentityMove(Server server, AuthSessionData previous, String newIdentity, SignInClient client) {

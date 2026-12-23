@@ -74,11 +74,8 @@ public class Reauthentication {
 
     private void requireCurrentAddressCode(Server server, String email, CredentialProof proof) {
         String code = proof.secondFactorCode().orElseThrow(AuthFailures::reauthenticationRequired);
-        AttemptReservation reservation = credentialAttempts.reserveSecondFactor(email);
-        if (!authService.verifyCode(server, email, code)) {
-            throw AuthFailures.secondFactorInvalid();
-        }
-        reservation.succeeded();
+        credentialAttempts.reserveSecondFactor(email)
+            .requirePass(() -> authService.verifyCode(server, email, code), AuthFailures::secondFactorInvalid);
     }
 
     boolean isFresh(AuthSessionData session) {
@@ -93,11 +90,7 @@ public class Reauthentication {
 
     private void requireCode(String email, CredentialProof proof) {
         String code = proof.secondFactorCode().orElseThrow(AuthFailures::reauthenticationRequired);
-        AttemptReservation reservation = credentialAttempts.reserveSecondFactor(email);
-        boolean verified = unitOfWork.write(() -> secondFactorVerifier.verify(email, code).isPresent());
-        if (!verified) {
-            throw AuthFailures.secondFactorInvalid();
-        }
-        reservation.succeeded();
+        credentialAttempts.reserveSecondFactor(email).requirePass(
+            () -> unitOfWork.write(() -> secondFactorVerifier.verify(email, code).isPresent()), AuthFailures::secondFactorInvalid);
     }
 }
