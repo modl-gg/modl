@@ -115,6 +115,37 @@ class SvcAttachmentTest {
     }
 
     @Test
+    void aPlayerUnmutedWhileOutOfVoiceIsReleasedAndReleasedAgainWhenTheyReconnect() {
+        List<String> calls = new ArrayList<>();
+        holder.put(SvcBridge.API, forceMuteApi(calls));
+        host.online.add(speaker);
+        SvcAttachment attachment = attached(new ForcedMute(ForceMuteApi.class));
+
+        host.roster.mute(speaker, VoiceMuteRoster.PERMANENT);
+        attachment.accept(event(SvcBridge.DISCONNECTED, speaker));
+        host.roster.unmute(speaker);
+        attachment.accept(event(SvcBridge.CONNECTED, speaker));
+
+        assertEquals(Arrays.asList(speaker + "=true", speaker + "=false", speaker + "=false"), calls);
+    }
+
+    @Test
+    void aForcedPlayerWhoLeftTheServerIsForgotten() {
+        List<String> calls = new ArrayList<>();
+        holder.put(SvcBridge.API, forceMuteApi(calls));
+        host.online.add(speaker);
+        SvcAttachment attachment = attached(new ForcedMute(ForceMuteApi.class));
+
+        host.roster.mute(speaker, VoiceMuteRoster.PERMANENT);
+        host.online.remove(speaker);
+        attachment.accept(event(SvcBridge.DISCONNECTED, speaker));
+        host.roster.unmute(speaker);
+        attachment.detach();
+
+        assertEquals(Arrays.asList(speaker + "=true"), calls);
+    }
+
+    @Test
     void attachingForcesTheMutesOfPlayersAlreadyOnline() {
         List<String> calls = new ArrayList<>();
         holder.put(SvcBridge.API, forceMuteApi(calls));

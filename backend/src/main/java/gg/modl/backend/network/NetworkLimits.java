@@ -9,6 +9,8 @@ public final class NetworkLimits {
     public static final int FORWARDED_ACTIONS_PER_CORE_PER_SECOND = 200;
     public static final int CAPTURE_REQUESTS_PER_SECOND = 5;
     public static final int HOSTED_PLAYER_EVENTS_PER_SECOND = 10;
+    public static final int HOSTED_UUIDS_PER_EVENT = 1000;
+    public static final int PLACEMENTS_PER_EVENT = 256;
     public static final int MODERATION_STATES_PER_SECOND = 20;
     public static final int PROXY_SERVER_REPORTS_PER_SECOND = 2;
     public static final int FEATURE_STATUS_REPORTS_PER_SECOND = 10;
@@ -21,10 +23,17 @@ public final class NetworkLimits {
     public static final Duration CAPTURE_DEADLINE = Duration.ofMinutes(10);
     public static final Duration RETIRE_AFTER = Duration.ofMinutes(2);
     public static final int HOSTED_PLAYERS_PER_CONNECTION = 5000;
+    public static final int HOSTED_PLAYER_EVENT_BURST = eventsFor(HOSTED_PLAYERS_PER_CONNECTION, HOSTED_UUIDS_PER_EVENT)
+        + eventsFor(HOSTED_PLAYERS_PER_CONNECTION, PLACEMENTS_PER_EVENT);
+    public static final Duration FIRST_PLACEMENT_SNAPSHOT_WAIT = Duration.ofSeconds(15);
     public static final int VOICE_ROSTER_PAGES_PER_SECOND = 32;
     public static final int VOICE_ROSTER_PAGE_SIZE = 512;
     public static final int VOICE_ROSTER_MAX_PAGES = 16;
 
     private NetworkLimits() {
+    }
+
+    private static int eventsFor(int players, int perEvent) {
+        return Math.ceilDiv(players, perEvent);
     }
 }

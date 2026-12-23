@@ -47,7 +47,7 @@ public final class ServersProto extends com.google.protobuf.GeneratedFile {
     java.lang.String[] descriptorData = {
       "\n\025modl/v1/servers.proto\022\007modl.v1\032\033buf/va" +
       "lidate/validate.proto\032\023modl/v1/voice.pro" +
-      "to\"\243\003\n\023ServerFeatureStatus\022+\n\021replays_su" +
+      "to\"\331\003\n\023ServerFeatureStatus\022+\n\021replays_su" +
       "pported\030\001 \001(\010R\020replaysSupported\022%\n\016repla" +
       "ys_active\030\002 \001(\010R\rreplaysActive\022@\n\034antich" +
       "eat_integration_active\030\003 \001(\010R\032anticheatI" +
@@ -57,12 +57,14 @@ public final class ServersProto extends com.google.protobuf.GeneratedFile {
       "\005*\003\030\200\010R\024replayMemoryBudgetMb\0226\n\005voice\030\006 " +
       "\001(\0132\033.modl.v1.VoiceFeatureStatusH\000R\005voic" +
       "e\210\001\001\0220\n\024chat_logging_enabled\030\007 \001(\010R\022chat" +
-      "LoggingEnabledB\010\n\006_voice\"f\n\rProxiedServe" +
-      "r\0221\n\004name\030\001 \001(\tB\035\272H\032r\0302\026^[A-Za-z0-9_.-]{" +
-      "1,64}$R\004name\022\"\n\007address\030\002 \001(\tB\010\272H\005r\003(\200\001R" +
-      "\007addressBb\n\025gg.modl.proto.modl.v1B\014Serve" +
-      "rsProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Mo" +
-      "dl\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
+      "LoggingEnabled\0224\n\026server_features_absent" +
+      "\030\010 \001(\010R\024serverFeaturesAbsentB\010\n\006_voice\"f" +
+      "\n\rProxiedServer\0221\n\004name\030\001 \001(\tB\035\272H\032r\0302\026^[" +
+      "A-Za-z0-9_.-]{1,64}$R\004name\022\"\n\007address\030\002 " +
+      "\001(\tB\010\272H\005r\003(\200\001R\007addressBb\n\025gg.modl.proto." +
+      "modl.v1B\014ServersProtoP\001\242\002\003MXX\252\002\007Modl.V1\312" +
+      "\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::" +
+      "V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -75,7 +77,7 @@ public final class ServersProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_ServerFeatureStatus_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_ServerFeatureStatus_descriptor,
-        new java.lang.String[] { "ReplaysSupported", "ReplaysActive", "AnticheatIntegrationActive", "DetectedAnticheats", "ReplayMemoryBudgetMb", "Voice", "ChatLoggingEnabled", });
+        new java.lang.String[] { "ReplaysSupported", "ReplaysActive", "AnticheatIntegrationActive", "DetectedAnticheats", "ReplayMemoryBudgetMb", "Voice", "ChatLoggingEnabled", "ServerFeaturesAbsent", });
     internal_static_modl_v1_ProxiedServer_descriptor =
       getDescriptor().getMessageType(1);
     internal_static_modl_v1_ProxiedServer_fieldAccessorTable = new

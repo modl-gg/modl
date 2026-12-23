@@ -203,17 +203,6 @@ private static final long serialVersionUID = 0L;
     return entries_.get(index);
   }
 
-  public static final int RETIRED_FIELD_NUMBER = 7;
-  private boolean retired_ = false;
-  /**
-   * <code>bool retired = 7 [json_name = "retired"];</code>
-   * @return The retired.
-   */
-  @java.lang.Override
-  public boolean getRetired() {
-    return retired_;
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -246,9 +235,6 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < entries_.size(); i++) {
       output.writeMessage(6, entries_.get(i));
     }
-    if (retired_ != false) {
-      output.writeBool(7, retired_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -280,10 +266,6 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
-    if (retired_ != false) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(7, retired_);
-    }
     return size;
   }
   @java.lang.Override
@@ -320,8 +302,6 @@ private static final long serialVersionUID = 0L;
         != other.getPageCount()) return false;
     if (!getEntriesList()
         .equals(other.getEntriesList())) return false;
-    if (getRetired()
-        != other.getRetired()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -348,9 +328,6 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + ENTRIES_FIELD_NUMBER;
       hash = (53 * hash) + getEntriesList().hashCode();
     }
-    hash = (37 * hash) + RETIRED_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getRetired());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -494,7 +471,6 @@ private static final long serialVersionUID = 0L;
         entriesBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000020);
-      retired_ = false;
       return this;
     }
 
@@ -556,9 +532,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000010) != 0)) {
         result.pageCount_ = pageCount_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
-        result.retired_ = retired_;
-      }
     }
 
     @java.lang.Override
@@ -617,9 +590,6 @@ private static final long serialVersionUID = 0L;
             entriesBuilder_.addAllMessages(other.entries_);
           }
         }
-      }
-      if (other.getRetired() != false) {
-        setRetired(other.getRetired());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -683,11 +653,6 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 50
-            case 56: {
-              retired_ = input.readBool();
-              bitField0_ |= 0x00000040;
-              break;
-            } // case 56
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1177,38 +1142,6 @@ private static final long serialVersionUID = 0L;
         entries_ = null;
       }
       return entriesBuilder_;
-    }
-
-    private boolean retired_ ;
-    /**
-     * <code>bool retired = 7 [json_name = "retired"];</code>
-     * @return The retired.
-     */
-    @java.lang.Override
-    public boolean getRetired() {
-      return retired_;
-    }
-    /**
-     * <code>bool retired = 7 [json_name = "retired"];</code>
-     * @param value The retired to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRetired(boolean value) {
-
-      retired_ = value;
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>bool retired = 7 [json_name = "retired"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRetired() {
-      bitField0_ = (bitField0_ & ~0x00000040);
-      retired_ = false;
-      onChanged();
-      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.VoiceMuteRosterEvent)

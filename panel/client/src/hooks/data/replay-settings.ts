@@ -85,7 +85,7 @@ export function useSaveReplaySettings() {
 export function useReplayServerStatuses({ enabled = true }: QueryGate = {}) {
   const servers = useConnectedServers({ enabled });
   const statuses: ReplayServerStatus[] = (servers.data ?? []).flatMap((server) => {
-    const features = server.features;
+    const features = server.features?.replays ?? null;
     if (features === null) return [];
     return [{
       key: server.instanceId || server.name,

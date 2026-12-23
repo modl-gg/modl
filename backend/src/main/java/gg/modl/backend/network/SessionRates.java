@@ -19,7 +19,7 @@ final class SessionRates {
         this.proxyCommands = new RateBucket(NetworkLimits.PROXY_COMMANDS_PER_SECOND, clock);
         this.forwardedActions = new RateBucket(NetworkLimits.FORWARDED_ACTIONS_PER_CORE_PER_SECOND, clock);
         this.captureRequests = new RateBucket(NetworkLimits.CAPTURE_REQUESTS_PER_SECOND, clock);
-        this.hostedPlayers = new RateBucket(NetworkLimits.HOSTED_PLAYER_EVENTS_PER_SECOND, clock);
+        this.hostedPlayers = new RateBucket(NetworkLimits.HOSTED_PLAYER_EVENTS_PER_SECOND, NetworkLimits.HOSTED_PLAYER_EVENT_BURST, clock);
         this.moderationStates = new RateBucket(NetworkLimits.MODERATION_STATES_PER_SECOND, clock);
         this.proxyServers = new RateBucket(NetworkLimits.PROXY_SERVER_REPORTS_PER_SECOND, clock);
         this.featureStatus = new RateBucket(NetworkLimits.FEATURE_STATUS_REPORTS_PER_SECOND, clock);

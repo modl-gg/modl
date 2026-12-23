@@ -12,18 +12,21 @@ import net.md_5.bungee.api.plugin.Plugin;
 import net.md_5.bungee.event.EventHandler;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Optional;
+
 public final class BungeeVoice {
     static final String PLASMO_VOICE = "PlasmoVoice";
 
     private BungeeVoice() {
     }
 
-    static ProxyVoice create(Plugin plugin, PluginLoader loader, BungeePlatform platform, PluginLogger logger) {
-        return ProxyVoice.create(new PlasmoProxyIntegration(() -> installedVersion(plugin)), loader.getVoiceMuteRoster(),
+    static Optional<ProxyVoice> create(Plugin plugin, PluginLoader loader, BungeePlatform platform, PluginLogger logger) {
+        if (installedVersion(plugin) == null) return Optional.empty();
+        return Optional.of(ProxyVoice.create(new PlasmoProxyIntegration(() -> installedVersion(plugin)), loader.getVoiceMuteRoster(),
                 platform, (player, node) -> {
                     ProxiedPlayer online = plugin.getProxy().getPlayer(player);
                     return online != null && online.hasPermission(node);
-                }, loader::getLocaleManager, loader.getPanelUrl()::known, logger);
+                }, loader::getLocaleManager, loader.getPanelUrl()::known, logger));
     }
 
     private static @Nullable String installedVersion(Plugin plugin) {

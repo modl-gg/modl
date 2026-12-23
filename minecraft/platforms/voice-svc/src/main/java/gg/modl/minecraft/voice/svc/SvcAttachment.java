@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -75,12 +76,19 @@ final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Objec
             onMicrophone(uuid, event);
         } else if (SvcBridge.CONNECTED.equals(kind)) {
             host.sessions().connected(uuid);
-            if (forcedMute.available() && host.roster().isMuted(uuid, clock.getAsLong())) applyForcedMute(uuid, true);
+            forgetPlayersWhoLeft();
+            if (forcedMute.available()) applyForcedMute(uuid, host.roster().isMuted(uuid, clock.getAsLong()));
         } else if (SvcBridge.DISCONNECTED.equals(kind)) {
             host.sessions().disconnected(uuid);
             audienceClock.forget(uuid);
-            forced.remove(uuid);
+            if (!host.onlinePlayers().contains(uuid)) forced.remove(uuid);
         }
+    }
+
+    private void forgetPlayersWhoLeft() {
+        if (forced.isEmpty()) return;
+        Set<UUID> online = new HashSet<>(host.onlinePlayers());
+        forced.removeIf(player -> !online.contains(player));
     }
 
     private boolean wantsMicrophone(UUID speaker) {

@@ -22,19 +22,14 @@ final class PlayerPlacementIndex {
     }
 
     synchronized boolean apply(NetworkSession core, HostedPlayersEvent event) {
-        Source source = bySource.get(core.instanceId());
-        if (source == null || !source.core.equals(core.coreIdentity())) {
-            source = new Source(core.coreIdentity());
-            bySource.put(core.instanceId(), source);
-        }
-        source.connectionId = core.connectionId();
+        Source source = sourceOf(core);
         source.retireAt = null;
         return source.apply(event);
     }
 
-    synchronized boolean isComplete(String sourceInstanceId) {
+    synchronized boolean isSettled(String sourceInstanceId) {
         Source source = bySource.get(sourceInstanceId);
-        return source != null && source.complete;
+        return source != null && source.settled(clock.instant());
     }
 
     synchronized boolean hasSources() {
@@ -64,12 +59,9 @@ final class PlayerPlacementIndex {
     }
 
     synchronized boolean coreJoined(NetworkSession core) {
-        Source returning = bySource.get(core.instanceId());
-        if (returning != null && returning.core.equals(core.coreIdentity())) {
-            returning.connectionId = core.connectionId();
-            returning.retireAt = null;
-            returning.awaitSnapshot();
-        }
+        Source joined = sourceOf(core);
+        joined.retireAt = null;
+        joined.awaitSnapshot();
         boolean removed = false;
         for (Iterator<Map.Entry<String, Source>> iterator = bySource.entrySet().iterator(); iterator.hasNext(); ) {
             Map.Entry<String, Source> entry = iterator.next();
@@ -99,16 +91,33 @@ final class PlayerPlacementIndex {
         return text.toLowerCase(Locale.ROOT);
     }
 
+    private Source sourceOf(NetworkSession core) {
+        Source source = bySource.get(core.instanceId());
+        if (source == null || !source.core.equals(core.coreIdentity())) {
+            source = new Source(core.coreIdentity(), clock.instant());
+            bySource.put(core.instanceId(), source);
+        }
+        source.connectionId = core.connectionId();
+        return source;
+    }
+
     private static final class Source {
         private final CoreIdentity core;
+        private final Instant firstSeenAt;
         private @Nullable String connectionId;
         private @Nullable Instant retireAt;
         private Map<String, String> placed = new HashMap<>();
         private Map<String, String> lastComplete = new HashMap<>();
         private boolean complete;
+        private boolean everComplete;
 
-        private Source(CoreIdentity core) {
+        private Source(CoreIdentity core, Instant firstSeenAt) {
             this.core = core;
+            this.firstSeenAt = firstSeenAt;
+        }
+
+        private boolean settled(Instant now) {
+            return everComplete || !firstSeenAt.plus(NetworkLimits.FIRST_PLACEMENT_SNAPSHOT_WAIT).isAfter(now);
         }
 
         private boolean apply(HostedPlayersEvent event) {
@@ -133,6 +142,7 @@ final class PlayerPlacementIndex {
             }
             if (event.getSnapshotComplete()) {
                 complete = true;
+                everComplete = true;
                 lastComplete = new HashMap<>();
             }
             return !Objects.equals(before, effective());

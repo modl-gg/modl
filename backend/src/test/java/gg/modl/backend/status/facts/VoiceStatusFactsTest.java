@@ -63,7 +63,7 @@ class VoiceStatusFactsTest {
 
     private static LiveNetworkSession session(String name, @Nullable VoiceFeatureStatus voice) {
         return new LiveNetworkSession(name + "-instance", name, ServerRole.SERVER_ROLE_MEMBER, name, "3.0.0", 0, Instant.EPOCH,
-            List.of(), new FeatureStatus(false, false, false, List.of(), 0, voice));
+            List.of(), new FeatureStatus(null, voice));
     }
 
     private static VoiceFeatureStatus voice(boolean mutes, boolean evidence, VoicePlugin... plugins) {

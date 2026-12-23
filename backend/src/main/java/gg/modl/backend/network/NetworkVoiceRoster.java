@@ -90,7 +90,7 @@ public class NetworkVoiceRoster {
         if (voiceCores.isEmpty() && !placements.hasSources()) {
             return false;
         }
-        return voiceCores.stream().allMatch(core -> placements.isComplete(core.instanceId()) && rosters.hasRoster(core.instanceId()));
+        return voiceCores.stream().allMatch(core -> placements.isSettled(core.instanceId()) && rosters.hasRoster(core.instanceId()));
     }
 
     private void publishTo(NetworkSession member, Map<String, Map<String, Long>> byServer) {

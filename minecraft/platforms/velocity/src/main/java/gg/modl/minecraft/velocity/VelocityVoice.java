@@ -19,10 +19,12 @@ public final class VelocityVoice {
     private VelocityVoice() {
     }
 
-    static ProxyVoice create(ProxyServer server, PluginLoader loader, VelocityPlatform platform, PluginLogger logger) {
-        return ProxyVoice.create(new PlasmoProxyIntegration(() -> installedVersion(server)), loader.getVoiceMuteRoster(),
+    static Optional<ProxyVoice> create(ProxyServer server, PluginLoader loader, VelocityPlatform platform,
+                                       PluginLogger logger) {
+        if (installedVersion(server) == null) return Optional.empty();
+        return Optional.of(ProxyVoice.create(new PlasmoProxyIntegration(() -> installedVersion(server)), loader.getVoiceMuteRoster(),
                 platform, (player, node) -> server.getPlayer(player).map(online -> online.hasPermission(node)).orElse(false),
-                loader::getLocaleManager, loader.getPanelUrl()::known, logger);
+                loader::getLocaleManager, loader.getPanelUrl()::known, logger));
     }
 
     private static @Nullable String installedVersion(ProxyServer server) {

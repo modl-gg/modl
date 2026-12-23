@@ -40,6 +40,7 @@ import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.StatWipePushEvent;
 import gg.modl.proto.modl.v1.SyncPendingStatWipe;
 import gg.modl.proto.modl.v1.Topic;
+import gg.modl.proto.modl.v1.VoiceFeatureStatus;
 import gg.modl.proto.modl.v1.VoiceMuteEntry;
 import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
 import java.time.Duration;
@@ -627,7 +628,22 @@ class NetworkHubTest {
             .addDetectedAnticheats("x".repeat(40))).build());
 
         assertThat(registry.sessions()).singleElement().extracting(LiveNetworkSession::features)
-            .isEqualTo(new FeatureStatus(true, true, false, List.of("GrimAC"), 48));
+            .isEqualTo(new FeatureStatus(new FeatureStatus.ServerFeatureFacts(true, true, false, List.of("GrimAC"), 48), null));
+    }
+
+    @Test
+    void aProxyThatReportsOnlyVoiceHasNoServerFeatureFacts() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        ServerFeatureStatus status = ServerFeatureStatus.newBuilder().setServerFeaturesAbsent(true)
+            .setVoice(VoiceFeatureStatus.newBuilder().setVoiceMutesActive(true)).build();
+
+        hub.accept(core, RealtimeEnvelope.newBuilder().setFeatureStatus(status).build());
+
+        FeatureStatus reported = registry.sessions().getFirst().features();
+        assertThat(reported).isNotNull();
+        assertThat(reported.serverFeatures()).isNull();
+        assertThat(reported.voice()).isNotNull();
+        assertThat(reported.toProto().getServerFeaturesAbsent()).isTrue();
     }
 
     private List<ProxyServer> proxyServersOf(String instanceId) {
@@ -1013,6 +1029,55 @@ class NetworkHubTest {
 
         hub.accept(returned, snapshotPart(false, true, placement(STAFF, "survival")));
         hub.publishVoiceRosters();
+        assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList())
+            .extracting(VoiceMuteEntry::getMinecraftUuid).containsExactly(TARGET);
+    }
+
+    @Test
+    void aCoreWhoseSnapshotNeverCompletesIsRoutedFromWhatItPlacedOnceTheWaitIsOver() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.accept(core, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET)));
+        hub.accept(core, snapshotPart(true, false, placement(TARGET, "lobby")));
+        hub.publishVoiceRosters();
+        assertThat(outbound.to(lobby.getConnectionId())).extracting(RealtimeEnvelope::getPayloadCase)
+            .doesNotContain(PayloadCase.VOICE_MUTE_ROSTER);
+
+        clock.advance(NetworkLimits.FIRST_PLACEMENT_SNAPSHOT_WAIT);
+        hub.publishVoiceRosters();
+
+        assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList())
+            .extracting(VoiceMuteEntry::getMinecraftUuid).containsExactly(TARGET);
+    }
+
+    @Test
+    void aLaterCompleteSnapshotKeepsMuteChangesFlowingWhileItStreams() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.accept(core, placements(placement(TARGET, "lobby"), placement(STAFF, "lobby")));
+        hub.accept(core, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET)));
+        hub.publishVoiceRosters();
+
+        hub.accept(core, snapshotPart(true, false, placement(TARGET, "lobby")));
+        hub.accept(core, voiceRoster("e1", 2, 0, 1, permanentMute(TARGET), permanentMute(STAFF)));
+        outbound.sent.clear();
+        hub.publishVoiceRosters();
+
+        assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList())
+            .extracting(VoiceMuteEntry::getMinecraftUuid).containsExactlyInAnyOrder(TARGET, STAFF);
+    }
+
+    @Test
+    void aFullSnapshotSentAllAtOnceIsNotDroppedByTheRateLimit() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.accept(core, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET)));
+        for (int part = 0; part < NetworkLimits.HOSTED_PLAYER_EVENT_BURST - 1; part++) {
+            hub.accept(core, snapshotPart(part == 0, false));
+        }
+        hub.accept(core, snapshotPart(false, true, placement(TARGET, "lobby")));
+        hub.publishVoiceRosters();
+
         assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList())
             .extracting(VoiceMuteEntry::getMinecraftUuid).containsExactly(TARGET);
     }

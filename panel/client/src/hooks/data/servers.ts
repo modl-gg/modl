@@ -36,12 +36,16 @@ export interface ConnectedServer {
 }
 
 export interface ServerFeatures {
+  replays: ServerReplayFeatures | null;
+  voicePlugins: readonly VoicePlugin[];
+}
+
+export interface ServerReplayFeatures {
   replaysSupported: boolean;
   replaysActive: boolean;
   anticheatIntegrationActive: boolean;
   detectedAnticheats: readonly string[];
   replayMemoryBudgetMb: number | null;
-  voicePlugins: readonly VoicePlugin[];
 }
 
 export type VoicePluginName = 'simple-voice-chat' | 'plasmo-voice';
@@ -69,14 +73,21 @@ function toVoicePlugins(plugins: readonly VoicePluginMessage[]): VoicePlugin[] {
   });
 }
 
-function toFeatures(features: ServerFeatureStatus | undefined): ServerFeatures | null {
-  if (features === undefined) return null;
+function toReplayFeatures(features: ServerFeatureStatus): ServerReplayFeatures | null {
+  if (features.serverFeaturesAbsent) return null;
   return {
     replaysSupported: features.replaysSupported,
     replaysActive: features.replaysActive,
     anticheatIntegrationActive: features.anticheatIntegrationActive,
     detectedAnticheats: features.detectedAnticheats,
     replayMemoryBudgetMb: features.replayMemoryBudgetMb === 0 ? null : features.replayMemoryBudgetMb,
+  };
+}
+
+function toFeatures(features: ServerFeatureStatus | undefined): ServerFeatures | null {
+  if (features === undefined) return null;
+  return {
+    replays: toReplayFeatures(features),
     voicePlugins: toVoicePlugins(features.voice?.detectedVoicePlugins ?? []),
   };
 }

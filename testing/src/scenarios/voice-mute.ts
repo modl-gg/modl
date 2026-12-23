@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { TestBot } from "../lib/bots/bot";
-import { ConsoleCommands, ConsolePatterns, PARDON_SUCCESS, PlayerCommands, PlayerNotices, VoiceScopes, punishmentIssued } from "../lib/contract";
+import { ConsoleCommands, ConsolePatterns, Endpoints, PARDON_SUCCESS, PlayerCommands, PlayerNotices, VoiceScopes, punishmentIssued } from "../lib/contract";
+import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import { replaceSharedFile } from "../lib/shared-files";
 import type { TopologyName } from "../lib/state";
 import type { VoiceClient } from "../lib/voice/client";
@@ -22,6 +23,7 @@ const EXPIRY_MARGIN_MS = 25_000;
 const REJOIN_TIMEOUT_MS = 30_000;
 const SILENT_PROBES = 3;
 const NETWORK_MEMBER = "survival";
+const PROXY_STATUS_TIMEOUT_MS = 60_000;
 
 interface Pair {
   speakerBot: TestBot;
@@ -109,6 +111,24 @@ async function moveBoth(pair: Pair, server: string): Promise<void> {
   await pair.listener.rejoin(since, REJOIN_TIMEOUT_MS);
 }
 
+function isNetwork(t: ScenarioContext): boolean {
+  return t.env.state.topology === "network" || t.env.state.topology === "network-bungee";
+}
+
+async function proxyFeatures(t: ScenarioContext): Promise<unknown> {
+  const deadline = Date.now() + PROXY_STATUS_TIMEOUT_MS;
+  let features: unknown = null;
+  while (Date.now() < deadline) {
+    const result = await t.instance.apiWithCredentials(Endpoints.connectedServers);
+    t.require(result.status === HttpStatus.ok, `the connected servers list answered ${String(result.status)}`);
+    const proxy = jsonArray(result.json, "servers").find((server) => jsonString(server, "role") === "SERVER_ROLE_CORE");
+    features = jsonField(proxy, "features") ?? null;
+    if (jsonField(jsonField(features, "voice"), "voiceMutesActive") === true) return features;
+    await t.sleep(1000);
+  }
+  return features;
+}
+
 export const voiceMute = defineScenario({
   name: "voice-mute",
   description:
@@ -124,6 +144,13 @@ export const voiceMute = defineScenario({
       voice: await t.instance.ensureMuteType(VOICE_ONLY_TYPE, VoiceScopes.voice),
       chat: await t.instance.ensureMuteType(CHAT_ONLY_TYPE, VoiceScopes.chat),
     }));
+    if (isNetwork(t) && t.env.state.options.voice === "plasmo") {
+      await t.step("the proxy's Plasmo Voice integration enforces mutes and reports no replay or anticheat facts", async () => {
+        const features = await proxyFeatures(t);
+        t.check("the proxy reports voice mutes active", jsonField(jsonField(features, "voice"), "voiceMutesActive") === true, features);
+        t.check("the proxy reports no replay or anticheat facts", jsonField(features, "serverFeaturesAbsent") === true, features);
+      });
+    }
     await voiceReaches(t, pair, "voice reaches the listener before any mute");
 
     await t.step("a chat and voice mute silences the speaker and shows the muted notice on the action bar", async () => {
@@ -163,7 +190,7 @@ export const voiceMute = defineScenario({
       await unmute(t, pair);
     });
 
-    if (t.env.state.topology !== "network" && t.env.state.topology !== "network-bungee") return;
+    if (!isNetwork(t)) return;
 
     await t.step(`a muted speaker stays muted after moving to ${NETWORK_MEMBER}`, async () => {
       await punish(t, target, CHAT_AND_VOICE_TYPE);

@@ -34,7 +34,6 @@ import gg.modl.minecraft.core.packet.PacketInterceptionPolicy;
 import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.minecraft.core.voice.ProxyVoice;
 import gg.modl.minecraft.core.util.Slf4jPluginLogger;
 import gg.modl.minecraft.core.util.YamlValues;
 import io.github._4drian3d.signedvelocity.velocity.SignedVelocity;
@@ -138,9 +137,10 @@ public final class VelocityPlugin {
                 id -> server.getPlayer(id).orElse(null)));
         VelocityPlatform platform = preparedPlatform;
         if (platform != null) {
-            ProxyVoice voice = VelocityVoice.create(server, pluginLoader, platform, pluginLogger);
-            registerListener(backend, new VelocityVoice.Players(voice));
-            voice.install(backend);
+            VelocityVoice.create(server, pluginLoader, platform, pluginLogger).ifPresent(voice -> {
+                registerListener(backend, new VelocityVoice.Players(voice));
+                voice.install(backend);
+            });
         }
     }
 

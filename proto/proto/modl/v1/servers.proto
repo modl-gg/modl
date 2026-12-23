@@ -23,6 +23,7 @@ message ServerFeatureStatus {
   ];
   optional VoiceFeatureStatus voice = 6;
   bool chat_logging_enabled = 7 [json_name = "chatLoggingEnabled"];
+  bool server_features_absent = 8 [json_name = "serverFeaturesAbsent"];
 }
 
 message ProxiedServer {

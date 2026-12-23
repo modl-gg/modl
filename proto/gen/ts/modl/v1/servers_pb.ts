@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/servers.proto.
  */
 export const file_modl_v1_servers: GenFile = /*@__PURE__*/
-  fileDesc("ChVtb2RsL3YxL3NlcnZlcnMucHJvdG8SB21vZGwudjEioQIKE1NlcnZlckZlYXR1cmVTdGF0dXMSGQoRcmVwbGF5c19zdXBwb3J0ZWQYASABKAgSFgoOcmVwbGF5c19hY3RpdmUYAiABKAgSJAocYW50aWNoZWF0X2ludGVncmF0aW9uX2FjdGl2ZRgDIAEoCBItChNkZXRlY3RlZF9hbnRpY2hlYXRzGAQgAygJQhC6SA2SAQoQCCIGcgQQARggEikKF3JlcGxheV9tZW1vcnlfYnVkZ2V0X21iGAUgASgNQgi6SAUqAxiACBIvCgV2b2ljZRgGIAEoCzIbLm1vZGwudjEuVm9pY2VGZWF0dXJlU3RhdHVzSACIAQESHAoUY2hhdF9sb2dnaW5nX2VuYWJsZWQYByABKAhCCAoGX3ZvaWNlIlcKDVByb3hpZWRTZXJ2ZXISKwoEbmFtZRgBIAEoCUIdukgachgyFl5bQS1aYS16MC05Xy4tXXsxLDY0fSQSGQoHYWRkcmVzcxgCIAEoCUIIukgFcgMogAFCYgoVZ2cubW9kbC5wcm90by5tb2RsLnYxQgxTZXJ2ZXJzUHJvdG9QAaICA01YWKoCB01vZGwuVjHKAgdNb2RsXFYx4gITTW9kbFxWMVxHUEJNZXRhZGF0YeoCCE1vZGw6OlYxYgZwcm90bzM", [file_buf_validate_validate, file_modl_v1_voice]);
+  fileDesc("ChVtb2RsL3YxL3NlcnZlcnMucHJvdG8SB21vZGwudjEiwQIKE1NlcnZlckZlYXR1cmVTdGF0dXMSGQoRcmVwbGF5c19zdXBwb3J0ZWQYASABKAgSFgoOcmVwbGF5c19hY3RpdmUYAiABKAgSJAocYW50aWNoZWF0X2ludGVncmF0aW9uX2FjdGl2ZRgDIAEoCBItChNkZXRlY3RlZF9hbnRpY2hlYXRzGAQgAygJQhC6SA2SAQoQCCIGcgQQARggEikKF3JlcGxheV9tZW1vcnlfYnVkZ2V0X21iGAUgASgNQgi6SAUqAxiACBIvCgV2b2ljZRgGIAEoCzIbLm1vZGwudjEuVm9pY2VGZWF0dXJlU3RhdHVzSACIAQESHAoUY2hhdF9sb2dnaW5nX2VuYWJsZWQYByABKAgSHgoWc2VydmVyX2ZlYXR1cmVzX2Fic2VudBgIIAEoCEIICgZfdm9pY2UiVwoNUHJveGllZFNlcnZlchIrCgRuYW1lGAEgASgJQh26SBpyGDIWXltBLVphLXowLTlfLi1dezEsNjR9JBIZCgdhZGRyZXNzGAIgASgJQgi6SAVyAyiAAUJiChVnZy5tb2RsLnByb3RvLm1vZGwudjFCDFNlcnZlcnNQcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw", [file_buf_validate_validate, file_modl_v1_voice]);
 
 /**
  * @generated from message modl.v1.ServerFeatureStatus
@@ -53,6 +53,11 @@ export type ServerFeatureStatus = Message<"modl.v1.ServerFeatureStatus"> & {
    * @generated from field: bool chat_logging_enabled = 7;
    */
   chatLoggingEnabled: boolean;
+
+  /**
+   * @generated from field: bool server_features_absent = 8;
+   */
+  serverFeaturesAbsent: boolean;
 };
 
 /**

@@ -24,6 +24,7 @@ import gg.modl.minecraft.core.config.yaml.ManagedConfig;
 import gg.modl.minecraft.core.feature.FeatureSettings;
 import gg.modl.minecraft.core.feature.FeatureSettingsTarget;
 import gg.modl.minecraft.core.feature.FeatureStatus;
+import gg.modl.minecraft.core.feature.ServerFeatureFacts;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.core.network.MemberStatWipes;
@@ -68,7 +69,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     private volatile @Nullable StartedFeatures started;
     private volatile FeatureSettings settings = FeatureSettings.NONE;
     private volatile Runnable statusChanged = AbstractServerFeatures::nobodyListens;
-    private volatile FeatureStatus status = new FeatureStatus(false, false, false, Collections.<String>emptyList(), 0);
+    private volatile FeatureStatus status = FeatureStatus.of(ServerFeatureFacts.NONE, null);
 
     private final AnticheatRegistry anticheats;
     private final List<ServerFeatureModule> modules = new CopyOnWriteArrayList<>();
@@ -108,7 +109,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         FeaturesLocaleManager localeManager = FeaturesLocaleManager.forDataFolder(context.getDataFolder(), pluginLogger);
         VoiceFeatureModule prepared = prepareVoice(new VoiceMuteRoster(), localeManager, panelUrl);
         if (prepared != null) {
-            memberVoice = new VoiceMuteRosterReconciler(prepared.runtime().roster(), prepared.runtime().exemptions());
+            memberVoice = new VoiceMuteRosterReconciler(prepared.runtime().roster());
         }
         startFeatures(ticketCreator, coreLink, coreLink, serverName, localeManager);
     }

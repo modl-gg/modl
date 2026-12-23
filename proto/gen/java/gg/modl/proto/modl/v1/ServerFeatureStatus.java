@@ -169,6 +169,17 @@ private static final long serialVersionUID = 0L;
     return chatLoggingEnabled_;
   }
 
+  public static final int SERVER_FEATURES_ABSENT_FIELD_NUMBER = 8;
+  private boolean serverFeaturesAbsent_ = false;
+  /**
+   * <code>bool server_features_absent = 8 [json_name = "serverFeaturesAbsent"];</code>
+   * @return The serverFeaturesAbsent.
+   */
+  @java.lang.Override
+  public boolean getServerFeaturesAbsent() {
+    return serverFeaturesAbsent_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -203,6 +214,9 @@ private static final long serialVersionUID = 0L;
     }
     if (chatLoggingEnabled_ != false) {
       output.writeBool(7, chatLoggingEnabled_);
+    }
+    if (serverFeaturesAbsent_ != false) {
+      output.writeBool(8, serverFeaturesAbsent_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -239,6 +253,10 @@ private static final long serialVersionUID = 0L;
     if (chatLoggingEnabled_ != false) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(7, chatLoggingEnabled_);
+    }
+    if (serverFeaturesAbsent_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(8, serverFeaturesAbsent_);
     }
     return size;
   }
@@ -281,6 +299,8 @@ private static final long serialVersionUID = 0L;
     }
     if (getChatLoggingEnabled()
         != other.getChatLoggingEnabled()) return false;
+    if (getServerFeaturesAbsent()
+        != other.getServerFeaturesAbsent()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -314,6 +334,9 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + CHAT_LOGGING_ENABLED_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getChatLoggingEnabled());
+    hash = (37 * hash) + SERVER_FEATURES_ABSENT_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getServerFeaturesAbsent());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -463,6 +486,7 @@ private static final long serialVersionUID = 0L;
         voiceBuilder_ = null;
       }
       chatLoggingEnabled_ = false;
+      serverFeaturesAbsent_ = false;
       return this;
     }
 
@@ -522,6 +546,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000040) != 0)) {
         result.chatLoggingEnabled_ = chatLoggingEnabled_;
       }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.serverFeaturesAbsent_ = serverFeaturesAbsent_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -564,6 +591,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getChatLoggingEnabled() != false) {
         setChatLoggingEnabled(other.getChatLoggingEnabled());
+      }
+      if (other.getServerFeaturesAbsent() != false) {
+        setServerFeaturesAbsent(other.getServerFeaturesAbsent());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -626,6 +656,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000040;
               break;
             } // case 56
+            case 64: {
+              serverFeaturesAbsent_ = input.readBool();
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 64
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1029,6 +1064,38 @@ private static final long serialVersionUID = 0L;
     public Builder clearChatLoggingEnabled() {
       bitField0_ = (bitField0_ & ~0x00000040);
       chatLoggingEnabled_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean serverFeaturesAbsent_ ;
+    /**
+     * <code>bool server_features_absent = 8 [json_name = "serverFeaturesAbsent"];</code>
+     * @return The serverFeaturesAbsent.
+     */
+    @java.lang.Override
+    public boolean getServerFeaturesAbsent() {
+      return serverFeaturesAbsent_;
+    }
+    /**
+     * <code>bool server_features_absent = 8 [json_name = "serverFeaturesAbsent"];</code>
+     * @param value The serverFeaturesAbsent to set.
+     * @return This builder for chaining.
+     */
+    public Builder setServerFeaturesAbsent(boolean value) {
+
+      serverFeaturesAbsent_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool server_features_absent = 8 [json_name = "serverFeaturesAbsent"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearServerFeaturesAbsent() {
+      bitField0_ = (bitField0_ & ~0x00000080);
+      serverFeaturesAbsent_ = false;
       onChanged();
       return this;
     }

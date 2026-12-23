@@ -3,6 +3,7 @@ package gg.modl.minecraft.features;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.core.feature.FeatureSettings;
+import gg.modl.minecraft.core.feature.ServerFeatureFacts;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;
 import gg.modl.minecraft.features.config.ServerFeaturesConfig;
@@ -32,6 +33,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -80,7 +82,7 @@ class AbstractServerFeaturesTest {
         TestFeatures features = new TestFeatures(new TestContext(dataFolder), ServerFeaturesConfig.load(dataFolder));
         features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(), Optional::empty);
         List<Boolean> reportedHooks = new ArrayList<>();
-        features.reportStatusTo(() -> reportedHooks.add(features.featureStatus().isAnticheatIntegrationActive()));
+        features.reportStatusTo(() -> reportedHooks.add(serverFeatures(features).isAnticheatIntegrationActive()));
         FeatureSettings enabled = new FeatureSettings(true, true, true, true, 90, 48, 128, "Grim");
 
         assertEquals(0, features.grim.attaches);
@@ -90,10 +92,10 @@ class AbstractServerFeaturesTest {
         assertEquals(1, features.grim.attaches);
         assertEquals(Collections.singletonList(enabled), features.appliedReplaySettings.subList(1, 2));
         assertEquals(Collections.singletonList(true), reportedHooks);
-        assertEquals(Collections.singletonList("GrimAC"), features.featureStatus().getDetectedAnticheats());
+        assertEquals(Collections.singletonList("GrimAC"), serverFeatures(features).getDetectedAnticheats());
 
         features.applyFeatureSettings(FeatureSettings.NONE);
-        assertFalse(features.featureStatus().isAnticheatIntegrationActive());
+        assertFalse(serverFeatures(features).isAnticheatIntegrationActive());
         assertEquals(FeatureSettings.NONE, features.appliedReplaySettings.get(features.appliedReplaySettings.size() - 1));
         features.disable();
     }
@@ -191,6 +193,10 @@ class AbstractServerFeaturesTest {
     private void writeReportCooldown(int seconds) throws IOException {
         Files.write(dataFolder.resolve("server-features.yml"),
                 ("report-cooldown: " + seconds).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static ServerFeatureFacts serverFeatures(AbstractServerFeatures features) {
+        return Objects.requireNonNull(features.featureStatus().getServerFeatures());
     }
 
     private static final class TestFeatures extends AbstractServerFeatures {

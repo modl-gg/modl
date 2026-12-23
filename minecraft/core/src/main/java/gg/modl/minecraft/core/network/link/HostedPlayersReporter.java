@@ -21,7 +21,7 @@ public final class HostedPlayersReporter {
     static final int PLACEMENT_CHUNK_SIZE = 256;
     static final long FLUSH_INTERVAL_MILLIS = 250;
     static final int EVENTS_PER_FLUSH = 2;
-    static final long PLACEMENT_SNAPSHOT_MILLIS = 5 * 60_000L;
+    static final long SNAPSHOT_MILLIS = 5 * 60_000L;
 
     private final Supplier<Map<UUID, String>> hostedPlayers;
     private final Predicate<RealtimeEnvelope> sender;
@@ -31,7 +31,7 @@ public final class HostedPlayersReporter {
     private Map<UUID, String> reported = new HashMap<>();
     private boolean connected;
     private boolean snapshotNeeded;
-    private long placementsSentAt;
+    private long snapshotQueuedAt;
     private long sequence;
 
     HostedPlayersReporter(Supplier<Map<UUID, String>> hostedPlayers, Predicate<RealtimeEnvelope> sender,
@@ -71,17 +71,17 @@ public final class HostedPlayersReporter {
 
     private synchronized void reportChanges() {
         if (!connected) return;
-        if (snapshotNeeded) {
+        if (snapshotNeeded || clock.getAsLong() - snapshotQueuedAt >= SNAPSHOT_MILLIS) {
             snapshot();
         } else {
             queueChanges();
-            if (clock.getAsLong() - placementsSentAt >= PLACEMENT_SNAPSHOT_MILLIS) queuePlacements(reported, reported.size());
         }
         drain();
     }
 
     private void snapshot() {
         snapshotNeeded = false;
+        snapshotQueuedAt = clock.getAsLong();
         queued.clear();
         Map<UUID, String> current = new HashMap<>(hostedPlayers.get());
         List<List<String>> joined = chunks(names(current.keySet()), CHUNK_SIZE);
@@ -91,7 +91,7 @@ public final class HostedPlayersReporter {
             queued.add(event(current.size()).setReplace(first).addAllJoinedUuids(chunk));
             first = false;
         }
-        queuePlacements(current, current.size());
+        queuePlacementChunks(placements(current), current.size());
         queued.getLast().setSnapshotComplete(true);
         reported = current;
     }
@@ -119,11 +119,6 @@ public final class HostedPlayersReporter {
         }
         queuePlacementChunks(placements(moved), current.size());
         reported = current;
-    }
-
-    private void queuePlacements(Map<UUID, String> players, int onlineCount) {
-        placementsSentAt = clock.getAsLong();
-        queuePlacementChunks(placements(players), onlineCount);
     }
 
     private void queuePlacementChunks(List<PlayerPlacement> placements, int onlineCount) {

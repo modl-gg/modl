@@ -4,7 +4,9 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
+import gg.modl.minecraft.core.voice.VoiceStatus;
 import gg.modl.proto.modl.v1.ReplaySettings;
+import gg.modl.proto.modl.v1.ServerFeatureStatus;
 import gg.modl.proto.modl.v1.VoiceSettings;
 import org.junit.jupiter.api.Test;
 
@@ -117,10 +119,11 @@ class FeatureSettingsChannelTest {
 
     @Test
     void theStatusCarriesTheEffectiveMemoryBudget() {
-        FeatureStatus status = new FeatureStatus(true, true, false, Collections.<String>emptyList(), 48);
+        FeatureStatus status = FeatureStatus.of(new ServerFeatureFacts(true, true, false, Collections.<String>emptyList(), 48), null);
 
         assertEquals(48, status.toProto().getReplayMemoryBudgetMb());
-        assertEquals(0, new FeatureStatus(true, true, false, Collections.<String>emptyList(), -1).getReplayMemoryBudgetMb());
+        assertFalse(status.toProto().getServerFeaturesAbsent());
+        assertEquals(0, new ServerFeatureFacts(true, true, false, Collections.<String>emptyList(), -1).getReplayMemoryBudgetMb());
     }
 
     @Test
@@ -128,10 +131,20 @@ class FeatureSettingsChannelTest {
         List<String> names = new ArrayList<>(Collections.nCopies(10, "GrimAC"));
         names.add(0, "x".repeat(40));
 
-        FeatureStatus status = new FeatureStatus(true, false, true, names, 64);
+        ServerFeatureFacts facts = new ServerFeatureFacts(true, false, true, names, 64);
 
-        assertEquals(FeatureStatus.MAX_DETECTED, status.getDetectedAnticheats().size());
-        assertEquals("GrimAC", status.toProto().getDetectedAnticheats(0));
+        assertEquals(ServerFeatureFacts.MAX_DETECTED, facts.getDetectedAnticheats().size());
+        assertEquals("GrimAC", FeatureStatus.of(facts, null).toProto().getDetectedAnticheats(0));
+    }
+
+    @Test
+    void aVoiceOnlyStatusReportsNoReplayOrAnticheatFacts() {
+        ServerFeatureStatus status = FeatureStatus.voiceOnly(VoiceStatus.NONE).toProto();
+
+        assertTrue(status.getServerFeaturesAbsent());
+        assertTrue(status.hasVoice());
+        assertFalse(status.getReplaysSupported());
+        assertEquals(0, status.getDetectedAnticheatsCount());
     }
 
     @Test
@@ -145,16 +158,15 @@ class FeatureSettingsChannelTest {
 
         assertEquals(1, target.applied.size());
         assertTrue(target.applied.get(0).isReplaysEnabled());
-        assertTrue(channel.voiceSettings().getEvidenceEnabled());
+        assertEquals(1, target.voice.size());
+        assertTrue(target.voice.get(0).getEvidenceEnabled());
     }
 
     @Test
     void eachSectionIsVersionedOnItsOwn() {
         FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
         RecordingTarget target = new RecordingTarget();
-        List<Long> voiceVersions = new ArrayList<>();
         channel.bind(target);
-        channel.onVoiceSettings(voice -> voiceVersions.add(voice.getVersion()));
 
         channel.receive(RealtimeEnvelope.newBuilder().setFeatureSettings(FeatureSettingsEvent.newBuilder().setVersion(9)
                 .setReplays(ReplaySettings.newBuilder().setEnabled(true)).setVoice(VoiceSettings.newBuilder().setVersion(2)))
@@ -166,21 +178,29 @@ class FeatureSettingsChannelTest {
 
         assertEquals(1, target.applied.size());
         assertTrue(target.applied.get(0).isReplaysEnabled());
-        assertEquals(Arrays.asList(2L, 3L), voiceVersions);
+        assertEquals(Arrays.asList(2L, 3L), target.voiceVersions());
     }
 
     @Test
-    void voiceListenersRunOutsideTheChannelLockAndAStoppedListenerHearsNothing() {
+    void voiceSettingsReachTheFeaturesOutsideTheChannelLockAndAreReplayedOnBind() {
         FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
         List<Boolean> lockHeld = new ArrayList<>();
-        Runnable stop = channel.onVoiceSettings(voice -> lockHeld.add(Thread.holdsLock(channel)));
-
         channel.receive(voiceOnly(VoiceSettings.newBuilder().setVersion(1).build()));
-        stop.run();
-        channel.receive(voiceOnly(VoiceSettings.newBuilder().setVersion(2).build()));
+        RecordingTarget target = new RecordingTarget() {
+            @Override
+            public void applyVoiceSettings(VoiceSettings settings) {
+                super.applyVoiceSettings(settings);
+                lockHeld.add(Thread.holdsLock(channel));
+            }
+        };
 
-        assertEquals(Collections.singletonList(false), lockHeld);
-        assertEquals(2L, channel.voiceSettings().getVersion());
+        channel.bind(target);
+        channel.receive(voiceOnly(VoiceSettings.newBuilder().setVersion(2).build()));
+        channel.unbind();
+        channel.receive(voiceOnly(VoiceSettings.newBuilder().setVersion(3).build()));
+
+        assertEquals(Arrays.asList(1L, 2L), target.voiceVersions());
+        assertEquals(Arrays.asList(true, false), lockHeld);
     }
 
     private static RealtimeEnvelope voiceOnly(VoiceSettings voice) {
@@ -198,6 +218,7 @@ class FeatureSettingsChannelTest {
 
     private static class RecordingTarget implements FeatureSettingsTarget {
         private final List<FeatureSettings> applied = new ArrayList<>();
+        private final List<VoiceSettings> voice = new ArrayList<>();
 
         @Override
         public void applyFeatureSettings(FeatureSettings settings) {
@@ -205,8 +226,19 @@ class FeatureSettingsChannelTest {
         }
 
         @Override
+        public void applyVoiceSettings(VoiceSettings settings) {
+            voice.add(settings);
+        }
+
+        private List<Long> voiceVersions() {
+            List<Long> versions = new ArrayList<>();
+            for (VoiceSettings settings : voice) versions.add(settings.getVersion());
+            return versions;
+        }
+
+        @Override
         public FeatureStatus featureStatus() {
-            return new FeatureStatus(true, false, false, Collections.<String>emptyList(), 64);
+            return FeatureStatus.of(new ServerFeatureFacts(true, false, false, Collections.<String>emptyList(), 64), null);
         }
 
         @Override

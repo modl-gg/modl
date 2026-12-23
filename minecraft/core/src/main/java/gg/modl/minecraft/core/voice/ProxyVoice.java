@@ -59,10 +59,6 @@ public final class ProxyVoice implements FeatureSettingsTarget {
         runtime.playerLeft(player);
     }
 
-    public void refreshIntegrations() {
-        runtime.refreshIntegrations();
-    }
-
     @Override
     public void applyFeatureSettings(FeatureSettings settings) {
     }

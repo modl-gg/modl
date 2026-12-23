@@ -113,16 +113,18 @@ class HostedPlayersReporterTest {
     }
 
     @Test
-    void everyPlacementIsSentAgainAfterTheSnapshotInterval() {
+    void aCompleteSnapshotIsSentAgainAfterTheSnapshotInterval() {
         UUID player = UUID.randomUUID();
         online.put(player, "lobby");
         reporter.connected();
         sent.clear();
 
-        now.addAndGet(HostedPlayersReporter.PLACEMENT_SNAPSHOT_MILLIS);
+        now.addAndGet(HostedPlayersReporter.SNAPSHOT_MILLIS);
         reporter.flush();
 
-        assertEquals(placement(player, "lobby"), sent.get(0).getPlacements(0));
+        assertTrue(sent.get(0).getReplace());
+        assertEquals(placement(player, "lobby"), sent.get(sent.size() - 1).getPlacements(0));
+        assertTrue(sent.get(sent.size() - 1).getSnapshotComplete());
     }
 
     @Test

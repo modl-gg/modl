@@ -18,7 +18,6 @@ import gg.modl.minecraft.core.packet.PacketInterceptionMode;
 import gg.modl.minecraft.core.packet.PacketInterceptionPolicy;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.minecraft.core.voice.ProxyVoice;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.api.plugin.Plugin;
 import net.md_5.bungee.config.Configuration;
@@ -96,9 +95,10 @@ final class BungeeCore implements CoreBootstrap {
         registerListener(backend, new BungeeChatListener(loader.getChatService(), loader.getCommandInterceptService(),
                 loader.getChatCommandLogService(), loader.getAsyncCommandExecutor(), loader.getLocaleManager(),
                 plugin.getProxy(), chat, plugin.getProxy()::getPlayer));
-        ProxyVoice voice = BungeeVoice.create(plugin, core.loader, core.platform, pluginLogger);
-        registerListener(backend, new BungeeVoice.Players(voice));
-        voice.install(backend);
+        BungeeVoice.create(plugin, core.loader, core.platform, pluginLogger).ifPresent(voice -> {
+            registerListener(backend, new BungeeVoice.Players(voice));
+            voice.install(backend);
+        });
     }
 
     private void registerListener(BackendServices backend, Listener listener) {

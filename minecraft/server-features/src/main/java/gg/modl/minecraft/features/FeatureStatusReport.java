@@ -1,6 +1,7 @@
 package gg.modl.minecraft.features;
 
 import gg.modl.minecraft.core.feature.FeatureStatus;
+import gg.modl.minecraft.core.feature.ServerFeatureFacts;
 import gg.modl.minecraft.core.voice.VoiceStatus;
 import org.jspecify.annotations.Nullable;
 
@@ -31,7 +32,7 @@ public final class FeatureStatusReport {
     }
 
     FeatureStatus toStatus() {
-        return new FeatureStatus(replaysSupported, replaysActive, anticheatIntegrationActive, detectedAnticheats,
-                replayMemoryBudgetMb, voice);
+        return FeatureStatus.of(new ServerFeatureFacts(replaysSupported, replaysActive, anticheatIntegrationActive,
+                detectedAnticheats, replayMemoryBudgetMb), voice);
     }
 }

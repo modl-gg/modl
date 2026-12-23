@@ -426,6 +426,8 @@ message VoiceMuteRosterEvent {
     message: "page must be below page_count"
     expression: "this.page < this.page_count"
   };
+  reserved 7;
+  reserved "retired";
 
   string source_instance_id = 1 [
     json_name = "sourceInstanceId",
@@ -445,7 +447,6 @@ message VoiceMuteRosterEvent {
     }
   ];
   repeated VoiceMuteEntry entries = 6 [(buf.validate.field).repeated.max_items = 512];
-  bool retired = 7;
 }
 
 message VoiceExemptionsEvent {

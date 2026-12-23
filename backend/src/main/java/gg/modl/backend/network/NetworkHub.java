@@ -134,12 +134,18 @@ public class NetworkHub {
                 registry.whileRegistered(session.connectionId(),
                         () -> moderationStates.coreJoined(session.instanceId(), session.coreIdentity(), session.connectionId()))
                     .ifPresent(this::retireSources);
-                voiceRoster.coreJoined(session);
+                registry.whileRegistered(session.connectionId(), () -> {
+                    voiceRoster.coreJoined(session);
+                    return true;
+                });
                 sendRoster(session, rosterEvent());
                 return;
             }
             deliverCachedModeration(session);
-            voiceRoster.memberWelcomed(session);
+            registry.whileRegistered(session.connectionId(), () -> {
+                voiceRoster.memberWelcomed(session);
+                return true;
+            });
             rosterChanged.set(true);
         });
     }

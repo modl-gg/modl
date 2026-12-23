@@ -2,7 +2,7 @@ package gg.modl.minecraft.features.reporter.hook;
 
 import gg.modl.minecraft.api.anticheat.ModlAnticheats;
 import gg.modl.minecraft.api.anticheat.RegisteredAnticheat;
-import gg.modl.minecraft.core.feature.FeatureStatus;
+import gg.modl.minecraft.core.feature.ServerFeatureFacts;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.reporter.detection.DetectionSource;
 import org.jspecify.annotations.Nullable;
@@ -83,7 +83,7 @@ public final class AnticheatRegistry {
     private RegisteredAnticheat register(String anticheatName) {
         String name = Objects.requireNonNull(anticheatName, "anticheatName").trim();
         if (!validName(name)) {
-            throw new IllegalArgumentException("an anticheat name has 1 to " + FeatureStatus.MAX_NAME_LENGTH
+            throw new IllegalArgumentException("an anticheat name has 1 to " + ServerFeatureFacts.MAX_NAME_LENGTH
                     + " printable characters");
         }
         DetectionSource source = DetectionSource.named(name);
@@ -96,7 +96,7 @@ public final class AnticheatRegistry {
     }
 
     private static boolean validName(String name) {
-        if (name.isEmpty() || name.length() > FeatureStatus.MAX_NAME_LENGTH) return false;
+        if (name.isEmpty() || name.length() > ServerFeatureFacts.MAX_NAME_LENGTH) return false;
         for (int index = 0; index < name.length(); index++) {
             if (Character.isISOControl(name.charAt(index))) return false;
         }

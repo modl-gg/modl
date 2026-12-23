@@ -11,15 +11,10 @@ import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
 import gg.modl.proto.modl.v1.VoiceSettings;
 import org.jspecify.annotations.Nullable;
 
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.Consumer;
-
 public final class FeatureSettingsChannel implements RealtimeInbound {
     private final PluginLogger logger;
     private volatile @Nullable FeatureSettingsTarget target;
     private @Nullable RealtimeConnection connection;
-    private final List<Consumer<VoiceSettings>> voiceListeners = new CopyOnWriteArrayList<>();
     private @Nullable FeatureSettings received;
     private long receivedVersion = Long.MIN_VALUE;
     private @Nullable VoiceSettings receivedVoice;
@@ -52,28 +47,15 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         target = null;
     }
 
-    public synchronized @Nullable VoiceSettings voiceSettings() {
-        return receivedVoice;
-    }
-
-    public Runnable onVoiceSettings(Consumer<VoiceSettings> listener) {
-        voiceListeners.add(listener);
-        return () -> voiceListeners.remove(listener);
-    }
-
     @Override
     public void receive(RealtimeEnvelope envelope) {
         FeatureSettingsEvent event = envelope.getFeatureSettings();
         VoiceSettings voice = receiveSections(event);
         if (voice == null) return;
         FeatureSettingsTarget current = target;
-        if (current != null) deliverVoice(() -> current.applyVoiceSettings(voice));
-        for (Consumer<VoiceSettings> listener : voiceListeners) deliverVoice(() -> listener.accept(voice));
-    }
-
-    private void deliverVoice(Runnable delivery) {
+        if (current == null) return;
         try {
-            delivery.run();
+            current.applyVoiceSettings(voice);
         } catch (RuntimeException failure) {
             logger.warning("[voice] Could not apply the voice settings from the panel: " + failure.getMessage());
         }

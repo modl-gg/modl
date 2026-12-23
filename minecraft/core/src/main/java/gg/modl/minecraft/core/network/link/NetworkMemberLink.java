@@ -126,7 +126,6 @@ public final class NetworkMemberLink implements MemberActionSender {
         MemberVoiceSink voiceSink = voice;
         if (voiceSink != null) {
             connection.register(PayloadCase.VOICE_MUTE_ROSTER, envelope -> voiceSink.roster(envelope.getVoiceMuteRoster()));
-            connection.register(PayloadCase.VOICE_EXEMPTIONS, envelope -> voiceSink.exemptions(envelope.getVoiceExemptions()));
         }
         featureSettings.attachTo(connection);
         connection.addListener(created);
