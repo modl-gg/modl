@@ -518,6 +518,26 @@ class VoiceRecorderTest {
     }
 
     @Test
+    void aRecorderThatRanOutOfRoomSaysSoUntilTheMomentPasses() {
+        recorder = TestVoice.recorder(TestVoice.evidence(60), TestVoice.share(2L * Slab.BYTES), directory, clock);
+        long t = TestVoice.START_MS;
+        UUID first = TestVoice.uuid(70);
+        recorder.noticed(first, TestVoice.name(first));
+        TestVoice.speak(recorder, first, t, t + 20, VoicePacketFlags.NONE);
+        assertFalse(recorder.ranOutOfRoomSince(Long.MIN_VALUE + 1));
+
+        for (int i = 0; i < 4; i++) {
+            UUID uuid = TestVoice.uuid(71 + i);
+            recorder.noticed(uuid, TestVoice.name(uuid));
+            clock.set(t + 100 + i);
+            TestVoice.speak(recorder, uuid, t + 100 + i, t + 120 + i, VoicePacketFlags.NONE);
+        }
+
+        assertTrue(recorder.ranOutOfRoomSince(t + 100));
+        assertFalse(recorder.ranOutOfRoomSince(t + 10_000));
+    }
+
+    @Test
     void encryptedPacketsAreDecryptedOnlyWhenTheClipIsComposed() throws Exception {
         recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
         AtomicLong decrypted = new AtomicLong();

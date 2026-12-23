@@ -517,19 +517,49 @@ public interface RealtimeEnvelopeOrBuilder extends
   gg.modl.proto.modl.v1.LiveWatchListEventOrBuilder getLiveWatchListOrBuilder();
 
   /**
-   * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
-   * @return Whether the voiceExemptions field is set.
+   * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
+   * @return Whether the voiceOfferQuery field is set.
    */
-  boolean hasVoiceExemptions();
+  boolean hasVoiceOfferQuery();
   /**
-   * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
-   * @return The voiceExemptions.
+   * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
+   * @return The voiceOfferQuery.
    */
-  gg.modl.proto.modl.v1.VoiceExemptionsEvent getVoiceExemptions();
+  gg.modl.proto.modl.v1.VoiceOfferQuery getVoiceOfferQuery();
   /**
-   * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
+   * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
    */
-  gg.modl.proto.modl.v1.VoiceExemptionsEventOrBuilder getVoiceExemptionsOrBuilder();
+  gg.modl.proto.modl.v1.VoiceOfferQueryOrBuilder getVoiceOfferQueryOrBuilder();
+
+  /**
+   * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+   * @return Whether the voiceOfferAnswer field is set.
+   */
+  boolean hasVoiceOfferAnswer();
+  /**
+   * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+   * @return The voiceOfferAnswer.
+   */
+  gg.modl.proto.modl.v1.VoiceOfferAnswer getVoiceOfferAnswer();
+  /**
+   * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+   */
+  gg.modl.proto.modl.v1.VoiceOfferAnswerOrBuilder getVoiceOfferAnswerOrBuilder();
+
+  /**
+   * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+   * @return Whether the voiceBufferRank field is set.
+   */
+  boolean hasVoiceBufferRank();
+  /**
+   * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+   * @return The voiceBufferRank.
+   */
+  gg.modl.proto.modl.v1.VoiceBufferRankRequest getVoiceBufferRank();
+  /**
+   * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+   */
+  gg.modl.proto.modl.v1.VoiceBufferRankRequestOrBuilder getVoiceBufferRankOrBuilder();
 
   gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase getPayloadCase();
 }

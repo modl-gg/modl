@@ -38,14 +38,17 @@ public class CaptureRequests implements CaptureGrants {
         if (countByOwner.getOrDefault(request.owner(), 0) >= NetworkLimits.PENDING_CAPTURES_PER_CORE) {
             return false;
         }
-        byRequestId.put(request.requestId(), new Pending(request, clock.instant().plus(deadlineOf(request.kind()))));
+        Instant now = clock.instant();
+        byRequestId.put(request.requestId(), new Pending(request, now.plus(claimWindowOf(request.kind())),
+            now.plus(deadlineOf(request.kind()))));
         countByOwner.merge(request.owner(), 1, Integer::sum);
         return true;
     }
 
-    synchronized Optional<Pending> complete(String requestId, String memberConnectionId) {
+    synchronized Optional<Pending> complete(String requestId, String memberConnectionId, MediaKind kind) {
         Pending pending = byRequestId.get(requestId);
-        if (pending == null || !pending.request().memberConnectionId().equals(memberConnectionId)) {
+        if (pending == null || pending.request().kind() != kind
+            || !pending.request().memberConnectionId().equals(memberConnectionId)) {
             return Optional.empty();
         }
         byRequestId.remove(requestId);
@@ -69,7 +72,7 @@ public class CaptureRequests implements CaptureGrants {
     @Override
     public synchronized Optional<CaptureGrant> claim(MediaKind kind, String requestId, String serverName, String targetUuid) {
         Pending pending = byRequestId.get(requestId);
-        if (pending == null || pending.claimed() || !pending.deadline().isAfter(clock.instant())) {
+        if (pending == null || pending.claimed() || !pending.claimableUntil().isAfter(clock.instant())) {
             return Optional.empty();
         }
         Request request = pending.request();
@@ -91,6 +94,13 @@ public class CaptureRequests implements CaptureGrants {
 
     private static boolean sameName(String expected, String actual) {
         return expected.toLowerCase(Locale.ROOT).equals(actual.toLowerCase(Locale.ROOT));
+    }
+
+    private static Duration claimWindowOf(MediaKind kind) {
+        return switch (kind) {
+            case REPLAY -> NetworkLimits.CAPTURE_DEADLINE;
+            case VOICE -> NetworkLimits.VOICE_CAPTURE_CLAIM_WINDOW;
+        };
     }
 
     private static Duration deadlineOf(MediaKind kind) {
@@ -141,11 +151,13 @@ public class CaptureRequests implements CaptureGrants {
 
     static final class Pending {
         private final Request request;
+        private final Instant claimableUntil;
         private final Instant deadline;
         private boolean claimed;
 
-        private Pending(Request request, Instant deadline) {
+        private Pending(Request request, Instant claimableUntil, Instant deadline) {
             this.request = request;
+            this.claimableUntil = claimableUntil;
             this.deadline = deadline;
         }
 
@@ -155,6 +167,10 @@ public class CaptureRequests implements CaptureGrants {
 
         Instant deadline() {
             return deadline;
+        }
+
+        private Instant claimableUntil() {
+            return claimableUntil;
         }
 
         String requestId() {

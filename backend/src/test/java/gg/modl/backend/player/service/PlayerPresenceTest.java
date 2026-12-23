@@ -45,7 +45,7 @@ class PlayerPresenceTest {
 
     @Test
     void aLoginRefreshesThePlayerWindowOnlyAfterItCommits() {
-        when(players.recordLogin(any())).thenReturn(new LoginRecord(PLAYER_ID, false, false));
+        when(players.recordLogin(any())).thenReturn(new LoginRecord(PLAYER_ID, false));
         List<Boolean> publishedInsideTheUnit = new ArrayList<>();
         doAnswer(invocation -> {
             publishedInsideTheUnit.add(unitOfWork.inWrite());

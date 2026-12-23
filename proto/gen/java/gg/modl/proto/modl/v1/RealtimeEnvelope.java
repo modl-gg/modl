@@ -94,7 +94,9 @@ private static final long serialVersionUID = 0L;
     VOICE_CAPTURE_REQUEST(81),
     VOICE_CAPTURE_RESULT(82),
     LIVE_WATCH_LIST(83),
-    VOICE_EXEMPTIONS(84),
+    VOICE_OFFER_QUERY(85),
+    VOICE_OFFER_ANSWER(86),
+    VOICE_BUFFER_RANK(87),
     PAYLOAD_NOT_SET(0);
     private final int value;
     private PayloadCase(int value) {
@@ -143,7 +145,9 @@ private static final long serialVersionUID = 0L;
         case 81: return VOICE_CAPTURE_REQUEST;
         case 82: return VOICE_CAPTURE_RESULT;
         case 83: return LIVE_WATCH_LIST;
-        case 84: return VOICE_EXEMPTIONS;
+        case 85: return VOICE_OFFER_QUERY;
+        case 86: return VOICE_OFFER_ANSWER;
+        case 87: return VOICE_BUFFER_RANK;
         case 0: return PAYLOAD_NOT_SET;
         default: return null;
       }
@@ -1204,35 +1208,97 @@ private static final long serialVersionUID = 0L;
     return gg.modl.proto.modl.v1.LiveWatchListEvent.getDefaultInstance();
   }
 
-  public static final int VOICE_EXEMPTIONS_FIELD_NUMBER = 84;
+  public static final int VOICE_OFFER_QUERY_FIELD_NUMBER = 85;
   /**
-   * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
-   * @return Whether the voiceExemptions field is set.
+   * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
+   * @return Whether the voiceOfferQuery field is set.
    */
   @java.lang.Override
-  public boolean hasVoiceExemptions() {
-    return payloadCase_ == 84;
+  public boolean hasVoiceOfferQuery() {
+    return payloadCase_ == 85;
   }
   /**
-   * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
-   * @return The voiceExemptions.
+   * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
+   * @return The voiceOfferQuery.
    */
   @java.lang.Override
-  public gg.modl.proto.modl.v1.VoiceExemptionsEvent getVoiceExemptions() {
-    if (payloadCase_ == 84) {
-       return (gg.modl.proto.modl.v1.VoiceExemptionsEvent) payload_;
+  public gg.modl.proto.modl.v1.VoiceOfferQuery getVoiceOfferQuery() {
+    if (payloadCase_ == 85) {
+       return (gg.modl.proto.modl.v1.VoiceOfferQuery) payload_;
     }
-    return gg.modl.proto.modl.v1.VoiceExemptionsEvent.getDefaultInstance();
+    return gg.modl.proto.modl.v1.VoiceOfferQuery.getDefaultInstance();
   }
   /**
-   * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
+   * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
    */
   @java.lang.Override
-  public gg.modl.proto.modl.v1.VoiceExemptionsEventOrBuilder getVoiceExemptionsOrBuilder() {
-    if (payloadCase_ == 84) {
-       return (gg.modl.proto.modl.v1.VoiceExemptionsEvent) payload_;
+  public gg.modl.proto.modl.v1.VoiceOfferQueryOrBuilder getVoiceOfferQueryOrBuilder() {
+    if (payloadCase_ == 85) {
+       return (gg.modl.proto.modl.v1.VoiceOfferQuery) payload_;
     }
-    return gg.modl.proto.modl.v1.VoiceExemptionsEvent.getDefaultInstance();
+    return gg.modl.proto.modl.v1.VoiceOfferQuery.getDefaultInstance();
+  }
+
+  public static final int VOICE_OFFER_ANSWER_FIELD_NUMBER = 86;
+  /**
+   * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+   * @return Whether the voiceOfferAnswer field is set.
+   */
+  @java.lang.Override
+  public boolean hasVoiceOfferAnswer() {
+    return payloadCase_ == 86;
+  }
+  /**
+   * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+   * @return The voiceOfferAnswer.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.VoiceOfferAnswer getVoiceOfferAnswer() {
+    if (payloadCase_ == 86) {
+       return (gg.modl.proto.modl.v1.VoiceOfferAnswer) payload_;
+    }
+    return gg.modl.proto.modl.v1.VoiceOfferAnswer.getDefaultInstance();
+  }
+  /**
+   * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.VoiceOfferAnswerOrBuilder getVoiceOfferAnswerOrBuilder() {
+    if (payloadCase_ == 86) {
+       return (gg.modl.proto.modl.v1.VoiceOfferAnswer) payload_;
+    }
+    return gg.modl.proto.modl.v1.VoiceOfferAnswer.getDefaultInstance();
+  }
+
+  public static final int VOICE_BUFFER_RANK_FIELD_NUMBER = 87;
+  /**
+   * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+   * @return Whether the voiceBufferRank field is set.
+   */
+  @java.lang.Override
+  public boolean hasVoiceBufferRank() {
+    return payloadCase_ == 87;
+  }
+  /**
+   * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+   * @return The voiceBufferRank.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.VoiceBufferRankRequest getVoiceBufferRank() {
+    if (payloadCase_ == 87) {
+       return (gg.modl.proto.modl.v1.VoiceBufferRankRequest) payload_;
+    }
+    return gg.modl.proto.modl.v1.VoiceBufferRankRequest.getDefaultInstance();
+  }
+  /**
+   * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.VoiceBufferRankRequestOrBuilder getVoiceBufferRankOrBuilder() {
+    if (payloadCase_ == 87) {
+       return (gg.modl.proto.modl.v1.VoiceBufferRankRequest) payload_;
+    }
+    return gg.modl.proto.modl.v1.VoiceBufferRankRequest.getDefaultInstance();
   }
 
   private byte memoizedIsInitialized = -1;
@@ -1351,8 +1417,14 @@ private static final long serialVersionUID = 0L;
     if (payloadCase_ == 83) {
       output.writeMessage(83, (gg.modl.proto.modl.v1.LiveWatchListEvent) payload_);
     }
-    if (payloadCase_ == 84) {
-      output.writeMessage(84, (gg.modl.proto.modl.v1.VoiceExemptionsEvent) payload_);
+    if (payloadCase_ == 85) {
+      output.writeMessage(85, (gg.modl.proto.modl.v1.VoiceOfferQuery) payload_);
+    }
+    if (payloadCase_ == 86) {
+      output.writeMessage(86, (gg.modl.proto.modl.v1.VoiceOfferAnswer) payload_);
+    }
+    if (payloadCase_ == 87) {
+      output.writeMessage(87, (gg.modl.proto.modl.v1.VoiceBufferRankRequest) payload_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -1497,9 +1569,17 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(83, (gg.modl.proto.modl.v1.LiveWatchListEvent) payload_);
     }
-    if (payloadCase_ == 84) {
+    if (payloadCase_ == 85) {
       size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(84, (gg.modl.proto.modl.v1.VoiceExemptionsEvent) payload_);
+        .computeMessageSize(85, (gg.modl.proto.modl.v1.VoiceOfferQuery) payload_);
+    }
+    if (payloadCase_ == 86) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(86, (gg.modl.proto.modl.v1.VoiceOfferAnswer) payload_);
+    }
+    if (payloadCase_ == 87) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(87, (gg.modl.proto.modl.v1.VoiceBufferRankRequest) payload_);
     }
     return size;
   }
@@ -1661,9 +1741,17 @@ private static final long serialVersionUID = 0L;
         if (!getLiveWatchList()
             .equals(other.getLiveWatchList())) return false;
         break;
-      case 84:
-        if (!getVoiceExemptions()
-            .equals(other.getVoiceExemptions())) return false;
+      case 85:
+        if (!getVoiceOfferQuery()
+            .equals(other.getVoiceOfferQuery())) return false;
+        break;
+      case 86:
+        if (!getVoiceOfferAnswer()
+            .equals(other.getVoiceOfferAnswer())) return false;
+        break;
+      case 87:
+        if (!getVoiceBufferRank()
+            .equals(other.getVoiceBufferRank())) return false;
         break;
       case 0:
       default:
@@ -1812,9 +1900,17 @@ private static final long serialVersionUID = 0L;
         hash = (37 * hash) + LIVE_WATCH_LIST_FIELD_NUMBER;
         hash = (53 * hash) + getLiveWatchList().hashCode();
         break;
-      case 84:
-        hash = (37 * hash) + VOICE_EXEMPTIONS_FIELD_NUMBER;
-        hash = (53 * hash) + getVoiceExemptions().hashCode();
+      case 85:
+        hash = (37 * hash) + VOICE_OFFER_QUERY_FIELD_NUMBER;
+        hash = (53 * hash) + getVoiceOfferQuery().hashCode();
+        break;
+      case 86:
+        hash = (37 * hash) + VOICE_OFFER_ANSWER_FIELD_NUMBER;
+        hash = (53 * hash) + getVoiceOfferAnswer().hashCode();
+        break;
+      case 87:
+        hash = (37 * hash) + VOICE_BUFFER_RANK_FIELD_NUMBER;
+        hash = (53 * hash) + getVoiceBufferRank().hashCode();
         break;
       case 0:
       default:
@@ -2064,8 +2160,14 @@ private static final long serialVersionUID = 0L;
       if (liveWatchListBuilder_ != null) {
         liveWatchListBuilder_.clear();
       }
-      if (voiceExemptionsBuilder_ != null) {
-        voiceExemptionsBuilder_.clear();
+      if (voiceOfferQueryBuilder_ != null) {
+        voiceOfferQueryBuilder_.clear();
+      }
+      if (voiceOfferAnswerBuilder_ != null) {
+        voiceOfferAnswerBuilder_.clear();
+      }
+      if (voiceBufferRankBuilder_ != null) {
+        voiceBufferRankBuilder_.clear();
       }
       payloadCase_ = 0;
       payload_ = null;
@@ -2251,9 +2353,17 @@ private static final long serialVersionUID = 0L;
           liveWatchListBuilder_ != null) {
         result.payload_ = liveWatchListBuilder_.build();
       }
-      if (payloadCase_ == 84 &&
-          voiceExemptionsBuilder_ != null) {
-        result.payload_ = voiceExemptionsBuilder_.build();
+      if (payloadCase_ == 85 &&
+          voiceOfferQueryBuilder_ != null) {
+        result.payload_ = voiceOfferQueryBuilder_.build();
+      }
+      if (payloadCase_ == 86 &&
+          voiceOfferAnswerBuilder_ != null) {
+        result.payload_ = voiceOfferAnswerBuilder_.build();
+      }
+      if (payloadCase_ == 87 &&
+          voiceBufferRankBuilder_ != null) {
+        result.payload_ = voiceBufferRankBuilder_.build();
       }
     }
 
@@ -2405,8 +2515,16 @@ private static final long serialVersionUID = 0L;
           mergeLiveWatchList(other.getLiveWatchList());
           break;
         }
-        case VOICE_EXEMPTIONS: {
-          mergeVoiceExemptions(other.getVoiceExemptions());
+        case VOICE_OFFER_QUERY: {
+          mergeVoiceOfferQuery(other.getVoiceOfferQuery());
+          break;
+        }
+        case VOICE_OFFER_ANSWER: {
+          mergeVoiceOfferAnswer(other.getVoiceOfferAnswer());
+          break;
+        }
+        case VOICE_BUFFER_RANK: {
+          mergeVoiceBufferRank(other.getVoiceBufferRank());
           break;
         }
         case PAYLOAD_NOT_SET: {
@@ -2671,13 +2789,27 @@ private static final long serialVersionUID = 0L;
               payloadCase_ = 83;
               break;
             } // case 666
-            case 674: {
+            case 682: {
               input.readMessage(
-                  internalGetVoiceExemptionsFieldBuilder().getBuilder(),
+                  internalGetVoiceOfferQueryFieldBuilder().getBuilder(),
                   extensionRegistry);
-              payloadCase_ = 84;
+              payloadCase_ = 85;
               break;
-            } // case 674
+            } // case 682
+            case 690: {
+              input.readMessage(
+                  internalGetVoiceOfferAnswerFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              payloadCase_ = 86;
+              break;
+            } // case 690
+            case 698: {
+              input.readMessage(
+                  internalGetVoiceBufferRankFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              payloadCase_ = 87;
+              break;
+            } // case 698
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -7295,143 +7427,423 @@ private static final long serialVersionUID = 0L;
     }
 
     private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.VoiceExemptionsEvent, gg.modl.proto.modl.v1.VoiceExemptionsEvent.Builder, gg.modl.proto.modl.v1.VoiceExemptionsEventOrBuilder> voiceExemptionsBuilder_;
+        gg.modl.proto.modl.v1.VoiceOfferQuery, gg.modl.proto.modl.v1.VoiceOfferQuery.Builder, gg.modl.proto.modl.v1.VoiceOfferQueryOrBuilder> voiceOfferQueryBuilder_;
     /**
-     * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
-     * @return Whether the voiceExemptions field is set.
+     * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
+     * @return Whether the voiceOfferQuery field is set.
      */
     @java.lang.Override
-    public boolean hasVoiceExemptions() {
-      return payloadCase_ == 84;
+    public boolean hasVoiceOfferQuery() {
+      return payloadCase_ == 85;
     }
     /**
-     * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
-     * @return The voiceExemptions.
+     * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
+     * @return The voiceOfferQuery.
      */
     @java.lang.Override
-    public gg.modl.proto.modl.v1.VoiceExemptionsEvent getVoiceExemptions() {
-      if (voiceExemptionsBuilder_ == null) {
-        if (payloadCase_ == 84) {
-          return (gg.modl.proto.modl.v1.VoiceExemptionsEvent) payload_;
+    public gg.modl.proto.modl.v1.VoiceOfferQuery getVoiceOfferQuery() {
+      if (voiceOfferQueryBuilder_ == null) {
+        if (payloadCase_ == 85) {
+          return (gg.modl.proto.modl.v1.VoiceOfferQuery) payload_;
         }
-        return gg.modl.proto.modl.v1.VoiceExemptionsEvent.getDefaultInstance();
+        return gg.modl.proto.modl.v1.VoiceOfferQuery.getDefaultInstance();
       } else {
-        if (payloadCase_ == 84) {
-          return voiceExemptionsBuilder_.getMessage();
+        if (payloadCase_ == 85) {
+          return voiceOfferQueryBuilder_.getMessage();
         }
-        return gg.modl.proto.modl.v1.VoiceExemptionsEvent.getDefaultInstance();
+        return gg.modl.proto.modl.v1.VoiceOfferQuery.getDefaultInstance();
       }
     }
     /**
-     * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
+     * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
      */
-    public Builder setVoiceExemptions(gg.modl.proto.modl.v1.VoiceExemptionsEvent value) {
-      if (voiceExemptionsBuilder_ == null) {
+    public Builder setVoiceOfferQuery(gg.modl.proto.modl.v1.VoiceOfferQuery value) {
+      if (voiceOfferQueryBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
         payload_ = value;
         onChanged();
       } else {
-        voiceExemptionsBuilder_.setMessage(value);
+        voiceOfferQueryBuilder_.setMessage(value);
       }
-      payloadCase_ = 84;
+      payloadCase_ = 85;
       return this;
     }
     /**
-     * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
+     * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
      */
-    public Builder setVoiceExemptions(
-        gg.modl.proto.modl.v1.VoiceExemptionsEvent.Builder builderForValue) {
-      if (voiceExemptionsBuilder_ == null) {
+    public Builder setVoiceOfferQuery(
+        gg.modl.proto.modl.v1.VoiceOfferQuery.Builder builderForValue) {
+      if (voiceOfferQueryBuilder_ == null) {
         payload_ = builderForValue.build();
         onChanged();
       } else {
-        voiceExemptionsBuilder_.setMessage(builderForValue.build());
+        voiceOfferQueryBuilder_.setMessage(builderForValue.build());
       }
-      payloadCase_ = 84;
+      payloadCase_ = 85;
       return this;
     }
     /**
-     * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
+     * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
      */
-    public Builder mergeVoiceExemptions(gg.modl.proto.modl.v1.VoiceExemptionsEvent value) {
-      if (voiceExemptionsBuilder_ == null) {
-        if (payloadCase_ == 84 &&
-            payload_ != gg.modl.proto.modl.v1.VoiceExemptionsEvent.getDefaultInstance()) {
-          payload_ = gg.modl.proto.modl.v1.VoiceExemptionsEvent.newBuilder((gg.modl.proto.modl.v1.VoiceExemptionsEvent) payload_)
+    public Builder mergeVoiceOfferQuery(gg.modl.proto.modl.v1.VoiceOfferQuery value) {
+      if (voiceOfferQueryBuilder_ == null) {
+        if (payloadCase_ == 85 &&
+            payload_ != gg.modl.proto.modl.v1.VoiceOfferQuery.getDefaultInstance()) {
+          payload_ = gg.modl.proto.modl.v1.VoiceOfferQuery.newBuilder((gg.modl.proto.modl.v1.VoiceOfferQuery) payload_)
               .mergeFrom(value).buildPartial();
         } else {
           payload_ = value;
         }
         onChanged();
       } else {
-        if (payloadCase_ == 84) {
-          voiceExemptionsBuilder_.mergeFrom(value);
+        if (payloadCase_ == 85) {
+          voiceOfferQueryBuilder_.mergeFrom(value);
         } else {
-          voiceExemptionsBuilder_.setMessage(value);
+          voiceOfferQueryBuilder_.setMessage(value);
         }
       }
-      payloadCase_ = 84;
+      payloadCase_ = 85;
       return this;
     }
     /**
-     * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
+     * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
      */
-    public Builder clearVoiceExemptions() {
-      if (voiceExemptionsBuilder_ == null) {
-        if (payloadCase_ == 84) {
+    public Builder clearVoiceOfferQuery() {
+      if (voiceOfferQueryBuilder_ == null) {
+        if (payloadCase_ == 85) {
           payloadCase_ = 0;
           payload_ = null;
           onChanged();
         }
       } else {
-        if (payloadCase_ == 84) {
+        if (payloadCase_ == 85) {
           payloadCase_ = 0;
           payload_ = null;
         }
-        voiceExemptionsBuilder_.clear();
+        voiceOfferQueryBuilder_.clear();
       }
       return this;
     }
     /**
-     * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
+     * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
      */
-    public gg.modl.proto.modl.v1.VoiceExemptionsEvent.Builder getVoiceExemptionsBuilder() {
-      return internalGetVoiceExemptionsFieldBuilder().getBuilder();
+    public gg.modl.proto.modl.v1.VoiceOfferQuery.Builder getVoiceOfferQueryBuilder() {
+      return internalGetVoiceOfferQueryFieldBuilder().getBuilder();
     }
     /**
-     * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
+     * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
      */
     @java.lang.Override
-    public gg.modl.proto.modl.v1.VoiceExemptionsEventOrBuilder getVoiceExemptionsOrBuilder() {
-      if ((payloadCase_ == 84) && (voiceExemptionsBuilder_ != null)) {
-        return voiceExemptionsBuilder_.getMessageOrBuilder();
+    public gg.modl.proto.modl.v1.VoiceOfferQueryOrBuilder getVoiceOfferQueryOrBuilder() {
+      if ((payloadCase_ == 85) && (voiceOfferQueryBuilder_ != null)) {
+        return voiceOfferQueryBuilder_.getMessageOrBuilder();
       } else {
-        if (payloadCase_ == 84) {
-          return (gg.modl.proto.modl.v1.VoiceExemptionsEvent) payload_;
+        if (payloadCase_ == 85) {
+          return (gg.modl.proto.modl.v1.VoiceOfferQuery) payload_;
         }
-        return gg.modl.proto.modl.v1.VoiceExemptionsEvent.getDefaultInstance();
+        return gg.modl.proto.modl.v1.VoiceOfferQuery.getDefaultInstance();
       }
     }
     /**
-     * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
+     * <code>.modl.v1.VoiceOfferQuery voice_offer_query = 85 [json_name = "voiceOfferQuery"];</code>
      */
     private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.VoiceExemptionsEvent, gg.modl.proto.modl.v1.VoiceExemptionsEvent.Builder, gg.modl.proto.modl.v1.VoiceExemptionsEventOrBuilder> 
-        internalGetVoiceExemptionsFieldBuilder() {
-      if (voiceExemptionsBuilder_ == null) {
-        if (!(payloadCase_ == 84)) {
-          payload_ = gg.modl.proto.modl.v1.VoiceExemptionsEvent.getDefaultInstance();
+        gg.modl.proto.modl.v1.VoiceOfferQuery, gg.modl.proto.modl.v1.VoiceOfferQuery.Builder, gg.modl.proto.modl.v1.VoiceOfferQueryOrBuilder> 
+        internalGetVoiceOfferQueryFieldBuilder() {
+      if (voiceOfferQueryBuilder_ == null) {
+        if (!(payloadCase_ == 85)) {
+          payload_ = gg.modl.proto.modl.v1.VoiceOfferQuery.getDefaultInstance();
         }
-        voiceExemptionsBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            gg.modl.proto.modl.v1.VoiceExemptionsEvent, gg.modl.proto.modl.v1.VoiceExemptionsEvent.Builder, gg.modl.proto.modl.v1.VoiceExemptionsEventOrBuilder>(
-                (gg.modl.proto.modl.v1.VoiceExemptionsEvent) payload_,
+        voiceOfferQueryBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.VoiceOfferQuery, gg.modl.proto.modl.v1.VoiceOfferQuery.Builder, gg.modl.proto.modl.v1.VoiceOfferQueryOrBuilder>(
+                (gg.modl.proto.modl.v1.VoiceOfferQuery) payload_,
                 getParentForChildren(),
                 isClean());
         payload_ = null;
       }
-      payloadCase_ = 84;
+      payloadCase_ = 85;
       onChanged();
-      return voiceExemptionsBuilder_;
+      return voiceOfferQueryBuilder_;
+    }
+
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.VoiceOfferAnswer, gg.modl.proto.modl.v1.VoiceOfferAnswer.Builder, gg.modl.proto.modl.v1.VoiceOfferAnswerOrBuilder> voiceOfferAnswerBuilder_;
+    /**
+     * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+     * @return Whether the voiceOfferAnswer field is set.
+     */
+    @java.lang.Override
+    public boolean hasVoiceOfferAnswer() {
+      return payloadCase_ == 86;
+    }
+    /**
+     * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+     * @return The voiceOfferAnswer.
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.VoiceOfferAnswer getVoiceOfferAnswer() {
+      if (voiceOfferAnswerBuilder_ == null) {
+        if (payloadCase_ == 86) {
+          return (gg.modl.proto.modl.v1.VoiceOfferAnswer) payload_;
+        }
+        return gg.modl.proto.modl.v1.VoiceOfferAnswer.getDefaultInstance();
+      } else {
+        if (payloadCase_ == 86) {
+          return voiceOfferAnswerBuilder_.getMessage();
+        }
+        return gg.modl.proto.modl.v1.VoiceOfferAnswer.getDefaultInstance();
+      }
+    }
+    /**
+     * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+     */
+    public Builder setVoiceOfferAnswer(gg.modl.proto.modl.v1.VoiceOfferAnswer value) {
+      if (voiceOfferAnswerBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        payload_ = value;
+        onChanged();
+      } else {
+        voiceOfferAnswerBuilder_.setMessage(value);
+      }
+      payloadCase_ = 86;
+      return this;
+    }
+    /**
+     * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+     */
+    public Builder setVoiceOfferAnswer(
+        gg.modl.proto.modl.v1.VoiceOfferAnswer.Builder builderForValue) {
+      if (voiceOfferAnswerBuilder_ == null) {
+        payload_ = builderForValue.build();
+        onChanged();
+      } else {
+        voiceOfferAnswerBuilder_.setMessage(builderForValue.build());
+      }
+      payloadCase_ = 86;
+      return this;
+    }
+    /**
+     * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+     */
+    public Builder mergeVoiceOfferAnswer(gg.modl.proto.modl.v1.VoiceOfferAnswer value) {
+      if (voiceOfferAnswerBuilder_ == null) {
+        if (payloadCase_ == 86 &&
+            payload_ != gg.modl.proto.modl.v1.VoiceOfferAnswer.getDefaultInstance()) {
+          payload_ = gg.modl.proto.modl.v1.VoiceOfferAnswer.newBuilder((gg.modl.proto.modl.v1.VoiceOfferAnswer) payload_)
+              .mergeFrom(value).buildPartial();
+        } else {
+          payload_ = value;
+        }
+        onChanged();
+      } else {
+        if (payloadCase_ == 86) {
+          voiceOfferAnswerBuilder_.mergeFrom(value);
+        } else {
+          voiceOfferAnswerBuilder_.setMessage(value);
+        }
+      }
+      payloadCase_ = 86;
+      return this;
+    }
+    /**
+     * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+     */
+    public Builder clearVoiceOfferAnswer() {
+      if (voiceOfferAnswerBuilder_ == null) {
+        if (payloadCase_ == 86) {
+          payloadCase_ = 0;
+          payload_ = null;
+          onChanged();
+        }
+      } else {
+        if (payloadCase_ == 86) {
+          payloadCase_ = 0;
+          payload_ = null;
+        }
+        voiceOfferAnswerBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+     */
+    public gg.modl.proto.modl.v1.VoiceOfferAnswer.Builder getVoiceOfferAnswerBuilder() {
+      return internalGetVoiceOfferAnswerFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.VoiceOfferAnswerOrBuilder getVoiceOfferAnswerOrBuilder() {
+      if ((payloadCase_ == 86) && (voiceOfferAnswerBuilder_ != null)) {
+        return voiceOfferAnswerBuilder_.getMessageOrBuilder();
+      } else {
+        if (payloadCase_ == 86) {
+          return (gg.modl.proto.modl.v1.VoiceOfferAnswer) payload_;
+        }
+        return gg.modl.proto.modl.v1.VoiceOfferAnswer.getDefaultInstance();
+      }
+    }
+    /**
+     * <code>.modl.v1.VoiceOfferAnswer voice_offer_answer = 86 [json_name = "voiceOfferAnswer"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.VoiceOfferAnswer, gg.modl.proto.modl.v1.VoiceOfferAnswer.Builder, gg.modl.proto.modl.v1.VoiceOfferAnswerOrBuilder> 
+        internalGetVoiceOfferAnswerFieldBuilder() {
+      if (voiceOfferAnswerBuilder_ == null) {
+        if (!(payloadCase_ == 86)) {
+          payload_ = gg.modl.proto.modl.v1.VoiceOfferAnswer.getDefaultInstance();
+        }
+        voiceOfferAnswerBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.VoiceOfferAnswer, gg.modl.proto.modl.v1.VoiceOfferAnswer.Builder, gg.modl.proto.modl.v1.VoiceOfferAnswerOrBuilder>(
+                (gg.modl.proto.modl.v1.VoiceOfferAnswer) payload_,
+                getParentForChildren(),
+                isClean());
+        payload_ = null;
+      }
+      payloadCase_ = 86;
+      onChanged();
+      return voiceOfferAnswerBuilder_;
+    }
+
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.VoiceBufferRankRequest, gg.modl.proto.modl.v1.VoiceBufferRankRequest.Builder, gg.modl.proto.modl.v1.VoiceBufferRankRequestOrBuilder> voiceBufferRankBuilder_;
+    /**
+     * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+     * @return Whether the voiceBufferRank field is set.
+     */
+    @java.lang.Override
+    public boolean hasVoiceBufferRank() {
+      return payloadCase_ == 87;
+    }
+    /**
+     * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+     * @return The voiceBufferRank.
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.VoiceBufferRankRequest getVoiceBufferRank() {
+      if (voiceBufferRankBuilder_ == null) {
+        if (payloadCase_ == 87) {
+          return (gg.modl.proto.modl.v1.VoiceBufferRankRequest) payload_;
+        }
+        return gg.modl.proto.modl.v1.VoiceBufferRankRequest.getDefaultInstance();
+      } else {
+        if (payloadCase_ == 87) {
+          return voiceBufferRankBuilder_.getMessage();
+        }
+        return gg.modl.proto.modl.v1.VoiceBufferRankRequest.getDefaultInstance();
+      }
+    }
+    /**
+     * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+     */
+    public Builder setVoiceBufferRank(gg.modl.proto.modl.v1.VoiceBufferRankRequest value) {
+      if (voiceBufferRankBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        payload_ = value;
+        onChanged();
+      } else {
+        voiceBufferRankBuilder_.setMessage(value);
+      }
+      payloadCase_ = 87;
+      return this;
+    }
+    /**
+     * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+     */
+    public Builder setVoiceBufferRank(
+        gg.modl.proto.modl.v1.VoiceBufferRankRequest.Builder builderForValue) {
+      if (voiceBufferRankBuilder_ == null) {
+        payload_ = builderForValue.build();
+        onChanged();
+      } else {
+        voiceBufferRankBuilder_.setMessage(builderForValue.build());
+      }
+      payloadCase_ = 87;
+      return this;
+    }
+    /**
+     * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+     */
+    public Builder mergeVoiceBufferRank(gg.modl.proto.modl.v1.VoiceBufferRankRequest value) {
+      if (voiceBufferRankBuilder_ == null) {
+        if (payloadCase_ == 87 &&
+            payload_ != gg.modl.proto.modl.v1.VoiceBufferRankRequest.getDefaultInstance()) {
+          payload_ = gg.modl.proto.modl.v1.VoiceBufferRankRequest.newBuilder((gg.modl.proto.modl.v1.VoiceBufferRankRequest) payload_)
+              .mergeFrom(value).buildPartial();
+        } else {
+          payload_ = value;
+        }
+        onChanged();
+      } else {
+        if (payloadCase_ == 87) {
+          voiceBufferRankBuilder_.mergeFrom(value);
+        } else {
+          voiceBufferRankBuilder_.setMessage(value);
+        }
+      }
+      payloadCase_ = 87;
+      return this;
+    }
+    /**
+     * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+     */
+    public Builder clearVoiceBufferRank() {
+      if (voiceBufferRankBuilder_ == null) {
+        if (payloadCase_ == 87) {
+          payloadCase_ = 0;
+          payload_ = null;
+          onChanged();
+        }
+      } else {
+        if (payloadCase_ == 87) {
+          payloadCase_ = 0;
+          payload_ = null;
+        }
+        voiceBufferRankBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+     */
+    public gg.modl.proto.modl.v1.VoiceBufferRankRequest.Builder getVoiceBufferRankBuilder() {
+      return internalGetVoiceBufferRankFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.VoiceBufferRankRequestOrBuilder getVoiceBufferRankOrBuilder() {
+      if ((payloadCase_ == 87) && (voiceBufferRankBuilder_ != null)) {
+        return voiceBufferRankBuilder_.getMessageOrBuilder();
+      } else {
+        if (payloadCase_ == 87) {
+          return (gg.modl.proto.modl.v1.VoiceBufferRankRequest) payload_;
+        }
+        return gg.modl.proto.modl.v1.VoiceBufferRankRequest.getDefaultInstance();
+      }
+    }
+    /**
+     * <code>.modl.v1.VoiceBufferRankRequest voice_buffer_rank = 87 [json_name = "voiceBufferRank"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.VoiceBufferRankRequest, gg.modl.proto.modl.v1.VoiceBufferRankRequest.Builder, gg.modl.proto.modl.v1.VoiceBufferRankRequestOrBuilder> 
+        internalGetVoiceBufferRankFieldBuilder() {
+      if (voiceBufferRankBuilder_ == null) {
+        if (!(payloadCase_ == 87)) {
+          payload_ = gg.modl.proto.modl.v1.VoiceBufferRankRequest.getDefaultInstance();
+        }
+        voiceBufferRankBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.VoiceBufferRankRequest, gg.modl.proto.modl.v1.VoiceBufferRankRequest.Builder, gg.modl.proto.modl.v1.VoiceBufferRankRequestOrBuilder>(
+                (gg.modl.proto.modl.v1.VoiceBufferRankRequest) payload_,
+                getParentForChildren(),
+                isClean());
+        payload_ = null;
+      }
+      payloadCase_ = 87;
+      onChanged();
+      return voiceBufferRankBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.RealtimeEnvelope)

@@ -24,6 +24,7 @@ public final class VoiceFailures {
     public static final String VOICE_CLIP_NOT_PRESERVED = "VOICE_CLIP_NOT_PRESERVED";
     public static final String VOICE_CLIP_PRESERVED = "VOICE_CLIP_PRESERVED";
     public static final String VOICE_TARGET_EXEMPT = "VOICE_TARGET_EXEMPT";
+    public static final String VOICE_CAPTURE_TICKET_MISMATCH = "VOICE_CAPTURE_TICKET_MISMATCH";
 
     private VoiceFailures() {
     }
@@ -62,6 +63,10 @@ public final class VoiceFailures {
 
     public static ConflictException targetExempt() {
         return new ConflictException("The player is exempt from voice capture", VOICE_TARGET_EXEMPT);
+    }
+
+    public static ValidationException captureTicketMismatch() {
+        return new ValidationException("The ticket does not report this player", VOICE_CAPTURE_TICKET_MISMATCH);
     }
 
     public static ConflictException notPreservable() {

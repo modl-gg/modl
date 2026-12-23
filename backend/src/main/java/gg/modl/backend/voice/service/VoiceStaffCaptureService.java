@@ -12,6 +12,7 @@ import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.ticket.service.TicketEvidenceService;
 import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.settings.VoiceChatSettingsStore;
 import io.github.bucket4j.ConsumptionProbe;
@@ -37,20 +38,24 @@ public class VoiceStaffCaptureService {
     private final BucketPool bucketPool;
     private final VoicePlayerNames playerNames;
     private final LogService auditLog;
+    private final TicketEvidenceService tickets;
 
     public void authorize(Server server, MinecraftIssuer issuer, String targetUuid, String reason,
                           @Nullable String ticketId) {
-        issuerAuthorizer.requirePermission(server, issuer, PermissionService.VOICE_CAPTURE);
+        issuerAuthorizer.requirePlayerViewWith(server, issuer, PermissionService.VOICE_CAPTURE);
         String trimmed = reason.strip();
         if (trimmed.isEmpty() || trimmed.length() > MAX_REASON_LENGTH) {
             throw new ValidationException("Give a reason of at most " + MAX_REASON_LENGTH + " characters");
         }
-        if (!voiceChat.versioned().data().processingActive()) {
+        if (!voiceChat.versioned().data().evidenceEnabled()) {
             throw VoiceFailures.evidenceDisabled();
         }
         String uuid = UuidUtils.normalize(targetUuid);
         if (exemptions.exempt(uuid)) {
             throw VoiceFailures.targetExempt();
+        }
+        if (ticketId != null && !tickets.reportsPlayer(ticketId, uuid)) {
+            throw VoiceFailures.captureTicketMismatch();
         }
         String staffId = issuer.staffId();
         ConsumptionProbe probe = bucketPool.resolveBucket(PER_STAFF, staffId == null ? CONSOLE_KEY : staffId)
@@ -60,7 +65,7 @@ public class VoiceStaffCaptureService {
                 RATE_LIMITED_CODE, Duration.ofNanos(probe.getNanosToWaitForRefill()));
         }
         String staffName = staffId == null ? CONSOLE : issuerNames.resolve(staffId, null, server);
-        auditLog.recordStaffAction(server, AuditActor.named(staffName), "Captured the voice of " + playerNames.nameOf(uuid, uuid)
+        auditLog.recordStaffAction(server, AuditActor.named(staffName), "Started a voice capture of " + playerNames.nameOf(uuid, uuid)
             + (ticketId == null ? "" : " for ticket " + ticketId) + ": " + trimmed);
     }
 }

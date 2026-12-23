@@ -233,8 +233,9 @@ message CommandLogBatchRequest {
 
 message PlayerLoginCheckResponse {
   repeated SimplePunishment active_punishments = 1 [json_name = "activePunishments"];
+  reserved 3;
+  reserved "voice_exempt";
   repeated PendingStatWipe pending_stat_wipes = 2 [json_name = "pendingStatWipes"];
-  bool voice_exempt = 3 [json_name = "voiceExempt"];
   optional int64 first_seen_at = 4 [json_name = "firstSeenAt"];
 }
 
@@ -245,8 +246,9 @@ message PlayerJoinResponse {
     deprecated = true
   ];
   optional int64 session_started_at = 3 [json_name = "sessionStartedAt"];
+  reserved 5;
+  reserved "voice_exempt";
   repeated SyncPlayerNotification player_notifications = 4 [json_name = "playerNotifications"];
-  bool voice_exempt = 5 [json_name = "voiceExempt"];
 }
 
 message PlayerGetResponse {

@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 public interface PlayerRepository {
     Optional<Player> findByMinecraftUuid(String uuid, PlayerParts... parts);
 
-    Optional<LoginIdentity> findLoginIdentity(String minecraftUuid);
+    Optional<String> findIdByMinecraftUuid(String minecraftUuid);
 
     List<Player> findByMinecraftUuids(Collection<String> uuids, PlayerParts... parts);
 

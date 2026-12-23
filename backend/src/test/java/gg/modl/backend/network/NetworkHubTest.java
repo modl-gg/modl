@@ -42,12 +42,16 @@ import gg.modl.proto.modl.v1.SyncPendingStatWipe;
 import gg.modl.proto.modl.v1.Topic;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureReason;
+import gg.modl.proto.modl.v1.VoiceBufferRank;
+import gg.modl.proto.modl.v1.VoiceBufferRankRequest;
 import gg.modl.proto.modl.v1.VoiceCaptureRequest;
 import gg.modl.proto.modl.v1.VoiceCaptureRequesterKind;
 import gg.modl.proto.modl.v1.VoiceCaptureResult;
 import gg.modl.proto.modl.v1.VoiceCaptureView;
 import gg.modl.proto.modl.v1.VoiceFeatureStatus;
 import gg.modl.proto.modl.v1.VoiceMuteEntry;
+import gg.modl.proto.modl.v1.VoiceOfferAnswer;
+import gg.modl.proto.modl.v1.VoiceOfferQuery;
 import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
 import java.time.Duration;
 import java.time.Instant;
@@ -735,6 +739,10 @@ class NetworkHubTest {
         return socket;
     }
 
+    private List<PayloadCase> sentTo(RealtimeConnectionState to) {
+        return outbound.to(to.getConnectionId()).stream().map(RealtimeEnvelope::getPayloadCase).toList();
+    }
+
     private RealtimeEnvelope only(RealtimeConnectionState to, PayloadCase payload) {
         List<RealtimeEnvelope> matching = outbound.to(to.getConnectionId()).stream()
             .filter(envelope -> envelope.getPayloadCase() == payload)
@@ -893,6 +901,64 @@ class NetworkHubTest {
     }
 
     @Test
+    void aVoiceOfferQueryIsAnsweredOnlyByTheMemberItWentTo() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        RealtimeConnectionState survival = voiceMember("survival-key", "survival");
+        outbound.sent.clear();
+
+        hub.accept(core, voiceOffer("o1", "nowhere"));
+        assertThat(only(core, PayloadCase.VOICE_OFFER_ANSWER).getVoiceOfferAnswer().getHeard()).isFalse();
+
+        outbound.sent.clear();
+        hub.accept(core, voiceOffer("o2", "lobby"));
+        assertThat(only(lobby, PayloadCase.VOICE_OFFER_QUERY).getVoiceOfferQuery().getReporterUuid()).isEqualTo(STAFF);
+        hub.accept(survival, voiceOfferAnswer("o2", true));
+        assertThat(sentTo(core)).doesNotContain(PayloadCase.VOICE_OFFER_ANSWER);
+        hub.accept(lobby, voiceOfferAnswer("o2", true));
+        assertThat(only(core, PayloadCase.VOICE_OFFER_ANSWER).getVoiceOfferAnswer().getHeard()).isTrue();
+    }
+
+    @Test
+    void aVoiceOfferThatGoesUnansweredIsAnsweredNotHeard() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        voiceMember("lobby-key", "lobby");
+        hub.accept(core, voiceOffer("o1", "lobby"));
+        outbound.sent.clear();
+
+        clock.advance(NetworkLimits.VOICE_OFFER_DEADLINE);
+        hub.sweep();
+
+        VoiceOfferAnswer answer = only(core, PayloadCase.VOICE_OFFER_ANSWER).getVoiceOfferAnswer();
+        assertThat(answer.getRequestId()).isEqualTo("o1");
+        assertThat(answer.getHeard()).isFalse();
+    }
+
+    @Test
+    void aBufferRankRequestGoesOnlyToTheNamedVoiceMember() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        RealtimeConnectionState survival = voiceMember("survival-key", "survival");
+        outbound.sent.clear();
+
+        hub.accept(core, RealtimeEnvelope.newBuilder().setVoiceBufferRank(VoiceBufferRankRequest.newBuilder()
+            .setTargetUuid(TARGET).setExpectedServer("LOBBY").setRank(VoiceBufferRank.VOICE_BUFFER_RANK_REPORTED)).build());
+
+        assertThat(only(lobby, PayloadCase.VOICE_BUFFER_RANK).getVoiceBufferRank().getTargetUuid()).isEqualTo(TARGET);
+        assertThat(sentTo(survival)).doesNotContain(PayloadCase.VOICE_BUFFER_RANK);
+    }
+
+    @Test
+    void aMemberCannotSendVoiceQueriesOrRanks() {
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+
+        assertThat(hub.accept(lobby, voiceOffer("o1", "lobby"))).isEqualTo(NetworkHub.Disposition.FORBIDDEN);
+        assertThat(hub.accept(lobby, RealtimeEnvelope.newBuilder().setVoiceBufferRank(VoiceBufferRankRequest.newBuilder()
+            .setTargetUuid(TARGET).setExpectedServer("lobby").setRank(VoiceBufferRank.VOICE_BUFFER_RANK_REPORTED)).build()))
+            .isEqualTo(NetworkHub.Disposition.FORBIDDEN);
+    }
+
+    @Test
     void aBackendVoiceCaptureGoesToTheServerThePlayerIsOnWithItsTicket() {
         RealtimeConnectionState core = voiceCore("proxy-instance");
         RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
@@ -900,14 +966,14 @@ class NetworkHubTest {
         outbound.sent.clear();
 
         Optional<String> requestId = hub.requestBackendVoiceCapture(
-            new BackendVoiceCapture(TARGET, "ticket-9", 60, clock.instant()));
+            new BackendVoiceCapture(TARGET, "ticket-9", clock.instant()));
 
         VoiceCaptureRequest routed = only(lobby, PayloadCase.VOICE_CAPTURE_REQUEST).getVoiceCaptureRequest();
         assertThat(requestId).contains(routed.getRequestId());
         assertThat(routed.getRequesterKind()).isEqualTo(VoiceCaptureRequesterKind.VOICE_CAPTURE_REQUESTER_KIND_BACKEND);
         assertThat(routed.getView()).isEqualTo(VoiceCaptureView.VOICE_CAPTURE_VIEW_TARGET_ONLY);
         assertThat(routed.getTicketId()).isEqualTo("ticket-9");
-        assertThat(hub.requestBackendVoiceCapture(new BackendVoiceCapture(STAFF, "ticket-9", 60, clock.instant()))).isEmpty();
+        assertThat(hub.requestBackendVoiceCapture(new BackendVoiceCapture(STAFF, "ticket-9", clock.instant()))).isEmpty();
     }
 
     @Test
@@ -1185,10 +1251,20 @@ class NetworkHubTest {
             .extracting(VoiceMuteEntry::getMinecraftUuid).containsExactly(TARGET);
     }
 
+    private static RealtimeEnvelope voiceOffer(String requestId, String server) {
+        return RealtimeEnvelope.newBuilder().setVoiceOfferQuery(VoiceOfferQuery.newBuilder().setRequestId(requestId)
+            .setTargetUuid(TARGET).setReporterUuid(STAFF).setExpectedServer(server)).build();
+    }
+
+    private static RealtimeEnvelope voiceOfferAnswer(String requestId, boolean heard) {
+        return RealtimeEnvelope.newBuilder().setVoiceOfferAnswer(VoiceOfferAnswer.newBuilder().setRequestId(requestId)
+            .setHeard(heard)).build();
+    }
+
     private static RealtimeEnvelope voiceCapture(String requestId, String server) {
         return RealtimeEnvelope.newBuilder().setVoiceCaptureRequest(VoiceCaptureRequest.newBuilder().setRequestId(requestId)
             .setTargetUuid(TARGET).setExpectedServer(server)
-            .setRequesterKind(VoiceCaptureRequesterKind.VOICE_CAPTURE_REQUESTER_KIND_CORE).setSeconds(60)
+            .setRequesterKind(VoiceCaptureRequesterKind.VOICE_CAPTURE_REQUESTER_KIND_CORE)
             .setReason(VoiceCaptureReason.VOICE_CAPTURE_REASON_REPORT).setView(VoiceCaptureView.VOICE_CAPTURE_VIEW_REPORTER)
             .setReporterUuid(STAFF).setTicketId("forged")).build();
     }

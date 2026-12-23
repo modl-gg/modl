@@ -422,7 +422,7 @@ class VoiceUploadContractTest {
             JooqVoiceClipRepository clips = new JooqVoiceClipRepository(database.dsl(), database.dialect(), database.childRows());
             JooqVoiceExemptionRepository exemptionRepository = new JooqVoiceExemptionRepository(database.dsl());
             VoiceExemptionService exemptions = new VoiceExemptionService(exemptionRepository, mock(AuditActors.class),
-                mock(PanelActionAuditor.class), database.unitOfWork(), database.clock());
+                mock(PanelActionAuditor.class), database.unitOfWork(), database.clock(), mock(PlayerPlacements.class));
             ObjectStorage storage = spy(new LocalObjectStorage(dataDirectory.resolve("storage"), new UploadSigner(() -> "signing-key"),
                 database.clock()));
             doReturn(true).when(storage).hasCapacityFor(anyLong());

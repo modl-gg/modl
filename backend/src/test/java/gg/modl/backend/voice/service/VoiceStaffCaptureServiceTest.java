@@ -23,6 +23,7 @@ import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.ticket.service.TicketEvidenceService;
 import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.settings.VoiceChatSettings;
 import gg.modl.backend.voice.settings.VoiceChatSettingsStore;
@@ -42,14 +43,16 @@ class VoiceStaffCaptureServiceTest {
     private final VoiceExemptionService exemptions = mock(VoiceExemptionService.class);
     private final VoicePlayerNames playerNames = mock(VoicePlayerNames.class);
     private final LogService auditLog = mock(LogService.class);
+    private final TicketEvidenceService tickets = mock(TicketEvidenceService.class);
     private final VoiceStaffCaptureService service = new VoiceStaffCaptureService(authorizer, issuerNames, voiceChat,
-        exemptions, new BucketPool(), playerNames, auditLog);
+        exemptions, new BucketPool(), playerNames, auditLog, tickets);
 
     @BeforeEach
     void setUp() {
         evidence(true);
         when(issuerNames.resolve(eq("staff-1"), any(), any())).thenReturn("Moderator");
         when(playerNames.nameOf(TARGET, TARGET)).thenReturn("Target");
+        when(tickets.reportsPlayer("ticket-1", TARGET)).thenReturn(true);
     }
 
     @Test
@@ -57,13 +60,13 @@ class VoiceStaffCaptureServiceTest {
         service.authorize(server, STAFF, TARGET, "  threats in voice  ", "ticket-1");
 
         verify(auditLog).recordStaffAction(server, AuditActor.named("Moderator"),
-            "Captured the voice of Target for ticket ticket-1: threats in voice");
+            "Started a voice capture of Target for ticket ticket-1: threats in voice");
     }
 
     @Test
-    void aStaffMemberWithoutThePermissionIsRefusedBeforeAnythingIsRecorded() {
+    void aStaffMemberWithoutThePlayerViewRuleAndThePermissionIsRefusedBeforeAnythingIsRecorded() {
         doThrow(new ForbiddenException("no", "PERMISSION_DENIED"))
-            .when(authorizer).requirePermission(server, STAFF, PermissionService.VOICE_CAPTURE);
+            .when(authorizer).requirePlayerViewWith(server, STAFF, PermissionService.VOICE_CAPTURE);
 
         assertThatThrownBy(() -> service.authorize(server, STAFF, TARGET, "reason", null)).isInstanceOf(ForbiddenException.class);
 
@@ -104,7 +107,16 @@ class VoiceStaffCaptureServiceTest {
             .isInstanceOf(TooManyRequestsException.class);
         service.authorize(server, CONSOLE, TARGET, "reason", null);
         verify(auditLog).recordStaffAction(server, AuditActor.named(VoiceStaffCaptureService.CONSOLE),
-            "Captured the voice of Target: reason");
+            "Started a voice capture of Target: reason");
+    }
+
+    @Test
+    void aTicketThatDoesNotReportTheTargetIsRefusedBeforeAnythingIsRecorded() {
+        when(tickets.reportsPlayer("ticket-2", TARGET)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.authorize(server, STAFF, TARGET, "reason", "ticket-2"))
+            .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_CAPTURE_TICKET_MISMATCH);
+        verify(auditLog, never()).recordStaffAction(any(), any(), anyString());
     }
 
     private void evidence(boolean enabled) {

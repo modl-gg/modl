@@ -69,6 +69,7 @@ public final class VoiceRecorder implements AutoCloseable {
     private @Nullable ScheduledFuture<?> maintenanceTask;
     private int rings;
     private long refusedAdmissions;
+    private long outOfRoomAtMs = Long.MIN_VALUE;
 
     public VoiceRecorder(VoicePolicy policy, EvidenceShare share, VoiceOutput output, Logger logger, LongSupplier clock) {
         this.policy = policy;
@@ -175,8 +176,12 @@ public final class VoiceRecorder implements AutoCloseable {
         }
         SpeakerRing.Append appended = ring.append(nowMs, flags, data, offset, length);
         if (appended == SpeakerRing.Append.NO_ROOM && !speaker.backingOff(nowMs)) {
-            if (shedBelow(speaker)) appended = ring.append(nowMs, flags, data, offset, length);
-            else speaker.backOff(nowMs + ADMISSION_BACKOFF_MS);
+            if (shedBelow(speaker)) {
+                appended = ring.append(nowMs, flags, data, offset, length);
+            } else {
+                speaker.backOff(nowMs + ADMISSION_BACKOFF_MS);
+                outOfRoom();
+            }
         }
         if (appended == SpeakerRing.Append.APPENDED) speaker.spoke(nowMs);
     }
@@ -270,6 +275,7 @@ public final class VoiceRecorder implements AutoCloseable {
                 Speaker victim = lowest(null, Collections.<UUID>emptySet(), true);
                 if (victim == null) break;
                 shed(victim);
+                outOfRoom();
                 pool.trim();
             }
         }
@@ -292,6 +298,12 @@ public final class VoiceRecorder implements AutoCloseable {
     public long refusedAdmissions() {
         synchronized (admission) {
             return refusedAdmissions;
+        }
+    }
+
+    public boolean ranOutOfRoomSince(long sinceMs) {
+        synchronized (admission) {
+            return outOfRoomAtMs >= sinceMs;
         }
     }
 
@@ -428,6 +440,7 @@ public final class VoiceRecorder implements AutoCloseable {
                 Speaker victim = lowest(null, spared, true);
                 if (victim == null) return false;
                 shed(victim);
+                outOfRoom();
             }
             return true;
         }
@@ -446,6 +459,7 @@ public final class VoiceRecorder implements AutoCloseable {
             if (closed || speaker.departed() || exempt.contains(speaker.uuid()) || speakers.get(speaker.uuid()) != speaker) return null;
             if (!share.admits(rings + 1, Slab.BYTES) && !makeRoomFor(speaker)) {
                 refusedAdmissions++;
+                outOfRoom();
                 speaker.backOff(nowMs + ADMISSION_BACKOFF_MS);
                 return null;
             }
@@ -460,6 +474,7 @@ public final class VoiceRecorder implements AutoCloseable {
         Speaker victim = lowest(speaker, Collections.<UUID>emptySet(), false);
         if (victim == null) return false;
         shed(victim);
+        outOfRoom();
         return share.admits(rings + 1, Slab.BYTES);
     }
 
@@ -468,6 +483,7 @@ public final class VoiceRecorder implements AutoCloseable {
             Speaker victim = lowest(speaker, Collections.<UUID>emptySet(), true);
             if (victim == null) return false;
             shed(victim);
+            outOfRoom();
             return true;
         }
     }
@@ -482,6 +498,12 @@ public final class VoiceRecorder implements AutoCloseable {
             if (lowest == null || candidate.shedOrder(lowest) < 0) lowest = candidate;
         }
         return lowest;
+    }
+
+    private void outOfRoom() {
+        synchronized (admission) {
+            outOfRoomAtMs = clock.getAsLong();
+        }
     }
 
     private void shed(Speaker speaker) {

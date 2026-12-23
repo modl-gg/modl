@@ -92,10 +92,4 @@ public interface PlayerJoinResponseOrBuilder extends
    */
   gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder getPlayerNotificationsOrBuilder(
       int index);
-
-  /**
-   * <code>bool voice_exempt = 5 [json_name = "voiceExempt"];</code>
-   * @return The voiceExempt.
-   */
-  boolean getVoiceExempt();
 }

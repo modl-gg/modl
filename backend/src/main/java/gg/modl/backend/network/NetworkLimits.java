@@ -1,5 +1,6 @@
 package gg.modl.backend.network;
 
+import gg.modl.voice.format.VoiceCaptureDeadlines;
 import java.time.Duration;
 
 public final class NetworkLimits {
@@ -21,7 +22,11 @@ public final class NetworkLimits {
     public static final Duration ACTION_RESULT_TIMEOUT = Duration.ofSeconds(30);
     public static final int PENDING_CAPTURES_PER_CORE = 64;
     public static final Duration CAPTURE_DEADLINE = Duration.ofMinutes(10);
-    public static final Duration VOICE_CAPTURE_DEADLINE = Duration.ofMinutes(3);
+    public static final Duration VOICE_CAPTURE_CLAIM_WINDOW = Duration.ofMillis(VoiceCaptureDeadlines.CLAIM_MILLIS);
+    public static final Duration VOICE_CAPTURE_DEADLINE = Duration.ofMillis(VoiceCaptureDeadlines.HUB_MILLIS);
+    public static final Duration VOICE_OFFER_DEADLINE = Duration.ofMillis(VoiceCaptureDeadlines.HUB_OFFER_MILLIS);
+    public static final int PENDING_VOICE_OFFERS_PER_CORE = 64;
+    public static final int VOICE_OFFER_QUERIES_PER_SECOND = 20;
     public static final Duration RETIRE_AFTER = Duration.ofMinutes(2);
     public static final int HOSTED_PLAYERS_PER_CONNECTION = 5000;
     public static final int HOSTED_PLAYER_EVENT_BURST = eventsFor(HOSTED_PLAYERS_PER_CONNECTION, HOSTED_UUIDS_PER_EVENT)

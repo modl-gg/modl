@@ -80,7 +80,7 @@ class CaptureRequestsTest {
         }
 
         assertThat(captures.track(core(MediaKind.VOICE, "one-more"))).isFalse();
-        assertThat(captures.complete("request-0", "member-1")).isPresent();
+        assertThat(captures.complete("request-0", "member-1", MediaKind.VOICE)).isPresent();
         assertThat(captures.track(core(MediaKind.VOICE, "one-more"))).isTrue();
     }
 
@@ -88,8 +88,31 @@ class CaptureRequestsTest {
     void onlyTheMemberARequestWentToCompletesIt() {
         captures.track(core(MediaKind.VOICE, "request-1"));
 
-        assertThat(captures.complete("request-1", "member-2")).isEmpty();
-        assertThat(captures.complete("request-1", "member-1")).isPresent();
+        assertThat(captures.complete("request-1", "member-2", MediaKind.VOICE)).isEmpty();
+        assertThat(captures.complete("request-1", "member-1", MediaKind.VOICE)).isPresent();
+    }
+
+    @Test
+    void aResultOfAnotherKindLeavesTheRequestPending() {
+        captures.track(core(MediaKind.VOICE, "request-1"));
+
+        assertThat(captures.complete("request-1", "member-1", MediaKind.REPLAY)).isEmpty();
+        assertThat(captures.complete("request-1", "member-1", MediaKind.VOICE)).isPresent();
+    }
+
+    @Test
+    void aVoiceRequestCanNoLongerBeClaimedOnceItsResultCouldArriveTooLate() {
+        captures.track(core(MediaKind.VOICE, "request-1"));
+
+        clock.advance(NetworkLimits.VOICE_CAPTURE_CLAIM_WINDOW);
+
+        assertThat(captures.claim(MediaKind.VOICE, "request-1", "lobby", TARGET)).isEmpty();
+        assertThat(captures.expire()).isEmpty();
+    }
+
+    @Test
+    void theVoiceDeadlineLeavesTimeForAResultAfterTheLastClaim() {
+        assertThat(NetworkLimits.VOICE_CAPTURE_DEADLINE).isGreaterThan(NetworkLimits.VOICE_CAPTURE_CLAIM_WINDOW);
     }
 
     private static CaptureRequests.Request core(MediaKind kind, String requestId) {

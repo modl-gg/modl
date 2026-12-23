@@ -3,6 +3,7 @@ package gg.modl.backend.voice.service;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.util.UuidUtils;
+import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.log.service.AuditActors;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
@@ -27,12 +28,21 @@ public class VoiceExemptionService {
     private final PanelActionAuditor auditor;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
+    private final PlayerPlacements placements;
 
     public boolean exempt(String playerUuid) {
         return unitOfWork.read(() -> exemptions.isExempt(playerUuid));
     }
 
-    public Answer answer(Collection<String> playerUuids, Predicate<String> answerable) {
+    public Answer answerFor(MinecraftCredential credential, Collection<String> playerUuids) {
+        String keyName = credential.keyName();
+        Predicate<String> answerable = credential.isMemberOnly()
+            ? uuid -> keyName != null && placements.placedOn(uuid, keyName)
+            : uuid -> true;
+        return answer(playerUuids, answerable);
+    }
+
+    Answer answer(Collection<String> playerUuids, Predicate<String> answerable) {
         List<String> asked = new ArrayList<>();
         List<String> unanswered = new ArrayList<>();
         for (String uuid : playerUuids) {
