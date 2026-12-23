@@ -7,6 +7,7 @@ import { ClickablePlayer } from '@/components/ui/clickable-player';
 import { LabelChip, LabelPicker } from '@/components/ui/label-chip';
 import { keyByContent } from '@/components/ui/stable-keys';
 import { getAvatarUrl } from '@/lib/avatars';
+import { sameStaffName } from '@/lib/staff-name-key';
 import { useAuth } from '@/hooks/use-auth';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
@@ -67,8 +68,7 @@ function TicketLabels({ ticket }: { ticket: PanelTicket }) {
 }
 
 function isAssignedTo(ticket: PanelTicket, username: string): boolean {
-  const normalized = username.toLowerCase();
-  return normalized !== '' && ticket.assignedTo.some((assignee) => assignee.toLowerCase() === normalized);
+  return ticket.assignedTo.some((assignee) => sameStaffName(assignee, username));
 }
 
 function AssignmentToggle({ ticket, username }: { ticket: PanelTicket; username: string }) {
@@ -79,7 +79,7 @@ function AssignmentToggle({ ticket, username }: { ticket: PanelTicket; username:
 
   const toggleAssignment = () => {
     const assignedTo = isAssigned
-      ? ticket.assignedTo.filter((assignee) => assignee.toLowerCase() !== username.toLowerCase())
+      ? ticket.assignedTo.filter((assignee) => !sameStaffName(assignee, username))
       : [...ticket.assignedTo, username];
     updateTicket.mutate({ id: ticket.id, data: { assignedTo } }, {
       onSuccess: (updated) => {
