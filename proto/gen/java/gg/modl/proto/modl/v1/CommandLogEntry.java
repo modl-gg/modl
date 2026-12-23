@@ -173,7 +173,7 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object server_ = "";
   /**
-   * <code>string server = 4 [json_name = "server", (.buf.validate.field) = { ... }</code>
+   * <code>string server = 4 [json_name = "server"];</code>
    * @return The server.
    */
   @java.lang.Override
@@ -190,7 +190,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string server = 4 [json_name = "server", (.buf.validate.field) = { ... }</code>
+   * <code>string server = 4 [json_name = "server"];</code>
    * @return The bytes for server.
    */
   @java.lang.Override
@@ -829,7 +829,7 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object server_ = "";
     /**
-     * <code>string server = 4 [json_name = "server", (.buf.validate.field) = { ... }</code>
+     * <code>string server = 4 [json_name = "server"];</code>
      * @return The server.
      */
     public java.lang.String getServer() {
@@ -845,7 +845,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string server = 4 [json_name = "server", (.buf.validate.field) = { ... }</code>
+     * <code>string server = 4 [json_name = "server"];</code>
      * @return The bytes for server.
      */
     public com.google.protobuf.ByteString
@@ -862,7 +862,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string server = 4 [json_name = "server", (.buf.validate.field) = { ... }</code>
+     * <code>string server = 4 [json_name = "server"];</code>
      * @param value The server to set.
      * @return This builder for chaining.
      */
@@ -875,7 +875,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string server = 4 [json_name = "server", (.buf.validate.field) = { ... }</code>
+     * <code>string server = 4 [json_name = "server"];</code>
      * @return This builder for chaining.
      */
     public Builder clearServer() {
@@ -885,7 +885,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string server = 4 [json_name = "server", (.buf.validate.field) = { ... }</code>
+     * <code>string server = 4 [json_name = "server"];</code>
      * @param value The bytes for server to set.
      * @return This builder for chaining.
      */

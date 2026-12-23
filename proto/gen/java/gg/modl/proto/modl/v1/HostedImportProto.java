@@ -102,7 +102,7 @@ public final class HostedImportProto extends com.google.protobuf.GeneratedFile {
     java.lang.String[] descriptorData = {
       "\n\033modl/v1/hosted_import.proto\022\007modl.v1\032\033" +
       "buf/validate/validate.proto\032\037google/prot" +
-      "obuf/timestamp.proto\"\306\005\n\021HostedImportSta" +
+      "obuf/timestamp.proto\"\270\006\n\021HostedImportSta" +
       "te\0223\n\006status\030\001 \001(\0162\033.modl.v1.HostedImpor" +
       "tStatusR\006status\022\033\n\timport_id\030\002 \001(\tR\010impo" +
       "rtId\022\032\n\010eligible\030\003 \001(\010R\010eligible\022\032\n\010bloc" +
@@ -120,189 +120,229 @@ public final class HostedImportProto extends com.google.protobuf.GeneratedFile {
       "\rmaxChunkBytes\0229\n\nupdated_at\030\021 \001(\0132\032.goo" +
       "gle.protobuf.TimestampR\tupdatedAt\022\033\n\tfil" +
       "e_name\030\022 \001(\tR\010fileName\022\035\n\ncan_finish\030\023 \001" +
-      "(\010R\tcanFinish\"\313\001\n\036BeginHostedImportUploa" +
-      "dRequest\022&\n\nsize_bytes\030\001 \001(\003B\007\272H\004\"\002 \000R\ts" +
-      "izeBytes\022%\n\tfile_name\030\002 \001(\tB\010\272H\005r\003\030\377\001R\010f" +
-      "ileName\022F\n\017expected_sha256\030\003 \001(\tB\030\272H\025r\0232" +
-      "\021^[0-9a-fA-F]{64}$H\000R\016expectedSha256\210\001\001B" +
-      "\022\n\020_expected_sha256\"\234\001\n StartHostedImpor" +
-      "tDownloadRequest\022\034\n\003url\030\001 \001(\tB\n\272H\007r\005\020\001\030\200" +
-      " R\003url\022F\n\017expected_sha256\030\002 \001(\tB\030\272H\025r\0232\021" +
-      "^[0-9a-fA-F]{64}$H\000R\016expectedSha256\210\001\001B\022" +
-      "\n\020_expected_sha256\"C\n\031HostedImportAction" +
-      "Request\022&\n\timport_id\030\001 \001(\tB\t\272H\006r\004\020\001\030$R\010i" +
-      "mportId\"\223\001\n\021HostedImportCount\022\030\n\007subject" +
-      "\030\001 \001(\tR\007subject\022\024\n\005total\030\002 \001(\003R\005total\022\032\n" +
-      "\010imported\030\003 \001(\003R\010imported\022\030\n\007changed\030\004 \001" +
-      "(\003R\007changed\022\030\n\007skipped\030\005 \001(\003R\007skipped\"\270\001" +
-      "\n\021HostedImportIssue\0222\n\004code\030\005 \001(\0162\036.modl" +
-      ".v1.HostedImportIssueCodeR\004code\0229\n\010sever" +
-      "ity\030\002 \001(\0162\035.modl.v1.HostedImportSeverity" +
-      "R\010severity\022\024\n\005count\030\003 \001(\003R\005count\022\030\n\007samp" +
-      "les\030\004 \003(\tR\007samplesJ\004\010\001\020\002\"\350\003\n\031HostedImpor" +
-      "tRetentionPlan\0226\n\006option\030\001 \001(\0162\036.modl.v1" +
-      ".HostedImportRetentionR\006option\022\"\n\rchat_l" +
-      "og_days\030\002 \001(\005R\013chatLogDays\022$\n\016audit_log_" +
-      "days\030\003 \001(\005R\014auditLogDays\0228\n\030replay_reten" +
-      "tion_enabled\030\004 \001(\010R\026replayRetentionEnabl" +
-      "ed\022\037\n\013replay_days\030\005 \001(\005R\nreplayDays\022\"\n\rr" +
-      "ows_not_kept\030\006 \001(\003R\013rowsNotKept\022\'\n\017estim" +
-      "ated_bytes\030\007 \001(\003R\016estimatedBytes\022(\n\020keep" +
-      "s_ip_history\030\010 \001(\010R\016keepsIpHistory\022&\n\017ip" +
-      "_history_days\030\t \001(\005R\ripHistoryDays\022(\n\020re" +
-      "plays_not_kept\030\n \001(\003R\016replaysNotKept\022%\n\016" +
-      "required_bytes\030\013 \001(\003R\rrequiredBytes\"\346\005\n\023" +
-      "HostedImportPreview\022\033\n\timport_id\030\001 \001(\tR\010" +
-      "importId\022\037\n\013server_name\030\002 \001(\tR\nserverNam" +
-      "e\022\034\n\tsubdomain\030\003 \001(\tR\tsubdomain\022;\n\013expor" +
-      "ted_at\030\004 \001(\0132\032.google.protobuf.Timestamp" +
-      "R\nexportedAt\0220\n\024archived_owner_email\030\005 \001" +
-      "(\tR\022archivedOwnerEmail\022*\n\021local_owner_em" +
-      "ail\030\006 \001(\tR\017localOwnerEmail\022,\n\022owner_emai" +
-      "ls_match\030\007 \001(\010R\020ownerEmailsMatch\0222\n\006coun" +
-      "ts\030\010 \003(\0132\032.modl.v1.HostedImportCountR\006co" +
-      "unts\0222\n\006issues\030\t \003(\0132\032.modl.v1.HostedImp" +
-      "ortIssueR\006issues\022@\n\tretention\030\n \003(\0132\".mo" +
-      "dl.v1.HostedImportRetentionPlanR\tretenti" +
-      "on\022%\n\016required_bytes\030\013 \001(\003R\rrequiredByte" +
-      "s\022\'\n\017available_bytes\030\014 \001(\003R\016availableByt" +
-      "es\022\037\n\013staff_total\030\r \001(\005R\nstaffTotal\022I\n!a" +
-      "rchived_owner_minecraft_username\030\016 \001(\tR\036" +
-      "archivedOwnerMinecraftUsername\022D\n\037archiv" +
-      "ed_owner_has_staff_record\030\017 \001(\010R\033archive" +
-      "dOwnerHasStaffRecord\"\303\002\n\032HostedImportSta" +
-      "ffCandidate\022\033\n\tsource_id\030\001 \001(\tR\010sourceId" +
-      "\022\024\n\005email\030\002 \001(\tR\005email\022\032\n\010username\030\003 \001(\t" +
-      "R\010username\022\033\n\trole_name\030\004 \001(\tR\010roleName\022" +
-      " \n\013permissions\030\005 \003(\tR\013permissions\022%\n\016min" +
-      "ecraft_uuid\030\006 \001(\tR\rminecraftUuid\022-\n\022mine" +
-      "craft_username\030\007 \001(\tR\021minecraftUsername\022" +
-      "\036\n\nselectable\030\010 \001(\010R\nselectable\022!\n\014block" +
-      "ed_code\030\t \001(\tR\013blockedCode\"s\n\025HostedImpo" +
-      "rtStaffPage\0229\n\005staff\030\001 \003(\0132#.modl.v1.Hos" +
-      "tedImportStaffCandidateR\005staff\022\037\n\013next_c" +
-      "ursor\030\002 \001(\tR\nnextCursor\"\227\002\n\030StartHostedI" +
-      "mportRequest\022&\n\timport_id\030\001 \001(\tB\t\272H\006r\004\020\001" +
-      "\030$R\010importId\022.\n\tstaff_ids\030\002 \003(\tB\021\272H\016\222\001\013\020" +
-      "\210\'\"\006r\004\020\001\030@R\010staffIds\0220\n\024merge_archived_o" +
-      "wner\030\003 \001(\010R\022mergeArchivedOwner\022J\n\tretent" +
-      "ion\030\004 \001(\0162\036.modl.v1.HostedImportRetentio" +
-      "nB\014\272H\t\202\001\006\020\001\030\001\030\002R\tretention\022%\n\tconfirmed\030" +
-      "\005 \001(\010B\007\272H\004j\002\010\001R\tconfirmed\"p\n\025HostedImpor" +
-      "tExclusion\022\022\n\004name\030\001 \001(\tR\004name\022\026\n\006reason" +
-      "\030\002 \001(\tR\006reason\022+\n\021approximate_count\030\003 \001(" +
-      "\003R\020approximateCount\"\216\005\n\022HostedImportRepo" +
-      "rt\022\033\n\timport_id\030\001 \001(\tR\010importId\0223\n\006statu" +
-      "s\030\002 \001(\0162\033.modl.v1.HostedImportStatusR\006st" +
-      "atus\022\033\n\texport_id\030\003 \001(\tR\010exportId\022%\n\016sou" +
-      "rce_version\030\004 \001(\tR\rsourceVersion\022;\n\013expo" +
-      "rted_at\030\005 \001(\0132\032.google.protobuf.Timestam" +
-      "pR\nexportedAt\022;\n\013finished_at\030\006 \001(\0132\032.goo" +
-      "gle.protobuf.TimestampR\nfinishedAt\0222\n\006co" +
-      "unts\030\007 \003(\0132\032.modl.v1.HostedImportCountR\006" +
-      "counts\0222\n\006issues\030\010 \003(\0132\032.modl.v1.HostedI" +
-      "mportIssueR\006issues\022Q\n\024excluded_collectio" +
-      "ns\030\t \003(\0132\036.modl.v1.HostedImportExclusion" +
-      "R\023excludedCollections\022G\n\017skipped_objects" +
-      "\030\n \003(\0132\036.modl.v1.HostedImportExclusionR\016" +
-      "skippedObjects\022&\n\017follow_up_codes\030\013 \003(\tR" +
-      "\rfollowUpCodes\022<\n\tretention\030\014 \001(\0162\036.modl" +
-      ".v1.HostedImportRetentionR\tretention*\225\003\n" +
-      "\022HostedImportStatus\022$\n HOSTED_IMPORT_STA" +
-      "TUS_UNSPECIFIED\020\000\022\035\n\031HOSTED_IMPORT_STATU" +
-      "S_NONE\020\001\022\"\n\036HOSTED_IMPORT_STATUS_RECEIVI" +
-      "NG\020\002\022$\n HOSTED_IMPORT_STATUS_DOWNLOADING" +
-      "\020\003\022\"\n\036HOSTED_IMPORT_STATUS_VERIFYING\020\004\022\037" +
-      "\n\033HOSTED_IMPORT_STATUS_REVIEW\020\005\022!\n\035HOSTE" +
-      "D_IMPORT_STATUS_APPLYING\020\006\022\037\n\033HOSTED_IMP" +
-      "ORT_STATUS_PAUSED\020\007\022\"\n\036HOSTED_IMPORT_STA" +
-      "TUS_COMPLETED\020\010\022\"\n\036HOSTED_IMPORT_STATUS_" +
-      "ABANDONED\020\t\022\037\n\033HOSTED_IMPORT_STATUS_FAIL" +
-      "ED\020\n*\273\004\n\021HostedImportPhase\022#\n\037HOSTED_IMP" +
-      "ORT_PHASE_UNSPECIFIED\020\000\022\036\n\032HOSTED_IMPORT" +
-      "_PHASE_VERIFY\020\001\022\035\n\031HOSTED_IMPORT_PHASE_B" +
-      "EGIN\020\002\022%\n!HOSTED_IMPORT_PHASE_CONFIGURAT" +
-      "ION\020\003\022\035\n\031HOSTED_IMPORT_PHASE_FILES\020\004\022\037\n\033" +
-      "HOSTED_IMPORT_PHASE_PLAYERS\020\006\022\035\n\031HOSTED_" +
-      "IMPORT_PHASE_LINKS\020\007\022\037\n\033HOSTED_IMPORT_PH" +
-      "ASE_TICKETS\020\010\022\037\n\033HOSTED_IMPORT_PHASE_REP" +
-      "LAYS\020\t\022!\n\035HOSTED_IMPORT_PHASE_CHAT_LOGS\020" +
-      "\n\022$\n HOSTED_IMPORT_PHASE_COMMAND_LOGS\020\013\022" +
-      "\"\n\036HOSTED_IMPORT_PHASE_AUDIT_LOGS\020\014\022\036\n\032H" +
-      "OSTED_IMPORT_PHASE_ACCESS\020\r\022%\n!HOSTED_IM" +
-      "PORT_PHASE_SUBSCRIPTIONS\020\016\022\036\n\032HOSTED_IMP" +
-      "ORT_PHASE_FINISH\020\017\"\004\010\005\020\005* HOSTED_IMPORT_" +
-      "PHASE_FILE_RECORDS*\220\001\n\025HostedImportReten" +
-      "tion\022\'\n#HOSTED_IMPORT_RETENTION_UNSPECIF" +
-      "IED\020\000\022(\n$HOSTED_IMPORT_RETENTION_KEEP_HI" +
-      "STORY\020\001\022$\n HOSTED_IMPORT_RETENTION_STAND" +
-      "ARD\020\002*\307\001\n\024HostedImportSeverity\022&\n\"HOSTED" +
-      "_IMPORT_SEVERITY_UNSPECIFIED\020\000\022\037\n\033HOSTED" +
-      "_IMPORT_SEVERITY_INFO\020\001\022\"\n\036HOSTED_IMPORT" +
-      "_SEVERITY_CHANGED\020\002\022\037\n\033HOSTED_IMPORT_SEV" +
-      "ERITY_LOST\020\003\022!\n\035HOSTED_IMPORT_SEVERITY_A" +
-      "CTION\020\004*\252\022\n\025HostedImportIssueCode\022(\n$HOS" +
-      "TED_IMPORT_ISSUE_CODE_UNSPECIFIED\020\000\022.\n*H" +
-      "OSTED_IMPORT_ISSUE_CODE_RECORD_UNREADABL" +
-      "E\020\001\022,\n(HOSTED_IMPORT_ISSUE_CODE_RECORD_R" +
-      "EJECTED\020\002\022-\n)HOSTED_IMPORT_ISSUE_CODE_RE" +
-      "CORD_TOO_LARGE\020\003\022,\n(HOSTED_IMPORT_ISSUE_" +
-      "CODE_VALUE_TRUNCATED\020\004\022,\n(HOSTED_IMPORT_" +
-      "ISSUE_CODE_VALUE_DEFAULTED\020\005\022(\n$HOSTED_I" +
-      "MPORT_ISSUE_CODE_ID_REMAPPED\020\006\022\'\n#HOSTED" +
-      "_IMPORT_ISSUE_CODE_ID_ALIASED\020\007\022/\n+HOSTE" +
-      "D_IMPORT_ISSUE_CODE_REFERENCE_DANGLING\020\010" +
-      "\0220\n,HOSTED_IMPORT_ISSUE_CODE_PLAYER_INVA" +
-      "LID_UUID\020\t\022*\n&HOSTED_IMPORT_ISSUE_CODE_P" +
-      "LAYER_MERGED\020\n\022(\n$HOSTED_IMPORT_ISSUE_CO" +
-      "DE_IP_NOT_KEPT\020\013\022\'\n#HOSTED_IMPORT_ISSUE_" +
-      "CODE_IP_INVALID\020\014\022)\n%HOSTED_IMPORT_ISSUE" +
-      "_CODE_LOG_NOT_KEPT\020\r\0221\n-HOSTED_IMPORT_IS" +
-      "SUE_CODE_NOTIFICATION_EXPIRED\020\016\0224\n0HOSTE" +
-      "D_IMPORT_ISSUE_CODE_PUNISHMENT_WITHOUT_D" +
-      "ATA\020\017\0225\n1HOSTED_IMPORT_ISSUE_CODE_PUNISH" +
-      "MENT_ROLLBACK_ENDS\020\020\022=\n9HOSTED_IMPORT_IS" +
-      "SUE_CODE_PUNISHMENT_DELETED_TYPE_ENFORCE" +
-      "D\020\021\0228\n4HOSTED_IMPORT_ISSUE_CODE_PUNISHME" +
-      "NT_CATEGORY_UNKNOWN\020\022\022;\n7HOSTED_IMPORT_I" +
-      "SSUE_CODE_PUNISHMENT_RESTRICTION_UNKNOWN" +
-      "\020\023\0223\n/HOSTED_IMPORT_ISSUE_CODE_PUNISHMEN" +
-      "T_STORED_NONE\020\024\022:\n6HOSTED_IMPORT_ISSUE_C" +
-      "ODE_PUNISHMENT_DURATION_SATURATED\020\025\022.\n*H" +
-      "OSTED_IMPORT_ISSUE_CODE_STAT_WIPE_PENDIN" +
-      "G\020\026\0222\n.HOSTED_IMPORT_ISSUE_CODE_KICK_MAR" +
-      "KED_DELIVERED\020\027\022)\n%HOSTED_IMPORT_ISSUE_C" +
-      "ODE_TYPE_INVALID\020\030\022+\n\'HOSTED_IMPORT_ISSU" +
-      "E_CODE_TYPE_TOMBSTONE\020\031\022)\n%HOSTED_IMPORT" +
-      "_ISSUE_CODE_ROLE_RENAMED\020\032\022/\n+HOSTED_IMP" +
-      "ORT_ISSUE_CODE_PERMISSION_DROPPED\020\033\022/\n+H" +
-      "OSTED_IMPORT_ISSUE_CODE_STAFF_NOT_RESTOR" +
-      "ED\020\034\0226\n2HOSTED_IMPORT_ISSUE_CODE_STAFF_A" +
-      "CCESS_NOT_RESTORED\020\035\0227\n3HOSTED_IMPORT_IS" +
-      "SUE_CODE_SUBSCRIPTIONS_NOT_RESTORED\020\036\022*\n" +
-      "&HOSTED_IMPORT_ISSUE_CODE_STAFF_RENAMED\020" +
-      "\037\022/\n+HOSTED_IMPORT_ISSUE_CODE_STAFF_LINK" +
-      "_DROPPED\020 \022/\n+HOSTED_IMPORT_ISSUE_CODE_S" +
-      "ETTING_UNREADABLE\020!\022-\n)HOSTED_IMPORT_ISS" +
-      "UE_CODE_WEBHOOK_DISABLED\020\"\022(\n$HOSTED_IMP" +
-      "ORT_ISSUE_CODE_AI_DISABLED\020#\022)\n%HOSTED_I" +
-      "MPORT_ISSUE_CODE_SLUG_RENAMED\020$\022-\n)HOSTE" +
-      "D_IMPORT_ISSUE_CODE_ARTICLE_ORPHANED\020%\022\'" +
-      "\n#HOSTED_IMPORT_ISSUE_CODE_URL_UNSAFE\020&\022" +
-      ",\n(HOSTED_IMPORT_ISSUE_CODE_URL_LEFT_REM" +
-      "OTE\020\'\022-\n)HOSTED_IMPORT_ISSUE_CODE_FILE_K" +
-      "EY_RENAMED\020(\022/\n+HOSTED_IMPORT_ISSUE_CODE" +
-      "_FILE_CASE_CONFLICT\020)\0222\n.HOSTED_IMPORT_I" +
-      "SSUE_CODE_FILE_TYPE_NEUTRALISED\020*\0223\n/HOS" +
-      "TED_IMPORT_ISSUE_CODE_FILE_SKIPPED_BY_EX" +
-      "PORT\020+\022*\n&HOSTED_IMPORT_ISSUE_CODE_FILE_" +
-      "CONFLICT\020,\0220\n,HOSTED_IMPORT_ISSUE_CODE_R" +
-      "EPLAY_FILE_MISSING\020-\022-\n)HOSTED_IMPORT_IS" +
-      "SUE_CODE_COMMAND_REDACTED\020.\022/\n+HOSTED_IM" +
-      "PORT_ISSUE_CODE_COLLECTION_UNKNOWN\020/Bg\n\025" +
-      "gg.modl.proto.modl.v1B\021HostedImportProto" +
-      "P\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\G" +
-      "PBMetadata\352\002\010Modl::V1b\006proto3"
+      "(\010R\tcanFinish\0223\n\006reason\030\024 \001(\0162\033.modl.v1." +
+      "HostedImportReasonR\006reason\022;\n\nblocked_by" +
+      "\030\025 \003(\0162\034.modl.v1.HostedImportBlockerR\tbl" +
+      "ockedBy\"\313\001\n\036BeginHostedImportUploadReque" +
+      "st\022&\n\nsize_bytes\030\001 \001(\003B\007\272H\004\"\002 \000R\tsizeByt" +
+      "es\022%\n\tfile_name\030\002 \001(\tB\010\272H\005r\003\030\377\001R\010fileNam" +
+      "e\022F\n\017expected_sha256\030\003 \001(\tB\030\272H\025r\0232\021^[0-9" +
+      "a-fA-F]{64}$H\000R\016expectedSha256\210\001\001B\022\n\020_ex" +
+      "pected_sha256\"\234\001\n StartHostedImportDownl" +
+      "oadRequest\022\034\n\003url\030\001 \001(\tB\n\272H\007r\005\020\001\030\200 R\003url" +
+      "\022F\n\017expected_sha256\030\002 \001(\tB\030\272H\025r\0232\021^[0-9a" +
+      "-fA-F]{64}$H\000R\016expectedSha256\210\001\001B\022\n\020_exp" +
+      "ected_sha256\"C\n\031HostedImportActionReques" +
+      "t\022&\n\timport_id\030\001 \001(\tB\t\272H\006r\004\020\001\030$R\010importI" +
+      "d\"\223\001\n\021HostedImportCount\022\030\n\007subject\030\001 \001(\t" +
+      "R\007subject\022\024\n\005total\030\002 \001(\003R\005total\022\032\n\010impor" +
+      "ted\030\003 \001(\003R\010imported\022\030\n\007changed\030\004 \001(\003R\007ch" +
+      "anged\022\030\n\007skipped\030\005 \001(\003R\007skipped\"\270\001\n\021Host" +
+      "edImportIssue\0222\n\004code\030\005 \001(\0162\036.modl.v1.Ho" +
+      "stedImportIssueCodeR\004code\0229\n\010severity\030\002 " +
+      "\001(\0162\035.modl.v1.HostedImportSeverityR\010seve" +
+      "rity\022\024\n\005count\030\003 \001(\003R\005count\022\030\n\007samples\030\004 " +
+      "\003(\tR\007samplesJ\004\010\001\020\002\"\350\003\n\031HostedImportReten" +
+      "tionPlan\0226\n\006option\030\001 \001(\0162\036.modl.v1.Hoste" +
+      "dImportRetentionR\006option\022\"\n\rchat_log_day" +
+      "s\030\002 \001(\005R\013chatLogDays\022$\n\016audit_log_days\030\003" +
+      " \001(\005R\014auditLogDays\0228\n\030replay_retention_e" +
+      "nabled\030\004 \001(\010R\026replayRetentionEnabled\022\037\n\013" +
+      "replay_days\030\005 \001(\005R\nreplayDays\022\"\n\rrows_no" +
+      "t_kept\030\006 \001(\003R\013rowsNotKept\022\'\n\017estimated_b" +
+      "ytes\030\007 \001(\003R\016estimatedBytes\022(\n\020keeps_ip_h" +
+      "istory\030\010 \001(\010R\016keepsIpHistory\022&\n\017ip_histo" +
+      "ry_days\030\t \001(\005R\ripHistoryDays\022(\n\020replays_" +
+      "not_kept\030\n \001(\003R\016replaysNotKept\022%\n\016requir" +
+      "ed_bytes\030\013 \001(\003R\rrequiredBytes\"\346\005\n\023Hosted" +
+      "ImportPreview\022\033\n\timport_id\030\001 \001(\tR\010import" +
+      "Id\022\037\n\013server_name\030\002 \001(\tR\nserverName\022\034\n\ts" +
+      "ubdomain\030\003 \001(\tR\tsubdomain\022;\n\013exported_at" +
+      "\030\004 \001(\0132\032.google.protobuf.TimestampR\nexpo" +
+      "rtedAt\0220\n\024archived_owner_email\030\005 \001(\tR\022ar" +
+      "chivedOwnerEmail\022*\n\021local_owner_email\030\006 " +
+      "\001(\tR\017localOwnerEmail\022,\n\022owner_emails_mat" +
+      "ch\030\007 \001(\010R\020ownerEmailsMatch\0222\n\006counts\030\010 \003" +
+      "(\0132\032.modl.v1.HostedImportCountR\006counts\0222" +
+      "\n\006issues\030\t \003(\0132\032.modl.v1.HostedImportIss" +
+      "ueR\006issues\022@\n\tretention\030\n \003(\0132\".modl.v1." +
+      "HostedImportRetentionPlanR\tretention\022%\n\016" +
+      "required_bytes\030\013 \001(\003R\rrequiredBytes\022\'\n\017a" +
+      "vailable_bytes\030\014 \001(\003R\016availableBytes\022\037\n\013" +
+      "staff_total\030\r \001(\005R\nstaffTotal\022I\n!archive" +
+      "d_owner_minecraft_username\030\016 \001(\tR\036archiv" +
+      "edOwnerMinecraftUsername\022D\n\037archived_own" +
+      "er_has_staff_record\030\017 \001(\010R\033archivedOwner" +
+      "HasStaffRecord\"\303\002\n\032HostedImportStaffCand" +
+      "idate\022\033\n\tsource_id\030\001 \001(\tR\010sourceId\022\024\n\005em" +
+      "ail\030\002 \001(\tR\005email\022\032\n\010username\030\003 \001(\tR\010user" +
+      "name\022\033\n\trole_name\030\004 \001(\tR\010roleName\022 \n\013per" +
+      "missions\030\005 \003(\tR\013permissions\022%\n\016minecraft" +
+      "_uuid\030\006 \001(\tR\rminecraftUuid\022-\n\022minecraft_" +
+      "username\030\007 \001(\tR\021minecraftUsername\022\036\n\nsel" +
+      "ectable\030\010 \001(\010R\nselectable\022!\n\014blocked_cod" +
+      "e\030\t \001(\tR\013blockedCode\"s\n\025HostedImportStaf" +
+      "fPage\0229\n\005staff\030\001 \003(\0132#.modl.v1.HostedImp" +
+      "ortStaffCandidateR\005staff\022\037\n\013next_cursor\030" +
+      "\002 \001(\tR\nnextCursor\"\227\002\n\030StartHostedImportR" +
+      "equest\022&\n\timport_id\030\001 \001(\tB\t\272H\006r\004\020\001\030$R\010im" +
+      "portId\022.\n\tstaff_ids\030\002 \003(\tB\021\272H\016\222\001\013\020\210\'\"\006r\004" +
+      "\020\001\030@R\010staffIds\0220\n\024merge_archived_owner\030\003" +
+      " \001(\010R\022mergeArchivedOwner\022J\n\tretention\030\004 " +
+      "\001(\0162\036.modl.v1.HostedImportRetentionB\014\272H\t" +
+      "\202\001\006\020\001\030\001\030\002R\tretention\022%\n\tconfirmed\030\005 \001(\010B" +
+      "\007\272H\004j\002\010\001R\tconfirmed\"p\n\025HostedImportExclu" +
+      "sion\022\022\n\004name\030\001 \001(\tR\004name\022\026\n\006reason\030\002 \001(\t" +
+      "R\006reason\022+\n\021approximate_count\030\003 \001(\003R\020app" +
+      "roximateCount\"\375\004\n\022HostedImportReport\022\033\n\t" +
+      "import_id\030\001 \001(\tR\010importId\0223\n\006status\030\002 \001(" +
+      "\0162\033.modl.v1.HostedImportStatusR\006status\022\033" +
+      "\n\texport_id\030\003 \001(\tR\010exportId\022%\n\016source_ve" +
+      "rsion\030\004 \001(\tR\rsourceVersion\022;\n\013exported_a" +
+      "t\030\005 \001(\0132\032.google.protobuf.TimestampR\nexp" +
+      "ortedAt\022;\n\013finished_at\030\006 \001(\0132\032.google.pr" +
+      "otobuf.TimestampR\nfinishedAt\0222\n\006counts\030\007" +
+      " \003(\0132\032.modl.v1.HostedImportCountR\006counts" +
+      "\0222\n\006issues\030\010 \003(\0132\032.modl.v1.HostedImportI" +
+      "ssueR\006issues\022Q\n\024excluded_collections\030\t \003" +
+      "(\0132\036.modl.v1.HostedImportExclusionR\023excl" +
+      "udedCollections\022G\n\017skipped_objects\030\n \003(\013" +
+      "2\036.modl.v1.HostedImportExclusionR\016skippe" +
+      "dObjects\022<\n\tretention\030\014 \001(\0162\036.modl.v1.Ho" +
+      "stedImportRetentionR\tretentionJ\004\010\013\020\014R\017fo" +
+      "llow_up_codes*\225\003\n\022HostedImportStatus\022$\n " +
+      "HOSTED_IMPORT_STATUS_UNSPECIFIED\020\000\022\035\n\031HO" +
+      "STED_IMPORT_STATUS_NONE\020\001\022\"\n\036HOSTED_IMPO" +
+      "RT_STATUS_RECEIVING\020\002\022$\n HOSTED_IMPORT_S" +
+      "TATUS_DOWNLOADING\020\003\022\"\n\036HOSTED_IMPORT_STA" +
+      "TUS_VERIFYING\020\004\022\037\n\033HOSTED_IMPORT_STATUS_" +
+      "REVIEW\020\005\022!\n\035HOSTED_IMPORT_STATUS_APPLYIN" +
+      "G\020\006\022\037\n\033HOSTED_IMPORT_STATUS_PAUSED\020\007\022\"\n\036" +
+      "HOSTED_IMPORT_STATUS_COMPLETED\020\010\022\"\n\036HOST" +
+      "ED_IMPORT_STATUS_ABANDONED\020\t\022\037\n\033HOSTED_I" +
+      "MPORT_STATUS_FAILED\020\n*\273\004\n\021HostedImportPh" +
+      "ase\022#\n\037HOSTED_IMPORT_PHASE_UNSPECIFIED\020\000" +
+      "\022\036\n\032HOSTED_IMPORT_PHASE_VERIFY\020\001\022\035\n\031HOST" +
+      "ED_IMPORT_PHASE_BEGIN\020\002\022%\n!HOSTED_IMPORT" +
+      "_PHASE_CONFIGURATION\020\003\022\035\n\031HOSTED_IMPORT_" +
+      "PHASE_FILES\020\004\022\037\n\033HOSTED_IMPORT_PHASE_PLA" +
+      "YERS\020\006\022\035\n\031HOSTED_IMPORT_PHASE_LINKS\020\007\022\037\n" +
+      "\033HOSTED_IMPORT_PHASE_TICKETS\020\010\022\037\n\033HOSTED" +
+      "_IMPORT_PHASE_REPLAYS\020\t\022!\n\035HOSTED_IMPORT" +
+      "_PHASE_CHAT_LOGS\020\n\022$\n HOSTED_IMPORT_PHAS" +
+      "E_COMMAND_LOGS\020\013\022\"\n\036HOSTED_IMPORT_PHASE_" +
+      "AUDIT_LOGS\020\014\022\036\n\032HOSTED_IMPORT_PHASE_ACCE" +
+      "SS\020\r\022%\n!HOSTED_IMPORT_PHASE_SUBSCRIPTION" +
+      "S\020\016\022\036\n\032HOSTED_IMPORT_PHASE_FINISH\020\017\"\004\010\005\020" +
+      "\005* HOSTED_IMPORT_PHASE_FILE_RECORDS*\220\001\n\025" +
+      "HostedImportRetention\022\'\n#HOSTED_IMPORT_R" +
+      "ETENTION_UNSPECIFIED\020\000\022(\n$HOSTED_IMPORT_" +
+      "RETENTION_KEEP_HISTORY\020\001\022$\n HOSTED_IMPOR" +
+      "T_RETENTION_STANDARD\020\002*\307\001\n\024HostedImportS" +
+      "everity\022&\n\"HOSTED_IMPORT_SEVERITY_UNSPEC" +
+      "IFIED\020\000\022\037\n\033HOSTED_IMPORT_SEVERITY_INFO\020\001" +
+      "\022\"\n\036HOSTED_IMPORT_SEVERITY_CHANGED\020\002\022\037\n\033" +
+      "HOSTED_IMPORT_SEVERITY_LOST\020\003\022!\n\035HOSTED_" +
+      "IMPORT_SEVERITY_ACTION\020\004*\252\022\n\025HostedImpor" +
+      "tIssueCode\022(\n$HOSTED_IMPORT_ISSUE_CODE_U" +
+      "NSPECIFIED\020\000\022.\n*HOSTED_IMPORT_ISSUE_CODE" +
+      "_RECORD_UNREADABLE\020\001\022,\n(HOSTED_IMPORT_IS" +
+      "SUE_CODE_RECORD_REJECTED\020\002\022-\n)HOSTED_IMP" +
+      "ORT_ISSUE_CODE_RECORD_TOO_LARGE\020\003\022,\n(HOS" +
+      "TED_IMPORT_ISSUE_CODE_VALUE_TRUNCATED\020\004\022" +
+      ",\n(HOSTED_IMPORT_ISSUE_CODE_VALUE_DEFAUL" +
+      "TED\020\005\022(\n$HOSTED_IMPORT_ISSUE_CODE_ID_REM" +
+      "APPED\020\006\022\'\n#HOSTED_IMPORT_ISSUE_CODE_ID_A" +
+      "LIASED\020\007\022/\n+HOSTED_IMPORT_ISSUE_CODE_REF" +
+      "ERENCE_DANGLING\020\010\0220\n,HOSTED_IMPORT_ISSUE" +
+      "_CODE_PLAYER_INVALID_UUID\020\t\022*\n&HOSTED_IM" +
+      "PORT_ISSUE_CODE_PLAYER_MERGED\020\n\022(\n$HOSTE" +
+      "D_IMPORT_ISSUE_CODE_IP_NOT_KEPT\020\013\022\'\n#HOS" +
+      "TED_IMPORT_ISSUE_CODE_IP_INVALID\020\014\022)\n%HO" +
+      "STED_IMPORT_ISSUE_CODE_LOG_NOT_KEPT\020\r\0221\n" +
+      "-HOSTED_IMPORT_ISSUE_CODE_NOTIFICATION_E" +
+      "XPIRED\020\016\0224\n0HOSTED_IMPORT_ISSUE_CODE_PUN" +
+      "ISHMENT_WITHOUT_DATA\020\017\0225\n1HOSTED_IMPORT_" +
+      "ISSUE_CODE_PUNISHMENT_ROLLBACK_ENDS\020\020\022=\n" +
+      "9HOSTED_IMPORT_ISSUE_CODE_PUNISHMENT_DEL" +
+      "ETED_TYPE_ENFORCED\020\021\0228\n4HOSTED_IMPORT_IS" +
+      "SUE_CODE_PUNISHMENT_CATEGORY_UNKNOWN\020\022\022;" +
+      "\n7HOSTED_IMPORT_ISSUE_CODE_PUNISHMENT_RE" +
+      "STRICTION_UNKNOWN\020\023\0223\n/HOSTED_IMPORT_ISS" +
+      "UE_CODE_PUNISHMENT_STORED_NONE\020\024\022:\n6HOST" +
+      "ED_IMPORT_ISSUE_CODE_PUNISHMENT_DURATION" +
+      "_SATURATED\020\025\022.\n*HOSTED_IMPORT_ISSUE_CODE" +
+      "_STAT_WIPE_PENDING\020\026\0222\n.HOSTED_IMPORT_IS" +
+      "SUE_CODE_KICK_MARKED_DELIVERED\020\027\022)\n%HOST" +
+      "ED_IMPORT_ISSUE_CODE_TYPE_INVALID\020\030\022+\n\'H" +
+      "OSTED_IMPORT_ISSUE_CODE_TYPE_TOMBSTONE\020\031" +
+      "\022)\n%HOSTED_IMPORT_ISSUE_CODE_ROLE_RENAME" +
+      "D\020\032\022/\n+HOSTED_IMPORT_ISSUE_CODE_PERMISSI" +
+      "ON_DROPPED\020\033\022/\n+HOSTED_IMPORT_ISSUE_CODE" +
+      "_STAFF_NOT_RESTORED\020\034\0226\n2HOSTED_IMPORT_I" +
+      "SSUE_CODE_STAFF_ACCESS_NOT_RESTORED\020\035\0227\n" +
+      "3HOSTED_IMPORT_ISSUE_CODE_SUBSCRIPTIONS_" +
+      "NOT_RESTORED\020\036\022*\n&HOSTED_IMPORT_ISSUE_CO" +
+      "DE_STAFF_RENAMED\020\037\022/\n+HOSTED_IMPORT_ISSU" +
+      "E_CODE_STAFF_LINK_DROPPED\020 \022/\n+HOSTED_IM" +
+      "PORT_ISSUE_CODE_SETTING_UNREADABLE\020!\022-\n)" +
+      "HOSTED_IMPORT_ISSUE_CODE_WEBHOOK_DISABLE" +
+      "D\020\"\022(\n$HOSTED_IMPORT_ISSUE_CODE_AI_DISAB" +
+      "LED\020#\022)\n%HOSTED_IMPORT_ISSUE_CODE_SLUG_R" +
+      "ENAMED\020$\022-\n)HOSTED_IMPORT_ISSUE_CODE_ART" +
+      "ICLE_ORPHANED\020%\022\'\n#HOSTED_IMPORT_ISSUE_C" +
+      "ODE_URL_UNSAFE\020&\022,\n(HOSTED_IMPORT_ISSUE_" +
+      "CODE_URL_LEFT_REMOTE\020\'\022-\n)HOSTED_IMPORT_" +
+      "ISSUE_CODE_FILE_KEY_RENAMED\020(\022/\n+HOSTED_" +
+      "IMPORT_ISSUE_CODE_FILE_CASE_CONFLICT\020)\0222" +
+      "\n.HOSTED_IMPORT_ISSUE_CODE_FILE_TYPE_NEU" +
+      "TRALISED\020*\0223\n/HOSTED_IMPORT_ISSUE_CODE_F" +
+      "ILE_SKIPPED_BY_EXPORT\020+\022*\n&HOSTED_IMPORT" +
+      "_ISSUE_CODE_FILE_CONFLICT\020,\0220\n,HOSTED_IM" +
+      "PORT_ISSUE_CODE_REPLAY_FILE_MISSING\020-\022-\n" +
+      ")HOSTED_IMPORT_ISSUE_CODE_COMMAND_REDACT" +
+      "ED\020.\022/\n+HOSTED_IMPORT_ISSUE_CODE_COLLECT" +
+      "ION_UNKNOWN\020/*\214\010\n\022HostedImportReason\022$\n " +
+      "HOSTED_IMPORT_REASON_UNSPECIFIED\020\000\022%\n!HO" +
+      "STED_IMPORT_REASON_LINK_EXPIRED\020\001\022)\n%HOS" +
+      "TED_IMPORT_REASON_LINK_UNREACHABLE\020\002\022(\n$" +
+      "HOSTED_IMPORT_REASON_LINK_REDIRECTED\020\003\022*" +
+      "\n&HOSTED_IMPORT_REASON_LINK_BAD_RESPONSE" +
+      "\020\004\022.\n*HOSTED_IMPORT_REASON_LINK_REENTRY_" +
+      "REQUIRED\020\005\022\"\n\036HOSTED_IMPORT_REASON_CANCE" +
+      "LLED\020\006\022%\n!HOSTED_IMPORT_REASON_NOT_ELIGI" +
+      "BLE\020\007\022(\n$HOSTED_IMPORT_REASON_ARCHIVE_NO" +
+      "T_ZIP\020\010\022+\n\'HOSTED_IMPORT_REASON_ARCHIVE_" +
+      "INCOMPLETE\020\t\022\'\n#HOSTED_IMPORT_REASON_ARC" +
+      "HIVE_FORMAT\020\n\022(\n$HOSTED_IMPORT_REASON_AR" +
+      "CHIVE_VERSION\020\013\022(\n$HOSTED_IMPORT_REASON_" +
+      "ARCHIVE_ENTRIES\020\014\022/\n+HOSTED_IMPORT_REASO" +
+      "N_ARCHIVE_TOO_MANY_FILES\020\r\022*\n&HOSTED_IMP" +
+      "ORT_REASON_ARCHIVE_TOO_LARGE\020\016\022)\n%HOSTED" +
+      "_IMPORT_REASON_ARCHIVE_CHECKSUM\020\017\022(\n$HOS" +
+      "TED_IMPORT_REASON_ARCHIVE_DAMAGED\020\020\022.\n*H" +
+      "OSTED_IMPORT_REASON_ARCHIVE_EXPECTED_HAS" +
+      "H\020\021\022#\n\037HOSTED_IMPORT_REASON_DISK_SPACE\020\022" +
+      "\022-\n)HOSTED_IMPORT_REASON_DATABASE_UNAVAI" +
+      "LABLE\020\023\022,\n(HOSTED_IMPORT_REASON_STORAGE_" +
+      "UNAVAILABLE\020\024\022&\n\"HOSTED_IMPORT_REASON_ST" +
+      "ORAGE_LIMIT\020\025\022(\n$HOSTED_IMPORT_REASON_AR" +
+      "CHIVE_MISSING\020\026\022#\n\037HOSTED_IMPORT_REASON_" +
+      "UNEXPECTED\020\027*\275\003\n\023HostedImportBlocker\022%\n!" +
+      "HOSTED_IMPORT_BLOCKER_UNSPECIFIED\020\000\022)\n%H" +
+      "OSTED_IMPORT_BLOCKER_SETUP_COMPLETED\020\001\022*" +
+      "\n&HOSTED_IMPORT_BLOCKER_ALREADY_IMPORTED" +
+      "\020\002\022)\n%HOSTED_IMPORT_BLOCKER_HAS_PUNISHME" +
+      "NTS\020\003\022#\n\037HOSTED_IMPORT_BLOCKER_HAS_STAFF" +
+      "\020\004\022&\n\"HOSTED_IMPORT_BLOCKER_HAS_ARTICLES" +
+      "\020\005\022.\n*HOSTED_IMPORT_BLOCKER_PLUGIN_IMPOR" +
+      "T_ACTIVE\020\006\022(\n$HOSTED_IMPORT_BLOCKER_STOR" +
+      "AGE_MOVING\020\007\022)\n%HOSTED_IMPORT_BLOCKER_DA" +
+      "TABASE_MOVING\020\010\022+\n\'HOSTED_IMPORT_BLOCKER" +
+      "_UPDATE_INSTALLING\020\tBg\n\025gg.modl.proto.mo" +
+      "dl.v1B\021HostedImportProtoP\001\242\002\003MXX\252\002\007Modl." +
+      "V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Mod" +
+      "l::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -315,7 +355,7 @@ public final class HostedImportProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_HostedImportState_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_HostedImportState_descriptor,
-        new java.lang.String[] { "Status", "ImportId", "Eligible", "Blockers", "Phase", "ReceivedBytes", "TotalBytes", "PhaseDone", "PhaseTotal", "ReasonCode", "RequiredBytes", "ArchiveSha256", "CanDiscard", "CanResume", "CanAbandon", "MaxChunkBytes", "UpdatedAt", "FileName", "CanFinish", });
+        new java.lang.String[] { "Status", "ImportId", "Eligible", "Blockers", "Phase", "ReceivedBytes", "TotalBytes", "PhaseDone", "PhaseTotal", "ReasonCode", "RequiredBytes", "ArchiveSha256", "CanDiscard", "CanResume", "CanAbandon", "MaxChunkBytes", "UpdatedAt", "FileName", "CanFinish", "Reason", "BlockedBy", });
     internal_static_modl_v1_BeginHostedImportUploadRequest_descriptor =
       getDescriptor().getMessageType(1);
     internal_static_modl_v1_BeginHostedImportUploadRequest_fieldAccessorTable = new
@@ -387,7 +427,7 @@ public final class HostedImportProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_HostedImportReport_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_HostedImportReport_descriptor,
-        new java.lang.String[] { "ImportId", "Status", "ExportId", "SourceVersion", "ExportedAt", "FinishedAt", "Counts", "Issues", "ExcludedCollections", "SkippedObjects", "FollowUpCodes", "Retention", });
+        new java.lang.String[] { "ImportId", "Status", "ExportId", "SourceVersion", "ExportedAt", "FinishedAt", "Counts", "Issues", "ExcludedCollections", "SkippedObjects", "Retention", });
     descriptor.resolveAllFeaturesImmutable();
     com.buf.validate.ValidateProto.getDescriptor();
     com.google.protobuf.TimestampProto.getDescriptor();

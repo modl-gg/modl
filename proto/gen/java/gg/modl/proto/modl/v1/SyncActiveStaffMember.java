@@ -35,6 +35,7 @@ private static final long serialVersionUID = 0L;
     staffId_ = "";
     permissions_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
+    staffRoleId_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -307,6 +308,45 @@ private static final long serialVersionUID = 0L;
     return twoFactorSessionValid_;
   }
 
+  public static final int STAFF_ROLE_ID_FIELD_NUMBER = 9;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object staffRoleId_ = "";
+  /**
+   * <code>string staff_role_id = 9 [json_name = "staffRoleId"];</code>
+   * @return The staffRoleId.
+   */
+  @java.lang.Override
+  public java.lang.String getStaffRoleId() {
+    java.lang.Object ref = staffRoleId_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      staffRoleId_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string staff_role_id = 9 [json_name = "staffRoleId"];</code>
+   * @return The bytes for staffRoleId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getStaffRoleIdBytes() {
+    java.lang.Object ref = staffRoleId_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      staffRoleId_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -342,6 +382,9 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeBool(8, twoFactorSessionValid_);
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(staffRoleId_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 9, staffRoleId_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -372,6 +415,9 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(8, twoFactorSessionValid_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(staffRoleId_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(9, staffRoleId_);
     }
     return size;
   }
@@ -414,6 +460,8 @@ private static final long serialVersionUID = 0L;
       if (getTwoFactorSessionValid()
           != other.getTwoFactorSessionValid()) return false;
     }
+    if (!getStaffRoleId()
+        .equals(other.getStaffRoleId())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -444,6 +492,8 @@ private static final long serialVersionUID = 0L;
       hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
           getTwoFactorSessionValid());
     }
+    hash = (37 * hash) + STAFF_ROLE_ID_FIELD_NUMBER;
+    hash = (53 * hash) + getStaffRoleId().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -583,6 +633,7 @@ private static final long serialVersionUID = 0L;
       permissions_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
       twoFactorSessionValid_ = false;
+      staffRoleId_ = "";
       return this;
     }
 
@@ -640,6 +691,9 @@ private static final long serialVersionUID = 0L;
         result.twoFactorSessionValid_ = twoFactorSessionValid_;
         to_bitField0_ |= 0x00000001;
       }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.staffRoleId_ = staffRoleId_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -692,6 +746,11 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasTwoFactorSessionValid()) {
         setTwoFactorSessionValid(other.getTwoFactorSessionValid());
+      }
+      if (!other.getStaffRoleId().isEmpty()) {
+        staffRoleId_ = other.staffRoleId_;
+        bitField0_ |= 0x00000080;
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -752,6 +811,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000040;
               break;
             } // case 64
+            case 74: {
+              staffRoleId_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 74
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1276,6 +1340,78 @@ private static final long serialVersionUID = 0L;
     public Builder clearTwoFactorSessionValid() {
       bitField0_ = (bitField0_ & ~0x00000040);
       twoFactorSessionValid_ = false;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object staffRoleId_ = "";
+    /**
+     * <code>string staff_role_id = 9 [json_name = "staffRoleId"];</code>
+     * @return The staffRoleId.
+     */
+    public java.lang.String getStaffRoleId() {
+      java.lang.Object ref = staffRoleId_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        staffRoleId_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string staff_role_id = 9 [json_name = "staffRoleId"];</code>
+     * @return The bytes for staffRoleId.
+     */
+    public com.google.protobuf.ByteString
+        getStaffRoleIdBytes() {
+      java.lang.Object ref = staffRoleId_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        staffRoleId_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string staff_role_id = 9 [json_name = "staffRoleId"];</code>
+     * @param value The staffRoleId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setStaffRoleId(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      staffRoleId_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string staff_role_id = 9 [json_name = "staffRoleId"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearStaffRoleId() {
+      staffRoleId_ = getDefaultInstance().getStaffRoleId();
+      bitField0_ = (bitField0_ & ~0x00000080);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string staff_role_id = 9 [json_name = "staffRoleId"];</code>
+     * @param value The bytes for staffRoleId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setStaffRoleIdBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      staffRoleId_ = value;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }

@@ -111,4 +111,16 @@ public interface MinecraftStaffSummaryResponseOrBuilder extends
    * @return The updatedAt.
    */
   long getUpdatedAt();
+
+  /**
+   * <code>string role_id = 14 [json_name = "roleId"];</code>
+   * @return The roleId.
+   */
+  java.lang.String getRoleId();
+  /**
+   * <code>string role_id = 14 [json_name = "roleId"];</code>
+   * @return The bytes for roleId.
+   */
+  com.google.protobuf.ByteString
+      getRoleIdBytes();
 }

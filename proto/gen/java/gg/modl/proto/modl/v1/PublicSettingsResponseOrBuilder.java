@@ -11,10 +11,12 @@ public interface PublicSettingsResponseOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>bool server_exists = 1 [json_name = "serverExists"];</code>
+   * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
+   * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
+   *     See modl/v1/settings.proto;l=224
    * @return The serverExists.
    */
-  boolean getServerExists();
+  @java.lang.Deprecated boolean getServerExists();
 
   /**
    * <code>string server_display_name = 2 [json_name = "serverDisplayName"];</code>
@@ -53,19 +55,23 @@ public interface PublicSettingsResponseOrBuilder extends
       getHomepageIconUrlBytes();
 
   /**
-   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
+   * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
+   *     See modl/v1/settings.proto;l=231
    * @return Whether the ticketForms field is set.
    */
-  boolean hasTicketForms();
+  @java.lang.Deprecated boolean hasTicketForms();
   /**
-   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
+   * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
+   *     See modl/v1/settings.proto;l=231
    * @return The ticketForms.
    */
-  com.google.protobuf.Struct getTicketForms();
+  @java.lang.Deprecated com.google.protobuf.Struct getTicketForms();
   /**
-   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
    */
-  com.google.protobuf.StructOrBuilder getTicketFormsOrBuilder();
+  @java.lang.Deprecated com.google.protobuf.StructOrBuilder getTicketFormsOrBuilder();
 
   /**
    * <code>string default_language = 8 [json_name = "defaultLanguage"];</code>
@@ -134,4 +140,19 @@ public interface PublicSettingsResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPasskeyRpIdBytes();
+
+  /**
+   * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+   * @return Whether the ticketFormSettings field is set.
+   */
+  boolean hasTicketFormSettings();
+  /**
+   * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+   * @return The ticketFormSettings.
+   */
+  gg.modl.proto.modl.v1.TicketFormSettings getTicketFormSettings();
+  /**
+   * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+   */
+  gg.modl.proto.modl.v1.TicketFormSettingsOrBuilder getTicketFormSettingsOrBuilder();
 }

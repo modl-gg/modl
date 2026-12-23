@@ -69,7 +69,7 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object serverDisplayName_ = "";
   /**
-   * <code>optional string server_display_name = 2 [json_name = "serverDisplayName"];</code>
+   * <code>optional string server_display_name = 2 [json_name = "serverDisplayName", (.buf.validate.field) = { ... }</code>
    * @return Whether the serverDisplayName field is set.
    */
   @java.lang.Override
@@ -77,7 +77,7 @@ private static final long serialVersionUID = 0L;
     return ((bitField0_ & 0x00000001) != 0);
   }
   /**
-   * <code>optional string server_display_name = 2 [json_name = "serverDisplayName"];</code>
+   * <code>optional string server_display_name = 2 [json_name = "serverDisplayName", (.buf.validate.field) = { ... }</code>
    * @return The serverDisplayName.
    */
   @java.lang.Override
@@ -94,7 +94,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>optional string server_display_name = 2 [json_name = "serverDisplayName"];</code>
+   * <code>optional string server_display_name = 2 [json_name = "serverDisplayName", (.buf.validate.field) = { ... }</code>
    * @return The bytes for serverDisplayName.
    */
   @java.lang.Override
@@ -782,14 +782,14 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object serverDisplayName_ = "";
     /**
-     * <code>optional string server_display_name = 2 [json_name = "serverDisplayName"];</code>
+     * <code>optional string server_display_name = 2 [json_name = "serverDisplayName", (.buf.validate.field) = { ... }</code>
      * @return Whether the serverDisplayName field is set.
      */
     public boolean hasServerDisplayName() {
       return ((bitField0_ & 0x00000002) != 0);
     }
     /**
-     * <code>optional string server_display_name = 2 [json_name = "serverDisplayName"];</code>
+     * <code>optional string server_display_name = 2 [json_name = "serverDisplayName", (.buf.validate.field) = { ... }</code>
      * @return The serverDisplayName.
      */
     public java.lang.String getServerDisplayName() {
@@ -805,7 +805,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>optional string server_display_name = 2 [json_name = "serverDisplayName"];</code>
+     * <code>optional string server_display_name = 2 [json_name = "serverDisplayName", (.buf.validate.field) = { ... }</code>
      * @return The bytes for serverDisplayName.
      */
     public com.google.protobuf.ByteString
@@ -822,7 +822,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>optional string server_display_name = 2 [json_name = "serverDisplayName"];</code>
+     * <code>optional string server_display_name = 2 [json_name = "serverDisplayName", (.buf.validate.field) = { ... }</code>
      * @param value The serverDisplayName to set.
      * @return This builder for chaining.
      */
@@ -835,7 +835,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>optional string server_display_name = 2 [json_name = "serverDisplayName"];</code>
+     * <code>optional string server_display_name = 2 [json_name = "serverDisplayName", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearServerDisplayName() {
@@ -845,7 +845,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>optional string server_display_name = 2 [json_name = "serverDisplayName"];</code>
+     * <code>optional string server_display_name = 2 [json_name = "serverDisplayName", (.buf.validate.field) = { ... }</code>
      * @param value The bytes for serverDisplayName to set.
      * @return This builder for chaining.
      */

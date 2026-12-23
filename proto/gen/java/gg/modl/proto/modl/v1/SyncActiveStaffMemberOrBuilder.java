@@ -105,4 +105,16 @@ public interface SyncActiveStaffMemberOrBuilder extends
    * @return The twoFactorSessionValid.
    */
   boolean getTwoFactorSessionValid();
+
+  /**
+   * <code>string staff_role_id = 9 [json_name = "staffRoleId"];</code>
+   * @return The staffRoleId.
+   */
+  java.lang.String getStaffRoleId();
+  /**
+   * <code>string staff_role_id = 9 [json_name = "staffRoleId"];</code>
+   * @return The bytes for staffRoleId.
+   */
+  com.google.protobuf.ByteString
+      getStaffRoleIdBytes();
 }

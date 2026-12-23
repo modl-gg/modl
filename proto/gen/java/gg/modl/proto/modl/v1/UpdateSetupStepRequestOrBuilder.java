@@ -11,12 +11,12 @@ public interface UpdateSetupStepRequestOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status", (.buf.validate.field) = { ... }</code>
+   * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status"];</code>
    * @return The enum numeric value on the wire for status.
    */
   int getStatusValue();
   /**
-   * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status", (.buf.validate.field) = { ... }</code>
+   * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status"];</code>
    * @return The status.
    */
   gg.modl.proto.modl.v1.SetupStepStatus getStatus();

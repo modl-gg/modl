@@ -34,6 +34,7 @@ private static final long serialVersionUID = 0L;
     minecraftUuid_ = "";
     minecraftUsername_ = "";
     lastServer_ = "";
+    roleId_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -343,6 +344,45 @@ private static final long serialVersionUID = 0L;
     return updatedAt_;
   }
 
+  public static final int ROLE_ID_FIELD_NUMBER = 14;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object roleId_ = "";
+  /**
+   * <code>string role_id = 14 [json_name = "roleId"];</code>
+   * @return The roleId.
+   */
+  @java.lang.Override
+  public java.lang.String getRoleId() {
+    java.lang.Object ref = roleId_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      roleId_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string role_id = 14 [json_name = "roleId"];</code>
+   * @return The bytes for roleId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getRoleIdBytes() {
+    java.lang.Object ref = roleId_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      roleId_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -390,6 +430,9 @@ private static final long serialVersionUID = 0L;
     if (updatedAt_ != 0L) {
       output.writeInt64(13, updatedAt_);
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(roleId_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 14, roleId_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -431,6 +474,9 @@ private static final long serialVersionUID = 0L;
     if (updatedAt_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(13, updatedAt_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(roleId_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(14, roleId_);
     }
     return size;
   }
@@ -478,6 +524,8 @@ private static final long serialVersionUID = 0L;
         != other.getCreatedAt()) return false;
     if (getUpdatedAt()
         != other.getUpdatedAt()) return false;
+    if (!getRoleId()
+        .equals(other.getRoleId())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -515,6 +563,8 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + UPDATED_AT_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getUpdatedAt());
+    hash = (37 * hash) + ROLE_ID_FIELD_NUMBER;
+    hash = (53 * hash) + getRoleId().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -657,6 +707,7 @@ private static final long serialVersionUID = 0L;
       punishmentsIssuedCount_ = 0;
       createdAt_ = 0L;
       updatedAt_ = 0L;
+      roleId_ = "";
       return this;
     }
 
@@ -723,6 +774,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000400) != 0)) {
         result.updatedAt_ = updatedAt_;
       }
+      if (((from_bitField0_ & 0x00000800) != 0)) {
+        result.roleId_ = roleId_;
+      }
     }
 
     @java.lang.Override
@@ -781,6 +835,11 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getUpdatedAt() != 0L) {
         setUpdatedAt(other.getUpdatedAt());
+      }
+      if (!other.getRoleId().isEmpty()) {
+        roleId_ = other.roleId_;
+        bitField0_ |= 0x00000800;
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -861,6 +920,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000400;
               break;
             } // case 104
+            case 114: {
+              roleId_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000800;
+              break;
+            } // case 114
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1466,6 +1530,78 @@ private static final long serialVersionUID = 0L;
     public Builder clearUpdatedAt() {
       bitField0_ = (bitField0_ & ~0x00000400);
       updatedAt_ = 0L;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object roleId_ = "";
+    /**
+     * <code>string role_id = 14 [json_name = "roleId"];</code>
+     * @return The roleId.
+     */
+    public java.lang.String getRoleId() {
+      java.lang.Object ref = roleId_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        roleId_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string role_id = 14 [json_name = "roleId"];</code>
+     * @return The bytes for roleId.
+     */
+    public com.google.protobuf.ByteString
+        getRoleIdBytes() {
+      java.lang.Object ref = roleId_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        roleId_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string role_id = 14 [json_name = "roleId"];</code>
+     * @param value The roleId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRoleId(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      roleId_ = value;
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string role_id = 14 [json_name = "roleId"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRoleId() {
+      roleId_ = getDefaultInstance().getRoleId();
+      bitField0_ = (bitField0_ & ~0x00000800);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string role_id = 14 [json_name = "roleId"];</code>
+     * @param value The bytes for roleId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRoleIdBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      roleId_ = value;
+      bitField0_ |= 0x00000800;
       onChanged();
       return this;
     }

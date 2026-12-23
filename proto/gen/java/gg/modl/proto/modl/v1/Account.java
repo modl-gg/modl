@@ -35,6 +35,7 @@ private static final long serialVersionUID = 0L;
     ipAddresses_ = java.util.Collections.emptyList();
     punishments_ = java.util.Collections.emptyList();
     pendingNotifications_ = java.util.Collections.emptyList();
+    playerNotifications_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -302,39 +303,39 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private java.util.List<com.google.protobuf.Struct> pendingNotifications_;
   /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
    */
   @java.lang.Override
-  public java.util.List<com.google.protobuf.Struct> getPendingNotificationsList() {
+  @java.lang.Deprecated public java.util.List<com.google.protobuf.Struct> getPendingNotificationsList() {
     return pendingNotifications_;
   }
   /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
    */
   @java.lang.Override
-  public java.util.List<? extends com.google.protobuf.StructOrBuilder> 
+  @java.lang.Deprecated public java.util.List<? extends com.google.protobuf.StructOrBuilder> 
       getPendingNotificationsOrBuilderList() {
     return pendingNotifications_;
   }
   /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
    */
   @java.lang.Override
-  public int getPendingNotificationsCount() {
+  @java.lang.Deprecated public int getPendingNotificationsCount() {
     return pendingNotifications_.size();
   }
   /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
    */
   @java.lang.Override
-  public com.google.protobuf.Struct getPendingNotifications(int index) {
+  @java.lang.Deprecated public com.google.protobuf.Struct getPendingNotifications(int index) {
     return pendingNotifications_.get(index);
   }
   /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
    */
   @java.lang.Override
-  public com.google.protobuf.StructOrBuilder getPendingNotificationsOrBuilder(
+  @java.lang.Deprecated public com.google.protobuf.StructOrBuilder getPendingNotificationsOrBuilder(
       int index) {
     return pendingNotifications_.get(index);
   }
@@ -363,6 +364,47 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public com.google.protobuf.StructOrBuilder getDataOrBuilder() {
     return data_ == null ? com.google.protobuf.Struct.getDefaultInstance() : data_;
+  }
+
+  public static final int PLAYER_NOTIFICATIONS_FIELD_NUMBER = 9;
+  @SuppressWarnings("serial")
+  private java.util.List<gg.modl.proto.modl.v1.SyncPlayerNotification> playerNotifications_;
+  /**
+   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.SyncPlayerNotification> getPlayerNotificationsList() {
+    return playerNotifications_;
+  }
+  /**
+   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder> 
+      getPlayerNotificationsOrBuilderList() {
+    return playerNotifications_;
+  }
+  /**
+   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+   */
+  @java.lang.Override
+  public int getPlayerNotificationsCount() {
+    return playerNotifications_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.SyncPlayerNotification getPlayerNotifications(int index) {
+    return playerNotifications_.get(index);
+  }
+  /**
+   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder getPlayerNotificationsOrBuilder(
+      int index) {
+    return playerNotifications_.get(index);
   }
 
   private byte memoizedIsInitialized = -1;
@@ -402,6 +444,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeMessage(8, getData());
+    }
+    for (int i = 0; i < playerNotifications_.size(); i++) {
+      output.writeMessage(9, playerNotifications_.get(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -462,6 +507,15 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(8, getData());
     }
+
+        {
+          final int count = playerNotifications_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(playerNotifications_.get(i));
+          }
+          size += 1 * count;
+        }
     return size;
   }
   @java.lang.Override
@@ -505,6 +559,8 @@ private static final long serialVersionUID = 0L;
       if (!getData()
           .equals(other.getData())) return false;
     }
+    if (!getPlayerNotificationsList()
+        .equals(other.getPlayerNotificationsList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -543,6 +599,10 @@ private static final long serialVersionUID = 0L;
     if (hasData()) {
       hash = (37 * hash) + DATA_FIELD_NUMBER;
       hash = (53 * hash) + getData().hashCode();
+    }
+    if (getPlayerNotificationsCount() > 0) {
+      hash = (37 * hash) + PLAYER_NOTIFICATIONS_FIELD_NUMBER;
+      hash = (53 * hash) + getPlayerNotificationsList().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -680,6 +740,7 @@ private static final long serialVersionUID = 0L;
         internalGetPunishmentsFieldBuilder();
         internalGetPendingNotificationsFieldBuilder();
         internalGetDataFieldBuilder();
+        internalGetPlayerNotificationsFieldBuilder();
       }
     }
     @java.lang.Override
@@ -728,6 +789,13 @@ private static final long serialVersionUID = 0L;
         dataBuilder_.dispose();
         dataBuilder_ = null;
       }
+      if (playerNotificationsBuilder_ == null) {
+        playerNotifications_ = java.util.Collections.emptyList();
+      } else {
+        playerNotifications_ = null;
+        playerNotificationsBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000100);
       return this;
     }
 
@@ -805,6 +873,15 @@ private static final long serialVersionUID = 0L;
         result.pendingNotifications_ = pendingNotifications_;
       } else {
         result.pendingNotifications_ = pendingNotificationsBuilder_.build();
+      }
+      if (playerNotificationsBuilder_ == null) {
+        if (((bitField0_ & 0x00000100) != 0)) {
+          playerNotifications_ = java.util.Collections.unmodifiableList(playerNotifications_);
+          bitField0_ = (bitField0_ & ~0x00000100);
+        }
+        result.playerNotifications_ = playerNotifications_;
+      } else {
+        result.playerNotifications_ = playerNotificationsBuilder_.build();
       }
     }
 
@@ -981,6 +1058,32 @@ private static final long serialVersionUID = 0L;
       if (other.hasData()) {
         mergeData(other.getData());
       }
+      if (playerNotificationsBuilder_ == null) {
+        if (!other.playerNotifications_.isEmpty()) {
+          if (playerNotifications_.isEmpty()) {
+            playerNotifications_ = other.playerNotifications_;
+            bitField0_ = (bitField0_ & ~0x00000100);
+          } else {
+            ensurePlayerNotificationsIsMutable();
+            playerNotifications_.addAll(other.playerNotifications_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.playerNotifications_.isEmpty()) {
+          if (playerNotificationsBuilder_.isEmpty()) {
+            playerNotificationsBuilder_.dispose();
+            playerNotificationsBuilder_ = null;
+            playerNotifications_ = other.playerNotifications_;
+            bitField0_ = (bitField0_ & ~0x00000100);
+            playerNotificationsBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetPlayerNotificationsFieldBuilder() : null;
+          } else {
+            playerNotificationsBuilder_.addAllMessages(other.playerNotifications_);
+          }
+        }
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1087,6 +1190,19 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 66
+            case 74: {
+              gg.modl.proto.modl.v1.SyncPlayerNotification m =
+                  input.readMessage(
+                      gg.modl.proto.modl.v1.SyncPlayerNotification.parser(),
+                      extensionRegistry);
+              if (playerNotificationsBuilder_ == null) {
+                ensurePlayerNotificationsIsMutable();
+                playerNotifications_.add(m);
+              } else {
+                playerNotificationsBuilder_.addMessage(m);
+              }
+              break;
+            } // case 74
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2197,9 +2313,9 @@ private static final long serialVersionUID = 0L;
         com.google.protobuf.Struct, com.google.protobuf.Struct.Builder, com.google.protobuf.StructOrBuilder> pendingNotificationsBuilder_;
 
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public java.util.List<com.google.protobuf.Struct> getPendingNotificationsList() {
+    @java.lang.Deprecated public java.util.List<com.google.protobuf.Struct> getPendingNotificationsList() {
       if (pendingNotificationsBuilder_ == null) {
         return java.util.Collections.unmodifiableList(pendingNotifications_);
       } else {
@@ -2207,9 +2323,9 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public int getPendingNotificationsCount() {
+    @java.lang.Deprecated public int getPendingNotificationsCount() {
       if (pendingNotificationsBuilder_ == null) {
         return pendingNotifications_.size();
       } else {
@@ -2217,9 +2333,9 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public com.google.protobuf.Struct getPendingNotifications(int index) {
+    @java.lang.Deprecated public com.google.protobuf.Struct getPendingNotifications(int index) {
       if (pendingNotificationsBuilder_ == null) {
         return pendingNotifications_.get(index);
       } else {
@@ -2227,9 +2343,9 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public Builder setPendingNotifications(
+    @java.lang.Deprecated public Builder setPendingNotifications(
         int index, com.google.protobuf.Struct value) {
       if (pendingNotificationsBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
@@ -2242,9 +2358,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public Builder setPendingNotifications(
+    @java.lang.Deprecated public Builder setPendingNotifications(
         int index, com.google.protobuf.Struct.Builder builderForValue) {
       if (pendingNotificationsBuilder_ == null) {
         ensurePendingNotificationsIsMutable();
@@ -2256,9 +2372,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public Builder addPendingNotifications(com.google.protobuf.Struct value) {
+    @java.lang.Deprecated public Builder addPendingNotifications(com.google.protobuf.Struct value) {
       if (pendingNotificationsBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
         ensurePendingNotificationsIsMutable();
@@ -2270,9 +2386,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public Builder addPendingNotifications(
+    @java.lang.Deprecated public Builder addPendingNotifications(
         int index, com.google.protobuf.Struct value) {
       if (pendingNotificationsBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
@@ -2285,9 +2401,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public Builder addPendingNotifications(
+    @java.lang.Deprecated public Builder addPendingNotifications(
         com.google.protobuf.Struct.Builder builderForValue) {
       if (pendingNotificationsBuilder_ == null) {
         ensurePendingNotificationsIsMutable();
@@ -2299,9 +2415,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public Builder addPendingNotifications(
+    @java.lang.Deprecated public Builder addPendingNotifications(
         int index, com.google.protobuf.Struct.Builder builderForValue) {
       if (pendingNotificationsBuilder_ == null) {
         ensurePendingNotificationsIsMutable();
@@ -2313,9 +2429,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public Builder addAllPendingNotifications(
+    @java.lang.Deprecated public Builder addAllPendingNotifications(
         java.lang.Iterable<? extends com.google.protobuf.Struct> values) {
       if (pendingNotificationsBuilder_ == null) {
         ensurePendingNotificationsIsMutable();
@@ -2328,9 +2444,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public Builder clearPendingNotifications() {
+    @java.lang.Deprecated public Builder clearPendingNotifications() {
       if (pendingNotificationsBuilder_ == null) {
         pendingNotifications_ = java.util.Collections.emptyList();
         bitField0_ = (bitField0_ & ~0x00000040);
@@ -2341,9 +2457,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public Builder removePendingNotifications(int index) {
+    @java.lang.Deprecated public Builder removePendingNotifications(int index) {
       if (pendingNotificationsBuilder_ == null) {
         ensurePendingNotificationsIsMutable();
         pendingNotifications_.remove(index);
@@ -2354,16 +2470,16 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public com.google.protobuf.Struct.Builder getPendingNotificationsBuilder(
+    @java.lang.Deprecated public com.google.protobuf.Struct.Builder getPendingNotificationsBuilder(
         int index) {
       return internalGetPendingNotificationsFieldBuilder().getBuilder(index);
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public com.google.protobuf.StructOrBuilder getPendingNotificationsOrBuilder(
+    @java.lang.Deprecated public com.google.protobuf.StructOrBuilder getPendingNotificationsOrBuilder(
         int index) {
       if (pendingNotificationsBuilder_ == null) {
         return pendingNotifications_.get(index);  } else {
@@ -2371,9 +2487,9 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public java.util.List<? extends com.google.protobuf.StructOrBuilder> 
+    @java.lang.Deprecated public java.util.List<? extends com.google.protobuf.StructOrBuilder> 
          getPendingNotificationsOrBuilderList() {
       if (pendingNotificationsBuilder_ != null) {
         return pendingNotificationsBuilder_.getMessageOrBuilderList();
@@ -2382,24 +2498,24 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public com.google.protobuf.Struct.Builder addPendingNotificationsBuilder() {
+    @java.lang.Deprecated public com.google.protobuf.Struct.Builder addPendingNotificationsBuilder() {
       return internalGetPendingNotificationsFieldBuilder().addBuilder(
           com.google.protobuf.Struct.getDefaultInstance());
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public com.google.protobuf.Struct.Builder addPendingNotificationsBuilder(
+    @java.lang.Deprecated public com.google.protobuf.Struct.Builder addPendingNotificationsBuilder(
         int index) {
       return internalGetPendingNotificationsFieldBuilder().addBuilder(
           index, com.google.protobuf.Struct.getDefaultInstance());
     }
     /**
-     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+     * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
      */
-    public java.util.List<com.google.protobuf.Struct.Builder> 
+    @java.lang.Deprecated public java.util.List<com.google.protobuf.Struct.Builder> 
          getPendingNotificationsBuilderList() {
       return internalGetPendingNotificationsFieldBuilder().getBuilderList();
     }
@@ -2535,6 +2651,240 @@ private static final long serialVersionUID = 0L;
         data_ = null;
       }
       return dataBuilder_;
+    }
+
+    private java.util.List<gg.modl.proto.modl.v1.SyncPlayerNotification> playerNotifications_ =
+      java.util.Collections.emptyList();
+    private void ensurePlayerNotificationsIsMutable() {
+      if (!((bitField0_ & 0x00000100) != 0)) {
+        playerNotifications_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncPlayerNotification>(playerNotifications_);
+        bitField0_ |= 0x00000100;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.SyncPlayerNotification, gg.modl.proto.modl.v1.SyncPlayerNotification.Builder, gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder> playerNotificationsBuilder_;
+
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.SyncPlayerNotification> getPlayerNotificationsList() {
+      if (playerNotificationsBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(playerNotifications_);
+      } else {
+        return playerNotificationsBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public int getPlayerNotificationsCount() {
+      if (playerNotificationsBuilder_ == null) {
+        return playerNotifications_.size();
+      } else {
+        return playerNotificationsBuilder_.getCount();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncPlayerNotification getPlayerNotifications(int index) {
+      if (playerNotificationsBuilder_ == null) {
+        return playerNotifications_.get(index);
+      } else {
+        return playerNotificationsBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public Builder setPlayerNotifications(
+        int index, gg.modl.proto.modl.v1.SyncPlayerNotification value) {
+      if (playerNotificationsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensurePlayerNotificationsIsMutable();
+        playerNotifications_.set(index, value);
+        onChanged();
+      } else {
+        playerNotificationsBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public Builder setPlayerNotifications(
+        int index, gg.modl.proto.modl.v1.SyncPlayerNotification.Builder builderForValue) {
+      if (playerNotificationsBuilder_ == null) {
+        ensurePlayerNotificationsIsMutable();
+        playerNotifications_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        playerNotificationsBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public Builder addPlayerNotifications(gg.modl.proto.modl.v1.SyncPlayerNotification value) {
+      if (playerNotificationsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensurePlayerNotificationsIsMutable();
+        playerNotifications_.add(value);
+        onChanged();
+      } else {
+        playerNotificationsBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public Builder addPlayerNotifications(
+        int index, gg.modl.proto.modl.v1.SyncPlayerNotification value) {
+      if (playerNotificationsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensurePlayerNotificationsIsMutable();
+        playerNotifications_.add(index, value);
+        onChanged();
+      } else {
+        playerNotificationsBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public Builder addPlayerNotifications(
+        gg.modl.proto.modl.v1.SyncPlayerNotification.Builder builderForValue) {
+      if (playerNotificationsBuilder_ == null) {
+        ensurePlayerNotificationsIsMutable();
+        playerNotifications_.add(builderForValue.build());
+        onChanged();
+      } else {
+        playerNotificationsBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public Builder addPlayerNotifications(
+        int index, gg.modl.proto.modl.v1.SyncPlayerNotification.Builder builderForValue) {
+      if (playerNotificationsBuilder_ == null) {
+        ensurePlayerNotificationsIsMutable();
+        playerNotifications_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        playerNotificationsBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public Builder addAllPlayerNotifications(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.SyncPlayerNotification> values) {
+      if (playerNotificationsBuilder_ == null) {
+        ensurePlayerNotificationsIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, playerNotifications_);
+        onChanged();
+      } else {
+        playerNotificationsBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public Builder clearPlayerNotifications() {
+      if (playerNotificationsBuilder_ == null) {
+        playerNotifications_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000100);
+        onChanged();
+      } else {
+        playerNotificationsBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public Builder removePlayerNotifications(int index) {
+      if (playerNotificationsBuilder_ == null) {
+        ensurePlayerNotificationsIsMutable();
+        playerNotifications_.remove(index);
+        onChanged();
+      } else {
+        playerNotificationsBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncPlayerNotification.Builder getPlayerNotificationsBuilder(
+        int index) {
+      return internalGetPlayerNotificationsFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder getPlayerNotificationsOrBuilder(
+        int index) {
+      if (playerNotificationsBuilder_ == null) {
+        return playerNotifications_.get(index);  } else {
+        return playerNotificationsBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public java.util.List<? extends gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder> 
+         getPlayerNotificationsOrBuilderList() {
+      if (playerNotificationsBuilder_ != null) {
+        return playerNotificationsBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(playerNotifications_);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncPlayerNotification.Builder addPlayerNotificationsBuilder() {
+      return internalGetPlayerNotificationsFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.SyncPlayerNotification.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncPlayerNotification.Builder addPlayerNotificationsBuilder(
+        int index) {
+      return internalGetPlayerNotificationsFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.SyncPlayerNotification.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.SyncPlayerNotification.Builder> 
+         getPlayerNotificationsBuilderList() {
+      return internalGetPlayerNotificationsFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.SyncPlayerNotification, gg.modl.proto.modl.v1.SyncPlayerNotification.Builder, gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder> 
+        internalGetPlayerNotificationsFieldBuilder() {
+      if (playerNotificationsBuilder_ == null) {
+        playerNotificationsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.SyncPlayerNotification, gg.modl.proto.modl.v1.SyncPlayerNotification.Builder, gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder>(
+                playerNotifications_,
+                ((bitField0_ & 0x00000100) != 0),
+                getParentForChildren(),
+                isClean());
+        playerNotifications_ = null;
+      }
+      return playerNotificationsBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.Account)

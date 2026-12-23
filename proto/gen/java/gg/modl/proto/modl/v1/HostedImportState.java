@@ -36,6 +36,8 @@ private static final long serialVersionUID = 0L;
     reasonCode_ = "";
     archiveSha256_ = "";
     fileName_ = "";
+    reason_ = 0;
+    blockedBy_ = emptyIntList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -433,6 +435,83 @@ private static final long serialVersionUID = 0L;
     return canFinish_;
   }
 
+  public static final int REASON_FIELD_NUMBER = 20;
+  private int reason_ = 0;
+  /**
+   * <code>.modl.v1.HostedImportReason reason = 20 [json_name = "reason"];</code>
+   * @return The enum numeric value on the wire for reason.
+   */
+  @java.lang.Override public int getReasonValue() {
+    return reason_;
+  }
+  /**
+   * <code>.modl.v1.HostedImportReason reason = 20 [json_name = "reason"];</code>
+   * @return The reason.
+   */
+  @java.lang.Override public gg.modl.proto.modl.v1.HostedImportReason getReason() {
+    gg.modl.proto.modl.v1.HostedImportReason result = gg.modl.proto.modl.v1.HostedImportReason.forNumber(reason_);
+    return result == null ? gg.modl.proto.modl.v1.HostedImportReason.UNRECOGNIZED : result;
+  }
+
+  public static final int BLOCKED_BY_FIELD_NUMBER = 21;
+  @SuppressWarnings("serial")
+  private com.google.protobuf.Internal.IntList blockedBy_ =
+      emptyIntList();
+  private static final     com.google.protobuf.Internal.IntListAdapter.IntConverter<
+      gg.modl.proto.modl.v1.HostedImportBlocker> blockedBy_converter_ =
+          new com.google.protobuf.Internal.IntListAdapter.IntConverter<
+              gg.modl.proto.modl.v1.HostedImportBlocker>() {
+            public gg.modl.proto.modl.v1.HostedImportBlocker convert(int from) {
+              gg.modl.proto.modl.v1.HostedImportBlocker result = gg.modl.proto.modl.v1.HostedImportBlocker.forNumber(from);
+              return result == null ? gg.modl.proto.modl.v1.HostedImportBlocker.UNRECOGNIZED : result;
+            }
+          };
+  /**
+   * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+   * @return A list containing the blockedBy.
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.HostedImportBlocker> getBlockedByList() {
+    return new com.google.protobuf.Internal.IntListAdapter<
+        gg.modl.proto.modl.v1.HostedImportBlocker>(blockedBy_, blockedBy_converter_);
+  }
+  /**
+   * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+   * @return The count of blockedBy.
+   */
+  @java.lang.Override
+  public int getBlockedByCount() {
+    return blockedBy_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+   * @param index The index of the element to return.
+   * @return The blockedBy at the given index.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.HostedImportBlocker getBlockedBy(int index) {
+    return blockedBy_converter_.convert(blockedBy_.getInt(index));
+  }
+  /**
+   * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+   * @return A list containing the enum numeric values on the wire for blockedBy.
+   */
+  @java.lang.Override
+  public java.util.List<java.lang.Integer>
+  getBlockedByValueList() {
+    return blockedBy_;
+  }
+  /**
+   * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+   * @param index The index of the value to return.
+   * @return The enum numeric value on the wire of blockedBy at the given index.
+   */
+  @java.lang.Override
+  public int getBlockedByValue(int index) {
+    return blockedBy_.getInt(index);
+  }
+  private int blockedByMemoizedSerializedSize;
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -447,6 +526,7 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
+    getSerializedSize();
     if (status_ != gg.modl.proto.modl.v1.HostedImportStatus.HOSTED_IMPORT_STATUS_UNSPECIFIED.getNumber()) {
       output.writeEnum(1, status_);
     }
@@ -503,6 +583,16 @@ private static final long serialVersionUID = 0L;
     }
     if (canFinish_ != false) {
       output.writeBool(19, canFinish_);
+    }
+    if (reason_ != gg.modl.proto.modl.v1.HostedImportReason.HOSTED_IMPORT_REASON_UNSPECIFIED.getNumber()) {
+      output.writeEnum(20, reason_);
+    }
+    if (getBlockedByList().size() > 0) {
+      output.writeUInt32NoTag(170);
+      output.writeUInt32NoTag(blockedByMemoizedSerializedSize);
+    }
+    for (int i = 0; i < blockedBy_.size(); i++) {
+      output.writeEnumNoTag(blockedBy_.getInt(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -584,6 +674,22 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(19, canFinish_);
     }
+    if (reason_ != gg.modl.proto.modl.v1.HostedImportReason.HOSTED_IMPORT_REASON_UNSPECIFIED.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(20, reason_);
+    }
+    {
+      int dataSize = 0;
+      for (int i = 0; i < blockedBy_.size(); i++) {
+        dataSize += com.google.protobuf.CodedOutputStream
+          .computeEnumSizeNoTag(blockedBy_.getInt(i));
+      }
+      size += dataSize;
+      if (!getBlockedByList().isEmpty()) {  size += 2;
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt32SizeNoTag(dataSize);
+      }blockedByMemoizedSerializedSize = dataSize;
+    }
     return size;
   }
   @java.lang.Override
@@ -647,6 +753,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getFileName())) return false;
     if (getCanFinish()
         != other.getCanFinish()) return false;
+    if (reason_ != other.reason_) return false;
+    if (!blockedBy_.equals(other.blockedBy_)) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -710,6 +818,12 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + CAN_FINISH_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getCanFinish());
+    hash = (37 * hash) + REASON_FIELD_NUMBER;
+    hash = (53 * hash) + reason_;
+    if (getBlockedByCount() > 0) {
+      hash = (37 * hash) + BLOCKED_BY_FIELD_NUMBER;
+      hash = (53 * hash) + blockedBy_.hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -871,6 +985,8 @@ private static final long serialVersionUID = 0L;
       }
       fileName_ = "";
       canFinish_ = false;
+      reason_ = 0;
+      blockedBy_ = emptyIntList();
       return this;
     }
 
@@ -966,6 +1082,13 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00040000) != 0)) {
         result.canFinish_ = canFinish_;
       }
+      if (((from_bitField0_ & 0x00080000) != 0)) {
+        result.reason_ = reason_;
+      }
+      if (((from_bitField0_ & 0x00100000) != 0)) {
+        blockedBy_.makeImmutable();
+        result.blockedBy_ = blockedBy_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -1052,6 +1175,20 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getCanFinish() != false) {
         setCanFinish(other.getCanFinish());
+      }
+      if (other.reason_ != 0) {
+        setReasonValue(other.getReasonValue());
+      }
+      if (!other.blockedBy_.isEmpty()) {
+        if (blockedBy_.isEmpty()) {
+          blockedBy_ = other.blockedBy_;
+          blockedBy_.makeImmutable();
+          bitField0_ |= 0x00100000;
+        } else {
+          ensureBlockedByIsMutable();
+          blockedBy_.addAll(other.blockedBy_);
+        }
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1174,6 +1311,27 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00040000;
               break;
             } // case 152
+            case 160: {
+              reason_ = input.readEnum();
+              bitField0_ |= 0x00080000;
+              break;
+            } // case 160
+            case 168: {
+              int tmpRaw = input.readEnum();
+              ensureBlockedByIsMutable();
+              blockedBy_.addInt(tmpRaw);
+              break;
+            } // case 168
+            case 170: {
+              int length = input.readRawVarint32();
+              int limit = input.pushLimit(length);
+              ensureBlockedByIsMutable();
+              while (input.getBytesUntilLimit() > 0) {
+                blockedBy_.addInt(input.readEnum());
+              }
+              input.popLimit(limit);
+              break;
+            } // case 170
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2161,6 +2319,196 @@ private static final long serialVersionUID = 0L;
     public Builder clearCanFinish() {
       bitField0_ = (bitField0_ & ~0x00040000);
       canFinish_ = false;
+      onChanged();
+      return this;
+    }
+
+    private int reason_ = 0;
+    /**
+     * <code>.modl.v1.HostedImportReason reason = 20 [json_name = "reason"];</code>
+     * @return The enum numeric value on the wire for reason.
+     */
+    @java.lang.Override public int getReasonValue() {
+      return reason_;
+    }
+    /**
+     * <code>.modl.v1.HostedImportReason reason = 20 [json_name = "reason"];</code>
+     * @param value The enum numeric value on the wire for reason to set.
+     * @return This builder for chaining.
+     */
+    public Builder setReasonValue(int value) {
+      reason_ = value;
+      bitField0_ |= 0x00080000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.HostedImportReason reason = 20 [json_name = "reason"];</code>
+     * @return The reason.
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.HostedImportReason getReason() {
+      gg.modl.proto.modl.v1.HostedImportReason result = gg.modl.proto.modl.v1.HostedImportReason.forNumber(reason_);
+      return result == null ? gg.modl.proto.modl.v1.HostedImportReason.UNRECOGNIZED : result;
+    }
+    /**
+     * <code>.modl.v1.HostedImportReason reason = 20 [json_name = "reason"];</code>
+     * @param value The reason to set.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder setReason(gg.modl.proto.modl.v1.HostedImportReason value) {
+      java.util.Objects.requireNonNull(value);
+      bitField0_ |= 0x00080000;
+      reason_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.HostedImportReason reason = 20 [json_name = "reason"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearReason() {
+      bitField0_ = (bitField0_ & ~0x00080000);
+      reason_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private com.google.protobuf.Internal.IntList blockedBy_ = emptyIntList();
+    private void ensureBlockedByIsMutable() {
+      if (!blockedBy_.isModifiable()) {
+        blockedBy_ = makeMutableCopy(blockedBy_);
+      }
+      bitField0_ |= 0x00100000;
+    }
+    /**
+     * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+     * @return A list containing the blockedBy.
+     */
+    public java.util.List<gg.modl.proto.modl.v1.HostedImportBlocker> getBlockedByList() {
+      return new com.google.protobuf.Internal.IntListAdapter<
+          gg.modl.proto.modl.v1.HostedImportBlocker>(blockedBy_, blockedBy_converter_);
+    }
+    /**
+     * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+     * @return The count of blockedBy.
+     */
+    public int getBlockedByCount() {
+      return blockedBy_.size();
+    }
+    /**
+     * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+     * @param index The index of the element to return.
+     * @return The blockedBy at the given index.
+     */
+    public gg.modl.proto.modl.v1.HostedImportBlocker getBlockedBy(int index) {
+      return blockedBy_converter_.convert(blockedBy_.getInt(index));
+    }
+    /**
+     * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+     * @param index The index to set the value at.
+     * @param value The blockedBy to set.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder setBlockedBy(
+        int index, gg.modl.proto.modl.v1.HostedImportBlocker value) {
+      java.util.Objects.requireNonNull(value);
+      ensureBlockedByIsMutable();
+      blockedBy_.setInt(index, value.getNumber());
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+     * @param value The blockedBy to add.
+     * @return This builder for chaining.
+     */
+    public Builder addBlockedBy(gg.modl.proto.modl.v1.HostedImportBlocker value) {
+      java.util.Objects.requireNonNull(value);
+      ensureBlockedByIsMutable();
+      blockedBy_.addInt(value.getNumber());
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+     * @param values The blockedBy to add.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder addAllBlockedBy(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.HostedImportBlocker> values) {
+      ensureBlockedByIsMutable();
+      for (gg.modl.proto.modl.v1.HostedImportBlocker value : values) {
+        blockedBy_.addInt(value.getNumber());
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearBlockedBy() {
+      blockedBy_ = emptyIntList();
+      bitField0_ = (bitField0_ & ~0x00100000);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+     * @return A list containing the enum numeric values on the wire for blockedBy.
+     */
+    public java.util.List<java.lang.Integer>
+    getBlockedByValueList() {
+      blockedBy_.makeImmutable();
+      return blockedBy_;
+    }
+    /**
+     * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+     * @param index The index of the value to return.
+     * @return The enum numeric value on the wire of blockedBy at the given index.
+     */
+    public int getBlockedByValue(int index) {
+      return blockedBy_.getInt(index);
+    }
+    /**
+     * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+     * @param index The index to set the value at.
+     * @param value The enum numeric value on the wire for blockedBy to set.
+     * @return This builder for chaining.
+     */
+    public Builder setBlockedByValue(
+        int index, int value) {
+      ensureBlockedByIsMutable();
+      blockedBy_.setInt(index, value);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+     * @param value The enum numeric value on the wire for blockedBy to add.
+     * @return This builder for chaining.
+     */
+    public Builder addBlockedByValue(int value) {
+      ensureBlockedByIsMutable();
+      blockedBy_.addInt(value);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+     * @param values The enum numeric values on the wire for blockedBy to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllBlockedByValue(
+        java.lang.Iterable<java.lang.Integer> values) {
+      ensureBlockedByIsMutable();
+      for (int value : values) {
+        blockedBy_.addInt(value);
+      }
       onChanged();
       return this;
     }

@@ -59,11 +59,13 @@ private static final long serialVersionUID = 0L;
   public static final int SERVER_EXISTS_FIELD_NUMBER = 1;
   private boolean serverExists_ = false;
   /**
-   * <code>bool server_exists = 1 [json_name = "serverExists"];</code>
+   * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
+   * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
+   *     See modl/v1/settings.proto;l=224
    * @return The serverExists.
    */
   @java.lang.Override
-  public boolean getServerExists() {
+  @java.lang.Deprecated public boolean getServerExists() {
     return serverExists_;
   }
 
@@ -187,26 +189,30 @@ private static final long serialVersionUID = 0L;
   public static final int TICKET_FORMS_FIELD_NUMBER = 5;
   private com.google.protobuf.Struct ticketForms_;
   /**
-   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
+   * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
+   *     See modl/v1/settings.proto;l=231
    * @return Whether the ticketForms field is set.
    */
   @java.lang.Override
-  public boolean hasTicketForms() {
+  @java.lang.Deprecated public boolean hasTicketForms() {
     return ((bitField0_ & 0x00000001) != 0);
   }
   /**
-   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
+   * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
+   *     See modl/v1/settings.proto;l=231
    * @return The ticketForms.
    */
   @java.lang.Override
-  public com.google.protobuf.Struct getTicketForms() {
+  @java.lang.Deprecated public com.google.protobuf.Struct getTicketForms() {
     return ticketForms_ == null ? com.google.protobuf.Struct.getDefaultInstance() : ticketForms_;
   }
   /**
-   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+   * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
    */
   @java.lang.Override
-  public com.google.protobuf.StructOrBuilder getTicketFormsOrBuilder() {
+  @java.lang.Deprecated public com.google.protobuf.StructOrBuilder getTicketFormsOrBuilder() {
     return ticketForms_ == null ? com.google.protobuf.Struct.getDefaultInstance() : ticketForms_;
   }
 
@@ -382,6 +388,32 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int TICKET_FORM_SETTINGS_FIELD_NUMBER = 15;
+  private gg.modl.proto.modl.v1.TicketFormSettings ticketFormSettings_;
+  /**
+   * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+   * @return Whether the ticketFormSettings field is set.
+   */
+  @java.lang.Override
+  public boolean hasTicketFormSettings() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+   * @return The ticketFormSettings.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.TicketFormSettings getTicketFormSettings() {
+    return ticketFormSettings_ == null ? gg.modl.proto.modl.v1.TicketFormSettings.getDefaultInstance() : ticketFormSettings_;
+  }
+  /**
+   * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.TicketFormSettingsOrBuilder getTicketFormSettingsOrBuilder() {
+    return ticketFormSettings_ == null ? gg.modl.proto.modl.v1.TicketFormSettings.getDefaultInstance() : ticketFormSettings_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -429,6 +461,9 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(passkeyRpId_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 14, passkeyRpId_);
     }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      output.writeMessage(15, getTicketFormSettings());
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -470,6 +505,10 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(passkeyRpId_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(14, passkeyRpId_);
+    }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(15, getTicketFormSettings());
     }
     return size;
   }
@@ -522,6 +561,11 @@ private static final long serialVersionUID = 0L;
         .equals(other.getCustomCssRevision())) return false;
     if (!getPasskeyRpId()
         .equals(other.getPasskeyRpId())) return false;
+    if (hasTicketFormSettings() != other.hasTicketFormSettings()) return false;
+    if (hasTicketFormSettings()) {
+      if (!getTicketFormSettings()
+          .equals(other.getTicketFormSettings())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -561,6 +605,10 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getCustomCssRevision().hashCode();
     hash = (37 * hash) + PASSKEY_RP_ID_FIELD_NUMBER;
     hash = (53 * hash) + getPasskeyRpId().hashCode();
+    if (hasTicketFormSettings()) {
+      hash = (37 * hash) + TICKET_FORM_SETTINGS_FIELD_NUMBER;
+      hash = (53 * hash) + getTicketFormSettings().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -693,6 +741,7 @@ private static final long serialVersionUID = 0L;
               .alwaysUseFieldBuilders) {
         internalGetTicketFormsFieldBuilder();
         internalGetThemeFieldBuilder();
+        internalGetTicketFormSettingsFieldBuilder();
       }
     }
     @java.lang.Override
@@ -718,6 +767,11 @@ private static final long serialVersionUID = 0L;
       }
       customCssRevision_ = "";
       passkeyRpId_ = "";
+      ticketFormSettings_ = null;
+      if (ticketFormSettingsBuilder_ != null) {
+        ticketFormSettingsBuilder_.dispose();
+        ticketFormSettingsBuilder_ = null;
+      }
       return this;
     }
 
@@ -791,6 +845,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000400) != 0)) {
         result.passkeyRpId_ = passkeyRpId_;
       }
+      if (((from_bitField0_ & 0x00000800) != 0)) {
+        result.ticketFormSettings_ = ticketFormSettingsBuilder_ == null
+            ? ticketFormSettings_
+            : ticketFormSettingsBuilder_.build();
+        to_bitField0_ |= 0x00000004;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -850,6 +910,9 @@ private static final long serialVersionUID = 0L;
         passkeyRpId_ = other.passkeyRpId_;
         bitField0_ |= 0x00000400;
         onChanged();
+      }
+      if (other.hasTicketFormSettings()) {
+        mergeTicketFormSettings(other.getTicketFormSettings());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -934,6 +997,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000400;
               break;
             } // case 114
+            case 122: {
+              input.readMessage(
+                  internalGetTicketFormSettingsFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000800;
+              break;
+            } // case 122
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -953,19 +1023,23 @@ private static final long serialVersionUID = 0L;
 
     private boolean serverExists_ ;
     /**
-     * <code>bool server_exists = 1 [json_name = "serverExists"];</code>
+     * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
+     * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
+     *     See modl/v1/settings.proto;l=224
      * @return The serverExists.
      */
     @java.lang.Override
-    public boolean getServerExists() {
+    @java.lang.Deprecated public boolean getServerExists() {
       return serverExists_;
     }
     /**
-     * <code>bool server_exists = 1 [json_name = "serverExists"];</code>
+     * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
+     * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
+     *     See modl/v1/settings.proto;l=224
      * @param value The serverExists to set.
      * @return This builder for chaining.
      */
-    public Builder setServerExists(boolean value) {
+    @java.lang.Deprecated public Builder setServerExists(boolean value) {
 
       serverExists_ = value;
       bitField0_ |= 0x00000001;
@@ -973,10 +1047,12 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>bool server_exists = 1 [json_name = "serverExists"];</code>
+     * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
+     * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
+     *     See modl/v1/settings.proto;l=224
      * @return This builder for chaining.
      */
-    public Builder clearServerExists() {
+    @java.lang.Deprecated public Builder clearServerExists() {
       bitField0_ = (bitField0_ & ~0x00000001);
       serverExists_ = false;
       onChanged();
@@ -1203,17 +1279,21 @@ private static final long serialVersionUID = 0L;
     private com.google.protobuf.SingleFieldBuilder<
         com.google.protobuf.Struct, com.google.protobuf.Struct.Builder, com.google.protobuf.StructOrBuilder> ticketFormsBuilder_;
     /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
+     * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
+     *     See modl/v1/settings.proto;l=231
      * @return Whether the ticketForms field is set.
      */
-    public boolean hasTicketForms() {
+    @java.lang.Deprecated public boolean hasTicketForms() {
       return ((bitField0_ & 0x00000010) != 0);
     }
     /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
+     * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
+     *     See modl/v1/settings.proto;l=231
      * @return The ticketForms.
      */
-    public com.google.protobuf.Struct getTicketForms() {
+    @java.lang.Deprecated public com.google.protobuf.Struct getTicketForms() {
       if (ticketFormsBuilder_ == null) {
         return ticketForms_ == null ? com.google.protobuf.Struct.getDefaultInstance() : ticketForms_;
       } else {
@@ -1221,9 +1301,9 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
      */
-    public Builder setTicketForms(com.google.protobuf.Struct value) {
+    @java.lang.Deprecated public Builder setTicketForms(com.google.protobuf.Struct value) {
       if (ticketFormsBuilder_ == null) {
         java.util.Objects.requireNonNull(value);
         ticketForms_ = value;
@@ -1235,9 +1315,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
      */
-    public Builder setTicketForms(
+    @java.lang.Deprecated public Builder setTicketForms(
         com.google.protobuf.Struct.Builder builderForValue) {
       if (ticketFormsBuilder_ == null) {
         ticketForms_ = builderForValue.build();
@@ -1249,9 +1329,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
      */
-    public Builder mergeTicketForms(com.google.protobuf.Struct value) {
+    @java.lang.Deprecated public Builder mergeTicketForms(com.google.protobuf.Struct value) {
       if (ticketFormsBuilder_ == null) {
         if (((bitField0_ & 0x00000010) != 0) &&
           ticketForms_ != null &&
@@ -1270,9 +1350,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
      */
-    public Builder clearTicketForms() {
+    @java.lang.Deprecated public Builder clearTicketForms() {
       bitField0_ = (bitField0_ & ~0x00000010);
       ticketForms_ = null;
       if (ticketFormsBuilder_ != null) {
@@ -1283,17 +1363,17 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
      */
-    public com.google.protobuf.Struct.Builder getTicketFormsBuilder() {
+    @java.lang.Deprecated public com.google.protobuf.Struct.Builder getTicketFormsBuilder() {
       bitField0_ |= 0x00000010;
       onChanged();
       return internalGetTicketFormsFieldBuilder().getBuilder();
     }
     /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
      */
-    public com.google.protobuf.StructOrBuilder getTicketFormsOrBuilder() {
+    @java.lang.Deprecated public com.google.protobuf.StructOrBuilder getTicketFormsOrBuilder() {
       if (ticketFormsBuilder_ != null) {
         return ticketFormsBuilder_.getMessageOrBuilder();
       } else {
@@ -1302,7 +1382,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];</code>
+     * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
      */
     private com.google.protobuf.SingleFieldBuilder<
         com.google.protobuf.Struct, com.google.protobuf.Struct.Builder, com.google.protobuf.StructOrBuilder> 
@@ -1735,6 +1815,125 @@ private static final long serialVersionUID = 0L;
       bitField0_ |= 0x00000400;
       onChanged();
       return this;
+    }
+
+    private gg.modl.proto.modl.v1.TicketFormSettings ticketFormSettings_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.TicketFormSettings, gg.modl.proto.modl.v1.TicketFormSettings.Builder, gg.modl.proto.modl.v1.TicketFormSettingsOrBuilder> ticketFormSettingsBuilder_;
+    /**
+     * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+     * @return Whether the ticketFormSettings field is set.
+     */
+    public boolean hasTicketFormSettings() {
+      return ((bitField0_ & 0x00000800) != 0);
+    }
+    /**
+     * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+     * @return The ticketFormSettings.
+     */
+    public gg.modl.proto.modl.v1.TicketFormSettings getTicketFormSettings() {
+      if (ticketFormSettingsBuilder_ == null) {
+        return ticketFormSettings_ == null ? gg.modl.proto.modl.v1.TicketFormSettings.getDefaultInstance() : ticketFormSettings_;
+      } else {
+        return ticketFormSettingsBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+     */
+    public Builder setTicketFormSettings(gg.modl.proto.modl.v1.TicketFormSettings value) {
+      if (ticketFormSettingsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ticketFormSettings_ = value;
+      } else {
+        ticketFormSettingsBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+     */
+    public Builder setTicketFormSettings(
+        gg.modl.proto.modl.v1.TicketFormSettings.Builder builderForValue) {
+      if (ticketFormSettingsBuilder_ == null) {
+        ticketFormSettings_ = builderForValue.build();
+      } else {
+        ticketFormSettingsBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+     */
+    public Builder mergeTicketFormSettings(gg.modl.proto.modl.v1.TicketFormSettings value) {
+      if (ticketFormSettingsBuilder_ == null) {
+        if (((bitField0_ & 0x00000800) != 0) &&
+          ticketFormSettings_ != null &&
+          ticketFormSettings_ != gg.modl.proto.modl.v1.TicketFormSettings.getDefaultInstance()) {
+          getTicketFormSettingsBuilder().mergeFrom(value);
+        } else {
+          ticketFormSettings_ = value;
+        }
+      } else {
+        ticketFormSettingsBuilder_.mergeFrom(value);
+      }
+      if (ticketFormSettings_ != null) {
+        bitField0_ |= 0x00000800;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+     */
+    public Builder clearTicketFormSettings() {
+      bitField0_ = (bitField0_ & ~0x00000800);
+      ticketFormSettings_ = null;
+      if (ticketFormSettingsBuilder_ != null) {
+        ticketFormSettingsBuilder_.dispose();
+        ticketFormSettingsBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+     */
+    public gg.modl.proto.modl.v1.TicketFormSettings.Builder getTicketFormSettingsBuilder() {
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return internalGetTicketFormSettingsFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+     */
+    public gg.modl.proto.modl.v1.TicketFormSettingsOrBuilder getTicketFormSettingsOrBuilder() {
+      if (ticketFormSettingsBuilder_ != null) {
+        return ticketFormSettingsBuilder_.getMessageOrBuilder();
+      } else {
+        return ticketFormSettings_ == null ?
+            gg.modl.proto.modl.v1.TicketFormSettings.getDefaultInstance() : ticketFormSettings_;
+      }
+    }
+    /**
+     * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.TicketFormSettings, gg.modl.proto.modl.v1.TicketFormSettings.Builder, gg.modl.proto.modl.v1.TicketFormSettingsOrBuilder> 
+        internalGetTicketFormSettingsFieldBuilder() {
+      if (ticketFormSettingsBuilder_ == null) {
+        ticketFormSettingsBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.TicketFormSettings, gg.modl.proto.modl.v1.TicketFormSettings.Builder, gg.modl.proto.modl.v1.TicketFormSettingsOrBuilder>(
+                getTicketFormSettings(),
+                getParentForChildren(),
+                isClean());
+        ticketFormSettings_ = null;
+      }
+      return ticketFormSettingsBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.PublicSettingsResponse)

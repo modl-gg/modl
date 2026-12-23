@@ -52,14 +52,14 @@ private static final long serialVersionUID = 0L;
   public static final int STATUS_FIELD_NUMBER = 1;
   private int status_ = 0;
   /**
-   * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status", (.buf.validate.field) = { ... }</code>
+   * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status"];</code>
    * @return The enum numeric value on the wire for status.
    */
   @java.lang.Override public int getStatusValue() {
     return status_;
   }
   /**
-   * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status", (.buf.validate.field) = { ... }</code>
+   * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status"];</code>
    * @return The status.
    */
   @java.lang.Override public gg.modl.proto.modl.v1.SetupStepStatus getStatus() {
@@ -363,14 +363,14 @@ private static final long serialVersionUID = 0L;
 
     private int status_ = 0;
     /**
-     * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status", (.buf.validate.field) = { ... }</code>
+     * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status"];</code>
      * @return The enum numeric value on the wire for status.
      */
     @java.lang.Override public int getStatusValue() {
       return status_;
     }
     /**
-     * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status", (.buf.validate.field) = { ... }</code>
+     * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status"];</code>
      * @param value The enum numeric value on the wire for status to set.
      * @return This builder for chaining.
      */
@@ -381,7 +381,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status", (.buf.validate.field) = { ... }</code>
+     * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status"];</code>
      * @return The status.
      */
     @java.lang.Override
@@ -390,7 +390,7 @@ private static final long serialVersionUID = 0L;
       return result == null ? gg.modl.proto.modl.v1.SetupStepStatus.UNRECOGNIZED : result;
     }
     /**
-     * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status", (.buf.validate.field) = { ... }</code>
+     * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status"];</code>
      * @param value The status to set.
      * @throws IllegalArgumentException if UNRECOGNIZED is provided.
      * @return This builder for chaining.
@@ -403,7 +403,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status", (.buf.validate.field) = { ... }</code>
+     * <code>.modl.v1.SetupStepStatus status = 1 [json_name = "status"];</code>
      * @return This builder for chaining.
      */
     public Builder clearStatus() {

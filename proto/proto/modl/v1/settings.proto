@@ -54,7 +54,10 @@ message PatchGeneralSettingsRequest {
   reserved 3;
   reserved "discord_webhook_url";
 
-  optional string server_display_name = 2 [json_name = "serverDisplayName"];
+  optional string server_display_name = 2 [
+    json_name = "serverDisplayName",
+    (buf.validate.field).string.max_len = 80
+  ];
   optional string homepage_icon_url = 4 [
     json_name = "homepageIconUrl",
     (buf.validate.field).string.max_len = 2048
@@ -219,11 +222,17 @@ message WebhookEmbedFieldRequest {
 // --- Responses ---
 
 message PublicSettingsResponse {
-  bool server_exists = 1 [json_name = "serverExists"];
+  bool server_exists = 1 [
+    json_name = "serverExists",
+    deprecated = true
+  ];
   string server_display_name = 2 [json_name = "serverDisplayName"];
   string panel_icon_url = 3 [json_name = "panelIconUrl"];
   string homepage_icon_url = 4 [json_name = "homepageIconUrl"];
-  google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms"];
+  google.protobuf.Struct ticket_forms = 5 [
+    json_name = "ticketForms",
+    deprecated = true
+  ];
   reserved 6, 7;
   reserved "maintenance_mode", "maintenance_message";
   string default_language = 8 [json_name = "defaultLanguage"];
@@ -234,6 +243,11 @@ message PublicSettingsResponse {
   PublicTheme theme = 12;
   string custom_css_revision = 13 [json_name = "customCssRevision"];
   string passkey_rp_id = 14 [json_name = "passkeyRpId"];
+  TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];
+}
+
+message UploadIconResponse {
+  string url = 1;
 }
 
 message ApiKeyGenerateResponse {

@@ -112,84 +112,92 @@ public final class ReplayProto extends com.google.protobuf.GeneratedFile {
     java.lang.String[] descriptorData = {
       "\n\024modl/v1/replay.proto\022\007modl.v1\032\033buf/val" +
       "idate/validate.proto\032\037google/protobuf/ti" +
-      "mestamp.proto\032\026modl/v1/settings.proto\"\225\004" +
-      "\n\031SubmitReplayLabelsRequest\022R\n\007players\030\001" +
+      "mestamp.proto\032\026modl/v1/settings.proto\"\332\006" +
+      "\n\031SubmitReplayLabelsRequest\022T\n\007players\030\001" +
       " \003(\0132..modl.v1.SubmitReplayLabelsRequest" +
-      ".ReplayLabelB\010\272H\005\222\001\002\020\024R\007players\032\243\003\n\013Repl" +
-      "ayLabel\022\022\n\004uuid\030\001 \001(\tR\004uuid\022\037\n\013player_na" +
-      "me\030\002 \001(\tR\nplayerName\022\030\n\007verdict\030\003 \001(\tR\007v" +
-      "erdict\022\036\n\nconfidence\030\004 \001(\005R\nconfidence\022R" +
-      "\n\006cheats\030\005 \003(\0132:.modl.v1.SubmitReplayLab" +
-      "elsRequest.ReplayLabel.CheatDetailR\006chea" +
-      "ts\022\024\n\005notes\030\006 \001(\tR\005notes\032|\n\013CheatDetail\022" +
-      "\022\n\004type\030\001 \001(\tR\004type\022Y\n\013time_ranges\030\002 \003(\013" +
-      "28.modl.v1.SubmitReplayLabelsRequest.Rep" +
-      "layLabel.TimeRangeR\ntimeRanges\032=\n\tTimeRa" +
-      "nge\022\031\n\010start_ms\030\001 \001(\003R\007startMs\022\025\n\006end_ms" +
-      "\030\002 \001(\003R\005endMs\"-\n\023ReplayLabelResponse\022\026\n\006" +
-      "status\030\001 \001(\tR\006status\"\367\002\n\023PanelReplayResp" +
-      "onse\022\033\n\treplay_id\030\001 \001(\tR\010replayId\022\035\n\nmc_" +
-      "version\030\002 \001(\tR\tmcVersion\022\026\n\006status\030\003 \001(\t" +
-      "R\006status\022\033\n\tfile_size\030\004 \001(\003R\010fileSize\022\035\n" +
-      "\ncreated_at\030\005 \001(\003R\tcreatedAt\022\037\n\013target_u" +
-      "uid\030\006 \001(\tR\ntargetUuid\022\037\n\013target_name\030\007 \001" +
-      "(\tR\ntargetName\022\030\n\007labeled\030\010 \001(\010R\007labeled" +
-      "\022\035\n\nreplay_url\030\t \001(\tR\treplayUrl\022 \n\tmarke" +
-      "r_ms\030\n \001(\003H\000R\010markerMs\210\001\001\022%\n\016format_vers" +
-      "ion\030\013 \001(\rR\rformatVersionB\014\n\n_marker_ms\"\224" +
-      "\003\n\016ReplaySettings\022\030\n\007enabled\030\001 \001(\010R\007enab" +
-      "led\022.\n\023record_every_player\030\002 \001(\010R\021record" +
-      "EveryPlayer\0227\n\030record_on_anticheat_flag\030" +
-      "\003 \001(\010R\025recordOnAnticheatFlag\0223\n\025antichea" +
-      "t_integration\030\004 \001(\010R\024anticheatIntegratio" +
-      "n\0221\n\016window_seconds\030\005 \001(\rB\n\272H\007*\005\030\254\002(\nR\rw" +
-      "indowSeconds\022/\n\rradius_blocks\030\006 \001(\rB\n\272H\007" +
-      "*\005\030\200\001(\020R\014radiusBlocks\0224\n\020memory_budget_m" +
-      "b\030\007 \001(\rB\n\272H\007*\005\030\200\010(\020R\016memoryBudgetMb\0220\n\016a" +
-      "nticheat_name\030\010 \001(\tB\t\272H\006r\004\020\001\030 R\rantichea" +
-      "tName\"\313\001\n\026ReplaySettingsEnvelope\022+\n\004data" +
-      "\030\001 \001(\0132\027.modl.v1.ReplaySettingsR\004data\022*\n" +
-      "\004meta\030\002 \001(\0132\025.modl.v1.SettingsMetaR\005_met" +
-      "a\022E\n\016choice_made_at\030\003 \001(\0132\032.google.proto" +
-      "buf.TimestampH\000R\014choiceMadeAt\210\001\001B\021\n\017_cho" +
-      "ice_made_at\"\216\001\n\033UpdateReplaySettingsRequ" +
-      "est\0222\n\020expected_version\030\001 \001(\003B\007\272H\004\"\002(\000R\017" +
-      "expectedVersion\022;\n\010settings\030\002 \001(\0132\027.modl" +
-      ".v1.ReplaySettingsB\006\272H\003\310\001\001R\010settings\"Z\n\030" +
-      "CreateReplayShareRequest\022>\n\006expiry\030\001 \001(\016" +
-      "2\032.modl.v1.ReplayShareExpiryB\n\272H\007\202\001\004\020\001 \000" +
-      "R\006expiry\"\216\003\n\013ReplayShare\022\016\n\002id\030\001 \001(\tR\002id" +
-      "\022\035\n\ncreated_by\030\002 \001(\tR\tcreatedBy\0229\n\ncreat" +
-      "ed_at\030\003 \001(\0132\032.google.protobuf.TimestampR" +
-      "\tcreatedAt\022>\n\nexpires_at\030\004 \001(\0132\032.google." +
-      "protobuf.TimestampH\000R\texpiresAt\210\001\001\022>\n\nre" +
-      "voked_at\030\005 \001(\0132\032.google.protobuf.Timesta" +
-      "mpH\001R\trevokedAt\210\001\001\022\035\n\nview_count\030\006 \001(\003R\t" +
-      "viewCount\022E\n\016last_viewed_at\030\007 \001(\0132\032.goog" +
-      "le.protobuf.TimestampH\002R\014lastViewedAt\210\001\001" +
-      "B\r\n\013_expires_atB\r\n\013_revoked_atB\021\n\017_last_" +
-      "viewed_at\"o\n\031CreateReplayShareResponse\022*" +
-      "\n\005share\030\001 \001(\0132\024.modl.v1.ReplayShareR\005sha" +
-      "re\022\024\n\005token\030\002 \001(\tR\005token\022\020\n\003url\030\003 \001(\tR\003u" +
-      "rl\"D\n\024ReplaySharesResponse\022,\n\006shares\030\001 \003" +
-      "(\0132\024.modl.v1.ReplayShareR\006shares\"\221\002\n\024Sha" +
-      "redReplayResponse\022\037\n\013target_name\030\001 \001(\tR\n" +
-      "targetName\022\037\n\013server_name\030\002 \001(\tR\nserverN" +
-      "ame\022\035\n\nmc_version\030\003 \001(\tR\tmcVersion\0229\n\ncr" +
-      "eated_at\030\004 \001(\0132\032.google.protobuf.Timesta" +
-      "mpR\tcreatedAt\022%\n\016format_version\030\005 \001(\rR\rf" +
-      "ormatVersion\022\033\n\tfile_size\030\006 \001(\003R\010fileSiz" +
-      "e\022\031\n\010file_url\030\007 \001(\tR\007fileUrl\"c\n\024FeatureS" +
-      "ettingsEvent\0221\n\007replays\030\001 \001(\0132\027.modl.v1." +
-      "ReplaySettingsR\007replays\022\030\n\007version\030\002 \001(\003" +
-      "R\007version*\301\001\n\021ReplayShareExpiry\022#\n\037REPLA" +
-      "Y_SHARE_EXPIRY_UNSPECIFIED\020\000\022\037\n\033REPLAY_S" +
-      "HARE_EXPIRY_ONE_DAY\020\001\022\"\n\036REPLAY_SHARE_EX" +
-      "PIRY_SEVEN_DAYS\020\002\022#\n\037REPLAY_SHARE_EXPIRY" +
-      "_THIRTY_DAYS\020\003\022\035\n\031REPLAY_SHARE_EXPIRY_NE" +
-      "VER\020\004Ba\n\025gg.modl.proto.modl.v1B\013ReplayPr" +
-      "otoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V" +
-      "1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
+      ".ReplayLabelB\n\272H\007\222\001\004\010\001\020\024R\007players\032\346\005\n\013Re" +
+      "playLabel\022\035\n\004uuid\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\004uuid" +
+      "\022(\n\013player_name\030\002 \001(\tB\007\272H\004r\002\030@R\nplayerNa" +
+      "me\022:\n\007verdict\030\003 \001(\tB \272H\035r\033\030 R\005legitR\010che" +
+      "atingR\006unsureR\007verdict\022)\n\nconfidence\030\004 \001" +
+      "(\005B\t\272H\006\032\004\030d(\000R\nconfidence\022\\\n\006cheats\030\005 \003(" +
+      "\0132:.modl.v1.SubmitReplayLabelsRequest.Re" +
+      "playLabel.CheatDetailB\010\272H\005\222\001\002\020\024R\006cheats\022" +
+      "\036\n\005notes\030\006 \001(\tB\010\272H\005r\003\030\320\017R\005notes\032\347\001\n\013Chea" +
+      "tDetail\022s\n\004type\030\001 \001(\tB_\272H\\rZ\030@R\003aimR\007tri" +
+      "ggerR\013strafe_wtapR\nconnectionR\010scaffoldR" +
+      "\nautomationR\010xray_espR\010movementR\005otherR\004" +
+      "type\022c\n\013time_ranges\030\002 \003(\01328.modl.v1.Subm" +
+      "itReplayLabelsRequest.ReplayLabel.TimeRa" +
+      "ngeB\010\272H\005\222\001\002\0202R\ntimeRanges\032\276\001\n\tTimeRange\022" +
+      "\'\n\010start_ms\030\001 \001(\003B\014\272H\t\"\007\030\200\270\231)(\000R\007startMs" +
+      "\022#\n\006end_ms\030\002 \001(\003B\014\272H\t\"\007\030\200\270\231)(\000R\005endMs:c\272" +
+      "H`\032^\n\032time_range.end_after_start\022\"end_ms" +
+      " must not be before start_ms\032\034this.end_m" +
+      "s >= this.start_ms\"-\n\023ReplayLabelRespons" +
+      "e\022\026\n\006status\030\001 \001(\tR\006status\"\367\002\n\023PanelRepla" +
+      "yResponse\022\033\n\treplay_id\030\001 \001(\tR\010replayId\022\035" +
+      "\n\nmc_version\030\002 \001(\tR\tmcVersion\022\026\n\006status\030" +
+      "\003 \001(\tR\006status\022\033\n\tfile_size\030\004 \001(\003R\010fileSi" +
+      "ze\022\035\n\ncreated_at\030\005 \001(\003R\tcreatedAt\022\037\n\013tar" +
+      "get_uuid\030\006 \001(\tR\ntargetUuid\022\037\n\013target_nam" +
+      "e\030\007 \001(\tR\ntargetName\022\030\n\007labeled\030\010 \001(\010R\007la" +
+      "beled\022\035\n\nreplay_url\030\t \001(\tR\treplayUrl\022 \n\t" +
+      "marker_ms\030\n \001(\003H\000R\010markerMs\210\001\001\022%\n\016format" +
+      "_version\030\013 \001(\rR\rformatVersionB\014\n\n_marker" +
+      "_ms\"\224\003\n\016ReplaySettings\022\030\n\007enabled\030\001 \001(\010R" +
+      "\007enabled\022.\n\023record_every_player\030\002 \001(\010R\021r" +
+      "ecordEveryPlayer\0227\n\030record_on_anticheat_" +
+      "flag\030\003 \001(\010R\025recordOnAnticheatFlag\0223\n\025ant" +
+      "icheat_integration\030\004 \001(\010R\024anticheatInteg" +
+      "ration\0221\n\016window_seconds\030\005 \001(\rB\n\272H\007*\005\030\254\002" +
+      "(\nR\rwindowSeconds\022/\n\rradius_blocks\030\006 \001(\r" +
+      "B\n\272H\007*\005\030\200\001(\020R\014radiusBlocks\0224\n\020memory_bud" +
+      "get_mb\030\007 \001(\rB\n\272H\007*\005\030\200\010(\020R\016memoryBudgetMb" +
+      "\0220\n\016anticheat_name\030\010 \001(\tB\t\272H\006r\004\020\001\030 R\rant" +
+      "icheatName\"\313\001\n\026ReplaySettingsEnvelope\022+\n" +
+      "\004data\030\001 \001(\0132\027.modl.v1.ReplaySettingsR\004da" +
+      "ta\022*\n\004meta\030\002 \001(\0132\025.modl.v1.SettingsMetaR" +
+      "\005_meta\022E\n\016choice_made_at\030\003 \001(\0132\032.google." +
+      "protobuf.TimestampH\000R\014choiceMadeAt\210\001\001B\021\n" +
+      "\017_choice_made_at\"\216\001\n\033UpdateReplaySetting" +
+      "sRequest\0222\n\020expected_version\030\001 \001(\003B\007\272H\004\"" +
+      "\002(\000R\017expectedVersion\022;\n\010settings\030\002 \001(\0132\027" +
+      ".modl.v1.ReplaySettingsB\006\272H\003\310\001\001R\010setting" +
+      "s\"Z\n\030CreateReplayShareRequest\022>\n\006expiry\030" +
+      "\001 \001(\0162\032.modl.v1.ReplayShareExpiryB\n\272H\007\202\001" +
+      "\004\020\001 \000R\006expiry\"\216\003\n\013ReplayShare\022\016\n\002id\030\001 \001(" +
+      "\tR\002id\022\035\n\ncreated_by\030\002 \001(\tR\tcreatedBy\0229\n\n" +
+      "created_at\030\003 \001(\0132\032.google.protobuf.Times" +
+      "tampR\tcreatedAt\022>\n\nexpires_at\030\004 \001(\0132\032.go" +
+      "ogle.protobuf.TimestampH\000R\texpiresAt\210\001\001\022" +
+      ">\n\nrevoked_at\030\005 \001(\0132\032.google.protobuf.Ti" +
+      "mestampH\001R\trevokedAt\210\001\001\022\035\n\nview_count\030\006 " +
+      "\001(\003R\tviewCount\022E\n\016last_viewed_at\030\007 \001(\0132\032" +
+      ".google.protobuf.TimestampH\002R\014lastViewed" +
+      "At\210\001\001B\r\n\013_expires_atB\r\n\013_revoked_atB\021\n\017_" +
+      "last_viewed_at\"o\n\031CreateReplayShareRespo" +
+      "nse\022*\n\005share\030\001 \001(\0132\024.modl.v1.ReplayShare" +
+      "R\005share\022\024\n\005token\030\002 \001(\tR\005token\022\020\n\003url\030\003 \001" +
+      "(\tR\003url\"D\n\024ReplaySharesResponse\022,\n\006share" +
+      "s\030\001 \003(\0132\024.modl.v1.ReplayShareR\006shares\"\221\002" +
+      "\n\024SharedReplayResponse\022\037\n\013target_name\030\001 " +
+      "\001(\tR\ntargetName\022\037\n\013server_name\030\002 \001(\tR\nse" +
+      "rverName\022\035\n\nmc_version\030\003 \001(\tR\tmcVersion\022" +
+      "9\n\ncreated_at\030\004 \001(\0132\032.google.protobuf.Ti" +
+      "mestampR\tcreatedAt\022%\n\016format_version\030\005 \001" +
+      "(\rR\rformatVersion\022\033\n\tfile_size\030\006 \001(\003R\010fi" +
+      "leSize\022\031\n\010file_url\030\007 \001(\tR\007fileUrl\"c\n\024Fea" +
+      "tureSettingsEvent\0221\n\007replays\030\001 \001(\0132\027.mod" +
+      "l.v1.ReplaySettingsR\007replays\022\030\n\007version\030" +
+      "\002 \001(\003R\007version*\301\001\n\021ReplayShareExpiry\022#\n\037" +
+      "REPLAY_SHARE_EXPIRY_UNSPECIFIED\020\000\022\037\n\033REP" +
+      "LAY_SHARE_EXPIRY_ONE_DAY\020\001\022\"\n\036REPLAY_SHA" +
+      "RE_EXPIRY_SEVEN_DAYS\020\002\022#\n\037REPLAY_SHARE_E" +
+      "XPIRY_THIRTY_DAYS\020\003\022\035\n\031REPLAY_SHARE_EXPI" +
+      "RY_NEVER\020\004Ba\n\025gg.modl.proto.modl.v1B\013Rep" +
+      "layProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023M" +
+      "odl\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -295,6 +303,7 @@ public final class ReplayProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.ExtensionRegistry registry =
         com.google.protobuf.ExtensionRegistry.newInstance();
     registry.add(com.buf.validate.ValidateProto.field);
+    registry.add(com.buf.validate.ValidateProto.message);
     com.google.protobuf.Descriptors.FileDescriptor
         .internalUpdateFileDescriptor(descriptor, registry);
   }

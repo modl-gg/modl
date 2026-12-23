@@ -36,8 +36,6 @@ private static final long serialVersionUID = 0L;
     issues_ = java.util.Collections.emptyList();
     excludedCollections_ = java.util.Collections.emptyList();
     skippedObjects_ = java.util.Collections.emptyList();
-    followUpCodes_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
     retention_ = 0;
   }
 
@@ -411,43 +409,6 @@ private static final long serialVersionUID = 0L;
     return skippedObjects_.get(index);
   }
 
-  public static final int FOLLOW_UP_CODES_FIELD_NUMBER = 11;
-  @SuppressWarnings("serial")
-  private com.google.protobuf.LazyStringArrayList followUpCodes_ =
-      com.google.protobuf.LazyStringArrayList.emptyList();
-  /**
-   * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-   * @return A list containing the followUpCodes.
-   */
-  public com.google.protobuf.ProtocolStringList
-      getFollowUpCodesList() {
-    return followUpCodes_;
-  }
-  /**
-   * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-   * @return The count of followUpCodes.
-   */
-  public int getFollowUpCodesCount() {
-    return followUpCodes_.size();
-  }
-  /**
-   * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-   * @param index The index of the element to return.
-   * @return The followUpCodes at the given index.
-   */
-  public java.lang.String getFollowUpCodes(int index) {
-    return followUpCodes_.get(index);
-  }
-  /**
-   * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the followUpCodes at the given index.
-   */
-  public com.google.protobuf.ByteString
-      getFollowUpCodesBytes(int index) {
-    return followUpCodes_.getByteString(index);
-  }
-
   public static final int RETENTION_FIELD_NUMBER = 12;
   private int retention_ = 0;
   /**
@@ -509,9 +470,6 @@ private static final long serialVersionUID = 0L;
     }
     for (int i = 0; i < skippedObjects_.size(); i++) {
       output.writeMessage(10, skippedObjects_.get(i));
-    }
-    for (int i = 0; i < followUpCodes_.size(); i++) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 11, followUpCodes_.getRaw(i));
     }
     if (retention_ != gg.modl.proto.modl.v1.HostedImportRetention.HOSTED_IMPORT_RETENTION_UNSPECIFIED.getNumber()) {
       output.writeEnum(12, retention_);
@@ -577,14 +535,6 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
-    {
-      int dataSize = 0;
-      for (int i = 0; i < followUpCodes_.size(); i++) {
-        dataSize += computeStringSizeNoTag(followUpCodes_.getRaw(i));
-      }
-      size += dataSize;
-      size += 1 * getFollowUpCodesList().size();
-    }
     if (retention_ != gg.modl.proto.modl.v1.HostedImportRetention.HOSTED_IMPORT_RETENTION_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(12, retention_);
@@ -638,8 +588,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getExcludedCollectionsList())) return false;
     if (!getSkippedObjectsList()
         .equals(other.getSkippedObjectsList())) return false;
-    if (!getFollowUpCodesList()
-        .equals(other.getFollowUpCodesList())) return false;
     if (retention_ != other.retention_) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
@@ -683,10 +631,6 @@ private static final long serialVersionUID = 0L;
     if (getSkippedObjectsCount() > 0) {
       hash = (37 * hash) + SKIPPED_OBJECTS_FIELD_NUMBER;
       hash = (53 * hash) + getSkippedObjectsList().hashCode();
-    }
-    if (getFollowUpCodesCount() > 0) {
-      hash = (37 * hash) + FOLLOW_UP_CODES_FIELD_NUMBER;
-      hash = (53 * hash) + getFollowUpCodesList().hashCode();
     }
     hash = (37 * hash) + RETENTION_FIELD_NUMBER;
     hash = (53 * hash) + retention_;
@@ -874,8 +818,6 @@ private static final long serialVersionUID = 0L;
         skippedObjectsBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000200);
-      followUpCodes_ =
-          com.google.protobuf.LazyStringArrayList.emptyList();
       retention_ = 0;
       return this;
     }
@@ -976,10 +918,6 @@ private static final long serialVersionUID = 0L;
         to_bitField0_ |= 0x00000002;
       }
       if (((from_bitField0_ & 0x00000400) != 0)) {
-        followUpCodes_.makeImmutable();
-        result.followUpCodes_ = followUpCodes_;
-      }
-      if (((from_bitField0_ & 0x00000800) != 0)) {
         result.retention_ = retention_;
       }
       result.bitField0_ |= to_bitField0_;
@@ -1125,16 +1063,6 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
-      if (!other.followUpCodes_.isEmpty()) {
-        if (followUpCodes_.isEmpty()) {
-          followUpCodes_ = other.followUpCodes_;
-          bitField0_ |= 0x00000400;
-        } else {
-          ensureFollowUpCodesIsMutable();
-          followUpCodes_.addAll(other.followUpCodes_);
-        }
-        onChanged();
-      }
       if (other.retention_ != 0) {
         setRetentionValue(other.getRetentionValue());
       }
@@ -1248,14 +1176,9 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 82
-            case 90: {
-              ensureFollowUpCodesIsMutable();
-              followUpCodes_.add(input.readStringRequireUtf8());
-              break;
-            } // case 90
             case 96: {
               retention_ = input.readEnum();
-              bitField0_ |= 0x00000800;
+              bitField0_ |= 0x00000400;
               break;
             } // case 96
             default: {
@@ -2717,117 +2640,6 @@ private static final long serialVersionUID = 0L;
       return skippedObjectsBuilder_;
     }
 
-    private com.google.protobuf.LazyStringArrayList followUpCodes_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
-    private void ensureFollowUpCodesIsMutable() {
-      if (!followUpCodes_.isModifiable()) {
-        followUpCodes_ = new com.google.protobuf.LazyStringArrayList(followUpCodes_);
-      }
-      bitField0_ |= 0x00000400;
-    }
-    /**
-     * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-     * @return A list containing the followUpCodes.
-     */
-    public com.google.protobuf.ProtocolStringList
-        getFollowUpCodesList() {
-      followUpCodes_.makeImmutable();
-      return followUpCodes_;
-    }
-    /**
-     * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-     * @return The count of followUpCodes.
-     */
-    public int getFollowUpCodesCount() {
-      return followUpCodes_.size();
-    }
-    /**
-     * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-     * @param index The index of the element to return.
-     * @return The followUpCodes at the given index.
-     */
-    public java.lang.String getFollowUpCodes(int index) {
-      return followUpCodes_.get(index);
-    }
-    /**
-     * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-     * @param index The index of the value to return.
-     * @return The bytes of the followUpCodes at the given index.
-     */
-    public com.google.protobuf.ByteString
-        getFollowUpCodesBytes(int index) {
-      return followUpCodes_.getByteString(index);
-    }
-    /**
-     * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-     * @param index The index to set the value at.
-     * @param value The followUpCodes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFollowUpCodes(
-        int index, java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      ensureFollowUpCodesIsMutable();
-      followUpCodes_.set(index, value);
-      bitField0_ |= 0x00000400;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-     * @param value The followUpCodes to add.
-     * @return This builder for chaining.
-     */
-    public Builder addFollowUpCodes(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      ensureFollowUpCodesIsMutable();
-      followUpCodes_.add(value);
-      bitField0_ |= 0x00000400;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-     * @param values The followUpCodes to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAllFollowUpCodes(
-        java.lang.Iterable<java.lang.String> values) {
-      ensureFollowUpCodesIsMutable();
-      com.google.protobuf.AbstractMessageLite.Builder.addAll(
-          values, followUpCodes_);
-      bitField0_ |= 0x00000400;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearFollowUpCodes() {
-      followUpCodes_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
-      bitField0_ = (bitField0_ & ~0x00000400);;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-     * @param value The bytes of the followUpCodes to add.
-     * @return This builder for chaining.
-     */
-    public Builder addFollowUpCodesBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      ensureFollowUpCodesIsMutable();
-      followUpCodes_.add(value);
-      bitField0_ |= 0x00000400;
-      onChanged();
-      return this;
-    }
-
     private int retention_ = 0;
     /**
      * <code>.modl.v1.HostedImportRetention retention = 12 [json_name = "retention"];</code>
@@ -2843,7 +2655,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setRetentionValue(int value) {
       retention_ = value;
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00000400;
       onChanged();
       return this;
     }
@@ -2864,7 +2676,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setRetention(gg.modl.proto.modl.v1.HostedImportRetention value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00000800;
+      bitField0_ |= 0x00000400;
       retention_ = value.getNumber();
       onChanged();
       return this;
@@ -2874,7 +2686,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearRetention() {
-      bitField0_ = (bitField0_ & ~0x00000800);
+      bitField0_ = (bitField0_ & ~0x00000400);
       retention_ = 0;
       onChanged();
       return this;

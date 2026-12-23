@@ -59,8 +59,21 @@ message Account {
   repeated NoteEntry notes = 4;
   repeated IPEntry ip_addresses = 5 [json_name = "ipAddresses"];
   repeated PunishmentResponse punishments = 6;
-  repeated google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];
+  repeated google.protobuf.Struct pending_notifications = 7 [
+    json_name = "pendingNotifications",
+    deprecated = true
+  ];
   google.protobuf.Struct data = 8;
+  repeated SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];
+}
+
+message SyncPlayerNotification {
+  string id = 1;
+  string message = 2;
+  string type = 3;
+  optional string target_player_uuid = 4;
+  optional google.protobuf.Struct data = 5;
+  optional int64 timestamp = 6;
 }
 
 message SimplePunishment {
@@ -174,7 +187,7 @@ message ChatLogEntry {
     max_len: 512
     pattern: "(?s).*\\S.*"
   }];
-  string server = 4 [(buf.validate.field).string.max_len = 64];
+  string server = 4;
   int64 timestamp = 5 [(buf.validate.field).int64.gte = 0];
 }
 
@@ -200,7 +213,7 @@ message CommandLogEntry {
     max_len: 512
     pattern: "(?s).*\\S.*"
   }];
-  string server = 4 [(buf.validate.field).string.max_len = 64];
+  string server = 4;
   int64 timestamp = 5 [(buf.validate.field).int64.gte = 0];
 }
 
@@ -220,8 +233,12 @@ message PlayerLoginCheckResponse {
 
 message PlayerJoinResponse {
   repeated SimplePunishment active_punishments = 1 [json_name = "activePunishments"];
-  repeated google.protobuf.Struct pending_notifications = 2 [json_name = "pendingNotifications"];
+  repeated google.protobuf.Struct pending_notifications = 2 [
+    json_name = "pendingNotifications",
+    deprecated = true
+  ];
   optional int64 session_started_at = 3 [json_name = "sessionStartedAt"];
+  repeated SyncPlayerNotification player_notifications = 4 [json_name = "playerNotifications"];
 }
 
 message PlayerGetResponse {
