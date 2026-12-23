@@ -51,7 +51,9 @@ public final class Modification {
         SET_ALT_BLOCKING_TRUE,
         SET_ALT_BLOCKING_FALSE,
         SET_WIPING_TRUE,
-        SET_WIPING_FALSE;
+        SET_WIPING_FALSE,
+        SET_VOICE_MUTE_TRUE,
+        SET_VOICE_MUTE_FALSE;
 
         public boolean isPardon() {
             return this == MANUAL_PARDON || this == APPEAL_ACCEPT || this == SYSTEM_PARDON;

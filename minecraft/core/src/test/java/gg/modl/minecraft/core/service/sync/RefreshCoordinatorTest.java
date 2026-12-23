@@ -6,6 +6,7 @@ import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.staff.StaffPermissionService;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
@@ -134,7 +135,7 @@ class RefreshCoordinatorTest {
     @Test
     void aRefreshThatCannotStartIsRetried() {
         RefreshCoordinator disconnected = new RefreshCoordinator(
-                new StaffPermissionService(new HttpClientHolder(), new Cache(new CachedProfileRegistry()),
+                new StaffPermissionService(new HttpClientHolder(), new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())),
                         new RecordingPluginLogger(), false, () -> {}),
                 new HttpClientHolder(), this::schedule, new RecordingPluginLogger(), false);
 
@@ -145,7 +146,7 @@ class RefreshCoordinatorTest {
 
     private static PunishmentTypesResponse.PunishmentTypeData type(int ordinal) {
         return new PunishmentTypesResponse.PunishmentTypeData("Type " + ordinal, "GAMEPLAY", "", "", null, null, null,
-                null, null, null, null, null, ordinal, ordinal, true);
+                null, null, null, null, null, ordinal, ordinal, true, null);
     }
 
     private void runRetries() {
@@ -163,7 +164,7 @@ class RefreshCoordinatorTest {
     private RefreshCoordinator coordinator() {
         HttpClientHolder holder = TestHttpClients.connected(backend);
         StaffPermissionService permissions = new StaffPermissionService(holder,
-                new Cache(new CachedProfileRegistry()), new RecordingPluginLogger(), false, () -> {});
+                new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), new RecordingPluginLogger(), false, () -> {});
         return new RefreshCoordinator(permissions, holder, this::schedule, new RecordingPluginLogger(), false);
     }
 

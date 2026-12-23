@@ -9,6 +9,7 @@ import gg.modl.minecraft.api.http.response.PlayerLookupResponse;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -51,7 +52,7 @@ class AltsCommandTest {
             }
         };
         AltsCommand command = new AltsCommand(TestHttpClients.connected(client), new FakePlatform(),
-                new Cache(new CachedProfileRegistry()), localeManager);
+                new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), localeManager);
         FakeCommandActor actor = new FakeCommandActor(UUID.randomUUID(), "Staff");
 
         command.alts(actor, "Target", "-p");
@@ -90,7 +91,7 @@ class AltsCommandTest {
             }
         };
         AltsCommand command = new AltsCommand(TestHttpClients.connected(client), new FakePlatform(),
-                new Cache(new CachedProfileRegistry()), localeManager);
+                new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), localeManager);
         FakeCommandActor actor = new FakeCommandActor(UUID.randomUUID(), "Staff");
 
         command.alts(actor, "Target", "-p");

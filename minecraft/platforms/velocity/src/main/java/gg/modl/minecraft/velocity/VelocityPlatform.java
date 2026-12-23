@@ -110,6 +110,11 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
+    public void sendActionBar(UUID uuid, ChatText message) {
+        server.getPlayer(uuid).ifPresent(player -> player.sendActionBar(VelocityChat.component(message)));
+    }
+
+    @Override
     public boolean isOnline(UUID uuid) {
         return server.getPlayer(uuid).isPresent();
     }
@@ -258,6 +263,11 @@ public class VelocityPlatform implements Platform {
     @Override
     public void runOnMainThread(Runnable task) {
         task.run();
+    }
+
+    @Override
+    public void runForPlayer(UUID player, Runnable task) {
+        if (server.getPlayer(player).isPresent()) task.run();
     }
 
     @Override

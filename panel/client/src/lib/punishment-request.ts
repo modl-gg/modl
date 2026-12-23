@@ -53,6 +53,7 @@ export interface PunishmentRequestForm {
   readonly staffNotes?: string | undefined;
   readonly altBlocking?: boolean | undefined;
   readonly statWiping?: boolean | undefined;
+  readonly voiceMute?: boolean | undefined;
   readonly silentPunishment?: boolean | undefined;
   readonly attachReports?: readonly string[] | undefined;
   readonly banToLink?: string | undefined;
@@ -64,6 +65,7 @@ export interface PunishmentRequestType {
   readonly singleSeverityPunishment?: boolean | undefined;
   readonly permanentUntilSkinChange?: boolean | undefined;
   readonly permanentUntilUsernameChange?: boolean | undefined;
+  readonly voiceToggleDefault?: boolean | undefined;
 }
 
 export interface PunishmentRequestContext {
@@ -100,6 +102,7 @@ export interface PunishmentApplicationData {
   readonly silent: boolean;
   readonly altBlocking?: true | undefined;
   readonly wipeAfterExpiry?: true | undefined;
+  readonly voiceMute?: boolean | undefined;
   readonly linkedBanId?: string | undefined;
 }
 
@@ -189,11 +192,21 @@ function nonBlank(value: string | undefined): string | undefined {
   return trimmed === '' ? undefined : trimmed;
 }
 
-function applicationData(form: PunishmentRequestForm): PunishmentApplicationData {
+export function voiceToggleState(form: PunishmentRequestForm, punishmentType: PunishmentRequestType): boolean | undefined {
+  if (punishmentType.voiceToggleDefault === undefined) return undefined;
+  return form.voiceMute ?? punishmentType.voiceToggleDefault;
+}
+
+function staffVoiceChoice(form: PunishmentRequestForm, punishmentType: PunishmentRequestType): boolean | undefined {
+  return punishmentType.voiceToggleDefault === undefined ? undefined : form.voiceMute;
+}
+
+function applicationData(form: PunishmentRequestForm, punishmentType: PunishmentRequestType): PunishmentApplicationData {
   return {
     silent: form.silentPunishment === true,
     altBlocking: form.altBlocking === true ? true : undefined,
     wipeAfterExpiry: form.statWiping === true ? true : undefined,
+    voiceMute: staffVoiceChoice(form, punishmentType),
     linkedBanId: nonBlank(form.banToLink),
   };
 }
@@ -259,7 +272,7 @@ export function buildPunishmentRequest(form: PunishmentRequestForm, context: Pun
       evidence: punishmentEvidence(form.evidence ?? []),
       attachedTicketIds: attachedTicketIds(context.ticketIds ?? [], form.attachReports ?? []),
       duration: manualDuration(form, category),
-      data: applicationData(form),
+      data: applicationData(form, punishmentType),
     },
   };
 }

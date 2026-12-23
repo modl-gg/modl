@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.session;
 
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.ApiClientException;
@@ -26,6 +27,7 @@ import gg.modl.minecraft.core.login.Admission;
 import gg.modl.minecraft.core.login.Admissions;
 import gg.modl.minecraft.core.login.LoginMessages;
 import gg.modl.minecraft.core.login.LoginSkins;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.service.ReplayService;
@@ -76,7 +78,7 @@ class PlayerSessionServiceTest {
     private final FakePlatform platform = new FakePlatform()
             .register(new AbstractPlayer(player, "Alex", true))
             .register(new AbstractPlayer(staff, "Mod", true));
-    private final CachedProfileRegistry registry = new CachedProfileRegistry();
+    private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
     private final Cache cache = new Cache(registry);
     private final MapLocaleManager locale = new MapLocaleManager()
             .put("staff_notifications.join", JOIN)
@@ -118,7 +120,7 @@ class PlayerSessionServiceTest {
 
         CachedProfile profile = registry.getProfile(player);
         assertNotNull(profile);
-        assertSame(mute, profile.getActiveMute());
+        assertSame(mute, profile.mutes().held(MuteSlot.CHAT));
         assertEquals(Collections.singletonList(request), client.joins);
         assertEquals(1, pendingAtDelivery.get());
         assertTrue(platform.kickedNobody());
@@ -227,7 +229,25 @@ class PlayerSessionServiceTest {
 
         sessions.handlePlayerJoin(player, "Alex", PlayerConnection.of(new Object())).join();
 
-        assertNull(registry.getProfile(player).getActiveMute());
+        assertNull(registry.getProfile(player).mutes().held(MuteSlot.CHAT));
+    }
+
+    @Test
+    void theJoinDoesNotBringBackAMuteIssuedAndPardonedWhileItWasRecorded() {
+        PlayerSessionService sessions = sessions(false);
+        admit(player, "Alex", null);
+        CompletableFuture<PlayerJoinResponse> pending = new CompletableFuture<>();
+        client.respondWith(pending);
+        SimplePunishment mute = mute();
+        CompletableFuture<Void> joining = sessions.handlePlayerJoin(player, "Alex", PlayerConnection.of(new Object()));
+
+        registry.getProfile(player).mutes().apply(mute);
+        registry.getProfile(player).mutes().end(mute.getId());
+        pending.complete(new PlayerJoinResponse(new ActivePunishments(Collections.singletonList(mute)), noNotifications(),
+                SESSION_STARTED_AT));
+        joining.join();
+
+        assertNull(registry.getProfile(player).mutes().held(MuteSlot.CHAT));
     }
 
     @Test
@@ -409,7 +429,7 @@ class PlayerSessionServiceTest {
     }
 
     private static SimplePunishment mute() {
-        return new SimplePunishment("MUTE", "MUTE", null, "Spam", "mute-1", null, null, null, true, 1, false);
+        return new SimplePunishment("MUTE", "MUTE", null, "Spam", "mute-1", null, null, null, true, 1, false, true, false);
     }
 
     private static CompletableFuture<PlayerJoinResponse> joined() {

@@ -5,12 +5,15 @@ import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.boot.CoreState;
+import gg.modl.minecraft.api.SimplePunishment;
+import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.config.ConfigManager.StaffChatConfig;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.service.ChatCommandLogPolicy;
@@ -49,7 +52,7 @@ class ChatServiceTest {
     private final UUID player = UUID.randomUUID();
     private final ChatSender sender = connected(player);
     private final FakePlatform platform = new FakePlatform();
-    private final CachedProfileRegistry registry = new CachedProfileRegistry();
+    private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
     private final Cache cache = new Cache(registry);
     private final MapLocaleManager locale = new MapLocaleManager().withFallback(path -> path);
     private final ChatMessageCache chatMessages = new ChatMessageCache();
@@ -82,6 +85,20 @@ class ChatServiceTest {
         assertNull(typed.get());
         chatInput.handleChat(player, "answer");
         assertEquals("answer", typed.get());
+    }
+
+    @Test
+    void aVoiceOnlyMuteLeavesChatOpenAndAChatMuteClosesIt() {
+        CachedProfile profile = registry.getProfile(player);
+        profile.mutes().apply(new SimplePunishment("MUTE", "MUTE", null, "Spam", "VOICE001", null, null, null, true, 1,
+                false, false, true));
+
+        assertEquals(ChatService.Result.ALLOWED, handle("hello", false));
+
+        profile.mutes().apply(new SimplePunishment("MUTE", "MUTE", null, "Spam", "CHAT0001", null, null, null, true, 1,
+                false, true, false));
+
+        assertEquals(ChatService.Result.CANCELLED, handle("hello", false));
     }
 
     @Test

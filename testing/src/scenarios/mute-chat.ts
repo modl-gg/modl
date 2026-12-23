@@ -1,6 +1,9 @@
-import { ConsoleCommands, PARDON_SUCCESS, PlayerNotices, publicPunishmentNotice, punishmentIssued } from "../lib/contract";
+import { z } from "zod";
+import { ConsoleCommands, Endpoints, PARDON_SUCCESS, PlayerNotices, VoiceScopes, publicPunishmentNotice, punishmentIssued } from "../lib/contract";
 import type { TestBot } from "../lib/bots/bot";
+import { HttpStatus } from "../lib/http";
 import { TOPOLOGY_NAMES } from "../lib/state";
+import { offlineUuid } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 
 async function observerSees(t: ScenarioContext, speaker: TestBot, observer: TestBot, marker: string): Promise<boolean> {
@@ -10,9 +13,38 @@ async function observerSees(t: ScenarioContext, speaker: TestBot, observer: Test
   return observer.messagesSince(since).some((message) => message.text.includes(marker));
 }
 
+const VOICE_ONLY_TYPE = "HarnessVoiceOnly";
+const CHAT_ONLY_TYPE = "HarnessChatOnly";
+const TYPE_PICKUP_MS = 60_000;
+
+const playerMutes = z.object({
+  profile: z.object({
+    punishments: z.array(z.object({ type: z.string(), active: z.boolean().optional(), unstarted: z.boolean().optional() })),
+  }),
+});
+
+async function issueOnceTypeIsKnown(t: ScenarioContext, target: string, type: string): Promise<boolean> {
+  const deadline = Date.now() + TYPE_PICKUP_MS;
+  while (Date.now() < deadline) {
+    const result = await t.consoleRun(ConsoleCommands.punish(target, type, `harness ${type} mute`), {
+      expect: punishmentIssued(type, target),
+      timeoutMs: 10_000,
+    });
+    if (result.matched !== null) return true;
+    await t.sleep(3000);
+  }
+  return false;
+}
+
+async function mutesOf(t: ScenarioContext, player: string): Promise<z.infer<typeof playerMutes>["profile"]["punishments"]> {
+  const result = await t.instance.apiWithCredentials(Endpoints.minecraftPlayer(offlineUuid(player)), { auth: "api-key" });
+  t.require(result.status === HttpStatus.ok, `reading the punishments of ${player} failed`);
+  return playerMutes.parse(result.json).profile.punishments;
+}
+
 export const muteChat = defineScenario({
   name: "mute-chat",
-  description: "a console mute blocks the target's chat in realtime; unmute restores it",
+  description: "a console mute blocks the target's chat in realtime; unmute restores it; a voice-only mute leaves chat open and starts beside a running chat-only mute",
   topologies: TOPOLOGY_NAMES,
   coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
@@ -48,6 +80,35 @@ export const muteChat = defineScenario({
       await t.consoleExpect(ConsoleCommands.unmute(targetName), PARDON_SUCCESS);
       await t.sleep(2000);
       t.check("observer sees the target's chat again", await observerSees(t, target, observer, `after-${Date.now().toString(36)}`));
+    });
+
+    await t.step("a voice-only mute leaves chat open", async () => {
+      const ordinal = await t.instance.ensureMuteType(VOICE_ONLY_TYPE, VoiceScopes.voice);
+      t.evidence("voice-only type", { name: VOICE_ONLY_TYPE, ordinal });
+      t.require(await issueOnceTypeIsKnown(t, targetName, VOICE_ONLY_TYPE), `the console never issued ${VOICE_ONLY_TYPE} for ${targetName}`);
+      await t.sleep(2000);
+      const targetSince = target.lastSeq;
+      t.check("observer still sees the target's chat", await observerSees(t, target, observer, `voice-${Date.now().toString(36)}`));
+      t.evidence("target chat", target.messagesSince(targetSince).map((message) => message.text));
+      await t.consoleExpect(ConsoleCommands.unmute(targetName), PARDON_SUCCESS);
+    });
+
+    await t.step("a voice-only mute issued while a chat-only mute is in force starts at once", async () => {
+      await t.instance.ensureMuteType(CHAT_ONLY_TYPE, VoiceScopes.chat);
+      await t.instance.ensureMuteType(VOICE_ONLY_TYPE, VoiceScopes.voice);
+      t.require(await issueOnceTypeIsKnown(t, targetName, CHAT_ONLY_TYPE), `the console never issued ${CHAT_ONLY_TYPE} for ${targetName}`);
+      await t.sleep(2000);
+      t.check("the chat-only mute blocks chat", !(await observerSees(t, target, observer, `chat-only-${Date.now().toString(36)}`)));
+      t.require(await issueOnceTypeIsKnown(t, targetName, VOICE_ONLY_TYPE), `the console never issued ${VOICE_ONLY_TYPE} for ${targetName}`);
+      const mutes = await mutesOf(t, targetName);
+      t.evidence("mutes", mutes);
+      const voiceOnly = mutes.filter((mute) => mute.type === VOICE_ONLY_TYPE && mute.active === true);
+      t.check("the voice-only mute is in force", voiceOnly.length > 0, mutes);
+      t.check("the voice-only mute does not wait behind the chat-only mute", voiceOnly.every((mute) => mute.unstarted !== true), mutes);
+      t.check("chat stays blocked by the chat-only mute", !(await observerSees(t, target, observer, `both-${Date.now().toString(36)}`)));
+      await t.consoleExpect(ConsoleCommands.unmute(targetName), PARDON_SUCCESS);
+      await t.sleep(2000);
+      t.check("unmute lifts both mutes", await observerSees(t, target, observer, `cleared-${Date.now().toString(36)}`));
     });
   },
 });

@@ -63,6 +63,7 @@ public class MinecraftSyncService {
     private final PublicUrls publicUrls;
     private final PlayerNotificationLinks playerNotificationLinks;
     private final PlayerPresence playerPresence;
+    private final MuteChannelRules muteChannelRules;
 
     public SyncResult sync(
         Server server,
@@ -78,6 +79,7 @@ public class MinecraftSyncService {
         Instant lastSync = parseLastSync(lastSyncTimestamp, now);
 
         PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
+        MuteChannelResolver channels = muteChannelRules.forRequest(types);
         SyncPunishments punishments = new SyncPunishments(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         List<PlayerNotificationView> playerNotifications = new ArrayList<>();
 
@@ -91,7 +93,7 @@ public class MinecraftSyncService {
                 playerRepository.findNotifications(players.stream().map(Player::getId).toList());
 
             for (Player player : players) {
-                collectPlayerPunishments(player, types, lastSync, resolvedIssuers, punishments);
+                collectPlayerPunishments(player, channels, lastSync, resolvedIssuers, punishments);
                 collectPlayerNotifications(player, notifications.getOrDefault(player.getId(), List.of()), playerNotifications);
             }
         }
@@ -160,7 +162,7 @@ public class MinecraftSyncService {
 
     private void collectPlayerPunishments(
         Player player,
-        PunishmentTypeLookup types,
+        MuteChannelResolver channels,
         Instant lastSync,
         Map<String, String> resolvedIssuers,
         SyncPunishments collected
@@ -172,11 +174,12 @@ public class MinecraftSyncService {
         for (Punishment punishment : player.getPunishments()) {
             boolean recentlyModified = punishment.getModifications()
                 .stream()
-                .anyMatch(mod -> mod.date() != null && mod.date().isAfter(lastSync));
+                .anyMatch(mod -> mod.date() != null && mod.date().isAfter(lastSync)
+                                 && !PunishmentModificationType.changesMuteChannels(mod.type()));
             if (recentlyModified) {
-                collected.recentlyModified().add(new SyncPunishmentEntry(
-                    uuid, username,
-                    PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers)));
+                collected.recentlyModified().add(new SyncPunishmentEntry(uuid, username,
+                    PunishmentMapper.toSimplePunishment(punishment, channels.types(), statusCalculator, resolvedIssuers,
+                        channels.enforced(punishment))));
             }
             boolean endedRecently = punishment.getModifications()
                 .stream()
@@ -188,21 +191,18 @@ public class MinecraftSyncService {
             }
         }
 
-        SimplePunishmentView ban = null;
-        SimplePunishmentView mute = null;
-        for (Punishment punishment : EnforcedPunishmentChoice.select(player.getPunishments(), statusCalculator)) {
-            SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers);
-            ResolvedCategory category = statusCalculator.getEffectiveCategory(punishment);
-            if (needsDelivery(punishment, category, lastSync, endedSinceLastSync)) {
+        List<InForceEntries.Delivered> delivered = new ArrayList<>();
+        for (EnforcedPunishmentChoice.Enforced enforced : EnforcedPunishmentChoice.select(player.getPunishments(),
+            statusCalculator, channels)) {
+            Punishment punishment = enforced.punishment();
+            SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, channels.types(), statusCalculator,
+                resolvedIssuers, enforced.channels());
+            if (needsDelivery(punishment, statusCalculator.getEffectiveCategory(punishment), lastSync, endedSinceLastSync)) {
                 collected.pending().add(new SyncPunishmentEntry(uuid, username, view));
             }
-            if (category == ResolvedCategory.BAN) {
-                ban = view;
-            } else if (category == ResolvedCategory.MUTE) {
-                mute = view;
-            }
+            delivered.add(new InForceEntries.Delivered(enforced, view));
         }
-        collected.inForce().add(new SyncInForceView(uuid, username, ban, mute));
+        collected.inForce().add(InForceEntries.of(uuid, username, delivered));
     }
 
     private static boolean needsDelivery(Punishment punishment, ResolvedCategory category, Instant lastSync,

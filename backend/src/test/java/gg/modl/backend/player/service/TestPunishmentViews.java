@@ -1,5 +1,6 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.player.data.punishment.MuteStanding;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.dto.response.PunishmentStanding;
 import gg.modl.backend.player.dto.response.PunishmentView;
@@ -9,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class TestPunishmentViews {
-    public static final PunishmentStanding ENDED = new PunishmentStanding(false, null, false);
+    public static final PunishmentStanding ENDED = new PunishmentStanding(false, null, false, MuteStanding.NONE);
 
     private TestPunishmentViews() {
     }

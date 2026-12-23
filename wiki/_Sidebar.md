@@ -19,6 +19,7 @@
 - [AI Moderation](AI-Moderation)
 - [Transcription](Transcription)
 - [Replays](Replays)
+- [Voice Chat](Voice-Chat)
 - [Customizing the Public Pages](Customizing-the-Public-Pages)
 - [Custom CSS](Custom-CSS)
 

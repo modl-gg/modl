@@ -62,7 +62,7 @@ class LoginCheckTest {
         assertNotNull(admission);
         assertEquals(client.requests.get(0), admission.getRequest());
         assertEquals("hub", admission.getRequest().getServerName());
-        assertEquals(mute, admission.getPunishments().mute());
+        assertEquals(Collections.singletonList(mute), admission.getPunishments().mutes());
     }
 
     @Test
@@ -152,7 +152,7 @@ class LoginCheckTest {
 
     private static SimplePunishment punishment(String category) {
         return new SimplePunishment(category, category, null, "Rule violation", category + "-1",
-                null, null, null, true, 1, false);
+                null, null, null, true, 1, false, true, false);
     }
 
     private static final class RecordingClient extends FakeModlHttpClient {

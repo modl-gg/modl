@@ -2,6 +2,14 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PUNISHMENT_CATEGORY_LABEL_KEYS } from '@/lib/punishment-category-labels';
 import { PUNISHMENT_TYPE_NAME_MAX_LENGTH, allHaveEnforceableLength, isValidPunishmentTypeName } from '@/lib/punishment-type-limits';
+import {
+  DEFAULT_VOICE_SCOPE,
+  VOICE_SCOPE_CHOICES,
+  VOICE_SCOPE_LABEL_KEYS,
+  isVoiceScopeChoice,
+  producesMutes,
+  type VoiceScopeChoice,
+} from '@/lib/voice-scope';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -11,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import {
+  OFFENSE_LEVELS,
   SEVERITIES,
   type CustomPunishmentCategory,
   type DurationSetting,
@@ -59,6 +68,47 @@ function durationsInEffect(type: PunishmentTypeConfig): OffenseDurations[] {
   if (type.singleSeverityPunishment) return [type.singleSeverityDurations ?? DEFAULT_SINGLE_SEVERITY_DURATIONS];
   const durations = type.durations ?? UNSET_SEVERITY_DURATIONS;
   return SEVERITIES.map((severity) => durations[severity]);
+}
+
+function draftProducesMutes(type: PunishmentTypeConfig): boolean {
+  return producesMutes({
+    customizable: type.isCustomizable,
+    ordinal: type.ordinal,
+    durationKinds: durationsInEffect(type).flatMap((durations) => OFFENSE_LEVELS.map((level) => durations[level].type)),
+  });
+}
+
+function voiceScopeInEffect(type: PunishmentTypeConfig): VoiceScopeChoice | null {
+  return draftProducesMutes(type) ? type.voiceScope ?? DEFAULT_VOICE_SCOPE : null;
+}
+
+interface VoiceScopeSelectProps {
+  value: VoiceScopeChoice;
+  onChange: (scope: VoiceScopeChoice) => void;
+}
+
+function VoiceScopeSelect({ value, onChange }: VoiceScopeSelectProps) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="edit-punishment-voice-scope">{t('voice.scope.label')}</Label>
+      <Select
+        value={value}
+        onValueChange={(scope) => {
+          if (isVoiceScopeChoice(scope)) onChange(scope);
+        }}
+      >
+        <SelectTrigger id="edit-punishment-voice-scope" className="max-w-xs">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {VOICE_SCOPE_CHOICES.map((choice) => (
+            <SelectItem key={choice} value={choice}>{t(VOICE_SCOPE_LABEL_KEYS[choice])}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
 }
 
 function isCustomCategory(value: string): value is CustomPunishmentCategory {
@@ -146,6 +196,7 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
   };
 
   const permanentUntilChange = draft.permanentUntilUsernameChange || draft.permanentUntilSkinChange;
+  const voiceScope = voiceScopeInEffect(draft);
   const usesSeverityScale = !draft.singleSeverityPunishment && !permanentUntilChange;
   const nameAccepted = !draft.isCustomizable || isValidPunishmentTypeName(draft.name);
   const durationsAccepted = !draft.isCustomizable || allHaveEnforceableLength(durationsInEffect(draft));
@@ -221,6 +272,15 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
                 }}
               />
             </div>
+
+            {voiceScope !== null && (
+              <VoiceScopeSelect
+                value={voiceScope}
+                onChange={(scope) => {
+                  change({ voiceScope: scope });
+                }}
+              />
+            )}
 
             {draft.isCustomizable && (
               <>
@@ -345,7 +405,7 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
           <Button
             disabled={isSaving || !nameAccepted || !durationsAccepted}
             onClick={() => {
-              onSave(draft);
+              onSave({ ...draft, voiceScope });
             }}
           >
             {t('common.save')}

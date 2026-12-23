@@ -3,7 +3,6 @@ package modl.v1;
 
 import "buf/validate/validate.proto";
 import "google/protobuf/struct.proto";
-import "modl/v1/common.proto";
 
 // --- Shared data types ---
 
@@ -352,6 +351,7 @@ message PunishmentResponse {
   repeated MuteChannel channels = 25;
   bool automated_confirmed = 26;
   bool awaiting_confirmation = 27;
+  optional bool voice_mute = 28;
 }
 
 enum MuteChannel {
@@ -498,6 +498,8 @@ message PunishmentListEntry {
   repeated PunishmentEvidence evidence = 9;
   repeated string attached_ticket_ids = 10;
   google.protobuf.Struct data = 11;
+  repeated MuteChannel channels = 12 [(buf.validate.field).repeated.max_items = 2];
+  optional bool voice_mute = 13;
 }
 
 message PunishmentTypesResponse {
@@ -520,6 +522,8 @@ message PunishmentTypesResponse {
     int32 id = 13;
     int32 ordinal = 14;
     bool is_customizable = 15;
-    VoiceScope voice_scope = 16;
+    reserved 16;
+    reserved "voice_scope";
+    optional bool voice_toggle_default = 17;
   }
 }

@@ -27,6 +27,7 @@ const QuickRepliesSettings = lazy(async () => import('./TicketSettings').then((m
 const TicketFormsSettings = lazy(async () => import('./TicketSettings').then((module) => ({ default: module.TicketFormsSettings })));
 const TicketLabelsSettings = lazy(async () => import('./TicketSettings').then((module) => ({ default: module.TicketLabelsSettings })));
 const UpdatesSettings = lazy(async () => import('./UpdatesSettings'));
+const VoiceChatSettings = lazy(async () => import('./VoiceChatSettings'));
 const WebhookSettings = lazy(async () => import('./WebhookSettings'));
 
 export const SETTINGS_PAGE_VIEWS: Record<SettingsPageId, ComponentType> = {
@@ -44,6 +45,7 @@ export const SETTINGS_PAGE_VIEWS: Record<SettingsPageId, ComponentType> = {
   'player-addresses': PlayerAddressSettings,
   replays: ReplaySettings,
   transcription: TranscriptionSettings,
+  'voice-chat': VoiceChatSettings,
   forms: TicketFormsSettings,
   labels: TicketLabelsSettings,
   'quick-replies': QuickRepliesSettings,

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.cache;
 
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -17,7 +18,7 @@ class PlayerConnectionTest {
     @Test
     void theJoinAndTheQuitOfOnePlatformPlayerAreTheSameConnection() {
         Object platformPlayer = new Object();
-        CachedProfileRegistry registry = new CachedProfileRegistry();
+        CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
         registry.createProfile(player, PlayerConnection.of(platformPlayer));
 
         assertEquals(PlayerConnection.of(platformPlayer), PlayerConnection.of(platformPlayer));
@@ -30,7 +31,7 @@ class PlayerConnectionTest {
     void anotherPlatformPlayerIsAnotherConnectionEvenWhenItIsEqual() {
         String first = new String("Alex");
         String second = new String("Alex");
-        CachedProfileRegistry registry = new CachedProfileRegistry();
+        CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
         registry.createProfile(player, PlayerConnection.of(second));
 
         assertNotEquals(PlayerConnection.of(first), PlayerConnection.of(second));

@@ -231,7 +231,7 @@ punishments:
   mute_fallback: "&cYou are muted."
   player_notification:
     ban_default: "&cYou {tense} banned (#{id})."
-    mute_default: "&cYou {tense} muted (#{id})."
+    mute_default: "&cYou {tense} muted {channels} (#{id})."
     kick_default: "&cYou have been kicked (#{id})."
     default: "&cYou {tense} punished (#{id})."
 
@@ -248,7 +248,7 @@ punishment_types:
     public_notification: "&c{target} has been muted."
     player_notification:
       - ""
-      - "&cYou {tense} {temp} muted{for_duration}"
+      - "&cYou {tense} {temp} muted {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{reason}"
       - ""
@@ -288,7 +288,7 @@ punishment_types:
     public_notification: "&c{target} has been muted for chat abuse."
     player_notification:
       - ""
-      - "&cYou {tense} {temp} muted{for_duration}"
+      - "&cYou {tense} {temp} muted {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -296,7 +296,7 @@ punishment_types:
     public_notification: "&c{target} has been muted for anti-social behavior."
     player_notification:
       - ""
-      - "&cYou {tense} {temp} muted{for_duration}"
+      - "&cYou {tense} {temp} muted {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -404,6 +404,16 @@ iammuted:
   cooldown_message: "&cYou must wait {minutes} minutes and {seconds} seconds before using this command again."
   notification_to_target: "&6[Muted Player] &f{sender} &7is currently muted and cannot respond to chat."
   success_message: "&aYour muted status has been communicated to &f{target}&a."
+  voice_line: "&6[Muted Player] &f{sender} &7is currently muted in voice chat and cannot speak."
+
+mute:
+  channels:
+    chat: "in chat"
+    voice: "in voice chat"
+    both: "in chat and voice chat"
+
+voice:
+  muted_notice: "&cYou are muted in voice chat{for_duration}."
 
 standing:
   error: "&cFailed to load your standing. Please try again later."
@@ -424,6 +434,7 @@ print:
     uuid: "&f{player}'s Info &7({uuid})"
     currently_banned: "&eBanned: {status}"
     currently_muted: "&eMuted: {status}"
+    muted_channels: "{status} &7({channels})"
     notes_label: "&eStaff Notes:"
     note_entry: "&6{ordinal}. &f{text} &eby {issuer}"
     no_notes: "&7No staff notes"
@@ -682,6 +693,7 @@ menus:
     title_inactive: "&f&l&m{punishment_type}{details}"
     lore:
       - "&7{status_line}"
+      - "{channels}"
       - "&f "
       - "{notes}"
       - "&f "
@@ -697,6 +709,7 @@ menus:
     status_permanent: "&7Never expires"
     status_unstarted: "&7Punishment not yet started"
     note_format: "&e{note_date} {note_issuer}&f: {note}"
+    channels: "&7Muted {channels}"
 
   recent_item:
     title_active: "&f&l{punishment_type}{details}"
@@ -909,6 +922,14 @@ menus:
       enabled: "&aAlt-blocking enabled."
       disabled: "&aAlt-blocking disabled."
       failed: "&cFailed to toggle alt-blocking: {error}"
+    voice_mute:
+      name: "&6Toggle Voice Mute"
+      name_locked: "&7Toggle Voice Mute"
+      enable_lore: "&7Mute voice chat for this mute"
+      disable_lore: "&7Leave voice chat open for this mute"
+      enabled: "&aVoice mute enabled."
+      disabled: "&aVoice mute disabled."
+      failed: "&cFailed to toggle the voice mute: {error}"
 
   online_players:
     title: "&6{player_name}"
@@ -1020,6 +1041,9 @@ menus:
     stat_wipe: "&6Stat-Wipe: {state}"
     stat_wipe_on: "&aStats will be wiped"
     stat_wipe_off: "&7Stats will be preserved"
+    voice_mute: "&6Voice Mute: {state}"
+    voice_mute_on: "&aVoice chat will be muted"
+    voice_mute_off: "&7Voice chat stays open"
     reason_prompt: "Enter punishment reason for {player}:"
     reports_resolved: "&aResolved {count} linked report(s)."
     reports_not_resolved: "&cCould not resolve {count} linked report(s): {reports}"
@@ -1213,6 +1237,8 @@ punishment_modifications:
     set_alt_blocking_false: "Alt blocking turned off"
     set_wiping_true: "Stat wiping turned on"
     set_wiping_false: "Stat wiping turned off"
+    set_voice_mute_true: "Voice mute turned on"
+    set_voice_mute_false: "Voice mute turned off"
 
 stat_wipe:
   kick_message: "&cPlease re-log momentarily. Your statistics are being reset pursuant to a recently expired ban."

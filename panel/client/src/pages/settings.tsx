@@ -50,6 +50,7 @@ const PAGE_TITLE_KEYS: Record<SettingsPageId, string> = {
   'player-addresses': 'settings.pages.playerAddresses',
   replays: 'settings.pages.replays',
   transcription: 'settings.pages.transcription',
+  'voice-chat': 'settings.pages.voiceChat',
   forms: 'settings.pages.forms',
   labels: 'settings.pages.labels',
   'quick-replies': 'settings.pages.quickReplies',

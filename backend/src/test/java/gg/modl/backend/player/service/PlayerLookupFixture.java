@@ -70,7 +70,7 @@ public final class PlayerLookupFixture {
         service = new PlayerLookupService(playerRepository, ticketRepository, punishmentTypeService, mojang,
             statusCalculator, issuerNameResolver, playerService, mock(AccountLinkingService.class), urls,
             new MinecraftPunishmentViews(statusCalculator,
-                new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), urls)),
+                new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), urls), TestMuteChannelRules.enforcing(statusCalculator)),
             clock);
         when(punishmentTypeService.getPunishmentTypes(server)).thenReturn(List.of(
             PunishmentType.builder().ordinal(Punishment.KICK_TYPE_ORDINAL).name("Kick").build(),

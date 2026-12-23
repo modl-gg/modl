@@ -418,7 +418,7 @@
         "punishmentModifyDuration": "Change punishment duration",
         "punishmentModifyNote": "Add staff notes to punishments",
         "punishmentModifyEvidence": "Add and view evidence on punishments",
-        "punishmentModifyOptions": "Toggle alt-blocking and stat-wipe options",
+        "punishmentModifyOptions": "Toggle alt-blocking, stat-wipe, and voice options",
         "punishmentModifyTickets": "Attach and detach tickets on punishments",
         "playerNote": "Add staff notes to player profiles",
         "playerWarn": "Warn players with /warn",
@@ -1376,7 +1376,8 @@
       "theme": "Theme",
       "customCss": "Custom CSS",
       "replays": "Replays",
-      "transcription": "Transcription"
+      "transcription": "Transcription",
+      "voiceChat": "Voice chat"
     },
     "saveBar": {
       "unsaved": "Unsaved changes",
@@ -3139,6 +3140,32 @@
         "never": "Never"
       },
       "rateLimited": "Too many links were created. Try again later."
+    }
+  },
+  "voice": {
+    "loadFailed": "Voice chat settings could not be loaded.",
+    "mutes": {
+      "title": "Voice mutes",
+      "enforce": "Enforce voice mutes"
+    },
+    "scope": {
+      "label": "Mutes",
+      "chat": "Chat",
+      "chatAndVoice": "Chat and voice",
+      "voice": "Voice"
+    },
+    "channel": {
+      "chat": "chat",
+      "voice": "voice"
+    },
+    "option": "Mute voice chat",
+    "modify": {
+      "enable": "Enable voice mute",
+      "disable": "Disable voice mute"
+    },
+    "modificationRecord": {
+      "on": "Voice mute enabled",
+      "off": "Voice mute disabled"
     }
   }
 }

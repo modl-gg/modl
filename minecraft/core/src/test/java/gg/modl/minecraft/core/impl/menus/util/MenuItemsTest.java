@@ -6,6 +6,7 @@ import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.LegacyLines;
 import gg.modl.minecraft.core.support.TestPluginServices;
 import gg.modl.minecraft.core.text.ChatText;
@@ -34,7 +35,7 @@ class MenuItemsTest {
     @BeforeEach
     void installServices() {
         locale = new LocaleManager();
-        services = TestPluginServices.install(new Cache(new CachedProfileRegistry()), locale);
+        services = TestPluginServices.install(new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), locale);
     }
 
     @AfterEach

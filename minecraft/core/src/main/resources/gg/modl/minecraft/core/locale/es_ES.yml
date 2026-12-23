@@ -231,7 +231,7 @@ punishment_types:
     public_notification: "&c{target} ha sido silenciado."
     player_notification:
       - ""
-      - "&c{tense} {temp} silenciado{for_duration}"
+      - "&c{tense} {temp} silenciado {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{reason}"
       - ""
@@ -266,7 +266,7 @@ punishment_types:
     public_notification: "&c{target} ha sido silenciado por abuso de chat."
     player_notification:
       - ""
-      - "&c{tense} {temp} silenciado{for_duration}"
+      - "&c{tense} {temp} silenciado {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -274,7 +274,7 @@ punishment_types:
     public_notification: "&c{target} ha sido silenciado por comportamiento antisocial."
     player_notification:
       - ""
-      - "&c{tense} {temp} silenciado{for_duration}"
+      - "&c{tense} {temp} silenciado {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -372,6 +372,16 @@ iammuted:
   cooldown_message: "&cDebes esperar {minutes} minutos y {seconds} segundos antes de usar este comando de nuevo."
   notification_to_target: "&6[Jugador Silenciado] &f{sender} &7está actualmente silenciado y no puede responder en el chat."
   success_message: "&aTu estado de silenciado ha sido comunicado a &f{target}&a."
+  voice_line: "&6[Jugador Silenciado] &f{sender} &7está actualmente silenciado en el chat de voz y no puede hablar."
+
+mute:
+  channels:
+    chat: "en el chat"
+    voice: "en el chat de voz"
+    both: "en el chat y en el chat de voz"
+
+voice:
+  muted_notice: "&cEstás silenciado en el chat de voz{for_duration}."
 
 standing:
   error: "&cError al cargar tu estado. Por favor, inténtalo de nuevo más tarde."
@@ -391,6 +401,7 @@ print:
     uuid: "&fInfo de {player} &7({uuid})"
     currently_banned: "&eBaneado: {status}"
     currently_muted: "&eSilenciado: {status}"
+    muted_channels: "{status} &7({channels})"
     notes_label: "&eNotas del Staff:"
     note_entry: "&6{ordinal}. &f{text} &epor {issuer}"
     no_notes: "&7Sin notas del staff"
@@ -643,6 +654,7 @@ menus:
     title_inactive: "&f&l&m{punishment_type}{details}"
     lore:
       - "&7{status_line}"
+      - "{channels}"
       - "&f "
       - "{notes}"
       - "&f "
@@ -658,6 +670,7 @@ menus:
     status_permanent: "&7Nunca expira"
     status_unstarted: "&7La sanción aún no ha comenzado"
     note_format: "&e{note_date} {note_issuer}&f: {note}"
+    channels: "&7Silenciado {channels}"
   recent_item:
     title_active: "&f&l{punishment_type}{details}"
     title_inactive: "&f&l&m{punishment_type}{details}"
@@ -863,6 +876,14 @@ menus:
       enabled: "&aBloqueo de cuentas alternativas activado."
       disabled: "&aBloqueo de cuentas alternativas desactivado."
       failed: "&cError al alternar el bloqueo de cuentas alternativas: {error}"
+    voice_mute:
+      name: "&6Alternar Silencio de Voz"
+      name_locked: "&7Alternar Silencio de Voz"
+      enable_lore: "&7Silenciar el chat de voz para este silencio"
+      disable_lore: "&7Dejar abierto el chat de voz para este silencio"
+      enabled: "&aSilencio de voz activado."
+      disabled: "&aSilencio de voz desactivado."
+      failed: "&cError al alternar el silencio de voz: {error}"
 
   online_players:
     title: "&6{player_name}"
@@ -974,6 +995,9 @@ menus:
     stat_wipe: "&6Borrado de Estadísticas: {state}"
     stat_wipe_on: "&aLas estadísticas serán borradas"
     stat_wipe_off: "&7Las estadísticas se conservarán"
+    voice_mute: "&6Silencio de Voz: {state}"
+    voice_mute_on: "&aEl chat de voz será silenciado"
+    voice_mute_off: "&7El chat de voz seguirá abierto"
     reason_prompt: "Ingresa la razón de la sanción para {player}:"
     reports_resolved: "&aSe resolvieron {count} reporte(s) vinculado(s)."
     reports_not_resolved: "&cNo se pudieron resolver {count} reporte(s) vinculado(s): {reports}"
@@ -1124,7 +1148,7 @@ punishments:
   mute_fallback: "&cEstás silenciado."
   player_notification:
     ban_default: "&c{tense} baneado (#{id})."
-    mute_default: "&c{tense} silenciado (#{id})."
+    mute_default: "&c{tense} silenciado {channels} (#{id})."
     kick_default: "&cHas sido expulsado (#{id})."
     default: "&c{tense} sancionado (#{id})."
 
@@ -1238,6 +1262,8 @@ punishment_modifications:
     set_alt_blocking_false: "Bloqueo de cuentas alternativas desactivado"
     set_wiping_true: "Borrado de estadísticas activado"
     set_wiping_false: "Borrado de estadísticas desactivado"
+    set_voice_mute_true: "Silencio de voz activado"
+    set_voice_mute_false: "Silencio de voz desactivado"
 
 stat_wipe:
   kick_message: "&cPor favor reconéctate momentáneamente. Tus estadísticas están siendo reiniciadas debido a un baneo expirado recientemente."

@@ -9,7 +9,9 @@ export type ModificationType =
   | 'SET_ALT_BLOCKING_TRUE'
   | 'SET_ALT_BLOCKING_FALSE'
   | 'SET_WIPING_TRUE'
-  | 'SET_WIPING_FALSE';
+  | 'SET_WIPING_FALSE'
+  | 'SET_VOICE_MUTE_TRUE'
+  | 'SET_VOICE_MUTE_FALSE';
 
 export const APPROVAL_NEEDS_PARDON_CODE = 'APPEAL_APPROVAL_NEEDS_PARDON';
 export const SHORTENING_NEEDS_PARDON_CODE = 'PUNISHMENT_SHORTENING_NEEDS_PARDON';
@@ -23,6 +25,7 @@ export type PermissionCheck = (permission: string) => boolean;
 interface PunishmentOptions {
   readonly altBlocking?: boolean | undefined;
   readonly statWiping?: boolean | undefined;
+  readonly voiceMute?: boolean | undefined;
 }
 
 export interface ShortenablePunishment {
@@ -42,6 +45,8 @@ const MODIFICATION_PERMISSIONS = {
   SET_ALT_BLOCKING_FALSE: PERMISSIONS.PUNISHMENT_MODIFY_OPTIONS,
   SET_WIPING_TRUE: PERMISSIONS.PUNISHMENT_MODIFY_OPTIONS,
   SET_WIPING_FALSE: PERMISSIONS.PUNISHMENT_MODIFY_OPTIONS,
+  SET_VOICE_MUTE_TRUE: PERMISSIONS.PUNISHMENT_MODIFY_OPTIONS,
+  SET_VOICE_MUTE_FALSE: PERMISSIONS.PUNISHMENT_MODIFY_OPTIONS,
 } as const satisfies Record<ModificationType, string>;
 
 const SHORTENING_PERMISSIONS = [PERMISSIONS.PUNISHMENT_MODIFY_DURATION, PERMISSIONS.PUNISHMENT_MODIFY_PARDON] as const;
@@ -119,6 +124,9 @@ export function allowedModifications(
     if (punishmentType.canBeStatWiping === true) {
       offered.push(punishment.statWiping === true ? 'SET_WIPING_FALSE' : 'SET_WIPING_TRUE');
     }
+  }
+  if (punishment.voiceMute !== undefined) {
+    offered.push(punishment.voiceMute ? 'SET_VOICE_MUTE_FALSE' : 'SET_VOICE_MUTE_TRUE');
   }
   return offered.filter((type) => has(MODIFICATION_PERMISSIONS[type]));
 }

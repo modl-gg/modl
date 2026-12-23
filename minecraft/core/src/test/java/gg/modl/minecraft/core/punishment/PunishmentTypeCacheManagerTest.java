@@ -31,6 +31,6 @@ class PunishmentTypeCacheManagerTest {
 
     private static PunishmentTypesResponse.PunishmentTypeData type(String name, int ordinal) {
         return new PunishmentTypesResponse.PunishmentTypeData(name, "GAMEPLAY", "", "", null, null, null, null, null,
-                null, null, null, ordinal, ordinal, true);
+                null, null, null, ordinal, ordinal, true, null);
     }
 }

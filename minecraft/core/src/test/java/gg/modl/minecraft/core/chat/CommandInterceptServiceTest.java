@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class CommandInterceptServiceTest {
     private final UUID player = UUID.randomUUID();
-    private final CachedProfileRegistry registry = new CachedProfileRegistry();
+    private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
     private final ModerationSessionService moderation = new ModerationSessionService();
     private final CommandInterceptService intercept = new CommandInterceptService(new Cache(registry), moderation,
             null, null, CommandMatcher.of(Arrays.asList("msg", "teammsg"),
@@ -56,8 +57,16 @@ class CommandInterceptServiceTest {
         assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/msg Notch hi"));
     }
 
+    @Test
+    void aVoiceOnlyMuteLeavesMutedCommandsOpen() {
+        registry.createProfile(player, PlayerConnection.of(new Object())).mutes().apply(
+                new SimplePunishment("MUTE", "MUTE", null, "Spam", "VOICE001", null, null, null, true, 1, false, false, true));
+
+        assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/msg Notch hi"));
+    }
+
     private void mute() {
-        registry.createProfile(player, PlayerConnection.of(new Object())).setActiveMute(
-                new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0001", null, null, null, true, 1, false));
+        registry.createProfile(player, PlayerConnection.of(new Object())).mutes().apply(
+                new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0001", null, null, null, true, 1, false, true, false));
     }
 }

@@ -33,6 +33,7 @@ import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.ReplayCaptureResult;
 import gg.modl.proto.modl.v1.ReplayRequestAction;
 import gg.modl.proto.modl.v1.ReplaySettings;
+import gg.modl.proto.modl.v1.VoiceSettings;
 import gg.modl.proto.modl.v1.ServerFeatureStatus;
 import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.StatWipePushEvent;
@@ -43,6 +44,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.socket.WebSocketSession;
@@ -562,7 +564,7 @@ class NetworkHubTest {
             Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS);
         outbound.sent.clear();
 
-        hub.onFeatureSettingsChanged(new FeatureSettingsChanged(FeatureSettingsEvent.newBuilder().setVersion(5).build()));
+        hub.onFeatureSettingsChanged(new FeatureSettingsChanged(replaySettingsAt(5)));
 
         assertThat(outbound.sent).filteredOn(sent -> sent.connectionId().equals(core.getConnectionId()))
             .extracting(RecordingOutbound.Sent::slot).containsExactly("feature-settings");
@@ -570,7 +572,7 @@ class NetworkHubTest {
 
     @Test
     void aServerWelcomedAfterAChangeNeverGetsOlderSettingsThanTheChange() {
-        hub.onFeatureSettingsChanged(new FeatureSettingsChanged(FeatureSettingsEvent.newBuilder().setVersion(4).build()));
+        hub.onFeatureSettingsChanged(new FeatureSettingsChanged(replaySettingsAt(4)));
 
         RealtimeConnectionState core = join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "paper", "Paper"),
             Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS);
@@ -601,7 +603,7 @@ class NetworkHubTest {
             () -> {
                 throw new IllegalStateException("settings unavailable");
             }, clock);
-        hub.onFeatureSettingsChanged(new FeatureSettingsChanged(FeatureSettingsEvent.newBuilder().setVersion(7).build()));
+        hub.onFeatureSettingsChanged(new FeatureSettingsChanged(replaySettingsAt(7)));
 
         RealtimeConnectionState core = join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "paper", "Paper"),
             Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS);
@@ -757,5 +759,49 @@ class NetworkHubTest {
             pending.ifPresent(Runnable::run);
             return found;
         }
+    }
+
+    private static FeatureSettingsEvent replaySettingsAt(long version) {
+        return FeatureSettingsEvent.newBuilder().setVersion(version).setReplays(ReplaySettings.newBuilder().setEnabled(true)).build();
+    }
+
+    @Test
+    void aVoiceChangeKeepsTheReplaySettingsTheServersAlreadyHave() {
+        hub.onFeatureSettingsChanged(new FeatureSettingsChanged(replaySettingsAt(3)));
+        RealtimeConnectionState core = join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "paper", "Paper"),
+            Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS);
+        outbound.sent.clear();
+
+        hub.onFeatureSettingsChanged(new FeatureSettingsChanged(FeatureSettingsEvent.newBuilder()
+            .setVoice(VoiceSettings.newBuilder().setVersion(2).setProcessingActive(true)).build()));
+
+        FeatureSettingsEvent sent = only(core, PayloadCase.FEATURE_SETTINGS).getFeatureSettings();
+        assertThat(sent.getVersion()).isEqualTo(3);
+        assertThat(sent.getReplays().getEnabled()).isTrue();
+        assertThat(sent.getVoice().getProcessingActive()).isTrue();
+    }
+
+    @Test
+    void aReplayChangeBeforeAnySettingsWereSentStillCarriesTheVoiceSection() {
+        FeatureSettingsEvent composed = FeatureSettingsEvent.newBuilder()
+            .setVoice(VoiceSettings.newBuilder().setVersion(6).setProcessingActive(true)).build();
+        AtomicBoolean readable = new AtomicBoolean();
+        hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
+            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
+            () -> {
+                if (!readable.get()) {
+                    throw new IllegalStateException("settings unavailable");
+                }
+                return composed;
+            }, clock);
+        RealtimeConnectionState core = join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "paper", "Paper"),
+            Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS);
+        readable.set(true);
+
+        hub.onFeatureSettingsChanged(new FeatureSettingsChanged(replaySettingsAt(2)));
+
+        FeatureSettingsEvent sent = only(core, PayloadCase.FEATURE_SETTINGS).getFeatureSettings();
+        assertThat(sent.getReplays().getEnabled()).isTrue();
+        assertThat(sent.getVoice().getVersion()).isEqualTo(6);
     }
 }

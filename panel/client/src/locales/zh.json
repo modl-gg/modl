@@ -418,7 +418,7 @@
         "punishmentModifyDuration": "修改惩罚时长",
         "punishmentModifyNote": "为惩罚添加员工备注",
         "punishmentModifyEvidence": "为惩罚添加和查看证据",
-        "punishmentModifyOptions": "切换小号封禁和数据清除选项",
+        "punishmentModifyOptions": "切换小号封禁、数据清除和语音选项",
         "punishmentModifyTickets": "为惩罚关联和解除关联工单",
         "playerNote": "为玩家资料添加员工备注",
         "playerWarn": "使用 /warn 警告玩家",
@@ -1376,7 +1376,8 @@
       "theme": "主题",
       "customCss": "自定义 CSS",
       "replays": "回放",
-      "transcription": "转录"
+      "transcription": "转录",
+      "voiceChat": "语音聊天"
     },
     "saveBar": {
       "unsaved": "未保存的更改",
@@ -3139,6 +3140,32 @@
         "never": "永不"
       },
       "rateLimited": "创建的链接过多。请稍后再试。"
+    }
+  },
+  "voice": {
+    "loadFailed": "无法加载语音聊天设置。",
+    "mutes": {
+      "title": "语音禁言",
+      "enforce": "执行语音禁言"
+    },
+    "scope": {
+      "label": "禁言",
+      "chat": "聊天",
+      "chatAndVoice": "聊天和语音",
+      "voice": "语音"
+    },
+    "channel": {
+      "chat": "聊天",
+      "voice": "语音"
+    },
+    "option": "禁止语音聊天",
+    "modify": {
+      "enable": "启用语音禁言",
+      "disable": "停用语音禁言"
+    },
+    "modificationRecord": {
+      "on": "已启用语音禁言",
+      "off": "已停用语音禁言"
     }
   }
 }

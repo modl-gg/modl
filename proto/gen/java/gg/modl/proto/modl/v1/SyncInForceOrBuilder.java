@@ -78,4 +78,28 @@ public interface SyncInForceOrBuilder extends
    * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
    */
   gg.modl.proto.modl.v1.SimplePunishmentOrBuilder getVoiceMuteOrBuilder();
+
+  /**
+   * <code>repeated .modl.v1.SimplePunishment mutes = 6 [json_name = "mutes"];</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.SimplePunishment> 
+      getMutesList();
+  /**
+   * <code>repeated .modl.v1.SimplePunishment mutes = 6 [json_name = "mutes"];</code>
+   */
+  gg.modl.proto.modl.v1.SimplePunishment getMutes(int index);
+  /**
+   * <code>repeated .modl.v1.SimplePunishment mutes = 6 [json_name = "mutes"];</code>
+   */
+  int getMutesCount();
+  /**
+   * <code>repeated .modl.v1.SimplePunishment mutes = 6 [json_name = "mutes"];</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.SimplePunishmentOrBuilder> 
+      getMutesOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.SimplePunishment mutes = 6 [json_name = "mutes"];</code>
+   */
+  gg.modl.proto.modl.v1.SimplePunishmentOrBuilder getMutesOrBuilder(
+      int index);
 }

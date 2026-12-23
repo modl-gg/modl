@@ -4,6 +4,7 @@ import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.CirrusClickType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.service.MenuBuildService;
+import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.http.request.ActionIssuer;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
 import gg.modl.minecraft.api.http.response.PunishmentCreateResponse;
@@ -17,6 +18,7 @@ import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.staff.PermissionUtil;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -26,6 +28,7 @@ import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -36,11 +39,12 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class PunishSeverityLinkReportsTest {
+class PunishSeverityIssueTest {
     private static final int ORDINAL = 12;
     private static final String APPLY = PermissionUtil.punishmentApplyPermission(ORDINAL);
     private static final List<String> LINKED = Collections.singletonList("REPORT-1");
@@ -48,7 +52,7 @@ class PunishSeverityLinkReportsTest {
     private final UUID viewer = UUID.randomUUID();
     private final InspectContext target = new InspectContext(TestAccounts.account(UUID.randomUUID(), "Target"), 0, 0);
     private final FakePlatform platform = new FakePlatform();
-    private final Cache cache = new Cache(new CachedProfileRegistry());
+    private final Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
     private final LocaleManager locale = new LocaleManager();
     private final List<PunishmentCreateRequest> created = new ArrayList<>();
     private final List<String> resolved = new ArrayList<>();
@@ -144,11 +148,55 @@ class PunishSeverityLinkReportsTest {
         assertEquals(LINKED, resolved);
     }
 
+    @Test
+    void theVoiceToggleShowsOnlyForATypeWithAVoiceToggleDefaultAndStartsAtThatDefault() {
+        grant(APPLY);
+
+        assertFalse(severityMenu(null, null).actionHandlerString(MenuSlots.SEVERITY_VOICE_MUTE).isPresent());
+        assertEquals(voiceToggleTitle(false), severityMenu(false, null).get(MenuSlots.SEVERITY_VOICE_MUTE).displayName().asLegacyText());
+        assertEquals(voiceToggleTitle(true), severityMenu(true, null).get(MenuSlots.SEVERITY_VOICE_MUTE).displayName().asLegacyText());
+        assertEquals(voiceToggleTitle(false), severityMenu(true, false).get(MenuSlots.SEVERITY_VOICE_MUTE).displayName().asLegacyText());
+    }
+
+    @Test
+    void issuingLeavesTheVoiceChoiceToTheBackendUntilStaffChangedIt() {
+        grant(APPLY);
+
+        assertFalse(issue(severityMenu(true, null)).getData().containsKey(Punishment.DATA_KEY_VOICE_MUTE));
+        assertEquals(false, issue(severityMenu(true, false)).getData().get(Punishment.DATA_KEY_VOICE_MUTE));
+        assertEquals(true, issue(severityMenu(false, true)).getData().get(Punishment.DATA_KEY_VOICE_MUTE));
+        assertFalse(issue(severityMenu(null, true)).getData().containsKey(Punishment.DATA_KEY_VOICE_MUTE));
+    }
+
+    private PunishmentCreateRequest issue(PunishSeverityMenu menu) {
+        created.clear();
+        menu.registerActionHandlers();
+        menu.actionHandler(MenuSlots.SEVERITY_REGULAR).orElseThrow(AssertionError::new).handle(click());
+        PluginServices.chatInput().handleChat(viewer, "spamming");
+        assertEquals(1, created.size());
+        return created.get(0);
+    }
+
+    private String voiceToggleTitle(boolean enabled) {
+        return locale.text("menus.punish_severity.voice_mute",
+                mapOf("state", locale.text(enabled ? "menus.common.enabled" : "menus.common.disabled"))).legacyText();
+    }
+
     private PunishSeverityMenu severityMenu(List<String> linkedReportIds) {
+        return severityMenu(linkedReportIds, null, null);
+    }
+
+    private PunishSeverityMenu severityMenu(@Nullable Boolean voiceToggleDefault, @Nullable Boolean voiceMute) {
+        return severityMenu(Collections.emptyList(), voiceToggleDefault, voiceMute);
+    }
+
+    private PunishSeverityMenu severityMenu(List<String> linkedReportIds, @Nullable Boolean voiceToggleDefault,
+                                            @Nullable Boolean voiceMute) {
         PunishmentTypesResponse.PunishmentTypeData type = new PunishmentTypesResponse.PunishmentTypeData(
-                "Spam", "Social", "", "", null, null, null, null, null, null, null, null, ORDINAL, ORDINAL, true);
+                "Spam", "Social", "", "", null, null, null, null, null, null, null, null, ORDINAL, ORDINAL, true,
+                voiceToggleDefault);
         return new PunishSeverityMenu(platform, client, viewer, "Staff", target, type, null, null,
-                new PunishSeverityMenu.PunishmentOptions(false, false, false, new ArrayList<>(linkedReportIds)));
+                new PunishSeverityMenu.PunishmentOptions(false, false, false, new ArrayList<>(linkedReportIds), voiceMute));
     }
 
     private void grant(String... permissions) {

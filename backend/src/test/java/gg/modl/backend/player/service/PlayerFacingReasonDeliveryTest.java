@@ -58,7 +58,7 @@ class PlayerFacingReasonDeliveryTest {
         Punishment punishment = givenPunishment(ordinal);
 
         List<SimplePunishmentView> delivered =
-            new DeliveredPunishments(calculator, types, issuers).of(server, List.of(punishment));
+            new DeliveredPunishments(calculator, types, issuers, TestMuteChannelRules.enforcing(calculator)).of(server, List.of(punishment));
 
         assertThat(delivered).singleElement().extracting(SimplePunishmentView::description).isEqualTo(shown);
     }
@@ -75,7 +75,7 @@ class PlayerFacingReasonDeliveryTest {
             mock(StaffRepository.class), calculator, types, lifecycle,
             issuers, mock(SyncStaffEventService.class),
             mock(SyncActiveStaffService.class), mock(PublicUrls.class), new PlayerNotificationLinks(mock(PublicUrls.class)),
-            presence());
+            presence(), TestMuteChannelRules.enforcing(calculator));
 
         SyncResult result = service.sync(server, NOW.minusSeconds(120).toString(),
             List.of(new OnlinePlayerInput(PLAYER.toString(), "Steve", null)), "lobby");

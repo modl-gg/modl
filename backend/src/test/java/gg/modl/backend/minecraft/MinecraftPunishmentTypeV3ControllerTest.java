@@ -30,9 +30,11 @@ import gg.modl.backend.settings.data.OffenseLevelDurations;
 import gg.modl.backend.settings.data.PunishmentDurations;
 import gg.modl.backend.settings.data.PunishmentPoints;
 import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.backend.settings.data.VoiceScope;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.proto.modl.v1.PunishmentTypesResponse;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -124,6 +126,34 @@ class MinecraftPunishmentTypeV3ControllerTest {
     }
 
     @Test
+    void v3PunishmentTypesCarryTheVoiceToggleDefaultOnlyForMutesThatOfferTheToggle() throws Exception {
+        PunishmentType chatAndVoice = muteType("Chat Abuse", 7, null);
+        PunishmentType chatOnly = muteType("Spam", 8, VoiceScope.CHAT);
+        PunishmentType voiceOnly = muteType("Voice Abuse", 9, VoiceScope.VOICE);
+        PunishmentType ban = PunishmentType.builder().id(10).ordinal(10).name("Cheating").category("Gameplay")
+            .customizable(true).voiceScope(VoiceScope.CHAT)
+            .durations(new PunishmentDurations(
+                offenseDurations(new DurationDetail(1, "days", "ban")),
+                offenseDurations(new DurationDetail(1, "days", "ban")),
+                offenseDurations(new DurationDetail(1, "days", "ban"))))
+            .build();
+        when(punishmentTypeService.getPunishmentTypes(server)).thenReturn(List.of(chatAndVoice, chatOnly, voiceOnly, ban));
+
+        MvcResult result = v3MockMvc.perform(get(RESTMappingV3.PREFIX_MINECRAFT + "/punishments/types")
+                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        PunishmentTypesResponse response = PunishmentTypesResponse.parseFrom(result.getResponse().getContentAsByteArray());
+        assertTrue(response.getData(0).hasVoiceToggleDefault());
+        assertTrue(response.getData(0).getVoiceToggleDefault());
+        assertTrue(response.getData(1).hasVoiceToggleDefault());
+        assertFalse(response.getData(1).getVoiceToggleDefault());
+        assertFalse(response.getData(2).hasVoiceToggleDefault());
+        assertFalse(response.getData(3).hasVoiceToggleDefault());
+    }
+
+    @Test
     void v1PunishmentTypesStillReturnsJsonResponse() throws Exception {
         when(punishmentTypeService.getPunishmentTypes(server)).thenReturn(List.of(PunishmentType.builder()
             .id(1)
@@ -141,6 +171,16 @@ class MinecraftPunishmentTypeV3ControllerTest {
         JsonNode json = ApplicationJson.MAPPER.readTree(result.getResponse().getContentAsString());
         assertEquals(200, json.get("status").asInt());
         assertEquals("Kick", json.get("data").get(0).get("name").asString());
+    }
+
+    private static PunishmentType muteType(String name, int ordinal, @Nullable VoiceScope scope) {
+        return PunishmentType.builder().id(ordinal).ordinal(ordinal).name(name).category("Social").customizable(true)
+            .voiceScope(scope)
+            .durations(new PunishmentDurations(
+                offenseDurations(new DurationDetail(30, "minutes", "mute")),
+                offenseDurations(new DurationDetail(2, "hours", "mute")),
+                offenseDurations(new DurationDetail(1, "days", "mute"))))
+            .build();
     }
 
     private static OffenseLevelDurations offenseDurations(DurationDetail detail) {

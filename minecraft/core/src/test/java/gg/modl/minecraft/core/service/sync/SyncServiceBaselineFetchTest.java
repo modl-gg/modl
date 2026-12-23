@@ -9,6 +9,7 @@ import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.service.ChatCommandLogService;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -36,7 +37,7 @@ class SyncServiceBaselineFetchTest {
     private final SyncService sync = new SyncService(SyncServiceContext.builder()
             .platform(platform)
             .httpClientHolder(TestHttpClients.connected(client))
-            .cache(new Cache(new CachedProfileRegistry()))
+            .cache(new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())))
             .logger(new RecordingPluginLogger())
             .chatCommandLogService(new ChatCommandLogService())
             .chatInputManager(new ChatInputManager(platform, new LocaleManager()))

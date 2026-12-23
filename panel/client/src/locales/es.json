@@ -418,7 +418,7 @@
         "punishmentModifyDuration": "Cambiar la duración de las sanciones",
         "punishmentModifyNote": "Añadir notas del staff a las sanciones",
         "punishmentModifyEvidence": "Añadir y ver pruebas de las sanciones",
-        "punishmentModifyOptions": "Cambiar las opciones de bloqueo de cuentas alternativas y de reinicio de estadísticas",
+        "punishmentModifyOptions": "Cambiar las opciones de bloqueo de cuentas alternativas, de reinicio de estadísticas y de voz",
         "punishmentModifyTickets": "Vincular y desvincular tickets de las sanciones",
         "playerNote": "Añadir notas del staff a los perfiles de jugadores",
         "playerWarn": "Advertir a jugadores con /warn",
@@ -1377,7 +1377,8 @@
       "theme": "Tema",
       "customCss": "CSS personalizado",
       "replays": "Repeticiones",
-      "transcription": "Transcripción"
+      "transcription": "Transcripción",
+      "voiceChat": "Chat de voz"
     },
     "saveBar": {
       "unsaved": "Cambios sin guardar",
@@ -3147,6 +3148,32 @@
         "never": "Nunca"
       },
       "rateLimited": "Se han creado demasiados enlaces. Inténtalo más tarde."
+    }
+  },
+  "voice": {
+    "loadFailed": "No se pudo cargar la configuración del chat de voz.",
+    "mutes": {
+      "title": "Silencios de voz",
+      "enforce": "Aplicar los silencios de voz"
+    },
+    "scope": {
+      "label": "Silencios",
+      "chat": "Chat",
+      "chatAndVoice": "Chat y voz",
+      "voice": "Voz"
+    },
+    "channel": {
+      "chat": "chat",
+      "voice": "voz"
+    },
+    "option": "Silenciar el chat de voz",
+    "modify": {
+      "enable": "Activar el silencio de voz",
+      "disable": "Desactivar el silencio de voz"
+    },
+    "modificationRecord": {
+      "on": "Silencio de voz activado",
+      "off": "Silencio de voz desactivado"
     }
   }
 }

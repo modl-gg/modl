@@ -11,6 +11,7 @@ import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
 import gg.modl.minecraft.core.impl.menus.util.StaffTabItems.StaffTab;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TestPluginServices;
@@ -30,7 +31,7 @@ class ChromeActiveTabTest {
     private static final UUID VIEWER = UUID.fromString("123e4567-e89b-12d3-a456-426614174611");
     private static final UUID TARGET = UUID.fromString("123e4567-e89b-12d3-a456-426614174612");
 
-    private final PluginServices services = TestPluginServices.install(new Cache(new CachedProfileRegistry()), new LocaleManager());
+    private final PluginServices services = TestPluginServices.install(new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), new LocaleManager());
     private final FakePlatform platform = new FakePlatform();
     private final FakeModlHttpClient client = new FakeModlHttpClient() {
         @Override

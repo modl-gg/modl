@@ -38,6 +38,7 @@ export const SETTINGS_PAGE_IDS = [
   'player-addresses',
   'replays',
   'transcription',
+  'voice-chat',
   'forms',
   'labels',
   'quick-replies',
@@ -103,6 +104,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDefinition[] = [
       { id: 'player-addresses', canAccess: superAdminOnly, canModify: superAdminOnly },
       { id: 'replays', canAccess: settingsViewers, canModify: settingsEditors },
       { id: 'transcription', canAccess: superAdminOnly, canModify: superAdminOnly },
+      { id: 'voice-chat', canAccess: settingsViewers, canModify: settingsEditors },
     ],
   },
   {

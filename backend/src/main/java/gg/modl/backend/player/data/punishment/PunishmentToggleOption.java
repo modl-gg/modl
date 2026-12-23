@@ -10,7 +10,8 @@ public enum PunishmentToggleOption {
     ALT_BLOCKING(PunishmentData.ALT_BLOCKING, "alt-blocking", PunishmentDataView::setAltBlocking,
         PunishmentType::isCanBeAltBlocking),
     STAT_WIPE(PunishmentData.WIPE_AFTER_EXPIRY, "stat wipe", PunishmentDataView::setWipeAfterExpiry,
-        PunishmentType::isCanBeStatWiping);
+        PunishmentType::isCanBeStatWiping),
+    VOICE(PunishmentData.VOICE_MUTE, "voice", PunishmentDataView::setVoiceMute, PunishmentType::offersVoiceToggle);
 
     private final String dataKey;
     private final String displayName;

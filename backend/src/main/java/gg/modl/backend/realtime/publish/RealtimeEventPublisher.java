@@ -12,6 +12,7 @@ import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.Staff2faPushEvent;
 import gg.modl.proto.modl.v1.StaffNotificationPushEvent;
 import gg.modl.proto.modl.v1.SyncModifiedPunishment;
+import gg.modl.proto.modl.v1.SyncMuteChannels;
 import gg.modl.proto.modl.v1.SyncPendingPunishment;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import gg.modl.proto.modl.v1.SyncRequestReason;
@@ -69,9 +70,18 @@ public class RealtimeEventPublisher {
         if (!modifiedBatches.oversized().isEmpty() || !pendingBatches.oversized().isEmpty()) {
             log.warn("Asking minecraft servers to resync: {} punishment pushes exceed the realtime frame limit",
                 modifiedBatches.oversized().size() + pendingBatches.oversized().size());
-            publish(server.getId(), Topic.TOPIC_MINECRAFT_PUNISHMENTS, envelope -> envelope.setSyncRequested(
-                SyncRequestedEvent.newBuilder().setReason(SyncRequestReason.SYNC_REQUEST_REASON_PUSH_TOO_LARGE)));
+            requestSync(server, SyncRequestReason.SYNC_REQUEST_REASON_PUSH_TOO_LARGE);
         }
+    }
+
+    public void pushMuteChannels(Server server, SyncMuteChannels channels) {
+        PunishmentPushEvent event = PunishmentPushEvent.newBuilder().addMuteChannels(channels).build();
+        publish(server.getId(), Topic.TOPIC_MINECRAFT_PUNISHMENTS, envelope -> envelope.setPunishmentPush(event));
+    }
+
+    public void requestSync(Server server, SyncRequestReason reason) {
+        publish(server.getId(), Topic.TOPIC_MINECRAFT_PUNISHMENTS,
+            envelope -> envelope.setSyncRequested(SyncRequestedEvent.newBuilder().setReason(reason)));
     }
 
     private void publishPunishmentPush(Server server, List<SyncPendingPunishment> pending, List<SyncModifiedPunishment> modified) {

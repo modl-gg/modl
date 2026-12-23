@@ -109,7 +109,7 @@ public class PermissionService {
         new Permission(PUNISHMENT_MODIFY_DURATION, "Modify Duration", "Change punishment duration", "punishment", PUNISHMENT_MODIFY),
         new Permission(PUNISHMENT_MODIFY_NOTE, "Add Notes", "Add staff notes to punishments", "punishment", PUNISHMENT_MODIFY),
         new Permission(PUNISHMENT_MODIFY_EVIDENCE, "Manage Evidence", "Add and view evidence on punishments", "punishment", PUNISHMENT_MODIFY),
-        new Permission(PUNISHMENT_MODIFY_OPTIONS, "Toggle Options", "Toggle alt-blocking and stat-wipe options", "punishment", PUNISHMENT_MODIFY),
+        new Permission(PUNISHMENT_MODIFY_OPTIONS, "Toggle Options", "Toggle alt-blocking, stat-wipe, and voice options", "punishment", PUNISHMENT_MODIFY),
         new Permission(PUNISHMENT_MODIFY_TICKETS, "Manage Linked Tickets", "Attach and detach tickets on punishments", "punishment", PUNISHMENT_MODIFY),
         new Permission(PLAYER_NOTE, "Add Player Notes", "Add staff notes to player profiles", "player"),
         new Permission(PLAYER_WARN, "Warn Players", "Warn players with /warn", "player"),

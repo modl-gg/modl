@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.TestPluginServices;
 import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.AfterEach;
@@ -25,7 +26,7 @@ class RoleEditorTest {
     private static final List<RoleListMenu.Role> ROLES = Arrays.asList(HEAD_ADMIN, ADMIN, MODERATOR);
 
     private final UUID viewer = UUID.randomUUID();
-    private final Cache cache = new Cache(new CachedProfileRegistry());
+    private final Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
     private final PluginServices services = TestPluginServices.install(cache, new LocaleManager());
 
     @AfterEach

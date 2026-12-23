@@ -1,5 +1,6 @@
 package gg.modl.backend.minecraft;
 
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.support.TestServers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -88,7 +89,7 @@ class MinecraftSyncV3ControllerTest {
                         0L,
                         null,
                         List.of(),
-                        false
+                        false, MuteChannels.NONE
                     ))),
                 List.of(),
                 List.of(),
@@ -98,7 +99,7 @@ class MinecraftSyncV3ControllerTest {
                 1_700_000_001_000L,
                 List.of(),
                 "https://panel.example.com",
-                List.of(new SyncInForceView("11111111-2222-3333-4444-555555555555", "Byteful", null, null))
+                List.of(new SyncInForceView("11111111-2222-3333-4444-555555555555", "Byteful", null, null, null, List.of()))
             )
         ));
 

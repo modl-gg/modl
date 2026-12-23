@@ -6,6 +6,7 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.staff.PermissionUtil;
 import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.staff.StaffNoticeType;
@@ -30,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StaffNotificationRecipientsTest {
     private final FakePlatform platform = new FakePlatform();
-    private final Cache cache = new Cache(new CachedProfileRegistry());
+    private final Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
     private final UUID viewer = online("Viewer", Permissions.PUNISHMENT_VIEW);
     private final UUID applier = online("Applier", Permissions.PUNISHMENT_APPLY_PREFIX + "2");
     private final UUID ticketHandler = online("Tickets", Permissions.TICKET_VIEW_ALL);

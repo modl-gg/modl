@@ -22,6 +22,8 @@ public final class PunishmentModifyItemFactory {
     private static final String KEY = "menus.modify_punishment.";
     private static final String NO_PERMISSION = "menus.common.no_permission";
     private static final int MAX_LISTED_ENTRIES = 5;
+    private static final List<Integer> TYPE_OPTION_SLOTS =
+            listOf(MenuSlots.MODIFY_FIRST_TYPE_OPTION, MenuSlots.MODIFY_SECOND_TYPE_OPTION);
 
     private final Punishment punishment;
 
@@ -36,12 +38,18 @@ public final class PunishmentModifyItemFactory {
         items.add(pardon(allows.test(StaffRequirements.PARDON_PUNISHMENT)));
         items.add(duration(allows));
         items.add(linkedTickets(allows));
-        if (punishment.isBanType()) {
-            boolean canChangeOptions = allows.test(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS);
-            items.add(statWipe(canChangeOptions));
-            items.add(altBlock(canChangeOptions));
+        List<CirrusItem> typeOptions = typeOptions(allows.test(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS));
+        for (int index = 0; index < typeOptions.size(); index++) {
+            items.add(typeOptions.get(index).slot(TYPE_OPTION_SLOTS.get(index)));
         }
         return items;
+    }
+
+    private List<CirrusItem> typeOptions(boolean canChangeOptions) {
+        if (punishment.isBanType()) return listOf(statWipe(canChangeOptions), altBlock(canChangeOptions));
+        Boolean voiceChoice = punishment.getVoiceChoice();
+        if (voiceChoice != null) return listOf(voiceMute(voiceChoice, canChangeOptions));
+        return Collections.emptyList();
     }
 
     private CirrusItem addNote(boolean canModify) {
@@ -156,15 +164,21 @@ public final class PunishmentModifyItemFactory {
     private CirrusItem statWipe(boolean canModify) {
         boolean statWipe = punishment.isWipeAfterExpiry();
         CirrusItemType itemType = statWipe ? CirrusItemType.EXPERIENCE_BOTTLE : CirrusItemType.GLASS_BOTTLE;
-        CirrusItem item = optionToggle(KEY + "stat_wipe.", statWipe, itemType, canModify).slot(MenuSlots.MODIFY_STAT_WIPE);
+        CirrusItem item = optionToggle(KEY + "stat_wipe.", statWipe, itemType, canModify);
         return canModify ? item.actionHandler("toggleStatWipe") : item;
     }
 
     private CirrusItem altBlock(boolean canModify) {
         boolean altBlock = Boolean.TRUE.equals(punishment.getDataMap().get("altBlocking"));
         CirrusItemType itemType = altBlock ? CirrusItemType.TORCH : CirrusItemType.REDSTONE_TORCH;
-        CirrusItem item = optionToggle(KEY + "alt_block.", altBlock, itemType, canModify).slot(MenuSlots.MODIFY_ALT_BLOCK);
+        CirrusItem item = optionToggle(KEY + "alt_block.", altBlock, itemType, canModify);
         return canModify ? item.actionHandler("toggleAltBlock") : item;
+    }
+
+    private CirrusItem voiceMute(boolean voiceMute, boolean canModify) {
+        CirrusItemType itemType = voiceMute ? CirrusItemType.REDSTONE : CirrusItemType.GRAY_DYE;
+        CirrusItem item = optionToggle(KEY + "voice_mute.", voiceMute, itemType, canModify);
+        return canModify ? item.actionHandler("toggleVoiceMute") : item;
     }
 
     private CirrusItem optionToggle(String optionKey, boolean enabled, CirrusItemType itemType, boolean canModify) {

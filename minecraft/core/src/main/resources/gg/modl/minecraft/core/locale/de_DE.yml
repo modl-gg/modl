@@ -231,7 +231,7 @@ punishment_types:
     public_notification: "&c{target} wurde stummgeschaltet."
     player_notification:
       - ""
-      - "&cDu {tense} {temp} stummgeschaltet{for_duration}"
+      - "&cDu {tense} {temp} {channels} stummgeschaltet{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{reason}"
       - ""
@@ -266,7 +266,7 @@ punishment_types:
     public_notification: "&c{target} wurde wegen Chat-Missbrauch stummgeschaltet."
     player_notification:
       - ""
-      - "&cDu {tense} {temp} stummgeschaltet{for_duration}"
+      - "&cDu {tense} {temp} {channels} stummgeschaltet{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -274,7 +274,7 @@ punishment_types:
     public_notification: "&c{target} wurde wegen unsozialem Verhalten stummgeschaltet."
     player_notification:
       - ""
-      - "&cDu {tense} {temp} stummgeschaltet{for_duration}"
+      - "&cDu {tense} {temp} {channels} stummgeschaltet{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -372,6 +372,16 @@ iammuted:
   cooldown_message: "&cDu musst {minutes} Minuten und {seconds} Sekunden warten, bevor du diesen Befehl erneut verwenden kannst."
   notification_to_target: "&6[Stummgeschalteter Spieler] &f{sender} &7ist derzeit stummgeschaltet und kann nicht im Chat antworten."
   success_message: "&aDein Stummschaltungsstatus wurde &f{target}&a mitgeteilt."
+  voice_line: "&6[Stummgeschalteter Spieler] &f{sender} &7ist derzeit im Sprachchat stummgeschaltet und kann nicht sprechen."
+
+mute:
+  channels:
+    chat: "im Chat"
+    voice: "im Sprachchat"
+    both: "im Chat und im Sprachchat"
+
+voice:
+  muted_notice: "&cDu bist im Sprachchat stummgeschaltet{for_duration}."
 
 standing:
   error: "&cFehler beim Laden deines Standings. Bitte versuche es später erneut."
@@ -391,6 +401,7 @@ print:
     uuid: "&f{player}s Info &7({uuid})"
     currently_banned: "&eGebannt: {status}"
     currently_muted: "&eStummgeschaltet: {status}"
+    muted_channels: "{status} &7({channels})"
     notes_label: "&eTeamnotizen:"
     note_entry: "&6{ordinal}. &f{text} &evon {issuer}"
     no_notes: "&7Keine Teamnotizen"
@@ -644,6 +655,7 @@ menus:
     title_inactive: "&f&l&m{punishment_type}{details}"
     lore:
       - "&7{status_line}"
+      - "{channels}"
       - "&f "
       - "{notes}"
       - "&f "
@@ -659,6 +671,7 @@ menus:
     status_permanent: "&7Läuft nie ab"
     status_unstarted: "&7Strafe noch nicht begonnen"
     note_format: "&e{note_date} {note_issuer}&f: {note}"
+    channels: "&7Stummgeschaltet {channels}"
   recent_item:
     title_active: "&f&l{punishment_type}{details}"
     title_inactive: "&f&l&m{punishment_type}{details}"
@@ -864,6 +877,14 @@ menus:
       enabled: "&aAlt-Blockierung aktiviert."
       disabled: "&aAlt-Blockierung deaktiviert."
       failed: "&cAlt-Blockierung konnte nicht umgeschaltet werden: {error}"
+    voice_mute:
+      name: "&6Sprachchat-Stummschaltung umschalten"
+      name_locked: "&7Sprachchat-Stummschaltung umschalten"
+      enable_lore: "&7Sprachchat für diese Stummschaltung stummschalten"
+      disable_lore: "&7Sprachchat für diese Stummschaltung offen lassen"
+      enabled: "&aSprachchat-Stummschaltung aktiviert."
+      disabled: "&aSprachchat-Stummschaltung deaktiviert."
+      failed: "&cSprachchat-Stummschaltung konnte nicht umgeschaltet werden: {error}"
 
   online_players:
     title: "&6{player_name}"
@@ -975,6 +996,9 @@ menus:
     stat_wipe: "&6Statistik-Zurücksetzung: {state}"
     stat_wipe_on: "&aStatistiken werden zurückgesetzt"
     stat_wipe_off: "&7Statistiken bleiben erhalten"
+    voice_mute: "&6Sprachchat-Stummschaltung: {state}"
+    voice_mute_on: "&aDer Sprachchat wird stummgeschaltet"
+    voice_mute_off: "&7Der Sprachchat bleibt offen"
     reason_prompt: "Gib den Strafgrund für {player} ein:"
     reports_resolved: "&a{count} verknüpfte Meldung(en) abgeschlossen."
     reports_not_resolved: "&c{count} verknüpfte Meldung(en) konnten nicht abgeschlossen werden: {reports}"
@@ -1125,7 +1149,7 @@ punishments:
   mute_fallback: "&cDu bist stummgeschaltet."
   player_notification:
     ban_default: "&cDu {tense} gebannt (#{id})."
-    mute_default: "&cDu {tense} stummgeschaltet (#{id})."
+    mute_default: "&cDu {tense} {channels} stummgeschaltet (#{id})."
     kick_default: "&cDu wurdest gekickt (#{id})."
     default: "&cDu {tense} bestraft (#{id})."
 
@@ -1239,6 +1263,8 @@ punishment_modifications:
     set_alt_blocking_false: "Alt-Blockierung deaktiviert"
     set_wiping_true: "Statistik-Zurücksetzung aktiviert"
     set_wiping_false: "Statistik-Zurücksetzung deaktiviert"
+    set_voice_mute_true: "Sprachchat-Stummschaltung aktiviert"
+    set_voice_mute_false: "Sprachchat-Stummschaltung deaktiviert"
 
 stat_wipe:
   kick_message: "&cBitte logge dich kurz neu ein. Deine Statistiken werden aufgrund eines kürzlich abgelaufenen Banns zurückgesetzt."

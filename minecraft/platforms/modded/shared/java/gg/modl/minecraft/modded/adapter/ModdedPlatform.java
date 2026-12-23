@@ -102,6 +102,12 @@ public final class ModdedPlatform implements Platform {
     }
 
     @Override
+    public void sendActionBar(UUID uuid, ChatText message) {
+        ServerPlayer player = onlinePlayer(uuid);
+        if (player != null) player.sendSystemMessage(ModdedText.colored(message), true);
+    }
+
+    @Override
     public void setStaffAudience(StaffAudience staffAudience) {
         this.staffAudience = staffAudience;
     }
@@ -225,6 +231,11 @@ public final class ModdedPlatform implements Platform {
     @Override
     public void runOnMainThread(Runnable task) {
         server.execute(task);
+    }
+
+    @Override
+    public void runForPlayer(UUID player, Runnable task) {
+        server.runForPlayer(player, task);
     }
 
     @Override

@@ -4,7 +4,7 @@ import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.network.FeatureSettingsChanged;
-import gg.modl.backend.network.FeatureSettingsSource;
+import gg.modl.backend.network.FeatureSettingsContributor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.FieldChanges;
 import gg.modl.backend.settings.service.VersionedSettings;
@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class ReplaySettingsService implements FeatureSettingsSource {
+public class ReplaySettingsService implements FeatureSettingsContributor {
     private static final FieldChanges<ReplaySettings> CHANGES = FieldChanges.<ReplaySettings>summarizedAs("Changed replay settings: ")
         .compare("replays", ReplaySettings::enabled)
         .compare("record every player", ReplaySettings::recordEveryPlayer)
@@ -56,8 +56,9 @@ public class ReplaySettingsService implements FeatureSettingsSource {
     }
 
     @Override
-    public FeatureSettingsEvent current() {
-        return ReplaySettingsProtos.toFeatureSettings(store.versioned());
+    public void contribute(FeatureSettingsEvent.Builder settings) {
+        VersionedSettings<ReplaySettings> current = store.versioned();
+        settings.setReplays(ReplaySettingsProtos.toProto(current.data())).setVersion(current.version());
     }
 
     @EventListener(InstanceCommittedEvent.class)

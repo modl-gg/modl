@@ -55,7 +55,7 @@ class PunishmentStaffNoticePushTest {
         Clock clock = Clock.systemUTC();
         PlayerStatusCalculator calculator = new PlayerStatusCalculator(types, mock(OffenderThresholdSettingsService.class), clock);
         publisher = new PunishmentRealtimePublisher(events, new SyncProtoFactory(), types, calculator, issuers,
-            new StaffNotices(clock, mock(PublicUrls.class), calculator));
+            new StaffNotices(clock, mock(PublicUrls.class), calculator), TestMuteChannelRules.enforcing(calculator));
     }
 
     @Test

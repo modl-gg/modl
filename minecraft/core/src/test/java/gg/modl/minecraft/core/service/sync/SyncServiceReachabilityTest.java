@@ -10,6 +10,7 @@ import gg.modl.minecraft.core.boot.VersionMismatchFailure;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.connection.BackendReachability;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.service.ChatCommandLogService;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -77,7 +78,7 @@ class SyncServiceReachabilityTest {
         SyncService sync = new SyncService(SyncServiceContext.builder()
                 .platform(platform)
                 .httpClientHolder(TestHttpClients.connected(new FailingSyncClient(failure)))
-                .cache(new Cache(new CachedProfileRegistry()))
+                .cache(new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())))
                 .logger(logger)
                 .chatCommandLogService(new ChatCommandLogService())
                 .chatInputManager(new ChatInputManager(platform, new LocaleManager()))

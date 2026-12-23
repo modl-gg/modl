@@ -10,6 +10,7 @@ export const SETTINGS_PAGE_HELP: Readonly<Partial<Record<SettingsPageId, WikiLin
   'player-addresses': { page: 'Configuration', section: 'player-addresses' },
   replays: { page: 'Replays', section: 'settings' },
   transcription: { page: 'Transcription' },
+  'voice-chat': { page: 'Voice-Chat', section: 'voice-mutes' },
   'ai-moderation': { page: 'AI-Moderation' },
   homepage: { page: 'Customizing-the-Public-Pages', section: 'homepage' },
   theme: { page: 'Customizing-the-Public-Pages', section: 'theme' },

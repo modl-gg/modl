@@ -1,5 +1,5 @@
 import { create } from '@bufbuild/protobuf';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import {
   ReplaySettingsSchema,
 } from '@proto/modl/v1/replay_pb.ts';
@@ -8,15 +8,13 @@ import {
   UpdateReplaySettingsRequestSchema,
   type ReplaySettingsEnvelope,
 } from '@proto/modl/v1/replay_panel_pb.ts';
-import { ApiHttpError, isConflictError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
-import type { SettingsWrite } from './settings';
+import { useVersionedSettingsSave, type SettingsWrite } from './settings';
 import { useConnectedServers } from './servers';
 import type { QueryGate } from './query-gate';
 
 const REPLAY_SETTINGS_PATH = '/v1/panel/settings/replays';
-const HTTP_FORBIDDEN = 403;
 
 export interface ReplaySettings {
   enabled: boolean;
@@ -64,34 +62,24 @@ function versionedOf(envelope: ReplaySettingsEnvelope): VersionedReplaySettings 
   };
 }
 
+const replaySettingsQuery = () => queryOptions({
+  queryKey: [REPLAY_SETTINGS_PATH],
+  queryFn: async () => versionedOf(await protoFetch(ReplaySettingsEnvelopeSchema, REPLAY_SETTINGS_PATH)),
+  refetchOnWindowFocus: false,
+});
+
 export function useReplaySettings({ enabled = true }: QueryGate = {}) {
-  return useQuery({
-    queryKey: [REPLAY_SETTINGS_PATH],
-    enabled,
-    queryFn: async () => versionedOf(await protoFetch(ReplaySettingsEnvelopeSchema, REPLAY_SETTINGS_PATH)),
-    refetchOnWindowFocus: false,
-  });
+  return useQuery({ ...replaySettingsQuery(), enabled });
 }
 
 export function useSaveReplaySettings() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ expectedVersion, value }: SettingsWrite<ReplaySettings>): Promise<VersionedReplaySettings | null> => versionedOf(await protoSend(
-      'PUT',
-      REPLAY_SETTINGS_PATH,
-      UpdateReplaySettingsRequestSchema,
-      create(UpdateReplaySettingsRequestSchema, { expectedVersion: BigInt(expectedVersion), settings: create(ReplaySettingsSchema, value) }),
-      ReplaySettingsEnvelopeSchema,
-    )),
-    onSuccess: (saved) => {
-      queryClient.setQueryData([REPLAY_SETTINGS_PATH], saved);
-    },
-    onError: async (error) => {
-      if (isConflictError(error) || (error instanceof ApiHttpError && error.status === HTTP_FORBIDDEN)) {
-        await queryClient.invalidateQueries({ queryKey: [REPLAY_SETTINGS_PATH] });
-      }
-    },
-  });
+  return useVersionedSettingsSave(replaySettingsQuery().queryKey, async ({ expectedVersion, value }: SettingsWrite<ReplaySettings>) => versionedOf(await protoSend(
+    'PUT',
+    REPLAY_SETTINGS_PATH,
+    UpdateReplaySettingsRequestSchema,
+    create(UpdateReplaySettingsRequestSchema, { expectedVersion: BigInt(expectedVersion), settings: create(ReplaySettingsSchema, value) }),
+    ReplaySettingsEnvelopeSchema,
+  )), { cached: (saved) => saved });
 }
 
 export function useReplayServerStatuses({ enabled = true }: QueryGate = {}) {

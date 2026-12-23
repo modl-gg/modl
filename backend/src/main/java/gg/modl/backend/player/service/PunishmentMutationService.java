@@ -59,6 +59,7 @@ public class PunishmentMutationService {
     private final PlayerStatusCalculator statusCalculator;
     private final TicketChangeAuthorizer ticketChangeAuthorizer;
     private final PunishmentAmendments amendments;
+    private final MuteChannelPushes muteChannelPushes;
 
     public void addModification(Server server, UUID playerUuid, String punishmentId, AddModificationRequest request,
                                 PunishmentShortening shortening) {
@@ -102,12 +103,12 @@ public class PunishmentMutationService {
                 .map(decision -> change.withAppealDecision(decision.outcome(), decision.appealTicketId()))
                 .orElse(change);
             amendments.append(target, modification, patch, List.of());
-            if (optionChange == null) {
-                punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
-            }
             if (optionChange != null) {
-                cascadeOptionChange(server, punishmentId, optionChange, shortening);
-            } else if (target.punishment().data().altBlocking()) {
+                afterOptionChange(server, target, optionChange, shortening);
+                return;
+            }
+            punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
+            if (target.punishment().data().altBlocking()) {
                 cascadeToLinkedBans(server, punishmentId, request.type(), effectiveDuration, shortening);
             }
             syncLinkedAppealOutcome(server, punishmentId, request);
@@ -259,8 +260,7 @@ public class PunishmentMutationService {
             PunishmentModification modification = PunishmentEntries.modification(change.modificationType(),
                 clock.instant(), PunishmentMapper.storedName(issuerId, issuerName), issuerId, "", null);
             amendments.append(target, modification, optionPatch(change), List.of());
-            cascadeOptionChange(server, punishmentId, change, shortening);
-            publishModified(server, punishmentId);
+            afterOptionChange(server, target, change, shortening);
             return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Option toggled", true, 1);
         });
     }
@@ -269,13 +269,21 @@ public class PunishmentMutationService {
         return switch (change.option()) {
             case ALT_BLOCKING -> PunishmentPatch.builder().altBlocking(change.enabled()).build();
             case STAT_WIPE -> PunishmentPatch.builder().wipeAfterExpiry(change.enabled()).build();
+            case VOICE -> PunishmentPatch.builder().voiceMute(change.enabled()).build();
         };
     }
 
-    private void cascadeOptionChange(Server server, String punishmentId, PunishmentOptionChange change,
-                                     PunishmentShortening shortening) {
+    private void afterOptionChange(Server server, PunishmentRecord target, PunishmentOptionChange change,
+                                   PunishmentShortening shortening) {
+        String punishmentId = target.punishment().getId();
         if (change.endsAltBlocking()) {
             punishmentLifecycleService.liftAutomaticLinkedBans(server, punishmentId, shortening);
+        }
+        if (change.changesMuteChannels()) {
+            muteChannelPushes.publishAfterCommit(server, punishmentId);
+            punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
+        } else {
+            publishModified(server, punishmentId);
         }
     }
 

@@ -4,6 +4,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptiona
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.dto.response.ActiveStaffMemberView;
 import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
@@ -13,10 +14,12 @@ import gg.modl.backend.player.dto.response.SyncDataView;
 import gg.modl.backend.player.dto.response.SyncInForceView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.dto.response.SyncResult;
+import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.proto.modl.v1.SyncActiveStaffMember;
 import gg.modl.proto.modl.v1.SyncData;
 import gg.modl.proto.modl.v1.SyncInForce;
 import gg.modl.proto.modl.v1.SyncModifiedPunishment;
+import gg.modl.proto.modl.v1.SyncMuteChannels;
 import gg.modl.proto.modl.v1.SyncPendingPunishment;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import gg.modl.proto.modl.v1.SyncPunishmentModification;
@@ -81,7 +84,20 @@ public class SyncProtoFactory {
         if (entry.mute() != null) {
             inForce.setMute(SimplePunishmentProto.of(entry.mute()));
         }
+        if (entry.voiceMute() != null) {
+            inForce.setVoiceMute(SimplePunishmentProto.of(entry.voiceMute()));
+        }
+        entry.mutes().forEach(mute -> inForce.addMutes(SimplePunishmentProto.of(mute)));
         return inForce.build();
+    }
+
+    public SyncMuteChannels toMuteChannels(PunishmentRecord changed, MuteChannels channels) {
+        return SyncMuteChannels.newBuilder()
+            .setMinecraftUuid(stringValue(changed.playerMinecraftUuid()))
+            .setPunishmentId(stringValue(changed.punishment().getId()))
+            .setMutesChat(channels.chat())
+            .setMutesVoice(channels.voice())
+            .build();
     }
 
     public SyncPendingPunishment toPendingPunishment(SyncPunishmentEntry entry) {

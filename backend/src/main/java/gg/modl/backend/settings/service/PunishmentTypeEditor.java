@@ -3,6 +3,7 @@ package gg.modl.backend.settings.service;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.player.service.MuteRuleChangePublisher;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.server.service.ServerTimestampService;
 import gg.modl.backend.settings.data.CustomPunishmentCategory;
@@ -10,6 +11,7 @@ import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.DurationDetail;
 import gg.modl.backend.settings.data.PunishmentCategory;
 import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.backend.settings.data.VoiceScope;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -31,6 +33,7 @@ public class PunishmentTypeEditor {
     private final ServerTimestampService serverTimestampService;
     private final UnitOfWork unitOfWork;
     private final AIModerationSettingsService aiModerationSettings;
+    private final MuteRuleChangePublisher muteRuleChanges;
 
     public void seedDefaultTypes(Server server) {
         unitOfWork.write(() -> {
@@ -48,7 +51,7 @@ public class PunishmentTypeEditor {
             throw new ValidationException("A punishment type name is required");
         }
         PunishmentType unnumbered = withEnforceableDurations(newType.toBuilder().id(null).ordinal(null).customizable(true)
-            .category(customCategory(newType.getCategory())).build());
+            .category(customCategory(newType.getCategory())).build()).withVoiceScopeOnlyForMutes();
         return replace(server, current -> {
             PunishmentTypeNames.requireUnused(current, name, null);
             return Stream.concat(current.stream(), Stream.of(unnumbered)).toList();
@@ -92,6 +95,9 @@ public class PunishmentTypeEditor {
         if (change.written()) {
             aiModerationSettings.forgetPunishmentTypes(server, change.removedOrdinals());
             serverTimestampService.updatePunishmentTypesTimestamp(server);
+            if (change.changesVoiceScope()) {
+                muteRuleChanges.afterCommit(server);
+            }
         }
     }
 
@@ -107,7 +113,8 @@ public class PunishmentTypeEditor {
                 .customizable(true)
                 .name(name == null || name.isBlank() ? existing.getName() : name)
                 .category(customCategory(requested.getCategory()))
-                .build());
+                .voiceScope(requestedVoiceScope(existing, requested))
+                .build()).withVoiceScopeOnlyForMutes();
         }
         return existing.toBuilder()
             .staffDescription(requested.getStaffDescription())
@@ -123,7 +130,13 @@ public class PunishmentTypeEditor {
             .canBeStatWiping(requested.getCanBeStatWiping())
             .permanentUntilSkinChange(requested.getPermanentUntilSkinChange())
             .permanentUntilUsernameChange(requested.getPermanentUntilUsernameChange())
-            .build();
+            .voiceScope(requestedVoiceScope(existing, requested))
+            .build()
+            .withVoiceScopeOnlyForMutes();
+    }
+
+    private static @Nullable VoiceScope requestedVoiceScope(PunishmentType existing, PunishmentType requested) {
+        return requested.getVoiceScope() != null ? requested.getVoiceScope() : existing.getVoiceScope();
     }
 
     private static PunishmentType withEnforceableDurations(PunishmentType type) {

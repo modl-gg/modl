@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { PunishmentStatusBadge } from '@/components/ui/punishment-status-badge';
 import { OffenseStatusBadge, PunishmentOptionBadges, SeverityBadge } from '@/components/ui/punishment-level-badges';
 import type { PunishmentStatusKind } from '@/utils/punishment-status';
+import { formatShortList } from '@/lib/list-format';
+import { MUTE_CHANNEL_LABEL_KEYS, muteChannelIds } from '@/lib/voice-scope';
 import { displayOffenseStatus, displaySeverity, type PunishmentHistoryEntry } from '../player-profile';
 
 interface PunishmentHistoryBadgesProps {
@@ -11,7 +13,8 @@ interface PunishmentHistoryBadgesProps {
 }
 
 export function PunishmentHistoryBadges({ entry, durationLabel, status }: PunishmentHistoryBadgesProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const channels = muteChannelIds(entry.punishment.channels).map((channel) => t(MUTE_CHANNEL_LABEL_KEYS[channel]));
   const severity = displaySeverity(entry.punishment);
   const offenseStatus = displayOffenseStatus(entry.punishment);
 
@@ -21,6 +24,7 @@ export function PunishmentHistoryBadges({ entry, durationLabel, status }: Punish
         {entry.typeName || t('player.unknownPunishmentType', { ordinal: entry.punishment.typeOrdinal })}
       </span>
       {durationLabel !== null && <span className="text-sm text-muted-foreground">{durationLabel}</span>}
+      {channels.length > 0 && <span className="text-sm text-muted-foreground">{formatShortList(channels, i18n.language)}</span>}
       {status !== null && <PunishmentStatusBadge status={status} />}
       <PunishmentOptionBadges options={entry.punishment} />
       {severity !== null && <SeverityBadge severity={severity} />}

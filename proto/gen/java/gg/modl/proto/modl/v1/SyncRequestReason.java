@@ -23,6 +23,10 @@ public enum SyncRequestReason
    * <code>SYNC_REQUEST_REASON_PUSH_TOO_LARGE = 2;</code>
    */
   SYNC_REQUEST_REASON_PUSH_TOO_LARGE(2),
+  /**
+   * <code>SYNC_REQUEST_REASON_MUTE_RULES_CHANGED = 3;</code>
+   */
+  SYNC_REQUEST_REASON_MUTE_RULES_CHANGED(3),
   UNRECOGNIZED(-1),
   ;
 
@@ -47,6 +51,10 @@ public enum SyncRequestReason
    * <code>SYNC_REQUEST_REASON_PUSH_TOO_LARGE = 2;</code>
    */
   public static final int SYNC_REQUEST_REASON_PUSH_TOO_LARGE_VALUE = 2;
+  /**
+   * <code>SYNC_REQUEST_REASON_MUTE_RULES_CHANGED = 3;</code>
+   */
+  public static final int SYNC_REQUEST_REASON_MUTE_RULES_CHANGED_VALUE = 3;
 
 
   public final int getNumber() {
@@ -76,6 +84,7 @@ public enum SyncRequestReason
       case 0: return SYNC_REQUEST_REASON_UNSPECIFIED;
       case 1: return SYNC_REQUEST_REASON_PANEL_URL_CHANGED;
       case 2: return SYNC_REQUEST_REASON_PUSH_TOO_LARGE;
+      case 3: return SYNC_REQUEST_REASON_MUTE_RULES_CHANGED;
       default: return null;
     }
   }

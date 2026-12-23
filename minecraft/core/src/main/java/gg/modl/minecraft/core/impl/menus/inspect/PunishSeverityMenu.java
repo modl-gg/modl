@@ -65,9 +65,14 @@ public class PunishSeverityMenu extends BaseInspectMenu {
         boolean altBlocking;
         boolean statWipe;
         List<String> linkedReportIds;
+        @Nullable Boolean voiceMute;
 
         static PunishmentOptions defaults() {
-            return new PunishmentOptions(false, false, false, new ArrayList<>());
+            return new PunishmentOptions(false, false, false, new ArrayList<>(), null);
+        }
+
+        boolean mutesVoice(boolean byDefault) {
+            return voiceMute != null ? voiceMute : byDefault;
         }
     }
 
@@ -230,6 +235,14 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                     "stat_wipe_on", "stat_wipe_off")
                     .slot(MenuSlots.SEVERITY_STAT_WIPE).actionHandler("toggleStatWipe"));
         }
+
+        Boolean voiceToggleDefault = punishmentType.getVoiceToggleDefault();
+        if (voiceToggleDefault != null) {
+            boolean voiceMute = options.mutesVoice(voiceToggleDefault);
+            set(toggleItem(locale, "voice_mute", voiceMute,
+                    voiceMute ? CirrusItemType.REDSTONE : CirrusItemType.GRAY_DYE, "voice_mute_on", "voice_mute_off")
+                    .slot(MenuSlots.SEVERITY_VOICE_MUTE).actionHandler("toggleVoiceMute"));
+        }
     }
 
     private void buildLinkReportsButton(LocaleManager locale) {
@@ -292,6 +305,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
         registerActionHandler("toggleSilent", this::handleToggleSilent);
         registerActionHandler("toggleAltBlock", this::handleToggleAltBlock);
         registerActionHandler("toggleStatWipe", this::handleToggleStatWipe);
+        registerActionHandler("toggleVoiceMute", this::handleToggleVoiceMute);
 
         registerActionHandler("linkReports", click -> {
             handleLinkReports(click);
@@ -323,6 +337,10 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                     data.put(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY, statWipe);
                     data.put("silent", silentMode);
                     data.put("issuedServer", platform.getPlayerServer(viewerUuid));
+                    Boolean voiceMute = options.getVoiceMute();
+                    if (voiceMute != null && punishmentType.getVoiceToggleDefault() != null) {
+                        data.put(Punishment.DATA_KEY_VOICE_MUTE, voiceMute);
+                    }
 
                     PunishmentCreateRequest request = new PunishmentCreateRequest(
                             targetUuid.toString(),
@@ -382,6 +400,12 @@ public class PunishSeverityMenu extends BaseInspectMenu {
 
     private void handleToggleStatWipe(Click click) {
         rebuildWith(click.player(), options.withStatWipe(!options.isStatWipe()));
+    }
+
+    private void handleToggleVoiceMute(Click click) {
+        Boolean voiceToggleDefault = punishmentType.getVoiceToggleDefault();
+        if (voiceToggleDefault == null) return;
+        rebuildWith(click.player(), options.withVoiceMute(!options.mutesVoice(voiceToggleDefault)));
     }
 
     private void rebuildWith(CirrusPlayerWrapper player, PunishmentOptions options) {

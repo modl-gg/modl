@@ -119,4 +119,28 @@ public interface PunishmentPushEventOrBuilder extends
    */
   com.google.protobuf.ByteString
       getServerNameBytes();
+
+  /**
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.SyncMuteChannels> 
+      getMuteChannelsList();
+  /**
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
+   */
+  gg.modl.proto.modl.v1.SyncMuteChannels getMuteChannels(int index);
+  /**
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
+   */
+  int getMuteChannelsCount();
+  /**
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.SyncMuteChannelsOrBuilder> 
+      getMuteChannelsOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.SyncMuteChannels mute_channels = 4 [json_name = "muteChannels"];</code>
+   */
+  gg.modl.proto.modl.v1.SyncMuteChannelsOrBuilder getMuteChannelsOrBuilder(
+      int index);
 }

@@ -418,7 +418,7 @@
         "punishmentModifyDuration": "Dauer von Strafen ändern",
         "punishmentModifyNote": "Personalnotizen zu Strafen hinzufügen",
         "punishmentModifyEvidence": "Beweise zu Strafen hinzufügen und ansehen",
-        "punishmentModifyOptions": "Alt-Sperre und Statistik-Zurücksetzung umschalten",
+        "punishmentModifyOptions": "Alt-Sperre, Statistik-Zurücksetzung und Sprachoptionen umschalten",
         "punishmentModifyTickets": "Tickets an Strafen anhängen und lösen",
         "playerNote": "Personalnotizen zu Spielerprofilen hinzufügen",
         "playerWarn": "Spieler mit /warn verwarnen",
@@ -1376,7 +1376,8 @@
       "theme": "Design",
       "customCss": "Eigenes CSS",
       "replays": "Replays",
-      "transcription": "Transkription"
+      "transcription": "Transkription",
+      "voiceChat": "Sprachchat"
     },
     "saveBar": {
       "unsaved": "Ungespeicherte Änderungen",
@@ -3139,6 +3140,32 @@
         "never": "Nie"
       },
       "rateLimited": "Es wurden zu viele Links erstellt. Versuche es später erneut."
+    }
+  },
+  "voice": {
+    "loadFailed": "Die Sprachchat-Einstellungen konnten nicht geladen werden.",
+    "mutes": {
+      "title": "Sprach-Mutes",
+      "enforce": "Sprach-Mutes durchsetzen"
+    },
+    "scope": {
+      "label": "Mutes",
+      "chat": "Chat",
+      "chatAndVoice": "Chat und Sprache",
+      "voice": "Sprache"
+    },
+    "channel": {
+      "chat": "Chat",
+      "voice": "Sprache"
+    },
+    "option": "Sprachchat stummschalten",
+    "modify": {
+      "enable": "Sprach-Mute aktivieren",
+      "disable": "Sprach-Mute deaktivieren"
+    },
+    "modificationRecord": {
+      "on": "Sprach-Mute aktiviert",
+      "off": "Sprach-Mute deaktiviert"
     }
   }
 }

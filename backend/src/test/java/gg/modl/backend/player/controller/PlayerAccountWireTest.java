@@ -15,6 +15,7 @@ import gg.modl.backend.player.dto.response.PlayerReportsResult;
 import gg.modl.backend.player.service.DeliveredPunishments;
 import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PlayerLookupFixture;
+import gg.modl.backend.player.service.TestMuteChannelRules;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.dto.response.MinecraftReportView;
 import gg.modl.proto.modl.v1.Account;
@@ -27,6 +28,7 @@ import gg.modl.proto.modl.v1.PlayerProfileResponse;
 import gg.modl.proto.modl.v1.PunishmentEvidence;
 import gg.modl.proto.modl.v1.PunishmentModification;
 import gg.modl.proto.modl.v1.PunishmentNote;
+import gg.modl.proto.modl.v1.MuteChannel;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import gg.modl.proto.modl.v1.ReportEntry;
 import gg.modl.proto.modl.v1.UsernameEntry;
@@ -44,9 +46,9 @@ class PlayerAccountWireTest {
     private static final Set<String> ACCOUNT_FIELDS_NEVER_SENT = Set.of("pending_notifications");
     private static final Set<String> PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS =
         Set.of("player_uuid", "player_username", "duration", "silent");
-    private static final Set<String> PUNISHMENT_FIELDS_NOT_MAPPED_BEFORE_VOICE_MUTES = Set.of("channels");
+    private static final Set<String> PUNISHMENT_FIELDS_ONLY_FOR_MUTES_WITH_A_VOICE_CHOICE = Set.of("voice_mute");
     private static final Set<String> PUNISHMENT_FIELDS_NOT_SENT_IN_THE_PROFILE =
-        Stream.of(PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS, PUNISHMENT_FIELDS_NOT_MAPPED_BEFORE_VOICE_MUTES)
+        Stream.of(PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS, PUNISHMENT_FIELDS_ONLY_FOR_MUTES_WITH_A_VOICE_CHOICE)
             .flatMap(Set::stream)
             .collect(Collectors.toUnmodifiableSet());
     private static final Set<String> ADDRESS_FIELDS_NEVER_SENT = Set.of("ip_address", "vpn_status");
@@ -93,7 +95,7 @@ class PlayerAccountWireTest {
     @Test
     void aDueStatWipeReachesTheLoginCheckWire() {
         List<PendingStatWipeView> wipes = new DeliveredPunishments(fixture.statusCalculator,
-            fixture.punishmentTypeService, mock(IssuerNameResolver.class)).pendingStatWipes(player, "Current");
+            fixture.punishmentTypeService, mock(IssuerNameResolver.class), TestMuteChannelRules.enforcing(fixture.statusCalculator)).pendingStatWipes(player, "Current");
 
         PendingStatWipe loginWipe = MinecraftPlayerProtoMapper
             .toLoginCheckResponse(new LoginCheckResult(List.of(), wipes))
@@ -213,6 +215,8 @@ class PlayerAccountWireTest {
                 .setType("AUTOMATED_CONFIRMED")
                 .setDate(NOW.minusSeconds(40).toEpochMilli()))
             .setAutomatedConfirmed(true)
+            .addChannels(MuteChannel.MUTE_CHANNEL_CHAT)
+            .addChannels(MuteChannel.MUTE_CHANNEL_VOICE)
             .build();
     }
 

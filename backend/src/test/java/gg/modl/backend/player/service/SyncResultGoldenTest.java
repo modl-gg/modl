@@ -1,4 +1,7 @@
 package gg.modl.backend.player.service;
+
+import com.google.protobuf.TextFormat;
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.dto.response.ActiveStaffMemberView;
 import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
@@ -25,7 +28,7 @@ class SyncResultGoldenTest {
         SimplePunishmentView punishment = new SimplePunishmentView(
             "punishment-1", "Ban", "BAN", 2, 2, true, 1_800_000_000_000L,
             "Rule violation", "Mod", 1_600_000_000_000L, "You are banned",
-            List.of(new SimplePunishmentView.Modification("MANUAL_PARDON", 1_650_000_000_000L, 3_600_000L, "Admin")), false);
+            List.of(new SimplePunishmentView.Modification("MANUAL_PARDON", 1_650_000_000_000L, 3_600_000L, "Admin")), false, MuteChannels.NONE);
 
         Map<String, Object> staffNotification = new LinkedHashMap<>();
         staffNotification.put("id", "ticket_1");
@@ -62,7 +65,7 @@ class SyncResultGoldenTest {
             1_700_000_000_000L,
             1_700_000_001_000L,
             List.of(new Staff2faVerificationView("staff-uuid", "203.0.113.7")),
-            "https://panel.example.com", List.of(new SyncInForceView("uuid-1", "Byteful", punishment, null))));
+            "https://panel.example.com", List.of(new SyncInForceView("uuid-1", "Byteful", punishment, null, null, List.of()))));
 
         Map<String, Object> legacyData = new LinkedHashMap<>();
         legacyData.put("pendingPunishments", List.of(Map.of("minecraftUuid", "uuid-1", "username", "Byteful", "punishment", punishment)));
@@ -97,5 +100,73 @@ class SyncResultGoldenTest {
         Map<String, Object> legacy = Map.of("timestamp", "2026-01-01T00:00:00Z", "data", legacyData);
 
         assertEquals(ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(legacy)), ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(view)));
+    }
+
+    @Test
+    void theInForceSnapshotCarriesEachMuteSlotAndEveryMuteWithExplicitChannels() {
+        SimplePunishmentView chat = mute("CHAT0001", new MuteChannels(true, false));
+        SimplePunishmentView voice = mute("VOICE001", new MuteChannels(false, true));
+        SyncDataView data = new SyncDataView(List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null,
+            "https://panel.example.com", List.of(
+                new SyncInForceView("uuid-1", "Byteful", null, chat, voice, List.of(chat, voice)),
+                new SyncInForceView("uuid-2", "Steve", null, voice, voice, List.of(voice))));
+
+        String wire = TextFormat.printer().printToString(new SyncProtoFactory().toSyncData(data).toBuilder()
+            .clearPanelUrl().build());
+
+        assertEquals("""
+            in_force {
+              minecraft_uuid: "uuid-1"
+              username: "Byteful"
+              mute {
+            %s
+              }
+              voice_mute {
+            %s
+              }
+              mutes {
+            %s
+              }
+              mutes {
+            %s
+              }
+            }
+            in_force {
+              minecraft_uuid: "uuid-2"
+              username: "Steve"
+              mute {
+            %s
+              }
+              voice_mute {
+            %s
+              }
+              mutes {
+            %s
+              }
+            }
+            """.formatted(muteFields("CHAT0001", true, false), muteFields("VOICE001", false, true),
+            muteFields("CHAT0001", true, false), muteFields("VOICE001", false, true),
+            muteFields("VOICE001", false, true), muteFields("VOICE001", false, true),
+            muteFields("VOICE001", false, true)), wire);
+    }
+
+    private static SimplePunishmentView mute(String id, MuteChannels channels) {
+        return new SimplePunishmentView(id, "Manual Mute", "MUTE", 1, 1, true, 1_800_000_000_000L, "Spam", "Mod",
+            1_600_000_000_000L, null, List.of(), false, channels);
+    }
+
+    private static String muteFields(String id, boolean chat, boolean voice) {
+        String fields = String.join("\n",
+            "    type: \"Manual Mute\"",
+            "    category: \"MUTE\"",
+            "    expiration: 1800000000000",
+            "    description: \"Spam\"",
+            "    id: \"" + id + "\"",
+            "    issuer_name: \"Mod\"",
+            "    issued_at: 1600000000000",
+            "    started: true",
+            "    ordinal: 1",
+            "    mutes_chat: " + chat);
+        return voice ? fields + "\n    mutes_voice: true" : fields;
     }
 }

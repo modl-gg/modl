@@ -25,14 +25,13 @@ public class PunishmentRealtimePublisher {
     private final PlayerStatusCalculator statusCalculator;
     private final IssuerNameResolver issuerNameResolver;
     private final StaffNotices staffNotices;
+    private final MuteChannelRules muteChannelRules;
 
     public void punishmentIssued(Server server, PunishmentRecord issued) {
         guard(() -> {
             invalidatePanelViews(server, List.of(issued));
             Resolution resolution = resolve(server, List.of(issued));
-            publisher.pushPunishments(server,
-                toEntries(resolution, List.of(issued)).stream().map(syncProtoFactory::toPendingPunishment).toList(),
-                List.of());
+            pushTakingEffect(server, resolution, List.of(issued));
             pushIssuedNotice(server, issued, resolution);
         });
     }
@@ -50,10 +49,19 @@ public class PunishmentRealtimePublisher {
         }
         guard(() -> {
             invalidatePanelViews(server, started);
-            publisher.pushPunishments(server,
-                toEntries(resolve(server, started), started).stream().map(syncProtoFactory::toPendingPunishment).toList(),
-                List.of());
+            pushTakingEffect(server, resolve(server, started), started);
         });
+    }
+
+    private void pushTakingEffect(Server server, Resolution resolution, List<PunishmentRecord> candidates) {
+        List<PunishmentRecord> takingEffect = candidates.stream()
+            .filter(candidate -> resolution.channels().takesEffect(candidate.punishment()))
+            .toList();
+        if (!takingEffect.isEmpty()) {
+            publisher.pushPunishments(server,
+                toEntries(resolution, takingEffect).stream().map(syncProtoFactory::toPendingPunishment).toList(),
+                List.of());
+        }
     }
 
     public void punishmentModified(Server server, PunishmentRecord modified) {
@@ -138,18 +146,28 @@ public class PunishmentRealtimePublisher {
     }
 
     private Resolution resolve(Server server, List<PunishmentRecord> changed) {
-        return new Resolution(PunishmentTypeLookup.of(server, punishmentTypeService),
+        PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
+        return new Resolution(types, muteChannelRules.forRequest(types),
             issuerNameResolver.resolveForPunishments(server, changed.stream().map(PunishmentRecord::punishment).toList()));
+    }
+
+    public void muteChannelsChanged(Server server, PunishmentRecord changed) {
+        guard(() -> {
+            invalidatePanelViews(server, List.of(changed));
+            MuteChannelResolver channels = muteChannelRules.forRequest(PunishmentTypeLookup.of(server, punishmentTypeService));
+            publisher.pushMuteChannels(server,
+                syncProtoFactory.toMuteChannels(changed, channels.enforced(changed.punishment())));
+        });
     }
 
     private List<SyncPunishmentEntry> toEntries(Resolution resolution, List<PunishmentRecord> changed) {
         return changed.stream().map(change -> {
-            SimplePunishmentView view = PunishmentMapper.toSimplePunishment(
-                change.punishment(), resolution.types(), statusCalculator, resolution.issuers());
+            SimplePunishmentView view = PunishmentMapper.toSimplePunishment(change.punishment(), resolution.types(),
+                statusCalculator, resolution.issuers(), resolution.channels().enforced(change.punishment()));
             return new SyncPunishmentEntry(change.playerMinecraftUuid(), change.playerUsername(), view);
         }).toList();
     }
 
-    private record Resolution(PunishmentTypeLookup types, Map<String, String> issuers) {
+    private record Resolution(PunishmentTypeLookup types, MuteChannelResolver channels, Map<String, String> issuers) {
     }
 }

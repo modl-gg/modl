@@ -8,6 +8,7 @@ import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TestPluginServices;
@@ -27,7 +28,7 @@ class SettingsMenuTest {
     private static final String ROLE_LINE = "menus.settings.information.role";
 
     private final UUID viewer = UUID.randomUUID();
-    private final Cache cache = new Cache(new CachedProfileRegistry());
+    private final Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
     private final LocaleManager locale = new LocaleManager();
     private final PluginServices services = TestPluginServices.install(cache, locale);
 

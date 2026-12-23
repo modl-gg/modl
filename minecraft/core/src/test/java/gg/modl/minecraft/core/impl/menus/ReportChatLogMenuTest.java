@@ -14,6 +14,7 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.config.ReportGuiConfig;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -52,7 +53,7 @@ class ReportChatLogMenuTest {
     @BeforeEach
     void installServices() {
         locale = new LocaleManager();
-        TestPluginServices.install(new Cache(new CachedProfileRegistry()), locale);
+        TestPluginServices.install(new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), locale);
         CirrusServiceRegistry.register(MenuBuildService.class, menus);
     }
 

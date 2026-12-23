@@ -27,6 +27,7 @@ Put only the keys you change in `plugins/modl/locale/<locale>.yml`; they are mer
 | `{player_description}` | yes | | Player description of the type |
 | `{tense}`, `{tense2}` | yes | | `have been`/`are`, `has been`/`is` |
 | `{for_duration}` | yes | | ` for 3d` on timed punishments, empty otherwise |
+| `{channels}` | yes | | The channels a mute covers, from `mute.channels` (`in chat`, `in voice chat`, `in chat and voice chat`) |
 | `{will_expire}` | yes | | Expiry line on timed punishments, empty otherwise |
 | `{duration_formatted}`, `{mute_duration_formatted}` | yes | | Alternative expiry texts |
 

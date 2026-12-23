@@ -14,6 +14,7 @@ import { apiFetch } from '@/lib/api';
 import { optionalField } from '@/lib/defined-fields';
 import { protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
 import { APPEAL_FORM_FIELD_TYPES, type AppealFormField, type AppealFormSection, type AppealFormSettings } from '@/types/forms';
+import { voiceScopeChoiceOf, voiceScopeOf, type VoiceScopeChoice } from '@/lib/voice-scope';
 import { punishmentTypesQuery } from './punishments';
 import type { QueryGate } from './query-gate';
 
@@ -65,6 +66,7 @@ export interface PunishmentTypeConfig {
   singleSeverityPoints?: number;
   permanentUntilUsernameChange: boolean;
   permanentUntilSkinChange: boolean;
+  voiceScope: VoiceScopeChoice | null;
 }
 
 export interface NewPunishmentType {
@@ -162,6 +164,7 @@ function toPunishmentTypeConfig(type: PunishmentType, ordinal: number): Punishme
     ...optionalField('singleSeverityPoints', type.singleSeverityPoints),
     permanentUntilUsernameChange: type.permanentUntilUsernameChange ?? false,
     permanentUntilSkinChange: type.permanentUntilSkinChange ?? false,
+    voiceScope: voiceScopeChoiceOf(type.voiceScope),
   };
 }
 
@@ -212,6 +215,7 @@ function toPunishmentTypeRequest(config: PunishmentTypeConfig): PunishmentTypeRe
     appealForm: config.appealForm === undefined ? undefined : toAppealFormInit(config.appealForm),
     permanentUntilSkinChange: config.permanentUntilSkinChange,
     permanentUntilUsernameChange: config.permanentUntilUsernameChange,
+    voiceScope: config.voiceScope === null ? undefined : voiceScopeOf(config.voiceScope),
   };
 }
 

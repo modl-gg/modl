@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
+import gg.modl.minecraft.api.MuteSlot;
 import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.CirrusClickType;
 import dev.simplix.cirrus.model.Click;
@@ -19,6 +20,7 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TestPluginServices;
@@ -50,7 +52,7 @@ class PunishmentModificationActionsTest {
     private final UUID staff = UUID.randomUUID();
     private final UUID target = UUID.randomUUID();
     private final FakePlatform platform = new FakePlatform();
-    private final CachedProfileRegistry registry = new CachedProfileRegistry();
+    private final CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
     private final Cache cache = new Cache(registry);
     private final CachedProfile profile = registry.createProfile(target, PlayerConnection.of(new Object()));
     private final RecordingClient client = new RecordingClient();
@@ -61,7 +63,7 @@ class PunishmentModificationActionsTest {
         LocaleManager locale = new LocaleManager();
         services = TestPluginServices.install(cache, locale, TestPluginServices.runningGate(cache, locale),
                 new ChatInputManager(platform, locale));
-        profile.setActiveMute(new SimplePunishment("MUTE", "MUTE", null, "Spam", MUTE_ID, null, null, null, true, 1, false));
+        profile.mutes().apply(new SimplePunishment("MUTE", "MUTE", null, "Spam", MUTE_ID, null, null, null, true, 1, false, true, false));
     }
 
     @AfterEach
@@ -75,7 +77,7 @@ class PunishmentModificationActionsTest {
 
         actions(MUTE_ID).handlePardon(click());
 
-        assertFalse(profile.isMuted());
+        assertFalse(profile.mutes().isChatMuted());
     }
 
     @Test
@@ -84,7 +86,7 @@ class PunishmentModificationActionsTest {
 
         actions(OTHER_ID).handlePardon(click());
 
-        assertTrue(profile.isMuted());
+        assertTrue(profile.mutes().isChatMuted());
     }
 
     @Test
@@ -94,8 +96,8 @@ class PunishmentModificationActionsTest {
 
         changeDuration(MUTE_ID);
 
-        assertTrue(profile.isMuted());
-        assertTrue(profile.getActiveMute().getExpiration() >= before + ONE_HOUR);
+        assertTrue(profile.mutes().isChatMuted());
+        assertTrue(profile.mutes().held(MuteSlot.CHAT).getExpiration() >= before + ONE_HOUR);
     }
 
     @Test
@@ -104,8 +106,8 @@ class PunishmentModificationActionsTest {
 
         changeDuration(OTHER_ID);
 
-        assertTrue(profile.isMuted());
-        assertTrue(profile.getActiveMute().isPermanent());
+        assertTrue(profile.mutes().isChatMuted());
+        assertTrue(profile.mutes().held(MuteSlot.CHAT).isPermanent());
     }
 
     @Test
@@ -115,7 +117,7 @@ class PunishmentModificationActionsTest {
         actions(MUTE_ID).handlePardon(click());
 
         assertTrue(client.pardons.isEmpty());
-        assertTrue(profile.isMuted());
+        assertTrue(profile.mutes().isChatMuted());
     }
 
     @Test
@@ -133,6 +135,30 @@ class PunishmentModificationActionsTest {
     }
 
     @Test
+    void theVoiceToggleFlipsTheStaffVoiceChoiceOfTheMute() {
+        grant(Permissions.PUNISHMENT_MODIFY_OPTIONS);
+        Punishment voiceMuted = Punishment.builder().id(MUTE_ID)
+                .channels(Collections.singletonList(MuteSlot.CHAT)).voiceChoice(true).build();
+
+        actionsFor(voiceMuted, new ArrayList<>()).handleToggleVoiceMute(click());
+        actions(MUTE_ID).handleToggleVoiceMute(click());
+
+        assertEquals(2, client.toggles.size());
+        assertEquals("VOICE", client.toggles.get(0).getOption());
+        assertFalse(client.toggles.get(0).isEnabled());
+        assertTrue(client.toggles.get(1).isEnabled());
+    }
+
+    @Test
+    void theVoiceToggleNeedsTheOptionsPermission() {
+        grant(Permissions.PUNISHMENT_MODIFY_PARDON);
+
+        actions(MUTE_ID).handleToggleVoiceMute(click());
+
+        assertTrue(client.toggles.isEmpty());
+    }
+
+    @Test
     void aDurationTypedAfterTheStaffMemberWasDemotedIsNotApplied() {
         grant(Permissions.PUNISHMENT_MODIFY_DURATION);
         actions(MUTE_ID).handleChangeDuration(click());
@@ -141,7 +167,7 @@ class PunishmentModificationActionsTest {
         PluginServices.chatInput().handleChat(staff, "1h");
 
         assertTrue(client.durationChanges.isEmpty());
-        assertTrue(profile.getActiveMute().isPermanent());
+        assertTrue(profile.mutes().held(MuteSlot.CHAT).isPermanent());
     }
 
     @Test

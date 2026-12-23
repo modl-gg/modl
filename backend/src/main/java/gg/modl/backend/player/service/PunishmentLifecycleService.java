@@ -16,6 +16,7 @@ import gg.modl.backend.log.service.LogService;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.EnforcementCategoryResolver;
 import gg.modl.backend.player.data.punishment.IdentityRestriction;
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentData;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
@@ -91,6 +92,7 @@ public class PunishmentLifecycleService {
         PunishmentData.ALT_BLOCKING, ClientValue.BOOLEAN,
         PunishmentData.WIPE_AFTER_EXPIRY, ClientValue.BOOLEAN,
         PunishmentData.SILENT, ClientValue.BOOLEAN,
+        PunishmentData.VOICE_MUTE, ClientValue.BOOLEAN,
         PunishmentData.LINKED_BAN_ID, ClientValue.ANY,
         PunishmentData.SEVERITY, ClientValue.ANY,
         PunishmentData.DURATION, ClientValue.ANY,
@@ -247,12 +249,9 @@ public class PunishmentLifecycleService {
             applyRestrictionBlocks(type, player, view);
             ResolvedCategory category = EnforcementCategoryResolver.resolve(type, view);
             view.setEnforcementCategory(category);
-            boolean waitsToStart = mustWaitToStart(existing, category);
+            recordVoiceChoice(type, category, view);
             boolean awaitsAcknowledgement = view.removePendingAcknowledgement();
             boolean startsAtCreation = !category.isEnforced() && !type.isKick();
-            if (waitsToStart || (awaitsAcknowledgement && !startsAtCreation)) {
-                view.setStatus(PunishmentStatus.UNSTARTED);
-            }
 
             Punishment punishment = new Punishment(
                 "",
@@ -268,6 +267,10 @@ public class PunishmentLifecycleService {
                 request.attachedTicketIds() != null ? request.attachedTicketIds() : List.of(),
                 data
             );
+            boolean waitsToStart = promotion.mustWaitToStart(server, existing, punishment);
+            if (waitsToStart || (awaitsAcknowledgement && !startsAtCreation)) {
+                view.setStatus(PunishmentStatus.UNSTARTED);
+            }
             String punishmentId = insertWithFreshId(player.getId(), punishment, category);
             evidenceFiles.markAttached(storageKeys);
             PunishmentRecord issued = requireRecord(punishmentId);
@@ -449,10 +452,11 @@ public class PunishmentLifecycleService {
         });
     }
 
-    private boolean mustWaitToStart(List<Punishment> existing, ResolvedCategory category) {
-        return category.isEnforced() && existing.stream().anyMatch(punishment ->
-            statusCalculator.getEffectiveCategory(punishment) == category
-                && statusCalculator.isPunishmentActiveOrUnstarted(punishment));
+    private static void recordVoiceChoice(PunishmentType type, ResolvedCategory category, PunishmentDataView view) {
+        if (category == ResolvedCategory.MUTE) {
+            view.setIssuedVoiceScope(type.voiceScope());
+            view.setVoiceMute(MuteChannels.covered(type.voiceScope(), view.voiceMuteOverride()).voice());
+        }
     }
 
     private String insertWithFreshId(String playerId, Punishment punishment, ResolvedCategory category) {
@@ -527,7 +531,8 @@ public class PunishmentLifecycleService {
                 return noOp("Punishment has already ended");
             }
             if (target.hasUnstartedStatus()
-                && promotion.waitsBehindAnother(punishmentRepository.findEnforcementRelevant(player.getId(), clock.instant()), target)) {
+                && promotion.waitsBehindAnother(server,
+                    punishmentRepository.findEnforcementRelevant(player.getId(), clock.instant()), target)) {
                 return noOp("Punishment waits until the current one ends");
             }
             boolean started = target.getStarted() == null

@@ -45,6 +45,18 @@ await test('an identity restriction offers no options', () => {
   assert.deepEqual(allowedModifications(holding('punishment.modify.options'), permanentBan, badName, NOW), []);
 });
 
+await test('a mute offers the voice toggle from the staff choice, not from the channels enforced right now', () => {
+  const chatAndVoice: PunishmentTypeConfig = { name: 'Chat Abuse' };
+  const timedMute: ShortenablePunishment = { typeOrdinal: 6, started: iso(NOW - HOUR), duration: DAY, modifications: [] };
+  const options = holding('punishment.modify.options');
+  assert.deepEqual(allowedModifications(options, { ...timedMute, voiceMute: true }, chatAndVoice, NOW), ['SET_VOICE_MUTE_FALSE']);
+  assert.deepEqual(allowedModifications(options, { ...timedMute, voiceMute: false }, chatAndVoice, NOW), ['SET_VOICE_MUTE_TRUE']);
+  assert.deepEqual(allowedModifications(options, timedMute, chatAndVoice, NOW), []);
+  assert.deepEqual(allowedModifications(holding('punishment.modify.pardon'), { ...timedMute, voiceMute: true }, chatAndVoice, NOW), [
+    'MANUAL_PARDON',
+  ]);
+});
+
 await test('appeal decisions need the matching permission and the right to handle appeals', () => {
   const pardoner = holding('punishment.modify.pardon', 'ticket.reply.all');
   assert.equal(canDecideAppeal(pardoner, 'pardon'), true);

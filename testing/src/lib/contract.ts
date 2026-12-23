@@ -441,6 +441,12 @@ export function findLoginCode(lines: readonly string[], email: string): string |
   return null;
 }
 
+export const VoiceScopes = {
+  chat: "VOICE_SCOPE_CHAT",
+  chatAndVoice: "VOICE_SCOPE_CHAT_AND_VOICE",
+  voice: "VOICE_SCOPE_VOICE",
+} as const;
+
 export const PlayerNotices = {
   connectionFailed: /Connection to panel failed\. Please try again in a moment\./,
   muted: /You (?:are|have been) (?:temporarily |permanently )?muted/i,
@@ -547,6 +553,7 @@ export const ConsoleCommands = {
   inspectPunishment: (id: string) => `inspect #${id}`,
   statWipeBan: (player: string, duration: string, reason: string) => `ban ${player} ${duration} -stat-wipe ${reason}`,
   mute: (player: string, reason: string) => `mute ${player} ${reason}`,
+  punish: (player: string, type: string, reason: string) => `punish ${player} ${type} ${reason}`,
   unmute: (player: string) => `unmute ${player}`,
   warn: (player: string, reason: string) => `warn ${player} ${reason}`,
   alts: (player: string, page: number) => (page <= 1 ? `alts ${player} -p` : `alts ${player} -p ${page}`),
@@ -642,6 +649,8 @@ export const Endpoints = {
   sharedReplay: (token: string) => `/v1/public/replays/shared/${encodeURIComponent(token)}`,
   sharedReplayFile: (token: string) => `/v1/public/replays/shared/${encodeURIComponent(token)}/file`,
   replaySettings: "/v1/panel/settings/replays",
+  punishmentTypes: "/v1/panel/settings/punishment-types",
+  punishmentType: (ordinal: number) => `/v1/panel/settings/punishment-types/${ordinal}`,
   storageObject: (key: string) => `/v1/storage/objects/${key}`,
 } as const;
 

@@ -18,7 +18,8 @@ public enum JudgementOutcome {
             case MANUAL_PARDON, APPEAL_ACCEPT -> Optional.of(PARDONED);
             case ROLLBACK -> Optional.of(ROLLED_BACK);
             case APPEAL_REJECT, APPEAL_DURATION_CHANGE, SYSTEM_PARDON, MANUAL_DURATION_CHANGE, SET_ALT_BLOCKING_TRUE,
-                 SET_ALT_BLOCKING_FALSE, SET_WIPING_TRUE, SET_WIPING_FALSE -> Optional.empty();
+                 SET_ALT_BLOCKING_FALSE, SET_WIPING_TRUE, SET_WIPING_FALSE, SET_VOICE_MUTE_TRUE, SET_VOICE_MUTE_FALSE ->
+                Optional.empty();
         };
     }
 }

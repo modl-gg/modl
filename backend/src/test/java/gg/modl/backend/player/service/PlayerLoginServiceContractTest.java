@@ -516,7 +516,7 @@ class PlayerLoginServiceContractTest {
             mock(PunishmentRealtimePublisher.class),
             mock(LogService.class),
             new PunishmentPromotion(database.unitOfWork(), database.clock(), repositories.punishments(), repositories.lock(),
-                calculator, mock(PunishmentRealtimePublisher.class)),
+                calculator, mock(PunishmentRealtimePublisher.class), types, TestMuteChannelRules.enforcing(calculator)),
             mock(MinecraftIssuerAuthorizer.class),
             altBlockingParents,
             new PunishmentAmendments(repositories.punishments(), database.unitOfWork(), event -> { }));
@@ -543,7 +543,7 @@ class PlayerLoginServiceContractTest {
             repositories.players(),
             calculator,
             altBlockingParents,
-            new DeliveredPunishments(calculator, types, issuers),
+            new DeliveredPunishments(calculator, types, issuers, TestMuteChannelRules.enforcing(calculator)),
             enforcement,
             lifecycle,
             presence,

@@ -6,11 +6,13 @@ import revxrsal.commands.annotation.Description;
 import revxrsal.commands.annotation.Named;
 import revxrsal.commands.command.CommandActor;
 import gg.modl.minecraft.api.AbstractPlayer;
+import gg.modl.minecraft.api.MuteSlot;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.mute.MuteSnapshot;
 import gg.modl.minecraft.core.player.PlayerName;
 import lombok.RequiredArgsConstructor;
 
@@ -35,7 +37,8 @@ public class IAmMutedCommand {
         UUID senderUuid = actor.uniqueId();
 
         CachedProfile senderProfile = cache.getPlayerProfile(senderUuid);
-        if (senderProfile == null || !senderProfile.isMuted()) {
+        MuteSnapshot mutes = senderProfile != null ? senderProfile.mutes().active() : MuteSnapshot.none();
+        if (senderProfile == null || mutes.isEmpty()) {
             ChatTextActor.reply(actor, localeManager.text("iammuted.not_muted"));
             return;
         }
@@ -55,9 +58,16 @@ public class IAmMutedCommand {
             ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
             return;
         }
-        platform.sendMessage(targetPlayer.getUuid(), localeManager.text("iammuted.notification_to_target", mapOf(
-            "sender", senderPlayer.getUsername()
-        )));
+        if (mutes.in(MuteSlot.CHAT) != null) {
+            platform.sendMessage(targetPlayer.getUuid(), localeManager.text("iammuted.notification_to_target", mapOf(
+                "sender", senderPlayer.getUsername()
+            )));
+        }
+        if (mutes.in(MuteSlot.VOICE) != null) {
+            platform.sendMessage(targetPlayer.getUuid(), localeManager.text("iammuted.voice_line", mapOf(
+                "sender", senderPlayer.getUsername()
+            )));
+        }
         ChatTextActor.reply(actor, localeManager.text("iammuted.success_message", mapOf(
             "target", targetPlayer.getUsername()
         )));

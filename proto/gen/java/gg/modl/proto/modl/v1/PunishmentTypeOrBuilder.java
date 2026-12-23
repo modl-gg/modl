@@ -260,4 +260,15 @@ public interface PunishmentTypeOrBuilder extends
    * @return The voiceScope.
    */
   gg.modl.proto.modl.v1.VoiceScope getVoiceScope();
+
+  /**
+   * <code>optional bool voice_toggle_default = 22 [json_name = "voiceToggleDefault"];</code>
+   * @return Whether the voiceToggleDefault field is set.
+   */
+  boolean hasVoiceToggleDefault();
+  /**
+   * <code>optional bool voice_toggle_default = 22 [json_name = "voiceToggleDefault"];</code>
+   * @return The voiceToggleDefault.
+   */
+  boolean getVoiceToggleDefault();
 }

@@ -239,6 +239,7 @@ public class LocaleManager {
         variables.put("issuer", issuer != null ? issuer : staffWord());
 
         variables.put("will_expire", getWillExpireMessage(punishment));
+        variables.put("channels", muteChannels(punishment.mutesChat(), punishment.mutesVoice()));
         ChatText typeTemplate = joinedLines(typeNotificationPath(punishment, "player_notification"), variables);
         if (typeTemplate != null) return typeTemplate;
         ChatText categoryTemplate = joinedLines("punishments.player_notification." + categorySuffix(punishment), variables);
@@ -265,6 +266,11 @@ public class LocaleManager {
         if (timeLeft <= 0) return ChatText.empty();
 
         return formatExpiryTemplate("punishment_words.will_expire", getPunishmentTypeWord(punishment), timeLeft);
+    }
+
+    public ChatText muteChannels(boolean chat, boolean voice) {
+        if (chat && voice) return text("mute.channels.both");
+        return text(voice ? "mute.channels.voice" : "mute.channels.chat");
     }
 
     public ChatText getForDurationSuffix(SimplePunishment punishment) {

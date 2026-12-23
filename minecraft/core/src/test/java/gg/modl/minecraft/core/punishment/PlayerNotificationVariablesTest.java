@@ -67,6 +67,6 @@ class PlayerNotificationVariablesTest {
 
     private static SimplePunishment punishment(@Nullable String issuer) {
         return new SimplePunishment("Punishment", "BAN", null, "Griefing", "ABCD1234", issuer, ISSUED_AT, null,
-                true, ORDINAL, false);
+                true, ORDINAL, false, true, false);
     }
 }

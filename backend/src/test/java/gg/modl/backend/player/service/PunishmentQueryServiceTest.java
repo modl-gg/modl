@@ -76,7 +76,7 @@ class PunishmentQueryServiceTest {
             mock(IssuerNameResolver.class),
             ticketRepository,
             new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator)
+            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
         );
         Server server = TestServers.server("server", "admin@example.com");
         UUID playerUuid = UUID.randomUUID();
@@ -148,7 +148,7 @@ class PunishmentQueryServiceTest {
             mock(IssuerNameResolver.class),
             mock(TicketRepository.class),
             new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator)
+            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
         );
         Server server = TestServers.server("server", "admin@example.com");
         Punishment expiredBan = detailPunishment("EXPIRED1", 2, now.minus(Duration.ofHours(2)));
@@ -189,7 +189,7 @@ class PunishmentQueryServiceTest {
             mock(IssuerNameResolver.class),
             mock(TicketRepository.class),
             new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator)
+            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
         );
         Server server = TestServers.server("server", "admin@example.com");
         Punishment queued = detailPunishment("QUEUED01", 2, now.minus(Duration.ofHours(1)));
@@ -228,7 +228,7 @@ class PunishmentQueryServiceTest {
             mock(IssuerNameResolver.class),
             mock(TicketRepository.class),
             new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator)
+            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
         );
         Server server = TestServers.server("server", "admin@example.com");
         Punishment silent = detailPunishment("SILENT01", 2, now.minus(Duration.ofHours(1)));
@@ -264,7 +264,7 @@ class PunishmentQueryServiceTest {
             mock(IssuerNameResolver.class),
             mock(TicketRepository.class),
             new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator)
+            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
         );
         Punishment ban = detailPunishment("EVIDENCE", 2, now.minus(Duration.ofMinutes(1)));
         String uploaded = StoredObjectRoute.of("modl_instance/evidence/EVIDENCE/clip.png");
@@ -297,7 +297,7 @@ class PunishmentQueryServiceTest {
             mock(IssuerNameResolver.class),
             mock(TicketRepository.class),
             new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator)
+            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
         );
         PunishmentSearchRow imported = new PunishmentSearchRow("IMPORTED", "Steve", 2, PunishmentIssuerKind.UNKNOWN, null, null,
             "Cheating", Instant.EPOCH, Instant.MAX);
@@ -310,7 +310,7 @@ class PunishmentQueryServiceTest {
     }
 
     private static MinecraftPunishmentViews punishmentViews(PlayerStatusCalculator statusCalculator) {
-        return new MinecraftPunishmentViews(statusCalculator, evidenceLinks());
+        return new MinecraftPunishmentViews(statusCalculator, evidenceLinks(), TestMuteChannelRules.enforcing(statusCalculator));
     }
 
     private static MinecraftEvidenceLinks evidenceLinks() {
@@ -347,7 +347,7 @@ class PunishmentQueryServiceTest {
             mock(IssuerNameResolver.class),
             mock(TicketRepository.class),
             new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(mock(PlayerStatusCalculator.class))
+            punishmentViews(mock(PlayerStatusCalculator.class)), TestMuteChannelRules.enforcing(mock(PlayerStatusCalculator.class))
         );
         Server server = TestServers.server("server", "admin@example.com");
         when(playerRepository.findByMinecraftUuid("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"))
@@ -374,7 +374,7 @@ class PunishmentQueryServiceTest {
             mock(IssuerNameResolver.class),
             mock(TicketRepository.class),
             new StoredMediaLinks(mock(ObjectStorage.class)),
-            punishmentViews(statusCalculator)
+            punishmentViews(statusCalculator), TestMuteChannelRules.enforcing(statusCalculator)
         );
         Server server = TestServers.server("server", "admin@example.com");
         Player steve = Player.builder()

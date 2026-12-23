@@ -48,6 +48,7 @@ public class FakePlatform implements Platform {
     private final List<String> staffBroadcasts = new CopyOnWriteArrayList<>();
     private final List<ChatText> staffTextBroadcasts = new CopyOnWriteArrayList<>();
     private final List<TextMessage> sentTexts = new CopyOnWriteArrayList<>();
+    private final List<TextMessage> sentActionBars = new CopyOnWriteArrayList<>();
     private final List<Message> sentMessages = new CopyOnWriteArrayList<>();
 
     private final FakeNetworkConsole console = new FakeNetworkConsole();
@@ -187,6 +188,15 @@ public class FakePlatform implements Platform {
     }
 
     @Override
+    public void sendActionBar(UUID uuid, ChatText message) {
+        sentActionBars.add(new TextMessage(uuid, message));
+    }
+
+    public List<TextMessage> getSentActionBars() {
+        return sentActionBars;
+    }
+
+    @Override
     public void setStaffAudience(StaffAudience staffAudience) {
     }
 
@@ -311,6 +321,11 @@ public class FakePlatform implements Platform {
 
     public Lamp<CommandActor> lamp() {
         return lamp;
+    }
+
+    @Override
+    public void runForPlayer(UUID player, Runnable task) {
+        runOnMainThread(task);
     }
 
     @Override

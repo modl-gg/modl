@@ -418,7 +418,7 @@
         "punishmentModifyDuration": "処罰の期間を変更します",
         "punishmentModifyNote": "処罰にスタッフメモを追加します",
         "punishmentModifyEvidence": "処罰の証拠を追加して閲覧します",
-        "punishmentModifyOptions": "サブアカウントのブロックと統計リセットのオプションを切り替えます",
+        "punishmentModifyOptions": "サブアカウントのブロック、統計リセット、ボイスのオプションを切り替えます",
         "punishmentModifyTickets": "処罰にチケットを関連付け、関連付けを解除します",
         "playerNote": "プレイヤーのプロフィールにスタッフメモを追加します",
         "playerWarn": "/warn でプレイヤーに警告します",
@@ -1376,7 +1376,8 @@
       "theme": "テーマ",
       "customCss": "カスタム CSS",
       "replays": "リプレイ",
-      "transcription": "文字起こし"
+      "transcription": "文字起こし",
+      "voiceChat": "ボイスチャット"
     },
     "saveBar": {
       "unsaved": "未保存の変更",
@@ -3139,6 +3140,32 @@
         "never": "無期限"
       },
       "rateLimited": "作成されたリンクが多すぎます。しばらくしてからもう一度お試しください。"
+    }
+  },
+  "voice": {
+    "loadFailed": "ボイスチャットの設定を読み込めませんでした。",
+    "mutes": {
+      "title": "ボイスミュート",
+      "enforce": "ボイスミュートを適用する"
+    },
+    "scope": {
+      "label": "ミュート",
+      "chat": "チャット",
+      "chatAndVoice": "チャットとボイス",
+      "voice": "ボイス"
+    },
+    "channel": {
+      "chat": "チャット",
+      "voice": "ボイス"
+    },
+    "option": "ボイスチャットをミュート",
+    "modify": {
+      "enable": "ボイスミュートを有効にする",
+      "disable": "ボイスミュートを無効にする"
+    },
+    "modificationRecord": {
+      "on": "ボイスミュートを有効化",
+      "off": "ボイスミュートを無効化"
     }
   }
 }

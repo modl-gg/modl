@@ -13,6 +13,7 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
+import gg.modl.minecraft.core.mute.MuteLedger;
 import gg.modl.minecraft.core.login.LoginMessages;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.service.sync.SyncService;
@@ -151,7 +152,7 @@ public final class SessionRecorder {
             platform.kick(joining.connection, refusal);
             return;
         }
-        joining.profile.replaceMuteIfStill(joining.admittedMute, response.getActivePunishments().mute());
+        joining.profile.mutes().reconcile(joining.admittedMutes, response.getActivePunishments().mutes());
         PlayerNotifications pending = response.getPendingNotifications();
         if (pending.getUnreadable() > 0) {
             logger.warning("Skipped " + pending.getUnreadable() + " login notifications without an id, a message, and a type");
@@ -169,6 +170,6 @@ public final class SessionRecorder {
         PlayerConnection connection;
         CachedProfile profile;
         PlayerLoginRequest request;
-        @Nullable SimplePunishment admittedMute;
+        MuteLedger.Snapshot admittedMutes;
     }
 }

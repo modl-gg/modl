@@ -150,6 +150,7 @@ public final class StaffRoleProtoMapper {
             proto.hasPermanentUntilUsernameChange() ? proto.getPermanentUntilUsernameChange() : null,
             proto.getId(),
             proto.getOrdinal(),
-            proto.getIsCustomizable());
+            proto.getIsCustomizable(),
+            proto.hasVoiceToggleDefault() ? proto.getVoiceToggleDefault() : null);
     }
 }

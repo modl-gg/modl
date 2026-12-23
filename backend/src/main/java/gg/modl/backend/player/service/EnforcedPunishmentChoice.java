@@ -1,29 +1,68 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 final class EnforcedPunishmentChoice {
+    private static final Comparator<Punishment> HOLDER_ORDER = Comparator
+        .comparing((Punishment punishment) -> punishment.getStarted() == null)
+        .thenComparing(Punishment::getIssued)
+        .thenComparing(Punishment::getId);
+
     private EnforcedPunishmentChoice() {
     }
 
-    static List<Punishment> select(List<Punishment> punishments, PlayerStatusCalculator statusCalculator) {
-        List<Punishment> chosen = new ArrayList<>();
-        Map<ResolvedCategory, Punishment> chosenByCategory = new EnumMap<>(ResolvedCategory.class);
+    static List<Enforced> select(List<Punishment> punishments, PlayerStatusCalculator statusCalculator,
+                                 MuteChannelResolver channels) {
+        List<Punishment> kicks = new ArrayList<>();
+        List<Punishment> inForce = new ArrayList<>();
         for (Punishment punishment : punishments) {
             if (isUndeliveredKick(punishment)) {
-                chosen.add(punishment);
+                kicks.add(punishment);
             } else if (isEnforcedInForce(punishment, statusCalculator)) {
-                chosenByCategory.merge(statusCalculator.getEffectiveCategory(punishment), punishment,
-                    EnforcedPunishmentChoice::preferred);
+                inForce.add(punishment);
             }
         }
-        chosen.addAll(chosenByCategory.values());
+        inForce.sort(HOLDER_ORDER);
+        Map<EnforcementSlot, Punishment> holders = new EnumMap<>(EnforcementSlot.class);
+        for (Punishment punishment : inForce) {
+            for (EnforcementSlot slot : channels.enforcedSlots(punishment)) {
+                holders.putIfAbsent(slot, punishment);
+            }
+        }
+        Set<Punishment> delivered = new LinkedHashSet<>(holders.values());
+        for (Punishment punishment : inForce) {
+            if (punishment.getStarted() != null
+                && statusCalculator.getEffectiveCategory(punishment) == ResolvedCategory.MUTE
+                && channels.takesEffect(punishment)) {
+                delivered.add(punishment);
+            }
+        }
+        List<Enforced> chosen = new ArrayList<>();
+        kicks.forEach(kick -> chosen.add(new Enforced(kick, MuteChannels.NONE, Set.of())));
+        for (Punishment punishment : delivered) {
+            chosen.add(new Enforced(punishment, channels.enforced(punishment), slotsHeldBy(punishment, holders)));
+        }
         return chosen;
+    }
+
+    private static Set<EnforcementSlot> slotsHeldBy(Punishment punishment, Map<EnforcementSlot, Punishment> holders) {
+        Set<EnforcementSlot> held = EnumSet.noneOf(EnforcementSlot.class);
+        holders.forEach((slot, holder) -> {
+            if (holder == punishment) {
+                held.add(slot);
+            }
+        });
+        return Set.copyOf(held);
     }
 
     private static boolean isUndeliveredKick(Punishment punishment) {
@@ -38,12 +77,13 @@ final class EnforcedPunishmentChoice {
             && statusCalculator.isPunishmentActive(punishment);
     }
 
-    private static Punishment preferred(Punishment current, Punishment candidate) {
-        boolean currentStarted = current.getStarted() != null;
-        boolean candidateStarted = candidate.getStarted() != null;
-        if (currentStarted != candidateStarted) {
-            return candidateStarted ? candidate : current;
+    record Enforced(Punishment punishment, MuteChannels channels, Set<EnforcementSlot> slots) {
+        boolean holds(EnforcementSlot slot) {
+            return slots.contains(slot);
         }
-        return candidate.getIssued().isBefore(current.getIssued()) ? candidate : current;
+
+        boolean isMute() {
+            return channels.any();
+        }
     }
 }

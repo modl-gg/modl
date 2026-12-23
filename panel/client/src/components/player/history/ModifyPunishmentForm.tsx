@@ -33,6 +33,8 @@ const MODIFICATION_LABEL_KEYS = {
   SET_ALT_BLOCKING_FALSE: 'player.disableAltBlocking',
   SET_WIPING_TRUE: 'player.enableWiping',
   SET_WIPING_FALSE: 'player.disableWiping',
+  SET_VOICE_MUTE_TRUE: 'voice.modify.enable',
+  SET_VOICE_MUTE_FALSE: 'voice.modify.disable',
 } as const satisfies Record<ModificationType, string>;
 
 const PERMANENT_DURATION_VALUE = 0;

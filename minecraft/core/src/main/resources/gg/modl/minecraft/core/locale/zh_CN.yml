@@ -231,7 +231,7 @@ punishments:
   mute_fallback: "&c你已被禁言。"
   player_notification:
     ban_default: "&c你{tense}封禁 (#{id})。"
-    mute_default: "&c你{tense}禁言 (#{id})。"
+    mute_default: "&c你{tense}{channels}禁言 (#{id})。"
     kick_default: "&c你已被踢出服务器 (#{id})。"
     default: "&c你{tense}处罚 (#{id})。"
 
@@ -248,7 +248,7 @@ punishment_types:
     public_notification: "&c{target} 已被禁言。"
     player_notification:
       - ""
-      - "&c你{tense}{temp}禁言{for_duration}"
+      - "&c你{tense}{temp}{channels}禁言{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{reason}"
       - ""
@@ -288,7 +288,7 @@ punishment_types:
     public_notification: "&c{target} 因滥用聊天已被禁言。"
     player_notification:
       - ""
-      - "&c你{tense}{temp}禁言{for_duration}"
+      - "&c你{tense}{temp}{channels}禁言{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -296,7 +296,7 @@ punishment_types:
     public_notification: "&c{target} 因不友善行为已被禁言。"
     player_notification:
       - ""
-      - "&c你{tense}{temp}禁言{for_duration}"
+      - "&c你{tense}{temp}{channels}禁言{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -404,6 +404,16 @@ iammuted:
   cooldown_message: "&c你需要等待 {minutes} 分 {seconds} 秒后才能再次使用此命令。"
   notification_to_target: "&6[被禁言的玩家] &f{sender} &7当前处于禁言状态，无法在聊天中回复。"
   success_message: "&a你的禁言状态已告知 &f{target}&a。"
+  voice_line: "&6[被禁言的玩家] &f{sender} &7当前在语音聊天中处于禁言状态，无法说话。"
+
+mute:
+  channels:
+    chat: "在聊天中"
+    voice: "在语音聊天中"
+    both: "在聊天和语音聊天中"
+
+voice:
+  muted_notice: "&c你已在语音聊天中被禁言{for_duration}。"
 
 standing:
   error: "&c加载你的处罚状态失败。请稍后重试。"
@@ -424,6 +434,7 @@ print:
     uuid: "&f{player} 的信息 &7({uuid})"
     currently_banned: "&e封禁: {status}"
     currently_muted: "&e禁言: {status}"
+    muted_channels: "{status} &7({channels})"
     notes_label: "&e管理备注:"
     note_entry: "&6{ordinal}. &f{text} &e由 {issuer} 添加"
     no_notes: "&7暂无管理备注"
@@ -682,6 +693,7 @@ menus:
     title_inactive: "&f&l&m{punishment_type}{details}"
     lore:
       - "&7{status_line}"
+      - "{channels}"
       - "&f "
       - "{notes}"
       - "&f "
@@ -697,6 +709,7 @@ menus:
     status_permanent: "&7永不到期"
     status_unstarted: "&7处罚尚未开始"
     note_format: "&e{note_date} {note_issuer}&f: {note}"
+    channels: "&7{channels}禁言"
 
   recent_item:
     title_active: "&f&l{punishment_type}{details}"
@@ -909,6 +922,14 @@ menus:
       enabled: "&a已启用封锁小号。"
       disabled: "&a已禁用封锁小号。"
       failed: "&c切换封锁小号失败: {error}"
+    voice_mute:
+      name: "&6切换语音禁言"
+      name_locked: "&7切换语音禁言"
+      enable_lore: "&7此禁言同时禁用语音聊天"
+      disable_lore: "&7此禁言保留语音聊天"
+      enabled: "&a已启用语音禁言。"
+      disabled: "&a已停用语音禁言。"
+      failed: "&c切换语音禁言失败: {error}"
 
   online_players:
     title: "&6{player_name}"
@@ -1020,6 +1041,9 @@ menus:
     stat_wipe: "&6清除统计数据: {state}"
     stat_wipe_on: "&a统计数据将被清除"
     stat_wipe_off: "&7统计数据将被保留"
+    voice_mute: "&6语音禁言: {state}"
+    voice_mute_on: "&a语音聊天将被禁言"
+    voice_mute_off: "&7语音聊天保持开放"
     reason_prompt: "请输入对 {player} 的处罚原因:"
     reports_resolved: "&a已处理 {count} 个关联举报。"
     reports_not_resolved: "&c无法处理 {count} 个关联举报: {reports}"
@@ -1213,6 +1237,8 @@ punishment_modifications:
     set_alt_blocking_false: "关闭封锁小号"
     set_wiping_true: "开启清除统计数据"
     set_wiping_false: "关闭清除统计数据"
+    set_voice_mute_true: "已启用语音禁言"
+    set_voice_mute_false: "已停用语音禁言"
 
 stat_wipe:
   kick_message: "&c请稍后重新登录。由于一项刚刚到期的封禁，你的统计数据正在被重置。"

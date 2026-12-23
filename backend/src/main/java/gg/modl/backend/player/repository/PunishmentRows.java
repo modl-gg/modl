@@ -74,6 +74,12 @@ final class PunishmentRows {
         return row;
     }
 
+    String extraWith(@Nullable String extraJson, String key, Object value) {
+        Map<String, Object> extra = new HashMap<>(json.readMap(extraJson));
+        extra.put(key, value);
+        return json.write(extra);
+    }
+
     PunishmentModificationsRecord modification(String punishmentId, PunishmentModification modification) {
         PunishmentModificationsRecord row = new PunishmentModificationsRecord();
         row.setPunishmentId(TextLimits.require(PUNISHMENT_MODIFICATIONS.PUNISHMENT_ID, punishmentId));

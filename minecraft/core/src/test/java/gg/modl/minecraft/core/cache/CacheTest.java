@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.cache;
 
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
@@ -21,7 +22,7 @@ class CacheTest {
 
     @Test
     void cachedStaffPermissionsAreNotChangedBySourceListMutation() {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         UUID playerUuid = UUID.randomUUID();
         List<String> permissions = new ArrayList<>();
         permissions.add("modl.reports");
@@ -34,7 +35,7 @@ class CacheTest {
 
     @Test
     void returnedPermissionListCannotMutateCache() throws Exception {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         UUID playerUuid = UUID.randomUUID();
         List<String> sourcePermissions = new ArrayList<>();
         sourcePermissions.add("modl.reports");
@@ -50,7 +51,7 @@ class CacheTest {
 
     @Test
     void theStaffRoleComesFromThePermissionFeedFirst() {
-        CachedProfileRegistry registry = new CachedProfileRegistry();
+        CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
         Cache cache = new Cache(registry);
         UUID playerUuid = UUID.randomUUID();
         registry.createProfile(playerUuid, PlayerConnection.of(new Object())).setStaffMember(activeStaff(playerUuid, "Helper"));
@@ -62,7 +63,7 @@ class CacheTest {
 
     @Test
     void theStaffRoleFallsBackToTheSyncedProfile() {
-        CachedProfileRegistry registry = new CachedProfileRegistry();
+        CachedProfileRegistry registry = new CachedProfileRegistry(MuteLedgers.unscheduled());
         Cache cache = new Cache(registry);
         UUID playerUuid = UUID.randomUUID();
         registry.createProfile(playerUuid, PlayerConnection.of(new Object())).setStaffMember(activeStaff(playerUuid, "Event Team"));
@@ -72,7 +73,7 @@ class CacheTest {
 
     @Test
     void aMissingOrBlankStaffRoleIsUnknown() {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         UUID playerUuid = UUID.randomUUID();
 
         assertNull(cache.getStaffRole(playerUuid));
@@ -89,7 +90,7 @@ class CacheTest {
 
     @Test
     void replacedPunishmentTypesAreAnUnmodifiableCopyUntilCleared() {
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         List<PunishmentTypesResponse.PunishmentTypeData> source = new ArrayList<>();
         source.add(type("Chat Abuse", 12));
 
@@ -110,7 +111,7 @@ class CacheTest {
 
     private static PunishmentTypesResponse.PunishmentTypeData type(String name, int ordinal) {
         return new PunishmentTypesResponse.PunishmentTypeData(name, "GAMEPLAY", "", "", null, null, null, null, null,
-                null, null, null, ordinal, ordinal, true);
+                null, null, null, ordinal, ordinal, true, null);
     }
 
     @SuppressWarnings("unchecked")

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
@@ -174,7 +175,7 @@ class SyncStaffEventServiceTest {
     private static SyncPunishmentEntry pardoned(String id, Instant at) {
         SimplePunishmentView view = new SimplePunishmentView(id, "Manual Ban", "BAN", 2, 2, true, null, "reason",
             "Mod", LAST_SYNC.minusSeconds(600).toEpochMilli(), null,
-            List.of(new SimplePunishmentView.Modification("MANUAL_PARDON", at.toEpochMilli(), 0L, "Admin")), false);
+            List.of(new SimplePunishmentView.Modification("MANUAL_PARDON", at.toEpochMilli(), 0L, "Admin")), false, MuteChannels.NONE);
         return new SyncPunishmentEntry("11111111-2222-3333-4444-555555555555", "Steve", view);
     }
 

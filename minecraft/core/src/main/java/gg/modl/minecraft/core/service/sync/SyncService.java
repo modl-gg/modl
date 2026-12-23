@@ -363,6 +363,10 @@ public class SyncService {
         punishmentExecutor.processModifiedPunishment(modified);
     }
 
+    public void applyMuteChannelChange(MuteChannelChange change) {
+        punishmentExecutor.changeMuteChannels(change);
+    }
+
     public void applyPlayerNotification(SyncResponse.PlayerNotification notification) {
         notificationService.processPlayerNotification(notification);
     }

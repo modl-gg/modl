@@ -11,6 +11,7 @@ public record PunishmentPatch(
     @Nullable Long duration,
     @Nullable Boolean altBlocking,
     @Nullable Boolean wipeAfterExpiry,
+    @Nullable Boolean voiceMute,
     @Nullable Instant statWipeCompletedAt,
     @Nullable String appealOutcome,
     @Nullable String appealTicketId
@@ -26,7 +27,7 @@ public record PunishmentPatch(
 
     public PunishmentPatch withAppealDecision(AppealWorkflowStatus decision, String appealTicketId) {
         PunishmentPatch decided = appealDecision(decision, appealTicketId);
-        return new PunishmentPatch(status, duration, altBlocking, wipeAfterExpiry, statWipeCompletedAt,
+        return new PunishmentPatch(status, duration, altBlocking, wipeAfterExpiry, voiceMute, statWipeCompletedAt,
             decided.appealOutcome(), decided.appealTicketId());
     }
 }

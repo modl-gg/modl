@@ -15,7 +15,9 @@ public enum PunishmentModificationType {
     SET_ALT_BLOCKING_FALSE,
     SET_WIPING_TRUE,
     SET_WIPING_FALSE,
-    AUTOMATED_CONFIRMED;
+    AUTOMATED_CONFIRMED,
+    SET_VOICE_MUTE_TRUE,
+    SET_VOICE_MUTE_FALSE;
 
     @Nullable
     public PunishmentOptionChange optionChange() {
@@ -24,6 +26,8 @@ public enum PunishmentModificationType {
             case SET_ALT_BLOCKING_FALSE -> new PunishmentOptionChange(PunishmentToggleOption.ALT_BLOCKING, false);
             case SET_WIPING_TRUE -> new PunishmentOptionChange(PunishmentToggleOption.STAT_WIPE, true);
             case SET_WIPING_FALSE -> new PunishmentOptionChange(PunishmentToggleOption.STAT_WIPE, false);
+            case SET_VOICE_MUTE_TRUE -> new PunishmentOptionChange(PunishmentToggleOption.VOICE, true);
+            case SET_VOICE_MUTE_FALSE -> new PunishmentOptionChange(PunishmentToggleOption.VOICE, false);
             default -> null;
         };
     }
@@ -32,6 +36,11 @@ public enum PunishmentModificationType {
     public static PunishmentOptionChange optionChange(String type) {
         PunishmentModificationType value = fromName(type);
         return value != null ? value.optionChange() : null;
+    }
+
+    public static boolean changesMuteChannels(String type) {
+        PunishmentOptionChange change = optionChange(type);
+        return change != null && change.changesMuteChannels();
     }
 
     public boolean isPardon() {

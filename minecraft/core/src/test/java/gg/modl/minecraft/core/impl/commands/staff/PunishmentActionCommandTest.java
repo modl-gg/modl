@@ -13,6 +13,7 @@ import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -46,7 +47,7 @@ class PunishmentActionCommandTest {
         String token = "token\"\\line\nnext";
         FakePlatform platform = new FakePlatform()
                 .register(new AbstractPlayer(senderUuid, "Staff", "203.0.113.20", true));
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         cache.cacheStaffPermissions(senderUuid, "Staff", "staff-1", "Moderator", null,
                 Collections.singletonList(Permissions.PUNISHMENT_MODIFY_EVIDENCE));
         PluginServices services = TestPluginServices.install(cache, localeManager(),
@@ -76,7 +77,7 @@ class PunishmentActionCommandTest {
     void staffWithoutTheEvidencePermissionGetNoUploadLinkAndNoEvidencePrompt() {
         UUID senderUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174303");
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(senderUuid, "Helper", "203.0.113.21", true));
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         cache.cacheStaffPermissions(senderUuid, "Helper", "staff-2", "Helper", null,
                 Collections.singletonList(Permissions.TICKET_VIEW_ALL));
         ChatInputManager chatInput = new ChatInputManager(platform, localeManager());
@@ -103,7 +104,7 @@ class PunishmentActionCommandTest {
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(senderUuid, "Staff", "203.0.113.22", true));
         MapLocaleManager localeManager = localeManager().put("print.punishment_detail.not_found", "No punishment {id}");
         PunishmentActionCommand command = new PunishmentActionCommand(TestHttpClients.connected(new FakeModlHttpClient()),
-                platform, new Cache(new CachedProfileRegistry()), localeManager, PanelUrl.of("https://panel.example.com"));
+                platform, new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), localeManager, PanelUrl.of("https://panel.example.com"));
         FakeCommandActor actor = new FakeCommandActor(senderUuid, "Staff");
 
         command.punishmentAction(actor, "modify", "BAD\nID");
@@ -160,7 +161,7 @@ class PunishmentActionCommandTest {
             }
         };
         return new PunishmentActionCommand(TestHttpClients.connected(httpClient), platform,
-                new Cache(new CachedProfileRegistry()), localeManager, PanelUrl.of("https://panel.example.com"));
+                new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), localeManager, PanelUrl.of("https://panel.example.com"));
     }
 
     private static void uploadThenResolve(PunishmentActionCommand command, UUID senderUuid,

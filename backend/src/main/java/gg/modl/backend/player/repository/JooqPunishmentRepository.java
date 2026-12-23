@@ -27,6 +27,7 @@ import gg.modl.backend.database.jooq.tables.records.PunishmentNotesRecord;
 import gg.modl.backend.database.jooq.tables.records.PunishmentTicketsRecord;
 import gg.modl.backend.database.jooq.tables.records.PunishmentsRecord;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentData;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
@@ -623,6 +624,10 @@ public class JooqPunishmentRepository implements PunishmentRepository {
 
     private void updateHeader(String id, int expectedVersion, PunishmentPatch patch) {
         UpdateSetMoreStep<PunishmentsRecord> update = bumpVersion();
+        if (patch.voiceMute() != null) {
+            String extraJson = dsl.select(PUNISHMENTS.EXTRA_JSON).from(PUNISHMENTS).where(idIs(id)).fetchOne(PUNISHMENTS.EXTRA_JSON);
+            update = update.set(PUNISHMENTS.EXTRA_JSON, rows.extraWith(extraJson, PunishmentData.VOICE_MUTE, patch.voiceMute()));
+        }
         update = setIfPresent(update, PUNISHMENTS.STATUS, TextLimits.requireIfPresent(PUNISHMENTS.STATUS, patch.status()));
         update = setIfPresent(update, PUNISHMENTS.DURATION_MS, patch.duration());
         update = setIfPresent(update, PUNISHMENTS.ALT_BLOCKING, patch.altBlocking());

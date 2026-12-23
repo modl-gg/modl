@@ -8,6 +8,7 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.command.Staff2faGated;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.staff.action.StaffActionGate;
 import gg.modl.minecraft.core.support.FakeCommandActor;
@@ -27,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CommandAccessPolicyTest {
-    private final Cache emptyCache = new Cache(new CachedProfileRegistry());
+    private final Cache emptyCache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
     private static final CoreAvailability RUNNING = () -> CoreState.RUNNING;
 
     private final MapLocaleManager locale = new MapLocaleManager()

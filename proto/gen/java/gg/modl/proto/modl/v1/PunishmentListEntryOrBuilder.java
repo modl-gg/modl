@@ -185,4 +185,44 @@ public interface PunishmentListEntryOrBuilder extends
    * <code>.google.protobuf.Struct data = 11 [json_name = "data"];</code>
    */
   com.google.protobuf.StructOrBuilder getDataOrBuilder();
+
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 12 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+   * @return A list containing the channels.
+   */
+  java.util.List<gg.modl.proto.modl.v1.MuteChannel> getChannelsList();
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 12 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+   * @return The count of channels.
+   */
+  int getChannelsCount();
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 12 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the element to return.
+   * @return The channels at the given index.
+   */
+  gg.modl.proto.modl.v1.MuteChannel getChannels(int index);
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 12 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+   * @return A list containing the enum numeric values on the wire for channels.
+   */
+  java.util.List<java.lang.Integer>
+  getChannelsValueList();
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 12 [json_name = "channels", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the value to return.
+   * @return The enum numeric value on the wire of channels at the given index.
+   */
+  int getChannelsValue(int index);
+
+  /**
+   * <code>optional bool voice_mute = 13 [json_name = "voiceMute"];</code>
+   * @return Whether the voiceMute field is set.
+   */
+  boolean hasVoiceMute();
+  /**
+   * <code>optional bool voice_mute = 13 [json_name = "voiceMute"];</code>
+   * @return The voiceMute.
+   */
+  boolean getVoiceMute();
 }

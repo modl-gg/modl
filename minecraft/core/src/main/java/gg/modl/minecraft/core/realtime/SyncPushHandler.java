@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.realtime;
 
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.core.service.sync.MuteChannelChange;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.RecentIds;
@@ -116,6 +117,9 @@ public final class SyncPushHandler implements RealtimeInbound, ConnectionListene
         }
         for (SyncResponse.PendingPunishment pending : data.getPendingPunishments()) {
             syncService.applyPendingPunishment(pending);
+        }
+        for (MuteChannelChange change : RealtimeEventMappers.muteChannelsOf(event)) {
+            syncService.applyMuteChannelChange(change);
         }
     }
 

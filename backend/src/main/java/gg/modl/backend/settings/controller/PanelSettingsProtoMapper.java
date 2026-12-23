@@ -471,6 +471,8 @@ final class PanelSettingsProtoMapper {
         setOptionalBoolean(builder::setPermanentUntilSkinChange, type.getPermanentUntilSkinChange());
         setOptionalBoolean(builder::setPermanentUntilUsernameChange, type.getPermanentUntilUsernameChange());
         builder.setAcceptsAiSuggestions(type.acceptsAiSuggestions());
+        builder.setVoiceScope(VoiceScopeProtos.offeredBy(type));
+        type.voiceToggleDefault().ifPresent(builder::setVoiceToggleDefault);
         return builder.build();
     }
 
@@ -877,6 +879,9 @@ final class PanelSettingsProtoMapper {
         }
         if (request.hasPermanentUntilUsernameChange()) {
             type.setPermanentUntilUsernameChange(request.getPermanentUntilUsernameChange());
+        }
+        if (request.hasVoiceScope()) {
+            type.setVoiceScope(VoiceScopeProtos.fromProto(request.getVoiceScope()));
         }
         return type;
     }

@@ -2,10 +2,12 @@ package gg.modl.backend.player.service;
 
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.player.data.punishment.PlayerFacingReason;
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
+import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.AutomatedReview;
@@ -123,7 +125,10 @@ public final class PunishmentMapper {
         return issuerId != null ? null : issuerName;
     }
 
-    public static SimplePunishmentView toSimplePunishment(Punishment punishment, PunishmentTypeLookup types, PlayerStatusCalculator statusCalculator, Map<String, String> resolvedIssuers) {
+    public static SimplePunishmentView toSimplePunishment(Punishment punishment, PunishmentTypeLookup types,
+                                                          PlayerStatusCalculator statusCalculator,
+                                                          Map<String, String> resolvedIssuers,
+                                                          MuteChannels channels) {
         PunishmentDataView data = punishment.data();
         Instant expires = statusCalculator.getEffectiveExpiry(punishment);
 
@@ -138,6 +143,7 @@ public final class PunishmentMapper {
         String reason = PlayerFacingReason.of(punishment.getTypeOrdinal(), data.reason(), playerDescription);
         List<SimplePunishmentView.Modification> modifications = punishment.getModifications()
             .stream()
+            .filter(m -> !PunishmentModificationType.changesMuteChannels(m.type()))
             .map(m -> new SimplePunishmentView.Modification(
                 m.type(),
                 m.date() != null ? m.date().toEpochMilli() : null,
@@ -159,7 +165,8 @@ public final class PunishmentMapper {
             punishment.getIssued().toEpochMilli(),
             playerDescription,
             modifications,
-            data.silent()
+            data.silent(),
+            effectiveCategory == ResolvedCategory.MUTE ? channels : null
         );
     }
 

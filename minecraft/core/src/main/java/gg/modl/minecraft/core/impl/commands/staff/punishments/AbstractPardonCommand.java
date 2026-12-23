@@ -128,10 +128,10 @@ public abstract class AbstractPardonCommand {
             if (profile == null) return;
 
             if (scope == PardonScope.BAN) profile.clearBan();
-            else if (scope == PardonScope.MUTE) profile.clearMute();
+            else if (scope == PardonScope.MUTE) profile.mutes().clearAll();
             else {
                 profile.clearBan();
-                profile.clearMute();
+                profile.mutes().clearAll();
             }
         } catch (RuntimeException exception) {
             platform.getLogger().warning("Failed to invalidate cached punishment state for " + playerName + ": " + exception.getMessage());

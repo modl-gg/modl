@@ -231,7 +231,7 @@ punishments:
   mute_fallback: "&cTu es mute."
   player_notification:
     ban_default: "&cTu {tense} banni (#{id})."
-    mute_default: "&cTu {tense} mute (#{id})."
+    mute_default: "&cTu {tense} mute {channels} (#{id})."
     kick_default: "&cTu as été expulsé (#{id})."
     default: "&cTu {tense} sanctionné (#{id})."
 
@@ -248,7 +248,7 @@ punishment_types:
     public_notification: "&c{target} a été mute."
     player_notification:
       - ""
-      - "&cTu {tense} {temp} mute{for_duration}"
+      - "&cTu {tense} {temp} mute {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{reason}"
       - ""
@@ -288,7 +288,7 @@ punishment_types:
     public_notification: "&c{target} a été mute pour abus dans le chat."
     player_notification:
       - ""
-      - "&cTu {tense} {temp} mute{for_duration}"
+      - "&cTu {tense} {temp} mute {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -296,7 +296,7 @@ punishment_types:
     public_notification: "&c{target} a été mute pour comportement antisocial."
     player_notification:
       - ""
-      - "&cTu {tense} {temp} mute{for_duration}"
+      - "&cTu {tense} {temp} mute {channels}{for_duration}"
       - "&7{issued} | #{id} | {appeal_url}"
       - "&f{player_description}"
       - ""
@@ -404,6 +404,16 @@ iammuted:
   cooldown_message: "&cTu dois attendre {minutes} minutes et {seconds} secondes avant de réutiliser cette commande."
   notification_to_target: "&6[Joueur mute] &f{sender} &7est actuellement mute et ne peut pas répondre dans le chat."
   success_message: "&aTon statut de mute a été communiqué à &f{target}&a."
+  voice_line: "&6[Joueur mute] &f{sender} &7est actuellement mute dans le chat vocal et ne peut pas parler."
+
+mute:
+  channels:
+    chat: "dans le chat"
+    voice: "dans le chat vocal"
+    both: "dans le chat et dans le chat vocal"
+
+voice:
+  muted_notice: "&cTu es mute dans le chat vocal{for_duration}."
 
 standing:
   error: "&cÉchec du chargement de ta réputation. Réessaie plus tard."
@@ -424,6 +434,7 @@ print:
     uuid: "&fInfos de {player} &7({uuid})"
     currently_banned: "&eBanni : {status}"
     currently_muted: "&eMute : {status}"
+    muted_channels: "{status} &7({channels})"
     notes_label: "&eNotes du staff :"
     note_entry: "&6{ordinal}. &f{text} &epar {issuer}"
     no_notes: "&7Aucune note du staff"
@@ -683,6 +694,7 @@ menus:
     title_inactive: "&f&l&m{punishment_type}{details}"
     lore:
       - "&7{status_line}"
+      - "{channels}"
       - "&f "
       - "{notes}"
       - "&f "
@@ -698,6 +710,7 @@ menus:
     status_permanent: "&7N'expire jamais"
     status_unstarted: "&7Sanction pas encore commencée"
     note_format: "&e{note_date} {note_issuer}&f : {note}"
+    channels: "&7Muet {channels}"
 
   recent_item:
     title_active: "&f&l{punishment_type}{details}"
@@ -910,6 +923,14 @@ menus:
       enabled: "&aBlocage des comptes liés activé."
       disabled: "&aBlocage des comptes liés désactivé."
       failed: "&cÉchec du changement du blocage des comptes liés : {error}"
+    voice_mute:
+      name: "&6Mute vocal"
+      name_locked: "&7Mute vocal"
+      enable_lore: "&7Couper le chat vocal pour ce mute"
+      disable_lore: "&7Laisser le chat vocal ouvert pour ce mute"
+      enabled: "&aMute vocal activé."
+      disabled: "&aMute vocal désactivé."
+      failed: "&cÉchec du changement du mute vocal : {error}"
 
   online_players:
     title: "&6{player_name}"
@@ -1021,6 +1042,9 @@ menus:
     stat_wipe: "&6Réinitialisation des stats : {state}"
     stat_wipe_on: "&aLes stats seront réinitialisées"
     stat_wipe_off: "&7Les stats seront conservées"
+    voice_mute: "&6Mute vocal : {state}"
+    voice_mute_on: "&aLe chat vocal sera coupé"
+    voice_mute_off: "&7Le chat vocal reste ouvert"
     reason_prompt: "Saisis la raison de la sanction pour {player} :"
     reports_resolved: "&a{count} signalement(s) lié(s) résolu(s)."
     reports_not_resolved: "&cImpossible de résoudre {count} signalement(s) lié(s) : {reports}"
@@ -1214,6 +1238,8 @@ punishment_modifications:
     set_alt_blocking_false: "Blocage des comptes liés désactivé"
     set_wiping_true: "Réinitialisation des statistiques activée"
     set_wiping_false: "Réinitialisation des statistiques désactivée"
+    set_voice_mute_true: "Mute vocal activé"
+    set_voice_mute_false: "Mute vocal désactivé"
 
 stat_wipe:
   kick_message: "&cMerci de te reconnecter dans un instant. Tes statistiques sont en cours de réinitialisation suite à un bannissement récemment expiré."

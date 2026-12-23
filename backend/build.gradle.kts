@@ -85,6 +85,7 @@ dependencies {
     implementation(project(":libs:command-redaction"))
     implementation(project(":libs:update-protocol"))
     implementation(project(":libs:replay-format"))
+    implementation(project(":libs:voice-format"))
     implementation(libs.protobuf.java.util)
     implementation(libs.protovalidate)
 

@@ -5,6 +5,7 @@ import gg.modl.minecraft.api.http.request.ActionIssuer;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.TestPluginServices;
@@ -32,7 +33,7 @@ class ReportResolutionTest {
             .put("menus.punish_severity.reports_resolve_error", "error")
             .put("general.no_permission", "no permission")
             .put("menus.report_actions.resolution_accepted", "&aAngenommen");
-    private final PluginServices services = TestPluginServices.install(new Cache(new CachedProfileRegistry()), locale);
+    private final PluginServices services = TestPluginServices.install(new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())), locale);
     private final Map<String, CompletableFuture<Void>> calls = new HashMap<>();
     private final List<ActionIssuer> issuers = new ArrayList<>();
     private final List<String> resolutions = new ArrayList<>();

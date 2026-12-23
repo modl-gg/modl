@@ -89,6 +89,7 @@ function punishmentDataJson(data: PunishmentApplicationData): JsonObject {
     silent: data.silent,
     altBlocking: data.altBlocking,
     wipeAfterExpiry: data.wipeAfterExpiry,
+    voiceMute: data.voiceMute,
     linkedBanId: data.linkedBanId,
   });
 }

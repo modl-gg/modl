@@ -189,7 +189,7 @@ public class PlayerLookupService {
         List<Punishment> limitedPunishments = limitNewestFirst(allPunishments, punishmentLimit,
             Comparator.comparing(Punishment::getIssued, Comparator.nullsLast(Comparator.naturalOrder())).reversed());
         List<PunishmentView> punishments = limitedPunishments.stream()
-            .map(punishment -> punishmentViews.of(punishment, punishmentTypes, resolvedIssuers))
+            .map(punishmentViews.forRequest(punishmentTypes, resolvedIssuers))
             .toList();
 
         return new PlayerAccountView(

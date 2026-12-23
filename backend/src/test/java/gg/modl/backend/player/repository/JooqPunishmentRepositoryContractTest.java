@@ -480,6 +480,24 @@ class JooqPunishmentRepositoryContractTest {
     }
 
     @SqlContractTest
+    void aVoiceTogglePatchKeepsTheOtherExtraData(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentStore store = PunishmentStore.on(database);
+            String player = store.addPlayer("p1");
+            store.issue(player, draft("VOICEMUT", BAN, HOUR, NOW, "low"), ResolvedCategory.MUTE);
+            assertThat(store.punishment("VOICEMUT").data().voiceMuteOverride()).isEmpty();
+
+            store.punishments().patch("VOICEMUT", 0, PunishmentPatch.builder().voiceMute(false).build());
+            store.punishments().patch("VOICEMUT", 1, PunishmentPatch.builder().altBlocking(true).build());
+
+            Punishment patched = store.punishment("VOICEMUT");
+            assertThat(patched.data().voiceMuteOverride()).contains(false);
+            assertThat(patched.data().altBlocking()).isTrue();
+            assertThat(patched.data().status()).isEqualTo("low");
+        }
+    }
+
+    @SqlContractTest
     void aStaleVersionWritesNothing(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentStore store = PunishmentStore.on(database);

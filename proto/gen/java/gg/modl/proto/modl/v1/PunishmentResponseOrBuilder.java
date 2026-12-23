@@ -376,4 +376,15 @@ public interface PunishmentResponseOrBuilder extends
    * @return The awaitingConfirmation.
    */
   boolean getAwaitingConfirmation();
+
+  /**
+   * <code>optional bool voice_mute = 28 [json_name = "voiceMute"];</code>
+   * @return Whether the voiceMute field is set.
+   */
+  boolean hasVoiceMute();
+  /**
+   * <code>optional bool voice_mute = 28 [json_name = "voiceMute"];</code>
+   * @return The voiceMute.
+   */
+  boolean getVoiceMute();
 }

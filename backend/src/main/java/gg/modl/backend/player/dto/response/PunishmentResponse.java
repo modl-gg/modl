@@ -3,6 +3,7 @@ package gg.modl.backend.player.dto.response;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
+import gg.modl.backend.player.data.punishment.MuteStanding;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.List;
@@ -32,6 +33,7 @@ public record PunishmentResponse(
     List<String> attachedTicketIds,
     @Nullable Long duration,
     boolean unstarted,
-    AutomatedReview automatedReview
+    AutomatedReview automatedReview,
+    MuteStanding mute
 ) {
 }

@@ -439,9 +439,10 @@ class PunishmentLifecycleOwnershipContractTest {
         return PunishmentServices.on(database, PunishmentStore.on(database), types.types(), types.thresholds());
     }
 
-    private static PunishmentPromotion promotion(SqlTestDatabase database, PunishmentServices services) {
+    private PunishmentPromotion promotion(SqlTestDatabase database, PunishmentServices services) {
         return new PunishmentPromotion(database.unitOfWork(), database.clock(), services.store().punishments(),
-            services.store().lock(), services.statusCalculator(), services.realtime());
+            services.store().lock(), services.statusCalculator(), services.realtime(), types.types(),
+            TestMuteChannelRules.enforcing(services.statusCalculator()));
     }
 
     private List<SimplePunishmentView> login(PunishmentServices services, String player) {

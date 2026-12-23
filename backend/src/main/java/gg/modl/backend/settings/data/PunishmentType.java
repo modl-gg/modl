@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
+import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -52,6 +53,8 @@ public class PunishmentType {
     private @Nullable Boolean permanentUntilSkinChange;
     private @Nullable Boolean permanentUntilUsernameChange;
 
+    private @Nullable VoiceScope voiceScope;
+
     public boolean isSocial() {
         return "Social".equalsIgnoreCase(category);
     }
@@ -70,6 +73,30 @@ public class PunishmentType {
 
     public boolean isMute() {
         return PunishmentCategory.fromCoreOrdinal(ordinal) == PunishmentCategory.MUTE;
+    }
+
+    public boolean producesMutes() {
+        return isMute() || (!PunishmentCategory.isCoreOrdinal(ordinal) && durationsInEffect().stream().anyMatch(DurationDetail::isMute));
+    }
+
+    public VoiceScope voiceScope() {
+        return VoiceScope.orDefault(voiceScope);
+    }
+
+    public Optional<VoiceScope> mutingVoiceScope() {
+        return producesMutes() ? Optional.of(voiceScope()) : Optional.empty();
+    }
+
+    public PunishmentType withVoiceScopeOnlyForMutes() {
+        return producesMutes() || voiceScope == null ? this : toBuilder().voiceScope(null).build();
+    }
+
+    public boolean offersVoiceToggle() {
+        return voiceToggleDefault().isPresent();
+    }
+
+    public Optional<Boolean> voiceToggleDefault() {
+        return producesMutes() ? voiceScope().voiceToggleDefault() : Optional.empty();
     }
 
     public boolean isKick() {

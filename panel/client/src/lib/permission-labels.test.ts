@@ -44,7 +44,7 @@ await test('every grantable permission of the backend catalog has a name and des
 });
 
 await test('a catalog permission shows the viewer language instead of the backend text', () => {
-  const text = permissionText({ id: 'punishment.modify.options', name: 'Toggle Options', description: 'Toggle alt-blocking and stat-wipe options' }, t);
+  const text = permissionText({ id: 'punishment.modify.options', name: 'Toggle Options', description: 'Toggle alt-blocking, stat-wipe, and voice options' }, t);
   assert.notEqual(text.name, 'Toggle Options');
   assert.equal(text.name, t('settings.roles.permissionName.punishmentModifyOptions'));
   assert.equal(text.description, t('settings.roles.permissionDescription.punishmentModifyOptions'));

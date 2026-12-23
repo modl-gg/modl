@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.impl.menus.util;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.integration.mojang.WebPlayer;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -17,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class SkinTextureCacheTest {
     private static final UUID PLAYER = UUID.fromString("5f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b");
 
-    private final Cache cache = new Cache(new CachedProfileRegistry());
+    private final Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
     private final AtomicLong now = new AtomicLong(1_000_000L);
     private final AtomicInteger lookups = new AtomicInteger();
 

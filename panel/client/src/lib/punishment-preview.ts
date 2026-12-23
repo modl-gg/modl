@@ -40,6 +40,7 @@ export interface PunishmentTypeConfig {
   permanentUntilUsernameChange?: boolean | undefined;
   canBeAltBlocking?: boolean | undefined;
   canBeStatWiping?: boolean | undefined;
+  voiceToggleDefault?: boolean | undefined;
 }
 
 export interface PunishmentSelection {

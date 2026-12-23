@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.boot.CoreAvailability;
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.MapLocaleManager;
@@ -28,7 +29,7 @@ class StaffActionGateTest {
     private static final StaffRequirement TWO_FACTOR = StaffRequirement.builder().playerOnly(true).staff2fa(true).build();
     private static final StaffRequirement OPEN = StaffRequirement.builder().build();
 
-    private final Cache cache = new Cache(new CachedProfileRegistry());
+    private final Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
     private final MapLocaleManager locale = new MapLocaleManager()
             .put("staff_2fa.not_verified", "Verify first")
             .put("general.no_permission", "No permission")
@@ -143,7 +144,7 @@ class StaffActionGateTest {
     @Test
     void theAuthorizedIdentityIsTheStaffIdReadDuringAuthorization() throws StaffActionDenied {
         UUID staffUuid = UUID.randomUUID();
-        Cache refreshedAfterAuthorization = new Cache(new CachedProfileRegistry()) {
+        Cache refreshedAfterAuthorization = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled())) {
             private int reads;
 
             @Override

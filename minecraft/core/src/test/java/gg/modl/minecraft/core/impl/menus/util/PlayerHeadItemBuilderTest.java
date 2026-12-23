@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
+import gg.modl.minecraft.core.mute.MuteLedgers;
 import gg.modl.minecraft.core.support.LegacyLines;
 import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.AfterEach;
@@ -92,7 +93,7 @@ class PlayerHeadItemBuilderTest {
     @Test
     void createReturnsImmediatelyWhenTextureLookupIsPending() {
         UUID targetUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174400");
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         Platform platform = platform(cache);
         Account account = TestAccounts.account(targetUuid, "modltarget");
         PlayerHeadItemBuilder builder = builder(uuid -> new CompletableFuture<>());
@@ -105,7 +106,7 @@ class PlayerHeadItemBuilderTest {
     @Test
     void createCachesAsyncTextureLookupForSubsequentRenders() throws Exception {
         UUID targetUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174401");
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         Platform platform = platform(cache);
         Account account = TestAccounts.account(targetUuid, "modltarget");
         CompletableFuture<WebPlayer> textureFuture = new CompletableFuture<>();
@@ -134,7 +135,7 @@ class PlayerHeadItemBuilderTest {
     @Test
     void firstLoginShowsTheRecordedFirstJoinAndNotTheLatestUsernameSighting() {
         UUID targetUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174403");
-        Cache cache = new Cache(new CachedProfileRegistry());
+        Cache cache = new Cache(new CachedProfileRegistry(MuteLedgers.unscheduled()));
         cache.cacheSkinTexture(targetUuid, "texture-value");
         Platform platform = platform(cache);
         Instant today = Instant.now();
