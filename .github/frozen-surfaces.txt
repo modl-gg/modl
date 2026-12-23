@@ -5,3 +5,4 @@ libs/update-protocol/src/testFixtures/resources/gg/modl/update/compatibility-han
 backend/src/test/resources/golden/launcher-protocol.txt
 backend/src/test/resources/golden/minecraft-routes.txt
 libs/update-protocol/src/testFixtures/resources/gg/modl/update/host-locks.txt
+libs/voice-format/src/test/resources/gg/modl/voice/format/golden-v1.txt

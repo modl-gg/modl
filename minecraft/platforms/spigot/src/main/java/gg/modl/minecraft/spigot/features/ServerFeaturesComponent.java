@@ -159,6 +159,12 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
         return SpigotReplays.packetEventsReady();
     }
 
+    @Override
+    protected long replayMemoryLimitBytes() {
+        SpigotReplays running = recorder;
+        return running == null ? 0L : running.memoryLimitBytes();
+    }
+
     private void stopRecorder() {
         SpigotReplays running = detachRecorder();
         if (running == null) return;

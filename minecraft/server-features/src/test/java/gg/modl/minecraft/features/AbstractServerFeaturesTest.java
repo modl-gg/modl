@@ -244,6 +244,11 @@ class AbstractServerFeaturesTest {
         }
 
         @Override
+        protected long replayMemoryLimitBytes() {
+            return 0L;
+        }
+
+        @Override
         protected void registerPlatformEvents() {
         }
 

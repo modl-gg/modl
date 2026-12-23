@@ -43,6 +43,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
+    private static final long MEBIBYTE = 1024L * 1024L;
     private final List<FeaturesReloadStep> reloadSteps = new CopyOnWriteArrayList<>();
     private final OnlinePlayers onlinePlayers = new OnlinePlayers();
     private static final String EMPTY_SERVER_NAME_WARNING = "[server-features] server-name is empty in "
@@ -135,7 +136,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     protected final void featureStatusChanged() {
         boolean replaysSupported = supportsReplays();
         status = new FeatureStatus(replaysSupported, replays.isActive(), anticheats.active(), anticheats.detected(),
-                replaysSupported ? settings.effectiveMemoryBudgetMb() : 0);
+                replaysSupported ? (int) (replayMemoryLimitBytes() / MEBIBYTE) : 0);
         statusChanged.run();
     }
 
@@ -342,6 +343,8 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     protected abstract void applyReplaySettings(FeatureSettings previous, FeatureSettings next);
 
     protected abstract boolean supportsReplays();
+
+    protected abstract long replayMemoryLimitBytes();
 
     protected abstract void registerPlatformEvents();
 

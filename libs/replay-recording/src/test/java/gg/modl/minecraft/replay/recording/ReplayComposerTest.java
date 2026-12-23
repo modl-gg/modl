@@ -18,6 +18,7 @@ import com.github.retrooper.packetevents.protocol.world.dimension.DimensionTypes
 import com.github.retrooper.packetevents.protocol.world.states.WrappedBlockState;
 import com.github.retrooper.packetevents.protocol.world.states.type.StateTypes;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChunkData;
+import gg.modl.evidence.budget.EvidenceShare;
 import gg.modl.minecraft.replay.format.ReplayFileReader;
 import gg.modl.minecraft.replay.format.ReplayFileScan;
 import gg.modl.minecraft.replay.format.ReplayLimits;
@@ -426,7 +427,7 @@ class ReplayComposerTest {
     private static Parsed composeFrom(ServerVersion version, Setup setup, long captureAfterMs) throws IOException {
         NameTable names = new NameTable();
         TranslationContext context = new TranslationContext(version, names);
-        MemoryBudget budget = new MemoryBudget(64L * 1024 * 1024);
+        EvidenceShare budget = TestBudgets.share(64L * 1024 * 1024);
         Recording recording = new Recording(TARGET, "Target", RecordingCause.AUTO_RECORD, context.getPlayerType(), budget, Runnable::run,
                 () -> RadiusChunks.of(64), e -> { throw e; });
         setup.prepare(recording);
@@ -438,7 +439,7 @@ class ReplayComposerTest {
         recording.append(RecordEncoder.chat(time + 2, ChatPackets.SYSTEM, "{\"text\":\"hello\"}", null), time + 2);
         recording.append(RecordEncoder.blockChange(time + 3, 1, version.isOlderThan(ServerVersion.V_1_18) ? 2 : -60, 3, 0), time + 3);
         ReplayComposer composer = new ReplayComposer(RecorderSettings.builder().windowSeconds(60).radiusBlocks(64)
-                .memoryBudgetBytes(1L).minecraftVersion(version.getReleaseName()).dataVersion(0).serverSoftware("test")
+                .minecraftVersion(version.getReleaseName()).dataVersion(0).serverSoftware("test")
                 .recorderVersion("test").build(), version, names, context.typeName(EntityTypes.FALLING_BLOCK), new InflaterPool(1),
                 Logger.getAnonymousLogger());
         ByteArrayOutputStream out = new ByteArrayOutputStream();

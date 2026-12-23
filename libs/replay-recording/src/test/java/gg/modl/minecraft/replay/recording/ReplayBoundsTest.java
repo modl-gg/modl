@@ -177,7 +177,7 @@ class ReplayBoundsTest {
     private static Recording recording(long budgetBytes) {
         TestPacketEvents.install(ServerVersion.V_1_21_11);
         Recording recording = new Recording(TARGET, "Target", RecordingCause.AUTO_RECORD, context().getPlayerType(),
-                new MemoryBudget(budgetBytes), Runnable::run, () -> RadiusChunks.of(128), e -> {
+                TestBudgets.share(budgetBytes), Runnable::run, () -> RadiusChunks.of(128), e -> {
             throw e;
         });
         recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
@@ -197,7 +197,7 @@ class ReplayBoundsTest {
     private static ReplayComposer composer() {
         TranslationContext context = context();
         return new ReplayComposer(RecorderSettings.builder().windowSeconds(MAX_WINDOW_SECONDS).radiusBlocks(ReplayNumberSetting.RADIUS_BLOCKS.max())
-                .memoryBudgetBytes(MAX_BUDGET_BYTES).minecraftVersion("1.21.11").dataVersion(0).serverSoftware("test")
+                .minecraftVersion("1.21.11").dataVersion(0).serverSoftware("test")
                 .recorderVersion("test").build(), ServerVersion.V_1_21_11, new NameTable(),
                 context.typeName(EntityTypes.FALLING_BLOCK), new InflaterPool(1), Logger.getAnonymousLogger());
     }

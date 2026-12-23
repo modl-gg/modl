@@ -1,0 +1,59 @@
+modl-voice-golden 1
+archive golden-v1.modlvoice bytes 5742 sha256 25c1d3b34e08f1fd8ad00e63b75288ed1ef905841e5774248b528c97be20a097
+entry clip.binpb header 0 data 40 size 279 crc32 ef11c32b
+entry tracks/0.opus header 319 data 362 size 3041 crc32 afe164b3
+entry tracks/1.opus header 3403 data 3446 size 2100 crc32 fa7f6ad4
+track tracks/0.opus channels 1 samples 144000 packets 59 pages 5
+page tracks/0.opus 0 flags 2 granule 0 segments 1 bytes 47
+page tracks/0.opus 1 flags 0 granule 0 segments 1 bytes 64
+page tracks/0.opus 2 flags 0 granule 48000 segments 34 bytes 1901
+page tracks/0.opus 3 flags 0 granule 97920 segments 17 bytes 882
+page tracks/0.opus 4 flags 4 granule 144000 segments 8 bytes 147
+track tracks/1.opus channels 2 samples 144000 packets 51 pages 5
+page tracks/1.opus 0 flags 2 granule 0 segments 1 bytes 47
+page tracks/1.opus 1 flags 0 granule 0 segments 1 bytes 64
+page tracks/1.opus 2 flags 0 granule 51840 segments 9 bytes 162
+page tracks/1.opus 3 flags 0 granule 99840 segments 29 bytes 1264
+page tracks/1.opus 4 flags 4 granule 144000 segments 13 bytes 563
+manifest.format_version 1
+manifest.clip_started_at_ms 1750000000000
+manifest.duration_ms 3000
+manifest.server_name survival
+manifest.mc_version 1.21.11
+manifest.target_uuid 00000000-0000-4000-8000-000000000001
+manifest.reason VOICE_CAPTURE_REASON_REPORT
+manifest.voice_plugin.kind VOICE_PLUGIN_KIND_SIMPLE_VOICE_CHAT
+manifest.voice_plugin.version 2.6.27
+manifest.tracks[0].speaker_uuid 00000000-0000-4000-8000-000000000001
+manifest.tracks[0].speaker_name Target
+manifest.tracks[0].role VOICE_TRACK_ROLE_TARGET
+manifest.tracks[0].packet_count 40
+manifest.tracks[0].speech_ms 800
+manifest.tracks[0].first_packet_ms 400
+manifest.tracks[0].last_packet_ms 1180
+manifest.tracks[0].spans[0].start_ms 400
+manifest.tracks[0].spans[0].end_ms 1200
+manifest.tracks[0].spans[0].group_id_hash 1311768467463790320
+manifest.tracks[0].channels 1
+manifest.tracks[1].index 1
+manifest.tracks[1].speaker_uuid 00000000-0000-4000-8000-000000000002
+manifest.tracks[1].speaker_name +Bedrock_Friend
+manifest.tracks[1].role VOICE_TRACK_ROLE_CONTEXT
+manifest.tracks[1].packet_count 30
+manifest.tracks[1].speech_ms 600
+manifest.tracks[1].first_packet_ms 1600
+manifest.tracks[1].last_packet_ms 2180
+manifest.tracks[1].spans[0].start_ms 1600
+manifest.tracks[1].spans[0].end_ms 2200
+manifest.tracks[1].spans[0].whisper true
+manifest.tracks[1].channels 2
+manifest.audience[0].at_ms 400
+manifest.audience[0].listener_tracks 2
+manifest.audience[0].outside_listeners 3
+manifest.audience[1].at_ms 1600
+manifest.audience[1].speaker_index 1
+manifest.audience[1].listener_tracks 1
+manifest.muted_attempts[0].speaker_index 1
+manifest.muted_attempts[0].start_ms 2400
+manifest.muted_attempts[0].duration_ms 300
+manifest.sample_rate 48000

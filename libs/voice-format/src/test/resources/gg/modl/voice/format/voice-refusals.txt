@@ -1,3 +1,4 @@
+archive is truncated
 archive too large
 central directory does not match local headers
 compressed entry
@@ -5,17 +6,21 @@ data descriptor present
 duplicate entry
 duration does not match manifest
 duration too long
+entry checksum mismatch
 entry name outside the scheme
 extra field present
 gap between entries
 granule positions out of order
 invalid manifest
+invalid ogg stream
 invalid opus head
 invalid opus packet
+invalid opus tags
 invalid page checksum
 invalid speaker name
 leading bytes before first entry
 manifest not first
+manifest too large
 missing track
 opus packet too large
 too many audience samples
@@ -25,6 +30,7 @@ too many tracks
 track count does not match manifest
 trailing bytes after central directory
 unsupported channel count
+unsupported entry flags
 unsupported sample rate
 zip comment present
 zip64 not supported

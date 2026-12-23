@@ -8,7 +8,6 @@ import lombok.Value;
 @Value
 public class FeatureSettings {
     private static final long MEBIBYTE = 1024L * 1024L;
-    private static final int HEAP_SHARE_DIVISOR = 4;
     public static final FeatureSettings NONE = new FeatureSettings(false, false, false, false,
             ReplayNumberSetting.WINDOW_SECONDS.defaultValue(), ReplayNumberSetting.RADIUS_BLOCKS.defaultValue(),
             ReplayNumberSetting.MEMORY_BUDGET_MB.defaultValue(), ReplayAnticheatName.DEFAULT);
@@ -40,15 +39,7 @@ public class FeatureSettings {
     }
 
     public long memoryBudgetBytes() {
-        return memoryBudgetBytes(Runtime.getRuntime().maxMemory());
-    }
-
-    public int effectiveMemoryBudgetMb() {
-        return (int) (memoryBudgetBytes() / MEBIBYTE);
-    }
-
-    long memoryBudgetBytes(long maxHeapBytes) {
-        return Math.min(memoryBudgetMb * MEBIBYTE, maxHeapBytes / HEAP_SHARE_DIVISOR);
+        return memoryBudgetMb * MEBIBYTE;
     }
 
     public boolean sameRecorderLimits(FeatureSettings other) {

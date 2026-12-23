@@ -1,5 +1,7 @@
 package gg.modl.minecraft.replay.recording;
 
+import gg.modl.evidence.budget.EvidenceShare;
+import gg.modl.evidence.budget.MemoryLeases;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -22,8 +24,8 @@ class ChunkStoreTest {
 
     @Test
     void everyStoredByteIsReleasedAgain() {
-        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
-        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
         store.storeLight(0, 1, 1, packet(64), 0);
         store.store(0, 1, 1, packet(4096), -1, 1);
         store.store(0, 1, 1, packet(4096), -1, 2);
@@ -42,8 +44,8 @@ class ChunkStoreTest {
 
     @Test
     void sheddingKeepsChunksInsideTheRadiusUntilNothingElseIsLeft() {
-        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
-        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
         store.store(0, 0, 0, packet(256), -1, 0);
         store.store(0, 20, 0, packet(256), -1, 0);
         assertTrue(store.shedFarthest(0, 0, 0, 5, Long.MAX_VALUE) > 0);
@@ -56,8 +58,8 @@ class ChunkStoreTest {
 
     @Test
     void oneSheddingPassFreesTheFarthestChunksFirstUntilEnoughIsFree() {
-        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
-        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
         for (int x = 0; x < 50; x++) store.store(0, x, 0, packet(256), -1, 0);
         store.store(1, 0, 0, packet(256), -1, 0);
         long oneChunk = store.retainedBytes() / 51;
@@ -75,14 +77,14 @@ class ChunkStoreTest {
 
     @Test
     void foldedBlockChangesKeepTheTimeOfTheirLatestChange() {
-        ChunkStore store = new ChunkStore(new RecordingMemory(new MemoryBudget(Long.MAX_VALUE)));
+        ChunkStore store = new ChunkStore(new MemoryLeases(TestBudgets.share(Long.MAX_VALUE)));
         store.store(0, 1, 1, packet(256), -1, 10);
         store.fold(0, 5, 17, 70, 18, 1);
         store.fold(0, 20, 17, 70, 18, 2);
         store.fold(0, 30, 17, 70, 18, 3);
         store.fold(0, 25, 20, 64, 30, 4);
 
-        StoredChunk chunk = store.snapshot(RecordingMemory.identitySet()).get(BlockPositions.chunkKey(0, 1, 1));
+        StoredChunk chunk = store.snapshot(MemoryLeases.identitySet()).get(BlockPositions.chunkKey(0, 1, 1));
         assertNotNull(chunk);
         List<String> entries = new ArrayList<>();
         chunk.overlay().forEach((position, state, time) -> entries.add(BlockPositions.x(position) + "," + BlockPositions.y(position) + ","
@@ -93,8 +95,8 @@ class ChunkStoreTest {
 
     @Test
     void theRadiusPassKeepsTheSameSquareTheCaptureIncludes() {
-        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
-        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
         store.store(0, 2, 2, packet(256), -1, 0);
         store.store(0, -2, 2, packet(256), -1, 0);
         store.store(0, 3, 0, packet(256), -1, 0);
@@ -125,8 +127,8 @@ class ChunkStoreTest {
 
     @Test
     void chunksOfOlderWorldsAndLongUnloadedChunksAreEvicted() {
-        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
-        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
         store.store(0, 0, 0, packet(256), -1, 0);
         store.store(1, 0, 0, packet(256), -1, 0);
         store.store(1, 1, 0, packet(256), -1, 0);
@@ -139,8 +141,8 @@ class ChunkStoreTest {
 
     @Test
     void aChunkSentAgainAfterItsUnloadIsKeptWhenTheOldUnloadExpires() {
-        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
-        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
         store.store(0, 0, 0, packet(256), -1, 0);
         store.unload(0, 0, 0, 10);
         store.store(0, 0, 0, packet(256), -1, 20);
@@ -160,8 +162,8 @@ class ChunkStoreTest {
 
     @Test
     void evictionOnlyVisitsWhatExpiresAndForgetsItsBookkeeping() {
-        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
-        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
         for (int x = 0; x < 100; x++) store.store(0, x, 0, packet(64), -1, x);
         for (int x = 0; x < 100; x += 2) store.unload(0, x, 0, 1_000 + x);
 
@@ -177,8 +179,8 @@ class ChunkStoreTest {
 
     @Test
     void orphanLightExpiresUnlessAChunkAdoptedOrANewerUpdateReplacedIt() {
-        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
-        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
         store.storeLight(0, 1, 1, packet(64), 0);
         store.storeLight(0, 2, 2, packet(64), 0);
         store.storeLight(0, 2, 2, packet(64), 4_000);
@@ -191,8 +193,8 @@ class ChunkStoreTest {
         assertEquals(budget.usedBytes(), store.retainedBytes());
         store.store(0, 1, 1, packet(256), -1, 6_000);
         store.store(0, 2, 2, packet(256), -1, 6_000);
-        assertEquals(1, store.snapshot(RecordingMemory.identitySet()).get(BlockPositions.chunkKey(0, 2, 2)).lightUpdates().size());
-        assertEquals(0, store.snapshot(RecordingMemory.identitySet()).get(BlockPositions.chunkKey(0, 1, 1)).lightUpdates().size());
+        assertEquals(1, store.snapshot(MemoryLeases.identitySet()).get(BlockPositions.chunkKey(0, 2, 2)).lightUpdates().size());
+        assertEquals(0, store.snapshot(MemoryLeases.identitySet()).get(BlockPositions.chunkKey(0, 1, 1)).lightUpdates().size());
         store.clear();
         assertEquals(0, budget.usedBytes());
         assertEquals(0, store.pendingExpiries());
@@ -200,8 +202,8 @@ class ChunkStoreTest {
 
     @Test
     void chunksOfAnOlderWorldAreDroppedOnceTheWorldIsLeft() {
-        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
-        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
         store.store(0, 0, 0, packet(256), -1, 0);
         store.store(1, 0, 0, packet(256), -1, 0);
         store.store(2, 0, 0, packet(256), -1, 0);
@@ -217,8 +219,8 @@ class ChunkStoreTest {
 
     @Test
     void aChunkUnloadedAndReloadedManyTimesKeepsOneExpiryAndExpiresAtItsLastUnload() {
-        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
-        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        EvidenceShare budget = TestBudgets.share(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new MemoryLeases(budget));
         for (int round = 0; round < 1_000; round++) {
             store.store(0, 4, 4, packet(64), -1, round * 10L);
             store.unload(0, 4, 4, round * 10L + 5);

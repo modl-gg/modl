@@ -64,9 +64,9 @@ class ReplayRecorderTest {
 
     static ReplayRecorder recorder(ServerVersion serverVersion, long budgetBytes, ReplayOutput replayOutput) {
         TestPacketEvents.install(serverVersion);
-        ReplayRecorder created = new ReplayRecorder(RecorderSettings.builder().windowSeconds(60).radiusBlocks(64).memoryBudgetBytes(budgetBytes)
+        ReplayRecorder created = new ReplayRecorder(RecorderSettings.builder().windowSeconds(60).radiusBlocks(64)
                 .minecraftVersion(serverVersion.getReleaseName()).dataVersion(0).serverSoftware("test").recorderVersion("test").build(),
-                replayOutput, Logger.getAnonymousLogger());
+                TestBudgets.share(budgetBytes), replayOutput, Logger.getAnonymousLogger());
         created.recordEveryPlayer(true);
         return created;
     }
@@ -289,7 +289,7 @@ class ReplayRecorderTest {
     @Test
     void newRecordingsAreRefusedOnceTheBudgetCannotGiveEachItsShare() {
         recorder.close();
-        recorder = recorder(2 * MemoryBudget.MIN_RECORDING_BYTES);
+        recorder = recorder(2 * ReplayRecorder.MIN_RECORDING_BYTES);
 
         assertTrue(startsAutomatically(UUID.randomUUID(), "One"));
         assertTrue(startsAutomatically(UUID.randomUUID(), "Two"));
@@ -415,7 +415,7 @@ class ReplayRecorderTest {
     @Test
     void aStaffRequestOnAnAutoRecordedPlayerKeepsThatRecordingFromBeingDisplaced() {
         recorder.close();
-        recorder = recorder(2 * MemoryBudget.MIN_RECORDING_BYTES);
+        recorder = recorder(2 * ReplayRecorder.MIN_RECORDING_BYTES);
         UUID requested = UUID.randomUUID();
         UUID other = UUID.randomUUID();
         assertTrue(startsAutomatically(requested, "Requested"));
@@ -432,7 +432,7 @@ class ReplayRecorderTest {
     @Test
     void aFlaggedStaffRecordingKeepsItsStaffRank() {
         recorder.close();
-        recorder = recorder(2 * MemoryBudget.MIN_RECORDING_BYTES);
+        recorder = recorder(2 * ReplayRecorder.MIN_RECORDING_BYTES);
         UUID staffed = UUID.randomUUID();
         UUID flagged = UUID.randomUUID();
         assertNotNull(recorder.start(staffed, "Staffed", RecordingCause.STAFF, OVERWORLD));
@@ -448,7 +448,7 @@ class ReplayRecorderTest {
     @Test
     void staffAndFlagRecordingsTakeTheSlotOfTheOldestAutoRecording() {
         recorder.close();
-        recorder = recorder(2 * MemoryBudget.MIN_RECORDING_BYTES);
+        recorder = recorder(2 * ReplayRecorder.MIN_RECORDING_BYTES);
         UUID oldest = UUID.randomUUID();
         UUID newer = UUID.randomUUID();
         UUID staff = UUID.randomUUID();

@@ -3,6 +3,8 @@ package gg.modl.minecraft.replay.recording;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
 import com.github.retrooper.packetevents.protocol.world.dimension.DimensionType;
 import com.github.retrooper.packetevents.util.mappings.IRegistryHolder;
+import gg.modl.evidence.budget.EvidenceShare;
+import gg.modl.evidence.budget.MemoryLeases;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -52,8 +54,8 @@ final class Recording {
     private volatile float rain;
     private volatile float thunder;
     private final AtomicBoolean shedding = new AtomicBoolean();
-    private final RecordingMemory memory;
-    private final MemoryBudget budget;
+    private final MemoryLeases memory;
+    private final EvidenceShare budget;
     private final IntSupplier radiusChunks;
     private volatile long modelBytes;
     private long lastAdmitShedNanos = System.nanoTime() - ADMIT_SHED_INTERVAL_NANOS;
@@ -65,14 +67,14 @@ final class Recording {
     private final AtomicReference<@Nullable Object> connection = new AtomicReference<>();
     private boolean ending;
 
-    Recording(UUID targetUuid, String targetName, RecordingCause cause, int playerType, MemoryBudget budget, Executor pool,
+    Recording(UUID targetUuid, String targetName, RecordingCause cause, int playerType, EvidenceShare budget, Executor pool,
               IntSupplier radiusChunks, Consumer<RuntimeException> failures) {
         this.targetUuid = targetUuid;
         this.targetName = targetName;
         this.holders.add(cause);
         this.startEpochMs = System.currentTimeMillis();
         this.startNanos = System.nanoTime();
-        this.memory = new RecordingMemory(budget);
+        this.memory = new MemoryLeases(budget);
         this.journal = new Journal(memory);
         this.chunks = new ChunkStore(memory);
         this.serial = new SerialExecutor(pool, failures);
@@ -318,18 +320,18 @@ final class Recording {
     }
 
     RecordingSnapshot snapshot(long captureTime) {
-        return snapshot(captureTime, RecordingMemory.identitySet());
+        return snapshot(captureTime, MemoryLeases.identitySet());
     }
 
     @Nullable LeasedSnapshot leaseSnapshot(long captureTime) {
-        Set<Object> pinned = RecordingMemory.identitySet();
+        Set<Object> pinned = MemoryLeases.identitySet();
         RecordingSnapshot snapshot = snapshot(captureTime, pinned);
         long exclusiveBytes = COMPOSE_WORKING_BYTES + modelBytes;
         for (JournalBlock block : snapshot.getBlocks()) {
             if (!pinned.contains(block)) exclusiveBytes += block.capacity();
         }
         for (StoredChunk chunk : snapshot.getChunks().values()) exclusiveBytes += chunk.ownBytes();
-        RecordingMemory.Lease lease = memory.lease(pinned, exclusiveBytes);
+        MemoryLeases.Lease lease = memory.lease(pinned, exclusiveBytes);
         return lease == null ? null : new LeasedSnapshot(snapshot, memory, lease);
     }
 
