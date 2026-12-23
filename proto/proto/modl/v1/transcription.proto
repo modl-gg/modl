@@ -253,6 +253,7 @@ message VoiceTranscriptTrack {
   string model = 4;
   optional string language = 5;
   google.protobuf.Timestamp transcribed_at = 6 [json_name = "transcribedAt"];
+  bool full_track = 7 [json_name = "fullTrack"];
 }
 
 message VoiceTranscriptResponse {

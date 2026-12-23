@@ -71,6 +71,7 @@ public final class VoiceTranscriptProtoMapper {
             track.setProviderName(providers.apply(transcript.provider()).map(TranscriptionProviderDefinition::displayName)
                     .orElse(transcript.provider()))
                 .setModel(transcript.model())
+                .setFullTrack(transcript.fullTrack())
                 .setTranscribedAt(toTimestamp(transcript.createdAt()));
             if (transcript.language() != null) {
                 track.setLanguage(transcript.language());

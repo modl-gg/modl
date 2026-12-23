@@ -1,0 +1,100 @@
+package gg.modl.backend.voice.service;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.log.service.AuditActor;
+import gg.modl.backend.log.service.AuditActors;
+import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.media.MediaStatus;
+import gg.modl.backend.role.service.PermissionService;
+import gg.modl.backend.role.service.RoleAuthorization;
+import gg.modl.backend.server.data.Server;
+import gg.modl.backend.support.ImmediateUnitOfWork;
+import gg.modl.backend.support.MutableClock;
+import gg.modl.backend.support.TestServers;
+import gg.modl.backend.voice.VoiceFailures;
+import gg.modl.backend.voice.VoiceTestClips;
+import gg.modl.backend.voice.data.VoiceClip;
+import gg.modl.backend.voice.data.VoiceClipLabel;
+import gg.modl.backend.voice.data.VoiceClipVerdict;
+import gg.modl.backend.voice.repository.VoiceClipLabelRepository;
+import gg.modl.backend.voice.repository.VoiceClipRepository;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class VoiceClipLabelServiceTest {
+    private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
+    private static final String STAFF = "mod@example.com";
+    private static final String ROLE = "moderator";
+    private static final List<VoiceClipLabelService.LabelInput> ABUSIVE =
+        List.of(new VoiceClipLabelService.LabelInput(0, VoiceClipVerdict.ABUSIVE, "slur"));
+
+    private final Server server = TestServers.server("server", "owner@example.com");
+    private final VoiceClipRepository clips = mock(VoiceClipRepository.class);
+    private final VoiceClipLabelRepository labels = mock(VoiceClipLabelRepository.class);
+    private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
+    private final RoleAuthorization roles = mock(RoleAuthorization.class);
+    private final PermissionService permissions = mock(PermissionService.class);
+    private VoiceClipLabelService service;
+
+    @BeforeEach
+    void setUp() {
+        AuditActors actors = mock(AuditActors.class);
+        when(actors.account(server, STAFF)).thenReturn(AuditActor.named("Mod"));
+        when(roles.panelPerformer(server, STAFF)).thenReturn(new RoleAuthorization.PerformerAuthority(STAFF, ROLE, false, true));
+        when(clips.findById("clip")).thenReturn(Optional.of(VoiceClip.builder().id("clip").targetUuid(VoiceTestClips.TARGET)
+            .status(MediaStatus.COMPLETE).trackCount(2).createdAt(NOW).build()));
+        service = new VoiceClipLabelService(clips, labels, actors, auditor, roles, permissions, new ImmediateUnitOfWork(),
+            new MutableClock(NOW));
+    }
+
+    @Test
+    void staffWhoMayModifyPunishmentsLabelATrackAndTheLabelIsAudited() {
+        when(permissions.hasPermission(server, ROLE, PermissionService.PUNISHMENT_MODIFY)).thenReturn(true);
+
+        service.submit(server, STAFF, "clip", ABUSIVE);
+
+        verify(labels).save(new VoiceClipLabel("clip", 0, VoiceClipVerdict.ABUSIVE, "slur", "Mod", NOW));
+        verify(auditor).recordModerationAction(eq(server), eq(STAFF), anyString());
+    }
+
+    @Test
+    void staffWithoutPunishmentModifyCannotLabel() {
+        assertThatThrownBy(() -> service.submit(server, STAFF, "clip", ABUSIVE)).isInstanceOf(ForbiddenException.class);
+
+        verify(labels, never()).save(any());
+        verify(auditor, never()).recordModerationAction(any(), any(), anyString());
+    }
+
+    @Test
+    void anUnknownSessionCannotLabel() {
+        when(roles.panelPerformer(server, null)).thenReturn(RoleAuthorization.PerformerAuthority.unidentified());
+
+        assertThatThrownBy(() -> service.submit(server, null, "clip", ABUSIVE)).isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void anEmptySubmissionOrAMissingTrackIsRefusedAndNothingIsAudited() {
+        when(permissions.hasPermission(server, ROLE, PermissionService.PUNISHMENT_MODIFY)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.submit(server, STAFF, "clip", List.of()))
+            .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_LABEL_INVALID);
+        assertThatThrownBy(() -> service.submit(server, STAFF, "clip",
+            List.of(new VoiceClipLabelService.LabelInput(2, VoiceClipVerdict.CLEAN, ""))))
+            .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_LABEL_INVALID);
+
+        verify(labels, never()).save(any());
+        verify(auditor, never()).recordModerationAction(any(), any(), anyString());
+    }
+}

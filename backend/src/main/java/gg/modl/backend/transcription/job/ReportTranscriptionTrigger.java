@@ -10,8 +10,8 @@ import gg.modl.backend.settings.data.ReportTranscriptionMode;
 import gg.modl.backend.settings.service.AIModerationSettingsService;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketMedia;
+import gg.modl.backend.ticket.dto.response.TicketMediaView;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
-import gg.modl.backend.ticket.repository.TicketRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -21,32 +21,48 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ReportTranscriptionTrigger {
     private final AIModerationSettingsService moderationSettings;
-    private final TicketRepository tickets;
     private final TicketMediaRepository ticketMedia;
     private final TranscriptionJobs jobs;
+    private final DeferredReportTranscription deferred;
     private final RoleAuthorization roleAuthorization;
     private final PermissionService permissionService;
     private final UnitOfWork unitOfWork;
 
     public void reportChanged(Server server, Ticket ticket) {
-        if (mode(server) == ReportTranscriptionMode.AUTO) {
-            request(ticket, voiceClipsOf(ticket.getId()), TranscriptionRequester.REPORT);
+        if (transcribable(ticket) && mode(server) == ReportTranscriptionMode.AUTO) {
+            List<String> clipIds = unitOfWork.read(() -> ticketMedia.listByTicket(ticket.getId())).stream()
+                .filter(media -> media.kind() == MediaKind.VOICE)
+                .map(TicketMedia::mediaId)
+                .distinct()
+                .toList();
+            if (!clipIds.isEmpty()) {
+                jobs.requestAutomatic(clipIds, TranscriptionRequester.REPORT, ticket.getCreatorUuid());
+            }
         }
     }
 
-    public void reportOpened(Server server, @Nullable String staffEmail, String ticketId) {
+    public void reportOpened(Server server, @Nullable String staffEmail, Ticket ticket, List<TicketMediaView> media) {
+        if (!transcribable(ticket)) {
+            return;
+        }
         ReportTranscriptionMode mode = mode(server);
-        if (mode == ReportTranscriptionMode.OFF || !mayListen(server, staffEmail)) {
+        List<String> clipIds = media.stream()
+            .filter(view -> view.kind() == MediaKind.VOICE)
+            .map(TicketMediaView::id)
+            .distinct()
+            .toList();
+        if (mode == ReportTranscriptionMode.OFF || clipIds.isEmpty() || !mayListen(server, staffEmail)) {
             return;
         }
-        List<String> clipIds = voiceClipsOf(ticketId);
-        if (clipIds.isEmpty()) {
-            return;
+        List<String> awaiting = jobs.awaitingTranscription(clipIds);
+        if (!awaiting.isEmpty()) {
+            deferred.request(awaiting, mode == ReportTranscriptionMode.AUTO ? TranscriptionRequester.REPORT : TranscriptionRequester.ON_OPEN,
+                ticket.getCreatorUuid());
         }
-        unitOfWork.read(() -> tickets.findById(ticketId))
-            .filter(ticket -> ticket.getType() != null && ticket.getType().isReport())
-            .ifPresent(ticket -> request(ticket, clipIds,
-                mode == ReportTranscriptionMode.AUTO ? TranscriptionRequester.REPORT : TranscriptionRequester.ON_OPEN));
+    }
+
+    private static boolean transcribable(Ticket ticket) {
+        return ticket.getType() != null && ticket.getType().isReport() && !ticket.isClosed();
     }
 
     private ReportTranscriptionMode mode(Server server) {
@@ -61,19 +77,5 @@ public class ReportTranscriptionTrigger {
         PanelPrincipalPermissions permissions =
             new PanelPrincipalPermissions(server, performer.roleId(), performer.superAdmin(), permissionService);
         return permissions.canViewPlayers() && permissions.has(PermissionService.VOICE_LISTEN);
-    }
-
-    private List<String> voiceClipsOf(String ticketId) {
-        return unitOfWork.read(() -> ticketMedia.listByTicket(ticketId)).stream()
-            .filter(media -> media.kind() == MediaKind.VOICE)
-            .map(TicketMedia::mediaId)
-            .distinct()
-            .toList();
-    }
-
-    private void request(Ticket ticket, List<String> clipIds, TranscriptionRequester requester) {
-        if (!ticket.isClosed() && !clipIds.isEmpty()) {
-            jobs.requestAutomatic(clipIds, requester, ticket.getCreatorUuid());
-        }
     }
 }

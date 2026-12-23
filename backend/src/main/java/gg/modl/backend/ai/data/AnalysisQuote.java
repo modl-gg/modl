@@ -4,6 +4,6 @@ public sealed interface AnalysisQuote {
     record ChatQuote(int lineIndex, String text) implements AnalysisQuote {
     }
 
-    record VoiceQuote(String clipId, int trackIndex, int segmentIndex) implements AnalysisQuote {
+    record VoiceQuote(String clipId, String speakerUuid, int segmentIndex) implements AnalysisQuote {
     }
 }

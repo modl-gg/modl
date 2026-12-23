@@ -55,6 +55,7 @@ export interface VoiceTranscriptTrackInfo {
   readonly status: TranscriptStatusId;
   readonly providerName: string;
   readonly model: string;
+  readonly fullTrack: boolean;
 }
 
 export interface VoiceClipTranscript {
@@ -219,6 +220,7 @@ function transcriptOf(response: VoiceTranscriptResponse): VoiceClipTranscript {
       status: TRANSCRIPT_STATUSES[track.status],
       providerName: track.providerName,
       model: track.model,
+      fullTrack: track.fullTrack,
     })),
     lines: linesOf(response.segments),
     transcriptionAvailable: response.transcriptionAvailable,

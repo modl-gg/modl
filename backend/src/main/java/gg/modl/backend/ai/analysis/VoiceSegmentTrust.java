@@ -8,12 +8,13 @@ public record VoiceSegmentTrust(
     boolean speechProbability,
     boolean modelTranscriber,
     @Nullable Double noSpeechProbability,
+    boolean lowConfidenceLine,
     boolean mostlyHintTerms
 ) {
     static final double ACTION_NO_SPEECH_CEILING = 0.5;
 
     public boolean lowConfidence() {
-        return modelTranscriber || !speechProbability;
+        return lowConfidenceLine || modelTranscriber || !speechProbability;
     }
 
     public boolean supportsAutomatedAction() {

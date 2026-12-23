@@ -14,6 +14,7 @@ public record VoiceTranscript(
     boolean segmentTimestamps,
     boolean speechProbability,
     boolean modelTranscriber,
+    boolean fullTrack,
     List<TranscriptLine> lines,
     Instant createdAt
 ) {
@@ -27,6 +28,6 @@ public record VoiceTranscript(
 
     public VoiceTranscript onTrack(int newTrackIndex) {
         return new VoiceTranscript(clipId, newTrackIndex, provider, model, language, segmentTimestamps, speechProbability,
-            modelTranscriber, lines, createdAt);
+            modelTranscriber, fullTrack, lines, createdAt);
     }
 }

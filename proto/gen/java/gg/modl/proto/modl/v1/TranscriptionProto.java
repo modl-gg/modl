@@ -255,30 +255,31 @@ public final class TranscriptionProto extends com.google.protobuf.GeneratedFile 
       "ms\030\003 \001(\rR\007startMs\022\025\n\006end_ms\030\004 \001(\rR\005endMs" +
       "\022\022\n\004text\030\005 \001(\tR\004text\022%\n\016low_confidence\030\006" +
       " \001(\010R\rlowConfidence\022)\n\020model_transcript\030" +
-      "\007 \001(\010R\017modelTranscript\"\226\002\n\024VoiceTranscri" +
+      "\007 \001(\010R\017modelTranscript\"\265\002\n\024VoiceTranscri" +
       "ptTrack\022\037\n\013track_index\030\001 \001(\rR\ntrackIndex" +
       "\0221\n\006status\030\002 \001(\0162\031.modl.v1.TranscriptSta" +
       "tusR\006status\022#\n\rprovider_name\030\003 \001(\tR\014prov" +
       "iderName\022\024\n\005model\030\004 \001(\tR\005model\022\037\n\010langua" +
       "ge\030\005 \001(\tH\000R\010language\210\001\001\022A\n\016transcribed_a" +
       "t\030\006 \001(\0132\032.google.protobuf.TimestampR\rtra" +
-      "nscribedAtB\013\n\t_language\"\337\001\n\027VoiceTranscr" +
-      "iptResponse\022\027\n\007clip_id\030\001 \001(\tR\006clipId\0225\n\006" +
-      "tracks\030\002 \003(\0132\035.modl.v1.VoiceTranscriptTr" +
-      "ackR\006tracks\022;\n\010segments\030\003 \003(\0132\037.modl.v1." +
-      "VoiceTranscriptSegmentR\010segments\0227\n\027tran" +
-      "scription_available\030\004 \001(\010R\026transcription" +
-      "Available\";\n\032TranscribeVoiceClipRequest\022" +
-      "\035\n\nall_tracks\030\001 \001(\010R\tallTracks*\360\001\n\020Trans" +
-      "criptStatus\022!\n\035TRANSCRIPT_STATUS_UNSPECI" +
-      "FIED\020\000\022#\n\037TRANSCRIPT_STATUS_NOT_REQUESTE" +
-      "D\020\001\022\034\n\030TRANSCRIPT_STATUS_QUEUED\020\002\022\035\n\031TRA" +
-      "NSCRIPT_STATUS_RUNNING\020\003\022\032\n\026TRANSCRIPT_S" +
-      "TATUS_DONE\020\004\022\034\n\030TRANSCRIPT_STATUS_FAILED" +
-      "\020\005\022\035\n\031TRANSCRIPT_STATUS_SKIPPED\020\006Bh\n\025gg." +
-      "modl.proto.modl.v1B\022TranscriptionProtoP\001" +
-      "\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPB" +
-      "Metadata\352\002\010Modl::V1b\006proto3"
+      "nscribedAt\022\035\n\nfull_track\030\007 \001(\010R\tfullTrac" +
+      "kB\013\n\t_language\"\337\001\n\027VoiceTranscriptRespon" +
+      "se\022\027\n\007clip_id\030\001 \001(\tR\006clipId\0225\n\006tracks\030\002 " +
+      "\003(\0132\035.modl.v1.VoiceTranscriptTrackR\006trac" +
+      "ks\022;\n\010segments\030\003 \003(\0132\037.modl.v1.VoiceTran" +
+      "scriptSegmentR\010segments\0227\n\027transcription" +
+      "_available\030\004 \001(\010R\026transcriptionAvailable" +
+      "\";\n\032TranscribeVoiceClipRequest\022\035\n\nall_tr" +
+      "acks\030\001 \001(\010R\tallTracks*\360\001\n\020TranscriptStat" +
+      "us\022!\n\035TRANSCRIPT_STATUS_UNSPECIFIED\020\000\022#\n" +
+      "\037TRANSCRIPT_STATUS_NOT_REQUESTED\020\001\022\034\n\030TR" +
+      "ANSCRIPT_STATUS_QUEUED\020\002\022\035\n\031TRANSCRIPT_S" +
+      "TATUS_RUNNING\020\003\022\032\n\026TRANSCRIPT_STATUS_DON" +
+      "E\020\004\022\034\n\030TRANSCRIPT_STATUS_FAILED\020\005\022\035\n\031TRA" +
+      "NSCRIPT_STATUS_SKIPPED\020\006Bh\n\025gg.modl.prot" +
+      "o.modl.v1B\022TranscriptionProtoP\001\242\002\003MXX\252\002\007" +
+      "Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352" +
+      "\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -389,7 +390,7 @@ public final class TranscriptionProto extends com.google.protobuf.GeneratedFile 
     internal_static_modl_v1_VoiceTranscriptTrack_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceTranscriptTrack_descriptor,
-        new java.lang.String[] { "TrackIndex", "Status", "ProviderName", "Model", "Language", "TranscribedAt", });
+        new java.lang.String[] { "TrackIndex", "Status", "ProviderName", "Model", "Language", "TranscribedAt", "FullTrack", });
     internal_static_modl_v1_VoiceTranscriptResponse_descriptor =
       getDescriptor().getMessageType(17);
     internal_static_modl_v1_VoiceTranscriptResponse_fieldAccessorTable = new

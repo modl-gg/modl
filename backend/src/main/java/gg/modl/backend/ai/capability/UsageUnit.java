@@ -6,6 +6,16 @@ import java.util.Map;
 public sealed interface UsageUnit {
     Map<UsageMetric, Long> amounts();
 
+    default UsageUnit less(UsageUnit spent) {
+        Amounts remaining = new Amounts();
+        amounts().forEach((metric, amount) -> remaining.with(metric, amount - spent.amounts().getOrDefault(metric, 0L)));
+        return new Remainder(remaining.build());
+    }
+
+    default boolean none() {
+        return amounts().values().stream().allMatch(amount -> amount == 0L);
+    }
+
     record CallsAndTokens(long calls, long tokens) implements UsageUnit {
         @Override
         public Map<UsageMetric, Long> amounts() {
@@ -25,6 +35,12 @@ public sealed interface UsageUnit {
         public Map<UsageMetric, Long> amounts() {
             return new Amounts().with(UsageMetric.LINES, lines).with(UsageMetric.TOKENS, tokens)
                 .with(UsageMetric.REQUESTS, requests).build();
+        }
+    }
+
+    record Remainder(Map<UsageMetric, Long> amounts) implements UsageUnit {
+        public Remainder {
+            amounts = Map.copyOf(amounts);
         }
     }
 

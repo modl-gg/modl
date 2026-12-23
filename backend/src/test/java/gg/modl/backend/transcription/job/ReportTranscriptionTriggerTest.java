@@ -1,13 +1,13 @@
 package gg.modl.backend.transcription.job;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
@@ -20,11 +20,10 @@ import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketMedia;
 import gg.modl.backend.ticket.data.TicketStatus;
+import gg.modl.backend.ticket.dto.response.TicketMediaView;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
-import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -35,17 +34,18 @@ class ReportTranscriptionTriggerTest {
     private static final String REPORTER = "00000000-0000-4000-8000-000000000002";
 
     private final AIModerationSettingsService moderation = mock(AIModerationSettingsService.class);
-    private final TicketRepository tickets = mock(TicketRepository.class);
     private final TicketMediaRepository media = mock(TicketMediaRepository.class);
     private final TranscriptionJobs jobs = mock(TranscriptionJobs.class);
     private final RoleAuthorization roles = mock(RoleAuthorization.class);
     private final PermissionService permissions = mock(PermissionService.class);
-    private final ReportTranscriptionTrigger trigger = new ReportTranscriptionTrigger(moderation, tickets, media, jobs, roles, permissions,
+    private final DeferredReportTranscription deferred = mock(DeferredReportTranscription.class);
+    private final ReportTranscriptionTrigger trigger = new ReportTranscriptionTrigger(moderation, media, jobs, deferred, roles, permissions,
         new ImmediateUnitOfWork());
+    private static final List<TicketMediaView> MEDIA = List.of(view(MediaKind.VOICE, "clip"), view(MediaKind.REPLAY, "replay"));
 
     @BeforeEach
     void report() {
-        when(tickets.findById("ticket")).thenReturn(Optional.of(ticket(TicketStatus.OPEN)));
+        when(jobs.awaitingTranscription(List.of("clip"))).thenReturn(List.of("clip"));
         when(media.listByTicket("ticket")).thenReturn(List.of(new TicketMedia("ticket", MediaKind.VOICE, "clip", Instant.EPOCH),
             new TicketMedia("ticket", MediaKind.REPLAY, "replay", Instant.EPOCH)));
         when(roles.panelPerformer(SERVER, STAFF)).thenReturn(new RoleAuthorization.PerformerAuthority(STAFF, ROLE, false, true));
@@ -69,8 +69,30 @@ class ReportTranscriptionTriggerTest {
         trigger.reportChanged(SERVER, ticket(TicketStatus.OPEN));
         verify(jobs, never()).requestAutomatic(any(), any(), any());
 
-        trigger.reportOpened(SERVER, STAFF, "ticket");
-        verify(jobs).requestAutomatic(List.of("clip"), TranscriptionRequester.ON_OPEN, REPORTER);
+        trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), MEDIA);
+        verify(deferred).request(List.of("clip"), TranscriptionRequester.ON_OPEN, REPORTER);
+        verify(jobs, never()).requestAutomatic(any(), any(), any());
+    }
+
+    @Test
+    void openingAReportWhoseClipsAreAllQueuedWritesNothing() {
+        mode(ReportTranscriptionMode.ON_OPEN);
+        when(jobs.awaitingTranscription(List.of("clip"))).thenReturn(List.of());
+
+        trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), MEDIA);
+
+        verify(deferred, never()).request(any(), any(), any());
+        verify(jobs, never()).requestAutomatic(any(), any(), any());
+    }
+
+    @Test
+    void openingAReportWithoutVoiceLooksUpNothing() {
+        mode(ReportTranscriptionMode.ON_OPEN);
+
+        trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), List.of(view(MediaKind.REPLAY, "replay")));
+
+        verify(roles, never()).panelPerformer(any(), any());
+        verify(jobs, never()).awaitingTranscription(any());
     }
 
     @Test
@@ -79,28 +101,32 @@ class ReportTranscriptionTriggerTest {
         when(permissions.hasPermission(SERVER, ROLE, PermissionService.VOICE_LISTEN)).thenReturn(false);
         when(roles.panelPerformer(SERVER, null)).thenReturn(RoleAuthorization.PerformerAuthority.unidentified());
 
-        trigger.reportOpened(SERVER, STAFF, "ticket");
-        trigger.reportOpened(SERVER, null, "ticket");
+        trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), MEDIA);
+        trigger.reportOpened(SERVER, null, ticket(TicketStatus.OPEN), MEDIA);
 
-        verify(jobs, never()).requestAutomatic(any(), any(), any());
+        verify(deferred, never()).request(any(), any(), any());
     }
 
     @Test
     void offModeAndClosedReportsQueueNothing() {
         mode(ReportTranscriptionMode.OFF);
         trigger.reportChanged(SERVER, ticket(TicketStatus.OPEN));
-        trigger.reportOpened(SERVER, STAFF, "ticket");
+        trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), MEDIA);
 
         mode(ReportTranscriptionMode.AUTO);
         trigger.reportChanged(SERVER, ticket(TicketStatus.CLOSED));
-        when(tickets.findById(anyString())).thenReturn(Optional.of(ticket(TicketStatus.CLOSED)));
-        trigger.reportOpened(SERVER, STAFF, "ticket");
+        trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.CLOSED), MEDIA);
 
         verify(jobs, never()).requestAutomatic(any(), any(), any());
+        verify(deferred, never()).request(any(), any(), any());
     }
 
     private void mode(ReportTranscriptionMode mode) {
         when(moderation.getAIModerationSettings(SERVER)).thenReturn(AIModerationSettings.builder().reportTranscription(mode).build());
+    }
+
+    private static TicketMediaView view(MediaKind kind, String id) {
+        return new TicketMediaView(kind, id, MediaStatus.COMPLETE, null, 1000, 1, Instant.EPOCH);
     }
 
     private static Ticket ticket(TicketStatus status) {

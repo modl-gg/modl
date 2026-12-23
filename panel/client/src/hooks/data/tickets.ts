@@ -398,7 +398,7 @@ export interface PanelTicketAiSuggestedAction {
 
 export type PanelTicketAiQuote =
   | { kind: 'chat'; lineIndex: number; text: string }
-  | { kind: 'voice'; clipId: string; trackIndex: number; segmentIndex: number };
+  | { kind: 'voice'; clipId: string; speakerUuid: string; segmentIndex: number };
 
 export interface PanelTicketAiAnalysis {
   analysis: string;
@@ -580,7 +580,7 @@ function mapAiQuote(quote: AiEvidenceQuote): PanelTicketAiQuote[] {
       return [{
         kind: 'voice',
         clipId: quote.source.value.clipId,
-        trackIndex: quote.source.value.trackIndex,
+        speakerUuid: quote.source.value.speakerUuid,
         segmentIndex: quote.source.value.segmentIndex,
       }];
     case undefined:

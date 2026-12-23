@@ -56,14 +56,18 @@ public class ReportEvidenceAssembler {
         for (ReportVoice.Clip clip : voice.clips()) {
             long clipStart = clip.clip().createdAt().toEpochMilli() - clip.clip().durationMs();
             for (VoiceTranscript transcript : clip.transcription().transcripts()) {
-                String handle = handleOf(ticket, handles, voice, speaker(clip, transcript.trackIndex()));
+                Optional<VoiceClipSpeaker> speaker = speaker(clip, transcript.trackIndex());
+                if (speaker.isEmpty()) {
+                    continue;
+                }
+                String handle = handleOf(ticket, handles, voice, speaker.get());
                 for (TranscriptLine line : transcript.lines()) {
                     String text = EvidenceText.displayable(line.text());
                     if (text.isEmpty()) {
                         continue;
                     }
-                    lines.add(new VoiceLineEvidence(VOICE_REF_PREFIX + (lines.size() + 1), clip.clip().id(), transcript.trackIndex(),
-                        line.index(), Math.max(1L, clipStart + line.startMs()), clipStart + line.endMs(), handle, text,
+                    lines.add(new VoiceLineEvidence(VOICE_REF_PREFIX + (lines.size() + 1), clip.clip().id(),
+                        speaker.get().speakerUuid(), line.index(), Math.max(1L, clipStart + line.startMs()), clipStart + line.endMs(), handle, text,
                         trust(clip.clip(), transcript, line)));
                 }
             }
@@ -75,11 +79,8 @@ public class ReportEvidenceAssembler {
         return clip.speakers().stream().filter(speaker -> speaker.trackIndex() == trackIndex).findFirst();
     }
 
-    private static String handleOf(Ticket ticket, SpeakerHandles handles, ReportVoice voice, Optional<VoiceClipSpeaker> speaker) {
-        if (speaker.isEmpty()) {
-            return SpeakerHandles.UNKNOWN;
-        }
-        String uuid = speaker.get().speakerUuid();
+    private static String handleOf(Ticket ticket, SpeakerHandles handles, ReportVoice voice, VoiceClipSpeaker speaker) {
+        String uuid = speaker.speakerUuid();
         if (Objects.equals(uuid, UuidUtils.normalizeIfPresent(ticket.getReportedPlayerUuid()))) {
             return SpeakerHandles.SUBJECT;
         }
@@ -88,7 +89,7 @@ public class ReportEvidenceAssembler {
 
     static VoiceSegmentTrust trust(VoiceClip clip, VoiceTranscript transcript, TranscriptLine line) {
         return new VoiceSegmentTrust(clip.uploaderScope() == ServerKeyScope.FULL, transcript.segmentTimestamps(),
-            transcript.speechProbability(), transcript.modelTranscriber(), line.noSpeechProbability(), line.mostlyHintTerms());
+            transcript.speechProbability(), transcript.modelTranscriber(), line.noSpeechProbability(), line.lowConfidence(), line.mostlyHintTerms());
     }
 
     private static long epochMillis(@Nullable Instant timestamp) {

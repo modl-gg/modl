@@ -437,7 +437,7 @@ public final class PanelTicketProtoMapper {
             case AnalysisQuote.VoiceQuote voice -> AiEvidenceQuote.newBuilder()
                 .setVoice(VoiceEvidenceQuote.newBuilder()
                     .setClipId(voice.clipId())
-                    .setTrackIndex(voice.trackIndex())
+                    .setSpeakerUuid(voice.speakerUuid())
                     .setSegmentIndex(voice.segmentIndex()))
                 .build();
         };

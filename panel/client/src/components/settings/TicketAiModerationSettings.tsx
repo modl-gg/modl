@@ -146,7 +146,8 @@ const TicketAiModerationSettings = () => {
           <VoiceReportsSection
             value={aiModerationSettings}
             readiness={readiness}
-            editable={canModify && isSuperAdmin}
+            dataFlowEditable={canModify && isSuperAdmin}
+            policyEditable={canModify}
             onChange={setAiModerationSettings}
           />
         )}
@@ -204,11 +205,12 @@ const TRANSCRIPTION_MODE_KEYS: Readonly<Record<ReportTranscriptionModeId, string
 interface VoiceReportsSectionProps {
   readonly value: AiModerationConfig;
   readonly readiness: AiVoiceReadiness;
-  readonly editable: boolean;
+  readonly dataFlowEditable: boolean;
+  readonly policyEditable: boolean;
   readonly onChange: (update: (previous: AiModerationConfig) => AiModerationConfig) => void;
 }
 
-const VoiceReportsSection = ({ value, readiness, editable, onChange }: VoiceReportsSectionProps) => {
+const VoiceReportsSection = ({ value, readiness, dataFlowEditable, policyEditable, onChange }: VoiceReportsSectionProps) => {
   const { t } = useTranslation();
   const { voice } = value;
   const transcribing = voice.reportTranscription !== 'off';
@@ -221,7 +223,7 @@ const VoiceReportsSection = ({ value, readiness, editable, onChange }: VoiceRepo
         {(control) => (
           <Select
             value={voice.reportTranscription}
-            disabled={!editable || (!readiness.transcriptionReady && !transcribing)}
+            disabled={!dataFlowEditable || (!readiness.transcriptionReady && !transcribing)}
             onValueChange={(chosen) => {
               const mode = REPORT_TRANSCRIPTION_MODES.find((candidate) => candidate === chosen);
               if (mode === undefined) return;
@@ -249,7 +251,7 @@ const VoiceReportsSection = ({ value, readiness, editable, onChange }: VoiceRepo
               <Checkbox
                 id="ai-voice-acknowledge"
                 checked={value.acknowledgeReportTranscription}
-                disabled={!editable}
+                disabled={!dataFlowEditable}
                 onCheckedChange={(checked) => { onChange((previous) => ({ ...previous, acknowledgeReportTranscription: checked === true })); }}
               />
               <Label htmlFor="ai-voice-acknowledge">{t('settings.tickets.voice.acknowledge')}</Label>
@@ -263,7 +265,7 @@ const VoiceReportsSection = ({ value, readiness, editable, onChange }: VoiceRepo
           <Switch
             id="ai-voice-analysis"
             checked={voice.analyzeVoiceReports}
-            disabled={!editable || (!readiness.voiceAnalysisReady && !voice.analyzeVoiceReports)}
+            disabled={!dataFlowEditable || (!readiness.voiceAnalysisReady && !voice.analyzeVoiceReports)}
             onCheckedChange={(checked) => {
               changeVoice(checked ? { analyzeVoiceReports: true } : { analyzeVoiceReports: false, allowAutomatedActionsFromVoice: false });
             }}
@@ -276,7 +278,7 @@ const VoiceReportsSection = ({ value, readiness, editable, onChange }: VoiceRepo
           <Switch
             id="ai-voice-actions"
             checked={voice.allowAutomatedActionsFromVoice}
-            disabled={!editable || (!readiness.voiceActionsSupported && !voice.allowAutomatedActionsFromVoice)}
+            disabled={!policyEditable || (!readiness.voiceActionsSupported && !voice.allowAutomatedActionsFromVoice)}
             onCheckedChange={(checked) => { changeVoice({ allowAutomatedActionsFromVoice: checked }); }}
           />
         </div>

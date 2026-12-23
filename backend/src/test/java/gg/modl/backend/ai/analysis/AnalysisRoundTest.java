@@ -23,8 +23,8 @@ import org.junit.jupiter.api.Test;
 class AnalysisRoundTest {
     private static final Instant CREATED = Instant.parse("2026-06-01T12:00:00Z");
     private static final ChatLineEvidence CHAT = new ChatLineEvidence("L1", 0, 0L, SpeakerHandles.SUBJECT, "bad chat");
-    private static final VoiceLineEvidence VOICE = new VoiceLineEvidence("V1", "clip", 0, 0, 0L, 1_000L, SpeakerHandles.SUBJECT,
-        "bad words", new VoiceSegmentTrust(true, true, true, false, 0.1, false));
+    private static final VoiceLineEvidence VOICE = new VoiceLineEvidence("V1", "clip", "speaker", 0, 0L, 1_000L, SpeakerHandles.SUBJECT,
+        "bad words", new VoiceSegmentTrust(true, true, true, false, 0.1, false, false));
 
     @Test
     void aChatOnlyReportIsAnalysedAtOnce() {
@@ -95,7 +95,7 @@ class AnalysisRoundTest {
             .updatedAt(CREATED)
             .build();
         List<VoiceTranscript> transcripts = transcribed
-            ? List.of(new VoiceTranscript("clip", 0, "speaches", "whisper", "en", true, true, false,
+            ? List.of(new VoiceTranscript("clip", 0, "speaches", "whisper", "en", true, true, false, true,
                 List.of(new TranscriptLine(0, 0, 1_000, "bad words", 0.1, false, false)), CREATED))
             : List.of();
         return new ReportVoice(List.of(new ReportVoice.Clip(clip, List.of(), new ClipTranscription("clip", transcripts, List.of(job)))),

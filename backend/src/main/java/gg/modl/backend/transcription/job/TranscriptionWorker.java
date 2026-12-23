@@ -81,7 +81,7 @@ public class TranscriptionWorker implements DisposableBean {
         List<TranscriptionJob> candidates = unitOfWork.read(() -> jobs.findClaimable(lane, now, free));
         for (TranscriptionJob candidate : candidates) {
             if (candidate.lastAttempt()) {
-                exhausted(candidate, now);
+                runner.exhausted(candidate);
                 continue;
             }
             boolean claimed = unitOfWork.write(() -> jobs.claim(candidate, now.plus(TranscriptionJobRunner.LEASE), now));
@@ -89,11 +89,6 @@ public class TranscriptionWorker implements DisposableBean {
                 start(lane, candidate.toBuilder().attempts(candidate.attempts() + 1).status(TranscriptionJobStatus.RUNNING).build());
             }
         }
-    }
-
-    private void exhausted(TranscriptionJob job, Instant now) {
-        unitOfWork.write(() -> jobs.finish(job.id(), job.attempts(), new TranscriptionJobRepository.Settlement(TranscriptionJobStatus.FAILED,
-            job.provider(), job.model(), "ATTEMPTS_EXHAUSTED", job.submittedMs()), now));
     }
 
     private void start(TranscriptionLane lane, TranscriptionJob job) {

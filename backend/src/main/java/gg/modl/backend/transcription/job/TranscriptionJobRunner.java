@@ -71,6 +71,7 @@ public class TranscriptionJobRunner {
     static final String STORAGE_UNAVAILABLE = "STORAGE_UNAVAILABLE";
     static final String NOT_READY = "NOT_READY";
     static final String INTERRUPTED = "INTERRUPTED";
+    static final String ATTEMPTS_EXHAUSTED = "ATTEMPTS_EXHAUSTED";
     private static final Set<AiFailureKind> RETRIED = Set.copyOf(EnumSet.of(AiFailureKind.RATE_LIMITED, AiFailureKind.CONNECT,
         AiFailureKind.TLS, AiFailureKind.TIMEOUT, AiFailureKind.PROVIDER_ERROR, AiFailureKind.INVALID_RESPONSE, AiFailureKind.BUSY,
         AiFailureKind.REDIRECT));
@@ -150,7 +151,8 @@ public class TranscriptionJobRunner {
         }
         List<String> hints = hintSource.hints(manifest.getTracksList().stream().map(VoiceTrack::getSpeakerName).toList(),
             manifest.getServerName());
-        UsageGuard.Admission admission = usage.admit(job.lane(), connection.provider(), submittedMs);
+        UsageGuard.Admission admission = usage.admit(job.lane(), connection.provider(),
+            requests.stream().map(SpeechRequest::durationMs).toList());
         Optional<UsageGuard.Admitted> granted = admission.granted();
         if (granted.isEmpty()) {
             refused(job, admission);
@@ -177,6 +179,7 @@ public class TranscriptionJobRunner {
                     "voice-" + job.trackIndex() + "-" + part);
                 TranscriptSegments result = clients.forProtocol(provider.protocol())
                     .transcribe(connection, new TranscriptionRequest(audio, hints), AiDeadline.after(TranscriptionTimeouts.RESPONSE));
+                admitted.spent(TranscriptionUsage.requestCharge(provider, request.durationMs()));
                 segments.addAll(onClipTimeline(result, request.offsets()));
                 language = language == null ? result.language() : language;
             }
@@ -190,11 +193,11 @@ public class TranscriptionJobRunner {
         }
         List<TranscriptLine> lines = SegmentFilter.filter(segments, new SegmentFilter.Context(spans, SpeechSpans.totalMs(spans),
             HintTokens.of(hints), connection.languages(), language, provider.capabilities()));
+        boolean target = track.getRole() == VoiceTrackRole.VOICE_TRACK_ROLE_TARGET;
         VoiceTranscript transcript = new VoiceTranscript(job.clipId(), job.trackIndex(), provider.id(), modelOf(connection),
             language == null || language.isBlank() ? null : SegmentFilter.primary(language),
             provider.capabilities().segmentTimestamps(), provider.capabilities().speechProbability(),
-            provider.capabilities().modelTranscriber(), lines, clock.instant());
-        boolean target = track.getRole() == VoiceTrackRole.VOICE_TRACK_ROLE_TARGET;
+            provider.capabilities().modelTranscriber(), target || job.fullTrack(), lines, clock.instant());
         boolean recorded = record(job, transcript, connection, submittedMs, target ? contextJobs(job, manifest, lines) : List.of());
         if (recorded) {
             admitted.succeeded();
@@ -342,13 +345,21 @@ public class TranscriptionJobRunner {
         unitOfWork.write(() -> jobs.retryLater(job.id(), job.attempts(), countAttempt, errorCode, now.plus(delay), now));
     }
 
+    void exhausted(TranscriptionJob job) {
+        settle(job, new TranscriptionJobRepository.Settlement(TranscriptionJobStatus.FAILED, job.provider(), job.model(),
+            ATTEMPTS_EXHAUSTED, job.submittedMs()));
+    }
+
     private void settle(TranscriptionJob job, TranscriptionJobStatus status, String errorCode, @Nullable TranscriptionConnection connection,
                         long submittedMs) {
+        settle(job, new TranscriptionJobRepository.Settlement(status, connection == null ? null : connection.provider().id(),
+            connection == null ? null : connection.model(), errorCode, submittedMs));
+    }
+
+    private void settle(TranscriptionJob job, TranscriptionJobRepository.Settlement settlement) {
         Instant now = clock.instant();
         boolean settled = unitOfWork.write(() -> {
-            boolean finished = jobs.finish(job.id(), job.attempts(), new TranscriptionJobRepository.Settlement(status,
-                connection == null ? null : connection.provider().id(), connection == null ? null : connection.model(), errorCode,
-                submittedMs), now);
+            boolean finished = jobs.finish(job.id(), job.attempts(), settlement, now);
             if (finished) {
                 unitOfWork.afterCommit(() -> events.publishEvent(new ClipTranscribed(job.clipId(), job.trackIndex(), false)));
             }

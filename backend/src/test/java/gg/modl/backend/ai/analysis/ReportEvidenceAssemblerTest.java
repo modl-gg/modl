@@ -76,6 +76,6 @@ class ReportEvidenceAssemblerTest {
     }
 
     private static VoiceTranscript transcript(int track, TranscriptLine line) {
-        return new VoiceTranscript("clip", track, "speaches", "whisper", "en", true, true, false, List.of(line), CLIP_END);
+        return new VoiceTranscript("clip", track, "speaches", "whisper", "en", true, true, false, true, List.of(line), CLIP_END);
     }
 }

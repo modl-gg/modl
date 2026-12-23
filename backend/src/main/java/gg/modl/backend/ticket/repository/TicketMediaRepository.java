@@ -21,5 +21,17 @@ public interface TicketMediaRepository {
 
     long clear(MediaKind kind, Collection<String> mediaIds);
 
-    List<String> findOpenReportsWithoutAnalysis(MediaKind kind, Instant createdFrom, Instant createdBefore, int limit);
+    List<OpenReport> findOpenChatReportsWithoutAnalysis(MediaKind kind, OpenReport after, Instant createdBefore, int limit);
+
+    record OpenReport(Instant createdAt, String id) implements Comparable<OpenReport> {
+        public static OpenReport startingAt(Instant createdAt) {
+            return new OpenReport(createdAt, "");
+        }
+
+        @Override
+        public int compareTo(OpenReport other) {
+            int byTime = createdAt.compareTo(other.createdAt);
+            return byTime != 0 ? byTime : id.compareTo(other.id);
+        }
+    }
 }

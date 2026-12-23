@@ -106,10 +106,10 @@ class ModerationPromptBuilderTest {
 
     @Test
     void uncertainVoiceLinesAreMarked() {
-        VoiceSegmentTrust modelTranscript = new VoiceSegmentTrust(true, false, false, true, null, false);
+        VoiceSegmentTrust modelTranscript = new VoiceSegmentTrust(true, false, false, true, null, false, false);
         ReportEvidence evidence = new ReportEvidence(List.of(
             new ChatLineEvidence("L1", 0, 1_000L, "P1", "typed"),
-            new VoiceLineEvidence("L2", "clip", 0, 3, 2_000L, 3_000L, "P1", "spoken", modelTranscript)));
+            new VoiceLineEvidence("L2", "clip", "speaker", 3, 2_000L, 3_000L, "P1", "spoken", modelTranscript)));
 
         JsonNode lines = payload(builder.buildModerationPrompt(evidence, List.of(config("6", "Chat Abuse")))).path("lines");
 

@@ -108,25 +108,28 @@ class JooqTranscriptionJobRepositoryContractTest {
     }
 
     @SqlContractTest
-    void onlyFailedOrSkippedJobsAreRequeuedForStaff(DialectTarget target) {
+    void onlySettledJobsAreRequeuedForStaff(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqTranscriptionJobRepository jobs = prepare(database, "clip");
             database.unitOfWork().write(() -> {
-                jobs.enqueue(queued("done", "clip", 0, NOW));
+                jobs.enqueue(queued("waiting", "clip", 0, NOW));
                 jobs.enqueue(queued("failed", "clip", 1, NOW));
+                jobs.enqueue(queued("done", "clip", 2, NOW));
             });
-            settle(database, jobs, "done", TranscriptionJobStatus.DONE);
             settle(database, jobs, "failed", TranscriptionJobStatus.FAILED);
+            settle(database, jobs, "done", TranscriptionJobStatus.DONE);
             Instant later = NOW.plusSeconds(30);
 
-            assertThat(database.unitOfWork().write(() -> jobs.requeue("done", TranscriptionRequester.STAFF, STAFF_ID, true, later))).isFalse();
+            assertThat(database.unitOfWork().write(() -> jobs.requeue("waiting", TranscriptionRequester.STAFF, STAFF_ID, true, later))).isFalse();
             assertThat(database.unitOfWork().write(() -> jobs.requeue("failed", TranscriptionRequester.STAFF, STAFF_ID, true, later))).isTrue();
+            assertThat(database.unitOfWork().write(() -> jobs.requeue("done", TranscriptionRequester.STAFF, STAFF_ID, true, later))).isTrue();
 
             TranscriptionJob requeued = jobs.findById("failed").orElseThrow();
             assertThat(requeued.status()).isEqualTo(TranscriptionJobStatus.QUEUED);
             assertThat(requeued.attempts()).isZero();
             assertThat(requeued.fullTrack()).isTrue();
             assertThat(requeued.requestedById()).isEqualTo(STAFF_ID);
+            assertThat(jobs.findById("done").orElseThrow().status()).isEqualTo(TranscriptionJobStatus.QUEUED);
             assertThat(jobs.countClipsRequestedSince(TranscriptionRequester.STAFF, STAFF_ID, NOW)).isEqualTo(1);
             assertThat(jobs.countClipsRequestedSince(TranscriptionRequester.REPORT, STAFF_ID, NOW)).isZero();
         }

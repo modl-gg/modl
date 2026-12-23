@@ -9,6 +9,7 @@ import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.media.upload.MediaUploadClaim;
 import gg.modl.backend.media.upload.UploadedFile;
 import gg.modl.backend.support.sql.DialectTarget;
+import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.transcription.TranscriptionFailures;
@@ -20,6 +21,7 @@ import gg.modl.backend.transcription.settings.TranscriptionUsageLimits;
 import gg.modl.backend.transcription.transcript.JooqVoiceTranscriptRepository;
 import gg.modl.backend.transcription.transcript.TranscriptLine;
 import gg.modl.backend.transcription.transcript.VoiceTranscript;
+import gg.modl.backend.transcription.usage.TranscriptionLane;
 import gg.modl.backend.voice.data.ValidatedVoiceClip;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
@@ -97,7 +99,7 @@ class TranscriptionJobsContractTest {
             Fixture fixture = new Fixture(database);
             fixture.complete("clip");
             database.unitOfWork().write(() -> fixture.transcripts.save(new VoiceTranscript("clip", 0, "speaches", "whisper", "en", true,
-                true, false, List.of(new TranscriptLine(0, 0, 500, "words", 0.1, false, false)), NOW)));
+                true, false, true, List.of(new TranscriptLine(0, 0, 500, "words", 0.1, false, false)), NOW)));
 
             fixture.service.requestManual("clip", STAFF, true);
 
@@ -117,6 +119,56 @@ class TranscriptionJobsContractTest {
                 () -> fixture.service.requestManual("over", STAFF, false));
             assertThat(refusal.getMachineCode()).isEqualTo(TranscriptionFailures.TRANSCRIPTION_STAFF_LIMIT);
         }
+    }
+
+    @SqlContractTest
+    void automaticAndManualRequestsQueueOnceWhenTheirUnitsRunAgain(DialectTarget target) {
+        RetryInjection retries = new RetryInjection();
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, retries)) {
+            Fixture fixture = new Fixture(database);
+            fixture.complete("clip-a");
+            fixture.complete("clip-b");
+            int before = retries.injected();
+
+            assertThat(fixture.service.requestAutomatic(List.of("clip-a"), TranscriptionRequester.REPORT, REPORTER)).isEqualTo(1);
+            fixture.service.requestManual("clip-b", STAFF, true);
+
+            assertThat(retries.injected()).isEqualTo(before + 2);
+            assertThat(fixture.jobs.findByClip("clip-a")).singleElement().extracting(TranscriptionJob::trackIndex).isEqualTo(0);
+            assertThat(fixture.jobs.findByClip("clip-b")).extracting(TranscriptionJob::trackIndex).containsExactlyInAnyOrder(0, 1);
+        }
+    }
+
+    @SqlContractTest
+    void allTracksRequeuesAContextTrackThatWasOnlyTranscribedNearTheTarget(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture fixture = new Fixture(database);
+            fixture.complete("clip");
+            database.unitOfWork().write(() -> {
+                fixture.jobs.enqueue(TranscriptionJobs.queued("context", "clip", 1, TranscriptionLane.REPORT, TranscriptionRequester.REPORT,
+                    REPORTER, false, NOW));
+                fixture.transcripts.save(transcript(0, true));
+                fixture.transcripts.save(transcript(1, false));
+            });
+            database.unitOfWork().write(() -> fixture.jobs.claim(fixture.jobs.findById("context").orElseThrow(), NOW.plusSeconds(300), NOW));
+            database.unitOfWork().write(() -> fixture.jobs.finish("context", 1, new TranscriptionJobRepository.Settlement(
+                TranscriptionJobStatus.DONE, "speaches", "whisper", null, 400), NOW));
+
+            fixture.service.requestManual("clip", STAFF, false);
+            assertThat(fixture.jobs.findById("context").orElseThrow().status()).isEqualTo(TranscriptionJobStatus.DONE);
+
+            fixture.service.requestManual("clip", STAFF, true);
+            assertThat(fixture.jobs.findById("context").orElseThrow()).satisfies(job -> {
+                assertThat(job.status()).isEqualTo(TranscriptionJobStatus.QUEUED);
+                assertThat(job.fullTrack()).isTrue();
+            });
+            assertThat(fixture.jobs.findByClip("clip")).hasSize(1);
+        }
+    }
+
+    private static VoiceTranscript transcript(int track, boolean fullTrack) {
+        return new VoiceTranscript("clip", track, "speaches", "whisper", "en", true, true, false, fullTrack,
+            List.of(new TranscriptLine(0, 0, 500, "words", 0.1, false, false)), NOW);
     }
 
     @SqlContractTest

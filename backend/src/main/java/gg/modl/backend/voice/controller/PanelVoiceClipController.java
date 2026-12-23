@@ -79,7 +79,7 @@ public class PanelVoiceClipController {
     }
 
     @PostMapping("/label")
-    @RequiresPanelPermission(PermissionService.PUNISHMENT_MODIFY)
+    @RequiresPanelPermission(rule = PanelAccessRule.PLAYER_VIEW_WITH_PERMISSION, value = PermissionService.VOICE_LISTEN)
     public VoiceClipResponse label(@PathVariable String clipId, @RequestBody SubmitVoiceClipLabelsRequest body,
                                    HttpServletRequest request) {
         labels.submit(RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request), clipId,

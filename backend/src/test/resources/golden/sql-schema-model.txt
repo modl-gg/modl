@@ -829,6 +829,7 @@ table modl_voice_transcripts
   column segment_timestamps BOOLEAN Boolean not null
   column speech_probability BOOLEAN Boolean not null
   column model_transcriber BOOLEAN Boolean not null
+  column full_track BOOLEAN Boolean not null default FALSE
   column segments_json CLOB String not null
   column created_at BIGINT Instant not null
   primary key pk_modl_voice_transcripts (clip_id, track_index)

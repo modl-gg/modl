@@ -10,6 +10,7 @@ import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.request.BulkTicketUpdateRequest;
 import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
@@ -142,11 +143,12 @@ public class PanelTicketController {
         Server server = RequestUtil.getRequestServer(request);
         String staffEmail = RequestUtil.requireSessionEmail(request);
 
-        TicketResponse ticket = ticketService.getTicketById(server, id);
+        Ticket stored = ticketService.requireTicket(id);
+        TicketResponse ticket = ticketService.toResponse(server, stored);
         if (!staffEmail.isBlank()) {
             subscriptionService.markTicketAsRead(server, id, staffEmail);
         }
-        reportTranscription.reportOpened(server, staffEmail, id);
+        reportTranscription.reportOpened(server, staffEmail, stored, ticket.media());
 
         return ResponseEntity.ok(PanelTicketProtoMapper.toTicketResponse(noteVisibility.visibleTo(server, staffEmail, ticket)));
     }

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -92,7 +92,7 @@ class TranscriptionJobRunnerTest {
         when(jobs.renew(anyString(), anyInt(), any(), any())).thenReturn(true);
         when(jobs.finish(anyString(), anyInt(), any(), any())).thenReturn(true);
         when(jobs.retryLater(anyString(), anyInt(), anyBoolean(), anyString(), any(), any())).thenReturn(true);
-        when(usage.admit(any(), any(), anyLong())).thenReturn(new UsageGuard.Admission(admitted, null, false, null));
+        when(usage.admit(any(), any(), anyList())).thenReturn(new UsageGuard.Admission(admitted, null, false, null));
         runner = new TranscriptionJobRunner(clips, storage, settings, usage, TranscriptionFixtures.clients(scopes),
             new TranscriptionAudioPreparer(decoder), hints, jobs, transcripts, pause, events, new ImmediateUnitOfWork(afterCommit),
             Clock.fixed(NOW, ZoneOffset.UTC));
@@ -110,7 +110,8 @@ class TranscriptionJobRunnerTest {
 
         runner.run(job(0, false));
 
-        verify(usage).admit(TranscriptionLane.REPORT, connection.provider(), TARGET_SPEECH_MS);
+        verify(usage).admit(TranscriptionLane.REPORT, connection.provider(), List.of(TARGET_SPEECH_MS));
+        verify(admitted).spent(TranscriptionUsage.requestCharge(connection.provider(), TARGET_SPEECH_MS));
         ArgumentCaptor<VoiceTranscript> saved = ArgumentCaptor.forClass(VoiceTranscript.class);
         verify(transcripts).save(saved.capture());
         assertThat(saved.getValue().lines()).extracting(TranscriptLine::text).containsExactly("you are terrible");
@@ -127,6 +128,22 @@ class TranscriptionJobRunnerTest {
         verify(admitted).succeeded();
         afterCommit.forEach(Runnable::run);
         verify(events).publishEvent(new ClipTranscribed("clip", 0, true));
+    }
+
+    @Test
+    void aJobWhoseAttemptsRanOutFailsThroughTheOneSettlementAndAnnouncesIt() {
+        TranscriptionJob spent = job(1, false).toBuilder().attempts(TranscriptionJob.MAX_ATTEMPTS).provider("speaches").model("whisper")
+            .submittedMs(400).build();
+
+        runner.exhausted(spent);
+
+        ArgumentCaptor<Settlement> settlement = ArgumentCaptor.forClass(Settlement.class);
+        verify(jobs).finish(eq("job"), eq(TranscriptionJob.MAX_ATTEMPTS), settlement.capture(), eq(NOW));
+        assertThat(settlement.getValue().status()).isEqualTo(TranscriptionJobStatus.FAILED);
+        assertThat(settlement.getValue().errorCode()).isEqualTo(TranscriptionJobRunner.ATTEMPTS_EXHAUSTED);
+        assertThat(settlement.getValue().provider()).isEqualTo("speaches");
+        afterCommit.forEach(Runnable::run);
+        verify(events).publishEvent(new ClipTranscribed("clip", 1, false));
     }
 
     @Test
@@ -155,7 +172,7 @@ class TranscriptionJobRunnerTest {
     @Test
     void anExhaustedBudgetPausesTheJobUntilItResetsAndSendsNothing() {
         UsageRefusal budget = new UsageRefusal(UsageCeiling.perHour(UsageMetric.AUDIO_SECONDS, 60), NOW.plusSeconds(600));
-        when(usage.admit(any(), any(), anyLong())).thenReturn(new UsageGuard.Admission(null, AiFailureKind.HOURLY_BUDGET, false, budget));
+        when(usage.admit(any(), any(), anyList())).thenReturn(new UsageGuard.Admission(null, AiFailureKind.HOURLY_BUDGET, false, budget));
 
         runner.run(job(0, false));
 
@@ -168,13 +185,14 @@ class TranscriptionJobRunnerTest {
     void aContextTrackIsSentOnlyNearTheTargetsSpeech() {
         server.json("/v1/audio/transcriptions", 200, ANSWER);
         when(transcripts.findByClip("clip")).thenReturn(List.of(new VoiceTranscript("clip", 0, "speaches", "whisper", "en", true, true,
-            false, List.of(new TranscriptLine(0, 200, 600, "you are terrible", 0.05, false, false)), NOW)));
+            false, true, List.of(new TranscriptLine(0, 200, 600, "you are terrible", 0.05, false, false)), NOW)));
 
         runner.run(job(1, false));
 
-        ArgumentCaptor<Long> charged = ArgumentCaptor.forClass(Long.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Long>> charged = ArgumentCaptor.forClass(List.class);
         verify(usage).admit(eq(TranscriptionLane.REPORT), any(), charged.capture());
-        assertThat(charged.getValue()).isPositive().isLessThanOrEqualTo(TARGET_SPEECH_MS);
+        assertThat(charged.getValue().stream().mapToLong(Long::longValue).sum()).isPositive().isLessThanOrEqualTo(TARGET_SPEECH_MS);
         verify(jobs, never()).enqueue(any());
     }
 
@@ -185,7 +203,7 @@ class TranscriptionJobRunnerTest {
         runner.run(job(1, false));
 
         assertThat(server.requests()).isEmpty();
-        verify(usage, never()).admit(any(), any(), anyLong());
+        verify(usage, never()).admit(any(), any(), anyList());
         ArgumentCaptor<Settlement> settlement = ArgumentCaptor.forClass(Settlement.class);
         verify(jobs).finish(eq("job"), eq(1), settlement.capture(), eq(NOW));
         assertThat(settlement.getValue().status()).isEqualTo(TranscriptionJobStatus.SKIPPED);

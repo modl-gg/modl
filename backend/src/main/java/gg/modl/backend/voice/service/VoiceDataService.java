@@ -125,13 +125,15 @@ public class VoiceDataService {
     }
 
     private void writePage(ZipOutputStream zip, String playerUuid, List<VoiceClip> page, List<IndexedClip> index) {
-        Map<String, List<VoiceClipSpeaker>> speakers = clips.speakersOf(page.stream().map(VoiceClip::id).toList());
+        List<String> clipIds = page.stream().map(VoiceClip::id).toList();
+        Map<String, List<VoiceClipSpeaker>> speakers = clips.speakersOf(clipIds);
+        Map<TrackTranscriptExport.TrackKey, TrackTranscriptExport.ExportedTranscript> pageTranscripts = transcripts.transcripts(clipIds);
         for (VoiceClip clip : page) {
             List<VoiceClipSpeaker> own = speakers.getOrDefault(clip.id(), List.of()).stream()
                 .filter(speaker -> speaker.speakerUuid().equals(playerUuid))
                 .toList();
             boolean written = !own.isEmpty() && archiveOf(clip).map(archive -> writeTracks(zip, clip, own, archive)).orElse(false);
-            List<String> transcriptFiles = writeTranscripts(zip, clip, own);
+            List<String> transcriptFiles = writeTranscripts(zip, clip, own, pageTranscripts);
             index.add(IndexedClip.of(clip, playerUuid, own, written, transcriptFiles));
         }
     }
@@ -171,15 +173,17 @@ public class VoiceDataService {
         return true;
     }
 
-    private List<String> writeTranscripts(ZipOutputStream zip, VoiceClip clip, List<VoiceClipSpeaker> own) {
+    private List<String> writeTranscripts(ZipOutputStream zip, VoiceClip clip, List<VoiceClipSpeaker> own,
+                                          Map<TrackTranscriptExport.TrackKey, TrackTranscriptExport.ExportedTranscript> pageTranscripts) {
         List<String> files = new ArrayList<>();
         try {
             for (VoiceClipSpeaker speaker : own) {
-                Optional<TrackTranscriptExport.ExportedTranscript> transcript = transcripts.transcript(clip.id(), speaker.trackIndex());
-                if (transcript.isPresent()) {
+                TrackTranscriptExport.ExportedTranscript transcript =
+                    pageTranscripts.get(new TrackTranscriptExport.TrackKey(clip.id(), speaker.trackIndex()));
+                if (transcript != null) {
                     String file = clip.id() + "/track-" + speaker.trackIndex() + ".transcript.json";
                     zip.putNextEntry(new ZipEntry(file));
-                    zip.write(jsonMapper.writeValueAsBytes(transcript.get()));
+                    zip.write(jsonMapper.writeValueAsBytes(transcript));
                     zip.closeEntry();
                     files.add(file);
                 }

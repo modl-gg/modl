@@ -78,7 +78,7 @@ class JooqVoiceTranscriptRepositoryContractTest {
     }
 
     private static VoiceTranscript transcript(String clipId, int track, String text, @Nullable Double noSpeech) {
-        return new VoiceTranscript(clipId, track, "speaches", "whisper", "en", true, true, false,
+        return new VoiceTranscript(clipId, track, "speaches", "whisper", "en", true, true, false, true,
             List.of(new TranscriptLine(0, 0, 1_500, text, noSpeech, false, false)), NOW);
     }
 

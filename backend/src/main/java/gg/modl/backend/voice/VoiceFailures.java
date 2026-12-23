@@ -78,7 +78,7 @@ public final class VoiceFailures {
     }
 
     public static ValidationException labelInvalid() {
-        return new ValidationException("A label names a track the voice clip does not have", VOICE_LABEL_INVALID);
+        return new ValidationException("The labels are empty or name a track the voice clip does not have", VOICE_LABEL_INVALID);
     }
 
     public static ResourceNotFoundException shareNotFound() {

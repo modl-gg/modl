@@ -8,6 +8,7 @@ import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.repository.TicketMediaRepository.OpenReport;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.service.ReportTicketCreated;
 import gg.modl.backend.ticket.service.TicketMediaAttached;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -30,7 +32,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ReportAnalysisScheduler {
     static final Duration SWEEP_WINDOW = Duration.ofHours(1);
-    static final int SWEEP_LIMIT = 100;
+    static final int SWEEP_PAGE = 100;
+    static final int SWEEP_MAX_PAGES = 10;
 
     private final AITicketAnalysisService analysis;
     private final ReportTranscriptionTrigger transcription;
@@ -40,6 +43,7 @@ public class ReportAnalysisScheduler {
     private final ScheduledDatabaseJobs scheduled;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
+    private final AtomicReference<OpenReport> swept = new AtomicReference<>();
 
     @EventListener
     public void reportCreated(ReportTicketCreated created) {
@@ -70,19 +74,29 @@ public class ReportAnalysisScheduler {
     }
 
     void sweep() {
-        Instant now = clock.instant();
-        Instant due = now.minus(AnalysisRound.VOICE_WAIT);
-        List<String> waiting = unitOfWork.read(() -> ticketMedia.findOpenReportsWithoutAnalysis(MediaKind.VOICE, due.minus(SWEEP_WINDOW),
-            due, SWEEP_LIMIT));
+        Instant due = clock.instant().minus(AnalysisRound.VOICE_WAIT);
+        OpenReport floor = OpenReport.startingAt(due.minus(SWEEP_WINDOW));
+        OpenReport previous = swept.get();
+        OpenReport cursor = previous == null || previous.compareTo(floor) < 0 ? floor : previous;
         Server server = instanceContext.instance();
-        waiting.forEach(ticketId -> analysis.analyzeTicketAsync(server, ticketId));
+        for (int page = 0; page < SWEEP_MAX_PAGES; page++) {
+            OpenReport after = cursor;
+            List<OpenReport> waiting = unitOfWork.read(() -> ticketMedia.findOpenChatReportsWithoutAnalysis(MediaKind.VOICE, after, due,
+                SWEEP_PAGE));
+            waiting.forEach(report -> analysis.analyzeTicketAsync(server, report.id()));
+            if (waiting.size() < SWEEP_PAGE) {
+                swept.set(OpenReport.startingAt(due));
+                return;
+            }
+            cursor = waiting.getLast();
+        }
+        swept.set(cursor);
     }
 
     private void reportChanged(String ticketId) {
         Server server = instanceContext.instance();
         Optional<Ticket> ticket = unitOfWork.read(() -> tickets.findById(ticketId));
-        ticket.filter(found -> found.getType() != null && found.getType().isReport())
-            .ifPresent(found -> transcription.reportChanged(server, found));
+        ticket.ifPresent(found -> transcription.reportChanged(server, found));
         analysis.analyzeTicketAsync(server, ticketId);
     }
 

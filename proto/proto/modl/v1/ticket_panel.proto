@@ -238,9 +238,11 @@ message ChatEvidenceQuote {
 }
 
 message VoiceEvidenceQuote {
+  reserved 2;
+  reserved "track_index";
   string clip_id = 1 [json_name = "clipId"];
-  uint32 track_index = 2 [json_name = "trackIndex"];
   uint32 segment_index = 3 [json_name = "segmentIndex"];
+  string speaker_uuid = 4 [json_name = "speakerUuid"];
 }
 
 enum AutomodEpisodeSource {

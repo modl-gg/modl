@@ -41,7 +41,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Optional;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -71,7 +70,7 @@ class VoiceDataServiceTest {
         storage = mock(ObjectStorage.class);
         auditor = mock(PanelActionAuditor.class);
         service = new VoiceDataService(clips, new VoiceDataExports(), deletions, rewriter, storage, auditor, JsonMapper.builder().build(),
-            (clipId, trackIndex) -> Optional.empty(), new ImmediateUnitOfWork(), new MutableClock(NOW));
+            clipIds -> Map.of(), new ImmediateUnitOfWork(), new MutableClock(NOW));
     }
 
     @Test

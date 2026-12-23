@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.settings.SettingsFailures;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
+import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
 import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.ReportTranscriptionMode;
@@ -23,7 +24,7 @@ class VoiceReportSettingsRuleTest {
         AIModerationSettings next = OFF.toBuilder().reportTranscription(ReportTranscriptionMode.AUTO).analyzeVoiceReports(true)
             .allowAutomatedActionsFromVoice(true).build();
 
-        assertDoesNotThrow(() -> VoiceReportSettingsRule.requireReady(OFF, next, ReadyVoiceReports.INSTANCE));
+        assertDoesNotThrow(() -> VoiceReportSettingsRule.requireReady(OFF, next, ReadyVoiceReports.INSTANCE, List.of()));
     }
 
     @Test
@@ -31,17 +32,19 @@ class VoiceReportSettingsRuleTest {
         AIModerationSettings onOpen = OFF.toBuilder().reportTranscription(ReportTranscriptionMode.ON_OPEN).build();
 
         assertRefused(TranscriptionFailures.TRANSCRIPTION_NOT_CONFIGURED,
-            () -> VoiceReportSettingsRule.requireReady(OFF, onOpen, new Readiness(false, true, true, false)));
+            () -> VoiceReportSettingsRule.requireReady(OFF, onOpen, new Readiness(false, true, true, false), List.of()));
         assertRefused(SettingsFailures.ACKNOWLEDGEMENT_REQUIRED,
-            () -> VoiceReportSettingsRule.requireReady(OFF, onOpen, new Readiness(true, true, true, false)));
+            () -> VoiceReportSettingsRule.requireReady(OFF, onOpen, new Readiness(true, true, true, false), List.of()));
+        assertDoesNotThrow(() -> VoiceReportSettingsRule.requireReady(OFF, onOpen, new Readiness(true, true, true, false),
+            List.of(new AcknowledgementInput(AcknowledgementKind.REPORT_TRANSCRIPTION, AcknowledgementKind.REPORT_TRANSCRIPTION.textRevision()))));
     }
 
     @Test
     void voiceAnalysisAndVoiceActionsNeedTheirCapability() {
         assertRefused(VoiceReportSettingsRule.VOICE_ANALYSIS_NOT_READY, () -> VoiceReportSettingsRule.requireReady(OFF,
-            OFF.toBuilder().analyzeVoiceReports(true).build(), new Readiness(true, false, true, true)));
+            OFF.toBuilder().analyzeVoiceReports(true).build(), new Readiness(true, false, true, true), List.of()));
         assertRefused(VoiceReportSettingsRule.VOICE_ACTIONS_UNSUPPORTED, () -> VoiceReportSettingsRule.requireReady(OFF,
-            OFF.toBuilder().allowAutomatedActionsFromVoice(true).build(), new Readiness(true, true, false, true)));
+            OFF.toBuilder().allowAutomatedActionsFromVoice(true).build(), new Readiness(true, true, false, true), List.of()));
     }
 
     @Test
@@ -49,8 +52,8 @@ class VoiceReportSettingsRuleTest {
         AIModerationSettings saved = OFF.toBuilder().reportTranscription(ReportTranscriptionMode.AUTO).analyzeVoiceReports(true)
             .allowAutomatedActionsFromVoice(true).build();
 
-        assertDoesNotThrow(() -> VoiceReportSettingsRule.requireReady(saved, saved, new Readiness(false, false, false, false)));
-        assertDoesNotThrow(() -> VoiceReportSettingsRule.requireReady(saved, OFF, new Readiness(false, false, false, false)));
+        assertDoesNotThrow(() -> VoiceReportSettingsRule.requireReady(saved, saved, new Readiness(false, false, false, false), List.of()));
+        assertDoesNotThrow(() -> VoiceReportSettingsRule.requireReady(saved, OFF, new Readiness(false, false, false, false), List.of()));
     }
 
     private static void assertRefused(String code, Executable action) {

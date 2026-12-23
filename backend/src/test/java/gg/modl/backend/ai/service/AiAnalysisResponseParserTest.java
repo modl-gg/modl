@@ -20,11 +20,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 class AiAnalysisResponseParserTest {
     private static final Instant NOW = Instant.parse("2026-11-22T12:00:00Z");
     private static final List<String> ALLOWED = List.of("6", "7");
-    private static final VoiceSegmentTrust TRUSTED_VOICE = new VoiceSegmentTrust(true, true, true, false, 0.1, false);
+    private static final VoiceSegmentTrust TRUSTED_VOICE = new VoiceSegmentTrust(true, true, true, false, 0.1, false, false);
     private static final ReportEvidence EVIDENCE = new ReportEvidence(List.of(
         new ChatLineEvidence("L1", 0, 0L, "P2", "hello there"),
         new ChatLineEvidence("L2", 2, 0L, "P1", "You are ALL useless  trash"),
-        new VoiceLineEvidence("L3", "clip-1", 1, 4, 0L, 900L, "P1", "go away loser", TRUSTED_VOICE)));
+        new VoiceLineEvidence("L3", "clip-1", "speaker-1", 4, 0L, 900L, "P1", "go away loser", TRUSTED_VOICE)));
     private final AiAnalysisResponseParser parser = new AiAnalysisResponseParser();
 
     @Test
@@ -178,7 +178,7 @@ class AiAnalysisResponseParserTest {
     void aVoiceQuoteIsStoredAsAReferenceOnly() {
         ModerationVerdict verdict = verdict(quoted("{\"ref\":\"L3\",\"text\":\"go away loser\"}")).orElseThrow();
 
-        assertThat(verdict.result().getQuotes()).containsExactly(new AnalysisQuote.VoiceQuote("clip-1", 1, 4));
+        assertThat(verdict.result().getQuotes()).containsExactly(new AnalysisQuote.VoiceQuote("clip-1", "speaker-1", 4));
         assertThat(verdict.quotesActionGradeSubjectVoice()).isTrue();
         assertThat(verdict.quotesSubjectChat()).isFalse();
     }

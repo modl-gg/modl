@@ -64,19 +64,19 @@ public class TranscriptionJobs {
         TranscriptionUsageLimits limits = settings.settings().effectiveLimits();
         return unitOfWork.write(() -> {
             Instant now = clock.instant();
-            Map<String, List<TranscriptionJob>> existing = jobs.findByClips(clipIds);
-            Set<String> transcribed = transcripts.findByClips(clipIds).keySet();
+            List<VoiceClip> awaiting = awaitingAmong(clipIds);
+            if (awaiting.isEmpty()) {
+                return 0;
+            }
             int allowance = reporterId == null ? Integer.MAX_VALUE
                 : limits.autoPerReporterPerHour() - jobs.countClipsRequestedSince(requestedBy, reporterId, now.minus(REQUEST_WINDOW));
+            Map<String, List<VoiceClipSpeaker>> speakers = clips.speakersOf(awaiting.stream().map(VoiceClip::id).toList());
             int enqueued = 0;
-            for (VoiceClip clip : clips.findByIds(clipIds)) {
+            for (VoiceClip clip : awaiting) {
                 if (enqueued >= allowance) {
                     break;
                 }
-                if (!clip.isComplete() || existing.containsKey(clip.id()) || transcribed.contains(clip.id())) {
-                    continue;
-                }
-                Optional<VoiceClipSpeaker> target = targetOf(clips.speakers(clip.id()));
+                Optional<VoiceClipSpeaker> target = targetOf(speakers.getOrDefault(clip.id(), List.of()));
                 if (target.isPresent() && jobs.enqueue(queued(EntityIds.next(), clip.id(), target.get().trackIndex(), TranscriptionLane.REPORT,
                     requestedBy, reporterId, false, now))) {
                     enqueued++;
@@ -84,6 +84,22 @@ public class TranscriptionJobs {
             }
             return enqueued;
         });
+    }
+
+    public List<String> awaitingTranscription(Collection<String> clipIds) {
+        if (clipIds.isEmpty() || settings.usable().isEmpty()) {
+            return List.of();
+        }
+        return unitOfWork.read(() -> awaitingAmong(clipIds).stream().map(VoiceClip::id).toList());
+    }
+
+    private List<VoiceClip> awaitingAmong(Collection<String> clipIds) {
+        Map<String, List<TranscriptionJob>> existing = jobs.findByClips(clipIds);
+        Set<String> transcribed = transcripts.findByClips(clipIds).keySet();
+        return clips.findByIds(clipIds).stream()
+            .filter(VoiceClip::isComplete)
+            .filter(clip -> !existing.containsKey(clip.id()) && !transcribed.contains(clip.id()))
+            .toList();
     }
 
     public void requestManual(String clipId, String staffId, boolean allTracks) {
@@ -101,18 +117,18 @@ public class TranscriptionJobs {
             List<VoiceClipSpeaker> speakers = clips.speakers(clip.id());
             List<VoiceClipSpeaker> wanted = allTracks ? speakers : targetOf(speakers).map(List::of).orElse(speakers);
             Map<Integer, TranscriptionJob> existing = jobsByTrack(jobs.findByClip(clip.id()));
-            Set<Integer> transcribed = transcripts.findByClip(clip.id()).stream().map(VoiceTranscript::trackIndex)
-                .collect(Collectors.toSet());
+            Map<Integer, Boolean> transcribedInFull = transcripts.findByClip(clip.id()).stream()
+                .collect(Collectors.toMap(VoiceTranscript::trackIndex, VoiceTranscript::fullTrack));
             boolean fullTrack = allTracks || targetOf(speakers).isEmpty();
             for (VoiceClipSpeaker speaker : wanted) {
-                TranscriptionJob current = existing.get(speaker.trackIndex());
-                if (transcribed.contains(speaker.trackIndex())) {
+                if (!wantsTranscript(transcribedInFull.get(speaker.trackIndex()), fullTrack)) {
                     continue;
                 }
+                TranscriptionJob current = existing.get(speaker.trackIndex());
                 if (current == null) {
                     jobs.enqueue(queued(EntityIds.next(), clip.id(), speaker.trackIndex(), TranscriptionLane.REPORT,
                         TranscriptionRequester.STAFF, staffId, fullTrack, now));
-                } else if (current.status() == TranscriptionJobStatus.FAILED || current.status() == TranscriptionJobStatus.SKIPPED) {
+                } else if (current.status().settled()) {
                     jobs.requeue(current.id(), TranscriptionRequester.STAFF, staffId, fullTrack, now);
                 }
             }
@@ -131,6 +147,10 @@ public class TranscriptionJobs {
 
     public long queued() {
         return unitOfWork.read(() -> jobs.countUnsettled(TranscriptionLane.REPORT) + jobs.countUnsettled(TranscriptionLane.LIVE));
+    }
+
+    static boolean wantsTranscript(@Nullable Boolean transcribedInFull, boolean fullTrack) {
+        return transcribedInFull == null || (fullTrack && !transcribedInFull);
     }
 
     private static Map<Integer, TranscriptionJob> jobsByTrack(List<TranscriptionJob> found) {

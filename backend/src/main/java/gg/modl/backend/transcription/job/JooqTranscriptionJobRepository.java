@@ -27,7 +27,8 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class JooqTranscriptionJobRepository implements TranscriptionJobRepository {
     private static final List<String> UNSETTLED = TranscriptionJobStatus.UNSETTLED.stream().map(Enum::name).sorted().toList();
-    private static final List<String> REQUEUEABLE = List.of(TranscriptionJobStatus.FAILED.name(), TranscriptionJobStatus.SKIPPED.name());
+    private static final List<String> REQUEUEABLE = List.of(TranscriptionJobStatus.DONE.name(), TranscriptionJobStatus.FAILED.name(),
+        TranscriptionJobStatus.SKIPPED.name());
 
     private final DSLContext dsl;
     private final InsertIfAbsent insertIfAbsent;

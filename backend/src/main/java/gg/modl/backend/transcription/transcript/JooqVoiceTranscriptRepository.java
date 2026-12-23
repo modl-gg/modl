@@ -39,6 +39,7 @@ public class JooqVoiceTranscriptRepository implements VoiceTranscriptRepository 
         row.setSegmentTimestamps(transcript.segmentTimestamps());
         row.setSpeechProbability(transcript.speechProbability());
         row.setModelTranscriber(transcript.modelTranscriber());
+        row.setFullTrack(transcript.fullTrack());
         row.setSegmentsJson(json.write(transcript.lines()));
         row.setCreatedAt(transcript.createdAt());
         Map<Field<?>, Object> assignments = new LinkedHashMap<>();
@@ -48,6 +49,7 @@ public class JooqVoiceTranscriptRepository implements VoiceTranscriptRepository 
         assignments.put(VOICE_TRANSCRIPTS.SEGMENT_TIMESTAMPS, row.getSegmentTimestamps());
         assignments.put(VOICE_TRANSCRIPTS.SPEECH_PROBABILITY, row.getSpeechProbability());
         assignments.put(VOICE_TRANSCRIPTS.MODEL_TRANSCRIBER, row.getModelTranscriber());
+        assignments.put(VOICE_TRANSCRIPTS.FULL_TRACK, row.getFullTrack());
         assignments.put(VOICE_TRANSCRIPTS.SEGMENTS_JSON, row.getSegmentsJson());
         assignments.put(VOICE_TRANSCRIPTS.CREATED_AT, row.getCreatedAt());
         upserts.onPrimaryKey(VOICE_TRANSCRIPTS, row, assignments);
@@ -100,6 +102,6 @@ public class JooqVoiceTranscriptRepository implements VoiceTranscriptRepository 
         List<TranscriptLine> lines = json.read(row.getSegmentsJson(), LINES);
         return new VoiceTranscript(row.getClipId(), row.getTrackIndex(), row.getProvider(), row.getModel(), row.getLanguage(),
             Boolean.TRUE.equals(row.getSegmentTimestamps()), Boolean.TRUE.equals(row.getSpeechProbability()),
-            Boolean.TRUE.equals(row.getModelTranscriber()), lines == null ? List.of() : lines, row.getCreatedAt());
+            Boolean.TRUE.equals(row.getModelTranscriber()), Boolean.TRUE.equals(row.getFullTrack()), lines == null ? List.of() : lines, row.getCreatedAt());
     }
 }

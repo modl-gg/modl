@@ -45,7 +45,7 @@ function quoteKey(quote: PanelTicketAiQuote): string {
     case 'chat':
       return `chat:${String(quote.lineIndex)}`;
     case 'voice':
-      return `voice:${quote.clipId}:${String(quote.trackIndex)}:${String(quote.segmentIndex)}`;
+      return `voice:${quote.clipId}:${quote.speakerUuid}:${String(quote.segmentIndex)}`;
   }
 }
 
@@ -95,20 +95,21 @@ function VoiceQuoteLine({ quote }: { quote: VoiceQuote }) {
   const clip = useVoiceClip(quote.clipId);
   const transcript = useVoiceTranscript(quote.clipId, clip.data?.status === 'complete');
   if (clip.isPending || (clip.data?.status === 'complete' && transcript.isPending)) return null;
-  const line = transcript.data?.lines.find((entry) => entry.trackIndex === quote.trackIndex && entry.segmentIndex === quote.segmentIndex);
-  if (line === undefined) {
+  const track = clip.data?.tracks.find((candidate) => candidate.speakerUuid === quote.speakerUuid);
+  const line = track === undefined ? undefined
+    : transcript.data?.lines.find((entry) => entry.trackIndex === track.index && entry.segmentIndex === quote.segmentIndex);
+  if (track === undefined || line === undefined) {
     return (
       <blockquote className="border-l-2 pl-3 text-sm italic text-muted-foreground" data-testid="ai-quote-removed">
         {t('ticket.ai.voiceQuoteRemoved')}
       </blockquote>
     );
   }
-  const speaker = clip.data?.tracks.find((track) => track.index === quote.trackIndex)?.speakerName ?? t('common.unknown');
   return (
     <blockquote className="border-l-2 pl-3 text-sm text-muted-foreground wrap-anywhere" data-testid="ai-quote">
       <button type="button" className="text-left hover:text-foreground" onClick={() => { openVoiceClip(quote.clipId, line.startMs); }}>
         <span className="mr-2 font-mono text-xs tabular-nums">{formatClipTime(line.startMs)}</span>
-        <span className="font-semibold">{speaker}: </span>
+        <span className="font-semibold">{track.speakerName}: </span>
         {line.text}
       </button>
     </blockquote>

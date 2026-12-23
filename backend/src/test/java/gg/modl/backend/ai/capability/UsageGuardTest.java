@@ -67,6 +67,19 @@ class UsageGuardTest {
         }
     }
 
+    @SqlContractTest
+    void onlyTheUnspentPartOfAChargeIsRefunded(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory)) {
+            UsageGuard<Lane> guard = guard(kit);
+            try (UsageGuard.Admitted admitted = guard.admit(Lane.REPORT, BUDGET, new UsageUnit.AudioSeconds(50)).granted().orElseThrow()) {
+                admitted.spent(new UsageUnit.AudioSeconds(20));
+                admitted.failed(AiFailureKind.PROVIDER_ERROR);
+            }
+
+            assertThat(guard.used(Lane.REPORT, UsageMetric.AUDIO_SECONDS, UsageWindow.HOUR)).isEqualTo(20);
+        }
+    }
+
     private static UsageGuard<Lane> guard(InstanceTestKit kit) {
         return new UsageGuard<>(Lane.class, new UsageLedger(UsageBudgetDocument.TRANSCRIPTION_USAGE, kit.documents(), kit.unitOfWork()), CLOCK);
     }

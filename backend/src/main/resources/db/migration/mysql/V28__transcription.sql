@@ -31,6 +31,7 @@ CREATE TABLE modl_voice_transcripts (
     segment_timestamps BOOLEAN NOT NULL,
     speech_probability BOOLEAN NOT NULL,
     model_transcriber BOOLEAN NOT NULL,
+    full_track BOOLEAN NOT NULL DEFAULT FALSE,
     segments_json MEDIUMTEXT NOT NULL,
     created_at BIGINT NOT NULL,
     PRIMARY KEY (clip_id, track_index),

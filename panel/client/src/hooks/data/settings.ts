@@ -473,13 +473,13 @@ function toVersionedAiModeration(settings: AIModerationSettings): VersionedAiMod
 function samePolicy(left: AiModerationConfig, right: AiModerationConfig): boolean {
   return left.enableAIReview === right.enableAIReview
     && left.enableAutomatedActions === right.enableAutomatedActions
+    && left.voice.allowAutomatedActionsFromVoice === right.voice.allowAutomatedActionsFromVoice
     && JSON.stringify(left.aiPunishmentConfigs) === JSON.stringify(right.aiPunishmentConfigs);
 }
 
-function sameVoice(left: AiVoiceReportsConfig, right: AiVoiceReportsConfig): boolean {
+function sameDataFlow(left: AiVoiceReportsConfig, right: AiVoiceReportsConfig): boolean {
   return left.reportTranscription === right.reportTranscription
-    && left.analyzeVoiceReports === right.analyzeVoiceReports
-    && left.allowAutomatedActionsFromVoice === right.allowAutomatedActionsFromVoice;
+    && left.analyzeVoiceReports === right.analyzeVoiceReports;
 }
 
 export function useAiModerationSettings({ enabled = true }: QueryGate = {}) {
@@ -502,12 +502,13 @@ async function patchAiModerationPolicy(expectedVersion: number, value: AiModerat
       enableAiReview: value.enableAIReview,
       enableAutomatedActions: value.enableAutomatedActions,
       aiPunishmentConfigs: value.aiPunishmentConfigs,
+      allowAutomatedActionsFromVoice: value.voice.allowAutomatedActionsFromVoice,
     }),
     AIModerationSettingsSchema,
   ));
 }
 
-async function patchAiModerationVoice(current: VersionedAiModeration, value: AiModerationConfig): Promise<VersionedAiModeration> {
+async function patchAiModerationDataFlow(current: VersionedAiModeration, value: AiModerationConfig): Promise<VersionedAiModeration> {
   const acknowledgements = value.acknowledgeReportTranscription
     ? acknowledgementInputs([acknowledgementRequest(current.readiness.acknowledgementRequirements, 'reportTranscription')])
     : [];
@@ -519,7 +520,6 @@ async function patchAiModerationVoice(current: VersionedAiModeration, value: AiM
       expectedVersion: BigInt(current.version),
       reportTranscription: WIRE_TRANSCRIPTION_MODES[value.voice.reportTranscription],
       analyzeVoiceReports: value.voice.analyzeVoiceReports,
-      allowAutomatedActionsFromVoice: value.voice.allowAutomatedActionsFromVoice,
       acknowledgements,
     }),
     AIModerationSettingsSchema,
@@ -532,8 +532,8 @@ export function useSaveAiModerationSettings() {
     mutationFn: async ({ expectedVersion, value }: SettingsWrite<AiModerationConfig>): Promise<{ saved: VersionedAiModeration }> => {
       const base = queryClient.getQueryData<VersionedAiModeration>(AI_MODERATION_QUERY_KEY);
       const afterPolicy = base === undefined || !samePolicy(value, base.value) ? await patchAiModerationPolicy(expectedVersion, value) : base;
-      const voiceChanged = value.acknowledgeReportTranscription || !sameVoice(value.voice, afterPolicy.value.voice);
-      return { saved: voiceChanged ? await patchAiModerationVoice(afterPolicy, value) : afterPolicy };
+      const dataFlowChanged = value.acknowledgeReportTranscription || !sameDataFlow(value.voice, afterPolicy.value.voice);
+      return { saved: dataFlowChanged ? await patchAiModerationDataFlow(afterPolicy, value) : afterPolicy };
     },
     onSuccess: ({ saved }) => {
       queryClient.setQueryData(AI_MODERATION_QUERY_KEY, saved);

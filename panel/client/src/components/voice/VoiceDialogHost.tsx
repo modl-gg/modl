@@ -17,6 +17,7 @@ import {
   useVoiceClip,
   useVoiceTranscript,
   type TranscriptStatusId,
+  type VoiceTranscriptTrackInfo,
   type VoiceClip,
   type VoiceTrackInfo,
 } from '@/hooks/data/voice-clips';
@@ -135,7 +136,8 @@ function TranscribeAction({ clip }: { readonly clip: VoiceClip }) {
   const target = clip.tracks.find((track) => track.role === 'target');
   const transcribable = (status: TranscriptStatusId) => status === 'notRequested' || status === 'failed' || status === 'skipped';
   const targetOpen = target === undefined || states.some((track) => track.trackIndex === target.index && transcribable(track.status));
-  const anyOpen = states.some((track) => transcribable(track.status));
+  const openInFull = (track: VoiceTranscriptTrackInfo) => transcribable(track.status) || (track.status === 'done' && !track.fullTrack);
+  const allTracksOpen = states.some(openInFull);
   const available = transcript.data?.transcriptionAvailable ?? false;
 
   const run = (allTracks: boolean) => {
@@ -151,12 +153,12 @@ function TranscribeAction({ clip }: { readonly clip: VoiceClip }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <IconAction icon={Captions} label={t('voiceClip.transcribe.title')} disabled={!available || !anyOpen || transcribe.isPending} />
+        <IconAction icon={Captions} label={t('voiceClip.transcribe.title')} disabled={!available || !allTracksOpen || transcribe.isPending} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem disabled={!targetOpen} onSelect={() => { run(false); }}>{t('voiceClip.transcribe.target')}</DropdownMenuItem>
         {clip.tracks.length > 1 && (
-          <DropdownMenuItem onSelect={() => { run(true); }}>{t('voiceClip.transcribe.allTracks')}</DropdownMenuItem>
+          <DropdownMenuItem disabled={!allTracksOpen} onSelect={() => { run(true); }}>{t('voiceClip.transcribe.allTracks')}</DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

@@ -90,19 +90,20 @@ public class JooqTicketMediaRepository implements TicketMediaRepository {
     }
 
     @Override
-    public List<String> findOpenReportsWithoutAnalysis(MediaKind kind, Instant createdFrom, Instant createdBefore, int limit) {
-        return dsl.selectDistinct(TICKETS.ID, TICKETS.CREATED_AT)
+    public List<OpenReport> findOpenChatReportsWithoutAnalysis(MediaKind kind, OpenReport after, Instant createdBefore, int limit) {
+        return dsl.selectDistinct(TICKETS.CREATED_AT, TICKETS.ID)
             .from(TICKETS)
             .join(TICKET_MEDIA).on(TICKET_MEDIA.TICKET_ID.eq(TICKETS.ID))
             .where(TICKET_MEDIA.MEDIA_KIND.eq(kind.id()))
-            .and(TICKETS.TYPE.in(TicketCategory.PLAYER.getId(), TicketCategory.CHAT.getId()))
+            .and(TICKETS.TYPE.eq(TicketCategory.CHAT.getId()))
             .and(TICKETS.STATUS.ne(TicketStatus.CLOSED.getId()))
             .and(TICKETS.AI_ANALYSIS_JSON.isNull())
-            .and(TICKETS.CREATED_AT.ge(createdFrom))
+            .and(TICKETS.CREATED_AT.gt(after.createdAt())
+                .or(TICKETS.CREATED_AT.eq(after.createdAt()).and(TICKETS.ID.gt(after.id()))))
             .and(TICKETS.CREATED_AT.lt(createdBefore))
             .orderBy(TICKETS.CREATED_AT, TICKETS.ID)
             .limit(limit)
-            .fetch(TICKETS.ID);
+            .fetch(record -> new OpenReport(record.value1(), record.value2()));
     }
 
     @Override

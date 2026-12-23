@@ -43,23 +43,26 @@ public class AIModerationSettingsService {
                                                           SettingsFieldGroup group, AiModerationSettingsChange change,
                                                           List<AcknowledgementInput> acknowledgements) {
         AiModerationField.requireWithin(group, change);
-        if (!acknowledgements.isEmpty()) {
-            if (group != SettingsFieldGroup.DATA_FLOW || actorEmail == null) {
-                throw SettingsFailures.fieldOutsideGroup("acknowledgements");
-            }
-            voiceReadiness.acknowledge(actorEmail, acknowledgements);
+        if (!acknowledgements.isEmpty() && (group != SettingsFieldGroup.DATA_FLOW || actorEmail == null)) {
+            throw SettingsFailures.fieldOutsideGroup("acknowledgements");
         }
         AiModerationSettingsChange keyed = change.toBuilder()
             .aiPunishmentConfigs(AiPunishmentConfigKeys.keyedByOrdinal(change.aiPunishmentConfigs()))
             .build();
-        return support.change(server, expectedVersion, stored -> {
-            AIModerationSettings current = mapToAIModerationSettings(stored);
-            AIModerationSettings next = AiModerationField.merged(group, current, keyed);
-            eligibility.requireEligible(server, current.getAiPunishmentConfigs(), next.getAiPunishmentConfigs());
-            VoiceReportSettingsRule.requireReady(current, next, voiceReadiness);
-            return codec().encode(next);
-        }, write -> AiModerationField.CHANGES.summary(write.before(), write.after().data())
-            .ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary))).after();
+        return documentService.inOneUnit(() -> {
+            SettingsWrite<AIModerationSettings> write = support.change(server, expectedVersion, stored -> {
+                AIModerationSettings current = mapToAIModerationSettings(stored);
+                AIModerationSettings next = AiModerationField.merged(group, current, keyed);
+                eligibility.requireEligible(server, current.getAiPunishmentConfigs(), next.getAiPunishmentConfigs());
+                VoiceReportSettingsRule.requireReady(current, next, voiceReadiness, acknowledgements);
+                return codec().encode(next);
+            }, written -> AiModerationField.CHANGES.summary(written.before(), written.after().data())
+                .ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary)));
+            if (actorEmail != null && VoiceReportSettingsRule.turnsTranscriptionOn(write.before(), write.after().data())) {
+                voiceReadiness.acknowledge(actorEmail, acknowledgements);
+            }
+            return write.after();
+        });
     }
 
     public void forgetPunishmentTypes(Server server, Set<Integer> ordinals) {

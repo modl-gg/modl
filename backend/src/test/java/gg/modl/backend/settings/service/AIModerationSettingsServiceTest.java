@@ -4,14 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
+import gg.modl.backend.database.StaleClientVersionException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.settings.SettingsFailures;
+import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
+import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
+import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.ReportTranscriptionMode;
 import gg.modl.backend.settings.data.SettingsFieldGroup;
 import gg.modl.backend.support.CommittedAudits;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -168,6 +173,24 @@ class AIModerationSettingsServiceTest {
     }
 
     @Test
+    void theAcknowledgementIsRecordedOnlyWithTheChangeThatTurnsTranscriptionOn() {
+        UnacknowledgedVoiceReports readiness = new UnacknowledgedVoiceReports();
+        AIModerationSettingsService unacknowledged = new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class),
+            audits.auditor(), readiness);
+        List<AcknowledgementInput> accepted = List.of(new AcknowledgementInput(AcknowledgementKind.REPORT_TRANSCRIPTION,
+            AcknowledgementKind.REPORT_TRANSCRIPTION.textRevision()));
+
+        assertThatThrownBy(() -> unacknowledged.update(kit.server(), ACTOR, 7, SettingsFieldGroup.DATA_FLOW,
+            dataFlow(ReportTranscriptionMode.AUTO, false), accepted)).isInstanceOf(StaleClientVersionException.class);
+        unacknowledged.update(kit.server(), ACTOR, 1, SettingsFieldGroup.DATA_FLOW, dataFlow(null, false), accepted);
+        assertThat(readiness.recorded).isEmpty();
+
+        unacknowledged.update(kit.server(), ACTOR, 1, SettingsFieldGroup.DATA_FLOW, dataFlow(ReportTranscriptionMode.AUTO, false), accepted);
+
+        assertThat(readiness.recorded).isNotEmpty().allSatisfy(inputs -> assertThat(inputs).isEqualTo(accepted));
+    }
+
+    @Test
     void eachRouteRefusesAFieldOfTheOtherGroupAndStoresNothing() {
         List<AiModerationSettingsChange> policyFields = List.of(
             AiModerationSettingsChange.builder().enableAIReview(false).build(),
@@ -192,6 +215,35 @@ class AIModerationSettingsServiceTest {
         assertThat(saved.data().isEnableAIReview()).isTrue();
         assertThat(saved.data().isEnableAutomatedActions()).isTrue();
         assertThat(saved.data().getAiPunishmentConfigs()).containsOnlyKeys("6");
+    }
+
+    private static final class UnacknowledgedVoiceReports implements VoiceReportReadiness {
+        private final List<List<AcknowledgementInput>> recorded = new ArrayList<>();
+
+        @Override
+        public boolean transcriptionReady() {
+            return true;
+        }
+
+        @Override
+        public boolean analysisReady() {
+            return true;
+        }
+
+        @Override
+        public boolean voiceActionsSupported() {
+            return true;
+        }
+
+        @Override
+        public ProcessingAcknowledgements acknowledgements() {
+            return ProcessingAcknowledgements.NONE;
+        }
+
+        @Override
+        public void acknowledge(String actorEmail, List<AcknowledgementInput> inputs) {
+            recorded.add(inputs);
+        }
     }
 
     private void refused(SettingsFieldGroup group, AiModerationSettingsChange change) {

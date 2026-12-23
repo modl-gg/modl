@@ -92,14 +92,20 @@ async function setModeration(t: ScenarioContext, values: object): Promise<void> 
   await expectOk(t, "PATCH", AiEndpoints.moderation, { ...values, expectedVersion });
 }
 
-async function setVoiceReports(t: ScenarioContext, mode: string, values: object): Promise<void> {
+interface VoiceReportChoices {
+  readonly analyzeVoiceReports: boolean;
+  readonly allowAutomatedActionsFromVoice: boolean;
+}
+
+async function setVoiceReports(t: ScenarioContext, mode: string, choices: VoiceReportChoices): Promise<void> {
   const expectedVersion = await versionOf(t, AiEndpoints.moderation, (json) => jsonField(json, "version"));
   await expectOk(t, "PATCH", VoiceReportEndpoints.aiModerationDataFlow, {
-    ...values,
     expectedVersion,
     reportTranscription: mode,
+    analyzeVoiceReports: choices.analyzeVoiceReports,
     acknowledgements: mode === ReportTranscriptionModes.off ? [] : [{ kind: REPORT_TRANSCRIPTION_KIND, textRevision: ACKNOWLEDGEMENT_REVISION }],
   });
+  await setModeration(t, { allowAutomatedActionsFromVoice: choices.allowAutomatedActionsFromVoice });
 }
 
 async function setVoiceEvidence(t: ScenarioContext, enabled: boolean): Promise<void> {

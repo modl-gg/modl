@@ -82,4 +82,10 @@ public interface VoiceTranscriptTrackOrBuilder extends
    * <code>.google.protobuf.Timestamp transcribed_at = 6 [json_name = "transcribedAt"];</code>
    */
   com.google.protobuf.TimestampOrBuilder getTranscribedAtOrBuilder();
+
+  /**
+   * <code>bool full_track = 7 [json_name = "fullTrack"];</code>
+   * @return The fullTrack.
+   */
+  boolean getFullTrack();
 }

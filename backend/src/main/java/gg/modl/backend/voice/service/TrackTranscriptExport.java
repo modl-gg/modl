@@ -1,11 +1,15 @@
 package gg.modl.backend.voice.service;
 
+import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 public interface TrackTranscriptExport {
-    Optional<ExportedTranscript> transcript(String clipId, int trackIndex);
+    Map<TrackKey, ExportedTranscript> transcripts(Collection<String> clipIds);
+
+    record TrackKey(String clipId, int trackIndex) {
+    }
 
     record ExportedTranscript(String provider, String model, @Nullable String language, List<Line> lines) {
         public ExportedTranscript {

@@ -71,7 +71,7 @@ class TicketRepositoryContractTest {
                 .rawResponse("{\"raw\":true}")
                 .confidence(0.9)
                 .appliedBy("Mod")
-                .quotes(List.of(new AnalysisQuote.ChatQuote(0, "hello"), new AnalysisQuote.VoiceQuote("clip-1", 2, 7)))
+                .quotes(List.of(new AnalysisQuote.ChatQuote(0, "hello"), new AnalysisQuote.VoiceQuote("clip-1", "speaker-2", 7)))
                 .unverified(true)
                 .punishmentId("ABCDEFGH")
                 .build();
@@ -536,6 +536,39 @@ class TicketRepositoryContractTest {
                 media.attach(new TicketMedia("A-1", MediaKind.VOICE, "clip-1", NOW));
             });
             assertEquals(List.of("A-6", "A-2"), ids(harness.tickets().findPlayerTicketsWithReplay(CREATOR, 10)));
+        }
+    }
+
+    @SqlContractTest
+    void theVoiceDeadlineSweepPagesOpenChatReportsWithVoiceAndNoAnalysis(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            AIAnalysisResult analysed = AIAnalysisResult.builder().analysis("none").createdAt(NOW).build();
+            harness.insert(
+                ticket("C-1").type(TicketCategory.CHAT),
+                ticket("C-2").type(TicketCategory.CHAT),
+                ticket("C-3").type(TicketCategory.CHAT).status(TicketStatus.CLOSED),
+                ticket("C-4").type(TicketCategory.CHAT).aiAnalysis(analysed),
+                ticket("C-5").type(TicketCategory.CHAT),
+                ticket("C-6").type(TicketCategory.CHAT).created(LATER),
+                ticket("P-1").type(TicketCategory.PLAYER));
+            JooqTicketMediaRepository media = new JooqTicketMediaRepository(harness.database().dsl(),
+                harness.database().insertIfAbsent());
+            harness.database().unitOfWork().write(() -> {
+                for (String id : List.of("C-1", "C-2", "C-3", "C-4", "C-6", "P-1")) {
+                    media.attach(new TicketMedia(id, MediaKind.VOICE, "clip-" + id, NOW));
+                }
+                media.attach(new TicketMedia("C-5", MediaKind.REPLAY, "replay-5", NOW));
+            });
+            TicketMediaRepository.OpenReport start = TicketMediaRepository.OpenReport.startingAt(NOW.minusSeconds(1));
+
+            List<TicketMediaRepository.OpenReport> first = media.findOpenChatReportsWithoutAnalysis(MediaKind.VOICE, start, LATER, 1);
+            List<TicketMediaRepository.OpenReport> second = media.findOpenChatReportsWithoutAnalysis(MediaKind.VOICE, first.getFirst(),
+                LATER, 1);
+
+            assertEquals(List.of(new TicketMediaRepository.OpenReport(NOW, "C-1")), first);
+            assertEquals(List.of(new TicketMediaRepository.OpenReport(NOW, "C-2")), second);
+            assertEquals(List.of(), media.findOpenChatReportsWithoutAnalysis(MediaKind.VOICE, second.getFirst(), LATER, 10));
+            assertEquals(2, media.findOpenChatReportsWithoutAnalysis(MediaKind.VOICE, start, LATER, 10).size());
         }
     }
 
