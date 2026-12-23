@@ -21,6 +21,8 @@ public enum StatusItem {
     BACKUP_COUNT("backups.count", StatusSection.BACKUPS, "Nightly backups kept"),
     BACKUP_SCHEDULE("backups.schedule", StatusSection.BACKUPS, "Schedule"),
     EMAIL_DELIVERY("email.delivery", StatusSection.EMAIL, "Delivery"),
+    TRANSCRIPTION_PROVIDER("transcription.provider", StatusSection.TRANSCRIPTION, "Provider"),
+    TRANSCRIPTION_BUDGET("transcription.budget", StatusSection.TRANSCRIPTION, "Report minutes used today"),
     UPDATE_CHECKS("updates.checks", StatusSection.UPDATES, "Update checks"),
     UPDATE_AVAILABLE("updates.available", StatusSection.UPDATES, "Available update"),
     UPDATE_LAST_FAILURE("updates.lastFailure", StatusSection.UPDATES, "Last failed update");

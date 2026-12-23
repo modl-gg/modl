@@ -1,6 +1,7 @@
 package gg.modl.backend.ai.probe;
 
 import gg.modl.backend.ai.connection.AiConnectionService;
+import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.model.AiAttemptGate;
 import gg.modl.backend.ai.model.AiCompletionRequest;
 import gg.modl.backend.ai.model.AiConnection;
@@ -31,10 +32,12 @@ public class AiProbeService {
     private final AiShapeMemory shapeMemory;
     private final AiRuntime runtime;
     private final Clock clock;
+    private final AiConnectScopes scopes;
     private final Semaphore probes = new Semaphore(CONCURRENT_PROBES);
 
     public AiProbeService(AiConnectionService connections, NegotiatingAiCompleter completer, AiProbeSample sample,
-                          AiAnalysisResponseParser parser, AiShapeMemory shapeMemory, AiRuntime runtime, Clock clock) {
+                          AiAnalysisResponseParser parser, AiShapeMemory shapeMemory, AiRuntime runtime, Clock clock,
+                          AiConnectScopes scopes) {
         this.connections = connections;
         this.completer = completer;
         this.sample = sample;
@@ -42,6 +45,7 @@ public class AiProbeService {
         this.shapeMemory = shapeMemory;
         this.runtime = runtime;
         this.clock = clock;
+        this.scopes = scopes;
     }
 
     public AiProbeResult test(AiConnection connection) {
@@ -90,6 +94,7 @@ public class AiProbeService {
         boolean effective = connections.isEffective(connection);
         if (effective) {
             connections.recordShape(connection, shape, now);
+            scopes.latest(connection.baseUrl()).ifPresent(scope -> connections.recordResolvedScope(connection, scope));
             runtime.reset();
         }
         return new AiProbeResult(true, null, shape.outputMode(), elapsed(started), null, effective);

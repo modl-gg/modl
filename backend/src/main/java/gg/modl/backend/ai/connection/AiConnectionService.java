@@ -3,6 +3,8 @@ package gg.modl.backend.ai.connection;
 import gg.modl.backend.ai.connection.AiProviderSettings.StoredConnection;
 import gg.modl.backend.ai.connection.AiSettingsView.ConnectionInfo;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
+import gg.modl.backend.ai.http.AiConnectScopes;
+import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.model.AiConnection;
 import gg.modl.backend.ai.model.AiConnectionState;
 import gg.modl.backend.ai.model.AiConnectionState.Managed;
@@ -36,6 +38,7 @@ public class AiConnectionService implements AiConnections {
     public static final String PROVIDER_UNKNOWN = "AI_PROVIDER_UNKNOWN";
     public static final String NOT_READY = "AI_NOT_READY";
     public static final String MANAGED_BY_CONFIG = "AI_MANAGED_BY_CONFIG";
+    public static final String PRICE_INVALID = "AI_PRICE_INVALID";
     private static final String LIMITS_CHANGED = "The AI usage limits were changed by another user. Reload and retry.";
 
     private final AiSettingsStore store;
@@ -47,10 +50,11 @@ public class AiConnectionService implements AiConnections {
     private final UnitOfWork unitOfWork;
     private final PanelActionAuditor auditor;
     private final InstanceContext instance;
+    private final AiConnectScopes scopes;
 
     public AiConnectionService(AiEnvironmentProperties environment, AiSettingsStore store, AiProviderCatalog catalog,
                                AiBaseUrlPolicy baseUrlPolicy, AiShapeMemory shapeMemory, AiRuntime runtime, UnitOfWork unitOfWork,
-                               PanelActionAuditor auditor, InstanceContext instance) {
+                               PanelActionAuditor auditor, InstanceContext instance, AiConnectScopes scopes) {
         this.store = store;
         this.catalog = catalog;
         this.baseUrlPolicy = baseUrlPolicy;
@@ -60,6 +64,7 @@ public class AiConnectionService implements AiConnections {
         this.unitOfWork = unitOfWork;
         this.auditor = auditor;
         this.instance = instance;
+        this.scopes = scopes;
     }
 
     @Override
@@ -99,9 +104,13 @@ public class AiConnectionService implements AiConnections {
         String baseUrl = givenBaseUrl == null ? null : providerUrl(provider, givenBaseUrl).toString();
         String apiKey = givenApiKey == null ? null : validatedKey(givenApiKey.trim());
         String model = givenModel == null ? null : validatedModel(provider, givenModel.trim());
+        String liveModel = input.liveModel() == null ? null : validatedModel(provider, input.liveModel().trim());
+        requireValidPrices(input.prices());
+        requireValidPrices(input.livePrices());
         requireWritable(provider, baseUrl != null, input.apiKey() != null, input.model() != null);
         mutate(actorEmail, current -> {
-            AiProviderSettings saved = withSavedConnection(current, provider, baseUrl, apiKey, model);
+            AiProviderSettings saved = withLive(withSavedConnection(current, provider, baseUrl, apiKey, model), provider, input,
+                liveModel);
             return input.activate() ? activated(saved, provider) : saved;
         }, change -> change.describeConnection(provider));
         return view();
@@ -173,6 +182,37 @@ public class AiConnectionService implements AiConnections {
         });
     }
 
+    @Override
+    public void recordResolvedScope(AiConnection used, AiResolvedScope scope) {
+        store.update(current -> {
+            String providerId = used.provider().id();
+            Optional<StoredConnection> saved = current.connection(providerId);
+            if (saved.isEmpty() || !Objects.equals(saved.get().baseUrl(), used.baseUrl().toString())
+                || saved.get().resolvedScope() == scope) {
+                return current;
+            }
+            return current.withConnection(providerId, saved.get().withResolvedScope(scope));
+        });
+    }
+
+    private static AiProviderSettings withLive(AiProviderSettings current, AiProviderDefinition provider, AiConnectionInput input,
+                                               @Nullable String liveModel) {
+        if (input.liveModel() == null && input.prices() == null && input.livePrices() == null) {
+            return current;
+        }
+        StoredConnection saved = current.connection(provider.id()).orElse(StoredConnection.EMPTY);
+        return current.withConnection(provider.id(), saved.withLive(
+            input.liveModel() == null ? saved.liveModel() : blankToNull(liveModel),
+            input.prices() == null ? saved.prices() : input.prices(),
+            input.livePrices() == null ? saved.livePrices() : input.livePrices()));
+    }
+
+    private static void requireValidPrices(@Nullable AiTokenPrices prices) {
+        if (prices != null && !prices.valid()) {
+            throw new ValidationException("Enter prices between 0 and 1,000,000", PRICE_INVALID);
+        }
+    }
+
     private AiProviderSettings withSavedConnection(AiProviderSettings current, AiProviderDefinition provider, @Nullable String baseUrl,
                                                    @Nullable String apiKey, @Nullable String model) {
         StoredConnection saved = current.connection(provider.id()).orElse(StoredConnection.EMPTY);
@@ -182,8 +222,7 @@ public class AiConnectionService implements AiConnections {
         if (Objects.equals(url, saved.baseUrl()) && Objects.equals(key, saved.apiKey()) && Objects.equals(chosenModel, saved.model())) {
             return current.withConnection(provider.id(), saved);
         }
-        AiProviderSettings changed = current.withConnection(provider.id(),
-            new StoredConnection(url, key, chosenModel, null, null, null));
+        AiProviderSettings changed = current.withConnection(provider.id(), saved.withCredentials(url, key, chosenModel));
         return resolver.effective(provider, changed, changed.effectiveLimits()).connection()
             .flatMap(connection -> shapeMemory.recall(connection).map(verified -> changed.withConnection(provider.id(),
                 changed.connection(provider.id()).orElseThrow()
@@ -281,12 +320,15 @@ public class AiConnectionService implements AiConnections {
         return model;
     }
 
-    private static ConnectionInfo info(AiConnection connection, AiProviderSettings stored) {
+    private ConnectionInfo info(AiConnection connection, AiProviderSettings stored) {
         AiRequestShape shape = connection.shape();
-        Instant verifiedAt = shape == null ? null : stored.connection(connection.provider().id())
-            .map(StoredConnection::verifiedAt).map(Instant::ofEpochMilli).orElse(null);
+        StoredConnection saved = stored.connection(connection.provider().id()).orElse(StoredConnection.EMPTY);
+        Instant verifiedAt = shape == null || saved.verifiedAt() == null ? null : Instant.ofEpochMilli(saved.verifiedAt());
+        AiResolvedScope scope = scopes.latest(connection.baseUrl())
+            .orElse(Objects.equals(saved.baseUrl(), connection.baseUrl().toString()) ? saved.resolvedScope() : null);
         return new ConnectionInfo(connection.provider().id(), connection.baseUrl().toString(), connection.apiKey() != null,
-            connection.model(), shape == null ? null : shape.outputMode(), verifiedAt);
+            connection.model(), shape == null ? null : shape.outputMode(), verifiedAt, saved.liveModel(), saved.prices(),
+            saved.livePrices(), scope);
     }
 
     private static ConflictException managedByConfig() {

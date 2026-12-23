@@ -21,6 +21,8 @@ public class EmbeddedSettings {
     @Builder.Default String downloadUrl = "";
     @Builder.Default DatabaseSettings database = DatabaseSettings.builder().build();
     @Builder.Default AiSettings ai = AiSettings.builder().build();
+    @Builder.Default AiSettings transcription = AiSettings.builder().build();
+    @Builder.Default AiSettings screening = AiSettings.builder().build();
     @Builder.Default SmtpSettings smtp = SmtpSettings.builder().build();
     @Builder.Default TunnelSettings tunnel = TunnelSettings.builder().build();
 

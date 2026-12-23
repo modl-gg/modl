@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.ai.connection.AiConnectionService;
+import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.model.AiCallFailure;
 import gg.modl.backend.ai.model.AiCompletionRequest;
 import gg.modl.backend.ai.model.AiConnection;
@@ -76,7 +77,7 @@ class AiProbeServiceTest {
         AiProtocolClients clients = new AiProtocolClients(List.of(client, idle(AiProtocol.ANTHROPIC_MESSAGES), idle(AiProtocol.GEMINI_GENERATE)));
         NegotiatingAiCompleter completer = new NegotiatingAiCompleter(clients, memory, connection -> Optional.empty());
         probe = new AiProbeService(connections, completer, new AiProbeSample(new ChatModerationPromptBuilder()),
-            new AiAnalysisResponseParser(), memory, runtime, Clock.fixed(Instant.parse("2026-11-22T12:00:00Z"), ZoneOffset.UTC));
+            new AiAnalysisResponseParser(), memory, runtime, Clock.fixed(Instant.parse("2026-11-22T12:00:00Z"), ZoneOffset.UTC), new AiConnectScopes());
     }
 
     @Test

@@ -2,12 +2,14 @@ package gg.modl.backend.settings.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
 
+import gg.modl.backend.ai.capability.CapabilityEnvironment;
 import gg.modl.backend.ai.catalog.AiModelCatalog;
 import gg.modl.backend.ai.connection.AiConnectionInput;
 import gg.modl.backend.ai.connection.AiDraft;
 import gg.modl.backend.ai.connection.AiLimitsWrite;
 import gg.modl.backend.ai.connection.AiSettingsView;
 import gg.modl.backend.ai.connection.AiStatusView;
+import gg.modl.backend.ai.connection.AiTokenPrices;
 import gg.modl.backend.ai.model.AiConnectionState;
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.model.AiModelInfo;
@@ -33,6 +35,7 @@ import gg.modl.proto.modl.v1.AiOutputMode;
 import gg.modl.proto.modl.v1.AiProviderGroup;
 import gg.modl.proto.modl.v1.AiProviderInfo;
 import gg.modl.proto.modl.v1.AiReadiness;
+import gg.modl.proto.modl.v1.AiResolvedScope;
 import gg.modl.proto.modl.v1.AiSettingsResponse;
 import gg.modl.proto.modl.v1.AiStatusResponse;
 import gg.modl.proto.modl.v1.AiTestResponse;
@@ -42,11 +45,11 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-final class AiSettingsProtoMapper {
+public final class AiSettingsProtoMapper {
     private AiSettingsProtoMapper() {
     }
 
-    static AiSettingsResponse toResponse(AiSettingsView view, AiRuntimeView runtime, Optional<AiModelNotice> notice) {
+    public static AiSettingsResponse toResponse(AiSettingsView view, AiRuntimeView runtime, Optional<AiModelNotice> notice) {
         AiSettingsResponse.Builder response = AiSettingsResponse.newBuilder()
             .setManaged(managed(view.managed()))
             .setReadiness(readiness(view.readiness()))
@@ -61,7 +64,7 @@ final class AiSettingsProtoMapper {
         return response.build();
     }
 
-    static AiStatusResponse toResponse(AiStatusView status) {
+    public static AiStatusResponse toResponse(AiStatusView status) {
         AiStatusResponse.Builder response = AiStatusResponse.newBuilder()
             .setReady(status.ready())
             .setReadiness(readiness(status.readiness()));
@@ -74,7 +77,7 @@ final class AiSettingsProtoMapper {
         return response.build();
     }
 
-    static AiModelsResponse toResponse(AiModelCatalog catalog) {
+    public static AiModelsResponse toResponse(AiModelCatalog catalog) {
         AiModelsResponse.Builder response = AiModelsResponse.newBuilder().setStale(catalog.stale());
         catalog.models().forEach(model -> response.addModels(model(model)));
         if (catalog.fetchedAt() != null) {
@@ -86,7 +89,7 @@ final class AiSettingsProtoMapper {
         return response.build();
     }
 
-    static AiTestResponse toResponse(AiProbeResult result) {
+    public static AiTestResponse toResponse(AiProbeResult result) {
         AiTestResponse.Builder response = AiTestResponse.newBuilder()
             .setSuccess(result.success())
             .setLatencyMs(result.latency().toMillis());
@@ -102,51 +105,75 @@ final class AiSettingsProtoMapper {
         return response.build();
     }
 
-    static AiConnectionInput toInput(SaveAiConnectionRequest request) {
+    public static AiConnectionInput toInput(SaveAiConnectionRequest request) {
         return new AiConnectionInput(
             request.hasBaseUrl() ? request.getBaseUrl() : null,
             request.hasApiKey() ? request.getApiKey() : null,
             request.hasModel() ? request.getModel() : null,
-            request.getActivate());
+            request.getActivate(),
+            request.hasLiveModel() ? request.getLiveModel() : null,
+            request.hasPrices() ? prices(request.getPrices()) : null,
+            request.hasLivePrices() ? prices(request.getLivePrices()) : null);
     }
 
-    static AiDraft toDraft(AiConnectionDraft draft) {
+    public static AiTokenPrices prices(gg.modl.proto.modl.v1.AiTokenPrices prices) {
+        return new AiTokenPrices(
+            prices.hasInputPerMillionTokens() ? prices.getInputPerMillionTokens() : null,
+            prices.hasOutputPerMillionTokens() ? prices.getOutputPerMillionTokens() : null);
+    }
+
+    public static gg.modl.proto.modl.v1.AiTokenPrices prices(AiTokenPrices prices) {
+        gg.modl.proto.modl.v1.AiTokenPrices.Builder proto = gg.modl.proto.modl.v1.AiTokenPrices.newBuilder();
+        if (prices.inputPerMillionTokens() != null) {
+            proto.setInputPerMillionTokens(prices.inputPerMillionTokens());
+        }
+        if (prices.outputPerMillionTokens() != null) {
+            proto.setOutputPerMillionTokens(prices.outputPerMillionTokens());
+        }
+        return proto.build();
+    }
+
+    public static AiResolvedScope scope(gg.modl.backend.ai.http.@Nullable AiResolvedScope scope) {
+        return scope == null ? AiResolvedScope.AI_RESOLVED_SCOPE_UNSPECIFIED : AiResolvedScope.valueOf("AI_RESOLVED_SCOPE_" + scope.name());
+    }
+
+    public static AiDraft toDraft(AiConnectionDraft draft) {
         return new AiDraft(draft.getProvider(),
             draft.hasBaseUrl() ? draft.getBaseUrl() : null,
             draft.hasApiKey() ? draft.getApiKey() : null,
             draft.hasModel() ? draft.getModel() : null);
     }
 
-    static AiLimitsWrite toLimitsUpdate(AiLimitsUpdate update) {
+    public static AiLimitsWrite toLimitsUpdate(AiLimitsUpdate update) {
         return new AiLimitsWrite(update.getExpectedVersion(), toLimits(update.getLimits()));
     }
 
-    static AiUsageLimits toLimits(AiLimits limits) {
+    public static AiUsageLimits toLimits(AiLimits limits) {
         return new AiUsageLimits(limits.getCallsPerHour(), limits.getCallsPerDay(), limits.getReportsPerReporterPerHour(),
             limits.getConcurrentCalls(), limits.getMaxOutputTokens());
     }
 
-    static AiReadiness readiness(AiConnectionState.Readiness readiness) {
+    public static AiReadiness readiness(AiConnectionState.Readiness readiness) {
         return AiReadiness.valueOf("AI_READINESS_" + readiness.name());
     }
 
-    static AiFailure failure(AiFailureKind kind) {
+    public static AiFailure failure(AiFailureKind kind) {
         return AiFailure.valueOf("AI_FAILURE_" + kind.name());
     }
 
-    static AiOutputMode outputMode(AiRequestShape.OutputMode mode) {
+    public static AiOutputMode outputMode(AiRequestShape.OutputMode mode) {
         return AiOutputMode.valueOf("AI_OUTPUT_MODE_" + mode.name());
     }
 
-    static AiProviderGroup group(AiProviderDefinition.Group group) {
+    public static AiProviderGroup group(AiProviderDefinition.Group group) {
         return AiProviderGroup.valueOf("AI_PROVIDER_GROUP_" + group.name());
     }
 
-    static AiEndpointRegion region(AiProviderDefinition.Region region) {
+    public static AiEndpointRegion region(AiProviderDefinition.Region region) {
         return AiEndpointRegion.valueOf("AI_ENDPOINT_REGION_" + region.name());
     }
 
-    static AiModelWarning warning(AiModelNotice.Warning warning) {
+    public static AiModelWarning warning(AiModelNotice.Warning warning) {
         return AiModelWarning.valueOf("AI_MODEL_WARNING_" + warning.name());
     }
 
@@ -180,7 +207,26 @@ final class AiSettingsProtoMapper {
         if (connection.verifiedAt() != null) {
             info.setVerifiedAt(toTimestamp(connection.verifiedAt()));
         }
+        if (connection.liveModel() != null) {
+            info.setLiveModel(connection.liveModel());
+        }
+        if (connection.prices() != null) {
+            info.setPrices(prices(connection.prices()));
+        }
+        if (connection.livePrices() != null) {
+            info.setLivePrices(prices(connection.livePrices()));
+        }
+        info.setResolvedScope(scope(connection.resolvedScope()));
         return info.build();
+    }
+
+    public static AiManagedFields managed(CapabilityEnvironment.Managed managed) {
+        return AiManagedFields.newBuilder()
+            .setProvider(managed.provider())
+            .setApiKey(managed.apiKey())
+            .setModel(managed.model())
+            .setBaseUrl(managed.baseUrl())
+            .build();
     }
 
     private static AiManagedFields managed(AiConnectionState.Managed managed) {

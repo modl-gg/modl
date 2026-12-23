@@ -1,11 +1,13 @@
 package gg.modl.backend.ai.connection;
 
+import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.model.AiRequestShape;
 import gg.modl.backend.ai.model.AiRequestShape.OutputMode;
 import gg.modl.backend.ai.model.AiRequestShape.TokenField;
 import gg.modl.backend.ai.model.AiUsageLimits;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
@@ -56,18 +58,49 @@ public record AiProviderSettings(
         @Nullable String model,
         @Nullable StoredShape requestShape,
         @Nullable String shapeFingerprint,
-        @Nullable Long verifiedAt
+        @Nullable Long verifiedAt,
+        @Nullable String liveModel,
+        @Nullable AiTokenPrices prices,
+        @Nullable AiTokenPrices livePrices,
+        @Nullable AiResolvedScope resolvedScope
     ) {
         public static final StoredConnection EMPTY = new StoredConnection(null, null, null, null, null, null);
 
+        public StoredConnection(@Nullable String baseUrl, @Nullable String apiKey, @Nullable String model,
+                                @Nullable StoredShape requestShape, @Nullable String shapeFingerprint, @Nullable Long verifiedAt) {
+            this(baseUrl, apiKey, model, requestShape, shapeFingerprint, verifiedAt, null, null, null, null);
+        }
+
         public StoredConnection withShape(AiRequestShape shape, String fingerprint, @Nullable Long verifiedAtMillis) {
             return new StoredConnection(baseUrl, apiKey, model, StoredShape.of(shape), fingerprint,
-                verifiedAtMillis != null ? verifiedAtMillis : verifiedAt);
+                verifiedAtMillis != null ? verifiedAtMillis : verifiedAt, liveModel, prices, livePrices, resolvedScope);
+        }
+
+        public StoredConnection withCredentials(@Nullable String url, @Nullable String key, @Nullable String chosenModel) {
+            AiResolvedScope scope = Objects.equals(url, baseUrl) ? resolvedScope : null;
+            return new StoredConnection(url, key, chosenModel, null, null, null, liveModel, prices, livePrices, scope);
+        }
+
+        public StoredConnection withLive(@Nullable String chosenLiveModel, @Nullable AiTokenPrices chosenPrices,
+                                         @Nullable AiTokenPrices chosenLivePrices) {
+            return new StoredConnection(baseUrl, apiKey, model, requestShape, shapeFingerprint, verifiedAt, chosenLiveModel,
+                emptyToNull(chosenPrices), emptyToNull(chosenLivePrices), resolvedScope);
+        }
+
+        public StoredConnection withResolvedScope(AiResolvedScope scope) {
+            return new StoredConnection(baseUrl, apiKey, model, requestShape, shapeFingerprint, verifiedAt, liveModel, prices,
+                livePrices, scope);
+        }
+
+        @Nullable
+        private static AiTokenPrices emptyToNull(@Nullable AiTokenPrices value) {
+            return value == null || value.empty() ? null : value;
         }
 
         @Override
         public String toString() {
-            return "StoredConnection[baseUrl=" + baseUrl + ", apiKey=" + (apiKey == null ? "none" : "set") + ", model=" + model + "]";
+            return "StoredConnection[baseUrl=" + baseUrl + ", apiKey=" + (apiKey == null ? "none" : "set") + ", model=" + model
+                + ", liveModel=" + liveModel + "]";
         }
     }
 

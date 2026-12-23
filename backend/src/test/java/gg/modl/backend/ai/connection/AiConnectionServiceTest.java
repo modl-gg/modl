@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import gg.modl.backend.ai.connection.AiProviderSettings.StoredConnection;
 import gg.modl.backend.ai.connection.AiSettingsView.ConnectionInfo;
 import gg.modl.backend.ai.http.AiAddressPolicy;
+import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
 import gg.modl.backend.ai.model.AiConnection;
 import gg.modl.backend.ai.model.AiConnectionState.Readiness;
@@ -291,7 +292,7 @@ class AiConnectionServiceTest {
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory.resolve(String.valueOf(System.nanoTime())))) {
             AiConnectionService service = new AiConnectionService(environment, new AiSettingsStore(kit.documents(), kit.unitOfWork()),
                 new AiProviderCatalog(), new AiBaseUrlPolicy(new AiAddressPolicy()), memory, runtime, kit.unitOfWork(), auditor,
-                kit.instanceContext());
+                kit.instanceContext(), new AiConnectScopes());
             test.accept(kit, service);
         }
     }

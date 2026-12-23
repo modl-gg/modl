@@ -11,25 +11,25 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-final class AiJson {
+public final class AiJson {
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private AiJson() {
     }
 
-    static ObjectNode object() {
+    public static ObjectNode object() {
         return MAPPER.createObjectNode();
     }
 
-    static JsonNode tree(Object value) {
+    public static JsonNode tree(Object value) {
         return MAPPER.valueToTree(value);
     }
 
-    static String write(JsonNode node) {
+    public static String write(JsonNode node) {
         return MAPPER.writeValueAsString(node);
     }
 
-    static Optional<JsonNode> parse(String body) {
+    public static Optional<JsonNode> parse(String body) {
         if (body.isBlank()) {
             return Optional.empty();
         }
@@ -41,13 +41,13 @@ final class AiJson {
     }
 
     @Nullable
-    static String text(JsonNode node, String field) {
+    public static String text(JsonNode node, String field) {
         JsonNode value = node.path(field);
         return value.isString() ? value.stringValue() : null;
     }
 
     @Nullable
-    static String scalar(JsonNode node) {
+    public static String scalar(JsonNode node) {
         if (node.isString()) {
             return node.stringValue();
         }
@@ -57,7 +57,7 @@ final class AiJson {
         return null;
     }
 
-    static boolean arrayContains(JsonNode array, String value) {
+    public static boolean arrayContains(JsonNode array, String value) {
         if (!array.isArray()) {
             return false;
         }
@@ -69,7 +69,7 @@ final class AiJson {
         return false;
     }
 
-    static Optional<Instant> instant(JsonNode node) {
+    public static Optional<Instant> instant(JsonNode node) {
         if (node.isIntegralNumber()) {
             return Optional.of(Instant.ofEpochSecond(node.longValue()));
         }

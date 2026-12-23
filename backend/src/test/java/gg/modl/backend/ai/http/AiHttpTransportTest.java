@@ -140,8 +140,98 @@ class AiHttpTransportTest {
                 failure -> assertThat(failure.kind()).isEqualTo(AiFailureKind.BLOCKED_ADDRESS));
     }
 
+    @Test
+    void aMultipartBodyIsStreamedWithItsFileAndFields() throws Exception {
+        try (LocalAiServer server = LocalAiServer.start()) {
+            server.json("/upload", 200, "{\"text\":\"ok\"}");
+            byte[] audio = {'O', 'g', 'g', 'S', 0, 1, 2, (byte) 0xFF};
+            AiRequestBody body = new AiRequestBody.MultipartBody(List.of(
+                new AiRequestBody.FilePart("file", "clip.ogg", "audio/ogg", AiRequestBody.BinaryContent.of(audio)),
+                new AiRequestBody.TextPart("model", "whisper-1")));
+
+            AiHttpResponse response = transport().exchange(AiHttpRequest.post(URI.create(server.baseUrl() + "/upload"), Map.of(),
+                body, 1024, Duration.ofSeconds(5)), AiDeadline.after(GENEROUS));
+
+            assertThat(response.status()).isEqualTo(200);
+            LocalAiServer.Recorded recorded = server.requests().getFirst();
+            assertThat(recorded.header("Content-Type")).startsWith("multipart/form-data; boundary=");
+            assertThat(recorded.body()).contains("name=\"file\"; filename=\"clip.ogg\"").contains("Content-Type: audio/ogg")
+                .contains("name=\"model\"").contains("whisper-1");
+            assertThat(indexOf(recorded.raw(), audio)).isNotNegative();
+        }
+    }
+
+    @Test
+    void aBinaryBodyIsSentAsItsOwnContentType() throws Exception {
+        try (LocalAiServer server = LocalAiServer.start()) {
+            server.json("/listen", 200, "{}");
+            byte[] audio = {1, 2, 3, 4, 5};
+
+            transport().exchange(AiHttpRequest.post(URI.create(server.baseUrl() + "/listen"), Map.of(),
+                new AiRequestBody.BinaryBody("audio/ogg", AiRequestBody.BinaryContent.of(audio)), 1024, Duration.ofSeconds(5)),
+                AiDeadline.after(GENEROUS));
+
+            LocalAiServer.Recorded recorded = server.requests().getFirst();
+            assertThat(recorded.header("Content-Type")).isEqualTo("audio/ogg");
+            assertThat(recorded.raw()).isEqualTo(audio);
+        }
+    }
+
+    @Test
+    void theScopeOfTheConnectedAddressIsReportedAndRemembered() throws Exception {
+        AiConnectScopes scopes = new AiConnectScopes();
+        try (LocalAiServer server = LocalAiServer.start()) {
+            server.json("/ok", 200, "{}");
+            URI target = URI.create(server.baseUrl() + "/ok");
+
+            AiHttpResponse response = new AiHttpTransport(new AiAddressPolicy(), scopes)
+                .exchange(AiHttpRequest.get(target, Map.of(), 1024), AiDeadline.after(GENEROUS));
+
+            assertThat(response.resolvedScope()).isEqualTo(AiResolvedScope.LOCAL);
+            assertThat(scopes.latest(URI.create(server.baseUrl() + "/v1"))).contains(AiResolvedScope.LOCAL);
+        }
+    }
+
+    @Test
+    void publicAddressesHaveThePublicScope() throws Exception {
+        assertThat(AiResolvedScope.of(InetAddress.getByName("8.8.8.8"))).isEqualTo(AiResolvedScope.PUBLIC);
+        assertThat(AiResolvedScope.of(InetAddress.getByName("10.1.2.3"))).isEqualTo(AiResolvedScope.LOCAL);
+        assertThat(AiResolvedScope.of(InetAddress.getByAddress(new byte[] {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1}))).isEqualTo(AiResolvedScope.LOCAL);
+    }
+
+    @Test
+    void aRequestTimeoutCutsASilentServer() throws Exception {
+        try (LocalAiServer server = LocalAiServer.start()) {
+            server.on("/silent", exchange -> {
+                try {
+                    Thread.sleep(5_000);
+                } catch (InterruptedException stopped) {
+                    Thread.currentThread().interrupt();
+                }
+                exchange.close();
+            });
+
+            assertThatThrownBy(() -> transport().exchange(AiHttpRequest.post(URI.create(server.baseUrl() + "/silent"), Map.of(),
+                new AiRequestBody.JsonBody("{}"), 1024, Duration.ofMillis(500)), AiDeadline.after(GENEROUS)))
+                .isInstanceOfSatisfying(AiTransportException.class, failure -> assertThat(failure.kind()).isEqualTo(AiFailureKind.TIMEOUT));
+        }
+    }
+
+    private static int indexOf(byte[] haystack, byte[] needle) {
+        for (int start = 0; start + needle.length <= haystack.length; start++) {
+            boolean match = true;
+            for (int offset = 0; offset < needle.length && match; offset++) {
+                match = haystack[start + offset] == needle[offset];
+            }
+            if (match) {
+                return start;
+            }
+        }
+        return -1;
+    }
+
     private static AiHttpTransport transport() {
-        return new AiHttpTransport(new AiAddressPolicy());
+        return new AiHttpTransport(new AiAddressPolicy(), new AiConnectScopes());
     }
 
     private static AiHttpRequest get(LocalAiServer server, String path, int limit) {

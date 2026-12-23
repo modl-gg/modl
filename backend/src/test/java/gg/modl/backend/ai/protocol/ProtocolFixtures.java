@@ -1,6 +1,7 @@
 package gg.modl.backend.ai.protocol;
 
 import gg.modl.backend.ai.http.AiAddressPolicy;
+import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.http.AiHttpTransport;
 import gg.modl.backend.ai.http.LocalAiServer;
 import gg.modl.backend.ai.model.AiCompletionRequest;
@@ -24,7 +25,7 @@ final class ProtocolFixtures {
     }
 
     static AiProviderCall call() {
-        return new AiProviderCall(new AiHttpTransport(new AiAddressPolicy()));
+        return new AiProviderCall(new AiHttpTransport(new AiAddressPolicy(), new AiConnectScopes()));
     }
 
     static AiConnection connection(String provider, LocalAiServer server, @Nullable String key, String model) {

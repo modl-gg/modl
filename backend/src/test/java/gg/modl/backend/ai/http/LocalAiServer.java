@@ -31,8 +31,9 @@ public final class LocalAiServer implements AutoCloseable {
 
     public LocalAiServer on(String path, HttpHandler handler) {
         server.createContext(path, exchange -> {
+            byte[] raw = exchange.getRequestBody().readAllBytes();
             requests.add(new Recorded(exchange.getRequestMethod(), exchange.getRequestURI(),
-                Map.copyOf(exchange.getRequestHeaders()), new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
+                Map.copyOf(exchange.getRequestHeaders()), new String(raw, StandardCharsets.UTF_8), new String(raw, StandardCharsets.ISO_8859_1)));
             handler.handle(exchange);
         });
         return this;
@@ -67,7 +68,11 @@ public final class LocalAiServer implements AutoCloseable {
         server.stop(0);
     }
 
-    public record Recorded(String method, URI uri, Map<String, List<String>> headers, String body) {
+    public record Recorded(String method, URI uri, Map<String, List<String>> headers, String body, String latin1Body) {
+        public byte[] raw() {
+            return latin1Body.getBytes(StandardCharsets.ISO_8859_1);
+        }
+
         public String header(String name) {
             return headers.entrySet().stream()
                 .filter(entry -> entry.getKey().equalsIgnoreCase(name))

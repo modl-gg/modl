@@ -7,6 +7,7 @@ public enum StatusSection {
     STORAGE("storage", "Storage"),
     BACKUPS("backups", "Backups"),
     EMAIL("email", "Email"),
+    TRANSCRIPTION("transcription", "Transcription"),
     UPDATES("updates", "Updates");
 
     private final String id;

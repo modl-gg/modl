@@ -135,6 +135,12 @@ public final class InProcessServer {
         properties.put("modl.ai.provider", "");
         properties.put("modl.ai.api-key", "");
         properties.put("modl.ai.gemini-api-key", "");
+        properties.put("modl.transcription.provider", "");
+        properties.put("modl.transcription.api-key", "");
+        properties.put("modl.transcription.base-url", "");
+        properties.put("modl.screening.kind", "");
+        properties.put("modl.screening.api-key", "");
+        properties.put("modl.screening.base-url", "");
         properties.put("modl.storage.type", "local");
         properties.put("server.address", "127.0.0.1");
         properties.put("server.port", "0");
