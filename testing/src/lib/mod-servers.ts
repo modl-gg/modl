@@ -1,7 +1,7 @@
 import { botsNeedVia, botVersionFor } from "./bot-versions";
 import type { ServerConsole } from "./console";
 import { compareReleases } from "./mod-targets";
-import { answersNoon, DAY_TIMELINE_QUERY, DAYTIME_QUERY, MODERN_WORLD_RULES, NOON, type TimeOfDayQuery } from "./paper";
+import { answersNoon, confirmsTeleport, DAY_TIMELINE_QUERY, DAYTIME_QUERY, MODERN_WORLD_RULES, NOON, type TimeOfDayQuery } from "./paper";
 
 const FIRST_SNAKE_CASE_RULES = "1.21.11";
 const FIRST_DAY_TIMELINE_MAJOR = 26;
@@ -40,6 +40,10 @@ export class VanillaTraits {
 
   answersNoon(timeOfDay: string): boolean {
     return answersNoon(timeOfDay);
+  }
+
+  confirmsTeleport(reply: string): boolean {
+    return confirmsTeleport(reply);
   }
 }
 

@@ -1,4 +1,5 @@
-import { ConsoleCommands, ConsolePatterns, StaffMessages } from "../lib/contract";
+import { ConsoleCommands, StaffMessages } from "../lib/contract";
+import { lineOf } from "../lib/lines";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { measuredMovement, memberNames, probeMovement } from "./support";
 
@@ -33,7 +34,7 @@ export const freezeSurvivesRejoin = defineScenario({
       const z = (anchor.z + TELEPORT_DISTANCE_BLOCKS).toFixed(1);
       const reply = await t.env.console(server).rcon(`tp ${name} ${x} ${anchor.y.toFixed(1)} ${z}`);
       t.evidence("teleport reply", reply);
-      t.require(ConsolePatterns.teleported.test(reply), `the server did not run the teleport of ${name}: ${reply}`);
+      t.require(lineOf(t.env.state.options).paper.confirmsTeleport(reply), `the server did not run the teleport of ${name}: ${reply}`);
       await t.sleep(TELEPORT_SETTLE_MS);
       const after = target.status().position;
       const drift = after ? Math.hypot(after.x - anchor.x, after.z - anchor.z) : Number.POSITIVE_INFINITY;

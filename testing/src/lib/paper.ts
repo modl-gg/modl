@@ -4,7 +4,7 @@ import { botsNeedVia, botVersionFor } from "./bot-versions";
 import { patchYamlFile } from "./config-files";
 import { runOneShot } from "./docker";
 import type { ServerConsole } from "./console";
-import { ConnectedPlatforms, type ConnectedPlatform } from "./contract";
+import { ConnectedPlatforms, ConsolePatterns, type ConnectedPlatform } from "./contract";
 import { temurinJre } from "./java-runtime";
 import type { Logger } from "./log";
 import { ARTIFACT_DIR } from "./paths";
@@ -59,6 +59,7 @@ export interface GameServerBuild {
   worldRules(): readonly string[];
   readTimeOfDay(serverConsole: ServerConsole): Promise<string>;
   answersNoon(timeOfDay: string): boolean;
+  confirmsTeleport(reply: string): boolean;
 }
 
 const FOLIA_RELOAD_REFUSAL = "Folia has no /reload (Bukkit.reload throws UnsupportedOperationException), so modl only restarts with the server";
@@ -90,6 +91,10 @@ const NOON_TICKS = 6000;
 export const NOON = `time set ${String(NOON_TICKS)}`;
 
 const NOON_ANSWER = new RegExp(`\\b${String(NOON_TICKS)}\\b`);
+
+export function confirmsTeleport(reply: string): boolean {
+  return ConsolePatterns.teleported.test(reply);
+}
 
 export function answersNoon(timeOfDay: string): boolean {
   return NOON_ANSWER.test(timeOfDay);
@@ -232,6 +237,10 @@ export abstract class PaperBuild implements GameServerBuild {
     return answersNoon(timeOfDay);
   }
 
+  confirmsTeleport(reply: string): boolean {
+    return confirmsTeleport(reply);
+  }
+
   protected abstract readonly patchWorkdir: string;
 
   protected abstract readonly patchOptions: readonly string[];
@@ -292,6 +301,10 @@ class LegacyPaperclipPaper extends PaperBuild {
 
   protected timeOfDayQuery(): TimeOfDayQuery {
     return DAYTIME_QUERY;
+  }
+
+  override confirmsTeleport(reply: string): boolean {
+    return reply.trim() === "" || confirmsTeleport(reply);
   }
 }
 

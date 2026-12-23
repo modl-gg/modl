@@ -215,6 +215,10 @@ export class FabricBuild implements GameServerBuild {
   answersNoon(timeOfDay: string): boolean {
     return this.target.vanilla.answersNoon(timeOfDay);
   }
+
+  confirmsTeleport(reply: string): boolean {
+    return this.target.vanilla.confirmsTeleport(reply);
+  }
 }
 
 function fabricBuild(target: ModTarget): FabricBuild {

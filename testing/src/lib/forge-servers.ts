@@ -211,6 +211,10 @@ export class ForgeFamilyBuild implements GameServerBuild {
   answersNoon(timeOfDay: string): boolean {
     return this.target.vanilla.answersNoon(timeOfDay);
   }
+
+  confirmsTeleport(reply: string): boolean {
+    return this.target.vanilla.confirmsTeleport(reply);
+  }
 }
 
 function forgeFamilyBuild(loader: ForgeFamilyLoader, target: ModTarget): ForgeFamilyBuild {
