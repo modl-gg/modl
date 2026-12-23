@@ -3,17 +3,21 @@ package gg.modl.chat.rules;
 import com.google.re2j.Pattern;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
 final class RegexRule {
     private final String id;
     private final Pattern pattern;
     private final RuleAction action;
     private final @Nullable String outcomeTarget;
+    private final List<String> atoms;
 
-    RegexRule(String id, Pattern pattern, RuleAction action, @Nullable String outcomeTarget) {
+    RegexRule(String id, Pattern pattern, RuleAction action, @Nullable String outcomeTarget, List<String> atoms) {
         this.id = id;
         this.pattern = pattern;
         this.action = action;
         this.outcomeTarget = outcomeTarget;
+        this.atoms = atoms;
     }
 
     String id() {
@@ -30,6 +34,10 @@ final class RegexRule {
 
     @Nullable String outcomeTarget() {
         return outcomeTarget;
+    }
+
+    List<String> atoms() {
+        return atoms;
     }
 
     boolean matches(String folded) {

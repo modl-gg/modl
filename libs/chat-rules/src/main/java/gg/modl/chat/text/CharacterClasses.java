@@ -30,4 +30,8 @@ public final class CharacterClasses {
     public static String unicodeVersion() {
         return TABLES.unicodeVersion();
     }
+
+    public static String tablesSha256() {
+        return TABLES.sha256();
+    }
 }

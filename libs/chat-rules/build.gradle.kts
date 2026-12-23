@@ -1,4 +1,7 @@
-import gg.modl.build.VendoredComponent
+import gg.modl.build.GradleDaemonJvm
+import gg.modl.build.ThirdPartyData
+import gg.modl.build.VerifyIdenticalFiles
+import gg.modl.build.domains.GenerateTopLevelDomains
 import gg.modl.build.unicode.GenerateUnicodeTables
 import gg.modl.build.unicode.UnicodeSource
 
@@ -7,7 +10,7 @@ plugins {
 }
 
 modlJava {
-    vendored.add(VendoredComponent.UNICODE_DATA)
+    thirdPartyData.add(ThirdPartyData.UNICODE_DATA)
 }
 
 group = "gg.modl.chat"
@@ -35,6 +38,10 @@ dependencies {
     "benchmarkImplementation"(project(":libs:address-scope"))
     "benchmarkImplementation"(libs.re2j)
 
+    "vectorsRuntimeOnly"(project(":proto"))
+    "vectorsRuntimeOnly"(project(":libs:address-scope"))
+    "vectorsRuntimeOnly"(libs.re2j)
+
     testImplementation(vectors.output)
     testImplementation(project(":proto"))
     testImplementation(libs.re2j)
@@ -61,29 +68,49 @@ val generateUnicodeTables = tasks.register<GenerateUnicodeTables>("generateUnico
     outputDirectory = layout.buildDirectory.dir("generated/unicode-tables")
 }
 
+val generateTopLevelDomains = tasks.register<GenerateTopLevelDomains>("generateTopLevelDomains") {
+    group = "build"
+    description = "Generates the top-level domain table from the pinned IANA root zone list"
+    source = layout.projectDirectory.file("src/domains/tlds-alpha-by-domain.txt.gz")
+    sha256 = "821454338e9011273dfd0b368a33c4fb0ec8ae6cf9430f65cd73fa4e735c08f7"
+    resourcePath = "gg/modl/chat/rules/top-level-domains.txt"
+    outputDirectory = layout.buildDirectory.dir("generated/top-level-domains")
+}
+
 sourceSets.main {
     resources.srcDir(generateUnicodeTables)
+    resources.srcDir(generateTopLevelDomains)
 }
 
 tasks.named<JavaCompile>(vectors.compileJavaTaskName) {
     options.release = modlJava.release
 }
 
-fun vectorCheck(release: Int) = tasks.register<JavaExec>("verifyNormalizationOnJava$release") {
+fun engineBehaviorOn(release: Int) = tasks.register<JavaExec>("verifyEngineOnJava$release") {
     group = "verification"
-    description = "Checks the normalization vectors on a Java $release runtime"
+    description = "Checks the normalization vectors on a Java $release runtime and records the engine behavior digest"
+    val digest = layout.buildDirectory.file("engine-behavior/java-$release.txt")
     classpath = vectors.runtimeClasspath
     mainClass = "gg.modl.chat.vectors.NormalizationVectors"
     javaLauncher = javaToolchains.launcherFor {
         languageVersion = JavaLanguageVersion.of(release)
     }
+    args(digest.get().asFile.absolutePath)
+    outputs.file(digest)
 }
 
-vectorCheck(8)
-val vectorsOnNewestJava = vectorCheck(25)
+val gradleJava = providers.fileContents(layout.settingsDirectory.file(GradleDaemonJvm.FILE)).asText.map(GradleDaemonJvm::toolchainVersion)
+val engineRuntimes = sortedSetOf(modlJava.release.get(), modlJava.toolchain.get(), gradleJava.get()).map(::engineBehaviorOn)
+
+val verifyEngineAcrossJava = tasks.register<VerifyIdenticalFiles>("verifyEngineAcrossJava") {
+    description = "Fails when the chat rule engine behaves differently on the oldest supported Java, the server Java, or the Gradle Java"
+    subject = "The chat rule engine behavior digest"
+    files.from(engineRuntimes)
+    report = layout.buildDirectory.file("engine-behavior/report.txt")
+}
 
 tasks.check {
-    dependsOn(vectorsOnNewestJava)
+    dependsOn(verifyEngineAcrossJava)
 }
 
 tasks.register<JavaExec>("benchmark") {

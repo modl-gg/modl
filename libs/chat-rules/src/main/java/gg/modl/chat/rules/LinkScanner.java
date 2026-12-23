@@ -12,8 +12,13 @@ final class LinkScanner {
 
     private static final char LABEL_SEPARATOR = '.';
     private static final char HYPHEN = '-';
-    private static final int MIN_TOP_LEVEL_LENGTH = 2;
+    private static final char PATH_SEPARATOR = '/';
+    private static final String SCHEME_SEPARATOR = "://";
+    private static final String WEB_PREFIX = "www.";
+    private static final int MIN_TOP_LEVEL_LETTERS = 2;
     private static final int MIN_LABELS = 2;
+
+    private static final TopLevelDomains TOP_LEVEL_DOMAINS = TopLevelDomains.INSTANCE;
 
     private final List<String> allowedSuffixes;
     private final List<String> allowedHosts;
@@ -40,7 +45,7 @@ final class LinkScanner {
                 index += Character.charCount(folded.codePointAt(index));
             }
             String host = hostOf(folded.substring(start, index));
-            if (host != null && !allows(host)) {
+            if (host != null && isLink(host, folded, start, index) && !allows(host)) {
                 return true;
             }
         }
@@ -68,7 +73,7 @@ final class LinkScanner {
                 return null;
             }
             labels++;
-            if (i == host.length() && !isTopLevelLabel(host, labelStart, i)) {
+            if (i == host.length() && !isTopLevelCandidate(host.substring(labelStart))) {
                 return null;
             }
             labelStart = i + 1;
@@ -80,6 +85,12 @@ final class LinkScanner {
         return CharacterClasses.isWordCharacter(codePoint) || codePoint == HYPHEN || codePoint == LABEL_SEPARATOR;
     }
 
+    private static boolean isLink(String host, String folded, int start, int end) {
+        return TOP_LEVEL_DOMAINS.contains(topLevelLabel(host)) || host.startsWith(WEB_PREFIX)
+                || folded.startsWith(SCHEME_SEPARATOR, start - SCHEME_SEPARATOR.length())
+                || (end < folded.length() && folded.charAt(end) == PATH_SEPARATOR);
+    }
+
     private boolean allows(String host) {
         for (int i = 0; i < allowedHosts.size(); i++) {
             if (host.equals(allowedHosts.get(i)) || host.endsWith(allowedSuffixes.get(i))) {
@@ -89,18 +100,25 @@ final class LinkScanner {
         return false;
     }
 
-    private static boolean isTopLevelLabel(String host, int start, int end) {
+    private static String topLevelLabel(String host) {
+        return host.substring(host.lastIndexOf(LABEL_SEPARATOR) + 1);
+    }
+
+    private static boolean isTopLevelCandidate(String label) {
+        if (TOP_LEVEL_DOMAINS.contains(label)) {
+            return true;
+        }
         int letters = 0;
-        int index = start;
-        while (index < end) {
-            int codePoint = host.codePointAt(index);
+        int index = 0;
+        while (index < label.length()) {
+            int codePoint = label.codePointAt(index);
             if (!CharacterClasses.isLetter(codePoint)) {
                 return false;
             }
             letters++;
             index += Character.charCount(codePoint);
         }
-        return letters >= MIN_TOP_LEVEL_LENGTH;
+        return letters >= MIN_TOP_LEVEL_LETTERS;
     }
 
     private static boolean isTrimmed(char c) {

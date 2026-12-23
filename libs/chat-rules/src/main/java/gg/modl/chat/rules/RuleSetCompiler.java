@@ -22,10 +22,11 @@ import java.util.Map;
 import java.util.Set;
 
 public final class RuleSetCompiler {
-    private static final int MAX_ID_LENGTH = 36;
+    private static final Pattern RULE_ID = Pattern.compile(RuleLimits.RULE_ID_PATTERN);
 
     private final List<RuleProblem> problems = new ArrayList<>();
     private int programSize;
+    private int unfilteredRegexRules;
 
     private RuleSetCompiler() {
     }
@@ -34,7 +35,7 @@ public final class RuleSetCompiler {
         RuleSetCompiler compiler = new RuleSetCompiler();
         List<TermListRule> termLists = compiler.termLists(rules);
         List<TermPattern> allowTerms = compiler.allowTerms(rules);
-        List<RegexRule> regexRules = compiler.regexRules(rules);
+        RegexRules regexRules = new RegexRules(compiler.regexRules(rules));
         HeuristicRules heuristics = compiler.heuristics(rules.getHeuristics());
         if (!compiler.problems.isEmpty()) {
             throw new InvalidRuleSetException(compiler.problems);
@@ -105,9 +106,10 @@ public final class RuleSetCompiler {
             ruleId(RuleProblem.Field.REGEX_RULE, index, rule.getId(), ids);
             RuleAction action = action(RuleProblem.Field.REGEX_RULE, index, rule.getAction());
             Pattern pattern = pattern(index, rule.getPattern());
+            List<String> atoms = pattern == null ? Collections.<String>emptyList() : atoms(index, pattern);
             String target = outcomeTarget(RuleProblem.Field.REGEX_RULE, index, rule.hasOutcomeTarget() ? rule.getOutcomeTarget() : null);
             if (action != null && pattern != null && action != RuleAction.NONE) {
-                compiled.add(new RegexRule(rule.getId(), pattern, action, target));
+                compiled.add(new RegexRule(rule.getId(), pattern, action, target, atoms));
             }
         }
         return Collections.unmodifiableList(compiled);
@@ -135,8 +137,8 @@ public final class RuleSetCompiler {
         }
         Heuristic.Bounds threshold = heuristic.threshold();
         Heuristic.Bounds window = heuristic.windowSeconds();
-        long thresholdValue = Integer.toUnsignedLong(configured.getThreshold());
-        long windowValue = Integer.toUnsignedLong(configured.getWindowSeconds());
+        long thresholdValue = threshold.isUsed() ? Integer.toUnsignedLong(configured.getThreshold()) : 0;
+        long windowValue = window.isUsed() ? Integer.toUnsignedLong(configured.getWindowSeconds()) : 0;
         boolean valid = true;
         if (!threshold.admits(thresholdValue)) {
             heuristicProblem(heuristic, RuleProblem.Reason.THRESHOLD_OUT_OF_RANGE,
@@ -162,7 +164,7 @@ public final class RuleSetCompiler {
         Set<String> hosts = new LinkedHashSet<>();
         for (int index = 0; index < heuristics.getLinkAllowlistCount(); index++) {
             String entry = heuristics.getLinkAllowlist(index);
-            String host = entry.length() > RuleLimits.MAX_HOST_LENGTH ? null : allowedHost(TextNormalizer.fold(entry));
+            String host = codePoints(entry) > RuleLimits.MAX_HOST_LENGTH ? null : allowedHost(TextNormalizer.fold(entry));
             if (host == null) {
                 problem(RuleProblem.Field.ALLOWED_HOST, index, RuleProblem.Reason.INVALID_HOST, "\"" + entry + "\" is not a host name");
             } else {
@@ -194,17 +196,7 @@ public final class RuleSetCompiler {
     }
 
     private static boolean isRuleId(String id) {
-        if (id.isEmpty() || id.length() > MAX_ID_LENGTH) {
-            return false;
-        }
-        for (int i = 0; i < id.length(); i++) {
-            char c = id.charAt(i);
-            boolean allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
-            if (!allowed) {
-                return false;
-            }
-        }
-        return true;
+        return RULE_ID.matcher(id).matches();
     }
 
     private @Nullable RuleAction action(RuleProblem.Field field, int index, LiveRuleAction action) {
@@ -248,9 +240,10 @@ public final class RuleSetCompiler {
     }
 
     private @Nullable TermPattern term(RuleProblem.Field field, int index, int itemIndex, String term) {
-        if (term.length() > RuleLimits.MAX_TERM_LENGTH) {
+        int length = codePoints(term);
+        if (length > RuleLimits.MAX_TERM_LENGTH) {
             problem(field, index, itemIndex, RuleProblem.Reason.TOO_LONG,
-                    "a term is " + term.length() + " characters long, more than " + RuleLimits.MAX_TERM_LENGTH);
+                    "a term is " + length + " characters long, more than " + RuleLimits.MAX_TERM_LENGTH);
             return null;
         }
         NormalizedText normalized = TextNormalizer.normalize(term);
@@ -262,9 +255,10 @@ public final class RuleSetCompiler {
     }
 
     private @Nullable Pattern pattern(int index, String source) {
-        if (source.length() > RuleLimits.MAX_PATTERN_LENGTH) {
+        int length = codePoints(source);
+        if (length > RuleLimits.MAX_PATTERN_LENGTH) {
             problem(RuleProblem.Field.REGEX_RULE, index, RuleProblem.Reason.TOO_LONG,
-                    "the pattern is " + source.length() + " characters long, more than " + RuleLimits.MAX_PATTERN_LENGTH);
+                    "the pattern is " + length + " characters long, more than " + RuleLimits.MAX_PATTERN_LENGTH);
             return null;
         }
         Pattern pattern;
@@ -289,13 +283,28 @@ public final class RuleSetCompiler {
         return pattern;
     }
 
+    private List<String> atoms(int index, Pattern pattern) {
+        List<String> atoms = RegexLiterals.requiredAtoms(pattern.pattern());
+        if (atoms.isEmpty() && ++unfilteredRegexRules > RuleLimits.MAX_UNFILTERED_REGEX_RULES) {
+            problem(RuleProblem.Field.REGEX_RULE, index, RuleProblem.Reason.NEEDS_LITERAL,
+                    "only " + RuleLimits.MAX_UNFILTERED_REGEX_RULES + " patterns may go without text of at least "
+                            + RegexLiterals.MIN_ATOM_CODE_POINTS + " characters that every match contains");
+        }
+        return atoms;
+    }
+
+    private static int codePoints(String text) {
+        return text.codePointCount(0, text.length());
+    }
+
     private @Nullable String outcomeTarget(RuleProblem.Field field, int index, @Nullable String target) {
         if (target == null || target.isEmpty()) {
             return null;
         }
-        if (target.length() > RuleLimits.MAX_OUTCOME_TARGET_LENGTH) {
+        int length = codePoints(target);
+        if (length > RuleLimits.MAX_OUTCOME_TARGET_LENGTH) {
             problem(field, index, RuleProblem.Reason.TOO_LONG,
-                    "the outcome target is " + target.length() + " characters long, more than " + RuleLimits.MAX_OUTCOME_TARGET_LENGTH);
+                    "the outcome target is " + length + " characters long, more than " + RuleLimits.MAX_OUTCOME_TARGET_LENGTH);
             return null;
         }
         return target;

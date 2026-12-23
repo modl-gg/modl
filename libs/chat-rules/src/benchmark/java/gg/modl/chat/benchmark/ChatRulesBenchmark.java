@@ -39,6 +39,8 @@ public final class ChatRulesBenchmark {
     private static final double P50 = 0.50;
     private static final double P99 = 0.99;
     private static final double P999 = 0.999;
+    private static final double BUDGET_P99_MICROS = 50.0;
+    private static final String UNFILTERED_SHAPE = "[%s]{3}x\\d";
     private static final String ALPHABET = "abcdefghijklmnopqrstuvwxyz";
     private static final String[] FILLER = {"hello", "anyone", "trade", "diamonds", "spawn", "1.21.4", "GG", "lol", "w0rld", "\u043f\u0440\u0438\u0432\u0435\u0442",
             "caf\u00e9", "\uff46\uff55\uff4c\uff4c", "a s s i s t", "discord.gg/x", "10.0.0.1", "!!!", "\ud83d\ude00", "p\u0430ypal"};
@@ -48,8 +50,8 @@ public final class ChatRulesBenchmark {
 
     public static void main(String[] args) throws IOException, InvalidRuleSetException {
         StringBuilder report = new StringBuilder(String.format(Locale.ROOT, "chat-rules benchmark on Java %s, %d evaluations of %d-character messages%n"
-                + "%d terms in %d lists, %d allowed terms, every heuristic, and the regex rules named per line%n",
-                System.getProperty("java.version"), MEASURED, MESSAGE_LENGTH, TERM_LISTS * TERMS_PER_LIST, TERM_LISTS, ALLOW_TERMS));
+                + "%d terms in %d lists, %d allowed terms, every heuristic, and the regex rules named per line, the first %d of them without required text%n",
+                System.getProperty("java.version"), MEASURED, MESSAGE_LENGTH, TERM_LISTS * TERMS_PER_LIST, TERM_LISTS, ALLOW_TERMS, RuleLimits.MAX_UNFILTERED_REGEX_RULES));
         for (int regexRules : REGEX_TIERS) {
             report.append(measure(regexRules));
         }
@@ -88,8 +90,10 @@ public final class ChatRulesBenchmark {
             samples[i] = System.nanoTime() - start;
         }
         Arrays.sort(samples);
-        return String.format(Locale.ROOT, "%2d regex rules: p50 %.2f us, p99 %.2f us, p99.9 %.2f us, max %.2f us%n", regexRules,
-                micros(samples, P50), micros(samples, P99), micros(samples, P999), samples[samples.length - 1] / NANOS_PER_MICRO);
+        double p99 = micros(samples, P99);
+        return String.format(Locale.ROOT, "%2d regex rules: p50 %.2f us, p99 %.2f us, p99.9 %.2f us, max %.2f us; budget p99 under %.0f us %s%n",
+                regexRules, micros(samples, P50), p99, micros(samples, P999), samples[samples.length - 1] / NANOS_PER_MICRO, BUDGET_P99_MICROS,
+                p99 < BUDGET_P99_MICROS ? "met" : "missed");
     }
 
     private static double micros(long[] sorted, double quantile) {
@@ -111,9 +115,9 @@ public final class ChatRulesBenchmark {
         for (int term = 0; term < ALLOW_TERMS; term++) {
             rules.addAllowTerms(word(random, 8 + random.nextInt(6)));
         }
-        String[] shapes = {"\\b%s\\d{2,4}\\b", "(?:%s|%s)[a-z]{0,8}", "%s\\s+%s", "^%s", "%s$", "[%s]{3}x"};
+        String[] shapes = {"\\b%s\\d{2,4}\\b", "(?:%s|%s)[a-z]{0,8}", "%s\\s+%s", "^%s", "%s$"};
         for (int rule = 0; rule < regexRules; rule++) {
-            String shape = shapes[rule % shapes.length];
+            String shape = rule < RuleLimits.MAX_UNFILTERED_REGEX_RULES ? UNFILTERED_SHAPE : shapes[rule % shapes.length];
             String pattern = String.format(Locale.ROOT, shape, word(random, 3), word(random, 4));
             rules.addRegexRules(LiveRegexRule.newBuilder().setId("regex" + rule).setPattern(pattern).setAction(LiveRuleAction.LIVE_RULE_ACTION_WARN));
         }

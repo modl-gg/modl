@@ -1,9 +1,8 @@
 package gg.modl.chat.text;
 
-import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
@@ -27,15 +26,17 @@ final class UnicodeTables {
     static final UnicodeTables INSTANCE = load();
 
     private final String unicodeVersion;
+    private final String sha256;
     private final long[][] scriptSets;
     private final int[] sequences;
     private final CodePointTable folds;
     private final CodePointTable skeletons;
     private final CodePointTable properties;
 
-    private UnicodeTables(String unicodeVersion, long[][] scriptSets, int[] sequences, CodePointTable folds, CodePointTable skeletons,
-            CodePointTable properties) {
+    private UnicodeTables(String unicodeVersion, String sha256, long[][] scriptSets, int[] sequences, CodePointTable folds,
+            CodePointTable skeletons, CodePointTable properties) {
         this.unicodeVersion = unicodeVersion;
+        this.sha256 = sha256;
         this.scriptSets = scriptSets;
         this.sequences = sequences;
         this.folds = folds;
@@ -44,18 +45,15 @@ final class UnicodeTables {
     }
 
     private static UnicodeTables load() {
-        InputStream resource = UnicodeTables.class.getResourceAsStream(RESOURCE);
-        if (resource == null) {
-            throw new IllegalStateException("The Unicode tables " + RESOURCE + " are missing from the chat rules library");
-        }
-        try (DataInputStream in = new DataInputStream(new BufferedInputStream(resource))) {
-            return read(in);
+        byte[] bytes = BundledResource.bytes(UnicodeTables.class, RESOURCE);
+        try {
+            return read(new DataInputStream(new ByteArrayInputStream(bytes)), Sha256.hex(bytes));
         } catch (IOException e) {
             throw new IllegalStateException("The Unicode tables " + RESOURCE + " cannot be read", e);
         }
     }
 
-    static UnicodeTables read(DataInputStream in) throws IOException {
+    static UnicodeTables read(DataInputStream in, String sha256) throws IOException {
         byte[] magic = new byte[MAGIC.length];
         in.readFully(magic);
         if (!Arrays.equals(magic, MAGIC)) {
@@ -84,11 +82,15 @@ final class UnicodeTables {
         if (in.read() >= 0) {
             throw new IOException("The Unicode tables carry trailing bytes");
         }
-        return new UnicodeTables(version, scriptSets, sequences, folds, skeletons, properties);
+        return new UnicodeTables(version, sha256, scriptSets, sequences, folds, skeletons, properties);
     }
 
     String unicodeVersion() {
         return unicodeVersion;
+    }
+
+    String sha256() {
+        return sha256;
     }
 
     int foldEntry(int codePoint) {

@@ -22,6 +22,7 @@ public final class RuleProblem {
         EMPTY_AFTER_NORMALIZATION,
         INVALID_PATTERN,
         PROGRAM_TOO_LARGE,
+        NEEDS_LITERAL,
         THRESHOLD_OUT_OF_RANGE,
         WINDOW_OUT_OF_RANGE,
         INVALID_HOST

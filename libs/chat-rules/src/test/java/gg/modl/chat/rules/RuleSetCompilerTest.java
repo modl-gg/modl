@@ -173,6 +173,28 @@ class RuleSetCompilerTest {
         assertTrue(first.fingerprint().matches("[0-9a-f]{64}"));
     }
 
+    @Test
+    void unusedHeuristicValuesDoNotMoveTheFingerprint() {
+        ChatRuleEngine plain = compile(withHeuristics(LiveHeuristics.newBuilder().setLinks(heuristic(FLAG, 0, 0)).setCaps(heuristic(FLAG, 70, 0)).build()));
+        ChatRuleEngine noisy = compile(withHeuristics(LiveHeuristics.newBuilder().setLinks(heuristic(FLAG, 900, 3000)).setCaps(heuristic(FLAG, 70, 600)).build()));
+        ChatRuleEngine changedThreshold = compile(withHeuristics(LiveHeuristics.newBuilder().setLinks(heuristic(FLAG, 0, 0)).setCaps(heuristic(FLAG, 80, 0)).build()));
+
+        assertEquals(plain.fingerprint(), noisy.fingerprint());
+        assertNotEquals(plain.fingerprint(), changedThreshold.fingerprint());
+    }
+
+    @Test
+    void lengthsCountCodePointsLikeTheWireRules() {
+        StringBuilder bold = new StringBuilder();
+        for (int i = 0; i < RuleLimits.MAX_TERM_LENGTH; i++) {
+            bold.appendCodePoint(0x1D41A + i % 26);
+        }
+
+        compile(withTerms(terms("bold", WHOLE_WORD, FLAG, bold.toString())));
+        List<RuleProblem> problems = problems(withTerms(terms("bold", WHOLE_WORD, FLAG, bold.appendCodePoint(0x1D41A).toString())));
+        assertProblem(problems.get(0), RuleProblem.Field.TERM, 0, 0, RuleProblem.Reason.TOO_LONG);
+    }
+
     private static List<RuleProblem> problems(LiveRules rules) {
         return new ArrayList<>(assertThrows(InvalidRuleSetException.class, () -> RuleSetCompiler.compile(rules)).problems());
     }

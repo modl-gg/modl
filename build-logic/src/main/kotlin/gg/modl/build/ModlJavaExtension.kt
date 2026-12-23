@@ -14,6 +14,7 @@ interface ModlJavaExtension {
     val unmarkedPackages: SetProperty<String>
     val host: Property<ModuleHost>
     val vendored: SetProperty<VendoredComponent>
+    val thirdPartyData: SetProperty<ThirdPartyData>
 
     companion object {
         const val TOOLCHAIN_PROPERTY = ReleaseProperties.SERVER_JAVA

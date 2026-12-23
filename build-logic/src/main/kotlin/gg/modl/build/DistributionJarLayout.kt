@@ -18,7 +18,7 @@ object DistributionJarLayout {
         relocations.forEach { jar.relocate(it.pattern, it.destination) }
         jar.exclude(PluginJarContents.EXCLUDED_PATTERNS)
         jar.from(LegalNotices.noticeFiles(repositoryRoot))
-        jar.from(vendoredLicenseTexts(repositoryRoot, runtimeClasspath, bundledLibraries)) {
+        jar.from(licenseTexts(repositoryRoot, runtimeClasspath, bundledLibraries)) {
             into(LegalNotices.JAR_LICENSE_TEXTS)
         }
         jar.from(payloadPin) {
@@ -29,14 +29,15 @@ object DistributionJarLayout {
         }
     }
 
-    private fun vendoredLicenseTexts(repositoryRoot: Directory, vararg packed: Configuration): Provider<List<RegularFile>> {
+    private fun licenseTexts(repositoryRoot: Directory, vararg packed: Configuration): Provider<List<RegularFile>> {
         val texts = repositoryRoot.dir(LegalNotices.LICENSE_TEXTS)
         return packed.map { it.incoming.artifacts.resolvedArtifacts }
             .reduce { all, next -> all.zip(next) { left, right -> left + right } }
             .map { artifacts ->
-                val vendored = VendoredComponent.declaredBy(artifacts).map(VendoredComponent::license)
+                val vendored = VendoredComponent.ATTRIBUTE.declaredBy(artifacts).map(VendoredComponent::license)
+                val data = ThirdPartyData.ATTRIBUTE.declaredBy(artifacts).map(ThirdPartyData::license)
                 val shaded = artifacts.mapNotNull { ShadedLibrary.of(it.id.componentIdentifier.displayName) }.map(ShadedLibrary::license)
-                (vendored + shaded).toSortedSet().map(texts::file)
+                (vendored + data + shaded).toSortedSet().map(texts::file)
             }
     }
 }

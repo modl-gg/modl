@@ -50,19 +50,36 @@ final class AhoCorasick {
     void scan(NormalizedText text, Sink sink) {
         int state = ROOT;
         for (int i = 0; i < text.runs(); i++) {
-            int codePoint = text.keyAt(i);
-            int next = next(state, codePoint);
-            while (next == ABSENT && state != ROOT) {
-                state = failure[state];
-                next = next(state, codePoint);
-            }
-            state = next == ABSENT ? ROOT : next;
-            for (int output = outputs[state].length > 0 ? state : dictionary[state]; output != ABSENT; output = dictionary[output]) {
-                for (int pattern : outputs[output]) {
-                    sink.match(pattern, i + 1);
-                }
+            state = step(state, text.keyAt(i), i + 1, sink);
+        }
+    }
+
+    void scan(String text, Sink sink) {
+        int state = ROOT;
+        int position = 0;
+        int index = 0;
+        while (index < text.length()) {
+            int codePoint = text.codePointAt(index);
+            index += Character.charCount(codePoint);
+            position++;
+            state = step(state, codePoint, position, sink);
+        }
+    }
+
+    private int step(int state, int codePoint, int end, Sink sink) {
+        int current = state;
+        int next = next(current, codePoint);
+        while (next == ABSENT && current != ROOT) {
+            current = failure[current];
+            next = next(current, codePoint);
+        }
+        current = next == ABSENT ? ROOT : next;
+        for (int output = outputs[current].length > 0 ? current : dictionary[current]; output != ABSENT; output = dictionary[output]) {
+            for (int pattern : outputs[output]) {
+                sink.match(pattern, end);
             }
         }
+        return current;
     }
 
     private int next(int state, int codePoint) {

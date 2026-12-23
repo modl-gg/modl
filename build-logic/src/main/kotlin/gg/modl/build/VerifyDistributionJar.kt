@@ -113,12 +113,12 @@ abstract class VerifyDistributionJar : DefaultTask() {
     }
 
     private fun modules(): List<DistributionJarCheck.Module> = packedModules.get().map { module ->
-        DistributionJarCheck.Module(module.component, module.host, module.vendored, ArchiveEntries.read(fileOf(module, packedFiles)))
+        DistributionJarCheck.Module(module.component, module.host, module.vendored, ArchiveEntries.read(fileOf(module, packedFiles)), module.thirdPartyData)
     }
 
     private fun bundledLibraries(): List<DistributionJarCheck.BundledLibrary> = bundledModules.get().map { module ->
         val file = fileOf(module, bundledFiles)
-        DistributionJarCheck.BundledLibrary(module.component, module.vendored, file.sha256().toHex(), ArchiveEntries.read(file))
+        DistributionJarCheck.BundledLibrary(module.component, module.vendored, file.sha256().toHex(), ArchiveEntries.read(file), module.thirdPartyData)
     }
 
     private fun fileOf(module: PackedModule, files: ConfigurableFileCollection): File =

@@ -5,8 +5,8 @@ final class Leet {
 
     private static final String DIGITS = "0123456789";
     private static final String DIGIT_LETTERS = "oi-eas-tbg";
-    private static final String LEADING_SYMBOLS = "@$";
-    private static final String LEADING_SYMBOL_LETTERS = "as";
+    private static final String LOOSE_SYMBOLS = "@$";
+    private static final String LOOSE_SYMBOL_LETTERS = "as";
     private static final String INNER_SYMBOLS = "!|+";
     private static final String INNER_SYMBOL_LETTERS = "iit";
     private static final char UNMAPPED = '-';
@@ -15,11 +15,11 @@ final class Leet {
     }
 
     static boolean isSymbol(int codePoint) {
-        return LEADING_SYMBOLS.indexOf(codePoint) >= 0 || INNER_SYMBOLS.indexOf(codePoint) >= 0;
+        return isLooseSymbol(codePoint) || INNER_SYMBOLS.indexOf(codePoint) >= 0;
     }
 
-    static boolean isLeadingSymbol(int codePoint) {
-        return LEADING_SYMBOLS.indexOf(codePoint) >= 0;
+    static boolean isLooseSymbol(int codePoint) {
+        return LOOSE_SYMBOLS.indexOf(codePoint) >= 0;
     }
 
     static int digitLetter(int codePoint) {
@@ -32,9 +32,9 @@ final class Leet {
     }
 
     static int symbolLetter(int codePoint) {
-        int leading = LEADING_SYMBOLS.indexOf(codePoint);
-        if (leading >= 0) {
-            return LEADING_SYMBOL_LETTERS.charAt(leading);
+        int loose = LOOSE_SYMBOLS.indexOf(codePoint);
+        if (loose >= 0) {
+            return LOOSE_SYMBOL_LETTERS.charAt(loose);
         }
         int inner = INNER_SYMBOLS.indexOf(codePoint);
         return inner >= 0 ? INNER_SYMBOL_LETTERS.charAt(inner) : NONE;

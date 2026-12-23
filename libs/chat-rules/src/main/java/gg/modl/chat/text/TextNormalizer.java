@@ -109,10 +109,13 @@ public final class TextNormalizer {
         if (CharacterClasses.isAsciiDigit(codePoint)) {
             return Leet.digitLetter(codePoint);
         }
-        if (!Leet.isSymbol(codePoint) || !wordFollows(run, index)) {
+        if (Leet.isLooseSymbol(codePoint)) {
+            return Leet.symbolLetter(codePoint);
+        }
+        if (!Leet.isSymbol(codePoint) || !wordFollows(run, index) || !wordPrecedes(run, index)) {
             return Leet.NONE;
         }
-        return Leet.isLeadingSymbol(codePoint) || wordPrecedes(run, index) ? Leet.symbolLetter(codePoint) : Leet.NONE;
+        return Leet.symbolLetter(codePoint);
     }
 
     private static boolean wordFollows(CodePointBuffer run, int index) {

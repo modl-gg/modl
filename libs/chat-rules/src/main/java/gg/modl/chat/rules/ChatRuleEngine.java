@@ -1,39 +1,32 @@
 package gg.modl.chat.rules;
 
-import gg.modl.chat.text.CharacterClasses;
 import gg.modl.chat.text.NormalizedText;
+import gg.modl.chat.text.Sha256;
 import gg.modl.chat.text.TextNormalizer;
+import org.jspecify.annotations.Nullable;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
 public final class ChatRuleEngine {
-    private static final String FINGERPRINT_FORMAT = "modl-chat-rules 1";
-    private static final String DIGEST = "SHA-256";
-    private static final char[] HEX = "0123456789abcdef".toCharArray();
-    private static final int NIBBLE = 4;
-    private static final int NIBBLE_MASK = 0xF;
+    private static final String FINGERPRINT_FORMAT = "modl-chat-rules 2";
     private static final int TYPICAL_HITS = 4;
 
     private final List<TermListRule> termLists;
     private final List<TermPattern> allowTerms;
     private final TermMatcher terms;
-    private final List<RegexRule> regexRules;
+    private final RegexRules regexRules;
     private final HeuristicRules heuristics;
-    private final String fingerprint;
+    private volatile @Nullable String fingerprint;
 
-    ChatRuleEngine(List<TermListRule> termLists, List<TermPattern> allowTerms, List<RegexRule> regexRules, HeuristicRules heuristics) {
+    ChatRuleEngine(List<TermListRule> termLists, List<TermPattern> allowTerms, RegexRules regexRules, HeuristicRules heuristics) {
         this.termLists = termLists;
         this.allowTerms = allowTerms;
         this.terms = TermMatcher.of(termLists, allowTerms);
         this.regexRules = regexRules;
         this.heuristics = heuristics;
-        this.fingerprint = computeFingerprint();
     }
 
     public RuleVerdict evaluate(SpeakerContext speaker, String message) {
@@ -41,17 +34,22 @@ public final class ChatRuleEngine {
         NormalizedText normalized = TextNormalizer.normalize(text);
         List<RuleHit> hits = new ArrayList<>(TYPICAL_HITS);
         terms.match(normalized, hits);
-        for (RegexRule rule : regexRules) {
-            if (rule.matches(normalized.folded())) {
-                hits.add(rule.hit());
-            }
-        }
+        regexRules.match(normalized.folded(), hits);
         heuristics.evaluate(speaker, text, normalized, hits);
         return new RuleVerdict(hits, normalized);
     }
 
+    public static String behaviorDigest() {
+        return EngineBehavior.digest();
+    }
+
     public String fingerprint() {
-        return fingerprint;
+        String known = fingerprint;
+        if (known == null) {
+            known = computeFingerprint();
+            fingerprint = known;
+        }
+        return known;
     }
 
     private static String bounded(String message) {
@@ -67,7 +65,7 @@ public final class ChatRuleEngine {
 
     private String computeFingerprint() {
         StringBuilder canonical = new StringBuilder(FINGERPRINT_FORMAT).append('\n')
-                .append("unicode ").append(CharacterClasses.unicodeVersion()).append('\n');
+                .append("engine ").append(behaviorDigest()).append('\n');
         for (TermListRule list : termLists) {
             canonical.append("terms ").append(list.id()).append(' ').append(list.mode()).append(' ').append(list.action()).append(' ')
                     .append(String.valueOf(list.outcomeTarget())).append('\n');
@@ -78,7 +76,7 @@ public final class ChatRuleEngine {
         for (String term : sortedCanonical(allowTerms)) {
             canonical.append("allow ").append(term).append('\n');
         }
-        for (RegexRule rule : regexRules) {
+        for (RegexRule rule : regexRules.rules()) {
             canonical.append("regex ").append(rule.id()).append(' ').append(rule.action()).append(' ')
                     .append(String.valueOf(rule.outcomeTarget())).append(' ').append(rule.pattern()).append('\n');
         }
@@ -92,7 +90,7 @@ public final class ChatRuleEngine {
         for (String host : hosts) {
             canonical.append("host ").append(host).append('\n');
         }
-        return sha256(canonical.toString());
+        return Sha256.hex(canonical.toString());
     }
 
     private static List<String> sortedCanonical(List<TermPattern> terms) {
@@ -102,19 +100,5 @@ public final class ChatRuleEngine {
         }
         Collections.sort(canonical);
         return canonical;
-    }
-
-    private static String sha256(String text) {
-        try {
-            byte[] digest = MessageDigest.getInstance(DIGEST).digest(text.getBytes(StandardCharsets.UTF_8));
-            char[] hex = new char[digest.length * 2];
-            for (int i = 0; i < digest.length; i++) {
-                hex[2 * i] = HEX[(digest[i] >> NIBBLE) & NIBBLE_MASK];
-                hex[2 * i + 1] = HEX[digest[i] & NIBBLE_MASK];
-            }
-            return new String(hex);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("The JDK has no " + DIGEST, e);
-        }
     }
 }

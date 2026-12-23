@@ -39,6 +39,6 @@ class UnicodeTablesTest {
     void aDamagedTableIsRefused() {
         byte[] damaged = "NOTTABLE".getBytes(StandardCharsets.US_ASCII);
 
-        assertThrows(IOException.class, () -> UnicodeTables.read(new DataInputStream(new ByteArrayInputStream(damaged))));
+        assertThrows(IOException.class, () -> UnicodeTables.read(new DataInputStream(new ByteArrayInputStream(damaged)), ""));
     }
 }

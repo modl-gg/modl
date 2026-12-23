@@ -120,6 +120,8 @@ val verifyPluginJarSize = tasks.register<VerifyArchiveSize>("verifyPluginJarSize
     report = layout.buildDirectory.file("verify-plugin-jar-size/report.txt")
 }
 
+val chatRuleRoots = listOf("gg.modl.chat.rules.RuleSetCompiler", "gg.modl.chat.rules.SpamGuard")
+
 val verifyPlatformLinkage = tasks.register<VerifyPlatformLinkage>("verifyPlatformLinkage") {
     group = "verification"
     description = "Verifies that every plugin class reachable on a platform loads on its oldest supported Java and " +
@@ -130,18 +132,21 @@ val verifyPlatformLinkage = tasks.register<VerifyPlatformLinkage>("verifyPlatfor
     runtimeLoadedPackages.addAll(PluginRelocations.ALL.map(PackageRelocation::destination))
     platform(ModuleHost.SPIGOT.requiredDescriptor(), javaVersion = 8) {
         runtimeGates.add("gg.modl.minecraft.spigot.boot.SignedVelocityBootstrap")
+        additionalRoots.addAll(chatRuleRoots)
         serverLibraryPackages.addAll("com.google.gson", "com.google.common", "org.yaml.snakeyaml", "io.netty")
         serverLibraryPackages.addAll(adventurePackages)
         unavailableServerPackages.addAll(adventurePackagesPacketEventsRelocates)
         serverLibraries.from(legacySpigotServerLibraryFiles, legacyAdventureLibraryFiles)
     }
     platform(ModuleHost.BUNGEECORD.requiredDescriptor(), javaVersion = 8) {
+        additionalRoots.addAll(chatRuleRoots)
         serverLibraryPackages.add("com.google.common")
         serverLibraryPackages.addAll(adventurePackages)
         unavailableServerPackages.addAll(adventurePackagesPacketEventsRelocates)
         serverLibraries.from(legacyBungeeServerLibraryFiles, legacyAdventureLibraryFiles)
     }
     platform(ModuleHost.VELOCITY.requiredDescriptor(), javaVersion = 17) {
+        additionalRoots.addAll(chatRuleRoots)
         serverLibraryPackages.add("com.google.common")
         serverLibraries.from(legacyVelocityServerLibraryFiles)
     }
