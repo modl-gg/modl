@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.cache;
 
-import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.mute.MuteLedgers;
@@ -112,7 +111,7 @@ class CacheTest {
 
     private static PunishmentTypesResponse.PunishmentTypeData type(String name, int ordinal) {
         return new PunishmentTypesResponse.PunishmentTypeData(name, "GAMEPLAY", "", "", null, null, null, null, null,
-                null, null, null, ordinal, ordinal, true, VoiceScope.UNKNOWN);
+                null, null, null, ordinal, ordinal, true, null);
     }
 
     @SuppressWarnings("unchecked")

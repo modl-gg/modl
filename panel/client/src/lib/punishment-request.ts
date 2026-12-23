@@ -6,8 +6,6 @@ import {
   type OffenseLevel,
   type PunishmentSeverity,
 } from './punishment-preview.ts';
-import { mutesVoiceByDefault, offersVoiceToggle, voiceScopeChoiceOf } from './voice-scope.ts';
-import type { VoiceScope } from '@proto/modl/v1/common_pb.ts';
 
 export type PunishmentFormIssue =
   | 'missingCategory'
@@ -67,7 +65,7 @@ export interface PunishmentRequestType {
   readonly singleSeverityPunishment?: boolean | undefined;
   readonly permanentUntilSkinChange?: boolean | undefined;
   readonly permanentUntilUsernameChange?: boolean | undefined;
-  readonly voiceScope?: VoiceScope | undefined;
+  readonly voiceToggleDefault?: boolean | undefined;
 }
 
 export interface PunishmentRequestContext {
@@ -194,10 +192,13 @@ function nonBlank(value: string | undefined): string | undefined {
   return trimmed === '' ? undefined : trimmed;
 }
 
-export function voiceMuteChoice(form: PunishmentRequestForm, punishmentType: PunishmentRequestType): boolean | undefined {
-  const scope = voiceScopeChoiceOf(punishmentType.voiceScope);
-  if (scope === null || !offersVoiceToggle(scope)) return undefined;
-  return form.voiceMute ?? mutesVoiceByDefault(scope);
+export function voiceToggleState(form: PunishmentRequestForm, punishmentType: PunishmentRequestType): boolean | undefined {
+  if (punishmentType.voiceToggleDefault === undefined) return undefined;
+  return form.voiceMute ?? punishmentType.voiceToggleDefault;
+}
+
+function staffVoiceChoice(form: PunishmentRequestForm, punishmentType: PunishmentRequestType): boolean | undefined {
+  return punishmentType.voiceToggleDefault === undefined ? undefined : form.voiceMute;
 }
 
 function applicationData(form: PunishmentRequestForm, punishmentType: PunishmentRequestType): PunishmentApplicationData {
@@ -205,7 +206,7 @@ function applicationData(form: PunishmentRequestForm, punishmentType: Punishment
     silent: form.silentPunishment === true,
     altBlocking: form.altBlocking === true ? true : undefined,
     wipeAfterExpiry: form.statWiping === true ? true : undefined,
-    voiceMute: voiceMuteChoice(form, punishmentType),
+    voiceMute: staffVoiceChoice(form, punishmentType),
     linkedBanId: nonBlank(form.banToLink),
   };
 }

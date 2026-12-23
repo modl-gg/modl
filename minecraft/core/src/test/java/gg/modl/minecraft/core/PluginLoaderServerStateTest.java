@@ -1,7 +1,6 @@
 package gg.modl.minecraft.core;
 
 import gg.modl.minecraft.api.PunishmentTypeClassifiers;
-import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.api.http.response.StaffPermissionsResponse;
 import gg.modl.minecraft.core.boot.CoreState;
@@ -97,7 +96,7 @@ class PluginLoaderServerStateTest {
             punishmentTypeRequests.incrementAndGet();
             PunishmentTypesResponse.PunishmentTypeData nameBan = new PunishmentTypesResponse.PunishmentTypeData(
                     "Name Ban", "BAN", "", "", null, null, null, null, null, null, null, true,
-                    NAME_BAN_ORDINAL, NAME_BAN_ORDINAL, true, VoiceScope.UNKNOWN);
+                    NAME_BAN_ORDINAL, NAME_BAN_ORDINAL, true, null);
             return CompletableFuture.completedFuture(
                     new PunishmentTypesResponse(Collections.singletonList(nameBan), 200));
         }

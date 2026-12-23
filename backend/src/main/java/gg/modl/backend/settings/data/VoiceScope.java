@@ -30,4 +30,8 @@ public enum VoiceScope {
     public boolean mutesVoiceByDefault() {
         return this != CHAT;
     }
+
+    public Optional<Boolean> voiceToggleDefault() {
+        return offersVoiceToggle() ? Optional.of(mutesVoiceByDefault()) : Optional.empty();
+    }
 }

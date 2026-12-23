@@ -10,7 +10,6 @@ import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
 import gg.modl.minecraft.api.http.response.PunishmentPreviewResponse;
-import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.LinkReportsMenu;
@@ -72,8 +71,8 @@ public class PunishSeverityMenu extends BaseInspectMenu {
             return new PunishmentOptions(false, false, false, new ArrayList<>(), null);
         }
 
-        boolean mutesVoice(VoiceScope scope) {
-            return voiceMute != null ? voiceMute : scope.mutesVoiceByDefault();
+        boolean mutesVoice(boolean byDefault) {
+            return voiceMute != null ? voiceMute : byDefault;
         }
     }
 
@@ -237,8 +236,9 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                     .slot(MenuSlots.SEVERITY_STAT_WIPE).actionHandler("toggleStatWipe"));
         }
 
-        if (punishmentType.getVoiceScope().offersVoiceToggle()) {
-            boolean voiceMute = options.mutesVoice(punishmentType.getVoiceScope());
+        Boolean voiceToggleDefault = punishmentType.getVoiceToggleDefault();
+        if (voiceToggleDefault != null) {
+            boolean voiceMute = options.mutesVoice(voiceToggleDefault);
             set(toggleItem(locale, "voice_mute", voiceMute,
                     voiceMute ? CirrusItemType.REDSTONE : CirrusItemType.GRAY_DYE, "voice_mute_on", "voice_mute_off")
                     .slot(MenuSlots.SEVERITY_VOICE_MUTE).actionHandler("toggleVoiceMute"));
@@ -337,8 +337,9 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                     data.put(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY, statWipe);
                     data.put("silent", silentMode);
                     data.put("issuedServer", platform.getPlayerServer(viewerUuid));
-                    if (punishmentType.getVoiceScope().offersVoiceToggle()) {
-                        data.put(Punishment.DATA_KEY_VOICE_MUTE, options.mutesVoice(punishmentType.getVoiceScope()));
+                    Boolean voiceMute = options.getVoiceMute();
+                    if (voiceMute != null && punishmentType.getVoiceToggleDefault() != null) {
+                        data.put(Punishment.DATA_KEY_VOICE_MUTE, voiceMute);
                     }
 
                     PunishmentCreateRequest request = new PunishmentCreateRequest(
@@ -402,7 +403,9 @@ public class PunishSeverityMenu extends BaseInspectMenu {
     }
 
     private void handleToggleVoiceMute(Click click) {
-        rebuildWith(click.player(), options.withVoiceMute(!options.mutesVoice(punishmentType.getVoiceScope())));
+        Boolean voiceToggleDefault = punishmentType.getVoiceToggleDefault();
+        if (voiceToggleDefault == null) return;
+        rebuildWith(click.player(), options.withVoiceMute(!options.mutesVoice(voiceToggleDefault)));
     }
 
     private void rebuildWith(CirrusPlayerWrapper player, PunishmentOptions options) {

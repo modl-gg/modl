@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { VoiceScope } from '@proto/modl/v1/common_pb.ts';
 import { punishmentOptionsLayout } from './manual-punishments.ts';
 import {
   buildPunishmentRequest,
@@ -9,6 +8,7 @@ import {
   isWebUrl,
   parseDurationInput,
   punishmentFormIssue,
+  voiceToggleState,
   type PunishmentRequestContext,
 } from './punishment-request.ts';
 
@@ -206,13 +206,12 @@ await test('the duration input shows only positive values', () => {
   assert.equal(durationInputValue(5), 5);
 });
 
-await test('a mute sends the staff voice choice, else the default of its type', () => {
+await test('a mute sends the voice choice only when staff changed it and shows the default of its type until then', () => {
   const types: PunishmentRequestContext = {
     punishmentTypes: [
-      { name: 'Manual Mute', ordinal: 1, voiceScope: VoiceScope.CHAT_AND_VOICE },
-      { name: 'Spam', ordinal: 9, singleSeverityPunishment: true, voiceScope: VoiceScope.CHAT },
-      { name: 'Voice Abuse', ordinal: 10, singleSeverityPunishment: true, voiceScope: VoiceScope.VOICE },
-      { name: 'Cheating', ordinal: 11, singleSeverityPunishment: true },
+      { name: 'Manual Mute', ordinal: 1, voiceToggleDefault: true },
+      { name: 'Spam', ordinal: 9, singleSeverityPunishment: true, voiceToggleDefault: false },
+      { name: 'Voice Abuse', ordinal: 10, singleSeverityPunishment: true },
     ],
   };
   const voiceOf = (form: Parameters<typeof buildPunishmentRequest>[0]) => {
@@ -221,10 +220,16 @@ await test('a mute sends the staff voice choice, else the default of its type', 
     return result.request.data.voiceMute;
   };
   const manualMute = { selectedPunishmentCategory: 'Manual Mute', isPermanent: true };
-  assert.equal(voiceOf(manualMute), true);
+  assert.equal(voiceOf(manualMute), undefined);
   assert.equal(voiceOf({ ...manualMute, voiceMute: false }), false);
-  assert.equal(voiceOf({ selectedPunishmentCategory: 'Spam' }), false);
+  assert.equal(voiceOf({ selectedPunishmentCategory: 'Spam' }), undefined);
   assert.equal(voiceOf({ selectedPunishmentCategory: 'Spam', voiceMute: true }), true);
   assert.equal(voiceOf({ selectedPunishmentCategory: 'Voice Abuse', voiceMute: false }), undefined);
-  assert.equal(voiceOf({ selectedPunishmentCategory: 'Cheating', voiceMute: true }), undefined);
+
+  const [manualMuteType, spamType, voiceAbuseType] = types.punishmentTypes;
+  assert.ok(manualMuteType !== undefined && spamType !== undefined && voiceAbuseType !== undefined);
+  assert.equal(voiceToggleState({}, manualMuteType), true);
+  assert.equal(voiceToggleState({ voiceMute: false }, manualMuteType), false);
+  assert.equal(voiceToggleState({}, spamType), false);
+  assert.equal(voiceToggleState({ voiceMute: true }, voiceAbuseType), undefined);
 });

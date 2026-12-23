@@ -750,7 +750,7 @@ public final class SettingsProto extends com.google.protobuf.GeneratedFile {
       "R\005color\0222\n\006fields\030\004 \003(\0132\032.modl.v1.Webhoo" +
       "kEmbedFieldR\006fields\"U\n\021WebhookEmbedField" +
       "\022\022\n\004name\030\001 \001(\tR\004name\022\024\n\005value\030\002 \001(\tR\005val" +
-      "ue\022\026\n\006inline\030\003 \001(\010R\006inline\"\273\n\n\016Punishmen" +
+      "ue\022\026\n\006inline\030\003 \001(\010R\006inline\"\213\013\n\016Punishmen" +
       "tType\022\023\n\002id\030\001 \001(\005H\000R\002id\210\001\001\022\022\n\004name\030\002 \001(\t" +
       "R\004name\022\032\n\010category\030\003 \001(\tR\010category\022\'\n\014cu" +
       "stomizable\030\004 \001(\010H\001R\014customizable\210\001\001\022\035\n\007o" +
@@ -777,14 +777,16 @@ public final class SettingsProto extends com.google.protobuf.GeneratedFile {
       "nentUntilUsernameChange\210\001\001\0229\n\026accepts_ai" +
       "_suggestions\030\024 \001(\010H\013R\024acceptsAiSuggestio" +
       "ns\210\001\001\0224\n\013voice_scope\030\025 \001(\0162\023.modl.v1.Voi" +
-      "ceScopeR\nvoiceScopeB\005\n\003_idB\017\n\r_customiza" +
-      "bleB\n\n\010_ordinalB\035\n\033_single_severity_puni" +
-      "shmentB\031\n\027_single_severity_pointsB\020\n\016_cu" +
-      "stom_pointsB\026\n\024_can_be_alt_blockingB\025\n\023_" +
-      "can_be_stat_wipingB\r\n\013_appealableB\036\n\034_pe" +
-      "rmanent_until_skin_changeB\"\n _permanent_" +
-      "until_username_changeB\031\n\027_accepts_ai_sug" +
-      "gestions\"\271\001\n\023PunishmentDurations\0220\n\003low\030" +
+      "ceScopeR\nvoiceScope\0225\n\024voice_toggle_defa" +
+      "ult\030\026 \001(\010H\014R\022voiceToggleDefault\210\001\001B\005\n\003_i" +
+      "dB\017\n\r_customizableB\n\n\010_ordinalB\035\n\033_singl" +
+      "e_severity_punishmentB\031\n\027_single_severit" +
+      "y_pointsB\020\n\016_custom_pointsB\026\n\024_can_be_al" +
+      "t_blockingB\025\n\023_can_be_stat_wipingB\r\n\013_ap" +
+      "pealableB\036\n\034_permanent_until_skin_change" +
+      "B\"\n _permanent_until_username_changeB\031\n\027" +
+      "_accepts_ai_suggestionsB\027\n\025_voice_toggle" +
+      "_default\"\271\001\n\023PunishmentDurations\0220\n\003low\030" +
       "\001 \001(\0132\036.modl.v1.OffenseLevelDurationsR\003l" +
       "ow\0228\n\007regular\030\002 \001(\0132\036.modl.v1.OffenseLev" +
       "elDurationsR\007regular\0226\n\006severe\030\003 \001(\0132\036.m" +
@@ -862,9 +864,9 @@ public final class SettingsProto extends com.google.protobuf.GeneratedFile {
       "from\030\004 \001(\tB\014\272H\tr\007\020\001\030\376\001`\001R\004from\022\032\n\010startt" +
       "ls\030\005 \001(\010R\010starttls\"\231\001\n\024MailSettingsRespo" +
       "nse\022+\n\006source\030\001 \001(\0162\023.modl.v1.MailSource" +
-      "R\006source\0221\n\010settings\030\002 \001(\0132\025.modl.v1.Mai" +
+      "R\006source\0221\n\010settings\030\002 \001(\0132\025.modl.v1.Mai",
       "lSettingsR\010settings\022!\n\014password_set\030\003 \001(" +
-      "\010R\013passwordSet\"\216\001\n\031UpdateMailSettingsReq",
+      "\010R\013passwordSet\"\216\001\n\031UpdateMailSettingsReq" +
       "uest\0229\n\010settings\030\001 \001(\0132\025.modl.v1.MailSet" +
       "tingsB\006\272H\003\310\001\001R\010settings\022)\n\010password\030\002 \001(" +
       "\tB\010\272H\005r\003\030\200\010H\000R\010password\210\001\001B\013\n\t_password\"" +
@@ -1280,7 +1282,7 @@ public final class SettingsProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_PunishmentType_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PunishmentType_descriptor,
-        new java.lang.String[] { "Id", "Name", "Category", "Customizable", "Ordinal", "Durations", "SingleSeverityPunishment", "SingleSeverityDurations", "SingleSeverityPoints", "Points", "CustomPoints", "StaffDescription", "PlayerDescription", "CanBeAltBlocking", "CanBeStatWiping", "Appealable", "AppealForm", "PermanentUntilSkinChange", "PermanentUntilUsernameChange", "AcceptsAiSuggestions", "VoiceScope", });
+        new java.lang.String[] { "Id", "Name", "Category", "Customizable", "Ordinal", "Durations", "SingleSeverityPunishment", "SingleSeverityDurations", "SingleSeverityPoints", "Points", "CustomPoints", "StaffDescription", "PlayerDescription", "CanBeAltBlocking", "CanBeStatWiping", "Appealable", "AppealForm", "PermanentUntilSkinChange", "PermanentUntilUsernameChange", "AcceptsAiSuggestions", "VoiceScope", "VoiceToggleDefault", });
     internal_static_modl_v1_PunishmentDurations_descriptor =
       getDescriptor().getMessageType(44);
     internal_static_modl_v1_PunishmentDurations_fieldAccessorTable = new

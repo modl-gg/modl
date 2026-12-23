@@ -479,10 +479,10 @@ public final class PunishmentProto extends com.google.protobuf.GeneratedFile {
       ":\n\010channels\030\014 \003(\0162\024.modl.v1.MuteChannelB" +
       "\010\272H\005\222\001\002\020\002R\010channels\022\"\n\nvoice_mute\030\r \001(\010H" +
       "\002R\tvoiceMute\210\001\001B\n\n\010_startedB\017\n\r_type_ord" +
-      "inalB\r\n\013_voice_mute\"\225\010\n\027PunishmentTypesR" +
+      "inalB\r\n\013_voice_mute\"\345\010\n\027PunishmentTypesR" +
       "esponse\022G\n\004data\030\001 \003(\01323.modl.v1.Punishme" +
       "ntTypesResponse.PunishmentTypeDataR\004data" +
-      "\022\026\n\006status\030\002 \001(\005R\006status\032\230\007\n\022PunishmentT" +
+      "\022\026\n\006status\030\002 \001(\005R\006status\032\350\007\n\022PunishmentT" +
       "ypeData\022\022\n\004name\030\001 \001(\tR\004name\022\032\n\010category\030" +
       "\002 \001(\tR\010category\022+\n\021staff_description\030\003 \001" +
       "(\tR\020staffDescription\022-\n\022player_descripti" +
@@ -501,11 +501,13 @@ public final class PunishmentProto extends com.google.protobuf.GeneratedFile {
       "nge\210\001\001\022\016\n\002id\030\r \001(\005R\002id\022\030\n\007ordinal\030\016 \001(\005R" +
       "\007ordinal\022\'\n\017is_customizable\030\017 \001(\010R\016isCus" +
       "tomizable\0224\n\013voice_scope\030\020 \001(\0162\023.modl.v1" +
-      ".VoiceScopeR\nvoiceScopeB\020\n\016_custom_point" +
-      "sB\026\n\024_can_be_alt_blockingB\025\n\023_can_be_sta" +
-      "t_wipingB\035\n\033_single_severity_punishmentB" +
-      "\036\n\034_permanent_until_skin_changeB\"\n _perm" +
-      "anent_until_username_change*Z\n\013MuteChann" +
+      ".VoiceScopeR\nvoiceScope\0225\n\024voice_toggle_" +
+      "default\030\021 \001(\010H\006R\022voiceToggleDefault\210\001\001B\020" +
+      "\n\016_custom_pointsB\026\n\024_can_be_alt_blocking" +
+      "B\025\n\023_can_be_stat_wipingB\035\n\033_single_sever" +
+      "ity_punishmentB\036\n\034_permanent_until_skin_" +
+      "changeB\"\n _permanent_until_username_chan" +
+      "geB\027\n\025_voice_toggle_default*Z\n\013MuteChann" +
       "el\022\034\n\030MUTE_CHANNEL_UNSPECIFIED\020\000\022\025\n\021MUTE" +
       "_CHANNEL_CHAT\020\001\022\026\n\022MUTE_CHANNEL_VOICE\020\002B" +
       "e\n\025gg.modl.proto.modl.v1B\017PunishmentProt" +
@@ -728,7 +730,7 @@ public final class PunishmentProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_PunishmentTypesResponse_PunishmentTypeData_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PunishmentTypesResponse_PunishmentTypeData_descriptor,
-        new java.lang.String[] { "Name", "Category", "StaffDescription", "PlayerDescription", "Durations", "Points", "CustomPoints", "CanBeAltBlocking", "CanBeStatWiping", "SingleSeverityPunishment", "PermanentUntilSkinChange", "PermanentUntilUsernameChange", "Id", "Ordinal", "IsCustomizable", "VoiceScope", });
+        new java.lang.String[] { "Name", "Category", "StaffDescription", "PlayerDescription", "Durations", "Points", "CustomPoints", "CanBeAltBlocking", "CanBeStatWiping", "SingleSeverityPunishment", "PermanentUntilSkinChange", "PermanentUntilUsernameChange", "Id", "Ordinal", "IsCustomizable", "VoiceScope", "VoiceToggleDefault", });
     descriptor.resolveAllFeaturesImmutable();
     com.buf.validate.ValidateProto.getDescriptor();
     com.google.protobuf.StructProto.getDescriptor();

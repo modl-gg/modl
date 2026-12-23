@@ -29,7 +29,7 @@ import {
   durationInputValue,
   parseDurationInput,
   punishmentFormIssue,
-  voiceMuteChoice,
+  voiceToggleState,
   type PunishmentEvidenceEntry,
 } from '@/lib/punishment-request';
 import {
@@ -443,7 +443,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
     if (punishmentType.canBeStatWiping) {
       options.push(renderOptionCheckbox('statWiping', data.statWiping, (checked) => updateData({ statWiping: checked }), t('punishment.statWiping'), t('punishment.statWipingDesc')));
     }
-    const voiceMute = voiceMuteChoice(data, punishmentType);
+    const voiceMute = voiceToggleState(data, punishmentType);
     if (voiceMute !== undefined) {
       options.push(renderOptionCheckbox('voiceMute', voiceMute, (checked) => updateData({ voiceMute: checked }), t('voice.option')));
     }

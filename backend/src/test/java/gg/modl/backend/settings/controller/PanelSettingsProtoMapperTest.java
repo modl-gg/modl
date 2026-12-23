@@ -9,6 +9,7 @@ import gg.modl.backend.settings.data.OffenseLevelDurations;
 import gg.modl.backend.settings.data.PunishmentDurations;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.TicketFormSettings;
+import gg.modl.backend.settings.data.VoiceScope;
 import gg.modl.backend.settings.data.WebhookSettings;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.webhook.WebhookDeliveryFailure;
@@ -85,6 +86,21 @@ class PanelSettingsProtoMapperTest {
         assertThat(PanelSettingsProtoMapper.toPunishmentType(manualBan).getAcceptsAiSuggestions()).isFalse();
         assertThat(PanelSettingsProtoMapper.toPunishmentType(identityRestricted).getAcceptsAiSuggestions()).isFalse();
         assertThat(PanelSettingsProtoMapper.toPunishmentType(manualBan).hasAcceptsAiSuggestions()).isTrue();
+    }
+
+    @Test
+    void thePunishmentTypeResponseCarriesTheVoiceToggleDefaultOnlyForTypesThatOfferTheToggle() {
+        PunishmentType manualMute = PunishmentType.builder().name("Manual Mute").category("Administrative").ordinal(1).build();
+        PunishmentType chatOnly = manualMute.toBuilder().voiceScope(VoiceScope.CHAT).build();
+        PunishmentType voiceOnly = manualMute.toBuilder().voiceScope(VoiceScope.VOICE).build();
+        PunishmentType manualBan = PunishmentType.builder().name("Manual Ban").category("Administrative").ordinal(2)
+            .voiceScope(VoiceScope.CHAT).build();
+
+        assertThat(PanelSettingsProtoMapper.toPunishmentType(manualMute).getVoiceToggleDefault()).isTrue();
+        assertThat(PanelSettingsProtoMapper.toPunishmentType(chatOnly).hasVoiceToggleDefault()).isTrue();
+        assertThat(PanelSettingsProtoMapper.toPunishmentType(chatOnly).getVoiceToggleDefault()).isFalse();
+        assertThat(PanelSettingsProtoMapper.toPunishmentType(voiceOnly).hasVoiceToggleDefault()).isFalse();
+        assertThat(PanelSettingsProtoMapper.toPunishmentType(manualBan).hasVoiceToggleDefault()).isFalse();
     }
 
     private static OffenseLevelDurations banDurations() {

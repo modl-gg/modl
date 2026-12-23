@@ -1,6 +1,5 @@
 package gg.modl.minecraft.api.http.response;
 
-import gg.modl.minecraft.api.VoiceScope;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -22,6 +21,6 @@ public class PunishmentTypesResponse extends StatusResponse {
                 permanentUntilSkinChange, permanentUntilUsernameChange;
         private final int id, ordinal;
         private final boolean isCustomizable;
-        private final VoiceScope voiceScope;
+        private final @Nullable Boolean voiceToggleDefault;
     }
 }

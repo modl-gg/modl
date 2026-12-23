@@ -225,6 +225,17 @@ private static final long serialVersionUID = 0L;
      * @return The voiceScope.
      */
     gg.modl.proto.modl.v1.VoiceScope getVoiceScope();
+
+    /**
+     * <code>optional bool voice_toggle_default = 17 [json_name = "voiceToggleDefault"];</code>
+     * @return Whether the voiceToggleDefault field is set.
+     */
+    boolean hasVoiceToggleDefault();
+    /**
+     * <code>optional bool voice_toggle_default = 17 [json_name = "voiceToggleDefault"];</code>
+     * @return The voiceToggleDefault.
+     */
+    boolean getVoiceToggleDefault();
   }
   /**
    * Protobuf type {@code modl.v1.PunishmentTypesResponse.PunishmentTypeData}
@@ -647,6 +658,25 @@ private static final long serialVersionUID = 0L;
       return result == null ? gg.modl.proto.modl.v1.VoiceScope.UNRECOGNIZED : result;
     }
 
+    public static final int VOICE_TOGGLE_DEFAULT_FIELD_NUMBER = 17;
+    private boolean voiceToggleDefault_ = false;
+    /**
+     * <code>optional bool voice_toggle_default = 17 [json_name = "voiceToggleDefault"];</code>
+     * @return Whether the voiceToggleDefault field is set.
+     */
+    @java.lang.Override
+    public boolean hasVoiceToggleDefault() {
+      return ((bitField0_ & 0x00000100) != 0);
+    }
+    /**
+     * <code>optional bool voice_toggle_default = 17 [json_name = "voiceToggleDefault"];</code>
+     * @return The voiceToggleDefault.
+     */
+    @java.lang.Override
+    public boolean getVoiceToggleDefault() {
+      return voiceToggleDefault_;
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -708,6 +738,9 @@ private static final long serialVersionUID = 0L;
       }
       if (voiceScope_ != gg.modl.proto.modl.v1.VoiceScope.VOICE_SCOPE_UNSPECIFIED.getNumber()) {
         output.writeEnum(16, voiceScope_);
+      }
+      if (((bitField0_ & 0x00000100) != 0)) {
+        output.writeBool(17, voiceToggleDefault_);
       }
       getUnknownFields().writeTo(output);
     }
@@ -772,6 +805,10 @@ private static final long serialVersionUID = 0L;
       if (voiceScope_ != gg.modl.proto.modl.v1.VoiceScope.VOICE_SCOPE_UNSPECIFIED.getNumber()) {
         size += com.google.protobuf.CodedOutputStream
           .computeEnumSize(16, voiceScope_);
+      }
+      if (((bitField0_ & 0x00000100) != 0)) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(17, voiceToggleDefault_);
       }
       return size;
     }
@@ -852,6 +889,11 @@ private static final long serialVersionUID = 0L;
       if (getIsCustomizable()
           != other.getIsCustomizable()) return false;
       if (voiceScope_ != other.voiceScope_) return false;
+      if (hasVoiceToggleDefault() != other.hasVoiceToggleDefault()) return false;
+      if (hasVoiceToggleDefault()) {
+        if (getVoiceToggleDefault()
+            != other.getVoiceToggleDefault()) return false;
+      }
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -917,6 +959,11 @@ private static final long serialVersionUID = 0L;
           getIsCustomizable());
       hash = (37 * hash) + VOICE_SCOPE_FIELD_NUMBER;
       hash = (53 * hash) + voiceScope_;
+      if (hasVoiceToggleDefault()) {
+        hash = (37 * hash) + VOICE_TOGGLE_DEFAULT_FIELD_NUMBER;
+        hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+            getVoiceToggleDefault());
+      }
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -1079,6 +1126,7 @@ private static final long serialVersionUID = 0L;
         ordinal_ = 0;
         isCustomizable_ = false;
         voiceScope_ = 0;
+        voiceToggleDefault_ = false;
         return this;
       }
 
@@ -1173,6 +1221,10 @@ private static final long serialVersionUID = 0L;
         if (((from_bitField0_ & 0x00008000) != 0)) {
           result.voiceScope_ = voiceScope_;
         }
+        if (((from_bitField0_ & 0x00010000) != 0)) {
+          result.voiceToggleDefault_ = voiceToggleDefault_;
+          to_bitField0_ |= 0x00000100;
+        }
         result.bitField0_ |= to_bitField0_;
       }
 
@@ -1243,6 +1295,9 @@ private static final long serialVersionUID = 0L;
         }
         if (other.voiceScope_ != 0) {
           setVoiceScopeValue(other.getVoiceScopeValue());
+        }
+        if (other.hasVoiceToggleDefault()) {
+          setVoiceToggleDefault(other.getVoiceToggleDefault());
         }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
@@ -1352,6 +1407,11 @@ private static final long serialVersionUID = 0L;
                 bitField0_ |= 0x00008000;
                 break;
               } // case 128
+              case 136: {
+                voiceToggleDefault_ = input.readBool();
+                bitField0_ |= 0x00010000;
+                break;
+              } // case 136
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -2279,6 +2339,46 @@ private static final long serialVersionUID = 0L;
       public Builder clearVoiceScope() {
         bitField0_ = (bitField0_ & ~0x00008000);
         voiceScope_ = 0;
+        onChanged();
+        return this;
+      }
+
+      private boolean voiceToggleDefault_ ;
+      /**
+       * <code>optional bool voice_toggle_default = 17 [json_name = "voiceToggleDefault"];</code>
+       * @return Whether the voiceToggleDefault field is set.
+       */
+      @java.lang.Override
+      public boolean hasVoiceToggleDefault() {
+        return ((bitField0_ & 0x00010000) != 0);
+      }
+      /**
+       * <code>optional bool voice_toggle_default = 17 [json_name = "voiceToggleDefault"];</code>
+       * @return The voiceToggleDefault.
+       */
+      @java.lang.Override
+      public boolean getVoiceToggleDefault() {
+        return voiceToggleDefault_;
+      }
+      /**
+       * <code>optional bool voice_toggle_default = 17 [json_name = "voiceToggleDefault"];</code>
+       * @param value The voiceToggleDefault to set.
+       * @return This builder for chaining.
+       */
+      public Builder setVoiceToggleDefault(boolean value) {
+
+        voiceToggleDefault_ = value;
+        bitField0_ |= 0x00010000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional bool voice_toggle_default = 17 [json_name = "voiceToggleDefault"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearVoiceToggleDefault() {
+        bitField0_ = (bitField0_ & ~0x00010000);
+        voiceToggleDefault_ = false;
         onChanged();
         return this;
       }

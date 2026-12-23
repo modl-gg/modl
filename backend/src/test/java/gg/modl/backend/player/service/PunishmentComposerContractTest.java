@@ -782,6 +782,21 @@ class PunishmentComposerContractTest {
     }
 
     @SqlContractTest
+    void aMuteIssuedWithoutAVoiceChoiceStoresTheVoiceToggleDefaultOfItsScope(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentServices services = services(database);
+            String player = services.store().addPlayer("defaults");
+            String chatAndVoice = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
+                request(MUTE, null, null, DAY));
+            String chatOnly = services.lifecycle().createPanelPunishment(server, PunishmentStore.uuidOf(player), MOD,
+                request(CHAT_MUTE, null, null, DAY));
+
+            assertThat(services.store().punishment(chatAndVoice).data().voiceMuteOverride()).contains(true);
+            assertThat(services.store().punishment(chatOnly).data().voiceMuteOverride()).contains(false);
+        }
+    }
+
+    @SqlContractTest
     void aVoiceOnlyMuteStartsBesideARunningChatOnlyMuteAndBothSlotsAreDelivered(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentServices services = services(database);

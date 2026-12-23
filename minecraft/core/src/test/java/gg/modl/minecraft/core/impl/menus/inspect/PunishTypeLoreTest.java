@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.impl.menus.inspect;
 
-import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse.PunishmentTypeData;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import org.junit.jupiter.api.Test;
@@ -71,6 +70,6 @@ class PunishTypeLoreTest {
 
     private static PunishmentTypeData type(Boolean singleSeverity, Boolean untilUsernameChange, Boolean untilSkinChange) {
         return new PunishmentTypeData("Type", "GAMEPLAY", "", "", null, null, null, null, null,
-                singleSeverity, untilSkinChange, untilUsernameChange, 1, 12, true, VoiceScope.UNKNOWN);
+                singleSeverity, untilSkinChange, untilUsernameChange, 1, 12, true, null);
     }
 }

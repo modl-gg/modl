@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
-import gg.modl.minecraft.api.VoiceScope;
 import gg.modl.minecraft.core.command.CommandOriginPolicy;
 import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.api.Account;
@@ -88,12 +87,12 @@ class PunishCommandTest {
 
     private static PunishmentTypesResponse.PunishmentTypeData cheating() {
         return new PunishmentTypesResponse.PunishmentTypeData("Cheating", "GAMEPLAY", "", "", null, null, null,
-                null, null, null, null, null, CHEATING_ORDINAL, CHEATING_ORDINAL, true, VoiceScope.UNKNOWN);
+                null, null, null, null, null, CHEATING_ORDINAL, CHEATING_ORDINAL, true, null);
     }
 
     private static PunishmentTypesResponse.PunishmentTypeData badSkin() {
         return new PunishmentTypesResponse.PunishmentTypeData("Bad Skin", "SOCIAL", "", "", null, null, null,
-                null, null, null, true, null, BAD_SKIN_ORDINAL, BAD_SKIN_ORDINAL, true, VoiceScope.UNKNOWN);
+                null, null, null, true, null, BAD_SKIN_ORDINAL, BAD_SKIN_ORDINAL, true, null);
     }
 
     private static FakeModlHttpClient answering(List<PunishmentCreateRequest> requests) {

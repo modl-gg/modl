@@ -545,6 +545,7 @@ message PunishmentType {
   optional bool permanent_until_username_change = 19 [json_name = "permanentUntilUsernameChange"];
   optional bool accepts_ai_suggestions = 20 [json_name = "acceptsAiSuggestions"];
   VoiceScope voice_scope = 21 [json_name = "voiceScope"];
+  optional bool voice_toggle_default = 22 [json_name = "voiceToggleDefault"];
 }
 
 message PunishmentDurations {

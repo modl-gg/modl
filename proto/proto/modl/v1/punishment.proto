@@ -523,5 +523,6 @@ message PunishmentTypesResponse {
     int32 ordinal = 14;
     bool is_customizable = 15;
     VoiceScope voice_scope = 16;
+    optional bool voice_toggle_default = 17;
   }
 }

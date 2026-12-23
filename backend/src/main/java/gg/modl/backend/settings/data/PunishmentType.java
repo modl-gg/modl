@@ -92,7 +92,11 @@ public class PunishmentType {
     }
 
     public boolean offersVoiceToggle() {
-        return producesMutes() && voiceScope().offersVoiceToggle();
+        return voiceToggleDefault().isPresent();
+    }
+
+    public Optional<Boolean> voiceToggleDefault() {
+        return producesMutes() ? voiceScope().voiceToggleDefault() : Optional.empty();
     }
 
     public boolean isKick() {

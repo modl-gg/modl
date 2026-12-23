@@ -49,14 +49,6 @@ export function voiceScopeOf(choice: VoiceScopeChoice): VoiceScope {
   }
 }
 
-export function offersVoiceToggle(choice: VoiceScopeChoice | null): boolean {
-  return choice === 'chat' || choice === 'chatAndVoice';
-}
-
-export function mutesVoiceByDefault(choice: VoiceScopeChoice): boolean {
-  return choice !== 'chat';
-}
-
 function channelIdOf(channel: MuteChannel): MuteChannelId | null {
   switch (channel) {
     case MuteChannel.CHAT:

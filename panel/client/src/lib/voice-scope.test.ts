@@ -8,8 +8,6 @@ import { MuteChannel } from '@proto/modl/v1/punishment_pb.ts';
 import {
   VOICE_SCOPE_CHOICES,
   muteChannelIds,
-  mutesVoiceByDefault,
-  offersVoiceToggle,
   producesMutes,
   voiceScopeChoiceOf,
   voiceScopeOf,
@@ -21,16 +19,6 @@ await test('every scope choice survives the trip through the wire enum', () => {
   }
   assert.equal(voiceScopeChoiceOf(VoiceScope.UNSPECIFIED), null);
   assert.equal(voiceScopeChoiceOf(undefined), null);
-});
-
-await test('only scopes that mute chat offer a voice toggle, and only chat alone leaves voice off by default', () => {
-  assert.equal(offersVoiceToggle('chat'), true);
-  assert.equal(offersVoiceToggle('chatAndVoice'), true);
-  assert.equal(offersVoiceToggle('voice'), false);
-  assert.equal(offersVoiceToggle(null), false);
-  assert.equal(mutesVoiceByDefault('chat'), false);
-  assert.equal(mutesVoiceByDefault('chatAndVoice'), true);
-  assert.equal(mutesVoiceByDefault('voice'), true);
 });
 
 const PRODUCES_MUTES_GOLDEN = fileURLToPath(
