@@ -2,6 +2,7 @@ package gg.modl.backend.auth.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.addressValue;
 
+import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.auth.link.LinkCodeIssue;
 import gg.modl.backend.auth.link.MinecraftAccountLinkService;
 import gg.modl.backend.auth.session.AuthSessionData;
@@ -10,7 +11,6 @@ import gg.modl.backend.auth.signin.SensitiveOperation;
 import gg.modl.backend.auth.signin.SignInClientResolver;
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
-import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.server.data.Server;

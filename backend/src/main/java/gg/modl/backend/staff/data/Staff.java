@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -20,11 +21,15 @@ public class Staff {
     public static final List<String> DATE_FORMATS = List.of(DEFAULT_DATE_FORMAT, "MM/DD/YYYY", "DD/MM/YYYY", "YYYY-MM-DD");
 
     public static boolean isSupportedDateFormat(@Nullable String dateFormat) {
-        return dateFormat != null && DATE_FORMATS.contains(dateFormat);
+        return supportedDateFormat(dateFormat).isPresent();
     }
 
     public static String supportedDateFormatOrDefault(@Nullable String dateFormat) {
-        return dateFormat != null && DATE_FORMATS.contains(dateFormat) ? dateFormat : DEFAULT_DATE_FORMAT;
+        return supportedDateFormat(dateFormat).orElse(DEFAULT_DATE_FORMAT);
+    }
+
+    private static Optional<String> supportedDateFormat(@Nullable String dateFormat) {
+        return DATE_FORMATS.stream().filter(format -> format.equals(dateFormat)).findFirst();
     }
 
     private @Nullable String id;

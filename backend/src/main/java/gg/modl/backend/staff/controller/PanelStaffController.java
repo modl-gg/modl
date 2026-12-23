@@ -1,7 +1,7 @@
 package gg.modl.backend.staff.controller;
 
-import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.auth.AuthFailures;
+import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
@@ -141,7 +141,6 @@ public class PanelStaffController {
             })
             .orElseThrow(AuthFailures::staffNotFound);
     }
-
 
     private void invalidateStaff(Server server) {
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_STAFF);
