@@ -81,6 +81,7 @@ message SyncInForce {
   SimplePunishment ban = 3;
   SimplePunishment mute = 4;
   SimplePunishment voice_mute = 5;
+  repeated SimplePunishment mutes = 6;
 }
 
 message SyncPendingPunishment {

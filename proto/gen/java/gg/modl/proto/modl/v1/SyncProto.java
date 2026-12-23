@@ -167,59 +167,60 @@ public final class SyncProto extends com.google.protobuf.GeneratedFile {
       "elUrl\210\001\001\022/\n\010in_force\030\r \003(\0132\024.modl.v1.Syn" +
       "cInForceR\007inForceB\037\n\035_staff_permissions_" +
       "updated_atB\036\n\034_punishment_types_updated_" +
-      "atB\014\n\n_panel_urlJ\004\010\006\020\007R\016migration_task\"\346" +
-      "\001\n\013SyncInForce\022%\n\016minecraft_uuid\030\001 \001(\tR\r" +
+      "atB\014\n\n_panel_urlJ\004\010\006\020\007R\016migration_task\"\227" +
+      "\002\n\013SyncInForce\022%\n\016minecraft_uuid\030\001 \001(\tR\r" +
       "minecraftUuid\022\032\n\010username\030\002 \001(\tR\010usernam" +
       "e\022+\n\003ban\030\003 \001(\0132\031.modl.v1.SimplePunishmen" +
       "tR\003ban\022-\n\004mute\030\004 \001(\0132\031.modl.v1.SimplePun" +
       "ishmentR\004mute\0228\n\nvoice_mute\030\005 \001(\0132\031.modl" +
-      ".v1.SimplePunishmentR\tvoiceMute\"\225\001\n\025Sync" +
-      "PendingPunishment\022%\n\016minecraft_uuid\030\001 \001(" +
-      "\tR\rminecraftUuid\022\032\n\010username\030\002 \001(\tR\010user" +
-      "name\0229\n\npunishment\030\003 \001(\0132\031.modl.v1.Simpl" +
-      "ePunishmentR\npunishment\"\245\001\n\026SyncModified" +
-      "Punishment\022%\n\016minecraft_uuid\030\001 \001(\tR\rmine" +
-      "craftUuid\022\032\n\010username\030\002 \001(\tR\010username\022H\n" +
-      "\npunishment\030\003 \001(\0132(.modl.v1.SyncPunishme" +
-      "ntWithModificationsR\npunishment\"|\n\037SyncP" +
-      "unishmentWithModifications\022\016\n\002id\030\001 \001(\tR\002" +
-      "id\022I\n\rmodifications\030\002 \003(\0132#.modl.v1.Sync" +
-      "PunishmentModificationR\rmodifications\"\254\001" +
-      "\n\032SyncPunishmentModification\022\022\n\004type\030\001 \001" +
-      "(\tR\004type\022!\n\ttimestamp\030\002 \001(\003H\000R\ttimestamp" +
-      "\210\001\001\0222\n\022effective_duration\030\003 \001(\003H\001R\021effec" +
-      "tiveDuration\210\001\001B\014\n\n_timestampB\025\n\023_effect" +
-      "ive_duration\"\216\003\n\025SyncActiveStaffMember\022%" +
-      "\n\016minecraft_uuid\030\001 \001(\tR\rminecraftUuid\022-\n" +
-      "\022minecraft_username\030\002 \001(\tR\021minecraftUser" +
-      "name\022%\n\016staff_username\030\003 \001(\tR\rstaffUsern" +
-      "ame\022\035\n\nstaff_role\030\004 \001(\tR\tstaffRole\022\031\n\010st" +
-      "aff_id\030\006 \001(\tR\007staffId\022 \n\013permissions\030\007 \003" +
-      "(\tR\013permissions\022<\n\030two_factor_session_va" +
-      "lid\030\010 \001(\010H\000R\025twoFactorSessionValid\210\001\001\022$\n" +
-      "\013super_admin\030\t \001(\010H\001R\nsuperAdmin\210\001\001B\033\n\031_" +
-      "two_factor_session_validB\016\n\014_super_admin" +
-      "J\004\010\005\020\006R\005email\"\301\001\n\025SyncStaffNotification\022" +
-      "\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004type\022\030\n\007m" +
-      "essage\030\003 \001(\tR\007message\0220\n\004data\030\004 \001(\0132\027.go" +
-      "ogle.protobuf.StructH\000R\004data\210\001\001\022!\n\ttimes" +
-      "tamp\030\005 \001(\003H\001R\ttimestamp\210\001\001B\007\n\005_dataB\014\n\n_" +
-      "timestamp\"}\n\023SyncPendingStatWipe\022%\n\016mine" +
-      "craft_uuid\030\001 \001(\tR\rminecraftUuid\022\032\n\010usern" +
-      "ame\030\002 \001(\tR\010username\022#\n\rpunishment_id\030\003 \001" +
-      "(\tR\014punishmentId\"]\n\030SyncStaff2faVerifica" +
-      "tion\022%\n\016minecraft_uuid\030\001 \001(\tR\rminecraftU" +
-      "uid\022\023\n\002ip\030\002 \001(\tH\000R\002ip\210\001\001B\005\n\003_ip\"\227\002\n\037Ackn" +
-      "owledgeNotificationsRequest\022w\n\013player_uu" +
-      "id\030\001 \001(\tBV\272HSrQ\020\0012M^[0-9a-fA-F]{8}-[0-9a" +
-      "-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-" +
-      "[0-9a-fA-F]{12}$R\nplayerUuid\0220\n\017acknowle" +
-      "dged_at\030\002 \001(\tB\007\272H\004r\002\030@R\016acknowledgedAt\022I" +
-      "\n\020notification_ids\030\003 \003(\tB\036\272H\033\222\001\030\010\001\020d\"\022r\020" +
-      "\020\001\030@2\n(?s).*\\S.*R\017notificationIdsB_\n\025gg." +
-      "modl.proto.modl.v1B\tSyncProtoP\001\242\002\003MXX\252\002\007" +
-      "Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352" +
-      "\002\010Modl::V1b\006proto3"
+      ".v1.SimplePunishmentR\tvoiceMute\022/\n\005mutes" +
+      "\030\006 \003(\0132\031.modl.v1.SimplePunishmentR\005mutes" +
+      "\"\225\001\n\025SyncPendingPunishment\022%\n\016minecraft_" +
+      "uuid\030\001 \001(\tR\rminecraftUuid\022\032\n\010username\030\002 " +
+      "\001(\tR\010username\0229\n\npunishment\030\003 \001(\0132\031.modl" +
+      ".v1.SimplePunishmentR\npunishment\"\245\001\n\026Syn" +
+      "cModifiedPunishment\022%\n\016minecraft_uuid\030\001 " +
+      "\001(\tR\rminecraftUuid\022\032\n\010username\030\002 \001(\tR\010us" +
+      "ername\022H\n\npunishment\030\003 \001(\0132(.modl.v1.Syn" +
+      "cPunishmentWithModificationsR\npunishment" +
+      "\"|\n\037SyncPunishmentWithModifications\022\016\n\002i" +
+      "d\030\001 \001(\tR\002id\022I\n\rmodifications\030\002 \003(\0132#.mod" +
+      "l.v1.SyncPunishmentModificationR\rmodific" +
+      "ations\"\254\001\n\032SyncPunishmentModification\022\022\n" +
+      "\004type\030\001 \001(\tR\004type\022!\n\ttimestamp\030\002 \001(\003H\000R\t" +
+      "timestamp\210\001\001\0222\n\022effective_duration\030\003 \001(\003" +
+      "H\001R\021effectiveDuration\210\001\001B\014\n\n_timestampB\025" +
+      "\n\023_effective_duration\"\216\003\n\025SyncActiveStaf" +
+      "fMember\022%\n\016minecraft_uuid\030\001 \001(\tR\rminecra" +
+      "ftUuid\022-\n\022minecraft_username\030\002 \001(\tR\021mine" +
+      "craftUsername\022%\n\016staff_username\030\003 \001(\tR\rs" +
+      "taffUsername\022\035\n\nstaff_role\030\004 \001(\tR\tstaffR" +
+      "ole\022\031\n\010staff_id\030\006 \001(\tR\007staffId\022 \n\013permis" +
+      "sions\030\007 \003(\tR\013permissions\022<\n\030two_factor_s" +
+      "ession_valid\030\010 \001(\010H\000R\025twoFactorSessionVa" +
+      "lid\210\001\001\022$\n\013super_admin\030\t \001(\010H\001R\nsuperAdmi" +
+      "n\210\001\001B\033\n\031_two_factor_session_validB\016\n\014_su" +
+      "per_adminJ\004\010\005\020\006R\005email\"\301\001\n\025SyncStaffNoti" +
+      "fication\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004" +
+      "type\022\030\n\007message\030\003 \001(\tR\007message\0220\n\004data\030\004" +
+      " \001(\0132\027.google.protobuf.StructH\000R\004data\210\001\001" +
+      "\022!\n\ttimestamp\030\005 \001(\003H\001R\ttimestamp\210\001\001B\007\n\005_" +
+      "dataB\014\n\n_timestamp\"}\n\023SyncPendingStatWip" +
+      "e\022%\n\016minecraft_uuid\030\001 \001(\tR\rminecraftUuid" +
+      "\022\032\n\010username\030\002 \001(\tR\010username\022#\n\rpunishme" +
+      "nt_id\030\003 \001(\tR\014punishmentId\"]\n\030SyncStaff2f" +
+      "aVerification\022%\n\016minecraft_uuid\030\001 \001(\tR\rm" +
+      "inecraftUuid\022\023\n\002ip\030\002 \001(\tH\000R\002ip\210\001\001B\005\n\003_ip" +
+      "\"\227\002\n\037AcknowledgeNotificationsRequest\022w\n\013" +
+      "player_uuid\030\001 \001(\tBV\272HSrQ\020\0012M^[0-9a-fA-F]" +
+      "{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-" +
+      "fA-F]{4}-[0-9a-fA-F]{12}$R\nplayerUuid\0220\n" +
+      "\017acknowledged_at\030\002 \001(\tB\007\272H\004r\002\030@R\016acknowl" +
+      "edgedAt\022I\n\020notification_ids\030\003 \003(\tB\036\272H\033\222\001" +
+      "\030\010\001\020d\"\022r\020\020\001\030@2\n(?s).*\\S.*R\017notificationI" +
+      "dsB_\n\025gg.modl.proto.modl.v1B\tSyncProtoP\001" +
+      "\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPB" +
+      "Metadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -269,7 +270,7 @@ public final class SyncProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_SyncInForce_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_SyncInForce_descriptor,
-        new java.lang.String[] { "MinecraftUuid", "Username", "Ban", "Mute", "VoiceMute", });
+        new java.lang.String[] { "MinecraftUuid", "Username", "Ban", "Mute", "VoiceMute", "Mutes", });
     internal_static_modl_v1_SyncPendingPunishment_descriptor =
       getDescriptor().getMessageType(7);
     internal_static_modl_v1_SyncPendingPunishment_fieldAccessorTable = new
