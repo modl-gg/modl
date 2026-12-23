@@ -8,6 +8,9 @@ import java.util.Map;
 
 public final class ModerationSchema {
     public static final String NAME = "report_moderation";
+    public static final String EPISODES_NAME = "episode_moderation";
+    public static final String VERDICTS = "verdicts";
+    public static final String EPISODE = "episode";
     public static final String NONE = "none";
     public static final List<String> SEVERITIES = List.of(NONE, "lenient", "regular", "severe");
     public static final String QUOTES = "quotes";
@@ -20,6 +23,26 @@ public final class ModerationSchema {
     }
 
     public static AiOutputSchema forTypes(List<String> sortedTypeIds) {
+        return new AiOutputSchema(NAME, object(FIELDS, verdictProperties(sortedTypeIds)));
+    }
+
+    public static AiOutputSchema forEpisodes(List<String> sortedTypeIds, List<String> episodeIds) {
+        Map<String, Object> properties = new LinkedHashMap<>();
+        Map<String, Object> episode = property("string", "The id of the episode this verdict is for.");
+        episode.put("enum", List.copyOf(episodeIds));
+        properties.put(EPISODE, episode);
+        properties.putAll(verdictProperties(sortedTypeIds));
+        List<String> required = new ArrayList<>();
+        required.add(EPISODE);
+        required.addAll(FIELDS);
+        Map<String, Object> verdicts = property("array", "One verdict for each episode.");
+        verdicts.put("items", object(required, properties));
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put(VERDICTS, verdicts);
+        return new AiOutputSchema(EPISODES_NAME, object(List.of(VERDICTS), root));
+    }
+
+    private static Map<String, Object> verdictProperties(List<String> sortedTypeIds) {
         List<String> typeIds = new ArrayList<>(sortedTypeIds);
         typeIds.add(NONE);
         Map<String, Object> properties = new LinkedHashMap<>();
@@ -33,7 +56,7 @@ public final class ModerationSchema {
         severity.put("enum", SEVERITIES);
         properties.put("severity", severity);
         properties.put(QUOTES, quotes());
-        return new AiOutputSchema(NAME, object(FIELDS, properties));
+        return properties;
     }
 
     private static Map<String, Object> quotes() {

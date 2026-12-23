@@ -7,6 +7,7 @@ import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.ai.data.StoredAnalysis;
 import gg.modl.backend.database.ColumnLookups;
+import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.JsonColumns;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitFrame;
@@ -14,8 +15,10 @@ import gg.modl.backend.database.jooq.tables.records.AutomodEpisodesRecord;
 import gg.modl.backend.database.jooq.tables.records.AutomodTicketsRecord;
 import gg.modl.backend.ticket.data.TicketStatus;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
 import org.jooq.Record;
@@ -57,6 +60,15 @@ public class JooqAutomodEpisodeRepository implements AutomodEpisodeRepository {
         return dsl.selectFrom(AUTOMOD_TICKETS)
             .where(ColumnLookups.matches(AUTOMOD_TICKETS.TICKET_ID, ticketId))
             .fetchOptional(JooqAutomodEpisodeRepository::toTicket);
+    }
+
+    @Override
+    public Set<String> findAutomodTicketIds(Collection<String> ticketIds) {
+        List<String> matchable = ticketIds.stream().filter(id -> TextLimits.canMatch(AUTOMOD_TICKETS.TICKET_ID, id)).toList();
+        return Set.copyOf(InClauseChunks.collect(matchable, chunk -> dsl.select(AUTOMOD_TICKETS.TICKET_ID)
+            .from(AUTOMOD_TICKETS)
+            .where(AUTOMOD_TICKETS.TICKET_ID.in(chunk))
+            .fetch(AUTOMOD_TICKETS.TICKET_ID)));
     }
 
     @Override

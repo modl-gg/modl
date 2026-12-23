@@ -6,6 +6,7 @@ import gg.modl.backend.livemoderation.repository.AutomodEpisodeRepository;
 import gg.modl.backend.livemoderation.repository.AutomodEpisodeRow;
 import gg.modl.backend.livemoderation.repository.EpisodeDecision;
 import gg.modl.backend.player.service.PunishmentIssuer;
+import gg.modl.backend.ticket.service.ClosedTicket;
 import gg.modl.backend.ticket.service.TicketClosureListener;
 import java.time.Clock;
 import java.time.Instant;
@@ -26,7 +27,11 @@ public class AutomodClosureDecider implements TicketClosureListener {
     }
 
     @Override
-    public void closedWithoutAction(String ticketId, PunishmentIssuer closedBy) {
+    public void closedWithoutAction(ClosedTicket closed, PunishmentIssuer closedBy) {
+        if (!AutomodTickets.mayBe(closed.type(), closed.creatorName())) {
+            return;
+        }
+        String ticketId = closed.id();
         if (episodes.findTicket(ticketId).isEmpty()) {
             return;
         }

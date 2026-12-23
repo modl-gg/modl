@@ -318,7 +318,7 @@ public class MinecraftTicketService {
             : PunishmentIssuer.staff(closerName, issuer.staffId());
         return closeReport(server, ticketId, dismissedBy,
             "Thank you for submitting this report. After careful review, we have found insufficient evidence to take action at this time.",
-            closed -> closureListener.closedWithoutAction(closed.getId(), closedBy),
+            closed -> closureListener.closedWithoutAction(ClosedTicket.of(closed), closedBy),
             (data, now) -> {
                 if (reason != null && !reason.isBlank()) {
                     data.put("dismissReason", reason);

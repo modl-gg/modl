@@ -62,7 +62,6 @@ class WatchServiceTest {
             .usernames(new ArrayList<>(List.of(new UsernameEntry("Steve", NOW))))
             .build();
         when(players.findByMinecraftUuid(STEVE.toString(), PlayerParts.USERNAMES)).thenReturn(Optional.of(steve));
-        when(players.findByMinecraftUuid(STEVE.toString())).thenReturn(Optional.of(steve));
     }
 
     @Test
@@ -74,7 +73,7 @@ class WatchServiceTest {
         assertThat(row.getValue()).isEqualTo(new LiveWatchRow("p1", STEVE.toString(), "toxic in voice", "Alice", NOW,
             NOW.plus(Duration.ofHours(24))));
         assertThat(entry.username()).isEqualTo("Steve");
-        verify(audit).recordStaffAction(eq(server), any(), eq("Watched player Steve for 24 hours"));
+        verify(audit).recordStaffAction(eq(server), any(), eq("Watched player Steve for 24 hours: toxic in voice"));
     }
 
     @Test
@@ -140,7 +139,6 @@ class WatchServiceTest {
     void anUnknownPlayerIsNotFound() {
         String unknown = UUID.randomUUID().toString();
         when(players.findByMinecraftUuid(unknown, PlayerParts.USERNAMES)).thenReturn(Optional.empty());
-        when(players.findByMinecraftUuid(unknown)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.addFromPanel(server, ALICE, unknown, new WatchRequest(1, "reason")))
             .isInstanceOf(ResourceNotFoundException.class);
@@ -154,6 +152,6 @@ class WatchServiceTest {
 
         service.remove(server, "Alice", STEVE.toString());
 
-        verify(audit).recordStaffAction(eq(server), any(), eq("Stopped watching player " + STEVE));
+        verify(audit).recordStaffAction(eq(server), any(), eq("Stopped watching player Steve"));
     }
 }

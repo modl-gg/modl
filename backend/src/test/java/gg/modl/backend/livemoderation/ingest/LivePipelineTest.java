@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -17,9 +19,10 @@ import gg.modl.backend.ai.analysis.ReportEvidence;
 import gg.modl.backend.ai.analysis.SpeakerHandles;
 import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.instance.InstanceContext;
+import gg.modl.backend.livemoderation.LiveModerationNotices;
 import gg.modl.backend.livemoderation.LiveStats;
 import gg.modl.backend.livemoderation.budget.DegradationLadder;
-import gg.modl.backend.livemoderation.budget.LadderState;
+import gg.modl.backend.livemoderation.budget.LiveUsage;
 import gg.modl.backend.livemoderation.episode.EpisodeTracker;
 import gg.modl.backend.livemoderation.episode.PendingFlags;
 import gg.modl.backend.livemoderation.episode.RaidDetector;
@@ -63,6 +66,7 @@ import gg.modl.chat.rules.MatchMode;
 import gg.modl.chat.rules.RuleAction;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -81,7 +85,9 @@ class LivePipelineTest {
     private final MutableClock clock = new MutableClock(START);
     private final LiveModerationSettingsStore store = mock(LiveModerationSettingsStore.class);
     private final LiveScreening screening = mock(LiveScreening.class);
-    private final DegradationLadder ladder = mock(DegradationLadder.class);
+    private final LiveUsage usage = mock(LiveUsage.class);
+    private final DegradationLadder ladder = new DegradationLadder(usage, mock(LiveModerationNotices.class));
+    private final LiveEscalationPool pool = mock(LiveEscalationPool.class);
     private final LiveEscalator escalator = mock(LiveEscalator.class);
     private final LiveOutcomeWriter writer = mock(LiveOutcomeWriter.class);
     private final LiveAlerts alerts = mock(LiveAlerts.class);
@@ -98,11 +104,18 @@ class LivePipelineTest {
 
     @BeforeEach
     void setUp() {
-        pipeline = new LivePipeline(store, new LiveRuleCompiler(), new ServerChatWindow(), screening, new EpisodeTracker(), pendingFlags,
-            new RaidDetector(), ladder, escalator, writer, alerts, calibration, readiness, aiSettings, eligibility, punishmentTypes,
-            onlinePlayers, instance, new LiveStats(clock), clock);
+        ServerChatWindow window = new ServerChatWindow();
+        RaidDetector raids = new RaidDetector();
+        EpisodeHandler episodes = new EpisodeHandler(window, pendingFlags, raids, ladder, escalator, writer, alerts, calibration, readiness,
+            aiSettings, eligibility, punishmentTypes, instance);
+        pipeline = new LivePipeline(store, new LiveRuleCompiler(), window, screening, new EpisodeTracker(), raids, episodes, pool, alerts,
+            onlinePlayers, new LiveStats(clock), clock);
+        when(pool.submit(anyInt(), any())).thenAnswer(call -> {
+            call.<Runnable>getArgument(1).run();
+            return true;
+        });
+        useShare(0.0);
         when(screening.screen(any())).thenReturn(ScreenOutcome.rulesOnly(false));
-        when(ladder.current(any())).thenReturn(LadderState.NORMAL);
         when(calibration.fingerprint(any())).thenReturn("fingerprint");
         when(instance.instance()).thenReturn(TestServers.server("server", "owner@example.com"));
         when(onlinePlayers.on(anyString())).thenReturn(100);
@@ -126,6 +139,172 @@ class LivePipelineTest {
         settle();
 
         verify(writer, never()).record(any(), anyInt());
+        assertThat(pendingFlags.of("harassment")).isEqualTo(1);
+    }
+
+    @Test
+    void aScreeningHitWithoutADirectTargetIsCountedWhenTheLiveModelIsUnavailable() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        when(escalator.available()).thenReturn(false);
+        when(screening.screen(any())).thenReturn(screened(ScreeningKind.GUARD_MODEL, 1.0));
+
+        pipeline.accept(line("p1", "Alex", "lobby", "you are awful", List.of()));
+        pipeline.tick();
+        settle();
+
+        verify(writer, never()).record(any(), anyInt());
+        verify(escalator, never()).escalate(any(), any(), any());
+        assertThat(pendingFlags.of("harassment")).isEqualTo(1);
+    }
+
+    @Test
+    void anEscalationWithoutAVerdictCountsAScreeningHit() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        when(escalator.available()).thenReturn(true);
+        when(escalator.escalate(any(), any(), any())).thenReturn(List.of(Optional.empty()));
+        when(screening.screen(any())).thenReturn(screened(ScreeningKind.GUARD_MODEL, 1.0));
+
+        pipeline.accept(line("p1", "Alex", "lobby", "you are awful", List.of()));
+        pipeline.tick();
+        settle();
+
+        verify(writer, never()).record(any(), anyInt());
+        assertThat(pendingFlags.of("harassment")).isEqualTo(1);
+    }
+
+    @Test
+    void measureCountsButNeverTicketsOrEscalates() {
+        use(settings(LiveChatMode.MEASURE, true, List.of()));
+        when(escalator.available()).thenReturn(true);
+
+        pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
+        settle();
+
+        verify(writer, never()).record(any(), anyInt());
+        verify(escalator, never()).escalate(any(), any(), any());
+        verify(pool, never()).submit(anyInt(), any());
+    }
+
+    @Test
+    void observeTicketsButNeverActs() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of(new LiveOutcomePolicy.OutcomeRule(MUTE_TARGET, LiveOutcomeMode.ACT, 15))));
+        when(escalator.available()).thenReturn(true);
+        when(escalator.escalate(any(), any(), any())).thenReturn(List.of(Optional.of(verdict(0.99, true))));
+
+        pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
+        settle();
+
+        ArgumentCaptor<EpisodeDraft> draft = ArgumentCaptor.forClass(EpisodeDraft.class);
+        verify(writer).record(draft.capture(), anyInt());
+        assertThat(draft.getValue().act()).isNull();
+    }
+
+    @Test
+    void actNeverMutesBeforeTheOutcomeIsReady() {
+        use(settings(LiveChatMode.ACT, true, List.of(new LiveOutcomePolicy.OutcomeRule(MUTE_TARGET, LiveOutcomeMode.ACT, 15))));
+        when(readiness.of(anyString(), anyString())).thenReturn(Readiness.of(MUTE_TARGET, 10, 10));
+        when(escalator.available()).thenReturn(true);
+        when(escalator.escalate(any(), any(), any())).thenReturn(List.of(Optional.of(verdict(0.99, true))));
+
+        pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
+        settle();
+
+        ArgumentCaptor<EpisodeDraft> draft = ArgumentCaptor.forClass(EpisodeDraft.class);
+        verify(writer).record(draft.capture(), anyInt());
+        assertThat(draft.getValue().act()).isNull();
+    }
+
+    @Test
+    void atSeventyPercentOfTheBudgetOnlySevereEpisodesEscalate() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        useShare(0.7);
+        when(escalator.available()).thenReturn(true);
+
+        pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
+        settle();
+
+        verify(escalator, never()).escalate(any(), any(), any());
+        ArgumentCaptor<EpisodeDraft> draft = ArgumentCaptor.forClass(EpisodeDraft.class);
+        verify(writer).record(draft.capture(), anyInt());
+        assertThat(draft.getValue().outcomeTarget()).isEqualTo(MUTE_TARGET);
+    }
+
+    @Test
+    void atSeventyPercentOfTheBudgetASevereEpisodeStillEscalates() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        useShare(0.7);
+        when(escalator.available()).thenReturn(true);
+        when(escalator.escalate(any(), any(), any())).thenReturn(List.of(Optional.empty()));
+        when(screening.screen(any())).thenReturn(screened(ScreeningKind.MODERATION_API, 0.99));
+
+        pipeline.accept(line("p1", "Alex", "lobby", "you are awful", List.of()));
+        pipeline.tick();
+        settle();
+
+        verify(escalator).escalate(any(), any(), any());
+    }
+
+    @Test
+    void atNinetyPercentOfTheBudgetNothingEscalatesButDirectTargetsTicket() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        useShare(0.9);
+        when(escalator.available()).thenReturn(true);
+        when(screening.screen(any())).thenReturn(screened(ScreeningKind.MODERATION_API, 0.99));
+
+        pipeline.accept(line("p1", "Alex", "lobby", "you are awful", List.of()));
+        pipeline.tick();
+        settle();
+
+        verify(escalator, never()).escalate(any(), any(), any());
+        verify(writer).record(any(), anyInt());
+    }
+
+    @Test
+    void atTheFullBudgetFindingsAreOnlyCounted() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        useShare(1.0);
+        when(escalator.available()).thenReturn(true);
+
+        pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
+        settle();
+
+        verify(escalator, never()).escalate(any(), any(), any());
+        verify(writer, never()).record(any(), anyInt());
+        assertThat(pendingFlags.of(MUTE_TARGET)).isEqualTo(1);
+    }
+
+    @Test
+    void episodesOfOneServerWindowGoOutInBatchesOfFive() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        when(onlinePlayers.on("lobby")).thenReturn(1_000);
+        when(escalator.available()).thenReturn(true);
+        when(escalator.escalate(any(), any(), any())).thenAnswer(call -> {
+            List<ReportEvidence> batch = call.getArgument(0);
+            return Collections.nCopies(batch.size(), Optional.<LiveVerdict>empty());
+        });
+
+        for (int player = 1; player <= 7; player++) {
+            pipeline.accept(line("p" + player, "Player" + player, "lobby", "bad", List.of("term:slurs")));
+        }
+        settle();
+
+        ArgumentCaptor<List<ReportEvidence>> batches = ArgumentCaptor.captor();
+        verify(escalator, times(2)).escalate(batches.capture(), any(), any());
+        assertThat(batches.getAllValues()).extracting(List::size).containsExactly(5, 2);
+        verify(writer, times(7)).record(any(), anyInt());
+    }
+
+    @Test
+    void aBusyEscalationPoolStillRecordsTheDirectTarget() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        when(escalator.available()).thenReturn(true);
+        doReturn(false).when(pool).submit(anyInt(), any());
+
+        pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
+        settle();
+
+        verify(escalator, never()).escalate(any(), any(), any());
+        verify(writer).record(any(), anyInt());
     }
 
     @Test
@@ -159,7 +338,7 @@ class LivePipelineTest {
     void theLiveModelActsOnlyWhenTheAutomatedActionRulePermitsIt() {
         use(settings(LiveChatMode.ACT, true, List.of(new LiveOutcomePolicy.OutcomeRule(MUTE_TARGET, LiveOutcomeMode.ACT, 15))));
         when(escalator.available()).thenReturn(true);
-        when(escalator.escalate(any(), any(), any())).thenReturn(Optional.of(verdict(0.99, false)));
+        when(escalator.escalate(any(), any(), any())).thenReturn(List.of(Optional.of(verdict(0.99, false))));
 
         pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
         settle();
@@ -168,7 +347,7 @@ class LivePipelineTest {
         verify(writer).record(unquoted.capture(), anyInt());
         assertThat(unquoted.getValue().act()).isNull();
 
-        when(escalator.escalate(any(), any(), any())).thenReturn(Optional.of(verdict(0.99, true)));
+        when(escalator.escalate(any(), any(), any())).thenReturn(List.of(Optional.of(verdict(0.99, true))));
         clock.advance(Duration.ofMinutes(10));
         pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
         settle();
@@ -182,7 +361,7 @@ class LivePipelineTest {
     void aLowConfidenceVerdictNeverActs() {
         use(settings(LiveChatMode.ACT, true, List.of(new LiveOutcomePolicy.OutcomeRule(MUTE_TARGET, LiveOutcomeMode.ACT, 15))));
         when(escalator.available()).thenReturn(true);
-        when(escalator.escalate(any(), any(), any())).thenReturn(Optional.of(verdict(0.6, true)));
+        when(escalator.escalate(any(), any(), any())).thenReturn(List.of(Optional.of(verdict(0.6, true))));
 
         pipeline.accept(line("p1", "Alex", "lobby", "bad", List.of("term:slurs")));
         settle();
@@ -197,7 +376,7 @@ class LivePipelineTest {
         use(settings(LiveChatMode.OBSERVE, true, List.of()));
         when(onlinePlayers.on("lobby")).thenReturn(10);
         when(escalator.available()).thenReturn(true);
-        when(escalator.escalate(any(), any(), any())).thenReturn(Optional.empty());
+        when(escalator.escalate(any(), any(), any())).thenReturn(List.of(Optional.empty()));
 
         for (int player = 1; player <= 5; player++) {
             pipeline.accept(line("p" + player, "Player" + player, "lobby", "bad", List.of("term:slurs")));
@@ -208,6 +387,29 @@ class LivePipelineTest {
         verify(escalator, times(1)).escalate(any(), any(), any());
         verify(writer, times(1)).record(any(), anyInt());
         assertThat(pendingFlags.of(MUTE_TARGET)).isEqualTo(4);
+    }
+
+    @Test
+    void aPlayerOutsideARaidStillGetsAnEpisode() {
+        use(settings(LiveChatMode.OBSERVE, true, List.of()));
+        when(onlinePlayers.on("lobby")).thenReturn(10);
+        when(escalator.available()).thenReturn(true);
+        when(escalator.escalate(any(), any(), any())).thenAnswer(call -> {
+            List<ReportEvidence> batch = call.getArgument(0);
+            return Collections.nCopies(batch.size(), Optional.<LiveVerdict>empty());
+        });
+        for (int player = 1; player <= 5; player++) {
+            pipeline.accept(line("p" + player, "Player" + player, "lobby", "bad", List.of("term:slurs")));
+        }
+        settle();
+        clearInvocations(writer);
+
+        pipeline.accept(line("bystander", "Bystander", "lobby", "bad", List.of("term:slurs")));
+        settle();
+
+        ArgumentCaptor<EpisodeDraft> draft = ArgumentCaptor.forClass(EpisodeDraft.class);
+        verify(writer).record(draft.capture(), anyInt());
+        assertThat(draft.getValue().playerId()).isEqualTo("bystander");
     }
 
     @Test
@@ -224,6 +426,10 @@ class LivePipelineTest {
     private void settle() {
         clock.advance(Duration.ofSeconds(21));
         pipeline.tick();
+    }
+
+    private void useShare(double fraction) {
+        when(usage.share(any())).thenReturn(new LiveUsage.BudgetShare(fraction, START.plus(Duration.ofDays(1))));
     }
 
     private void use(LiveModerationSettings settings) {

@@ -47,6 +47,7 @@ public record LiveOutcomePolicy(
     public record OutcomeRule(String outcomeTarget, LiveOutcomeMode mode, @Nullable Integer maxMinutes) {
         public static final int MIN_MINUTES = 5;
         public static final int MAX_MINUTES = 60;
+        public static final int DEFAULT_MINUTES = 15;
 
         public OutcomeRule {
             outcomeTarget = Objects.requireNonNullElse(outcomeTarget, "");

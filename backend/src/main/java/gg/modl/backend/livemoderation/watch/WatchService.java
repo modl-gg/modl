@@ -33,7 +33,6 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
-
 @Service
 public class WatchService {
     public static final int MAX_ADDS_PER_STAFF_PER_DAY = 20;
@@ -87,13 +86,13 @@ public class WatchService {
     }
 
     public void remove(Server server, String staffName, String minecraftUuid) {
-        boolean removed = unitOfWork.write(() -> players.findByMinecraftUuid(minecraftUuid)
-            .map(player -> watches.remove(player.getId()))
-            .orElse(false));
-        if (!removed) {
+        Player removed = unitOfWork.write(() -> players.findByMinecraftUuid(minecraftUuid, PlayerParts.USERNAMES)
+            .filter(player -> watches.remove(player.getId()))
+            .orElse(null));
+        if (removed == null) {
             throw new ResourceNotFoundException("This player is not watched");
         }
-        auditLog.recordStaffAction(server, AuditActor.named(staffName), "Stopped watching player " + minecraftUuid);
+        auditLog.recordStaffAction(server, AuditActor.named(staffName), "Stopped watching player " + usernameOf(removed));
     }
 
     private WatchEntry add(Server server, String limitKey, String addedBy, String minecraftUuid, WatchRequest request) {
@@ -122,7 +121,7 @@ public class WatchService {
             return found;
         });
         auditLog.recordStaffAction(server, AuditActor.named(addedBy), "Watched player " + usernameOf(player) + " for "
-            + request.hours() + (request.hours() == 1 ? " hour" : " hours"));
+            + request.hours() + (request.hours() == 1 ? " hour" : " hours") + ": " + reason);
         return new WatchEntry(player.getMinecraftUuid().toString(), usernameOf(player), reason, by, expiresAt);
     }
 

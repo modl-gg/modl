@@ -1,5 +1,6 @@
 package gg.modl.backend.livemoderation.repository;
 
+import static gg.modl.backend.database.jooq.Tables.AUTOMOD_TICKETS;
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,6 +8,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import gg.modl.backend.database.Sequencer;
 import gg.modl.backend.database.ValueTooLongException;
 import gg.modl.backend.support.sql.DialectTarget;
+import gg.modl.backend.ticket.repository.JooqTicketRepository;
+import gg.modl.backend.ticket.repository.TicketSearchFilter;
+import gg.modl.backend.ticket.repository.TicketSortOption;
+import gg.modl.backend.ticket.repository.TicketSummary;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import java.nio.file.Path;
@@ -37,6 +42,28 @@ class LiveModerationRepositoriesContractTest {
 
             assertThat(repository.findOpenTicket("p1", "1")).isEmpty();
             assertThat(repository.findTicket("t1")).isPresent();
+        }
+    }
+
+    @SqlContractTest
+    void automodTicketsAreFoundAmongTicketIdsAndFilterTheTicketSearch(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqAutomodEpisodeRepository repository = new JooqAutomodEpisodeRepository(database.dsl());
+            openTicket(database, repository, "t1", "p1", "1");
+            openTicket(database, repository, "t2", "p2", "1");
+            database.unitOfWork().write(() -> database.dsl().deleteFrom(AUTOMOD_TICKETS).where(AUTOMOD_TICKETS.TICKET_ID.eq("t2")).execute());
+
+            assertThat(repository.findAutomodTicketIds(List.of("t1", "t2", "t".repeat(500)))).containsExactly("t1");
+            assertThat(repository.findAutomodTicketIds(List.of())).isEmpty();
+
+            JooqTicketRepository tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(),
+                database.childRows(), database.jsonColumns());
+            TicketSearchFilter automodOnly = new TicketSearchFilter(null, null, List.of(), null, List.of(), List.of(), true);
+            TicketSearchFilter everything = new TicketSearchFilter(null, null, List.of(), null, List.of(), List.of(), false);
+            assertThat(tickets.search(automodOnly, TicketSortOption.NEWEST, 1, 10).tickets()).extracting(TicketSummary::getId)
+                .containsExactly("t1");
+            assertThat(tickets.count(automodOnly).open()).isEqualTo(1);
+            assertThat(tickets.count(everything).open()).isEqualTo(2);
         }
     }
 

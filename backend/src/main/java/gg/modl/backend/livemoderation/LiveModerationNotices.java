@@ -28,6 +28,7 @@ public class LiveModerationNotices {
     private final OperatorNotice notice;
     private final Clock clock;
     private final Set<String> printed = new HashSet<>();
+    private boolean overloaded;
 
     public LiveModerationNotices(OperatorNotice notice, Clock clock) {
         this.notice = notice;
@@ -42,8 +43,15 @@ public class LiveModerationNotices {
         once("paused:" + until, PAUSED, time(until));
     }
 
-    public void dropped(long lines) {
-        notice.publish(DROPPED, lines);
+    public synchronized void droppedInLastMinute(long lines) {
+        if (lines <= 0) {
+            overloaded = false;
+            return;
+        }
+        if (!overloaded) {
+            overloaded = true;
+            notice.publish(DROPPED, lines);
+        }
     }
 
     public void screeningLimited(Instant until) {

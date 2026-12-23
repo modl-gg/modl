@@ -1,5 +1,6 @@
 package gg.modl.backend.ticket.repository;
 
+import static gg.modl.backend.database.jooq.Tables.AUTOMOD_TICKETS;
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import static gg.modl.backend.database.jooq.Tables.TICKET_ASSIGNEES;
 import static gg.modl.backend.database.jooq.Tables.TICKET_REPLIES;
@@ -36,7 +37,14 @@ final class TicketConditions {
             types(filter.types()),
             author(filter.author()),
             labels(filter.labels()),
-            assignees(filter.assignees()));
+            assignees(filter.assignees()),
+            automod(filter.automodOnly()));
+    }
+
+    private static Condition automod(boolean automodOnly) {
+        return automodOnly
+            ? DSL.exists(DSL.selectOne().from(AUTOMOD_TICKETS).where(AUTOMOD_TICKETS.TICKET_ID.eq(TICKETS.ID)))
+            : DSL.noCondition();
     }
 
     static Condition notUnfinished() {

@@ -4,7 +4,6 @@ import gg.modl.backend.livemoderation.repository.LiveOutcomeRepository;
 import gg.modl.backend.log.repository.AuditLogRepository;
 import gg.modl.backend.log.repository.ChatLogRepository;
 import gg.modl.backend.log.repository.CommandLogRepository;
-import gg.modl.backend.log.repository.VoiceLogRepository;
 import gg.modl.backend.retention.TimedDrain;
 import gg.modl.backend.retention.service.FixedAgeRetentionTask;
 import gg.modl.backend.retention.service.LogRetentionTask;
@@ -37,17 +36,6 @@ public class LogRetentionConfiguration {
         TimedDrain retentionDrain) {
         return new LogRetentionTask("audit log entries", auditLogs, DataRetentionSettings::getAuditLogDays, settingsService,
             retentionDrain);
-    }
-
-    @Bean
-    VoiceLogRetentionDays voiceLogRetentionDays() {
-        return settings -> VoiceLogRetentionDays.DEFAULT_DAYS;
-    }
-
-    @Bean
-    LogRetentionTask voiceLogRetention(VoiceLogRepository voiceLogs, VoiceLogRetentionDays days,
-        DataRetentionSettingsService settingsService, TimedDrain retentionDrain) {
-        return new LogRetentionTask("voice logs", voiceLogs, days::days, settingsService, retentionDrain);
     }
 
     @Bean

@@ -28,9 +28,9 @@ public class TicketSearchService {
     public PaginatedTicketsResponse searchTickets(Server server, int page, int limit, @Nullable String search,
                                                   @Nullable String status, @Nullable List<String> types,
                                                   @Nullable String author, @Nullable List<String> labels,
-                                                  @Nullable List<String> assignees, String sort) {
+                                                  @Nullable List<String> assignees, boolean automodOnly, String sort) {
         TicketSearchPage searchPage = ticketRepository.search(
-            filter(search, status, types, author, labels, assignees), TicketSortOption.from(sort), page, limit);
+            filter(search, status, types, author, labels, assignees, automodOnly), TicketSortOption.from(sort), page, limit);
 
         List<TicketListItemResponse> ticketItems = searchPage.tickets().stream().map(this::toListItemResponse).toList();
         int totalPages = PaginationHelper.calculateTotalPages(searchPage.total(), limit);
@@ -51,9 +51,9 @@ public class TicketSearchService {
 
     private static TicketSearchFilter filter(@Nullable String search, @Nullable String status, @Nullable List<String> types,
                                              @Nullable String author, @Nullable List<String> labels,
-                                             @Nullable List<String> assignees) {
+                                             @Nullable List<String> assignees, boolean automodOnly) {
         return new TicketSearchFilter(search, status, Objects.requireNonNullElse(types, List.of()), author,
-            Objects.requireNonNullElse(labels, List.of()), Objects.requireNonNullElse(assignees, List.of()));
+            Objects.requireNonNullElse(labels, List.of()), Objects.requireNonNullElse(assignees, List.of()), automodOnly);
     }
 
     private TicketListItemResponse toListItemResponse(TicketSummary ticket) {
@@ -78,8 +78,8 @@ public class TicketSearchService {
 
     public Map<String, Long> getTicketCounts(Server server, @Nullable String search, @Nullable List<String> types,
                                              @Nullable String author, @Nullable List<String> labels,
-                                             @Nullable List<String> assignees) {
-        TicketCounts counts = ticketRepository.count(filter(search, null, types, author, labels, assignees));
+                                             @Nullable List<String> assignees, boolean automodOnly) {
+        TicketCounts counts = ticketRepository.count(filter(search, null, types, author, labels, assignees, automodOnly));
         return Map.of("open", counts.open(), "closed", counts.closed());
     }
 

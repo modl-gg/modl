@@ -26,14 +26,16 @@ public class TicketResponseAssembler {
     private final StaffRepository staffRepository;
     private final TicketPublicLinks ticketPublicLinks;
     private final StoredMediaLinks mediaLinks;
+    private final AutomodTicketIndex automodTickets;
 
     public TicketResponse toTicketResponse(Server server, Ticket ticket) {
-        return toTicketResponse(ticket, staffAvatars(List.of(ticket)));
+        return toTicketResponse(ticket, staffAvatars(List.of(ticket)), automodTickets.automodAmong(List.of(ticket)));
     }
 
     public List<TicketResponse> toTicketResponses(Server server, List<Ticket> tickets) {
         Map<String, String> staffAvatars = staffAvatars(tickets);
-        return tickets.stream().map(ticket -> toTicketResponse(ticket, staffAvatars)).toList();
+        Set<String> automod = automodTickets.automodAmong(tickets);
+        return tickets.stream().map(ticket -> toTicketResponse(ticket, staffAvatars, automod)).toList();
     }
 
     private static TicketCategory typeOrSupport(Ticket ticket) {
@@ -46,7 +48,7 @@ public class TicketResponseAssembler {
         return status != null ? status : TicketStatus.OPEN;
     }
 
-    private TicketResponse toTicketResponse(Ticket ticket, Map<String, String> staffAvatars) {
+    private TicketResponse toTicketResponse(Ticket ticket, Map<String, String> staffAvatars, Set<String> automod) {
         List<TicketReply> processedReplies = processRepliesWithNames(ticket, staffAvatars);
         String creatorName = ticket.getCreatorName() != null ? ticket.getCreatorName() : "Unknown";
 
@@ -75,7 +77,8 @@ public class TicketResponseAssembler {
             ticket.isHidden(),
             ticketPublicLinks.replay(ticket),
             ticket.getAssignedTo(),
-            ticketPublicLinks.of(ticket)
+            ticketPublicLinks.of(ticket),
+            automod.contains(ticket.getId())
         );
     }
 

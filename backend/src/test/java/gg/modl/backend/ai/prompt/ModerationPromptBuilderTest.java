@@ -118,6 +118,24 @@ class ModerationPromptBuilderTest {
         assertThat(lines.get(1).path("uncertain").booleanValue()).isTrue();
     }
 
+    @Test
+    void episodesGoIntoOnePromptEachWithItsOwnIdAndLines() {
+        ReportEvidence first = evidence(List.of(message("you are awful", "Player")));
+        ReportEvidence second = evidence(List.of(message("nice game", "Player")));
+
+        ModerationPromptBuilder.EpisodesPrompt prompt = builder.buildEpisodesPrompt(List.of(first, second), List.of(config("6", "Chat Abuse")));
+
+        assertThat(prompt.episodeIds()).containsExactly("E1", "E2");
+        assertThat(prompt.typeIds()).containsExactly("6");
+        assertThat(prompt.systemInstruction()).contains("6: (Chat Abuse)", "verdicts", "episode").doesNotContain("you are awful");
+        String user = prompt.userContent();
+        JsonNode episodes = JsonMapper.shared().readTree(user.substring(user.indexOf('\n') + 1, user.lastIndexOf('\n'))).path("episodes");
+        assertThat(episodes.size()).isEqualTo(2);
+        assertThat(episodes.get(0).path("episode").stringValue()).isEqualTo("E1");
+        assertThat(episodes.get(0).path("lines").get(0).path("text").stringValue()).isEqualTo("you are awful");
+        assertThat(episodes.get(1).path("lines").get(0).path("text").stringValue()).isEqualTo("nice game");
+    }
+
     private ReportEvidence evidence(List<Ticket.ChatMessage> messages) {
         return assembler.assemble(Ticket.builder().id("CHAT-1").type(TicketCategory.CHAT).reportedPlayer("Player")
             .chatMessages(messages).build());

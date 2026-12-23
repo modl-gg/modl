@@ -77,12 +77,13 @@ public class PanelTicketController {
         @RequestParam(required = false) @Nullable String author,
         @RequestParam(required = false) @Nullable List<String> labels,
         @RequestParam(required = false) @Nullable List<String> assignee,
+        @RequestParam(defaultValue = "false") boolean automod,
         @RequestParam(defaultValue = "newest") String sort,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
         PaginatedTicketsResponse response = ticketSearchService.searchTickets(
-            server, page, limit, search, status, type, author, labels, assignee, sort);
+            server, page, limit, search, status, type, author, labels, assignee, automod, sort);
         return ResponseEntity.ok(PanelTicketProtoMapper.toPaginatedTicketsResponse(response));
     }
 
@@ -93,10 +94,11 @@ public class PanelTicketController {
         @RequestParam(required = false) @Nullable String author,
         @RequestParam(required = false) @Nullable List<String> labels,
         @RequestParam(required = false) @Nullable List<String> assignee,
+        @RequestParam(defaultValue = "false") boolean automod,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        Map<String, Long> counts = ticketSearchService.getTicketCounts(server, search, type, author, labels, assignee);
+        Map<String, Long> counts = ticketSearchService.getTicketCounts(server, search, type, author, labels, assignee, automod);
         return ResponseEntity.ok(PanelTicketProtoMapper.toTicketCountsResponse(counts));
     }
 

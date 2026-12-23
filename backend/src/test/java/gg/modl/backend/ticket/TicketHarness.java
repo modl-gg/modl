@@ -61,6 +61,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 
 public record TicketHarness(
     SqlTestDatabase database,
@@ -161,7 +162,7 @@ public record TicketHarness(
     }
 
     public TicketResponseAssembler assembler() {
-        return new TicketResponseAssembler(staff, links(), new StoredMediaLinks(mock(ObjectStorage.class)));
+        return new TicketResponseAssembler(staff, links(), new StoredMediaLinks(mock(ObjectStorage.class)), tickets -> Set.of());
     }
 
     public TicketService ticketService() {

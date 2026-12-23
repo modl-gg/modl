@@ -82,7 +82,7 @@ class PublicTicketControllerTest {
         when(publicUrls.ticket(any(), any())).thenAnswer(invocation ->
             "https://panel.example.com/ticket/" + invocation.getArgument(0) + "?key=" + invocation.getArgument(1));
         assembler = new TicketResponseAssembler(mock(StaffRepository.class), new TicketPublicLinks(publicUrls),
-            new StoredMediaLinks(mock(ObjectStorage.class)));
+            new StoredMediaLinks(mock(ObjectStorage.class)), tickets -> Set.of());
         PublicRecordAccessService recordAccessService = new PublicRecordAccessService(
             new TicketAccessKeys(new IdGenerator()), verificationService, () -> true);
         PublicRecordVerificationService recordVerificationService =

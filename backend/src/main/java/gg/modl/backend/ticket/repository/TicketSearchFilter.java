@@ -9,6 +9,11 @@ public record TicketSearchFilter(
     List<String> types,
     @Nullable String author,
     List<String> labels,
-    List<String> assignees
+    List<String> assignees,
+    boolean automodOnly
 ) {
+    public TicketSearchFilter(@Nullable String search, @Nullable String status, List<String> types, @Nullable String author,
+                              List<String> labels, List<String> assignees) {
+        this(search, status, types, author, labels, assignees, false);
+    }
 }

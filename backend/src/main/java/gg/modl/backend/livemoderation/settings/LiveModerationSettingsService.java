@@ -193,6 +193,10 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
         if (escalation != null && !escalation.limits().withinBounds()) {
             throw LiveModerationFailures.limitsInvalid("The live escalation limits are out of bounds");
         }
+        LiveVoicePolicy voice = change.voice();
+        if (voice != null && voice.scope() == LiveVoiceScope.EVERYONE) {
+            throw LiveModerationFailures.limitsInvalid("Live voice moderation of everyone needs a local transcription provider");
+        }
         LiveOutcomePolicy outcomes = change.outcomes();
         if (outcomes != null) {
             for (LiveOutcomePolicy.OutcomeRule rule : outcomes.rules()) {

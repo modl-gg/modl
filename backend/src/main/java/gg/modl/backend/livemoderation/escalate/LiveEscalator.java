@@ -13,13 +13,17 @@ import gg.modl.backend.ai.model.AiOutcome;
 import gg.modl.backend.ai.prompt.ModerationPromptBuilder;
 import gg.modl.backend.ai.prompt.ModerationSchema;
 import gg.modl.backend.ai.service.AiAnalysisResponseParser;
+import gg.modl.backend.ai.usage.ReportAnalysisPriority;
 import gg.modl.backend.livemoderation.LiveStats;
 import gg.modl.backend.livemoderation.budget.LiveUsage;
 import gg.modl.backend.livemoderation.settings.LiveUsageLimits;
 import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -27,8 +31,10 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j
 public class LiveEscalator {
-    static final int MAX_OUTPUT_TOKENS = 300;
+    public static final int MAX_EPISODES_PER_CALL = 5;
+    static final int MAX_OUTPUT_TOKENS_PER_EPISODE = 300;
     static final Duration DEADLINE = Duration.ofSeconds(30);
+    static final Duration REPORT_PRIORITY_WAIT = Duration.ofSeconds(30);
     private static final int CHARACTERS_PER_TOKEN = 4;
 
     private final LiveModelConnection connection;
@@ -36,16 +42,18 @@ public class LiveEscalator {
     private final AiCompleter completer;
     private final ModerationPromptBuilder promptBuilder;
     private final AiAnalysisResponseParser parser;
+    private final ReportAnalysisPriority reportPriority;
     private final LiveStats stats;
     private final Clock clock;
 
     public LiveEscalator(LiveModelConnection connection, LiveUsage usage, AiCompleter completer, ModerationPromptBuilder promptBuilder,
-                         AiAnalysisResponseParser parser, LiveStats stats, Clock clock) {
+                         AiAnalysisResponseParser parser, ReportAnalysisPriority reportPriority, LiveStats stats, Clock clock) {
         this.connection = connection;
         this.usage = usage;
         this.completer = completer;
         this.promptBuilder = promptBuilder;
         this.parser = parser;
+        this.reportPriority = reportPriority;
         this.stats = stats;
         this.clock = clock;
     }
@@ -54,40 +62,71 @@ public class LiveEscalator {
         return connection.ready().isPresent();
     }
 
-    public Optional<LiveVerdict> escalate(ReportEvidence evidence, List<AIPunishmentConfig> offered, LiveUsageLimits limits) {
-        Optional<AiConnection> ready = connection.ready();
-        if (ready.isEmpty() || offered.isEmpty() || !evidence.hasChat()) {
-            return Optional.empty();
+    public List<Optional<LiveVerdict>> escalate(List<ReportEvidence> episodes, List<AIPunishmentConfig> offered,
+                                                LiveUsageLimits limits) {
+        if (episodes.size() > MAX_EPISODES_PER_CALL) {
+            throw new IllegalArgumentException("At most " + MAX_EPISODES_PER_CALL + " episodes go into one call");
         }
-        ModerationPromptBuilder.ModerationPrompt prompt = promptBuilder.buildModerationPrompt(evidence, offered);
+        List<Optional<LiveVerdict>> none = Collections.nCopies(episodes.size(), Optional.empty());
+        Optional<AiConnection> ready = connection.ready();
+        if (ready.isEmpty() || offered.isEmpty() || episodes.isEmpty() || episodes.stream().noneMatch(ReportEvidence::hasChat)) {
+            return none;
+        }
+        if (!reportsYielded()) {
+            log.debug("Live escalation skipped: report analysis kept the provider busy");
+            return none;
+        }
+        ModerationPromptBuilder.EpisodesPrompt prompt = promptBuilder.buildEpisodesPrompt(episodes, offered);
+        int maxOutputTokens = MAX_OUTPUT_TOKENS_PER_EPISODE * episodes.size();
         long characters = (long) prompt.systemInstruction().length() + prompt.userContent().length();
-        long estimate = characters / CHARACTERS_PER_TOKEN + MAX_OUTPUT_TOKENS;
+        long estimate = characters / CHARACTERS_PER_TOKEN + maxOutputTokens;
         UsageGuard.Admission admission = usage.admit(limits, estimate);
         if (admission.granted().isEmpty()) {
             log.debug("Live escalation skipped: {}", admission.refusal());
-            return Optional.empty();
+            return none;
         }
+        stats.add(LiveStats.Counter.ESCALATIONS, episodes.size());
         stats.add(LiveStats.Counter.ESCALATION_TOKENS, estimate);
         try (UsageGuard.Admitted admitted = admission.granted().get()) {
             AiCompletionRequest request = new AiCompletionRequest(prompt.systemInstruction(), prompt.userContent(),
-                ModerationSchema.forTypes(prompt.typeIds()), MAX_OUTPUT_TOKENS);
+                ModerationSchema.forEpisodes(prompt.typeIds(), prompt.episodeIds()), maxOutputTokens);
             AiOutcome outcome = completer.complete(ready.get(), request, AiDeadline.after(DEADLINE), AiAttemptGate.UNMETERED);
             return switch (outcome) {
                 case AiOutcome.Failed failed -> {
                     admitted.failed(failed.failure().kind());
                     log.info("Live escalation failed: provider {}, kind {}", ready.get().provider().id(), failed.failure().kind());
-                    yield Optional.empty();
+                    yield none;
                 }
                 case AiOutcome.Completed completed -> {
-                    Optional<ModerationVerdict> verdict = parser.parse(completed.text(), prompt.typeIds(), prompt.evidence(), clock.instant());
-                    if (verdict.isEmpty()) {
+                    Map<String, ModerationVerdict> verdicts = parser.parseEpisodes(completed.text(), prompt.typeIds(), prompt.episodes(),
+                        clock.instant());
+                    if (verdicts.isEmpty()) {
                         admitted.failed(AiFailureKind.INVALID_RESPONSE);
-                        yield Optional.empty();
+                        yield none;
                     }
                     admitted.succeeded();
-                    yield Optional.of(new LiveVerdict(verdict.get(), prompt.evidence()));
+                    yield aligned(prompt, verdicts);
                 }
             };
         }
+    }
+
+    private boolean reportsYielded() {
+        try {
+            return reportPriority.awaitIdle(REPORT_PRIORITY_WAIT);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private static List<Optional<LiveVerdict>> aligned(ModerationPromptBuilder.EpisodesPrompt prompt,
+                                                       Map<String, ModerationVerdict> verdicts) {
+        List<Optional<LiveVerdict>> aligned = new ArrayList<>();
+        for (Map.Entry<String, ReportEvidence> episode : prompt.episodes().entrySet()) {
+            ModerationVerdict verdict = verdicts.get(episode.getKey());
+            aligned.add(verdict == null ? Optional.empty() : Optional.of(new LiveVerdict(verdict, episode.getValue())));
+        }
+        return aligned;
     }
 }

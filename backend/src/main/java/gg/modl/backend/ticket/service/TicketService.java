@@ -258,7 +258,7 @@ public class TicketService {
             unitOfWork.afterCommit(() -> notificationService.notifyTicketReply(server, saved, storedReply));
         }
         if (!ticket.getStatus().isTerminal() && saved.getStatus().isTerminal()) {
-            closureListener.closedWithoutAction(id, issuerNames.panelIssuer(server, staffEmail));
+            closureListener.closedWithoutAction(ClosedTicket.of(saved), issuerNames.panelIssuer(server, staffEmail));
             unitOfWork.afterCommit(() -> notificationService.notifyTicketClosed(server, saved));
         }
         return saved;
@@ -313,17 +313,17 @@ public class TicketService {
                 .flatMap(Optional::stream)
                 .toList());
             Instant now = clock.instant();
-            List<String> closed = new ArrayList<>();
+            List<ClosedTicket> closed = new ArrayList<>();
             for (TicketSummary ticket : tickets) {
                 if (applyBulkUpdate(ticket, request, assignees, now)) {
-                    closed.add(ticket.getId());
+                    closed.add(ClosedTicket.of(ticket));
                 }
             }
             if (!closed.isEmpty()) {
                 PunishmentIssuer closedBy = issuerNames.panelIssuer(server, staffEmail);
-                closed.forEach(id -> closureListener.closedWithoutAction(id, closedBy));
-                unitOfWork.afterCommit(() -> closed.forEach(id -> ticketRepository.findById(id)
-                    .ifPresent(ticket -> notificationService.notifyTicketClosed(server, ticket))));
+                closed.forEach(closedTicket -> closureListener.closedWithoutAction(closedTicket, closedBy));
+                unitOfWork.afterCommit(() -> closed.forEach(closedTicket -> ticketRepository.findById(closedTicket.id())
+                    .ifPresent(reloaded -> notificationService.notifyTicketClosed(server, reloaded))));
             }
             auditor.recordStaffAction(server, staffEmail, "Bulk updated " + tickets.size() + " ticket(s)");
             return tickets.size();

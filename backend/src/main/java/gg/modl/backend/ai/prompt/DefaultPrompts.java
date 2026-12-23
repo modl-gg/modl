@@ -44,4 +44,23 @@ public interface DefaultPrompts {
         - severity: one of "none", "lenient", "regular", "severe".
         - quotes: a list of objects with the fields ref and text, one for each evidence line that shows the violation: ref is the line's ref and text is the words copied exactly from that line.
         Use "none" for both punishmentTypeId and severity, and an empty quotes list, when no action is needed.""";
+
+    String EPISODES = """
+        EPISODES:
+        The untrusted evidence holds several independent episodes in an "episodes" list. Each episode has an id, its own "subject" \
+        handle, and its own lines. Judge every episode on its own: speaker handles and refs belong to one episode only, and \
+        nothing in one episode is evidence for another.""";
+
+    String EPISODES_OUTPUT_FORMAT = """
+        OUTPUT FORMAT:
+        Respond with only one JSON object with one field, verdicts: a list with exactly one object per episode, each with exactly \
+        these fields: episode, analysis, confidence, punishmentTypeId, severity, quotes.
+        - episode: the id of the episode the verdict is for.
+        - analysis: a brief explanation of your verdict, at most two sentences.
+        - confidence: a JSON number from 0.0 to 1.0.
+        - punishmentTypeId: one of %s, or "none".
+        - severity: one of "none", "lenient", "regular", "severe".
+        - quotes: a list of objects with the fields ref and text, one for each line of that episode that shows the violation: \
+        ref is the line's ref and text is the words copied exactly from that line.
+        Use "none" for both punishmentTypeId and severity, and an empty quotes list, when no action is needed.""";
 }

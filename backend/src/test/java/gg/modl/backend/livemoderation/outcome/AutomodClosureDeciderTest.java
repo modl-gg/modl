@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.ai.decision.AiDecision;
@@ -20,6 +21,8 @@ import gg.modl.backend.livemoderation.repository.EpisodeDecision;
 import gg.modl.backend.livemoderation.repository.EpisodeSource;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.support.MutableClock;
+import gg.modl.backend.ticket.data.TicketCategory;
+import gg.modl.backend.ticket.service.ClosedTicket;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +33,7 @@ import org.junit.jupiter.api.Test;
 class AutomodClosureDeciderTest {
     private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
     private static final PunishmentIssuer ALICE = PunishmentIssuer.staff("Alice", "staff-alice");
+    private static final ClosedTicket AUTOMOD_TICKET = new ClosedTicket("CHAT-1", TicketCategory.CHAT, AutomodTickets.CREATOR);
 
     private final AutomodEpisodeRepository episodes = mock(AutomodEpisodeRepository.class);
     private final AgreementRecorder agreements = mock(AgreementRecorder.class);
@@ -48,7 +52,7 @@ class AutomodClosureDeciderTest {
         AutomodEpisodeRow second = episode("E-2", EpisodeDecision.PENDING, null);
         when(episodes.findByTicket("CHAT-1")).thenReturn(List.of(first, second));
 
-        decider.closedWithoutAction("CHAT-1", ALICE);
+        decider.closedWithoutAction(AUTOMOD_TICKET, ALICE);
 
         verify(agreements).decideInUnit(first, false, "Alice", NOW, null);
         verify(agreements).decideInUnit(second, false, "Alice", NOW, null);
@@ -60,17 +64,27 @@ class AutomodClosureDeciderTest {
         when(episodes.findByTicket("CHAT-1")).thenReturn(List.of(episode("E-1", EpisodeDecision.PENDING, "P-1"),
             episode("E-2", EpisodeDecision.AGREED, null)));
 
-        decider.closedWithoutAction("CHAT-1", ALICE);
+        decider.closedWithoutAction(AUTOMOD_TICKET, ALICE);
 
         verify(agreements, never()).decideInUnit(any(), anyBoolean(), any(), any(), any());
         verify(decisions, never()).suggestionDecided(any(), any(), any(), any());
     }
 
     @Test
-    void anOrdinaryTicketIsIgnored() {
-        decider.closedWithoutAction("SUPPORT-1", ALICE);
+    void aTicketThatCannotBeAutomodIsIgnoredWithoutAQuery() {
+        decider.closedWithoutAction(new ClosedTicket("SUPPORT-1", TicketCategory.SUPPORT, AutomodTickets.CREATOR), ALICE);
+        decider.closedWithoutAction(new ClosedTicket("CHAT-2", TicketCategory.CHAT, "Steve"), ALICE);
 
-        verify(episodes, never()).findByTicket(eq("SUPPORT-1"));
+        verifyNoInteractions(episodes);
+    }
+
+    @Test
+    void aChatTicketByTheModeratorWithoutAnAutomodRecordIsIgnored() {
+        when(episodes.findTicket("CHAT-3")).thenReturn(Optional.empty());
+
+        decider.closedWithoutAction(new ClosedTicket("CHAT-3", TicketCategory.CHAT, AutomodTickets.CREATOR), ALICE);
+
+        verify(episodes, never()).findByTicket(eq("CHAT-3"));
     }
 
     private static AutomodEpisodeRow episode(String id, EpisodeDecision decision, @Nullable String punishmentId) {

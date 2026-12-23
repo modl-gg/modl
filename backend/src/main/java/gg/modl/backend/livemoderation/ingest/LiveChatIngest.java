@@ -120,9 +120,7 @@ public class LiveChatIngest {
 
     private void reportDrops() {
         long dropped = queue.takeDropped();
-        if (dropped > 0) {
-            stats.add(LiveStats.Counter.DROPPED_LINES, dropped);
-            notices.dropped(dropped);
-        }
+        stats.add(LiveStats.Counter.DROPPED_LINES, dropped);
+        notices.droppedInLastMinute(dropped);
     }
 }

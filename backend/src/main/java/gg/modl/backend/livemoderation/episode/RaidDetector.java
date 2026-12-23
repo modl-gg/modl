@@ -4,13 +4,16 @@ import gg.modl.backend.livemoderation.settings.LiveRaidPolicy;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
+import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -20,17 +23,20 @@ public class RaidDetector {
 
     private final Map<String, Deque<Mark>> flagged = new HashMap<>();
     private final Map<String, Deque<Mark>> repeats = new HashMap<>();
-    private final Map<String, Instant> raidUntil = new HashMap<>();
-    private final Map<String, Instant> escalatedRaid = new HashMap<>();
+    private final Map<String, Raid> raids = new HashMap<>();
+
+    public static String normalized(String text) {
+        return text.strip().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+    }
 
     public synchronized Optional<RaidVerdict> flagged(String server, String playerId, Instant now, int onlinePlayers,
                                                       LiveRaidPolicy policy) {
         Deque<Mark> marks = flagged.computeIfAbsent(server, ignored -> new ArrayDeque<>());
         marks.addLast(new Mark(playerId, now));
         trim(marks, now.minusSeconds(policy.flaggedWindowSeconds()));
-        int distinct = distinctPlayers(marks);
+        Set<String> players = distinctPlayers(marks);
         int scaled = Math.max(policy.flaggedFloorPlayers(), (int) Math.ceil(onlinePlayers * policy.flaggedSharePercent() / 100.0));
-        return distinct >= scaled ? raid(server, now, RaidKind.FLAGGED_SHARE, distinct) : Optional.empty();
+        return players.size() >= scaled ? raid(server, now, RaidKind.FLAGGED_SHARE, players, null) : Optional.empty();
     }
 
     public synchronized Optional<RaidVerdict> line(String server, String playerId, String normalized, boolean qualifies, Instant now,
@@ -48,39 +54,45 @@ public class RaidDetector {
         Deque<Mark> marks = repeats.computeIfAbsent(key, ignored -> new ArrayDeque<>());
         marks.addLast(new Mark(playerId, now));
         trim(marks, now.minusSeconds(policy.repeatWindowSeconds()));
-        int distinct = distinctPlayers(marks);
-        return distinct >= policy.repeatPlayers() ? raid(server, now, RaidKind.REPEATED_LINE, distinct) : Optional.empty();
+        Set<String> players = distinctPlayers(marks);
+        return players.size() >= policy.repeatPlayers() ? raid(server, now, RaidKind.REPEATED_LINE, players, normalized) : Optional.empty();
     }
 
     synchronized boolean inRaid(String server, Instant now) {
-        Instant until = raidUntil.get(server);
-        return until != null && until.isAfter(now);
+        return active(server, now) != null;
     }
 
-    public synchronized Collapse collapse(String server, Instant now) {
-        Instant until = raidUntil.get(server);
-        if (until == null || !until.isAfter(now)) {
+    public synchronized Collapse collapse(String server, String playerId, Collection<String> normalizedLines, boolean exempt,
+                                          Instant now) {
+        Raid raid = active(server, now);
+        if (raid == null || exempt || !raid.involves(playerId, normalizedLines)) {
             return Collapse.NONE;
         }
-        if (until.equals(escalatedRaid.put(server, until))) {
+        if (raid.escalated) {
             return Collapse.COLLAPSED;
         }
+        raid.escalated = true;
         return Collapse.FIRST;
     }
 
     public synchronized void clear() {
         flagged.clear();
         repeats.clear();
-        raidUntil.clear();
-        escalatedRaid.clear();
+        raids.clear();
     }
 
-    private Optional<RaidVerdict> raid(String server, Instant now, RaidKind kind, int players) {
-        if (inRaid(server, now)) {
+    private @Nullable Raid active(String server, Instant now) {
+        Raid raid = raids.get(server);
+        return raid != null && raid.until.isAfter(now) ? raid : null;
+    }
+
+    private Optional<RaidVerdict> raid(String server, Instant now, RaidKind kind, Set<String> players, @Nullable String line) {
+        if (active(server, now) != null) {
             return Optional.empty();
         }
-        raidUntil.put(server, now.plus(RAID_HOLD));
-        return Optional.of(new RaidVerdict(server, kind, players, now.plus(RAID_HOLD)));
+        Instant until = now.plus(RAID_HOLD);
+        raids.put(server, new Raid(Set.copyOf(players), line, until));
+        return Optional.of(new RaidVerdict(server, kind, players.size(), until));
     }
 
     private void prune(Instant before) {
@@ -102,10 +114,10 @@ public class RaidDetector {
         }
     }
 
-    private static int distinctPlayers(Deque<Mark> marks) {
+    private static Set<String> distinctPlayers(Deque<Mark> marks) {
         Set<String> players = new HashSet<>();
         marks.forEach(mark -> players.add(mark.playerId()));
-        return players.size();
+        return players;
     }
 
     public enum Collapse {
@@ -123,5 +135,22 @@ public class RaidDetector {
     }
 
     private record Mark(String playerId, Instant at) {
+    }
+
+    private static final class Raid {
+        private final Set<String> players;
+        private final @Nullable String line;
+        private final Instant until;
+        private boolean escalated;
+
+        private Raid(Set<String> players, @Nullable String line, Instant until) {
+            this.players = players;
+            this.line = line;
+            this.until = until;
+        }
+
+        private boolean involves(String playerId, Collection<String> normalizedLines) {
+            return players.contains(playerId) || (line != null && normalizedLines.contains(line));
+        }
     }
 }

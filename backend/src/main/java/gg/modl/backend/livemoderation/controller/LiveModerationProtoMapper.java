@@ -20,6 +20,7 @@ import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.proto.modl.v1.LiveAlertRule;
 import gg.modl.proto.modl.v1.LiveEscalationSettings;
 import gg.modl.proto.modl.v1.LiveModerationSettingsEnvelope;
+import gg.modl.proto.modl.v1.LiveOutcomeDefaults;
 import gg.modl.proto.modl.v1.LiveOutcomeRule;
 import gg.modl.proto.modl.v1.LiveOutcomeSettings;
 import gg.modl.proto.modl.v1.LiveRaidSettings;
@@ -58,7 +59,10 @@ final class LiveModerationProtoMapper {
             .setRulesRevision(rulesRevision)
             .setCalibrationFingerprint(fingerprint)
             .setScreeningKind(ScreeningKindProtos.toProto(screeningKind))
-            .setEscalationReady(escalationReady);
+            .setEscalationReady(escalationReady)
+            .setOutcomeDefaults(LiveOutcomeDefaults.newBuilder()
+                .setMuteMinutes(LiveOutcomePolicy.OutcomeRule.DEFAULT_MINUTES)
+                .setTicketWithoutEscalation(LiveOutcomePolicy.DEFAULT_TICKET_WITHOUT_ESCALATION));
         Long chosen = settings.choiceMadeAt();
         if (chosen != null) {
             envelope.setChoiceMadeAt(toTimestamp(Instant.ofEpochMilli(chosen)));

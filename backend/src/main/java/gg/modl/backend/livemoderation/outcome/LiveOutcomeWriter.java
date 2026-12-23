@@ -13,11 +13,11 @@ import gg.modl.backend.livemoderation.repository.AutomodTicketRow;
 import gg.modl.backend.livemoderation.repository.EpisodeDecision;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.repository.PlayerPunishmentLock;
+import gg.modl.backend.player.service.PunishmentDurationCap;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
-import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketPriority;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.service.TicketInserter;
@@ -92,7 +92,7 @@ public class LiveOutcomeWriter {
             if (episodes.countTicketsOpenedSince(UsageWindowEnds.startOfDay(now)) >= ticketsPerDay) {
                 return EpisodeWrite.refused(EpisodeWrite.Result.TICKET_LIMIT);
             }
-            Ticket ticket = ticketInserter.insertNew(server, TicketCategory.CHAT.getTicketPrefix(), automodTicket(draft, now));
+            Ticket ticket = ticketInserter.insertNew(server, AutomodTickets.CATEGORY.getTicketPrefix(), automodTicket(draft, now));
             ticketId = ticket.getId();
             episodes.insertTicket(new AutomodTicketRow(ticketId, draft.playerId(), draft.outcomeTarget(), now, now, 0, 0));
             created = true;
@@ -120,15 +120,15 @@ public class LiveOutcomeWriter {
         PunishmentIssuer issuer = PunishmentIssuer.automated(AiAnalysisWriter.AI_MODERATOR);
         return punishments.createAiPunishment(server, UUID.fromString(draft.minecraftUuid()), new CreatePunishmentRequest(
             issuer.name(), issuer.id(), issuer.kind(), act.typeOrdinal(), null, null, List.of(ticketId), act.severity(), null, null,
-            act.reason(), Duration.ofMinutes(act.minutes()).toMillis()));
+            act.reason(), null), PunishmentDurationCap.atMost(Duration.ofMinutes(act.minutes())));
     }
 
     private static Ticket automodTicket(EpisodeDraft draft, Instant now) {
         return Ticket.builder()
-            .type(TicketCategory.CHAT)
+            .type(AutomodTickets.CATEGORY)
             .subject(SUBJECT_PREFIX + draft.username())
             .status(TicketStatus.OPEN)
-            .creatorName(AiAnalysisWriter.AI_MODERATOR)
+            .creatorName(AutomodTickets.CREATOR)
             .reportedPlayer(draft.username())
             .reportedPlayerUuid(draft.minecraftUuid())
             .tags(new ArrayList<>())

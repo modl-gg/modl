@@ -2,6 +2,8 @@ package gg.modl.backend.livemoderation.outcome;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -14,6 +16,8 @@ import gg.modl.backend.livemoderation.repository.AutomodEpisodeRow;
 import gg.modl.backend.livemoderation.repository.EpisodeSource;
 import gg.modl.backend.livemoderation.repository.JooqAutomodEpisodeRepository;
 import gg.modl.backend.player.repository.JooqPlayerPunishmentLock;
+import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
+import gg.modl.backend.player.service.PunishmentDurationCap;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
@@ -22,10 +26,12 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 
 class LiveOutcomeWriterContractTest {
     private static final String UUID_ALEX = UUID.randomUUID().toString();
@@ -77,12 +83,16 @@ class LiveOutcomeWriterContractTest {
     void anAutomatedMuteIsLinkedToItsEpisode(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory, new RetryInjection())) {
             JooqAutomodEpisodeRepository episodes = episodes(harness);
-            when(punishments.createAiPunishment(any(), any(), any())).thenReturn("P-1");
+            when(punishments.createAiPunishment(any(), any(), any(), any())).thenReturn("P-1");
 
             EpisodeWrite written = writer(harness, episodes).record(draft("p1", "4", MUTE), 50);
 
             assertThat(written.punishmentId()).isEqualTo("P-1");
             assertThat(episodes.findByTicket(written.ticketId())).extracting(AutomodEpisodeRow::punishmentId).containsExactly("P-1");
+            ArgumentCaptor<CreatePunishmentRequest> request = ArgumentCaptor.forClass(CreatePunishmentRequest.class);
+            verify(punishments, atLeastOnce()).createAiPunishment(any(), any(), request.capture(),
+                eq(PunishmentDurationCap.atMost(Duration.ofMinutes(15))));
+            assertThat(request.getValue().duration()).isNull();
         }
     }
 
@@ -90,7 +100,7 @@ class LiveOutcomeWriterContractTest {
     void aRefusedAutomatedMuteKeepsTheEpisodeForReview(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
             JooqAutomodEpisodeRepository episodes = episodes(harness);
-            when(punishments.createAiPunishment(any(), any(), any())).thenThrow(new ConflictException("refused", "REFUSED"));
+            when(punishments.createAiPunishment(any(), any(), any(), any())).thenThrow(new ConflictException("refused", "REFUSED"));
 
             EpisodeWrite written = writer(harness, episodes).record(draft("p1", "4", MUTE), 50);
 
@@ -98,6 +108,29 @@ class LiveOutcomeWriterContractTest {
             assertThat(written.punishmentId()).isNull();
             assertThat(episodes.findByTicket(written.ticketId())).hasSize(1);
             verify(notices, never()).ticketLimit(1);
+        }
+    }
+
+    @SqlContractTest
+    void theFiftyFirstEpisodeOfATicketIsDroppedAndCounted(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            JooqAutomodEpisodeRepository episodes = episodes(harness);
+            LiveOutcomeWriter writer = writer(harness, episodes);
+            String ticketId = null;
+            for (int episode = 0; episode < LiveOutcomeWriter.MAX_EPISODES_PER_TICKET; episode++) {
+                EpisodeWrite written = writer.record(draft("p1", "4", null), 50);
+                assertThat(written.result()).isEqualTo(EpisodeWrite.Result.WRITTEN);
+                ticketId = written.ticketId();
+            }
+
+            EpisodeWrite dropped = writer.record(draft("p1", "4", null), 50);
+
+            assertThat(dropped.result()).isEqualTo(EpisodeWrite.Result.EPISODE_LIMIT);
+            assertThat(episodes.findByTicket(ticketId)).hasSize(LiveOutcomeWriter.MAX_EPISODES_PER_TICKET);
+            assertThat(episodes.findTicket(ticketId)).hasValueSatisfying(ticket -> {
+                assertThat(ticket.episodeCount()).isEqualTo(LiveOutcomeWriter.MAX_EPISODES_PER_TICKET);
+                assertThat(ticket.droppedEpisodes()).isEqualTo(1);
+            });
         }
     }
 

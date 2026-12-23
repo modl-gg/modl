@@ -34,12 +34,13 @@ public record TicketResponse(
     boolean hidden,
     @Nullable String replayUrl,
     List<String> assignedTo,
-    @Nullable String publicUrl
+    @Nullable String publicUrl,
+    boolean automod
 ) {
     public TicketResponse withoutNotes() {
         return new TicketResponse(id, type, category, subject, status, appealWorkflowStatus, creatorName, creatorUuid,
             reportedBy, reportedPlayer, reportedPlayerUuid, date, locked, messages, List.of(), tags, formData, data,
-            chatMessages, aiAnalysis, emailAuthEnabled, hidden, replayUrl, assignedTo, publicUrl);
+            chatMessages, aiAnalysis, emailAuthEnabled, hidden, replayUrl, assignedTo, publicUrl, automod);
     }
 
     public boolean creatorLinked() {

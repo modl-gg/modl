@@ -38,6 +38,33 @@ public class AiAnalysisResponseParser {
     private static final String FENCE = "```";
 
     public Optional<ModerationVerdict> parse(String text, Collection<String> allowedTypeIds, ReportEvidence evidence, Instant now) {
+        return rootObject(text).flatMap(root -> verdictOf(root, allowedTypeIds, evidence, now));
+    }
+
+    public Map<String, ModerationVerdict> parseEpisodes(String text, Collection<String> allowedTypeIds,
+                                                        Map<String, ReportEvidence> episodes, Instant now) {
+        Optional<JsonNode> root = rootObject(text);
+        Map<String, ModerationVerdict> verdicts = new LinkedHashMap<>();
+        JsonNode entries = root.map(node -> node.path(ModerationSchema.VERDICTS)).orElse(null);
+        if (entries == null || !entries.isArray()) {
+            return verdicts;
+        }
+        for (JsonNode entry : entries.values()) {
+            JsonNode episode = entry.path(ModerationSchema.EPISODE);
+            if (!entry.isObject() || !episode.isString()) {
+                continue;
+            }
+            String episodeId = episode.stringValue();
+            ReportEvidence evidence = episodes.get(episodeId);
+            if (evidence == null || verdicts.containsKey(episodeId)) {
+                continue;
+            }
+            verdictOf(entry, allowedTypeIds, evidence, now).ifPresent(verdict -> verdicts.put(episodeId, verdict));
+        }
+        return verdicts;
+    }
+
+    private static Optional<JsonNode> rootObject(String text) {
         Optional<String> json = unwrapped(text);
         if (json.isEmpty()) {
             return Optional.empty();
@@ -48,9 +75,11 @@ public class AiAnalysisResponseParser {
         } catch (JacksonException malformed) {
             return Optional.empty();
         }
-        if (root == null || !root.isObject()) {
-            return Optional.empty();
-        }
+        return root != null && root.isObject() ? Optional.of(root) : Optional.empty();
+    }
+
+    private static Optional<ModerationVerdict> verdictOf(JsonNode root, Collection<String> allowedTypeIds, ReportEvidence evidence,
+                                                         Instant now) {
         String analysis = sanitisedAnalysis(root.path("analysis"));
         Double confidence = confidence(root.path("confidence"));
         String typeId = typeId(root.path("punishmentTypeId"));

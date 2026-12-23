@@ -206,20 +206,25 @@ public class PunishmentLifecycleService {
             request.data(),
             request.reason(),
             request.duration()
-        ), null, Map.of(PunishmentData.PENDING_ACKNOWLEDGEMENT, true));
+        ), null, Map.of(PunishmentData.PENDING_ACKNOWLEDGEMENT, true), PunishmentDurationCap.NONE);
     }
 
     public String createAiPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request) {
-        return createPunishment(server, playerUuid, request, null, Map.of(PunishmentData.AI_GENERATED, true));
+        return createAiPunishment(server, playerUuid, request, PunishmentDurationCap.NONE);
+    }
+
+    public String createAiPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request, PunishmentDurationCap cap) {
+        return createPunishment(server, playerUuid, request, null, Map.of(PunishmentData.AI_GENERATED, true), cap);
     }
 
     private String createPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request,
                                     @Nullable ReportReplyRequest reportReply) {
-        return createPunishment(server, playerUuid, request, reportReply, Map.of());
+        return createPunishment(server, playerUuid, request, reportReply, Map.of(), PunishmentDurationCap.NONE);
     }
 
     private String createPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request,
-                                    @Nullable ReportReplyRequest reportReply, Map<String, Object> backendDecidedData) {
+                                    @Nullable ReportReplyRequest reportReply, Map<String, Object> backendDecidedData,
+                                    PunishmentDurationCap cap) {
         PunishmentCreationLimits.require(request);
         validateReasonLength(request);
         requireDurationWithinLimit(request);
@@ -245,7 +250,7 @@ public class PunishmentLifecycleService {
             data.putAll(backendDecidedData);
             referenceLinkedBan(data);
             PunishmentDataView view = PunishmentDataView.ofMap(data);
-            applyRequestedTerms(server, request, type, existing, view);
+            applyRequestedTerms(server, request, type, existing, view, cap);
             applyRestrictionBlocks(type, player, view);
             ResolvedCategory category = EnforcementCategoryResolver.resolve(type, view);
             view.setEnforcementCategory(category);
@@ -374,7 +379,7 @@ public class PunishmentLifecycleService {
     }
 
     private void applyRequestedTerms(Server server, CreatePunishmentRequest request, @Nullable PunishmentType type,
-                                     List<Punishment> existing, PunishmentDataView view) {
+                                     List<Punishment> existing, PunishmentDataView view, PunishmentDurationCap cap) {
         if (request.severity() != null) {
             view.setSeverity(request.severity());
         }
@@ -404,6 +409,7 @@ public class PunishmentLifecycleService {
         if (duration == null) {
             duration = view.duration();
         }
+        duration = cap.apply(duration);
         if (duration != null && duration != 0) {
             view.setDuration(duration);
         }
