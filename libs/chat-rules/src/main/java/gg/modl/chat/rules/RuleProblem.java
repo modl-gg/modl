@@ -1,6 +1,9 @@
 package gg.modl.chat.rules;
 
+import gg.modl.chat.text.CharacterClasses;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Locale;
 
 public final class RuleProblem {
     public enum Field {
@@ -23,25 +26,29 @@ public final class RuleProblem {
         INVALID_PATTERN,
         PROGRAM_TOO_LARGE,
         NEEDS_LITERAL,
+        UNMATCHABLE_LITERAL,
         THRESHOLD_OUT_OF_RANGE,
         WINDOW_OUT_OF_RANGE,
         INVALID_HOST
     }
 
     public static final int NO_INDEX = -1;
+    public static final int NO_CODE_POINT = -1;
 
     private final Field field;
     private final int index;
     private final int itemIndex;
     private final @Nullable Heuristic heuristic;
+    private final int codePoint;
     private final Reason reason;
     private final String detail;
 
-    RuleProblem(Field field, int index, int itemIndex, @Nullable Heuristic heuristic, Reason reason, String detail) {
+    RuleProblem(Field field, int index, int itemIndex, @Nullable Heuristic heuristic, int codePoint, Reason reason, String detail) {
         this.field = field;
         this.index = index;
         this.itemIndex = itemIndex;
         this.heuristic = heuristic;
+        this.codePoint = codePoint;
         this.reason = reason;
         this.detail = detail;
     }
@@ -62,12 +69,21 @@ public final class RuleProblem {
         return heuristic;
     }
 
+    public int codePoint() {
+        return codePoint;
+    }
+
     public Reason reason() {
         return reason;
     }
 
     public String detail() {
         return detail;
+    }
+
+    static String describe(int codePoint) {
+        String code = String.format(Locale.ROOT, "U+%04X", codePoint);
+        return CharacterClasses.isWordCharacter(codePoint) ? code + " (" + new String(Character.toChars(codePoint)) + ")" : code;
     }
 
     @Override

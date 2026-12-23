@@ -1,11 +1,14 @@
 package gg.modl.chat.rules;
 
+import com.google.re2j.Pattern;
+import gg.modl.chat.text.TextNormalizer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -31,18 +34,32 @@ final class RegexLiterals {
 
     private final String pattern;
     private int position;
-    private boolean caseInsensitive;
+    private boolean caseInsensitive = (RegexRule.FLAGS & Pattern.CASE_INSENSITIVE) != 0;
+    private int unmatchable = TextNormalizer.NO_SINGLE_CODE_POINT;
+    private final List<String> requiredAtoms;
 
     private RegexLiterals(String pattern) {
         this.pattern = pattern;
+        this.requiredAtoms = parse();
     }
 
-    static List<String> requiredAtoms(String pattern) {
-        RegexLiterals parser = new RegexLiterals(pattern);
+    static RegexLiterals of(String pattern) {
+        return new RegexLiterals(pattern);
+    }
+
+    List<String> requiredAtoms() {
+        return requiredAtoms;
+    }
+
+    OptionalInt unmatchableCodePoint() {
+        return unmatchable == TextNormalizer.NO_SINGLE_CODE_POINT ? OptionalInt.empty() : OptionalInt.of(unmatchable);
+    }
+
+    private List<String> parse() {
         Set<String> atoms;
         try {
-            Info root = parser.alternation();
-            if (parser.position != pattern.length()) {
+            Info root = alternation();
+            if (position != pattern.length()) {
                 return Collections.emptyList();
             }
             atoms = root.requirement();
@@ -347,13 +364,22 @@ final class RegexLiterals {
     }
 
     private Info literal(int codePoint) {
-        if (!caseInsensitive) {
-            return Info.of(codePoint);
+        int folded = TextNormalizer.foldedCodePoint(codePoint);
+        if (folded != TextNormalizer.NO_SINGLE_CODE_POINT && (folded == codePoint || (caseInsensitive && sameIgnoringCase(codePoint, folded)))) {
+            return Info.of(folded);
         }
-        if (codePoint >= 'A' && codePoint <= 'Z') {
-            return Info.of(codePoint + CASE_OFFSET);
+        if (unmatchable == TextNormalizer.NO_SINGLE_CODE_POINT) {
+            unmatchable = codePoint;
         }
-        return codePoint < ASCII_LIMIT ? Info.of(codePoint) : Info.ANY;
+        return Info.ANY;
+    }
+
+    private static boolean sameIgnoringCase(int codePoint, int folded) {
+        if (codePoint < ASCII_LIMIT && folded < ASCII_LIMIT) {
+            return codePoint >= 'A' && codePoint <= 'Z' && codePoint + CASE_OFFSET == folded;
+        }
+        return Pattern.compile(Pattern.quote(new String(Character.toChars(codePoint))), Pattern.CASE_INSENSITIVE)
+                .matcher(new String(Character.toChars(folded))).matches();
     }
 
     private boolean at(char expected) {

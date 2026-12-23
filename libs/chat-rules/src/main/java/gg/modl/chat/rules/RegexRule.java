@@ -6,6 +6,8 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 final class RegexRule {
+    static final int FLAGS = Pattern.CASE_INSENSITIVE;
+
     private final String id;
     private final Pattern pattern;
     private final RuleAction action;
@@ -18,6 +20,10 @@ final class RegexRule {
         this.action = action;
         this.outcomeTarget = outcomeTarget;
         this.atoms = atoms;
+    }
+
+    static Pattern compile(String source) {
+        return Pattern.compile(source, FLAGS);
     }
 
     String id() {

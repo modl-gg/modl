@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 
 final class EngineBehavior {
     static final String PROBES = "behavior-probes.txt";
+    static final int VERSION = 1;
 
     private static final long PROBE_INTERVAL_MILLIS = TimeUnit.SECONDS.toMillis(1);
     private static final long PROBE_ACCOUNT_AGE_MILLIS = TimeUnit.HOURS.toMillis(1);
@@ -34,6 +35,15 @@ final class EngineBehavior {
 
     static String digest() {
         return DIGEST;
+    }
+
+    static String record() {
+        return "engine " + VERSION + " " + DIGEST;
+    }
+
+    static String dataVersions() {
+        return "unicode " + CharacterClasses.unicodeVersion() + ' ' + CharacterClasses.tablesSha256() + '\n'
+                + "domains " + TopLevelDomains.INSTANCE.version() + ' ' + TopLevelDomains.INSTANCE.sha256() + '\n';
     }
 
     static List<String> probes() {
@@ -58,14 +68,12 @@ final class EngineBehavior {
         } catch (InvalidRuleSetException e) {
             throw new IllegalStateException("The behavior probe rules do not compile: " + e.getMessage(), e);
         }
-        StringBuilder behavior = new StringBuilder()
-                .append("unicode ").append(CharacterClasses.unicodeVersion()).append(' ').append(CharacterClasses.tablesSha256()).append('\n')
-                .append("domains ").append(TopLevelDomains.INSTANCE.version()).append(' ').append(TopLevelDomains.INSTANCE.sha256()).append('\n');
+        StringBuilder behavior = new StringBuilder(dataVersions());
         SpeakerHistory history = new SpeakerHistory();
         long now = 0;
         for (String probe : probes()) {
             now += PROBE_INTERVAL_MILLIS;
-            RuleVerdict verdict = engine.evaluate(SpeakerContext.of(history, now).withAccountAge(PROBE_ACCOUNT_AGE_MILLIS), probe);
+            RuleVerdict verdict = engine.evaluate(SpeakerContext.of(history, now).withFirstSeen(now - PROBE_ACCOUNT_AGE_MILLIS), probe);
             behavior.append(CodePointEscapes.escape(verdict.normalized().folded())).append('\t')
                     .append(CodePointEscapes.escape(verdict.normalized().words())).append('\t')
                     .append(verdict.action()).append('\t').append(verdict.hits()).append('\n');

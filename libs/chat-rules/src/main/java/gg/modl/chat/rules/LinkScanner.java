@@ -17,6 +17,7 @@ final class LinkScanner {
     private static final String WEB_PREFIX = "www.";
     private static final int MIN_TOP_LEVEL_LETTERS = 2;
     private static final int MIN_LABELS = 2;
+    private static final int MIN_BARE_FIRST_LABEL = 4;
 
     private static final TopLevelDomains TOP_LEVEL_DOMAINS = TopLevelDomains.INSTANCE;
 
@@ -86,9 +87,15 @@ final class LinkScanner {
     }
 
     private static boolean isLink(String host, String folded, int start, int end) {
-        return TOP_LEVEL_DOMAINS.contains(topLevelLabel(host)) || host.startsWith(WEB_PREFIX)
+        return host.startsWith(WEB_PREFIX)
                 || folded.startsWith(SCHEME_SEPARATOR, start - SCHEME_SEPARATOR.length())
-                || (end < folded.length() && folded.charAt(end) == PATH_SEPARATOR);
+                || (end < folded.length() && folded.charAt(end) == PATH_SEPARATOR)
+                || (TOP_LEVEL_DOMAINS.contains(topLevelLabel(host)) && !isWordPair(host));
+    }
+
+    private static boolean isWordPair(String host) {
+        int firstDot = host.indexOf(LABEL_SEPARATOR);
+        return firstDot == host.lastIndexOf(LABEL_SEPARATOR) && host.codePointCount(0, firstDot) < MIN_BARE_FIRST_LABEL;
     }
 
     private boolean allows(String host) {

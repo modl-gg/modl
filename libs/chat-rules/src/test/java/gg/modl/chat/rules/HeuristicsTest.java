@@ -83,7 +83,7 @@ class HeuristicsTest {
     @ParameterizedTest
     @ValueSource(strings = {"join discord.gg/abcdef", "https://evil.example/path", "visit WWW.Example.ORG now", "free-ranks.shop!",
             "\uff44\uff49\uff53\uff43\uff4f\uff52\uff44\uff0e\uff47\uff47", "http://ok.thanks", "www.ok.thanks", "see ok.thanks/rules",
-            "shop.\u0440\u0444", "shop.XN--P1AI"})
+            "shop.\u0440\u0444", "shop.XN--P1AI", "lol.fun/rules", "http://yes.no", "www.it.is", "play.mc.net", "discord.gg"})
     void linksOutsideTheAllowlistAreCaught(String message) {
         assertEquals(RuleAction.FLAG, evaluate(linkEngine(), message).action(), message);
     }
@@ -91,7 +91,7 @@ class HeuristicsTest {
     @ParameterizedTest
     @ValueSource(strings = {"see modl.gg for the rules", "our store is at store.modl.gg", "MODL.GG", "version 1.21.4", "i.e. no",
             "ends with a dot.", "-.-",
-            "ok.thanks", "gg.wp", "Mr.Smith", "fine.thanks a lot"})
+            "ok.thanks", "gg.wp", "Mr.Smith", "fine.thanks a lot", "yes.no", "ok.so what", "hi.how are you", "lol.fun", "it.is fine"})
     void allowedHostsAndOrdinaryTextAreNotLinks(String message) {
         assertEquals(RuleAction.NONE, evaluate(linkEngine(), message).action(), message);
     }
@@ -116,14 +116,17 @@ class HeuristicsTest {
                 .setHeuristics(LiveHeuristics.newBuilder().setNewAccounts(heuristic(BLOCK, 24, 0)))
                 .build();
         ChatRuleEngine engine = compile(rules);
-        SpeakerContext fresh = SpeakerContext.withoutHistory(NOW).withAccountAge(TimeUnit.HOURS.toMillis(2));
-        SpeakerContext settled = SpeakerContext.withoutHistory(NOW).withAccountAge(TimeUnit.DAYS.toMillis(2));
+        SpeakerContext fresh = SpeakerContext.withoutHistory(NOW).withFirstSeen(NOW - TimeUnit.HOURS.toMillis(2));
+        SpeakerContext settled = SpeakerContext.withoutHistory(NOW).withFirstSeen(NOW - TimeUnit.DAYS.toMillis(2));
+        SpeakerContext skewed = SpeakerContext.withoutHistory(NOW).withFirstSeen(NOW + TimeUnit.MINUTES.toMillis(5));
         SpeakerContext unknown = SpeakerContext.withoutHistory(NOW);
 
         assertEquals(RuleAction.NONE, engine.evaluate(fresh, "hello there").action());
         assertEquals(RuleAction.BLOCK, engine.evaluate(fresh, "you noob").action());
         assertEquals(Arrays.asList("heuristic:new_accounts", "term:mild"), engine.evaluate(fresh, "you noob").loggedHitIds());
         assertEquals(RuleAction.FLAG, engine.evaluate(settled, "you noob").action());
+        assertEquals(RuleAction.BLOCK, engine.evaluate(skewed, "you noob").action());
+        assertEquals(RuleAction.NONE, engine.evaluate(skewed, "hello there").action());
         assertEquals(RuleAction.FLAG, engine.evaluate(unknown, "you noob").action());
     }
 

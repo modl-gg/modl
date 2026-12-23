@@ -4,6 +4,7 @@ import org.jspecify.annotations.Nullable;
 
 public final class SpeakerContext {
     private static final long UNKNOWN_AGE = -1;
+    private static final long NEWEST = 0;
 
     private final @Nullable SpeakerHistory history;
     private final long nowMillis;
@@ -23,11 +24,8 @@ public final class SpeakerContext {
         return new SpeakerContext(null, nowMillis, UNKNOWN_AGE);
     }
 
-    public SpeakerContext withAccountAge(long accountAgeMillis) {
-        if (accountAgeMillis < 0) {
-            throw new IllegalArgumentException("An account age cannot be negative");
-        }
-        return new SpeakerContext(history, nowMillis, accountAgeMillis);
+    public SpeakerContext withFirstSeen(long firstSeenMillis) {
+        return new SpeakerContext(history, nowMillis, Math.max(NEWEST, nowMillis - firstSeenMillis));
     }
 
     @Nullable SpeakerHistory history() {

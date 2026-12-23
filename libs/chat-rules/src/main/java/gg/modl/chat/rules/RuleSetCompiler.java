@@ -19,6 +19,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 
 public final class RuleSetCompiler {
@@ -217,7 +218,7 @@ public final class RuleSetCompiler {
             case UNRECOGNIZED:
                 break;
         }
-        problems.add(new RuleProblem(field, index, RuleProblem.NO_INDEX, heuristic, RuleProblem.Reason.MISSING_ACTION, "no action is chosen"));
+        problems.add(new RuleProblem(field, index, RuleProblem.NO_INDEX, heuristic, RuleProblem.NO_CODE_POINT, RuleProblem.Reason.MISSING_ACTION, "no action is chosen"));
         return null;
     }
 
@@ -263,7 +264,7 @@ public final class RuleSetCompiler {
         }
         Pattern pattern;
         try {
-            pattern = Pattern.compile(source);
+            pattern = RegexRule.compile(source);
         } catch (PatternSyntaxException e) {
             problem(RuleProblem.Field.REGEX_RULE, index, RuleProblem.Reason.INVALID_PATTERN, "the pattern is invalid: " + e.getDescription());
             return null;
@@ -284,7 +285,16 @@ public final class RuleSetCompiler {
     }
 
     private List<String> atoms(int index, Pattern pattern) {
-        List<String> atoms = RegexLiterals.requiredAtoms(pattern.pattern());
+        RegexLiterals literals = RegexLiterals.of(pattern.pattern());
+        OptionalInt unmatchable = literals.unmatchableCodePoint();
+        if (unmatchable.isPresent()) {
+            int codePoint = unmatchable.getAsInt();
+            problems.add(new RuleProblem(RuleProblem.Field.REGEX_RULE, index, RuleProblem.NO_INDEX, null, codePoint,
+                    RuleProblem.Reason.UNMATCHABLE_LITERAL, "the pattern holds " + RuleProblem.describe(codePoint)
+                            + ", which never appears in the folded chat text that rules match"));
+            return Collections.emptyList();
+        }
+        List<String> atoms = literals.requiredAtoms();
         if (atoms.isEmpty() && ++unfilteredRegexRules > RuleLimits.MAX_UNFILTERED_REGEX_RULES) {
             problem(RuleProblem.Field.REGEX_RULE, index, RuleProblem.Reason.NEEDS_LITERAL,
                     "only " + RuleLimits.MAX_UNFILTERED_REGEX_RULES + " patterns may go without text of at least "
@@ -315,10 +325,10 @@ public final class RuleSetCompiler {
     }
 
     private void problem(RuleProblem.Field field, int index, int itemIndex, RuleProblem.Reason reason, String detail) {
-        problems.add(new RuleProblem(field, index, itemIndex, null, reason, detail));
+        problems.add(new RuleProblem(field, index, itemIndex, null, RuleProblem.NO_CODE_POINT, reason, detail));
     }
 
     private void heuristicProblem(Heuristic heuristic, RuleProblem.Reason reason, String detail) {
-        problems.add(new RuleProblem(RuleProblem.Field.HEURISTIC, RuleProblem.NO_INDEX, RuleProblem.NO_INDEX, heuristic, reason, detail));
+        problems.add(new RuleProblem(RuleProblem.Field.HEURISTIC, RuleProblem.NO_INDEX, RuleProblem.NO_INDEX, heuristic, RuleProblem.NO_CODE_POINT, reason, detail));
     }
 }

@@ -37,15 +37,15 @@ public final class NormalizationVectors {
             System.err.println(mismatches.size() + " of " + vectors.size() + " normalization vectors differ on Java " + runtime);
             System.exit(1);
         }
-        String digest = ChatRuleEngine.behaviorDigest();
-        System.out.println(vectors.size() + " normalization vectors match on Java " + runtime + "; engine behavior " + digest);
+        String behavior = ChatRuleEngine.behaviorRecord();
+        System.out.println(vectors.size() + " normalization vectors match on Java " + runtime + "; " + behavior);
         if (args.length > 0) {
             Path output = Paths.get(args[0]);
             Path parent = output.getParent();
             if (parent != null) {
                 Files.createDirectories(parent);
             }
-            Files.write(output, (digest + "\n").getBytes(StandardCharsets.UTF_8));
+            Files.write(output, (behavior + "\n").getBytes(StandardCharsets.UTF_8));
         }
     }
 

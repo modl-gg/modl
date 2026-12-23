@@ -2,6 +2,7 @@ package gg.modl.chat.text;
 
 public final class TextNormalizer {
     public static final int MAX_CODE_POINTS = 2048;
+    public static final int NO_SINGLE_CODE_POINT = -1;
 
     private static final UnicodeTables TABLES = UnicodeTables.INSTANCE;
     private static final int SPACE = NormalizedText.WORD_SEPARATOR;
@@ -12,6 +13,14 @@ public final class TextNormalizer {
 
     public static String fold(String text) {
         return folded(text).toString();
+    }
+
+    public static int foldedCodePoint(int codePoint) {
+        int entry = TABLES.foldEntry(codePoint);
+        if (entry == UnicodeTables.IDENTITY) {
+            return codePoint;
+        }
+        return UnicodeTables.mappingLength(entry) == 1 ? TABLES.mappingAt(entry, 0) : NO_SINGLE_CODE_POINT;
     }
 
     public static NormalizedText normalize(String text) {

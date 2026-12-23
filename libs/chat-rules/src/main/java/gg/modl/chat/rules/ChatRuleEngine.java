@@ -39,8 +39,8 @@ public final class ChatRuleEngine {
         return new RuleVerdict(hits, normalized);
     }
 
-    public static String behaviorDigest() {
-        return EngineBehavior.digest();
+    public static String behaviorRecord() {
+        return EngineBehavior.record();
     }
 
     public String fingerprint() {
@@ -65,7 +65,8 @@ public final class ChatRuleEngine {
 
     private String computeFingerprint() {
         StringBuilder canonical = new StringBuilder(FINGERPRINT_FORMAT).append('\n')
-                .append("engine ").append(behaviorDigest()).append('\n');
+                .append("engine ").append(EngineBehavior.VERSION).append('\n')
+                .append(EngineBehavior.dataVersions());
         for (TermListRule list : termLists) {
             canonical.append("terms ").append(list.id()).append(' ').append(list.mode()).append(' ').append(list.action()).append(' ')
                     .append(String.valueOf(list.outcomeTarget())).append('\n');

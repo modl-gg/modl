@@ -5,11 +5,14 @@ import gg.modl.chat.text.TextNormalizer;
 import gg.modl.proto.modl.v1.LiveRuleAction;
 import gg.modl.proto.modl.v1.LiveRules;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Random;
 
 import static gg.modl.chat.rules.TestRules.compile;
@@ -22,30 +25,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RegexLiteralsTest {
     private static final List<String> PATTERNS = Arrays.asList("join my server", "\\bsell(ing)? (accounts?|alts?)\\b", "(?i)FREE\\s+ranks",
             "(?i:ABC)def", "\\Qa.b\\E", "x\\x{41}y", "colou?r", "(?:ab|cd)(?:ef|gh)", "free\\s*ranks?|cheap\\s+gold", "[a-z]+\\d{3}",
-            "a{2,}", "^$", "foo|.*", "ab{", "(?i)caf\u00e9", "ab+c", "(ab){2}x", "(?P<name>no)thing", "a[bc]d", "x(?i)yz|w", "t[\\]x]+st",
-            "(?s)ki.l", "\\bgg\\b", "(ab|a)(c|bc)", "(?-i:ab)(?i)cd", "re{0,1}d", "z{0}zz");
+            "a{2,}", "^$", "foo|.*", "ab{", "Discord", "ab+c", "(ab){2}x", "(?P<name>no)thing", "a[bc]d", "x(?i)yz|w", "t[\\]x]+st",
+            "(?s)ki.l", "\\bgg\\b", "(ab|a)(c|bc)", "(?-i:ab)(?i)cd", "re{0,1}d", "z{0}zz", "FREE [A-Z]+", "\u212Aill");
     private static final String ALPHABET = "abcdefghiklnorstuwxyz .!-[]";
     private static final int RANDOM_TEXTS = 4_000;
     private static final int MAX_TEXT_LENGTH = 24;
 
     @Test
     void requiredTextIsTakenFromThePattern() {
-        assertEquals(Collections.singletonList("join my server"), RegexLiterals.requiredAtoms("join my server"));
+        assertEquals(Collections.singletonList("join my server"), atoms("join my server"));
         assertEquals(Arrays.asList("sell account", "sell accounts", "sell alt", "sell alts", "selling account", "selling accounts",
-                "selling alt", "selling alts"), RegexLiterals.requiredAtoms("\\bsell(ing)? (accounts?|alts?)\\b"));
-        assertEquals(Collections.singletonList("ranks"), RegexLiterals.requiredAtoms("(?i)FREE\\s+ranks"));
-        assertEquals(Collections.singletonList("abcdef"), RegexLiterals.requiredAtoms("(?i:ABC)def"));
-        assertEquals(Collections.singletonList("a.b"), RegexLiterals.requiredAtoms("\\Qa.b\\E"));
-        assertEquals(Collections.singletonList("xAy"), RegexLiterals.requiredAtoms("x\\x{41}y"));
-        assertEquals(Arrays.asList("color", "colour"), RegexLiterals.requiredAtoms("colou?r"));
-        assertEquals(Collections.singletonList("caf"), RegexLiterals.requiredAtoms("(?i)caf\u00e9"));
-        assertEquals(Arrays.asList("abc", "abd", "abdc"), RegexLiterals.requiredAtoms("ab(c|dc?|d)"));
+                "selling alt", "selling alts"), atoms("\\bsell(ing)? (accounts?|alts?)\\b"));
+        assertEquals(Collections.singletonList("ranks"), atoms("(?i)FREE\\s+ranks"));
+        assertEquals(Collections.singletonList("abcdef"), atoms("(?i:ABC)def"));
+        assertEquals(Collections.singletonList("a.b"), atoms("\\Qa.b\\E"));
+        assertEquals(Collections.singletonList("xay"), atoms("x\\x{41}y"));
+        assertEquals(Collections.singletonList("discord"), atoms("Discord"));
+        assertEquals(Collections.singletonList("kill"), atoms("\u212Aill"));
+        assertEquals(Collections.singletonList("\u0434\u0440\u0443\u0433"), atoms("\u0414\u0420\u0423\u0413"));
+        assertEquals(Arrays.asList("color", "colour"), atoms("colou?r"));
+        assertEquals(Arrays.asList("abc", "abd", "abdc"), atoms("ab(c|dc?|d)"));
     }
 
     @Test
     void patternsWithoutRequiredTextRunOnEveryMessage() {
         for (String pattern : Arrays.asList("[a-z]+\\d{3}", "a{2,}", "^$", "foo|.*", "ab{", "\\d+", "(a+)+b", "x*", "\\w+@\\w+")) {
-            assertEquals(Collections.emptyList(), RegexLiterals.requiredAtoms(pattern), pattern);
+            assertEquals(Collections.emptyList(), atoms(pattern), pattern);
         }
     }
 
@@ -61,11 +66,11 @@ class RegexLiteralsTest {
             }
             texts.add(text.toString());
         }
-        texts.addAll(Arrays.asList("sell alts", "free  ranks", "abcdef", "a.b", "colour", "abab x", "nothing", "t]x]st", "kill", "gg",
+        texts.addAll(Arrays.asList("join Discord", "FREE RANKS", "kill", "sell alts", "free  ranks", "abcdef", "a.b", "colour", "abab x", "nothing", "t]x]st", "kill", "gg",
                 "abc", "cd", "rd", "red", "zz", "cafe", "caf\u00e9"));
         for (String pattern : PATTERNS) {
-            Pattern compiled = Pattern.compile(pattern);
-            List<String> atoms = RegexLiterals.requiredAtoms(pattern);
+            Pattern compiled = RegexRule.compile(pattern);
+            List<String> atoms = atoms(pattern);
             if (atoms.isEmpty()) {
                 continue;
             }
@@ -83,7 +88,7 @@ class RegexLiteralsTest {
         List<String> patterns = new ArrayList<>();
         int unfiltered = 0;
         for (String pattern : PATTERNS) {
-            boolean filtered = !RegexLiterals.requiredAtoms(pattern).isEmpty();
+            boolean filtered = !atoms(pattern).isEmpty();
             if (filtered || unfiltered++ < RuleLimits.MAX_UNFILTERED_REGEX_RULES) {
                 patterns.add(pattern);
             }
@@ -103,7 +108,7 @@ class RegexLiteralsTest {
             String folded = TextNormalizer.fold(message);
             List<String> expected = new ArrayList<>();
             for (int rule = 0; rule < patterns.size(); rule++) {
-                if (Pattern.compile(patterns.get(rule)).matcher(folded).find()) {
+                if (RegexRule.compile(patterns.get(rule)).matcher(folded).find()) {
                     expected.add("regex:rule" + rule);
                 }
             }
@@ -113,6 +118,44 @@ class RegexLiteralsTest {
             }
             assertEquals(expected, actual, message);
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"caf\u00e9, 233", "(?i)CAF\u00c9, 201", "(?-i)x\\x{41}y, 65", "\uff47old, 65351", "\ufb01re, 64257", "a\\tb, 9",
+            "(?:e|\u00e8)t\u00e9, 232"})
+    void literalsThatFoldingAlwaysChangesAreRefused(String pattern, int codePoint) {
+        assertEquals(OptionalInt.of(codePoint), RegexLiterals.of(pattern).unmatchableCodePoint(), pattern);
+
+        InvalidRuleSetException refused = assertThrows(InvalidRuleSetException.class, () -> RuleSetCompiler.compile(LiveRules.newBuilder()
+                .addRegexRules(regex("plain", "buy gold", LiveRuleAction.LIVE_RULE_ACTION_FLAG))
+                .addRegexRules(regex("folded", pattern, LiveRuleAction.LIVE_RULE_ACTION_BLOCK))
+                .build()));
+
+        assertEquals(1, refused.problems().size());
+        RuleProblem problem = refused.problems().get(0);
+        assertEquals(RuleProblem.Reason.UNMATCHABLE_LITERAL, problem.reason());
+        assertEquals(1, problem.index());
+        assertEquals(codePoint, problem.codePoint());
+    }
+
+    @Test
+    void literalsThatFoldingKeepsAreAccepted() {
+        for (String pattern : Arrays.asList("Discord", "(?i)\u0414\u0420\u0423\u0413", "\u212Aill", "\\p{Lu}x", "\u0434\u0440\u0443\u0433")) {
+            assertEquals(OptionalInt.empty(), RegexLiterals.of(pattern).unmatchableCodePoint(), pattern);
+        }
+    }
+
+    @Test
+    void patternsIgnoreCase() {
+        ChatRuleEngine engine = compile(LiveRules.newBuilder()
+                .addRegexRules(regex("discord", "Discord", LiveRuleAction.LIVE_RULE_ACTION_BLOCK))
+                .addRegexRules(regex("friend", "\u0414\u0420\u0423\u0413", LiveRuleAction.LIVE_RULE_ACTION_FLAG))
+                .build());
+
+        assertEquals(RuleAction.BLOCK, evaluate(engine, "join Discord now").action());
+        assertEquals(RuleAction.BLOCK, evaluate(engine, "join DISCORD now").action());
+        assertEquals(RuleAction.FLAG, evaluate(engine, "\u043f\u0440\u0438\u0432\u0435\u0442 \u0414\u0440\u0443\u0433").action());
+        assertEquals(RuleAction.NONE, evaluate(engine, "join the server now").action());
     }
 
     @Test
@@ -128,5 +171,9 @@ class RegexLiteralsTest {
         assertEquals(1, refused.problems().size());
         assertEquals(RuleLimits.MAX_UNFILTERED_REGEX_RULES, refused.problems().get(0).index());
         assertEquals(RuleProblem.Reason.NEEDS_LITERAL, refused.problems().get(0).reason());
+    }
+
+    private static List<String> atoms(String pattern) {
+        return RegexLiterals.of(pattern).requiredAtoms();
     }
 }

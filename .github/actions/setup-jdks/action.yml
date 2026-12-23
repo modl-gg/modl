@@ -1,5 +1,5 @@
 name: Set up the JDKs
-description: Installs the JDK that runs Gradle (toolchainVersion in gradle/gradle-daemon-jvm.properties), the JDK of the build toolchain (modl.serverJava in gradle.properties), and the oldest Java the plugin runs on (MINECRAFT_RUNTIME_RELEASE in build-logic ModlJavaExtension), and makes Gradle find all three
+description: Installs the JDK that runs Gradle (toolchainVersion in gradle/gradle-daemon-jvm.properties), the JDK of the build toolchain (modl.serverJava in gradle.properties), and the oldest Java the plugin runs on (modl.minecraftJava in gradle.properties), and makes Gradle find all three
 
 runs:
   using: composite
