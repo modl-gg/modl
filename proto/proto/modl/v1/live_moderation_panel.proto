@@ -197,6 +197,8 @@ message LiveRaidSettings {
       lte: 600
     }
   ];
+  reserved 7, 8, 9;
+  reserved "action", "slow_mode_seconds", "new_account_chat_hold";
 }
 
 message LiveWatchedCriteria {
@@ -235,6 +237,12 @@ message LiveModerationSettingsEnvelope {
   repeated ProcessingAcknowledgement acknowledgements = 6;
   ScreeningKind screening_kind = 7 [json_name = "screeningKind"];
   bool escalation_ready = 8 [json_name = "escalationReady"];
+  LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];
+}
+
+message LiveOutcomeDefaults {
+  uint32 mute_minutes = 1 [json_name = "muteMinutes"];
+  double ticket_without_escalation = 2 [json_name = "ticketWithoutEscalation"];
 }
 
 message UpdateLiveModerationSettingsRequest {

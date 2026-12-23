@@ -119,4 +119,19 @@ public interface LiveModerationSettingsEnvelopeOrBuilder extends
    * @return The escalationReady.
    */
   boolean getEscalationReady();
+
+  /**
+   * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+   * @return Whether the outcomeDefaults field is set.
+   */
+  boolean hasOutcomeDefaults();
+  /**
+   * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+   * @return The outcomeDefaults.
+   */
+  gg.modl.proto.modl.v1.LiveOutcomeDefaults getOutcomeDefaults();
+  /**
+   * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+   */
+  gg.modl.proto.modl.v1.LiveOutcomeDefaultsOrBuilder getOutcomeDefaultsOrBuilder();
 }

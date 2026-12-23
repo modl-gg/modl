@@ -279,6 +279,32 @@ private static final long serialVersionUID = 0L;
     return escalationReady_;
   }
 
+  public static final int OUTCOME_DEFAULTS_FIELD_NUMBER = 9;
+  private gg.modl.proto.modl.v1.LiveOutcomeDefaults outcomeDefaults_;
+  /**
+   * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+   * @return Whether the outcomeDefaults field is set.
+   */
+  @java.lang.Override
+  public boolean hasOutcomeDefaults() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+   * @return The outcomeDefaults.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.LiveOutcomeDefaults getOutcomeDefaults() {
+    return outcomeDefaults_ == null ? gg.modl.proto.modl.v1.LiveOutcomeDefaults.getDefaultInstance() : outcomeDefaults_;
+  }
+  /**
+   * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.LiveOutcomeDefaultsOrBuilder getOutcomeDefaultsOrBuilder() {
+    return outcomeDefaults_ == null ? gg.modl.proto.modl.v1.LiveOutcomeDefaults.getDefaultInstance() : outcomeDefaults_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -316,6 +342,9 @@ private static final long serialVersionUID = 0L;
     }
     if (escalationReady_ != false) {
       output.writeBool(8, escalationReady_);
+    }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      output.writeMessage(9, getOutcomeDefaults());
     }
     getUnknownFields().writeTo(output);
   }
@@ -355,6 +384,10 @@ private static final long serialVersionUID = 0L;
     if (escalationReady_ != false) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(8, escalationReady_);
+    }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(9, getOutcomeDefaults());
     }
     return size;
   }
@@ -404,6 +437,11 @@ private static final long serialVersionUID = 0L;
     if (screeningKind_ != other.screeningKind_) return false;
     if (getEscalationReady()
         != other.getEscalationReady()) return false;
+    if (hasOutcomeDefaults() != other.hasOutcomeDefaults()) return false;
+    if (hasOutcomeDefaults()) {
+      if (!getOutcomeDefaults()
+          .equals(other.getOutcomeDefaults())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -440,6 +478,10 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + ESCALATION_READY_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getEscalationReady());
+    if (hasOutcomeDefaults()) {
+      hash = (37 * hash) + OUTCOME_DEFAULTS_FIELD_NUMBER;
+      hash = (53 * hash) + getOutcomeDefaults().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -574,6 +616,7 @@ private static final long serialVersionUID = 0L;
         internalGetMetaFieldBuilder();
         internalGetChoiceMadeAtFieldBuilder();
         internalGetAcknowledgementsFieldBuilder();
+        internalGetOutcomeDefaultsFieldBuilder();
       }
     }
     @java.lang.Override
@@ -606,6 +649,11 @@ private static final long serialVersionUID = 0L;
       bitField0_ = (bitField0_ & ~0x00000020);
       screeningKind_ = 0;
       escalationReady_ = false;
+      outcomeDefaults_ = null;
+      if (outcomeDefaultsBuilder_ != null) {
+        outcomeDefaultsBuilder_.dispose();
+        outcomeDefaultsBuilder_ = null;
+      }
       return this;
     }
 
@@ -683,6 +731,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000080) != 0)) {
         result.escalationReady_ = escalationReady_;
       }
+      if (((from_bitField0_ & 0x00000100) != 0)) {
+        result.outcomeDefaults_ = outcomeDefaultsBuilder_ == null
+            ? outcomeDefaults_
+            : outcomeDefaultsBuilder_.build();
+        to_bitField0_ |= 0x00000008;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -748,6 +802,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getEscalationReady() != false) {
         setEscalationReady(other.getEscalationReady());
+      }
+      if (other.hasOutcomeDefaults()) {
+        mergeOutcomeDefaults(other.getOutcomeDefaults());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -827,6 +884,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 64
+            case 74: {
+              input.readMessage(
+                  internalGetOutcomeDefaultsFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000100;
+              break;
+            } // case 74
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1661,6 +1725,125 @@ private static final long serialVersionUID = 0L;
       escalationReady_ = false;
       onChanged();
       return this;
+    }
+
+    private gg.modl.proto.modl.v1.LiveOutcomeDefaults outcomeDefaults_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.LiveOutcomeDefaults, gg.modl.proto.modl.v1.LiveOutcomeDefaults.Builder, gg.modl.proto.modl.v1.LiveOutcomeDefaultsOrBuilder> outcomeDefaultsBuilder_;
+    /**
+     * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+     * @return Whether the outcomeDefaults field is set.
+     */
+    public boolean hasOutcomeDefaults() {
+      return ((bitField0_ & 0x00000100) != 0);
+    }
+    /**
+     * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+     * @return The outcomeDefaults.
+     */
+    public gg.modl.proto.modl.v1.LiveOutcomeDefaults getOutcomeDefaults() {
+      if (outcomeDefaultsBuilder_ == null) {
+        return outcomeDefaults_ == null ? gg.modl.proto.modl.v1.LiveOutcomeDefaults.getDefaultInstance() : outcomeDefaults_;
+      } else {
+        return outcomeDefaultsBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+     */
+    public Builder setOutcomeDefaults(gg.modl.proto.modl.v1.LiveOutcomeDefaults value) {
+      if (outcomeDefaultsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        outcomeDefaults_ = value;
+      } else {
+        outcomeDefaultsBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+     */
+    public Builder setOutcomeDefaults(
+        gg.modl.proto.modl.v1.LiveOutcomeDefaults.Builder builderForValue) {
+      if (outcomeDefaultsBuilder_ == null) {
+        outcomeDefaults_ = builderForValue.build();
+      } else {
+        outcomeDefaultsBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+     */
+    public Builder mergeOutcomeDefaults(gg.modl.proto.modl.v1.LiveOutcomeDefaults value) {
+      if (outcomeDefaultsBuilder_ == null) {
+        if (((bitField0_ & 0x00000100) != 0) &&
+          outcomeDefaults_ != null &&
+          outcomeDefaults_ != gg.modl.proto.modl.v1.LiveOutcomeDefaults.getDefaultInstance()) {
+          getOutcomeDefaultsBuilder().mergeFrom(value);
+        } else {
+          outcomeDefaults_ = value;
+        }
+      } else {
+        outcomeDefaultsBuilder_.mergeFrom(value);
+      }
+      if (outcomeDefaults_ != null) {
+        bitField0_ |= 0x00000100;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+     */
+    public Builder clearOutcomeDefaults() {
+      bitField0_ = (bitField0_ & ~0x00000100);
+      outcomeDefaults_ = null;
+      if (outcomeDefaultsBuilder_ != null) {
+        outcomeDefaultsBuilder_.dispose();
+        outcomeDefaultsBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+     */
+    public gg.modl.proto.modl.v1.LiveOutcomeDefaults.Builder getOutcomeDefaultsBuilder() {
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return internalGetOutcomeDefaultsFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+     */
+    public gg.modl.proto.modl.v1.LiveOutcomeDefaultsOrBuilder getOutcomeDefaultsOrBuilder() {
+      if (outcomeDefaultsBuilder_ != null) {
+        return outcomeDefaultsBuilder_.getMessageOrBuilder();
+      } else {
+        return outcomeDefaults_ == null ?
+            gg.modl.proto.modl.v1.LiveOutcomeDefaults.getDefaultInstance() : outcomeDefaults_;
+      }
+    }
+    /**
+     * <code>.modl.v1.LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.LiveOutcomeDefaults, gg.modl.proto.modl.v1.LiveOutcomeDefaults.Builder, gg.modl.proto.modl.v1.LiveOutcomeDefaultsOrBuilder> 
+        internalGetOutcomeDefaultsFieldBuilder() {
+      if (outcomeDefaultsBuilder_ == null) {
+        outcomeDefaultsBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.LiveOutcomeDefaults, gg.modl.proto.modl.v1.LiveOutcomeDefaults.Builder, gg.modl.proto.modl.v1.LiveOutcomeDefaultsOrBuilder>(
+                getOutcomeDefaults(),
+                getParentForChildren(),
+                isClean());
+        outcomeDefaults_ = null;
+      }
+      return outcomeDefaultsBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.LiveModerationSettingsEnvelope)

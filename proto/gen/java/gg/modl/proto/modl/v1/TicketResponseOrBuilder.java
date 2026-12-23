@@ -380,4 +380,10 @@ public interface TicketResponseOrBuilder extends
    */
   gg.modl.proto.modl.v1.TicketMediaOrBuilder getMediaOrBuilder(
       int index);
+
+  /**
+   * <code>bool automod = 27 [json_name = "automod"];</code>
+   * @return The automod.
+   */
+  boolean getAutomod();
 }
