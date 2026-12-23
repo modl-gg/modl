@@ -15,8 +15,10 @@ import {
   HostedImportPhase,
   StartHostedImportDownloadRequestSchema,
   StartHostedImportRequestSchema,
+  type HostedImportBlocker,
   type HostedImportCount,
   type HostedImportIssue,
+  type HostedImportReason,
   type HostedImportRetentionPlan,
   type HostedImportState,
 } from '@proto/modl/v1/hosted_import_pb.ts';
@@ -92,13 +94,13 @@ export interface ImportState {
   status: ImportStatusId;
   importId: string;
   eligible: boolean;
-  blockers: string[];
+  blockedBy: HostedImportBlocker[];
   phase: ImportPhaseId;
   receivedBytes: number;
   totalBytes: number;
   phaseDone: number;
   phaseTotal: number;
-  reasonCode: string;
+  reason: HostedImportReason;
   requiredBytes: number;
   archiveSha256: string;
   canDiscard: boolean;
@@ -178,7 +180,6 @@ export interface ImportReportView {
   issues: ImportIssue[];
   excluded: { name: string; reason: string; count: number }[];
   skippedObjects: { reason: string; count: number }[];
-  followUps: string[];
   retention: RetentionChoiceId | null;
 }
 
@@ -198,13 +199,13 @@ function toState(state: HostedImportState): ImportState {
     status: STATUSES.get(state.status) ?? 'none',
     importId: state.importId,
     eligible: state.eligible,
-    blockers: [...state.blockers],
+    blockedBy: [...state.blockedBy],
     phase: PHASES.get(state.phase) ?? 'verify',
     receivedBytes: Number(state.receivedBytes),
     totalBytes: Number(state.totalBytes),
     phaseDone: Number(state.phaseDone),
     phaseTotal: Number(state.phaseTotal),
-    reasonCode: state.reasonCode,
+    reason: state.reason,
     requiredBytes: Number(state.requiredBytes),
     archiveSha256: state.archiveSha256,
     canDiscard: state.canDiscard,
@@ -362,7 +363,6 @@ export function useHostedImportReport(enabled: boolean) {
         issues: report.issues.flatMap(toIssues),
         excluded: report.excludedCollections.map((value) => ({ name: value.name, reason: value.reason, count: Number(value.approximateCount) })),
         skippedObjects: report.skippedObjects.map((value) => ({ reason: value.reason, count: Number(value.approximateCount) })),
-        followUps: [...report.followUpCodes],
         retention: report.retention === HostedImportRetention.KEEP_HISTORY ? 'keepHistory'
           : report.retention === HostedImportRetention.STANDARD ? 'standard' : null,
       };

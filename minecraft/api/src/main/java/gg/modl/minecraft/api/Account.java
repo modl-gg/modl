@@ -1,6 +1,7 @@
 package gg.modl.minecraft.api;
 
 import com.google.gson.annotations.SerializedName;
+import gg.modl.minecraft.api.http.response.SyncResponse;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -27,7 +28,7 @@ public class Account {
 
     private @SerializedName("punishments") List<Punishment> punishments;
 
-    private @SerializedName("pendingNotifications") List<Map<String, Object>> pendingNotifications;
+    private @SerializedName("pendingNotifications") List<SyncResponse.PlayerNotification> pendingNotifications;
 
     private @Nullable @SerializedName("data") Map<String, Object> data;
 

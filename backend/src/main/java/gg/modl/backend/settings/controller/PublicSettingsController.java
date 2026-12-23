@@ -38,15 +38,8 @@ public class PublicSettingsController {
         Server server = RequestUtil.getRequestServer(request);
         GeneralSettings generalSettings = generalSettingsService.getGeneralSettings(server);
         TicketFormSettings ticketForms = ticketFormSettingsService.getTicketFormSettings(server);
-        return PanelSettingsProtoMapper.toPublicSettingsResponse(new gg.modl.backend.settings.dto.response.PublicSettingsResponse(
-            true,
-            generalSettings.getServerDisplayName(),
-            generalSettings.getPanelIconUrl(),
-            generalSettings.getHomepageIconUrl(),
-            ticketFormSettingsService.buildTicketFormsResponse(ticketForms),
-            generalSettings.getDefaultLanguage(),
-            emailCapability.isDeliveryEnabled()
-        )).toBuilder()
+        return PanelSettingsProtoMapper.toPublicSettingsResponse(generalSettings, ticketForms,
+                ticketFormSettingsService.buildTicketFormsResponse(ticketForms), emailCapability.isDeliveryEnabled())
             .setSignInMethod(SignInProtoMapper.toProto(signInSettings.current().method()))
             .setTheme(PublicThemeProtoMapper.toProto(themes.current()))
             .setCustomCssRevision(stylesheets.published().revision())

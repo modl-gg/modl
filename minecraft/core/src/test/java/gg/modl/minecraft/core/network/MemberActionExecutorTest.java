@@ -149,7 +149,7 @@ class MemberActionExecutorTest {
 
     @Test
     void staffMenuInspectAndHackreportReachTheirServices() {
-        fixture.cache.cacheStaffPermissions(staff.getUuid(), "Mod", "staff-Mod", "Moderator",
+        fixture.cache.cacheStaffPermissions(staff.getUuid(), "Mod", "staff-Mod", "Moderator", null,
                 Arrays.asList(Permissions.MOD_ACTIONS, Permissions.PUNISHMENT_VIEW));
         fixture.moderation.setTarget(staff.getUuid(), target.getUuid());
 

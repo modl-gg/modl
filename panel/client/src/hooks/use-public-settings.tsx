@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { PublicSettingsResponseSchema } from '@proto/modl/v1/settings_pb.ts';
 import { protoFetch } from '@/lib/proto-fetch';
-import { optionalField } from '@/lib/defined-fields';
+import { toPublishedTicketForms, type PublishedTicketForms } from '@/hooks/data/ticket-forms';
 import { toSignInMethod, type SignInMethodId } from '@/hooks/data/sign-in';
 import { PUBLIC_SETTINGS_PATH, PUBLIC_SETTINGS_QUERY_KEY } from '@/lib/public-queries';
 import type { PublicTheme } from '@/lib/public-theme';
@@ -13,7 +13,7 @@ export interface PublicSettingsData {
   serverDisplayName: string;
   panelIconUrl: string;
   homepageIconUrl: string;
-  ticketForms?: Record<string, unknown>;
+  ticketForms: PublishedTicketForms;
   defaultLanguage: string;
   emailDelivery: boolean;
   signInMethod: SignInMethodId;
@@ -31,7 +31,7 @@ export function usePublicSettings() {
         serverDisplayName: settings.serverDisplayName,
         panelIconUrl: settings.panelIconUrl,
         homepageIconUrl: settings.homepageIconUrl,
-        ...optionalField('ticketForms', settings.ticketForms),
+        ticketForms: toPublishedTicketForms(settings.ticketFormSettings),
         defaultLanguage: settings.defaultLanguage,
         emailDelivery: settings.emailDelivery,
         signInMethod: toSignInMethod(settings.signInMethod),

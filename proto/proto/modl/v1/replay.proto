@@ -6,24 +6,66 @@ import "google/protobuf/timestamp.proto";
 import "modl/v1/settings.proto";
 
 message SubmitReplayLabelsRequest {
-  repeated ReplayLabel players = 1 [(buf.validate.field).repeated.max_items = 20];
+  repeated ReplayLabel players = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 20
+  }];
 
   message ReplayLabel {
-    string uuid = 1;
-    string player_name = 2;
-    string verdict = 3;
-    int32 confidence = 4;
-    repeated CheatDetail cheats = 5;
-    string notes = 6;
+    string uuid = 1 [(buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+      pattern: ".*\\S.*"
+    }];
+    string player_name = 2 [(buf.validate.field).string.max_len = 64];
+    string verdict = 3 [(buf.validate.field).string = {
+      max_len: 32
+      in: [
+        "legit",
+        "cheating",
+        "unsure"
+      ]
+    }];
+    int32 confidence = 4 [(buf.validate.field).int32 = {
+      gte: 0
+      lte: 100
+    }];
+    repeated CheatDetail cheats = 5 [(buf.validate.field).repeated.max_items = 20];
+    string notes = 6 [(buf.validate.field).string.max_len = 2000];
 
     message CheatDetail {
-      string type = 1;
-      repeated TimeRange time_ranges = 2;
+      string type = 1 [(buf.validate.field).string = {
+        max_len: 64
+        in: [
+          "aim",
+          "trigger",
+          "strafe_wtap",
+          "connection",
+          "scaffold",
+          "automation",
+          "xray_esp",
+          "movement",
+          "other"
+        ]
+      }];
+      repeated TimeRange time_ranges = 2 [(buf.validate.field).repeated.max_items = 50];
     }
 
     message TimeRange {
-      int64 start_ms = 1;
-      int64 end_ms = 2;
+      option (buf.validate.message).cel = {
+        id: "time_range.end_after_start"
+        message: "end_ms must not be before start_ms"
+        expression: "this.end_ms >= this.start_ms"
+      };
+
+      int64 start_ms = 1 [(buf.validate.field).int64 = {
+        gte: 0
+        lte: 86400000
+      }];
+      int64 end_ms = 2 [(buf.validate.field).int64 = {
+        gte: 0
+        lte: 86400000
+      }];
     }
   }
 }

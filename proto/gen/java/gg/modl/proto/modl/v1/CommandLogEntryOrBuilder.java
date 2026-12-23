@@ -47,12 +47,12 @@ public interface CommandLogEntryOrBuilder extends
       getCommandBytes();
 
   /**
-   * <code>string server = 4 [json_name = "server", (.buf.validate.field) = { ... }</code>
+   * <code>string server = 4 [json_name = "server"];</code>
    * @return The server.
    */
   java.lang.String getServer();
   /**
-   * <code>string server = 4 [json_name = "server", (.buf.validate.field) = { ... }</code>
+   * <code>string server = 4 [json_name = "server"];</code>
    * @return The bytes for server.
    */
   com.google.protobuf.ByteString

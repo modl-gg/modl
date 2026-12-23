@@ -12,9 +12,9 @@ import { useUpdateTicket, type PanelTicketNote } from '@/hooks/data/tickets';
 import { formatDate } from '@/utils/date-utils';
 import { TicketFileIcon } from './TicketFileIcon';
 import { TicketAttachmentList } from './TicketMessageItem';
+import { NOTE_TEXT_MAX_LENGTH } from '@/lib/limits';
 
 const DEFAULT_FILE_TYPE = 'application/octet-stream';
-const NOTE_TEXT_MAX_LENGTH = 4000;
 
 interface NoteAttachment {
   key: string;

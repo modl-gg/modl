@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -48,7 +49,7 @@ class StaffListMenuAsyncLoadTest {
     @Test
     void onlinePlayersDataFutureWaitsForOnlineAndReportsBeforeCompleting() {
         Cache cache = new Cache(new CachedProfileRegistry());
-        cache.cacheStaffPermissions(VIEWER, "Staff", "staff-1", "Admin",
+        cache.cacheStaffPermissions(VIEWER, "Staff", "staff-1", "Admin", null,
                 Collections.singletonList(Permissions.TICKET_VIEW_ALL));
         Platform platform = platform(cache);
         CompletableFuture<OnlinePlayersResponse> online = new CompletableFuture<>();
@@ -140,7 +141,7 @@ class StaffListMenuAsyncLoadTest {
     @Test
     void roleListDataFutureCompletesAfterFetchWithPermission() {
         Cache cache = new Cache(new CachedProfileRegistry());
-        cache.cacheStaffPermissions(VIEWER, "Staff", "staff-1", "Admin",
+        cache.cacheStaffPermissions(VIEWER, "Staff", "staff-1", "Admin", null,
                 Collections.singletonList(Permissions.STAFF_MANAGE_ROLES));
         Platform platform = platform(cache);
         CompletableFuture<RolesListResponse> roles = new CompletableFuture<>();
@@ -180,7 +181,7 @@ class StaffListMenuAsyncLoadTest {
                 PanelUrl.of("https://panel.example.com"), null);
         int scheduledBefore = platform.mainThreadScheduleCount();
 
-        menu.updateRole(new StaffListMenu.StaffMember("staff-2", UUID.randomUUID(), "Helper", "Helper"),
+        menu.updateRole(new StaffListMenu.StaffMember("staff-2", UUID.randomUUID(), "Helper", "Helper", null),
                 "Moderator", new FakeCirrusPlayerWrapper(VIEWER));
 
         assertEquals(Collections.singletonList("staff-2:Moderator"), client.updates);
@@ -200,7 +201,7 @@ class StaffListMenuAsyncLoadTest {
         StaffListMenu menu = new StaffListMenu(platform, client, VIEWER, "Staff", true,
                 PanelUrl.of("https://panel.example.com"), null);
 
-        menu.updateRole(new StaffListMenu.StaffMember("staff-2", UUID.randomUUID(), "Helper", "Helper"),
+        menu.updateRole(new StaffListMenu.StaffMember("staff-2", UUID.randomUUID(), "Helper", "Helper", null),
                 "Moderator", new FakeCirrusPlayerWrapper(VIEWER));
         platform.runScheduledTasks();
 
@@ -212,7 +213,7 @@ class StaffListMenuAsyncLoadTest {
         Cache cache = new Cache(new CachedProfileRegistry());
         List<String> permissions = new ArrayList<>(Arrays.asList(extraPermissions));
         permissions.add(Permissions.STAFF_MANAGE_MEMBERS);
-        cache.cacheStaffPermissions(VIEWER, "Staff", "staff-1", "Admin", permissions);
+        cache.cacheStaffPermissions(VIEWER, "Staff", "staff-1", "Admin", null, permissions);
         services = TestPluginServices.install(cache);
         return new FakePlatform() {
             @Override
@@ -289,11 +290,12 @@ class StaffListMenuAsyncLoadTest {
         public CompletableFuture<StaffListResponse> getStaffList() {
             return CompletableFuture.completedFuture(new StaffListResponse(Collections.singletonList(
                     new StaffListResponse.StaffEntry("staff-1", "Staff", viewerRole, VIEWER.toString(), "Staff",
-                            null, null, 0L, 0)), 200));
+                            null, null, 0L, 0, null)), 200));
         }
 
         private static RolesListResponse.RoleEntry role(String name, int order) {
-            return new RolesListResponse.RoleEntry(name, name, "", Collections.emptyList(), false, order);
+            return new RolesListResponse.RoleEntry(name.toLowerCase(Locale.ROOT).replace(' ', '-'), name, "",
+                    Collections.emptyList(), false, order, null);
         }
     }
 

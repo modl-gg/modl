@@ -41,7 +41,7 @@ class ReplayCommandDispatchTest {
     @ValueSource(strings = {"replay record Steve", "replay stop Steve", "replay status Steve"})
     void staffWithoutModActionsAreDenied(String input) {
         UUID uuid = UUID.randomUUID();
-        loader.getCache().cacheStaffPermissions(uuid, "Helper", "helper", "Helper",
+        loader.getCache().cacheStaffPermissions(uuid, "Helper", "helper", "Helper", null,
                 Collections.singletonList(Permissions.TICKET_VIEW_ALL));
         FakeCommandActor helper = new FakeCommandActor(uuid, "Helper");
 
@@ -54,7 +54,7 @@ class ReplayCommandDispatchTest {
     @ValueSource(strings = {"replay record Steve", "replay stop Steve", "replay status Steve"})
     void staffWithModActionsPassTheGate(String input) {
         UUID uuid = UUID.randomUUID();
-        loader.getCache().cacheStaffPermissions(uuid, "Mod", "mod", "Moderator",
+        loader.getCache().cacheStaffPermissions(uuid, "Mod", "mod", "Moderator", null,
                 Collections.singletonList(Permissions.MOD_ACTIONS));
         FakeCommandActor moderator = new FakeCommandActor(uuid, "Mod");
 

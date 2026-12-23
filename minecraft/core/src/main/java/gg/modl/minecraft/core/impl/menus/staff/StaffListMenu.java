@@ -19,6 +19,7 @@ import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.staff.SuperAdminRole;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.NamedColor;
@@ -44,17 +45,18 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
         private final String id;
         private final @Nullable UUID uuid;
         private final String username, currentRole;
+        private final @Nullable Boolean superAdmin;
 
-        public StaffMember(String id, @Nullable UUID uuid, String username, String currentRole) {
+        public StaffMember(String id, @Nullable UUID uuid, String username, String currentRole, @Nullable Boolean superAdmin) {
             this.id = id;
             this.uuid = uuid;
             this.username = username;
             this.currentRole = currentRole;
+            this.superAdmin = superAdmin;
         }
 
     }
 
-    private static final String SUPER_ADMIN_ROLE = "Super Admin";
     private static final String KEY = "menus.staff_list.";
 
     private List<StaffMember> staffMembers = new ArrayList<>();
@@ -105,9 +107,10 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
 
             availableRoles.clear();
             for (RolesListResponse.RoleEntry role : response.getRoles()) {
-                roles.add(RoleListMenu.Role.of(role));
-                if (!SUPER_ADMIN_ROLE.equals(role.getName()))
-                    availableRoles.add(role.getName());
+                RoleListMenu.Role listed = RoleListMenu.Role.of(role);
+                roles.add(listed);
+                if (!listed.isSuperAdmin())
+                    availableRoles.add(listed.getName());
             }
         });
 
@@ -125,7 +128,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
                     } catch (Exception ignored) {}
                 }
                 String displayName = entry.getMinecraftUsername() != null ? entry.getMinecraftUsername() : entry.getUsername();
-                staffMembers.add(new StaffMember(entry.getId(), uuid, displayName, entry.getRole()));
+                staffMembers.add(new StaffMember(entry.getId(), uuid, displayName, entry.getRole(), entry.getSuperAdmin()));
 
                 if (uuid != null && uuid.equals(viewerUuid)) {
                     viewerRole.set(entry.getRole());
@@ -142,7 +145,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
     }
 
     private boolean isSuperAdmin(StaffMember staff) {
-        return SUPER_ADMIN_ROLE.equals(staff.getCurrentRole());
+        return SuperAdminRole.is(staff.getSuperAdmin(), staff.getCurrentRole());
     }
 
     private boolean isViewerSelf(StaffMember staff) {

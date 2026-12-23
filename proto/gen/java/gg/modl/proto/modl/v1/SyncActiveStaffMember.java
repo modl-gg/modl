@@ -307,6 +307,25 @@ private static final long serialVersionUID = 0L;
     return twoFactorSessionValid_;
   }
 
+  public static final int SUPER_ADMIN_FIELD_NUMBER = 9;
+  private boolean superAdmin_ = false;
+  /**
+   * <code>optional bool super_admin = 9 [json_name = "superAdmin"];</code>
+   * @return Whether the superAdmin field is set.
+   */
+  @java.lang.Override
+  public boolean hasSuperAdmin() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>optional bool super_admin = 9 [json_name = "superAdmin"];</code>
+   * @return The superAdmin.
+   */
+  @java.lang.Override
+  public boolean getSuperAdmin() {
+    return superAdmin_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -342,6 +361,9 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeBool(8, twoFactorSessionValid_);
     }
+    if (((bitField0_ & 0x00000002) != 0)) {
+      output.writeBool(9, superAdmin_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -372,6 +394,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(8, twoFactorSessionValid_);
+    }
+    if (((bitField0_ & 0x00000002) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(9, superAdmin_);
     }
     return size;
   }
@@ -414,6 +440,11 @@ private static final long serialVersionUID = 0L;
       if (getTwoFactorSessionValid()
           != other.getTwoFactorSessionValid()) return false;
     }
+    if (hasSuperAdmin() != other.hasSuperAdmin()) return false;
+    if (hasSuperAdmin()) {
+      if (getSuperAdmin()
+          != other.getSuperAdmin()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -443,6 +474,11 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + TWO_FACTOR_SESSION_VALID_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
           getTwoFactorSessionValid());
+    }
+    if (hasSuperAdmin()) {
+      hash = (37 * hash) + SUPER_ADMIN_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getSuperAdmin());
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -583,6 +619,7 @@ private static final long serialVersionUID = 0L;
       permissions_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
       twoFactorSessionValid_ = false;
+      superAdmin_ = false;
       return this;
     }
 
@@ -640,6 +677,10 @@ private static final long serialVersionUID = 0L;
         result.twoFactorSessionValid_ = twoFactorSessionValid_;
         to_bitField0_ |= 0x00000001;
       }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.superAdmin_ = superAdmin_;
+        to_bitField0_ |= 0x00000002;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -692,6 +733,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasTwoFactorSessionValid()) {
         setTwoFactorSessionValid(other.getTwoFactorSessionValid());
+      }
+      if (other.hasSuperAdmin()) {
+        setSuperAdmin(other.getSuperAdmin());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -752,6 +796,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000040;
               break;
             } // case 64
+            case 72: {
+              superAdmin_ = input.readBool();
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 72
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1276,6 +1325,46 @@ private static final long serialVersionUID = 0L;
     public Builder clearTwoFactorSessionValid() {
       bitField0_ = (bitField0_ & ~0x00000040);
       twoFactorSessionValid_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean superAdmin_ ;
+    /**
+     * <code>optional bool super_admin = 9 [json_name = "superAdmin"];</code>
+     * @return Whether the superAdmin field is set.
+     */
+    @java.lang.Override
+    public boolean hasSuperAdmin() {
+      return ((bitField0_ & 0x00000080) != 0);
+    }
+    /**
+     * <code>optional bool super_admin = 9 [json_name = "superAdmin"];</code>
+     * @return The superAdmin.
+     */
+    @java.lang.Override
+    public boolean getSuperAdmin() {
+      return superAdmin_;
+    }
+    /**
+     * <code>optional bool super_admin = 9 [json_name = "superAdmin"];</code>
+     * @param value The superAdmin to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSuperAdmin(boolean value) {
+
+      superAdmin_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional bool super_admin = 9 [json_name = "superAdmin"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSuperAdmin() {
+      bitField0_ = (bitField0_ & ~0x00000080);
+      superAdmin_ = false;
       onChanged();
       return this;
     }

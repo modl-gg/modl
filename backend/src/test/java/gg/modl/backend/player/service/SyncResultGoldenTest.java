@@ -46,6 +46,7 @@ class SyncResultGoldenTest {
         activeStaff.put("staffUsername", "Mod");
         activeStaff.put("staffId", "staff-1");
         activeStaff.put("staffRole", "Helper");
+        activeStaff.put("superAdmin", false);
         activeStaff.put("permissions", List.of("ticket.view.all"));
         activeStaff.put("twoFactorSessionValid", true);
 
@@ -57,7 +58,7 @@ class SyncResultGoldenTest {
                 Map.of("reason", "spam"))),
             List.of(new StaffNoticeView("ticket_1", StaffNoticeType.TICKET_CREATED, "created", 1_600_000_000_000L,
                 Map.of("ticketId", "1", "ticketUrl", "https://panel.example.com/ticket/1"))),
-            List.of(new ActiveStaffMemberView("staff-uuid", "ModMc", "Mod", "staff-1", "Helper",
+            List.of(new ActiveStaffMemberView("staff-uuid", "ModMc", "Mod", "staff-1", "Helper", false,
                 List.of("ticket.view.all"), true)),
             1_700_000_000_000L,
             1_700_000_001_000L,

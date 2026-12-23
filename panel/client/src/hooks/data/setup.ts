@@ -79,7 +79,6 @@ const STEP_STATUSES: ReadonlyMap<SetupStepStatus, SetupStepStatusId> = new Map<S
   [SetupStepStatus.UNSPECIFIED, 'pending'],
   [SetupStepStatus.PENDING, 'pending'],
   [SetupStepStatus.DONE, 'done'],
-  [SetupStepStatus.SKIPPED, 'pending'],
 ]);
 
 const REACHABILITY: ReadonlyMap<PublicUrlVerdict, PublicUrlReachability> = new Map<PublicUrlVerdict, PublicUrlReachability>([

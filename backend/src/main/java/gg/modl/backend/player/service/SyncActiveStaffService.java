@@ -55,6 +55,7 @@ public class SyncActiveStaffService {
                 Objects.requireNonNullElse(staff.getUsername(), ""),
                 assigned.id(),
                 roleName,
+                RoleAuthorization.isSuperAdminRoleId(roleId),
                 permissions,
                 sessionValid));
         }

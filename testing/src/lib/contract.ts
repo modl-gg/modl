@@ -718,7 +718,6 @@ export const REPLAY_FILE_MAGIC = "MODL";
 export const SetupStepStatuses = {
   pending: "SETUP_STEP_STATUS_PENDING",
   done: "SETUP_STEP_STATUS_DONE",
-  skipped: "SETUP_STEP_STATUS_SKIPPED",
 } as const;
 
 export const PublicUrlVerdicts = {

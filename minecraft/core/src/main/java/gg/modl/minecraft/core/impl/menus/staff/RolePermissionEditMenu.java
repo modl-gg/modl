@@ -64,7 +64,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         this.catalog = catalog;
         this.editor = editor;
 
-        this.editableRole = role.getId() != null && !role.getId().contains("super-admin") && editor.mayEdit(role);
+        this.editableRole = role.getId() != null && !role.isSuperAdmin() && editor.mayEdit(role);
         this.viewer = new StaffViewer(platform, viewerUuid);
         this.hasPermission = editableRole && viewer.allows(StaffRequirements.MANAGE_ROLES);
 

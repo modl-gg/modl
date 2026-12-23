@@ -17,17 +17,17 @@ public interface PatchGeneralSettingsRequestOrBuilder extends
   long getExpectedVersion();
 
   /**
-   * <code>optional string server_display_name = 2 [json_name = "serverDisplayName"];</code>
+   * <code>optional string server_display_name = 2 [json_name = "serverDisplayName", (.buf.validate.field) = { ... }</code>
    * @return Whether the serverDisplayName field is set.
    */
   boolean hasServerDisplayName();
   /**
-   * <code>optional string server_display_name = 2 [json_name = "serverDisplayName"];</code>
+   * <code>optional string server_display_name = 2 [json_name = "serverDisplayName", (.buf.validate.field) = { ... }</code>
    * @return The serverDisplayName.
    */
   java.lang.String getServerDisplayName();
   /**
-   * <code>optional string server_display_name = 2 [json_name = "serverDisplayName"];</code>
+   * <code>optional string server_display_name = 2 [json_name = "serverDisplayName", (.buf.validate.field) = { ... }</code>
    * @return The bytes for serverDisplayName.
    */
   com.google.protobuf.ByteString

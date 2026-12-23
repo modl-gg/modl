@@ -47,7 +47,7 @@ class PunishmentActionCommandTest {
         FakePlatform platform = new FakePlatform()
                 .register(new AbstractPlayer(senderUuid, "Staff", "203.0.113.20", true));
         Cache cache = new Cache(new CachedProfileRegistry());
-        cache.cacheStaffPermissions(senderUuid, "Staff", "staff-1", "Moderator",
+        cache.cacheStaffPermissions(senderUuid, "Staff", "staff-1", "Moderator", null,
                 Collections.singletonList(Permissions.PUNISHMENT_MODIFY_EVIDENCE));
         PluginServices services = TestPluginServices.install(cache, localeManager(),
                 TestPluginServices.runningGate(cache, localeManager()), null);
@@ -77,7 +77,7 @@ class PunishmentActionCommandTest {
         UUID senderUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174303");
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(senderUuid, "Helper", "203.0.113.21", true));
         Cache cache = new Cache(new CachedProfileRegistry());
-        cache.cacheStaffPermissions(senderUuid, "Helper", "staff-2", "Helper",
+        cache.cacheStaffPermissions(senderUuid, "Helper", "staff-2", "Helper", null,
                 Collections.singletonList(Permissions.TICKET_VIEW_ALL));
         ChatInputManager chatInput = new ChatInputManager(platform, localeManager());
         PluginServices services = TestPluginServices.install(cache, localeManager(),

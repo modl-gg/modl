@@ -65,6 +65,7 @@ public class MinecraftStaffService {
                     staff.requireId(),
                     staff.getUsername(),
                     roleNameOrFallback(rolesById, roleId),
+                    RoleAuthorization.isSuperAdminRoleId(roleId),
                     assignedUuid,
                     staff.getAssignedMinecraftUsername(),
                     staff.getLastSeen(),
@@ -152,6 +153,7 @@ public class MinecraftStaffService {
                     staff.getUsername() != null ? staff.getUsername() : "",
                     assigned.id(),
                     roleNameOrFallback(rolesById, roleId),
+                    RoleAuthorization.isSuperAdminRoleId(roleId),
                     role != null ? effectivePermissions.apply(role) : List.of()
                 );
             })

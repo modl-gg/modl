@@ -13,7 +13,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.TextLimits;
-import gg.modl.backend.infrastructure.validation.BeanValidationRunner;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.JooqReplayRepository;
 import gg.modl.backend.server.data.Server;
@@ -189,7 +188,7 @@ class ReplayUploadContractTest {
         when(storage.presignUpload(anyString(), anyString(), anyLong()))
             .thenReturn(new UploadTarget("/upload", "PUT", Map.of(), SqlTestDatabase.START.plusSeconds(600)));
         return new ReplayService(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect()), storage, limits,
-            mock(BeanValidationRunner.class), database.unitOfWork(), database.clock());
+            database.unitOfWork(), database.clock());
     }
 
     private static ReplayConfirmationService confirmations(SqlTestDatabase database, ObjectStorage storage,

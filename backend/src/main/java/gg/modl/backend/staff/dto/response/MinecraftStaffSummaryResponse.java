@@ -8,6 +8,7 @@ public record MinecraftStaffSummaryResponse(
     String id,
     String username,
     String role,
+    boolean superAdmin,
     @Nullable String minecraftUuid,
     @Nullable String minecraftUsername,
     @Nullable Instant lastSeen,

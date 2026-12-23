@@ -1,9 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLabelDraftStore, EMPTY_DRAFTS, hasUnsubmittedLabels, labelReducer, labelsToSubmit, type LabelAction, type LabelDrafts } from './label-drafts.ts';
+import { readFileSync } from 'node:fs';
+import {
+  CHEAT_TYPES,
+  createLabelDraftStore,
+  EMPTY_DRAFTS,
+  hasUnsubmittedLabels,
+  labelReducer,
+  labelsToSubmit,
+  VERDICTS,
+  type LabelAction,
+  type LabelDrafts,
+} from './label-drafts.ts';
+
+const REPLAY_PROTO = readFileSync(new URL('../../../../../../proto/proto/modl/v1/replay.proto', import.meta.url), 'utf8');
+
+function allowedValues(field: string): string[] {
+  const rule = new RegExp(`string ${field} = \\d+ \\[\\(buf\\.validate\\.field\\)\\.string = \\{[^}]*?in: \\[([^\\]]*)\\]`).exec(REPLAY_PROTO);
+  return [...(rule?.[1] ?? '').matchAll(/"([^"]+)"/g)].map((match) => match[1] ?? '');
+}
 
 const subjects = [{ uuid: 'a', name: 'Alex' }, { uuid: 'b', name: 'Bob' }];
 const apply = (actions: readonly LabelAction[]): LabelDrafts => actions.reduce(labelReducer, EMPTY_DRAFTS);
+
+await test('the verdicts and cheat types are the ones the label request accepts', () => {
+  assert.deepEqual([...VERDICTS], allowedValues('verdict'));
+  assert.deepEqual([...CHEAT_TYPES], allowedValues('type'));
+});
 
 await test('nothing is submitted until a verdict is chosen', () => {
   assert.equal(labelsToSubmit(EMPTY_DRAFTS, subjects), null);

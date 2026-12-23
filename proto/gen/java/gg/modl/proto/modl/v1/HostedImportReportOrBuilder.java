@@ -184,31 +184,6 @@ public interface HostedImportReportOrBuilder extends
       int index);
 
   /**
-   * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-   * @return A list containing the followUpCodes.
-   */
-  java.util.List<java.lang.String>
-      getFollowUpCodesList();
-  /**
-   * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-   * @return The count of followUpCodes.
-   */
-  int getFollowUpCodesCount();
-  /**
-   * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-   * @param index The index of the element to return.
-   * @return The followUpCodes at the given index.
-   */
-  java.lang.String getFollowUpCodes(int index);
-  /**
-   * <code>repeated string follow_up_codes = 11 [json_name = "followUpCodes"];</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the followUpCodes at the given index.
-   */
-  com.google.protobuf.ByteString
-      getFollowUpCodesBytes(int index);
-
-  /**
    * <code>.modl.v1.HostedImportRetention retention = 12 [json_name = "retention"];</code>
    * @return The enum numeric value on the wire for retention.
    */

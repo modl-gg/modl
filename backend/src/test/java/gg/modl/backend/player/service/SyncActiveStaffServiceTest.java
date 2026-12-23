@@ -66,6 +66,18 @@ class SyncActiveStaffServiceTest {
     }
 
     @Test
+    void onlyTheOwnerHoldingTheSuperAdminRoleIsSentAsSuperAdmin() {
+        givenStaff("admin@example.com", RoleAuthorization.SUPER_ADMIN_ROLE_ID);
+        assertThat(service.getActiveStaffMembers(server, Map.of()).getFirst().superAdmin()).isTrue();
+
+        givenStaff("mod@example.com", RoleAuthorization.SUPER_ADMIN_ROLE_ID);
+        assertThat(service.getActiveStaffMembers(server, Map.of()).getFirst().superAdmin()).isFalse();
+
+        givenStaff("admin@example.com", "helper");
+        assertThat(service.getActiveStaffMembers(server, Map.of()).getFirst().superAdmin()).isFalse();
+    }
+
+    @Test
     void theStaffEmailNeverLeavesForAMinecraftServer() {
         givenSession("fe80::1");
 
@@ -89,6 +101,12 @@ class SyncActiveStaffServiceTest {
                 .twoFactorSessionIp(ip)
                 .twoFactorSessionExpiresAt(NOW.toEpochMilli() + 60_000)
                 .build())));
+    }
+
+    private void givenStaff(String email, String roleId) {
+        when(staffRepository.findAssignedMinecraftStaff()).thenReturn(List.of(new AssignedMinecraftStaff("staff-1",
+            STAFF_UUID, Staff.builder().id("staff-1").email(email).username("Mod").roleId(roleId)
+                .assignedMinecraftUuid(STAFF_UUID).build())));
     }
 
     private boolean sessionValidFrom(String ip) {

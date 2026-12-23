@@ -23,10 +23,6 @@ public enum SetupStepStatus
    * <code>SETUP_STEP_STATUS_DONE = 2;</code>
    */
   SETUP_STEP_STATUS_DONE(2),
-  /**
-   * <code>SETUP_STEP_STATUS_SKIPPED = 3;</code>
-   */
-  SETUP_STEP_STATUS_SKIPPED(3),
   UNRECOGNIZED(-1),
   ;
 
@@ -51,10 +47,6 @@ public enum SetupStepStatus
    * <code>SETUP_STEP_STATUS_DONE = 2;</code>
    */
   public static final int SETUP_STEP_STATUS_DONE_VALUE = 2;
-  /**
-   * <code>SETUP_STEP_STATUS_SKIPPED = 3;</code>
-   */
-  public static final int SETUP_STEP_STATUS_SKIPPED_VALUE = 3;
 
 
   public final int getNumber() {
@@ -84,7 +76,6 @@ public enum SetupStepStatus
       case 0: return SETUP_STEP_STATUS_UNSPECIFIED;
       case 1: return SETUP_STEP_STATUS_PENDING;
       case 2: return SETUP_STEP_STATUS_DONE;
-      case 3: return SETUP_STEP_STATUS_SKIPPED;
       default: return null;
     }
   }

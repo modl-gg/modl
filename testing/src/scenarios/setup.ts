@@ -163,8 +163,8 @@ async function checkWizardOpened(t: ScenarioContext): Promise<SetupWizardState> 
 async function confirmSignInStep(t: ScenarioContext): Promise<void> {
   const ahead = await t.instance.api(Endpoints.setupStep("identity"), { method: "PUT", json: { status: SetupStepStatuses.done } });
   expectRefusal(t, `a later step before the sign-in step is ${SetupErrors.stepOutOfOrder}`, ahead, HttpStatus.conflict, SetupErrors.stepOutOfOrder);
-  const skipped = await t.instance.api(Endpoints.setupStep("account"), { method: "PUT", json: { status: SetupStepStatuses.skipped } });
-  expectRefusal(t, `skipping a step is ${SetupErrors.stepNotSkippable}`, skipped, HttpStatus.badRequest, SetupErrors.stepNotSkippable);
+  const skipped = await t.instance.api(Endpoints.setupStep("account"), { method: "PUT", json: { status: SetupStepStatuses.pending } });
+  expectRefusal(t, `leaving a step open is ${SetupErrors.stepNotSkippable}`, skipped, HttpStatus.badRequest, SetupErrors.stepNotSkippable);
   const status = await t.instance.setupStatus();
   t.check("the owner sign-in phase lasts until the sign-in step", status.phase === SetupPhases.ownerSignIn, status);
   await markStep(t, "account", SetupStepStatuses.done);

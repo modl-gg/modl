@@ -68,6 +68,37 @@ message UploadResponse {
   string content_type = 5 [json_name = "contentType"];
 }
 
+message EvidenceUploadTokenInfo {
+  int32 status = 1;
+  string punishment_id = 2 [json_name = "punishmentId"];
+  string player_name = 3 [json_name = "playerName"];
+  string issuer_name = 4 [json_name = "issuerName"];
+  int64 max_upload_bytes = 5 [json_name = "maxUploadBytes"];
+}
+
+message EvidenceUploadGrant {
+  int32 status = 1;
+  string presigned_url = 2 [json_name = "presignedUrl"];
+  string key = 3;
+  string expires_at = 4 [json_name = "expiresAt"];
+  string method = 5;
+  map<string, string> required_headers = 6 [json_name = "requiredHeaders"];
+}
+
+message EvidenceUploadConfirmed {
+  int32 status = 1;
+  string key = 2;
+  string url = 3;
+  string file_name = 4 [json_name = "fileName"];
+  int64 size = 5;
+  string content_type = 6 [json_name = "contentType"];
+}
+
+message EvidenceUploadSubmitted {
+  int32 status = 1;
+  string message = 2;
+}
+
 message MediaConfigResponse {
   reserved 1, 4;
   reserved "backblaze_configured", "cdn_domain";

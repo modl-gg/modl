@@ -15,6 +15,7 @@ import { optionalField } from '@/lib/defined-fields';
 import { cn } from '@/lib/utils';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { newSettingsEntryId } from '@/lib/settings-ids';
+import { TICKET_LABEL_LIMITS } from '@/lib/limits';
 
 
 const LABEL_COLOR_PRESETS = [
@@ -31,10 +32,6 @@ const LABEL_COLOR_PRESETS = [
   '#6e7781',
   '#ffffff',
 ];
-
-const MAX_LABELS = 100;
-const LABEL_NAME_MAX_LENGTH = 64;
-const LABEL_DESCRIPTION_MAX_LENGTH = 512;
 
 interface LabelDraft {
   name: string;
@@ -140,7 +137,7 @@ function LabelDialog({ label, labels, onSubmit, onClose }: LabelDialogProps) {
             <Label htmlFor={`${fieldId}-name`}>{t('settings.tickets.name')}</Label>
             <Input
               id={`${fieldId}-name`}
-              maxLength={LABEL_NAME_MAX_LENGTH}
+              maxLength={TICKET_LABEL_LIMITS.nameLength}
               value={draft.name}
               placeholder={t('settings.tickets.labelNamePlaceholder')}
               onChange={(event) => {
@@ -152,7 +149,7 @@ function LabelDialog({ label, labels, onSubmit, onClose }: LabelDialogProps) {
             <Label htmlFor={`${fieldId}-description`}>{t('settings.tickets.descriptionOptional')}</Label>
             <Input
               id={`${fieldId}-description`}
-              maxLength={LABEL_DESCRIPTION_MAX_LENGTH}
+              maxLength={TICKET_LABEL_LIMITS.descriptionLength}
               value={draft.description}
               onChange={(event) => {
                 update({ description: event.target.value });
@@ -212,7 +209,7 @@ export default function TicketLabelSettings({ labels, onLabelsChange }: TicketLa
         <SettingsPageActionButton
           icon={Plus}
           label={t('settings.tickets.addLabel')}
-          disabled={labels.length >= MAX_LABELS}
+          disabled={labels.length >= TICKET_LABEL_LIMITS.labels}
           onClick={() => { setEditor({ label: null }); }}
         />
       </SettingsPageAction>

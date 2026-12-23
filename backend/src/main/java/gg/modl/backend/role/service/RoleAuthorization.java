@@ -192,7 +192,7 @@ public class RoleAuthorization {
         return isSuperAdminRoleId(role.getId());
     }
 
-    public static boolean isSuperAdminRoleId(String roleId) {
+    public static boolean isSuperAdminRoleId(@Nullable String roleId) {
         return SUPER_ADMIN_ROLE_ID.equals(roleId);
     }
 

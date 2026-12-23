@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/storage.proto.
  */
 export const file_modl_v1_storage: GenFile = /*@__PURE__*/
-  fileDesc("ChVtb2RsL3YxL3N0b3JhZ2UucHJvdG8SB21vZGwudjEi9wEKFFByZXNpZ25VcGxvYWRSZXF1ZXN0Eh4KC3VwbG9hZF90eXBlGAEgASgJQgm6SAZyBBABGCASHQoJZmlsZV9uYW1lGAIgASgJQgq6SAdyBRABGP8BEhoKCWZpbGVfc2l6ZRgDIAEoA0IHukgEIgIgABIfCgxjb250ZW50X3R5cGUYBCABKAlCCbpIBnIEEAEYfxIfCgllbnRpdHlfaWQYBSABKAlCB7pIBHICGEBIAIgBARIjCgxhY2Nlc3NfdG9rZW4YBiABKAlCCLpIBXIDGIACSAGIAQFCDAoKX2VudGl0eV9pZEIPCg1fYWNjZXNzX3Rva2VuImUKFENvbmZpcm1VcGxvYWRSZXF1ZXN0EhcKA2tleRgBIAEoCUIKukgHcgUQARiABBIjCgxhY2Nlc3NfdG9rZW4YAiABKAlCCLpIBXIDGIACSACIAQFCDwoNX2FjY2Vzc190b2tlbiKCAgoVUHJlc2lnblVwbG9hZFJlc3BvbnNlEhUKDXByZXNpZ25lZF91cmwYASABKAkSCwoDa2V5GAIgASgJEi4KCmV4cGlyZXNfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBm1ldGhvZBgEIAEoCRJNChByZXF1aXJlZF9oZWFkZXJzGAUgAygLMjMubW9kbC52MS5QcmVzaWduVXBsb2FkUmVzcG9uc2UuUmVxdWlyZWRIZWFkZXJzRW50cnkaNgoUUmVxdWlyZWRIZWFkZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJhCg5VcGxvYWRSZXNwb25zZRILCgNrZXkYASABKAkSCwoDdXJsGAIgASgJEhEKCWZpbGVfbmFtZRgDIAEoCRIMCgRzaXplGAQgASgDEhQKDGNvbnRlbnRfdHlwZRgFIAEoCSKbAwoTTWVkaWFDb25maWdSZXNwb25zZRJJCg9zdXBwb3J0ZWRfdHlwZXMYAiADKAsyMC5tb2RsLnYxLk1lZGlhQ29uZmlnUmVzcG9uc2UuU3VwcG9ydGVkVHlwZXNFbnRyeRJKChBmaWxlX3NpemVfbGltaXRzGAMgAygLMjAubW9kbC52MS5NZWRpYUNvbmZpZ1Jlc3BvbnNlLkZpbGVTaXplTGltaXRzRW50cnkSGgoSc3RvcmFnZV9jb25maWd1cmVkGAUgASgIEhcKD3B1YmxpY19iYXNlX3VybBgGIAEoCRpTChNTdXBwb3J0ZWRUeXBlc0VudHJ5EgsKA2tleRgBIAEoCRIrCgV2YWx1ZRgCIAEoCzIcLm1vZGwudjEuTWVkaWFTdXBwb3J0ZWRUeXBlczoCOAEaNQoTRmlsZVNpemVMaW1pdHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAM6AjgBSgQIARACSgQIBBAFUhRiYWNrYmxhemVfY29uZmlndXJlZFIKY2RuX2RvbWFpbiIkChNNZWRpYVN1cHBvcnRlZFR5cGVzEg0KBXR5cGVzGAEgAygJQmIKFWdnLm1vZGwucHJvdG8ubW9kbC52MUIMU3RvcmFnZVByb3RvUAGiAgNNWFiqAgdNb2RsLlYxygIHTW9kbFxWMeICE01vZGxcVjFcR1BCTWV0YWRhdGHqAghNb2RsOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp, file_buf_validate_validate]);
+  fileDesc("ChVtb2RsL3YxL3N0b3JhZ2UucHJvdG8SB21vZGwudjEi9wEKFFByZXNpZ25VcGxvYWRSZXF1ZXN0Eh4KC3VwbG9hZF90eXBlGAEgASgJQgm6SAZyBBABGCASHQoJZmlsZV9uYW1lGAIgASgJQgq6SAdyBRABGP8BEhoKCWZpbGVfc2l6ZRgDIAEoA0IHukgEIgIgABIfCgxjb250ZW50X3R5cGUYBCABKAlCCbpIBnIEEAEYfxIfCgllbnRpdHlfaWQYBSABKAlCB7pIBHICGEBIAIgBARIjCgxhY2Nlc3NfdG9rZW4YBiABKAlCCLpIBXIDGIACSAGIAQFCDAoKX2VudGl0eV9pZEIPCg1fYWNjZXNzX3Rva2VuImUKFENvbmZpcm1VcGxvYWRSZXF1ZXN0EhcKA2tleRgBIAEoCUIKukgHcgUQARiABBIjCgxhY2Nlc3NfdG9rZW4YAiABKAlCCLpIBXIDGIACSACIAQFCDwoNX2FjY2Vzc190b2tlbiKCAgoVUHJlc2lnblVwbG9hZFJlc3BvbnNlEhUKDXByZXNpZ25lZF91cmwYASABKAkSCwoDa2V5GAIgASgJEi4KCmV4cGlyZXNfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBm1ldGhvZBgEIAEoCRJNChByZXF1aXJlZF9oZWFkZXJzGAUgAygLMjMubW9kbC52MS5QcmVzaWduVXBsb2FkUmVzcG9uc2UuUmVxdWlyZWRIZWFkZXJzRW50cnkaNgoUUmVxdWlyZWRIZWFkZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJhCg5VcGxvYWRSZXNwb25zZRILCgNrZXkYASABKAkSCwoDdXJsGAIgASgJEhEKCWZpbGVfbmFtZRgDIAEoCRIMCgRzaXplGAQgASgDEhQKDGNvbnRlbnRfdHlwZRgFIAEoCSKEAQoXRXZpZGVuY2VVcGxvYWRUb2tlbkluZm8SDgoGc3RhdHVzGAEgASgFEhUKDXB1bmlzaG1lbnRfaWQYAiABKAkSEwoLcGxheWVyX25hbWUYAyABKAkSEwoLaXNzdWVyX25hbWUYBCABKAkSGAoQbWF4X3VwbG9hZF9ieXRlcxgFIAEoAyLyAQoTRXZpZGVuY2VVcGxvYWRHcmFudBIOCgZzdGF0dXMYASABKAUSFQoNcHJlc2lnbmVkX3VybBgCIAEoCRILCgNrZXkYAyABKAkSEgoKZXhwaXJlc19hdBgEIAEoCRIOCgZtZXRob2QYBSABKAkSSwoQcmVxdWlyZWRfaGVhZGVycxgGIAMoCzIxLm1vZGwudjEuRXZpZGVuY2VVcGxvYWRHcmFudC5SZXF1aXJlZEhlYWRlcnNFbnRyeRo2ChRSZXF1aXJlZEhlYWRlcnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBInoKF0V2aWRlbmNlVXBsb2FkQ29uZmlybWVkEg4KBnN0YXR1cxgBIAEoBRILCgNrZXkYAiABKAkSCwoDdXJsGAMgASgJEhEKCWZpbGVfbmFtZRgEIAEoCRIMCgRzaXplGAUgASgDEhQKDGNvbnRlbnRfdHlwZRgGIAEoCSI6ChdFdmlkZW5jZVVwbG9hZFN1Ym1pdHRlZBIOCgZzdGF0dXMYASABKAUSDwoHbWVzc2FnZRgCIAEoCSKbAwoTTWVkaWFDb25maWdSZXNwb25zZRJJCg9zdXBwb3J0ZWRfdHlwZXMYAiADKAsyMC5tb2RsLnYxLk1lZGlhQ29uZmlnUmVzcG9uc2UuU3VwcG9ydGVkVHlwZXNFbnRyeRJKChBmaWxlX3NpemVfbGltaXRzGAMgAygLMjAubW9kbC52MS5NZWRpYUNvbmZpZ1Jlc3BvbnNlLkZpbGVTaXplTGltaXRzRW50cnkSGgoSc3RvcmFnZV9jb25maWd1cmVkGAUgASgIEhcKD3B1YmxpY19iYXNlX3VybBgGIAEoCRpTChNTdXBwb3J0ZWRUeXBlc0VudHJ5EgsKA2tleRgBIAEoCRIrCgV2YWx1ZRgCIAEoCzIcLm1vZGwudjEuTWVkaWFTdXBwb3J0ZWRUeXBlczoCOAEaNQoTRmlsZVNpemVMaW1pdHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAM6AjgBSgQIARACSgQIBBAFUhRiYWNrYmxhemVfY29uZmlndXJlZFIKY2RuX2RvbWFpbiIkChNNZWRpYVN1cHBvcnRlZFR5cGVzEg0KBXR5cGVzGAEgAygJQmIKFWdnLm1vZGwucHJvdG8ubW9kbC52MUIMU3RvcmFnZVByb3RvUAGiAgNNWFiqAgdNb2RsLlYxygIHTW9kbFxWMeICE01vZGxcVjFcR1BCTWV0YWRhdGHqAghNb2RsOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp, file_buf_validate_validate]);
 
 /**
  * @generated from message modl.v1.PresignUploadRequest
@@ -154,6 +154,149 @@ export const UploadResponseSchema: GenMessage<UploadResponse> = /*@__PURE__*/
   messageDesc(file_modl_v1_storage, 3);
 
 /**
+ * @generated from message modl.v1.EvidenceUploadTokenInfo
+ */
+export type EvidenceUploadTokenInfo = Message<"modl.v1.EvidenceUploadTokenInfo"> & {
+  /**
+   * @generated from field: int32 status = 1;
+   */
+  status: number;
+
+  /**
+   * @generated from field: string punishment_id = 2;
+   */
+  punishmentId: string;
+
+  /**
+   * @generated from field: string player_name = 3;
+   */
+  playerName: string;
+
+  /**
+   * @generated from field: string issuer_name = 4;
+   */
+  issuerName: string;
+
+  /**
+   * @generated from field: int64 max_upload_bytes = 5;
+   */
+  maxUploadBytes: bigint;
+};
+
+/**
+ * Describes the message modl.v1.EvidenceUploadTokenInfo.
+ * Use `create(EvidenceUploadTokenInfoSchema)` to create a new message.
+ */
+export const EvidenceUploadTokenInfoSchema: GenMessage<EvidenceUploadTokenInfo> = /*@__PURE__*/
+  messageDesc(file_modl_v1_storage, 4);
+
+/**
+ * @generated from message modl.v1.EvidenceUploadGrant
+ */
+export type EvidenceUploadGrant = Message<"modl.v1.EvidenceUploadGrant"> & {
+  /**
+   * @generated from field: int32 status = 1;
+   */
+  status: number;
+
+  /**
+   * @generated from field: string presigned_url = 2;
+   */
+  presignedUrl: string;
+
+  /**
+   * @generated from field: string key = 3;
+   */
+  key: string;
+
+  /**
+   * @generated from field: string expires_at = 4;
+   */
+  expiresAt: string;
+
+  /**
+   * @generated from field: string method = 5;
+   */
+  method: string;
+
+  /**
+   * @generated from field: map<string, string> required_headers = 6;
+   */
+  requiredHeaders: { [key: string]: string };
+};
+
+/**
+ * Describes the message modl.v1.EvidenceUploadGrant.
+ * Use `create(EvidenceUploadGrantSchema)` to create a new message.
+ */
+export const EvidenceUploadGrantSchema: GenMessage<EvidenceUploadGrant> = /*@__PURE__*/
+  messageDesc(file_modl_v1_storage, 5);
+
+/**
+ * @generated from message modl.v1.EvidenceUploadConfirmed
+ */
+export type EvidenceUploadConfirmed = Message<"modl.v1.EvidenceUploadConfirmed"> & {
+  /**
+   * @generated from field: int32 status = 1;
+   */
+  status: number;
+
+  /**
+   * @generated from field: string key = 2;
+   */
+  key: string;
+
+  /**
+   * @generated from field: string url = 3;
+   */
+  url: string;
+
+  /**
+   * @generated from field: string file_name = 4;
+   */
+  fileName: string;
+
+  /**
+   * @generated from field: int64 size = 5;
+   */
+  size: bigint;
+
+  /**
+   * @generated from field: string content_type = 6;
+   */
+  contentType: string;
+};
+
+/**
+ * Describes the message modl.v1.EvidenceUploadConfirmed.
+ * Use `create(EvidenceUploadConfirmedSchema)` to create a new message.
+ */
+export const EvidenceUploadConfirmedSchema: GenMessage<EvidenceUploadConfirmed> = /*@__PURE__*/
+  messageDesc(file_modl_v1_storage, 6);
+
+/**
+ * @generated from message modl.v1.EvidenceUploadSubmitted
+ */
+export type EvidenceUploadSubmitted = Message<"modl.v1.EvidenceUploadSubmitted"> & {
+  /**
+   * @generated from field: int32 status = 1;
+   */
+  status: number;
+
+  /**
+   * @generated from field: string message = 2;
+   */
+  message: string;
+};
+
+/**
+ * Describes the message modl.v1.EvidenceUploadSubmitted.
+ * Use `create(EvidenceUploadSubmittedSchema)` to create a new message.
+ */
+export const EvidenceUploadSubmittedSchema: GenMessage<EvidenceUploadSubmitted> = /*@__PURE__*/
+  messageDesc(file_modl_v1_storage, 7);
+
+/**
  * @generated from message modl.v1.MediaConfigResponse
  */
 export type MediaConfigResponse = Message<"modl.v1.MediaConfigResponse"> & {
@@ -183,7 +326,7 @@ export type MediaConfigResponse = Message<"modl.v1.MediaConfigResponse"> & {
  * Use `create(MediaConfigResponseSchema)` to create a new message.
  */
 export const MediaConfigResponseSchema: GenMessage<MediaConfigResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_storage, 4);
+  messageDesc(file_modl_v1_storage, 8);
 
 /**
  * @generated from message modl.v1.MediaSupportedTypes
@@ -200,5 +343,5 @@ export type MediaSupportedTypes = Message<"modl.v1.MediaSupportedTypes"> & {
  * Use `create(MediaSupportedTypesSchema)` to create a new message.
  */
 export const MediaSupportedTypesSchema: GenMessage<MediaSupportedTypes> = /*@__PURE__*/
-  messageDesc(file_modl_v1_storage, 5);
+  messageDesc(file_modl_v1_storage, 9);
 

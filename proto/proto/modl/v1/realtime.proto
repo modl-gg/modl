@@ -5,6 +5,7 @@ import "buf/validate/validate.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 import "modl/v1/common.proto";
+import "modl/v1/player.proto";
 import "modl/v1/replay.proto";
 import "modl/v1/servers.proto";
 import "modl/v1/sync.proto";

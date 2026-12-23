@@ -19,6 +19,7 @@ public class RolesListResponse extends StatusResponse {
         private List<String> permissions;
         private boolean isDefault;
         private int order;
+        private @Nullable Boolean superAdmin;
     }
 
     @Getter @NoArgsConstructor @AllArgsConstructor

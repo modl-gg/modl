@@ -5,6 +5,7 @@ import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.request.PlayerDisconnectRequest;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
+import gg.modl.minecraft.api.http.response.PlayerNotifications;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
@@ -13,7 +14,6 @@ import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
 import gg.modl.minecraft.core.login.LoginMessages;
-import gg.modl.minecraft.core.login.PlayerNotificationMapper;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.text.ChatText;
@@ -25,7 +25,6 @@ import lombok.Builder;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -46,21 +45,19 @@ public final class SessionRecorder {
     private final SyncService syncService;
     private final LoginMessages messages;
     private final PunishmentMessageService punishmentMessages;
-    private final PlayerNotificationMapper notificationMapper;
     private final PluginLogger logger;
     private final ScheduledExecutorService retries;
 
     @Builder
     private SessionRecorder(Platform platform, HttpClientHolder httpClientHolder, CachedProfileRegistry registry,
                             SyncService syncService, LoginMessages messages, PunishmentMessageService punishmentMessages,
-                            PlayerNotificationMapper notificationMapper, PluginLogger logger) {
+                            PluginLogger logger) {
         this.platform = platform;
         this.httpClientHolder = httpClientHolder;
         this.registry = registry;
         this.syncService = syncService;
         this.messages = messages;
         this.punishmentMessages = punishmentMessages;
-        this.notificationMapper = notificationMapper;
         this.logger = logger;
         this.retries = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "modl-session-recorder");
@@ -155,11 +152,14 @@ public final class SessionRecorder {
             return;
         }
         joining.profile.replaceMuteIfStill(joining.admittedMute, response.getActivePunishments().mute());
-        for (Map<String, Object> data : response.getPendingNotifications()) {
-            SyncResponse.PlayerNotification notification = notificationMapper.mapToPlayerNotification(data);
-            if (notification != null) joining.profile.addNotification(notification);
+        PlayerNotifications pending = response.getPendingNotifications();
+        if (pending.getUnreadable() > 0) {
+            logger.warning("Skipped " + pending.getUnreadable() + " login notifications without an id, a message, and a type");
         }
-        if (!response.getPendingNotifications().isEmpty()) syncService.deliverPendingNotifications(joining.uuid);
+        for (SyncResponse.PlayerNotification notification : pending.getNotifications()) {
+            joining.profile.addNotification(notification);
+        }
+        if (!pending.getNotifications().isEmpty()) syncService.deliverPendingNotifications(joining.uuid);
     }
 
     @Value

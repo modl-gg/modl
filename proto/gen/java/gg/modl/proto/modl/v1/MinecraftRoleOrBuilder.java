@@ -112,4 +112,15 @@ public interface MinecraftRoleOrBuilder extends
    * <code>.google.protobuf.Timestamp updated_at = 8 [json_name = "updatedAt"];</code>
    */
   com.google.protobuf.TimestampOrBuilder getUpdatedAtOrBuilder();
+
+  /**
+   * <code>optional bool super_admin = 9 [json_name = "superAdmin"];</code>
+   * @return Whether the superAdmin field is set.
+   */
+  boolean hasSuperAdmin();
+  /**
+   * <code>optional bool super_admin = 9 [json_name = "superAdmin"];</code>
+   * @return The superAdmin.
+   */
+  boolean getSuperAdmin();
 }

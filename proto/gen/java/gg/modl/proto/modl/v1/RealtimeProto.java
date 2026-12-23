@@ -193,352 +193,353 @@ public final class RealtimeProto extends com.google.protobuf.GeneratedFile {
       "\n\026modl/v1/realtime.proto\022\007modl.v1\032\033buf/v" +
       "alidate/validate.proto\032\034google/protobuf/" +
       "struct.proto\032\037google/protobuf/timestamp." +
-      "proto\032\024modl/v1/common.proto\032\024modl/v1/rep" +
-      "lay.proto\032\025modl/v1/servers.proto\032\022modl/v" +
-      "1/sync.proto\"\343\022\n\020RealtimeEnvelope\022\031\n\010eve" +
-      "nt_id\030\001 \001(\tR\007eventId\022)\n\020protocol_version" +
-      "\030\002 \001(\rR\017protocolVersion\0228\n\ttimestamp\030\003 \001" +
-      "(\0132\032.google.protobuf.TimestampR\ttimestam" +
-      "p\0229\n\014client_hello\030\n \001(\0132\024.modl.v1.Client" +
-      "HelloH\000R\013clientHello\0229\n\014server_hello\030\013 \001" +
-      "(\0132\024.modl.v1.ServerHelloH\000R\013serverHello\022" +
-      "2\n\theartbeat\030\014 \001(\0132\022.modl.v1.HeartbeatH\000" +
-      "R\theartbeat\022 \n\003ack\030\r \001(\0132\014.modl.v1.AckH\000" +
-      "R\003ack\022&\n\005error\030\016 \001(\0132\016.modl.v1.ErrorH\000R\005" +
-      "error\0222\n\tsubscribe\030\017 \001(\0132\022.modl.v1.Subsc" +
-      "ribeH\000R\tsubscribe\0228\n\013unsubscribe\030\020 \001(\0132\024" +
-      ".modl.v1.UnsubscribeH\000R\013unsubscribe\022E\n\020r" +
-      "econnect_advice\030\021 \001(\0132\030.modl.v1.Reconnec" +
-      "tAdviceH\000R\017reconnectAdvice\022\\\n\026permission" +
-      "_invalidated\0302 \001(\0132#.modl.v1.PermissionI" +
-      "nvalidatedEventH\000R\025permissionInvalidated" +
-      "\022i\n\033punishment_type_invalidated\0303 \001(\0132\'." +
-      "modl.v1.PunishmentTypeInvalidatedEventH\000" +
-      "R\031punishmentTypeInvalidated\022M\n\021panel_inv" +
-      "alidated\030< \001(\0132\036.modl.v1.PanelInvalidate" +
-      "dEventH\000R\020panelInvalidated\022G\n\017punishment" +
-      "_push\030= \001(\0132\034.modl.v1.PunishmentPushEven" +
-      "tH\000R\016punishmentPush\022`\n\030player_notificati" +
-      "on_push\030> \001(\0132$.modl.v1.PlayerNotificati" +
-      "onPushEventH\000R\026playerNotificationPush\022]\n" +
-      "\027staff_notification_push\030? \001(\0132#.modl.v1" +
-      ".StaffNotificationPushEventH\000R\025staffNoti" +
-      "ficationPush\022B\n\016stat_wipe_push\030@ \001(\0132\032.m" +
-      "odl.v1.StatWipePushEventH\000R\014statWipePush" +
-      "\022B\n\016staff_2fa_push\030A \001(\0132\032.modl.v1.Staff" +
-      "2faPushEventH\000R\014staff2faPush\022D\n\016sync_req" +
-      "uested\030D \001(\0132\033.modl.v1.SyncRequestedEven" +
-      "tH\000R\rsyncRequested\022J\n\020moderation_state\030F" +
-      " \001(\0132\035.modl.v1.ModerationStateEventH\000R\017m" +
-      "oderationState\022C\n\rmember_action\030G \001(\0132\034." +
-      "modl.v1.MemberActionRequestH\000R\014memberAct" +
-      "ion\022O\n\024member_action_result\030H \001(\0132\033.modl" +
-      ".v1.MemberActionResultH\000R\022memberActionRe" +
-      "sult\022U\n\026replay_capture_request\030I \001(\0132\035.m" +
-      "odl.v1.ReplayCaptureRequestH\000R\024replayCap" +
-      "tureRequest\022R\n\025replay_capture_result\030J \001" +
-      "(\0132\034.modl.v1.ReplayCaptureResultH\000R\023repl" +
-      "ayCaptureResult\022D\n\016hosted_players\030K \001(\0132" +
-      "\033.modl.v1.HostedPlayersEventH\000R\rhostedPl" +
-      "ayers\022D\n\016network_roster\030L \001(\0132\033.modl.v1." +
-      "NetworkRosterEventH\000R\rnetworkRoster\022A\n\rp" +
-      "roxy_servers\030M \001(\0132\032.modl.v1.ProxyServer" +
-      "sEventH\000R\014proxyServers\022J\n\020feature_settin" +
-      "gs\030N \001(\0132\035.modl.v1.FeatureSettingsEventH" +
-      "\000R\017featureSettings\022E\n\016feature_status\030O \001" +
-      "(\0132\034.modl.v1.ServerFeatureStatusH\000R\rfeat" +
-      "ureStatusB\t\n\007payloadJ\004\010\036\020\037J\004\010\037\020 J\004\010 \020!J\004" +
-      "\0104\020<J\004\010B\020CJ\004\010C\020DR\030migration_status_chang" +
-      "edR\023migration_task_hintR\023migration_task_" +
-      "pushR\016ticket_changedR$assigned_ticket_su" +
-      "bscription_changedR\022staff_notificationR\021" +
-      "presence_snapshotR\016presence_deltaR\024prese" +
-      "nce_invalidatedR\027punishment_notification" +
-      "R\023player_notificationR\020staff_two_factorR" +
-      "\021active_staff_push\"\377\003\n\013ClientHello\0224\n\013cl" +
-      "ient_kind\030\001 \001(\0162\023.modl.v1.ClientKindR\ncl" +
-      "ientKind\022)\n\020protocol_version\030\002 \001(\rR\017prot" +
-      "ocolVersion\022$\n\013server_name\030\004 \001(\tH\000R\nserv" +
-      "erName\210\001\001\0229\n\020supported_topics\030\006 \003(\0162\016.mo" +
-      "dl.v1.TopicR\017supportedTopics\0221\n\022server_i" +
-      "nstance_id\030\007 \001(\tH\001R\020serverInstanceId\210\001\001\022" +
-      "$\n\013session_key\030\010 \001(\tH\002R\nsessionKey\210\001\001\0224\n" +
-      "\013server_role\030\t \001(\0162\023.modl.v1.ServerRoleR" +
-      "\nserverRole\0223\n\016plugin_version\030\n \001(\tB\007\272H\004" +
-      "r\002\030@H\003R\rpluginVersion\210\001\001B\016\n\014_server_name" +
-      "B\025\n\023_server_instance_idB\016\n\014_session_keyB" +
-      "\021\n\017_plugin_versionJ\004\010\003\020\004J\004\010\005\020\006R\tserver_i" +
-      "dR\ttenant_id\"\314\001\n\013ServerHello\022)\n\020protocol" +
-      "_version\030\001 \001(\rR\017protocolVersion\022#\n\rconne" +
-      "ction_id\030\002 \001(\tR\014connectionId\0227\n\017accepted" +
-      "_topics\030\003 \003(\0162\016.modl.v1.TopicR\016acceptedT" +
-      "opics\022$\n\013server_time\030\004 \001(\tH\000R\nserverTime" +
-      "\210\001\001B\016\n\014_server_time\"\'\n\tHeartbeat\022\032\n\010sequ" +
-      "ence\030\001 \001(\004R\010sequence\"\255\001\n\003Ack\022$\n\004kind\030\001 \001" +
-      "(\0162\020.modl.v1.AckKindR\004kind\022\031\n\010event_id\030\002" +
-      " \001(\tR\007eventId\022*\n\016correlation_id\030\003 \001(\tH\000R" +
-      "\rcorrelationId\210\001\001\022\033\n\006detail\030\004 \001(\tH\001R\006det" +
-      "ail\210\001\001B\021\n\017_correlation_idB\t\n\007_detail\"\224\002\n" +
-      "\005Error\022&\n\004code\030\001 \001(\0162\022.modl.v1.ErrorCode" +
-      "R\004code\022\030\n\007message\030\002 \001(\tR\007message\022*\n\016corr" +
-      "elation_id\030\003 \001(\tH\000R\rcorrelationId\210\001\001\0226\n\007" +
-      "details\030\004 \001(\0132\027.google.protobuf.StructH\001" +
-      "R\007details\210\001\001\0223\n\016server_version\030\005 \001(\tB\007\272H" +
-      "\004r\002\030@H\002R\rserverVersion\210\001\001B\021\n\017_correlatio" +
-      "n_idB\n\n\010_detailsB\021\n\017_server_version\"3\n\tS" +
-      "ubscribe\022&\n\006topics\030\001 \003(\0162\016.modl.v1.Topic" +
-      "R\006topics\"5\n\013Unsubscribe\022&\n\006topics\030\001 \003(\0162" +
-      "\016.modl.v1.TopicR\006topics\"\315\001\n\017ReconnectAdv" +
-      "ice\0220\n\006reason\030\001 \001(\0162\030.modl.v1.ReconnectR" +
-      "easonR\006reason\0220\n\006action\030\002 \001(\0162\030.modl.v1." +
-      "ReconnectActionR\006action\022)\n\016retry_after_m" +
-      "s\030\003 \001(\rH\000R\014retryAfterMs\210\001\001\022\030\n\007message\030\004 " +
-      "\001(\tR\007messageB\021\n\017_retry_after_ms\"\222\001\n\025Pane" +
-      "lInvalidatedEvent\0222\n\010resource\030\001 \001(\0162\026.mo" +
-      "dl.v1.PanelResourceR\010resource\022$\n\013resourc" +
-      "e_id\030\002 \001(\tH\000R\nresourceId\210\001\001B\016\n\014_resource" +
-      "_idJ\004\010\003\020\004R\ttenant_id\"\276\001\n\032PermissionInval" +
-      "idatedEvent\022\036\n\010staff_id\030\001 \001(\tH\000R\007staffId" +
-      "\210\001\001\022*\n\016minecraft_uuid\030\002 \001(\tH\001R\rminecraft" +
-      "Uuid\210\001\001\022$\n\013server_name\030\003 \001(\tH\002R\nserverNa" +
-      "me\210\001\001B\013\n\t_staff_idB\021\n\017_minecraft_uuidB\016\n" +
-      "\014_server_name\"\240\001\n\036PunishmentTypeInvalida" +
-      "tedEvent\0221\n\022punishment_type_id\030\001 \001(\tH\000R\020" +
-      "punishmentTypeId\210\001\001\022$\n\013server_name\030\002 \001(\t" +
-      "H\001R\nserverName\210\001\001B\025\n\023_punishment_type_id" +
-      "B\016\n\014_server_name\"\302\001\n\023PunishmentPushEvent" +
-      "\0228\n\007pending\030\001 \003(\0132\036.modl.v1.SyncPendingP" +
-      "unishmentR\007pending\022;\n\010modified\030\002 \003(\0132\037.m" +
-      "odl.v1.SyncModifiedPunishmentR\010modified\022" +
-      "$\n\013server_name\030\003 \001(\tH\000R\nserverName\210\001\001B\016\n" +
-      "\014_server_name\"\232\001\n\033PlayerNotificationPush" +
-      "Event\022E\n\rnotifications\030\001 \003(\0132\037.modl.v1.S" +
-      "yncPlayerNotificationR\rnotifications\022$\n\013" +
-      "server_name\030\002 \001(\tH\000R\nserverName\210\001\001B\016\n\014_s" +
-      "erver_name\"\230\001\n\032StaffNotificationPushEven" +
-      "t\022D\n\rnotifications\030\001 \003(\0132\036.modl.v1.SyncS" +
-      "taffNotificationR\rnotifications\022$\n\013serve" +
-      "r_name\030\002 \001(\tH\000R\nserverName\210\001\001B\016\n\014_server" +
-      "_name\"\220\001\n\021StatWipePushEvent\022E\n\nstat_wipe" +
-      "s\030\001 \003(\0132\034.modl.v1.SyncPendingStatWipeB\010\272" +
-      "H\005\222\001\002\020dR\tstatWipes\022$\n\013server_name\030\002 \001(\tH" +
-      "\000R\nserverName\210\001\001B\016\n\014_server_name\"\222\001\n\021Sta" +
-      "ff2faPushEvent\022G\n\rverifications\030\001 \003(\0132!." +
-      "modl.v1.SyncStaff2faVerificationR\rverifi" +
-      "cations\022$\n\013server_name\030\002 \001(\tH\000R\nserverNa" +
-      "me\210\001\001B\016\n\014_server_name\"H\n\022SyncRequestedEv" +
-      "ent\0222\n\006reason\030\001 \001(\0162\032.modl.v1.SyncReques" +
-      "tReasonR\006reason\"\226\002\n\024ModerationStateEvent" +
-      "\0225\n\022source_instance_id\030\001 \001(\tB\007\272H\004r\002\030@R\020s" +
-      "ourceInstanceId\022\037\n\005epoch\030\002 \001(\tB\t\272H\006r\004\020\001\030" +
-      " R\005epoch\022\032\n\010revision\030\003 \001(\004R\010revision\0228\n\006" +
-      "frozen\030\004 \003(\0132\025.modl.v1.FrozenPlayerB\t\272H\006" +
-      "\222\001\003\020\200\002R\006frozen\0226\n\005staff\030\005 \003(\0132\025.modl.v1." +
-      "StaffSessionB\t\272H\006\222\001\003\020\200\002R\005staff\022\030\n\007retire" +
-      "d\030\006 \001(\010R\007retired\"\235\002\n\014FrozenPlayer\022{\n\016min" +
-      "ecraft_uuid\030\001 \001(\tBT\272HQrO2M^[0-9a-fA-F]{8" +
-      "}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA" +
-      "-F]{4}-[0-9a-fA-F]{12}$R\rminecraftUuid\022s" +
-      "\n\nstaff_uuid\030\002 \001(\tBT\272HQrO2M^[0-9a-fA-F]{" +
-      "8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-f" +
-      "A-F]{4}-[0-9a-fA-F]{12}$R\tstaffUuid\022\033\n\tf" +
-      "rozen_at\030\003 \001(\003R\010frozenAt\"\322\002\n\014StaffSessio" +
-      "n\022{\n\016minecraft_uuid\030\001 \001(\tBT\272HQrO2M^[0-9a" +
-      "-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-" +
-      "[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$R\rminecra" +
-      "ftUuid\022\035\n\nstaff_mode\030\002 \001(\010R\tstaffMode\022\032\n" +
-      "\010vanished\030\003 \001(\010R\010vanished\022z\n\013target_uuid" +
-      "\030\004 \001(\tBT\272HQrO2M^[0-9a-fA-F]{8}-[0-9a-fA-" +
-      "F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9" +
-      "a-fA-F]{12}$H\000R\ntargetUuid\210\001\001B\016\n\014_target" +
-      "_uuid\"\351\004\n\023MemberActionRequest\022(\n\nrequest" +
-      "_id\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\trequestId\0229\n\004kind\030" +
-      "\002 \001(\0162\031.modl.v1.MemberActionKindB\n\272H\007\202\001\004" +
-      "\020\001 \000R\004kind\022x\n\nactor_uuid\030\003 \001(\tBT\272HQrO2M^" +
-      "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F" +
-      "]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$H\000R\t" +
-      "actorUuid\210\001\001\022z\n\013target_uuid\030\004 \001(\tBT\272HQrO" +
-      "2M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-f" +
-      "A-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$H" +
-      "\001R\ntargetUuid\210\001\001\0222\n\014command_line\030\005 \001(\tB\n" +
-      "\272H\007r\005\020\001\030\200\002H\002R\013commandLine\210\001\001\022(\n\013member_n" +
-      "ame\030\006 \001(\tB\007\272H\004r\002\030@R\nmemberName\0225\n\022member" +
-      "_instance_id\030\007 \001(\tB\007\272H\004r\002\030@R\020memberInsta" +
-      "nceId\0222\n\025proxy_command_granted\030\010 \001(\010R\023pr" +
-      "oxyCommandGrantedB\r\n\013_actor_uuidB\016\n\014_tar" +
-      "get_uuidB\017\n\r_command_line\"\210\002\n\022MemberActi" +
-      "onResult\022(\n\nrequest_id\030\001 \001(\tB\t\272H\006r\004\020\001\030@R" +
-      "\trequestId\022?\n\006status\030\002 \001(\0162\033.modl.v1.Mem" +
-      "berActionStatusB\n\272H\007\202\001\004\020\001 \000R\006status\022x\n\na" +
-      "ctor_uuid\030\003 \001(\tBT\272HQrO2M^[0-9a-fA-F]{8}-" +
+      "proto\032\024modl/v1/common.proto\032\024modl/v1/pla" +
+      "yer.proto\032\024modl/v1/replay.proto\032\025modl/v1" +
+      "/servers.proto\032\022modl/v1/sync.proto\"\343\022\n\020R" +
+      "ealtimeEnvelope\022\031\n\010event_id\030\001 \001(\tR\007event" +
+      "Id\022)\n\020protocol_version\030\002 \001(\rR\017protocolVe" +
+      "rsion\0228\n\ttimestamp\030\003 \001(\0132\032.google.protob" +
+      "uf.TimestampR\ttimestamp\0229\n\014client_hello\030" +
+      "\n \001(\0132\024.modl.v1.ClientHelloH\000R\013clientHel" +
+      "lo\0229\n\014server_hello\030\013 \001(\0132\024.modl.v1.Serve" +
+      "rHelloH\000R\013serverHello\0222\n\theartbeat\030\014 \001(\013" +
+      "2\022.modl.v1.HeartbeatH\000R\theartbeat\022 \n\003ack" +
+      "\030\r \001(\0132\014.modl.v1.AckH\000R\003ack\022&\n\005error\030\016 \001" +
+      "(\0132\016.modl.v1.ErrorH\000R\005error\0222\n\tsubscribe" +
+      "\030\017 \001(\0132\022.modl.v1.SubscribeH\000R\tsubscribe\022" +
+      "8\n\013unsubscribe\030\020 \001(\0132\024.modl.v1.Unsubscri" +
+      "beH\000R\013unsubscribe\022E\n\020reconnect_advice\030\021 " +
+      "\001(\0132\030.modl.v1.ReconnectAdviceH\000R\017reconne" +
+      "ctAdvice\022\\\n\026permission_invalidated\0302 \001(\013" +
+      "2#.modl.v1.PermissionInvalidatedEventH\000R" +
+      "\025permissionInvalidated\022i\n\033punishment_typ" +
+      "e_invalidated\0303 \001(\0132\'.modl.v1.Punishment" +
+      "TypeInvalidatedEventH\000R\031punishmentTypeIn" +
+      "validated\022M\n\021panel_invalidated\030< \001(\0132\036.m" +
+      "odl.v1.PanelInvalidatedEventH\000R\020panelInv" +
+      "alidated\022G\n\017punishment_push\030= \001(\0132\034.modl" +
+      ".v1.PunishmentPushEventH\000R\016punishmentPus" +
+      "h\022`\n\030player_notification_push\030> \001(\0132$.mo" +
+      "dl.v1.PlayerNotificationPushEventH\000R\026pla" +
+      "yerNotificationPush\022]\n\027staff_notificatio" +
+      "n_push\030? \001(\0132#.modl.v1.StaffNotification" +
+      "PushEventH\000R\025staffNotificationPush\022B\n\016st" +
+      "at_wipe_push\030@ \001(\0132\032.modl.v1.StatWipePus" +
+      "hEventH\000R\014statWipePush\022B\n\016staff_2fa_push" +
+      "\030A \001(\0132\032.modl.v1.Staff2faPushEventH\000R\014st" +
+      "aff2faPush\022D\n\016sync_requested\030D \001(\0132\033.mod" +
+      "l.v1.SyncRequestedEventH\000R\rsyncRequested" +
+      "\022J\n\020moderation_state\030F \001(\0132\035.modl.v1.Mod" +
+      "erationStateEventH\000R\017moderationState\022C\n\r" +
+      "member_action\030G \001(\0132\034.modl.v1.MemberActi" +
+      "onRequestH\000R\014memberAction\022O\n\024member_acti" +
+      "on_result\030H \001(\0132\033.modl.v1.MemberActionRe" +
+      "sultH\000R\022memberActionResult\022U\n\026replay_cap" +
+      "ture_request\030I \001(\0132\035.modl.v1.ReplayCaptu" +
+      "reRequestH\000R\024replayCaptureRequest\022R\n\025rep" +
+      "lay_capture_result\030J \001(\0132\034.modl.v1.Repla" +
+      "yCaptureResultH\000R\023replayCaptureResult\022D\n" +
+      "\016hosted_players\030K \001(\0132\033.modl.v1.HostedPl" +
+      "ayersEventH\000R\rhostedPlayers\022D\n\016network_r" +
+      "oster\030L \001(\0132\033.modl.v1.NetworkRosterEvent" +
+      "H\000R\rnetworkRoster\022A\n\rproxy_servers\030M \001(\013" +
+      "2\032.modl.v1.ProxyServersEventH\000R\014proxySer" +
+      "vers\022J\n\020feature_settings\030N \001(\0132\035.modl.v1" +
+      ".FeatureSettingsEventH\000R\017featureSettings" +
+      "\022E\n\016feature_status\030O \001(\0132\034.modl.v1.Serve" +
+      "rFeatureStatusH\000R\rfeatureStatusB\t\n\007paylo" +
+      "adJ\004\010\036\020\037J\004\010\037\020 J\004\010 \020!J\004\0104\020<J\004\010B\020CJ\004\010C\020DR\030" +
+      "migration_status_changedR\023migration_task" +
+      "_hintR\023migration_task_pushR\016ticket_chang" +
+      "edR$assigned_ticket_subscription_changed" +
+      "R\022staff_notificationR\021presence_snapshotR" +
+      "\016presence_deltaR\024presence_invalidatedR\027p" +
+      "unishment_notificationR\023player_notificat" +
+      "ionR\020staff_two_factorR\021active_staff_push" +
+      "\"\377\003\n\013ClientHello\0224\n\013client_kind\030\001 \001(\0162\023." +
+      "modl.v1.ClientKindR\nclientKind\022)\n\020protoc" +
+      "ol_version\030\002 \001(\rR\017protocolVersion\022$\n\013ser" +
+      "ver_name\030\004 \001(\tH\000R\nserverName\210\001\001\0229\n\020suppo" +
+      "rted_topics\030\006 \003(\0162\016.modl.v1.TopicR\017suppo" +
+      "rtedTopics\0221\n\022server_instance_id\030\007 \001(\tH\001" +
+      "R\020serverInstanceId\210\001\001\022$\n\013session_key\030\010 \001" +
+      "(\tH\002R\nsessionKey\210\001\001\0224\n\013server_role\030\t \001(\016" +
+      "2\023.modl.v1.ServerRoleR\nserverRole\0223\n\016plu" +
+      "gin_version\030\n \001(\tB\007\272H\004r\002\030@H\003R\rpluginVers" +
+      "ion\210\001\001B\016\n\014_server_nameB\025\n\023_server_instan" +
+      "ce_idB\016\n\014_session_keyB\021\n\017_plugin_version" +
+      "J\004\010\003\020\004J\004\010\005\020\006R\tserver_idR\ttenant_id\"\314\001\n\013S" +
+      "erverHello\022)\n\020protocol_version\030\001 \001(\rR\017pr" +
+      "otocolVersion\022#\n\rconnection_id\030\002 \001(\tR\014co" +
+      "nnectionId\0227\n\017accepted_topics\030\003 \003(\0162\016.mo" +
+      "dl.v1.TopicR\016acceptedTopics\022$\n\013server_ti" +
+      "me\030\004 \001(\tH\000R\nserverTime\210\001\001B\016\n\014_server_tim" +
+      "e\"\'\n\tHeartbeat\022\032\n\010sequence\030\001 \001(\004R\010sequen" +
+      "ce\"\255\001\n\003Ack\022$\n\004kind\030\001 \001(\0162\020.modl.v1.AckKi" +
+      "ndR\004kind\022\031\n\010event_id\030\002 \001(\tR\007eventId\022*\n\016c" +
+      "orrelation_id\030\003 \001(\tH\000R\rcorrelationId\210\001\001\022" +
+      "\033\n\006detail\030\004 \001(\tH\001R\006detail\210\001\001B\021\n\017_correla" +
+      "tion_idB\t\n\007_detail\"\224\002\n\005Error\022&\n\004code\030\001 \001" +
+      "(\0162\022.modl.v1.ErrorCodeR\004code\022\030\n\007message\030" +
+      "\002 \001(\tR\007message\022*\n\016correlation_id\030\003 \001(\tH\000" +
+      "R\rcorrelationId\210\001\001\0226\n\007details\030\004 \001(\0132\027.go" +
+      "ogle.protobuf.StructH\001R\007details\210\001\001\0223\n\016se" +
+      "rver_version\030\005 \001(\tB\007\272H\004r\002\030@H\002R\rserverVer" +
+      "sion\210\001\001B\021\n\017_correlation_idB\n\n\010_detailsB\021" +
+      "\n\017_server_version\"3\n\tSubscribe\022&\n\006topics" +
+      "\030\001 \003(\0162\016.modl.v1.TopicR\006topics\"5\n\013Unsubs" +
+      "cribe\022&\n\006topics\030\001 \003(\0162\016.modl.v1.TopicR\006t" +
+      "opics\"\315\001\n\017ReconnectAdvice\0220\n\006reason\030\001 \001(" +
+      "\0162\030.modl.v1.ReconnectReasonR\006reason\0220\n\006a" +
+      "ction\030\002 \001(\0162\030.modl.v1.ReconnectActionR\006a" +
+      "ction\022)\n\016retry_after_ms\030\003 \001(\rH\000R\014retryAf" +
+      "terMs\210\001\001\022\030\n\007message\030\004 \001(\tR\007messageB\021\n\017_r" +
+      "etry_after_ms\"\222\001\n\025PanelInvalidatedEvent\022" +
+      "2\n\010resource\030\001 \001(\0162\026.modl.v1.PanelResourc" +
+      "eR\010resource\022$\n\013resource_id\030\002 \001(\tH\000R\nreso" +
+      "urceId\210\001\001B\016\n\014_resource_idJ\004\010\003\020\004R\ttenant_" +
+      "id\"\276\001\n\032PermissionInvalidatedEvent\022\036\n\010sta" +
+      "ff_id\030\001 \001(\tH\000R\007staffId\210\001\001\022*\n\016minecraft_u" +
+      "uid\030\002 \001(\tH\001R\rminecraftUuid\210\001\001\022$\n\013server_" +
+      "name\030\003 \001(\tH\002R\nserverName\210\001\001B\013\n\t_staff_id" +
+      "B\021\n\017_minecraft_uuidB\016\n\014_server_name\"\240\001\n\036" +
+      "PunishmentTypeInvalidatedEvent\0221\n\022punish" +
+      "ment_type_id\030\001 \001(\tH\000R\020punishmentTypeId\210\001" +
+      "\001\022$\n\013server_name\030\002 \001(\tH\001R\nserverName\210\001\001B" +
+      "\025\n\023_punishment_type_idB\016\n\014_server_name\"\302" +
+      "\001\n\023PunishmentPushEvent\0228\n\007pending\030\001 \003(\0132" +
+      "\036.modl.v1.SyncPendingPunishmentR\007pending" +
+      "\022;\n\010modified\030\002 \003(\0132\037.modl.v1.SyncModifie" +
+      "dPunishmentR\010modified\022$\n\013server_name\030\003 \001" +
+      "(\tH\000R\nserverName\210\001\001B\016\n\014_server_name\"\232\001\n\033" +
+      "PlayerNotificationPushEvent\022E\n\rnotificat" +
+      "ions\030\001 \003(\0132\037.modl.v1.SyncPlayerNotificat" +
+      "ionR\rnotifications\022$\n\013server_name\030\002 \001(\tH" +
+      "\000R\nserverName\210\001\001B\016\n\014_server_name\"\230\001\n\032Sta" +
+      "ffNotificationPushEvent\022D\n\rnotifications" +
+      "\030\001 \003(\0132\036.modl.v1.SyncStaffNotificationR\r" +
+      "notifications\022$\n\013server_name\030\002 \001(\tH\000R\nse" +
+      "rverName\210\001\001B\016\n\014_server_name\"\220\001\n\021StatWipe" +
+      "PushEvent\022E\n\nstat_wipes\030\001 \003(\0132\034.modl.v1." +
+      "SyncPendingStatWipeB\010\272H\005\222\001\002\020dR\tstatWipes" +
+      "\022$\n\013server_name\030\002 \001(\tH\000R\nserverName\210\001\001B\016" +
+      "\n\014_server_name\"\222\001\n\021Staff2faPushEvent\022G\n\r" +
+      "verifications\030\001 \003(\0132!.modl.v1.SyncStaff2" +
+      "faVerificationR\rverifications\022$\n\013server_" +
+      "name\030\002 \001(\tH\000R\nserverName\210\001\001B\016\n\014_server_n" +
+      "ame\"H\n\022SyncRequestedEvent\0222\n\006reason\030\001 \001(" +
+      "\0162\032.modl.v1.SyncRequestReasonR\006reason\"\226\002" +
+      "\n\024ModerationStateEvent\0225\n\022source_instanc" +
+      "e_id\030\001 \001(\tB\007\272H\004r\002\030@R\020sourceInstanceId\022\037\n" +
+      "\005epoch\030\002 \001(\tB\t\272H\006r\004\020\001\030 R\005epoch\022\032\n\010revisi" +
+      "on\030\003 \001(\004R\010revision\0228\n\006frozen\030\004 \003(\0132\025.mod" +
+      "l.v1.FrozenPlayerB\t\272H\006\222\001\003\020\200\002R\006frozen\0226\n\005" +
+      "staff\030\005 \003(\0132\025.modl.v1.StaffSessionB\t\272H\006\222" +
+      "\001\003\020\200\002R\005staff\022\030\n\007retired\030\006 \001(\010R\007retired\"\235" +
+      "\002\n\014FrozenPlayer\022{\n\016minecraft_uuid\030\001 \001(\tB" +
+      "T\272HQrO2M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[" +
+      "0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]" +
+      "{12}$R\rminecraftUuid\022s\n\nstaff_uuid\030\002 \001(\t" +
+      "BT\272HQrO2M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-" +
       "[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F" +
-      "]{4}-[0-9a-fA-F]{12}$H\000R\tactorUuid\210\001\001B\r\n" +
-      "\013_actor_uuid\"}\n\024ReplayRecordingState\022B\n\006" +
-      "origin\030\001 \001(\0162\036.modl.v1.ReplayRecordingOr" +
-      "iginB\n\272H\007\202\001\004\020\001 \000R\006origin\022!\n\014recording_ms" +
-      "\030\002 \001(\004R\013recordingMs\"q\n\017ReplayMemoryUse\022\035" +
-      "\n\nused_bytes\030\001 \001(\004R\tusedBytes\022\037\n\013limit_b" +
-      "ytes\030\002 \001(\004R\nlimitBytes\022\036\n\nrecordings\030\003 \001" +
-      "(\rR\nrecordings\"\333\003\n\024ReplayCaptureRequest\022" +
-      "(\n\nrequest_id\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\trequestI" +
-      "d\022u\n\013target_uuid\030\002 \001(\tBT\272HQrO2M^[0-9a-fA" +
-      "-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-" +
-      "9a-fA-F]{4}-[0-9a-fA-F]{12}$R\ntargetUuid" +
-      "\022V\n\013target_name\030\003 \001(\tB5\272H2r02.^([A-Za-z0" +
-      "-9_]{1,16}|[.*+][A-Za-z0-9_]{1,15})$R\nta" +
-      "rgetName\0227\n\017expected_server\030\004 \001(\tB\t\272H\006r\004" +
-      "\020\001\030@H\000R\016expectedServer\210\001\001\022;\n\025requester_i" +
-      "nstance_id\030\005 \001(\tB\007\272H\004r\002\030@R\023requesterInst" +
-      "anceId\022@\n\006action\030\006 \001(\0162\034.modl.v1.ReplayR" +
-      "equestActionB\n\272H\007\202\001\004\020\001 \000R\006actionB\022\n\020_exp" +
-      "ected_server\"\344\002\n\023ReplayCaptureResult\022(\n\n" +
-      "request_id\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\trequestId\022C" +
-      "\n\007outcome\030\002 \001(\0162\035.modl.v1.ReplayCaptureO" +
-      "utcomeB\n\272H\007\202\001\004\020\001 \000R\007outcome\022>\n\treplay_id" +
-      "\030\003 \001(\tB\034\272H\031r\0272\025^[A-Za-z0-9_-]{1,64}$H\000R\010" +
-      "replayId\210\001\001\022@\n\trecording\030\004 \001(\0132\035.modl.v1" +
-      ".ReplayRecordingStateH\001R\trecording\210\001\001\0225\n" +
-      "\006memory\030\005 \001(\0132\030.modl.v1.ReplayMemoryUseH" +
-      "\002R\006memory\210\001\001B\014\n\n_replay_idB\014\n\n_recording" +
-      "B\t\n\007_memory\"\370\002\n\022HostedPlayersEvent\022\030\n\007re" +
-      "place\030\001 \001(\010R\007replace\022\177\n\014joined_uuids\030\002 \003" +
-      "(\tB\\\272HY\222\001V\020\350\007\"QrO2M^[0-9a-fA-F]{8}-[0-9a" +
-      "-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-" +
-      "[0-9a-fA-F]{12}$R\013joinedUuids\022{\n\nleft_uu" +
-      "ids\030\003 \003(\tB\\\272HY\222\001V\020\350\007\"QrO2M^[0-9a-fA-F]{8" +
-      "}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA" +
-      "-F]{4}-[0-9a-fA-F]{12}$R\tleftUuids\022\032\n\010se" +
-      "quence\030\004 \001(\004R\010sequence\022.\n\014online_count\030\005" +
-      " \001(\005B\013\272H\010\032\006\030\240\215\006(\000R\013onlineCount\"P\n\021ProxyS" +
-      "erversEvent\022;\n\007servers\030\001 \003(\0132\026.modl.v1.P" +
-      "roxiedServerB\t\272H\006\222\001\003\020\200\002R\007servers\"Q\n\022Netw" +
-      "orkRosterEvent\022;\n\007members\030\001 \003(\0132\026.modl.v" +
-      "1.NetworkMemberB\t\272H\006\222\001\003\020\200\002R\007members\"\273\001\n\r" +
-      "NetworkMember\022\037\n\013instance_id\030\001 \001(\tR\ninst" +
-      "anceId\022\022\n\004name\030\002 \001(\tR\004name\022\'\n\004role\030\003 \001(\016" +
-      "2\023.modl.v1.ServerRoleR\004role\022%\n\016plugin_ve" +
-      "rsion\030\004 \001(\tR\rpluginVersion\022%\n\016online_pla" +
-      "yers\030\005 \001(\005R\ronlinePlayers*\262\003\n\rPanelResou" +
-      "rce\022\036\n\032PANEL_RESOURCE_UNSPECIFIED\020\000\022\032\n\026P" +
-      "ANEL_RESOURCE_PLAYERS\020\001\022\036\n\032PANEL_RESOURC" +
-      "E_PUNISHMENTS\020\002\022\030\n\024PANEL_RESOURCE_STAFF\020" +
-      "\003\022\030\n\024PANEL_RESOURCE_ROLES\020\004\022\033\n\027PANEL_RES" +
-      "OURCE_SETTINGS\020\005\022#\n\037PANEL_RESOURCE_PUNIS" +
-      "HMENT_TYPES\020\006\022 \n\034PANEL_RESOURCE_KNOWLEDG" +
-      "EBASE\020\007\022\030\n\024PANEL_RESOURCE_AUDIT\020\010\022\033\n\027PAN" +
-      "EL_RESOURCE_HOMEPAGE\020\t\022\032\n\026PANEL_RESOURCE" +
-      "_APPEALS\020\n\022\032\n\026PANEL_RESOURCE_TICKETS\020\013\022\034" +
-      "\n\030PANEL_RESOURCE_DASHBOARD\020\014\022 \n\034PANEL_RE" +
-      "SOURCE_NOTIFICATIONS\020\r*\213\001\n\021SyncRequestRe" +
-      "ason\022#\n\037SYNC_REQUEST_REASON_UNSPECIFIED\020" +
-      "\000\022)\n%SYNC_REQUEST_REASON_PANEL_URL_CHANG" +
-      "ED\020\001\022&\n\"SYNC_REQUEST_REASON_PUSH_TOO_LAR" +
-      "GE\020\002*\236\003\n\020MemberActionKind\022\"\n\036MEMBER_ACTI" +
-      "ON_KIND_UNSPECIFIED\020\000\022+\n\'MEMBER_ACTION_K" +
-      "IND_TOGGLE_FREEZE_TARGET\020\001\022$\n MEMBER_ACT" +
-      "ION_KIND_TOGGLE_VANISH\020\002\022$\n MEMBER_ACTIO" +
-      "N_KIND_SELECT_TARGET\020\003\022#\n\037MEMBER_ACTION_" +
-      "KIND_CLEAR_TARGET\020\004\022&\n\"MEMBER_ACTION_KIN" +
-      "D_OPEN_STAFF_MENU\020\005\022%\n!MEMBER_ACTION_KIN" +
-      "D_INSPECT_TARGET\020\006\022(\n$MEMBER_ACTION_KIND" +
-      "_HACKREPORT_TARGET\020\007\022$\n MEMBER_ACTION_KI" +
-      "ND_PROXY_COMMAND\020\010\022)\n%MEMBER_ACTION_KIND" +
-      "_STAFF_MODE_REFUSED\020\t*\221\002\n\022MemberActionSt" +
-      "atus\022$\n MEMBER_ACTION_STATUS_UNSPECIFIED" +
-      "\020\000\022!\n\035MEMBER_ACTION_STATUS_ACCEPTED\020\001\022 \n" +
-      "\034MEMBER_ACTION_STATUS_NO_CORE\020\002\022%\n!MEMBE" +
-      "R_ACTION_STATUS_RATE_LIMITED\020\003\022 \n\034MEMBER" +
-      "_ACTION_STATUS_INVALID\020\004\022\037\n\033MEMBER_ACTIO" +
-      "N_STATUS_DENIED\020\005\022&\n\"MEMBER_ACTION_STATU" +
-      "S_NOT_PERMITTED\020\006*\333\003\n\024ReplayCaptureOutco" +
-      "me\022&\n\"REPLAY_CAPTURE_OUTCOME_UNSPECIFIED" +
-      "\020\000\022\035\n\031REPLAY_CAPTURE_OUTCOME_OK\020\001\022.\n*REP" +
-      "LAY_CAPTURE_OUTCOME_NO_ACTIVE_RECORDING\020" +
-      "\002\022%\n!REPLAY_CAPTURE_OUTCOME_NOT_HOSTED\020\003" +
-      "\022$\n REPLAY_CAPTURE_OUTCOME_NO_MEMBER\020\004\022 " +
-      "\n\034REPLAY_CAPTURE_OUTCOME_ERROR\020\005\022$\n REPL" +
-      "AY_CAPTURE_OUTCOME_TIMED_OUT\020\006\022.\n*REPLAY" +
-      "_CAPTURE_OUTCOME_MEMBER_DISCONNECTED\020\007\022," +
-      "\n(REPLAY_CAPTURE_OUTCOME_ALREADY_RECORDI" +
-      "NG\020\010\022/\n+REPLAY_CAPTURE_OUTCOME_NOT_START" +
-      "ED_BY_STAFF\020\t\022(\n$REPLAY_CAPTURE_OUTCOME_" +
-      "NOT_AVAILABLE\020\n*\340\001\n\023ReplayRequestAction\022" +
-      "%\n!REPLAY_REQUEST_ACTION_UNSPECIFIED\020\000\022!" +
-      "\n\035REPLAY_REQUEST_ACTION_CAPTURE\020\001\022)\n%REP" +
-      "LAY_REQUEST_ACTION_START_RECORDING\020\002\022(\n$" +
-      "REPLAY_REQUEST_ACTION_STOP_RECORDING\020\003\022*" +
-      "\n&REPLAY_REQUEST_ACTION_RECORDING_STATUS" +
-      "\020\004*\270\001\n\025ReplayRecordingOrigin\022\'\n#REPLAY_R" +
-      "ECORDING_ORIGIN_UNSPECIFIED\020\000\022\'\n#REPLAY_" +
-      "RECORDING_ORIGIN_AUTO_RECORD\020\001\022*\n&REPLAY" +
-      "_RECORDING_ORIGIN_ANTICHEAT_FLAG\020\002\022!\n\035RE" +
-      "PLAY_RECORDING_ORIGIN_STAFF\020\003*}\n\nClientK" +
-      "ind\022\033\n\027CLIENT_KIND_UNSPECIFIED\020\000\022\025\n\021CLIE" +
-      "NT_KIND_PANEL\020\001\022 \n\034CLIENT_KIND_MINECRAFT" +
-      "_PLUGIN\020\003\"\004\010\002\020\002*\023CLIENT_KIND_BACKEND*P\n\007" +
-      "AckKind\022\030\n\024ACK_KIND_UNSPECIFIED\020\000\022\026\n\022ACK" +
-      "_KIND_TRANSPORT\020\001\022\023\n\017ACK_KIND_DOMAIN\020\002*\372" +
-      "\001\n\tErrorCode\022\032\n\026ERROR_CODE_UNSPECIFIED\020\000" +
-      "\022#\n\037ERROR_CODE_UNSUPPORTED_PROTOCOL\020\001\022\033\n" +
-      "\027ERROR_CODE_UNAUTHORIZED\020\002\022\030\n\024ERROR_CODE" +
-      "_FORBIDDEN\020\003\022\036\n\032ERROR_CODE_INVALID_MESSA" +
-      "GE\020\004\022\033\n\027ERROR_CODE_RATE_LIMITED\020\005\022\027\n\023ERR" +
-      "OR_CODE_INTERNAL\020\006\022\037\n\033ERROR_CODE_VERSION" +
-      "_MISMATCH\020\007*\346\001\n\017ReconnectReason\022 \n\034RECON" +
-      "NECT_REASON_UNSPECIFIED\020\000\022#\n\037RECONNECT_R" +
-      "EASON_SERVER_RESTART\020\001\022\037\n\033RECONNECT_REAS" +
-      "ON_DEPLOYMENT\020\002\022!\n\035RECONNECT_REASON_BACK" +
-      "PRESSURE\020\003\022!\n\035RECONNECT_REASON_AUTH_EXPI" +
-      "RED\020\004\022%\n!RECONNECT_REASON_PROTOCOL_UPGRA" +
-      "DE\020\005*\260\001\n\017ReconnectAction\022 \n\034RECONNECT_AC" +
-      "TION_UNSPECIFIED\020\000\022\036\n\032RECONNECT_ACTION_R" +
-      "ECONNECT\020\001\022#\n\037RECONNECT_ACTION_REAUTHENT" +
-      "ICATE\020\002\022\033\n\027RECONNECT_ACTION_RESYNC\020\003\022\031\n\025" +
-      "RECONNECT_ACTION_STOP\020\004*\330\005\n\021RealtimeClos" +
-      "eCode\022#\n\037REALTIME_CLOSE_CODE_UNSPECIFIED" +
-      "\020\000\022!\n\034REALTIME_CLOSE_CODE_DISABLED\020\240\037\022&\n" +
-      "!REALTIME_CLOSE_CODE_SLOW_CONSUMER\020\241\037\022#\n" +
-      "\036REALTIME_CLOSE_CODE_OVERLOADED\020\242\037\022*\n%RE" +
-      "ALTIME_CLOSE_CODE_TRANSPORT_FAILURE\020\243\037\022*" +
-      "\n%REALTIME_CLOSE_CODE_HEARTBEAT_TIMEOUT\020" +
-      "\244\037\022*\n%REALTIME_CLOSE_CODE_HANDSHAKE_TIME" +
-      "OUT\020\245\037\022%\n REALTIME_CLOSE_CODE_DEPLOY_DRA" +
-      "IN\020\246\037\022%\n REALTIME_CLOSE_CODE_RATE_LIMITE" +
-      "D\020\247\037\022(\n#REALTIME_CLOSE_CODE_MALFORMED_FR" +
-      "AME\020\250\037\022(\n#REALTIME_CLOSE_CODE_FRAME_TOO_" +
-      "LARGE\020\251\037\022.\n)REALTIME_CLOSE_CODE_AUTHENTI" +
-      "CATION_FAILED\020\252\037\022&\n!REALTIME_CLOSE_CODE_" +
-      "SESSION_ENDED\020\253\037\022-\n(REALTIME_CLOSE_CODE_" +
-      "UNSUPPORTED_PROTOCOL\020\254\037\022+\n&REALTIME_CLOS" +
-      "E_CODE_PROTOCOL_VIOLATION\020\255\037\022)\n$REALTIME" +
-      "_CLOSE_CODE_VERSION_MISMATCH\020\256\037\022)\n$REALT" +
-      "IME_CLOSE_CODE_SESSION_REPLACED\020\257\037*\237\007\n\005T" +
-      "opic\022\025\n\021TOPIC_UNSPECIFIED\020\000\022\027\n\023TOPIC_PAN" +
-      "EL_TICKETS\020\001\022\027\n\023TOPIC_PANEL_PLAYERS\020\004\022\033\n" +
-      "\027TOPIC_PANEL_PUNISHMENTS\020\005\022\025\n\021TOPIC_PANE" +
-      "L_STAFF\020\006\022\025\n\021TOPIC_PANEL_ROLES\020\007\022\030\n\024TOPI" +
-      "C_PANEL_SETTINGS\020\010\022 \n\034TOPIC_PANEL_PUNISH" +
-      "MENT_TYPES\020\t\022\037\n\033TOPIC_MINECRAFT_PERMISSI" +
-      "ONS\020\n\022$\n TOPIC_MINECRAFT_PUNISHMENT_TYPE" +
-      "S\020\013\022\'\n#TOPIC_MINECRAFT_STAFF_NOTIFICATIO" +
-      "NS\020\014\022\037\n\033TOPIC_MINECRAFT_PUNISHMENTS\020\016\022(\n" +
-      "$TOPIC_MINECRAFT_PLAYER_NOTIFICATIONS\020\017\022" +
-      "\035\n\031TOPIC_MINECRAFT_STAFF_2FA\020\020\022\035\n\031TOPIC_" +
-      "PANEL_KNOWLEDGEBASE\020\022\022\025\n\021TOPIC_PANEL_AUD" +
-      "IT\020\023\022\030\n\024TOPIC_PANEL_HOMEPAGE\020\024\022\027\n\023TOPIC_" +
-      "PANEL_APPEALS\020\025\022\031\n\025TOPIC_PANEL_DASHBOARD" +
-      "\020\026\022\035\n\031TOPIC_PANEL_NOTIFICATIONS\020\027\022\036\n\032TOP" +
-      "IC_MINECRAFT_STAT_WIPES\020\030\022\034\n\030TOPIC_NETWO" +
-      "RK_MODERATION\020\031\022 \n\034TOPIC_NETWORK_MEMBER_" +
-      "ACTIONS\020\032\022 \n\034TOPIC_NETWORK_REPLAY_CAPTUR" +
-      "E\020\033\022\030\n\024TOPIC_NETWORK_ROSTER\020\034\022$\n TOPIC_M" +
-      "INECRAFT_FEATURE_SETTINGS\020\035\"\004\010\002\020\002\"\004\010\003\020\003\"" +
-      "\004\010\r\020\r\"\004\010\021\020\021*\026TOPIC_PANEL_MIGRATIONS*\037TOP" +
-      "IC_MINECRAFT_MIGRATION_TASKS*\034TOPIC_PANE" +
-      "L_ASSIGNED_TICKETS*\030TOPIC_MINECRAFT_PRES" +
-      "ENCEBc\n\025gg.modl.proto.modl.v1B\rRealtimeP" +
-      "rotoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\" +
-      "V1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
+      "]{12}$R\tstaffUuid\022\033\n\tfrozen_at\030\003 \001(\003R\010fr" +
+      "ozenAt\"\322\002\n\014StaffSession\022{\n\016minecraft_uui" +
+      "d\030\001 \001(\tBT\272HQrO2M^[0-9a-fA-F]{8}-[0-9a-fA" +
+      "-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-" +
+      "9a-fA-F]{12}$R\rminecraftUuid\022\035\n\nstaff_mo" +
+      "de\030\002 \001(\010R\tstaffMode\022\032\n\010vanished\030\003 \001(\010R\010v" +
+      "anished\022z\n\013target_uuid\030\004 \001(\tBT\272HQrO2M^[0" +
+      "-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{" +
+      "4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$H\000R\nta" +
+      "rgetUuid\210\001\001B\016\n\014_target_uuid\"\351\004\n\023MemberAc" +
+      "tionRequest\022(\n\nrequest_id\030\001 \001(\tB\t\272H\006r\004\020\001" +
+      "\030@R\trequestId\0229\n\004kind\030\002 \001(\0162\031.modl.v1.Me" +
+      "mberActionKindB\n\272H\007\202\001\004\020\001 \000R\004kind\022x\n\nacto" +
+      "r_uuid\030\003 \001(\tBT\272HQrO2M^[0-9a-fA-F]{8}-[0-" +
+      "9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4" +
+      "}-[0-9a-fA-F]{12}$H\000R\tactorUuid\210\001\001\022z\n\013ta" +
+      "rget_uuid\030\004 \001(\tBT\272HQrO2M^[0-9a-fA-F]{8}-" +
+      "[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F" +
+      "]{4}-[0-9a-fA-F]{12}$H\001R\ntargetUuid\210\001\001\0222" +
+      "\n\014command_line\030\005 \001(\tB\n\272H\007r\005\020\001\030\200\002H\002R\013comm" +
+      "andLine\210\001\001\022(\n\013member_name\030\006 \001(\tB\007\272H\004r\002\030@" +
+      "R\nmemberName\0225\n\022member_instance_id\030\007 \001(\t" +
+      "B\007\272H\004r\002\030@R\020memberInstanceId\0222\n\025proxy_com" +
+      "mand_granted\030\010 \001(\010R\023proxyCommandGrantedB" +
+      "\r\n\013_actor_uuidB\016\n\014_target_uuidB\017\n\r_comma" +
+      "nd_line\"\210\002\n\022MemberActionResult\022(\n\nreques" +
+      "t_id\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\trequestId\022?\n\006stat" +
+      "us\030\002 \001(\0162\033.modl.v1.MemberActionStatusB\n\272" +
+      "H\007\202\001\004\020\001 \000R\006status\022x\n\nactor_uuid\030\003 \001(\tBT\272" +
+      "HQrO2M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-" +
+      "9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{1" +
+      "2}$H\000R\tactorUuid\210\001\001B\r\n\013_actor_uuid\"}\n\024Re" +
+      "playRecordingState\022B\n\006origin\030\001 \001(\0162\036.mod" +
+      "l.v1.ReplayRecordingOriginB\n\272H\007\202\001\004\020\001 \000R\006" +
+      "origin\022!\n\014recording_ms\030\002 \001(\004R\013recordingM" +
+      "s\"q\n\017ReplayMemoryUse\022\035\n\nused_bytes\030\001 \001(\004" +
+      "R\tusedBytes\022\037\n\013limit_bytes\030\002 \001(\004R\nlimitB" +
+      "ytes\022\036\n\nrecordings\030\003 \001(\rR\nrecordings\"\333\003\n" +
+      "\024ReplayCaptureRequest\022(\n\nrequest_id\030\001 \001(" +
+      "\tB\t\272H\006r\004\020\001\030@R\trequestId\022u\n\013target_uuid\030\002" +
+      " \001(\tBT\272HQrO2M^[0-9a-fA-F]{8}-[0-9a-fA-F]" +
+      "{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-" +
+      "fA-F]{12}$R\ntargetUuid\022V\n\013target_name\030\003 " +
+      "\001(\tB5\272H2r02.^([A-Za-z0-9_]{1,16}|[.*+][A" +
+      "-Za-z0-9_]{1,15})$R\ntargetName\0227\n\017expect" +
+      "ed_server\030\004 \001(\tB\t\272H\006r\004\020\001\030@H\000R\016expectedSe" +
+      "rver\210\001\001\022;\n\025requester_instance_id\030\005 \001(\tB\007" +
+      "\272H\004r\002\030@R\023requesterInstanceId\022@\n\006action\030\006" +
+      " \001(\0162\034.modl.v1.ReplayRequestActionB\n\272H\007\202" +
+      "\001\004\020\001 \000R\006actionB\022\n\020_expected_server\"\344\002\n\023R" +
+      "eplayCaptureResult\022(\n\nrequest_id\030\001 \001(\tB\t" +
+      "\272H\006r\004\020\001\030@R\trequestId\022C\n\007outcome\030\002 \001(\0162\035." +
+      "modl.v1.ReplayCaptureOutcomeB\n\272H\007\202\001\004\020\001 \000" +
+      "R\007outcome\022>\n\treplay_id\030\003 \001(\tB\034\272H\031r\0272\025^[A" +
+      "-Za-z0-9_-]{1,64}$H\000R\010replayId\210\001\001\022@\n\trec" +
+      "ording\030\004 \001(\0132\035.modl.v1.ReplayRecordingSt" +
+      "ateH\001R\trecording\210\001\001\0225\n\006memory\030\005 \001(\0132\030.mo" +
+      "dl.v1.ReplayMemoryUseH\002R\006memory\210\001\001B\014\n\n_r" +
+      "eplay_idB\014\n\n_recordingB\t\n\007_memory\"\370\002\n\022Ho" +
+      "stedPlayersEvent\022\030\n\007replace\030\001 \001(\010R\007repla" +
+      "ce\022\177\n\014joined_uuids\030\002 \003(\tB\\\272HY\222\001V\020\350\007\"QrO2" +
+      "M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA" +
+      "-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$R\013" +
+      "joinedUuids\022{\n\nleft_uuids\030\003 \003(\tB\\\272HY\222\001V\020" +
+      "\350\007\"QrO2M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[" +
+      "0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]" +
+      "{12}$R\tleftUuids\022\032\n\010sequence\030\004 \001(\004R\010sequ" +
+      "ence\022.\n\014online_count\030\005 \001(\005B\013\272H\010\032\006\030\240\215\006(\000R" +
+      "\013onlineCount\"P\n\021ProxyServersEvent\022;\n\007ser" +
+      "vers\030\001 \003(\0132\026.modl.v1.ProxiedServerB\t\272H\006\222" +
+      "\001\003\020\200\002R\007servers\"Q\n\022NetworkRosterEvent\022;\n\007" +
+      "members\030\001 \003(\0132\026.modl.v1.NetworkMemberB\t\272" +
+      "H\006\222\001\003\020\200\002R\007members\"\273\001\n\rNetworkMember\022\037\n\013i" +
+      "nstance_id\030\001 \001(\tR\ninstanceId\022\022\n\004name\030\002 \001" +
+      "(\tR\004name\022\'\n\004role\030\003 \001(\0162\023.modl.v1.ServerR" +
+      "oleR\004role\022%\n\016plugin_version\030\004 \001(\tR\rplugi" +
+      "nVersion\022%\n\016online_players\030\005 \001(\005R\ronline" +
+      "Players*\262\003\n\rPanelResource\022\036\n\032PANEL_RESOU" +
+      "RCE_UNSPECIFIED\020\000\022\032\n\026PANEL_RESOURCE_PLAY" +
+      "ERS\020\001\022\036\n\032PANEL_RESOURCE_PUNISHMENTS\020\002\022\030\n" +
+      "\024PANEL_RESOURCE_STAFF\020\003\022\030\n\024PANEL_RESOURC" +
+      "E_ROLES\020\004\022\033\n\027PANEL_RESOURCE_SETTINGS\020\005\022#" +
+      "\n\037PANEL_RESOURCE_PUNISHMENT_TYPES\020\006\022 \n\034P" +
+      "ANEL_RESOURCE_KNOWLEDGEBASE\020\007\022\030\n\024PANEL_R" +
+      "ESOURCE_AUDIT\020\010\022\033\n\027PANEL_RESOURCE_HOMEPA" +
+      "GE\020\t\022\032\n\026PANEL_RESOURCE_APPEALS\020\n\022\032\n\026PANE" +
+      "L_RESOURCE_TICKETS\020\013\022\034\n\030PANEL_RESOURCE_D" +
+      "ASHBOARD\020\014\022 \n\034PANEL_RESOURCE_NOTIFICATIO" +
+      "NS\020\r*\213\001\n\021SyncRequestReason\022#\n\037SYNC_REQUE" +
+      "ST_REASON_UNSPECIFIED\020\000\022)\n%SYNC_REQUEST_" +
+      "REASON_PANEL_URL_CHANGED\020\001\022&\n\"SYNC_REQUE" +
+      "ST_REASON_PUSH_TOO_LARGE\020\002*\236\003\n\020MemberAct" +
+      "ionKind\022\"\n\036MEMBER_ACTION_KIND_UNSPECIFIE" +
+      "D\020\000\022+\n\'MEMBER_ACTION_KIND_TOGGLE_FREEZE_" +
+      "TARGET\020\001\022$\n MEMBER_ACTION_KIND_TOGGLE_VA" +
+      "NISH\020\002\022$\n MEMBER_ACTION_KIND_SELECT_TARG" +
+      "ET\020\003\022#\n\037MEMBER_ACTION_KIND_CLEAR_TARGET\020" +
+      "\004\022&\n\"MEMBER_ACTION_KIND_OPEN_STAFF_MENU\020" +
+      "\005\022%\n!MEMBER_ACTION_KIND_INSPECT_TARGET\020\006" +
+      "\022(\n$MEMBER_ACTION_KIND_HACKREPORT_TARGET" +
+      "\020\007\022$\n MEMBER_ACTION_KIND_PROXY_COMMAND\020\010" +
+      "\022)\n%MEMBER_ACTION_KIND_STAFF_MODE_REFUSE" +
+      "D\020\t*\221\002\n\022MemberActionStatus\022$\n MEMBER_ACT" +
+      "ION_STATUS_UNSPECIFIED\020\000\022!\n\035MEMBER_ACTIO" +
+      "N_STATUS_ACCEPTED\020\001\022 \n\034MEMBER_ACTION_STA" +
+      "TUS_NO_CORE\020\002\022%\n!MEMBER_ACTION_STATUS_RA" +
+      "TE_LIMITED\020\003\022 \n\034MEMBER_ACTION_STATUS_INV" +
+      "ALID\020\004\022\037\n\033MEMBER_ACTION_STATUS_DENIED\020\005\022" +
+      "&\n\"MEMBER_ACTION_STATUS_NOT_PERMITTED\020\006*" +
+      "\333\003\n\024ReplayCaptureOutcome\022&\n\"REPLAY_CAPTU" +
+      "RE_OUTCOME_UNSPECIFIED\020\000\022\035\n\031REPLAY_CAPTU" +
+      "RE_OUTCOME_OK\020\001\022.\n*REPLAY_CAPTURE_OUTCOM" +
+      "E_NO_ACTIVE_RECORDING\020\002\022%\n!REPLAY_CAPTUR" +
+      "E_OUTCOME_NOT_HOSTED\020\003\022$\n REPLAY_CAPTURE" +
+      "_OUTCOME_NO_MEMBER\020\004\022 \n\034REPLAY_CAPTURE_O" +
+      "UTCOME_ERROR\020\005\022$\n REPLAY_CAPTURE_OUTCOME" +
+      "_TIMED_OUT\020\006\022.\n*REPLAY_CAPTURE_OUTCOME_M" +
+      "EMBER_DISCONNECTED\020\007\022,\n(REPLAY_CAPTURE_O" +
+      "UTCOME_ALREADY_RECORDING\020\010\022/\n+REPLAY_CAP" +
+      "TURE_OUTCOME_NOT_STARTED_BY_STAFF\020\t\022(\n$R" +
+      "EPLAY_CAPTURE_OUTCOME_NOT_AVAILABLE\020\n*\340\001" +
+      "\n\023ReplayRequestAction\022%\n!REPLAY_REQUEST_" +
+      "ACTION_UNSPECIFIED\020\000\022!\n\035REPLAY_REQUEST_A" +
+      "CTION_CAPTURE\020\001\022)\n%REPLAY_REQUEST_ACTION" +
+      "_START_RECORDING\020\002\022(\n$REPLAY_REQUEST_ACT" +
+      "ION_STOP_RECORDING\020\003\022*\n&REPLAY_REQUEST_A" +
+      "CTION_RECORDING_STATUS\020\004*\270\001\n\025ReplayRecor" +
+      "dingOrigin\022\'\n#REPLAY_RECORDING_ORIGIN_UN" +
+      "SPECIFIED\020\000\022\'\n#REPLAY_RECORDING_ORIGIN_A" +
+      "UTO_RECORD\020\001\022*\n&REPLAY_RECORDING_ORIGIN_" +
+      "ANTICHEAT_FLAG\020\002\022!\n\035REPLAY_RECORDING_ORI" +
+      "GIN_STAFF\020\003*}\n\nClientKind\022\033\n\027CLIENT_KIND" +
+      "_UNSPECIFIED\020\000\022\025\n\021CLIENT_KIND_PANEL\020\001\022 \n" +
+      "\034CLIENT_KIND_MINECRAFT_PLUGIN\020\003\"\004\010\002\020\002*\023C" +
+      "LIENT_KIND_BACKEND*P\n\007AckKind\022\030\n\024ACK_KIN" +
+      "D_UNSPECIFIED\020\000\022\026\n\022ACK_KIND_TRANSPORT\020\001\022" +
+      "\023\n\017ACK_KIND_DOMAIN\020\002*\372\001\n\tErrorCode\022\032\n\026ER" +
+      "ROR_CODE_UNSPECIFIED\020\000\022#\n\037ERROR_CODE_UNS" +
+      "UPPORTED_PROTOCOL\020\001\022\033\n\027ERROR_CODE_UNAUTH" +
+      "ORIZED\020\002\022\030\n\024ERROR_CODE_FORBIDDEN\020\003\022\036\n\032ER" +
+      "ROR_CODE_INVALID_MESSAGE\020\004\022\033\n\027ERROR_CODE" +
+      "_RATE_LIMITED\020\005\022\027\n\023ERROR_CODE_INTERNAL\020\006" +
+      "\022\037\n\033ERROR_CODE_VERSION_MISMATCH\020\007*\346\001\n\017Re" +
+      "connectReason\022 \n\034RECONNECT_REASON_UNSPEC" +
+      "IFIED\020\000\022#\n\037RECONNECT_REASON_SERVER_RESTA" +
+      "RT\020\001\022\037\n\033RECONNECT_REASON_DEPLOYMENT\020\002\022!\n" +
+      "\035RECONNECT_REASON_BACKPRESSURE\020\003\022!\n\035RECO" +
+      "NNECT_REASON_AUTH_EXPIRED\020\004\022%\n!RECONNECT" +
+      "_REASON_PROTOCOL_UPGRADE\020\005*\260\001\n\017Reconnect" +
+      "Action\022 \n\034RECONNECT_ACTION_UNSPECIFIED\020\000" +
+      "\022\036\n\032RECONNECT_ACTION_RECONNECT\020\001\022#\n\037RECO" +
+      "NNECT_ACTION_REAUTHENTICATE\020\002\022\033\n\027RECONNE" +
+      "CT_ACTION_RESYNC\020\003\022\031\n\025RECONNECT_ACTION_S" +
+      "TOP\020\004*\330\005\n\021RealtimeCloseCode\022#\n\037REALTIME_" +
+      "CLOSE_CODE_UNSPECIFIED\020\000\022!\n\034REALTIME_CLO" +
+      "SE_CODE_DISABLED\020\240\037\022&\n!REALTIME_CLOSE_CO" +
+      "DE_SLOW_CONSUMER\020\241\037\022#\n\036REALTIME_CLOSE_CO" +
+      "DE_OVERLOADED\020\242\037\022*\n%REALTIME_CLOSE_CODE_" +
+      "TRANSPORT_FAILURE\020\243\037\022*\n%REALTIME_CLOSE_C" +
+      "ODE_HEARTBEAT_TIMEOUT\020\244\037\022*\n%REALTIME_CLO" +
+      "SE_CODE_HANDSHAKE_TIMEOUT\020\245\037\022%\n REALTIME" +
+      "_CLOSE_CODE_DEPLOY_DRAIN\020\246\037\022%\n REALTIME_" +
+      "CLOSE_CODE_RATE_LIMITED\020\247\037\022(\n#REALTIME_C" +
+      "LOSE_CODE_MALFORMED_FRAME\020\250\037\022(\n#REALTIME" +
+      "_CLOSE_CODE_FRAME_TOO_LARGE\020\251\037\022.\n)REALTI" +
+      "ME_CLOSE_CODE_AUTHENTICATION_FAILED\020\252\037\022&" +
+      "\n!REALTIME_CLOSE_CODE_SESSION_ENDED\020\253\037\022-" +
+      "\n(REALTIME_CLOSE_CODE_UNSUPPORTED_PROTOC" +
+      "OL\020\254\037\022+\n&REALTIME_CLOSE_CODE_PROTOCOL_VI" +
+      "OLATION\020\255\037\022)\n$REALTIME_CLOSE_CODE_VERSIO" +
+      "N_MISMATCH\020\256\037\022)\n$REALTIME_CLOSE_CODE_SES" +
+      "SION_REPLACED\020\257\037*\237\007\n\005Topic\022\025\n\021TOPIC_UNSP" +
+      "ECIFIED\020\000\022\027\n\023TOPIC_PANEL_TICKETS\020\001\022\027\n\023TO" +
+      "PIC_PANEL_PLAYERS\020\004\022\033\n\027TOPIC_PANEL_PUNIS" +
+      "HMENTS\020\005\022\025\n\021TOPIC_PANEL_STAFF\020\006\022\025\n\021TOPIC" +
+      "_PANEL_ROLES\020\007\022\030\n\024TOPIC_PANEL_SETTINGS\020\010" +
+      "\022 \n\034TOPIC_PANEL_PUNISHMENT_TYPES\020\t\022\037\n\033TO" +
+      "PIC_MINECRAFT_PERMISSIONS\020\n\022$\n TOPIC_MIN" +
+      "ECRAFT_PUNISHMENT_TYPES\020\013\022\'\n#TOPIC_MINEC" +
+      "RAFT_STAFF_NOTIFICATIONS\020\014\022\037\n\033TOPIC_MINE" +
+      "CRAFT_PUNISHMENTS\020\016\022(\n$TOPIC_MINECRAFT_P" +
+      "LAYER_NOTIFICATIONS\020\017\022\035\n\031TOPIC_MINECRAFT" +
+      "_STAFF_2FA\020\020\022\035\n\031TOPIC_PANEL_KNOWLEDGEBAS" +
+      "E\020\022\022\025\n\021TOPIC_PANEL_AUDIT\020\023\022\030\n\024TOPIC_PANE" +
+      "L_HOMEPAGE\020\024\022\027\n\023TOPIC_PANEL_APPEALS\020\025\022\031\n" +
+      "\025TOPIC_PANEL_DASHBOARD\020\026\022\035\n\031TOPIC_PANEL_" +
+      "NOTIFICATIONS\020\027\022\036\n\032TOPIC_MINECRAFT_STAT_" +
+      "WIPES\020\030\022\034\n\030TOPIC_NETWORK_MODERATION\020\031\022 \n" +
+      "\034TOPIC_NETWORK_MEMBER_ACTIONS\020\032\022 \n\034TOPIC" +
+      "_NETWORK_REPLAY_CAPTURE\020\033\022\030\n\024TOPIC_NETWO" +
+      "RK_ROSTER\020\034\022$\n TOPIC_MINECRAFT_FEATURE_S" +
+      "ETTINGS\020\035\"\004\010\002\020\002\"\004\010\003\020\003\"\004\010\r\020\r\"\004\010\021\020\021*\026TOPIC" +
+      "_PANEL_MIGRATIONS*\037TOPIC_MINECRAFT_MIGRA" +
+      "TION_TASKS*\034TOPIC_PANEL_ASSIGNED_TICKETS" +
+      "*\030TOPIC_MINECRAFT_PRESENCEBc\n\025gg.modl.pr" +
+      "oto.modl.v1B\rRealtimeProtoP\001\242\002\003MXX\252\002\007Mod" +
+      "l.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010M" +
+      "odl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -547,6 +548,7 @@ public final class RealtimeProto extends com.google.protobuf.GeneratedFile {
           com.google.protobuf.StructProto.getDescriptor(),
           com.google.protobuf.TimestampProto.getDescriptor(),
           gg.modl.proto.modl.v1.CommonProto.getDescriptor(),
+          gg.modl.proto.modl.v1.PlayerProto.getDescriptor(),
           gg.modl.proto.modl.v1.ReplayProto.getDescriptor(),
           gg.modl.proto.modl.v1.ServersProto.getDescriptor(),
           gg.modl.proto.modl.v1.SyncProto.getDescriptor(),
@@ -742,6 +744,7 @@ public final class RealtimeProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.StructProto.getDescriptor();
     com.google.protobuf.TimestampProto.getDescriptor();
     gg.modl.proto.modl.v1.CommonProto.getDescriptor();
+    gg.modl.proto.modl.v1.PlayerProto.getDescriptor();
     gg.modl.proto.modl.v1.ReplayProto.getDescriptor();
     gg.modl.proto.modl.v1.ServersProto.getDescriptor();
     gg.modl.proto.modl.v1.SyncProto.getDescriptor();

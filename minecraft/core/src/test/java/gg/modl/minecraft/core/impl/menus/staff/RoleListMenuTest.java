@@ -38,7 +38,7 @@ class RoleListMenuTest {
 
     @Test
     void theViewersOwnRoleAndRolesAtOrAboveItsRankAreShownLocked() {
-        cache.cacheStaffPermissions(viewer, "Viewer", "staff-1", "Admin",
+        cache.cacheStaffPermissions(viewer, "Viewer", "staff-1", "Admin", null,
                 Collections.singletonList(Permissions.STAFF_MANAGE_ROLES));
         RoleListMenu menu = menu();
 
@@ -53,7 +53,7 @@ class RoleListMenuTest {
 
     @Test
     void theSuperAdminSeesEveryListedRoleEditable() {
-        cache.cacheStaffPermissions(viewer, "Owner", "staff-0", "Super Admin", Collections.<String>emptyList());
+        cache.cacheStaffPermissions(viewer, "Owner", "staff-0", "Super Admin", null, Collections.<String>emptyList());
         RoleListMenu menu = menu();
 
         assertEquals(Arrays.asList("Head Admin", "Admin", "Moderator"), names(menu));
@@ -66,8 +66,8 @@ class RoleListMenuTest {
             @Override
             public CompletableFuture<RolesListResponse> getRoles() {
                 return CompletableFuture.completedFuture(new RolesListResponse(Arrays.asList(
-                        role("super-admin", "Super Admin", 0), role("head-admin", "Head Admin", 1),
-                        role("admin", "Admin", 2), role("moderator", "Moderator", 3)),
+                        role("super-admin", "Owner", 0, true), role("head-admin", "Head Admin", 1, false),
+                        role("admin", "Admin", 2, false), role("moderator", "Moderator", 3, false)),
                         Collections.<RolesListResponse.PermissionEntry>emptyList(), 200));
             }
         }, viewer, "Viewer", false, PanelUrl.of("https://panel.example.com"), null);
@@ -75,8 +75,8 @@ class RoleListMenuTest {
         return menu;
     }
 
-    private static RolesListResponse.RoleEntry role(String id, String name, int order) {
-        return new RolesListResponse.RoleEntry(id, name, "", Collections.<String>emptyList(), false, order);
+    private static RolesListResponse.RoleEntry role(String id, String name, int order, boolean superAdmin) {
+        return new RolesListResponse.RoleEntry(id, name, "", Collections.<String>emptyList(), false, order, superAdmin);
     }
 
     private static List<String> names(RoleListMenu menu) {

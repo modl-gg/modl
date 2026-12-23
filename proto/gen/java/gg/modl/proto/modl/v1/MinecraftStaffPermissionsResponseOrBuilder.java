@@ -94,4 +94,15 @@ public interface MinecraftStaffPermissionsResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPermissionsBytes(int index);
+
+  /**
+   * <code>optional bool super_admin = 8 [json_name = "superAdmin"];</code>
+   * @return Whether the superAdmin field is set.
+   */
+  boolean hasSuperAdmin();
+  /**
+   * <code>optional bool super_admin = 8 [json_name = "superAdmin"];</code>
+   * @return The superAdmin.
+   */
+  boolean getSuperAdmin();
 }

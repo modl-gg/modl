@@ -29,8 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RolePermissionEditMenuTest {
-    private static final RoleListMenu.Role ADMIN = new RoleListMenu.Role("admin", "Admin", "", new ArrayList<>(), 1);
-    private static final RoleListMenu.Role MODERATOR = new RoleListMenu.Role("moderator", "Moderator", "", new ArrayList<>(), 2);
+    private static final RoleListMenu.Role ADMIN = new RoleListMenu.Role("admin", "Admin", "", new ArrayList<>(), 1, false);
+    private static final RoleListMenu.Role MODERATOR = new RoleListMenu.Role("moderator", "Moderator", "", new ArrayList<>(), 2, false);
 
     private final UUID viewer = UUID.randomUUID();
     private final Cache cache = new Cache(new CachedProfileRegistry());
@@ -131,7 +131,7 @@ class RolePermissionEditMenuTest {
     }
 
     private void grant(String... permissions) {
-        cache.cacheStaffPermissions(viewer, "Admin", "staff-1", "Admin", Arrays.asList(permissions));
+        cache.cacheStaffPermissions(viewer, "Admin", "staff-1", "Admin", null, Arrays.asList(permissions));
     }
 
     private static RolePermissionEditMenu.Permission permission(RolePermissionEditMenu menu, String node) {

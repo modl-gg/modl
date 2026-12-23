@@ -54,6 +54,14 @@ class TicketLabelSettingsServiceTest {
     }
 
     @Test
+    void theStoredLabelLimitsComeFromTheRequestRules() {
+        assertThat(TicketLabelSettingsService.MAX_LABELS).isEqualTo(100);
+        assertThat(TicketLabelSettingsService.MAX_LABEL_ID_LENGTH).isEqualTo(64);
+        assertThat(TicketLabelSettingsService.MAX_LABEL_NAME_LENGTH).isEqualTo(64);
+        assertThat(TicketLabelSettingsService.MAX_LABEL_DESCRIPTION_LENGTH).isEqualTo(512);
+    }
+
+    @Test
     void aValidListIsSavedAsSentAndNewLabelsGetAnId() {
         List<Label> saved = service.patchTicketLabelSettings(kit.server(), 0, List.of(
             label("bug", " Bug ", "#EF4444", "Something is broken"),

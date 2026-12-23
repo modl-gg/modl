@@ -185,4 +185,44 @@ public interface HostedImportStateOrBuilder extends
    * @return The canFinish.
    */
   boolean getCanFinish();
+
+  /**
+   * <code>.modl.v1.HostedImportReason reason = 20 [json_name = "reason"];</code>
+   * @return The enum numeric value on the wire for reason.
+   */
+  int getReasonValue();
+  /**
+   * <code>.modl.v1.HostedImportReason reason = 20 [json_name = "reason"];</code>
+   * @return The reason.
+   */
+  gg.modl.proto.modl.v1.HostedImportReason getReason();
+
+  /**
+   * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+   * @return A list containing the blockedBy.
+   */
+  java.util.List<gg.modl.proto.modl.v1.HostedImportBlocker> getBlockedByList();
+  /**
+   * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+   * @return The count of blockedBy.
+   */
+  int getBlockedByCount();
+  /**
+   * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+   * @param index The index of the element to return.
+   * @return The blockedBy at the given index.
+   */
+  gg.modl.proto.modl.v1.HostedImportBlocker getBlockedBy(int index);
+  /**
+   * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+   * @return A list containing the enum numeric values on the wire for blockedBy.
+   */
+  java.util.List<java.lang.Integer>
+  getBlockedByValueList();
+  /**
+   * <code>repeated .modl.v1.HostedImportBlocker blocked_by = 21 [json_name = "blockedBy"];</code>
+   * @param index The index of the value to return.
+   * @return The enum numeric value on the wire of blockedBy at the given index.
+   */
+  int getBlockedByValue(int index);
 }

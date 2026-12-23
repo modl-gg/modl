@@ -81,7 +81,9 @@ enum SetupStepStatus {
   SETUP_STEP_STATUS_UNSPECIFIED = 0;
   SETUP_STEP_STATUS_PENDING = 1;
   SETUP_STEP_STATUS_DONE = 2;
-  SETUP_STEP_STATUS_SKIPPED = 3;
+
+  reserved 3;
+  reserved "SETUP_STEP_STATUS_SKIPPED";
 }
 
 message SetupStepState {
@@ -104,13 +106,7 @@ message SetupWizardState {
 }
 
 message UpdateSetupStepRequest {
-  SetupStepStatus status = 1 [(buf.validate.field).enum = {
-    defined_only: true
-    in: [
-      2,
-      3
-    ]
-  }];
+  SetupStepStatus status = 1;
 }
 
 message CheckPublicUrlRequest {

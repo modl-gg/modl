@@ -99,15 +99,6 @@ message SyncPunishmentModification {
   optional int64 effective_duration = 3;
 }
 
-message SyncPlayerNotification {
-  string id = 1;
-  string message = 2;
-  string type = 3;
-  optional string target_player_uuid = 4;
-  optional google.protobuf.Struct data = 5;
-  optional int64 timestamp = 6;
-}
-
 message SyncActiveStaffMember {
   string minecraft_uuid = 1;
   string minecraft_username = 2;
@@ -118,6 +109,7 @@ message SyncActiveStaffMember {
   string staff_id = 6;
   repeated string permissions = 7;
   optional bool two_factor_session_valid = 8;
+  optional bool super_admin = 9;
 }
 
 message SyncStaffNotification {

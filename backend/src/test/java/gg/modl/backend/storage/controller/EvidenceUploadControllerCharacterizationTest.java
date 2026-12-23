@@ -15,6 +15,7 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
@@ -114,7 +115,7 @@ class EvidenceUploadControllerCharacterizationTest {
         mockMvc = MockMvcBuilders
             .standaloneSetup(new EvidenceUploadController(service))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()))
-            .setMessageConverters(new JacksonJsonHttpMessageConverter())
+            .setMessageConverters(new ProtoJsonHttpMessageConverter(), new JacksonJsonHttpMessageConverter())
             .build();
     }
 
@@ -146,7 +147,7 @@ class EvidenceUploadControllerCharacterizationTest {
             .andExpect(jsonPath("$.punishmentId").value("PUN-1"))
             .andExpect(jsonPath("$.playerName").value("Unknown"))
             .andExpect(jsonPath("$.issuerName").value("Moderator"))
-            .andExpect(jsonPath("$.maxUploadBytes").value(MAX_EVIDENCE_BYTES));
+            .andExpect(jsonPath("$.maxUploadBytes").value(String.valueOf(MAX_EVIDENCE_BYTES)));
     }
 
     @Test
@@ -244,7 +245,7 @@ class EvidenceUploadControllerCharacterizationTest {
             .andExpect(jsonPath("$.key").value(KEY))
             .andExpect(jsonPath("$.url").value(URL))
             .andExpect(jsonPath("$.fileName").value("file.png"))
-            .andExpect(jsonPath("$.size").value(42))
+            .andExpect(jsonPath("$.size").value("42"))
             .andExpect(jsonPath("$.contentType").value("image/png"));
     }
 

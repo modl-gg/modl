@@ -20,6 +20,7 @@ import gg.modl.backend.hostedimport.job.ImportWorker;
 import gg.modl.backend.hostedimport.mapping.ArchiveIndex;
 import gg.modl.backend.hostedimport.mapping.RetentionPlanner;
 import gg.modl.backend.hostedimport.mapping.StaffPlan;
+import gg.modl.backend.hostedimport.model.ImportBlocker;
 import gg.modl.backend.hostedimport.model.ImportChoices;
 import gg.modl.backend.hostedimport.model.ImportJob;
 import gg.modl.backend.hostedimport.model.ImportPhase;
@@ -90,7 +91,7 @@ public class HostedImportService implements SetupBlocker {
 
     public ImportStateView state(Server server) {
         Optional<ImportJob> job = states.current();
-        List<String> blockers = job.filter(current -> current.status().isInProgress()).isPresent()
+        List<ImportBlocker> blockers = job.filter(current -> current.status().isInProgress()).isPresent()
             ? List.of()
             : eligibility.blockers(server, job);
         return new ImportStateView(job, blockers.isEmpty(), blockers, MAX_CHUNK_BYTES);

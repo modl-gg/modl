@@ -49,9 +49,9 @@ import gg.modl.proto.modl.v1.TicketFormSettingsEnvelope;
 import gg.modl.proto.modl.v1.TicketLabelSettingsEnvelope;
 import gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest;
 import gg.modl.proto.modl.v1.UpdateWebhookSettingsRequest;
+import gg.modl.proto.modl.v1.UploadIconResponse;
 import gg.modl.proto.modl.v1.WebhookTestResponse;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -312,13 +312,12 @@ public class PanelSettingsController {
     @PostMapping("/upload-icon")
     @RequiresPanelPermission(rule = PanelAccessRule.SUPER_ADMIN)
     @ChangesNoSettings
-    public ResponseEntity<?> uploadIcon(
+    public UploadIconResponse uploadIcon(
         @RequestParam("icon") MultipartFile file,
         @RequestParam("iconType") String iconType,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        String url = iconUploadService.uploadIcon(server, file, iconType);
-        return ResponseEntity.ok(Map.of("url", url));
+        return UploadIconResponse.newBuilder().setUrl(iconUploadService.uploadIcon(server, file, iconType)).build();
     }
 }

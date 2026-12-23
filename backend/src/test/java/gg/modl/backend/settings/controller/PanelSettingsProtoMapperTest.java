@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.DurationDetail;
+import gg.modl.backend.settings.data.GeneralSettings;
 import gg.modl.backend.settings.data.OffenseLevelDurations;
 import gg.modl.backend.settings.data.PunishmentDurations;
 import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.backend.settings.data.TicketFormSettings;
 import gg.modl.backend.settings.data.WebhookSettings;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.webhook.WebhookDeliveryFailure;
@@ -18,6 +20,8 @@ import gg.modl.proto.modl.v1.AppealFormSection;
 import gg.modl.proto.modl.v1.PunishmentTypeRequest;
 import gg.modl.proto.modl.v1.UpdateWebhookSettingsRequest;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -42,6 +46,29 @@ class PanelSettingsProtoMapperTest {
         assertThat(stored.getAppealForm().getFields().getFirst().getOptionSectionMapping()).containsEntry("Other", "details");
         assertThat(stored.getAppealForm().getSections().getFirst().isHideByDefault()).isTrue();
         assertThat(PanelSettingsProtoMapper.toPunishmentType(stored).getAppealForm()).isEqualTo(form);
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void thePublicSettingsCarryTheTicketFormsTypedAndInTheLegacyStruct() {
+        TicketFormSettings forms = TicketFormSettings.builder()
+            .bug(TicketFormSettings.TicketForm.builder().requireEmail(true)
+                .fields(List.of(TicketFormSettings.FormField.builder().id("steps").type("textarea").label("Steps").build()))
+                .build())
+            .build();
+        GeneralSettings general = GeneralSettings.builder().serverDisplayName("Block Party").defaultLanguage("de").build();
+
+        gg.modl.proto.modl.v1.PublicSettingsResponse response = PanelSettingsProtoMapper.toPublicSettingsResponse(
+            general, forms, Map.of("bug", Map.of("requireEmail", true)), true).build();
+
+        assertThat(response.getTicketFormSettings()).isEqualTo(PanelSettingsProtoMapper.toTicketFormSettings(forms));
+        assertThat(response.getTicketFormSettings().getBug().getFields(0).getId()).isEqualTo("steps");
+        assertThat(response.getTicketFormSettings().hasSupport()).isFalse();
+        assertThat(response.getTicketForms().getFieldsOrThrow("bug").getStructValue().getFieldsOrThrow("requireEmail")
+            .getBoolValue()).isTrue();
+        assertThat(response.getServerExists()).isTrue();
+        assertThat(response.getServerDisplayName()).isEqualTo("Block Party");
+        assertThat(response.getEmailDelivery()).isTrue();
     }
 
     @Test

@@ -16,6 +16,7 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
+import gg.modl.minecraft.core.staff.SuperAdminRole;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.NamedColor;
@@ -40,22 +41,25 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
         private final String id, name, description;
         private final List<String> permissions;
         private final int order;
+        private final boolean superAdmin;
 
-        public Role(String id, String name, String description, List<String> permissions, int order) {
+        public Role(String id, String name, String description, List<String> permissions, int order, boolean superAdmin) {
             this.id = id;
             this.name = name;
             this.description = description;
             this.permissions = permissions;
             this.order = order;
+            this.superAdmin = superAdmin;
         }
 
         static Role of(RolesListResponse.RoleEntry entry) {
             return new Role(entry.getId(), entry.getName(), entry.getDescription(),
-                    entry.getPermissions() != null ? entry.getPermissions() : Collections.<String>emptyList(), entry.getOrder());
+                    entry.getPermissions() != null ? entry.getPermissions() : Collections.<String>emptyList(), entry.getOrder(),
+                    SuperAdminRole.is(entry.getSuperAdmin(), entry.getName()));
         }
 
         Role withPermissions(List<String> replacement) {
-            return new Role(id, name, description, replacement, order);
+            return new Role(id, name, description, replacement, order, superAdmin);
         }
     }
 
@@ -86,10 +90,10 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
                 catalog = RolePermissionCatalog.of(response.getPermissionCatalog());
                 roles.clear();
                 for (RolesListResponse.RoleEntry entry : response.getRoles()) {
-                    if (entry.getId() != null && entry.getId().contains("super-admin")) {
-                        continue;
+                    Role role = Role.of(entry);
+                    if (!role.isSuperAdmin()) {
+                        roles.add(role);
                     }
-                    roles.add(Role.of(entry));
                 }
                 editor = RoleEditor.of(viewerUuid, roles);
             }

@@ -129,7 +129,7 @@ class InspectCountsTest {
 
     @Test
     void theInspectTabsShowTheProfileCounts() {
-        cache.cacheStaffPermissions(VIEWER, "Staff", "staff-1", "Helper",
+        cache.cacheStaffPermissions(VIEWER, "Staff", "staff-1", "Helper", null,
                 Collections.singletonList(Permissions.PUNISHMENT_VIEW));
         cache.cacheSkinTexture(TARGET, "texture");
 

@@ -39,7 +39,7 @@ class SettingsMenuTest {
     @Test
     void informationShowsTheViewersOwnRole() {
         for (String role : new String[]{"Admin", "Moderator", "Helper", "Event Team"}) {
-            cache.cacheStaffPermissions(viewer, "staff", "staff-1", role, Collections.<String>emptyList());
+            cache.cacheStaffPermissions(viewer, "staff", "staff-1", role, null, Collections.<String>emptyList());
 
             assertTrue(informationLore(false).contains(roleLine(role)), role);
         }
@@ -47,7 +47,7 @@ class SettingsMenuTest {
 
     @Test
     void theRoleComesFromTheStaffRecordNotTheAdminFlag() {
-        cache.cacheStaffPermissions(viewer, "staff", "staff-1", "Moderator", Collections.<String>emptyList());
+        cache.cacheStaffPermissions(viewer, "staff", "staff-1", "Moderator", null, Collections.<String>emptyList());
 
         List<String> lore = informationLore(true);
 
@@ -57,7 +57,7 @@ class SettingsMenuTest {
 
     @Test
     void theSuperAdminRoleIsShownByName() {
-        cache.cacheStaffPermissions(viewer, "owner", "staff-0", "Super Admin", Collections.<String>emptyList());
+        cache.cacheStaffPermissions(viewer, "owner", "staff-0", "Super Admin", null, Collections.<String>emptyList());
 
         assertTrue(informationLore(true).contains(roleLine("Super Admin")));
     }

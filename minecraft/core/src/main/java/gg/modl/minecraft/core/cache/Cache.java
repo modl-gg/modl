@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.cache;
 
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.core.staff.SuperAdminRole;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -91,7 +92,8 @@ public class Cache {
         if (profile == null) return null;
         SyncResponse.ActiveStaffMember staff = profile.getStaffMember();
         if (staff == null) return null;
-        return new StaffPermissions(staff.getStaffUsername(), staff.getStaffId(), staff.getStaffRole(), staff.getPermissions());
+        return new StaffPermissions(staff.getStaffUsername(), staff.getStaffId(), staff.getStaffRole(), staff.getSuperAdmin(),
+            staff.getPermissions());
     }
 
     private @Nullable StaffPermissions cachedStaffPermissions(UUID playerUuid) {
@@ -123,13 +125,13 @@ public class Cache {
 
     public boolean hasPermission(UUID playerUuid, String permission) {
         StaffPermissions staff = currentStaffPermissions(playerUuid);
-        return staff != null && checkRoleAndPermissions(staff.getStaffRole(), staff.getPermissions(), permission);
+        return staff != null && (staff.isSuperAdmin() || staff.getPermissions().contains(permission));
     }
 
     public boolean hasAnyPermissionWithPrefix(UUID playerUuid, String prefix) {
         StaffPermissions staff = currentStaffPermissions(playerUuid);
         if (staff == null) return false;
-        if (isSuperAdminRole(staff.getStaffRole())) return true;
+        if (staff.isSuperAdmin()) return true;
         for (String held : staff.getPermissions())
             if (held.startsWith(prefix)) return true;
         return false;
@@ -140,17 +142,10 @@ public class Cache {
         return cachedView != null ? cachedView : profileStaffPermissions(playerUuid);
     }
 
-    private static boolean isSuperAdminRole(String role) {
-        return "Super Admin".equalsIgnoreCase(role);
-    }
-
-    private boolean checkRoleAndPermissions(String role, List<String> permissions, String requested) {
-        return isSuperAdminRole(role) || permissions.contains(requested);
-    }
-
-    public void cacheStaffPermissions(UUID playerUuid, String staffUsername, String staffId, String staffRole, List<String> permissions) {
+    public void cacheStaffPermissions(UUID playerUuid, String staffUsername, String staffId, String staffRole,
+                                      @Nullable Boolean superAdmin, List<String> permissions) {
         List<String> cachedPermissions = Collections.unmodifiableList(new ArrayList<>(permissions));
-        staffPermissionsCache.put(playerUuid, new StaffPermissions(staffUsername, staffId, staffRole, cachedPermissions));
+        staffPermissionsCache.put(playerUuid, new StaffPermissions(staffUsername, staffId, staffRole, superAdmin, cachedPermissions));
     }
 
     public void removeStaffPermissions(UUID playerUuid) {
@@ -181,7 +176,12 @@ public class Cache {
     @Getter @RequiredArgsConstructor
     public static class StaffPermissions {
         private final String staffUsername, staffId, staffRole;
+        private final @Nullable Boolean superAdmin;
         private final List<String> permissions;
+
+        public boolean isSuperAdmin() {
+            return SuperAdminRole.is(superAdmin, staffRole);
+        }
     }
 
     public void replacePunishmentTypes(@Nullable List<PunishmentTypesResponse.PunishmentTypeData> types) {

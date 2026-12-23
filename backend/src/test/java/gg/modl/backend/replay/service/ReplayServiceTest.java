@@ -17,9 +17,9 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.infrastructure.exception.ValidationException;
-import gg.modl.backend.infrastructure.validation.BeanValidationRunner;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
+import gg.modl.backend.replay.data.ReplayLabelLimits;
 import gg.modl.backend.replay.dto.InitReplayUploadResponse;
 import gg.modl.backend.replay.dto.PanelReplayView;
 import gg.modl.backend.replay.repository.ReplayRepository;
@@ -33,8 +33,6 @@ import gg.modl.backend.storage.UploadTarget;
 import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
-import jakarta.validation.Validation;
-import jakarta.validation.Validator;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -65,17 +63,13 @@ class ReplayServiceTest {
 
     private static final Instant UPLOAD_DEADLINE = Instant.parse("2026-05-18T12:00:00Z");
 
-    private static Validator validator;
     private final Server server = TestServers.server("server", "admin@example.com");
     private ReplayService replayService;
 
     @BeforeEach
     void setUp() {
-        if (validator == null) {
-            validator = Validation.buildDefaultValidatorFactory().getValidator();
-        }
-        replayService = new ReplayService(replayRepository, objectStorage, storageLimitPolicy, new BeanValidationRunner(validator),
-            new ImmediateUnitOfWork(), new MutableClock(NOW));
+        replayService = new ReplayService(replayRepository, objectStorage, storageLimitPolicy, new ImmediateUnitOfWork(),
+            new MutableClock(NOW));
         lenient().when(storageLimitPolicy.maxUploadBytes(MediaCategory.REPLAY)).thenReturn(MAX_REPLAY_BYTES);
         lenient().when(storageLimitPolicy.uploadDeadline()).thenReturn(UPLOAD_DEADLINE);
     }
@@ -131,9 +125,9 @@ class ReplayServiceTest {
     @Test
     void labelsOnACompleteReplayAreStored() {
         when(replayRepository.findById("replay-1")).thenReturn(Optional.of(completeReplay()));
-        when(replayRepository.labelIfUnlabeled("replay-1", labels(ReplayLabel.MAX_PLAYERS))).thenReturn(true);
+        when(replayRepository.labelIfUnlabeled("replay-1", labels(ReplayLabelLimits.MAX_PLAYERS))).thenReturn(true);
 
-        assertEquals(ReplayService.SubmitLabelsResult.OK, replayService.submitLabels("replay-1", labels(ReplayLabel.MAX_PLAYERS)));
+        assertEquals(ReplayService.SubmitLabelsResult.OK, replayService.submitLabels("replay-1", labels(ReplayLabelLimits.MAX_PLAYERS)));
     }
 
     @Test
@@ -142,24 +136,6 @@ class ReplayServiceTest {
         when(replayRepository.labelIfUnlabeled("replay-1", labels(1))).thenReturn(false);
 
         assertEquals(ReplayService.SubmitLabelsResult.ALREADY_LABELED, replayService.submitLabels("replay-1", labels(1)));
-    }
-
-    @Test
-    void moreLabelledPlayersThanTheLimitAreRefused() {
-        ValidationException exception = assertThrows(ValidationException.class,
-            () -> replayService.submitLabels("replay-1", labels(ReplayLabel.MAX_PLAYERS + 1)));
-
-        assertEquals("INVALID_ARGUMENT", exception.getMachineCode());
-        verifyNoInteractions(replayRepository);
-    }
-
-    @Test
-    void anEmptyLabelSubmissionIsRefused() {
-        ValidationException exception = assertThrows(ValidationException.class,
-            () -> replayService.submitLabels("replay-1", List.of()));
-
-        assertEquals("INVALID_ARGUMENT", exception.getMachineCode());
-        verifyNoInteractions(replayRepository);
     }
 
     @Test

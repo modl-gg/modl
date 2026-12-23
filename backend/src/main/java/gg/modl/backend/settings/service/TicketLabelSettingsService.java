@@ -1,6 +1,8 @@
 package gg.modl.backend.settings.service;
 
+import com.google.protobuf.Descriptors.Descriptor;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.proto.ProtoFieldRules;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.Label;
 import gg.modl.backend.settings.data.SettingsType;
@@ -8,6 +10,7 @@ import gg.modl.backend.settings.data.TicketLabelChange;
 import gg.modl.backend.settings.data.TicketLabelSettings;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.service.TicketPanelInvalidation;
+import gg.modl.proto.modl.v1.PatchTicketLabelSettingsRequest;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -29,11 +32,13 @@ import tools.jackson.core.JacksonException;
 public class TicketLabelSettingsService {
     static final String LABEL_INVALID = "TICKET_LABEL_INVALID";
     static final String LABEL_DUPLICATE = "TICKET_LABEL_DUPLICATE";
-    private static final int MAX_LABELS = 100;
-    private static final int MAX_LABEL_ID_LENGTH = 64;
-    private static final int MAX_LABEL_NAME_LENGTH = 64;
-    private static final int MAX_LABEL_DESCRIPTION_LENGTH = 512;
     private static final String LABELS = "labels";
+    private static final Descriptor REQUEST = PatchTicketLabelSettingsRequest.getDescriptor();
+    private static final Descriptor LABEL = REQUEST.findFieldByName(LABELS).getMessageType();
+    static final int MAX_LABELS = ProtoFieldRules.maxItems(REQUEST, LABELS);
+    static final int MAX_LABEL_ID_LENGTH = ProtoFieldRules.maxLength(LABEL, "id");
+    static final int MAX_LABEL_NAME_LENGTH = ProtoFieldRules.maxLength(LABEL, "name");
+    static final int MAX_LABEL_DESCRIPTION_LENGTH = ProtoFieldRules.maxLength(LABEL, "description");
     private static final String DEFAULT_LABEL_COLOR = "#6b7280";
     private static final String DERIVED_ID_SEED = "ticket-label:";
     private static final Pattern HEX_COLOR_PATTERN = Pattern.compile("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$");

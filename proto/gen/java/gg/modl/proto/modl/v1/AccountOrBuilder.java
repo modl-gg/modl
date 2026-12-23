@@ -131,27 +131,27 @@ public interface AccountOrBuilder extends
       int index);
 
   /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
    */
-  java.util.List<com.google.protobuf.Struct> 
+  @java.lang.Deprecated java.util.List<com.google.protobuf.Struct> 
       getPendingNotificationsList();
   /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
    */
-  com.google.protobuf.Struct getPendingNotifications(int index);
+  @java.lang.Deprecated com.google.protobuf.Struct getPendingNotifications(int index);
   /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
    */
-  int getPendingNotificationsCount();
+  @java.lang.Deprecated int getPendingNotificationsCount();
   /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
    */
-  java.util.List<? extends com.google.protobuf.StructOrBuilder> 
+  @java.lang.Deprecated java.util.List<? extends com.google.protobuf.StructOrBuilder> 
       getPendingNotificationsOrBuilderList();
   /**
-   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications"];</code>
+   * <code>repeated .google.protobuf.Struct pending_notifications = 7 [json_name = "pendingNotifications", deprecated = true];</code>
    */
-  com.google.protobuf.StructOrBuilder getPendingNotificationsOrBuilder(
+  @java.lang.Deprecated com.google.protobuf.StructOrBuilder getPendingNotificationsOrBuilder(
       int index);
 
   /**
@@ -168,4 +168,28 @@ public interface AccountOrBuilder extends
    * <code>.google.protobuf.Struct data = 8 [json_name = "data"];</code>
    */
   com.google.protobuf.StructOrBuilder getDataOrBuilder();
+
+  /**
+   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.SyncPlayerNotification> 
+      getPlayerNotificationsList();
+  /**
+   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+   */
+  gg.modl.proto.modl.v1.SyncPlayerNotification getPlayerNotifications(int index);
+  /**
+   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+   */
+  int getPlayerNotificationsCount();
+  /**
+   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder> 
+      getPlayerNotificationsOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.SyncPlayerNotification player_notifications = 9 [json_name = "playerNotifications"];</code>
+   */
+  gg.modl.proto.modl.v1.SyncPlayerNotificationOrBuilder getPlayerNotificationsOrBuilder(
+      int index);
 }

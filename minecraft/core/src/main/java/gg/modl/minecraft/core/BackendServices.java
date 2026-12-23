@@ -7,7 +7,6 @@ import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
 import gg.modl.minecraft.core.login.InvalidNameNotice;
 import gg.modl.minecraft.core.login.LoginCheck;
 import gg.modl.minecraft.core.login.LoginMessages;
-import gg.modl.minecraft.core.login.PlayerNotificationMapper;
 import gg.modl.minecraft.core.network.link.NetworkCoreLink;
 import gg.modl.minecraft.core.realtime.RealtimeConnection;
 import gg.modl.minecraft.core.realtime.RealtimeEndNotice;
@@ -152,7 +151,6 @@ public final class BackendServices {
                 .syncService(syncService)
                 .messages(loginMessages)
                 .punishmentMessages(core.getPunishmentMessageService())
-                .notificationMapper(new PlayerNotificationMapper(logger))
                 .logger(logger)
                 .build();
         teardown.push("stop recording player sessions", sessionRecorder::shutdown);

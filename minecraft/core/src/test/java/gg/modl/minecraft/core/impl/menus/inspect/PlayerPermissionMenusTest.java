@@ -158,6 +158,6 @@ class PlayerPermissionMenusTest {
     }
 
     private void grant(String... permissions) {
-        cache.cacheStaffPermissions(viewer, "Staff", "staff-1", "Helper", Arrays.asList(permissions));
+        cache.cacheStaffPermissions(viewer, "Staff", "staff-1", "Helper", null, Arrays.asList(permissions));
     }
 }

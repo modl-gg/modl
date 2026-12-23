@@ -75,7 +75,7 @@ class CommandClassGuardsDispatchTest {
     @ValueSource(strings = {"staffchat", "chat staff", "localchat"})
     void aStaffMemberIsNotDeniedForLackOfStaffStatus(String input) {
         UUID uuid = UUID.randomUUID();
-        loader.getCache().cacheStaffPermissions(uuid, "Mod", "mod", "Moderator", Collections.singletonList("staff.modactions"));
+        loader.getCache().cacheStaffPermissions(uuid, "Mod", "mod", "Moderator", null, Collections.singletonList("staff.modactions"));
         FakeCommandActor staff = new FakeCommandActor(uuid, "Mod");
 
         platform.lamp().dispatch(staff, input);
@@ -89,7 +89,7 @@ class CommandClassGuardsDispatchTest {
             "notes Target", "notes Target -p", "alts Target", "alts Target -p"})
     void staffWithoutViewingAreDeniedEveryPlayerRecordCommand(String input) {
         UUID uuid = UUID.randomUUID();
-        loader.getCache().cacheStaffPermissions(uuid, "Helper", "helper", "Helper",
+        loader.getCache().cacheStaffPermissions(uuid, "Helper", "helper", "Helper", null,
                 Arrays.asList("player.note", "player.warn", "ticket.view.all"));
         FakeCommandActor helper = new FakeCommandActor(uuid, "Helper");
 

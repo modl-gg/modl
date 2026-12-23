@@ -29,6 +29,7 @@ import gg.modl.proto.modl.v1.PunishmentModification;
 import gg.modl.proto.modl.v1.PunishmentNote;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import gg.modl.proto.modl.v1.ReportEntry;
+import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import gg.modl.proto.modl.v1.UsernameEntry;
 import java.time.Instant;
 import java.util.List;
@@ -115,6 +116,7 @@ class PlayerAccountWireTest {
         assertEquals("Current", entry.getReportedPlayerName());
     }
 
+    @SuppressWarnings("deprecation")
     private static PlayerProfileResponse expectedProfile() {
         return PlayerProfileResponse.newBuilder()
             .setStatus(200)
@@ -147,6 +149,13 @@ class PlayerAccountWireTest {
                 .addPunishments(runningResponse())
                 .addPunishments(expiredResponse())
                 .addPendingNotifications(legacyStruct(DELIVERED_NOTIFICATION))
+                .addPlayerNotifications(SyncPlayerNotification.newBuilder()
+                    .setId("n-1")
+                    .setType("ticket_reply")
+                    .setMessage("Staff replied")
+                    .setTimestamp(10_000L)
+                    .setTargetPlayerUuid(UUID)
+                    .setData(legacyStruct(Map.of("ticketId", "T-1", "ticketUrl", PlayerLookupFixture.PANEL + "/ticket/T-1?key=abc"))))
                 .setData(legacyStruct(Map.of("skinHash", "abc123"))))
             .build();
     }

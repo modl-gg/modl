@@ -156,6 +156,7 @@ message MinecraftStaffSummaryResponse {
   int32 punishments_issued_count = 11;
   int64 created_at = 12;
   int64 updated_at = 13;
+  optional bool super_admin = 14;
 }
 
 message MinecraftStaffPermissionsResponse {
@@ -167,6 +168,7 @@ message MinecraftStaffPermissionsResponse {
   repeated string permissions = 6;
   reserved 7;
   reserved "email";
+  optional bool super_admin = 8;
 }
 
 message InviteResultResponse {
@@ -263,6 +265,7 @@ message MinecraftRole {
   int32 order = 6;
   google.protobuf.Timestamp created_at = 7 [json_name = "createdAt"];
   google.protobuf.Timestamp updated_at = 8 [json_name = "updatedAt"];
+  optional bool super_admin = 9;
 }
 
 message MinecraftRoleListResponse {

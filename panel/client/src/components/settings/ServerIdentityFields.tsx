@@ -8,8 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { ServerIconKind } from '@/hooks/data/settings';
 import { SUPPORTED_LANGUAGES } from '@/lib/languages';
 import { useConfirmation } from '@/hooks/use-confirmation';
-
-export const SERVER_NAME_MAX_LENGTH = 80;
+import { SERVER_NAME_MAX_LENGTH } from '@/lib/limits';
 
 export type ServerIconUrls = Record<ServerIconKind, string>;
 

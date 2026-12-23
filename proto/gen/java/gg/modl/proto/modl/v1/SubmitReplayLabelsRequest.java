@@ -54,78 +54,78 @@ private static final long serialVersionUID = 0L;
       com.google.protobuf.MessageOrBuilder {
 
     /**
-     * <code>string uuid = 1 [json_name = "uuid"];</code>
+     * <code>string uuid = 1 [json_name = "uuid", (.buf.validate.field) = { ... }</code>
      * @return The uuid.
      */
     java.lang.String getUuid();
     /**
-     * <code>string uuid = 1 [json_name = "uuid"];</code>
+     * <code>string uuid = 1 [json_name = "uuid", (.buf.validate.field) = { ... }</code>
      * @return The bytes for uuid.
      */
     com.google.protobuf.ByteString
         getUuidBytes();
 
     /**
-     * <code>string player_name = 2 [json_name = "playerName"];</code>
+     * <code>string player_name = 2 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
      * @return The playerName.
      */
     java.lang.String getPlayerName();
     /**
-     * <code>string player_name = 2 [json_name = "playerName"];</code>
+     * <code>string player_name = 2 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
      * @return The bytes for playerName.
      */
     com.google.protobuf.ByteString
         getPlayerNameBytes();
 
     /**
-     * <code>string verdict = 3 [json_name = "verdict"];</code>
+     * <code>string verdict = 3 [json_name = "verdict", (.buf.validate.field) = { ... }</code>
      * @return The verdict.
      */
     java.lang.String getVerdict();
     /**
-     * <code>string verdict = 3 [json_name = "verdict"];</code>
+     * <code>string verdict = 3 [json_name = "verdict", (.buf.validate.field) = { ... }</code>
      * @return The bytes for verdict.
      */
     com.google.protobuf.ByteString
         getVerdictBytes();
 
     /**
-     * <code>int32 confidence = 4 [json_name = "confidence"];</code>
+     * <code>int32 confidence = 4 [json_name = "confidence", (.buf.validate.field) = { ... }</code>
      * @return The confidence.
      */
     int getConfidence();
 
     /**
-     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
      */
     java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail> 
         getCheatsList();
     /**
-     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
      */
     gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail getCheats(int index);
     /**
-     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
      */
     int getCheatsCount();
     /**
-     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
      */
     java.util.List<? extends gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetailOrBuilder> 
         getCheatsOrBuilderList();
     /**
-     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
      */
     gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetailOrBuilder getCheatsOrBuilder(
         int index);
 
     /**
-     * <code>string notes = 6 [json_name = "notes"];</code>
+     * <code>string notes = 6 [json_name = "notes", (.buf.validate.field) = { ... }</code>
      * @return The notes.
      */
     java.lang.String getNotes();
     /**
-     * <code>string notes = 6 [json_name = "notes"];</code>
+     * <code>string notes = 6 [json_name = "notes", (.buf.validate.field) = { ... }</code>
      * @return The bytes for notes.
      */
     com.google.protobuf.ByteString
@@ -183,37 +183,37 @@ private static final long serialVersionUID = 0L;
         com.google.protobuf.MessageOrBuilder {
 
       /**
-       * <code>string type = 1 [json_name = "type"];</code>
+       * <code>string type = 1 [json_name = "type", (.buf.validate.field) = { ... }</code>
        * @return The type.
        */
       java.lang.String getType();
       /**
-       * <code>string type = 1 [json_name = "type"];</code>
+       * <code>string type = 1 [json_name = "type", (.buf.validate.field) = { ... }</code>
        * @return The bytes for type.
        */
       com.google.protobuf.ByteString
           getTypeBytes();
 
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
        */
       java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange> 
           getTimeRangesList();
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
        */
       gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange getTimeRanges(int index);
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
        */
       int getTimeRangesCount();
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
        */
       java.util.List<? extends gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRangeOrBuilder> 
           getTimeRangesOrBuilderList();
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
        */
       gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRangeOrBuilder getTimeRangesOrBuilder(
           int index);
@@ -266,7 +266,7 @@ private static final long serialVersionUID = 0L;
       @SuppressWarnings("serial")
       private volatile java.lang.Object type_ = "";
       /**
-       * <code>string type = 1 [json_name = "type"];</code>
+       * <code>string type = 1 [json_name = "type", (.buf.validate.field) = { ... }</code>
        * @return The type.
        */
       @java.lang.Override
@@ -283,7 +283,7 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>string type = 1 [json_name = "type"];</code>
+       * <code>string type = 1 [json_name = "type", (.buf.validate.field) = { ... }</code>
        * @return The bytes for type.
        */
       @java.lang.Override
@@ -305,14 +305,14 @@ private static final long serialVersionUID = 0L;
       @SuppressWarnings("serial")
       private java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange> timeRanges_;
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
        */
       @java.lang.Override
       public java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange> getTimeRangesList() {
         return timeRanges_;
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
        */
       @java.lang.Override
       public java.util.List<? extends gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRangeOrBuilder> 
@@ -320,21 +320,21 @@ private static final long serialVersionUID = 0L;
         return timeRanges_;
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
        */
       @java.lang.Override
       public int getTimeRangesCount() {
         return timeRanges_.size();
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
        */
       @java.lang.Override
       public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange getTimeRanges(int index) {
         return timeRanges_.get(index);
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
        */
       @java.lang.Override
       public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRangeOrBuilder getTimeRangesOrBuilder(
@@ -717,7 +717,7 @@ private static final long serialVersionUID = 0L;
 
         private java.lang.Object type_ = "";
         /**
-         * <code>string type = 1 [json_name = "type"];</code>
+         * <code>string type = 1 [json_name = "type", (.buf.validate.field) = { ... }</code>
          * @return The type.
          */
         public java.lang.String getType() {
@@ -733,7 +733,7 @@ private static final long serialVersionUID = 0L;
           }
         }
         /**
-         * <code>string type = 1 [json_name = "type"];</code>
+         * <code>string type = 1 [json_name = "type", (.buf.validate.field) = { ... }</code>
          * @return The bytes for type.
          */
         public com.google.protobuf.ByteString
@@ -750,7 +750,7 @@ private static final long serialVersionUID = 0L;
           }
         }
         /**
-         * <code>string type = 1 [json_name = "type"];</code>
+         * <code>string type = 1 [json_name = "type", (.buf.validate.field) = { ... }</code>
          * @param value The type to set.
          * @return This builder for chaining.
          */
@@ -763,7 +763,7 @@ private static final long serialVersionUID = 0L;
           return this;
         }
         /**
-         * <code>string type = 1 [json_name = "type"];</code>
+         * <code>string type = 1 [json_name = "type", (.buf.validate.field) = { ... }</code>
          * @return This builder for chaining.
          */
         public Builder clearType() {
@@ -773,7 +773,7 @@ private static final long serialVersionUID = 0L;
           return this;
         }
         /**
-         * <code>string type = 1 [json_name = "type"];</code>
+         * <code>string type = 1 [json_name = "type", (.buf.validate.field) = { ... }</code>
          * @param value The bytes for type to set.
          * @return This builder for chaining.
          */
@@ -800,7 +800,7 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange.Builder, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRangeOrBuilder> timeRangesBuilder_;
 
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange> getTimeRangesList() {
           if (timeRangesBuilder_ == null) {
@@ -810,7 +810,7 @@ private static final long serialVersionUID = 0L;
           }
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public int getTimeRangesCount() {
           if (timeRangesBuilder_ == null) {
@@ -820,7 +820,7 @@ private static final long serialVersionUID = 0L;
           }
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange getTimeRanges(int index) {
           if (timeRangesBuilder_ == null) {
@@ -830,7 +830,7 @@ private static final long serialVersionUID = 0L;
           }
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public Builder setTimeRanges(
             int index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange value) {
@@ -845,7 +845,7 @@ private static final long serialVersionUID = 0L;
           return this;
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public Builder setTimeRanges(
             int index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange.Builder builderForValue) {
@@ -859,7 +859,7 @@ private static final long serialVersionUID = 0L;
           return this;
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public Builder addTimeRanges(gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange value) {
           if (timeRangesBuilder_ == null) {
@@ -873,7 +873,7 @@ private static final long serialVersionUID = 0L;
           return this;
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public Builder addTimeRanges(
             int index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange value) {
@@ -888,7 +888,7 @@ private static final long serialVersionUID = 0L;
           return this;
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public Builder addTimeRanges(
             gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange.Builder builderForValue) {
@@ -902,7 +902,7 @@ private static final long serialVersionUID = 0L;
           return this;
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public Builder addTimeRanges(
             int index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange.Builder builderForValue) {
@@ -916,7 +916,7 @@ private static final long serialVersionUID = 0L;
           return this;
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public Builder addAllTimeRanges(
             java.lang.Iterable<? extends gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange> values) {
@@ -931,7 +931,7 @@ private static final long serialVersionUID = 0L;
           return this;
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public Builder clearTimeRanges() {
           if (timeRangesBuilder_ == null) {
@@ -944,7 +944,7 @@ private static final long serialVersionUID = 0L;
           return this;
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public Builder removeTimeRanges(int index) {
           if (timeRangesBuilder_ == null) {
@@ -957,14 +957,14 @@ private static final long serialVersionUID = 0L;
           return this;
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange.Builder getTimeRangesBuilder(
             int index) {
           return internalGetTimeRangesFieldBuilder().getBuilder(index);
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRangeOrBuilder getTimeRangesOrBuilder(
             int index) {
@@ -974,7 +974,7 @@ private static final long serialVersionUID = 0L;
           }
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public java.util.List<? extends gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRangeOrBuilder> 
              getTimeRangesOrBuilderList() {
@@ -985,14 +985,14 @@ private static final long serialVersionUID = 0L;
           }
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange.Builder addTimeRangesBuilder() {
           return internalGetTimeRangesFieldBuilder().addBuilder(
               gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange.getDefaultInstance());
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange.Builder addTimeRangesBuilder(
             int index) {
@@ -1000,7 +1000,7 @@ private static final long serialVersionUID = 0L;
               index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange.getDefaultInstance());
         }
         /**
-         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges"];</code>
+         * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange time_ranges = 2 [json_name = "timeRanges", (.buf.validate.field) = { ... }</code>
          */
         public java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.TimeRange.Builder> 
              getTimeRangesBuilderList() {
@@ -1077,13 +1077,13 @@ private static final long serialVersionUID = 0L;
         com.google.protobuf.MessageOrBuilder {
 
       /**
-       * <code>int64 start_ms = 1 [json_name = "startMs"];</code>
+       * <code>int64 start_ms = 1 [json_name = "startMs", (.buf.validate.field) = { ... }</code>
        * @return The startMs.
        */
       long getStartMs();
 
       /**
-       * <code>int64 end_ms = 2 [json_name = "endMs"];</code>
+       * <code>int64 end_ms = 2 [json_name = "endMs", (.buf.validate.field) = { ... }</code>
        * @return The endMs.
        */
       long getEndMs();
@@ -1133,7 +1133,7 @@ private static final long serialVersionUID = 0L;
       public static final int START_MS_FIELD_NUMBER = 1;
       private long startMs_ = 0L;
       /**
-       * <code>int64 start_ms = 1 [json_name = "startMs"];</code>
+       * <code>int64 start_ms = 1 [json_name = "startMs", (.buf.validate.field) = { ... }</code>
        * @return The startMs.
        */
       @java.lang.Override
@@ -1144,7 +1144,7 @@ private static final long serialVersionUID = 0L;
       public static final int END_MS_FIELD_NUMBER = 2;
       private long endMs_ = 0L;
       /**
-       * <code>int64 end_ms = 2 [json_name = "endMs"];</code>
+       * <code>int64 end_ms = 2 [json_name = "endMs", (.buf.validate.field) = { ... }</code>
        * @return The endMs.
        */
       @java.lang.Override
@@ -1474,7 +1474,7 @@ private static final long serialVersionUID = 0L;
 
         private long startMs_ ;
         /**
-         * <code>int64 start_ms = 1 [json_name = "startMs"];</code>
+         * <code>int64 start_ms = 1 [json_name = "startMs", (.buf.validate.field) = { ... }</code>
          * @return The startMs.
          */
         @java.lang.Override
@@ -1482,7 +1482,7 @@ private static final long serialVersionUID = 0L;
           return startMs_;
         }
         /**
-         * <code>int64 start_ms = 1 [json_name = "startMs"];</code>
+         * <code>int64 start_ms = 1 [json_name = "startMs", (.buf.validate.field) = { ... }</code>
          * @param value The startMs to set.
          * @return This builder for chaining.
          */
@@ -1494,7 +1494,7 @@ private static final long serialVersionUID = 0L;
           return this;
         }
         /**
-         * <code>int64 start_ms = 1 [json_name = "startMs"];</code>
+         * <code>int64 start_ms = 1 [json_name = "startMs", (.buf.validate.field) = { ... }</code>
          * @return This builder for chaining.
          */
         public Builder clearStartMs() {
@@ -1506,7 +1506,7 @@ private static final long serialVersionUID = 0L;
 
         private long endMs_ ;
         /**
-         * <code>int64 end_ms = 2 [json_name = "endMs"];</code>
+         * <code>int64 end_ms = 2 [json_name = "endMs", (.buf.validate.field) = { ... }</code>
          * @return The endMs.
          */
         @java.lang.Override
@@ -1514,7 +1514,7 @@ private static final long serialVersionUID = 0L;
           return endMs_;
         }
         /**
-         * <code>int64 end_ms = 2 [json_name = "endMs"];</code>
+         * <code>int64 end_ms = 2 [json_name = "endMs", (.buf.validate.field) = { ... }</code>
          * @param value The endMs to set.
          * @return This builder for chaining.
          */
@@ -1526,7 +1526,7 @@ private static final long serialVersionUID = 0L;
           return this;
         }
         /**
-         * <code>int64 end_ms = 2 [json_name = "endMs"];</code>
+         * <code>int64 end_ms = 2 [json_name = "endMs", (.buf.validate.field) = { ... }</code>
          * @return This builder for chaining.
          */
         public Builder clearEndMs() {
@@ -1591,7 +1591,7 @@ private static final long serialVersionUID = 0L;
     @SuppressWarnings("serial")
     private volatile java.lang.Object uuid_ = "";
     /**
-     * <code>string uuid = 1 [json_name = "uuid"];</code>
+     * <code>string uuid = 1 [json_name = "uuid", (.buf.validate.field) = { ... }</code>
      * @return The uuid.
      */
     @java.lang.Override
@@ -1608,7 +1608,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string uuid = 1 [json_name = "uuid"];</code>
+     * <code>string uuid = 1 [json_name = "uuid", (.buf.validate.field) = { ... }</code>
      * @return The bytes for uuid.
      */
     @java.lang.Override
@@ -1630,7 +1630,7 @@ private static final long serialVersionUID = 0L;
     @SuppressWarnings("serial")
     private volatile java.lang.Object playerName_ = "";
     /**
-     * <code>string player_name = 2 [json_name = "playerName"];</code>
+     * <code>string player_name = 2 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
      * @return The playerName.
      */
     @java.lang.Override
@@ -1647,7 +1647,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string player_name = 2 [json_name = "playerName"];</code>
+     * <code>string player_name = 2 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
      * @return The bytes for playerName.
      */
     @java.lang.Override
@@ -1669,7 +1669,7 @@ private static final long serialVersionUID = 0L;
     @SuppressWarnings("serial")
     private volatile java.lang.Object verdict_ = "";
     /**
-     * <code>string verdict = 3 [json_name = "verdict"];</code>
+     * <code>string verdict = 3 [json_name = "verdict", (.buf.validate.field) = { ... }</code>
      * @return The verdict.
      */
     @java.lang.Override
@@ -1686,7 +1686,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string verdict = 3 [json_name = "verdict"];</code>
+     * <code>string verdict = 3 [json_name = "verdict", (.buf.validate.field) = { ... }</code>
      * @return The bytes for verdict.
      */
     @java.lang.Override
@@ -1707,7 +1707,7 @@ private static final long serialVersionUID = 0L;
     public static final int CONFIDENCE_FIELD_NUMBER = 4;
     private int confidence_ = 0;
     /**
-     * <code>int32 confidence = 4 [json_name = "confidence"];</code>
+     * <code>int32 confidence = 4 [json_name = "confidence", (.buf.validate.field) = { ... }</code>
      * @return The confidence.
      */
     @java.lang.Override
@@ -1719,14 +1719,14 @@ private static final long serialVersionUID = 0L;
     @SuppressWarnings("serial")
     private java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail> cheats_;
     /**
-     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
      */
     @java.lang.Override
     public java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail> getCheatsList() {
       return cheats_;
     }
     /**
-     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
      */
     @java.lang.Override
     public java.util.List<? extends gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetailOrBuilder> 
@@ -1734,21 +1734,21 @@ private static final long serialVersionUID = 0L;
       return cheats_;
     }
     /**
-     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
      */
     @java.lang.Override
     public int getCheatsCount() {
       return cheats_.size();
     }
     /**
-     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
      */
     @java.lang.Override
     public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail getCheats(int index) {
       return cheats_.get(index);
     }
     /**
-     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+     * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
      */
     @java.lang.Override
     public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetailOrBuilder getCheatsOrBuilder(
@@ -1760,7 +1760,7 @@ private static final long serialVersionUID = 0L;
     @SuppressWarnings("serial")
     private volatile java.lang.Object notes_ = "";
     /**
-     * <code>string notes = 6 [json_name = "notes"];</code>
+     * <code>string notes = 6 [json_name = "notes", (.buf.validate.field) = { ... }</code>
      * @return The notes.
      */
     @java.lang.Override
@@ -1777,7 +1777,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string notes = 6 [json_name = "notes"];</code>
+     * <code>string notes = 6 [json_name = "notes", (.buf.validate.field) = { ... }</code>
      * @return The bytes for notes.
      */
     @java.lang.Override
@@ -2265,7 +2265,7 @@ private static final long serialVersionUID = 0L;
 
       private java.lang.Object uuid_ = "";
       /**
-       * <code>string uuid = 1 [json_name = "uuid"];</code>
+       * <code>string uuid = 1 [json_name = "uuid", (.buf.validate.field) = { ... }</code>
        * @return The uuid.
        */
       public java.lang.String getUuid() {
@@ -2281,7 +2281,7 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>string uuid = 1 [json_name = "uuid"];</code>
+       * <code>string uuid = 1 [json_name = "uuid", (.buf.validate.field) = { ... }</code>
        * @return The bytes for uuid.
        */
       public com.google.protobuf.ByteString
@@ -2298,7 +2298,7 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>string uuid = 1 [json_name = "uuid"];</code>
+       * <code>string uuid = 1 [json_name = "uuid", (.buf.validate.field) = { ... }</code>
        * @param value The uuid to set.
        * @return This builder for chaining.
        */
@@ -2311,7 +2311,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>string uuid = 1 [json_name = "uuid"];</code>
+       * <code>string uuid = 1 [json_name = "uuid", (.buf.validate.field) = { ... }</code>
        * @return This builder for chaining.
        */
       public Builder clearUuid() {
@@ -2321,7 +2321,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>string uuid = 1 [json_name = "uuid"];</code>
+       * <code>string uuid = 1 [json_name = "uuid", (.buf.validate.field) = { ... }</code>
        * @param value The bytes for uuid to set.
        * @return This builder for chaining.
        */
@@ -2337,7 +2337,7 @@ private static final long serialVersionUID = 0L;
 
       private java.lang.Object playerName_ = "";
       /**
-       * <code>string player_name = 2 [json_name = "playerName"];</code>
+       * <code>string player_name = 2 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
        * @return The playerName.
        */
       public java.lang.String getPlayerName() {
@@ -2353,7 +2353,7 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>string player_name = 2 [json_name = "playerName"];</code>
+       * <code>string player_name = 2 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
        * @return The bytes for playerName.
        */
       public com.google.protobuf.ByteString
@@ -2370,7 +2370,7 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>string player_name = 2 [json_name = "playerName"];</code>
+       * <code>string player_name = 2 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
        * @param value The playerName to set.
        * @return This builder for chaining.
        */
@@ -2383,7 +2383,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>string player_name = 2 [json_name = "playerName"];</code>
+       * <code>string player_name = 2 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
        * @return This builder for chaining.
        */
       public Builder clearPlayerName() {
@@ -2393,7 +2393,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>string player_name = 2 [json_name = "playerName"];</code>
+       * <code>string player_name = 2 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
        * @param value The bytes for playerName to set.
        * @return This builder for chaining.
        */
@@ -2409,7 +2409,7 @@ private static final long serialVersionUID = 0L;
 
       private java.lang.Object verdict_ = "";
       /**
-       * <code>string verdict = 3 [json_name = "verdict"];</code>
+       * <code>string verdict = 3 [json_name = "verdict", (.buf.validate.field) = { ... }</code>
        * @return The verdict.
        */
       public java.lang.String getVerdict() {
@@ -2425,7 +2425,7 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>string verdict = 3 [json_name = "verdict"];</code>
+       * <code>string verdict = 3 [json_name = "verdict", (.buf.validate.field) = { ... }</code>
        * @return The bytes for verdict.
        */
       public com.google.protobuf.ByteString
@@ -2442,7 +2442,7 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>string verdict = 3 [json_name = "verdict"];</code>
+       * <code>string verdict = 3 [json_name = "verdict", (.buf.validate.field) = { ... }</code>
        * @param value The verdict to set.
        * @return This builder for chaining.
        */
@@ -2455,7 +2455,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>string verdict = 3 [json_name = "verdict"];</code>
+       * <code>string verdict = 3 [json_name = "verdict", (.buf.validate.field) = { ... }</code>
        * @return This builder for chaining.
        */
       public Builder clearVerdict() {
@@ -2465,7 +2465,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>string verdict = 3 [json_name = "verdict"];</code>
+       * <code>string verdict = 3 [json_name = "verdict", (.buf.validate.field) = { ... }</code>
        * @param value The bytes for verdict to set.
        * @return This builder for chaining.
        */
@@ -2481,7 +2481,7 @@ private static final long serialVersionUID = 0L;
 
       private int confidence_ ;
       /**
-       * <code>int32 confidence = 4 [json_name = "confidence"];</code>
+       * <code>int32 confidence = 4 [json_name = "confidence", (.buf.validate.field) = { ... }</code>
        * @return The confidence.
        */
       @java.lang.Override
@@ -2489,7 +2489,7 @@ private static final long serialVersionUID = 0L;
         return confidence_;
       }
       /**
-       * <code>int32 confidence = 4 [json_name = "confidence"];</code>
+       * <code>int32 confidence = 4 [json_name = "confidence", (.buf.validate.field) = { ... }</code>
        * @param value The confidence to set.
        * @return This builder for chaining.
        */
@@ -2501,7 +2501,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>int32 confidence = 4 [json_name = "confidence"];</code>
+       * <code>int32 confidence = 4 [json_name = "confidence", (.buf.validate.field) = { ... }</code>
        * @return This builder for chaining.
        */
       public Builder clearConfidence() {
@@ -2524,7 +2524,7 @@ private static final long serialVersionUID = 0L;
           gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail.Builder, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetailOrBuilder> cheatsBuilder_;
 
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail> getCheatsList() {
         if (cheatsBuilder_ == null) {
@@ -2534,7 +2534,7 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public int getCheatsCount() {
         if (cheatsBuilder_ == null) {
@@ -2544,7 +2544,7 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail getCheats(int index) {
         if (cheatsBuilder_ == null) {
@@ -2554,7 +2554,7 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public Builder setCheats(
           int index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail value) {
@@ -2569,7 +2569,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public Builder setCheats(
           int index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail.Builder builderForValue) {
@@ -2583,7 +2583,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public Builder addCheats(gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail value) {
         if (cheatsBuilder_ == null) {
@@ -2597,7 +2597,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public Builder addCheats(
           int index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail value) {
@@ -2612,7 +2612,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public Builder addCheats(
           gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail.Builder builderForValue) {
@@ -2626,7 +2626,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public Builder addCheats(
           int index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail.Builder builderForValue) {
@@ -2640,7 +2640,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public Builder addAllCheats(
           java.lang.Iterable<? extends gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail> values) {
@@ -2655,7 +2655,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public Builder clearCheats() {
         if (cheatsBuilder_ == null) {
@@ -2668,7 +2668,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public Builder removeCheats(int index) {
         if (cheatsBuilder_ == null) {
@@ -2681,14 +2681,14 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail.Builder getCheatsBuilder(
           int index) {
         return internalGetCheatsFieldBuilder().getBuilder(index);
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetailOrBuilder getCheatsOrBuilder(
           int index) {
@@ -2698,7 +2698,7 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public java.util.List<? extends gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetailOrBuilder> 
            getCheatsOrBuilderList() {
@@ -2709,14 +2709,14 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail.Builder addCheatsBuilder() {
         return internalGetCheatsFieldBuilder().addBuilder(
             gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail.getDefaultInstance());
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail.Builder addCheatsBuilder(
           int index) {
@@ -2724,7 +2724,7 @@ private static final long serialVersionUID = 0L;
             index, gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail.getDefaultInstance());
       }
       /**
-       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats"];</code>
+       * <code>repeated .modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail cheats = 5 [json_name = "cheats", (.buf.validate.field) = { ... }</code>
        */
       public java.util.List<gg.modl.proto.modl.v1.SubmitReplayLabelsRequest.ReplayLabel.CheatDetail.Builder> 
            getCheatsBuilderList() {
@@ -2747,7 +2747,7 @@ private static final long serialVersionUID = 0L;
 
       private java.lang.Object notes_ = "";
       /**
-       * <code>string notes = 6 [json_name = "notes"];</code>
+       * <code>string notes = 6 [json_name = "notes", (.buf.validate.field) = { ... }</code>
        * @return The notes.
        */
       public java.lang.String getNotes() {
@@ -2763,7 +2763,7 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>string notes = 6 [json_name = "notes"];</code>
+       * <code>string notes = 6 [json_name = "notes", (.buf.validate.field) = { ... }</code>
        * @return The bytes for notes.
        */
       public com.google.protobuf.ByteString
@@ -2780,7 +2780,7 @@ private static final long serialVersionUID = 0L;
         }
       }
       /**
-       * <code>string notes = 6 [json_name = "notes"];</code>
+       * <code>string notes = 6 [json_name = "notes", (.buf.validate.field) = { ... }</code>
        * @param value The notes to set.
        * @return This builder for chaining.
        */
@@ -2793,7 +2793,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>string notes = 6 [json_name = "notes"];</code>
+       * <code>string notes = 6 [json_name = "notes", (.buf.validate.field) = { ... }</code>
        * @return This builder for chaining.
        */
       public Builder clearNotes() {
@@ -2803,7 +2803,7 @@ private static final long serialVersionUID = 0L;
         return this;
       }
       /**
-       * <code>string notes = 6 [json_name = "notes"];</code>
+       * <code>string notes = 6 [json_name = "notes", (.buf.validate.field) = { ... }</code>
        * @param value The bytes for notes to set.
        * @return This builder for chaining.
        */
