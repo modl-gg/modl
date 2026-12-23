@@ -68,6 +68,7 @@ export interface ServerState {
   gamePort: number | null;
   rconPort: number | null;
   httpPort: number | null;
+  voicePort: number | null;
   hasConsole: boolean;
   cpus: number | null;
 }
@@ -150,6 +151,7 @@ const serverStateSchema: z.ZodType<ServerState> = z.object({
   gamePort: z.number().nullable(),
   rconPort: z.number().nullable(),
   httpPort: z.number().nullable(),
+  voicePort: z.number().nullable().default(null),
   hasConsole: z.boolean(),
   cpus: z.number().nullable(),
 });

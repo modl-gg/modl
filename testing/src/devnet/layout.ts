@@ -83,6 +83,7 @@ export function devServerState(name: DevServerName): ServerState {
     gamePort: null,
     rconPort: null,
     httpPort: null,
+    voicePort: null,
     hasConsole: true,
     cpus: null,
   };

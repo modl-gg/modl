@@ -1,9 +1,8 @@
 import { ARTIFACTS, artifactPath } from "../artifacts";
-import { containerLogs, containerState, harnessLabels } from "../docker";
+import { harnessLabels, waitForListening } from "../docker";
 import { temurinJre } from "../java-runtime";
 import { lineOf, type LineChoice } from "../lines";
 import { hostUser } from "../settings";
-import { sleep } from "../util";
 
 export const BOT_GATEWAY_SERVICE = "bot-gateway";
 export const BOT_GATEWAY_MEMORY_MB = 768;
@@ -13,8 +12,6 @@ const GATEWAY_JAR = "/gateway/ViaProxy.jar";
 const GATEWAY_WORK_DIR = "/tmp";
 const GATEWAY_LISTENING = "Binding proxy server to ";
 const GATEWAY_START_TIMEOUT_MS = 60_000;
-const GATEWAY_POLL_MS = 500;
-const GATEWAY_LOG_TAIL = 20;
 
 export interface GatewayRoute {
   container: string;
@@ -56,13 +53,5 @@ export function botGatewayService(route: GatewayRoute, backendVersion: string, c
 }
 
 export async function waitForBotGateway(container: string): Promise<void> {
-  const deadline = Date.now() + GATEWAY_START_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    const logs = await containerLogs(container);
-    if (logs.includes(GATEWAY_LISTENING)) return;
-    const state = await containerState(container);
-    if (state.status === "exited" || state.status === "dead") throw new Error(`the bot gateway exited before it listened:\n${logs.trimEnd().split("\n").slice(-GATEWAY_LOG_TAIL).join("\n")}`);
-    await sleep(GATEWAY_POLL_MS);
-  }
-  throw new Error(`the bot gateway did not listen within ${String(GATEWAY_START_TIMEOUT_MS)}ms`);
+  await waitForListening({ container, line: GATEWAY_LISTENING, what: "the bot gateway", timeoutMs: GATEWAY_START_TIMEOUT_MS });
 }

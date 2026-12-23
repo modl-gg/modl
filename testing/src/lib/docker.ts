@@ -1,6 +1,6 @@
 import { ProcessTimeoutError, runProcess, type CommandResult, type RunOptions } from "./process";
 import type { HostPort } from "./ports";
-import { errorMessage, randomSecret } from "./util";
+import { errorMessage, randomSecret, sleep } from "./util";
 import { CHECKOUT_ID, HARNESS_LANE, HARNESS_ROOT } from "./paths";
 
 export const HARNESS_LABEL = "gg.modl.testing";
@@ -101,6 +101,28 @@ export async function containerLogs(container: string, since?: string): Promise<
   args.push(container);
   const result = await runDocker(args, { allowFailure: true, timeoutMs: 60_000 });
   return `${result.stdout}${result.stderr}`;
+}
+
+export interface ListeningWait {
+  container: string;
+  line: string;
+  what: string;
+  timeoutMs: number;
+}
+
+const LISTENING_POLL_MS = 500;
+const LISTENING_LOG_TAIL = 20;
+
+export async function waitForListening(wait: ListeningWait): Promise<void> {
+  const deadline = Date.now() + wait.timeoutMs;
+  while (Date.now() < deadline) {
+    const logs = await containerLogs(wait.container);
+    if (logs.includes(wait.line)) return;
+    const state = await containerState(wait.container);
+    if (state.status === "exited" || state.status === "dead") throw new Error(`${wait.what} exited before it listened:\n${logs.trimEnd().split("\n").slice(-LISTENING_LOG_TAIL).join("\n")}`);
+    await sleep(LISTENING_POLL_MS);
+  }
+  throw new Error(`${wait.what} did not listen within ${String(wait.timeoutMs)}ms`);
 }
 
 export async function execInContainer(container: string, command: string[]): Promise<CommandResult> {

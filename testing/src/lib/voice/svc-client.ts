@@ -1,9 +1,9 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { createSocket, type Socket } from "node:dgram";
 import type { PluginChannelLink } from "../bots/bot";
 import type { Logger } from "../log";
 import { errorMessage } from "../util";
 import { becomes, HeardLog, playFrames, type HeardPacket, type VoiceClient } from "./client";
+import { VoiceDatagrams, type VoiceAddress } from "./datagrams";
 import type { VoiceSampleName } from "./samples";
 import { ByteReader, ByteWriter } from "./wire";
 
@@ -96,11 +96,6 @@ export function micBody(frame: Buffer, sequence: bigint, whispering: boolean): B
   return new ByteWriter().varBytes(frame).long(sequence).boolean(whispering).bytes();
 }
 
-export interface VoiceAddress {
-  host: string;
-  port: number;
-}
-
 export function svcVoiceAddress(secret: SvcSecret, gameHost: string): VoiceAddress {
   const configured = secret.voiceHost.trim();
   if (configured === "") return { host: gameHost, port: secret.serverPort };
@@ -118,8 +113,12 @@ export class SvcClient implements VoiceClient {
   private readonly heard = new HeardLog();
   private phase: Phase = "waiting-secret";
   private secret: SvcSecret | null = null;
-  private socket: Socket | null = null;
-  private address: VoiceAddress | null = null;
+  private readonly datagrams = new VoiceDatagrams({
+    message: (datagram) => this.onDatagram(datagram),
+    problem: (text) => {
+      this.lastProblem = text;
+    },
+  });
   private lastProblem: string | null = null;
   private listening = false;
   private secretAt = 0;
@@ -160,7 +159,8 @@ export class SvcClient implements VoiceClient {
     if (this.secretAt < since || this.phase === "waiting-secret") {
       throw new Error(`Simple Voice Chat sent ${this.username} no secret; the server may not speak compatibility version ${String(SVC_PROTOCOL_VERSION)} (SVC_PROTOCOL_VERSION)`);
     }
-    const where = this.address === null ? "" : ` at ${this.address.host}:${String(this.address.port)}/udp`;
+    const address = this.datagrams.target;
+    const where = address === null ? "" : ` at ${address.host}:${String(address.port)}/udp through the voice relay`;
     throw new Error(`${this.username} did not finish the Simple Voice Chat UDP handshake${where} (${this.phase}${this.lastProblem === null ? "" : `, ${this.lastProblem}`})`);
   }
 
@@ -175,8 +175,7 @@ export class SvcClient implements VoiceClient {
 
   close(): void {
     this.phase = "closed";
-    this.socket?.close();
-    this.socket = null;
+    this.datagrams.close();
   }
 
   private onSecret(data: Buffer): void {
@@ -184,23 +183,12 @@ export class SvcClient implements VoiceClient {
       const secret = parseSecret(data);
       if (this.phase === "closed") return;
       this.secret = secret;
-      this.address = svcVoiceAddress(secret, this.link.host);
+      this.datagrams.retarget(svcVoiceAddress(secret, this.link.host));
       this.secretAt = Date.now();
       this.phase = "authenticating";
-      this.openSocket();
     } catch (error) {
       this.lastProblem = `unreadable secret packet: ${errorMessage(error)}`;
     }
-  }
-
-  private openSocket(): void {
-    if (this.socket !== null) return;
-    const socket = createSocket("udp4");
-    socket.on("message", (datagram) => this.onDatagram(datagram));
-    socket.on("error", (error) => {
-      this.lastProblem = error.message;
-    });
-    this.socket = socket;
   }
 
   private sendHandshake(): void {
@@ -212,9 +200,8 @@ export class SvcClient implements VoiceClient {
 
   private send(type: number, body: Buffer): void {
     const secret = this.secret;
-    const address = this.address;
-    if (secret === null || address === null || this.socket === null) return;
-    this.socket.send(clientDatagram(secret.playerUuid, secret.secret, type, body), address.port, address.host);
+    if (secret === null || this.phase === "closed") return;
+    this.datagrams.send(clientDatagram(secret.playerUuid, secret.secret, type, body));
   }
 
   private onDatagram(datagram: Buffer): void {

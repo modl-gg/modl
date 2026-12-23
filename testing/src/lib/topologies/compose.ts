@@ -13,6 +13,7 @@ import { BOT_GATEWAY_SERVICE, botGatewayService, botGatewayVersion } from "./bot
 import { activeProcessorCount } from "./cpu-budget";
 import { RELEASE_MIRROR_SERVICE, releaseMirrorEnvironment, releaseMirrorService } from "./release-mirror";
 import type { ServerSpec } from "./types";
+import { runsVoiceRelay, VOICE_RELAY_SERVICE, voiceRelayService } from "./voice-relay";
 
 export const CONTAINER_PORTS = { game: 25565, rcon: 25575, http: 8080 } as const;
 
@@ -264,6 +265,20 @@ export function addressedServices(subnet: string, services: Record<string, objec
   );
 }
 
+function voiceRelay(state: EnvironmentState): Record<string, object> {
+  if (!runsVoiceRelay(state.options)) return {};
+  const voiced = Object.values(state.servers).filter((server) => server.voicePort !== null);
+  const [host, ...others] = voiced;
+  if (host === undefined || host.voicePort === null || others.length > 0) throw new Error(`a voice environment publishes its voice port on exactly one server, not on ${String(voiced.length)}`);
+  return {
+    [VOICE_RELAY_SERVICE]: voiceRelayService({
+      container: containerName(state.topology, VOICE_RELAY_SERVICE),
+      targetHost: host.service,
+      port: host.voicePort,
+    }, state.helperCpus[VOICE_RELAY_SERVICE]),
+  };
+}
+
 export function renderCompose(state: EnvironmentState, services: Record<string, object>, include: ComposeInclude[] = []): string {
   const mirror = state.options.updateFixture ? { [RELEASE_MIRROR_SERVICE]: releaseMirrorService(state.project, state.helperCpus[RELEASE_MIRROR_SERVICE]) } : {};
   const prefix = topologySubnet(state.topology);
@@ -271,7 +286,7 @@ export function renderCompose(state: EnvironmentState, services: Record<string, 
   return yamlText({
     name: state.project,
     ...(include.length > 0 ? { include } : {}),
-    services: addressedServices(prefix, { ...services, ...mirror }, botGateway(state)),
+    services: addressedServices(prefix, { ...services, ...mirror, ...voiceRelay(state) }, botGateway(state)),
     networks: {
       default: {
         labels: harnessLabels(),
