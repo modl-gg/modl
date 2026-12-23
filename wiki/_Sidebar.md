@@ -17,6 +17,7 @@
 - [Email and Sign-in](Email-and-Sign-in)
 - [Database and Storage](Database-and-Storage)
 - [AI Moderation](AI-Moderation)
+- [Transcription](Transcription)
 - [Replays](Replays)
 - [Customizing the Public Pages](Customizing-the-Public-Pages)
 - [Custom CSS](Custom-CSS)

@@ -1,0 +1,83 @@
+# Transcription
+
+modl can turn voice clips into text with a speech-to-text provider. The owner connects it in Panel > Settings > Moderation > Transcription, or in `embedded.transcription` (plugin) or `MODL_TRANSCRIPTION_*` (separate panel). No provider or model is preselected. modl never stores the audio it sends; the provider's retention applies.
+
+## Connect a provider
+
+| Provider id | Provider | Key | Timestamps | Speech probability | Trains on audio by default |
+|---|---|---|---|---|---|
+| `openai` | OpenAI | required | yes | yes | no |
+| `groq` | Groq | required | yes | yes | no |
+| `mistral` | Mistral | required | yes | no | yes |
+| `deepgram` | Deepgram | required | yes | no | no (modl opts out of model improvement) |
+| `gemini` | Google Gemini | required | model estimate | no | yes on the free tier |
+| `speaches` | Speaches, default `http://localhost:8000/v1` | optional | yes | yes | no |
+| `ollama` | Ollama, default `http://localhost:11434/v1` | optional | no | no | no |
+| `whisper-cpp` | whisper.cpp server, default `http://localhost:8080/v1` | optional | yes | no | no |
+| `vllm` | vLLM, default `http://localhost:8000/v1` | optional | no | no | no |
+| `localai` | LocalAI, default `http://localhost:8080/v1` | optional | no | no | no |
+| `custom` | any OpenAI-compatible `/audio/transcriptions` server; set the base URL | optional | no | no | no |
+
+```yaml
+embedded:
+  transcription:
+    provider: "groq"
+    api-key: "<provider key>"
+    model: "<model id>"
+    base-url: ""
+```
+
+- Any of the provider, key, or base URL set in `connection.yml` or the environment fixes all three; the model stays editable unless it is set too.
+- The base URL ends before `/audio/transcriptions`. Plain `http` works only for local and private addresses. Changing the base URL drops the saved key.
+- A provider that trains on audio by default needs the owner to confirm the warning before it is used.
+- When the connected address is public, the page warns that voice clips are sent to that provider.
+- Test (5 per minute) sends a short bundled clip and shows the text the provider returned.
+- Ollama and whisper.cpp receive 16 kHz WAV, converted by modl; the others receive the Ogg Opus clip as recorded.
+- Ollama and Gemini run audio-capable language models rather than speech-to-text models.
+
+## Local servers
+
+whisper.cpp and LocalAI listen on 8080 by default, the same port as the built-in panel. Start them on another port and set the base URL to match.
+
+Speaches (Docker):
+
+```yaml
+services:
+  speaches:
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    ports:
+      - "8000:8000"
+```
+
+Ollama: pull an audio-capable model, such as `ollama pull gemma4:e2b`, and choose it as the model.
+
+whisper.cpp: `whisper-server -m models/ggml-base.en.bin --port 8090 --inference-path /v1/audio/transcriptions`, then use `http://localhost:8090/v1`.
+
+From Docker, reach a server on the host at `host.docker.internal`.
+
+## Languages and vocabulary
+
+- Languages: up to 4 codes such as `en` or `de`. With one code, providers that take a language get it; otherwise the language is detected.
+- Vocabulary: up to 100 names and terms (32 characters each), one per line. modl adds them to the provider's prompt or keyword list where the provider supports one (OpenAI, Groq, Deepgram, and the local servers except Ollama).
+
+## Limits and billing
+
+Usage is counted in submitted audio minutes, rounded up to the provider's minimum per request. The charge is taken before the request and returned when it fails; the counters survive a restart. Report and live transcription have separate limits, set on the same page.
+
+| Limit (default) | Range |
+|---|---|
+| 60 report audio minutes per hour | 1 to 6,000 |
+| 600 report audio minutes per day | 1 to 100,000 |
+| 1 report transcription at a time | 1 to 8 |
+| 10 minutes longest clip | 1 to 60 |
+| 5 automatic transcriptions per reporter per hour | 1 to 1,000 |
+| 10 manual transcriptions per staff member per hour | 1 to 1,000 |
+| 30 live audio minutes per hour | 1 to 6,000 |
+| 300 live audio minutes per day | 1 to 100,000 |
+| 1 live transcription at a time | 1 to 8 |
+
+The price per audio minute is optional; modl uses it only to estimate cost. A rate limit from the provider lowers how many requests run at once until requests succeed again; repeated failures pause transcription for a while.
+
+## Accuracy
+
+Speech-to-text models can invent text on silence or noise. Treat a transcript as a lead to the clip, not as evidence on its own.

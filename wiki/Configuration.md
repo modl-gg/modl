@@ -11,6 +11,8 @@ Where each setting lives. A value set in `connection.yml` or an environment vari
 | API key | | `MODL_API_KEY` | Settings > General > Minecraft servers |
 | Email | `embedded.smtp` | `MODL_SMTP_*` | Settings > General > Email |
 | AI | `embedded.ai` | `MODL_AI_*` | Settings > Tickets > AI moderation |
+| Transcription | `embedded.transcription` | `MODL_TRANSCRIPTION_*` | Settings > Moderation > Transcription |
+| Live screening | `embedded.screening` | `MODL_SCREENING_*` | |
 | Database | `embedded.database` | `MODL_DATABASE_*` | Settings > System > Database |
 | Upload storage, S3, upload limits, backups | | `MODL_STORAGE`, `MODL_S3_*`, `MODL_MAX_*`, `MODL_BACKUP_*` | Settings > System > Storage |
 | IP history, notifications, log, and replay retention | | `MODL_IP_HISTORY_DAYS`, `MODL_NOTIFICATION_EXPIRY_DAYS` | Settings > System > Data retention |
@@ -44,6 +46,16 @@ embedded:                    # only for mode: embedded
     api-key: ""
     model: ""
     base-url: ""
+  transcription:
+    provider: ""             # see Transcription
+    api-key: ""
+    model: ""
+    base-url: ""
+  screening:
+    kind: ""                 # moderation-api or guard-model
+    api-key: ""
+    model: ""                # guard model id
+    base-url: ""             # guard model address (OpenAI-compatible)
   smtp:
     host: ""
     port: 587
@@ -111,6 +123,14 @@ For `modl-server.jar` and Docker, in `.env` in the working directory or in the e
 | `MODL_AI_MODEL` | | Model id at the provider. |
 | `MODL_AI_BASE_URL` | | Override the provider address. |
 | `MODL_GEMINI_API_KEY` | | Gemini key, used when `MODL_AI_API_KEY` is empty and the provider is empty or `gemini`. |
+| `MODL_TRANSCRIPTION_PROVIDER` | | [Transcription](Transcription) provider id. Any of provider, key, or base URL fixes all three. |
+| `MODL_TRANSCRIPTION_API_KEY` | | |
+| `MODL_TRANSCRIPTION_MODEL` | | Model id at the provider. |
+| `MODL_TRANSCRIPTION_BASE_URL` | | Override the provider address. |
+| `MODL_SCREENING_KIND` | | Live chat screening: `moderation-api` (OpenAI moderation) or `guard-model` (an OpenAI-compatible guard model). Any setting fixes the whole connection. |
+| `MODL_SCREENING_API_KEY` | | |
+| `MODL_SCREENING_MODEL` | | Guard model id. |
+| `MODL_SCREENING_BASE_URL` | | Guard model address, or another moderation endpoint. |
 | `MODL_STORAGE` | `local` | `local` or `s3`. |
 | `MODL_S3_ENDPOINT` | AWS | S3 endpoint URL. |
 | `MODL_S3_REGION` | `us-east-1` | |

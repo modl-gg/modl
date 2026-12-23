@@ -688,6 +688,7 @@ const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "labels", role: "dialog", open: "settings.tickets.editLabel", label: "settings.tickets.name", value: "Flow label", saveBar: true },
   { page: "quick-replies", role: "dialog", open: "settings.tickets.editCategory", label: "settings.tickets.categoryName", value: "Flow category", saveBar: true },
   { page: "ai-moderation", role: "textbox", label: "settings.ai.limits.callsPerHour", value: "50" },
+  { page: "transcription", role: "textbox", label: "settings.transcription.limits.minutesPerHour", value: "45" },
   { page: "homepage", role: "textbox", label: "settings.homepage.tagline", value: "Flow tagline" },
   { page: "theme", role: "textbox", label: "settings.theme.primaryColor", value: "#1e88e5" },
   { page: "custom-css", role: "textbox", label: "settings.pages.customCss", value: ".flow{color:red}" },
