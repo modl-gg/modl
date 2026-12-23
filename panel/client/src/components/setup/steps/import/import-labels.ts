@@ -1,5 +1,7 @@
-import { HostedImportIssueCode } from '@proto/modl/v1/hosted_import_pb.ts';
+import { HostedImportBlocker, HostedImportIssueCode, HostedImportReason } from '@proto/modl/v1/hosted_import_pb.ts';
 import type { ImportIssueCode, ImportPhaseId, ImportStatusId } from '@/hooks/data/hosted-import';
+
+export const UNKNOWN_REASON_KEY = 'pages.setup.import.reasons.unknown';
 
 export const STATUS_KEYS: Readonly<Record<ImportStatusId, string>> = {
   none: 'pages.setup.import.status.none',
@@ -50,34 +52,46 @@ const SUBJECT_KEYS: Readonly<Record<string, string>> = {
   cards: 'pages.setup.import.subjects.cards',
 };
 
-const BLOCKER_KEYS: Readonly<Record<string, string>> = {
-  SETUP_COMPLETED: 'pages.setup.import.blocked.setupCompleted',
-  ALREADY_IMPORTED: 'pages.setup.import.blocked.alreadyImported',
-  HAS_PUNISHMENTS: 'pages.setup.import.blocked.hasPunishments',
-  HAS_STAFF: 'pages.setup.import.blocked.hasStaff',
-  HAS_ARTICLES: 'pages.setup.import.blocked.hasArticles',
-  PLUGIN_IMPORT_ACTIVE: 'pages.setup.import.blocked.pluginImport',
-  STORAGE_MOVING: 'pages.setup.import.blocked.storageMoving',
-  DATABASE_MOVING: 'pages.setup.import.blocked.databaseMoving',
-  UPDATE_INSTALLING: 'pages.setup.import.blocked.updateInstalling',
+const BLOCKER_KEYS: Readonly<Record<HostedImportBlocker, string>> = {
+  [HostedImportBlocker.UNSPECIFIED]: UNKNOWN_REASON_KEY,
+  [HostedImportBlocker.SETUP_COMPLETED]: 'pages.setup.import.blocked.setupCompleted',
+  [HostedImportBlocker.ALREADY_IMPORTED]: 'pages.setup.import.blocked.alreadyImported',
+  [HostedImportBlocker.HAS_PUNISHMENTS]: 'pages.setup.import.blocked.hasPunishments',
+  [HostedImportBlocker.HAS_STAFF]: 'pages.setup.import.blocked.hasStaff',
+  [HostedImportBlocker.HAS_ARTICLES]: 'pages.setup.import.blocked.hasArticles',
+  [HostedImportBlocker.PLUGIN_IMPORT_ACTIVE]: 'pages.setup.import.blocked.pluginImport',
+  [HostedImportBlocker.STORAGE_MOVING]: 'pages.setup.import.blocked.storageMoving',
+  [HostedImportBlocker.DATABASE_MOVING]: 'pages.setup.import.blocked.databaseMoving',
+  [HostedImportBlocker.UPDATE_INSTALLING]: 'pages.setup.import.blocked.updateInstalling',
 };
 
-const REASON_KEYS: Readonly<Record<string, string>> = {
-  LINK_EXPIRED: 'pages.setup.import.reasons.linkExpired',
-  LINK_UNREACHABLE: 'pages.setup.import.reasons.linkUnreachable',
-  LINK_REDIRECTED: 'pages.setup.import.reasons.linkBad',
-  LINK_BAD_RESPONSE: 'pages.setup.import.reasons.linkBad',
-  LINK_REENTRY_REQUIRED: 'pages.setup.import.reasons.linkReentry',
-  ARCHIVE_EXPECTED_HASH: 'pages.setup.import.reasons.expectedHash',
-  ARCHIVE_VERSION: 'pages.setup.import.reasons.archiveVersion',
-  ARCHIVE_TOO_LARGE: 'pages.setup.import.reasons.archiveTooLarge',
-  ARCHIVE_TOO_MANY_FILES: 'pages.setup.import.reasons.archiveTooLarge',
-  NOT_ELIGIBLE: 'pages.setup.import.reasons.notEligible',
-  DISK_SPACE: 'pages.setup.import.reasons.diskSpace',
-  DATABASE_UNAVAILABLE: 'pages.setup.import.reasons.database',
-  STORAGE_UNAVAILABLE: 'pages.setup.import.reasons.storage',
-  STORAGE_LIMIT: 'pages.setup.import.reasons.storageLimit',
-  ARCHIVE_MISSING: 'pages.setup.import.reasons.archiveMissing',
+const ARCHIVE_INVALID_KEY = 'pages.setup.import.reasons.archiveInvalid';
+
+const REASON_KEYS: Readonly<Record<HostedImportReason, string>> = {
+  [HostedImportReason.UNSPECIFIED]: UNKNOWN_REASON_KEY,
+  [HostedImportReason.LINK_EXPIRED]: 'pages.setup.import.reasons.linkExpired',
+  [HostedImportReason.LINK_UNREACHABLE]: 'pages.setup.import.reasons.linkUnreachable',
+  [HostedImportReason.LINK_REDIRECTED]: 'pages.setup.import.reasons.linkBad',
+  [HostedImportReason.LINK_BAD_RESPONSE]: 'pages.setup.import.reasons.linkBad',
+  [HostedImportReason.LINK_REENTRY_REQUIRED]: 'pages.setup.import.reasons.linkReentry',
+  [HostedImportReason.CANCELLED]: UNKNOWN_REASON_KEY,
+  [HostedImportReason.NOT_ELIGIBLE]: 'pages.setup.import.reasons.notEligible',
+  [HostedImportReason.ARCHIVE_NOT_ZIP]: ARCHIVE_INVALID_KEY,
+  [HostedImportReason.ARCHIVE_INCOMPLETE]: ARCHIVE_INVALID_KEY,
+  [HostedImportReason.ARCHIVE_FORMAT]: ARCHIVE_INVALID_KEY,
+  [HostedImportReason.ARCHIVE_VERSION]: 'pages.setup.import.reasons.archiveVersion',
+  [HostedImportReason.ARCHIVE_ENTRIES]: ARCHIVE_INVALID_KEY,
+  [HostedImportReason.ARCHIVE_TOO_MANY_FILES]: 'pages.setup.import.reasons.archiveTooLarge',
+  [HostedImportReason.ARCHIVE_TOO_LARGE]: 'pages.setup.import.reasons.archiveTooLarge',
+  [HostedImportReason.ARCHIVE_CHECKSUM]: ARCHIVE_INVALID_KEY,
+  [HostedImportReason.ARCHIVE_DAMAGED]: ARCHIVE_INVALID_KEY,
+  [HostedImportReason.ARCHIVE_EXPECTED_HASH]: 'pages.setup.import.reasons.expectedHash',
+  [HostedImportReason.DISK_SPACE]: 'pages.setup.import.reasons.diskSpace',
+  [HostedImportReason.DATABASE_UNAVAILABLE]: 'pages.setup.import.reasons.database',
+  [HostedImportReason.STORAGE_UNAVAILABLE]: 'pages.setup.import.reasons.storage',
+  [HostedImportReason.STORAGE_LIMIT]: 'pages.setup.import.reasons.storageLimit',
+  [HostedImportReason.ARCHIVE_MISSING]: 'pages.setup.import.reasons.archiveMissing',
+  [HostedImportReason.UNEXPECTED]: UNKNOWN_REASON_KEY,
 };
 
 export type IssueDetails = 'none' | 'list' | 'settings';
@@ -137,17 +151,16 @@ export const ISSUE_LABELS: Readonly<Record<ImportIssueCode, IssueLabel>> = {
   [HostedImportIssueCode.COLLECTION_UNKNOWN]: { messageKey: 'pages.setup.import.issues.collectionUnknown', details: 'none' },
 };
 
-export const UNKNOWN_REASON_KEY = 'pages.setup.import.reasons.unknown';
 export const UNKNOWN_SUBJECT_KEY = 'pages.setup.import.subjects.other';
 
 export function subjectKey(subject: string): string {
   return SUBJECT_KEYS[subject] ?? UNKNOWN_SUBJECT_KEY;
 }
 
-export function blockerKey(code: string): string {
-  return BLOCKER_KEYS[code] ?? UNKNOWN_REASON_KEY;
+export function blockerKey(blocker: HostedImportBlocker): string {
+  return Object.hasOwn(BLOCKER_KEYS, blocker) ? BLOCKER_KEYS[blocker] : UNKNOWN_REASON_KEY;
 }
 
-export function reasonKey(code: string): string {
-  return REASON_KEYS[code] ?? (code.startsWith('ARCHIVE_') ? 'pages.setup.import.reasons.archiveInvalid' : UNKNOWN_REASON_KEY);
+export function reasonKey(reason: HostedImportReason): string {
+  return Object.hasOwn(REASON_KEYS, reason) ? REASON_KEYS[reason] : UNKNOWN_REASON_KEY;
 }

@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { queryOptions, useQuery, useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { create, type Message, type MessageInitShape } from '@bufbuild/protobuf';
-import { z } from '@/lib/zod';
 import type { GenMessage } from '@bufbuild/protobuf/codegenv2';
 import {
   DataRetentionSettingsEnvelopeSchema,
@@ -33,11 +32,10 @@ import {
   PatchTicketLabelSettingsRequestSchema,
   UpdateAIModerationSettingsRequestSchema,
   UpdateWebhookSettingsRequestSchema,
+  UploadIconResponseSchema,
   WebhookTestResponseSchema,
   type AIModerationSettings,
   type CategoryThresholds,
-  type FormField,
-  type FormSection,
   type GeneralSettingsEnvelope,
   type MailSettingsResponse,
   type OffenderThresholdSettings,
@@ -47,16 +45,14 @@ import {
   type TicketFormSettingsEnvelope,
   type TicketLabelSettingsEnvelope,
   type SettingsMeta,
-  type TicketForm,
-  type TicketFormSettings as TicketFormSettingsMessage,
   type TicketLabelSettings,
   type WebhookEmbedTemplate,
   type WebhookSettings,
 } from '@proto/modl/v1/settings_pb.ts';
-import { TICKET_FORM_FIELD_TYPES, type TicketFormField, type TicketFormFieldType, type TicketFormSection, type TicketFormSettings, type TicketFormsConfiguration } from '@/types/forms';
+import type { TicketFormSettings } from '@/types/forms';
+import { toTicketFormsDocument, type TicketFormsDocument } from '@/hooks/data/ticket-forms';
 import type { QuickResponseAction, QuickResponseCategory, QuickResponsesConfiguration } from '@/types/quickResponses';
-import { apiFetch } from '@/lib/api';
-import { ApiHttpError, apiErrorCode, isConflictError, parseJsonOrNull, serverErrorMessage } from '@/lib/http-error';
+import { ApiHttpError, apiErrorCode, isConflictError, serverErrorMessage } from '@/lib/http-error';
 import { protoFetch, protoSend, ProtoHttpError } from '@/lib/proto-fetch';
 import { definedFields, optionalField } from '@/lib/defined-fields';
 import { tsToDate } from '@/lib/proto-ui';
@@ -187,67 +183,6 @@ function versioned<Data, Value>(
 ): VersionedSettings<Value> | null {
   if (envelope === null) return null;
   return { value: toValue(envelope.data), version: envelope._meta.version };
-}
-
-export interface TicketFormsDocument extends TicketFormsConfiguration {
-  player?: TicketFormSettings;
-  chat?: TicketFormSettings;
-}
-
-function toTicketFormFieldType(type: string): TicketFormFieldType {
-  return TICKET_FORM_FIELD_TYPES.find((candidate) => candidate === type) ?? 'text';
-}
-
-function toTicketFormField(field: FormField): TicketFormField {
-  return {
-    id: field.id,
-    type: toTicketFormFieldType(field.type),
-    label: field.label,
-    description: field.description,
-    required: field.required,
-    options: [...field.options],
-    order: field.order,
-    sectionId: field.sectionId,
-    goToSection: field.goToSection,
-    optionSectionMapping: { ...field.optionSectionMapping },
-  };
-}
-
-function toTicketFormSection(section: FormSection): TicketFormSection {
-  return {
-    id: section.id,
-    title: section.title,
-    description: section.description,
-    order: section.order,
-    showIfFieldId: section.showIfFieldId,
-    showIfValue: section.showIfValue,
-    showIfValues: [...section.showIfValues],
-    hideByDefault: section.hideByDefault,
-  };
-}
-
-function toTicketFormSettings(form: TicketForm | undefined): TicketFormSettings {
-  return {
-    requireEmail: form?.requireEmail ?? false,
-    requireEmailAuth: form?.requireEmailAuth ?? false,
-    allowEmailNotifications: form?.allowEmailNotifications ?? false,
-    fields: form?.fields.map(toTicketFormField) ?? [],
-    sections: form?.sections.map(toTicketFormSection) ?? [],
-  };
-}
-
-function toOptionalTicketFormSettings(form: TicketForm | undefined): TicketFormSettings | undefined {
-  return form === undefined ? undefined : toTicketFormSettings(form);
-}
-
-function toTicketFormsDocument(settings: TicketFormSettingsMessage | null): TicketFormsDocument {
-  return {
-    bug: toTicketFormSettings(settings?.bug),
-    support: toTicketFormSettings(settings?.support),
-    application: toTicketFormSettings(settings?.application),
-    ...optionalField('player', toOptionalTicketFormSettings(settings?.player)),
-    ...optionalField('chat', toOptionalTicketFormSettings(settings?.chat)),
-  };
 }
 
 function toTicketFormInit(form: TicketFormSettings): MessageInitShape<typeof TicketFormSchema> {
@@ -855,23 +790,13 @@ export function usePatchGeneralSettings() {
 
 export type ServerIconKind = 'homepage' | 'panel';
 
-const uploadedIconSchema = z.object({ url: z.string().min(1) });
-
 export function useUploadServerIcon() {
   return useMutation({
     mutationFn: async ({ kind, file }: { kind: ServerIconKind; file: File }): Promise<string> => {
       const formData = new FormData();
       formData.append('icon', file);
-      const response = await apiFetch(`/v1/panel/settings/upload-icon?iconType=${kind}`, { method: 'POST', body: formData });
-      const bodyText = await response.text().catch(() => '');
-      if (!response.ok) {
-        throw new ProtoHttpError(response.status, response.statusText, bodyText);
-      }
-      const url = uploadedIconSchema.safeParse(parseJsonOrNull(bodyText)).data?.url;
-      if (url === undefined) {
-        throw new ProtoHttpError(response.status, response.statusText, bodyText);
-      }
-      return url;
+      const uploaded = await protoFetch(UploadIconResponseSchema, `/v1/panel/settings/upload-icon?iconType=${kind}`, { method: 'POST', body: formData });
+      return uploaded.url;
     },
   });
 }

@@ -20,7 +20,7 @@ function ImportStart({ state, uploader }: { state: ImportState; uploader: Archiv
     <div className="space-y-4">
       {state.status === 'failed' && (
         <div className="space-y-2">
-          <Notice variant="error" announce>{t('pages.setup.import.failed', { reason: t(reasonKey(state.reasonCode)) })}</Notice>
+          <Notice variant="error" announce>{t('pages.setup.import.failed', { reason: t(reasonKey(state.reason)) })}</Notice>
           <Button type="button" variant="outline" size="sm" disabled={discard.pending} onClick={discard.discardNow}>
             {t('pages.setup.import.source.differentFile')}
           </Button>
@@ -31,7 +31,7 @@ function ImportStart({ state, uploader }: { state: ImportState; uploader: Archiv
       ) : (
         <Notice variant="info">
           <span className="block">{t('pages.setup.import.blocked.help')}</span>
-          {state.blockers.map((code) => <span key={code} className="block">{t(blockerKey(code))}</span>)}
+          {state.blockedBy.map((blocker) => <span key={blocker} className="block">{t(blockerKey(blocker))}</span>)}
         </Notice>
       )}
     </div>

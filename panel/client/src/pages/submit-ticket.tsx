@@ -31,6 +31,7 @@ import {
 } from '@/lib/ticket-form';
 import { useTicketFormDraft, useTicketFormNotices } from '@/hooks/use-ticket-form-draft';
 import type { TicketFormSettings } from '@/types/forms';
+import { CREATOR_NAME_MAX_LENGTH } from '@/lib/limits';
 
 const TYPE_ALIASES: ReadonlyMap<string, string> = new Map([
   ['support', 'support'],
@@ -43,7 +44,6 @@ const TYPE_ALIASES: ReadonlyMap<string, string> = new Map([
 const SELECTABLE_TYPES = ['support', 'bug', 'staff'] as const;
 type SelectableTicketType = typeof SELECTABLE_TYPES[number];
 
-const CREATOR_NAME_MAX_LENGTH = 16;
 
 function selectableType(value: string | undefined): SelectableTicketType | undefined {
   return SELECTABLE_TYPES.find((type) => type === value);

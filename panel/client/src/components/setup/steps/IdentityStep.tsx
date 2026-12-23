@@ -6,7 +6,6 @@ import { z } from '@/lib/zod';
 import { Notice } from '@/components/ui/notice';
 import {
   DefaultLanguageField,
-  SERVER_NAME_MAX_LENGTH,
   ServerIconsField,
   ServerNameField,
 } from '@/components/settings/ServerIdentityFields';
@@ -21,6 +20,7 @@ import { isConflictError } from '@/lib/http-error';
 import { serverIdentityChanges, serverIdentityOf } from '@/lib/settings-identity';
 import { useBeforeContinue, useContinueReady } from '@/hooks/use-before-continue';
 import { StepLoadState } from './StepLoadState';
+import { SERVER_NAME_MAX_LENGTH } from '@/lib/limits';
 
 const ICON_FIELDS = {
   homepage: 'homepageIconUrl',

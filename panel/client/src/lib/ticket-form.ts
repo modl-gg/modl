@@ -1,8 +1,7 @@
-import { z } from './zod.ts';
-import { TICKET_FORM_FIELD_TYPES, type TicketFormField, type TicketFormSection, type TicketFormSettings } from '../types/forms.ts';
-import { byOrder, formFieldSchema, formSectionSchema, validEntries } from './form-definition.ts';
+import type { TicketFormField, TicketFormSettings } from '../types/forms.ts';
+import type { PublishedTicketForms } from '../hooks/data/ticket-forms.ts';
+import { byOrder } from './form-definition.ts';
 import { isFieldVisible, visibleFormSections } from './form-visibility.ts';
-import { optionalField } from './defined-fields.ts';
 import type { TicketAttachmentInput } from './ticket-attachments.ts';
 import { isValidEmail, normalizeEmail } from '../utils/email-validation.ts';
 import { isEmailAuthSelected, type TicketEmailPolicy } from '../utils/ticket-email-policy.ts';
@@ -25,49 +24,19 @@ export interface TicketFormFileAttachment {
 
 export type TicketFormUploader = (file: File, field: TicketFormField) => Promise<{ url: string; key: string }>;
 
-const optionalFlag = z.boolean().optional().catch(undefined);
-
-const ticketFormFieldSchema = formFieldSchema(TICKET_FORM_FIELD_TYPES);
-
-const receivedTicketFormSchema = z.object({
-  fields: z.array(z.unknown()),
-  sections: z.array(z.unknown()).catch([]),
-  requireEmail: optionalFlag,
-  requireEmailAuth: optionalFlag,
-  allowEmailNotifications: optionalFlag,
-});
-
-const ticketFormsSchema = z.record(z.string(), z.unknown());
-
-function parseTicketFormSettings(value: unknown): TicketFormSettings | null {
-  const form = receivedTicketFormSchema.safeParse(value);
-  if (!form.success) return null;
-  return {
-    ...optionalField('requireEmail', form.data.requireEmail),
-    ...optionalField('requireEmailAuth', form.data.requireEmailAuth),
-    ...optionalField('allowEmailNotifications', form.data.allowEmailNotifications),
-    fields: validEntries<TicketFormField>(ticketFormFieldSchema, form.data.fields),
-    sections: validEntries<TicketFormSection>(formSectionSchema, form.data.sections),
-  };
-}
-
 export function isApplicationTicketType(ticketType: string): boolean {
   const normalized = ticketType.toLowerCase();
   return normalized === 'staff' || normalized === 'application';
 }
 
-export function ticketFormFor(ticketForms: unknown, ticketType: string): TicketFormSettings | null {
-  const forms = ticketFormsSchema.safeParse(ticketForms).data ?? {};
-  const candidates = [
-    forms[ticketType.toLowerCase()],
-    forms[ticketType],
-    isApplicationTicketType(ticketType) ? forms['application'] : undefined,
-  ];
-  for (const candidate of candidates) {
-    const form = parseTicketFormSettings(candidate);
-    if (form !== null) return form;
-  }
-  return null;
+const PUBLISHED_FORM_NAMES: readonly (keyof PublishedTicketForms)[] = ['bug', 'support', 'application', 'player', 'chat'];
+
+export function ticketFormFor(ticketForms: PublishedTicketForms | undefined, ticketType: string): TicketFormSettings | null {
+  if (ticketForms === undefined) return null;
+  const name = ticketType.toLowerCase();
+  const published = PUBLISHED_FORM_NAMES.find((candidate) => candidate === name);
+  const form = published === undefined ? undefined : ticketForms[published];
+  return form ?? (isApplicationTicketType(name) ? ticketForms.application ?? null : null);
 }
 
 function sameSection(first: TicketFormField, second: TicketFormField): boolean {

@@ -5,9 +5,9 @@ import {
   useQuickResponsesConfiguration,
   useTicketFormsDocument,
   useTicketLabels,
-  type TicketFormsDocument,
   type TicketLabel,
 } from '@/hooks/data/settings';
+import type { TicketFormsDocument } from '@/hooks/data/ticket-forms';
 import { usePermissions } from '@/hooks/use-permissions';
 import { defaultQuickResponsesConfig } from '@/types/quickResponses';
 import type { TicketFormSettings } from '@/types/forms';
