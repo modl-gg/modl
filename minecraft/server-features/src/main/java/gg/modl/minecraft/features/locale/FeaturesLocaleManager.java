@@ -42,6 +42,10 @@ public class FeaturesLocaleManager {
         messages = next;
     }
 
+    public LocaleManager shared() {
+        return messages;
+    }
+
     public ChatText text(String key, Map<String, ?> values) {
         return messages.text(SECTION + key, values);
     }

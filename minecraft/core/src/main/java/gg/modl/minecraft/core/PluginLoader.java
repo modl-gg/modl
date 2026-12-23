@@ -22,8 +22,12 @@ import gg.modl.minecraft.core.config.ConfigManager;
 import gg.modl.minecraft.core.config.ConfigurationReload;
 import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.mute.MuteLedger;
 import gg.modl.minecraft.core.mute.MuteLedgers;
+import gg.modl.minecraft.core.voice.LedgerVoiceRosterFeed;
+import gg.modl.minecraft.core.voice.VoiceMuteRoster;
 import gg.modl.minecraft.core.impl.commands.staff.AltsCommand;
 import gg.modl.minecraft.core.impl.commands.staff.ChatCommand;
 import gg.modl.minecraft.core.impl.commands.staff.ChatLogsCommand;
@@ -139,7 +143,9 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.TeardownStack;
@@ -150,6 +156,7 @@ public class PluginLoader {
     private final HttpClientHolder httpClientHolder;
     private final CachedProfileRegistry cachedProfileRegistry;
     private final MuteLedgers muteLedgers;
+    private final VoiceMuteRoster voiceMuteRoster = new VoiceMuteRoster();
     private final Cache cache;
     private final UpdateNotice updateNotice;
     private final ChatMessageCache chatMessageCache;
@@ -240,6 +247,8 @@ public class PluginLoader {
         muteLedgers = MuteLedgers.started(failure -> startupLogger.warning("A mute change could not be applied: " + failure));
         teardown.push("stop the mute expiry clock", muteLedgers::close);
         cachedProfileRegistry = new CachedProfileRegistry(muteLedgers);
+        teardown.push("stop feeding the voice mute roster", muteLedgers.listen(new LedgerVoiceRosterFeed(voiceMuteRoster,
+                PluginLoader.ledgerLookup(cachedProfileRegistry))));
         cache = new Cache(cachedProfileRegistry);
         cache.setQueryMojang(queryMojang);
 
@@ -612,6 +621,13 @@ public class PluginLoader {
 
     private CommandMatcher commandMatcher(Collection<String> commands) {
         return CommandMatcher.of(commands, platform::commandNames);
+    }
+
+    private static Function<UUID, @Nullable MuteLedger> ledgerLookup(CachedProfileRegistry registry) {
+        return player -> {
+            CachedProfile profile = registry.getProfile(player);
+            return profile == null ? null : profile.mutes();
+        };
     }
 }
 

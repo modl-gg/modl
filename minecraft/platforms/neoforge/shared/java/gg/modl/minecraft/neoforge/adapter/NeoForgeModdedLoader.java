@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 import java.nio.file.Path;
+import org.jspecify.annotations.Nullable;
 
 final class NeoForgeModdedLoader implements ModdedLoader {
     private static final String DISPLAY_NAME = "NeoForge";
@@ -68,6 +69,12 @@ final class NeoForgeModdedLoader implements ModdedLoader {
     @Override
     public boolean isLoaded(String modId) {
         return ModList.get().isLoaded(modId);
+    }
+
+    @Override
+    public @Nullable String modVersion(String modId) {
+        return ModList.get().getModContainerById(modId).map(ModContainer::getModInfo).map(info -> info.getVersion().toString())
+                .orElse(null);
     }
 
     @Override

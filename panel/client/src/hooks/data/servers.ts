@@ -8,6 +8,7 @@ import {
   ServerCompatibility,
   type ConnectedServer as ConnectedServerMessage,
 } from '@proto/modl/v1/servers_panel_pb.ts';
+import { VoicePluginKind, type VoicePlugin as VoicePluginMessage } from '@proto/modl/v1/voice_pb.ts';
 import { protoFetch } from '@/lib/proto-fetch';
 import { tsToIso } from '@/lib/proto-ui';
 import type { QueryGate } from './query-gate';
@@ -40,6 +41,32 @@ export interface ServerFeatures {
   anticheatIntegrationActive: boolean;
   detectedAnticheats: readonly string[];
   replayMemoryBudgetMb: number | null;
+  voicePlugins: readonly VoicePlugin[];
+}
+
+export type VoicePluginName = 'simple-voice-chat' | 'plasmo-voice';
+
+export interface VoicePlugin {
+  name: VoicePluginName;
+  version: string;
+}
+
+function toVoicePluginName(kind: VoicePluginKind): VoicePluginName | null {
+  switch (kind) {
+    case VoicePluginKind.SIMPLE_VOICE_CHAT:
+      return 'simple-voice-chat';
+    case VoicePluginKind.PLASMO_VOICE:
+      return 'plasmo-voice';
+    case VoicePluginKind.UNSPECIFIED:
+      return null;
+  }
+}
+
+function toVoicePlugins(plugins: readonly VoicePluginMessage[]): VoicePlugin[] {
+  return plugins.flatMap((plugin) => {
+    const name = toVoicePluginName(plugin.kind);
+    return name === null ? [] : [{ name, version: plugin.version }];
+  });
 }
 
 function toFeatures(features: ServerFeatureStatus | undefined): ServerFeatures | null {
@@ -50,6 +77,7 @@ function toFeatures(features: ServerFeatureStatus | undefined): ServerFeatures |
     anticheatIntegrationActive: features.anticheatIntegrationActive,
     detectedAnticheats: features.detectedAnticheats,
     replayMemoryBudgetMb: features.replayMemoryBudgetMb === 0 ? null : features.replayMemoryBudgetMb,
+    voicePlugins: toVoicePlugins(features.voice?.detectedVoicePlugins ?? []),
   };
 }
 

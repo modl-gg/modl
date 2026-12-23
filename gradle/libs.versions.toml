@@ -42,6 +42,7 @@ polar-api = "2.4.4"
 svc-api = "2.6.27"
 plasmo-voice = "2.1.17"
 plasmo-slib = "1.7.5"
+plasmo-kotlin = "2.3.0"
 concentus = "1.0.2"
 re2j = "1.8"
 asm = "9.11.1"
@@ -172,6 +173,7 @@ plasmo-voice-protocol = { module = "su.plo.voice:protocol", version.ref = "plasm
 plasmo-slib-api-server = { module = "su.plo.slib:api-server", version.ref = "plasmo-slib" }
 plasmo-slib-api-proxy = { module = "su.plo.slib:api-proxy", version.ref = "plasmo-slib" }
 plasmo-slib-api-common = { module = "su.plo.slib:api-common", version.ref = "plasmo-slib" }
+plasmo-kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "plasmo-kotlin" }
 concentus = { module = "io.github.jaredmdobson:concentus", version.ref = "concentus" }
 re2j = { module = "com.google.re2j:re2j", version.ref = "re2j" }
 spigot-legacy-gson = { module = "com.google.code.gson:gson", version.ref = "spigot-legacy-gson" }

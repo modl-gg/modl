@@ -56,6 +56,8 @@ dependencies {
     implementation(project(ModdedLayout.OUTER_PROJECT))
     implementation(project(":minecraft:core"))
     implementation(project(":minecraft:server-features"))
+    implementation(project(":minecraft:platforms:voice-svc"))
+    implementation(project(":minecraft:platforms:voice-plasmo"))
     implementation(project(":libs:cirrus:cirrus-common"))
     implementation(project(":libs:libby:libby-core"))
     fabricTargets.forEach { "adapters"(project(it.projectPath)) }

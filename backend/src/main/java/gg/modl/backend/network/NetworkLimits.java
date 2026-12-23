@@ -21,6 +21,9 @@ public final class NetworkLimits {
     public static final Duration CAPTURE_DEADLINE = Duration.ofMinutes(10);
     public static final Duration RETIRE_AFTER = Duration.ofMinutes(2);
     public static final int HOSTED_PLAYERS_PER_CONNECTION = 5000;
+    public static final int VOICE_ROSTER_PAGES_PER_SECOND = 32;
+    public static final int VOICE_ROSTER_PAGE_SIZE = 512;
+    public static final int VOICE_ROSTER_MAX_PAGES = 16;
 
     private NetworkLimits() {
     }

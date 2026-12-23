@@ -951,7 +951,12 @@
       "notConnected": "Non connesso",
       "playersOnline": "{{number}} online",
       "pluginVersionValue": "modl {{version}}",
-      "proxyServersNeedKeys": "Il tuo proxy ha trovato questi server. Crea una chiave per ciascuno, poi installala su quel server."
+      "proxyServersNeedKeys": "Il tuo proxy ha trovato questi server. Crea una chiave per ciascuno, poi installala su quel server.",
+      "voicePlugin": {
+        "simpleVoiceChat": "Simple Voice Chat",
+        "plasmoVoice": "Plasmo Voice"
+      },
+      "voicePluginVersion": "{{name}} {{version}}"
     },
     "displayNamePlaceholder": "Inserisci il nome visualizzato",
     "emailCodePlaceholder": "Inserisci il codice",
@@ -1136,7 +1141,8 @@
         "backups": "Backup",
         "email": "Email",
         "updates": "Aggiornamenti",
-        "transcription": "Trascrizione"
+        "transcription": "Trascrizione",
+        "voice": "Chat vocale"
       },
       "item": {
         "instance": {
@@ -1179,6 +1185,10 @@
         "transcription": {
           "provider": "Provider",
           "budget": "Minuti di segnalazione usati oggi"
+        },
+        "voice": {
+          "plugins": "Plugin di chat vocale",
+          "evidence": "Prove vocali"
         }
       }
     },

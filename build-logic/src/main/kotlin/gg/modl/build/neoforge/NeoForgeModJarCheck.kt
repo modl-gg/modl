@@ -7,6 +7,7 @@ import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlChecks
+import gg.modl.build.mods.VoiceChatPluginCheck
 import gg.modl.build.mods.ModuleJarRules
 import gg.modl.build.mods.ParsedModsToml
 
@@ -14,7 +15,7 @@ class NeoForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
     fun check(jar: ArchiveEntries): List<String> {
         val toml = jar.text(NeoForgeModLayout.MOD_METADATA) ?: return listOf("missing ${NeoForgeModLayout.MOD_METADATA}")
         val parsed = runCatching { ParsedModsToml.parse(toml, NeoForgeModLayout.MOD_METADATA) }.getOrElse { return listOf(it.message.orEmpty()) }
-        return metadataProblems(parsed) + entryProblems(jar) + expected.adapters.flatMap { adapterProblems(jar, it) } +
+        return metadataProblems(parsed) + voiceProblems(parsed, jar) + entryProblems(jar) + expected.adapters.flatMap { adapterProblems(jar, it) } +
             outerProblems(jar) + ModuleJarRules.packageProblems(jar, ModLoader.NEOFORGE) +
             ModuleJarRules.classVersionProblems(jar, ModLoader.NEOFORGE, expected.java)
     }
@@ -36,6 +37,11 @@ class NeoForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
         if (dependencies[NeoForgeModLayout.LOADER_MOD]?.get("type") != REQUIRED) problems += "$label must require ${NeoForgeModLayout.LOADER_MOD}"
         return problems
     }
+
+    private fun voiceProblems(toml: ParsedModsToml, jar: ArchiveEntries): List<String> =
+        VoiceChatPluginCheck.problems(NeoForgeModLayout.MOD_METADATA, jar, ModsTomlChecks.dependencies(toml, expected.modId)) {
+            it["type"] == OPTIONAL
+        }
 
     private fun entryProblems(jar: ArchiveEntries): List<String> {
         val problems = mutableListOf<String>()
@@ -77,6 +83,7 @@ class NeoForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
 
     private companion object {
         const val REQUIRED = "required"
+        const val OPTIONAL = "optional"
         val ADAPTER_INTERFACE_NAME = NeoForgeModLayout.internalName(NeoForgeModLayout.ADAPTER_INTERFACE)
         val UNRELOCATED_ADAPTER_PATHS = NeoForgeModLayout.ADAPTER_SOURCE_PACKAGES.map { NeoForgeModLayout.internalName(it) + "/" }
         val GAME_PACKAGES = listOf("net/minecraft/", "net/neoforged/neoforge/", "org/spongepowered/asm/mixin/injection/")

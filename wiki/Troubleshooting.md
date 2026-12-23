@@ -165,6 +165,8 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | `GUI menus are not available on this server.` | Install PacketEvents on that proxy or Fabric server, or use `-p`. NeoForge and Forge have no menus ([NeoForge and Forge](NeoForge-and-Forge#differences-from-paper)). |
 | `Punishment types not loaded.` | The plugin has not reached the panel yet; check the connection lines above. |
 | Muted players still chat on a backend server | Install modl on every backend server ([Proxy Network](Proxy-Network#signed-chat-and-mutes)). |
+| Muted players still talk in voice chat | Check the voice chat plugin line at start ([Voice Chat](Voice-Chat#console-lines)); on a network, install modl on every backend server ([Proxy Network](Proxy-Network#voice-chat)). |
+| `Voice chat integration failed: <plugin> <version> is not supported (<reason>).` | Update modl or the voice chat plugin; voice mutes are not enforced on that server until then. |
 | Bans reach online players up to a minute late | `realtime.enabled` is off, or the websocket on `/v1/realtime/ws` is blocked. |
 | `[stat-wipe] Failed for <name>; it stays pending without keeping the player out` | The stat-wipe commands did not run: on a proxy no server behind it was connected, or a command in `stat-wipe-commands` (`server-features.yml`) is unknown or was refused. The player can join meanwhile. The wipe runs again at their next join after you change `stat-wipe-commands` and run `/modlserver reload`, after a restart, or on a proxy once the connected servers change. |
 | Players hang on "Encrypting..." behind a proxy with LimboAPI | Keep `proxy.packet_interception: auto` (or `disabled`). |

@@ -20,6 +20,8 @@ object FabricModLayout {
     const val MINECRAFT_MOD = "minecraft"
     const val JAVA_MOD = "java"
     const val FABRIC_PROXY_LITE_MOD = "fabricproxy-lite"
+    const val VOICE_CHAT_ENTRYPOINT_KEY = ModdedLayout.SIMPLE_VOICE_CHAT_MOD
+    const val VOICE_CHAT_ENTRYPOINT = ModdedLayout.SIMPLE_VOICE_CHAT_PLUGIN
     const val FABRIC_PROXY_LITE_NAME = "FabricProxy-Lite"
     const val LICENSE = ModLoader.LICENSE
 

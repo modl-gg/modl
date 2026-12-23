@@ -28,10 +28,12 @@ object TestJars {
         interfaces: List<String> = emptyList(),
         references: List<String> = emptyList(),
         strings: List<String> = emptyList(),
+        annotations: List<String> = emptyList(),
     ): ByteArray {
         val writer = ClassWriter(0)
         writer.visit(java + JAVA_1_0_OFFSET, Opcodes.ACC_PUBLIC, internal(name), null, "java/lang/Object",
             interfaces.map(::internal).toTypedArray())
+        annotations.forEach { writer.visitAnnotation("L${internal(it)};", false).visitEnd() }
         references.forEachIndexed { index, type -> writer.visitField(Opcodes.ACC_PRIVATE, "field$index", "L${internal(type)};", null, null).visitEnd() }
         val method = writer.visitMethod(Opcodes.ACC_STATIC, "constants", "()V", null, null)
         method.visitCode()
@@ -45,6 +47,10 @@ object TestJars {
         writer.visitEnd()
         return writer.toByteArray()
     }
+
+    fun voicePlugin(java: Int, annotated: Boolean = true): Pair<String, ByteArray> =
+        classEntry(ModdedLayout.SIMPLE_VOICE_CHAT_PLUGIN) to classFile(ModdedLayout.SIMPLE_VOICE_CHAT_PLUGIN, java,
+            annotations = if (annotated) listOf(ModdedLayout.SIMPLE_VOICE_CHAT_PLUGIN_ANNOTATION) else emptyList())
 
     private fun internal(name: String): String = name.replace('.', '/')
 

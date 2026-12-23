@@ -16,6 +16,7 @@ dependencies {
 
     implementation(project(":minecraft:core"))
     implementation(project(":minecraft:platforms:bungee-chat"))
+    implementation(project(":minecraft:platforms:voice-plasmo-proxy"))
     implementation(project(":minecraft:api"))
 
     compileOnly(libs.lamp.common)

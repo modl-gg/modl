@@ -19,6 +19,7 @@ import gg.modl.minecraft.features.reporter.BackendTicketCreator;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Optional;
 import java.util.function.Supplier;
 
 public final class MemberMode {
@@ -54,12 +55,13 @@ public final class MemberMode {
         try {
             LinkedCoreLink coreLink = new LinkedCoreLink();
             features.enableMember(BackendTicketCreator.standalone(logger, connection::httpClient),
-                    coreLink, featuresConfig::getServerName);
+                    coreLink, featuresConfig::getServerName, sessions::panelUrl);
             NetworkMemberLink link = NetworkMemberLink.builder()
                     .moderation(features.getModerationReconciler())
                     .captures(features.memberReplayCaptures())
                     .statWipes(features.memberStatWipes(connection::httpClient, featuresConfig::getServerName))
                     .featureSettings(featureSettings)
+                    .voice(features.memberVoice())
                     .onlinePlayerCount(features::onlinePlayerCount)
                     .serverName(featuresConfig::getServerName)
                     .credentialsRejected(() -> connection.restart(REJECTED_KEY_REASON))
@@ -111,6 +113,7 @@ public final class MemberMode {
     private static final class NetworkLinkSessions implements MemberSessionListener {
         private final AbstractServerFeatures features;
         private volatile @Nullable NetworkMemberLink link;
+        private volatile @Nullable String panelUrl;
 
         private NetworkLinkSessions(AbstractServerFeatures features) {
             this.features = features;
@@ -125,8 +128,13 @@ public final class MemberMode {
             if (current != null) current.shutdown();
         }
 
+        private Optional<String> panelUrl() {
+            return Optional.ofNullable(panelUrl);
+        }
+
         @Override
         public void onConnected(MemberSession session) {
+            panelUrl = session.getStartup().getPanelUrl();
             features.uploadReplaysTo(session.getConnections());
             NetworkMemberLink current = link;
             if (current != null) current.connect(session);

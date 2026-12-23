@@ -951,7 +951,12 @@
       "notConnected": "未连接",
       "playersOnline": "{{number}} 人在线",
       "pluginVersionValue": "modl {{version}}",
-      "proxyServersNeedKeys": "你的代理发现了这些服务器。为每个服务器创建一个密钥，然后将其安装到该服务器上。"
+      "proxyServersNeedKeys": "你的代理发现了这些服务器。为每个服务器创建一个密钥，然后将其安装到该服务器上。",
+      "voicePlugin": {
+        "simpleVoiceChat": "Simple Voice Chat",
+        "plasmoVoice": "Plasmo Voice"
+      },
+      "voicePluginVersion": "{{name}} {{version}}"
     },
     "displayNamePlaceholder": "输入显示名称",
     "emailCodePlaceholder": "输入验证码",
@@ -1135,7 +1140,8 @@
         "backups": "备份",
         "email": "邮件",
         "updates": "更新",
-        "transcription": "转录"
+        "transcription": "转录",
+        "voice": "语音聊天"
       },
       "item": {
         "instance": {
@@ -1178,6 +1184,10 @@
         "transcription": {
           "provider": "提供商",
           "budget": "今日已用举报分钟数"
+        },
+        "voice": {
+          "plugins": "语音聊天插件",
+          "evidence": "语音证据"
         }
       }
     },

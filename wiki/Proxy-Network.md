@@ -65,3 +65,7 @@ While the panel is unreachable or the key is rejected, players can still join a 
 ## Signed chat and mutes
 
 Clients 1.19.1 and newer sign chat, so a proxy cannot cancel it. modl on each backend server drops the messages the proxy denied (through its built-in SignedVelocity listeners on Paper 1.19.1+ with Velocity modern forwarding, otherwise through PacketEvents). A backend server without modl lets muted players on new clients chat.
+
+## Voice chat
+
+Simple Voice Chat runs on each backend server; its Velocity plugin only relays voice. Install modl on every backend server that runs it: the panel sends each backend server the voice mutes of the players on it, and modl mutes them there. Plasmo Voice is muted on the proxy too. See [Voice Chat](Voice-Chat#where-mutes-are-enforced).

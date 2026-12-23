@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 public final class FeatureSettingsChannel implements RealtimeInbound {
     private final PluginLogger logger;
-    private @Nullable FeatureSettingsTarget target;
+    private volatile @Nullable FeatureSettingsTarget target;
     private @Nullable RealtimeConnection connection;
     private final List<Consumer<VoiceSettings>> voiceListeners = new CopyOnWriteArrayList<>();
     private @Nullable FeatureSettings received;
@@ -43,6 +43,8 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         bound.reportStatusTo(this::statusChanged);
         FeatureSettings known = received;
         if (known != null) bound.applyFeatureSettings(known);
+        VoiceSettings knownVoice = receivedVoice;
+        if (knownVoice != null) bound.applyVoiceSettings(knownVoice);
         report();
     }
 
@@ -64,12 +66,16 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         FeatureSettingsEvent event = envelope.getFeatureSettings();
         VoiceSettings voice = receiveSections(event);
         if (voice == null) return;
-        for (Consumer<VoiceSettings> listener : voiceListeners) {
-            try {
-                listener.accept(voice);
-            } catch (RuntimeException failure) {
-                logger.warning("[voice] Could not apply the voice settings from the panel: " + failure.getMessage());
-            }
+        FeatureSettingsTarget current = target;
+        if (current != null) deliverVoice(() -> current.applyVoiceSettings(voice));
+        for (Consumer<VoiceSettings> listener : voiceListeners) deliverVoice(() -> listener.accept(voice));
+    }
+
+    private void deliverVoice(Runnable delivery) {
+        try {
+            delivery.run();
+        } catch (RuntimeException failure) {
+            logger.warning("[voice] Could not apply the voice settings from the panel: " + failure.getMessage());
         }
     }
 

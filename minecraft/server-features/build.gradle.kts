@@ -10,6 +10,8 @@ dependencies {
     compileOnly(libs.snakeyaml)
     compileOnly(libs.adventure.api)
     compileOnly(libs.packetevents.api)
+    compileOnly(project(":proto")) { isTransitive = false }
+    compileOnly(libs.protobuf.java)
 
     testImplementation(project(":proto"))
     testImplementation(platform(libs.junit.bom))

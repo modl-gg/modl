@@ -414,6 +414,7 @@ mute:
 
 voice:
   muted_notice: "&cVocê está mutado no chat de voz{for_duration}."
+  processing_notice: "&7O chat de voz deste servidor pode ser gravado para moderação. Detalhes: {url}"
 
 standing:
   error: "&cFalha ao carregar sua situação. Tente novamente mais tarde."

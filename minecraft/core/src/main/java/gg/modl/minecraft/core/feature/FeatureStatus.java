@@ -1,7 +1,9 @@
 package gg.modl.minecraft.core.feature;
 
+import gg.modl.minecraft.core.voice.VoiceStatus;
 import gg.modl.proto.modl.v1.ServerFeatureStatus;
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -17,9 +19,16 @@ public class FeatureStatus {
     boolean anticheatIntegrationActive;
     List<String> detectedAnticheats;
     int replayMemoryBudgetMb;
+    @Nullable VoiceStatus voice;
 
     public FeatureStatus(boolean replaysSupported, boolean replaysActive, boolean anticheatIntegrationActive,
                          List<String> detectedAnticheats, int replayMemoryBudgetMb) {
+        this(replaysSupported, replaysActive, anticheatIntegrationActive, detectedAnticheats, replayMemoryBudgetMb, null);
+    }
+
+    public FeatureStatus(boolean replaysSupported, boolean replaysActive, boolean anticheatIntegrationActive,
+                         List<String> detectedAnticheats, int replayMemoryBudgetMb, @Nullable VoiceStatus voice) {
+        this.voice = voice;
         this.replaysSupported = replaysSupported;
         this.replaysActive = replaysActive;
         this.anticheatIntegrationActive = anticheatIntegrationActive;
@@ -27,14 +36,20 @@ public class FeatureStatus {
         this.replayMemoryBudgetMb = Math.max(0, replayMemoryBudgetMb);
     }
 
+    public static FeatureStatus voiceOnly(VoiceStatus voice) {
+        return new FeatureStatus(false, false, false, Collections.<String>emptyList(), 0, voice);
+    }
+
     ServerFeatureStatus toProto() {
-        return ServerFeatureStatus.newBuilder()
+        ServerFeatureStatus.Builder status = ServerFeatureStatus.newBuilder()
                 .setReplaysSupported(replaysSupported)
                 .setReplaysActive(replaysActive)
                 .setAnticheatIntegrationActive(anticheatIntegrationActive)
                 .addAllDetectedAnticheats(detectedAnticheats)
-                .setReplayMemoryBudgetMb(replayMemoryBudgetMb)
-                .build();
+                .setReplayMemoryBudgetMb(replayMemoryBudgetMb);
+        VoiceStatus reported = voice;
+        if (reported != null) status.setVoice(reported.toProto());
+        return status.build();
     }
 
     private static List<String> bounded(List<String> names) {

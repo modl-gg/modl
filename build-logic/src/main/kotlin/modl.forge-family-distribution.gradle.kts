@@ -14,6 +14,7 @@ import gg.modl.build.mods.ModTargets
 import gg.modl.build.mods.ModlClasspath
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlDependency
+import gg.modl.build.mods.VoiceChatPluginCheck
 import gg.modl.build.mods.WriteModsToml
 import gg.modl.build.versionCatalog
 
@@ -85,7 +86,7 @@ val modsToml = tasks.register<WriteModsToml>("${modLoader.id}ModsToml") {
     dependencies = listOf(
         ModsTomlDependency(mod.loaderMod, required = true, versionRange = mod.loaderDependencyRange(lowestLoaderBuild)),
         ModsTomlDependency(mod.minecraftMod, required = true, versionRange = ModsToml.exactVersions(modAdapters.map(ModAdapter::minecraft))),
-    )
+    ) + VoiceChatPluginCheck.dependencies()
     outputDirectory = layout.buildDirectory.dir("generated/${modLoader.id}-mods-toml")
 }
 

@@ -23,6 +23,8 @@ softdepend:
   - BanSystem
   - Intave
   - IntaveLoader
+  - voicechat
+  - PlasmoVoice
 commands:
   proxycmd:
     description: Run a modl command on the proxy

@@ -30,6 +30,7 @@ import gg.modl.proto.modl.v1.ReplayCaptureResult;
 import gg.modl.proto.modl.v1.ServerFeatureStatus;
 import gg.modl.proto.modl.v1.StatWipePushEvent;
 import gg.modl.proto.modl.v1.Topic;
+import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
 import java.time.Clock;
 import java.util.EnumSet;
 import java.util.List;
@@ -58,7 +59,8 @@ public class NetworkHub {
         PayloadCase.NETWORK_ROSTER,
         PayloadCase.PROXY_SERVERS,
         PayloadCase.STAT_WIPE_PUSH,
-        PayloadCase.FEATURE_STATUS);
+        PayloadCase.FEATURE_STATUS,
+        PayloadCase.VOICE_MUTE_ROSTER);
     private static final String MODERATION_SLOT = "moderation:";
     private static final String FEATURE_SETTINGS_SLOT = "feature-settings";
 
@@ -76,6 +78,7 @@ public class NetworkHub {
     private final StatWipeDeliveries statWipeDeliveries;
     private final ServerKeyCache serverKeys;
     private final FeatureSettingsSource featureSettings;
+    private final NetworkVoiceRoster voiceRoster;
     private final Clock clock;
     private final AtomicBoolean rosterChanged = new AtomicBoolean();
     private final Object featureSettingsLock = new Object();
@@ -84,7 +87,8 @@ public class NetworkHub {
     public NetworkHub(NetworkSessionRegistry registry, NetworkOutbound outbound, ModerationStateCache moderationStates,
                       HostedPlayerIndex hostedPlayers, PendingMemberActions pendingActions,
                       PendingReplayCaptures pendingCaptures, StatWipeDeliveries statWipeDeliveries,
-                      ServerKeyCache serverKeys, FeatureSettingsSource featureSettings, Clock clock) {
+                      ServerKeyCache serverKeys, FeatureSettingsSource featureSettings, NetworkVoiceRoster voiceRoster,
+                      Clock clock) {
         this.registry = registry;
         this.outbound = outbound;
         this.moderationStates = moderationStates;
@@ -94,6 +98,7 @@ public class NetworkHub {
         this.statWipeDeliveries = statWipeDeliveries;
         this.serverKeys = serverKeys;
         this.featureSettings = featureSettings;
+        this.voiceRoster = voiceRoster;
         this.clock = clock;
     }
 
@@ -129,10 +134,12 @@ public class NetworkHub {
                 registry.whileRegistered(session.connectionId(),
                         () -> moderationStates.coreJoined(session.instanceId(), session.coreIdentity(), session.connectionId()))
                     .ifPresent(this::retireSources);
+                voiceRoster.coreJoined(session);
                 sendRoster(session, rosterEvent());
                 return;
             }
             deliverCachedModeration(session);
+            voiceRoster.memberWelcomed(session);
             rosterChanged.set(true);
         });
     }
@@ -158,6 +165,7 @@ public class NetworkHub {
             case STAT_WIPE_PUSH -> fromCore(from, () -> acceptStatWipes(from, envelope.getStatWipePush()));
             case PROXY_SERVERS -> fromCore(from, () -> acceptProxyServers(from, envelope.getProxyServers()));
             case FEATURE_STATUS -> acceptFeatureStatus(from, envelope.getFeatureStatus());
+            case VOICE_MUTE_ROSTER -> fromCore(from, () -> acceptVoiceRoster(from, envelope.getVoiceMuteRoster()));
             default -> Disposition.FORBIDDEN;
         };
     }
@@ -205,6 +213,11 @@ public class NetworkHub {
         }
         NetworkRosterEvent roster = rosterEvent();
         registry.cores().forEach(core -> sendRoster(core, roster));
+    }
+
+    @Scheduled(initialDelayString = "PT1S", fixedDelayString = "PT1S")
+    public void publishVoiceRosters() {
+        voiceRoster.publishIfChanged();
     }
 
     private void replace(NetworkSession older) {
@@ -386,7 +399,7 @@ public class NetworkHub {
     }
 
     private Disposition acceptHostedPlayers(NetworkSession from, HostedPlayersEvent event) {
-        if (from.isMember() && (event.getJoinedUuidsCount() > 0 || event.getLeftUuidsCount() > 0)) {
+        if (from.isMember() && (event.getJoinedUuidsCount() > 0 || event.getLeftUuidsCount() > 0 || event.getPlacementsCount() > 0)) {
             return Disposition.FORBIDDEN;
         }
         if (!isValid(event) || !from.rates().hostedPlayers().tryAcquire()) {
@@ -395,6 +408,7 @@ public class NetworkHub {
         if (from.isCore()) {
             registry.whileRegistered(from.connectionId(), () -> {
                 hostedPlayers.apply(from.connectionId(), event);
+                voiceRoster.acceptPlacements(from.connectionId(), event);
                 return true;
             });
         }
@@ -402,6 +416,16 @@ public class NetworkHub {
             rosterChanged.set(true);
         }
         return Disposition.HANDLED;
+    }
+
+    private void acceptVoiceRoster(NetworkSession core, VoiceMuteRosterEvent page) {
+        if (!isValid(page) || !core.rates().voiceRosterPages().tryAcquire()) {
+            return;
+        }
+        registry.whileRegistered(core.connectionId(), () -> {
+            voiceRoster.acceptRoster(core, page);
+            return true;
+        });
     }
 
     private void acceptStatWipes(NetworkSession core, StatWipePushEvent event) {
@@ -471,6 +495,7 @@ public class NetworkHub {
         if (session.isCore()) {
             moderationStates.coreClosed(session.connectionId());
             hostedPlayers.forget(session.connectionId());
+            voiceRoster.coreClosed(session.connectionId());
             pendingCaptures.coreClosed(session.connectionId());
             for (PendingMemberActions.Pending orphaned : pendingActions.coreClosed(session.connectionId())) {
                 registry.get(orphaned.memberConnectionId()).ifPresent(member -> answerMember(member, orphaned.requestId(),
@@ -479,6 +504,7 @@ public class NetworkHub {
             return;
         }
         pendingActions.memberClosed(session.connectionId());
+        voiceRoster.memberClosed(session.connectionId());
         for (PendingReplayCaptures.Pending orphaned : pendingCaptures.memberClosed(session.connectionId())) {
             answerCapture(orphaned.coreConnectionId(), orphaned.requestId(),
                 ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_MEMBER_DISCONNECTED);

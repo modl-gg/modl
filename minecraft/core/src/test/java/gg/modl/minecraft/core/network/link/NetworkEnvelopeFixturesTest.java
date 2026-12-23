@@ -145,7 +145,8 @@ class NetworkEnvelopeFixturesTest {
 
     @Test
     void aCoreReportsItsPlayersAsTheSharedBytes() {
-        new HostedPlayersReporter(() -> Collections.singletonList(staff), sent::add, new RecordingPluginLogger()).connected();
+        new HostedPlayersReporter(() -> Collections.singletonMap(staff, ""), sent::add, new RecordingPluginLogger(),
+                System::currentTimeMillis).connected();
 
         assertEquals(1, sent.size());
         assertArrayEquals(NetworkEnvelopeFixtures.CORE_HOSTED_PLAYERS.bytes(), sent.get(0).toByteArray());

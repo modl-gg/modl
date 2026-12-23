@@ -34,6 +34,7 @@ import gg.modl.minecraft.core.packet.PacketInterceptionPolicy;
 import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.voice.ProxyVoice;
 import gg.modl.minecraft.core.util.Slf4jPluginLogger;
 import gg.modl.minecraft.core.util.YamlValues;
 import io.github._4drian3d.signedvelocity.velocity.SignedVelocity;
@@ -60,7 +61,8 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
                 @Dependency(id = "litebans", optional = true),
                 @Dependency(id = "libertybans", optional = true),
                 @Dependency(id = "banmanager", optional = true),
-                @Dependency(id = "bansystem", optional = true)
+                @Dependency(id = "bansystem", optional = true),
+                @Dependency(id = VelocityVoice.PLASMO_VOICE, optional = true)
         })
 public final class VelocityPlugin {
 
@@ -74,6 +76,7 @@ public final class VelocityPlugin {
     private final LoadedDriverLibraries driverLibraries = new LoadedDriverLibraries();
     private final VelocityConsoleInput consoleInput = VelocityConsoleInput.ofThisThread();
     private @Nullable PluginLoader prepared;
+    private @Nullable VelocityPlatform preparedPlatform;
     private @Nullable CirrusRegistration menus;
 
     @Inject
@@ -112,6 +115,7 @@ public final class VelocityPlugin {
                 YamlValues.nestedBool(configuration, "debug", false),
                 YamlValues.nestedBool(configuration, "server.query_mojang", false));
         prepared = pluginLoader;
+        preparedPlatform = platform;
     }
 
     private LoginCheck connectCore(BackendSession session) {
@@ -132,11 +136,23 @@ public final class VelocityPlugin {
         registerListener(backend, new ChatListener(pluginLoader.getChatService(),
                 pluginLoader.getCommandInterceptService(), pluginLoader.getChatCommandLogService(),
                 id -> server.getPlayer(id).orElse(null)));
+        VelocityPlatform platform = preparedPlatform;
+        if (platform != null) enableVoice(pluginLoader, platform, backend);
+    }
+
+    private void enableVoice(PluginLoader pluginLoader, VelocityPlatform platform, BackendServices backend) {
+        ProxyVoice voice = VelocityVoice.create(server, pluginLoader, platform, pluginLogger);
+        voice.start();
+        backend.onShutdown("stop the voice chat integration", voice::stop);
+        backend.getFeatureSettings().bind(voice);
+        backend.onShutdown("stop applying the panel's voice settings", backend.getFeatureSettings()::unbind);
+        registerListener(backend, new VelocityVoice.Players(voice));
     }
 
     private void stopCore() {
         PluginLoader pluginLoader = prepared;
         prepared = null;
+        preparedPlatform = null;
         if (pluginLoader != null) pluginLoader.shutdown();
         CirrusRegistration registration = menus;
         menus = null;

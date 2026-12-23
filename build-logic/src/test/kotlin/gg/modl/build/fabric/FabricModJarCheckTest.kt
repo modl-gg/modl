@@ -43,7 +43,22 @@ class FabricModJarCheckTest {
 
     @Test
     fun theOuterMetadataSuggestsTheProxyForwardingModModlDetects() {
-        assertEquals(mapOf(FabricModLayout.FABRIC_PROXY_LITE_MOD to "*"), outerMetadata()["suggests"])
+        assertEquals(mapOf(FabricModLayout.FABRIC_PROXY_LITE_MOD to "*", "voicechat" to "*", "plasmovoice" to "*"),
+            outerMetadata()["suggests"])
+    }
+
+    @Test
+    fun theOuterMetadataHandsSimpleVoiceChatModlsVoicePlugin() {
+        val entrypoints = outerMetadata()["entrypoints"] as Map<*, *>
+
+        assertEquals(listOf(FabricModLayout.VOICE_CHAT_ENTRYPOINT), entrypoints[FabricModLayout.VOICE_CHAT_ENTRYPOINT_KEY])
+    }
+
+    @Test
+    fun aModWithoutTheVoicePluginClassIsRefused() {
+        val problems = problems(mod(withVoicePlugin = false))
+
+        assertTrue(problems.any { it.contains(FabricModLayout.VOICE_CHAT_ENTRYPOINT) }, problems.toString())
     }
 
     @Test
@@ -236,6 +251,7 @@ class FabricModJarCheckTest {
         metadata: Map<String, Any> = outerMetadata(),
         adapters: List<Pair<String, ByteArray>> = defaultAdapters(),
         extra: Map<String, ByteArray> = emptyMap(),
+        withVoicePlugin: Boolean = true,
     ): ArchiveEntries {
         val entries = linkedMapOf(
             FabricModLayout.MOD_METADATA to JsonOutput.toJson(metadata).toByteArray(),
@@ -243,6 +259,7 @@ class FabricModJarCheckTest {
             classEntry(FabricModLayout.ADAPTER_INTERFACE) to CLASS,
             "gg/modl/libs/cirrus/common/CirrusRegistration.class" to CLASS,
         )
+        if (withVoicePlugin) entries[classEntry(FabricModLayout.VOICE_CHAT_ENTRYPOINT)] = CLASS
         adapters.forEach { (name, bytes) -> entries["${FabricModLayout.NESTED_JARS_DIRECTORY}/$name"] = bytes }
         entries.putAll(extra)
         return ArchiveEntries.read("$MOD_ID-$VERSION.jar", jar(entries))

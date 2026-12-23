@@ -382,6 +382,7 @@ mute:
 
 voice:
   muted_notice: "&cDu bist im Sprachchat stummgeschaltet{for_duration}."
+  processing_notice: "&7Der Sprachchat auf diesem Server kann zur Moderation aufgezeichnet werden. Details: {url}"
 
 standing:
   error: "&cFehler beim Laden deines Standings. Bitte versuche es später erneut."

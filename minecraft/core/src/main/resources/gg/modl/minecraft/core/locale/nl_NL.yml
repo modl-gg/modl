@@ -401,6 +401,7 @@ mute:
 
 voice:
   muted_notice: "&cJe bent gedempt in de voicechat{for_duration}."
+  processing_notice: "&7Voicechat op deze server kan worden opgenomen voor moderatie. Details: {url}"
 
 standing:
   error: "&cKon je standing niet laden. Probeer het later opnieuw."

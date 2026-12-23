@@ -25,7 +25,10 @@ object FabricModMetadata {
             "contact" to contactOf(mod),
             "license" to FabricModLayout.LICENSE,
             "environment" to "server",
-            "entrypoints" to mapOf("server" to listOf(FabricModLayout.SERVER_ENTRYPOINT)),
+            "entrypoints" to linkedMapOf(
+                "server" to listOf(FabricModLayout.SERVER_ENTRYPOINT),
+                FabricModLayout.VOICE_CHAT_ENTRYPOINT_KEY to listOf(FabricModLayout.VOICE_CHAT_ENTRYPOINT),
+            ),
             "jars" to adapters.map { mapOf("file" to it.nestedPath) },
             "depends" to linkedMapOf(
                 FabricModLayout.LOADER_MOD to ">=${mod.loader}",
@@ -34,7 +37,11 @@ object FabricModMetadata {
                 FabricModLayout.FABRIC_API_MOD to "*",
                 FabricModLayout.ADAPTER_CAPABILITY to mod.version,
             ),
-            "suggests" to mapOf(FabricModLayout.FABRIC_PROXY_LITE_MOD to "*"),
+            "suggests" to linkedMapOf(
+                FabricModLayout.FABRIC_PROXY_LITE_MOD to "*",
+                ModdedLayout.SIMPLE_VOICE_CHAT_MOD to "*",
+                ModdedLayout.PLASMO_VOICE_MOD to "*",
+            ),
         )
     }
 

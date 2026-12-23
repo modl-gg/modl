@@ -77,8 +77,15 @@ class FabricModJarCheck(private val expected: Expectations) {
         if ("mixins" in metadata) problems += "$label must not list mixins; each Minecraft adapter carries its own"
         if ("provides" in metadata) problems += "$label must not provide anything; the adapters provide ${FabricModLayout.ADAPTER_CAPABILITY}"
         val entrypoints = metadata["entrypoints"] as? Map<*, *> ?: emptyMap<Any, Any>()
-        if (entrypoints.keys != setOf(SERVER_KEY) || entrypoints[SERVER_KEY] != listOf(FabricModLayout.SERVER_ENTRYPOINT)) {
-            problems += "$label must name ${FabricModLayout.SERVER_ENTRYPOINT} as its only entrypoint"
+        if (entrypoints.keys != setOf(SERVER_KEY, FabricModLayout.VOICE_CHAT_ENTRYPOINT_KEY) ||
+            entrypoints[SERVER_KEY] != listOf(FabricModLayout.SERVER_ENTRYPOINT) ||
+            entrypoints[FabricModLayout.VOICE_CHAT_ENTRYPOINT_KEY] != listOf(FabricModLayout.VOICE_CHAT_ENTRYPOINT)
+        ) {
+            problems += "$label must name ${FabricModLayout.SERVER_ENTRYPOINT} as its server entrypoint and " +
+                "${FabricModLayout.VOICE_CHAT_ENTRYPOINT} as its ${FabricModLayout.VOICE_CHAT_ENTRYPOINT_KEY} entrypoint, and nothing else"
+        }
+        if (mod.bytes(classEntry(FabricModLayout.VOICE_CHAT_ENTRYPOINT)) == null) {
+            problems += "the ${FabricModLayout.VOICE_CHAT_ENTRYPOINT_KEY} entrypoint ${FabricModLayout.VOICE_CHAT_ENTRYPOINT} is not in the jar"
         }
         val serverEntrypoint = mod.bytes(classEntry(FabricModLayout.SERVER_ENTRYPOINT))?.let { runCatching { ClassFile.parse(it) }.getOrNull() }
         if (serverEntrypoint == null) {

@@ -414,6 +414,7 @@ mute:
 
 voice:
   muted_notice: "&cYou are muted in voice chat{for_duration}."
+  processing_notice: "&7Voice chat on this server can be recorded for moderation. Details: {url}"
 
 standing:
   error: "&cFailed to load your standing. Please try again later."

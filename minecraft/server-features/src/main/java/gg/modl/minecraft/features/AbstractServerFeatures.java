@@ -30,6 +30,14 @@ import gg.modl.minecraft.core.network.MemberStatWipes;
 import gg.modl.minecraft.core.network.ReplayCaptureHandler;
 import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.voice.LocaleVoiceTexts;
+import gg.modl.minecraft.core.voice.MemberVoiceSink;
+import gg.modl.minecraft.core.voice.VoiceMuteRoster;
+import gg.modl.minecraft.core.voice.VoiceRuntime;
+import gg.modl.minecraft.features.voice.VoiceFeatureModule;
+import gg.modl.minecraft.features.voice.VoiceMuteRosterReconciler;
+import gg.modl.minecraft.features.voice.VoicePlatform;
+import gg.modl.proto.modl.v1.VoiceSettings;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -37,6 +45,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -62,6 +71,9 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     private volatile FeatureStatus status = new FeatureStatus(false, false, false, Collections.<String>emptyList(), 0);
 
     private final AnticheatRegistry anticheats;
+    private final List<ServerFeatureModule> modules = new CopyOnWriteArrayList<>();
+    private volatile @Nullable VoiceFeatureModule voice;
+    private volatile @Nullable MemberVoiceSink memberVoice;
 
     protected AbstractServerFeatures(FeaturesPluginContext context, ServerFeaturesConfig featuresConfig,
                                       PluginLogger pluginLogger, AnticheatRegistry anticheats) {
@@ -83,14 +95,42 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     }
 
     public void enableStandalone(TicketCreator ticketCreator, MemberActionSender localActions,
-                                 Supplier<String> serverName, LocaleManager coreLocale) {
-        startFeatures(ticketCreator, localActions, null, serverName, new FeaturesLocaleManager(coreLocale));
+                                 Supplier<String> serverName, LocaleManager coreLocale, VoiceMuteRoster voiceMutes,
+                                 Supplier<Optional<String>> panelUrl) {
+        FeaturesLocaleManager localeManager = new FeaturesLocaleManager(coreLocale);
+        prepareVoice(voiceMutes, localeManager, panelUrl);
+        startFeatures(ticketCreator, localActions, null, serverName, localeManager);
     }
 
-    public void enableMember(TicketCreator ticketCreator, CoreLink coreLink, Supplier<String> serverName) {
+    public void enableMember(TicketCreator ticketCreator, CoreLink coreLink, Supplier<String> serverName,
+                             Supplier<Optional<String>> panelUrl) {
         warnIfServerNameMissing();
-        startFeatures(ticketCreator, coreLink, coreLink, serverName,
-                FeaturesLocaleManager.forDataFolder(context.getDataFolder(), pluginLogger));
+        FeaturesLocaleManager localeManager = FeaturesLocaleManager.forDataFolder(context.getDataFolder(), pluginLogger);
+        VoiceFeatureModule prepared = prepareVoice(new VoiceMuteRoster(), localeManager, panelUrl);
+        if (prepared != null) {
+            memberVoice = new VoiceMuteRosterReconciler(prepared.runtime().roster(), prepared.runtime().exemptions());
+        }
+        startFeatures(ticketCreator, coreLink, coreLink, serverName, localeManager);
+    }
+
+    public @Nullable MemberVoiceSink memberVoice() {
+        return memberVoice;
+    }
+
+    private @Nullable VoiceFeatureModule prepareVoice(VoiceMuteRoster roster, FeaturesLocaleManager localeManager,
+                                                      Supplier<Optional<String>> panelUrl) {
+        VoicePlatform platform = voicePlatform();
+        if (platform == null || platform.integrations().isEmpty()) return null;
+        VoiceRuntime runtime = VoiceRuntime.builder()
+                .integrations(platform.integrations())
+                .roster(roster)
+                .players(platform.players())
+                .texts(new LocaleVoiceTexts(localeManager::shared, panelUrl))
+                .logger(pluginLogger)
+                .build();
+        VoiceFeatureModule module = new VoiceFeatureModule(runtime, this::voiceStatusChanged);
+        voice = module;
+        return module;
     }
 
     private void warnIfServerNameMissing() {
@@ -113,14 +153,34 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
 
         started = new StartedFeatures(localeManager, staffModeConfig, autoReporter, moderationReconciler);
         anticheats.listen(this::anticheatsChanged);
+        modules.add(new AnticheatModule());
+        modules.add(new ReplayModule());
+        VoiceFeatureModule voiceModule = voice;
+        if (voiceModule != null) modules.add(voiceModule);
         registerRuntimeHooks(localeManager, coreLink);
-        applyReplaySettings(FeatureSettings.NONE, settings);
+        for (ServerFeatureModule module : modules) startModule(module);
         featureStatusChanged();
+    }
+
+    private void startModule(ServerFeatureModule module) {
+        try {
+            module.start();
+        } catch (RuntimeException | LinkageError failure) {
+            pluginLogger.warning("[server-features] Could not start the " + module.name() + " feature", failure);
+        }
     }
 
     @Override
     public final void applyFeatureSettings(FeatureSettings next) {
         context.getScheduler().runOnMainThread(() -> applyOnMainThread(next));
+    }
+
+    @Override
+    public final void applyVoiceSettings(VoiceSettings next) {
+        context.getScheduler().runOnMainThread(() -> {
+            if (started == null) return;
+            for (ServerFeatureModule module : modules) module.applyVoice(next);
+        });
     }
 
     @Override
@@ -134,9 +194,9 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     }
 
     protected final void featureStatusChanged() {
-        boolean replaysSupported = supportsReplays();
-        status = new FeatureStatus(replaysSupported, replays.isActive(), anticheats.active(), anticheats.detected(),
-                replaysSupported ? (int) (replayMemoryLimitBytes() / MEBIBYTE) : 0);
+        FeatureStatusReport report = new FeatureStatusReport();
+        for (ServerFeatureModule module : modules) module.describe(report);
+        status = report.toStatus();
         statusChanged.run();
     }
 
@@ -148,8 +208,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         FeatureSettings previous = settings;
         settings = next;
         if (started == null || previous.equals(next)) return;
-        applyReplaySettings(previous, next);
-        if (previous.isAnticheatIntegration() != next.isAnticheatIntegration()) applyAntiCheatHookSetting();
+        for (ServerFeatureModule module : modules) module.apply(previous, next);
         featureStatusChanged();
     }
 
@@ -160,10 +219,24 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         StartedFeatures running = started;
         started = null;
         if (running != null) running.moderationReconciler.stop();
+        stopModules();
         onDisable();
         violationTracker.stopCleanupTask();
         anticheats.listen(null);
         anticheats.disable();
+    }
+
+    private void stopModules() {
+        List<ServerFeatureModule> running = new ArrayList<>(modules);
+        modules.clear();
+        Collections.reverse(running);
+        for (ServerFeatureModule module : running) {
+            try {
+                module.stop();
+            } catch (RuntimeException | LinkageError failure) {
+                pluginLogger.warning("[server-features] Could not stop the " + module.name() + " feature", failure);
+            }
+        }
     }
 
     public FeatureScheduler getScheduler() {
@@ -198,12 +271,14 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
 
     protected void playerJoined(UUID uuid) {
         onlinePlayers.joined(uuid);
+        for (ServerFeatureModule module : modules) module.playerJoined(uuid);
         StartedFeatures running = started;
         if (running != null) running.moderationReconciler.onJoin(uuid);
     }
 
     protected void playerLeft(UUID uuid) {
         onlinePlayers.left(uuid);
+        for (ServerFeatureModule module : modules) module.playerLeft(uuid);
         violationTracker.resetPlayer(uuid);
         StartedFeatures running = started;
         if (running == null) return;
@@ -217,7 +292,6 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     }
 
     private void registerRuntimeHooks(FeaturesLocaleManager localeManager, @Nullable CoreLink coreLink) {
-        applyAntiCheatHookSetting();
         registerPlatformEvents();
         registerServerCommand(localeManager);
 
@@ -293,13 +367,15 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         LocaleManager locale = files.locale;
         if (locale != null) running.localeManager.use(locale);
 
-        try {
-            applyAntiCheatHookSetting();
-            featureStatusChanged();
-        } catch (RuntimeException e) {
-            pluginLogger.warning("[anticheat] Failed to reapply the anticheat hooks", e);
-            failures.add("anticheat-hooks");
+        for (ServerFeatureModule module : modules) {
+            try {
+                module.reapply();
+            } catch (RuntimeException | LinkageError e) {
+                pluginLogger.warning("[server-features] Failed to reapply the " + module.name() + " feature", e);
+                failures.add(module.name());
+            }
         }
+        featureStatusChanged();
 
         return new FeaturesReloadResult(failures, restartRequired);
     }
@@ -319,6 +395,20 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
 
     public final void refreshAnticheats() {
         anticheats.refresh();
+    }
+
+    public final void refreshVoiceIntegrations() {
+        VoiceFeatureModule voiceModule = voice;
+        if (voiceModule != null) voiceModule.reapply();
+    }
+
+    private void voiceStatusChanged() {
+        if (started == null) return;
+        context.getScheduler().runOnMainThread(this::featureStatusChanged);
+    }
+
+    protected @Nullable VoicePlatform voicePlatform() {
+        return null;
     }
 
     private void anticheatsChanged() {
@@ -351,6 +441,64 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     protected abstract void registerProxyCommand(CoreLink coreLink, FeaturesLocaleManager localeManager);
 
     protected abstract void onDisable();
+
+    private final class ReplayModule implements ServerFeatureModule {
+        @Override
+        public String name() {
+            return "replay";
+        }
+
+        @Override
+        public void start() {
+            applyReplaySettings(FeatureSettings.NONE, settings);
+        }
+
+        @Override
+        public void apply(FeatureSettings previous, FeatureSettings next) {
+            applyReplaySettings(previous, next);
+        }
+
+        @Override
+        public void describe(FeatureStatusReport report) {
+            boolean supported = supportsReplays();
+            report.replays(supported, replays.isActive(), supported ? (int) (replayMemoryLimitBytes() / MEBIBYTE) : 0);
+        }
+
+        @Override
+        public void stop() {
+        }
+    }
+
+    private final class AnticheatModule implements ServerFeatureModule {
+        @Override
+        public String name() {
+            return "anticheat-hooks";
+        }
+
+        @Override
+        public void start() {
+            applyAntiCheatHookSetting();
+        }
+
+        @Override
+        public void apply(FeatureSettings previous, FeatureSettings next) {
+            if (previous.isAnticheatIntegration() != next.isAnticheatIntegration()) applyAntiCheatHookSetting();
+        }
+
+        @Override
+        public void reapply() {
+            applyAntiCheatHookSetting();
+        }
+
+        @Override
+        public void describe(FeatureStatusReport report) {
+            report.anticheats(anticheats.active(), anticheats.detected());
+        }
+
+        @Override
+        public void stop() {
+        }
+    }
 
     private static final class StartedFeatures {
         private final FeaturesLocaleManager localeManager;

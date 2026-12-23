@@ -14,6 +14,7 @@ dependencies {
         isTransitive = false
     }
 
+    testImplementation(libs.svc.api)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)

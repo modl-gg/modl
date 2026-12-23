@@ -133,6 +133,10 @@ export const ConsolePatterns = {
   importUnreadablePlayer: new RegExp(`${IMPORT_SOURCE} import could not read player \\S+: `),
   replayLink: /\/replay\?id=([A-Za-z0-9_-]+)/,
   anticheatTicketFailed: /\[anticheat\] (?:Failed to create|Error creating) report ticket: /,
+  voiceIntegrationAttached: /Voice chat integration: (?:Simple Voice Chat|Plasmo Voice)(?: \S+)?(?: \((?:mutes|evidence)(?:, (?:mutes|evidence))*\))?$/m,
+  voiceIntegrationFailed: /Voice chat integration failed: (?:Simple Voice Chat|Plasmo Voice)(?: \S+)? is not supported \(.+\)\./,
+  voiceRuntimeWarnings:
+    /\[voice\] (?:More than \d+ online players are voice muted; members enforce the first \d+ until fewer are muted|Could not apply the voice settings from the panel: |Could not detach a voice chat integration: )/,
   replayNotDelivered: /\[replay\] (?:No replay of .+ was captured: |Replay upload failed for .+: |The replay of .+ was not (?:uploaded: |captured: the replay uploader is not connected))/,
   staffCustodySetAside:
     /\[staff-mode\] The custody record of [0-9a-f-]{36} (?:is not marked in their saved player data, which keeps its own inventory|cannot be read and is not marked in their saved player data(?: \(.+\))?); nothing was restored and the record is kept as \S+\.kept/,

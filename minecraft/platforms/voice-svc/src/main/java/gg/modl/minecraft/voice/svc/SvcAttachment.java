@@ -1,0 +1,128 @@
+package gg.modl.minecraft.voice.svc;
+
+import de.maxhenkel.voicechat.api.VoicechatServerApi;
+import gg.modl.minecraft.core.voice.AudienceSampleClock;
+import gg.modl.minecraft.core.voice.VoiceAttachment;
+import gg.modl.minecraft.core.voice.VoiceCapability;
+import gg.modl.minecraft.core.voice.VoiceEvidenceTap;
+import gg.modl.minecraft.core.voice.VoiceHost;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
+
+final class SvcAttachment implements VoiceAttachment, Consumer<Map<String, Object>> {
+    private final Map<String, Object> holder;
+    private final VoiceHost host;
+    private final ForcedMute forcedMute;
+    private final LongSupplier clock;
+    private final AudienceSampleClock audienceClock = new AudienceSampleClock();
+    private final Set<UUID> forced = Collections.newSetFromMap(new ConcurrentHashMap<UUID, Boolean>());
+    private volatile @Nullable Runnable stopListening;
+
+    SvcAttachment(Map<String, Object> holder, VoiceHost host, ForcedMute forcedMute, LongSupplier clock) {
+        this.holder = holder;
+        this.host = host;
+        this.forcedMute = forcedMute;
+        this.clock = clock;
+    }
+
+    void start() {
+        holder.put(SvcBridge.TARGET, this);
+        stopListening = host.roster().listen(this::rosterChanged);
+        if (!forcedMute.available()) return;
+        long now = clock.getAsLong();
+        for (UUID player : host.onlinePlayers()) {
+            if (host.roster().isMuted(player, now)) applyForcedMute(player, true);
+        }
+    }
+
+    @Override
+    public Set<VoiceCapability> capabilities() {
+        Set<VoiceCapability> capabilities = EnumSet.of(VoiceCapability.MUTE, VoiceCapability.AUDIENCE);
+        if (forcedMute.available()) capabilities.add(VoiceCapability.NATIVE_MUTE_INDICATOR);
+        return capabilities;
+    }
+
+    @Override
+    public void detach() {
+        holder.remove(SvcBridge.TARGET, this);
+        Runnable stop = stopListening;
+        stopListening = null;
+        if (stop != null) stop.run();
+        for (UUID player : forced.toArray(new UUID[0])) applyForcedMute(player, false);
+    }
+
+    @Override
+    public void accept(Map<String, Object> event) {
+        Object kind = event.get(SvcBridge.EVENT);
+        Object player = event.get(SvcBridge.PLAYER);
+        if (!(player instanceof UUID)) return;
+        UUID uuid = (UUID) player;
+        if (SvcBridge.MICROPHONE.equals(kind)) {
+            onMicrophone(uuid, event);
+        } else if (SvcBridge.CONNECTED.equals(kind)) {
+            host.sessions().connected(uuid);
+            if (forcedMute.available() && host.roster().isMuted(uuid, clock.getAsLong())) applyForcedMute(uuid, true);
+        } else if (SvcBridge.DISCONNECTED.equals(kind)) {
+            host.sessions().disconnected(uuid);
+            audienceClock.forget(uuid);
+            forced.remove(uuid);
+        }
+    }
+
+    private void onMicrophone(UUID speaker, Map<String, Object> event) {
+        long now = clock.getAsLong();
+        if (host.roster().isMuted(speaker, now)) {
+            Object cancel = event.get(SvcBridge.CANCEL);
+            if (cancel instanceof Runnable) ((Runnable) cancel).run();
+            host.mutedSpeakers().speakingWhileMuted(speaker);
+            return;
+        }
+        VoiceEvidenceTap evidence = host.evidence();
+        if (evidence == VoiceEvidenceTap.NONE) return;
+        boolean whispering = Boolean.TRUE.equals(event.get(SvcBridge.WHISPERING));
+        Object opus = event.get(SvcBridge.OPUS);
+        if (opus instanceof byte[]) evidence.onPacket(speaker, whispering, (byte[]) opus);
+        if (evidence.wantsAudience(speaker)) sampleAudience(evidence, speaker, whispering, now);
+    }
+
+    private void sampleAudience(VoiceEvidenceTap evidence, UUID speaker, boolean whispering, long now) {
+        VoicechatServerApi api = api();
+        if (api == null) return;
+        Object key = SvcAudienceSampler.audienceKey(api.getConnectionOf(speaker));
+        if (!audienceClock.due(speaker, now, whispering, key)) return;
+        evidence.onAudience(speaker, SvcAudienceSampler.listeners(api, speaker, whispering, host.onlinePlayers()));
+    }
+
+    private void rosterChanged(UUID player, boolean muted) {
+        if (forcedMute.available() && (muted || forced.contains(player))) applyForcedMute(player, muted);
+    }
+
+    private void applyForcedMute(UUID player, boolean muted) {
+        VoicechatServerApi api = api();
+        Object bridge = holder.get(SvcBridge.BRIDGE);
+        if (api == null || bridge == null) return;
+        try {
+            forcedMute.set(api, bridge, player, muted);
+            if (muted) {
+                forced.add(player);
+            } else {
+                forced.remove(player);
+            }
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            host.logger().debug("[voice] Simple Voice Chat refused the native mute of " + player + ": " + failure);
+        }
+    }
+
+    private @Nullable VoicechatServerApi api() {
+        Object api = holder.get(SvcBridge.API);
+        return api instanceof VoicechatServerApi ? (VoicechatServerApi) api : null;
+    }
+}
