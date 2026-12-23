@@ -29,6 +29,8 @@ private static final long serialVersionUID = 0L;
   }
   private AIModerationSettings() {
     reportTranscription_ = 0;
+    acknowledgements_ = java.util.Collections.emptyList();
+    acknowledgementRequirements_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -213,6 +215,121 @@ gg.modl.proto.modl.v1.AIPunishmentConfig defaultValue) {
     return allowAutomatedActionsFromVoice_;
   }
 
+  public static final int TRANSCRIPTION_READY_FIELD_NUMBER = 8;
+  private boolean transcriptionReady_ = false;
+  /**
+   * <code>bool transcription_ready = 8 [json_name = "transcriptionReady"];</code>
+   * @return The transcriptionReady.
+   */
+  @java.lang.Override
+  public boolean getTranscriptionReady() {
+    return transcriptionReady_;
+  }
+
+  public static final int VOICE_ANALYSIS_READY_FIELD_NUMBER = 9;
+  private boolean voiceAnalysisReady_ = false;
+  /**
+   * <code>bool voice_analysis_ready = 9 [json_name = "voiceAnalysisReady"];</code>
+   * @return The voiceAnalysisReady.
+   */
+  @java.lang.Override
+  public boolean getVoiceAnalysisReady() {
+    return voiceAnalysisReady_;
+  }
+
+  public static final int VOICE_ACTIONS_SUPPORTED_FIELD_NUMBER = 10;
+  private boolean voiceActionsSupported_ = false;
+  /**
+   * <code>bool voice_actions_supported = 10 [json_name = "voiceActionsSupported"];</code>
+   * @return The voiceActionsSupported.
+   */
+  @java.lang.Override
+  public boolean getVoiceActionsSupported() {
+    return voiceActionsSupported_;
+  }
+
+  public static final int ACKNOWLEDGEMENTS_FIELD_NUMBER = 11;
+  @SuppressWarnings("serial")
+  private java.util.List<gg.modl.proto.modl.v1.ProcessingAcknowledgement> acknowledgements_;
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.ProcessingAcknowledgement> getAcknowledgementsList() {
+    return acknowledgements_;
+  }
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends gg.modl.proto.modl.v1.ProcessingAcknowledgementOrBuilder> 
+      getAcknowledgementsOrBuilderList() {
+    return acknowledgements_;
+  }
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+   */
+  @java.lang.Override
+  public int getAcknowledgementsCount() {
+    return acknowledgements_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.ProcessingAcknowledgement getAcknowledgements(int index) {
+    return acknowledgements_.get(index);
+  }
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.ProcessingAcknowledgementOrBuilder getAcknowledgementsOrBuilder(
+      int index) {
+    return acknowledgements_.get(index);
+  }
+
+  public static final int ACKNOWLEDGEMENT_REQUIREMENTS_FIELD_NUMBER = 12;
+  @SuppressWarnings("serial")
+  private java.util.List<gg.modl.proto.modl.v1.AcknowledgementRequirement> acknowledgementRequirements_;
+  /**
+   * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.AcknowledgementRequirement> getAcknowledgementRequirementsList() {
+    return acknowledgementRequirements_;
+  }
+  /**
+   * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends gg.modl.proto.modl.v1.AcknowledgementRequirementOrBuilder> 
+      getAcknowledgementRequirementsOrBuilderList() {
+    return acknowledgementRequirements_;
+  }
+  /**
+   * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+   */
+  @java.lang.Override
+  public int getAcknowledgementRequirementsCount() {
+    return acknowledgementRequirements_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.AcknowledgementRequirement getAcknowledgementRequirements(int index) {
+    return acknowledgementRequirements_.get(index);
+  }
+  /**
+   * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.AcknowledgementRequirementOrBuilder getAcknowledgementRequirementsOrBuilder(
+      int index) {
+    return acknowledgementRequirements_.get(index);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -250,6 +367,21 @@ gg.modl.proto.modl.v1.AIPunishmentConfig defaultValue) {
     }
     if (allowAutomatedActionsFromVoice_ != false) {
       output.writeBool(7, allowAutomatedActionsFromVoice_);
+    }
+    if (transcriptionReady_ != false) {
+      output.writeBool(8, transcriptionReady_);
+    }
+    if (voiceAnalysisReady_ != false) {
+      output.writeBool(9, voiceAnalysisReady_);
+    }
+    if (voiceActionsSupported_ != false) {
+      output.writeBool(10, voiceActionsSupported_);
+    }
+    for (int i = 0; i < acknowledgements_.size(); i++) {
+      output.writeMessage(11, acknowledgements_.get(i));
+    }
+    for (int i = 0; i < acknowledgementRequirements_.size(); i++) {
+      output.writeMessage(12, acknowledgementRequirements_.get(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -289,6 +421,36 @@ gg.modl.proto.modl.v1.AIPunishmentConfig defaultValue) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(7, allowAutomatedActionsFromVoice_);
     }
+    if (transcriptionReady_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(8, transcriptionReady_);
+    }
+    if (voiceAnalysisReady_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(9, voiceAnalysisReady_);
+    }
+    if (voiceActionsSupported_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(10, voiceActionsSupported_);
+    }
+
+        {
+          final int count = acknowledgements_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(acknowledgements_.get(i));
+          }
+          size += 1 * count;
+        }
+
+        {
+          final int count = acknowledgementRequirements_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(acknowledgementRequirements_.get(i));
+          }
+          size += 1 * count;
+        }
     return size;
   }
   @java.lang.Override
@@ -326,6 +488,16 @@ gg.modl.proto.modl.v1.AIPunishmentConfig defaultValue) {
         != other.getAnalyzeVoiceReports()) return false;
     if (getAllowAutomatedActionsFromVoice()
         != other.getAllowAutomatedActionsFromVoice()) return false;
+    if (getTranscriptionReady()
+        != other.getTranscriptionReady()) return false;
+    if (getVoiceAnalysisReady()
+        != other.getVoiceAnalysisReady()) return false;
+    if (getVoiceActionsSupported()
+        != other.getVoiceActionsSupported()) return false;
+    if (!getAcknowledgementsList()
+        .equals(other.getAcknowledgementsList())) return false;
+    if (!getAcknowledgementRequirementsList()
+        .equals(other.getAcknowledgementRequirementsList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -358,6 +530,23 @@ gg.modl.proto.modl.v1.AIPunishmentConfig defaultValue) {
     hash = (37 * hash) + ALLOW_AUTOMATED_ACTIONS_FROM_VOICE_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getAllowAutomatedActionsFromVoice());
+    hash = (37 * hash) + TRANSCRIPTION_READY_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getTranscriptionReady());
+    hash = (37 * hash) + VOICE_ANALYSIS_READY_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getVoiceAnalysisReady());
+    hash = (37 * hash) + VOICE_ACTIONS_SUPPORTED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getVoiceActionsSupported());
+    if (getAcknowledgementsCount() > 0) {
+      hash = (37 * hash) + ACKNOWLEDGEMENTS_FIELD_NUMBER;
+      hash = (53 * hash) + getAcknowledgementsList().hashCode();
+    }
+    if (getAcknowledgementRequirementsCount() > 0) {
+      hash = (37 * hash) + ACKNOWLEDGEMENT_REQUIREMENTS_FIELD_NUMBER;
+      hash = (53 * hash) + getAcknowledgementRequirementsList().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -518,6 +707,23 @@ gg.modl.proto.modl.v1.AIPunishmentConfig defaultValue) {
       reportTranscription_ = 0;
       analyzeVoiceReports_ = false;
       allowAutomatedActionsFromVoice_ = false;
+      transcriptionReady_ = false;
+      voiceAnalysisReady_ = false;
+      voiceActionsSupported_ = false;
+      if (acknowledgementsBuilder_ == null) {
+        acknowledgements_ = java.util.Collections.emptyList();
+      } else {
+        acknowledgements_ = null;
+        acknowledgementsBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000400);
+      if (acknowledgementRequirementsBuilder_ == null) {
+        acknowledgementRequirements_ = java.util.Collections.emptyList();
+      } else {
+        acknowledgementRequirements_ = null;
+        acknowledgementRequirementsBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000800);
       return this;
     }
 
@@ -544,9 +750,31 @@ gg.modl.proto.modl.v1.AIPunishmentConfig defaultValue) {
     @java.lang.Override
     public gg.modl.proto.modl.v1.AIModerationSettings buildPartial() {
       gg.modl.proto.modl.v1.AIModerationSettings result = new gg.modl.proto.modl.v1.AIModerationSettings(this);
+      buildPartialRepeatedFields(result);
       if (bitField0_ != 0) { buildPartial0(result); }
       onBuilt();
       return result;
+    }
+
+    private void buildPartialRepeatedFields(gg.modl.proto.modl.v1.AIModerationSettings result) {
+      if (acknowledgementsBuilder_ == null) {
+        if (((bitField0_ & 0x00000400) != 0)) {
+          acknowledgements_ = java.util.Collections.unmodifiableList(acknowledgements_);
+          bitField0_ = (bitField0_ & ~0x00000400);
+        }
+        result.acknowledgements_ = acknowledgements_;
+      } else {
+        result.acknowledgements_ = acknowledgementsBuilder_.build();
+      }
+      if (acknowledgementRequirementsBuilder_ == null) {
+        if (((bitField0_ & 0x00000800) != 0)) {
+          acknowledgementRequirements_ = java.util.Collections.unmodifiableList(acknowledgementRequirements_);
+          bitField0_ = (bitField0_ & ~0x00000800);
+        }
+        result.acknowledgementRequirements_ = acknowledgementRequirements_;
+      } else {
+        result.acknowledgementRequirements_ = acknowledgementRequirementsBuilder_.build();
+      }
     }
 
     private void buildPartial0(gg.modl.proto.modl.v1.AIModerationSettings result) {
@@ -571,6 +799,15 @@ gg.modl.proto.modl.v1.AIPunishmentConfig defaultValue) {
       }
       if (((from_bitField0_ & 0x00000040) != 0)) {
         result.allowAutomatedActionsFromVoice_ = allowAutomatedActionsFromVoice_;
+      }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.transcriptionReady_ = transcriptionReady_;
+      }
+      if (((from_bitField0_ & 0x00000100) != 0)) {
+        result.voiceAnalysisReady_ = voiceAnalysisReady_;
+      }
+      if (((from_bitField0_ & 0x00000200) != 0)) {
+        result.voiceActionsSupported_ = voiceActionsSupported_;
       }
     }
 
@@ -606,6 +843,67 @@ gg.modl.proto.modl.v1.AIPunishmentConfig defaultValue) {
       }
       if (other.getAllowAutomatedActionsFromVoice() != false) {
         setAllowAutomatedActionsFromVoice(other.getAllowAutomatedActionsFromVoice());
+      }
+      if (other.getTranscriptionReady() != false) {
+        setTranscriptionReady(other.getTranscriptionReady());
+      }
+      if (other.getVoiceAnalysisReady() != false) {
+        setVoiceAnalysisReady(other.getVoiceAnalysisReady());
+      }
+      if (other.getVoiceActionsSupported() != false) {
+        setVoiceActionsSupported(other.getVoiceActionsSupported());
+      }
+      if (acknowledgementsBuilder_ == null) {
+        if (!other.acknowledgements_.isEmpty()) {
+          if (acknowledgements_.isEmpty()) {
+            acknowledgements_ = other.acknowledgements_;
+            bitField0_ = (bitField0_ & ~0x00000400);
+          } else {
+            ensureAcknowledgementsIsMutable();
+            acknowledgements_.addAll(other.acknowledgements_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.acknowledgements_.isEmpty()) {
+          if (acknowledgementsBuilder_.isEmpty()) {
+            acknowledgementsBuilder_.dispose();
+            acknowledgementsBuilder_ = null;
+            acknowledgements_ = other.acknowledgements_;
+            bitField0_ = (bitField0_ & ~0x00000400);
+            acknowledgementsBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetAcknowledgementsFieldBuilder() : null;
+          } else {
+            acknowledgementsBuilder_.addAllMessages(other.acknowledgements_);
+          }
+        }
+      }
+      if (acknowledgementRequirementsBuilder_ == null) {
+        if (!other.acknowledgementRequirements_.isEmpty()) {
+          if (acknowledgementRequirements_.isEmpty()) {
+            acknowledgementRequirements_ = other.acknowledgementRequirements_;
+            bitField0_ = (bitField0_ & ~0x00000800);
+          } else {
+            ensureAcknowledgementRequirementsIsMutable();
+            acknowledgementRequirements_.addAll(other.acknowledgementRequirements_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.acknowledgementRequirements_.isEmpty()) {
+          if (acknowledgementRequirementsBuilder_.isEmpty()) {
+            acknowledgementRequirementsBuilder_.dispose();
+            acknowledgementRequirementsBuilder_ = null;
+            acknowledgementRequirements_ = other.acknowledgementRequirements_;
+            bitField0_ = (bitField0_ & ~0x00000800);
+            acknowledgementRequirementsBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetAcknowledgementRequirementsFieldBuilder() : null;
+          } else {
+            acknowledgementRequirementsBuilder_.addAllMessages(other.acknowledgementRequirements_);
+          }
+        }
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -670,6 +968,47 @@ gg.modl.proto.modl.v1.AIPunishmentConfig defaultValue) {
               bitField0_ |= 0x00000040;
               break;
             } // case 56
+            case 64: {
+              transcriptionReady_ = input.readBool();
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 64
+            case 72: {
+              voiceAnalysisReady_ = input.readBool();
+              bitField0_ |= 0x00000100;
+              break;
+            } // case 72
+            case 80: {
+              voiceActionsSupported_ = input.readBool();
+              bitField0_ |= 0x00000200;
+              break;
+            } // case 80
+            case 90: {
+              gg.modl.proto.modl.v1.ProcessingAcknowledgement m =
+                  input.readMessage(
+                      gg.modl.proto.modl.v1.ProcessingAcknowledgement.parser(),
+                      extensionRegistry);
+              if (acknowledgementsBuilder_ == null) {
+                ensureAcknowledgementsIsMutable();
+                acknowledgements_.add(m);
+              } else {
+                acknowledgementsBuilder_.addMessage(m);
+              }
+              break;
+            } // case 90
+            case 98: {
+              gg.modl.proto.modl.v1.AcknowledgementRequirement m =
+                  input.readMessage(
+                      gg.modl.proto.modl.v1.AcknowledgementRequirement.parser(),
+                      extensionRegistry);
+              if (acknowledgementRequirementsBuilder_ == null) {
+                ensureAcknowledgementRequirementsIsMutable();
+                acknowledgementRequirements_.add(m);
+              } else {
+                acknowledgementRequirementsBuilder_.addMessage(m);
+              }
+              break;
+            } // case 98
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1051,6 +1390,570 @@ gg.modl.proto.modl.v1.AIPunishmentConfig defaultValue) {
       allowAutomatedActionsFromVoice_ = false;
       onChanged();
       return this;
+    }
+
+    private boolean transcriptionReady_ ;
+    /**
+     * <code>bool transcription_ready = 8 [json_name = "transcriptionReady"];</code>
+     * @return The transcriptionReady.
+     */
+    @java.lang.Override
+    public boolean getTranscriptionReady() {
+      return transcriptionReady_;
+    }
+    /**
+     * <code>bool transcription_ready = 8 [json_name = "transcriptionReady"];</code>
+     * @param value The transcriptionReady to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTranscriptionReady(boolean value) {
+
+      transcriptionReady_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool transcription_ready = 8 [json_name = "transcriptionReady"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTranscriptionReady() {
+      bitField0_ = (bitField0_ & ~0x00000080);
+      transcriptionReady_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean voiceAnalysisReady_ ;
+    /**
+     * <code>bool voice_analysis_ready = 9 [json_name = "voiceAnalysisReady"];</code>
+     * @return The voiceAnalysisReady.
+     */
+    @java.lang.Override
+    public boolean getVoiceAnalysisReady() {
+      return voiceAnalysisReady_;
+    }
+    /**
+     * <code>bool voice_analysis_ready = 9 [json_name = "voiceAnalysisReady"];</code>
+     * @param value The voiceAnalysisReady to set.
+     * @return This builder for chaining.
+     */
+    public Builder setVoiceAnalysisReady(boolean value) {
+
+      voiceAnalysisReady_ = value;
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool voice_analysis_ready = 9 [json_name = "voiceAnalysisReady"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearVoiceAnalysisReady() {
+      bitField0_ = (bitField0_ & ~0x00000100);
+      voiceAnalysisReady_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean voiceActionsSupported_ ;
+    /**
+     * <code>bool voice_actions_supported = 10 [json_name = "voiceActionsSupported"];</code>
+     * @return The voiceActionsSupported.
+     */
+    @java.lang.Override
+    public boolean getVoiceActionsSupported() {
+      return voiceActionsSupported_;
+    }
+    /**
+     * <code>bool voice_actions_supported = 10 [json_name = "voiceActionsSupported"];</code>
+     * @param value The voiceActionsSupported to set.
+     * @return This builder for chaining.
+     */
+    public Builder setVoiceActionsSupported(boolean value) {
+
+      voiceActionsSupported_ = value;
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool voice_actions_supported = 10 [json_name = "voiceActionsSupported"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearVoiceActionsSupported() {
+      bitField0_ = (bitField0_ & ~0x00000200);
+      voiceActionsSupported_ = false;
+      onChanged();
+      return this;
+    }
+
+    private java.util.List<gg.modl.proto.modl.v1.ProcessingAcknowledgement> acknowledgements_ =
+      java.util.Collections.emptyList();
+    private void ensureAcknowledgementsIsMutable() {
+      if (!((bitField0_ & 0x00000400) != 0)) {
+        acknowledgements_ = new java.util.ArrayList<gg.modl.proto.modl.v1.ProcessingAcknowledgement>(acknowledgements_);
+        bitField0_ |= 0x00000400;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.ProcessingAcknowledgement, gg.modl.proto.modl.v1.ProcessingAcknowledgement.Builder, gg.modl.proto.modl.v1.ProcessingAcknowledgementOrBuilder> acknowledgementsBuilder_;
+
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.ProcessingAcknowledgement> getAcknowledgementsList() {
+      if (acknowledgementsBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(acknowledgements_);
+      } else {
+        return acknowledgementsBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public int getAcknowledgementsCount() {
+      if (acknowledgementsBuilder_ == null) {
+        return acknowledgements_.size();
+      } else {
+        return acknowledgementsBuilder_.getCount();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public gg.modl.proto.modl.v1.ProcessingAcknowledgement getAcknowledgements(int index) {
+      if (acknowledgementsBuilder_ == null) {
+        return acknowledgements_.get(index);
+      } else {
+        return acknowledgementsBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public Builder setAcknowledgements(
+        int index, gg.modl.proto.modl.v1.ProcessingAcknowledgement value) {
+      if (acknowledgementsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureAcknowledgementsIsMutable();
+        acknowledgements_.set(index, value);
+        onChanged();
+      } else {
+        acknowledgementsBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public Builder setAcknowledgements(
+        int index, gg.modl.proto.modl.v1.ProcessingAcknowledgement.Builder builderForValue) {
+      if (acknowledgementsBuilder_ == null) {
+        ensureAcknowledgementsIsMutable();
+        acknowledgements_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        acknowledgementsBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public Builder addAcknowledgements(gg.modl.proto.modl.v1.ProcessingAcknowledgement value) {
+      if (acknowledgementsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureAcknowledgementsIsMutable();
+        acknowledgements_.add(value);
+        onChanged();
+      } else {
+        acknowledgementsBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public Builder addAcknowledgements(
+        int index, gg.modl.proto.modl.v1.ProcessingAcknowledgement value) {
+      if (acknowledgementsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureAcknowledgementsIsMutable();
+        acknowledgements_.add(index, value);
+        onChanged();
+      } else {
+        acknowledgementsBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public Builder addAcknowledgements(
+        gg.modl.proto.modl.v1.ProcessingAcknowledgement.Builder builderForValue) {
+      if (acknowledgementsBuilder_ == null) {
+        ensureAcknowledgementsIsMutable();
+        acknowledgements_.add(builderForValue.build());
+        onChanged();
+      } else {
+        acknowledgementsBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public Builder addAcknowledgements(
+        int index, gg.modl.proto.modl.v1.ProcessingAcknowledgement.Builder builderForValue) {
+      if (acknowledgementsBuilder_ == null) {
+        ensureAcknowledgementsIsMutable();
+        acknowledgements_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        acknowledgementsBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public Builder addAllAcknowledgements(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.ProcessingAcknowledgement> values) {
+      if (acknowledgementsBuilder_ == null) {
+        ensureAcknowledgementsIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, acknowledgements_);
+        onChanged();
+      } else {
+        acknowledgementsBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public Builder clearAcknowledgements() {
+      if (acknowledgementsBuilder_ == null) {
+        acknowledgements_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000400);
+        onChanged();
+      } else {
+        acknowledgementsBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public Builder removeAcknowledgements(int index) {
+      if (acknowledgementsBuilder_ == null) {
+        ensureAcknowledgementsIsMutable();
+        acknowledgements_.remove(index);
+        onChanged();
+      } else {
+        acknowledgementsBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public gg.modl.proto.modl.v1.ProcessingAcknowledgement.Builder getAcknowledgementsBuilder(
+        int index) {
+      return internalGetAcknowledgementsFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public gg.modl.proto.modl.v1.ProcessingAcknowledgementOrBuilder getAcknowledgementsOrBuilder(
+        int index) {
+      if (acknowledgementsBuilder_ == null) {
+        return acknowledgements_.get(index);  } else {
+        return acknowledgementsBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public java.util.List<? extends gg.modl.proto.modl.v1.ProcessingAcknowledgementOrBuilder> 
+         getAcknowledgementsOrBuilderList() {
+      if (acknowledgementsBuilder_ != null) {
+        return acknowledgementsBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(acknowledgements_);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public gg.modl.proto.modl.v1.ProcessingAcknowledgement.Builder addAcknowledgementsBuilder() {
+      return internalGetAcknowledgementsFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.ProcessingAcknowledgement.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public gg.modl.proto.modl.v1.ProcessingAcknowledgement.Builder addAcknowledgementsBuilder(
+        int index) {
+      return internalGetAcknowledgementsFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.ProcessingAcknowledgement.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.ProcessingAcknowledgement acknowledgements = 11 [json_name = "acknowledgements"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.ProcessingAcknowledgement.Builder> 
+         getAcknowledgementsBuilderList() {
+      return internalGetAcknowledgementsFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.ProcessingAcknowledgement, gg.modl.proto.modl.v1.ProcessingAcknowledgement.Builder, gg.modl.proto.modl.v1.ProcessingAcknowledgementOrBuilder> 
+        internalGetAcknowledgementsFieldBuilder() {
+      if (acknowledgementsBuilder_ == null) {
+        acknowledgementsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.ProcessingAcknowledgement, gg.modl.proto.modl.v1.ProcessingAcknowledgement.Builder, gg.modl.proto.modl.v1.ProcessingAcknowledgementOrBuilder>(
+                acknowledgements_,
+                ((bitField0_ & 0x00000400) != 0),
+                getParentForChildren(),
+                isClean());
+        acknowledgements_ = null;
+      }
+      return acknowledgementsBuilder_;
+    }
+
+    private java.util.List<gg.modl.proto.modl.v1.AcknowledgementRequirement> acknowledgementRequirements_ =
+      java.util.Collections.emptyList();
+    private void ensureAcknowledgementRequirementsIsMutable() {
+      if (!((bitField0_ & 0x00000800) != 0)) {
+        acknowledgementRequirements_ = new java.util.ArrayList<gg.modl.proto.modl.v1.AcknowledgementRequirement>(acknowledgementRequirements_);
+        bitField0_ |= 0x00000800;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.AcknowledgementRequirement, gg.modl.proto.modl.v1.AcknowledgementRequirement.Builder, gg.modl.proto.modl.v1.AcknowledgementRequirementOrBuilder> acknowledgementRequirementsBuilder_;
+
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.AcknowledgementRequirement> getAcknowledgementRequirementsList() {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(acknowledgementRequirements_);
+      } else {
+        return acknowledgementRequirementsBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public int getAcknowledgementRequirementsCount() {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        return acknowledgementRequirements_.size();
+      } else {
+        return acknowledgementRequirementsBuilder_.getCount();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public gg.modl.proto.modl.v1.AcknowledgementRequirement getAcknowledgementRequirements(int index) {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        return acknowledgementRequirements_.get(index);
+      } else {
+        return acknowledgementRequirementsBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public Builder setAcknowledgementRequirements(
+        int index, gg.modl.proto.modl.v1.AcknowledgementRequirement value) {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureAcknowledgementRequirementsIsMutable();
+        acknowledgementRequirements_.set(index, value);
+        onChanged();
+      } else {
+        acknowledgementRequirementsBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public Builder setAcknowledgementRequirements(
+        int index, gg.modl.proto.modl.v1.AcknowledgementRequirement.Builder builderForValue) {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        ensureAcknowledgementRequirementsIsMutable();
+        acknowledgementRequirements_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        acknowledgementRequirementsBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public Builder addAcknowledgementRequirements(gg.modl.proto.modl.v1.AcknowledgementRequirement value) {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureAcknowledgementRequirementsIsMutable();
+        acknowledgementRequirements_.add(value);
+        onChanged();
+      } else {
+        acknowledgementRequirementsBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public Builder addAcknowledgementRequirements(
+        int index, gg.modl.proto.modl.v1.AcknowledgementRequirement value) {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureAcknowledgementRequirementsIsMutable();
+        acknowledgementRequirements_.add(index, value);
+        onChanged();
+      } else {
+        acknowledgementRequirementsBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public Builder addAcknowledgementRequirements(
+        gg.modl.proto.modl.v1.AcknowledgementRequirement.Builder builderForValue) {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        ensureAcknowledgementRequirementsIsMutable();
+        acknowledgementRequirements_.add(builderForValue.build());
+        onChanged();
+      } else {
+        acknowledgementRequirementsBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public Builder addAcknowledgementRequirements(
+        int index, gg.modl.proto.modl.v1.AcknowledgementRequirement.Builder builderForValue) {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        ensureAcknowledgementRequirementsIsMutable();
+        acknowledgementRequirements_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        acknowledgementRequirementsBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public Builder addAllAcknowledgementRequirements(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.AcknowledgementRequirement> values) {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        ensureAcknowledgementRequirementsIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, acknowledgementRequirements_);
+        onChanged();
+      } else {
+        acknowledgementRequirementsBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public Builder clearAcknowledgementRequirements() {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        acknowledgementRequirements_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000800);
+        onChanged();
+      } else {
+        acknowledgementRequirementsBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public Builder removeAcknowledgementRequirements(int index) {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        ensureAcknowledgementRequirementsIsMutable();
+        acknowledgementRequirements_.remove(index);
+        onChanged();
+      } else {
+        acknowledgementRequirementsBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public gg.modl.proto.modl.v1.AcknowledgementRequirement.Builder getAcknowledgementRequirementsBuilder(
+        int index) {
+      return internalGetAcknowledgementRequirementsFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public gg.modl.proto.modl.v1.AcknowledgementRequirementOrBuilder getAcknowledgementRequirementsOrBuilder(
+        int index) {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        return acknowledgementRequirements_.get(index);  } else {
+        return acknowledgementRequirementsBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public java.util.List<? extends gg.modl.proto.modl.v1.AcknowledgementRequirementOrBuilder> 
+         getAcknowledgementRequirementsOrBuilderList() {
+      if (acknowledgementRequirementsBuilder_ != null) {
+        return acknowledgementRequirementsBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(acknowledgementRequirements_);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public gg.modl.proto.modl.v1.AcknowledgementRequirement.Builder addAcknowledgementRequirementsBuilder() {
+      return internalGetAcknowledgementRequirementsFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.AcknowledgementRequirement.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public gg.modl.proto.modl.v1.AcknowledgementRequirement.Builder addAcknowledgementRequirementsBuilder(
+        int index) {
+      return internalGetAcknowledgementRequirementsFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.AcknowledgementRequirement.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.AcknowledgementRequirement.Builder> 
+         getAcknowledgementRequirementsBuilderList() {
+      return internalGetAcknowledgementRequirementsFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.AcknowledgementRequirement, gg.modl.proto.modl.v1.AcknowledgementRequirement.Builder, gg.modl.proto.modl.v1.AcknowledgementRequirementOrBuilder> 
+        internalGetAcknowledgementRequirementsFieldBuilder() {
+      if (acknowledgementRequirementsBuilder_ == null) {
+        acknowledgementRequirementsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.AcknowledgementRequirement, gg.modl.proto.modl.v1.AcknowledgementRequirement.Builder, gg.modl.proto.modl.v1.AcknowledgementRequirementOrBuilder>(
+                acknowledgementRequirements_,
+                ((bitField0_ & 0x00000800) != 0),
+                getParentForChildren(),
+                isClean());
+        acknowledgementRequirements_ = null;
+      }
+      return acknowledgementRequirementsBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.AIModerationSettings)

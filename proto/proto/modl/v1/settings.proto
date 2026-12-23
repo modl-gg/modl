@@ -178,6 +178,7 @@ message UpdateAIModerationSettingsRequest {
   ];
   optional bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];
   optional bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];
+  repeated ProcessingAcknowledgementInput acknowledgements = 8 [(buf.validate.field).repeated.max_items = 8];
 }
 
 message AIPunishmentConfigRequest {
@@ -460,6 +461,11 @@ message AIModerationSettings {
   ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription"];
   bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];
   bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];
+  bool transcription_ready = 8 [json_name = "transcriptionReady"];
+  bool voice_analysis_ready = 9 [json_name = "voiceAnalysisReady"];
+  bool voice_actions_supported = 10 [json_name = "voiceActionsSupported"];
+  repeated ProcessingAcknowledgement acknowledgements = 11;
+  repeated AcknowledgementRequirement acknowledgement_requirements = 12 [json_name = "acknowledgementRequirements"];
 }
 
 enum ReportTranscriptionMode {

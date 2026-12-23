@@ -217,6 +217,14 @@ message TicketMedia {
   google.protobuf.Timestamp captured_at = 7 [json_name = "capturedAt"];
 }
 
+message TicketMediaList {
+  repeated TicketMedia media = 1;
+}
+
+message TicketsMediaResponse {
+  map<string, TicketMediaList> by_ticket = 1 [json_name = "byTicket"];
+}
+
 message AiEvidenceQuote {
   oneof source {
     ChatEvidenceQuote chat = 1;

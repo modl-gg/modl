@@ -259,6 +259,7 @@ message VoiceTranscriptResponse {
   string clip_id = 1 [json_name = "clipId"];
   repeated VoiceTranscriptTrack tracks = 2;
   repeated VoiceTranscriptSegment segments = 3;
+  bool transcription_available = 4 [json_name = "transcriptionAvailable"];
 }
 
 message TranscribeVoiceClipRequest {

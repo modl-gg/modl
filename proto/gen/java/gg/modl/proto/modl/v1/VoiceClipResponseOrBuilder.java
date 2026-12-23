@@ -206,4 +206,28 @@ public interface VoiceClipResponseOrBuilder extends
    */
   gg.modl.proto.modl.v1.MediaAccessEntryOrBuilder getAccessOrBuilder(
       int index);
+
+  /**
+   * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.RecordedVoiceClipLabel> 
+      getLabelsList();
+  /**
+   * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+   */
+  gg.modl.proto.modl.v1.RecordedVoiceClipLabel getLabels(int index);
+  /**
+   * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+   */
+  int getLabelsCount();
+  /**
+   * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.RecordedVoiceClipLabelOrBuilder> 
+      getLabelsOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+   */
+  gg.modl.proto.modl.v1.RecordedVoiceClipLabelOrBuilder getLabelsOrBuilder(
+      int index);
 }
