@@ -274,11 +274,6 @@ public final class ModdedPlatform implements Platform {
     }
 
     @Override
-    public boolean hostsServerFeatures() {
-        return true;
-    }
-
-    @Override
     public boolean assignsOfflineUuids() {
         MinecraftServer running = server.current();
         return running != null && !running.usesAuthentication() && proxyForwarding == ProxyForwarding.NONE;

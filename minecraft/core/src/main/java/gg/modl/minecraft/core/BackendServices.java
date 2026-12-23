@@ -103,9 +103,7 @@ public final class BackendServices {
         Set<Topic> networkTopics = platform.hostsNetworkMembers()
                 ? RealtimeTopics.coreNetworkTopicsGrantedBy(session.getStartup())
                 : Collections.<Topic>emptySet();
-        Set<Topic> featureTopics = platform.hostsServerFeatures()
-                ? RealtimeTopics.featureTopicsGrantedBy(session.getStartup())
-                : Collections.<Topic>emptySet();
+        Set<Topic> featureTopics = RealtimeTopics.featureTopicsGrantedBy(session.getStartup());
         this.featureSettings = new FeatureSettingsChannel(logger);
         this.realtimeConnection = createRealtimeConnection(httpManager, session.getStartup(), syncTopics,
                 RealtimeTopics.union(networkTopics, featureTopics));
