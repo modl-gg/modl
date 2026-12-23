@@ -47,6 +47,7 @@ Servers running the core: standalone servers and proxies (`embedded`, `remote`).
 | `redacted_commands` | `[]` | Extra commands whose arguments are hidden from command logs. Login, register, password, PIN, email, and 2FA commands of common auth plugins, `/modl link`, and `/tclaim` are always hidden, including through the aliases their plugins register and when another command runs them (such as `/sudo <player> login`), and so are `password=` and `--password` arguments. |
 | `logging.chat`, `logging.commands` | `true` | Store chat and commands for the in-game `/chatlogs` and `/commandlogs`. Chat reports still capture recent chat with chat logging off. |
 | `logging.never_logged_commands` | `[]` | Commands never stored, matched like `muted_commands`. |
+| `live_moderation.private_message_commands` | `msg tell w whisper m pm message` | Private message commands checked by the chat rules of [Live Moderation](Live-Moderation#chat-rules), matched like `muted_commands`; the text after the recipient is checked. A blocked message is not sent. |
 | `commands.<name>` | see [Commands](Commands) | Aliases, separated by `\|`; the first is the main name. Empty disables the command. Restart. |
 | `locale_config.default_reason` | `No reason specified` | Shown to staff in game (menus, prints, and notices) in place of a missing punishment reason, and the text of an imported warning that has none. The punished player sees the type's player description instead and this text only when the type has none (see [Placeholders](Placeholders#punishment-messages)). |
 | `locale_config.date_format` | `MM/dd/yyyy HH:mm` | Java `SimpleDateFormat` pattern. An invalid one uses the default and logs one warning. |
@@ -56,7 +57,7 @@ Servers running the core: standalone servers and proxies (`embedded`, `remote`).
 | `punishment_type_items_by_ordinal` | | Item per punishment type in menus. |
 | `debug` | `false` | Verbose logs. |
 
-`/modl reload` (or Reload in the in-game settings menu) rereads `locale/<locale>.yml`, the punishment types, both menu files, `command_sources`, `muted_commands`, `logging`, `redacted_commands`, `punishment_type_items_by_ordinal`, `staff_mode.vanish_on_enable`, `panel_login.allow_offline_mode`, and `standing_gui`. Restart for everything else. When `config.yml` or a menu file is not valid YAML, the reload answers with the file and the line, changes nothing, and the previous settings stay active.
+`/modl reload` (or Reload in the in-game settings menu) rereads `locale/<locale>.yml`, the punishment types, both menu files, `command_sources`, `muted_commands`, `live_moderation`, `logging`, `redacted_commands`, `punishment_type_items_by_ordinal`, `staff_mode.vanish_on_enable`, `panel_login.allow_offline_mode`, and `standing_gui`. Restart for everything else. When `config.yml` or a menu file is not valid YAML, the reload answers with the file and the line, changes nothing, and the previous settings stay active.
 
 ## punish_gui.yml
 

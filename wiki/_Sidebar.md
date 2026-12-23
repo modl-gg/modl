@@ -17,6 +17,7 @@
 - [Email and Sign-in](Email-and-Sign-in)
 - [Database and Storage](Database-and-Storage)
 - [AI Moderation](AI-Moderation)
+- [Live Moderation](Live-Moderation)
 - [Transcription](Transcription)
 - [Replays](Replays)
 - [Voice Chat](Voice-Chat)

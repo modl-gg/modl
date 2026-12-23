@@ -202,6 +202,15 @@ export const HostedImportReasons = {
   archiveFormat: /^HOSTED_IMPORT_REASON_ARCHIVE_FORMAT$/,
 } as const;
 
+export const LiveModerationMessages = {
+  limited: /Live moderation is limited: \S+ budget at 90%\. Only reports are analyzed until .+\./,
+  paused: /Live moderation paused escalations: budget used up until .+\. Flags are counted, not ticketed\./,
+  dropped: /Live moderation dropped \d+ chat lines in the last minute: the queue is full\./,
+  screeningLimited: /Live moderation screening is at its daily limit until .+\. Only rules apply\./,
+  ticketLimit: /Live moderation reached its daily automod ticket limit \(\d+\)\./,
+  demoted: /Live moderation demoted \S+ to flag: agreement fell below 90%\./,
+} as const;
+
 export const ImportMessages = {
   localConsoleOnly: /Run this command in this server's own console\./,
   liteBansMissing: /LiteBans is not running on this server\. Install and enable it here/,
