@@ -6,6 +6,7 @@ const MAX_BODY_BYTES = 1024 * 1024;
 const SAMPLING_FIELDS = ["temperature", "top_p", "top_k"];
 const CHAT_MODELS = [
   "stub-violation",
+  "stub-unquoted",
   "stub-low",
   "stub-clean",
   "stub-malformed",
@@ -27,8 +28,34 @@ function send(response, status, body, headers = {}) {
   response.end(JSON.stringify(body));
 }
 
-function verdict(punishmentTypeId, severity, confidence) {
-  return JSON.stringify({ analysis: "Stub verdict.", confidence, punishmentTypeId, severity });
+const EVIDENCE_BEGIN = /===BEGIN_UNTRUSTED_EVIDENCE:[^=]+===\n/;
+const EVIDENCE_END = /\n===END_UNTRUSTED_EVIDENCE:[^=]+===/;
+
+function verdict(punishmentTypeId, severity, confidence, quotes = []) {
+  return JSON.stringify({ analysis: "Stub verdict.", confidence, punishmentTypeId, severity, quotes });
+}
+
+function evidenceOf(body) {
+  const user = (body?.messages ?? []).find((message) => message?.role === "user")?.content;
+  if (typeof user !== "string") return null;
+  const begin = EVIDENCE_BEGIN.exec(user);
+  if (begin === null) return null;
+  const rest = user.slice(begin.index + begin[0].length);
+  const end = EVIDENCE_END.exec(rest);
+  if (end === null) return null;
+  try {
+    return JSON.parse(rest.slice(0, end.index));
+  } catch {
+    return null;
+  }
+}
+
+function subjectQuotes(body) {
+  const evidence = evidenceOf(body);
+  const lines = Array.isArray(evidence?.lines) ? evidence.lines : [];
+  const said = lines.filter((line) => line?.speaker === evidence.subject && typeof line?.text === "string");
+  const last = said.at(-1);
+  return last === undefined ? [] : [{ ref: last.ref, text: last.text }];
 }
 
 function choice(content, finishReason = "stop", message = {}) {
@@ -44,13 +71,16 @@ function complete(response, body) {
   const clean = choice(verdict("none", "none", 0.9));
   switch (body?.model) {
     case "stub-violation":
+      send(response, 200, choice(verdict(firstTypeId(body), "severe", 0.95, subjectQuotes(body))));
+      return;
+    case "stub-unquoted":
       send(response, 200, choice(verdict(firstTypeId(body), "severe", 0.95)));
       return;
     case "stub-low":
-      send(response, 200, choice(verdict(firstTypeId(body), "severe", 0.5)));
+      send(response, 200, choice(verdict(firstTypeId(body), "severe", 0.5, subjectQuotes(body))));
       return;
     case "stub-out-of-range":
-      send(response, 200, choice(verdict(firstTypeId(body), "severe", 85)));
+      send(response, 200, choice(verdict(firstTypeId(body), "severe", 85, subjectQuotes(body))));
       return;
     case "stub-malformed":
       send(response, 200, choice("The reported player broke the rules."));

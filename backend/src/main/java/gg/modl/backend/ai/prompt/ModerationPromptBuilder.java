@@ -1,36 +1,39 @@
-package gg.modl.backend.ai.service;
+package gg.modl.backend.ai.prompt;
 
-import gg.modl.backend.ai.data.DefaultPrompts;
+import gg.modl.backend.ai.analysis.EvidenceLine;
+import gg.modl.backend.ai.analysis.ReportEvidence;
+import gg.modl.backend.ai.analysis.SpeakerHandles;
 import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
-import gg.modl.backend.ticket.data.Ticket;
 import java.security.SecureRandom;
-import java.util.ArrayDeque;
 import java.util.Comparator;
-import java.util.Deque;
 import java.util.HexFormat;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 @Component
-public class ChatModerationPromptBuilder {
-    static final int MAX_CHAT_CHARACTERS = 32_000;
+public class ModerationPromptBuilder {
+    static final int MAX_EVIDENCE_CHARACTERS = 32_000;
+    private static final long MILLIS_PER_SECOND = 1000L;
     private static final SecureRandom NONCE_RANDOM = new SecureRandom();
     private static final JsonMapper JSON = JsonMapper.shared();
 
-    public ModerationPrompt buildModerationPrompt(Ticket ticket, List<AIPunishmentConfig> offeredTypes) {
+    public ModerationPrompt buildModerationPrompt(ReportEvidence evidence, List<AIPunishmentConfig> offeredTypes) {
         String nonce = generateNonce();
-        String beginMarker = "===BEGIN_UNTRUSTED_CHAT_DATA:" + nonce + "===";
-        String endMarker = "===END_UNTRUSTED_CHAT_DATA:" + nonce + "===";
+        String beginMarker = "===BEGIN_UNTRUSTED_EVIDENCE:" + nonce + "===";
+        String endMarker = "===END_UNTRUSTED_EVIDENCE:" + nonce + "===";
         List<AIPunishmentConfig> types = offeredTypes.stream()
             .sorted(Comparator.comparingInt(config -> Integer.parseInt(config.getId())))
             .toList();
         List<String> typeIds = types.stream().map(AIPunishmentConfig::getId).toList();
+        ReportEvidence sent = withinBudget(evidence);
 
-        String userContent = beginMarker + "\n" + chatPayload(ticket) + "\n" + endMarker;
+        String userContent = beginMarker + "\n" + JSON.writeValueAsString(payload(sent.lines(), origin(sent))) + "\n" + endMarker;
         String systemInstruction = DefaultPrompts.MINECRAFT
             .replace("{{PUNISHMENT_TYPES}}", formatPunishmentTypes(types))
             + "\n\n"
@@ -38,36 +41,56 @@ public class ChatModerationPromptBuilder {
             + "\n\n"
             + DefaultPrompts.OUTPUT_FORMAT.formatted(typeIds.stream().map(id -> "\"" + id + "\"").collect(Collectors.joining(", ")));
 
-        return new ModerationPrompt(systemInstruction, userContent, typeIds);
+        return new ModerationPrompt(systemInstruction, userContent, typeIds, sent);
     }
 
-    private static String chatPayload(Ticket ticket) {
-        Deque<Map<String, Object>> kept = new ArrayDeque<>();
-        int budget = MAX_CHAT_CHARACTERS - JSON.writeValueAsString(payload(ticket, List.of())).length();
-        List<Ticket.ChatMessage> messages = ticket.getChatMessages() == null ? List.of() : ticket.getChatMessages();
-        for (int index = messages.size() - 1; index >= 0; index--) {
-            Map<String, Object> entry = message(messages.get(index));
-            int cost = JSON.writeValueAsString(entry).length() + 1;
-            if (cost > budget) {
+    private static ReportEvidence withinBudget(ReportEvidence evidence) {
+        long origin = origin(evidence);
+        int budget = MAX_EVIDENCE_CHARACTERS - JSON.writeValueAsString(payload(List.of(), origin)).length();
+        Set<String> kept = new HashSet<>();
+        budget = keepNewest(evidence.lines(), true, origin, budget, kept);
+        keepNewest(evidence.lines(), false, origin, budget, kept);
+        return evidence.keeping(kept);
+    }
+
+    private static int keepNewest(List<EvidenceLine> lines, boolean bySubject, long origin, int budget, Set<String> kept) {
+        int remaining = budget;
+        for (int index = lines.size() - 1; index >= 0; index--) {
+            EvidenceLine line = lines.get(index);
+            if (line.bySubject() != bySubject) {
+                continue;
+            }
+            int cost = JSON.writeValueAsString(entry(line, origin)).length() + 1;
+            if (cost > remaining) {
                 break;
             }
-            budget -= cost;
-            kept.addFirst(entry);
+            remaining -= cost;
+            kept.add(line.ref());
         }
-        return JSON.writeValueAsString(payload(ticket, List.copyOf(kept)));
+        return remaining;
     }
 
-    private static Map<String, Object> payload(Ticket ticket, List<Map<String, Object>> messages) {
+    private static long origin(ReportEvidence evidence) {
+        return evidence.lines().stream().mapToLong(EvidenceLine::timeMs).filter(time -> time > 0).min().orElse(0L);
+    }
+
+    private static Map<String, Object> payload(List<EvidenceLine> lines, long origin) {
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("reportedPlayer", ticket.getReportedPlayer());
-        payload.put("messages", messages);
+        payload.put("subject", SpeakerHandles.SUBJECT);
+        payload.put("lines", lines.stream().map(line -> entry(line, origin)).toList());
         return payload;
     }
 
-    private static Map<String, Object> message(Ticket.ChatMessage message) {
+    private static Map<String, Object> entry(EvidenceLine line, long origin) {
         Map<String, Object> entry = new LinkedHashMap<>();
-        entry.put("sender", message.getSender());
-        entry.put("content", message.getContent());
+        entry.put("ref", line.ref());
+        entry.put("source", line.source().promptName());
+        entry.put("t", line.timeMs() > 0 ? (line.timeMs() - origin) / MILLIS_PER_SECOND : 0L);
+        entry.put("speaker", line.speakerHandle());
+        entry.put("text", line.text());
+        if (line.uncertain()) {
+            entry.put("uncertain", true);
+        }
         return entry;
     }
 
@@ -87,7 +110,7 @@ public class ChatModerationPromptBuilder {
             .collect(Collectors.joining("\n"));
     }
 
-    public record ModerationPrompt(String systemInstruction, String userContent, List<String> typeIds) {
+    public record ModerationPrompt(String systemInstruction, String userContent, List<String> typeIds, ReportEvidence evidence) {
         public ModerationPrompt {
             typeIds = List.copyOf(typeIds);
         }

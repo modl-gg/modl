@@ -144,6 +144,10 @@ async function punishmentCount(t: ScenarioContext, report: FiledReport): Promise
   return jsonArray(jsonField(result.json, "profile"), "punishments").length;
 }
 
+async function automatedPunishment(t: ScenarioContext, punishmentId: string): Promise<unknown> {
+  return (await expectOk(t, "GET", AiEndpoints.punishment(punishmentId))).json;
+}
+
 async function checkUntouched(t: ScenarioContext, report: FiledReport): Promise<void> {
   const analysis = jsonField(await ticketOf(t, report), "aiAnalysis");
   t.check("the ticket has no analysis", !jsonString(analysis, "analysis"), analysis);
@@ -203,9 +207,42 @@ async function checkVerdicts(t: ScenarioContext, stub: AiStub): Promise<void> {
     const report = await fileChatReport(t);
     const ticket = await awaitAnalysis(t, report);
     t.evidence("ticket", ticket);
-    t.check("the analysis was applied", jsonField(jsonField(ticket, "aiAnalysis"), "wasAppliedAutomatically") === true);
+    const analysis = jsonField(ticket, "aiAnalysis");
+    t.check("the analysis was applied", jsonField(analysis, "wasAppliedAutomatically") === true);
+    t.check("the subject's line is quoted", jsonArray(analysis, "quotes").length === 1, analysis);
     t.check("the ticket is locked", jsonField(ticket, "locked") === true);
     t.check("the punishment exists", (await punishmentCount(t, report)) === 1);
+    const punishmentId = jsonString(analysis, "punishmentId");
+    t.require(punishmentId, "the analysis names no punishment");
+    t.check("it awaits confirmation", jsonField(await automatedPunishment(t, punishmentId), "automatedConfirmed") !== true);
+    const uuid = offlineUuid(report.target);
+    await expectOk(t, "POST", AiEndpoints.confirm(uuid, punishmentId), {});
+    t.check("it is confirmed", jsonField(await automatedPunishment(t, punishmentId), "automatedConfirmed") === true);
+    const again = await send(t, "POST", AiEndpoints.confirm(uuid, punishmentId), {});
+    t.check("a second confirmation is refused", again.status === HttpStatus.conflict
+      && apiErrorCode(again) === AiErrors.notAwaitingConfirmation, again.json);
+    t.quitAllBots();
+  }, { timeoutMs: CASE_TIMEOUT_MS });
+
+  await t.step("dismissing an automated punishment pardons it", async () => {
+    const report = await fileChatReport(t);
+    const analysis = jsonField(await awaitAnalysis(t, report), "aiAnalysis");
+    const punishmentId = jsonString(analysis, "punishmentId");
+    t.require(punishmentId, "the analysis names no punishment");
+    await expectOk(t, "POST", AiEndpoints.dismiss(report.ticketId));
+    t.check("the punishment no longer applies", jsonField(await automatedPunishment(t, punishmentId), "active") !== true);
+    const dismissed = jsonField(await ticketOf(t, report), "aiAnalysis");
+    t.check("the analysis is dismissed", jsonField(dismissed, "dismissed") === true, dismissed);
+    t.quitAllBots();
+  }, { timeoutMs: CASE_TIMEOUT_MS });
+
+  await t.step("a confident verdict without a quote is unverified and only suggested", async () => {
+    await useModel(t, stub, "stub-unquoted");
+    const report = await fileChatReport(t);
+    const analysis = jsonField(await awaitAnalysis(t, report), "aiAnalysis");
+    t.check("it is unverified", jsonField(analysis, "unverified") === true, analysis);
+    t.check("it is not applied", jsonField(analysis, "wasAppliedAutomatically") !== true, analysis);
+    t.check("nobody was punished", (await punishmentCount(t, report)) === 0);
     t.quitAllBots();
   }, { timeoutMs: CASE_TIMEOUT_MS });
 

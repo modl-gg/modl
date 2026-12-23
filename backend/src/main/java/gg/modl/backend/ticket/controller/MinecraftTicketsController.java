@@ -1,6 +1,5 @@
 package gg.modl.backend.ticket.controller;
 
-import gg.modl.backend.ai.service.AITicketAnalysisService;
 import gg.modl.backend.infrastructure.authorization.MemberAccessible;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
@@ -8,7 +7,6 @@ import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.serverkey.service.MemberRequestPolicy;
 import gg.modl.backend.ticket.data.Ticket;
-import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.dto.request.MinecraftClaimTicketRequest;
 import gg.modl.backend.ticket.dto.request.MinecraftCreateTicketRequest;
 import gg.modl.backend.ticket.dto.request.MinecraftTicketsByIdsRequest;
@@ -42,7 +40,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class MinecraftTicketsController {
     private final MinecraftTicketService minecraftTicketService;
-    private final AITicketAnalysisService aiTicketAnalysisService;
     private final MemberRequestPolicy memberRequestPolicy;
 
     @PostMapping
@@ -54,13 +51,6 @@ public class MinecraftTicketsController {
         Server server = RequestUtil.getRequestServer(httpRequest);
         MinecraftCreateTicketRequest request = memberRequestPolicy.admitTicket(httpRequest, submitted);
         Ticket ticket = minecraftTicketService.createMinecraftTicket(server, request);
-
-        if (TicketCategory.fromRequest(request.type()) == TicketCategory.CHAT
-            && request.chatMessages() != null
-            && !request.chatMessages().isEmpty()) {
-            aiTicketAnalysisService.analyzeTicketAsync(server, ticket.getId());
-        }
-
         return ResponseEntity.ok(new MinecraftV1Response.TicketCreated(
             200, true, ticket.getId(), "Ticket created successfully", minecraftTicketService.publicUrl(ticket)));
     }

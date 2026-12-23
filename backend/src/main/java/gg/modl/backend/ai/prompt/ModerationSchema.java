@@ -1,4 +1,4 @@
-package gg.modl.backend.ai.service;
+package gg.modl.backend.ai.prompt;
 
 import gg.modl.backend.ai.model.AiOutputSchema;
 import java.util.ArrayList;
@@ -6,13 +6,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public final class ChatModerationSchema {
-    public static final String NAME = "chat_moderation";
+public final class ModerationSchema {
+    public static final String NAME = "report_moderation";
     public static final String NONE = "none";
     public static final List<String> SEVERITIES = List.of(NONE, "lenient", "regular", "severe");
-    public static final List<String> FIELDS = List.of("analysis", "confidence", "punishmentTypeId", "severity");
+    public static final String QUOTES = "quotes";
+    public static final String QUOTE_REF = "ref";
+    public static final String QUOTE_TEXT = "text";
+    public static final List<String> FIELDS = List.of("analysis", "confidence", "punishmentTypeId", "severity", QUOTES);
+    private static final List<String> QUOTE_FIELDS = List.of(QUOTE_REF, QUOTE_TEXT);
 
-    private ChatModerationSchema() {
+    private ModerationSchema() {
     }
 
     public static AiOutputSchema forTypes(List<String> sortedTypeIds) {
@@ -28,12 +32,26 @@ public final class ChatModerationSchema {
         severity.put("type", "string");
         severity.put("enum", SEVERITIES);
         properties.put("severity", severity);
+        properties.put(QUOTES, quotes());
+        return new AiOutputSchema(NAME, object(FIELDS, properties));
+    }
+
+    private static Map<String, Object> quotes() {
+        Map<String, Object> quoteProperties = new LinkedHashMap<>();
+        quoteProperties.put(QUOTE_REF, property("string", "The ref of the evidence line."));
+        quoteProperties.put(QUOTE_TEXT, property("string", "The words quoted exactly from that line."));
+        Map<String, Object> quotes = property("array", "The evidence lines that show the violation, empty when no action is needed.");
+        quotes.put("items", object(QUOTE_FIELDS, quoteProperties));
+        return quotes;
+    }
+
+    private static Map<String, Object> object(List<String> required, Map<String, Object> properties) {
         Map<String, Object> schema = new LinkedHashMap<>();
         schema.put("type", "object");
         schema.put("additionalProperties", false);
-        schema.put("required", FIELDS);
+        schema.put("required", required);
         schema.put("properties", properties);
-        return new AiOutputSchema(NAME, schema);
+        return schema;
     }
 
     private static Map<String, Object> property(String type, String description) {

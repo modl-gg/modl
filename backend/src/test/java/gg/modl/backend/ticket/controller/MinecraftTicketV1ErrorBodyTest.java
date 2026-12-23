@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import gg.modl.backend.ai.service.AITicketAnalysisService;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
@@ -48,7 +47,7 @@ class MinecraftTicketV1ErrorBodyTest {
 
         mockMvc = MockMvcBuilders
             .standaloneSetup(
-                new MinecraftTicketsController(ticketService, mock(AITicketAnalysisService.class),
+                new MinecraftTicketsController(ticketService,
                     new MemberRequestPolicy(mock(ReplayRepository.class))),
                 new MinecraftReportsController(ticketService))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()))

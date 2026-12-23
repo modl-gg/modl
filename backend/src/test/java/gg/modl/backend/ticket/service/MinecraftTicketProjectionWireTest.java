@@ -20,6 +20,7 @@ import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.ListedTicket;
 import gg.modl.backend.ticket.repository.ThreadDigest;
 import gg.modl.backend.ticket.repository.TicketRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -47,6 +48,7 @@ class MinecraftTicketProjectionWireTest {
         new TicketMessages(mock(TicketContentService.class)),
         mock(TicketPanelInvalidation.class),
         mock(ReportCloser.class),
+        mock(ApplicationEventPublisher.class),
         mock(UnitOfWork.class),
         Clock.systemUTC()
     );

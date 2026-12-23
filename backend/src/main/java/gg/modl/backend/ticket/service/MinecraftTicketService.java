@@ -46,6 +46,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -66,6 +67,7 @@ public class MinecraftTicketService {
     private final TicketMessages ticketMessages;
     private final TicketPanelInvalidation panelInvalidation;
     private final ReportCloser reportCloser;
+    private final ApplicationEventPublisher events;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -132,8 +134,16 @@ public class MinecraftTicketService {
         Ticket created = ticketInserter.insertNew(server, ticketCategory.getTicketPrefix(), ticket);
         if (!unfinished) {
             openedAnnouncer.opened(server, created);
+            announceReport(created);
         }
         return created;
+    }
+
+    private void announceReport(Ticket created) {
+        if (created.getType().isReport()) {
+            String ticketId = created.getId();
+            unitOfWork.afterCommit(() -> events.publishEvent(new ReportTicketCreated(ticketId)));
+        }
     }
 
     public Ticket createUnfinishedMinecraftTicket(Server server, MinecraftCreateTicketRequest request) {

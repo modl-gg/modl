@@ -44,6 +44,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.io.TempDir;
 
 class MinecraftTicketServiceTest {
@@ -72,6 +73,24 @@ class MinecraftTicketServiceTest {
             assertEquals(1, stored.getChatMessages().size());
             assertEquals("survival", stored.getData().get("createdServer"));
             verify(harness.realtime(), times(1)).invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, created.getId());
+        }
+    }
+
+    @SqlContractTest
+    void aSubmittedReportAnnouncesItselfOnceAfterCommitAndNothingElseDoes(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            List<Object> published = new CopyOnWriteArrayList<>();
+            MinecraftTicketService service = harness.minecraftService(mock(MinecraftIssuerAuthorizer.class), published::add);
+
+            Ticket chat = service.createMinecraftTicket(server, new MinecraftCreateTicketRequest(CLAIMER, "PlayerOne", "chat",
+                "Chat report", "bad chat", OTHER, "PlayerTwo", List.of("hello world"), null, null, "survival", null, null));
+            Ticket player = service.createMinecraftTicket(server, automatedReport("player"));
+            service.createMinecraftTicket(server, new MinecraftCreateTicketRequest(CLAIMER, "PlayerOne", "support", "Help",
+                "help me", null, null, null, null, null, "survival", null, null));
+            service.createUnfinishedMinecraftTicket(server, new MinecraftCreateTicketRequest(CLAIMER, "PlayerOne", "chat", null,
+                null, OTHER, "PlayerTwo", List.of("draft"), null, null, "survival", null, null));
+
+            assertEquals(List.of(new ReportTicketCreated(chat.getId()), new ReportTicketCreated(player.getId())), published);
         }
     }
 

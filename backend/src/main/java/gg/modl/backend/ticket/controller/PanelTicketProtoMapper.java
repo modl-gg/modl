@@ -13,6 +13,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toStruct;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
 
 import gg.modl.backend.ai.data.AIAnalysisResult;
+import gg.modl.backend.ai.data.AnalysisQuote;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
 import gg.modl.backend.ticket.data.Ticket;
@@ -27,6 +28,9 @@ import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
 import gg.modl.backend.ticket.dto.response.PlayerTicketResponse;
 import gg.modl.backend.ticket.dto.response.TicketListItemResponse;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
+import gg.modl.proto.modl.v1.AiEvidenceQuote;
+import gg.modl.proto.modl.v1.ChatEvidenceQuote;
+import gg.modl.proto.modl.v1.VoiceEvidenceQuote;
 import gg.modl.proto.modl.v1.AddTicketReplyResponse;
 import gg.modl.proto.modl.v1.BulkTicketUpdateResponse;
 import gg.modl.proto.modl.v1.DeleteTicketSubscriptionResponse;
@@ -398,14 +402,31 @@ public final class PanelTicketProtoMapper {
             .build();
     }
 
+    private static AiEvidenceQuote toEvidenceQuote(AnalysisQuote quote) {
+        return switch (quote) {
+            case AnalysisQuote.ChatQuote chat -> AiEvidenceQuote.newBuilder()
+                .setChat(ChatEvidenceQuote.newBuilder().setLineIndex(chat.lineIndex()).setText(chat.text()))
+                .build();
+            case AnalysisQuote.VoiceQuote voice -> AiEvidenceQuote.newBuilder()
+                .setVoice(VoiceEvidenceQuote.newBuilder()
+                    .setClipId(voice.clipId())
+                    .setTrackIndex(voice.trackIndex())
+                    .setSegmentIndex(voice.segmentIndex()))
+                .build();
+        };
+    }
+
     private static gg.modl.proto.modl.v1.AIAnalysisResult toAiAnalysis(AIAnalysisResult analysis) {
         gg.modl.proto.modl.v1.AIAnalysisResult.Builder builder = gg.modl.proto.modl.v1.AIAnalysisResult.newBuilder()
             .setAnalysis(stringValue(analysis.getAnalysis()))
             .setCreatedAt(longValue(analysis.getCreatedAt()))
             .setRawResponse(stringValue(analysis.getRawResponse()))
             .setWasAppliedAutomatically(analysis.isWasAppliedAutomatically())
-            .setDismissed(analysis.isDismissed());
+            .setDismissed(analysis.isDismissed())
+            .setUnverified(analysis.isUnverified());
         setOptionalString(builder::setAppliedBy, analysis.getAppliedBy());
+        setOptionalString(builder::setPunishmentId, analysis.getPunishmentId());
+        analysis.getQuotes().forEach(quote -> builder.addQuotes(toEvidenceQuote(quote)));
 
         AIAnalysisResult.SuggestedAction action = analysis.getSuggestedAction();
         if (action != null) {

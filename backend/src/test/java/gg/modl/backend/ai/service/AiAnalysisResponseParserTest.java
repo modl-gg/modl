@@ -2,7 +2,13 @@ package gg.modl.backend.ai.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import gg.modl.backend.ai.analysis.ChatLineEvidence;
+import gg.modl.backend.ai.analysis.ModerationVerdict;
+import gg.modl.backend.ai.analysis.ReportEvidence;
+import gg.modl.backend.ai.analysis.VoiceLineEvidence;
+import gg.modl.backend.ai.analysis.VoiceSegmentTrust;
 import gg.modl.backend.ai.data.AIAnalysisResult;
+import gg.modl.backend.ai.data.AnalysisQuote;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -13,6 +19,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 class AiAnalysisResponseParserTest {
     private static final Instant NOW = Instant.parse("2026-11-22T12:00:00Z");
     private static final List<String> ALLOWED = List.of("6", "7");
+    private static final VoiceSegmentTrust TRUSTED_VOICE = new VoiceSegmentTrust(true, true, true, false, 0.1, false);
+    private static final ReportEvidence EVIDENCE = new ReportEvidence(List.of(
+        new ChatLineEvidence("L1", 0, 0L, "P2", "hello there"),
+        new ChatLineEvidence("L2", 2, 0L, "P1", "You are ALL useless  trash"),
+        new VoiceLineEvidence("L3", "clip-1", 1, 4, 0L, 900L, "P1", "go away loser", TRUSTED_VOICE)));
     private final AiAnalysisResponseParser parser = new AiAnalysisResponseParser();
 
     @Test
@@ -102,8 +113,83 @@ class AiAnalysisResponseParserTest {
         assertThat(result.getRawResponse().length()).isLessThanOrEqualTo(AiAnalysisResponseParser.MAX_RAW_RESPONSE);
     }
 
+    @Test
+    void aQuoteOfAnEvidenceLineIsKeptAsAReferenceWithItsText() {
+        ModerationVerdict verdict = verdict(quoted("{\"ref\":\"L2\",\"text\":\"useless trash\"}")).orElseThrow();
+
+        assertThat(verdict.result().getQuotes()).containsExactly(new AnalysisQuote.ChatQuote(2, "useless trash"));
+        assertThat(verdict.result().isUnverified()).isFalse();
+        assertThat(verdict.quotesSubjectChat()).isTrue();
+    }
+
+    @Test
+    void aSingleInvalidQuoteIsDroppedAloneAndTheVerdictStays() {
+        ModerationVerdict verdict = verdict(quoted(
+            "{\"ref\":\"L9\",\"text\":\"useless trash\"}",
+            "{\"ref\":\"L1\",\"text\":\"useless trash\"}",
+            "{\"ref\":\"L2\",\"text\":\"all useless\"}")).orElseThrow();
+
+        assertThat(verdict.result().getQuotes()).containsExactly(new AnalysisQuote.ChatQuote(2, "all useless"));
+        assertThat(verdict.result().isUnverified()).isFalse();
+    }
+
+    @Test
+    void aViolationWithoutAValidQuoteIsStoredAsUnverified() {
+        AIAnalysisResult result = verdict(quoted("{\"ref\":\"L2\",\"text\":\"something never said\"}")).orElseThrow().result();
+
+        assertThat(result.hasViolation()).isTrue();
+        assertThat(result.getQuotes()).isEmpty();
+        assertThat(result.isUnverified()).isTrue();
+        assertThat(parse(answer("\"x\"", "0.9", "\"6\"", "\"severe\"")).orElseThrow().isUnverified()).isTrue();
+    }
+
+    @Test
+    void noActionIsNeverUnverifiedAndKeepsNoQuotes() {
+        String answer = "{\"analysis\":\"Fine.\",\"confidence\":0.2,\"punishmentTypeId\":\"none\",\"severity\":\"none\","
+            + "\"quotes\":[{\"ref\":\"L2\",\"text\":\"trash\"}]}";
+
+        AIAnalysisResult result = parse(answer).orElseThrow();
+
+        assertThat(result.isUnverified()).isFalse();
+        assertThat(result.getQuotes()).isEmpty();
+    }
+
+    @Test
+    void aTooShortPartialQuoteDoesNotCount() {
+        assertThat(verdict(quoted("{\"ref\":\"L2\",\"text\":\"a\"}")).orElseThrow().result().isUnverified()).isTrue();
+    }
+
+    @Test
+    void aVoiceQuoteIsStoredAsAReferenceOnly() {
+        ModerationVerdict verdict = verdict(quoted("{\"ref\":\"L3\",\"text\":\"go away loser\"}")).orElseThrow();
+
+        assertThat(verdict.result().getQuotes()).containsExactly(new AnalysisQuote.VoiceQuote("clip-1", 1, 4));
+        assertThat(verdict.quotesActionGradeSubjectVoice()).isTrue();
+        assertThat(verdict.quotesSubjectChat()).isFalse();
+    }
+
+    @Test
+    void malformedQuotesAreIgnoredAndRepeatedRefsCountOnce() {
+        ModerationVerdict verdict = verdict(quoted(
+            "\"L2\"",
+            "{\"ref\":2,\"text\":\"trash\"}",
+            "{\"ref\":\"L2\",\"text\":\"useless\"}",
+            "{\"ref\":\"L2\",\"text\":\"trash\"}")).orElseThrow();
+
+        assertThat(verdict.result().getQuotes()).containsExactly(new AnalysisQuote.ChatQuote(2, "useless"));
+    }
+
     private Optional<AIAnalysisResult> parse(String text) {
-        return parser.parse(text, ALLOWED, NOW);
+        return verdict(text).map(ModerationVerdict::result);
+    }
+
+    private Optional<ModerationVerdict> verdict(String text) {
+        return parser.parse(text, ALLOWED, EVIDENCE, NOW);
+    }
+
+    private static String quoted(String... quotes) {
+        return "{\"analysis\":\"Abuse.\",\"confidence\":0.95,\"punishmentTypeId\":\"6\",\"severity\":\"regular\",\"quotes\":["
+            + String.join(",", quotes) + "]}";
     }
 
     private static String answer(String analysis, String confidence, String typeId, String severity) {

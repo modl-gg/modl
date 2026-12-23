@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gg.modl.backend.ai.data.AIAnalysisResult;
+import gg.modl.backend.ai.data.AnalysisQuote;
 import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.ReferenceViolationException;
@@ -64,6 +65,9 @@ class TicketRepositoryContractTest {
                 "harassment", new AIAnalysisResult.SuggestedAction(7, "severe"), NOW, "{\"raw\":true}");
             analysis.setConfidence(0.9);
             analysis.setAppliedBy("Mod");
+            analysis.setQuotes(List.of(new AnalysisQuote.ChatQuote(0, "hello"), new AnalysisQuote.VoiceQuote("clip-1", 2, 7)));
+            analysis.setUnverified(true);
+            analysis.setPunishmentId("ABCDEFGH");
             Map<String, Object> data = Map.of("punishmentId", "ABCDEFGH", "a.b", Map.of("$c", List.of("ü", "😀")));
             harness.insert(ticket("APPEAL-100001")
                 .type(TicketCategory.APPEAL)

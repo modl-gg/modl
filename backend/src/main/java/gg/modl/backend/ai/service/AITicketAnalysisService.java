@@ -1,6 +1,11 @@
 package gg.modl.backend.ai.service;
 
+import gg.modl.backend.ai.analysis.ModerationVerdict;
+import gg.modl.backend.ai.analysis.ReportEvidence;
+import gg.modl.backend.ai.analysis.ReportEvidenceAssembler;
 import gg.modl.backend.ai.data.AIAnalysisResult;
+import gg.modl.backend.ai.decision.AiDecision;
+import gg.modl.backend.ai.decision.AiDecisions;
 import gg.modl.backend.ai.model.AiCompleter;
 import gg.modl.backend.ai.model.AiCompletionRequest;
 import gg.modl.backend.ai.model.AiConnection;
@@ -10,14 +15,20 @@ import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.model.AiOutcome;
 import gg.modl.backend.ai.model.AiUsageLimits;
+import gg.modl.backend.ai.prompt.ModerationPromptBuilder;
+import gg.modl.backend.ai.prompt.ModerationSchema;
 import gg.modl.backend.ai.usage.AiRuntimeState;
 import gg.modl.backend.ai.usage.AiUsageGuard;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.player.service.IssuerNameResolver;
+import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.repository.PunishmentRecord;
+import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
+import gg.modl.backend.player.service.PunishmentModificationAuthorizer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
@@ -52,6 +63,7 @@ public class AITicketAnalysisService {
     static final String SUGGESTION_HANDLED = "AI_SUGGESTION_HANDLED";
     static final String SUGGESTION_PLAYER_INVALID = "AI_SUGGESTION_PLAYER_INVALID";
     static final String SUGGESTION_TYPE_INELIGIBLE = "AI_SUGGESTION_TYPE_INELIGIBLE";
+    static final String DISMISSED_AUTOMATED_REASON = "AI suggestion dismissed";
 
     private final AiConnections connections;
     private final AiCompleter completer;
@@ -59,11 +71,15 @@ public class AITicketAnalysisService {
     private final AiRuntimeState runtime;
     private final AIModerationSettingsService moderationSettings;
     private final AiPunishmentEligibility eligibility;
-    private final ChatModerationPromptBuilder promptBuilder;
+    private final ReportEvidenceAssembler evidenceAssembler;
+    private final ModerationPromptBuilder promptBuilder;
     private final AiAnalysisResponseParser responseParser;
     private final AiAnalysisWriter writer;
     private final TicketRepository ticketRepository;
+    private final PunishmentRepository punishmentRepository;
     private final PunishmentLifecycleService punishmentLifecycleService;
+    private final PunishmentModificationAuthorizer modificationAuthorizer;
+    private final AiDecisions decisions;
     private final IssuerNameResolver issuerNameResolver;
     private final TicketChangeAuthorizer changeAuthorizer;
     private final UnitOfWork unitOfWork;
@@ -100,7 +116,8 @@ public class AITicketAnalysisService {
     }
 
     private void completed(Server server, String ticketId, Analysis analysis, AiOutcome.Completed completed) {
-        Optional<AIAnalysisResult> result = responseParser.parse(completed.text(), analysis.typeIds(), clock.instant());
+        Optional<ModerationVerdict> result = responseParser.parse(completed.text(), analysis.typeIds(), analysis.evidence(),
+            clock.instant());
         if (result.isEmpty()) {
             runtime.recordFailure(AiFailureKind.INVALID_RESPONSE);
             log.info("AI analysis of ticket {} failed: provider {}, kind {}", ticketId, analysis.connection().provider().id(),
@@ -137,20 +154,21 @@ public class AITicketAnalysisService {
             return Optional.empty();
         }
         Optional<Ticket> ticket = unitOfWork.read(() -> ticketRepository.findById(ticketId)).filter(AITicketAnalysisService::analyzable);
-        if (ticket.isEmpty()) {
-            log.debug("Skipping AI analysis of ticket {}: not an open chat report without an analysis", ticketId);
+        ReportEvidence evidence = ticket.map(evidenceAssembler::assemble).orElse(ReportEvidence.NONE);
+        if (ticket.isEmpty() || !evidence.hasChat()) {
+            log.debug("Skipping AI analysis of ticket {}: not an open chat report with chat evidence and without an analysis", ticketId);
             return Optional.empty();
         }
-        ChatModerationPromptBuilder.ModerationPrompt prompt = promptBuilder.buildModerationPrompt(ticket.get(), offered);
+        ModerationPromptBuilder.ModerationPrompt prompt = promptBuilder.buildModerationPrompt(evidence, offered);
         AiUsageLimits limits = state.limits();
         AiCompletionRequest request = new AiCompletionRequest(prompt.systemInstruction(), prompt.userContent(),
-            ChatModerationSchema.forTypes(prompt.typeIds()), limits.maxOutputTokens());
-        return Optional.of(new Analysis(connection.get(), request, prompt.typeIds(), limits, ticket.get().getCreatorUuid()));
+            ModerationSchema.forTypes(prompt.typeIds()), limits.maxOutputTokens());
+        return Optional.of(new Analysis(connection.get(), request, prompt.typeIds(), prompt.evidence(), limits,
+            ticket.get().getCreatorUuid()));
     }
 
     private static boolean analyzable(Ticket ticket) {
         return ticket.getType() == TicketCategory.CHAT
-            && ticket.getChatMessages() != null && !ticket.getChatMessages().isEmpty()
             && !ticket.isClosed()
             && ticket.getAiAnalysis() == null;
     }
@@ -180,26 +198,48 @@ public class AITicketAnalysisService {
         punishmentLifecycleService.validatePunishmentPermission(server, actingEmail, suggestion.getPunishmentTypeId());
         PunishmentIssuer issuer = issuerNameResolver.panelIssuer(server, actingEmail);
         analysis.setAppliedBy(issuer.name());
-        writer.applyAndClose(server, ticket, analysis, suggestion, playerUuid, issuer);
+        String punishmentId = writer.applyAndClose(server, ticket, analysis, suggestion, playerUuid, issuer);
+        decisions.suggestionDecided(ticketId, punishmentId, AiDecision.APPLIED, issuer.name());
     }
 
     public void dismissAISuggestion(Server server, String ticketId, String actingEmail) {
         changeAuthorizer.requirePermitted(server, actingEmail, EnumSet.of(TicketChange.DETAILS));
-        unitOfWork.write(() -> dismiss(ticketId));
+        unitOfWork.write(() -> dismiss(server, ticketId, actingEmail));
     }
 
-    private void dismiss(String ticketId) {
+    private void dismiss(Server server, String ticketId, String actingEmail) {
         Ticket ticket = requireTicket(ticketId);
         AIAnalysisResult analysis = ticket.getAiAnalysis();
         if (analysis == null) {
             throw new ConflictException("No AI analysis to dismiss", SUGGESTION_MISSING);
         }
-        requireUnhandled(analysis);
-        analysis.setDismissed(true);
-        ticketRepository.updateHeader(ticket.getId(), ticket.getVersion(), TicketHeaderPatch.builder()
+        PunishmentIssuer issuer = issuerNameResolver.panelIssuer(server, actingEmail);
+        String automatedPunishmentId = analysis.getPunishmentId();
+        if (analysis.awaitsAutomatedReview() && automatedPunishmentId != null) {
+            pardonAutomated(server, automatedPunishmentId, actingEmail, issuer);
+        } else {
+            requireUnhandled(analysis);
+            decisions.suggestionDecided(ticketId, null, AiDecision.DISMISSED, issuer.name());
+        }
+        Ticket current = requireTicket(ticketId);
+        AIAnalysisResult dismissed = analysis.copy();
+        dismissed.setDismissed(true);
+        ticketRepository.updateHeader(ticketId, current.getVersion(), TicketHeaderPatch.builder()
             .updatedAt(clock.instant())
-            .aiAnalysis(analysis)
+            .aiAnalysis(dismissed)
             .build());
+    }
+
+    private void pardonAutomated(Server server, String punishmentId, String actingEmail, PunishmentIssuer issuer) {
+        boolean awaiting = punishmentRepository.findById(punishmentId)
+            .map(PunishmentRecord::punishment)
+            .filter(Punishment::awaitsConfirmation)
+            .isPresent();
+        if (!awaiting) {
+            throw new ConflictException("AI suggestion already handled", SUGGESTION_HANDLED);
+        }
+        modificationAuthorizer.requireMayPardon(server, actingEmail);
+        punishmentLifecycleService.pardonPunishment(server, punishmentId, issuer.name(), issuer.id(), DISMISSED_AUTOMATED_REASON, null);
     }
 
     private Ticket requireTicket(String ticketId) {
@@ -208,12 +248,12 @@ public class AITicketAnalysisService {
     }
 
     private static void requireUnhandled(AIAnalysisResult analysis) {
-        if (AiAnalysisWriter.isHandled(analysis)) {
+        if (analysis.isHandled()) {
             throw new ConflictException("AI suggestion already handled", SUGGESTION_HANDLED);
         }
     }
 
-    private record Analysis(AiConnection connection, AiCompletionRequest request, List<String> typeIds, AiUsageLimits limits,
-                            @Nullable String reporterUuid) {
+    private record Analysis(AiConnection connection, AiCompletionRequest request, List<String> typeIds, ReportEvidence evidence,
+                            AiUsageLimits limits, @Nullable String reporterUuid) {
     }
 }

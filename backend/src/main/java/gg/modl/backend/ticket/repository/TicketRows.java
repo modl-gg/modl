@@ -5,6 +5,7 @@ import static gg.modl.backend.database.jooq.Tables.TICKET_NOTES;
 import static gg.modl.backend.database.jooq.Tables.TICKET_REPLIES;
 
 import gg.modl.backend.ai.data.AIAnalysisResult;
+import gg.modl.backend.ai.data.AnalysisQuote;
 import gg.modl.backend.database.JsonColumns;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.TicketNotesRecord;
@@ -25,6 +26,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.jooq.Field;
 import org.jooq.TableField;
@@ -294,6 +296,36 @@ final class TicketRows {
     private record StoredAction(int punishmentTypeId, String severity) {
     }
 
+    private record StoredQuote(
+        String source,
+        @Nullable Integer lineIndex,
+        @Nullable String text,
+        @Nullable String clipId,
+        @Nullable Integer trackIndex,
+        @Nullable Integer segmentIndex
+    ) {
+        private static final String CHAT = "chat";
+        private static final String VOICE = "voice";
+
+        static StoredQuote of(AnalysisQuote quote) {
+            return switch (quote) {
+                case AnalysisQuote.ChatQuote chat -> new StoredQuote(CHAT, chat.lineIndex(), chat.text(), null, null, null);
+                case AnalysisQuote.VoiceQuote voice ->
+                    new StoredQuote(VOICE, null, null, voice.clipId(), voice.trackIndex(), voice.segmentIndex());
+            };
+        }
+
+        Optional<AnalysisQuote> toQuote() {
+            if (CHAT.equals(source) && lineIndex != null && text != null) {
+                return Optional.of(new AnalysisQuote.ChatQuote(lineIndex, text));
+            }
+            if (VOICE.equals(source) && clipId != null && trackIndex != null && segmentIndex != null) {
+                return Optional.of(new AnalysisQuote.VoiceQuote(clipId, trackIndex, segmentIndex));
+            }
+            return Optional.empty();
+        }
+    }
+
     private record StoredAnalysis(
         String analysis,
         @Nullable StoredAction suggestedAction,
@@ -302,7 +334,10 @@ final class TicketRows {
         @Nullable Double confidence,
         boolean wasAppliedAutomatically,
         @Nullable String appliedBy,
-        boolean dismissed
+        boolean dismissed,
+        @Nullable List<StoredQuote> quotes,
+        boolean unverified,
+        @Nullable String punishmentId
     ) {
         static StoredAnalysis of(AIAnalysisResult result) {
             AIAnalysisResult.SuggestedAction action = result.getSuggestedAction();
@@ -314,7 +349,10 @@ final class TicketRows {
                 result.getConfidence(),
                 result.isWasAppliedAutomatically(),
                 result.getAppliedBy(),
-                result.isDismissed());
+                result.isDismissed(),
+                result.getQuotes().stream().map(StoredQuote::of).toList(),
+                result.isUnverified(),
+                result.getPunishmentId());
         }
 
         AIAnalysisResult toResult() {
@@ -327,6 +365,9 @@ final class TicketRows {
             result.setWasAppliedAutomatically(wasAppliedAutomatically);
             result.setAppliedBy(appliedBy);
             result.setDismissed(dismissed);
+            result.setQuotes(quotes == null ? List.of() : quotes.stream().map(StoredQuote::toQuote).flatMap(Optional::stream).toList());
+            result.setUnverified(unverified);
+            result.setPunishmentId(punishmentId);
             return result;
         }
     }

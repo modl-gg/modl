@@ -28,7 +28,7 @@ import gg.modl.backend.ai.protocol.AiShapeMemory;
 import gg.modl.backend.ai.protocol.NegotiatingAiCompleter;
 import gg.modl.backend.ai.provider.AiProviderCatalog;
 import gg.modl.backend.ai.service.AiAnalysisResponseParser;
-import gg.modl.backend.ai.service.ChatModerationPromptBuilder;
+import gg.modl.backend.ai.prompt.ModerationPromptBuilder;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
@@ -75,7 +75,7 @@ class AiProbeServiceTest {
         };
         AiProtocolClients clients = new AiProtocolClients(List.of(client, idle(AiProtocol.ANTHROPIC_MESSAGES), idle(AiProtocol.GEMINI_GENERATE)));
         NegotiatingAiCompleter completer = new NegotiatingAiCompleter(clients, memory, connection -> Optional.empty());
-        probe = new AiProbeService(connections, completer, new AiProbeSample(new ChatModerationPromptBuilder()),
+        probe = new AiProbeService(connections, completer, new AiProbeSample(new ModerationPromptBuilder()),
             new AiAnalysisResponseParser(), memory, runtime, Clock.fixed(Instant.parse("2026-11-22T12:00:00Z"), ZoneOffset.UTC));
     }
 
