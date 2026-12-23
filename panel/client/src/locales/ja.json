@@ -1739,7 +1739,9 @@
     "removeLabel": "{{label}} を外す",
     "selectTicket": "{{ticket}} を選択",
     "previousPage": "前のページ",
-    "nextPage": "次のページ"
+    "nextPage": "次のページ",
+    "source": "ソース",
+    "automod": "自動モデレーション"
   },
   "ticket": {
     "backToTickets": "チケット一覧に戻る",

@@ -1739,7 +1739,9 @@
     "removeLabel": "{{label}} हटाएँ",
     "selectTicket": "{{ticket}} चुनें",
     "previousPage": "पिछला पृष्ठ",
-    "nextPage": "अगला पृष्ठ"
+    "nextPage": "अगला पृष्ठ",
+    "source": "स्रोत",
+    "automod": "ऑटोमॉड"
   },
   "ticket": {
     "backToTickets": "टिकटों पर वापस जाएं",

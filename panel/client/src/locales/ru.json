@@ -1755,7 +1755,9 @@
     "removeLabel": "Убрать {{label}}",
     "selectTicket": "Выбрать {{ticket}}",
     "previousPage": "Предыдущая страница",
-    "nextPage": "Следующая страница"
+    "nextPage": "Следующая страница",
+    "source": "Источник",
+    "automod": "Автомодерация"
   },
   "ticket": {
     "backToTickets": "Назад к тикетам",

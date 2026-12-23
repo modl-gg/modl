@@ -3,6 +3,7 @@ import {
   LIVE_ALERT_KINDS,
   type LiveAlertKindId,
   type LiveEscalationValue,
+  type LiveOutcomeDefaultsValue,
   type LiveOutcomeModeId,
   type LiveOutcomeStatsValue,
   type LiveOutcomesValue,
@@ -127,18 +128,19 @@ interface OutcomeRowProps {
   target: LiveOutcomeTarget;
   outcomes: LiveOutcomesValue;
   stats: LiveOutcomeStatsValue | undefined;
+  defaultMuteMinutes: number;
   disabled: boolean;
   onChange: (outcomes: LiveOutcomesValue) => void;
 }
 
-function OutcomeRow({ target, outcomes, stats, disabled, onChange }: OutcomeRowProps) {
+function OutcomeRow({ target, outcomes, stats, defaultMuteMinutes, disabled, onChange }: OutcomeRowProps) {
   const { t } = useTranslation();
   const rule = outcomes.rules.find((candidate) => candidate.outcomeTarget === target.id);
   const others = outcomes.rules.filter((candidate) => candidate.outcomeTarget !== target.id);
   const choice: LiveOutcomeModeId = rule?.mode ?? 'flag';
   const actAllowed = rule?.mode === 'act' || stats?.ready === true;
   const choose = (next: LiveOutcomeModeId) => {
-    onChange({ ...outcomes, rules: [...others, { outcomeTarget: target.id, mode: next, maxMinutes: rule?.maxMinutes ?? 15 }] });
+    onChange({ ...outcomes, rules: [...others, { outcomeTarget: target.id, mode: next, maxMinutes: rule?.maxMinutes ?? defaultMuteMinutes }] });
   };
   return (
     <li className="flex flex-wrap items-end gap-4 py-4">
@@ -168,11 +170,12 @@ interface LiveOutcomeTableProps {
   targets: readonly LiveOutcomeTarget[];
   stats: readonly LiveOutcomeStatsValue[];
   classifiesSeparately: boolean;
+  defaults: LiveOutcomeDefaultsValue;
   disabled: boolean;
   onChange: (outcomes: LiveOutcomesValue) => void;
 }
 
-export function LiveOutcomeTable({ outcomes, targets, stats, classifiesSeparately, disabled, onChange }: LiveOutcomeTableProps) {
+export function LiveOutcomeTable({ outcomes, targets, stats, classifiesSeparately, defaults, disabled, onChange }: LiveOutcomeTableProps) {
   const { t } = useTranslation();
   const ticketsWithoutEscalation = outcomes.ticketWithoutEscalation;
   return (
@@ -181,7 +184,7 @@ export function LiveOutcomeTable({ outcomes, targets, stats, classifiesSeparatel
         <ul className="divide-y">
           {targets.map((target) => (
             <OutcomeRow key={target.id} target={target} outcomes={outcomes} stats={stats.find((entry) => entry.outcomeTarget === target.id)}
-              disabled={disabled} onChange={onChange} />
+              defaultMuteMinutes={defaults.muteMinutes} disabled={disabled} onChange={onChange} />
           ))}
         </ul>
       )}
@@ -194,7 +197,7 @@ export function LiveOutcomeTable({ outcomes, targets, stats, classifiesSeparatel
       {classifiesSeparately && (
         <LiveSwitch id="live-ticket-without-escalation" label={t('settings.live.outcomes.ticketWithoutEscalation')}
           checked={ticketsWithoutEscalation !== null} disabled={disabled}
-          onChange={(enabled) => { onChange({ ...outcomes, ticketWithoutEscalation: enabled ? 0.97 : null }); }} />
+          onChange={(enabled) => { onChange({ ...outcomes, ticketWithoutEscalation: enabled ? defaults.ticketWithoutEscalation : null }); }} />
       )}
       {classifiesSeparately && ticketsWithoutEscalation !== null && (
         <LiveNumber label={t('settings.live.outcomes.ticketScore')} unit={t('settings.live.percent')} value={percentOf(ticketsWithoutEscalation)}

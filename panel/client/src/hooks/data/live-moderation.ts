@@ -282,6 +282,12 @@ export interface VersionedLiveModeration {
   rulesRevision: string;
   screeningKind: LiveScreeningKindId;
   escalationReady: boolean;
+  outcomeDefaults: LiveOutcomeDefaultsValue;
+}
+
+export interface LiveOutcomeDefaultsValue {
+  muteMinutes: number;
+  ticketWithoutEscalation: number;
 }
 
 export interface LiveRuleHitValue {
@@ -469,6 +475,10 @@ function versionedOf(envelope: LiveModerationSettingsEnvelope): VersionedLiveMod
     rulesRevision: envelope.rulesRevision,
     screeningKind: SCREENING_KINDS[envelope.screeningKind],
     escalationReady: envelope.escalationReady,
+    outcomeDefaults: {
+      muteMinutes: envelope.outcomeDefaults?.muteMinutes ?? 0,
+      ticketWithoutEscalation: envelope.outcomeDefaults?.ticketWithoutEscalation ?? 0,
+    },
   };
 }
 

@@ -1739,7 +1739,9 @@
     "removeLabel": "{{label}} entfernen",
     "selectTicket": "{{ticket}} auswählen",
     "previousPage": "Vorherige Seite",
-    "nextPage": "Nächste Seite"
+    "nextPage": "Nächste Seite",
+    "source": "Quelle",
+    "automod": "Automod"
   },
   "ticket": {
     "backToTickets": "Zurück zu Tickets",

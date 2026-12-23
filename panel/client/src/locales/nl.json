@@ -1739,7 +1739,9 @@
     "removeLabel": "{{label}} verwijderen",
     "selectTicket": "{{ticket}} selecteren",
     "previousPage": "Vorige pagina",
-    "nextPage": "Volgende pagina"
+    "nextPage": "Volgende pagina",
+    "source": "Bron",
+    "automod": "Automod"
   },
   "ticket": {
     "backToTickets": "Terug naar Tickets",

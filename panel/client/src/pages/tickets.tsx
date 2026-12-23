@@ -32,6 +32,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 type LabelHandler = (ticketId: string, labelName: string) => void;
 
 const SKELETON_ROW_IDS = [1, 2, 3, 4, 5] as const;
+const AUTOMOD_SOURCE = 'automod';
 
 interface TicketLabelControlsProps {
   ticket: TicketListItem;
@@ -256,6 +257,7 @@ const Tickets = () => {
   const [labelFilters, setLabelFilters] = useState<string[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.labels]);
   const [assigneeFilter, setAssigneeFilter] = useState<string[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.assignees]);
   const [typeFilter, setTypeFilter] = useState<string[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.types]);
+  const [automodOnly, setAutomodOnly] = useState<boolean>(DEFAULT_TICKET_LIST_FILTERS.automod);
   const [sortOption, setSortOption] = useState<string>(DEFAULT_TICKET_LIST_FILTERS.sort);
   const [currentPage, setCurrentPage] = useState<number>(DEFAULT_TICKET_LIST_FILTERS.page);
 
@@ -299,6 +301,11 @@ const Tickets = () => {
     resetPageAndSelection();
   }, [resetPageAndSelection]);
 
+  const handleSourceFilterChange = useCallback((value: string[]) => {
+    setAutomodOnly(value.includes(AUTOMOD_SOURCE));
+    resetPageAndSelection();
+  }, [resetPageAndSelection]);
+
   const handleSortChange = useCallback((value: string) => {
     setSortOption(value);
     resetPageAndSelection();
@@ -312,6 +319,7 @@ const Tickets = () => {
     types: typeFilter,
     labels: labelFilters,
     assignees: assigneeFilter,
+    automod: automodOnly,
     sort: sortOption,
   });
 
@@ -320,6 +328,7 @@ const Tickets = () => {
     types: typeFilter,
     labels: labelFilters,
     assignees: assigneeFilter,
+    automod: automodOnly,
   });
 
   const { data: labelsData } = useTicketLabels();
@@ -370,7 +379,8 @@ const Tickets = () => {
     debouncedSearchQuery.length > 0 ||
     labelFilters.length > 0 ||
     assigneeFilter.length > 0 ||
-    typeFilter.length > 0;
+    typeFilter.length > 0 ||
+    automodOnly;
 
   const clearAllFilters = useCallback(() => {
     setSearchQuery('');
@@ -378,6 +388,7 @@ const Tickets = () => {
     setLabelFilters([]);
     setAssigneeFilter([]);
     setTypeFilter([]);
+    setAutomodOnly(false);
     setCurrentPage(1);
     setSelectedTickets(new Set());
   }, []);
@@ -476,6 +487,8 @@ const Tickets = () => {
     { value: 'staff', label: t('tickets.staffApplication') },
   ];
 
+  const sourceOptions = [{ value: AUTOMOD_SOURCE, label: t('tickets.automod') }];
+
   const sortOptions = [
     { value: 'newest', label: t('tickets.newest') },
     { value: 'oldest', label: t('tickets.oldest') },
@@ -544,6 +557,14 @@ const Tickets = () => {
             options={typeOptions}
             selected={typeFilter}
             onChange={handleTypeFilterChange}
+            multiSelect
+          />
+
+          <FilterDropdown
+            label={t('tickets.source')}
+            options={sourceOptions}
+            selected={automodOnly ? [AUTOMOD_SOURCE] : []}
+            onChange={handleSourceFilterChange}
             multiSelect
           />
 

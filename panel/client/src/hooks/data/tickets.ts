@@ -147,6 +147,7 @@ export interface TicketListFilters {
   types?: readonly string[];
   labels?: readonly string[];
   assignees?: readonly string[];
+  automod?: boolean;
   sort?: string;
 }
 
@@ -158,6 +159,7 @@ export const DEFAULT_TICKET_LIST_FILTERS = {
   types: [],
   labels: [],
   assignees: [],
+  automod: false,
   sort: 'newest',
 } as const satisfies Required<TicketListFilters>;
 
@@ -170,11 +172,12 @@ export function ticketsQuery(filters: TicketListFilters = {}) {
     types = DEFAULT_TICKET_LIST_FILTERS.types,
     labels = DEFAULT_TICKET_LIST_FILTERS.labels,
     assignees = DEFAULT_TICKET_LIST_FILTERS.assignees,
+    automod = DEFAULT_TICKET_LIST_FILTERS.automod,
     sort = DEFAULT_TICKET_LIST_FILTERS.sort,
   } = filters;
 
   return queryOptions({
-    queryKey: ticketListQueryKey({ page, limit, search, status, types, labels, assignees, sort }),
+    queryKey: ticketListQueryKey({ page, limit, search, status, types, labels, assignees, automod, sort }),
     queryFn: async () => {
       const params = new URLSearchParams();
       params.append('page', page.toString());
@@ -190,6 +193,7 @@ export function ticketsQuery(filters: TicketListFilters = {}) {
       if (assignees.length > 0) {
         assignees.forEach(assignee => params.append('assignee', assignee));
       }
+      if (automod) params.append('automod', 'true');
       if (sort) params.append('sort', sort);
 
       const response = await protoFetch(PaginatedTicketsResponseSchema, `${PANEL_TICKETS_PATH}?${params.toString()}`);
@@ -425,6 +429,7 @@ export interface PanelTicket {
   publicAccessKey: string | null;
   appealPunishmentId: string | undefined;
   appealPlayerUuid: string | undefined;
+  automod: boolean;
 }
 
 const legacyChatLineSchema = z.object({
@@ -552,6 +557,7 @@ function mapPanelTicket(ticket: TicketResponse): PanelTicket {
     publicAccessKey: accessKeyOfPublicUrl(ticket.publicUrl),
     appealPunishmentId: nonBlankText(ticket.data, 'punishmentId'),
     appealPlayerUuid: nonBlankText(ticket.data, 'playerUuid'),
+    automod: ticket.automod,
   };
 }
 
@@ -847,11 +853,12 @@ export function useTicketStatusCounts(options?: {
   types?: string[];
   labels?: string[];
   assignees?: string[];
+  automod?: boolean;
 }) {
-  const { search = '', types = [], labels = [], assignees = [] } = options ?? {};
+  const { search = '', types = [], labels = [], assignees = [], automod = false } = options ?? {};
 
   return useQuery({
-    queryKey: ticketCountsQueryKey({ search, types, labels, assignees }),
+    queryKey: ticketCountsQueryKey({ search, types, labels, assignees, automod }),
     queryFn: async (): Promise<{ open: number; closed: number }> => {
       const params = new URLSearchParams();
       if (search) params.append('search', search);
@@ -864,6 +871,7 @@ export function useTicketStatusCounts(options?: {
       if (assignees.length > 0) {
         assignees.forEach(assignee => params.append('assignee', assignee));
       }
+      if (automod) params.append('automod', 'true');
 
       const response = await protoFetch(TicketCountsResponseSchema, `${TICKET_COUNTS_PATH}?${params.toString()}`);
       return { open: toNum(response.open), closed: toNum(response.closed) };

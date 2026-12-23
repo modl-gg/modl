@@ -1740,7 +1740,9 @@
     "removeLabel": "Retirer {{label}}",
     "selectTicket": "Sélectionner {{ticket}}",
     "previousPage": "Page précédente",
-    "nextPage": "Page suivante"
+    "nextPage": "Page suivante",
+    "source": "Source",
+    "automod": "Automod"
   },
   "ticket": {
     "backToTickets": "Retour aux tickets",

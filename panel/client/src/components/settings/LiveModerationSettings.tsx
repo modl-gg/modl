@@ -17,7 +17,7 @@ import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { describeError } from '@/lib/http-error';
 import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { SettingsLoading, SettingsSections } from './layout/SettingsSections';
-import { LiveModeSection, LiveVoiceSection } from './live/LiveModeSection';
+import { LiveModeSection } from './live/LiveModeSection';
 import { LiveEscalationSection, LiveOutcomeTable, LiveRaidSection, LiveScreenSection } from './live/LivePolicySections';
 import { LiveRulesEditor, type LiveOutcomeTarget } from './live/LiveRulesEditor';
 import { LiveHealthLines, LiveWatchSection } from './live/LiveStatusSections';
@@ -93,12 +93,11 @@ const LiveModerationSettings = () => {
           <LiveEscalationSection escalation={value.policy.escalation} modelReady={settings.data.escalationReady} disabled={disabled}
             onChange={(escalation) => { changePolicy({ escalation }); }} />
           <LiveOutcomeTable outcomes={value.policy.outcomes} targets={targets} stats={stats.data ?? []}
-            classifiesSeparately={settings.data.screeningKind === 'moderationApi'} disabled={disabled}
+            classifiesSeparately={settings.data.screeningKind === 'moderationApi'} defaults={settings.data.outcomeDefaults} disabled={disabled}
             onChange={(outcomes) => { changePolicy({ outcomes }); }} />
           <LiveRaidSection raid={value.policy.raid} disabled={disabled} onChange={(raid) => { changePolicy({ raid }); }} />
         </>
       )}
-      <LiveVoiceSection dataFlow={value.dataFlow} disabled={dataFlowDisabled} onChange={changeDataFlow} />
       {hasPermission(PERMISSIONS.VOICE_WATCH) && <LiveWatchSection />}
     </SettingsSections>
   );

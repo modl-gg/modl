@@ -182,7 +182,7 @@ function TicketWorkspace({ ticket }: { ticket: PanelTicket }) {
 
       {category === 'chat' && ticket.chatMessages.length > 0 && <TicketChatLog lines={ticket.chatMessages} />}
 
-      {category === 'chat' && (
+      {ticket.automod && (
         <AutomodEpisodes ticketId={ticket.id} closed={ticketOpenStateOf(ticket) === 'Closed'} punishmentTypes={punishmentTypes} />
       )}
 

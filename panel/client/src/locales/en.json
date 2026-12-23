@@ -1739,7 +1739,9 @@
     "removeLabel": "Remove {{label}}",
     "selectTicket": "Select {{ticket}}",
     "previousPage": "Previous page",
-    "nextPage": "Next page"
+    "nextPage": "Next page",
+    "source": "Source",
+    "automod": "Automod"
   },
   "ticket": {
     "backToTickets": "Back to tickets",
