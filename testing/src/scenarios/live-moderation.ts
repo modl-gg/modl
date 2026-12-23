@@ -51,6 +51,14 @@ const ROOMY_ESCALATION = {
   contextLines: 20,
   contextSeconds: 120,
 };
+const SEEDING_IS_NO_RAID = {
+  flaggedSharePercent: 100,
+  flaggedFloorPlayers: 1000,
+  flaggedWindowSeconds: 10,
+  repeatMinCharacters: 256,
+  repeatPlayers: 100,
+  repeatWindowSeconds: 5,
+};
 const FLAG_RULES = { termLists: [termList("harness-flag", LiveRuleActions.flag, FLAG_WORD)], allowTerms: [], regexRules: [] };
 
 interface OriginalLive {
@@ -269,21 +277,27 @@ async function connectStub(t: ScenarioContext, stub: AiStub): Promise<void> {
     liveModel: "stub-violation",
     activate: true,
   });
-  const moderation = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
+  await offerChatAbuse(t, {});
+}
+
+async function offerChatAbuse(t: ScenarioContext, moderation: object): Promise<void> {
+  const current = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
   await expectOk(t, "PATCH", AiEndpoints.moderation, {
-    expectedVersion: jsonField(moderation, "version") ?? 0,
+    ...moderation,
+    expectedVersion: jsonField(current, "version") ?? 0,
     aiPunishmentConfigs: {
       [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true },
     },
   });
 }
 
-async function configureEscalation(t: ScenarioContext, stub: AiStub): Promise<void> {
+async function configureEscalation(t: ScenarioContext, stub: AiStub, raid?: object): Promise<void> {
   await connectStub(t, stub);
   await setPolicy(t, {
     rules: FLAG_RULES,
     escalation: ROOMY_ESCALATION,
     outcomes: { rules: [{ outcomeTarget: CHAT_ABUSE, mode: LiveOutcomeModes.flag }], alerts: [], automodTicketsPerDay: 1000, automodWebhook: false },
+    ...(raid === undefined ? {} : { raid }),
   });
   await setChatMode(t, LiveChatModes.observe);
 }
@@ -364,7 +378,7 @@ export const liveChatEscalation = defineScenario({
     const original = await t.step("the current live moderation settings are read", async () => readOriginal(t));
     try {
       const stub = await t.step("the AI stub starts", async () => AiStub.start(t.env.state.project), { timeoutMs: CASE_TIMEOUT_MS });
-      await t.step("escalation is configured and live moderation observes chat", async () => configureEscalation(t, stub));
+      await t.step("escalation is configured and live moderation observes chat", async () => configureEscalation(t, stub, SEEDING_IS_NO_RAID));
       const target = await t.step("the target joins", async () => t.bot(t.playerName("Esc")));
 
       const ticketId = await t.step("a flagged line opens an automod ticket", async () => {
@@ -529,11 +543,6 @@ async function awaitAnalysis(t: ScenarioContext, ticketId: string): Promise<bool
   return false;
 }
 
-async function enableReportReview(t: ScenarioContext): Promise<void> {
-  const moderation = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
-  await expectOk(t, "PATCH", AiEndpoints.moderation, { expectedVersion: jsonField(moderation, "version") ?? 0, enableAIReview: true });
-}
-
 interface LoadOutcome {
   lastLines: Map<string, string>;
   reportAnalyzed: boolean;
@@ -575,7 +584,7 @@ export const liveLoad = defineScenario({
       await t.step("rules, escalation, and report review are on and live moderation observes chat", async () => {
         await configureEscalation(t, stub);
         await setPolicy(t, { rules: { ...FLAG_RULES, termLists: [...FLAG_RULES.termLists, ...HARNESS_RULES.termLists] } });
-        await enableReportReview(t);
+        await offerChatAbuse(t, { enableAIReview: true });
       });
       const players = await t.step("the players join", async () => {
         const bots: TestBot[] = [];
@@ -591,8 +600,10 @@ export const liveLoad = defineScenario({
         chatUnderLoad(chatters, async () => awaitAnalysis(t, await fileChatReport(t, target, reporter))),
       { timeoutMs: LOAD_DURATION_MS + CASE_TIMEOUT_MS });
 
-      await t.step("a chat report filed under load is analyzed in its normal time", () => {
+      await t.step("a chat report filed under load is analyzed in its normal time", async () => {
         t.check(`the report received its AI analysis within ${String(ANALYSIS_TIMEOUT_MS / 1000)} seconds`, load.reportAnalyzed);
+        const escalations = (await stub.requests()).filter((request) => request.model === "stub-violation").length;
+        t.check(`the live model was asked under load (${String(escalations)} calls)`, escalations > 0);
       });
 
       await t.step("every last line is logged, nothing was dropped, and the ladder stayed normal", async () => {
