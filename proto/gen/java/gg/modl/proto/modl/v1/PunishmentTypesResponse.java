@@ -216,17 +216,6 @@ private static final long serialVersionUID = 0L;
     boolean getIsCustomizable();
 
     /**
-     * <code>.modl.v1.VoiceScope voice_scope = 16 [json_name = "voiceScope"];</code>
-     * @return The enum numeric value on the wire for voiceScope.
-     */
-    int getVoiceScopeValue();
-    /**
-     * <code>.modl.v1.VoiceScope voice_scope = 16 [json_name = "voiceScope"];</code>
-     * @return The voiceScope.
-     */
-    gg.modl.proto.modl.v1.VoiceScope getVoiceScope();
-
-    /**
      * <code>optional bool voice_toggle_default = 17 [json_name = "voiceToggleDefault"];</code>
      * @return Whether the voiceToggleDefault field is set.
      */
@@ -263,7 +252,6 @@ private static final long serialVersionUID = 0L;
       category_ = "";
       staffDescription_ = "";
       playerDescription_ = "";
-      voiceScope_ = 0;
     }
 
     public static final com.google.protobuf.Descriptors.Descriptor
@@ -640,24 +628,6 @@ private static final long serialVersionUID = 0L;
       return isCustomizable_;
     }
 
-    public static final int VOICE_SCOPE_FIELD_NUMBER = 16;
-    private int voiceScope_ = 0;
-    /**
-     * <code>.modl.v1.VoiceScope voice_scope = 16 [json_name = "voiceScope"];</code>
-     * @return The enum numeric value on the wire for voiceScope.
-     */
-    @java.lang.Override public int getVoiceScopeValue() {
-      return voiceScope_;
-    }
-    /**
-     * <code>.modl.v1.VoiceScope voice_scope = 16 [json_name = "voiceScope"];</code>
-     * @return The voiceScope.
-     */
-    @java.lang.Override public gg.modl.proto.modl.v1.VoiceScope getVoiceScope() {
-      gg.modl.proto.modl.v1.VoiceScope result = gg.modl.proto.modl.v1.VoiceScope.forNumber(voiceScope_);
-      return result == null ? gg.modl.proto.modl.v1.VoiceScope.UNRECOGNIZED : result;
-    }
-
     public static final int VOICE_TOGGLE_DEFAULT_FIELD_NUMBER = 17;
     private boolean voiceToggleDefault_ = false;
     /**
@@ -736,9 +706,6 @@ private static final long serialVersionUID = 0L;
       if (isCustomizable_ != false) {
         output.writeBool(15, isCustomizable_);
       }
-      if (voiceScope_ != gg.modl.proto.modl.v1.VoiceScope.VOICE_SCOPE_UNSPECIFIED.getNumber()) {
-        output.writeEnum(16, voiceScope_);
-      }
       if (((bitField0_ & 0x00000100) != 0)) {
         output.writeBool(17, voiceToggleDefault_);
       }
@@ -801,10 +768,6 @@ private static final long serialVersionUID = 0L;
       if (isCustomizable_ != false) {
         size += com.google.protobuf.CodedOutputStream
           .computeBoolSize(15, isCustomizable_);
-      }
-      if (voiceScope_ != gg.modl.proto.modl.v1.VoiceScope.VOICE_SCOPE_UNSPECIFIED.getNumber()) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeEnumSize(16, voiceScope_);
       }
       if (((bitField0_ & 0x00000100) != 0)) {
         size += com.google.protobuf.CodedOutputStream
@@ -888,7 +851,6 @@ private static final long serialVersionUID = 0L;
           != other.getOrdinal()) return false;
       if (getIsCustomizable()
           != other.getIsCustomizable()) return false;
-      if (voiceScope_ != other.voiceScope_) return false;
       if (hasVoiceToggleDefault() != other.hasVoiceToggleDefault()) return false;
       if (hasVoiceToggleDefault()) {
         if (getVoiceToggleDefault()
@@ -957,8 +919,6 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + IS_CUSTOMIZABLE_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
           getIsCustomizable());
-      hash = (37 * hash) + VOICE_SCOPE_FIELD_NUMBER;
-      hash = (53 * hash) + voiceScope_;
       if (hasVoiceToggleDefault()) {
         hash = (37 * hash) + VOICE_TOGGLE_DEFAULT_FIELD_NUMBER;
         hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
@@ -1125,7 +1085,6 @@ private static final long serialVersionUID = 0L;
         id_ = 0;
         ordinal_ = 0;
         isCustomizable_ = false;
-        voiceScope_ = 0;
         voiceToggleDefault_ = false;
         return this;
       }
@@ -1219,9 +1178,6 @@ private static final long serialVersionUID = 0L;
           result.isCustomizable_ = isCustomizable_;
         }
         if (((from_bitField0_ & 0x00008000) != 0)) {
-          result.voiceScope_ = voiceScope_;
-        }
-        if (((from_bitField0_ & 0x00010000) != 0)) {
           result.voiceToggleDefault_ = voiceToggleDefault_;
           to_bitField0_ |= 0x00000100;
         }
@@ -1292,9 +1248,6 @@ private static final long serialVersionUID = 0L;
         }
         if (other.getIsCustomizable() != false) {
           setIsCustomizable(other.getIsCustomizable());
-        }
-        if (other.voiceScope_ != 0) {
-          setVoiceScopeValue(other.getVoiceScopeValue());
         }
         if (other.hasVoiceToggleDefault()) {
           setVoiceToggleDefault(other.getVoiceToggleDefault());
@@ -1402,14 +1355,9 @@ private static final long serialVersionUID = 0L;
                 bitField0_ |= 0x00004000;
                 break;
               } // case 120
-              case 128: {
-                voiceScope_ = input.readEnum();
-                bitField0_ |= 0x00008000;
-                break;
-              } // case 128
               case 136: {
                 voiceToggleDefault_ = input.readBool();
-                bitField0_ |= 0x00010000;
+                bitField0_ |= 0x00008000;
                 break;
               } // case 136
               default: {
@@ -2291,58 +2239,6 @@ private static final long serialVersionUID = 0L;
         return this;
       }
 
-      private int voiceScope_ = 0;
-      /**
-       * <code>.modl.v1.VoiceScope voice_scope = 16 [json_name = "voiceScope"];</code>
-       * @return The enum numeric value on the wire for voiceScope.
-       */
-      @java.lang.Override public int getVoiceScopeValue() {
-        return voiceScope_;
-      }
-      /**
-       * <code>.modl.v1.VoiceScope voice_scope = 16 [json_name = "voiceScope"];</code>
-       * @param value The enum numeric value on the wire for voiceScope to set.
-       * @return This builder for chaining.
-       */
-      public Builder setVoiceScopeValue(int value) {
-        voiceScope_ = value;
-        bitField0_ |= 0x00008000;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>.modl.v1.VoiceScope voice_scope = 16 [json_name = "voiceScope"];</code>
-       * @return The voiceScope.
-       */
-      @java.lang.Override
-      public gg.modl.proto.modl.v1.VoiceScope getVoiceScope() {
-        gg.modl.proto.modl.v1.VoiceScope result = gg.modl.proto.modl.v1.VoiceScope.forNumber(voiceScope_);
-        return result == null ? gg.modl.proto.modl.v1.VoiceScope.UNRECOGNIZED : result;
-      }
-      /**
-       * <code>.modl.v1.VoiceScope voice_scope = 16 [json_name = "voiceScope"];</code>
-       * @param value The voiceScope to set.
-       * @throws IllegalArgumentException if UNRECOGNIZED is provided.
-       * @return This builder for chaining.
-       */
-      public Builder setVoiceScope(gg.modl.proto.modl.v1.VoiceScope value) {
-        java.util.Objects.requireNonNull(value);
-        bitField0_ |= 0x00008000;
-        voiceScope_ = value.getNumber();
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>.modl.v1.VoiceScope voice_scope = 16 [json_name = "voiceScope"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearVoiceScope() {
-        bitField0_ = (bitField0_ & ~0x00008000);
-        voiceScope_ = 0;
-        onChanged();
-        return this;
-      }
-
       private boolean voiceToggleDefault_ ;
       /**
        * <code>optional bool voice_toggle_default = 17 [json_name = "voiceToggleDefault"];</code>
@@ -2350,7 +2246,7 @@ private static final long serialVersionUID = 0L;
        */
       @java.lang.Override
       public boolean hasVoiceToggleDefault() {
-        return ((bitField0_ & 0x00010000) != 0);
+        return ((bitField0_ & 0x00008000) != 0);
       }
       /**
        * <code>optional bool voice_toggle_default = 17 [json_name = "voiceToggleDefault"];</code>
@@ -2368,7 +2264,7 @@ private static final long serialVersionUID = 0L;
       public Builder setVoiceToggleDefault(boolean value) {
 
         voiceToggleDefault_ = value;
-        bitField0_ |= 0x00010000;
+        bitField0_ |= 0x00008000;
         onChanged();
         return this;
       }
@@ -2377,7 +2273,7 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearVoiceToggleDefault() {
-        bitField0_ = (bitField0_ & ~0x00010000);
+        bitField0_ = (bitField0_ & ~0x00008000);
         voiceToggleDefault_ = false;
         onChanged();
         return this;

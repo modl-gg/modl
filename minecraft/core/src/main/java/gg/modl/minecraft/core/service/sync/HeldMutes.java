@@ -1,24 +1,23 @@
 package gg.modl.minecraft.core.service.sync;
 
 import gg.modl.minecraft.api.AbstractPlayer;
-import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
+import gg.modl.minecraft.core.mute.MuteLedger;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 final class HeldMutes {
-    private final Map<UUID, List<SimplePunishment>> held;
+    private final Map<UUID, MuteLedger.Snapshot> held;
 
-    private HeldMutes(Map<UUID, List<SimplePunishment>> held) {
+    private HeldMutes(Map<UUID, MuteLedger.Snapshot> held) {
         this.held = held;
     }
 
@@ -38,18 +37,17 @@ final class HeldMutes {
     }
 
     private static HeldMutes ofPlayers(Collection<UUID> players, Cache cache) {
-        Map<UUID, List<SimplePunishment>> held = new HashMap<>();
+        Map<UUID, MuteLedger.Snapshot> held = new HashMap<>();
         for (UUID player : players) {
             CachedProfile profile = cache.getPlayerProfile(player);
-            List<SimplePunishment> mutes = profile == null ? Collections.<SimplePunishment>emptyList() : profile.mutes().heldMutes();
-            if (!mutes.isEmpty()) held.put(player, mutes);
+            if (profile != null) held.put(player, profile.mutes().snapshot());
         }
         return new HeldMutes(held);
     }
 
-    List<SimplePunishment> heldBy(UUID uuid) {
-        List<SimplePunishment> mutes = held.get(uuid);
-        return mutes == null ? Collections.<SimplePunishment>emptyList() : mutes;
+    MuteLedger.Snapshot heldBy(UUID uuid) {
+        MuteLedger.Snapshot snapshot = held.get(uuid);
+        return snapshot == null ? MuteLedger.Snapshot.NONE : snapshot;
     }
 
     static @Nullable UUID uuidOf(@Nullable String value) {

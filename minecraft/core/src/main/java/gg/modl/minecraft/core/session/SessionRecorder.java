@@ -13,6 +13,7 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
+import gg.modl.minecraft.core.mute.MuteLedger;
 import gg.modl.minecraft.core.login.LoginMessages;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.service.sync.SyncService;
@@ -25,7 +26,6 @@ import lombok.Builder;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
-import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -170,6 +170,6 @@ public final class SessionRecorder {
         PlayerConnection connection;
         CachedProfile profile;
         PlayerLoginRequest request;
-        List<SimplePunishment> admittedMutes;
+        MuteLedger.Snapshot admittedMutes;
     }
 }

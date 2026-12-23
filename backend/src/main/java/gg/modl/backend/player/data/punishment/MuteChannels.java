@@ -7,7 +7,8 @@ public record MuteChannels(boolean chat, boolean voice) {
     public static final MuteChannels NONE = new MuteChannels(false, false);
 
     public static MuteChannels covered(VoiceScope scope, Optional<Boolean> voiceChoice) {
-        return new MuteChannels(scope.mutesChat(), scope == VoiceScope.VOICE || voiceChoice.orElse(scope.mutesVoiceByDefault()));
+        boolean voice = scope.voiceToggleDefault().map(voiceChoice::orElse).orElseGet(scope::mutesVoiceByDefault);
+        return new MuteChannels(scope.mutesChat(), voice);
     }
 
     public MuteChannels enforcedWhen(boolean voiceMutesEnforced) {

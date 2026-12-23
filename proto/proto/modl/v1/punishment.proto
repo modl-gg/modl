@@ -3,7 +3,6 @@ package modl.v1;
 
 import "buf/validate/validate.proto";
 import "google/protobuf/struct.proto";
-import "modl/v1/common.proto";
 
 // --- Shared data types ---
 
@@ -522,7 +521,8 @@ message PunishmentTypesResponse {
     int32 id = 13;
     int32 ordinal = 14;
     bool is_customizable = 15;
-    VoiceScope voice_scope = 16;
+    reserved 16;
+    reserved "voice_scope";
     optional bool voice_toggle_default = 17;
   }
 }

@@ -16,6 +16,7 @@ import gg.modl.minecraft.core.login.Admission;
 import gg.modl.minecraft.core.login.Admissions;
 import gg.modl.minecraft.core.login.LoginMessages;
 import gg.modl.minecraft.core.login.LoginSkins;
+import gg.modl.minecraft.core.mute.MuteLedger;
 import gg.modl.minecraft.core.network.LeftNetworkOutcome;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import gg.modl.minecraft.core.service.ReplayService;
@@ -27,7 +28,6 @@ import gg.modl.minecraft.core.util.Futures;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -68,11 +68,12 @@ public final class PlayerSessionService {
         CachedProfile profile = registry.createProfile(uuid, connection);
         List<SimplePunishment> admitted = admission.getPunishments().mutes();
         profile.mutes().admit(admitted);
+        MuteLedger.Snapshot admittedMutes = profile.mutes().snapshot();
         startStaffSession(uuid, playerName);
         cacheSkinTexture(uuid);
         syncService.deliverPendingNotifications(uuid);
         return recorder.recordJoin(new SessionRecorder.Joining(uuid, playerName, connection, profile,
-                admission.getRequest(), admitted));
+                admission.getRequest(), admittedMutes));
     }
 
     public void adoptConnectedPlayers() {
@@ -85,7 +86,7 @@ public final class PlayerSessionService {
                     player.getIpAddress(), loginSkins.skinHashAtLogin(uuid, platform.getPlayerSkinTexture(uuid)),
                     platform.getServerName());
             Futures.ignoreResult(recorder.recordJoin(new SessionRecorder.Joining(uuid, player.getUsername(),
-                    player.getConnection(), profile, request, Collections.<SimplePunishment>emptyList())), platform.getLogger());
+                    player.getConnection(), profile, request, profile.mutes().snapshot())), platform.getLogger());
         }
     }
 

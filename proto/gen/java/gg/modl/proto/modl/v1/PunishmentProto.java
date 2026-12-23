@@ -212,314 +212,312 @@ public final class PunishmentProto extends com.google.protobuf.GeneratedFile {
     java.lang.String[] descriptorData = {
       "\n\030modl/v1/punishment.proto\022\007modl.v1\032\033buf" +
       "/validate/validate.proto\032\034google/protobu" +
-      "f/struct.proto\032\024modl/v1/common.proto\"\216\003\n" +
-      "\022PunishmentEvidence\022\022\n\004type\030\001 \001(\tR\004type\022" +
-      "\027\n\004text\030\002 \001(\tH\000R\004text\210\001\001\022\025\n\003url\030\003 \001(\tH\001R" +
-      "\003url\210\001\001\022$\n\013uploaded_by\030\004 \001(\tH\002R\nuploaded" +
-      "By\210\001\001\022)\n\016uploaded_by_id\030\005 \001(\tH\003R\014uploade" +
-      "dById\210\001\001\022\037\n\013uploaded_at\030\006 \001(\003R\nuploadedA" +
-      "t\022 \n\tfile_name\030\007 \001(\tH\004R\010fileName\210\001\001\022 \n\tf" +
-      "ile_type\030\010 \001(\tH\005R\010fileType\210\001\001\022 \n\tfile_si" +
-      "ze\030\t \001(\003H\006R\010fileSize\210\001\001B\007\n\005_textB\006\n\004_url" +
-      "B\016\n\014_uploaded_byB\021\n\017_uploaded_by_idB\014\n\n_" +
-      "file_nameB\014\n\n_file_typeB\014\n\n_file_size\"\230\003" +
-      "\n\026PunishmentModification\022\016\n\002id\030\001 \001(\tR\002id" +
-      "\022\022\n\004type\030\002 \001(\tR\004type\022\022\n\004date\030\003 \001(\003R\004date" +
-      "\022$\n\013issuer_name\030\004 \001(\tH\000R\nissuerName\210\001\001\022 " +
-      "\n\tissuer_id\030\005 \001(\tH\001R\010issuerId\210\001\001\022\026\n\006reas" +
-      "on\030\006 \001(\tR\006reason\0222\n\022effective_duration\030\007" +
-      " \001(\003H\002R\021effectiveDuration\210\001\001\022-\n\020appeal_t" +
-      "icket_id\030\010 \001(\tH\003R\016appealTicketId\210\001\001\0220\n\004d" +
-      "ata\030\t \001(\0132\027.google.protobuf.StructH\004R\004da" +
-      "ta\210\001\001B\016\n\014_issuer_nameB\014\n\n_issuer_idB\025\n\023_" +
-      "effective_durationB\023\n\021_appeal_ticket_idB" +
-      "\007\n\005_data\"\256\001\n\016PunishmentNote\022\016\n\002id\030\001 \001(\tR" +
-      "\002id\022\022\n\004text\030\002 \001(\tR\004text\022\022\n\004date\030\003 \001(\003R\004d" +
-      "ate\022$\n\013issuer_name\030\004 \001(\tH\000R\nissuerName\210\001" +
-      "\001\022 \n\tissuer_id\030\005 \001(\tH\001R\010issuerId\210\001\001B\016\n\014_" +
-      "issuer_nameB\014\n\n_issuer_id\"\332\005\n\027CreatePuni" +
-      "shmentRequest\022y\n\013target_uuid\030\001 \001(\tBX\272HUr" +
-      "S\020\001\030$2M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0" +
-      "-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{" +
-      "12}$R\ntargetUuid\022-\n\013issuer_name\030\002 \001(\tB\007\272" +
-      "H\004r\002\030@H\000R\nissuerName\210\001\001\022)\n\tissuer_id\030\003 \001" +
-      "(\tB\007\272H\004r\002\030@H\001R\010issuerId\210\001\001\022+\n\014type_ordin" +
-      "al\030\004 \001(\005B\007\272H\004\032\002(\000R\014type_ordinal\022%\n\006reaso" +
-      "n\030\005 \001(\tB\010\272H\005r\003\030\350\007H\002R\006reason\210\001\001\0220\n\010durati" +
-      "on\030\006 \001(\003B\017\272H\014\"\n\030\200\360\246\234\271\226\007(\000H\003R\010duration\210\001\001" +
-      "\0220\n\004data\030\007 \001(\0132\027.google.protobuf.StructH" +
-      "\004R\004data\210\001\001\022%\n\005notes\030\010 \003(\tB\017\272H\014\222\001\t\0202\"\005r\003\030" +
-      "\240\037R\005notes\022J\n\023attached_ticket_ids\030\t \003(\tB\032" +
-      "\272H\027\222\001\024\0202\"\020r\016\030@2\n(?s).*\\S.*R\021attachedTick" +
-      "etIds\022(\n\010severity\030\n \001(\tB\007\272H\004r\002\030 H\005R\010seve" +
-      "rity\210\001\001\022$\n\006status\030\013 \001(\tB\007\272H\004r\002\030 H\006R\006stat" +
-      "us\210\001\001\022\030\n\007console\030\014 \001(\010R\007consoleB\016\n\014_issu" +
-      "er_nameB\014\n\n_issuer_idB\t\n\007_reasonB\013\n\t_dur" +
-      "ationB\007\n\005_dataB\013\n\t_severityB\t\n\007_status\"\242" +
-      "\002\n\027PardonPunishmentRequest\022-\n\013issuer_nam" +
-      "e\030\001 \001(\tB\007\272H\004r\002\030@H\000R\nissuerName\210\001\001\022)\n\tiss" +
-      "uer_id\030\002 \001(\tB\007\272H\004r\002\030@H\001R\010issuerId\210\001\001\022%\n\006" +
-      "reason\030\003 \001(\tB\010\272H\005r\003\030\364\003H\002R\006reason\210\001\001\0221\n\re" +
-      "xpected_type\030\004 \001(\tB\007\272H\004r\002\030@H\003R\014expectedT" +
-      "ype\210\001\001\022\030\n\007console\030\005 \001(\010R\007consoleB\016\n\014_iss" +
-      "uer_nameB\014\n\n_issuer_idB\t\n\007_reasonB\020\n\016_ex" +
-      "pected_type\"\355\002\n\023PardonPlayerRequest\022Z\n\013p" +
-      "layer_name\030\001 \001(\tB9\272H6r4\020\001\030\0202.^([A-Za-z0-" +
-      "9_]{1,16}|[.*+][A-Za-z0-9_]{1,15})$R\npla" +
-      "yerName\022-\n\013issuer_name\030\002 \001(\tB\007\272H\004r\002\030dH\000R" +
-      "\nissuerName\210\001\001\022)\n\tissuer_id\030\003 \001(\tB\007\272H\004r\002" +
-      "\030@H\001R\010issuerId\210\001\001\022,\n\017punishment_type\030\004 \001" +
-      "(\tH\002R\016punishmentType\210\001\001\022\033\n\006reason\030\005 \001(\tH" +
-      "\003R\006reason\210\001\001\022\030\n\007console\030\006 \001(\010R\007consoleB\016" +
-      "\n\014_issuer_nameB\014\n\n_issuer_idB\022\n\020_punishm" +
-      "ent_typeB\t\n\007_reason\"\336\001\n\030AddPunishmentNot" +
-      "eRequest\022,\n\rpunishment_id\030\001 \001(\tB\007\272H\004r\002\030@" +
-      "R\014punishmentId\022(\n\013issuer_name\030\002 \001(\tB\007\272H\004" +
-      "r\002\030@R\nissuerName\022$\n\tissuer_id\030\003 \001(\tB\007\272H\004" +
-      "r\002\030@R\010issuerId\022*\n\004note\030\004 \001(\tB\026\272H\023r\021\020\001\030\240\037" +
-      "2\n(?s).*\\S.*R\004note\022\030\n\007console\030\005 \001(\010R\007con" +
-      "sole\"x\n\031AddPunishmentNoteResponse\022\026\n\006sta" +
-      "tus\030\001 \001(\005R\006status\022\035\n\007success\030\002 \001(\010H\000R\007su" +
-      "ccess\210\001\001\022\030\n\007message\030\003 \001(\tR\007messageB\n\n\010_s" +
-      "uccess\"\361\001\n\034AddPunishmentEvidenceRequest\022" +
-      ",\n\rpunishment_id\030\001 \001(\tB\007\272H\004r\002\030@R\014punishm" +
-      "entId\022(\n\013issuer_name\030\002 \001(\tB\007\272H\004r\002\030@R\niss" +
-      "uerName\022$\n\tissuer_id\030\003 \001(\tB\007\272H\004r\002\030@R\010iss" +
-      "uerId\0229\n\014evidence_url\030\004 \001(\tB\026\272H\023r\021\020\001\030\200\0202" +
-      "\n(?s).*\\S.*R\013evidenceUrl\022\030\n\007console\030\005 \001(" +
-      "\010R\007console\"|\n\035AddPunishmentEvidenceRespo" +
-      "nse\022\026\n\006status\030\001 \001(\005R\006status\022\035\n\007success\030\002" +
-      " \001(\010H\000R\007success\210\001\001\022\030\n\007message\030\003 \001(\tR\007mes" +
-      "sageB\n\n\010_success\"\203\002\n\037ChangePunishmentDur" +
-      "ationRequest\022,\n\rpunishment_id\030\001 \001(\tB\007\272H\004" +
-      "r\002\030@R\014punishmentId\022(\n\013issuer_name\030\002 \001(\tB" +
-      "\007\272H\004r\002\030@R\nissuerName\022$\n\tissuer_id\030\003 \001(\tB" +
-      "\007\272H\004r\002\030@R\010issuerId\0227\n\014new_duration\030\004 \001(\003" +
-      "B\017\272H\014\"\n\030\200\360\246\234\271\226\007(\000H\000R\013newDuration\210\001\001\022\030\n\007c" +
-      "onsole\030\005 \001(\010R\007consoleB\017\n\r_new_duration\"\177" +
-      "\n ChangePunishmentDurationResponse\022\026\n\006st" +
-      "atus\030\001 \001(\005R\006status\022\035\n\007success\030\002 \001(\010H\000R\007s" +
-      "uccess\210\001\001\022\030\n\007message\030\003 \001(\tR\007messageB\n\n\010_" +
-      "success\"\200\002\n\035TogglePunishmentOptionReques" +
+      "f/struct.proto\"\216\003\n\022PunishmentEvidence\022\022\n" +
+      "\004type\030\001 \001(\tR\004type\022\027\n\004text\030\002 \001(\tH\000R\004text\210" +
+      "\001\001\022\025\n\003url\030\003 \001(\tH\001R\003url\210\001\001\022$\n\013uploaded_by" +
+      "\030\004 \001(\tH\002R\nuploadedBy\210\001\001\022)\n\016uploaded_by_i" +
+      "d\030\005 \001(\tH\003R\014uploadedById\210\001\001\022\037\n\013uploaded_a" +
+      "t\030\006 \001(\003R\nuploadedAt\022 \n\tfile_name\030\007 \001(\tH\004" +
+      "R\010fileName\210\001\001\022 \n\tfile_type\030\010 \001(\tH\005R\010file" +
+      "Type\210\001\001\022 \n\tfile_size\030\t \001(\003H\006R\010fileSize\210\001" +
+      "\001B\007\n\005_textB\006\n\004_urlB\016\n\014_uploaded_byB\021\n\017_u" +
+      "ploaded_by_idB\014\n\n_file_nameB\014\n\n_file_typ" +
+      "eB\014\n\n_file_size\"\230\003\n\026PunishmentModificati" +
+      "on\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004type\022\022" +
+      "\n\004date\030\003 \001(\003R\004date\022$\n\013issuer_name\030\004 \001(\tH" +
+      "\000R\nissuerName\210\001\001\022 \n\tissuer_id\030\005 \001(\tH\001R\010i" +
+      "ssuerId\210\001\001\022\026\n\006reason\030\006 \001(\tR\006reason\0222\n\022ef" +
+      "fective_duration\030\007 \001(\003H\002R\021effectiveDurat" +
+      "ion\210\001\001\022-\n\020appeal_ticket_id\030\010 \001(\tH\003R\016appe" +
+      "alTicketId\210\001\001\0220\n\004data\030\t \001(\0132\027.google.pro" +
+      "tobuf.StructH\004R\004data\210\001\001B\016\n\014_issuer_nameB" +
+      "\014\n\n_issuer_idB\025\n\023_effective_durationB\023\n\021" +
+      "_appeal_ticket_idB\007\n\005_data\"\256\001\n\016Punishmen" +
+      "tNote\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004text\030\002 \001(\tR\004tex" +
+      "t\022\022\n\004date\030\003 \001(\003R\004date\022$\n\013issuer_name\030\004 \001" +
+      "(\tH\000R\nissuerName\210\001\001\022 \n\tissuer_id\030\005 \001(\tH\001" +
+      "R\010issuerId\210\001\001B\016\n\014_issuer_nameB\014\n\n_issuer" +
+      "_id\"\332\005\n\027CreatePunishmentRequest\022y\n\013targe" +
+      "t_uuid\030\001 \001(\tBX\272HUrS\020\001\030$2M^[0-9a-fA-F]{8}" +
+      "-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-" +
+      "F]{4}-[0-9a-fA-F]{12}$R\ntargetUuid\022-\n\013is" +
+      "suer_name\030\002 \001(\tB\007\272H\004r\002\030@H\000R\nissuerName\210\001" +
+      "\001\022)\n\tissuer_id\030\003 \001(\tB\007\272H\004r\002\030@H\001R\010issuerI" +
+      "d\210\001\001\022+\n\014type_ordinal\030\004 \001(\005B\007\272H\004\032\002(\000R\014typ" +
+      "e_ordinal\022%\n\006reason\030\005 \001(\tB\010\272H\005r\003\030\350\007H\002R\006r" +
+      "eason\210\001\001\0220\n\010duration\030\006 \001(\003B\017\272H\014\"\n\030\200\360\246\234\271\226" +
+      "\007(\000H\003R\010duration\210\001\001\0220\n\004data\030\007 \001(\0132\027.googl" +
+      "e.protobuf.StructH\004R\004data\210\001\001\022%\n\005notes\030\010 " +
+      "\003(\tB\017\272H\014\222\001\t\0202\"\005r\003\030\240\037R\005notes\022J\n\023attached_" +
+      "ticket_ids\030\t \003(\tB\032\272H\027\222\001\024\0202\"\020r\016\030@2\n(?s).*" +
+      "\\S.*R\021attachedTicketIds\022(\n\010severity\030\n \001(" +
+      "\tB\007\272H\004r\002\030 H\005R\010severity\210\001\001\022$\n\006status\030\013 \001(" +
+      "\tB\007\272H\004r\002\030 H\006R\006status\210\001\001\022\030\n\007console\030\014 \001(\010" +
+      "R\007consoleB\016\n\014_issuer_nameB\014\n\n_issuer_idB" +
+      "\t\n\007_reasonB\013\n\t_durationB\007\n\005_dataB\013\n\t_sev" +
+      "erityB\t\n\007_status\"\242\002\n\027PardonPunishmentReq" +
+      "uest\022-\n\013issuer_name\030\001 \001(\tB\007\272H\004r\002\030@H\000R\nis" +
+      "suerName\210\001\001\022)\n\tissuer_id\030\002 \001(\tB\007\272H\004r\002\030@H" +
+      "\001R\010issuerId\210\001\001\022%\n\006reason\030\003 \001(\tB\010\272H\005r\003\030\364\003" +
+      "H\002R\006reason\210\001\001\0221\n\rexpected_type\030\004 \001(\tB\007\272H" +
+      "\004r\002\030@H\003R\014expectedType\210\001\001\022\030\n\007console\030\005 \001(" +
+      "\010R\007consoleB\016\n\014_issuer_nameB\014\n\n_issuer_id" +
+      "B\t\n\007_reasonB\020\n\016_expected_type\"\355\002\n\023Pardon" +
+      "PlayerRequest\022Z\n\013player_name\030\001 \001(\tB9\272H6r" +
+      "4\020\001\030\0202.^([A-Za-z0-9_]{1,16}|[.*+][A-Za-z" +
+      "0-9_]{1,15})$R\nplayerName\022-\n\013issuer_name" +
+      "\030\002 \001(\tB\007\272H\004r\002\030dH\000R\nissuerName\210\001\001\022)\n\tissu" +
+      "er_id\030\003 \001(\tB\007\272H\004r\002\030@H\001R\010issuerId\210\001\001\022,\n\017p" +
+      "unishment_type\030\004 \001(\tH\002R\016punishmentType\210\001" +
+      "\001\022\033\n\006reason\030\005 \001(\tH\003R\006reason\210\001\001\022\030\n\007consol" +
+      "e\030\006 \001(\010R\007consoleB\016\n\014_issuer_nameB\014\n\n_iss" +
+      "uer_idB\022\n\020_punishment_typeB\t\n\007_reason\"\336\001" +
+      "\n\030AddPunishmentNoteRequest\022,\n\rpunishment" +
+      "_id\030\001 \001(\tB\007\272H\004r\002\030@R\014punishmentId\022(\n\013issu" +
+      "er_name\030\002 \001(\tB\007\272H\004r\002\030@R\nissuerName\022$\n\tis" +
+      "suer_id\030\003 \001(\tB\007\272H\004r\002\030@R\010issuerId\022*\n\004note" +
+      "\030\004 \001(\tB\026\272H\023r\021\020\001\030\240\0372\n(?s).*\\S.*R\004note\022\030\n\007" +
+      "console\030\005 \001(\010R\007console\"x\n\031AddPunishmentN" +
+      "oteResponse\022\026\n\006status\030\001 \001(\005R\006status\022\035\n\007s" +
+      "uccess\030\002 \001(\010H\000R\007success\210\001\001\022\030\n\007message\030\003 " +
+      "\001(\tR\007messageB\n\n\010_success\"\361\001\n\034AddPunishme" +
+      "ntEvidenceRequest\022,\n\rpunishment_id\030\001 \001(\t" +
+      "B\007\272H\004r\002\030@R\014punishmentId\022(\n\013issuer_name\030\002" +
+      " \001(\tB\007\272H\004r\002\030@R\nissuerName\022$\n\tissuer_id\030\003" +
+      " \001(\tB\007\272H\004r\002\030@R\010issuerId\0229\n\014evidence_url\030" +
+      "\004 \001(\tB\026\272H\023r\021\020\001\030\200\0202\n(?s).*\\S.*R\013evidenceU" +
+      "rl\022\030\n\007console\030\005 \001(\010R\007console\"|\n\035AddPunis" +
+      "hmentEvidenceResponse\022\026\n\006status\030\001 \001(\005R\006s" +
+      "tatus\022\035\n\007success\030\002 \001(\010H\000R\007success\210\001\001\022\030\n\007" +
+      "message\030\003 \001(\tR\007messageB\n\n\010_success\"\203\002\n\037C" +
+      "hangePunishmentDurationRequest\022,\n\rpunish" +
+      "ment_id\030\001 \001(\tB\007\272H\004r\002\030@R\014punishmentId\022(\n\013" +
+      "issuer_name\030\002 \001(\tB\007\272H\004r\002\030@R\nissuerName\022$" +
+      "\n\tissuer_id\030\003 \001(\tB\007\272H\004r\002\030@R\010issuerId\0227\n\014" +
+      "new_duration\030\004 \001(\003B\017\272H\014\"\n\030\200\360\246\234\271\226\007(\000H\000R\013n" +
+      "ewDuration\210\001\001\022\030\n\007console\030\005 \001(\010R\007consoleB" +
+      "\017\n\r_new_duration\"\177\n ChangePunishmentDura" +
+      "tionResponse\022\026\n\006status\030\001 \001(\005R\006status\022\035\n\007" +
+      "success\030\002 \001(\010H\000R\007success\210\001\001\022\030\n\007message\030\003" +
+      " \001(\tR\007messageB\n\n\010_success\"\200\002\n\035TogglePuni" +
+      "shmentOptionRequest\022,\n\rpunishment_id\030\001 \001" +
+      "(\tB\007\272H\004r\002\030@R\014punishmentId\022(\n\013issuer_name" +
+      "\030\002 \001(\tB\007\272H\004r\002\030@R\nissuerName\022$\n\tissuer_id" +
+      "\030\003 \001(\tB\007\272H\004r\002\030@R\010issuerId\022-\n\006option\030\004 \001(" +
+      "\tB\025\272H\022r\020\020\001\030@2\n(?s).*\\S.*R\006option\022\030\n\007enab" +
+      "led\030\005 \001(\010R\007enabled\022\030\n\007console\030\006 \001(\010R\007con" +
+      "sole\"}\n\036TogglePunishmentOptionResponse\022\026" +
+      "\n\006status\030\001 \001(\005R\006status\022\035\n\007success\030\002 \001(\010H" +
+      "\000R\007success\210\001\001\022\030\n\007message\030\003 \001(\tR\007messageB" +
+      "\n\n\010_success\"\335\002\n\034PunishmentAcknowledgeReq" +
+      "uest\022:\n\rpunishment_id\030\001 \001(\tB\025\272H\022r\020\020\001\030@2\n" +
+      "(?s).*\\S.*R\014punishmentId\022w\n\013player_uuid\030" +
+      "\002 \001(\tBV\272HSrQ\020\0012M^[0-9a-fA-F]{8}-[0-9a-fA" +
+      "-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-" +
+      "9a-fA-F]{12}$R\nplayerUuid\022(\n\013executed_at" +
+      "\030\003 \001(\tB\007\272H\004r\002\030@R\nexecutedAt\0222\n\rerror_mes" +
+      "sage\030\004 \001(\tB\010\272H\005r\003\030\364\003H\000R\014errorMessage\210\001\001\022" +
+      "\030\n\007success\030\005 \001(\010R\007successB\020\n\016_error_mess" +
+      "age\"\261\001\n\032StatWipeAcknowledgeRequest\022:\n\rpu" +
+      "nishment_id\030\001 \001(\tB\025\272H\022r\020\020\001\030@2\n(?s).*\\S.*" +
+      "R\014punishmentId\022-\n\013server_name\030\002 \001(\tB\007\272H\004" +
+      "r\002\030@H\000R\nserverName\210\001\001\022\030\n\007success\030\003 \001(\010R\007" +
+      "successB\016\n\014_server_name\"\264\001\n CreateEviden" +
+      "ceUploadTokenRequest\022-\n\013issuer_name\030\001 \001(" +
+      "\tB\007\272H\004r\002\030@H\000R\nissuerName\210\001\001\022)\n\tissuer_id" +
+      "\030\002 \001(\tB\007\272H\004r\002\030@H\001R\010issuerId\210\001\001\022\030\n\007consol" +
+      "e\030\003 \001(\010R\007consoleB\016\n\014_issuer_nameB\014\n\n_iss" +
+      "uer_id\"\376\002\n\036ModifyPunishmentTicketsReques" +
       "t\022,\n\rpunishment_id\030\001 \001(\tB\007\272H\004r\002\030@R\014punis" +
       "hmentId\022(\n\013issuer_name\030\002 \001(\tB\007\272H\004r\002\030@R\ni" +
       "ssuerName\022$\n\tissuer_id\030\003 \001(\tB\007\272H\004r\002\030@R\010i" +
-      "ssuerId\022-\n\006option\030\004 \001(\tB\025\272H\022r\020\020\001\030@2\n(?s)" +
-      ".*\\S.*R\006option\022\030\n\007enabled\030\005 \001(\010R\007enabled" +
-      "\022\030\n\007console\030\006 \001(\010R\007console\"}\n\036TogglePuni" +
-      "shmentOptionResponse\022\026\n\006status\030\001 \001(\005R\006st" +
-      "atus\022\035\n\007success\030\002 \001(\010H\000R\007success\210\001\001\022\030\n\007m" +
-      "essage\030\003 \001(\tR\007messageB\n\n\010_success\"\335\002\n\034Pu" +
-      "nishmentAcknowledgeRequest\022:\n\rpunishment" +
-      "_id\030\001 \001(\tB\025\272H\022r\020\020\001\030@2\n(?s).*\\S.*R\014punish" +
-      "mentId\022w\n\013player_uuid\030\002 \001(\tBV\272HSrQ\020\0012M^[" +
-      "0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]" +
-      "{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$R\npla" +
-      "yerUuid\022(\n\013executed_at\030\003 \001(\tB\007\272H\004r\002\030@R\ne" +
-      "xecutedAt\0222\n\rerror_message\030\004 \001(\tB\010\272H\005r\003\030" +
-      "\364\003H\000R\014errorMessage\210\001\001\022\030\n\007success\030\005 \001(\010R\007" +
-      "successB\020\n\016_error_message\"\261\001\n\032StatWipeAc" +
-      "knowledgeRequest\022:\n\rpunishment_id\030\001 \001(\tB" +
-      "\025\272H\022r\020\020\001\030@2\n(?s).*\\S.*R\014punishmentId\022-\n\013" +
-      "server_name\030\002 \001(\tB\007\272H\004r\002\030@H\000R\nserverName" +
-      "\210\001\001\022\030\n\007success\030\003 \001(\010R\007successB\016\n\014_server" +
-      "_name\"\264\001\n CreateEvidenceUploadTokenReque" +
-      "st\022-\n\013issuer_name\030\001 \001(\tB\007\272H\004r\002\030@H\000R\nissu" +
-      "erName\210\001\001\022)\n\tissuer_id\030\002 \001(\tB\007\272H\004r\002\030@H\001R" +
-      "\010issuerId\210\001\001\022\030\n\007console\030\003 \001(\010R\007consoleB\016" +
-      "\n\014_issuer_nameB\014\n\n_issuer_id\"\376\002\n\036ModifyP" +
-      "unishmentTicketsRequest\022,\n\rpunishment_id" +
-      "\030\001 \001(\tB\007\272H\004r\002\030@R\014punishmentId\022(\n\013issuer_" +
-      "name\030\002 \001(\tB\007\272H\004r\002\030@R\nissuerName\022$\n\tissue" +
-      "r_id\030\003 \001(\tB\007\272H\004r\002\030@R\010issuerId\022@\n\016add_tic" +
-      "ket_ids\030\004 \003(\tB\032\272H\027\222\001\024\0202\"\020r\016\030@2\n(?s).*\\S." +
-      "*R\014addTicketIds\022F\n\021remove_ticket_ids\030\005 \003" +
-      "(\tB\032\272H\027\222\001\024\0202\"\020r\016\030@2\n(?s).*\\S.*R\017removeTi" +
-      "cketIds\022:\n\031modify_associated_tickets\030\006 \001" +
-      "(\010R\027modifyAssociatedTickets\022\030\n\007console\030\007" +
-      " \001(\010R\007console\"\260\t\n\022PunishmentResponse\022\016\n\002" +
-      "id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004type\022!\n\014type" +
-      "_ordinal\030\003 \001(\005R\013typeOrdinal\022\037\n\013issuer_na" +
-      "me\030\004 \001(\tR\nissuerName\022\026\n\006issued\030\005 \001(\003R\006is" +
-      "sued\022\035\n\007started\030\006 \001(\003H\000R\007started\210\001\001\022#\n\ri" +
-      "s_appealable\030\007 \001(\010R\014isAppealable\022\033\n\006reas" +
-      "on\030\010 \001(\tH\001R\006reason\210\001\001\022\037\n\010severity\030\t \001(\tH" +
-      "\002R\010severity\210\001\001\022\033\n\006status\030\n \001(\tH\003R\006status" +
-      "\210\001\001\022\026\n\006active\030\013 \001(\010R\006active\022\035\n\007expires\030\014" +
-      " \001(\003H\004R\007expires\210\001\001\022$\n\013player_uuid\030\r \001(\tH" +
-      "\005R\nplayerUuid\210\001\001\022,\n\017player_username\030\016 \001(" +
-      "\tH\006R\016playerUsername\210\001\001\022&\n\014alt_blocking\030\017" +
-      " \001(\010H\007R\013altBlocking\210\001\001\022$\n\013stat_wiping\030\020 " +
-      "\001(\010H\010R\nstatWiping\210\001\001\0222\n\022effective_catego" +
-      "ry\030\021 \001(\tH\tR\021effectiveCategory\210\001\001\022E\n\rmodi" +
-      "fications\030\022 \003(\0132\037.modl.v1.PunishmentModi" +
-      "ficationR\rmodifications\022-\n\005notes\030\023 \003(\0132\027" +
-      ".modl.v1.PunishmentNoteR\005notes\0227\n\010eviden" +
-      "ce\030\024 \003(\0132\033.modl.v1.PunishmentEvidenceR\010e" +
-      "vidence\022.\n\023attached_ticket_ids\030\025 \003(\tR\021at" +
-      "tachedTicketIds\022\037\n\010duration\030\026 \001(\003H\nR\010dur" +
-      "ation\210\001\001\022\034\n\tunstarted\030\027 \001(\010R\tunstarted\022\026" +
-      "\n\006silent\030\030 \001(\010R\006silent\0220\n\010channels\030\031 \003(\016" +
-      "2\024.modl.v1.MuteChannelR\010channels\022/\n\023auto" +
-      "mated_confirmed\030\032 \001(\010R\022automatedConfirme" +
-      "d\022\"\n\nvoice_mute\030\033 \001(\010H\013R\tvoiceMute\210\001\001B\n\n" +
-      "\010_startedB\t\n\007_reasonB\013\n\t_severityB\t\n\007_st" +
-      "atusB\n\n\010_expiresB\016\n\014_player_uuidB\022\n\020_pla" +
-      "yer_usernameB\017\n\r_alt_blockingB\016\n\014_stat_w" +
-      "ipingB\025\n\023_effective_categoryB\013\n\t_duratio" +
-      "nB\r\n\013_voice_mute\"q\n\030PunishmentCreateResp" +
-      "onse\022\030\n\007message\030\001 \001(\tR\007message\022#\n\rpunish" +
-      "ment_id\030\002 \001(\tR\014punishmentId\022\026\n\006status\030\003 " +
-      "\001(\005R\006status\"Q\n\035PunishmentAcknowledgeResp" +
-      "onse\022\030\n\007message\030\001 \001(\tR\007message\022\026\n\006status" +
-      "\030\002 \001(\005R\006status\"i\n\033StatWipeAcknowledgeRes" +
-      "ponse\022\026\n\006status\030\001 \001(\005R\006status\022\030\n\007success" +
-      "\030\002 \001(\010R\007success\022\030\n\007message\030\003 \001(\tR\007messag" +
-      "e\"\337\007\n\030PunishmentDetailResponse\022W\n\npunish" +
-      "ment\030\001 \001(\01327.modl.v1.PunishmentDetailRes" +
-      "ponse.PunishmentDetailEntryR\npunishment\022" +
-      "\026\n\006status\030\002 \001(\005R\006status\032\321\006\n\025PunishmentDe" +
-      "tailEntry\022\016\n\002id\030\001 \001(\tR\002id\022\037\n\013player_uuid" +
-      "\030\002 \001(\tR\nplayerUuid\022\037\n\013player_name\030\003 \001(\tR" +
-      "\nplayerName\022\037\n\013issuer_name\030\004 \001(\tR\nissuer" +
-      "Name\022\022\n\004type\030\007 \001(\tR\004type\022+\n\004data\030\010 \001(\0132\027" +
-      ".google.protobuf.StructR\004data\022=\n\rmodific" +
-      "ations\030\t \003(\0132\027.google.protobuf.StructR\rm" +
-      "odifications\022-\n\005notes\030\n \003(\0132\027.google.pro" +
-      "tobuf.StructR\005notes\0223\n\010evidence\030\013 \003(\0132\027." +
-      "google.protobuf.StructR\010evidence\022!\n\014type" +
-      "_ordinal\030\014 \001(\005R\013typeOrdinal\022.\n\023attached_" +
-      "ticket_ids\030\r \003(\tR\021attachedTicketIds\022\033\n\ti" +
-      "ssued_at\030\016 \001(\003R\010issuedAt\022\"\n\nstarted_at\030\017" +
-      " \001(\003H\000R\tstartedAt\210\001\001\022\026\n\006active\030\020 \001(\010R\006ac" +
-      "tive\022\"\n\nexpires_at\030\021 \001(\003H\001R\texpiresAt\210\001\001" +
-      "\022R\n\024modification_entries\030\022 \003(\0132\037.modl.v1" +
-      ".PunishmentModificationR\023modificationEnt" +
-      "ries\022:\n\014note_entries\030\023 \003(\0132\027.modl.v1.Pun" +
-      "ishmentNoteR\013noteEntries\022F\n\020evidence_ent" +
-      "ries\030\024 \003(\0132\033.modl.v1.PunishmentEvidenceR" +
-      "\017evidenceEntriesB\r\n\013_started_atB\r\n\013_expi" +
-      "res_atJ\004\010\005\020\006J\004\010\006\020\007R\006issuedR\007started\"\314\n\n\031" +
-      "PunishmentPreviewResponse\022\030\n\007message\030\001 \001" +
-      "(\tR\007message\022#\n\rsocial_status\030\002 \001(\tR\014soci" +
-      "alStatus\022\'\n\017gameplay_status\030\003 \001(\tR\016gamep" +
-      "layStatus\022\'\n\017offender_status\030\004 \001(\tR\016offe" +
-      "nderStatus\022\032\n\010category\030\005 \001(\tR\010category\022L" +
-      "\n\007lenient\030\006 \001(\01322.modl.v1.PunishmentPrev" +
-      "iewResponse.SeverityPreviewR\007lenient\022L\n\007" +
-      "regular\030\007 \001(\01322.modl.v1.PunishmentPrevie" +
-      "wResponse.SeverityPreviewR\007regular\022R\n\nag" +
-      "gravated\030\010 \001(\01322.modl.v1.PunishmentPrevi" +
-      "ewResponse.SeverityPreviewR\naggravated\022[" +
-      "\n\017single_severity\030\t \001(\01322.modl.v1.Punish" +
-      "mentPreviewResponse.SeverityPreviewR\016sin" +
-      "gleSeverity\022\030\n\007success\030\n \001(\010R\007success\022<\n" +
-      "\032single_severity_punishment\030\013 \001(\010R\030singl" +
-      "eSeverityPunishment\022E\n\037permanent_until_u" +
-      "sername_change\030\014 \001(\010R\034permanentUntilUser" +
-      "nameChange\022=\n\033permanent_until_skin_chang" +
-      "e\030\r \001(\010R\030permanentUntilSkinChange\022-\n\023can" +
-      "_be_alt_blocking\030\016 \001(\010R\020canBeAltBlocking" +
-      "\022+\n\022can_be_stat_wiping\030\017 \001(\010R\017canBeStatW" +
-      "iping\022\026\n\006status\030\020 \001(\005R\006status\022#\n\rsocial_" +
-      "points\030\021 \001(\005R\014socialPoints\022\'\n\017gameplay_p" +
-      "oints\030\022 \001(\005R\016gameplayPoints\032\224\003\n\017Severity" +
-      "Preview\022\032\n\010severity\030\001 \001(\tR\010severity\022-\n\022d" +
-      "uration_formatted\030\002 \001(\tR\021durationFormatt" +
-      "ed\022\'\n\017punishment_type\030\003 \001(\tR\016punishmentT" +
-      "ype\022*\n\021new_social_status\030\004 \001(\tR\017newSocia" +
-      "lStatus\022.\n\023new_gameplay_status\030\005 \001(\tR\021ne" +
-      "wGameplayStatus\022\034\n\tpermanent\030\006 \001(\010R\tperm" +
-      "anent\022\026\n\006points\030\007 \001(\005R\006points\022*\n\021new_soc" +
-      "ial_points\030\010 \001(\005R\017newSocialPoints\022.\n\023new" +
-      "_gameplay_points\030\t \001(\005R\021newGameplayPoint" +
-      "s\022\037\n\013duration_ms\030\n \001(\003R\ndurationMs\"\203\001\n\016P" +
-      "ardonResponse\022\030\n\007message\030\001 \001(\tR\007message\022" +
-      "\026\n\006status\030\002 \001(\005R\006status\022%\n\016pardoned_coun" +
-      "t\030\003 \001(\005R\rpardonedCount\022\030\n\007success\030\004 \001(\010R" +
-      "\007success\"K\n\033EvidenceUploadTokenResponse\022" +
-      "\024\n\005token\030\001 \001(\tR\005token\022\026\n\006status\030\002 \001(\005R\006s" +
-      "tatus\"~\n\037ModifyPunishmentTicketsResponse" +
-      "\022\026\n\006status\030\001 \001(\005R\006status\022\035\n\007success\030\002 \001(" +
-      "\010H\000R\007success\210\001\001\022\030\n\007message\030\003 \001(\tR\007messag" +
-      "eB\n\n\010_success\"\306\001\n\034PaginatedPunishmentsRe" +
-      "sponse\022>\n\013punishments\030\001 \003(\0132\034.modl.v1.Pu" +
-      "nishmentListEntryR\013punishments\022\037\n\013total_" +
-      "count\030\002 \001(\005R\ntotalCount\022\022\n\004page\030\003 \001(\005R\004p" +
-      "age\022\031\n\010has_more\030\004 \001(\010R\007hasMore\022\026\n\006status" +
-      "\030\005 \001(\005R\006status\"\256\005\n\031RecentPunishmentsResp" +
-      "onse\022U\n\013punishments\030\001 \003(\01323.modl.v1.Rece" +
-      "ntPunishmentsResponse.RecentPunishmentR\013" +
-      "punishments\022\026\n\006status\030\002 \001(\005R\006status\032\241\004\n\020" +
-      "RecentPunishment\022\037\n\013player_name\030\001 \001(\tR\np" +
-      "layerName\022\037\n\013player_uuid\030\002 \001(\tR\nplayerUu" +
-      "id\022\016\n\002id\030\003 \001(\tR\002id\022\037\n\013issuer_name\030\004 \001(\tR" +
-      "\nissuerName\022\026\n\006issued\030\005 \001(\003R\006issued\022\035\n\007s" +
-      "tarted\030\006 \001(\003H\000R\007started\210\001\001\022\022\n\004type\030\007 \001(\t" +
-      "R\004type\022&\n\014type_ordinal\030\010 \001(\005H\001R\013typeOrdi" +
-      "nal\210\001\001\022E\n\rmodifications\030\t \003(\0132\037.modl.v1." +
-      "PunishmentModificationR\rmodifications\022-\n" +
-      "\005notes\030\n \003(\0132\027.modl.v1.PunishmentNoteR\005n" +
-      "otes\0227\n\010evidence\030\013 \003(\0132\033.modl.v1.Punishm" +
-      "entEvidenceR\010evidence\022.\n\023attached_ticket" +
-      "_ids\030\014 \003(\tR\021attachedTicketIds\022+\n\004data\030\r " +
-      "\001(\0132\027.google.protobuf.StructR\004dataB\n\n\010_s" +
-      "tartedB\017\n\r_type_ordinal\"\321\004\n\023PunishmentLi" +
-      "stEntry\022\016\n\002id\030\001 \001(\tR\002id\022\037\n\013issuer_name\030\002" +
-      " \001(\tR\nissuerName\022\026\n\006issued\030\003 \001(\003R\006issued" +
-      "\022\035\n\007started\030\004 \001(\003H\000R\007started\210\001\001\022\022\n\004type\030" +
-      "\005 \001(\tR\004type\022&\n\014type_ordinal\030\006 \001(\005H\001R\013typ" +
-      "eOrdinal\210\001\001\022E\n\rmodifications\030\007 \003(\0132\037.mod" +
-      "l.v1.PunishmentModificationR\rmodificatio" +
-      "ns\022-\n\005notes\030\010 \003(\0132\027.modl.v1.PunishmentNo" +
-      "teR\005notes\0227\n\010evidence\030\t \003(\0132\033.modl.v1.Pu" +
-      "nishmentEvidenceR\010evidence\022.\n\023attached_t" +
-      "icket_ids\030\n \003(\tR\021attachedTicketIds\022+\n\004da" +
-      "ta\030\013 \001(\0132\027.google.protobuf.StructR\004data\022" +
-      ":\n\010channels\030\014 \003(\0162\024.modl.v1.MuteChannelB" +
-      "\010\272H\005\222\001\002\020\002R\010channels\022\"\n\nvoice_mute\030\r \001(\010H" +
-      "\002R\tvoiceMute\210\001\001B\n\n\010_startedB\017\n\r_type_ord" +
-      "inalB\r\n\013_voice_mute\"\345\010\n\027PunishmentTypesR" +
-      "esponse\022G\n\004data\030\001 \003(\01323.modl.v1.Punishme" +
-      "ntTypesResponse.PunishmentTypeDataR\004data" +
-      "\022\026\n\006status\030\002 \001(\005R\006status\032\350\007\n\022PunishmentT" +
-      "ypeData\022\022\n\004name\030\001 \001(\tR\004name\022\032\n\010category\030" +
-      "\002 \001(\tR\010category\022+\n\021staff_description\030\003 \001" +
-      "(\tR\020staffDescription\022-\n\022player_descripti" +
-      "on\030\004 \001(\tR\021playerDescription\0225\n\tdurations" +
-      "\030\005 \001(\0132\027.google.protobuf.StructR\tduratio" +
-      "ns\022/\n\006points\030\006 \001(\0132\027.google.protobuf.Str" +
-      "uctR\006points\022(\n\rcustom_points\030\007 \001(\005H\000R\014cu" +
-      "stomPoints\210\001\001\0222\n\023can_be_alt_blocking\030\010 \001" +
-      "(\010H\001R\020canBeAltBlocking\210\001\001\0220\n\022can_be_stat" +
-      "_wiping\030\t \001(\010H\002R\017canBeStatWiping\210\001\001\022A\n\032s" +
-      "ingle_severity_punishment\030\n \001(\010H\003R\030singl" +
-      "eSeverityPunishment\210\001\001\022B\n\033permanent_unti" +
-      "l_skin_change\030\013 \001(\010H\004R\030permanentUntilSki" +
-      "nChange\210\001\001\022J\n\037permanent_until_username_c" +
-      "hange\030\014 \001(\010H\005R\034permanentUntilUsernameCha" +
-      "nge\210\001\001\022\016\n\002id\030\r \001(\005R\002id\022\030\n\007ordinal\030\016 \001(\005R" +
-      "\007ordinal\022\'\n\017is_customizable\030\017 \001(\010R\016isCus" +
-      "tomizable\0224\n\013voice_scope\030\020 \001(\0162\023.modl.v1" +
-      ".VoiceScopeR\nvoiceScope\0225\n\024voice_toggle_" +
-      "default\030\021 \001(\010H\006R\022voiceToggleDefault\210\001\001B\020" +
-      "\n\016_custom_pointsB\026\n\024_can_be_alt_blocking" +
-      "B\025\n\023_can_be_stat_wipingB\035\n\033_single_sever" +
-      "ity_punishmentB\036\n\034_permanent_until_skin_" +
-      "changeB\"\n _permanent_until_username_chan" +
-      "geB\027\n\025_voice_toggle_default*Z\n\013MuteChann" +
-      "el\022\034\n\030MUTE_CHANNEL_UNSPECIFIED\020\000\022\025\n\021MUTE" +
-      "_CHANNEL_CHAT\020\001\022\026\n\022MUTE_CHANNEL_VOICE\020\002B" +
-      "e\n\025gg.modl.proto.modl.v1B\017PunishmentProt" +
-      "oP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\" +
-      "GPBMetadata\352\002\010Modl::V1b\006proto3"
+      "ssuerId\022@\n\016add_ticket_ids\030\004 \003(\tB\032\272H\027\222\001\024\020" +
+      "2\"\020r\016\030@2\n(?s).*\\S.*R\014addTicketIds\022F\n\021rem" +
+      "ove_ticket_ids\030\005 \003(\tB\032\272H\027\222\001\024\0202\"\020r\016\030@2\n(?" +
+      "s).*\\S.*R\017removeTicketIds\022:\n\031modify_asso" +
+      "ciated_tickets\030\006 \001(\010R\027modifyAssociatedTi" +
+      "ckets\022\030\n\007console\030\007 \001(\010R\007console\"\260\t\n\022Puni" +
+      "shmentResponse\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002" +
+      " \001(\tR\004type\022!\n\014type_ordinal\030\003 \001(\005R\013typeOr" +
+      "dinal\022\037\n\013issuer_name\030\004 \001(\tR\nissuerName\022\026" +
+      "\n\006issued\030\005 \001(\003R\006issued\022\035\n\007started\030\006 \001(\003H" +
+      "\000R\007started\210\001\001\022#\n\ris_appealable\030\007 \001(\010R\014is" +
+      "Appealable\022\033\n\006reason\030\010 \001(\tH\001R\006reason\210\001\001\022" +
+      "\037\n\010severity\030\t \001(\tH\002R\010severity\210\001\001\022\033\n\006stat" +
+      "us\030\n \001(\tH\003R\006status\210\001\001\022\026\n\006active\030\013 \001(\010R\006a" +
+      "ctive\022\035\n\007expires\030\014 \001(\003H\004R\007expires\210\001\001\022$\n\013" +
+      "player_uuid\030\r \001(\tH\005R\nplayerUuid\210\001\001\022,\n\017pl" +
+      "ayer_username\030\016 \001(\tH\006R\016playerUsername\210\001\001" +
+      "\022&\n\014alt_blocking\030\017 \001(\010H\007R\013altBlocking\210\001\001" +
+      "\022$\n\013stat_wiping\030\020 \001(\010H\010R\nstatWiping\210\001\001\0222" +
+      "\n\022effective_category\030\021 \001(\tH\tR\021effectiveC" +
+      "ategory\210\001\001\022E\n\rmodifications\030\022 \003(\0132\037.modl" +
+      ".v1.PunishmentModificationR\rmodification" +
+      "s\022-\n\005notes\030\023 \003(\0132\027.modl.v1.PunishmentNot" +
+      "eR\005notes\0227\n\010evidence\030\024 \003(\0132\033.modl.v1.Pun" +
+      "ishmentEvidenceR\010evidence\022.\n\023attached_ti" +
+      "cket_ids\030\025 \003(\tR\021attachedTicketIds\022\037\n\010dur" +
+      "ation\030\026 \001(\003H\nR\010duration\210\001\001\022\034\n\tunstarted\030" +
+      "\027 \001(\010R\tunstarted\022\026\n\006silent\030\030 \001(\010R\006silent" +
+      "\0220\n\010channels\030\031 \003(\0162\024.modl.v1.MuteChannel" +
+      "R\010channels\022/\n\023automated_confirmed\030\032 \001(\010R" +
+      "\022automatedConfirmed\022\"\n\nvoice_mute\030\033 \001(\010H" +
+      "\013R\tvoiceMute\210\001\001B\n\n\010_startedB\t\n\007_reasonB\013" +
+      "\n\t_severityB\t\n\007_statusB\n\n\010_expiresB\016\n\014_p" +
+      "layer_uuidB\022\n\020_player_usernameB\017\n\r_alt_b" +
+      "lockingB\016\n\014_stat_wipingB\025\n\023_effective_ca" +
+      "tegoryB\013\n\t_durationB\r\n\013_voice_mute\"q\n\030Pu" +
+      "nishmentCreateResponse\022\030\n\007message\030\001 \001(\tR" +
+      "\007message\022#\n\rpunishment_id\030\002 \001(\tR\014punishm" +
+      "entId\022\026\n\006status\030\003 \001(\005R\006status\"Q\n\035Punishm" +
+      "entAcknowledgeResponse\022\030\n\007message\030\001 \001(\tR" +
+      "\007message\022\026\n\006status\030\002 \001(\005R\006status\"i\n\033Stat" +
+      "WipeAcknowledgeResponse\022\026\n\006status\030\001 \001(\005R" +
+      "\006status\022\030\n\007success\030\002 \001(\010R\007success\022\030\n\007mes" +
+      "sage\030\003 \001(\tR\007message\"\337\007\n\030PunishmentDetail" +
+      "Response\022W\n\npunishment\030\001 \001(\01327.modl.v1.P" +
+      "unishmentDetailResponse.PunishmentDetail" +
+      "EntryR\npunishment\022\026\n\006status\030\002 \001(\005R\006statu" +
+      "s\032\321\006\n\025PunishmentDetailEntry\022\016\n\002id\030\001 \001(\tR" +
+      "\002id\022\037\n\013player_uuid\030\002 \001(\tR\nplayerUuid\022\037\n\013" +
+      "player_name\030\003 \001(\tR\nplayerName\022\037\n\013issuer_" +
+      "name\030\004 \001(\tR\nissuerName\022\022\n\004type\030\007 \001(\tR\004ty" +
+      "pe\022+\n\004data\030\010 \001(\0132\027.google.protobuf.Struc" +
+      "tR\004data\022=\n\rmodifications\030\t \003(\0132\027.google." +
+      "protobuf.StructR\rmodifications\022-\n\005notes\030" +
+      "\n \003(\0132\027.google.protobuf.StructR\005notes\0223\n" +
+      "\010evidence\030\013 \003(\0132\027.google.protobuf.Struct" +
+      "R\010evidence\022!\n\014type_ordinal\030\014 \001(\005R\013typeOr" +
+      "dinal\022.\n\023attached_ticket_ids\030\r \003(\tR\021atta" +
+      "chedTicketIds\022\033\n\tissued_at\030\016 \001(\003R\010issued" +
+      "At\022\"\n\nstarted_at\030\017 \001(\003H\000R\tstartedAt\210\001\001\022\026" +
+      "\n\006active\030\020 \001(\010R\006active\022\"\n\nexpires_at\030\021 \001" +
+      "(\003H\001R\texpiresAt\210\001\001\022R\n\024modification_entri" +
+      "es\030\022 \003(\0132\037.modl.v1.PunishmentModificatio" +
+      "nR\023modificationEntries\022:\n\014note_entries\030\023" +
+      " \003(\0132\027.modl.v1.PunishmentNoteR\013noteEntri" +
+      "es\022F\n\020evidence_entries\030\024 \003(\0132\033.modl.v1.P" +
+      "unishmentEvidenceR\017evidenceEntriesB\r\n\013_s" +
+      "tarted_atB\r\n\013_expires_atJ\004\010\005\020\006J\004\010\006\020\007R\006is" +
+      "suedR\007started\"\314\n\n\031PunishmentPreviewRespo" +
+      "nse\022\030\n\007message\030\001 \001(\tR\007message\022#\n\rsocial_" +
+      "status\030\002 \001(\tR\014socialStatus\022\'\n\017gameplay_s" +
+      "tatus\030\003 \001(\tR\016gameplayStatus\022\'\n\017offender_" +
+      "status\030\004 \001(\tR\016offenderStatus\022\032\n\010category" +
+      "\030\005 \001(\tR\010category\022L\n\007lenient\030\006 \001(\01322.modl" +
+      ".v1.PunishmentPreviewResponse.SeverityPr" +
+      "eviewR\007lenient\022L\n\007regular\030\007 \001(\01322.modl.v" +
+      "1.PunishmentPreviewResponse.SeverityPrev" +
+      "iewR\007regular\022R\n\naggravated\030\010 \001(\01322.modl." +
+      "v1.PunishmentPreviewResponse.SeverityPre" +
+      "viewR\naggravated\022[\n\017single_severity\030\t \001(" +
+      "\01322.modl.v1.PunishmentPreviewResponse.Se" +
+      "verityPreviewR\016singleSeverity\022\030\n\007success" +
+      "\030\n \001(\010R\007success\022<\n\032single_severity_punis" +
+      "hment\030\013 \001(\010R\030singleSeverityPunishment\022E\n" +
+      "\037permanent_until_username_change\030\014 \001(\010R\034" +
+      "permanentUntilUsernameChange\022=\n\033permanen" +
+      "t_until_skin_change\030\r \001(\010R\030permanentUnti" +
+      "lSkinChange\022-\n\023can_be_alt_blocking\030\016 \001(\010" +
+      "R\020canBeAltBlocking\022+\n\022can_be_stat_wiping" +
+      "\030\017 \001(\010R\017canBeStatWiping\022\026\n\006status\030\020 \001(\005R" +
+      "\006status\022#\n\rsocial_points\030\021 \001(\005R\014socialPo" +
+      "ints\022\'\n\017gameplay_points\030\022 \001(\005R\016gameplayP" +
+      "oints\032\224\003\n\017SeverityPreview\022\032\n\010severity\030\001 " +
+      "\001(\tR\010severity\022-\n\022duration_formatted\030\002 \001(" +
+      "\tR\021durationFormatted\022\'\n\017punishment_type\030" +
+      "\003 \001(\tR\016punishmentType\022*\n\021new_social_stat" +
+      "us\030\004 \001(\tR\017newSocialStatus\022.\n\023new_gamepla" +
+      "y_status\030\005 \001(\tR\021newGameplayStatus\022\034\n\tper" +
+      "manent\030\006 \001(\010R\tpermanent\022\026\n\006points\030\007 \001(\005R" +
+      "\006points\022*\n\021new_social_points\030\010 \001(\005R\017newS" +
+      "ocialPoints\022.\n\023new_gameplay_points\030\t \001(\005" +
+      "R\021newGameplayPoints\022\037\n\013duration_ms\030\n \001(\003" +
+      "R\ndurationMs\"\203\001\n\016PardonResponse\022\030\n\007messa" +
+      "ge\030\001 \001(\tR\007message\022\026\n\006status\030\002 \001(\005R\006statu" +
+      "s\022%\n\016pardoned_count\030\003 \001(\005R\rpardonedCount" +
+      "\022\030\n\007success\030\004 \001(\010R\007success\"K\n\033EvidenceUp" +
+      "loadTokenResponse\022\024\n\005token\030\001 \001(\tR\005token\022" +
+      "\026\n\006status\030\002 \001(\005R\006status\"~\n\037ModifyPunishm" +
+      "entTicketsResponse\022\026\n\006status\030\001 \001(\005R\006stat" +
+      "us\022\035\n\007success\030\002 \001(\010H\000R\007success\210\001\001\022\030\n\007mes" +
+      "sage\030\003 \001(\tR\007messageB\n\n\010_success\"\306\001\n\034Pagi" +
+      "natedPunishmentsResponse\022>\n\013punishments\030" +
+      "\001 \003(\0132\034.modl.v1.PunishmentListEntryR\013pun" +
+      "ishments\022\037\n\013total_count\030\002 \001(\005R\ntotalCoun" +
+      "t\022\022\n\004page\030\003 \001(\005R\004page\022\031\n\010has_more\030\004 \001(\010R" +
+      "\007hasMore\022\026\n\006status\030\005 \001(\005R\006status\"\256\005\n\031Rec" +
+      "entPunishmentsResponse\022U\n\013punishments\030\001 " +
+      "\003(\01323.modl.v1.RecentPunishmentsResponse." +
+      "RecentPunishmentR\013punishments\022\026\n\006status\030" +
+      "\002 \001(\005R\006status\032\241\004\n\020RecentPunishment\022\037\n\013pl" +
+      "ayer_name\030\001 \001(\tR\nplayerName\022\037\n\013player_uu" +
+      "id\030\002 \001(\tR\nplayerUuid\022\016\n\002id\030\003 \001(\tR\002id\022\037\n\013" +
+      "issuer_name\030\004 \001(\tR\nissuerName\022\026\n\006issued\030" +
+      "\005 \001(\003R\006issued\022\035\n\007started\030\006 \001(\003H\000R\007starte" +
+      "d\210\001\001\022\022\n\004type\030\007 \001(\tR\004type\022&\n\014type_ordinal" +
+      "\030\010 \001(\005H\001R\013typeOrdinal\210\001\001\022E\n\rmodification" +
+      "s\030\t \003(\0132\037.modl.v1.PunishmentModification" +
+      "R\rmodifications\022-\n\005notes\030\n \003(\0132\027.modl.v1" +
+      ".PunishmentNoteR\005notes\0227\n\010evidence\030\013 \003(\013" +
+      "2\033.modl.v1.PunishmentEvidenceR\010evidence\022" +
+      ".\n\023attached_ticket_ids\030\014 \003(\tR\021attachedTi" +
+      "cketIds\022+\n\004data\030\r \001(\0132\027.google.protobuf." +
+      "StructR\004dataB\n\n\010_startedB\017\n\r_type_ordina" +
+      "l\"\321\004\n\023PunishmentListEntry\022\016\n\002id\030\001 \001(\tR\002i" +
+      "d\022\037\n\013issuer_name\030\002 \001(\tR\nissuerName\022\026\n\006is" +
+      "sued\030\003 \001(\003R\006issued\022\035\n\007started\030\004 \001(\003H\000R\007s" +
+      "tarted\210\001\001\022\022\n\004type\030\005 \001(\tR\004type\022&\n\014type_or" +
+      "dinal\030\006 \001(\005H\001R\013typeOrdinal\210\001\001\022E\n\rmodific" +
+      "ations\030\007 \003(\0132\037.modl.v1.PunishmentModific" +
+      "ationR\rmodifications\022-\n\005notes\030\010 \003(\0132\027.mo" +
+      "dl.v1.PunishmentNoteR\005notes\0227\n\010evidence\030" +
+      "\t \003(\0132\033.modl.v1.PunishmentEvidenceR\010evid" +
+      "ence\022.\n\023attached_ticket_ids\030\n \003(\tR\021attac" +
+      "hedTicketIds\022+\n\004data\030\013 \001(\0132\027.google.prot" +
+      "obuf.StructR\004data\022:\n\010channels\030\014 \003(\0162\024.mo" +
+      "dl.v1.MuteChannelB\010\272H\005\222\001\002\020\002R\010channels\022\"\n" +
+      "\nvoice_mute\030\r \001(\010H\002R\tvoiceMute\210\001\001B\n\n\010_st" +
+      "artedB\017\n\r_type_ordinalB\r\n\013_voice_mute\"\302\010" +
+      "\n\027PunishmentTypesResponse\022G\n\004data\030\001 \003(\0132" +
+      "3.modl.v1.PunishmentTypesResponse.Punish" +
+      "mentTypeDataR\004data\022\026\n\006status\030\002 \001(\005R\006stat" +
+      "us\032\305\007\n\022PunishmentTypeData\022\022\n\004name\030\001 \001(\tR" +
+      "\004name\022\032\n\010category\030\002 \001(\tR\010category\022+\n\021sta" +
+      "ff_description\030\003 \001(\tR\020staffDescription\022-" +
+      "\n\022player_description\030\004 \001(\tR\021playerDescri" +
+      "ption\0225\n\tdurations\030\005 \001(\0132\027.google.protob" +
+      "uf.StructR\tdurations\022/\n\006points\030\006 \001(\0132\027.g" +
+      "oogle.protobuf.StructR\006points\022(\n\rcustom_" +
+      "points\030\007 \001(\005H\000R\014customPoints\210\001\001\0222\n\023can_b" +
+      "e_alt_blocking\030\010 \001(\010H\001R\020canBeAltBlocking" +
+      "\210\001\001\0220\n\022can_be_stat_wiping\030\t \001(\010H\002R\017canBe" +
+      "StatWiping\210\001\001\022A\n\032single_severity_punishm" +
+      "ent\030\n \001(\010H\003R\030singleSeverityPunishment\210\001\001" +
+      "\022B\n\033permanent_until_skin_change\030\013 \001(\010H\004R" +
+      "\030permanentUntilSkinChange\210\001\001\022J\n\037permanen" +
+      "t_until_username_change\030\014 \001(\010H\005R\034permane" +
+      "ntUntilUsernameChange\210\001\001\022\016\n\002id\030\r \001(\005R\002id" +
+      "\022\030\n\007ordinal\030\016 \001(\005R\007ordinal\022\'\n\017is_customi" +
+      "zable\030\017 \001(\010R\016isCustomizable\0225\n\024voice_tog" +
+      "gle_default\030\021 \001(\010H\006R\022voiceToggleDefault\210" +
+      "\001\001B\020\n\016_custom_pointsB\026\n\024_can_be_alt_bloc" +
+      "kingB\025\n\023_can_be_stat_wipingB\035\n\033_single_s" +
+      "everity_punishmentB\036\n\034_permanent_until_s" +
+      "kin_changeB\"\n _permanent_until_username_" +
+      "changeB\027\n\025_voice_toggle_defaultJ\004\010\020\020\021R\013v" +
+      "oice_scope*Z\n\013MuteChannel\022\034\n\030MUTE_CHANNE" +
+      "L_UNSPECIFIED\020\000\022\025\n\021MUTE_CHANNEL_CHAT\020\001\022\026" +
+      "\n\022MUTE_CHANNEL_VOICE\020\002Be\n\025gg.modl.proto." +
+      "modl.v1B\017PunishmentProtoP\001\242\002\003MXX\252\002\007Modl." +
+      "V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Mod" +
+      "l::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
           com.buf.validate.ValidateProto.getDescriptor(),
           com.google.protobuf.StructProto.getDescriptor(),
-          gg.modl.proto.modl.v1.CommonProto.getDescriptor(),
         });
     internal_static_modl_v1_PunishmentEvidence_descriptor =
       getDescriptor().getMessageType(0);
@@ -730,11 +728,10 @@ public final class PunishmentProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_PunishmentTypesResponse_PunishmentTypeData_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PunishmentTypesResponse_PunishmentTypeData_descriptor,
-        new java.lang.String[] { "Name", "Category", "StaffDescription", "PlayerDescription", "Durations", "Points", "CustomPoints", "CanBeAltBlocking", "CanBeStatWiping", "SingleSeverityPunishment", "PermanentUntilSkinChange", "PermanentUntilUsernameChange", "Id", "Ordinal", "IsCustomizable", "VoiceScope", "VoiceToggleDefault", });
+        new java.lang.String[] { "Name", "Category", "StaffDescription", "PlayerDescription", "Durations", "Points", "CustomPoints", "CanBeAltBlocking", "CanBeStatWiping", "SingleSeverityPunishment", "PermanentUntilSkinChange", "PermanentUntilUsernameChange", "Id", "Ordinal", "IsCustomizable", "VoiceToggleDefault", });
     descriptor.resolveAllFeaturesImmutable();
     com.buf.validate.ValidateProto.getDescriptor();
     com.google.protobuf.StructProto.getDescriptor();
-    gg.modl.proto.modl.v1.CommonProto.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =
         com.google.protobuf.ExtensionRegistry.newInstance();
     registry.add(com.buf.validate.ValidateProto.field);

@@ -24,6 +24,8 @@ public final class MuteLedger {
     private final Map<String, MuteExpiryClock.Ticket> expiries = new HashMap<>();
     private final Map<MuteSlot, SimplePunishment> holders = new EnumMap<>(MuteSlot.class);
     private final Set<String> everHeld = new HashSet<>();
+    private final Map<String, Long> removedAt = new HashMap<>();
+    private long revision;
     private boolean closed;
 
     MuteLedger(UUID player, MuteLedgers ledgers) {
@@ -60,9 +62,9 @@ public final class MuteLedger {
         return new MuteSnapshot(chat(), voice());
     }
 
-    public List<SimplePunishment> heldMutes() {
+    public Snapshot snapshot() {
         synchronized (lock) {
-            return Collections.unmodifiableList(new ArrayList<>(mutes.values()));
+            return new Snapshot(this, revision, Collections.unmodifiableList(new ArrayList<>(mutes.values())));
         }
     }
 
@@ -87,10 +89,12 @@ public final class MuteLedger {
         });
     }
 
-    public List<SimplePunishment> reconcile(Collection<SimplePunishment> heldAtRequest, Collection<SimplePunishment> delivered) {
+    public List<SimplePunishment> reconcile(Snapshot atRequest, Collection<SimplePunishment> delivered) {
         List<SimplePunishment> arriving = new ArrayList<>();
         change(MuteTransition.Cause.ENDED, () -> {
-            Map<String, SimplePunishment> requested = byId(heldAtRequest);
+            boolean ours = atRequest.ledger == this;
+            long requestedAt = ours ? atRequest.revision : -1;
+            Map<String, SimplePunishment> requested = ours ? byId(atRequest.mutes) : Collections.<String, SimplePunishment>emptyMap();
             Map<String, SimplePunishment> answered = byId(delivered);
             for (String id : requested.keySet()) {
                 if (!answered.containsKey(id) && unchangedSince(requested, id)) remove(id);
@@ -101,7 +105,7 @@ public final class MuteLedger {
                     if (!unchangedSince(requested, id)) continue;
                     if (enforceable(punishment)) put(punishment);
                     else remove(id);
-                } else if (!mutes.containsKey(id) && enforceable(punishment)) {
+                } else if (!mutes.containsKey(id) && !removedSince(id, requestedAt) && enforceable(punishment)) {
                     if (!everHeld.contains(id)) arriving.add(punishment);
                     put(punishment);
                 }
@@ -152,6 +156,7 @@ public final class MuteLedger {
         List<MuteTransition> transitions = new ArrayList<>(2);
         synchronized (lock) {
             if (closed) return;
+            revision++;
             Map<MuteSlot, SimplePunishment> before = new EnumMap<>(MuteSlot.class);
             before.putAll(holders);
             mutation.run();
@@ -176,6 +181,7 @@ public final class MuteLedger {
 
     private void remove(String punishmentId) {
         mutes.remove(punishmentId);
+        removedAt.put(punishmentId, revision);
         cancelExpiry(punishmentId);
     }
 
@@ -210,6 +216,11 @@ public final class MuteLedger {
         return issuedAt != null ? issuedAt : Long.MAX_VALUE;
     }
 
+    private boolean removedSince(String id, long requestedAt) {
+        Long removed = removedAt.get(id);
+        return removed != null && removed > requestedAt;
+    }
+
     private boolean unchangedSince(Map<String, SimplePunishment> requested, String id) {
         SimplePunishment held = mutes.get(id);
         return held != null && held == requested.get(id);
@@ -236,6 +247,24 @@ public final class MuteLedger {
                                                 MuteTransition.Cause endingCause) {
         if (to == null) return endingCause;
         return from != null && from.getId().equals(to.getId()) ? MuteTransition.Cause.CHANGED : MuteTransition.Cause.APPLIED;
+    }
+
+    public static final class Snapshot {
+        public static final Snapshot NONE = new Snapshot(null, -1, Collections.<SimplePunishment>emptyList());
+
+        private final @Nullable MuteLedger ledger;
+        private final long revision;
+        private final List<SimplePunishment> mutes;
+
+        private Snapshot(@Nullable MuteLedger ledger, long revision, List<SimplePunishment> mutes) {
+            this.ledger = ledger;
+            this.revision = revision;
+            this.mutes = mutes;
+        }
+
+        public List<SimplePunishment> mutes() {
+            return mutes;
+        }
     }
 
     int scheduledExpiries() {

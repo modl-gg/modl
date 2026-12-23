@@ -95,11 +95,12 @@ class MuteLedgerTest {
         MuteLedger ledger = unscheduled().create(player);
         SimplePunishment admitted = mute("admitted", true, true, null);
         ledger.admit(Collections.singletonList(admitted));
+        MuteLedger.Snapshot atRequest = ledger.snapshot();
         SimplePunishment meanwhile = mute("meanwhile", false, true, null);
         ledger.apply(meanwhile);
 
         SimplePunishment fresh = mute("fresh", true, true, null);
-        List<SimplePunishment> arriving = ledger.reconcile(Collections.singletonList(admitted), Collections.singletonList(fresh));
+        List<SimplePunishment> arriving = ledger.reconcile(atRequest, Collections.singletonList(fresh));
 
         assertEquals(Collections.singletonList(fresh), arriving);
         assertFalse(ledger.holds("admitted"));
@@ -112,11 +113,59 @@ class MuteLedgerTest {
         MuteLedger ledger = unscheduled().create(player);
         SimplePunishment admitted = mute("admitted", true, false, null);
         ledger.admit(Collections.singletonList(admitted));
+        MuteLedger.Snapshot atRequest = ledger.snapshot();
         ledger.end("admitted");
 
-        List<SimplePunishment> arriving = ledger.reconcile(Collections.singletonList(admitted), Collections.singletonList(admitted));
+        List<SimplePunishment> arriving = ledger.reconcile(atRequest, Collections.singletonList(admitted));
 
         assertTrue(arriving.isEmpty());
+        assertNull(ledger.chat());
+    }
+
+    @Test
+    void aReconcileDoesNotBringBackAMuteThatArrivedAndEndedDuringTheRequest() {
+        MuteLedger ledger = unscheduled().create(player);
+        MuteLedger.Snapshot atRequest = ledger.snapshot();
+        SimplePunishment pardoned = mute("pardoned", true, false, null);
+        ledger.apply(pardoned);
+        ledger.end("pardoned");
+
+        List<SimplePunishment> arriving = ledger.reconcile(atRequest, Collections.singletonList(pardoned));
+
+        assertTrue(arriving.isEmpty());
+        assertNull(ledger.chat());
+    }
+
+    @Test
+    void aMuteRemovedBeforeTheRequestCanReturn() {
+        MuteLedger ledger = unscheduled().create(player);
+        SimplePunishment voiceOnly = mute("voice", false, true, null);
+        ledger.apply(voiceOnly);
+        ledger.apply(mute("voice", false, false, null));
+        MuteLedger.Snapshot atRequest = ledger.snapshot();
+
+        ledger.reconcile(atRequest, Collections.singletonList(voiceOnly));
+
+        assertSame(voiceOnly, ledger.voice());
+    }
+
+    @Test
+    void aSnapshotOfAnotherLedgerTreatsEveryRemovalHereAsNewer() {
+        MuteLedgers ledgers = unscheduled();
+        MuteLedger busy = ledgers.create(player);
+        for (int round = 0; round < 5; round++) {
+            busy.apply(mute("earlier", true, false, null));
+            busy.end("earlier");
+        }
+        MuteLedger.Snapshot earlier = busy.snapshot();
+        MuteLedger ledger = ledgers.create(player);
+        SimplePunishment pardoned = mute("pardoned", true, false, null);
+        ledger.apply(pardoned);
+        ledger.end("pardoned");
+
+        ledger.reconcile(earlier, Collections.singletonList(pardoned));
+        ledger.reconcile(MuteLedger.Snapshot.NONE, Collections.singletonList(pardoned));
+
         assertNull(ledger.chat());
     }
 
@@ -126,7 +175,7 @@ class MuteLedgerTest {
         long weekAway = System.currentTimeMillis() + 7 * 24 * ONE_HOUR;
         SimplePunishment admitted = mute("muted", true, true, weekAway);
         ledger.admit(Collections.singletonList(admitted));
-        List<SimplePunishment> heldAtRequest = ledger.heldMutes();
+        MuteLedger.Snapshot heldAtRequest = ledger.snapshot();
         ledger.changeDuration("muted", System.currentTimeMillis() + ONE_HOUR);
         SimplePunishment shortened = ledger.chat();
 
@@ -140,7 +189,7 @@ class MuteLedgerTest {
     @Test
     void aReconcileDoesNotReplaceAMutePushedDuringTheRequest() {
         MuteLedger ledger = unscheduled().create(player);
-        List<SimplePunishment> heldAtRequest = ledger.heldMutes();
+        MuteLedger.Snapshot heldAtRequest = ledger.snapshot();
         SimplePunishment pushed = mute("pushed", true, false, null);
         ledger.apply(pushed);
 
@@ -158,10 +207,10 @@ class MuteLedgerTest {
         SimplePunishment voiceOnly = mute("voice", false, true, null);
         ledger.admit(Collections.singletonList(voiceOnly));
 
-        ledger.reconcile(ledger.heldMutes(), Collections.<SimplePunishment>emptyList());
+        ledger.reconcile(ledger.snapshot(), Collections.<SimplePunishment>emptyList());
         assertNull(ledger.voice());
 
-        List<SimplePunishment> arriving = ledger.reconcile(ledger.heldMutes(),
+        List<SimplePunishment> arriving = ledger.reconcile(ledger.snapshot(),
             Collections.singletonList(mute("voice", false, true, null)));
 
         assertTrue(arriving.isEmpty());
@@ -184,7 +233,7 @@ class MuteLedgerTest {
             assertEquals(MuteTransition.Cause.CLOSED, transition.getCause());
         }
         assertNull(ledger.chat());
-        assertTrue(ledger.heldMutes().isEmpty());
+        assertTrue(ledger.snapshot().mutes().isEmpty());
     }
 
     @Test
@@ -318,11 +367,11 @@ class MuteLedgerTest {
     void listenersRunOutsideTheLedgerLock() throws Exception {
         MuteLedgers ledgers = unscheduled();
         ExecutorService reader = Executors.newSingleThreadExecutor();
-        List<List<SimplePunishment>> seen = new ArrayList<>();
+        List<MuteLedger.Snapshot> seen = new ArrayList<>();
         MuteLedger ledger = ledgers.create(player);
         ledgers.listen(transition -> {
             try {
-                seen.add(reader.submit(ledger::heldMutes).get(1, TimeUnit.SECONDS));
+                seen.add(reader.submit(ledger::snapshot).get(1, TimeUnit.SECONDS));
             } catch (Exception failure) {
                 throw new IllegalStateException(failure);
             }
@@ -335,7 +384,7 @@ class MuteLedgerTest {
         }
 
         assertEquals(1, seen.size());
-        assertEquals("chat", seen.get(0).get(0).getId());
+        assertEquals("chat", seen.get(0).mutes().get(0).getId());
     }
 
     @Test

@@ -58,7 +58,6 @@ final class MinecraftPunishmentTypeProtoMapper {
         if (type.getPermanentUntilUsernameChange() != null) {
             builder.setPermanentUntilUsernameChange(type.getPermanentUntilUsernameChange());
         }
-        builder.setVoiceScope(VoiceScopeProtos.offeredBy(type));
         type.voiceToggleDefault().ifPresent(builder::setVoiceToggleDefault);
 
         return builder.build();

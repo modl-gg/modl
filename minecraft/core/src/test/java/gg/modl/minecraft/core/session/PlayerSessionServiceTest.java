@@ -233,6 +233,24 @@ class PlayerSessionServiceTest {
     }
 
     @Test
+    void theJoinDoesNotBringBackAMuteIssuedAndPardonedWhileItWasRecorded() {
+        PlayerSessionService sessions = sessions(false);
+        admit(player, "Alex", null);
+        CompletableFuture<PlayerJoinResponse> pending = new CompletableFuture<>();
+        client.respondWith(pending);
+        SimplePunishment mute = mute();
+        CompletableFuture<Void> joining = sessions.handlePlayerJoin(player, "Alex", PlayerConnection.of(new Object()));
+
+        registry.getProfile(player).mutes().apply(mute);
+        registry.getProfile(player).mutes().end(mute.getId());
+        pending.complete(new PlayerJoinResponse(new ActivePunishments(Collections.singletonList(mute)), noNotifications(),
+                SESSION_STARTED_AT));
+        joining.join();
+
+        assertNull(registry.getProfile(player).mutes().held(MuteSlot.CHAT));
+    }
+
+    @Test
     void aDisconnectBeforeTheJoinIsRecordedIsReportedOnceTheSessionStarts() {
         PlayerSessionService sessions = sessions(false);
         admit(player, "Alex", null);

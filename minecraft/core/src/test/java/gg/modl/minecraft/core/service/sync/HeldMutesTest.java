@@ -122,6 +122,19 @@ class HeldMutesTest {
     }
 
     @Test
+    void aMuteIssuedAndPardonedDuringTheSyncIsNotBroughtBack() {
+        HeldMutes held = HeldMutes.of(Collections.singletonList(player), new Cache(registry));
+        SimplePunishment pardoned = mute("MUTE0001", null);
+        profile.mutes().apply(pardoned);
+        profile.mutes().end(pardoned.getId());
+
+        executor.reconcileInForce(Collections.singletonList(snapshot(null, pardoned)), held);
+
+        assertNull(profile.mutes().held(MuteSlot.CHAT));
+        assertEquals(Collections.emptyList(), platform.sentMessages());
+    }
+
+    @Test
     void aBanInForceKicksTheOnlinePlayerOnce() {
         SyncResponse.InForce banned = snapshot(ban("BAN00001"), null);
 
