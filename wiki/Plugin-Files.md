@@ -36,7 +36,7 @@ Servers running the core: standalone servers and proxies (`embedded`, `remote`).
 | `staff_chat.format` | `&b[Staff] &f{player}: &7{message}` | Also takes `{panel-name}`. |
 | `staff_2fa.enabled` | `false` | Staff must confirm a `/verify` link before staff commands; valid 7 days per IP. |
 | `chat_management.clear_lines` | `100` | Blank lines sent by `/chat clear`, at most 500. |
-| `realtime.enabled` | `true` | Live push from the panel. Off falls back to slow polling, and bans then apply at next login. |
+| `realtime.enabled` | `true` | Live push from the panel. Off falls back to a sync once a minute, so bans and mutes reach online players up to a minute late. |
 | `staff_mode.vanish_on_enable` | `true` | Vanish on entering staff mode. |
 | `panel_login.allow_offline_mode` | `false` | Allow `/modl panel` on servers that do not verify accounts. Only if players are authenticated another way. |
 | `proxy.packet_interception` | `auto` | Proxies: `auto`, `enabled`, `disabled`. Needs PacketEvents on the proxy. `auto` turns off next to plugins that rewrite packets, such as LimboAPI. |
