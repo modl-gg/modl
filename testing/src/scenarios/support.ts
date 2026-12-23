@@ -7,6 +7,7 @@ import {
   RECORD_EVERY_PLAYER,
   REPLAY_CAPTURE_FAILED,
   replayCaptured,
+  StaffMessages,
 } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import type { Profile, SessionOutcome } from "../lib/instance";
@@ -233,6 +234,19 @@ export async function awaitVisibility(bot: TestBot, other: string, visible: bool
     await sleep(250);
   }
   return bot.canSee(other) === visible;
+}
+
+export async function staffListShowsVanished(t: ScenarioContext, player: string): Promise<boolean | null> {
+  const result = await t.consoleRun(ConsoleCommands.staffList, { server: t.coreServer, settleMs: 1200, timeoutMs: 6000 });
+  const entry = result.lines.find((line) => line.includes(player));
+  return entry === undefined ? null : StaffMessages.staffListVanishTag.test(entry);
+}
+
+export async function awaitStaffListVanished(t: ScenarioContext, player: string, vanished: boolean, timeoutMs = 10_000): Promise<boolean | null> {
+  const deadline = Date.now() + timeoutMs;
+  let shown = await staffListShowsVanished(t, player);
+  while (shown !== vanished && Date.now() < deadline) shown = await staffListShowsVanished(t, player);
+  return shown;
 }
 
 export interface MovementProbe {
