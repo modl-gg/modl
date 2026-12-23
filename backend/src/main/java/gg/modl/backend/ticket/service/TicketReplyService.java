@@ -23,7 +23,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class TicketReplyService {
     private static final String NOT_FOUND_MESSAGE = "Ticket not found";
-    private static final String LOCKED_MESSAGE = "Ticket is locked and cannot accept new replies";
 
     private final TicketRepository ticketRepository;
     private final TicketNotificationService notificationService;
@@ -36,11 +35,11 @@ public class TicketReplyService {
     private final Clock clock;
 
     public TicketReply addReply(Server server, String ticketId, AddReplyRequest request, @Nullable String staffEmail) {
+        changeAuthorizer.requirePermitted(server, staffEmail, EnumSet.of(TicketChange.REPLY));
         return unitOfWork.write(() -> {
             Ticket ticket = loadTicket(ticketId);
             Instant now = clock.instant();
-            TicketReply reply = replyAppender.appendUnlessLocked(
-                ticket, ticketMessages.staffReply(request, now), LOCKED_MESSAGE, now);
+            TicketReply reply = replyAppender.appendStaffReply(ticket, ticketMessages.staffReply(request, now), now);
             auditor.recordStaffAction(server, staffEmail, "Replied to ticket " + ticketId);
             unitOfWork.afterCommit(() -> notificationService.notifyTicketReply(server, ticket, reply));
             return reply;
@@ -52,7 +51,7 @@ public class TicketReplyService {
             TicketSummary ticket = loadSummary(ticketId);
             Instant now = clock.instant();
             TicketReply reply = ticketMessages.playerReply(ticket.getCreatorName(), content, attachments, now);
-            return replyAppender.appendPlayerReply(ticket.getId(), reply, LOCKED_MESSAGE, now);
+            return replyAppender.appendPlayerReply(ticket.getId(), reply, TicketReplyAppender.TICKET_LOCKED, now);
         });
     }
 
@@ -69,26 +68,36 @@ public class TicketReplyService {
         });
     }
 
-    public List<String> addTag(Server server, String ticketId, String tag) {
+    public List<String> addTag(Server server, String ticketId, String tag, @Nullable String staffEmail) {
+        changeAuthorizer.requirePermitted(server, staffEmail, EnumSet.of(TicketChange.TAGS));
         return unitOfWork.write(() -> {
             TicketSummary ticket = loadSummary(ticketId);
             if (ticket.getTags().contains(tag)) {
                 return ticket.getTags();
             }
             ticketRepository.addTags(ticket.getId(), List.of(tag), clock.instant());
-            return loadSummary(ticketId).getTags();
+            return auditedTags(server, staffEmail, ticket, "Added tag " + tag + " to ticket " + ticket.getId());
         });
     }
 
-    public List<String> removeTag(Server server, String ticketId, String tag) {
+    public List<String> removeTag(Server server, String ticketId, String tag, @Nullable String staffEmail) {
+        changeAuthorizer.requirePermitted(server, staffEmail, EnumSet.of(TicketChange.TAGS));
         return unitOfWork.write(() -> {
             TicketSummary ticket = loadSummary(ticketId);
             if (!ticket.getTags().contains(tag)) {
                 return ticket.getTags();
             }
             ticketRepository.removeTags(ticket.getId(), List.of(tag), clock.instant());
-            return loadSummary(ticketId).getTags();
+            return auditedTags(server, staffEmail, ticket, "Removed tag " + tag + " from ticket " + ticket.getId());
         });
+    }
+
+    private List<String> auditedTags(Server server, @Nullable String staffEmail, TicketSummary before, String change) {
+        List<String> after = loadSummary(before.getId()).getTags();
+        if (!after.equals(before.getTags())) {
+            auditor.recordStaffAction(server, staffEmail, change);
+        }
+        return after;
     }
 
     private Ticket loadTicket(String ticketId) {

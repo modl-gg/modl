@@ -151,7 +151,7 @@ public class AITicketAnalysisService {
     private static boolean analyzable(Ticket ticket) {
         return ticket.getType() == TicketCategory.CHAT
             && ticket.getChatMessages() != null && !ticket.getChatMessages().isEmpty()
-            && !AiAnalysisWriter.isClosed(ticket)
+            && !ticket.isClosed()
             && ticket.getAiAnalysis() == null;
     }
 
@@ -168,7 +168,7 @@ public class AITicketAnalysisService {
             throw new ConflictException("No AI suggestion to apply", SUGGESTION_MISSING);
         }
         requireUnhandled(analysis);
-        if (AiAnalysisWriter.isClosed(ticket)) {
+        if (ticket.isClosed()) {
             throw new ConflictException("Ticket already closed", TICKET_CLOSED);
         }
         UUID playerUuid = AiAnalysisWriter.playerUuid(ticket.getReportedPlayerUuid())

@@ -126,7 +126,8 @@ class KnowledgebaseServiceContractTest {
             CreateArticleRequest request = CreateArticleRequest.newBuilder().setTitle("Lost").setContent("Body").build();
 
             assertThatThrownBy(() -> articles.createArticle(server, "missing", request))
-                .isInstanceOf(ResourceNotFoundException.class);
+                .isInstanceOfSatisfying(ResourceNotFoundException.class,
+                    notFound -> assertThat(notFound.getMachineCode()).isEqualTo(KnowledgebaseNotFound.CATEGORY_CODE));
             assertThat(database.dsl().fetchCount(KNOWLEDGEBASE_ARTICLES)).isZero();
         }
     }

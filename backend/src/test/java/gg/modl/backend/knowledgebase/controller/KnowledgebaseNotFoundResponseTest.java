@@ -7,21 +7,27 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
+import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
+import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.knowledgebase.service.KnowledgebaseArticleService;
 import gg.modl.backend.knowledgebase.service.KnowledgebaseCategoryService;
+import gg.modl.backend.knowledgebase.service.KnowledgebaseNotFound;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -46,6 +52,8 @@ class KnowledgebaseNotFoundResponseTest {
                 new PublicKnowledgebaseController(categoryService, articleService, mapper),
                 new PanelKnowledgebaseController(categoryService, articleService, mapper, publisher))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()))
+            .setMessageConverters(new ProtoJsonHttpMessageConverter(), new ProtoBinaryHttpMessageConverter(),
+                new JacksonJsonHttpMessageConverter())
             .defaultRequest(get("/").requestAttr(RequestAttribute.SERVER, server))
             .build();
     }
@@ -71,6 +79,17 @@ class KnowledgebaseNotFoundResponseTest {
         when(categoryService.deleteCategory(server, "missing")).thenReturn(false);
 
         expectNotFound(mockMvc.perform(delete(RESTMappingV1.PANEL_KNOWLEDGEBASE + "/categories/missing")),
+            KnowledgebaseNotFound.CATEGORY_CODE);
+        verifyNoInteractions(publisher);
+    }
+
+    @Test
+    void creatingAnArticleInAMissingCategoryAnswersTheCodedNotFoundBodyWithoutInvalidating() throws Exception {
+        when(articleService.createArticle(eq(server), eq("missing"), any())).thenThrow(KnowledgebaseNotFound.category());
+
+        expectNotFound(mockMvc.perform(post(RESTMappingV1.PANEL_KNOWLEDGEBASE + "/categories/missing/articles")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Lost\",\"content\":\"Body\"}")),
             KnowledgebaseNotFound.CATEGORY_CODE);
         verifyNoInteractions(publisher);
     }

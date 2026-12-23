@@ -207,7 +207,7 @@ public class PanelTicketController {
     ) {
         Server server = RequestUtil.getRequestServer(request);
 
-        List<String> tags = ticketReplyService.addTag(server, id, tagRequest.getTag());
+        List<String> tags = ticketReplyService.addTag(server, id, tagRequest.getTag(), RequestUtil.requireSessionEmail(request));
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
         return ResponseEntity.ok(PanelTicketProtoMapper.toTagsResponse(tags));
     }
@@ -221,7 +221,7 @@ public class PanelTicketController {
     ) {
         Server server = RequestUtil.getRequestServer(request);
 
-        List<String> tags = ticketReplyService.removeTag(server, id, tag);
+        List<String> tags = ticketReplyService.removeTag(server, id, tag, RequestUtil.requireSessionEmail(request));
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
         return ResponseEntity.ok(PanelTicketProtoMapper.toTagsResponse(tags));
     }

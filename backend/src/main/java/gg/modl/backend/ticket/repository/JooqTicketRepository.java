@@ -156,7 +156,7 @@ public class JooqTicketRepository implements TicketRepository {
         return readFiltered(filter, () -> {
             Field<Integer> tickets = DSL.count();
             Map<Boolean, Integer> byLocked = dsl.select(TICKETS.IS_LOCKED, tickets).from(TICKETS)
-                .where(TicketConditions.counted(filter))
+                .where(TicketConditions.search(filter))
                 .groupBy(TICKETS.IS_LOCKED)
                 .fetchMap(TICKETS.IS_LOCKED, tickets);
             return new TicketCounts(byLocked.getOrDefault(false, 0), byLocked.getOrDefault(true, 0));

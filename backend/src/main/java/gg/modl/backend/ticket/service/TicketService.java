@@ -48,6 +48,7 @@ public class TicketService {
     private static final String ALREADY_SUBMITTED = "TICKET_ALREADY_SUBMITTED";
     public static final String REPORT_NOT_OPEN = "REPORT_NOT_OPEN";
     private static final String DEFAULT_CREATOR_NAME = "API User";
+    private static final String NO_CHANGE_REQUESTED = "No ticket change requested";
 
     private final TicketRepository ticketRepository;
     private final TicketResponseAssembler ticketResponseAssembler;
@@ -62,6 +63,7 @@ public class TicketService {
     private final TicketChangeAuthorizer changeAuthorizer;
     private final AppealWorkflowTransitionService appealTransitions;
     private final ReportCloser reportCloser;
+    private final TicketReplyAppender replyAppender;
     private final TicketPanelInvalidation panelInvalidation;
     private final PanelActionAuditor auditor;
     private final UnitOfWork unitOfWork;
@@ -173,11 +175,15 @@ public class TicketService {
     }
 
     public TicketResponse updateTicket(Server server, String ticketId, UpdateTicketRequest request, @Nullable String staffEmail) {
+        Set<TicketChange> changes = TicketChange.requestedBy(request);
+        if (changes.isEmpty()) {
+            throw new ValidationException(NO_CHANGE_REQUESTED);
+        }
         requireWithinLimits(request);
-        changeAuthorizer.requirePermitted(server, staffEmail, TicketChange.requestedBy(request));
+        changeAuthorizer.requirePermitted(server, staffEmail, changes);
         Ticket updated = unitOfWork.write(() -> {
             Ticket applied = applyUpdate(server, ticketId, request);
-            auditor.recordStaffAction(server, staffEmail, "Updated ticket " + ticketId);
+            auditor.recordStaffAction(server, staffEmail, "Updated ticket " + applied.getId() + " (" + TicketChange.describe(changes) + ")");
             return applied;
         });
         return ticketResponseAssembler.toTicketResponse(server, updated);
@@ -210,22 +216,22 @@ public class TicketService {
             TicketDataKeys.requireProtectedUnchanged(ticket.getData(), request.data());
         }
         Instant now = clock.instant();
+        TicketStatus status = requestedStatus(ticket.getStatus(), request);
         TicketReply reply = request.newReply() != null ? ticketMessages.staffReply(request.newReply(), now) : null;
         if (reply != null) {
-            reply.setAttachments(ticketUploads.attach(reply.getAttachments()));
+            replyAppender.requireOpenForStaffReply(ticket, status);
         }
         TicketNote note = request.newNote() != null ? ticketMessages.requestedNote(request.newNote(), request.issuerName(), now) : null;
         if (note != null) {
             note.setAttachments(ticketUploads.attach(note.getAttachments()));
         }
 
-        TicketStatus status = requestedStatus(ticket.getStatus(), request);
         Map<String, Object> data = request.data() != null && !request.data().isEmpty()
             ? merged(ticket.getData(), request.data())
             : null;
         appealTransition(id, ticket.getType(), ticket.appealedPunishmentId().orElse(null), ticket.getAppealWorkflowStatus(), status)
             .ifPresent(appealTransitions::requireReopenable);
-        if (status != null || request.hidden() != null || data != null) {
+        if (status != null || request.hidden() != null || data != null || reply != null) {
             TicketHeaderPatch.TicketHeaderPatchBuilder patch = status != null
                 ? TicketLifecycle.change(ticket.getType(), ticket.getAppealWorkflowStatus(), status, now)
                 : TicketHeaderPatch.builder().updatedAt(now);
@@ -238,16 +244,14 @@ public class TicketService {
             ticketRepository.replaceAssignees(id, TicketAssigneeUtil.normalizeCollection(request.assignedTo()), now);
         }
 
-        if (reply != null) {
-            ticketRepository.appendReply(id, reply, now);
-        }
+        TicketReply storedReply = reply != null ? replyAppender.appendToDecidedTicket(id, reply, now) : null;
         if (note != null) {
             ticketRepository.appendNote(id, note, now);
         }
 
         Ticket saved = requireTicket(id);
-        if (reply != null && reply.isStaff()) {
-            unitOfWork.afterCommit(() -> notificationService.notifyTicketReply(server, saved, reply));
+        if (storedReply != null) {
+            unitOfWork.afterCommit(() -> notificationService.notifyTicketReply(server, saved, storedReply));
         }
         if (!ticket.getStatus().isTerminal() && saved.getStatus().isTerminal()) {
             unitOfWork.afterCommit(() -> notificationService.notifyTicketClosed(server, saved));
@@ -435,11 +439,12 @@ public class TicketService {
 
     public void closeReportWithReply(Server server, String ticketId, String punishedPlayerUuid, AddReplyRequest reply) {
         unitOfWork.write(() -> {
-            if (reportAbout(ticketId, punishedPlayerUuid).filter(ticket -> !ticket.isLocked()).isEmpty()) {
+            boolean closed = reportAbout(ticketId, punishedPlayerUuid).isPresent()
+                && reportCloser.closeForAction(server, ticketId, ticketMessages.staffReply(reply, clock.instant())).isPresent();
+            if (!closed) {
                 throw new ConflictException("This report is no longer open for this player, so nothing was issued",
                     REPORT_NOT_OPEN);
             }
-            reportCloser.closeForAction(server, ticketId, ticketMessages.staffReply(reply, clock.instant()));
         });
     }
 

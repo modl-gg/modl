@@ -70,7 +70,8 @@ public record TicketHarness(
     WebhookPublisher webhooks,
     RealtimeEventPublisher realtime,
     TicketNotificationService notifications,
-    TicketEmailVerificationService verificationService
+    TicketEmailVerificationService verificationService,
+    PanelActionAuditor auditor
 ) implements AutoCloseable {
     public static final Instant NOW = SqlTestDatabase.START;
     public static final String ACCESS_KEY = "k3y-0f-th3-t1ck3t-k3y-0f-th3-t1ck3t-k3y-0f";
@@ -101,7 +102,8 @@ public record TicketHarness(
             mock(WebhookPublisher.class),
             mock(RealtimeEventPublisher.class),
             mock(TicketNotificationService.class),
-            mock(TicketEmailVerificationService.class));
+            mock(TicketEmailVerificationService.class),
+            mock(PanelActionAuditor.class));
     }
 
     public static StoredObjectUrlResolver localUrls() {
@@ -150,6 +152,11 @@ public record TicketHarness(
         return new TicketPublicLinks(urls);
     }
 
+    public TicketHarness withTickets(JooqTicketRepository replacement) {
+        return new TicketHarness(database, replacement, verifications, staff, storageFiles, forms, punishments, webhooks,
+            realtime, notifications, verificationService, auditor);
+    }
+
     public TicketResponseAssembler assembler() {
         return new TicketResponseAssembler(staff, links(), new StoredMediaLinks(mock(ObjectStorage.class)));
     }
@@ -162,8 +169,9 @@ public record TicketHarness(
         return new TicketService(tickets, assembler(), forms, notifications, inserter(), content(), messages(),
             uploads(), announcer(), new ContactEmailPolicy(DELIVERY), changeAuthorizer, transitions(),
             reportCloser(),
+            appender(),
             panelInvalidation(),
-            mock(PanelActionAuditor.class),
+            auditor,
             database.unitOfWork(),
             database.clock());
     }
@@ -183,7 +191,7 @@ public record TicketHarness(
 
     public TicketReplyService replyService(TicketChangeAuthorizer changeAuthorizer) {
         return new TicketReplyService(tickets, notifications, messages(), appender(), uploads(), changeAuthorizer,
-            mock(PanelActionAuditor.class), database.unitOfWork(), database.clock());
+            auditor, database.unitOfWork(), database.clock());
     }
 
     public MinecraftTicketService minecraftService() {
@@ -193,8 +201,8 @@ public record TicketHarness(
     public MinecraftTicketService minecraftService(MinecraftIssuerAuthorizer issuerAuthorizer) {
         PublicRecordAccessService access = new PublicRecordAccessService(
             new TicketAccessKeys(new IdGenerator()), verificationService, DELIVERY);
-        return new MinecraftTicketService(tickets, notifications, inserter(), announcer(), links(), access, issuerAuthorizer,
-            messages(), panelInvalidation(), database.unitOfWork(), database.clock());
+        return new MinecraftTicketService(tickets, inserter(), announcer(), links(), access, issuerAuthorizer,
+            messages(), panelInvalidation(), reportCloser(), database.unitOfWork(), database.clock());
     }
 
     public AppealWorkflowTransitionService transitions() {

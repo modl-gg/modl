@@ -39,7 +39,6 @@ class MinecraftTicketProjectionWireTest {
     private final Server server = TestServers.server("Demo", "admin@example.com");
     private final MinecraftTicketService service = new MinecraftTicketService(
         ticketRepository,
-        mock(TicketNotificationService.class),
         mock(TicketInserter.class),
         mock(TicketOpenedAnnouncer.class),
         new TicketPublicLinks(publicUrls()),
@@ -47,6 +46,7 @@ class MinecraftTicketProjectionWireTest {
         mock(MinecraftIssuerAuthorizer.class),
         new TicketMessages(mock(TicketContentService.class)),
         mock(TicketPanelInvalidation.class),
+        mock(ReportCloser.class),
         mock(UnitOfWork.class),
         Clock.systemUTC()
     );

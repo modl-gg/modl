@@ -96,11 +96,6 @@ public class JooqKnowledgebaseArticleRepository implements KnowledgebaseArticleR
     }
 
     @Override
-    public Optional<KnowledgebaseArticle> findBySlug(String slug) {
-        return findOne(ColumnLookups.matches(KNOWLEDGEBASE_ARTICLES.SLUG, slug));
-    }
-
-    @Override
     public int findMaxOrdinalInCategory(String categoryId) {
         return dsl.select(DSL.coalesce(DSL.max(KNOWLEDGEBASE_ARTICLES.ORDINAL), NO_ORDINAL))
             .from(KNOWLEDGEBASE_ARTICLES)
@@ -136,11 +131,6 @@ public class JooqKnowledgebaseArticleRepository implements KnowledgebaseArticleR
     @Override
     public boolean deleteInCategory(String categoryId, String id) {
         return dsl.deleteFrom(KNOWLEDGEBASE_ARTICLES).where(inCategory(categoryId, id)).execute() > 0;
-    }
-
-    @Override
-    public long deleteByCategoryId(String categoryId) {
-        return dsl.deleteFrom(KNOWLEDGEBASE_ARTICLES).where(KNOWLEDGEBASE_ARTICLES.CATEGORY_ID.eq(categoryId)).execute();
     }
 
     @Override
