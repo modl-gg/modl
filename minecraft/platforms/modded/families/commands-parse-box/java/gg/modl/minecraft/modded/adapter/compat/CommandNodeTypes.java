@@ -36,7 +36,7 @@ public final class CommandNodeTypes {
         if (type instanceof DoubleArgumentType number) return DoubleArgument.doubleArg(number.getMinimum(), number.getMaximum());
         if (type instanceof FloatArgumentType number) return FloatArgument.floatArg(number.getMinimum(), number.getMaximum());
         if (type instanceof BoolArgumentType) return BooleanArgument.bool();
-        throw new IllegalArgumentException("Minecraft 26.4 commands cannot carry the argument type " + type.getClass().getName());
+        throw new IllegalArgumentException("Commands of this Minecraft version cannot carry the argument type " + type.getClass().getName());
     }
 
     public static @Nullable SuggestionProvider<CommandSourceStack> suggestions(@Nullable SuggestionProvider<CommandSourceStack> provider) {
