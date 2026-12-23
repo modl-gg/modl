@@ -43,7 +43,7 @@ final class EnforcedPunishmentChoice {
         for (Punishment punishment : inForce) {
             if (punishment.getStarted() != null
                 && statusCalculator.getEffectiveCategory(punishment) == ResolvedCategory.MUTE
-                && channels.enforced(punishment).any()) {
+                && channels.takesEffect(punishment)) {
                 delivered.add(punishment);
             }
         }

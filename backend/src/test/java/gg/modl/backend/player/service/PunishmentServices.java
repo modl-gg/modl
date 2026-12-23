@@ -85,7 +85,8 @@ public record PunishmentServices(
             lifecycle,
             realtime,
             statusCalculator,
-            mock(TicketChangeAuthorizer.class));
+            mock(TicketChangeAuthorizer.class),
+            new InForcePushes(database.unitOfWork(), database.clock(), store.punishments(), realtime));
         PlayerPresence presence = new PlayerPresence(database.unitOfWork(), store.players(), mock(RealtimeEventPublisher.class));
         PlayerLoginService logins = new PlayerLoginService(
             database.unitOfWork(),

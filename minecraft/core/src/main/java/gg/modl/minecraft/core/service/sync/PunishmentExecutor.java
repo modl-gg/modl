@@ -11,12 +11,14 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
+import gg.modl.minecraft.core.mute.MuteLedger;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 
 
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.RecentIds;
 import org.jspecify.annotations.Nullable;
@@ -64,14 +66,27 @@ class PunishmentExecutor {
         });
     }
 
-    void reconcileInForce(List<SyncResponse.InForce> snapshot, HeldMutes heldMutes) {
-        if (snapshot.isEmpty()) return;
+    void reconcileInForce(List<SyncResponse.InForce> snapshot, HeldMutes atRequest) {
+        reconcileOnMainThread(snapshot, atRequest::heldBy);
+    }
+
+    void applyInForcePush(List<SyncResponse.InForce> pushed) {
+        reconcileOnMainThread(pushed, this::heldNow);
+    }
+
+    private void reconcileOnMainThread(List<SyncResponse.InForce> entries, Function<UUID, MuteLedger.Snapshot> held) {
+        if (entries.isEmpty()) return;
         platform.runOnMainThread(() -> {
-            for (SyncResponse.InForce inForce : snapshot) reconcile(inForce, heldMutes);
+            for (SyncResponse.InForce inForce : entries) reconcile(inForce, held);
         });
     }
 
-    private void reconcile(SyncResponse.InForce inForce, HeldMutes heldMutes) {
+    private MuteLedger.Snapshot heldNow(UUID uuid) {
+        CachedProfile profile = cache.getPlayerProfile(uuid);
+        return profile == null ? MuteLedger.Snapshot.NONE : profile.mutes().snapshot();
+    }
+
+    private void reconcile(SyncResponse.InForce inForce, Function<UUID, MuteLedger.Snapshot> held) {
         UUID uuid = HeldMutes.uuidOf(inForce.getMinecraftUuid());
         if (uuid == null) return;
         SimplePunishment ban = inForce.getBan();
@@ -80,7 +95,7 @@ class PunishmentExecutor {
         }
         CachedProfile profile = cache.getPlayerProfile(uuid);
         if (profile == null) return;
-        for (SimplePunishment mute : profile.mutes().reconcile(heldMutes.heldBy(uuid), inForce.heldMutes())) {
+        for (SimplePunishment mute : profile.mutes().reconcile(held.apply(uuid), inForce.heldMutes())) {
             executed.markIfNew(mute.getId());
             notifyMuted(uuid, inForce.getUsername(), mute);
         }

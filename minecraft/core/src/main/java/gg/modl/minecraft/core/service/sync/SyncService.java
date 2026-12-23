@@ -364,7 +364,7 @@ public class SyncService {
     }
 
     public void applyInForce(List<SyncResponse.InForce> snapshot) {
-        punishmentExecutor.reconcileInForce(snapshot, HeldMutes.ofInForce(snapshot, cache));
+        punishmentExecutor.applyInForcePush(snapshot);
     }
 
     public void applyPlayerNotification(SyncResponse.PlayerNotification notification) {

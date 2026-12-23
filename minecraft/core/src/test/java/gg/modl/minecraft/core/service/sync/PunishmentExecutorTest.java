@@ -36,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PunishmentExecutorTest {
     private static final String MUTE_ID = "MUTE0001";
+    private static final String VOICE_TOGGLED_ID = "MUTE0007";
     private static final long MODIFIED_AT = System.currentTimeMillis();
     private static final long DURATION = 3_600_000L;
 
@@ -196,10 +197,50 @@ class PunishmentExecutorTest {
         List<SyncResponse.InForce> pushed = Collections.singletonList(
                 new SyncResponse.InForce(player.toString(), "Player", null, null, voiceOnly, Collections.<SimplePunishment>emptyList()));
 
-        enforcingExecutor(new FakePlatform(), new ArrayList<>())
-                .reconcileInForce(pushed, HeldMutes.ofInForce(pushed, new Cache(registry)));
+        enforcingExecutor(new FakePlatform(), new ArrayList<>()).applyInForcePush(pushed);
 
         assertEquals("MUTE0006", profile.mutes().held(MuteSlot.VOICE).getId());
+    }
+
+    @Test
+    void twoInForcePushesQueuedBeforeTheMainThreadRunsEndWithTheLaterOne() {
+        UUID muted = UUID.randomUUID();
+        CachedProfile mutedProfile = registry.createProfile(muted, PlayerConnection.of(new Object()));
+        mutedProfile.mutes().apply(chatAndVoice(true));
+        FakePlatform platform = new FakePlatform().autoRunMainThread(false);
+        PunishmentExecutor enforcing = enforcingExecutor(platform, new ArrayList<>());
+
+        enforcing.applyInForcePush(inForce(muted, chatAndVoice(false)));
+        enforcing.applyInForcePush(inForce(muted, chatAndVoice(true)));
+        platform.runScheduledTasks();
+
+        assertEquals(VOICE_TOGGLED_ID, mutedProfile.mutes().held(MuteSlot.VOICE).getId());
+        assertTrue(mutedProfile.mutes().held(MuteSlot.VOICE).mutesVoice());
+    }
+
+    @Test
+    void aSyncAnswerRequestedBeforeAnInForcePushKeepsThePushedState() {
+        UUID muted = UUID.randomUUID();
+        CachedProfile mutedProfile = registry.createProfile(muted, PlayerConnection.of(new Object()));
+        mutedProfile.mutes().apply(chatAndVoice(true));
+        PunishmentExecutor enforcing = enforcingExecutor(new FakePlatform(), new ArrayList<>());
+        HeldMutes atRequest = HeldMutes.of(Collections.singletonList(new AbstractPlayer(muted, "Toggled", true)),
+                new Cache(registry));
+
+        enforcing.applyInForcePush(inForce(muted, chatAndVoice(false)));
+        enforcing.reconcileInForce(inForce(muted, chatAndVoice(true)), atRequest);
+
+        assertNull(mutedProfile.mutes().held(MuteSlot.VOICE));
+        assertTrue(mutedProfile.mutes().isChatMuted());
+    }
+
+    private static SimplePunishment chatAndVoice(boolean voice) {
+        return new SimplePunishment("MUTE", "MUTE", null, "Spam", VOICE_TOGGLED_ID, null, null, null, true, 1, false, true, voice);
+    }
+
+    private static List<SyncResponse.InForce> inForce(UUID muted, SimplePunishment mute) {
+        return Collections.singletonList(new SyncResponse.InForce(muted.toString(), "Toggled", null, null, null,
+                Collections.singletonList(mute)));
     }
 
     @Test
