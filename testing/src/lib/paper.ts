@@ -11,6 +11,7 @@ import { ARTIFACT_DIR } from "./paths";
 import { publishServerInstall, serverInstallDir } from "./server-installs";
 import { hostUser } from "./settings";
 import { installPlugins, writePaperFiles, type ProxyForwarding } from "./topologies/server-files";
+import type { VoicePlatform } from "./voice/hosts";
 
 export type ServerEntry = { kind: "jar"; file: string } | { kind: "argument-file"; file: string };
 
@@ -36,6 +37,7 @@ export interface ServerInstall {
   motd: string;
   pluginJar: string;
   realClient: boolean;
+  extraJars: readonly string[];
 }
 
 export interface GameServerBuild {
@@ -50,6 +52,7 @@ export interface GameServerBuild {
   readonly regionized: boolean;
   readonly reloadRefusal: string | null;
   readonly botGateway: string | null;
+  readonly voicePlatform: VoicePlatform;
   vanillaCommand(name: string): string;
   artifacts(forwarding: ForwardingKind, realClient: boolean): ArtifactRef[];
   prepare(logger: Logger): Promise<void>;
@@ -122,6 +125,7 @@ export function baseJvmOptions(heapMb: number): string[] {
 export type BungeeCordSettingFile = "spigot.yml" | "paper-global.yml";
 
 export abstract class PaperBuild implements GameServerBuild {
+  readonly voicePlatform = "bukkit";
   readonly artifact: PaperArtifactId;
   readonly connectedPlatform = ConnectedPlatforms.spigot;
   readonly packetEventsMissing = null;
@@ -174,7 +178,7 @@ export abstract class PaperBuild implements GameServerBuild {
       world: this.worldProperties(),
     });
     const plugins = this.serverPlugins(install.realClient);
-    await installPlugins(install.dir, [...plugins.map(artifactPath), install.pluginJar]);
+    await installPlugins(install.dir, [...plugins.map(artifactPath), ...install.extraJars, install.pluginJar]);
     if (plugins.includes("viaversion")) patchYamlFile(join(install.dir, "plugins", "ViaVersion", "config.yml"), { "check-for-updates": false });
   }
 

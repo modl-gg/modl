@@ -66,6 +66,26 @@ export interface WindowView {
   slots: WindowSlot[];
 }
 
+export interface PluginChannelLink {
+  readonly username: string;
+  readonly uuid: string;
+  readonly minecraftVersion: string;
+  readonly host: string;
+  readonly namespacedChannels: boolean;
+  listen(channel: string, onMessage: (data: Buffer) => void): void;
+  send(channel: string, data: Buffer): void;
+}
+
+const NAMESPACED_CHANNELS_FROM_MINOR = 13;
+
+function usesNamespacedChannels(version: string): boolean {
+  const [major, minor] = version.split(".").map(Number);
+  return major !== 1 || (minor ?? 0) >= NAMESPACED_CHANNELS_FROM_MINOR;
+}
+
+const ACTION_BAR_PACKET = z.object({ text: z.unknown() });
+const ACTION_BAR_POSITION = "game_info";
+
 export interface PlayerInfo {
   username: string;
   uuid: string;
@@ -241,6 +261,7 @@ export class TestBot {
       if (bot.supportFeature("sendsClientTickEndPacket")) bot.on("physicsTick", () => this.sendTickEnd(bot));
     });
     bot.on("message", (message, position: string | undefined) => this.capture(plainText(message.toString()), position, message.json));
+    bot._client.on("action_bar", (packet: unknown) => this.captureActionBar(packet));
     bot.on("windowOpen", () => {
       for (const waiter of [...this.windowWaiters]) waiter();
     });
@@ -283,6 +304,12 @@ export class TestBot {
     this.sequence += 1;
     this.messages.push({ seq: this.sequence, at: Date.now(), position: position ?? "system", text, json: safeJson(json) });
     if (this.messages.length > MAX_MESSAGES) this.messages.shift();
+  }
+
+  private captureActionBar(packet: unknown): void {
+    const parsed = ACTION_BAR_PACKET.safeParse(packet);
+    if (!parsed.success) return;
+    this.capture(plainText(this.renderer.render(parsed.data.text)), ACTION_BAR_POSITION, parsed.data.text);
   }
 
   private close(reason: string): void {
@@ -338,6 +365,44 @@ export class TestBot {
 
   messagesSince(seq: number): CapturedMessage[] {
     return this.messages.filter((message) => message.seq > seq);
+  }
+
+  actionBarsSince(seq: number): CapturedMessage[] {
+    return this.messagesSince(seq).filter((message) => message.position === ACTION_BAR_POSITION);
+  }
+
+  async awaitActionBar(pattern: RegExp, timeoutMs = 8000, since = 0): Promise<CapturedMessage> {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const hit = this.actionBarsSince(since).find((message) => pattern.test(message.text));
+      if (hit) return hit;
+      await sleep(100);
+    }
+    throw new Error(`bot ${this.username} saw no action bar matching ${pattern.toString()} within ${String(timeoutMs)}ms`);
+  }
+
+  pluginChannels(): PluginChannelLink {
+    const bot = this.require();
+    const client = bot._client;
+    const uuid = bot.player.uuid;
+    const version = bot.version;
+    const host = this.target.host;
+    return {
+      username: this.username,
+      uuid,
+      minecraftVersion: version,
+      host,
+      namespacedChannels: usesNamespacedChannels(version),
+      listen(channel: string, onMessage: (data: Buffer) => void): void {
+        client.registerChannel(channel, undefined, true);
+        client.on(channel, (data: unknown) => {
+          if (Buffer.isBuffer(data)) onMessage(data);
+        });
+      },
+      send(channel: string, data: Buffer): void {
+        client.write("custom_payload", { channel, data });
+      },
+    };
   }
 
   recentMessages(limit = 20): CapturedMessage[] {

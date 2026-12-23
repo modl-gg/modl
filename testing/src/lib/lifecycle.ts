@@ -7,7 +7,7 @@ import { compose, containerState, dockerAvailability, forceRemoveProject, harnes
 import { Environment, secondsSince, type StopReport } from "./environment";
 import { lineOf } from "./lines";
 import type { Logger } from "./log";
-import { busyPorts } from "./ports";
+import { busyPorts, hostPortText, tcpPorts, udpPorts, type HostPort } from "./ports";
 import { activeReleaseDir, HARNESS_LANE, HARNESS_ROOT, MARKS_FILE, RELEASE_MIRROR_DIR, RUNTIME_DIR, serverDataDir, topologyRuntimeDir } from "./paths";
 import { requirePluginJar, requireServerJar } from "./product";
 import { activateBaseRelease, prepareReleaseFixtures } from "./release-fixtures";
@@ -42,13 +42,13 @@ async function runs(topology: TopologyName, service: string): Promise<boolean> {
   return (await containerState(containerName(topology, service))).status === "running";
 }
 
-async function portsNotHeldByThisEnvironment(definition: TopologyDefinition, options: UpOptions): Promise<number[]> {
+async function portsNotHeldByThisEnvironment(definition: TopologyDefinition, options: UpOptions): Promise<HostPort[]> {
   const gatewayHoldsEntry = botGatewayVersion(options) !== null && (await runs(definition.name, BOT_GATEWAY_SERVICE));
   const ports = await Promise.all(
     definition.servers(options).map(async (spec) => {
       if (await runs(definition.name, spec.name)) return [];
       const game = gatewayHoldsEntry && spec.name === definition.roles.entry ? undefined : spec.ports.game;
-      return [game, spec.ports.rcon, spec.ports.http].filter((port): port is number => port !== undefined);
+      return [...tcpPorts([game, spec.ports.rcon, spec.ports.http]), ...udpPorts([spec.ports.voice])];
     }),
   );
   return ports.flat();
@@ -159,11 +159,11 @@ function holderText(holder: PortHolder): string {
   }
 }
 
-async function busyPortsProblem(busy: readonly number[]): Promise<string> {
+async function busyPortsProblem(busy: readonly HostPort[]): Promise<string> {
   const holders = await portHolders(busy);
   const ports = busy.map((port) => {
     const held = holders.filter((holder) => holder.port === port);
-    return held.length === 0 ? `${String(port)} (not a Docker container)` : `${String(port)} (${held.map(holderText).join("; ")})`;
+    return held.length === 0 ? `${hostPortText(port)} (not a Docker container)` : `${hostPortText(port)} (${held.map(holderText).join("; ")})`;
   });
   return `host ports already in use: ${ports.join(", ")}; run down, or free them`;
 }
@@ -234,7 +234,7 @@ export interface Leftovers {
   volumes: string[];
   botDaemon: boolean;
   state: boolean;
-  busyPorts: number[];
+  busyPorts: HostPort[];
 }
 
 function topologiesInScope(state: EnvironmentState | null): readonly TopologyName[] {
@@ -242,7 +242,7 @@ function topologiesInScope(state: EnvironmentState | null): readonly TopologyNam
   return state ? [state.topology] : [];
 }
 
-export async function leftovers(ports: readonly number[] = [], scope: readonly TopologyName[] = topologiesInScope(readState())): Promise<Leftovers> {
+export async function leftovers(ports: readonly HostPort[] = [], scope: readonly TopologyName[] = topologiesInScope(readState())): Promise<Leftovers> {
   const resources = await Promise.all(scope.map(async (topology) => projectResources(projectName(topology))));
   const runContainers = await harnessRunContainers();
   return {

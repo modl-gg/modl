@@ -33,6 +33,14 @@ import {
   type ProxyForwarding,
 } from "./server-files";
 import type { BootContext, BootStep, PrepareContext, ServerSpec, TopologyDefinition } from "./types";
+import {
+  voiceEnvironment,
+  voiceProxyArtifacts,
+  voiceProxyJars,
+  voiceServerArtifacts,
+  voiceServerJars,
+  writeVoiceProxyConfig,
+} from "../voice/hosts";
 
 const PROXY = "proxy";
 const MEMBERS = ["lobby", "survival"] as const;
@@ -41,6 +49,7 @@ type MemberName = (typeof MEMBERS)[number];
 const BASE_PORTS = TOPOLOGY_BASE_PORTS.network;
 const MEMBER_RCON_PORTS: Record<MemberName, number> = { lobby: slotPort(BASE_PORTS.lobbyRcon), survival: slotPort(BASE_PORTS.survivalRcon) };
 const MEMBER_PANEL_URL = `http://${PROXY}:${CONTAINER_PORTS.http}`;
+const VOICE_PORT = slotPort(BASE_PORTS.voice);
 
 const FIRST_START_MEMBER_NOTICES: readonly RegExp[] = [ConsolePatterns.memberWaitsForKey];
 
@@ -85,14 +94,14 @@ const BUNGEECORD: ProxyFlavor = {
   jvmOptions: bungeecordJvmOptions,
 };
 
-function proxySpec(flavor: ProxyFlavor): ServerSpec {
+function proxySpec(flavor: ProxyFlavor, options: UpOptions): ServerSpec {
   return {
     name: PROXY,
     kind: flavor.kind,
     role: "proxy",
     service: PROXY,
     memory: settings().embeddedHost,
-    ports: { game: slotPort(BASE_PORTS.game), http: slotPort(BASE_PORTS.panel) },
+    ports: { game: slotPort(BASE_PORTS.game), http: slotPort(BASE_PORTS.panel), ...(options.voice === "none" ? {} : { voice: VOICE_PORT }) },
   };
 }
 
@@ -109,7 +118,7 @@ function memberSpec(name: MemberName): ServerSpec {
 
 function proxyPlugins(flavor: ProxyFlavor, context: PrepareContext): string[] {
   const packetEvents = context.state.options.proxyPacketEvents ? [context.artifactPath(flavor.packetEvents)] : [];
-  return [...packetEvents, context.state.pluginJar];
+  return [...packetEvents, ...voiceProxyJars(context.state.options), context.state.pluginJar];
 }
 
 interface MemberConnection {
@@ -169,11 +178,13 @@ function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
     description: `${flavor.label} with modl embedded + two Paper (or Fabric) servers behind it (${MEMBERS.join(", ")}), ${flavor.forwardingMode}`,
     panelPort: slotPort(BASE_PORTS.panel),
     roles: { entry: PROXY, core: PROXY, data: PROXY, notices: PROXY },
-    servers: () => [proxySpec(flavor), ...MEMBERS.map(memberSpec)],
+    servers: (options: UpOptions) => [proxySpec(flavor, options), ...MEMBERS.map(memberSpec)],
     artifacts: (options: UpOptions): ArtifactRef[] => [
       flavor.proxyJar(lineOf(options)),
       ...lineOf(options).paper.artifacts(flavor.forwardingKind, false),
       ...(options.proxyPacketEvents ? [flavor.packetEvents] : []),
+      ...voiceServerArtifacts(options),
+      ...voiceProxyArtifacts(options),
     ],
     needsServerJar: () => false,
     expectedBootProblems: FIRST_START_MEMBER_NOTICES,
@@ -187,6 +198,7 @@ function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
         MEMBERS.map((name) => ({ name, address: `${name}:${CONTAINER_PORTS.game}` })),
       );
       await installPlugins(proxyDir, proxyPlugins(flavor, context));
+      writeVoiceProxyConfig(proxyDir, context.state.options, VOICE_PORT);
       await installEmbeddedServer(proxyDir, context.state.options.updateFixture);
       writeConnection(proxyDir, context.resources.connection,
         embeddedConnectionPatches(context.state.options.presetAdminEmail, context.state.instance.baseUrl));
@@ -200,6 +212,7 @@ function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
           motd: `modl ${name}`,
           pluginJar: context.state.pluginJar,
           realClient: false,
+          extraJars: voiceServerJars(context.state.options),
         });
         writeServerFeatures(dir, context.resources.serverFeatures, memberServerFeaturesPatches(name));
       }
@@ -207,7 +220,8 @@ function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
 
     compose(context: PrepareContext): string {
       const proxyJar = flavor.proxyJar(lineOf(context.state.options));
-      const proxy = proxySpec(flavor);
+      const proxy = proxySpec(flavor, context.state.options);
+      const voice = voiceEnvironment(context.state.options, context.state.forwardingSecret);
       const services: Record<string, object> = {
         [PROXY]: javaService({
           state: context.state,
@@ -216,11 +230,12 @@ function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
           entry: jarEntry(context.artifactPath(proxyJar)),
           jvmOptions: flavor.jvmOptions(heapMegabytes(cappedMemory(proxy))),
           serverArgs: "",
+          environment: voice,
           pterodactyl: true,
         }),
       };
       for (const name of MEMBERS) {
-        services[name] = paperService({ state: context.state, spec: memberSpec(name), hostsPanel: false });
+        services[name] = paperService({ state: context.state, spec: memberSpec(name), hostsPanel: false, environment: voice });
       }
       return renderCompose(context.state, services);
     },

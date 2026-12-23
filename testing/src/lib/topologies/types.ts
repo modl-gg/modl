@@ -11,6 +11,7 @@ export interface PortPlan {
   game?: number;
   rcon?: number;
   http?: number;
+  voice?: number;
 }
 
 export interface ServerSpec {

@@ -6,18 +6,26 @@ import { paperService, renderCompose } from "./compose";
 import { embeddedConnectionPatches, modlConfigPatches, serverFeaturesPatches } from "./modl-config";
 import { installEmbeddedServer, writeConnection, writeModlConfig, writeServerFeatures } from "./server-files";
 import type { BootContext, BootStep, PrepareContext, ServerSpec, TopologyDefinition } from "./types";
+import { voiceServerArtifacts, voiceServerJars, writeVoiceServerConfig } from "../voice/hosts";
+import type { UpOptions } from "../state";
 
 const PAPER = "paper";
 const BASE_PORTS = TOPOLOGY_BASE_PORTS.standalone;
+const VOICE_PORT = slotPort(BASE_PORTS.voice);
 
-function paperSpec(): ServerSpec {
+function paperSpec(options: UpOptions): ServerSpec {
   return {
     name: PAPER,
     kind: "paper",
     role: "standalone",
     service: PAPER,
     memory: settings().embeddedHost,
-    ports: { game: slotPort(BASE_PORTS.game), rcon: slotPort(BASE_PORTS.rcon), http: slotPort(BASE_PORTS.panel) },
+    ports: {
+      game: slotPort(BASE_PORTS.game),
+      rcon: slotPort(BASE_PORTS.rcon),
+      http: slotPort(BASE_PORTS.panel),
+      ...(options.voice === "none" ? {} : { voice: VOICE_PORT }),
+    },
   };
 }
 
@@ -26,8 +34,8 @@ export const standalone: TopologyDefinition = {
   description: "Paper (or Fabric) + PacketEvents + modl embedded: the panel runs inside the Minecraft server",
   panelPort: slotPort(BASE_PORTS.panel),
   roles: { entry: PAPER, core: PAPER, data: PAPER, notices: PAPER },
-  servers: () => [paperSpec()],
-  artifacts: (options) => lineOf(options).paper.artifacts("none", options.realClient),
+  servers: (options) => [paperSpec(options)],
+  artifacts: (options) => [...lineOf(options).paper.artifacts("none", options.realClient), ...voiceServerArtifacts(options)],
   needsServerJar: () => false,
   expectedBootProblems: [],
 
@@ -40,7 +48,9 @@ export const standalone: TopologyDefinition = {
       motd: "modl standalone",
       pluginJar: context.state.pluginJar,
       realClient: context.state.options.realClient,
+      extraJars: voiceServerJars(context.state.options),
     });
+    writeVoiceServerConfig(dir, context.state.options, VOICE_PORT);
     await installEmbeddedServer(dir, context.state.options.updateFixture);
     writeConnection(dir, context.resources.connection, embeddedConnectionPatches(context.state.options.presetAdminEmail, context.state.instance.baseUrl));
     writeModlConfig(dir, context.resources.config, modlConfigPatches(PAPER, context.state.options.updateFixture));
@@ -49,7 +59,7 @@ export const standalone: TopologyDefinition = {
 
   compose(context: PrepareContext): string {
     return renderCompose(context.state, {
-      [PAPER]: paperService({ state: context.state, spec: paperSpec(), hostsPanel: true }),
+      [PAPER]: paperService({ state: context.state, spec: paperSpec(context.state.options), hostsPanel: true }),
     });
   },
 

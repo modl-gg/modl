@@ -34,6 +34,14 @@ export function isLineName(value: string): value is LineName {
   return (LINE_NAMES as readonly string[]).includes(value);
 }
 
+export const VOICE_HOSTS = ["none", "svc", "plasmo"] as const;
+export type VoiceHost = (typeof VOICE_HOSTS)[number];
+export type VoicePlugin = Exclude<VoiceHost, "none">;
+
+export function isVoiceHost(value: string): value is VoiceHost {
+  return (VOICE_HOSTS as readonly string[]).includes(value);
+}
+
 export const MINECRAFT_KINDS = ["paper", "velocity", "bungeecord"] as const;
 export type MinecraftKind = (typeof MINECRAFT_KINDS)[number];
 const SERVER_KINDS = [...MINECRAFT_KINDS, "backend"] as const;
@@ -84,6 +92,7 @@ export interface UpOptions {
   deferSetup: boolean;
   updateFixture: boolean;
   realClient: boolean;
+  voice: VoiceHost;
 }
 
 export interface InstanceCredentials {
@@ -157,6 +166,7 @@ const upOptionsSchema: z.ZodType<UpOptions> = z.object({
   deferSetup: z.boolean(),
   updateFixture: z.boolean().default(false),
   realClient: z.boolean().default(false),
+  voice: z.enum(VOICE_HOSTS).default("none"),
 });
 
 const instanceCredentialsSchema = z.object({

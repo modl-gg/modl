@@ -455,6 +455,7 @@ export const PlayerNotices = {
   connectionFailed: /Connection to panel failed\. Please try again in a moment\./,
   muted: /You (?:are|have been) (?:temporarily |permanently )?muted/i,
   warned: /You have received a warning from /,
+  voiceMuted: /You are muted in voice chat/,
 } as const;
 
 export const CommandSourceMessages = {
@@ -557,6 +558,7 @@ export const ConsoleCommands = {
   inspectPunishment: (id: string) => `inspect #${id}`,
   statWipeBan: (player: string, duration: string, reason: string) => `ban ${player} ${duration} -stat-wipe ${reason}`,
   mute: (player: string, reason: string) => `mute ${player} ${reason}`,
+  tempMute: (player: string, duration: string, reason: string) => `mute ${player} ${duration} ${reason}`,
   punish: (player: string, type: string, reason: string) => `punish ${player} ${type} ${reason}`,
   unmute: (player: string) => `unmute ${player}`,
   warn: (player: string, reason: string) => `warn ${player} ${reason}`,

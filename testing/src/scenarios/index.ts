@@ -37,6 +37,7 @@ import {
   vanillaImportOnMods,
 } from "./plugin-import";
 import { muteChat } from "./mute-chat";
+import { voiceMute, voiceMuteExpiry, voiceMuteNative, voiceMuteReload } from "./voice-mute";
 import { voiceMuteRuleChange } from "./voice-mute-rule-change";
 import { embeddedNeedsJava21, invalidDateSettings, missingPacketEvents, panelPortInUse, wrongMemberApiKey, wrongRemoteApiKey } from "./negative";
 import { memberKeyScope } from "./member-key-scope";
@@ -79,6 +80,10 @@ export const SCENARIOS: readonly Scenario[] = [
   whitelist,
   muteChat,
   voiceMuteRuleChange,
+  voiceMute,
+  voiceMuteExpiry,
+  voiceMuteNative,
+  voiceMuteReload,
   gui,
   report,
   commandErrors,
@@ -186,6 +191,7 @@ function sameEnvironment(current: UpOptions, wanted: UpOptions): boolean {
     current.updateFixture === wanted.updateFixture &&
     current.deferSetup === wanted.deferSetup &&
     current.realClient === wanted.realClient &&
+    current.voice === wanted.voice &&
     current.fabricLoader === wanted.fabricLoader
   );
 }

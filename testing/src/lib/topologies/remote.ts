@@ -16,6 +16,7 @@ import { releaseMirrorEnvironment } from "./release-mirror";
 import { patchConnection, writeConnection, writeModlConfig, writeServerFeatures } from "./server-files";
 import type { BootContext, BootStep, PrepareContext, ServerSpec, TopologyDefinition } from "./types";
 import { jarEntry } from "../paper";
+import { voiceServerArtifacts, voiceServerJars, writeVoiceServerConfig } from "../voice/hosts";
 
 const BACKEND = "backend";
 const PAPER = "paper";
@@ -23,6 +24,7 @@ const BACKEND_SERVICE = "modl";
 const REMOTE_URL = `http://${BACKEND_SERVICE}:8080`;
 const BASE_PORTS = TOPOLOGY_BASE_PORTS.remote;
 const PANEL_PORT = slotPort(BASE_PORTS.panel);
+const VOICE_PORT = slotPort(BASE_PORTS.voice);
 const IMAGE_SERVER_JAR = "/app/modl-server.jar";
 
 function backendSpec(options: UpOptions): ServerSpec {
@@ -37,14 +39,14 @@ function backendSpec(options: UpOptions): ServerSpec {
   };
 }
 
-function paperSpec(): ServerSpec {
+function paperSpec(options: UpOptions): ServerSpec {
   return {
     name: PAPER,
     kind: "paper",
     role: "remote-paper",
     service: PAPER,
     memory: settings().remotePaper,
-    ports: { game: slotPort(BASE_PORTS.game), rcon: slotPort(BASE_PORTS.rcon) },
+    ports: { game: slotPort(BASE_PORTS.game), rcon: slotPort(BASE_PORTS.rcon), ...(options.voice === "none" ? {} : { voice: VOICE_PORT }) },
   };
 }
 
@@ -96,8 +98,8 @@ export const remote: TopologyDefinition = {
   description: "modl server hosted separately (server jar, or the repository compose stack) + Paper (or Fabric) in mode: remote",
   panelPort: PANEL_PORT,
   roles: { entry: PAPER, core: PAPER, data: BACKEND, notices: BACKEND },
-  servers: (options: UpOptions) => [backendSpec(options), paperSpec()],
-  artifacts: (options: UpOptions) => lineOf(options).paper.artifacts("none", false),
+  servers: (options: UpOptions) => [backendSpec(options), paperSpec(options)],
+  artifacts: (options: UpOptions) => [...lineOf(options).paper.artifacts("none", false), ...voiceServerArtifacts(options)],
   needsServerJar: (options: UpOptions) => options.remoteBackend === "jar",
   expectedBootProblems: [],
 
@@ -112,14 +114,16 @@ export const remote: TopologyDefinition = {
       motd: "modl remote",
       pluginJar: context.state.pluginJar,
       realClient: false,
+      extraJars: voiceServerJars(context.state.options),
     });
+    writeVoiceServerConfig(dir, context.state.options, VOICE_PORT);
     writeConnection(dir, context.resources.connection, remoteConnectionPatches(REMOTE_URL, context.state.instance.apiKey ?? ""));
     writeModlConfig(dir, context.resources.config, modlConfigPatches(PAPER, context.state.options.updateFixture));
     writeServerFeatures(dir, context.resources.serverFeatures, serverFeaturesPatches(PAPER));
   },
 
   compose(context: PrepareContext): string {
-    const paper = paperService({ state: context.state, spec: paperSpec(), hostsPanel: false });
+    const paper = paperService({ state: context.state, spec: paperSpec(context.state.options), hostsPanel: false });
     if (context.state.options.remoteBackend === "compose") {
       return renderCompose(context.state, { [PAPER]: paper }, [{ path: [ROOT_COMPOSE_FILE, ROOT_COMPOSE_BUILD_FILE, overrideFile(context.state)], project_directory: REPO_ROOT }]);
     }

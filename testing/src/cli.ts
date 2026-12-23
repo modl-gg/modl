@@ -39,6 +39,7 @@ function upRequestFrom(flags: ParsedArgs["flags"]): Omit<UpRequest, "topology"> 
       deferSetup: chosenFlag(flags, "defer-setup"),
       updateFixture: chosenFlag(flags, "update-fixture"),
       realClient: chosenFlag(flags, "real-client"),
+      voice: flagText(flags, "voice"),
     }),
   );
 }
@@ -94,6 +95,8 @@ Environment
      [--defer-setup]                    leave the claim (or owner sign-in) to a scenario or the panel; see connect
      [--update-fixture]                 build and sign test releases and add their mirror; the update scenarios need it
      [--real-client]                    add ViaVersion and ViaBackwards to the standalone Paper for a newer real client
+     [--voice svc|plasmo|none]          voice chat plugin on the servers (and its proxy relay on networks); voice UDP ports
+                                        25760 (standalone), 25761 (network), 25762 (remote), plus 1000 per lane slot
      [--fabric-loader newest|<version>] Fabric lines only: this Fabric Loader instead of the version catalog's (newest: the
                                         newest stable release on meta.fabricmc.net, resolved at up and not checksum-pinned)
   lines                                 platform lines: pins, Java, topologies and the scenarios that apply

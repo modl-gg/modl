@@ -24,6 +24,7 @@ function options(topology: TopologyName, line: LineName): UpOptions {
     deferSetup: true,
     updateFixture: false,
     realClient: false,
+    voice: "none",
   };
 }
 
