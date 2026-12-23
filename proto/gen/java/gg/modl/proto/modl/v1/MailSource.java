@@ -115,7 +115,7 @@ public enum MailSource
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(0);
+    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(1);
   }
 
   private static final MailSource[] VALUES = values();

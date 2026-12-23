@@ -249,4 +249,15 @@ public interface PunishmentTypeOrBuilder extends
    * @return The acceptsAiSuggestions.
    */
   boolean getAcceptsAiSuggestions();
+
+  /**
+   * <code>.modl.v1.VoiceScope voice_scope = 21 [json_name = "voiceScope"];</code>
+   * @return The enum numeric value on the wire for voiceScope.
+   */
+  int getVoiceScopeValue();
+  /**
+   * <code>.modl.v1.VoiceScope voice_scope = 21 [json_name = "voiceScope"];</code>
+   * @return The voiceScope.
+   */
+  gg.modl.proto.modl.v1.VoiceScope getVoiceScope();
 }

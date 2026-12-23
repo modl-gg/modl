@@ -115,7 +115,7 @@ public enum PublicColorScheme
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(4);
+    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(5);
   }
 
   private static final PublicColorScheme[] VALUES = values();

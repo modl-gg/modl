@@ -52,7 +52,10 @@ public final class CommonProto extends com.google.protobuf.GeneratedFile {
       "e\022#\n\rpunishment_id\030\003 \001(\tR\014punishmentId*W" +
       "\n\nServerRole\022\033\n\027SERVER_ROLE_UNSPECIFIED\020" +
       "\000\022\024\n\020SERVER_ROLE_CORE\020\001\022\026\n\022SERVER_ROLE_M" +
-      "EMBER\020\002Ba\n\025gg.modl.proto.modl.v1B\013Common" +
+      "EMBER\020\002*v\n\nVoiceScope\022\033\n\027VOICE_SCOPE_UNS" +
+      "PECIFIED\020\000\022\024\n\020VOICE_SCOPE_CHAT\020\001\022\036\n\032VOIC" +
+      "E_SCOPE_CHAT_AND_VOICE\020\002\022\025\n\021VOICE_SCOPE_" +
+      "VOICE\020\003Ba\n\025gg.modl.proto.modl.v1B\013Common" +
       "ProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl" +
       "\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
     };

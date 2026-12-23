@@ -142,7 +142,7 @@ public enum MailTestOutcome
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(1);
+    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(2);
   }
 
   private static final MailTestOutcome[] VALUES = values();

@@ -43,6 +43,8 @@ private static final long serialVersionUID = 0L;
     createdServer_ = "";
     replayUrl_ = "";
     automatedSource_ = "";
+    voiceClipIds_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -647,6 +649,43 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int VOICE_CLIP_IDS_FIELD_NUMBER = 14;
+  @SuppressWarnings("serial")
+  private com.google.protobuf.LazyStringArrayList voiceClipIds_ =
+      com.google.protobuf.LazyStringArrayList.emptyList();
+  /**
+   * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+   * @return A list containing the voiceClipIds.
+   */
+  public com.google.protobuf.ProtocolStringList
+      getVoiceClipIdsList() {
+    return voiceClipIds_;
+  }
+  /**
+   * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+   * @return The count of voiceClipIds.
+   */
+  public int getVoiceClipIdsCount() {
+    return voiceClipIds_.size();
+  }
+  /**
+   * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the element to return.
+   * @return The voiceClipIds at the given index.
+   */
+  public java.lang.String getVoiceClipIds(int index) {
+    return voiceClipIds_.get(index);
+  }
+  /**
+   * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the value to return.
+   * @return The bytes of the voiceClipIds at the given index.
+   */
+  public com.google.protobuf.ByteString
+      getVoiceClipIdsBytes(int index) {
+    return voiceClipIds_.getByteString(index);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -700,6 +739,9 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000200) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 13, automatedSource_);
     }
+    for (int i = 0; i < voiceClipIds_.size(); i++) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 14, voiceClipIds_.getRaw(i));
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -752,6 +794,14 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000200) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(13, automatedSource_);
+    }
+    {
+      int dataSize = 0;
+      for (int i = 0; i < voiceClipIds_.size(); i++) {
+        dataSize += computeStringSizeNoTag(voiceClipIds_.getRaw(i));
+      }
+      size += dataSize;
+      size += 1 * getVoiceClipIdsList().size();
     }
     return size;
   }
@@ -833,6 +883,8 @@ private static final long serialVersionUID = 0L;
       if (!getAutomatedSource()
           .equals(other.getAutomatedSource())) return false;
     }
+    if (!getVoiceClipIdsList()
+        .equals(other.getVoiceClipIdsList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -893,6 +945,10 @@ private static final long serialVersionUID = 0L;
     if (hasAutomatedSource()) {
       hash = (37 * hash) + AUTOMATED_SOURCE_FIELD_NUMBER;
       hash = (53 * hash) + getAutomatedSource().hashCode();
+    }
+    if (getVoiceClipIdsCount() > 0) {
+      hash = (37 * hash) + VOICE_CLIP_IDS_FIELD_NUMBER;
+      hash = (53 * hash) + getVoiceClipIdsList().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -1040,6 +1096,8 @@ private static final long serialVersionUID = 0L;
       createdServer_ = "";
       replayUrl_ = "";
       automatedSource_ = "";
+      voiceClipIds_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
       return this;
     }
 
@@ -1124,6 +1182,10 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00001000) != 0)) {
         result.automatedSource_ = automatedSource_;
         to_bitField0_ |= 0x00000200;
+      }
+      if (((from_bitField0_ & 0x00002000) != 0)) {
+        voiceClipIds_.makeImmutable();
+        result.voiceClipIds_ = voiceClipIds_;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1215,6 +1277,16 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00001000;
         onChanged();
       }
+      if (!other.voiceClipIds_.isEmpty()) {
+        if (voiceClipIds_.isEmpty()) {
+          voiceClipIds_ = other.voiceClipIds_;
+          bitField0_ |= 0x00002000;
+        } else {
+          ensureVoiceClipIdsIsMutable();
+          voiceClipIds_.addAll(other.voiceClipIds_);
+        }
+        onChanged();
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1304,6 +1376,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00001000;
               break;
             } // case 106
+            case 114: {
+              ensureVoiceClipIdsIsMutable();
+              voiceClipIds_.add(input.readStringRequireUtf8());
+              break;
+            } // case 114
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2401,6 +2478,117 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       automatedSource_ = value;
       bitField0_ |= 0x00001000;
+      onChanged();
+      return this;
+    }
+
+    private com.google.protobuf.LazyStringArrayList voiceClipIds_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+    private void ensureVoiceClipIdsIsMutable() {
+      if (!voiceClipIds_.isModifiable()) {
+        voiceClipIds_ = new com.google.protobuf.LazyStringArrayList(voiceClipIds_);
+      }
+      bitField0_ |= 0x00002000;
+    }
+    /**
+     * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+     * @return A list containing the voiceClipIds.
+     */
+    public com.google.protobuf.ProtocolStringList
+        getVoiceClipIdsList() {
+      voiceClipIds_.makeImmutable();
+      return voiceClipIds_;
+    }
+    /**
+     * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+     * @return The count of voiceClipIds.
+     */
+    public int getVoiceClipIdsCount() {
+      return voiceClipIds_.size();
+    }
+    /**
+     * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the element to return.
+     * @return The voiceClipIds at the given index.
+     */
+    public java.lang.String getVoiceClipIds(int index) {
+      return voiceClipIds_.get(index);
+    }
+    /**
+     * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the voiceClipIds at the given index.
+     */
+    public com.google.protobuf.ByteString
+        getVoiceClipIdsBytes(int index) {
+      return voiceClipIds_.getByteString(index);
+    }
+    /**
+     * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+     * @param index The index to set the value at.
+     * @param value The voiceClipIds to set.
+     * @return This builder for chaining.
+     */
+    public Builder setVoiceClipIds(
+        int index, java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      ensureVoiceClipIdsIsMutable();
+      voiceClipIds_.set(index, value);
+      bitField0_ |= 0x00002000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+     * @param value The voiceClipIds to add.
+     * @return This builder for chaining.
+     */
+    public Builder addVoiceClipIds(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      ensureVoiceClipIdsIsMutable();
+      voiceClipIds_.add(value);
+      bitField0_ |= 0x00002000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+     * @param values The voiceClipIds to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllVoiceClipIds(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureVoiceClipIdsIsMutable();
+      com.google.protobuf.AbstractMessageLite.Builder.addAll(
+          values, voiceClipIds_);
+      bitField0_ |= 0x00002000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearVoiceClipIds() {
+      voiceClipIds_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+      bitField0_ = (bitField0_ & ~0x00002000);;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes of the voiceClipIds to add.
+     * @return This builder for chaining.
+     */
+    public Builder addVoiceClipIdsBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      ensureVoiceClipIdsIsMutable();
+      voiceClipIds_.add(value);
+      bitField0_ |= 0x00002000;
       onChanged();
       return this;
     }

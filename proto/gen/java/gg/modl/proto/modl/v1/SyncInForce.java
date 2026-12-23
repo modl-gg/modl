@@ -181,6 +181,32 @@ private static final long serialVersionUID = 0L;
     return mute_ == null ? gg.modl.proto.modl.v1.SimplePunishment.getDefaultInstance() : mute_;
   }
 
+  public static final int VOICE_MUTE_FIELD_NUMBER = 5;
+  private gg.modl.proto.modl.v1.SimplePunishment voiceMute_;
+  /**
+   * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+   * @return Whether the voiceMute field is set.
+   */
+  @java.lang.Override
+  public boolean hasVoiceMute() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+   * @return The voiceMute.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.SimplePunishment getVoiceMute() {
+    return voiceMute_ == null ? gg.modl.proto.modl.v1.SimplePunishment.getDefaultInstance() : voiceMute_;
+  }
+  /**
+   * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.SimplePunishmentOrBuilder getVoiceMuteOrBuilder() {
+    return voiceMute_ == null ? gg.modl.proto.modl.v1.SimplePunishment.getDefaultInstance() : voiceMute_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -207,6 +233,9 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000002) != 0)) {
       output.writeMessage(4, getMute());
     }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      output.writeMessage(5, getVoiceMute());
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -224,6 +253,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(4, getMute());
+    }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(5, getVoiceMute());
     }
     return size;
   }
@@ -263,6 +296,11 @@ private static final long serialVersionUID = 0L;
       if (!getMute()
           .equals(other.getMute())) return false;
     }
+    if (hasVoiceMute() != other.hasVoiceMute()) return false;
+    if (hasVoiceMute()) {
+      if (!getVoiceMute()
+          .equals(other.getVoiceMute())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -285,6 +323,10 @@ private static final long serialVersionUID = 0L;
     if (hasMute()) {
       hash = (37 * hash) + MUTE_FIELD_NUMBER;
       hash = (53 * hash) + getMute().hashCode();
+    }
+    if (hasVoiceMute()) {
+      hash = (37 * hash) + VOICE_MUTE_FIELD_NUMBER;
+      hash = (53 * hash) + getVoiceMute().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -418,6 +460,7 @@ private static final long serialVersionUID = 0L;
               .alwaysUseFieldBuilders) {
         internalGetBanFieldBuilder();
         internalGetMuteFieldBuilder();
+        internalGetVoiceMuteFieldBuilder();
       }
     }
     @java.lang.Override
@@ -435,6 +478,11 @@ private static final long serialVersionUID = 0L;
       if (muteBuilder_ != null) {
         muteBuilder_.dispose();
         muteBuilder_ = null;
+      }
+      voiceMute_ = null;
+      if (voiceMuteBuilder_ != null) {
+        voiceMuteBuilder_.dispose();
+        voiceMuteBuilder_ = null;
       }
       return this;
     }
@@ -488,6 +536,12 @@ private static final long serialVersionUID = 0L;
             : muteBuilder_.build();
         to_bitField0_ |= 0x00000002;
       }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.voiceMute_ = voiceMuteBuilder_ == null
+            ? voiceMute_
+            : voiceMuteBuilder_.build();
+        to_bitField0_ |= 0x00000004;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -518,6 +572,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasMute()) {
         mergeMute(other.getMute());
+      }
+      if (other.hasVoiceMute()) {
+        mergeVoiceMute(other.getVoiceMute());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -567,6 +624,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 34
+            case 42: {
+              input.readMessage(
+                  internalGetVoiceMuteFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 42
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -964,6 +1028,125 @@ private static final long serialVersionUID = 0L;
         mute_ = null;
       }
       return muteBuilder_;
+    }
+
+    private gg.modl.proto.modl.v1.SimplePunishment voiceMute_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.SimplePunishment, gg.modl.proto.modl.v1.SimplePunishment.Builder, gg.modl.proto.modl.v1.SimplePunishmentOrBuilder> voiceMuteBuilder_;
+    /**
+     * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+     * @return Whether the voiceMute field is set.
+     */
+    public boolean hasVoiceMute() {
+      return ((bitField0_ & 0x00000010) != 0);
+    }
+    /**
+     * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+     * @return The voiceMute.
+     */
+    public gg.modl.proto.modl.v1.SimplePunishment getVoiceMute() {
+      if (voiceMuteBuilder_ == null) {
+        return voiceMute_ == null ? gg.modl.proto.modl.v1.SimplePunishment.getDefaultInstance() : voiceMute_;
+      } else {
+        return voiceMuteBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+     */
+    public Builder setVoiceMute(gg.modl.proto.modl.v1.SimplePunishment value) {
+      if (voiceMuteBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        voiceMute_ = value;
+      } else {
+        voiceMuteBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+     */
+    public Builder setVoiceMute(
+        gg.modl.proto.modl.v1.SimplePunishment.Builder builderForValue) {
+      if (voiceMuteBuilder_ == null) {
+        voiceMute_ = builderForValue.build();
+      } else {
+        voiceMuteBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+     */
+    public Builder mergeVoiceMute(gg.modl.proto.modl.v1.SimplePunishment value) {
+      if (voiceMuteBuilder_ == null) {
+        if (((bitField0_ & 0x00000010) != 0) &&
+          voiceMute_ != null &&
+          voiceMute_ != gg.modl.proto.modl.v1.SimplePunishment.getDefaultInstance()) {
+          getVoiceMuteBuilder().mergeFrom(value);
+        } else {
+          voiceMute_ = value;
+        }
+      } else {
+        voiceMuteBuilder_.mergeFrom(value);
+      }
+      if (voiceMute_ != null) {
+        bitField0_ |= 0x00000010;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+     */
+    public Builder clearVoiceMute() {
+      bitField0_ = (bitField0_ & ~0x00000010);
+      voiceMute_ = null;
+      if (voiceMuteBuilder_ != null) {
+        voiceMuteBuilder_.dispose();
+        voiceMuteBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+     */
+    public gg.modl.proto.modl.v1.SimplePunishment.Builder getVoiceMuteBuilder() {
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return internalGetVoiceMuteFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+     */
+    public gg.modl.proto.modl.v1.SimplePunishmentOrBuilder getVoiceMuteOrBuilder() {
+      if (voiceMuteBuilder_ != null) {
+        return voiceMuteBuilder_.getMessageOrBuilder();
+      } else {
+        return voiceMute_ == null ?
+            gg.modl.proto.modl.v1.SimplePunishment.getDefaultInstance() : voiceMute_;
+      }
+    }
+    /**
+     * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.SimplePunishment, gg.modl.proto.modl.v1.SimplePunishment.Builder, gg.modl.proto.modl.v1.SimplePunishmentOrBuilder> 
+        internalGetVoiceMuteFieldBuilder() {
+      if (voiceMuteBuilder_ == null) {
+        voiceMuteBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.SimplePunishment, gg.modl.proto.modl.v1.SimplePunishment.Builder, gg.modl.proto.modl.v1.SimplePunishmentOrBuilder>(
+                getVoiceMute(),
+                getParentForChildren(),
+                isClean());
+        voiceMute_ = null;
+      }
+      return voiceMuteBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.SyncInForce)

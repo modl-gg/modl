@@ -1,0 +1,688 @@
+syntax = "proto3";
+package modl.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "modl/v1/media.proto";
+import "modl/v1/settings.proto";
+import "modl/v1/transcription.proto";
+
+enum VoiceMutesMode {
+  VOICE_MUTES_MODE_UNSPECIFIED = 0;
+  VOICE_MUTES_MODE_ENFORCE = 1;
+  VOICE_MUTES_MODE_OFF = 2;
+}
+
+enum VoiceContextPolicy {
+  VOICE_CONTEXT_POLICY_UNSPECIFIED = 0;
+  VOICE_CONTEXT_POLICY_TARGET_ONLY = 1;
+  VOICE_CONTEXT_POLICY_TARGET_AND_CONVERSATION = 2;
+}
+
+message VoiceSettings {
+  int64 version = 1;
+  bool evidence_enabled = 2 [json_name = "evidenceEnabled"];
+  bool buffer_everyone = 3 [json_name = "bufferEveryone"];
+  uint32 window_seconds = 4 [
+    json_name = "windowSeconds",
+    (buf.validate.field).uint32 = {
+      gte: 30
+      lte: 300
+    }
+  ];
+  uint32 memory_share_mb = 5 [
+    json_name = "memoryShareMb",
+    (buf.validate.field).uint32 = {
+      gte: 8
+      lte: 512
+    }
+  ];
+  uint32 clip_seconds = 6 [
+    json_name = "clipSeconds",
+    (buf.validate.field).uint32 = {
+      gte: 15
+      lte: 300
+    }
+  ];
+  VoiceContextPolicy context_speakers = 7 [json_name = "contextSpeakers"];
+  uint32 max_context_speakers = 8 [
+    json_name = "maxContextSpeakers",
+    (buf.validate.field).uint32 = {
+      gte: 1
+      lte: 16
+    }
+  ];
+  bool processing_active = 9 [json_name = "processingActive"];
+}
+
+message VoiceChatSettings {
+  VoiceMutesMode voice_mutes = 1 [json_name = "voiceMutes"];
+  bool evidence_enabled = 2 [json_name = "evidenceEnabled"];
+  bool buffer_everyone = 3 [json_name = "bufferEveryone"];
+  uint32 window_seconds = 4 [json_name = "windowSeconds"];
+  VoiceContextPolicy context_speakers = 5 [json_name = "contextSpeakers"];
+  uint32 max_context_speakers = 6 [json_name = "maxContextSpeakers"];
+  uint32 memory_share_mb = 7 [json_name = "memoryShareMb"];
+  uint32 clip_seconds = 8 [json_name = "clipSeconds"];
+  string privacy_contact = 9 [json_name = "privacyContact"];
+}
+
+message VoiceChatSettingsEnvelope {
+  VoiceChatSettings data = 1;
+  SettingsMeta meta = 2 [json_name = "_meta"];
+  optional google.protobuf.Timestamp evidence_choice_made_at = 3 [json_name = "evidenceChoiceMadeAt"];
+  repeated ProcessingAcknowledgement acknowledgements = 4;
+}
+
+message UpdateVoiceChatSettingsRequest {
+  int64 expected_version = 1 [
+    json_name = "expectedVersion",
+    (buf.validate.field).int64.gte = 0
+  ];
+  optional VoiceMutesMode voice_mutes = 2 [
+    json_name = "voiceMutes",
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  optional bool evidence_enabled = 3 [json_name = "evidenceEnabled"];
+  optional bool buffer_everyone = 4 [json_name = "bufferEveryone"];
+  optional uint32 window_seconds = 5 [
+    json_name = "windowSeconds",
+    (buf.validate.field).uint32 = {
+      gte: 30
+      lte: 300
+    }
+  ];
+  optional VoiceContextPolicy context_speakers = 6 [
+    json_name = "contextSpeakers",
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  optional uint32 max_context_speakers = 7 [
+    json_name = "maxContextSpeakers",
+    (buf.validate.field).uint32 = {
+      gte: 1
+      lte: 16
+    }
+  ];
+  optional uint32 memory_share_mb = 8 [
+    json_name = "memoryShareMb",
+    (buf.validate.field).uint32 = {
+      gte: 8
+      lte: 512
+    }
+  ];
+  optional uint32 clip_seconds = 9 [
+    json_name = "clipSeconds",
+    (buf.validate.field).uint32 = {
+      gte: 15
+      lte: 300
+    }
+  ];
+  optional string privacy_contact = 10 [
+    json_name = "privacyContact",
+    (buf.validate.field).string.max_len = 256
+  ];
+  repeated ProcessingAcknowledgementInput acknowledgements = 11 [(buf.validate.field).repeated.max_items = 8];
+}
+
+enum VoicePluginKind {
+  VOICE_PLUGIN_KIND_UNSPECIFIED = 0;
+  VOICE_PLUGIN_KIND_SIMPLE_VOICE_CHAT = 1;
+  VOICE_PLUGIN_KIND_PLASMO_VOICE = 2;
+}
+
+message VoicePlugin {
+  VoicePluginKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string version = 2 [(buf.validate.field).string.max_len = 32];
+}
+
+message VoiceFeatureStatus {
+  repeated VoicePlugin detected_voice_plugins = 1 [
+    json_name = "detectedVoicePlugins",
+    (buf.validate.field).repeated.max_items = 4
+  ];
+  bool voice_mutes_active = 2 [json_name = "voiceMutesActive"];
+  bool native_mute_indicator = 3 [json_name = "nativeMuteIndicator"];
+  bool voice_evidence_active = 4 [json_name = "voiceEvidenceActive"];
+  uint32 voice_memory_share_mb = 5 [
+    json_name = "voiceMemoryShareMb",
+    (buf.validate.field).uint32.lte = 512
+  ];
+  bool live_voice_active = 6 [json_name = "liveVoiceActive"];
+}
+
+enum VoiceCaptureReason {
+  VOICE_CAPTURE_REASON_UNSPECIFIED = 0;
+  VOICE_CAPTURE_REASON_REPORT = 1;
+  VOICE_CAPTURE_REASON_STAFF = 2;
+  VOICE_CAPTURE_REASON_LIVE_FLAG = 3;
+}
+
+enum VoiceTrackRole {
+  VOICE_TRACK_ROLE_UNSPECIFIED = 0;
+  VOICE_TRACK_ROLE_TARGET = 1;
+  VOICE_TRACK_ROLE_REPORTER = 2;
+  VOICE_TRACK_ROLE_CONTEXT = 3;
+}
+
+message VoiceSpan {
+  option (buf.validate.message).cel = {
+    id: "voice_span.end_after_start"
+    message: "end_ms must not be before start_ms"
+    expression: "this.end_ms >= this.start_ms"
+  };
+
+  uint32 start_ms = 1 [
+    json_name = "startMs",
+    (buf.validate.field).uint32.lte = 300000
+  ];
+  uint32 end_ms = 2 [
+    json_name = "endMs",
+    (buf.validate.field).uint32.lte = 300000
+  ];
+  bool whisper = 3;
+  optional fixed64 group_id_hash = 4 [json_name = "groupIdHash"];
+}
+
+message VoiceTrack {
+  uint32 index = 1 [(buf.validate.field).uint32.lt = 16];
+  string speaker_uuid = 2 [
+    json_name = "speakerUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  string speaker_name = 3 [
+    json_name = "speakerName",
+    (buf.validate.field).string.pattern = "^([A-Za-z0-9_]{1,16}|[.*+][A-Za-z0-9_]{1,15})$"
+  ];
+  VoiceTrackRole role = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  uint32 packet_count = 5 [json_name = "packetCount"];
+  uint32 speech_ms = 6 [
+    json_name = "speechMs",
+    (buf.validate.field).uint32.lte = 300000
+  ];
+  uint32 first_packet_ms = 7 [
+    json_name = "firstPacketMs",
+    (buf.validate.field).uint32.lte = 300000
+  ];
+  uint32 last_packet_ms = 8 [
+    json_name = "lastPacketMs",
+    (buf.validate.field).uint32.lte = 300000
+  ];
+  repeated VoiceSpan spans = 9 [(buf.validate.field).repeated.max_items = 2048];
+  uint32 channels = 10 [(buf.validate.field).uint32 = {
+    gte: 1
+    lte: 2
+  }];
+}
+
+message VoiceAudience {
+  uint32 at_ms = 1 [
+    json_name = "atMs",
+    (buf.validate.field).uint32.lte = 300000
+  ];
+  uint32 speaker_index = 2 [
+    json_name = "speakerIndex",
+    (buf.validate.field).uint32.lt = 16
+  ];
+  uint32 listener_tracks = 3 [
+    json_name = "listenerTracks",
+    (buf.validate.field).uint32.lt = 65536
+  ];
+  uint32 outside_listeners = 4 [
+    json_name = "outsideListeners",
+    (buf.validate.field).uint32.lte = 64
+  ];
+}
+
+message MutedAttempt {
+  uint32 speaker_index = 1 [
+    json_name = "speakerIndex",
+    (buf.validate.field).uint32.lt = 16
+  ];
+  uint32 start_ms = 2 [
+    json_name = "startMs",
+    (buf.validate.field).uint32.lte = 300000
+  ];
+  uint32 duration_ms = 3 [
+    json_name = "durationMs",
+    (buf.validate.field).uint32.lte = 300000
+  ];
+}
+
+message VoiceClipManifest {
+  uint32 format_version = 1 [
+    json_name = "formatVersion",
+    (buf.validate.field).uint32 = {
+      in: [1]
+    }
+  ];
+  int64 clip_started_at_ms = 2 [
+    json_name = "clipStartedAtMs",
+    (buf.validate.field).int64.gte = 0
+  ];
+  uint32 duration_ms = 3 [
+    json_name = "durationMs",
+    (buf.validate.field).uint32 = {
+      gte: 1
+      lte: 300000
+    }
+  ];
+  string server_name = 4 [
+    json_name = "serverName",
+    (buf.validate.field).string.max_len = 64
+  ];
+  string mc_version = 5 [
+    json_name = "mcVersion",
+    (buf.validate.field).string.max_len = 32
+  ];
+  string target_uuid = 6 [
+    json_name = "targetUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  VoiceCaptureReason reason = 7 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  VoicePlugin voice_plugin = 8 [json_name = "voicePlugin"];
+  repeated VoiceTrack tracks = 9 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 16
+  }];
+  repeated VoiceAudience audience = 10 [(buf.validate.field).repeated.max_items = 512];
+  repeated MutedAttempt muted_attempts = 11 [
+    json_name = "mutedAttempts",
+    (buf.validate.field).repeated.max_items = 256
+  ];
+  uint32 sample_rate = 12 [
+    json_name = "sampleRate",
+    (buf.validate.field).uint32 = {
+      in: [48000]
+    }
+  ];
+}
+
+message VoiceClipUploadRequest {
+  string target_uuid = 1 [
+    json_name = "targetUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  int64 size_bytes = 2 [
+    json_name = "sizeBytes",
+    (buf.validate.field).int64 = {
+      gte: 1
+      lte: 8388608
+    }
+  ];
+  uint32 duration_ms = 3 [
+    json_name = "durationMs",
+    (buf.validate.field).uint32 = {
+      gte: 1
+      lte: 300000
+    }
+  ];
+  uint32 track_count = 4 [
+    json_name = "trackCount",
+    (buf.validate.field).uint32 = {
+      gte: 1
+      lte: 16
+    }
+  ];
+  string mc_version = 5 [
+    json_name = "mcVersion",
+    (buf.validate.field).string.max_len = 32
+  ];
+  string server_name = 6 [
+    json_name = "serverName",
+    (buf.validate.field).string.max_len = 64
+  ];
+  optional string capture_request_id = 7 [
+    json_name = "captureRequestId",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+  VoiceCaptureReason reason = 8 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  VoicePlugin voice_plugin = 9 [
+    json_name = "voicePlugin",
+    (buf.validate.field).required = true
+  ];
+}
+
+message VoiceClipUploadResponse {
+  string clip_id = 1 [json_name = "clipId"];
+  string upload_url = 2 [json_name = "uploadUrl"];
+  map<string, string> headers = 3;
+  google.protobuf.Timestamp expires_at = 4 [json_name = "expiresAt"];
+}
+
+message VoiceClipConfirmResponse {
+  string clip_id = 1 [json_name = "clipId"];
+  MediaStatus status = 2;
+}
+
+enum VoiceCaptureRequesterKind {
+  VOICE_CAPTURE_REQUESTER_KIND_UNSPECIFIED = 0;
+  VOICE_CAPTURE_REQUESTER_KIND_CORE = 1;
+  VOICE_CAPTURE_REQUESTER_KIND_BACKEND = 2;
+}
+
+enum VoiceCaptureView {
+  VOICE_CAPTURE_VIEW_UNSPECIFIED = 0;
+  VOICE_CAPTURE_VIEW_REPORTER = 1;
+  VOICE_CAPTURE_VIEW_CONVERSATION = 2;
+  VOICE_CAPTURE_VIEW_TARGET_ONLY = 3;
+}
+
+enum VoiceCaptureOutcome {
+  VOICE_CAPTURE_OUTCOME_UNSPECIFIED = 0;
+  VOICE_CAPTURE_OUTCOME_CAPTURED = 1;
+  VOICE_CAPTURE_OUTCOME_NOT_BUFFERED = 2;
+  VOICE_CAPTURE_OUTCOME_NOT_HEARD = 3;
+  VOICE_CAPTURE_OUTCOME_EXEMPT = 4;
+  VOICE_CAPTURE_OUTCOME_NO_VOICE_PLUGIN = 5;
+  VOICE_CAPTURE_OUTCOME_MEMORY_BUDGET = 6;
+  VOICE_CAPTURE_OUTCOME_WRITER_BUSY = 7;
+  VOICE_CAPTURE_OUTCOME_TOO_LARGE = 8;
+  VOICE_CAPTURE_OUTCOME_UPLOAD_FAILED = 9;
+  VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED = 10;
+  VOICE_CAPTURE_OUTCOME_DISABLED = 11;
+}
+
+message VoiceCaptureRequest {
+  option (buf.validate.message).cel = {
+    id: "voice_capture_request.reporter_view_names_reporter"
+    message: "a reporter view needs the reporter"
+    expression: "this.view != 1 || has(this.reporter_uuid)"
+  };
+
+  string request_id = 1 [
+    json_name = "requestId",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+  string target_uuid = 2 [
+    json_name = "targetUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  optional string expected_server = 3 [
+    json_name = "expectedServer",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+  VoiceCaptureRequesterKind requester_kind = 4 [
+    json_name = "requesterKind",
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  string requester_instance_id = 5 [
+    json_name = "requesterInstanceId",
+    (buf.validate.field).string.max_len = 64
+  ];
+  optional string reporter_uuid = 6 [
+    json_name = "reporterUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  uint32 seconds = 7 [(buf.validate.field).uint32 = {
+    gte: 15
+    lte: 300
+  }];
+  VoiceCaptureReason reason = 8 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  VoiceCaptureView view = 9 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string ticket_id = 10 [
+    json_name = "ticketId",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+  optional int64 until_ms = 11 [
+    json_name = "untilMs",
+    (buf.validate.field).int64.gte = 0
+  ];
+}
+
+message VoiceCaptureResult {
+  string request_id = 1 [
+    json_name = "requestId",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+  VoiceCaptureOutcome outcome = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string clip_id = 3 [
+    json_name = "clipId",
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"
+  ];
+}
+
+message VoiceMuteEntry {
+  string minecraft_uuid = 1 [
+    json_name = "minecraftUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  optional int64 until_ms = 2 [
+    json_name = "untilMs",
+    (buf.validate.field).int64.gte = 0
+  ];
+}
+
+message VoiceMuteRosterEvent {
+  option (buf.validate.message).cel = {
+    id: "voice_mute_roster.page_in_range"
+    message: "page must be below page_count"
+    expression: "this.page < this.page_count"
+  };
+
+  string source_instance_id = 1 [
+    json_name = "sourceInstanceId",
+    (buf.validate.field).string.max_len = 64
+  ];
+  string epoch = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 32
+  }];
+  uint64 revision = 3;
+  uint32 page = 4 [(buf.validate.field).uint32.lt = 16];
+  uint32 page_count = 5 [
+    json_name = "pageCount",
+    (buf.validate.field).uint32 = {
+      gte: 1
+      lte: 16
+    }
+  ];
+  repeated VoiceMuteEntry entries = 6 [(buf.validate.field).repeated.max_items = 512];
+  bool retired = 7;
+}
+
+message VoiceTrackSummary {
+  uint32 index = 1;
+  string speaker_uuid = 2 [json_name = "speakerUuid"];
+  string speaker_name = 3 [json_name = "speakerName"];
+  VoiceTrackRole role = 4;
+  uint32 speech_ms = 5 [json_name = "speechMs"];
+  TranscriptStatus transcript = 6;
+}
+
+message VoiceClipProvenance {
+  string sha256 = 1;
+  string uploader_server = 2 [json_name = "uploaderServer"];
+  string uploader_key_name = 3 [json_name = "uploaderKeyName"];
+  bool full_trust_upload = 4 [json_name = "fullTrustUpload"];
+  VoiceCaptureReason reason = 5;
+  VoiceCaptureRequesterKind requester_kind = 6 [json_name = "requesterKind"];
+  optional string requester_name = 7 [json_name = "requesterName"];
+  optional string capture_request_id = 8 [json_name = "captureRequestId"];
+  VoicePlugin voice_plugin = 9 [json_name = "voicePlugin"];
+}
+
+message VoiceClipPreservation {
+  string preserved_by = 1 [json_name = "preservedBy"];
+  string reason = 2;
+  google.protobuf.Timestamp preserved_at = 3 [json_name = "preservedAt"];
+}
+
+message VoiceClipResponse {
+  string clip_id = 1 [json_name = "clipId"];
+  string target_uuid = 2 [json_name = "targetUuid"];
+  string target_name = 3 [json_name = "targetName"];
+  string server_name = 4 [json_name = "serverName"];
+  string mc_version = 5 [json_name = "mcVersion"];
+  google.protobuf.Timestamp created_at = 6 [json_name = "createdAt"];
+  uint32 duration_ms = 7 [json_name = "durationMs"];
+  int64 file_size = 8 [json_name = "fileSize"];
+  uint32 format_version = 9 [json_name = "formatVersion"];
+  MediaStatus status = 10;
+  repeated VoiceTrackSummary tracks = 11;
+  VoiceClipProvenance provenance = 12;
+  optional VoiceClipPreservation preserved = 13;
+  optional google.protobuf.Timestamp minimized_at = 14 [json_name = "minimizedAt"];
+  repeated MediaAccessEntry access = 15;
+}
+
+enum VoiceClipVerdict {
+  VOICE_CLIP_VERDICT_UNSPECIFIED = 0;
+  VOICE_CLIP_VERDICT_ABUSIVE = 1;
+  VOICE_CLIP_VERDICT_CLEAN = 2;
+  VOICE_CLIP_VERDICT_UNSURE = 3;
+}
+
+message VoiceClipLabel {
+  uint32 track_index = 1 [
+    json_name = "trackIndex",
+    (buf.validate.field).uint32.lt = 16
+  ];
+  VoiceClipVerdict verdict = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string notes = 3 [(buf.validate.field).string.max_len = 2000];
+}
+
+message SubmitVoiceClipLabelsRequest {
+  repeated VoiceClipLabel labels = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 16
+  }];
+}
+
+message PreserveVoiceClipRequest {
+  string reason = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+    pattern: "(?s).*\\S.*"
+  }];
+}
+
+message DeleteVoiceClipRequest {
+  string reason = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+    pattern: "(?s).*\\S.*"
+  }];
+}
+
+message VoiceDataRequest {
+  string reason = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+    pattern: "(?s).*\\S.*"
+  }];
+}
+
+message VoiceDataExportResponse {
+  string player_uuid = 1 [json_name = "playerUuid"];
+  repeated VoiceClipResponse clips = 2;
+  repeated VoiceTranscriptResponse transcripts = 3;
+  string archive_url = 4 [json_name = "archiveUrl"];
+  google.protobuf.Timestamp expires_at = 5 [json_name = "expiresAt"];
+}
+
+message VoiceDataPurgeResponse {
+  int32 deleted_clips = 1 [json_name = "deletedClips"];
+  int32 rewritten_clips = 2 [json_name = "rewrittenClips"];
+  int32 preserved_clips = 3 [json_name = "preservedClips"];
+  int32 deleted_voice_logs = 4 [json_name = "deletedVoiceLogs"];
+  int32 deleted_watch_entries = 5 [json_name = "deletedWatchEntries"];
+}
+
+message SetVoiceExemptRequest {
+  bool exempt = 1;
+  string reason = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+    pattern: "(?s).*\\S.*"
+  }];
+}
+
+message VoiceExemptResponse {
+  bool exempt = 1;
+}
+
+message SharedVoiceClipResponse {
+  string target_name = 1 [json_name = "targetName"];
+  string server_name = 2 [json_name = "serverName"];
+  google.protobuf.Timestamp created_at = 3 [json_name = "createdAt"];
+  uint32 duration_ms = 4 [json_name = "durationMs"];
+  int64 file_size = 5 [json_name = "fileSize"];
+  string file_url = 6 [json_name = "fileUrl"];
+  repeated VoiceTranscriptSegment transcript = 7;
+}
+
+message VoiceExemptionsEvent {
+  option (buf.validate.message).cel = {
+    id: "voice_exemptions.page_in_range"
+    message: "page must be below page_count"
+    expression: "this.page < this.page_count"
+  };
+
+  uint64 revision = 1;
+  repeated string exempt_uuids = 2 [
+    json_name = "exemptUuids",
+    (buf.validate.field).repeated = {
+      max_items: 512
+      unique: true
+      items: {
+        string: {pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"}
+      }
+    }
+  ];
+  uint32 page = 3 [(buf.validate.field).uint32.lt = 16];
+  uint32 page_count = 4 [
+    json_name = "pageCount",
+    (buf.validate.field).uint32 = {
+      gte: 1
+      lte: 16
+    }
+  ];
+}

@@ -4,6 +4,7 @@ package modl.v1;
 import "buf/validate/validate.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
+import "modl/v1/common.proto";
 import "modl/v1/ticket.proto";
 
 // --- Shared data types ---
@@ -455,6 +456,18 @@ message PunishmentResponse {
   optional int64 duration = 22;
   bool unstarted = 23;
   bool silent = 24;
+  repeated MuteChannel channels = 25;
+  bool automated_confirmed = 26;
+}
+
+enum MuteChannel {
+  MUTE_CHANNEL_UNSPECIFIED = 0;
+  MUTE_CHANNEL_CHAT = 1;
+  MUTE_CHANNEL_VOICE = 2;
+}
+
+message ConfirmAutomatedPunishmentRequest {
+  optional string reason = 1 [(buf.validate.field).string.max_len = 500];
 }
 
 message PunishmentCreateResponse {
@@ -629,6 +642,7 @@ message PunishmentTypesResponse {
     int32 id = 13;
     int32 ordinal = 14;
     bool is_customizable = 15;
+    VoiceScope voice_scope = 16;
   }
 }
 

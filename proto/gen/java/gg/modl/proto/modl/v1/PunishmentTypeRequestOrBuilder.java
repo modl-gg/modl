@@ -205,4 +205,20 @@ public interface PunishmentTypeRequestOrBuilder extends
    * @return The permanentUntilUsernameChange.
    */
   boolean getPermanentUntilUsernameChange();
+
+  /**
+   * <code>optional .modl.v1.VoiceScope voice_scope = 17 [json_name = "voiceScope", (.buf.validate.field) = { ... }</code>
+   * @return Whether the voiceScope field is set.
+   */
+  boolean hasVoiceScope();
+  /**
+   * <code>optional .modl.v1.VoiceScope voice_scope = 17 [json_name = "voiceScope", (.buf.validate.field) = { ... }</code>
+   * @return The enum numeric value on the wire for voiceScope.
+   */
+  int getVoiceScopeValue();
+  /**
+   * <code>optional .modl.v1.VoiceScope voice_scope = 17 [json_name = "voiceScope", (.buf.validate.field) = { ... }</code>
+   * @return The voiceScope.
+   */
+  gg.modl.proto.modl.v1.VoiceScope getVoiceScope();
 }

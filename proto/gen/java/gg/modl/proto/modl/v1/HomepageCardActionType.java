@@ -106,7 +106,7 @@ public enum HomepageCardActionType
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(6);
+    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(7);
   }
 
   private static final HomepageCardActionType[] VALUES = values();

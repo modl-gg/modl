@@ -356,4 +356,28 @@ public interface TicketResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPublicUrlBytes();
+
+  /**
+   * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.TicketMedia> 
+      getMediaList();
+  /**
+   * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+   */
+  gg.modl.proto.modl.v1.TicketMedia getMedia(int index);
+  /**
+   * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+   */
+  int getMediaCount();
+  /**
+   * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.TicketMediaOrBuilder> 
+      getMediaOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+   */
+  gg.modl.proto.modl.v1.TicketMediaOrBuilder getMediaOrBuilder(
+      int index);
 }

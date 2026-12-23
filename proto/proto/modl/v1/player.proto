@@ -90,6 +90,8 @@ message SimplePunishment {
   bool started = 9;
   int32 ordinal = 10;
   bool silent = 11;
+  optional bool mutes_chat = 12 [json_name = "mutesChat"];
+  bool mutes_voice = 13 [json_name = "mutesVoice"];
 }
 
 // --- Requests ---
@@ -191,6 +193,16 @@ message ChatLogEntry {
   }];
   string server = 4;
   int64 timestamp = 5 [(buf.validate.field).int64.gte = 0];
+  repeated string rule_hits = 6 [
+    json_name = "ruleHits",
+    (buf.validate.field).repeated = {
+      max_items: 8
+      items: {
+        string: {pattern: "^(term|regex|heuristic):[A-Za-z0-9_-]{1,36}$"}
+      }
+    }
+  ];
+  bool blocked = 7;
 }
 
 message ChatLogBatchRequest {
@@ -231,6 +243,7 @@ message CommandLogBatchRequest {
 message PlayerLoginCheckResponse {
   repeated SimplePunishment active_punishments = 1 [json_name = "activePunishments"];
   repeated PendingStatWipe pending_stat_wipes = 2 [json_name = "pendingStatWipes"];
+  bool voice_exempt = 3 [json_name = "voiceExempt"];
 }
 
 message PlayerJoinResponse {
@@ -241,6 +254,7 @@ message PlayerJoinResponse {
   ];
   optional int64 session_started_at = 3 [json_name = "sessionStartedAt"];
   repeated SyncPlayerNotification player_notifications = 4 [json_name = "playerNotifications"];
+  bool voice_exempt = 5 [json_name = "voiceExempt"];
 }
 
 message PlayerGetResponse {

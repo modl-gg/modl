@@ -32,6 +32,8 @@ private static final long serialVersionUID = 0L;
     username_ = "";
     message_ = "";
     server_ = "";
+    ruleHits_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -219,6 +221,54 @@ private static final long serialVersionUID = 0L;
     return timestamp_;
   }
 
+  public static final int RULE_HITS_FIELD_NUMBER = 6;
+  @SuppressWarnings("serial")
+  private com.google.protobuf.LazyStringArrayList ruleHits_ =
+      com.google.protobuf.LazyStringArrayList.emptyList();
+  /**
+   * <code>repeated string rule_hits = 6 [json_name = "ruleHits", (.buf.validate.field) = { ... }</code>
+   * @return A list containing the ruleHits.
+   */
+  public com.google.protobuf.ProtocolStringList
+      getRuleHitsList() {
+    return ruleHits_;
+  }
+  /**
+   * <code>repeated string rule_hits = 6 [json_name = "ruleHits", (.buf.validate.field) = { ... }</code>
+   * @return The count of ruleHits.
+   */
+  public int getRuleHitsCount() {
+    return ruleHits_.size();
+  }
+  /**
+   * <code>repeated string rule_hits = 6 [json_name = "ruleHits", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the element to return.
+   * @return The ruleHits at the given index.
+   */
+  public java.lang.String getRuleHits(int index) {
+    return ruleHits_.get(index);
+  }
+  /**
+   * <code>repeated string rule_hits = 6 [json_name = "ruleHits", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the value to return.
+   * @return The bytes of the ruleHits at the given index.
+   */
+  public com.google.protobuf.ByteString
+      getRuleHitsBytes(int index) {
+    return ruleHits_.getByteString(index);
+  }
+
+  public static final int BLOCKED_FIELD_NUMBER = 7;
+  private boolean blocked_ = false;
+  /**
+   * <code>bool blocked = 7 [json_name = "blocked"];</code>
+   * @return The blocked.
+   */
+  @java.lang.Override
+  public boolean getBlocked() {
+    return blocked_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -248,6 +298,12 @@ private static final long serialVersionUID = 0L;
     if (timestamp_ != 0L) {
       output.writeInt64(5, timestamp_);
     }
+    for (int i = 0; i < ruleHits_.size(); i++) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 6, ruleHits_.getRaw(i));
+    }
+    if (blocked_ != false) {
+      output.writeBool(7, blocked_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -267,6 +323,18 @@ private static final long serialVersionUID = 0L;
     if (timestamp_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(5, timestamp_);
+    }
+    {
+      int dataSize = 0;
+      for (int i = 0; i < ruleHits_.size(); i++) {
+        dataSize += computeStringSizeNoTag(ruleHits_.getRaw(i));
+      }
+      size += dataSize;
+      size += 1 * getRuleHitsList().size();
+    }
+    if (blocked_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(7, blocked_);
     }
     return size;
   }
@@ -302,6 +370,10 @@ private static final long serialVersionUID = 0L;
         .equals(other.getServer())) return false;
     if (getTimestamp()
         != other.getTimestamp()) return false;
+    if (!getRuleHitsList()
+        .equals(other.getRuleHitsList())) return false;
+    if (getBlocked()
+        != other.getBlocked()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -324,6 +396,13 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + TIMESTAMP_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getTimestamp());
+    if (getRuleHitsCount() > 0) {
+      hash = (37 * hash) + RULE_HITS_FIELD_NUMBER;
+      hash = (53 * hash) + getRuleHitsList().hashCode();
+    }
+    hash = (37 * hash) + BLOCKED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getBlocked());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -460,6 +539,9 @@ private static final long serialVersionUID = 0L;
       message_ = "";
       server_ = "";
       timestamp_ = 0L;
+      ruleHits_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+      blocked_ = false;
       return this;
     }
 
@@ -508,6 +590,13 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000010) != 0)) {
         result.timestamp_ = timestamp_;
       }
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        ruleHits_.makeImmutable();
+        result.ruleHits_ = ruleHits_;
+      }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.blocked_ = blocked_;
+      }
     }
 
     @java.lang.Override
@@ -544,6 +633,19 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getTimestamp() != 0L) {
         setTimestamp(other.getTimestamp());
+      }
+      if (!other.ruleHits_.isEmpty()) {
+        if (ruleHits_.isEmpty()) {
+          ruleHits_ = other.ruleHits_;
+          bitField0_ |= 0x00000020;
+        } else {
+          ensureRuleHitsIsMutable();
+          ruleHits_.addAll(other.ruleHits_);
+        }
+        onChanged();
+      }
+      if (other.getBlocked() != false) {
+        setBlocked(other.getBlocked());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -594,6 +696,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000010;
               break;
             } // case 40
+            case 50: {
+              ensureRuleHitsIsMutable();
+              ruleHits_.add(input.readStringRequireUtf8());
+              break;
+            } // case 50
+            case 56: {
+              blocked_ = input.readBool();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 56
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -927,6 +1039,149 @@ private static final long serialVersionUID = 0L;
     public Builder clearTimestamp() {
       bitField0_ = (bitField0_ & ~0x00000010);
       timestamp_ = 0L;
+      onChanged();
+      return this;
+    }
+
+    private com.google.protobuf.LazyStringArrayList ruleHits_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+    private void ensureRuleHitsIsMutable() {
+      if (!ruleHits_.isModifiable()) {
+        ruleHits_ = new com.google.protobuf.LazyStringArrayList(ruleHits_);
+      }
+      bitField0_ |= 0x00000020;
+    }
+    /**
+     * <code>repeated string rule_hits = 6 [json_name = "ruleHits", (.buf.validate.field) = { ... }</code>
+     * @return A list containing the ruleHits.
+     */
+    public com.google.protobuf.ProtocolStringList
+        getRuleHitsList() {
+      ruleHits_.makeImmutable();
+      return ruleHits_;
+    }
+    /**
+     * <code>repeated string rule_hits = 6 [json_name = "ruleHits", (.buf.validate.field) = { ... }</code>
+     * @return The count of ruleHits.
+     */
+    public int getRuleHitsCount() {
+      return ruleHits_.size();
+    }
+    /**
+     * <code>repeated string rule_hits = 6 [json_name = "ruleHits", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the element to return.
+     * @return The ruleHits at the given index.
+     */
+    public java.lang.String getRuleHits(int index) {
+      return ruleHits_.get(index);
+    }
+    /**
+     * <code>repeated string rule_hits = 6 [json_name = "ruleHits", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the ruleHits at the given index.
+     */
+    public com.google.protobuf.ByteString
+        getRuleHitsBytes(int index) {
+      return ruleHits_.getByteString(index);
+    }
+    /**
+     * <code>repeated string rule_hits = 6 [json_name = "ruleHits", (.buf.validate.field) = { ... }</code>
+     * @param index The index to set the value at.
+     * @param value The ruleHits to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRuleHits(
+        int index, java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      ensureRuleHitsIsMutable();
+      ruleHits_.set(index, value);
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string rule_hits = 6 [json_name = "ruleHits", (.buf.validate.field) = { ... }</code>
+     * @param value The ruleHits to add.
+     * @return This builder for chaining.
+     */
+    public Builder addRuleHits(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      ensureRuleHitsIsMutable();
+      ruleHits_.add(value);
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string rule_hits = 6 [json_name = "ruleHits", (.buf.validate.field) = { ... }</code>
+     * @param values The ruleHits to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllRuleHits(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureRuleHitsIsMutable();
+      com.google.protobuf.AbstractMessageLite.Builder.addAll(
+          values, ruleHits_);
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string rule_hits = 6 [json_name = "ruleHits", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRuleHits() {
+      ruleHits_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+      bitField0_ = (bitField0_ & ~0x00000020);;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string rule_hits = 6 [json_name = "ruleHits", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes of the ruleHits to add.
+     * @return This builder for chaining.
+     */
+    public Builder addRuleHitsBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      ensureRuleHitsIsMutable();
+      ruleHits_.add(value);
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+
+    private boolean blocked_ ;
+    /**
+     * <code>bool blocked = 7 [json_name = "blocked"];</code>
+     * @return The blocked.
+     */
+    @java.lang.Override
+    public boolean getBlocked() {
+      return blocked_;
+    }
+    /**
+     * <code>bool blocked = 7 [json_name = "blocked"];</code>
+     * @param value The blocked to set.
+     * @return This builder for chaining.
+     */
+    public Builder setBlocked(boolean value) {
+
+      blocked_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool blocked = 7 [json_name = "blocked"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearBlocked() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      blocked_ = false;
       onChanged();
       return this;
     }

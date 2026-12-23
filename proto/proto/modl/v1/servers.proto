@@ -4,6 +4,7 @@ package modl.v1;
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "modl/v1/common.proto";
+import "modl/v1/voice.proto";
 
 enum ServerCompatibility {
   SERVER_COMPATIBILITY_UNSPECIFIED = 0;
@@ -47,6 +48,8 @@ message ServerFeatureStatus {
     json_name = "replayMemoryBudgetMb",
     (buf.validate.field).uint32 = {lte: 1024}
   ];
+  optional VoiceFeatureStatus voice = 6;
+  bool chat_logging_enabled = 7 [json_name = "chatLoggingEnabled"];
 }
 
 message ConnectedServersResponse {

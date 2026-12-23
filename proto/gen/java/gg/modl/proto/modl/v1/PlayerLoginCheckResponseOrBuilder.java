@@ -57,4 +57,10 @@ public interface PlayerLoginCheckResponseOrBuilder extends
    */
   gg.modl.proto.modl.v1.PendingStatWipeOrBuilder getPendingStatWipesOrBuilder(
       int index);
+
+  /**
+   * <code>bool voice_exempt = 3 [json_name = "voiceExempt"];</code>
+   * @return The voiceExempt.
+   */
+  boolean getVoiceExempt();
 }

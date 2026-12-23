@@ -31,6 +31,7 @@ private static final long serialVersionUID = 0L;
     analysis_ = "";
     rawResponse_ = "";
     appliedBy_ = "";
+    quotes_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -825,6 +826,58 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int QUOTES_FIELD_NUMBER = 8;
+  @SuppressWarnings("serial")
+  private java.util.List<gg.modl.proto.modl.v1.AiEvidenceQuote> quotes_;
+  /**
+   * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.AiEvidenceQuote> getQuotesList() {
+    return quotes_;
+  }
+  /**
+   * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends gg.modl.proto.modl.v1.AiEvidenceQuoteOrBuilder> 
+      getQuotesOrBuilderList() {
+    return quotes_;
+  }
+  /**
+   * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+   */
+  @java.lang.Override
+  public int getQuotesCount() {
+    return quotes_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.AiEvidenceQuote getQuotes(int index) {
+    return quotes_.get(index);
+  }
+  /**
+   * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.AiEvidenceQuoteOrBuilder getQuotesOrBuilder(
+      int index) {
+    return quotes_.get(index);
+  }
+
+  public static final int UNVERIFIED_FIELD_NUMBER = 9;
+  private boolean unverified_ = false;
+  /**
+   * <code>bool unverified = 9 [json_name = "unverified"];</code>
+   * @return The unverified.
+   */
+  @java.lang.Override
+  public boolean getUnverified() {
+    return unverified_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -860,6 +913,12 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000002) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 7, appliedBy_);
     }
+    for (int i = 0; i < quotes_.size(); i++) {
+      output.writeMessage(8, quotes_.get(i));
+    }
+    if (unverified_ != false) {
+      output.writeBool(9, unverified_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -888,6 +947,19 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(7, appliedBy_);
+    }
+
+        {
+          final int count = quotes_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(quotes_.get(i));
+          }
+          size += 1 * count;
+        }
+    if (unverified_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(9, unverified_);
     }
     return size;
   }
@@ -933,6 +1005,10 @@ private static final long serialVersionUID = 0L;
       if (!getAppliedBy()
           .equals(other.getAppliedBy())) return false;
     }
+    if (!getQuotesList()
+        .equals(other.getQuotesList())) return false;
+    if (getUnverified()
+        != other.getUnverified()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -965,6 +1041,13 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + APPLIED_BY_FIELD_NUMBER;
       hash = (53 * hash) + getAppliedBy().hashCode();
     }
+    if (getQuotesCount() > 0) {
+      hash = (37 * hash) + QUOTES_FIELD_NUMBER;
+      hash = (53 * hash) + getQuotesList().hashCode();
+    }
+    hash = (37 * hash) + UNVERIFIED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getUnverified());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -1096,6 +1179,7 @@ private static final long serialVersionUID = 0L;
       if (com.google.protobuf.GeneratedMessage
               .alwaysUseFieldBuilders) {
         internalGetSuggestedActionFieldBuilder();
+        internalGetQuotesFieldBuilder();
       }
     }
     @java.lang.Override
@@ -1113,6 +1197,14 @@ private static final long serialVersionUID = 0L;
       wasAppliedAutomatically_ = false;
       dismissed_ = false;
       appliedBy_ = "";
+      if (quotesBuilder_ == null) {
+        quotes_ = java.util.Collections.emptyList();
+      } else {
+        quotes_ = null;
+        quotesBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000080);
+      unverified_ = false;
       return this;
     }
 
@@ -1139,9 +1231,22 @@ private static final long serialVersionUID = 0L;
     @java.lang.Override
     public gg.modl.proto.modl.v1.AIAnalysisResult buildPartial() {
       gg.modl.proto.modl.v1.AIAnalysisResult result = new gg.modl.proto.modl.v1.AIAnalysisResult(this);
+      buildPartialRepeatedFields(result);
       if (bitField0_ != 0) { buildPartial0(result); }
       onBuilt();
       return result;
+    }
+
+    private void buildPartialRepeatedFields(gg.modl.proto.modl.v1.AIAnalysisResult result) {
+      if (quotesBuilder_ == null) {
+        if (((bitField0_ & 0x00000080) != 0)) {
+          quotes_ = java.util.Collections.unmodifiableList(quotes_);
+          bitField0_ = (bitField0_ & ~0x00000080);
+        }
+        result.quotes_ = quotes_;
+      } else {
+        result.quotes_ = quotesBuilder_.build();
+      }
     }
 
     private void buildPartial0(gg.modl.proto.modl.v1.AIAnalysisResult result) {
@@ -1171,6 +1276,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000040) != 0)) {
         result.appliedBy_ = appliedBy_;
         to_bitField0_ |= 0x00000002;
+      }
+      if (((from_bitField0_ & 0x00000100) != 0)) {
+        result.unverified_ = unverified_;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1213,6 +1321,35 @@ private static final long serialVersionUID = 0L;
         appliedBy_ = other.appliedBy_;
         bitField0_ |= 0x00000040;
         onChanged();
+      }
+      if (quotesBuilder_ == null) {
+        if (!other.quotes_.isEmpty()) {
+          if (quotes_.isEmpty()) {
+            quotes_ = other.quotes_;
+            bitField0_ = (bitField0_ & ~0x00000080);
+          } else {
+            ensureQuotesIsMutable();
+            quotes_.addAll(other.quotes_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.quotes_.isEmpty()) {
+          if (quotesBuilder_.isEmpty()) {
+            quotesBuilder_.dispose();
+            quotesBuilder_ = null;
+            quotes_ = other.quotes_;
+            bitField0_ = (bitField0_ & ~0x00000080);
+            quotesBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetQuotesFieldBuilder() : null;
+          } else {
+            quotesBuilder_.addAllMessages(other.quotes_);
+          }
+        }
+      }
+      if (other.getUnverified() != false) {
+        setUnverified(other.getUnverified());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1275,6 +1412,24 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000040;
               break;
             } // case 58
+            case 66: {
+              gg.modl.proto.modl.v1.AiEvidenceQuote m =
+                  input.readMessage(
+                      gg.modl.proto.modl.v1.AiEvidenceQuote.parser(),
+                      extensionRegistry);
+              if (quotesBuilder_ == null) {
+                ensureQuotesIsMutable();
+                quotes_.add(m);
+              } else {
+                quotesBuilder_.addMessage(m);
+              }
+              break;
+            } // case 66
+            case 72: {
+              unverified_ = input.readBool();
+              bitField0_ |= 0x00000100;
+              break;
+            } // case 72
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1726,6 +1881,272 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       appliedBy_ = value;
       bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+
+    private java.util.List<gg.modl.proto.modl.v1.AiEvidenceQuote> quotes_ =
+      java.util.Collections.emptyList();
+    private void ensureQuotesIsMutable() {
+      if (!((bitField0_ & 0x00000080) != 0)) {
+        quotes_ = new java.util.ArrayList<gg.modl.proto.modl.v1.AiEvidenceQuote>(quotes_);
+        bitField0_ |= 0x00000080;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.AiEvidenceQuote, gg.modl.proto.modl.v1.AiEvidenceQuote.Builder, gg.modl.proto.modl.v1.AiEvidenceQuoteOrBuilder> quotesBuilder_;
+
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.AiEvidenceQuote> getQuotesList() {
+      if (quotesBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(quotes_);
+      } else {
+        return quotesBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public int getQuotesCount() {
+      if (quotesBuilder_ == null) {
+        return quotes_.size();
+      } else {
+        return quotesBuilder_.getCount();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public gg.modl.proto.modl.v1.AiEvidenceQuote getQuotes(int index) {
+      if (quotesBuilder_ == null) {
+        return quotes_.get(index);
+      } else {
+        return quotesBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public Builder setQuotes(
+        int index, gg.modl.proto.modl.v1.AiEvidenceQuote value) {
+      if (quotesBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureQuotesIsMutable();
+        quotes_.set(index, value);
+        onChanged();
+      } else {
+        quotesBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public Builder setQuotes(
+        int index, gg.modl.proto.modl.v1.AiEvidenceQuote.Builder builderForValue) {
+      if (quotesBuilder_ == null) {
+        ensureQuotesIsMutable();
+        quotes_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        quotesBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public Builder addQuotes(gg.modl.proto.modl.v1.AiEvidenceQuote value) {
+      if (quotesBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureQuotesIsMutable();
+        quotes_.add(value);
+        onChanged();
+      } else {
+        quotesBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public Builder addQuotes(
+        int index, gg.modl.proto.modl.v1.AiEvidenceQuote value) {
+      if (quotesBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureQuotesIsMutable();
+        quotes_.add(index, value);
+        onChanged();
+      } else {
+        quotesBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public Builder addQuotes(
+        gg.modl.proto.modl.v1.AiEvidenceQuote.Builder builderForValue) {
+      if (quotesBuilder_ == null) {
+        ensureQuotesIsMutable();
+        quotes_.add(builderForValue.build());
+        onChanged();
+      } else {
+        quotesBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public Builder addQuotes(
+        int index, gg.modl.proto.modl.v1.AiEvidenceQuote.Builder builderForValue) {
+      if (quotesBuilder_ == null) {
+        ensureQuotesIsMutable();
+        quotes_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        quotesBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public Builder addAllQuotes(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.AiEvidenceQuote> values) {
+      if (quotesBuilder_ == null) {
+        ensureQuotesIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, quotes_);
+        onChanged();
+      } else {
+        quotesBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public Builder clearQuotes() {
+      if (quotesBuilder_ == null) {
+        quotes_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000080);
+        onChanged();
+      } else {
+        quotesBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public Builder removeQuotes(int index) {
+      if (quotesBuilder_ == null) {
+        ensureQuotesIsMutable();
+        quotes_.remove(index);
+        onChanged();
+      } else {
+        quotesBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public gg.modl.proto.modl.v1.AiEvidenceQuote.Builder getQuotesBuilder(
+        int index) {
+      return internalGetQuotesFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public gg.modl.proto.modl.v1.AiEvidenceQuoteOrBuilder getQuotesOrBuilder(
+        int index) {
+      if (quotesBuilder_ == null) {
+        return quotes_.get(index);  } else {
+        return quotesBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public java.util.List<? extends gg.modl.proto.modl.v1.AiEvidenceQuoteOrBuilder> 
+         getQuotesOrBuilderList() {
+      if (quotesBuilder_ != null) {
+        return quotesBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(quotes_);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public gg.modl.proto.modl.v1.AiEvidenceQuote.Builder addQuotesBuilder() {
+      return internalGetQuotesFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.AiEvidenceQuote.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public gg.modl.proto.modl.v1.AiEvidenceQuote.Builder addQuotesBuilder(
+        int index) {
+      return internalGetQuotesFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.AiEvidenceQuote.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.AiEvidenceQuote.Builder> 
+         getQuotesBuilderList() {
+      return internalGetQuotesFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.AiEvidenceQuote, gg.modl.proto.modl.v1.AiEvidenceQuote.Builder, gg.modl.proto.modl.v1.AiEvidenceQuoteOrBuilder> 
+        internalGetQuotesFieldBuilder() {
+      if (quotesBuilder_ == null) {
+        quotesBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.AiEvidenceQuote, gg.modl.proto.modl.v1.AiEvidenceQuote.Builder, gg.modl.proto.modl.v1.AiEvidenceQuoteOrBuilder>(
+                quotes_,
+                ((bitField0_ & 0x00000080) != 0),
+                getParentForChildren(),
+                isClean());
+        quotes_ = null;
+      }
+      return quotesBuilder_;
+    }
+
+    private boolean unverified_ ;
+    /**
+     * <code>bool unverified = 9 [json_name = "unverified"];</code>
+     * @return The unverified.
+     */
+    @java.lang.Override
+    public boolean getUnverified() {
+      return unverified_;
+    }
+    /**
+     * <code>bool unverified = 9 [json_name = "unverified"];</code>
+     * @param value The unverified to set.
+     * @return This builder for chaining.
+     */
+    public Builder setUnverified(boolean value) {
+
+      unverified_ = value;
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool unverified = 9 [json_name = "unverified"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearUnverified() {
+      bitField0_ = (bitField0_ & ~0x00000100);
+      unverified_ = false;
       onChanged();
       return this;
     }

@@ -66,4 +66,51 @@ public interface SaveAiConnectionRequestOrBuilder extends
    * @return The activate.
    */
   boolean getActivate();
+
+  /**
+   * <code>optional string live_model = 5 [json_name = "liveModel", (.buf.validate.field) = { ... }</code>
+   * @return Whether the liveModel field is set.
+   */
+  boolean hasLiveModel();
+  /**
+   * <code>optional string live_model = 5 [json_name = "liveModel", (.buf.validate.field) = { ... }</code>
+   * @return The liveModel.
+   */
+  java.lang.String getLiveModel();
+  /**
+   * <code>optional string live_model = 5 [json_name = "liveModel", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for liveModel.
+   */
+  com.google.protobuf.ByteString
+      getLiveModelBytes();
+
+  /**
+   * <code>optional .modl.v1.AiTokenPrices prices = 6 [json_name = "prices"];</code>
+   * @return Whether the prices field is set.
+   */
+  boolean hasPrices();
+  /**
+   * <code>optional .modl.v1.AiTokenPrices prices = 6 [json_name = "prices"];</code>
+   * @return The prices.
+   */
+  gg.modl.proto.modl.v1.AiTokenPrices getPrices();
+  /**
+   * <code>optional .modl.v1.AiTokenPrices prices = 6 [json_name = "prices"];</code>
+   */
+  gg.modl.proto.modl.v1.AiTokenPricesOrBuilder getPricesOrBuilder();
+
+  /**
+   * <code>optional .modl.v1.AiTokenPrices live_prices = 7 [json_name = "livePrices"];</code>
+   * @return Whether the livePrices field is set.
+   */
+  boolean hasLivePrices();
+  /**
+   * <code>optional .modl.v1.AiTokenPrices live_prices = 7 [json_name = "livePrices"];</code>
+   * @return The livePrices.
+   */
+  gg.modl.proto.modl.v1.AiTokenPrices getLivePrices();
+  /**
+   * <code>optional .modl.v1.AiTokenPrices live_prices = 7 [json_name = "livePrices"];</code>
+   */
+  gg.modl.proto.modl.v1.AiTokenPricesOrBuilder getLivePricesOrBuilder();
 }

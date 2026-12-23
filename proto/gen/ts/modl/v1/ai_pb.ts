@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/ai.proto.
  */
 export const file_modl_v1_ai: GenFile = /*@__PURE__*/
-  fileDesc("ChBtb2RsL3YxL2FpLnByb3RvEgdtb2RsLnYxItMBCghBaUxpbWl0cxIiCg5jYWxsc19wZXJfaG91chgBIAEoBUIKukgHGgUYkE4oARIiCg1jYWxsc19wZXJfZGF5GAIgASgFQgu6SAgaBhigjQYoARIxCh1yZXBvcnRzX3Blcl9yZXBvcnRlcl9wZXJfaG91chgDIAEoBUIKukgHGgUY6AcoARIjChBjb25jdXJyZW50X2NhbGxzGAQgASgFQgm6SAYaBBgQKAESJwoRbWF4X291dHB1dF90b2tlbnMYBSABKAVCDLpICRoHGICAAiiAAiKEAQoXVXBkYXRlQWlTZXR0aW5nc1JlcXVlc3QSJQoPYWN0aXZlX3Byb3ZpZGVyGAEgASgJQge6SARyAhggSACIAQESLgoNbGltaXRzX3VwZGF0ZRgDIAEoCzIXLm1vZGwudjEuQWlMaW1pdHNVcGRhdGVCEgoQX2FjdGl2ZV9wcm92aWRlciJeCg5BaUxpbWl0c1VwZGF0ZRIhChBleHBlY3RlZF92ZXJzaW9uGAEgASgDQge6SAQiAigAEikKBmxpbWl0cxgCIAEoCzIRLm1vZGwudjEuQWlMaW1pdHNCBrpIA8gBASKtAQoXU2F2ZUFpQ29ubmVjdGlvblJlcXVlc3QSHwoIYmFzZV91cmwYASABKAlCCLpIBXIDGIAQSACIAQESHgoHYXBpX2tleRgCIAEoCUIIukgFcgMYgARIAYgBARIcCgVtb2RlbBgDIAEoCUIIukgFcgMYyAFIAogBARIQCghhY3RpdmF0ZRgEIAEoCEILCglfYmFzZV91cmxCCgoIX2FwaV9rZXlCCAoGX21vZGVsIrIBChFBaUNvbm5lY3Rpb25EcmFmdBIbCghwcm92aWRlchgBIAEoCUIJukgGcgQQARggEh8KCGJhc2VfdXJsGAIgASgJQgi6SAVyAxiAEEgAiAEBEh4KB2FwaV9rZXkYAyABKAlCCLpIBXIDGIAESAGIAQESHAoFbW9kZWwYBCABKAlCCLpIBXIDGMgBSAKIAQFCCwoJX2Jhc2VfdXJsQgoKCF9hcGlfa2V5QggKBl9tb2RlbCJeChNMaXN0QWlNb2RlbHNSZXF1ZXN0EjYKCmNvbm5lY3Rpb24YASABKAsyGi5tb2RsLnYxLkFpQ29ubmVjdGlvbkRyYWZ0Qga6SAPIAQESDwoHcmVmcmVzaBgCIAEoCCJRChdUZXN0QWlDb25uZWN0aW9uUmVxdWVzdBI2Cgpjb25uZWN0aW9uGAEgASgLMhoubW9kbC52MS5BaUNvbm5lY3Rpb25EcmFmdEIGukgDyAEBIkkKCkFpRW5kcG9pbnQSKQoGcmVnaW9uGAEgASgOMhkubW9kbC52MS5BaUVuZHBvaW50UmVnaW9uEhAKCGJhc2VfdXJsGAIgASgJIuQBCg5BaVByb3ZpZGVySW5mbxIKCgJpZBgBIAEoCRIUCgxkaXNwbGF5X25hbWUYAiABKAkSJwoFZ3JvdXAYAyABKA4yGC5tb2RsLnYxLkFpUHJvdmlkZXJHcm91cBImCgllbmRwb2ludHMYBCADKAsyEy5tb2RsLnYxLkFpRW5kcG9pbnQSGQoRYmFzZV91cmxfZWRpdGFibGUYBSABKAgSGAoQYXBpX2tleV9yZXF1aXJlZBgGIAEoCBIZCgxrZXlfcGFnZV91cmwYByABKAlIAIgBAUIPCg1fa2V5X3BhZ2VfdXJsIsYBChBBaUNvbm5lY3Rpb25JbmZvEhAKCHByb3ZpZGVyGAEgASgJEhAKCGJhc2VfdXJsGAIgASgJEhMKC2hhc19hcGlfa2V5GAMgASgIEhIKBW1vZGVsGAQgASgJSACIAQESKgoLb3V0cHV0X21vZGUYBSABKA4yFS5tb2RsLnYxLkFpT3V0cHV0TW9kZRIvCgt2ZXJpZmllZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCAoGX21vZGVsIlUKD0FpTWFuYWdlZEZpZWxkcxIQCghwcm92aWRlchgBIAEoCBIPCgdhcGlfa2V5GAIgASgIEg0KBW1vZGVsGAMgASgIEhAKCGJhc2VfdXJsGAQgASgIIuQCCghBaUhlYWx0aBIzCg9sYXN0X3N1Y2Nlc3NfYXQYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEigKDGxhc3RfZmFpbHVyZRgCIAEoDjISLm1vZGwudjEuQWlGYWlsdXJlEjMKD2xhc3RfZmFpbHVyZV9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMcGF1c2VkX3VudGlsGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIXCg9jYWxsc190aGlzX2hvdXIYBSABKAUSEwoLY2FsbHNfdG9kYXkYBiABKAUSLgoNbW9kZWxfd2FybmluZxgHIAEoDjIXLm1vZGwudjEuQWlNb2RlbFdhcm5pbmcSNAoQbW9kZWxfcmV0aXJlc19hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi1AIKEkFpU2V0dGluZ3NSZXNwb25zZRIqCglwcm92aWRlcnMYASADKAsyFy5tb2RsLnYxLkFpUHJvdmlkZXJJbmZvEhwKD2FjdGl2ZV9wcm92aWRlchgCIAEoCUgAiAEBEi4KC2Nvbm5lY3Rpb25zGAMgAygLMhkubW9kbC52MS5BaUNvbm5lY3Rpb25JbmZvEikKB21hbmFnZWQYBCABKAsyGC5tb2RsLnYxLkFpTWFuYWdlZEZpZWxkcxInCglyZWFkaW5lc3MYBSABKA4yFC5tb2RsLnYxLkFpUmVhZGluZXNzEiEKBmxpbWl0cxgGIAEoCzIRLm1vZGwudjEuQWlMaW1pdHMSIQoGaGVhbHRoGAcgASgLMhEubW9kbC52MS5BaUhlYWx0aBIWCg5saW1pdHNfdmVyc2lvbhgIIAEoA0ISChBfYWN0aXZlX3Byb3ZpZGVyIpYBChBBaVN0YXR1c1Jlc3BvbnNlEg0KBXJlYWR5GAEgASgIEicKCXJlYWRpbmVzcxgCIAEoDjIULm1vZGwudjEuQWlSZWFkaW5lc3MSGgoNcHJvdmlkZXJfbmFtZRgDIAEoCUgAiAEBEhIKBW1vZGVsGAQgASgJSAGIAQFCEAoOX3Byb3ZpZGVyX25hbWVCCAoGX21vZGVsItMBCgdBaU1vZGVsEgoKAmlkGAEgASgJEhkKDGRpc3BsYXlfbmFtZRgCIAEoCUgAiAEBEhQKDGNoYXRfY2FwYWJsZRgDIAEoCBISCgpkZXByZWNhdGVkGAQgASgIEi4KCnJldGlyZXNfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEh8KEnN0cnVjdHVyZWRfb3V0cHV0cxgGIAEoCEgBiAEBQg8KDV9kaXNwbGF5X25hbWVCFQoTX3N0cnVjdHVyZWRfb3V0cHV0cyKYAQoQQWlNb2RlbHNSZXNwb25zZRIgCgZtb2RlbHMYASADKAsyEC5tb2RsLnYxLkFpTW9kZWwSDQoFc3RhbGUYAiABKAgSLgoKZmV0Y2hlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASIwoHZmFpbHVyZRgEIAEoDjISLm1vZGwudjEuQWlGYWlsdXJlIrgBCg5BaVRlc3RSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEiMKB2ZhaWx1cmUYAiABKA4yEi5tb2RsLnYxLkFpRmFpbHVyZRIqCgtvdXRwdXRfbW9kZRgDIAEoDjIVLm1vZGwudjEuQWlPdXRwdXRNb2RlEhIKCmxhdGVuY3lfbXMYBCABKAMSHAoPdXBzdHJlYW1fc3RhdHVzGAUgASgFSACIAQFCEgoQX3Vwc3RyZWFtX3N0YXR1cyqrAQoPQWlQcm92aWRlckdyb3VwEiEKHUFJX1BST1ZJREVSX0dST1VQX1VOU1BFQ0lGSUVEEAASGwoXQUlfUFJPVklERVJfR1JPVVBfQ0xPVUQQARIdChlBSV9QUk9WSURFUl9HUk9VUF9HQVRFV0FZEAISGwoXQUlfUFJPVklERVJfR1JPVVBfTE9DQUwQAxIcChhBSV9QUk9WSURFUl9HUk9VUF9DVVNUT00QBCqwAQoQQWlFbmRwb2ludFJlZ2lvbhIiCh5BSV9FTkRQT0lOVF9SRUdJT05fVU5TUEVDSUZJRUQQABIdChlBSV9FTkRQT0lOVF9SRUdJT05fR0xPQkFMEAESHAoYQUlfRU5EUE9JTlRfUkVHSU9OX0NISU5BEAISIAocQUlfRU5EUE9JTlRfUkVHSU9OX1NJTkdBUE9SRRADEhkKFUFJX0VORFBPSU5UX1JFR0lPTl9VUxAEKpkCCgtBaVJlYWRpbmVzcxIcChhBSV9SRUFESU5FU1NfVU5TUEVDSUZJRUQQABIWChJBSV9SRUFESU5FU1NfUkVBRFkQARIfChtBSV9SRUFESU5FU1NfTk9UX0NPTkZJR1VSRUQQAhIcChhBSV9SRUFESU5FU1NfS0VZX01JU1NJTkcQAxIeChpBSV9SRUFESU5FU1NfTU9ERUxfTUlTU0lORxAEEiEKHUFJX1JFQURJTkVTU19CQVNFX1VSTF9JTlZBTElEEAUSKAokQUlfUkVBRElORVNTX0NPTkZJR19QUk9WSURFUl9NSVNTSU5HEAYSKAokQUlfUkVBRElORVNTX0NPTkZJR19QUk9WSURFUl9VTktOT1dOEAcqiQEKDEFpT3V0cHV0TW9kZRIeChpBSV9PVVRQVVRfTU9ERV9VTlNQRUNJRklFRBAAEhkKFUFJX09VVFBVVF9NT0RFX1NDSEVNQRABEh4KGkFJX09VVFBVVF9NT0RFX0pTT05fT0JKRUNUEAISHgoaQUlfT1VUUFVUX01PREVfUFJPTVBUX09OTFkQAyqFBQoJQWlGYWlsdXJlEhoKFkFJX0ZBSUxVUkVfVU5TUEVDSUZJRUQQABITCg9BSV9GQUlMVVJFX0FVVEgQARIZChVBSV9GQUlMVVJFX1BFUk1JU1NJT04QAhIUChBBSV9GQUlMVVJFX1FVT1RBEAMSGwoXQUlfRkFJTFVSRV9SQVRFX0xJTUlURUQQBBIeChpBSV9GQUlMVVJFX01PREVMX05PVF9GT1VORBAFEh4KGkFJX0ZBSUxVUkVfSU5WQUxJRF9SRVFVRVNUEAYSFgoSQUlfRkFJTFVSRV9DT05ORUNUEAcSEgoOQUlfRkFJTFVSRV9UTFMQCBIWChJBSV9GQUlMVVJFX1RJTUVPVVQQCRIeChpBSV9GQUlMVVJFX0JMT0NLRURfQUREUkVTUxAKEhcKE0FJX0ZBSUxVUkVfUkVESVJFQ1QQCxIhCh1BSV9GQUlMVVJFX1JFU1BPTlNFX1RPT19MQVJHRRAMEh8KG0FJX0ZBSUxVUkVfSU5WQUxJRF9SRVNQT05TRRANEh0KGUFJX0ZBSUxVUkVfUFJPVklERVJfRVJST1IQDhIYChRBSV9GQUlMVVJFX1RSVU5DQVRFRBAPEhYKEkFJX0ZBSUxVUkVfUkVGVVNFRBAQEhcKE0FJX0ZBSUxVUkVfRklMVEVSRUQQERIfChtBSV9GQUlMVVJFX0xJU1RfVU5TVVBQT1JURUQQEhITCg9BSV9GQUlMVVJFX0JVU1kQExIcChhBSV9GQUlMVVJFX0hPVVJMWV9CVURHRVQQFBIbChdBSV9GQUlMVVJFX0RBSUxZX0JVREdFVBAVEh0KGUFJX0ZBSUxVUkVfUkVQT1JURVJfTElNSVQQFiqTAQoOQWlNb2RlbFdhcm5pbmcSIAocQUlfTU9ERUxfV0FSTklOR19VTlNQRUNJRklFRBAAEh8KG0FJX01PREVMX1dBUk5JTkdfREVQUkVDQVRFRBABEh0KGUFJX01PREVMX1dBUk5JTkdfUkVUSVJJTkcQAhIfChtBSV9NT0RFTF9XQVJOSU5HX05PVF9MSVNURUQQA0JdChVnZy5tb2RsLnByb3RvLm1vZGwudjFCB0FpUHJvdG9QAaICA01YWKoCB01vZGwuVjHKAgdNb2RsXFYx4gITTW9kbFxWMVxHUEJNZXRhZGF0YeoCCE1vZGw6OlYxYgZwcm90bzM", [file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("ChBtb2RsL3YxL2FpLnByb3RvEgdtb2RsLnYxItMBCghBaUxpbWl0cxIiCg5jYWxsc19wZXJfaG91chgBIAEoBUIKukgHGgUYkE4oARIiCg1jYWxsc19wZXJfZGF5GAIgASgFQgu6SAgaBhigjQYoARIxCh1yZXBvcnRzX3Blcl9yZXBvcnRlcl9wZXJfaG91chgDIAEoBUIKukgHGgUY6AcoARIjChBjb25jdXJyZW50X2NhbGxzGAQgASgFQgm6SAYaBBgQKAESJwoRbWF4X291dHB1dF90b2tlbnMYBSABKAVCDLpICRoHGICAAiiAAiKEAQoXVXBkYXRlQWlTZXR0aW5nc1JlcXVlc3QSJQoPYWN0aXZlX3Byb3ZpZGVyGAEgASgJQge6SARyAhggSACIAQESLgoNbGltaXRzX3VwZGF0ZRgDIAEoCzIXLm1vZGwudjEuQWlMaW1pdHNVcGRhdGVCEgoQX2FjdGl2ZV9wcm92aWRlciJeCg5BaUxpbWl0c1VwZGF0ZRIhChBleHBlY3RlZF92ZXJzaW9uGAEgASgDQge6SAQiAigAEikKBmxpbWl0cxgCIAEoCzIRLm1vZGwudjEuQWlMaW1pdHNCBrpIA8gBASLZAgoXU2F2ZUFpQ29ubmVjdGlvblJlcXVlc3QSHwoIYmFzZV91cmwYASABKAlCCLpIBXIDGIAQSACIAQESHgoHYXBpX2tleRgCIAEoCUIIukgFcgMYgARIAYgBARIcCgVtb2RlbBgDIAEoCUIIukgFcgMYyAFIAogBARIQCghhY3RpdmF0ZRgEIAEoCBIhCgpsaXZlX21vZGVsGAUgASgJQgi6SAVyAxjIAUgDiAEBEisKBnByaWNlcxgGIAEoCzIWLm1vZGwudjEuQWlUb2tlblByaWNlc0gEiAEBEjAKC2xpdmVfcHJpY2VzGAcgASgLMhYubW9kbC52MS5BaVRva2VuUHJpY2VzSAWIAQFCCwoJX2Jhc2VfdXJsQgoKCF9hcGlfa2V5QggKBl9tb2RlbEINCgtfbGl2ZV9tb2RlbEIJCgdfcHJpY2VzQg4KDF9saXZlX3ByaWNlcyLLAQoNQWlUb2tlblByaWNlcxI+ChhpbnB1dF9wZXJfbWlsbGlvbl90b2tlbnMYASABKAFCF7pIFBISGQAAAACAhC5BKQAAAAAAAAAASACIAQESPwoZb3V0cHV0X3Blcl9taWxsaW9uX3Rva2VucxgCIAEoAUIXukgUEhIZAAAAAICELkEpAAAAAAAAAABIAYgBAUIbChlfaW5wdXRfcGVyX21pbGxpb25fdG9rZW5zQhwKGl9vdXRwdXRfcGVyX21pbGxpb25fdG9rZW5zIrIBChFBaUNvbm5lY3Rpb25EcmFmdBIbCghwcm92aWRlchgBIAEoCUIJukgGcgQQARggEh8KCGJhc2VfdXJsGAIgASgJQgi6SAVyAxiAEEgAiAEBEh4KB2FwaV9rZXkYAyABKAlCCLpIBXIDGIAESAGIAQESHAoFbW9kZWwYBCABKAlCCLpIBXIDGMgBSAKIAQFCCwoJX2Jhc2VfdXJsQgoKCF9hcGlfa2V5QggKBl9tb2RlbCJeChNMaXN0QWlNb2RlbHNSZXF1ZXN0EjYKCmNvbm5lY3Rpb24YASABKAsyGi5tb2RsLnYxLkFpQ29ubmVjdGlvbkRyYWZ0Qga6SAPIAQESDwoHcmVmcmVzaBgCIAEoCCJRChdUZXN0QWlDb25uZWN0aW9uUmVxdWVzdBI2Cgpjb25uZWN0aW9uGAEgASgLMhoubW9kbC52MS5BaUNvbm5lY3Rpb25EcmFmdEIGukgDyAEBIkkKCkFpRW5kcG9pbnQSKQoGcmVnaW9uGAEgASgOMhkubW9kbC52MS5BaUVuZHBvaW50UmVnaW9uEhAKCGJhc2VfdXJsGAIgASgJIuQBCg5BaVByb3ZpZGVySW5mbxIKCgJpZBgBIAEoCRIUCgxkaXNwbGF5X25hbWUYAiABKAkSJwoFZ3JvdXAYAyABKA4yGC5tb2RsLnYxLkFpUHJvdmlkZXJHcm91cBImCgllbmRwb2ludHMYBCADKAsyEy5tb2RsLnYxLkFpRW5kcG9pbnQSGQoRYmFzZV91cmxfZWRpdGFibGUYBSABKAgSGAoQYXBpX2tleV9yZXF1aXJlZBgGIAEoCBIZCgxrZXlfcGFnZV91cmwYByABKAlIAIgBAUIPCg1fa2V5X3BhZ2VfdXJsIpoDChBBaUNvbm5lY3Rpb25JbmZvEhAKCHByb3ZpZGVyGAEgASgJEhAKCGJhc2VfdXJsGAIgASgJEhMKC2hhc19hcGlfa2V5GAMgASgIEhIKBW1vZGVsGAQgASgJSACIAQESKgoLb3V0cHV0X21vZGUYBSABKA4yFS5tb2RsLnYxLkFpT3V0cHV0TW9kZRIvCgt2ZXJpZmllZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFwoKbGl2ZV9tb2RlbBgHIAEoCUgBiAEBEisKBnByaWNlcxgIIAEoCzIWLm1vZGwudjEuQWlUb2tlblByaWNlc0gCiAEBEjAKDnJlc29sdmVkX3Njb3BlGAkgASgOMhgubW9kbC52MS5BaVJlc29sdmVkU2NvcGUSMAoLbGl2ZV9wcmljZXMYCiABKAsyFi5tb2RsLnYxLkFpVG9rZW5QcmljZXNIA4gBAUIICgZfbW9kZWxCDQoLX2xpdmVfbW9kZWxCCQoHX3ByaWNlc0IOCgxfbGl2ZV9wcmljZXMiVQoPQWlNYW5hZ2VkRmllbGRzEhAKCHByb3ZpZGVyGAEgASgIEg8KB2FwaV9rZXkYAiABKAgSDQoFbW9kZWwYAyABKAgSEAoIYmFzZV91cmwYBCABKAgi5AIKCEFpSGVhbHRoEjMKD2xhc3Rfc3VjY2Vzc19hdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKAoMbGFzdF9mYWlsdXJlGAIgASgOMhIubW9kbC52MS5BaUZhaWx1cmUSMwoPbGFzdF9mYWlsdXJlX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIwCgxwYXVzZWRfdW50aWwYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhcKD2NhbGxzX3RoaXNfaG91chgFIAEoBRITCgtjYWxsc190b2RheRgGIAEoBRIuCg1tb2RlbF93YXJuaW5nGAcgASgOMhcubW9kbC52MS5BaU1vZGVsV2FybmluZxI0ChBtb2RlbF9yZXRpcmVzX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLUAgoSQWlTZXR0aW5nc1Jlc3BvbnNlEioKCXByb3ZpZGVycxgBIAMoCzIXLm1vZGwudjEuQWlQcm92aWRlckluZm8SHAoPYWN0aXZlX3Byb3ZpZGVyGAIgASgJSACIAQESLgoLY29ubmVjdGlvbnMYAyADKAsyGS5tb2RsLnYxLkFpQ29ubmVjdGlvbkluZm8SKQoHbWFuYWdlZBgEIAEoCzIYLm1vZGwudjEuQWlNYW5hZ2VkRmllbGRzEicKCXJlYWRpbmVzcxgFIAEoDjIULm1vZGwudjEuQWlSZWFkaW5lc3MSIQoGbGltaXRzGAYgASgLMhEubW9kbC52MS5BaUxpbWl0cxIhCgZoZWFsdGgYByABKAsyES5tb2RsLnYxLkFpSGVhbHRoEhYKDmxpbWl0c192ZXJzaW9uGAggASgDQhIKEF9hY3RpdmVfcHJvdmlkZXIilgEKEEFpU3RhdHVzUmVzcG9uc2USDQoFcmVhZHkYASABKAgSJwoJcmVhZGluZXNzGAIgASgOMhQubW9kbC52MS5BaVJlYWRpbmVzcxIaCg1wcm92aWRlcl9uYW1lGAMgASgJSACIAQESEgoFbW9kZWwYBCABKAlIAYgBAUIQCg5fcHJvdmlkZXJfbmFtZUIICgZfbW9kZWwi0wEKB0FpTW9kZWwSCgoCaWQYASABKAkSGQoMZGlzcGxheV9uYW1lGAIgASgJSACIAQESFAoMY2hhdF9jYXBhYmxlGAMgASgIEhIKCmRlcHJlY2F0ZWQYBCABKAgSLgoKcmV0aXJlc19hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASHwoSc3RydWN0dXJlZF9vdXRwdXRzGAYgASgISAGIAQFCDwoNX2Rpc3BsYXlfbmFtZUIVChNfc3RydWN0dXJlZF9vdXRwdXRzIpgBChBBaU1vZGVsc1Jlc3BvbnNlEiAKBm1vZGVscxgBIAMoCzIQLm1vZGwudjEuQWlNb2RlbBINCgVzdGFsZRgCIAEoCBIuCgpmZXRjaGVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIjCgdmYWlsdXJlGAQgASgOMhIubW9kbC52MS5BaUZhaWx1cmUiuAEKDkFpVGVzdFJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSIwoHZmFpbHVyZRgCIAEoDjISLm1vZGwudjEuQWlGYWlsdXJlEioKC291dHB1dF9tb2RlGAMgASgOMhUubW9kbC52MS5BaU91dHB1dE1vZGUSEgoKbGF0ZW5jeV9tcxgEIAEoAxIcCg91cHN0cmVhbV9zdGF0dXMYBSABKAVIAIgBAUISChBfdXBzdHJlYW1fc3RhdHVzKqsBCg9BaVByb3ZpZGVyR3JvdXASIQodQUlfUFJPVklERVJfR1JPVVBfVU5TUEVDSUZJRUQQABIbChdBSV9QUk9WSURFUl9HUk9VUF9DTE9VRBABEh0KGUFJX1BST1ZJREVSX0dST1VQX0dBVEVXQVkQAhIbChdBSV9QUk9WSURFUl9HUk9VUF9MT0NBTBADEhwKGEFJX1BST1ZJREVSX0dST1VQX0NVU1RPTRAEKrABChBBaUVuZHBvaW50UmVnaW9uEiIKHkFJX0VORFBPSU5UX1JFR0lPTl9VTlNQRUNJRklFRBAAEh0KGUFJX0VORFBPSU5UX1JFR0lPTl9HTE9CQUwQARIcChhBSV9FTkRQT0lOVF9SRUdJT05fQ0hJTkEQAhIgChxBSV9FTkRQT0lOVF9SRUdJT05fU0lOR0FQT1JFEAMSGQoVQUlfRU5EUE9JTlRfUkVHSU9OX1VTEAQqmQIKC0FpUmVhZGluZXNzEhwKGEFJX1JFQURJTkVTU19VTlNQRUNJRklFRBAAEhYKEkFJX1JFQURJTkVTU19SRUFEWRABEh8KG0FJX1JFQURJTkVTU19OT1RfQ09ORklHVVJFRBACEhwKGEFJX1JFQURJTkVTU19LRVlfTUlTU0lORxADEh4KGkFJX1JFQURJTkVTU19NT0RFTF9NSVNTSU5HEAQSIQodQUlfUkVBRElORVNTX0JBU0VfVVJMX0lOVkFMSUQQBRIoCiRBSV9SRUFESU5FU1NfQ09ORklHX1BST1ZJREVSX01JU1NJTkcQBhIoCiRBSV9SRUFESU5FU1NfQ09ORklHX1BST1ZJREVSX1VOS05PV04QByqJAQoMQWlPdXRwdXRNb2RlEh4KGkFJX09VVFBVVF9NT0RFX1VOU1BFQ0lGSUVEEAASGQoVQUlfT1VUUFVUX01PREVfU0NIRU1BEAESHgoaQUlfT1VUUFVUX01PREVfSlNPTl9PQkpFQ1QQAhIeChpBSV9PVVRQVVRfTU9ERV9QUk9NUFRfT05MWRADKoUFCglBaUZhaWx1cmUSGgoWQUlfRkFJTFVSRV9VTlNQRUNJRklFRBAAEhMKD0FJX0ZBSUxVUkVfQVVUSBABEhkKFUFJX0ZBSUxVUkVfUEVSTUlTU0lPThACEhQKEEFJX0ZBSUxVUkVfUVVPVEEQAxIbChdBSV9GQUlMVVJFX1JBVEVfTElNSVRFRBAEEh4KGkFJX0ZBSUxVUkVfTU9ERUxfTk9UX0ZPVU5EEAUSHgoaQUlfRkFJTFVSRV9JTlZBTElEX1JFUVVFU1QQBhIWChJBSV9GQUlMVVJFX0NPTk5FQ1QQBxISCg5BSV9GQUlMVVJFX1RMUxAIEhYKEkFJX0ZBSUxVUkVfVElNRU9VVBAJEh4KGkFJX0ZBSUxVUkVfQkxPQ0tFRF9BRERSRVNTEAoSFwoTQUlfRkFJTFVSRV9SRURJUkVDVBALEiEKHUFJX0ZBSUxVUkVfUkVTUE9OU0VfVE9PX0xBUkdFEAwSHwobQUlfRkFJTFVSRV9JTlZBTElEX1JFU1BPTlNFEA0SHQoZQUlfRkFJTFVSRV9QUk9WSURFUl9FUlJPUhAOEhgKFEFJX0ZBSUxVUkVfVFJVTkNBVEVEEA8SFgoSQUlfRkFJTFVSRV9SRUZVU0VEEBASFwoTQUlfRkFJTFVSRV9GSUxURVJFRBAREh8KG0FJX0ZBSUxVUkVfTElTVF9VTlNVUFBPUlRFRBASEhMKD0FJX0ZBSUxVUkVfQlVTWRATEhwKGEFJX0ZBSUxVUkVfSE9VUkxZX0JVREdFVBAUEhsKF0FJX0ZBSUxVUkVfREFJTFlfQlVER0VUEBUSHQoZQUlfRkFJTFVSRV9SRVBPUlRFUl9MSU1JVBAWKpMBCg5BaU1vZGVsV2FybmluZxIgChxBSV9NT0RFTF9XQVJOSU5HX1VOU1BFQ0lGSUVEEAASHwobQUlfTU9ERUxfV0FSTklOR19ERVBSRUNBVEVEEAESHQoZQUlfTU9ERUxfV0FSTklOR19SRVRJUklORxACEh8KG0FJX01PREVMX1dBUk5JTkdfTk9UX0xJU1RFRBADKm8KD0FpUmVzb2x2ZWRTY29wZRIhCh1BSV9SRVNPTFZFRF9TQ09QRV9VTlNQRUNJRklFRBAAEhsKF0FJX1JFU09MVkVEX1NDT1BFX0xPQ0FMEAESHAoYQUlfUkVTT0xWRURfU0NPUEVfUFVCTElDEAJCXQoVZ2cubW9kbC5wcm90by5tb2RsLnYxQgdBaVByb3RvUAGiAgNNWFiqAgdNb2RsLlYxygIHTW9kbFxWMeICE01vZGxcVjFcR1BCTWV0YWRhdGHqAghNb2RsOjpWMWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message modl.v1.AiLimits
@@ -119,6 +119,21 @@ export type SaveAiConnectionRequest = Message<"modl.v1.SaveAiConnectionRequest">
    * @generated from field: bool activate = 4;
    */
   activate: boolean;
+
+  /**
+   * @generated from field: optional string live_model = 5;
+   */
+  liveModel?: string | undefined;
+
+  /**
+   * @generated from field: optional modl.v1.AiTokenPrices prices = 6;
+   */
+  prices?: AiTokenPrices | undefined;
+
+  /**
+   * @generated from field: optional modl.v1.AiTokenPrices live_prices = 7;
+   */
+  livePrices?: AiTokenPrices | undefined;
 };
 
 /**
@@ -127,6 +142,28 @@ export type SaveAiConnectionRequest = Message<"modl.v1.SaveAiConnectionRequest">
  */
 export const SaveAiConnectionRequestSchema: GenMessage<SaveAiConnectionRequest> = /*@__PURE__*/
   messageDesc(file_modl_v1_ai, 3);
+
+/**
+ * @generated from message modl.v1.AiTokenPrices
+ */
+export type AiTokenPrices = Message<"modl.v1.AiTokenPrices"> & {
+  /**
+   * @generated from field: optional double input_per_million_tokens = 1;
+   */
+  inputPerMillionTokens?: number | undefined;
+
+  /**
+   * @generated from field: optional double output_per_million_tokens = 2;
+   */
+  outputPerMillionTokens?: number | undefined;
+};
+
+/**
+ * Describes the message modl.v1.AiTokenPrices.
+ * Use `create(AiTokenPricesSchema)` to create a new message.
+ */
+export const AiTokenPricesSchema: GenMessage<AiTokenPrices> = /*@__PURE__*/
+  messageDesc(file_modl_v1_ai, 4);
 
 /**
  * @generated from message modl.v1.AiConnectionDraft
@@ -158,7 +195,7 @@ export type AiConnectionDraft = Message<"modl.v1.AiConnectionDraft"> & {
  * Use `create(AiConnectionDraftSchema)` to create a new message.
  */
 export const AiConnectionDraftSchema: GenMessage<AiConnectionDraft> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ai, 4);
+  messageDesc(file_modl_v1_ai, 5);
 
 /**
  * @generated from message modl.v1.ListAiModelsRequest
@@ -180,7 +217,7 @@ export type ListAiModelsRequest = Message<"modl.v1.ListAiModelsRequest"> & {
  * Use `create(ListAiModelsRequestSchema)` to create a new message.
  */
 export const ListAiModelsRequestSchema: GenMessage<ListAiModelsRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ai, 5);
+  messageDesc(file_modl_v1_ai, 6);
 
 /**
  * @generated from message modl.v1.TestAiConnectionRequest
@@ -197,7 +234,7 @@ export type TestAiConnectionRequest = Message<"modl.v1.TestAiConnectionRequest">
  * Use `create(TestAiConnectionRequestSchema)` to create a new message.
  */
 export const TestAiConnectionRequestSchema: GenMessage<TestAiConnectionRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ai, 6);
+  messageDesc(file_modl_v1_ai, 7);
 
 /**
  * @generated from message modl.v1.AiEndpoint
@@ -219,7 +256,7 @@ export type AiEndpoint = Message<"modl.v1.AiEndpoint"> & {
  * Use `create(AiEndpointSchema)` to create a new message.
  */
 export const AiEndpointSchema: GenMessage<AiEndpoint> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ai, 7);
+  messageDesc(file_modl_v1_ai, 8);
 
 /**
  * @generated from message modl.v1.AiProviderInfo
@@ -266,7 +303,7 @@ export type AiProviderInfo = Message<"modl.v1.AiProviderInfo"> & {
  * Use `create(AiProviderInfoSchema)` to create a new message.
  */
 export const AiProviderInfoSchema: GenMessage<AiProviderInfo> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ai, 8);
+  messageDesc(file_modl_v1_ai, 9);
 
 /**
  * @generated from message modl.v1.AiConnectionInfo
@@ -301,6 +338,26 @@ export type AiConnectionInfo = Message<"modl.v1.AiConnectionInfo"> & {
    * @generated from field: google.protobuf.Timestamp verified_at = 6;
    */
   verifiedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: optional string live_model = 7;
+   */
+  liveModel?: string | undefined;
+
+  /**
+   * @generated from field: optional modl.v1.AiTokenPrices prices = 8;
+   */
+  prices?: AiTokenPrices | undefined;
+
+  /**
+   * @generated from field: modl.v1.AiResolvedScope resolved_scope = 9;
+   */
+  resolvedScope: AiResolvedScope;
+
+  /**
+   * @generated from field: optional modl.v1.AiTokenPrices live_prices = 10;
+   */
+  livePrices?: AiTokenPrices | undefined;
 };
 
 /**
@@ -308,7 +365,7 @@ export type AiConnectionInfo = Message<"modl.v1.AiConnectionInfo"> & {
  * Use `create(AiConnectionInfoSchema)` to create a new message.
  */
 export const AiConnectionInfoSchema: GenMessage<AiConnectionInfo> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ai, 9);
+  messageDesc(file_modl_v1_ai, 10);
 
 /**
  * @generated from message modl.v1.AiManagedFields
@@ -340,7 +397,7 @@ export type AiManagedFields = Message<"modl.v1.AiManagedFields"> & {
  * Use `create(AiManagedFieldsSchema)` to create a new message.
  */
 export const AiManagedFieldsSchema: GenMessage<AiManagedFields> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ai, 10);
+  messageDesc(file_modl_v1_ai, 11);
 
 /**
  * @generated from message modl.v1.AiHealth
@@ -392,7 +449,7 @@ export type AiHealth = Message<"modl.v1.AiHealth"> & {
  * Use `create(AiHealthSchema)` to create a new message.
  */
 export const AiHealthSchema: GenMessage<AiHealth> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ai, 11);
+  messageDesc(file_modl_v1_ai, 12);
 
 /**
  * @generated from message modl.v1.AiSettingsResponse
@@ -444,7 +501,7 @@ export type AiSettingsResponse = Message<"modl.v1.AiSettingsResponse"> & {
  * Use `create(AiSettingsResponseSchema)` to create a new message.
  */
 export const AiSettingsResponseSchema: GenMessage<AiSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ai, 12);
+  messageDesc(file_modl_v1_ai, 13);
 
 /**
  * @generated from message modl.v1.AiStatusResponse
@@ -476,7 +533,7 @@ export type AiStatusResponse = Message<"modl.v1.AiStatusResponse"> & {
  * Use `create(AiStatusResponseSchema)` to create a new message.
  */
 export const AiStatusResponseSchema: GenMessage<AiStatusResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ai, 13);
+  messageDesc(file_modl_v1_ai, 14);
 
 /**
  * @generated from message modl.v1.AiModel
@@ -518,7 +575,7 @@ export type AiModel = Message<"modl.v1.AiModel"> & {
  * Use `create(AiModelSchema)` to create a new message.
  */
 export const AiModelSchema: GenMessage<AiModel> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ai, 14);
+  messageDesc(file_modl_v1_ai, 15);
 
 /**
  * @generated from message modl.v1.AiModelsResponse
@@ -550,7 +607,7 @@ export type AiModelsResponse = Message<"modl.v1.AiModelsResponse"> & {
  * Use `create(AiModelsResponseSchema)` to create a new message.
  */
 export const AiModelsResponseSchema: GenMessage<AiModelsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ai, 15);
+  messageDesc(file_modl_v1_ai, 16);
 
 /**
  * @generated from message modl.v1.AiTestResponse
@@ -587,7 +644,7 @@ export type AiTestResponse = Message<"modl.v1.AiTestResponse"> & {
  * Use `create(AiTestResponseSchema)` to create a new message.
  */
 export const AiTestResponseSchema: GenMessage<AiTestResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ai, 16);
+  messageDesc(file_modl_v1_ai, 17);
 
 /**
  * @generated from enum modl.v1.AiProviderGroup
@@ -899,4 +956,30 @@ export enum AiModelWarning {
  */
 export const AiModelWarningSchema: GenEnum<AiModelWarning> = /*@__PURE__*/
   enumDesc(file_modl_v1_ai, 5);
+
+/**
+ * @generated from enum modl.v1.AiResolvedScope
+ */
+export enum AiResolvedScope {
+  /**
+   * @generated from enum value: AI_RESOLVED_SCOPE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: AI_RESOLVED_SCOPE_LOCAL = 1;
+   */
+  LOCAL = 1,
+
+  /**
+   * @generated from enum value: AI_RESOLVED_SCOPE_PUBLIC = 2;
+   */
+  PUBLIC = 2,
+}
+
+/**
+ * Describes the enum modl.v1.AiResolvedScope.
+ */
+export const AiResolvedScopeSchema: GenEnum<AiResolvedScope> = /*@__PURE__*/
+  enumDesc(file_modl_v1_ai, 6);
 

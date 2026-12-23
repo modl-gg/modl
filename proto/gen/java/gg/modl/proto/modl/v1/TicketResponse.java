@@ -48,6 +48,7 @@ private static final long serialVersionUID = 0L;
     assignedTo_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
     publicUrl_ = "";
+    media_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -895,6 +896,47 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int MEDIA_FIELD_NUMBER = 26;
+  @SuppressWarnings("serial")
+  private java.util.List<gg.modl.proto.modl.v1.TicketMedia> media_;
+  /**
+   * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.TicketMedia> getMediaList() {
+    return media_;
+  }
+  /**
+   * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends gg.modl.proto.modl.v1.TicketMediaOrBuilder> 
+      getMediaOrBuilderList() {
+    return media_;
+  }
+  /**
+   * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+   */
+  @java.lang.Override
+  public int getMediaCount() {
+    return media_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.TicketMedia getMedia(int index) {
+    return media_.get(index);
+  }
+  /**
+   * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.TicketMediaOrBuilder getMediaOrBuilder(
+      int index) {
+    return media_.get(index);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -983,6 +1025,9 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(publicUrl_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 25, publicUrl_);
+    }
+    for (int i = 0; i < media_.size(); i++) {
+      output.writeMessage(26, media_.get(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -1098,6 +1143,15 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(publicUrl_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(25, publicUrl_);
     }
+
+        {
+          final int count = media_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(media_.get(i));
+          }
+          size += 2 * count;
+        }
     return size;
   }
   @java.lang.Override
@@ -1181,6 +1235,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getAssignedToList())) return false;
     if (!getPublicUrl()
         .equals(other.getPublicUrl())) return false;
+    if (!getMediaList()
+        .equals(other.getMediaList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -1262,6 +1318,10 @@ private static final long serialVersionUID = 0L;
     }
     hash = (37 * hash) + PUBLIC_URL_FIELD_NUMBER;
     hash = (53 * hash) + getPublicUrl().hashCode();
+    if (getMediaCount() > 0) {
+      hash = (37 * hash) + MEDIA_FIELD_NUMBER;
+      hash = (53 * hash) + getMediaList().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -1398,6 +1458,7 @@ private static final long serialVersionUID = 0L;
         internalGetDataFieldBuilder();
         internalGetChatMessagesFieldBuilder();
         internalGetAiAnalysisFieldBuilder();
+        internalGetMediaFieldBuilder();
       }
     }
     @java.lang.Override
@@ -1461,6 +1522,13 @@ private static final long serialVersionUID = 0L;
       assignedTo_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
       publicUrl_ = "";
+      if (mediaBuilder_ == null) {
+        media_ = java.util.Collections.emptyList();
+      } else {
+        media_ = null;
+        mediaBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x02000000);
       return this;
     }
 
@@ -1520,6 +1588,15 @@ private static final long serialVersionUID = 0L;
         result.chatMessages_ = chatMessages_;
       } else {
         result.chatMessages_ = chatMessagesBuilder_.build();
+      }
+      if (mediaBuilder_ == null) {
+        if (((bitField0_ & 0x02000000) != 0)) {
+          media_ = java.util.Collections.unmodifiableList(media_);
+          bitField0_ = (bitField0_ & ~0x02000000);
+        }
+        result.media_ = media_;
+      } else {
+        result.media_ = mediaBuilder_.build();
       }
     }
 
@@ -1802,6 +1879,32 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x01000000;
         onChanged();
       }
+      if (mediaBuilder_ == null) {
+        if (!other.media_.isEmpty()) {
+          if (media_.isEmpty()) {
+            media_ = other.media_;
+            bitField0_ = (bitField0_ & ~0x02000000);
+          } else {
+            ensureMediaIsMutable();
+            media_.addAll(other.media_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.media_.isEmpty()) {
+          if (mediaBuilder_.isEmpty()) {
+            mediaBuilder_.dispose();
+            mediaBuilder_ = null;
+            media_ = other.media_;
+            bitField0_ = (bitField0_ & ~0x02000000);
+            mediaBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetMediaFieldBuilder() : null;
+          } else {
+            mediaBuilder_.addAllMessages(other.media_);
+          }
+        }
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1981,6 +2084,19 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x01000000;
               break;
             } // case 202
+            case 210: {
+              gg.modl.proto.modl.v1.TicketMedia m =
+                  input.readMessage(
+                      gg.modl.proto.modl.v1.TicketMedia.parser(),
+                      extensionRegistry);
+              if (mediaBuilder_ == null) {
+                ensureMediaIsMutable();
+                media_.add(m);
+              } else {
+                mediaBuilder_.addMessage(m);
+              }
+              break;
+            } // case 210
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -4341,6 +4457,240 @@ private static final long serialVersionUID = 0L;
       bitField0_ |= 0x01000000;
       onChanged();
       return this;
+    }
+
+    private java.util.List<gg.modl.proto.modl.v1.TicketMedia> media_ =
+      java.util.Collections.emptyList();
+    private void ensureMediaIsMutable() {
+      if (!((bitField0_ & 0x02000000) != 0)) {
+        media_ = new java.util.ArrayList<gg.modl.proto.modl.v1.TicketMedia>(media_);
+        bitField0_ |= 0x02000000;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.TicketMedia, gg.modl.proto.modl.v1.TicketMedia.Builder, gg.modl.proto.modl.v1.TicketMediaOrBuilder> mediaBuilder_;
+
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.TicketMedia> getMediaList() {
+      if (mediaBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(media_);
+      } else {
+        return mediaBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public int getMediaCount() {
+      if (mediaBuilder_ == null) {
+        return media_.size();
+      } else {
+        return mediaBuilder_.getCount();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public gg.modl.proto.modl.v1.TicketMedia getMedia(int index) {
+      if (mediaBuilder_ == null) {
+        return media_.get(index);
+      } else {
+        return mediaBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public Builder setMedia(
+        int index, gg.modl.proto.modl.v1.TicketMedia value) {
+      if (mediaBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureMediaIsMutable();
+        media_.set(index, value);
+        onChanged();
+      } else {
+        mediaBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public Builder setMedia(
+        int index, gg.modl.proto.modl.v1.TicketMedia.Builder builderForValue) {
+      if (mediaBuilder_ == null) {
+        ensureMediaIsMutable();
+        media_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        mediaBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public Builder addMedia(gg.modl.proto.modl.v1.TicketMedia value) {
+      if (mediaBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureMediaIsMutable();
+        media_.add(value);
+        onChanged();
+      } else {
+        mediaBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public Builder addMedia(
+        int index, gg.modl.proto.modl.v1.TicketMedia value) {
+      if (mediaBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureMediaIsMutable();
+        media_.add(index, value);
+        onChanged();
+      } else {
+        mediaBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public Builder addMedia(
+        gg.modl.proto.modl.v1.TicketMedia.Builder builderForValue) {
+      if (mediaBuilder_ == null) {
+        ensureMediaIsMutable();
+        media_.add(builderForValue.build());
+        onChanged();
+      } else {
+        mediaBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public Builder addMedia(
+        int index, gg.modl.proto.modl.v1.TicketMedia.Builder builderForValue) {
+      if (mediaBuilder_ == null) {
+        ensureMediaIsMutable();
+        media_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        mediaBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public Builder addAllMedia(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.TicketMedia> values) {
+      if (mediaBuilder_ == null) {
+        ensureMediaIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, media_);
+        onChanged();
+      } else {
+        mediaBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public Builder clearMedia() {
+      if (mediaBuilder_ == null) {
+        media_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x02000000);
+        onChanged();
+      } else {
+        mediaBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public Builder removeMedia(int index) {
+      if (mediaBuilder_ == null) {
+        ensureMediaIsMutable();
+        media_.remove(index);
+        onChanged();
+      } else {
+        mediaBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public gg.modl.proto.modl.v1.TicketMedia.Builder getMediaBuilder(
+        int index) {
+      return internalGetMediaFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public gg.modl.proto.modl.v1.TicketMediaOrBuilder getMediaOrBuilder(
+        int index) {
+      if (mediaBuilder_ == null) {
+        return media_.get(index);  } else {
+        return mediaBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public java.util.List<? extends gg.modl.proto.modl.v1.TicketMediaOrBuilder> 
+         getMediaOrBuilderList() {
+      if (mediaBuilder_ != null) {
+        return mediaBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(media_);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public gg.modl.proto.modl.v1.TicketMedia.Builder addMediaBuilder() {
+      return internalGetMediaFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.TicketMedia.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public gg.modl.proto.modl.v1.TicketMedia.Builder addMediaBuilder(
+        int index) {
+      return internalGetMediaFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.TicketMedia.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.TicketMedia media = 26 [json_name = "media"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.TicketMedia.Builder> 
+         getMediaBuilderList() {
+      return internalGetMediaFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.TicketMedia, gg.modl.proto.modl.v1.TicketMedia.Builder, gg.modl.proto.modl.v1.TicketMediaOrBuilder> 
+        internalGetMediaFieldBuilder() {
+      if (mediaBuilder_ == null) {
+        mediaBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.TicketMedia, gg.modl.proto.modl.v1.TicketMedia.Builder, gg.modl.proto.modl.v1.TicketMediaOrBuilder>(
+                media_,
+                ((bitField0_ & 0x02000000) != 0),
+                getParentForChildren(),
+                isClean());
+        media_ = null;
+      }
+      return mediaBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.TicketResponse)

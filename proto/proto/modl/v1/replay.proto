@@ -3,7 +3,9 @@ package modl.v1;
 
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "modl/v1/live_moderation.proto";
 import "modl/v1/settings.proto";
+import "modl/v1/voice.proto";
 
 message SubmitReplayLabelsRequest {
   repeated ReplayLabel players = 1 [(buf.validate.field).repeated = {
@@ -170,4 +172,6 @@ message SharedReplayResponse {
 message FeatureSettingsEvent {
   ReplaySettings replays = 1;
   int64 version = 2;
+  optional VoiceSettings voice = 3;
+  optional LiveSettingsSummary live = 4;
 }

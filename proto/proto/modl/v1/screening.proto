@@ -1,0 +1,124 @@
+syntax = "proto3";
+package modl.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "modl/v1/ai.proto";
+import "modl/v1/settings.proto";
+
+enum ScreeningKind {
+  SCREENING_KIND_UNSPECIFIED = 0;
+  SCREENING_KIND_NONE = 1;
+  SCREENING_KIND_MODERATION_API = 2;
+  SCREENING_KIND_GUARD_MODEL = 3;
+}
+
+message ScreeningLimits {
+  int64 lines_per_day = 1 [
+    json_name = "linesPerDay",
+    (buf.validate.field).int64 = {
+      gte: 1
+      lte: 100000000
+    }
+  ];
+  int64 tokens_per_day = 2 [
+    json_name = "tokensPerDay",
+    (buf.validate.field).int64 = {
+      gte: 1
+      lte: 1000000000
+    }
+  ];
+  int32 concurrent_calls = 3 [
+    json_name = "concurrentCalls",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 16
+    }
+  ];
+}
+
+message ScreeningConnectionInfo {
+  ScreeningKind kind = 1;
+  bool has_moderation_api_key = 2 [json_name = "hasModerationApiKey"];
+  string guard_base_url = 3 [json_name = "guardBaseUrl"];
+  bool has_guard_key = 4 [json_name = "hasGuardKey"];
+  optional string guard_model = 5 [json_name = "guardModel"];
+  google.protobuf.Timestamp verified_at = 6 [json_name = "verifiedAt"];
+  AiResolvedScope resolved_scope = 7 [json_name = "resolvedScope"];
+}
+
+message ScreeningManagedFields {
+  bool kind = 1;
+  bool api_key = 2 [json_name = "apiKey"];
+  bool base_url = 3 [json_name = "baseUrl"];
+  bool model = 4;
+}
+
+message ScreeningHealth {
+  google.protobuf.Timestamp last_success_at = 1 [json_name = "lastSuccessAt"];
+  AiFailure last_failure = 2 [json_name = "lastFailure"];
+  google.protobuf.Timestamp last_failure_at = 3 [json_name = "lastFailureAt"];
+  google.protobuf.Timestamp paused_until = 4 [json_name = "pausedUntil"];
+  int64 lines_today = 5 [json_name = "linesToday"];
+  int64 tokens_today = 6 [json_name = "tokensToday"];
+  int64 requests_today = 7 [json_name = "requestsToday"];
+}
+
+message ScreeningSettingsResponse {
+  ScreeningConnectionInfo connection = 1;
+  ScreeningManagedFields managed = 2;
+  AiReadiness readiness = 3;
+  ScreeningLimits limits = 4;
+  int64 limits_version = 5 [json_name = "limitsVersion"];
+  ScreeningHealth health = 6;
+  repeated ProcessingAcknowledgement acknowledgements = 7;
+  repeated string categories = 8;
+}
+
+message SaveScreeningConnectionRequest {
+  ScreeningKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string moderation_api_key = 2 [
+    json_name = "moderationApiKey",
+    (buf.validate.field).string.max_len = 512
+  ];
+  optional string guard_base_url = 3 [
+    json_name = "guardBaseUrl",
+    (buf.validate.field).string.max_len = 2048
+  ];
+  optional string guard_key = 4 [
+    json_name = "guardKey",
+    (buf.validate.field).string.max_len = 512
+  ];
+  optional string guard_model = 5 [
+    json_name = "guardModel",
+    (buf.validate.field).string.max_len = 200
+  ];
+}
+
+message ScreeningLimitsUpdate {
+  int64 expected_version = 1 [
+    json_name = "expectedVersion",
+    (buf.validate.field).int64.gte = 0
+  ];
+  ScreeningLimits limits = 2 [(buf.validate.field).required = true];
+}
+
+message UpdateScreeningSettingsRequest {
+  ScreeningLimitsUpdate limits_update = 1 [json_name = "limitsUpdate"];
+  repeated ProcessingAcknowledgementInput acknowledgements = 2 [(buf.validate.field).repeated.max_items = 8];
+}
+
+message TestScreeningConnectionRequest {
+  SaveScreeningConnectionRequest connection = 1 [(buf.validate.field).required = true];
+}
+
+message ScreeningTestResponse {
+  bool success = 1;
+  AiFailure failure = 2;
+  int64 latency_ms = 3 [json_name = "latencyMs"];
+  optional int32 upstream_status = 4 [json_name = "upstreamStatus"];
+  AiResolvedScope resolved_scope = 5 [json_name = "resolvedScope"];
+}

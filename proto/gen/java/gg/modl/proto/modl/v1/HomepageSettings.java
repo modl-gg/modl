@@ -52,6 +52,7 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.HomepageSettings.class, gg.modl.proto.modl.v1.HomepageSettings.Builder.class);
   }
 
+  private int bitField0_;
   public static final int TAGLINE_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private volatile java.lang.Object tagline_ = "";
@@ -223,6 +224,25 @@ private static final long serialVersionUID = 0L;
     return cards_.get(index);
   }
 
+  public static final int ENABLED_FIELD_NUMBER = 6;
+  private boolean enabled_ = false;
+  /**
+   * <code>optional bool enabled = 6 [json_name = "enabled"];</code>
+   * @return Whether the enabled field is set.
+   */
+  @java.lang.Override
+  public boolean hasEnabled() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>optional bool enabled = 6 [json_name = "enabled"];</code>
+   * @return The enabled.
+   */
+  @java.lang.Override
+  public boolean getEnabled() {
+    return enabled_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -251,6 +271,9 @@ private static final long serialVersionUID = 0L;
     }
     for (int i = 0; i < cards_.size(); i++) {
       output.writeMessage(5, cards_.get(i));
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeBool(6, enabled_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -284,6 +307,10 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(6, enabled_);
+    }
     return size;
   }
   @java.lang.Override
@@ -318,6 +345,11 @@ private static final long serialVersionUID = 0L;
         .equals(other.getFooterLinksList())) return false;
     if (!getCardsList()
         .equals(other.getCardsList())) return false;
+    if (hasEnabled() != other.hasEnabled()) return false;
+    if (hasEnabled()) {
+      if (getEnabled()
+          != other.getEnabled()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -343,6 +375,11 @@ private static final long serialVersionUID = 0L;
     if (getCardsCount() > 0) {
       hash = (37 * hash) + CARDS_FIELD_NUMBER;
       hash = (53 * hash) + getCardsList().hashCode();
+    }
+    if (hasEnabled()) {
+      hash = (37 * hash) + ENABLED_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getEnabled());
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -492,6 +529,7 @@ private static final long serialVersionUID = 0L;
         cardsBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000010);
+      enabled_ = false;
       return this;
     }
 
@@ -556,6 +594,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000004) != 0)) {
         result.showPlayerCount_ = showPlayerCount_;
       }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.enabled_ = enabled_;
+        to_bitField0_ |= 0x00000001;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -635,6 +679,9 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
+      if (other.hasEnabled()) {
+        setEnabled(other.getEnabled());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -700,6 +747,11 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 42
+            case 48: {
+              enabled_ = input.readBool();
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 48
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1359,6 +1411,46 @@ private static final long serialVersionUID = 0L;
         cards_ = null;
       }
       return cardsBuilder_;
+    }
+
+    private boolean enabled_ ;
+    /**
+     * <code>optional bool enabled = 6 [json_name = "enabled"];</code>
+     * @return Whether the enabled field is set.
+     */
+    @java.lang.Override
+    public boolean hasEnabled() {
+      return ((bitField0_ & 0x00000020) != 0);
+    }
+    /**
+     * <code>optional bool enabled = 6 [json_name = "enabled"];</code>
+     * @return The enabled.
+     */
+    @java.lang.Override
+    public boolean getEnabled() {
+      return enabled_;
+    }
+    /**
+     * <code>optional bool enabled = 6 [json_name = "enabled"];</code>
+     * @param value The enabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setEnabled(boolean value) {
+
+      enabled_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional bool enabled = 6 [json_name = "enabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearEnabled() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      enabled_ = false;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.HomepageSettings)

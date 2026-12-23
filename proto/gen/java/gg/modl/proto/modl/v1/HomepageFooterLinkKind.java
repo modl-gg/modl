@@ -133,7 +133,7 @@ public enum HomepageFooterLinkKind
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(5);
+    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(6);
   }
 
   private static final HomepageFooterLinkKind[] VALUES = values();

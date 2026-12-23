@@ -37,4 +37,26 @@ public interface PatchDataRetentionSettingsRequestOrBuilder extends
    * @return The auditLogDays.
    */
   int getAuditLogDays();
+
+  /**
+   * <code>optional int32 voice_clip_days = 4 [json_name = "voiceClipDays", (.buf.validate.field) = { ... }</code>
+   * @return Whether the voiceClipDays field is set.
+   */
+  boolean hasVoiceClipDays();
+  /**
+   * <code>optional int32 voice_clip_days = 4 [json_name = "voiceClipDays", (.buf.validate.field) = { ... }</code>
+   * @return The voiceClipDays.
+   */
+  int getVoiceClipDays();
+
+  /**
+   * <code>optional int32 voice_log_days = 5 [json_name = "voiceLogDays", (.buf.validate.field) = { ... }</code>
+   * @return Whether the voiceLogDays field is set.
+   */
+  boolean hasVoiceLogDays();
+  /**
+   * <code>optional int32 voice_log_days = 5 [json_name = "voiceLogDays", (.buf.validate.field) = { ... }</code>
+   * @return The voiceLogDays.
+   */
+  int getVoiceLogDays();
 }

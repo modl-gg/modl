@@ -320,17 +320,18 @@ public final class OperationsProto extends com.google.protobuf.GeneratedFile {
       "GHTLY_BACKUPS\020\006*t\n\013StatusLevel\022\034\n\030STATUS" +
       "_LEVEL_UNSPECIFIED\020\000\022\023\n\017STATUS_LEVEL_OK\020" +
       "\001\022\030\n\024STATUS_LEVEL_WARNING\020\002\022\030\n\024STATUS_LE" +
-      "VEL_PROBLEM\020\003*\243\002\n\025StorageUsageGroupKind\022" +
+      "VEL_PROBLEM\020\003*\307\002\n\025StorageUsageGroupKind\022" +
       "(\n$STORAGE_USAGE_GROUP_KIND_UNSPECIFIED\020" +
       "\000\022$\n STORAGE_USAGE_GROUP_KIND_REPLAYS\020\001\022" +
       "%\n!STORAGE_USAGE_GROUP_KIND_EVIDENCE\020\002\022$" +
       "\n STORAGE_USAGE_GROUP_KIND_TICKETS\020\003\022%\n!" +
       "STORAGE_USAGE_GROUP_KIND_ARTICLES\020\004\022\"\n\036S" +
       "TORAGE_USAGE_GROUP_KIND_ICONS\020\005\022\"\n\036STORA" +
-      "GE_USAGE_GROUP_KIND_OTHER\020\006Be\n\025gg.modl.p" +
-      "roto.modl.v1B\017OperationsProtoP\001\242\002\003MXX\252\002\007" +
-      "Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352" +
-      "\002\010Modl::V1b\006proto3"
+      "GE_USAGE_GROUP_KIND_OTHER\020\006\022\"\n\036STORAGE_U" +
+      "SAGE_GROUP_KIND_VOICE\020\007Be\n\025gg.modl.proto" +
+      ".modl.v1B\017OperationsProtoP\001\242\002\003MXX\252\002\007Modl" +
+      ".V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Mo" +
+      "dl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

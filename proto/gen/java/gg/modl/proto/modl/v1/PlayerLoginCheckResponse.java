@@ -132,6 +132,17 @@ private static final long serialVersionUID = 0L;
     return pendingStatWipes_.get(index);
   }
 
+  public static final int VOICE_EXEMPT_FIELD_NUMBER = 3;
+  private boolean voiceExempt_ = false;
+  /**
+   * <code>bool voice_exempt = 3 [json_name = "voiceExempt"];</code>
+   * @return The voiceExempt.
+   */
+  @java.lang.Override
+  public boolean getVoiceExempt() {
+    return voiceExempt_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -151,6 +162,9 @@ private static final long serialVersionUID = 0L;
     }
     for (int i = 0; i < pendingStatWipes_.size(); i++) {
       output.writeMessage(2, pendingStatWipes_.get(i));
+    }
+    if (voiceExempt_ != false) {
+      output.writeBool(3, voiceExempt_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -174,6 +188,10 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
+    if (voiceExempt_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(3, voiceExempt_);
+    }
     return size;
   }
   @java.lang.Override
@@ -202,6 +220,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getActivePunishmentsList())) return false;
     if (!getPendingStatWipesList()
         .equals(other.getPendingStatWipesList())) return false;
+    if (getVoiceExempt()
+        != other.getVoiceExempt()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -221,6 +241,9 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + PENDING_STAT_WIPES_FIELD_NUMBER;
       hash = (53 * hash) + getPendingStatWipesList().hashCode();
     }
+    hash = (37 * hash) + VOICE_EXEMPT_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getVoiceExempt());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -366,6 +389,7 @@ private static final long serialVersionUID = 0L;
         pendingStatWipesBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000002);
+      voiceExempt_ = false;
       return this;
     }
 
@@ -421,6 +445,9 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartial0(gg.modl.proto.modl.v1.PlayerLoginCheckResponse result) {
       int from_bitField0_ = bitField0_;
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.voiceExempt_ = voiceExempt_;
+      }
     }
 
     @java.lang.Override
@@ -487,6 +514,9 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
+      if (other.getVoiceExempt() != false) {
+        setVoiceExempt(other.getVoiceExempt());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -537,6 +567,11 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 18
+            case 24: {
+              voiceExempt_ = input.readBool();
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 24
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1020,6 +1055,38 @@ private static final long serialVersionUID = 0L;
         pendingStatWipes_ = null;
       }
       return pendingStatWipesBuilder_;
+    }
+
+    private boolean voiceExempt_ ;
+    /**
+     * <code>bool voice_exempt = 3 [json_name = "voiceExempt"];</code>
+     * @return The voiceExempt.
+     */
+    @java.lang.Override
+    public boolean getVoiceExempt() {
+      return voiceExempt_;
+    }
+    /**
+     * <code>bool voice_exempt = 3 [json_name = "voiceExempt"];</code>
+     * @param value The voiceExempt to set.
+     * @return This builder for chaining.
+     */
+    public Builder setVoiceExempt(boolean value) {
+
+      voiceExempt_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool voice_exempt = 3 [json_name = "voiceExempt"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearVoiceExempt() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      voiceExempt_ = false;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.PlayerLoginCheckResponse)

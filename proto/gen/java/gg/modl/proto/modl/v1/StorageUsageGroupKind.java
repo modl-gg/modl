@@ -39,6 +39,10 @@ public enum StorageUsageGroupKind
    * <code>STORAGE_USAGE_GROUP_KIND_OTHER = 6;</code>
    */
   STORAGE_USAGE_GROUP_KIND_OTHER(6),
+  /**
+   * <code>STORAGE_USAGE_GROUP_KIND_VOICE = 7;</code>
+   */
+  STORAGE_USAGE_GROUP_KIND_VOICE(7),
   UNRECOGNIZED(-1),
   ;
 
@@ -79,6 +83,10 @@ public enum StorageUsageGroupKind
    * <code>STORAGE_USAGE_GROUP_KIND_OTHER = 6;</code>
    */
   public static final int STORAGE_USAGE_GROUP_KIND_OTHER_VALUE = 6;
+  /**
+   * <code>STORAGE_USAGE_GROUP_KIND_VOICE = 7;</code>
+   */
+  public static final int STORAGE_USAGE_GROUP_KIND_VOICE_VALUE = 7;
 
 
   public final int getNumber() {
@@ -112,6 +120,7 @@ public enum StorageUsageGroupKind
       case 4: return STORAGE_USAGE_GROUP_KIND_ARTICLES;
       case 5: return STORAGE_USAGE_GROUP_KIND_ICONS;
       case 6: return STORAGE_USAGE_GROUP_KIND_OTHER;
+      case 7: return STORAGE_USAGE_GROUP_KIND_VOICE;
       default: return null;
     }
   }

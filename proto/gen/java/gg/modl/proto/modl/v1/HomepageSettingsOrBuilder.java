@@ -87,4 +87,15 @@ public interface HomepageSettingsOrBuilder extends
    */
   gg.modl.proto.modl.v1.HomepageCardDraftOrBuilder getCardsOrBuilder(
       int index);
+
+  /**
+   * <code>optional bool enabled = 6 [json_name = "enabled"];</code>
+   * @return Whether the enabled field is set.
+   */
+  boolean hasEnabled();
+  /**
+   * <code>optional bool enabled = 6 [json_name = "enabled"];</code>
+   * @return The enabled.
+   */
+  boolean getEnabled();
 }

@@ -5,10 +5,12 @@ import "buf/validate/validate.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 import "modl/v1/common.proto";
+import "modl/v1/live_moderation.proto";
 import "modl/v1/player.proto";
 import "modl/v1/replay.proto";
 import "modl/v1/servers.proto";
 import "modl/v1/sync.proto";
+import "modl/v1/voice.proto";
 
 // Realtime transport messages for websocket-style delivery.
 //
@@ -52,6 +54,11 @@ message RealtimeEnvelope {
     ProxyServersEvent proxy_servers = 77;
     FeatureSettingsEvent feature_settings = 78;
     ServerFeatureStatus feature_status = 79;
+    VoiceMuteRosterEvent voice_mute_roster = 80;
+    VoiceCaptureRequest voice_capture_request = 81;
+    VoiceCaptureResult voice_capture_result = 82;
+    LiveWatchListEvent live_watch_list = 83;
+    VoiceExemptionsEvent voice_exemptions = 84;
   }
 }
 
@@ -396,6 +403,18 @@ message HostedPlayersEvent {
     json_name = "onlineCount",
     (buf.validate.field).int32 = {gte: 0, lte: 100000}
   ];
+  repeated PlayerPlacement placements = 6 [(buf.validate.field).repeated.max_items = 256];
+}
+
+message PlayerPlacement {
+  string minecraft_uuid = 1 [
+    json_name = "minecraftUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  string server_name = 2 [
+    json_name = "serverName",
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9_.-]{1,64}$"
+  ];
 }
 
 message ProxyServersEvent {
@@ -505,4 +524,5 @@ enum Topic {
   TOPIC_NETWORK_REPLAY_CAPTURE = 27;
   TOPIC_NETWORK_ROSTER = 28;
   TOPIC_MINECRAFT_FEATURE_SETTINGS = 29;
+  TOPIC_NETWORK_VOICE = 30;
 }

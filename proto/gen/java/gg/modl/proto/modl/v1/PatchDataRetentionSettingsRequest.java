@@ -98,6 +98,44 @@ private static final long serialVersionUID = 0L;
     return auditLogDays_;
   }
 
+  public static final int VOICE_CLIP_DAYS_FIELD_NUMBER = 4;
+  private int voiceClipDays_ = 0;
+  /**
+   * <code>optional int32 voice_clip_days = 4 [json_name = "voiceClipDays", (.buf.validate.field) = { ... }</code>
+   * @return Whether the voiceClipDays field is set.
+   */
+  @java.lang.Override
+  public boolean hasVoiceClipDays() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>optional int32 voice_clip_days = 4 [json_name = "voiceClipDays", (.buf.validate.field) = { ... }</code>
+   * @return The voiceClipDays.
+   */
+  @java.lang.Override
+  public int getVoiceClipDays() {
+    return voiceClipDays_;
+  }
+
+  public static final int VOICE_LOG_DAYS_FIELD_NUMBER = 5;
+  private int voiceLogDays_ = 0;
+  /**
+   * <code>optional int32 voice_log_days = 5 [json_name = "voiceLogDays", (.buf.validate.field) = { ... }</code>
+   * @return Whether the voiceLogDays field is set.
+   */
+  @java.lang.Override
+  public boolean hasVoiceLogDays() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>optional int32 voice_log_days = 5 [json_name = "voiceLogDays", (.buf.validate.field) = { ... }</code>
+   * @return The voiceLogDays.
+   */
+  @java.lang.Override
+  public int getVoiceLogDays() {
+    return voiceLogDays_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -121,6 +159,12 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000002) != 0)) {
       output.writeInt32(3, auditLogDays_);
     }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      output.writeInt32(4, voiceClipDays_);
+    }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      output.writeInt32(5, voiceLogDays_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -136,6 +180,14 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt32Size(3, auditLogDays_);
+    }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt32Size(4, voiceClipDays_);
+    }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt32Size(5, voiceLogDays_);
     }
     return size;
   }
@@ -173,6 +225,16 @@ private static final long serialVersionUID = 0L;
       if (getAuditLogDays()
           != other.getAuditLogDays()) return false;
     }
+    if (hasVoiceClipDays() != other.hasVoiceClipDays()) return false;
+    if (hasVoiceClipDays()) {
+      if (getVoiceClipDays()
+          != other.getVoiceClipDays()) return false;
+    }
+    if (hasVoiceLogDays() != other.hasVoiceLogDays()) return false;
+    if (hasVoiceLogDays()) {
+      if (getVoiceLogDays()
+          != other.getVoiceLogDays()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -194,6 +256,14 @@ private static final long serialVersionUID = 0L;
     if (hasAuditLogDays()) {
       hash = (37 * hash) + AUDIT_LOG_DAYS_FIELD_NUMBER;
       hash = (53 * hash) + getAuditLogDays();
+    }
+    if (hasVoiceClipDays()) {
+      hash = (37 * hash) + VOICE_CLIP_DAYS_FIELD_NUMBER;
+      hash = (53 * hash) + getVoiceClipDays();
+    }
+    if (hasVoiceLogDays()) {
+      hash = (37 * hash) + VOICE_LOG_DAYS_FIELD_NUMBER;
+      hash = (53 * hash) + getVoiceLogDays();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -329,6 +399,8 @@ private static final long serialVersionUID = 0L;
       expectedVersion_ = 0L;
       chatLogDays_ = 0;
       auditLogDays_ = 0;
+      voiceClipDays_ = 0;
+      voiceLogDays_ = 0;
       return this;
     }
 
@@ -374,6 +446,14 @@ private static final long serialVersionUID = 0L;
         result.auditLogDays_ = auditLogDays_;
         to_bitField0_ |= 0x00000002;
       }
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.voiceClipDays_ = voiceClipDays_;
+        to_bitField0_ |= 0x00000004;
+      }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.voiceLogDays_ = voiceLogDays_;
+        to_bitField0_ |= 0x00000008;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -397,6 +477,12 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasAuditLogDays()) {
         setAuditLogDays(other.getAuditLogDays());
+      }
+      if (other.hasVoiceClipDays()) {
+        setVoiceClipDays(other.getVoiceClipDays());
+      }
+      if (other.hasVoiceLogDays()) {
+        setVoiceLogDays(other.getVoiceLogDays());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -437,6 +523,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 24
+            case 32: {
+              voiceClipDays_ = input.readInt32();
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 32
+            case 40: {
+              voiceLogDays_ = input.readInt32();
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 40
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -562,6 +658,86 @@ private static final long serialVersionUID = 0L;
     public Builder clearAuditLogDays() {
       bitField0_ = (bitField0_ & ~0x00000004);
       auditLogDays_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private int voiceClipDays_ ;
+    /**
+     * <code>optional int32 voice_clip_days = 4 [json_name = "voiceClipDays", (.buf.validate.field) = { ... }</code>
+     * @return Whether the voiceClipDays field is set.
+     */
+    @java.lang.Override
+    public boolean hasVoiceClipDays() {
+      return ((bitField0_ & 0x00000008) != 0);
+    }
+    /**
+     * <code>optional int32 voice_clip_days = 4 [json_name = "voiceClipDays", (.buf.validate.field) = { ... }</code>
+     * @return The voiceClipDays.
+     */
+    @java.lang.Override
+    public int getVoiceClipDays() {
+      return voiceClipDays_;
+    }
+    /**
+     * <code>optional int32 voice_clip_days = 4 [json_name = "voiceClipDays", (.buf.validate.field) = { ... }</code>
+     * @param value The voiceClipDays to set.
+     * @return This builder for chaining.
+     */
+    public Builder setVoiceClipDays(int value) {
+
+      voiceClipDays_ = value;
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional int32 voice_clip_days = 4 [json_name = "voiceClipDays", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearVoiceClipDays() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      voiceClipDays_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private int voiceLogDays_ ;
+    /**
+     * <code>optional int32 voice_log_days = 5 [json_name = "voiceLogDays", (.buf.validate.field) = { ... }</code>
+     * @return Whether the voiceLogDays field is set.
+     */
+    @java.lang.Override
+    public boolean hasVoiceLogDays() {
+      return ((bitField0_ & 0x00000010) != 0);
+    }
+    /**
+     * <code>optional int32 voice_log_days = 5 [json_name = "voiceLogDays", (.buf.validate.field) = { ... }</code>
+     * @return The voiceLogDays.
+     */
+    @java.lang.Override
+    public int getVoiceLogDays() {
+      return voiceLogDays_;
+    }
+    /**
+     * <code>optional int32 voice_log_days = 5 [json_name = "voiceLogDays", (.buf.validate.field) = { ... }</code>
+     * @param value The voiceLogDays to set.
+     * @return This builder for chaining.
+     */
+    public Builder setVoiceLogDays(int value) {
+
+      voiceLogDays_ = value;
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional int32 voice_log_days = 5 [json_name = "voiceLogDays", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearVoiceLogDays() {
+      bitField0_ = (bitField0_ & ~0x00000010);
+      voiceLogDays_ = 0;
       onChanged();
       return this;
     }

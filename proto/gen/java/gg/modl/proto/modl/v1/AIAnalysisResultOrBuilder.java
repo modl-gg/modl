@@ -83,4 +83,34 @@ public interface AIAnalysisResultOrBuilder extends
    */
   com.google.protobuf.ByteString
       getAppliedByBytes();
+
+  /**
+   * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.AiEvidenceQuote> 
+      getQuotesList();
+  /**
+   * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+   */
+  gg.modl.proto.modl.v1.AiEvidenceQuote getQuotes(int index);
+  /**
+   * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+   */
+  int getQuotesCount();
+  /**
+   * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.AiEvidenceQuoteOrBuilder> 
+      getQuotesOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.AiEvidenceQuote quotes = 8 [json_name = "quotes"];</code>
+   */
+  gg.modl.proto.modl.v1.AiEvidenceQuoteOrBuilder getQuotesOrBuilder(
+      int index);
+
+  /**
+   * <code>bool unverified = 9 [json_name = "unverified"];</code>
+   * @return The unverified.
+   */
+  boolean getUnverified();
 }

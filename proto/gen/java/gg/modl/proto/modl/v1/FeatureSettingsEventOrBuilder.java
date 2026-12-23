@@ -30,4 +30,34 @@ public interface FeatureSettingsEventOrBuilder extends
    * @return The version.
    */
   long getVersion();
+
+  /**
+   * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+   * @return Whether the voice field is set.
+   */
+  boolean hasVoice();
+  /**
+   * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+   * @return The voice.
+   */
+  gg.modl.proto.modl.v1.VoiceSettings getVoice();
+  /**
+   * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+   */
+  gg.modl.proto.modl.v1.VoiceSettingsOrBuilder getVoiceOrBuilder();
+
+  /**
+   * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+   * @return Whether the live field is set.
+   */
+  boolean hasLive();
+  /**
+   * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+   * @return The live.
+   */
+  gg.modl.proto.modl.v1.LiveSettingsSummary getLive();
+  /**
+   * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+   */
+  gg.modl.proto.modl.v1.LiveSettingsSummaryOrBuilder getLiveOrBuilder();
 }

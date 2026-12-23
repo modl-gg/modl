@@ -133,7 +133,7 @@ public enum PublicThemeFont
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(2);
+    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(3);
   }
 
   private static final PublicThemeFont[] VALUES = values();
