@@ -29,20 +29,20 @@ A clip is a `.modlvoice` file (a stored ZIP of the manifest and one Ogg Opus tra
 
 ## Listening
 
-Listen on a ticket opens the clip: one lane per speaker on a shared timeline, the reported player first. Clicking a speaker mutes that lane. The clip plays in the browser without decoding, so it needs a browser that plays Ogg Opus. Opening, downloading, or reading a transcript is recorded once per staff member, clip, and kind every 10 minutes and listed under Access.
+Listen on a ticket opens the clip: one lane per speaker on a shared timeline, the reported player first. Clicking a speaker mutes that lane, the headphones next to it play only that speaker, and the speed control plays the clip at 0.5 to 2 times. The clip plays in the browser without decoding, so it needs a browser that plays Ogg Opus. Opening, downloading, or reading a transcript is recorded once per staff member, clip, and kind every 10 minutes and listed under Access.
 
 | Action | Needs |
 |---|---|
-| Listen, download the clip file or mixed audio (WAV) | `voice.listen` and the player view rule |
+| Listen, download the clip file, the clip with its provenance (ZIP), mixed audio (WAV), or one speaker's track | `voice.listen` and the player view rule |
 | Share link | `voice.share` and the player view rule |
 | Keep clip, release clip | owner |
 | Delete clip | `punishment.modify` |
 
-Keep, release, and delete take a reason and are audited. A kept clip is never deleted or reduced by retention until it is released.
+Keep, release, and delete take a reason and are audited. Only a fully uploaded clip can be kept. A kept clip is never deleted or reduced by retention until it is released.
 
 ## Sharing
 
-A share link plays only the reported player's track and transcript, logged out, at `/voice/<token>`. Links expire after 1, 7, or 30 days (never is not offered for voice), at most 25 are open per clip, and an open link keeps the clip from retention until it is revoked or expires. Expired, revoked, and unknown links all answer 404 `VOICE_SHARE_NOT_FOUND`.
+A share link plays only the reported player's track and transcript, logged out, at `/voice/<token>`. Links expire after 1, 7, or 30 days (never is not offered for voice), at most 25 are open per clip, and an open link keeps the clip from retention until it is revoked or expires. Expired, revoked, and unknown links all answer 404 `VOICE_SHARE_NOT_FOUND`. A shared file can be fetched 30 times per 10 minutes per network, and one staff account can create 30 share links of any kind per hour. Clip files are served only through the panel and share links; on S3 the `modl_instance/voice/` prefix must not be public-read ([Database and Storage](Database-and-Storage#s3-compatible-storage)).
 
 ## Player voice data
 
@@ -50,8 +50,8 @@ In the player window, the Voice tab is owner only and every action takes a reaso
 
 | Action | Result |
 |---|---|
-| Export voice data | A ZIP of the player's own tracks from every clip, valid for 10 minutes. |
-| Delete voice data | Deletes the clips of the player, removes the player's track from other clips, and keeps kept clips. |
+| Export voice data | A ZIP of the player's own tracks from every clip, with `index.json` listing each clip and any that could not be read, valid for 10 minutes. |
+| Delete voice data | Deletes the clips of the player, removes the player's track from other clips, keeps kept clips, and reports clips it could not rewrite. |
 | Exempt from voice recording | The player's voice is no longer buffered. |
 
 ## Retention
