@@ -1,5 +1,6 @@
 package gg.modl.backend.player.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.List;
@@ -12,14 +13,18 @@ public record PlayerAccountView(
     List<PlayerNoteView> notes,
     List<Address> ipAddresses,
     List<PunishmentView> punishments,
-    List<PlayerNotificationView> pendingNotifications,
     @Nullable Map<String, Object> data,
     @Nullable Integer punishmentCount,
     @Nullable Integer noteCount
 ) {
     public static PlayerAccountView unknown(String minecraftUuid, String username) {
         return new PlayerAccountView(null, minecraftUuid, List.of(new Username(username, null)), List.of(), List.of(),
-            List.of(), List.of(), Map.of(), null, null);
+            List.of(), Map.of(), null, null);
+    }
+
+    @JsonProperty("pendingNotifications")
+    public List<PlayerNotificationView> retiredPendingNotifications() {
+        return List.of();
     }
 
     public record Username(String username, @Nullable Instant date) {

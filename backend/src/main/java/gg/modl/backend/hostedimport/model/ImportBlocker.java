@@ -1,6 +1,7 @@
 package gg.modl.backend.hostedimport.model;
 
 import gg.modl.backend.maintenance.MaintenanceConflict;
+import gg.modl.backend.maintenance.MaintenanceKind;
 
 public enum ImportBlocker {
     SETUP_COMPLETED,
@@ -14,12 +15,9 @@ public enum ImportBlocker {
     UPDATE_INSTALLING;
 
     public static ImportBlocker of(MaintenanceConflict conflict) {
-        return switch (conflict.running()) {
-            case UPDATE -> UPDATE_INSTALLING;
-            case DATABASE_MOVE -> DATABASE_MOVING;
-            case STORAGE_MOVE -> STORAGE_MOVING;
-            case PLUGIN_IMPORT -> PLUGIN_IMPORT_ACTIVE;
-            case HOSTED_IMPORT -> throw new IllegalArgumentException("A hosted import never blocks itself");
-        };
+        if (conflict.starting() != MaintenanceKind.HOSTED_IMPORT) {
+            throw new IllegalArgumentException("Only a conflict of a hosted import names an import blocker");
+        }
+        return valueOf(conflict.code());
     }
 }

@@ -696,42 +696,44 @@ public final class TicketProto extends com.google.protobuf.GeneratedFile {
       "mitPublicTicketInfoR\006ticket\032Z\n\026SubmitPub" +
       "licTicketInfo\022\016\n\002id\030\001 \001(\tR\002id\022\030\n\007subject" +
       "\030\002 \001(\tR\007subject\022\026\n\006status\030\003 \001(\tR\006status\"" +
-      "|\n\'PublicTicketVerificationRequestRespon" +
-      "se\022\030\n\007success\030\001 \001(\010R\007success\022\030\n\007message\030" +
-      "\002 \001(\tR\007message\022\035\n\nemail_hint\030\003 \001(\tR\temai" +
-      "lHint\"l\n PublicTicketVerificationRespons" +
-      "e\022\030\n\007success\030\001 \001(\010R\007success\022\024\n\005token\030\002 \001" +
-      "(\tR\005token\022\030\n\007message\030\003 \001(\tR\007message\"\313\001\n\023" +
-      "ClaimTicketResponse\022\030\n\007message\030\001 \001(\tR\007me" +
-      "ssage\022\033\n\tticket_id\030\002 \001(\tR\010ticketId\022\030\n\007su" +
-      "bject\030\003 \001(\tR\007subject\022\026\n\006status\030\004 \001(\005R\006st" +
-      "atus\022\030\n\007success\030\005 \001(\010R\007success\022\"\n\npublic" +
-      "_url\030\006 \001(\tH\000R\tpublicUrl\210\001\001B\r\n\013_public_ur" +
-      "l\"\313\002\n\032SubscriptionUpdateResponse\022\016\n\002id\030\001" +
-      " \001(\tR\002id\022\033\n\tticket_id\030\002 \001(\tR\010ticketId\022!\n" +
-      "\014ticket_title\030\003 \001(\tR\013ticketTitle\022#\n\rrepl" +
-      "y_content\030\004 \001(\tR\014replyContent\022\031\n\010reply_b" +
-      "y\030\005 \001(\tR\007replyBy\022\031\n\010reply_at\030\006 \001(\003R\007repl" +
-      "yAt\022$\n\016is_staff_reply\030\007 \001(\010R\014isStaffRepl" +
-      "y\022\027\n\007is_read\030\010 \001(\010R\006isRead\022.\n\020additional" +
-      "_count\030\t \001(\005H\000R\017additionalCount\210\001\001B\023\n\021_a" +
-      "dditional_count\"\201\001\n\032TicketSubscriptionRe" +
-      "sponse\022\033\n\tticket_id\030\001 \001(\tR\010ticketId\022!\n\014t" +
-      "icket_title\030\002 \001(\tR\013ticketTitle\022#\n\rsubscr" +
-      "ibed_at\030\003 \001(\003R\014subscribedAt\"h\n\033TicketSub" +
-      "scriptionsResponse\022I\n\rsubscriptions\030\001 \003(" +
-      "\0132#.modl.v1.TicketSubscriptionResponseR\r" +
-      "subscriptions\"\\\n\033SubscriptionUpdatesResp" +
-      "onse\022=\n\007updates\030\001 \003(\0132#.modl.v1.Subscrip" +
-      "tionUpdateResponseR\007updates\"<\n DeleteTic" +
-      "ketSubscriptionResponse\022\030\n\007message\030\001 \001(\t" +
-      "R\007message\"Z\n\"MarkSubscriptionUpdateReadR" +
-      "esponse\022\030\n\007message\030\001 \001(\tR\007message\022\032\n\010mod" +
-      "ified\030\002 \001(\010R\010modified\">\n\"MarkTicketSubsc" +
-      "riptionReadResponse\022\030\n\007message\030\001 \001(\tR\007me" +
-      "ssageBa\n\025gg.modl.proto.modl.v1B\013TicketPr" +
-      "otoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V" +
-      "1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
+      "\262\001\n\'PublicTicketVerificationRequestRespo" +
+      "nse\022\030\n\007success\030\001 \001(\010R\007success\022\030\n\007message" +
+      "\030\002 \001(\tR\007message\022\035\n\nemail_hint\030\003 \001(\tR\tema" +
+      "ilHint\022$\n\013code_length\030\004 \001(\005H\000R\ncodeLengt" +
+      "h\210\001\001B\016\n\014_code_length\"l\n PublicTicketVeri" +
+      "ficationResponse\022\030\n\007success\030\001 \001(\010R\007succe" +
+      "ss\022\024\n\005token\030\002 \001(\tR\005token\022\030\n\007message\030\003 \001(" +
+      "\tR\007message\"\313\001\n\023ClaimTicketResponse\022\030\n\007me" +
+      "ssage\030\001 \001(\tR\007message\022\033\n\tticket_id\030\002 \001(\tR" +
+      "\010ticketId\022\030\n\007subject\030\003 \001(\tR\007subject\022\026\n\006s" +
+      "tatus\030\004 \001(\005R\006status\022\030\n\007success\030\005 \001(\010R\007su" +
+      "ccess\022\"\n\npublic_url\030\006 \001(\tH\000R\tpublicUrl\210\001" +
+      "\001B\r\n\013_public_url\"\313\002\n\032SubscriptionUpdateR" +
+      "esponse\022\016\n\002id\030\001 \001(\tR\002id\022\033\n\tticket_id\030\002 \001" +
+      "(\tR\010ticketId\022!\n\014ticket_title\030\003 \001(\tR\013tick" +
+      "etTitle\022#\n\rreply_content\030\004 \001(\tR\014replyCon" +
+      "tent\022\031\n\010reply_by\030\005 \001(\tR\007replyBy\022\031\n\010reply" +
+      "_at\030\006 \001(\003R\007replyAt\022$\n\016is_staff_reply\030\007 \001" +
+      "(\010R\014isStaffReply\022\027\n\007is_read\030\010 \001(\010R\006isRea" +
+      "d\022.\n\020additional_count\030\t \001(\005H\000R\017additiona" +
+      "lCount\210\001\001B\023\n\021_additional_count\"\201\001\n\032Ticke" +
+      "tSubscriptionResponse\022\033\n\tticket_id\030\001 \001(\t" +
+      "R\010ticketId\022!\n\014ticket_title\030\002 \001(\tR\013ticket" +
+      "Title\022#\n\rsubscribed_at\030\003 \001(\003R\014subscribed" +
+      "At\"h\n\033TicketSubscriptionsResponse\022I\n\rsub" +
+      "scriptions\030\001 \003(\0132#.modl.v1.TicketSubscri" +
+      "ptionResponseR\rsubscriptions\"\\\n\033Subscrip" +
+      "tionUpdatesResponse\022=\n\007updates\030\001 \003(\0132#.m" +
+      "odl.v1.SubscriptionUpdateResponseR\007updat" +
+      "es\"<\n DeleteTicketSubscriptionResponse\022\030" +
+      "\n\007message\030\001 \001(\tR\007message\"Z\n\"MarkSubscrip" +
+      "tionUpdateReadResponse\022\030\n\007message\030\001 \001(\tR" +
+      "\007message\022\032\n\010modified\030\002 \001(\010R\010modified\">\n\"" +
+      "MarkTicketSubscriptionReadResponse\022\030\n\007me" +
+      "ssage\030\001 \001(\tR\007messageBa\n\025gg.modl.proto.mo" +
+      "dl.v1B\013TicketProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007M" +
+      "odl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b" +
+      "\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -1045,7 +1047,7 @@ public final class TicketProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_PublicTicketVerificationRequestResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PublicTicketVerificationRequestResponse_descriptor,
-        new java.lang.String[] { "Success", "Message", "EmailHint", });
+        new java.lang.String[] { "Success", "Message", "EmailHint", "CodeLength", });
     internal_static_modl_v1_PublicTicketVerificationResponse_descriptor =
       getDescriptor().getMessageType(43);
     internal_static_modl_v1_PublicTicketVerificationResponse_fieldAccessorTable = new

@@ -24,6 +24,7 @@ import { closingActionOf, senderTypeOfReplyType, type TicketSenderType } from '@
 import { ActionBadge } from '@/components/tickets/ActionBadge';
 import { MessageHeader } from '@/components/tickets/MessageHeader';
 import { safeExternalHref } from '@/lib/utils';
+import { isCompleteVerificationCode, verificationCodeInput } from '@/lib/verification-code';
 import { toast } from '@/hooks/use-toast';
 import MarkdownRenderer from '@/components/ui/markdown-renderer';
 import MarkdownHelp from '@/components/ui/markdown-help';
@@ -154,6 +155,7 @@ const PlayerTicket = () => {
   const [verificationCode, setVerificationCode] = useState('');
   const [verificationEmailHint, setVerificationEmailHint] = useState('');
   const [codeSent, setCodeSent] = useState(false);
+  const [codeLength, setCodeLength] = useState<number | null>(null);
 
   const loadedTicket = ticketData && !('requiresVerification' in ticketData) ? ticketData : null;
   const loadedTicketDetails = useMemo(() => (loadedTicket ? toTicketDetails(loadedTicket) : null), [loadedTicket]);
@@ -190,6 +192,7 @@ const PlayerTicket = () => {
       requestVerificationMutation.mutate(ticketId, {
         onSuccess: (result) => {
           setVerificationEmailHint(result.emailHint || ticketData.emailHint);
+          setCodeLength(result.codeLength);
           setCodeSent(true);
           toast({
             title: t('playerTicket.codeSent'),
@@ -206,9 +209,8 @@ const PlayerTicket = () => {
     };
 
     const handleVerifyCode = () => {
-      const code = verificationCode.trim();
-      if (!code) return;
-      verifyCodeMutation.mutate({ ticketId, code }, {
+      if (!isCompleteVerificationCode(verificationCode, codeLength)) return;
+      verifyCodeMutation.mutate({ ticketId, code: verificationCode }, {
         onSuccess: (result) => {
           if (result.token) {
             toast({
@@ -256,11 +258,12 @@ const PlayerTicket = () => {
                     type="text"
                     placeholder={t('playerTicket.codePlaceholder')}
                     value={verificationCode}
-                    onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
+                    onChange={(e) => setVerificationCode(verificationCodeInput(e.target.value, codeLength))}
+                    maxLength={codeLength ?? undefined}
                     className="text-center text-lg tracking-widest"
                   />
                 </div>
-                <Button onClick={handleVerifyCode} disabled={verifyCodeMutation.isPending || verificationCode === ''} className="w-full">
+                <Button onClick={handleVerifyCode} disabled={verifyCodeMutation.isPending || !isCompleteVerificationCode(verificationCode, codeLength)} className="w-full">
                   {verifyCodeMutation.isPending ? (
                     <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> {t('playerTicket.verifying')}</>
                   ) : (

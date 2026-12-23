@@ -64,51 +64,51 @@ public interface SyncRequestOrBuilder extends
       getServerNameBytes();
 
   /**
-   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs"];</code>
+   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
    */
-  java.util.List<gg.modl.proto.modl.v1.SyncChatLogEntry> 
+  @java.lang.Deprecated java.util.List<gg.modl.proto.modl.v1.SyncChatLogEntry> 
       getChatLogsList();
   /**
-   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs"];</code>
+   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
    */
-  gg.modl.proto.modl.v1.SyncChatLogEntry getChatLogs(int index);
+  @java.lang.Deprecated gg.modl.proto.modl.v1.SyncChatLogEntry getChatLogs(int index);
   /**
-   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs"];</code>
+   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
    */
-  int getChatLogsCount();
+  @java.lang.Deprecated int getChatLogsCount();
   /**
-   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs"];</code>
+   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
    */
-  java.util.List<? extends gg.modl.proto.modl.v1.SyncChatLogEntryOrBuilder> 
+  @java.lang.Deprecated java.util.List<? extends gg.modl.proto.modl.v1.SyncChatLogEntryOrBuilder> 
       getChatLogsOrBuilderList();
   /**
-   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs"];</code>
+   * <code>repeated .modl.v1.SyncChatLogEntry chat_logs = 4 [json_name = "chatLogs", deprecated = true];</code>
    */
-  gg.modl.proto.modl.v1.SyncChatLogEntryOrBuilder getChatLogsOrBuilder(
+  @java.lang.Deprecated gg.modl.proto.modl.v1.SyncChatLogEntryOrBuilder getChatLogsOrBuilder(
       int index);
 
   /**
-   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs"];</code>
+   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
    */
-  java.util.List<gg.modl.proto.modl.v1.SyncCommandLogEntry> 
+  @java.lang.Deprecated java.util.List<gg.modl.proto.modl.v1.SyncCommandLogEntry> 
       getCommandLogsList();
   /**
-   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs"];</code>
+   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
    */
-  gg.modl.proto.modl.v1.SyncCommandLogEntry getCommandLogs(int index);
+  @java.lang.Deprecated gg.modl.proto.modl.v1.SyncCommandLogEntry getCommandLogs(int index);
   /**
-   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs"];</code>
+   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
    */
-  int getCommandLogsCount();
+  @java.lang.Deprecated int getCommandLogsCount();
   /**
-   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs"];</code>
+   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
    */
-  java.util.List<? extends gg.modl.proto.modl.v1.SyncCommandLogEntryOrBuilder> 
+  @java.lang.Deprecated java.util.List<? extends gg.modl.proto.modl.v1.SyncCommandLogEntryOrBuilder> 
       getCommandLogsOrBuilderList();
   /**
-   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs"];</code>
+   * <code>repeated .modl.v1.SyncCommandLogEntry command_logs = 5 [json_name = "commandLogs", deprecated = true];</code>
    */
-  gg.modl.proto.modl.v1.SyncCommandLogEntryOrBuilder getCommandLogsOrBuilder(
+  @java.lang.Deprecated gg.modl.proto.modl.v1.SyncCommandLogEntryOrBuilder getCommandLogsOrBuilder(
       int index);
 
   /**

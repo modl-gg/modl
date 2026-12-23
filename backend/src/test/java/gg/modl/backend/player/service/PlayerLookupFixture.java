@@ -48,6 +48,8 @@ public final class PlayerLookupFixture {
     public static final UUID PLAYER_UUID = UUID.fromString("11111111-2222-3333-4444-555555555555");
     public static final String PANEL = "https://panel.example.com";
     public static final int TYPE_ORDINAL = 5;
+    static final PlayerParts[] PROFILE_PARTS =
+        {PlayerParts.USERNAMES, PlayerParts.NOTES, PlayerParts.IPS, PlayerParts.LINKS, PlayerParts.PUNISHMENTS};
 
     public final PlayerRepository playerRepository = mock(PlayerRepository.class);
     public final TicketRepository ticketRepository = mock(TicketRepository.class);
@@ -67,7 +69,6 @@ public final class PlayerLookupFixture {
             mock(InstanceContext.class), 8080);
         service = new PlayerLookupService(playerRepository, ticketRepository, punishmentTypeService, mojang,
             statusCalculator, issuerNameResolver, playerService, mock(AccountLinkingService.class), urls,
-            new PlayerNotificationLinks(urls),
             new MinecraftPunishmentViews(statusCalculator,
                 new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), urls)),
             clock);
@@ -81,7 +82,7 @@ public final class PlayerLookupFixture {
     }
 
     public void stores(Player player) {
-        when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString(), PlayerParts.values()))
+        when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString(), PlayerLookupFixture.PROFILE_PARTS))
             .thenReturn(Optional.of(player));
         when(playerService.findBestByUsername(any(), any(), any(PlayerParts[].class))).thenReturn(Optional.of(player));
         when(ticketRepository.findByPlayer(PLAYER_UUID.toString())).thenReturn(List.of(Ticket.builder()

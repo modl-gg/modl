@@ -143,7 +143,7 @@ class MinecraftPlayerProtoMapperTest {
 
     static PlayerAccountView accountOf(PunishmentView... punishments) {
         return new PlayerAccountView("player", "11111111-2222-3333-4444-555555555555", List.of(), List.of(), List.of(),
-            List.of(punishments), List.of(), null, null, null);
+            List.of(punishments), null, null, null);
     }
 
     private static PunishmentView view(Map<String, Object> data, List<PunishmentModificationView> modifications,

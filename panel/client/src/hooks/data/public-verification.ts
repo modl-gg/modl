@@ -67,12 +67,18 @@ export async function postPublicRecord<Desc extends DescMessage>(
   return decodeProtoResponse(schema, res);
 }
 
-export async function requestPublicVerification(kind: PublicRecordKind, recordId: string) {
+export interface SentVerificationCode {
+  emailHint: string;
+  codeLength: number | null;
+}
+
+export async function requestPublicVerification(kind: PublicRecordKind, recordId: string): Promise<SentVerificationCode> {
   const res = await publicRecordFetch(kind, recordId, '/request-verification', { method: 'POST' });
   if (!res.ok) {
     throw await protoHttpErrorOf(res);
   }
-  return decodeProtoResponse(PublicTicketVerificationRequestResponseSchema, res);
+  const sent = await decodeProtoResponse(PublicTicketVerificationRequestResponseSchema, res);
+  return { emailHint: sent.emailHint, codeLength: sent.codeLength ?? null };
 }
 
 export async function verifyPublicCode(kind: PublicRecordKind, recordId: string, code: string) {

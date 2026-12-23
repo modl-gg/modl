@@ -51,6 +51,7 @@ final class HostedImportProtoMapper {
     private HostedImportProtoMapper() {
     }
 
+    @SuppressWarnings("deprecation")
     static HostedImportState toState(ImportStateView view) {
         HostedImportState.Builder state = HostedImportState.newBuilder()
             .setEligible(view.eligible())

@@ -1016,7 +1016,7 @@ class MinecraftPlayerV3ControllerTest {
     private static PlayerAccountView profileMap() {
         PlayerAccountView account = accountMap();
         return new PlayerAccountView(account.id(), account.minecraftUuid(), account.usernames(), account.notes(),
-            account.ipAddresses(), account.punishments(), account.pendingNotifications(), account.data(), 4, 5);
+            account.ipAddresses(), account.punishments(), account.data(), 4, 5);
     }
 
     private static PlayerAccountView accountMap() {
@@ -1030,8 +1030,6 @@ class MinecraftPlayerV3ControllerTest {
             List.of(new PunishmentView(
                 "punishment-1", "Mod", Instant.ofEpochMilli(1_777_777_777_000L), null, 1, "Ban",
                 List.of(), List.of(), List.of(), List.of(), Map.of(), null, null, TestPunishmentViews.ENDED)),
-            List.of(new PlayerNotificationView("notification-1", "TICKET_REPLY", "Staff replied", 1_700_000_000_000L,
-                PLAYER_UUID.toString(), Map.of())),
             Map.of("isOnline", true),
             null,
             null);
@@ -1075,8 +1073,7 @@ class MinecraftPlayerV3ControllerTest {
         assertEquals(gg.modl.proto.modl.v1.PlayerNoteKind.PLAYER_NOTE_KIND_WARNING, account.getNotes(0).getKind());
         assertEquals("US", account.getIpAddresses(0).getCountry());
         assertEquals("punishment-1", account.getPunishments(0).getId());
-        assertEquals("notification-1", account.getPlayerNotifications(0).getId());
-        assertEquals("notification-1", account.getPendingNotifications(0).getFieldsOrThrow("id").getStringValue());
+        assertEquals(0, account.getPendingNotificationsCount());
         assertTrue(account.getData().getFieldsOrThrow("isOnline").getBoolValue());
     }
 

@@ -13,6 +13,7 @@ import gg.modl.backend.ticket.service.PublicRecordAccessService.AccessGrant;
 import gg.modl.backend.ticket.service.PublicRecordVerificationService;
 import gg.modl.backend.ticket.service.TicketReplyService;
 import gg.modl.backend.ticket.service.TicketService;
+import gg.modl.backend.ticket.service.VerificationCodeSent;
 import gg.modl.proto.modl.v1.AddReplyRequest;
 import gg.modl.proto.modl.v1.AddTicketReplyResponse;
 import gg.modl.proto.modl.v1.CreateTicketRequest;
@@ -146,8 +147,8 @@ public class PublicTicketController {
         Server server = RequestUtil.getRequestServer(request);
         Ticket ticket = recordVerificationService.requireVerifiableRecord(ticketService.getTicketRaw(server, id).orElse(null));
 
-        String emailHint = recordVerificationService.sendVerificationCode(server, ticket);
-        return ResponseEntity.ok(PublicVerificationProtoMapper.toRequestVerificationResponse(emailHint));
+        VerificationCodeSent sent = recordVerificationService.sendVerificationCode(server, ticket);
+        return ResponseEntity.ok(PublicVerificationProtoMapper.toRequestVerificationResponse(sent));
     }
 
     @PostMapping("/{id}/verify")

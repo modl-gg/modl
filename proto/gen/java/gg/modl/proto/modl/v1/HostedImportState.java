@@ -132,34 +132,42 @@ private static final long serialVersionUID = 0L;
   private com.google.protobuf.LazyStringArrayList blockers_ =
       com.google.protobuf.LazyStringArrayList.emptyList();
   /**
-   * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+   *     See modl/v1/hosted_import.proto;l=150
    * @return A list containing the blockers.
    */
-  public com.google.protobuf.ProtocolStringList
+  @java.lang.Deprecated public com.google.protobuf.ProtocolStringList
       getBlockersList() {
     return blockers_;
   }
   /**
-   * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+   *     See modl/v1/hosted_import.proto;l=150
    * @return The count of blockers.
    */
-  public int getBlockersCount() {
+  @java.lang.Deprecated public int getBlockersCount() {
     return blockers_.size();
   }
   /**
-   * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+   *     See modl/v1/hosted_import.proto;l=150
    * @param index The index of the element to return.
    * @return The blockers at the given index.
    */
-  public java.lang.String getBlockers(int index) {
+  @java.lang.Deprecated public java.lang.String getBlockers(int index) {
     return blockers_.get(index);
   }
   /**
-   * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+   * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+   * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+   *     See modl/v1/hosted_import.proto;l=150
    * @param index The index of the value to return.
    * @return The bytes of the blockers at the given index.
    */
-  public com.google.protobuf.ByteString
+  @java.lang.Deprecated public com.google.protobuf.ByteString
       getBlockersBytes(int index) {
     return blockers_.getByteString(index);
   }
@@ -230,11 +238,13 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object reasonCode_ = "";
   /**
-   * <code>string reason_code = 10 [json_name = "reasonCode"];</code>
+   * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
+   * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
+   *     See modl/v1/hosted_import.proto;l=156
    * @return The reasonCode.
    */
   @java.lang.Override
-  public java.lang.String getReasonCode() {
+  @java.lang.Deprecated public java.lang.String getReasonCode() {
     java.lang.Object ref = reasonCode_;
     if (ref instanceof java.lang.String) {
       return (java.lang.String) ref;
@@ -247,11 +257,13 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string reason_code = 10 [json_name = "reasonCode"];</code>
+   * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
+   * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
+   *     See modl/v1/hosted_import.proto;l=156
    * @return The bytes for reasonCode.
    */
   @java.lang.Override
-  public com.google.protobuf.ByteString
+  @java.lang.Deprecated public com.google.protobuf.ByteString
       getReasonCodeBytes() {
     java.lang.Object ref = reasonCode_;
     if (ref instanceof java.lang.String) {
@@ -1514,45 +1526,55 @@ private static final long serialVersionUID = 0L;
       bitField0_ |= 0x00000008;
     }
     /**
-     * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+     *     See modl/v1/hosted_import.proto;l=150
      * @return A list containing the blockers.
      */
-    public com.google.protobuf.ProtocolStringList
+    @java.lang.Deprecated public com.google.protobuf.ProtocolStringList
         getBlockersList() {
       blockers_.makeImmutable();
       return blockers_;
     }
     /**
-     * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+     *     See modl/v1/hosted_import.proto;l=150
      * @return The count of blockers.
      */
-    public int getBlockersCount() {
+    @java.lang.Deprecated public int getBlockersCount() {
       return blockers_.size();
     }
     /**
-     * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+     *     See modl/v1/hosted_import.proto;l=150
      * @param index The index of the element to return.
      * @return The blockers at the given index.
      */
-    public java.lang.String getBlockers(int index) {
+    @java.lang.Deprecated public java.lang.String getBlockers(int index) {
       return blockers_.get(index);
     }
     /**
-     * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+     *     See modl/v1/hosted_import.proto;l=150
      * @param index The index of the value to return.
      * @return The bytes of the blockers at the given index.
      */
-    public com.google.protobuf.ByteString
+    @java.lang.Deprecated public com.google.protobuf.ByteString
         getBlockersBytes(int index) {
       return blockers_.getByteString(index);
     }
     /**
-     * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+     *     See modl/v1/hosted_import.proto;l=150
      * @param index The index to set the value at.
      * @param value The blockers to set.
      * @return This builder for chaining.
      */
-    public Builder setBlockers(
+    @java.lang.Deprecated public Builder setBlockers(
         int index, java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       ensureBlockersIsMutable();
@@ -1562,11 +1584,13 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+     *     See modl/v1/hosted_import.proto;l=150
      * @param value The blockers to add.
      * @return This builder for chaining.
      */
-    public Builder addBlockers(
+    @java.lang.Deprecated public Builder addBlockers(
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       ensureBlockersIsMutable();
@@ -1576,11 +1600,13 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+     *     See modl/v1/hosted_import.proto;l=150
      * @param values The blockers to add.
      * @return This builder for chaining.
      */
-    public Builder addAllBlockers(
+    @java.lang.Deprecated public Builder addAllBlockers(
         java.lang.Iterable<java.lang.String> values) {
       ensureBlockersIsMutable();
       com.google.protobuf.AbstractMessageLite.Builder.addAll(
@@ -1590,10 +1616,12 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+     *     See modl/v1/hosted_import.proto;l=150
      * @return This builder for chaining.
      */
-    public Builder clearBlockers() {
+    @java.lang.Deprecated public Builder clearBlockers() {
       blockers_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
       bitField0_ = (bitField0_ & ~0x00000008);;
@@ -1601,11 +1629,13 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated string blockers = 4 [json_name = "blockers"];</code>
+     * <code>repeated string blockers = 4 [json_name = "blockers", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.blockers is deprecated.
+     *     See modl/v1/hosted_import.proto;l=150
      * @param value The bytes of the blockers to add.
      * @return This builder for chaining.
      */
-    public Builder addBlockersBytes(
+    @java.lang.Deprecated public Builder addBlockersBytes(
         com.google.protobuf.ByteString value) {
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
@@ -1798,10 +1828,12 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object reasonCode_ = "";
     /**
-     * <code>string reason_code = 10 [json_name = "reasonCode"];</code>
+     * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
+     *     See modl/v1/hosted_import.proto;l=156
      * @return The reasonCode.
      */
-    public java.lang.String getReasonCode() {
+    @java.lang.Deprecated public java.lang.String getReasonCode() {
       java.lang.Object ref = reasonCode_;
       if (!(ref instanceof java.lang.String)) {
         com.google.protobuf.ByteString bs =
@@ -1814,10 +1846,12 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string reason_code = 10 [json_name = "reasonCode"];</code>
+     * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
+     *     See modl/v1/hosted_import.proto;l=156
      * @return The bytes for reasonCode.
      */
-    public com.google.protobuf.ByteString
+    @java.lang.Deprecated public com.google.protobuf.ByteString
         getReasonCodeBytes() {
       java.lang.Object ref = reasonCode_;
       if (ref instanceof String) {
@@ -1831,11 +1865,13 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string reason_code = 10 [json_name = "reasonCode"];</code>
+     * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
+     *     See modl/v1/hosted_import.proto;l=156
      * @param value The reasonCode to set.
      * @return This builder for chaining.
      */
-    public Builder setReasonCode(
+    @java.lang.Deprecated public Builder setReasonCode(
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       reasonCode_ = value;
@@ -1844,21 +1880,25 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string reason_code = 10 [json_name = "reasonCode"];</code>
+     * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
+     *     See modl/v1/hosted_import.proto;l=156
      * @return This builder for chaining.
      */
-    public Builder clearReasonCode() {
+    @java.lang.Deprecated public Builder clearReasonCode() {
       reasonCode_ = getDefaultInstance().getReasonCode();
       bitField0_ = (bitField0_ & ~0x00000200);
       onChanged();
       return this;
     }
     /**
-     * <code>string reason_code = 10 [json_name = "reasonCode"];</code>
+     * <code>string reason_code = 10 [json_name = "reasonCode", deprecated = true];</code>
+     * @deprecated modl.v1.HostedImportState.reason_code is deprecated.
+     *     See modl/v1/hosted_import.proto;l=156
      * @param value The bytes for reasonCode to set.
      * @return This builder for chaining.
      */
-    public Builder setReasonCodeBytes(
+    @java.lang.Deprecated public Builder setReasonCodeBytes(
         com.google.protobuf.ByteString value) {
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);

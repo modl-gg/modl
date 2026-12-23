@@ -548,6 +548,7 @@ message PublicTicketVerificationRequestResponse {
   bool success = 1;
   string message = 2;
   string email_hint = 3 [json_name = "emailHint"];
+  optional int32 code_length = 4 [json_name = "codeLength"];
 }
 
 message PublicTicketVerificationResponse {

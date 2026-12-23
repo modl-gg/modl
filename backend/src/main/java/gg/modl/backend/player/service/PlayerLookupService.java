@@ -16,7 +16,6 @@ import gg.modl.backend.player.dto.response.PlayerFetchResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
 import gg.modl.backend.player.dto.response.PlayerLookupView;
 import gg.modl.backend.player.dto.response.PlayerNoteView;
-import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.player.dto.response.PlayerProfileResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.repository.PlayerParts;
@@ -46,7 +45,8 @@ public class PlayerLookupService {
     private static final int IP_RELATED_LIMIT = 20;
     private static final int STORED_LINK_LIMIT = 1000;
     private static final int RECENT_PUNISHMENT_LIMIT = 5;
-    private static final PlayerParts[] PROFILE_PARTS = PlayerParts.values();
+    private static final PlayerParts[] PROFILE_PARTS =
+        {PlayerParts.USERNAMES, PlayerParts.NOTES, PlayerParts.IPS, PlayerParts.LINKS, PlayerParts.PUNISHMENTS};
     private static final PlayerParts[] LOOKUP_PARTS = {PlayerParts.USERNAMES, PlayerParts.PUNISHMENTS};
 
     private final PlayerRepository playerRepository;
@@ -58,7 +58,6 @@ public class PlayerLookupService {
     private final PlayerService playerService;
     private final AccountLinkingService accountLinkingService;
     private final PublicUrls publicUrls;
-    private final PlayerNotificationLinks notificationLinks;
     private final MinecraftPunishmentViews punishmentViews;
     private final Clock clock;
 
@@ -193,19 +192,13 @@ public class PlayerLookupService {
             .map(punishment -> punishmentViews.of(punishment, punishmentTypes, resolvedIssuers))
             .toList();
 
-        String minecraftUuid = player.getMinecraftUuid().toString();
-        List<PlayerNotificationView> pendingNotifications = player.getPendingNotifications().stream()
-            .map(notification -> notificationLinks.forDelivery(notification, minecraftUuid))
-            .toList();
-
         return new PlayerAccountView(
             player.getId(),
-            minecraftUuid,
+            player.getMinecraftUuid().toString(),
             usernames,
             notes,
             ipAddresses,
             punishments,
-            pendingNotifications,
             player.data().asMapAt(clock.instant()),
             punishmentLimit != null ? allPunishments.size() : null,
             noteLimit != null ? allNotes.size() : null);

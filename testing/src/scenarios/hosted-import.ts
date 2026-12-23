@@ -1,11 +1,13 @@
 import { join } from "node:path/posix";
 import {
   Endpoints,
+  HostedImportBlockers,
   HostedImportEndpoints,
   HostedImportErrors,
   HostedImportIssueCodes,
   HostedImportMessages,
   HostedImportPhases,
+  HostedImportReasons,
   HostedImportRetentions,
   HostedImportStatuses,
   SetupPhases,
@@ -95,7 +97,7 @@ async function expectArchiveRefused(
   await client.upload(importId, archive, 0, archive.length, CHUNK_BYTES);
   await client.completeUpload(importId);
   const state = await client.awaitVerified(VERIFY_TIMEOUT_MS);
-  t.check(`${name} is refused`, state.status === HostedImportStatuses.failed && reason.test(state.reasonCode), state);
+  t.check(`${name} is refused`, state.status === HostedImportStatuses.failed && reason.test(state.reason), state);
 }
 
 async function expectRefusals(t: ScenarioContext, client: HostedImportClient, fixture: HostedImportFixture): Promise<void> {
@@ -107,9 +109,9 @@ async function expectRefusals(t: ScenarioContext, client: HostedImportClient, fi
   t.check("refused links change nothing", (await domainSnapshot(t, fixture.seed)) === before);
 
   const archives: readonly [string, Buffer, RegExp][] = [
-    ["a truncated zip", fixture.truncated, /^ARCHIVE_(?:NOT_ZIP|DAMAGED|INCOMPLETE)$/],
-    ["a wrong hash", fixture.wrongHash, /^ARCHIVE_CHECKSUM$/],
-    ["a traversal key", fixture.foreignKey, /^ARCHIVE_FORMAT$/],
+    ["a truncated zip", fixture.truncated, HostedImportReasons.archiveUnreadable],
+    ["a wrong hash", fixture.wrongHash, HostedImportReasons.archiveChecksum],
+    ["a traversal key", fixture.foreignKey, HostedImportReasons.archiveFormat],
   ];
   for (const [name, archive, reason] of archives) {
     await expectArchiveRefused(t, client, name, archive, reason);
@@ -310,7 +312,7 @@ async function checkRetentionAndCleanup(
   t.check("the report names the choice", jsonString(report, "retention") === HostedImportRetentions.keepHistory, report);
   t.check("the archive was removed", !(await importFileExists(t, running.archiveFile)));
   const state = await client.state();
-  t.check("a second import is not eligible", !state.eligible && state.blockers.includes(HostedImportErrors.alreadyImported), state);
+  t.check("a second import is not eligible", !state.eligible && state.blockedBy.includes(HostedImportBlockers.alreadyImported), state);
   const second = await client.request(HostedImportEndpoints.upload, {
     method: "POST",
     json: { sizeBytes: String(fixture.wrongHash.length), fileName: "second.zip" },
