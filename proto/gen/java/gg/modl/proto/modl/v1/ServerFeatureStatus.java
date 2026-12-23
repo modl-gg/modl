@@ -50,6 +50,7 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.ServerFeatureStatus.class, gg.modl.proto.modl.v1.ServerFeatureStatus.Builder.class);
   }
 
+  private int bitField0_;
   public static final int REPLAYS_SUPPORTED_FIELD_NUMBER = 1;
   private boolean replaysSupported_ = false;
   /**
@@ -131,6 +132,43 @@ private static final long serialVersionUID = 0L;
     return replayMemoryBudgetMb_;
   }
 
+  public static final int VOICE_FIELD_NUMBER = 6;
+  private gg.modl.proto.modl.v1.VoiceFeatureStatus voice_;
+  /**
+   * <code>optional .modl.v1.VoiceFeatureStatus voice = 6 [json_name = "voice"];</code>
+   * @return Whether the voice field is set.
+   */
+  @java.lang.Override
+  public boolean hasVoice() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>optional .modl.v1.VoiceFeatureStatus voice = 6 [json_name = "voice"];</code>
+   * @return The voice.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.VoiceFeatureStatus getVoice() {
+    return voice_ == null ? gg.modl.proto.modl.v1.VoiceFeatureStatus.getDefaultInstance() : voice_;
+  }
+  /**
+   * <code>optional .modl.v1.VoiceFeatureStatus voice = 6 [json_name = "voice"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.VoiceFeatureStatusOrBuilder getVoiceOrBuilder() {
+    return voice_ == null ? gg.modl.proto.modl.v1.VoiceFeatureStatus.getDefaultInstance() : voice_;
+  }
+
+  public static final int CHAT_LOGGING_ENABLED_FIELD_NUMBER = 7;
+  private boolean chatLoggingEnabled_ = false;
+  /**
+   * <code>bool chat_logging_enabled = 7 [json_name = "chatLoggingEnabled"];</code>
+   * @return The chatLoggingEnabled.
+   */
+  @java.lang.Override
+  public boolean getChatLoggingEnabled() {
+    return chatLoggingEnabled_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -160,6 +198,12 @@ private static final long serialVersionUID = 0L;
     if (replayMemoryBudgetMb_ != 0) {
       output.writeUInt32(5, replayMemoryBudgetMb_);
     }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeMessage(6, getVoice());
+    }
+    if (chatLoggingEnabled_ != false) {
+      output.writeBool(7, chatLoggingEnabled_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -187,6 +231,14 @@ private static final long serialVersionUID = 0L;
     if (replayMemoryBudgetMb_ != 0) {
       size += com.google.protobuf.CodedOutputStream
         .computeUInt32Size(5, replayMemoryBudgetMb_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(6, getVoice());
+    }
+    if (chatLoggingEnabled_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(7, chatLoggingEnabled_);
     }
     return size;
   }
@@ -222,6 +274,13 @@ private static final long serialVersionUID = 0L;
         .equals(other.getDetectedAnticheatsList())) return false;
     if (getReplayMemoryBudgetMb()
         != other.getReplayMemoryBudgetMb()) return false;
+    if (hasVoice() != other.hasVoice()) return false;
+    if (hasVoice()) {
+      if (!getVoice()
+          .equals(other.getVoice())) return false;
+    }
+    if (getChatLoggingEnabled()
+        != other.getChatLoggingEnabled()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -248,6 +307,13 @@ private static final long serialVersionUID = 0L;
     }
     hash = (37 * hash) + REPLAY_MEMORY_BUDGET_MB_FIELD_NUMBER;
     hash = (53 * hash) + getReplayMemoryBudgetMb();
+    if (hasVoice()) {
+      hash = (37 * hash) + VOICE_FIELD_NUMBER;
+      hash = (53 * hash) + getVoice().hashCode();
+    }
+    hash = (37 * hash) + CHAT_LOGGING_ENABLED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getChatLoggingEnabled());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -367,13 +433,19 @@ private static final long serialVersionUID = 0L;
 
     // Construct using gg.modl.proto.modl.v1.ServerFeatureStatus.newBuilder()
     private Builder() {
-
+      maybeForceBuilderInitialization();
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessage.BuilderParent parent) {
       super(parent);
-
+      maybeForceBuilderInitialization();
+    }
+    private void maybeForceBuilderInitialization() {
+      if (com.google.protobuf.GeneratedMessage
+              .alwaysUseFieldBuilders) {
+        internalGetVoiceFieldBuilder();
+      }
     }
     @java.lang.Override
     public Builder clear() {
@@ -385,6 +457,12 @@ private static final long serialVersionUID = 0L;
       detectedAnticheats_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
       replayMemoryBudgetMb_ = 0;
+      voice_ = null;
+      if (voiceBuilder_ != null) {
+        voiceBuilder_.dispose();
+        voiceBuilder_ = null;
+      }
+      chatLoggingEnabled_ = false;
       return this;
     }
 
@@ -434,6 +512,17 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000010) != 0)) {
         result.replayMemoryBudgetMb_ = replayMemoryBudgetMb_;
       }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.voice_ = voiceBuilder_ == null
+            ? voice_
+            : voiceBuilder_.build();
+        to_bitField0_ |= 0x00000001;
+      }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.chatLoggingEnabled_ = chatLoggingEnabled_;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -469,6 +558,12 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getReplayMemoryBudgetMb() != 0) {
         setReplayMemoryBudgetMb(other.getReplayMemoryBudgetMb());
+      }
+      if (other.hasVoice()) {
+        mergeVoice(other.getVoice());
+      }
+      if (other.getChatLoggingEnabled() != false) {
+        setChatLoggingEnabled(other.getChatLoggingEnabled());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -519,6 +614,18 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000010;
               break;
             } // case 40
+            case 50: {
+              input.readMessage(
+                  internalGetVoiceFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 50
+            case 56: {
+              chatLoggingEnabled_ = input.readBool();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 56
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -771,6 +878,157 @@ private static final long serialVersionUID = 0L;
     public Builder clearReplayMemoryBudgetMb() {
       bitField0_ = (bitField0_ & ~0x00000010);
       replayMemoryBudgetMb_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private gg.modl.proto.modl.v1.VoiceFeatureStatus voice_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.VoiceFeatureStatus, gg.modl.proto.modl.v1.VoiceFeatureStatus.Builder, gg.modl.proto.modl.v1.VoiceFeatureStatusOrBuilder> voiceBuilder_;
+    /**
+     * <code>optional .modl.v1.VoiceFeatureStatus voice = 6 [json_name = "voice"];</code>
+     * @return Whether the voice field is set.
+     */
+    public boolean hasVoice() {
+      return ((bitField0_ & 0x00000020) != 0);
+    }
+    /**
+     * <code>optional .modl.v1.VoiceFeatureStatus voice = 6 [json_name = "voice"];</code>
+     * @return The voice.
+     */
+    public gg.modl.proto.modl.v1.VoiceFeatureStatus getVoice() {
+      if (voiceBuilder_ == null) {
+        return voice_ == null ? gg.modl.proto.modl.v1.VoiceFeatureStatus.getDefaultInstance() : voice_;
+      } else {
+        return voiceBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>optional .modl.v1.VoiceFeatureStatus voice = 6 [json_name = "voice"];</code>
+     */
+    public Builder setVoice(gg.modl.proto.modl.v1.VoiceFeatureStatus value) {
+      if (voiceBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        voice_ = value;
+      } else {
+        voiceBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.VoiceFeatureStatus voice = 6 [json_name = "voice"];</code>
+     */
+    public Builder setVoice(
+        gg.modl.proto.modl.v1.VoiceFeatureStatus.Builder builderForValue) {
+      if (voiceBuilder_ == null) {
+        voice_ = builderForValue.build();
+      } else {
+        voiceBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.VoiceFeatureStatus voice = 6 [json_name = "voice"];</code>
+     */
+    public Builder mergeVoice(gg.modl.proto.modl.v1.VoiceFeatureStatus value) {
+      if (voiceBuilder_ == null) {
+        if (((bitField0_ & 0x00000020) != 0) &&
+          voice_ != null &&
+          voice_ != gg.modl.proto.modl.v1.VoiceFeatureStatus.getDefaultInstance()) {
+          getVoiceBuilder().mergeFrom(value);
+        } else {
+          voice_ = value;
+        }
+      } else {
+        voiceBuilder_.mergeFrom(value);
+      }
+      if (voice_ != null) {
+        bitField0_ |= 0x00000020;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.VoiceFeatureStatus voice = 6 [json_name = "voice"];</code>
+     */
+    public Builder clearVoice() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      voice_ = null;
+      if (voiceBuilder_ != null) {
+        voiceBuilder_.dispose();
+        voiceBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.VoiceFeatureStatus voice = 6 [json_name = "voice"];</code>
+     */
+    public gg.modl.proto.modl.v1.VoiceFeatureStatus.Builder getVoiceBuilder() {
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return internalGetVoiceFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>optional .modl.v1.VoiceFeatureStatus voice = 6 [json_name = "voice"];</code>
+     */
+    public gg.modl.proto.modl.v1.VoiceFeatureStatusOrBuilder getVoiceOrBuilder() {
+      if (voiceBuilder_ != null) {
+        return voiceBuilder_.getMessageOrBuilder();
+      } else {
+        return voice_ == null ?
+            gg.modl.proto.modl.v1.VoiceFeatureStatus.getDefaultInstance() : voice_;
+      }
+    }
+    /**
+     * <code>optional .modl.v1.VoiceFeatureStatus voice = 6 [json_name = "voice"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.VoiceFeatureStatus, gg.modl.proto.modl.v1.VoiceFeatureStatus.Builder, gg.modl.proto.modl.v1.VoiceFeatureStatusOrBuilder> 
+        internalGetVoiceFieldBuilder() {
+      if (voiceBuilder_ == null) {
+        voiceBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.VoiceFeatureStatus, gg.modl.proto.modl.v1.VoiceFeatureStatus.Builder, gg.modl.proto.modl.v1.VoiceFeatureStatusOrBuilder>(
+                getVoice(),
+                getParentForChildren(),
+                isClean());
+        voice_ = null;
+      }
+      return voiceBuilder_;
+    }
+
+    private boolean chatLoggingEnabled_ ;
+    /**
+     * <code>bool chat_logging_enabled = 7 [json_name = "chatLoggingEnabled"];</code>
+     * @return The chatLoggingEnabled.
+     */
+    @java.lang.Override
+    public boolean getChatLoggingEnabled() {
+      return chatLoggingEnabled_;
+    }
+    /**
+     * <code>bool chat_logging_enabled = 7 [json_name = "chatLoggingEnabled"];</code>
+     * @param value The chatLoggingEnabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setChatLoggingEnabled(boolean value) {
+
+      chatLoggingEnabled_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool chat_logging_enabled = 7 [json_name = "chatLoggingEnabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearChatLoggingEnabled() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      chatLoggingEnabled_ = false;
       onChanged();
       return this;
     }

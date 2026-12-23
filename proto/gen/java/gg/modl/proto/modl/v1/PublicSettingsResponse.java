@@ -61,7 +61,7 @@ private static final long serialVersionUID = 0L;
   /**
    * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
    * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-   *     See modl/v1/settings.proto;l=224
+   *     See modl/v1/settings.proto;l=255
    * @return The serverExists.
    */
   @java.lang.Override
@@ -191,7 +191,7 @@ private static final long serialVersionUID = 0L;
   /**
    * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
    * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-   *     See modl/v1/settings.proto;l=231
+   *     See modl/v1/settings.proto;l=262
    * @return Whether the ticketForms field is set.
    */
   @java.lang.Override
@@ -201,7 +201,7 @@ private static final long serialVersionUID = 0L;
   /**
    * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
    * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-   *     See modl/v1/settings.proto;l=231
+   *     See modl/v1/settings.proto;l=262
    * @return The ticketForms.
    */
   @java.lang.Override
@@ -414,6 +414,17 @@ private static final long serialVersionUID = 0L;
     return ticketFormSettings_ == null ? gg.modl.proto.modl.v1.TicketFormSettings.getDefaultInstance() : ticketFormSettings_;
   }
 
+  public static final int HOMEPAGE_ENABLED_FIELD_NUMBER = 16;
+  private boolean homepageEnabled_ = false;
+  /**
+   * <code>bool homepage_enabled = 16 [json_name = "homepageEnabled"];</code>
+   * @return The homepageEnabled.
+   */
+  @java.lang.Override
+  public boolean getHomepageEnabled() {
+    return homepageEnabled_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -464,6 +475,9 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       output.writeMessage(15, getTicketFormSettings());
     }
+    if (homepageEnabled_ != false) {
+      output.writeBool(16, homepageEnabled_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -509,6 +523,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(15, getTicketFormSettings());
+    }
+    if (homepageEnabled_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(16, homepageEnabled_);
     }
     return size;
   }
@@ -566,6 +584,8 @@ private static final long serialVersionUID = 0L;
       if (!getTicketFormSettings()
           .equals(other.getTicketFormSettings())) return false;
     }
+    if (getHomepageEnabled()
+        != other.getHomepageEnabled()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -609,6 +629,9 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + TICKET_FORM_SETTINGS_FIELD_NUMBER;
       hash = (53 * hash) + getTicketFormSettings().hashCode();
     }
+    hash = (37 * hash) + HOMEPAGE_ENABLED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getHomepageEnabled());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -772,6 +795,7 @@ private static final long serialVersionUID = 0L;
         ticketFormSettingsBuilder_.dispose();
         ticketFormSettingsBuilder_ = null;
       }
+      homepageEnabled_ = false;
       return this;
     }
 
@@ -851,6 +875,9 @@ private static final long serialVersionUID = 0L;
             : ticketFormSettingsBuilder_.build();
         to_bitField0_ |= 0x00000004;
       }
+      if (((from_bitField0_ & 0x00001000) != 0)) {
+        result.homepageEnabled_ = homepageEnabled_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -913,6 +940,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasTicketFormSettings()) {
         mergeTicketFormSettings(other.getTicketFormSettings());
+      }
+      if (other.getHomepageEnabled() != false) {
+        setHomepageEnabled(other.getHomepageEnabled());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1004,6 +1034,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000800;
               break;
             } // case 122
+            case 128: {
+              homepageEnabled_ = input.readBool();
+              bitField0_ |= 0x00001000;
+              break;
+            } // case 128
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1025,7 +1060,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
      * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-     *     See modl/v1/settings.proto;l=224
+     *     See modl/v1/settings.proto;l=255
      * @return The serverExists.
      */
     @java.lang.Override
@@ -1035,7 +1070,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
      * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-     *     See modl/v1/settings.proto;l=224
+     *     See modl/v1/settings.proto;l=255
      * @param value The serverExists to set.
      * @return This builder for chaining.
      */
@@ -1049,7 +1084,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
      * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-     *     See modl/v1/settings.proto;l=224
+     *     See modl/v1/settings.proto;l=255
      * @return This builder for chaining.
      */
     @java.lang.Deprecated public Builder clearServerExists() {
@@ -1281,7 +1316,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
      * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-     *     See modl/v1/settings.proto;l=231
+     *     See modl/v1/settings.proto;l=262
      * @return Whether the ticketForms field is set.
      */
     @java.lang.Deprecated public boolean hasTicketForms() {
@@ -1290,7 +1325,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
      * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-     *     See modl/v1/settings.proto;l=231
+     *     See modl/v1/settings.proto;l=262
      * @return The ticketForms.
      */
     @java.lang.Deprecated public com.google.protobuf.Struct getTicketForms() {
@@ -1934,6 +1969,38 @@ private static final long serialVersionUID = 0L;
         ticketFormSettings_ = null;
       }
       return ticketFormSettingsBuilder_;
+    }
+
+    private boolean homepageEnabled_ ;
+    /**
+     * <code>bool homepage_enabled = 16 [json_name = "homepageEnabled"];</code>
+     * @return The homepageEnabled.
+     */
+    @java.lang.Override
+    public boolean getHomepageEnabled() {
+      return homepageEnabled_;
+    }
+    /**
+     * <code>bool homepage_enabled = 16 [json_name = "homepageEnabled"];</code>
+     * @param value The homepageEnabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHomepageEnabled(boolean value) {
+
+      homepageEnabled_ = value;
+      bitField0_ |= 0x00001000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool homepage_enabled = 16 [json_name = "homepageEnabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHomepageEnabled() {
+      bitField0_ = (bitField0_ & ~0x00001000);
+      homepageEnabled_ = false;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.PublicSettingsResponse)

@@ -343,7 +343,8 @@
         "player": "Speler",
         "ticket": "Ticket",
         "admin": "Beheerder",
-        "staff": "Staf"
+        "staff": "Staf",
+        "voice": "Spraak"
       },
       "permissionName": {
         "adminSettingsView": "Instellingen bekijken",
@@ -380,6 +381,11 @@
         "staffIntercept": "Chat meelezen",
         "staffChatlogs": "Chatlogboeken",
         "staffCommandlogs": "Commandologboeken",
+        "voiceListen": "Spraakclips beluisteren",
+        "voiceCapture": "Spraak vastleggen",
+        "voiceWatch": "Spelers live volgen",
+        "voiceShare": "Spraakclips delen",
+        "staffVoicelogs": "Spraaklogboeken bekijken",
         "ticketViewAll": "Alle tickets bekijken",
         "ticketViewAllNotes": "Stafnotities bekijken",
         "ticketReplyAll": "Op alle tickets reageren",
@@ -424,6 +430,11 @@
         "staffIntercept": "Alle netwerkchat meelezen en bekijken",
         "staffChatlogs": "De chatgeschiedenis van spelers bekijken",
         "staffCommandlogs": "De commandogeschiedenis van spelers bekijken",
+        "voiceListen": "Spraakclips afspelen en hun transcripties lezen",
+        "voiceCapture": "De recente spraakchat van een speler vastleggen",
+        "voiceWatch": "Spelers toevoegen aan de volglijst van de live moderatie",
+        "voiceShare": "Openbare links naar spraakclips maken en intrekken",
+        "staffVoicelogs": "Gemarkeerde spraaktranscripties en storende microfoonactiviteit van spelers bekijken",
         "ticketViewAll": "Alle tickets bekijken, zonder hun interne stafnotities",
         "ticketViewAllNotes": "Interne stafnotities bij tickets bekijken (apart toegekend)",
         "ticketReplyAll": "Op alle tickettypen reageren, zonder interne stafnotities toe te voegen",

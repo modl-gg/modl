@@ -384,6 +384,36 @@ private static final long serialVersionUID = 0L;
     return silent_;
   }
 
+  public static final int MUTES_CHAT_FIELD_NUMBER = 12;
+  private boolean mutesChat_ = false;
+  /**
+   * <code>optional bool mutes_chat = 12 [json_name = "mutesChat"];</code>
+   * @return Whether the mutesChat field is set.
+   */
+  @java.lang.Override
+  public boolean hasMutesChat() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>optional bool mutes_chat = 12 [json_name = "mutesChat"];</code>
+   * @return The mutesChat.
+   */
+  @java.lang.Override
+  public boolean getMutesChat() {
+    return mutesChat_;
+  }
+
+  public static final int MUTES_VOICE_FIELD_NUMBER = 13;
+  private boolean mutesVoice_ = false;
+  /**
+   * <code>bool mutes_voice = 13 [json_name = "mutesVoice"];</code>
+   * @return The mutesVoice.
+   */
+  @java.lang.Override
+  public boolean getMutesVoice() {
+    return mutesVoice_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -431,6 +461,12 @@ private static final long serialVersionUID = 0L;
     if (silent_ != false) {
       output.writeBool(11, silent_);
     }
+    if (((bitField0_ & 0x00000020) != 0)) {
+      output.writeBool(12, mutesChat_);
+    }
+    if (mutesVoice_ != false) {
+      output.writeBool(13, mutesVoice_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -472,6 +508,14 @@ private static final long serialVersionUID = 0L;
     if (silent_ != false) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(11, silent_);
+    }
+    if (((bitField0_ & 0x00000020) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(12, mutesChat_);
+    }
+    if (mutesVoice_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(13, mutesVoice_);
     }
     return size;
   }
@@ -534,6 +578,13 @@ private static final long serialVersionUID = 0L;
         != other.getOrdinal()) return false;
     if (getSilent()
         != other.getSilent()) return false;
+    if (hasMutesChat() != other.hasMutesChat()) return false;
+    if (hasMutesChat()) {
+      if (getMutesChat()
+          != other.getMutesChat()) return false;
+    }
+    if (getMutesVoice()
+        != other.getMutesVoice()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -581,6 +632,14 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + SILENT_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getSilent());
+    if (hasMutesChat()) {
+      hash = (37 * hash) + MUTES_CHAT_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getMutesChat());
+    }
+    hash = (37 * hash) + MUTES_VOICE_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getMutesVoice());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -723,6 +782,8 @@ private static final long serialVersionUID = 0L;
       started_ = false;
       ordinal_ = 0;
       silent_ = false;
+      mutesChat_ = false;
+      mutesVoice_ = false;
       return this;
     }
 
@@ -795,6 +856,13 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000400) != 0)) {
         result.silent_ = silent_;
       }
+      if (((from_bitField0_ & 0x00000800) != 0)) {
+        result.mutesChat_ = mutesChat_;
+        to_bitField0_ |= 0x00000020;
+      }
+      if (((from_bitField0_ & 0x00001000) != 0)) {
+        result.mutesVoice_ = mutesVoice_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -854,6 +922,12 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getSilent() != false) {
         setSilent(other.getSilent());
+      }
+      if (other.hasMutesChat()) {
+        setMutesChat(other.getMutesChat());
+      }
+      if (other.getMutesVoice() != false) {
+        setMutesVoice(other.getMutesVoice());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -934,6 +1008,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000400;
               break;
             } // case 88
+            case 96: {
+              mutesChat_ = input.readBool();
+              bitField0_ |= 0x00000800;
+              break;
+            } // case 96
+            case 104: {
+              mutesVoice_ = input.readBool();
+              bitField0_ |= 0x00001000;
+              break;
+            } // case 104
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1576,6 +1660,78 @@ private static final long serialVersionUID = 0L;
     public Builder clearSilent() {
       bitField0_ = (bitField0_ & ~0x00000400);
       silent_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean mutesChat_ ;
+    /**
+     * <code>optional bool mutes_chat = 12 [json_name = "mutesChat"];</code>
+     * @return Whether the mutesChat field is set.
+     */
+    @java.lang.Override
+    public boolean hasMutesChat() {
+      return ((bitField0_ & 0x00000800) != 0);
+    }
+    /**
+     * <code>optional bool mutes_chat = 12 [json_name = "mutesChat"];</code>
+     * @return The mutesChat.
+     */
+    @java.lang.Override
+    public boolean getMutesChat() {
+      return mutesChat_;
+    }
+    /**
+     * <code>optional bool mutes_chat = 12 [json_name = "mutesChat"];</code>
+     * @param value The mutesChat to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMutesChat(boolean value) {
+
+      mutesChat_ = value;
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional bool mutes_chat = 12 [json_name = "mutesChat"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMutesChat() {
+      bitField0_ = (bitField0_ & ~0x00000800);
+      mutesChat_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean mutesVoice_ ;
+    /**
+     * <code>bool mutes_voice = 13 [json_name = "mutesVoice"];</code>
+     * @return The mutesVoice.
+     */
+    @java.lang.Override
+    public boolean getMutesVoice() {
+      return mutesVoice_;
+    }
+    /**
+     * <code>bool mutes_voice = 13 [json_name = "mutesVoice"];</code>
+     * @param value The mutesVoice to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMutesVoice(boolean value) {
+
+      mutesVoice_ = value;
+      bitField0_ |= 0x00001000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool mutes_voice = 13 [json_name = "mutesVoice"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMutesVoice() {
+      bitField0_ = (bitField0_ & ~0x00001000);
+      mutesVoice_ = false;
       onChanged();
       return this;
     }

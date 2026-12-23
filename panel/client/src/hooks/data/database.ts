@@ -13,7 +13,7 @@ import {
   type DatabaseMoveView,
   type DatabaseSettingsResponse,
   type DatabaseWarning as DatabaseWarningMessage,
-} from '@proto/modl/v1/operations_pb.ts';
+} from '@proto/modl/v1/operations_panel_pb.ts';
 import { isConflictError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { tsToIso, toNum } from '@/lib/proto-ui';

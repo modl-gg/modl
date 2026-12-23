@@ -17,17 +17,19 @@ import {
 } from './player-query-keys';
 import {
   CreatePlayerNoteRequestSchema,
+  VpnStatus,
+  type IPEntry,
+} from '@proto/modl/v1/player_pb.ts';
+import {
   PlayerDetailResponseSchema,
   PanelLinkedAccountsResponseSchema,
   PanelFindAndLinkAccountsResponseSchema,
   PlayerReplaysResponseSchema,
   PlayerSearchResultsResponseSchema,
-  VpnStatus,
-  type IPEntry,
   type PlayerDetailResponse,
   type PlayerReplayResponse,
   type PlayerSearchResult,
-} from '@proto/modl/v1/player_pb.ts';
+} from '@proto/modl/v1/player_panel_pb.ts';
 
 export interface PlayerReplaySummary {
   replayId: string;

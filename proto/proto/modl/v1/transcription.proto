@@ -1,0 +1,264 @@
+syntax = "proto3";
+package modl.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "modl/v1/ai.proto";
+import "modl/v1/settings.proto";
+
+message TranscriptionCapabilities {
+  bool segment_timestamps = 1 [json_name = "segmentTimestamps"];
+  bool speech_probability = 2 [json_name = "speechProbability"];
+  bool model_transcriber = 3 [json_name = "modelTranscriber"];
+  bool trains_on_data_by_default = 4 [json_name = "trainsOnDataByDefault"];
+}
+
+message TranscriptionProviderInfo {
+  string id = 1;
+  string display_name = 2 [json_name = "displayName"];
+  AiProviderGroup group = 3;
+  string default_base_url = 4 [json_name = "defaultBaseUrl"];
+  bool base_url_editable = 5 [json_name = "baseUrlEditable"];
+  bool api_key_required = 6 [json_name = "apiKeyRequired"];
+  optional string key_page_url = 7 [json_name = "keyPageUrl"];
+  TranscriptionCapabilities capabilities = 8;
+  bool lists_models = 9 [json_name = "listsModels"];
+}
+
+message TranscriptionConnectionInfo {
+  string provider = 1;
+  string base_url = 2 [json_name = "baseUrl"];
+  bool has_api_key = 3 [json_name = "hasApiKey"];
+  optional string model = 4;
+  repeated string languages = 5;
+  google.protobuf.Timestamp verified_at = 6 [json_name = "verifiedAt"];
+  AiResolvedScope resolved_scope = 7 [json_name = "resolvedScope"];
+}
+
+message TranscriptionLimits {
+  int32 minutes_per_hour = 1 [
+    json_name = "minutesPerHour",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 6000
+    }
+  ];
+  int32 minutes_per_day = 2 [
+    json_name = "minutesPerDay",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 100000
+    }
+  ];
+  int32 concurrent_jobs = 3 [
+    json_name = "concurrentJobs",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 8
+    }
+  ];
+  int32 max_minutes_per_clip = 4 [
+    json_name = "maxMinutesPerClip",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 60
+    }
+  ];
+  int32 auto_per_reporter_per_hour = 5 [
+    json_name = "autoPerReporterPerHour",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 1000
+    }
+  ];
+  int32 manual_per_staff_per_hour = 6 [
+    json_name = "manualPerStaffPerHour",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 1000
+    }
+  ];
+}
+
+message LiveTranscriptionLimits {
+  int32 minutes_per_hour = 1 [
+    json_name = "minutesPerHour",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 6000
+    }
+  ];
+  int32 minutes_per_day = 2 [
+    json_name = "minutesPerDay",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 100000
+    }
+  ];
+  int32 concurrent_jobs = 3 [
+    json_name = "concurrentJobs",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 8
+    }
+  ];
+}
+
+message TranscriptionPrices {
+  optional double per_audio_minute = 1 [
+    json_name = "perAudioMinute",
+    (buf.validate.field).double = {
+      gte: 0
+      lte: 1000
+    }
+  ];
+}
+
+message TranscriptionHealth {
+  google.protobuf.Timestamp last_success_at = 1 [json_name = "lastSuccessAt"];
+  AiFailure last_failure = 2 [json_name = "lastFailure"];
+  google.protobuf.Timestamp last_failure_at = 3 [json_name = "lastFailureAt"];
+  google.protobuf.Timestamp paused_until = 4 [json_name = "pausedUntil"];
+  int64 report_seconds_this_hour = 5 [json_name = "reportSecondsThisHour"];
+  int64 report_seconds_today = 6 [json_name = "reportSecondsToday"];
+  int64 live_seconds_this_hour = 7 [json_name = "liveSecondsThisHour"];
+  int64 live_seconds_today = 8 [json_name = "liveSecondsToday"];
+  int32 queued_jobs = 9 [json_name = "queuedJobs"];
+}
+
+message TranscriptionSettingsResponse {
+  repeated TranscriptionProviderInfo providers = 1;
+  optional string active_provider = 2 [json_name = "activeProvider"];
+  repeated TranscriptionConnectionInfo connections = 3;
+  AiManagedFields managed = 4;
+  AiReadiness readiness = 5;
+  TranscriptionLimits limits = 6;
+  LiveTranscriptionLimits live_limits = 7 [json_name = "liveLimits"];
+  TranscriptionHealth health = 8;
+  int64 limits_version = 9 [json_name = "limitsVersion"];
+  TranscriptionPrices prices = 10;
+  repeated ProcessingAcknowledgement acknowledgements = 11;
+  repeated string hint_terms = 12 [json_name = "hintTerms"];
+}
+
+message TranscriptionLimitsUpdate {
+  int64 expected_version = 1 [
+    json_name = "expectedVersion",
+    (buf.validate.field).int64.gte = 0
+  ];
+  TranscriptionLimits limits = 2 [(buf.validate.field).required = true];
+  LiveTranscriptionLimits live_limits = 3 [
+    json_name = "liveLimits",
+    (buf.validate.field).required = true
+  ];
+  TranscriptionPrices prices = 4;
+}
+
+message TranscriptionHintsUpdate {
+  repeated string hint_terms = 1 [
+    json_name = "hintTerms",
+    (buf.validate.field).repeated = {
+      max_items: 100
+      unique: true
+      items: {
+        string: {
+          min_len: 1
+          max_len: 32
+        }
+      }
+    }
+  ];
+}
+
+message UpdateTranscriptionSettingsRequest {
+  optional string active_provider = 1 [
+    json_name = "activeProvider",
+    (buf.validate.field).string.max_len = 32
+  ];
+  TranscriptionLimitsUpdate limits_update = 2 [json_name = "limitsUpdate"];
+  repeated ProcessingAcknowledgementInput acknowledgements = 3 [(buf.validate.field).repeated.max_items = 8];
+  TranscriptionHintsUpdate hints_update = 4 [json_name = "hintsUpdate"];
+}
+
+message SaveTranscriptionConnectionRequest {
+  optional string base_url = 1 [
+    json_name = "baseUrl",
+    (buf.validate.field).string.max_len = 2048
+  ];
+  optional string api_key = 2 [
+    json_name = "apiKey",
+    (buf.validate.field).string.max_len = 512
+  ];
+  optional string model = 3 [(buf.validate.field).string.max_len = 200];
+  repeated string languages = 4 [(buf.validate.field).repeated = {
+    max_items: 4
+    unique: true
+    items: {
+      string: {pattern: "^[a-z]{2,3}$"}
+    }
+  }];
+  bool activate = 5;
+}
+
+message TranscriptionConnectionDraft {
+  AiConnectionDraft connection = 1 [(buf.validate.field).required = true];
+  repeated string languages = 2 [(buf.validate.field).repeated = {
+    max_items: 4
+    unique: true
+    items: {
+      string: {pattern: "^[a-z]{2,3}$"}
+    }
+  }];
+}
+
+message TestTranscriptionConnectionRequest {
+  TranscriptionConnectionDraft connection = 1 [(buf.validate.field).required = true];
+}
+
+message TranscriptionTestResponse {
+  bool success = 1;
+  AiFailure failure = 2;
+  string text = 3;
+  int64 latency_ms = 4 [json_name = "latencyMs"];
+  optional int32 upstream_status = 5 [json_name = "upstreamStatus"];
+  AiResolvedScope resolved_scope = 6 [json_name = "resolvedScope"];
+}
+
+enum TranscriptStatus {
+  TRANSCRIPT_STATUS_UNSPECIFIED = 0;
+  TRANSCRIPT_STATUS_NOT_REQUESTED = 1;
+  TRANSCRIPT_STATUS_QUEUED = 2;
+  TRANSCRIPT_STATUS_RUNNING = 3;
+  TRANSCRIPT_STATUS_DONE = 4;
+  TRANSCRIPT_STATUS_FAILED = 5;
+  TRANSCRIPT_STATUS_SKIPPED = 6;
+}
+
+message VoiceTranscriptSegment {
+  uint32 track_index = 1 [json_name = "trackIndex"];
+  uint32 segment_index = 2 [json_name = "segmentIndex"];
+  uint32 start_ms = 3 [json_name = "startMs"];
+  uint32 end_ms = 4 [json_name = "endMs"];
+  string text = 5;
+  bool low_confidence = 6 [json_name = "lowConfidence"];
+  bool model_transcript = 7 [json_name = "modelTranscript"];
+}
+
+message VoiceTranscriptTrack {
+  uint32 track_index = 1 [json_name = "trackIndex"];
+  TranscriptStatus status = 2;
+  string provider_name = 3 [json_name = "providerName"];
+  string model = 4;
+  optional string language = 5;
+  google.protobuf.Timestamp transcribed_at = 6 [json_name = "transcribedAt"];
+}
+
+message VoiceTranscriptResponse {
+  string clip_id = 1 [json_name = "clipId"];
+  repeated VoiceTranscriptTrack tracks = 2;
+  repeated VoiceTranscriptSegment segments = 3;
+}
+
+message TranscribeVoiceClipRequest {
+  bool all_tracks = 1 [json_name = "allTracks"];
+}

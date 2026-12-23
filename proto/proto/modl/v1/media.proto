@@ -1,0 +1,15 @@
+syntax = "proto3";
+package modl.v1;
+
+enum MediaKind {
+  MEDIA_KIND_UNSPECIFIED = 0;
+  MEDIA_KIND_REPLAY = 1;
+  MEDIA_KIND_VOICE = 2;
+}
+
+enum MediaStatus {
+  MEDIA_STATUS_UNSPECIFIED = 0;
+  MEDIA_STATUS_PENDING = 1;
+  MEDIA_STATUS_COMPLETE = 2;
+  MEDIA_STATUS_FAILED = 3;
+}

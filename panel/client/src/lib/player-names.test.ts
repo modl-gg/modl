@@ -4,10 +4,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isPlayerName, PLAYER_NAME_PATTERN } from './player-names.ts';
 
-const TICKET_PROTO = fileURLToPath(new URL('../../../../proto/proto/modl/v1/ticket.proto', import.meta.url));
+const TICKET_PROTOS = ['ticket.proto', 'ticket_panel.proto'].map((file) =>
+  fileURLToPath(new URL(`../../../../proto/proto/modl/v1/${file}`, import.meta.url)),
+);
 
 await test('the player name rule is the one the proto enforces', () => {
-  const protoPatterns = [...readFileSync(TICKET_PROTO, 'utf8').matchAll(/pattern: "(\^\(\[A-Za-z0-9_\][^"]*)"/g)].map((match) => match[1]);
+  const protoPatterns = TICKET_PROTOS.flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/pattern: "(\^\(\[A-Za-z0-9_\][^"]*)"/g)].map((match) => match[1]));
 
   assert.notEqual(protoPatterns.length, 0);
   for (const protoPattern of protoPatterns) {

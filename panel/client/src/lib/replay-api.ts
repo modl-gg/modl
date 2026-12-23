@@ -1,5 +1,5 @@
 import { create } from '@bufbuild/protobuf';
-import { ReplayLabelResponseSchema, SubmitReplayLabelsRequestSchema } from '@proto/modl/v1/replay_pb.ts';
+import { ReplayLabelResponseSchema, SubmitReplayLabelsRequestSchema } from '@proto/modl/v1/replay_panel_pb.ts';
 import { protoSend } from './proto-fetch';
 
 export interface ReplayLabelInput {

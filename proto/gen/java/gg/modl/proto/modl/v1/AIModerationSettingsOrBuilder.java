@@ -61,4 +61,27 @@ gg.modl.proto.modl.v1.AIPunishmentConfig defaultValue);
    * @return The version.
    */
   long getVersion();
+
+  /**
+   * <code>.modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription"];</code>
+   * @return The enum numeric value on the wire for reportTranscription.
+   */
+  int getReportTranscriptionValue();
+  /**
+   * <code>.modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription"];</code>
+   * @return The reportTranscription.
+   */
+  gg.modl.proto.modl.v1.ReportTranscriptionMode getReportTranscription();
+
+  /**
+   * <code>bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];</code>
+   * @return The analyzeVoiceReports.
+   */
+  boolean getAnalyzeVoiceReports();
+
+  /**
+   * <code>bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];</code>
+   * @return The allowAutomatedActionsFromVoice.
+   */
+  boolean getAllowAutomatedActionsFromVoice();
 }

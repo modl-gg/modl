@@ -45,6 +45,12 @@ class SettingsImportGuardTest {
     }
 
     @Test
+    void voiceTranscriptionAndLiveModerationSettingsAreNeverImported() {
+        assertThat(SettingsImport.REFUSED).contains("voiceChat", "transcriptionProvider", "transcriptionUsage",
+            "screeningProvider", "liveModeration", "liveUsage");
+    }
+
+    @Test
     void everySettingsTypeIdIsDistinct() {
         assertThat(Arrays.stream(SettingsType.values()).map(SettingsType::id).distinct().count())
             .isEqualTo(SettingsType.values().length);

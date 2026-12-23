@@ -8,7 +8,7 @@ import {
   SharedReplayResponseSchema,
   type ReplayShare as ReplayShareMessage,
   type ReplaySharesResponse,
-} from '@proto/modl/v1/replay_pb.ts';
+} from '@proto/modl/v1/replay_panel_pb.ts';
 import { protoFetch, protoFetchOrNull, protoSend } from '@/lib/proto-fetch';
 import { toNum, tsToDate, zeroAsNull } from '@/lib/proto-ui';
 

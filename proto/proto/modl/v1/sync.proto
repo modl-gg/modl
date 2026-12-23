@@ -80,6 +80,7 @@ message SyncInForce {
   string username = 2;
   SimplePunishment ban = 3;
   SimplePunishment mute = 4;
+  SimplePunishment voice_mute = 5;
 }
 
 message SyncPendingPunishment {

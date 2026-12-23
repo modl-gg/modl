@@ -1,0 +1,26 @@
+import gg.modl.build.ModuleHost
+
+plugins {
+    id("modl.minecraft-module")
+}
+
+modlJava {
+    host = ModuleHost.GAME_SERVER
+}
+
+dependencies {
+    implementation(project(":minecraft:core"))
+    compileOnly(libs.svc.api) {
+        isTransitive = false
+    }
+
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.jar {
+    manifest {
+        attributes("Automatic-Module-Name" to "gg.modl.minecraft.platform.voicesvc")
+    }
+}

@@ -4,6 +4,7 @@ package modl.v1;
 import "buf/validate/validate.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
+import "modl/v1/common.proto";
 import "modl/v1/sign_in.proto";
 
 // --- Requests ---
@@ -30,6 +31,20 @@ message PatchDataRetentionSettingsRequest {
     (buf.validate.field).int32 = {
       gte: 30
       lte: 3650
+    }
+  ];
+  optional int32 voice_clip_days = 4 [
+    json_name = "voiceClipDays",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 365
+    }
+  ];
+  optional int32 voice_log_days = 5 [
+    json_name = "voiceLogDays",
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 90
     }
   ];
 }
@@ -137,6 +152,13 @@ message PunishmentTypeRequest {
   AppealForm appeal_form = 14 [json_name = "appealForm"];
   optional bool permanent_until_skin_change = 15 [json_name = "permanentUntilSkinChange"];
   optional bool permanent_until_username_change = 16 [json_name = "permanentUntilUsernameChange"];
+  optional VoiceScope voice_scope = 17 [
+    json_name = "voiceScope",
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
 }
 
 message UpdateAIModerationSettingsRequest {
@@ -147,6 +169,15 @@ message UpdateAIModerationSettingsRequest {
     json_name = "expectedVersion",
     (buf.validate.field).int64.gte = 0
   ];
+  optional ReportTranscriptionMode report_transcription = 5 [
+    json_name = "reportTranscription",
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  optional bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];
+  optional bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];
 }
 
 message AIPunishmentConfigRequest {
@@ -244,6 +275,7 @@ message PublicSettingsResponse {
   string custom_css_revision = 13 [json_name = "customCssRevision"];
   string passkey_rp_id = 14 [json_name = "passkeyRpId"];
   TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];
+  bool homepage_enabled = 16 [json_name = "homepageEnabled"];
 }
 
 message UploadIconResponse {
@@ -425,6 +457,16 @@ message AIModerationSettings {
   bool enable_automated_actions = 2 [json_name = "enableAutomatedActions"];
   map<string, AIPunishmentConfig> ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];
   int64 version = 4;
+  ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription"];
+  bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];
+  bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];
+}
+
+enum ReportTranscriptionMode {
+  REPORT_TRANSCRIPTION_MODE_UNSPECIFIED = 0;
+  REPORT_TRANSCRIPTION_MODE_OFF = 1;
+  REPORT_TRANSCRIPTION_MODE_ON_OPEN = 2;
+  REPORT_TRANSCRIPTION_MODE_AUTO = 3;
 }
 
 message AIPunishmentConfig {
@@ -502,6 +544,7 @@ message PunishmentType {
   optional bool permanent_until_skin_change = 18 [json_name = "permanentUntilSkinChange"];
   optional bool permanent_until_username_change = 19 [json_name = "permanentUntilUsernameChange"];
   optional bool accepts_ai_suggestions = 20 [json_name = "acceptsAiSuggestions"];
+  VoiceScope voice_scope = 21 [json_name = "voiceScope"];
 }
 
 message PunishmentDurations {
@@ -629,6 +672,8 @@ message ReplayRetentionSettingsEnvelope {
 message DataRetentionSettings {
   int32 chat_log_days = 1 [json_name = "chatLogDays"];
   int32 audit_log_days = 2 [json_name = "auditLogDays"];
+  int32 voice_clip_days = 3 [json_name = "voiceClipDays"];
+  int32 voice_log_days = 4 [json_name = "voiceLogDays"];
 }
 
 message DataRetentionSettingsEnvelope {
@@ -801,6 +846,7 @@ message HomepageSettings {
   bool show_player_count = 3 [json_name = "showPlayerCount"];
   repeated HomepageFooterLink footer_links = 4 [json_name = "footerLinks"];
   repeated HomepageCardDraft cards = 5 [(buf.validate.field).repeated.max_items = 50];
+  optional bool enabled = 6;
 }
 
 enum HomepageCardActionType {
@@ -851,4 +897,31 @@ message PublicHomepageResponse {
   string server_address = 2 [json_name = "serverAddress"];
   optional int32 online_players = 3 [json_name = "onlinePlayers"];
   repeated HomepageFooterLink footer_links = 4 [json_name = "footerLinks"];
+}
+
+enum ProcessingAcknowledgementKind {
+  PROCESSING_ACKNOWLEDGEMENT_KIND_UNSPECIFIED = 0;
+  PROCESSING_ACKNOWLEDGEMENT_KIND_VOICE_EVIDENCE = 1;
+  PROCESSING_ACKNOWLEDGEMENT_KIND_REPORT_TRANSCRIPTION = 2;
+  PROCESSING_ACKNOWLEDGEMENT_KIND_LIVE_TRANSCRIPTION = 3;
+  PROCESSING_ACKNOWLEDGEMENT_KIND_PUBLIC_SCREENING = 4;
+  PROCESSING_ACKNOWLEDGEMENT_KIND_PROVIDER_TRAINING = 5;
+}
+
+message ProcessingAcknowledgement {
+  ProcessingAcknowledgementKind kind = 1;
+  uint32 text_revision = 2 [json_name = "textRevision"];
+  string acknowledged_by = 3 [json_name = "acknowledgedBy"];
+  google.protobuf.Timestamp acknowledged_at = 4 [json_name = "acknowledgedAt"];
+}
+
+message ProcessingAcknowledgementInput {
+  ProcessingAcknowledgementKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  uint32 text_revision = 2 [
+    json_name = "textRevision",
+    (buf.validate.field).uint32.gte = 1
+  ];
 }

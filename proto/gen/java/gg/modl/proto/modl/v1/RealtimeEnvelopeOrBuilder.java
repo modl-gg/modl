@@ -456,5 +456,80 @@ public interface RealtimeEnvelopeOrBuilder extends
    */
   gg.modl.proto.modl.v1.ServerFeatureStatusOrBuilder getFeatureStatusOrBuilder();
 
+  /**
+   * <code>.modl.v1.VoiceMuteRosterEvent voice_mute_roster = 80 [json_name = "voiceMuteRoster"];</code>
+   * @return Whether the voiceMuteRoster field is set.
+   */
+  boolean hasVoiceMuteRoster();
+  /**
+   * <code>.modl.v1.VoiceMuteRosterEvent voice_mute_roster = 80 [json_name = "voiceMuteRoster"];</code>
+   * @return The voiceMuteRoster.
+   */
+  gg.modl.proto.modl.v1.VoiceMuteRosterEvent getVoiceMuteRoster();
+  /**
+   * <code>.modl.v1.VoiceMuteRosterEvent voice_mute_roster = 80 [json_name = "voiceMuteRoster"];</code>
+   */
+  gg.modl.proto.modl.v1.VoiceMuteRosterEventOrBuilder getVoiceMuteRosterOrBuilder();
+
+  /**
+   * <code>.modl.v1.VoiceCaptureRequest voice_capture_request = 81 [json_name = "voiceCaptureRequest"];</code>
+   * @return Whether the voiceCaptureRequest field is set.
+   */
+  boolean hasVoiceCaptureRequest();
+  /**
+   * <code>.modl.v1.VoiceCaptureRequest voice_capture_request = 81 [json_name = "voiceCaptureRequest"];</code>
+   * @return The voiceCaptureRequest.
+   */
+  gg.modl.proto.modl.v1.VoiceCaptureRequest getVoiceCaptureRequest();
+  /**
+   * <code>.modl.v1.VoiceCaptureRequest voice_capture_request = 81 [json_name = "voiceCaptureRequest"];</code>
+   */
+  gg.modl.proto.modl.v1.VoiceCaptureRequestOrBuilder getVoiceCaptureRequestOrBuilder();
+
+  /**
+   * <code>.modl.v1.VoiceCaptureResult voice_capture_result = 82 [json_name = "voiceCaptureResult"];</code>
+   * @return Whether the voiceCaptureResult field is set.
+   */
+  boolean hasVoiceCaptureResult();
+  /**
+   * <code>.modl.v1.VoiceCaptureResult voice_capture_result = 82 [json_name = "voiceCaptureResult"];</code>
+   * @return The voiceCaptureResult.
+   */
+  gg.modl.proto.modl.v1.VoiceCaptureResult getVoiceCaptureResult();
+  /**
+   * <code>.modl.v1.VoiceCaptureResult voice_capture_result = 82 [json_name = "voiceCaptureResult"];</code>
+   */
+  gg.modl.proto.modl.v1.VoiceCaptureResultOrBuilder getVoiceCaptureResultOrBuilder();
+
+  /**
+   * <code>.modl.v1.LiveWatchListEvent live_watch_list = 83 [json_name = "liveWatchList"];</code>
+   * @return Whether the liveWatchList field is set.
+   */
+  boolean hasLiveWatchList();
+  /**
+   * <code>.modl.v1.LiveWatchListEvent live_watch_list = 83 [json_name = "liveWatchList"];</code>
+   * @return The liveWatchList.
+   */
+  gg.modl.proto.modl.v1.LiveWatchListEvent getLiveWatchList();
+  /**
+   * <code>.modl.v1.LiveWatchListEvent live_watch_list = 83 [json_name = "liveWatchList"];</code>
+   */
+  gg.modl.proto.modl.v1.LiveWatchListEventOrBuilder getLiveWatchListOrBuilder();
+
+  /**
+   * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
+   * @return Whether the voiceExemptions field is set.
+   */
+  boolean hasVoiceExemptions();
+  /**
+   * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
+   * @return The voiceExemptions.
+   */
+  gg.modl.proto.modl.v1.VoiceExemptionsEvent getVoiceExemptions();
+  /**
+   * <code>.modl.v1.VoiceExemptionsEvent voice_exemptions = 84 [json_name = "voiceExemptions"];</code>
+   */
+  gg.modl.proto.modl.v1.VoiceExemptionsEventOrBuilder getVoiceExemptionsOrBuilder();
+
   gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase getPayloadCase();
 }

@@ -36,6 +36,7 @@ export const PERMISSIONS = {
   STAFF_INTERCEPT: 'staff.intercept',
   STAFF_CHATLOGS: 'staff.chatlogs',
   STAFF_COMMANDLOGS: 'staff.commandlogs',
+  STAFF_VOICELOGS: 'staff.voicelogs',
 
   TICKET_VIEW_ALL: 'ticket.view.all',
   TICKET_VIEW_ALL_NOTES: 'ticket.view.all.notes',
@@ -47,6 +48,11 @@ export const PERMISSIONS = {
   TICKET_MANAGE_HIDE: 'ticket.manage.hide',
 
   REPLAY_SHARE: 'replay.share',
+
+  VOICE_LISTEN: 'voice.listen',
+  VOICE_CAPTURE: 'voice.capture',
+  VOICE_WATCH: 'voice.watch',
+  VOICE_SHARE: 'voice.share',
 } as const;
 
 export const PUNISHMENT_APPLY_PREFIX = 'punishment.apply.';

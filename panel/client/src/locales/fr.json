@@ -343,7 +343,8 @@
         "player": "Joueur",
         "ticket": "Ticket",
         "admin": "Admin",
-        "staff": "Personnel"
+        "staff": "Personnel",
+        "voice": "Voix"
       },
       "permissionName": {
         "adminSettingsView": "Voir les paramètres",
@@ -380,6 +381,11 @@
         "staffIntercept": "Intercepter le chat",
         "staffChatlogs": "Journaux de chat",
         "staffCommandlogs": "Journaux de commandes",
+        "voiceListen": "Écouter les clips vocaux",
+        "voiceCapture": "Capturer la voix",
+        "voiceWatch": "Surveiller les joueurs en direct",
+        "voiceShare": "Partager les clips vocaux",
+        "staffVoicelogs": "Voir les journaux vocaux",
         "ticketViewAll": "Voir tous les tickets",
         "ticketViewAllNotes": "Voir les notes du personnel",
         "ticketReplyAll": "Répondre à tous les tickets",
@@ -424,6 +430,11 @@
         "staffIntercept": "Intercepter et voir tout le chat du réseau",
         "staffChatlogs": "Voir l'historique du chat des joueurs",
         "staffCommandlogs": "Voir l'historique des commandes des joueurs",
+        "voiceListen": "Lire les clips vocaux et leurs transcriptions",
+        "voiceCapture": "Capturer le chat vocal récent d'un joueur",
+        "voiceWatch": "Ajouter des joueurs à la liste de surveillance de la modération en direct",
+        "voiceShare": "Créer et révoquer des liens publics vers les clips vocaux",
+        "staffVoicelogs": "Voir les transcriptions vocales signalées et l'activité gênante du micro des joueurs",
         "ticketViewAll": "Voir tous les tickets, sans leurs notes internes du personnel",
         "ticketViewAllNotes": "Voir les notes internes du personnel sur les tickets (accordée séparément)",
         "ticketReplyAll": "Répondre à tous les types de tickets, sans ajouter de notes internes du personnel",

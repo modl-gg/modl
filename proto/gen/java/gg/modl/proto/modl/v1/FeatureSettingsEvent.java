@@ -86,6 +86,58 @@ private static final long serialVersionUID = 0L;
     return version_;
   }
 
+  public static final int VOICE_FIELD_NUMBER = 3;
+  private gg.modl.proto.modl.v1.VoiceSettings voice_;
+  /**
+   * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+   * @return Whether the voice field is set.
+   */
+  @java.lang.Override
+  public boolean hasVoice() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+   * @return The voice.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.VoiceSettings getVoice() {
+    return voice_ == null ? gg.modl.proto.modl.v1.VoiceSettings.getDefaultInstance() : voice_;
+  }
+  /**
+   * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.VoiceSettingsOrBuilder getVoiceOrBuilder() {
+    return voice_ == null ? gg.modl.proto.modl.v1.VoiceSettings.getDefaultInstance() : voice_;
+  }
+
+  public static final int LIVE_FIELD_NUMBER = 4;
+  private gg.modl.proto.modl.v1.LiveSettingsSummary live_;
+  /**
+   * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+   * @return Whether the live field is set.
+   */
+  @java.lang.Override
+  public boolean hasLive() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+   * @return The live.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.LiveSettingsSummary getLive() {
+    return live_ == null ? gg.modl.proto.modl.v1.LiveSettingsSummary.getDefaultInstance() : live_;
+  }
+  /**
+   * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.LiveSettingsSummaryOrBuilder getLiveOrBuilder() {
+    return live_ == null ? gg.modl.proto.modl.v1.LiveSettingsSummary.getDefaultInstance() : live_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -106,6 +158,12 @@ private static final long serialVersionUID = 0L;
     if (version_ != 0L) {
       output.writeInt64(2, version_);
     }
+    if (((bitField0_ & 0x00000002) != 0)) {
+      output.writeMessage(3, getVoice());
+    }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      output.writeMessage(4, getLive());
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -117,6 +175,14 @@ private static final long serialVersionUID = 0L;
     if (version_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(2, version_);
+    }
+    if (((bitField0_ & 0x00000002) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(3, getVoice());
+    }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(4, getLive());
     }
     return size;
   }
@@ -149,6 +215,16 @@ private static final long serialVersionUID = 0L;
     }
     if (getVersion()
         != other.getVersion()) return false;
+    if (hasVoice() != other.hasVoice()) return false;
+    if (hasVoice()) {
+      if (!getVoice()
+          .equals(other.getVoice())) return false;
+    }
+    if (hasLive() != other.hasLive()) return false;
+    if (hasLive()) {
+      if (!getLive()
+          .equals(other.getLive())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -167,6 +243,14 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + VERSION_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getVersion());
+    if (hasVoice()) {
+      hash = (37 * hash) + VOICE_FIELD_NUMBER;
+      hash = (53 * hash) + getVoice().hashCode();
+    }
+    if (hasLive()) {
+      hash = (37 * hash) + LIVE_FIELD_NUMBER;
+      hash = (53 * hash) + getLive().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -298,6 +382,8 @@ private static final long serialVersionUID = 0L;
       if (com.google.protobuf.GeneratedMessage
               .alwaysUseFieldBuilders) {
         internalGetReplaysFieldBuilder();
+        internalGetVoiceFieldBuilder();
+        internalGetLiveFieldBuilder();
       }
     }
     @java.lang.Override
@@ -310,6 +396,16 @@ private static final long serialVersionUID = 0L;
         replaysBuilder_ = null;
       }
       version_ = 0L;
+      voice_ = null;
+      if (voiceBuilder_ != null) {
+        voiceBuilder_.dispose();
+        voiceBuilder_ = null;
+      }
+      live_ = null;
+      if (liveBuilder_ != null) {
+        liveBuilder_.dispose();
+        liveBuilder_ = null;
+      }
       return this;
     }
 
@@ -353,6 +449,18 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000002) != 0)) {
         result.version_ = version_;
       }
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.voice_ = voiceBuilder_ == null
+            ? voice_
+            : voiceBuilder_.build();
+        to_bitField0_ |= 0x00000002;
+      }
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.live_ = liveBuilder_ == null
+            ? live_
+            : liveBuilder_.build();
+        to_bitField0_ |= 0x00000004;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -373,6 +481,12 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getVersion() != 0L) {
         setVersion(other.getVersion());
+      }
+      if (other.hasVoice()) {
+        mergeVoice(other.getVoice());
+      }
+      if (other.hasLive()) {
+        mergeLive(other.getLive());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -410,6 +524,20 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 16
+            case 26: {
+              input.readMessage(
+                  internalGetVoiceFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 26
+            case 34: {
+              input.readMessage(
+                  internalGetLiveFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 34
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -576,6 +704,244 @@ private static final long serialVersionUID = 0L;
       version_ = 0L;
       onChanged();
       return this;
+    }
+
+    private gg.modl.proto.modl.v1.VoiceSettings voice_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.VoiceSettings, gg.modl.proto.modl.v1.VoiceSettings.Builder, gg.modl.proto.modl.v1.VoiceSettingsOrBuilder> voiceBuilder_;
+    /**
+     * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+     * @return Whether the voice field is set.
+     */
+    public boolean hasVoice() {
+      return ((bitField0_ & 0x00000004) != 0);
+    }
+    /**
+     * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+     * @return The voice.
+     */
+    public gg.modl.proto.modl.v1.VoiceSettings getVoice() {
+      if (voiceBuilder_ == null) {
+        return voice_ == null ? gg.modl.proto.modl.v1.VoiceSettings.getDefaultInstance() : voice_;
+      } else {
+        return voiceBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+     */
+    public Builder setVoice(gg.modl.proto.modl.v1.VoiceSettings value) {
+      if (voiceBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        voice_ = value;
+      } else {
+        voiceBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+     */
+    public Builder setVoice(
+        gg.modl.proto.modl.v1.VoiceSettings.Builder builderForValue) {
+      if (voiceBuilder_ == null) {
+        voice_ = builderForValue.build();
+      } else {
+        voiceBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+     */
+    public Builder mergeVoice(gg.modl.proto.modl.v1.VoiceSettings value) {
+      if (voiceBuilder_ == null) {
+        if (((bitField0_ & 0x00000004) != 0) &&
+          voice_ != null &&
+          voice_ != gg.modl.proto.modl.v1.VoiceSettings.getDefaultInstance()) {
+          getVoiceBuilder().mergeFrom(value);
+        } else {
+          voice_ = value;
+        }
+      } else {
+        voiceBuilder_.mergeFrom(value);
+      }
+      if (voice_ != null) {
+        bitField0_ |= 0x00000004;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+     */
+    public Builder clearVoice() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      voice_ = null;
+      if (voiceBuilder_ != null) {
+        voiceBuilder_.dispose();
+        voiceBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+     */
+    public gg.modl.proto.modl.v1.VoiceSettings.Builder getVoiceBuilder() {
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return internalGetVoiceFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+     */
+    public gg.modl.proto.modl.v1.VoiceSettingsOrBuilder getVoiceOrBuilder() {
+      if (voiceBuilder_ != null) {
+        return voiceBuilder_.getMessageOrBuilder();
+      } else {
+        return voice_ == null ?
+            gg.modl.proto.modl.v1.VoiceSettings.getDefaultInstance() : voice_;
+      }
+    }
+    /**
+     * <code>optional .modl.v1.VoiceSettings voice = 3 [json_name = "voice"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.VoiceSettings, gg.modl.proto.modl.v1.VoiceSettings.Builder, gg.modl.proto.modl.v1.VoiceSettingsOrBuilder> 
+        internalGetVoiceFieldBuilder() {
+      if (voiceBuilder_ == null) {
+        voiceBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.VoiceSettings, gg.modl.proto.modl.v1.VoiceSettings.Builder, gg.modl.proto.modl.v1.VoiceSettingsOrBuilder>(
+                getVoice(),
+                getParentForChildren(),
+                isClean());
+        voice_ = null;
+      }
+      return voiceBuilder_;
+    }
+
+    private gg.modl.proto.modl.v1.LiveSettingsSummary live_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.LiveSettingsSummary, gg.modl.proto.modl.v1.LiveSettingsSummary.Builder, gg.modl.proto.modl.v1.LiveSettingsSummaryOrBuilder> liveBuilder_;
+    /**
+     * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+     * @return Whether the live field is set.
+     */
+    public boolean hasLive() {
+      return ((bitField0_ & 0x00000008) != 0);
+    }
+    /**
+     * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+     * @return The live.
+     */
+    public gg.modl.proto.modl.v1.LiveSettingsSummary getLive() {
+      if (liveBuilder_ == null) {
+        return live_ == null ? gg.modl.proto.modl.v1.LiveSettingsSummary.getDefaultInstance() : live_;
+      } else {
+        return liveBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+     */
+    public Builder setLive(gg.modl.proto.modl.v1.LiveSettingsSummary value) {
+      if (liveBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        live_ = value;
+      } else {
+        liveBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+     */
+    public Builder setLive(
+        gg.modl.proto.modl.v1.LiveSettingsSummary.Builder builderForValue) {
+      if (liveBuilder_ == null) {
+        live_ = builderForValue.build();
+      } else {
+        liveBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+     */
+    public Builder mergeLive(gg.modl.proto.modl.v1.LiveSettingsSummary value) {
+      if (liveBuilder_ == null) {
+        if (((bitField0_ & 0x00000008) != 0) &&
+          live_ != null &&
+          live_ != gg.modl.proto.modl.v1.LiveSettingsSummary.getDefaultInstance()) {
+          getLiveBuilder().mergeFrom(value);
+        } else {
+          live_ = value;
+        }
+      } else {
+        liveBuilder_.mergeFrom(value);
+      }
+      if (live_ != null) {
+        bitField0_ |= 0x00000008;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+     */
+    public Builder clearLive() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      live_ = null;
+      if (liveBuilder_ != null) {
+        liveBuilder_.dispose();
+        liveBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+     */
+    public gg.modl.proto.modl.v1.LiveSettingsSummary.Builder getLiveBuilder() {
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return internalGetLiveFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+     */
+    public gg.modl.proto.modl.v1.LiveSettingsSummaryOrBuilder getLiveOrBuilder() {
+      if (liveBuilder_ != null) {
+        return liveBuilder_.getMessageOrBuilder();
+      } else {
+        return live_ == null ?
+            gg.modl.proto.modl.v1.LiveSettingsSummary.getDefaultInstance() : live_;
+      }
+    }
+    /**
+     * <code>optional .modl.v1.LiveSettingsSummary live = 4 [json_name = "live"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.LiveSettingsSummary, gg.modl.proto.modl.v1.LiveSettingsSummary.Builder, gg.modl.proto.modl.v1.LiveSettingsSummaryOrBuilder> 
+        internalGetLiveFieldBuilder() {
+      if (liveBuilder_ == null) {
+        liveBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.LiveSettingsSummary, gg.modl.proto.modl.v1.LiveSettingsSummary.Builder, gg.modl.proto.modl.v1.LiveSettingsSummaryOrBuilder>(
+                getLive(),
+                getParentForChildren(),
+                isClean());
+        live_ = null;
+      }
+      return liveBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.FeatureSettingsEvent)

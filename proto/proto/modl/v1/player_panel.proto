@@ -1,0 +1,93 @@
+syntax = "proto3";
+package modl.v1;
+
+import "google/protobuf/struct.proto";
+import "modl/v1/player.proto";
+import "modl/v1/punishment.proto";
+
+message BackendNoteEntry {
+  string id = 1;
+  string text = 2;
+  string date = 3;
+  string issuer_name = 4 [json_name = "issuerName"];
+  string issuer_id = 5 [json_name = "issuerId"];
+  PlayerNoteKind kind = 6;
+}
+
+message PlayerDetailResponse {
+  string id = 1;
+  string minecraft_uuid = 2 [json_name = "minecraftUuid"];
+  repeated UsernameEntry usernames = 3;
+  repeated BackendNoteEntry notes = 4;
+  repeated IPEntry ip_addresses = 5 [json_name = "ipAddresses"];
+  repeated PunishmentResponse punishments = 6;
+  google.protobuf.Struct data = 7;
+  string social = 8;
+  string gameplay = 9;
+  int32 social_points = 10 [json_name = "socialPoints"];
+  int32 gameplay_points = 11 [json_name = "gameplayPoints"];
+  optional IPEntry latest_ip_data = 12 [json_name = "latestIPData"];
+  optional string last_server = 13 [json_name = "lastServer"];
+  double playtime_hours = 14 [json_name = "playtimeHours"];
+}
+
+message PlayerSearchResult {
+  string uuid = 1;
+  string username = 2;
+  string status = 3;
+  string last_online = 4 [json_name = "lastOnline"];
+  bool is_online = 5 [json_name = "isOnline"];
+}
+
+message LinkedAccountResponse {
+  string minecraft_uuid = 1 [json_name = "minecraftUuid"];
+  string username = 2;
+  int32 active_bans = 3 [json_name = "activeBans"];
+  int32 active_mutes = 4 [json_name = "activeMutes"];
+  optional string last_linked_update = 5 [json_name = "lastLinkedUpdate"];
+}
+
+message PanelLinkedAccountsResponse {
+  repeated LinkedAccountResponse linked_accounts = 1 [json_name = "linkedAccounts"];
+}
+
+message PanelFindAndLinkAccountsResponse {
+  bool success = 1;
+  string message = 2;
+  int32 linked_accounts_found = 3 [json_name = "linkedAccountsFound"];
+}
+
+message PanelLinkedBanEntry {
+  string punishment_id = 1 [json_name = "punishmentId"];
+  string player_uuid = 2 [json_name = "playerUuid"];
+  string player_name = 3 [json_name = "playerName"];
+  bool active = 4;
+}
+
+message PanelLinkedBansResponse {
+  repeated PanelLinkedBanEntry linked_bans = 1 [json_name = "linkedBans"];
+}
+
+message PlayerReplayResponse {
+  string replay_id = 1 [json_name = "replayId"];
+  string target_uuid = 2 [json_name = "targetUuid"];
+  string target_name = 3 [json_name = "targetName"];
+  string mc_version = 4 [json_name = "mcVersion"];
+  int64 file_size = 5 [json_name = "fileSize"];
+  int64 created_at = 6 [json_name = "createdAt"];
+  string status = 7;
+  string replay_url = 8 [json_name = "replayUrl"];
+  string match_source = 9 [json_name = "matchSource"];
+}
+
+message PlayerReplaysResponse {
+  repeated PlayerReplayResponse items = 1;
+}
+
+message ActivePunishmentsResponse {
+  repeated PunishmentResponse items = 1;
+}
+
+message PlayerSearchResultsResponse {
+  repeated PlayerSearchResult items = 1;
+}

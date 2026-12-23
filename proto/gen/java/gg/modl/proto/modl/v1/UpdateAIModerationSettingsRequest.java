@@ -28,6 +28,7 @@ private static final long serialVersionUID = 0L;
     super(builder);
   }
   private UpdateAIModerationSettingsRequest() {
+    reportTranscription_ = 0;
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -189,6 +190,69 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
     return expectedVersion_;
   }
 
+  public static final int REPORT_TRANSCRIPTION_FIELD_NUMBER = 5;
+  private int reportTranscription_ = 0;
+  /**
+   * <code>optional .modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription", (.buf.validate.field) = { ... }</code>
+   * @return Whether the reportTranscription field is set.
+   */
+  @java.lang.Override public boolean hasReportTranscription() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>optional .modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription", (.buf.validate.field) = { ... }</code>
+   * @return The enum numeric value on the wire for reportTranscription.
+   */
+  @java.lang.Override public int getReportTranscriptionValue() {
+    return reportTranscription_;
+  }
+  /**
+   * <code>optional .modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription", (.buf.validate.field) = { ... }</code>
+   * @return The reportTranscription.
+   */
+  @java.lang.Override public gg.modl.proto.modl.v1.ReportTranscriptionMode getReportTranscription() {
+    gg.modl.proto.modl.v1.ReportTranscriptionMode result = gg.modl.proto.modl.v1.ReportTranscriptionMode.forNumber(reportTranscription_);
+    return result == null ? gg.modl.proto.modl.v1.ReportTranscriptionMode.UNRECOGNIZED : result;
+  }
+
+  public static final int ANALYZE_VOICE_REPORTS_FIELD_NUMBER = 6;
+  private boolean analyzeVoiceReports_ = false;
+  /**
+   * <code>optional bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];</code>
+   * @return Whether the analyzeVoiceReports field is set.
+   */
+  @java.lang.Override
+  public boolean hasAnalyzeVoiceReports() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>optional bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];</code>
+   * @return The analyzeVoiceReports.
+   */
+  @java.lang.Override
+  public boolean getAnalyzeVoiceReports() {
+    return analyzeVoiceReports_;
+  }
+
+  public static final int ALLOW_AUTOMATED_ACTIONS_FROM_VOICE_FIELD_NUMBER = 7;
+  private boolean allowAutomatedActionsFromVoice_ = false;
+  /**
+   * <code>optional bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];</code>
+   * @return Whether the allowAutomatedActionsFromVoice field is set.
+   */
+  @java.lang.Override
+  public boolean hasAllowAutomatedActionsFromVoice() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>optional bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];</code>
+   * @return The allowAutomatedActionsFromVoice.
+   */
+  @java.lang.Override
+  public boolean getAllowAutomatedActionsFromVoice() {
+    return allowAutomatedActionsFromVoice_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -218,6 +282,15 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
     if (expectedVersion_ != 0L) {
       output.writeInt64(4, expectedVersion_);
     }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      output.writeEnum(5, reportTranscription_);
+    }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      output.writeBool(6, analyzeVoiceReports_);
+    }
+    if (((bitField0_ & 0x00000010) != 0)) {
+      output.writeBool(7, allowAutomatedActionsFromVoice_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -243,6 +316,18 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
     if (expectedVersion_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(4, expectedVersion_);
+    }
+    if (((bitField0_ & 0x00000004) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(5, reportTranscription_);
+    }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(6, analyzeVoiceReports_);
+    }
+    if (((bitField0_ & 0x00000010) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(7, allowAutomatedActionsFromVoice_);
     }
     return size;
   }
@@ -282,6 +367,20 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
         other.internalGetAiPunishmentConfigs())) return false;
     if (getExpectedVersion()
         != other.getExpectedVersion()) return false;
+    if (hasReportTranscription() != other.hasReportTranscription()) return false;
+    if (hasReportTranscription()) {
+      if (reportTranscription_ != other.reportTranscription_) return false;
+    }
+    if (hasAnalyzeVoiceReports() != other.hasAnalyzeVoiceReports()) return false;
+    if (hasAnalyzeVoiceReports()) {
+      if (getAnalyzeVoiceReports()
+          != other.getAnalyzeVoiceReports()) return false;
+    }
+    if (hasAllowAutomatedActionsFromVoice() != other.hasAllowAutomatedActionsFromVoice()) return false;
+    if (hasAllowAutomatedActionsFromVoice()) {
+      if (getAllowAutomatedActionsFromVoice()
+          != other.getAllowAutomatedActionsFromVoice()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -310,6 +409,20 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
     hash = (37 * hash) + EXPECTED_VERSION_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getExpectedVersion());
+    if (hasReportTranscription()) {
+      hash = (37 * hash) + REPORT_TRANSCRIPTION_FIELD_NUMBER;
+      hash = (53 * hash) + reportTranscription_;
+    }
+    if (hasAnalyzeVoiceReports()) {
+      hash = (37 * hash) + ANALYZE_VOICE_REPORTS_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getAnalyzeVoiceReports());
+    }
+    if (hasAllowAutomatedActionsFromVoice()) {
+      hash = (37 * hash) + ALLOW_AUTOMATED_ACTIONS_FROM_VOICE_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getAllowAutomatedActionsFromVoice());
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -467,6 +580,9 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
       enableAutomatedActions_ = false;
       internalGetMutableAiPunishmentConfigs().clear();
       expectedVersion_ = 0L;
+      reportTranscription_ = 0;
+      analyzeVoiceReports_ = false;
+      allowAutomatedActionsFromVoice_ = false;
       return this;
     }
 
@@ -515,6 +631,18 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
       if (((from_bitField0_ & 0x00000008) != 0)) {
         result.expectedVersion_ = expectedVersion_;
       }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.reportTranscription_ = reportTranscription_;
+        to_bitField0_ |= 0x00000004;
+      }
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.analyzeVoiceReports_ = analyzeVoiceReports_;
+        to_bitField0_ |= 0x00000008;
+      }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.allowAutomatedActionsFromVoice_ = allowAutomatedActionsFromVoice_;
+        to_bitField0_ |= 0x00000010;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -541,6 +669,15 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
       bitField0_ |= 0x00000004;
       if (other.getExpectedVersion() != 0L) {
         setExpectedVersion(other.getExpectedVersion());
+      }
+      if (other.hasReportTranscription()) {
+        setReportTranscriptionValue(other.getReportTranscriptionValue());
+      }
+      if (other.hasAnalyzeVoiceReports()) {
+        setAnalyzeVoiceReports(other.getAnalyzeVoiceReports());
+      }
+      if (other.hasAllowAutomatedActionsFromVoice()) {
+        setAllowAutomatedActionsFromVoice(other.getAllowAutomatedActionsFromVoice());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -590,6 +727,21 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
               bitField0_ |= 0x00000008;
               break;
             } // case 32
+            case 40: {
+              reportTranscription_ = input.readEnum();
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 40
+            case 48: {
+              analyzeVoiceReports_ = input.readBool();
+              bitField0_ |= 0x00000020;
+              break;
+            } // case 48
+            case 56: {
+              allowAutomatedActionsFromVoice_ = input.readBool();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 56
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -869,6 +1021,145 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
     public Builder clearExpectedVersion() {
       bitField0_ = (bitField0_ & ~0x00000008);
       expectedVersion_ = 0L;
+      onChanged();
+      return this;
+    }
+
+    private int reportTranscription_ = 0;
+    /**
+     * <code>optional .modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription", (.buf.validate.field) = { ... }</code>
+     * @return Whether the reportTranscription field is set.
+     */
+    @java.lang.Override public boolean hasReportTranscription() {
+      return ((bitField0_ & 0x00000010) != 0);
+    }
+    /**
+     * <code>optional .modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription", (.buf.validate.field) = { ... }</code>
+     * @return The enum numeric value on the wire for reportTranscription.
+     */
+    @java.lang.Override public int getReportTranscriptionValue() {
+      return reportTranscription_;
+    }
+    /**
+     * <code>optional .modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription", (.buf.validate.field) = { ... }</code>
+     * @param value The enum numeric value on the wire for reportTranscription to set.
+     * @return This builder for chaining.
+     */
+    public Builder setReportTranscriptionValue(int value) {
+      reportTranscription_ = value;
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription", (.buf.validate.field) = { ... }</code>
+     * @return The reportTranscription.
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.ReportTranscriptionMode getReportTranscription() {
+      gg.modl.proto.modl.v1.ReportTranscriptionMode result = gg.modl.proto.modl.v1.ReportTranscriptionMode.forNumber(reportTranscription_);
+      return result == null ? gg.modl.proto.modl.v1.ReportTranscriptionMode.UNRECOGNIZED : result;
+    }
+    /**
+     * <code>optional .modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription", (.buf.validate.field) = { ... }</code>
+     * @param value The reportTranscription to set.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder setReportTranscription(gg.modl.proto.modl.v1.ReportTranscriptionMode value) {
+      java.util.Objects.requireNonNull(value);
+      bitField0_ |= 0x00000010;
+      reportTranscription_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearReportTranscription() {
+      bitField0_ = (bitField0_ & ~0x00000010);
+      reportTranscription_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private boolean analyzeVoiceReports_ ;
+    /**
+     * <code>optional bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];</code>
+     * @return Whether the analyzeVoiceReports field is set.
+     */
+    @java.lang.Override
+    public boolean hasAnalyzeVoiceReports() {
+      return ((bitField0_ & 0x00000020) != 0);
+    }
+    /**
+     * <code>optional bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];</code>
+     * @return The analyzeVoiceReports.
+     */
+    @java.lang.Override
+    public boolean getAnalyzeVoiceReports() {
+      return analyzeVoiceReports_;
+    }
+    /**
+     * <code>optional bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];</code>
+     * @param value The analyzeVoiceReports to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAnalyzeVoiceReports(boolean value) {
+
+      analyzeVoiceReports_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAnalyzeVoiceReports() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      analyzeVoiceReports_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean allowAutomatedActionsFromVoice_ ;
+    /**
+     * <code>optional bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];</code>
+     * @return Whether the allowAutomatedActionsFromVoice field is set.
+     */
+    @java.lang.Override
+    public boolean hasAllowAutomatedActionsFromVoice() {
+      return ((bitField0_ & 0x00000040) != 0);
+    }
+    /**
+     * <code>optional bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];</code>
+     * @return The allowAutomatedActionsFromVoice.
+     */
+    @java.lang.Override
+    public boolean getAllowAutomatedActionsFromVoice() {
+      return allowAutomatedActionsFromVoice_;
+    }
+    /**
+     * <code>optional bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];</code>
+     * @param value The allowAutomatedActionsFromVoice to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAllowAutomatedActionsFromVoice(boolean value) {
+
+      allowAutomatedActionsFromVoice_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAllowAutomatedActionsFromVoice() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      allowAutomatedActionsFromVoice_ = false;
       onChanged();
       return this;
     }

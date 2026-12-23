@@ -117,6 +117,7 @@ function gatesFor(areas: Areas, e2e: boolean): Gate[] {
   if (areas.buildLogic) gates.push(gradle("build-logic tests", "-p", "build-logic", "test"), gradle("full Java build", "build"));
   else {
     const libs = areas.libs.size > 0;
+    if (areas.proto) gates.push(gradle("proto build", ":proto:build", ":proto:proto-panel:build"));
     if (areas.backend || areas.proto || libs) gates.push(gradle("backend build", ":backend:build", "-Pmodl.skipPanel=true"));
     if (areas.minecraft || areas.proto || libs) gates.push(gradle("minecraft build", "-p", "minecraft", "build"));
     for (const lib of [...areas.libs].sort()) gates.push(gradle(`libs/${lib} build`, "-p", `libs/${lib}`, "build"));

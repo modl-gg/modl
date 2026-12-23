@@ -13,7 +13,7 @@ public interface PublicSettingsResponseOrBuilder extends
   /**
    * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
    * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-   *     See modl/v1/settings.proto;l=224
+   *     See modl/v1/settings.proto;l=255
    * @return The serverExists.
    */
   @java.lang.Deprecated boolean getServerExists();
@@ -57,14 +57,14 @@ public interface PublicSettingsResponseOrBuilder extends
   /**
    * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
    * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-   *     See modl/v1/settings.proto;l=231
+   *     See modl/v1/settings.proto;l=262
    * @return Whether the ticketForms field is set.
    */
   @java.lang.Deprecated boolean hasTicketForms();
   /**
    * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
    * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-   *     See modl/v1/settings.proto;l=231
+   *     See modl/v1/settings.proto;l=262
    * @return The ticketForms.
    */
   @java.lang.Deprecated com.google.protobuf.Struct getTicketForms();
@@ -155,4 +155,10 @@ public interface PublicSettingsResponseOrBuilder extends
    * <code>.modl.v1.TicketFormSettings ticket_form_settings = 15 [json_name = "ticketFormSettings"];</code>
    */
   gg.modl.proto.modl.v1.TicketFormSettingsOrBuilder getTicketFormSettingsOrBuilder();
+
+  /**
+   * <code>bool homepage_enabled = 16 [json_name = "homepageEnabled"];</code>
+   * @return The homepageEnabled.
+   */
+  boolean getHomepageEnabled();
 }

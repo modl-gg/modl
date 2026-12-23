@@ -63,4 +63,19 @@ public interface SyncInForceOrBuilder extends
    * <code>.modl.v1.SimplePunishment mute = 4 [json_name = "mute"];</code>
    */
   gg.modl.proto.modl.v1.SimplePunishmentOrBuilder getMuteOrBuilder();
+
+  /**
+   * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+   * @return Whether the voiceMute field is set.
+   */
+  boolean hasVoiceMute();
+  /**
+   * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+   * @return The voiceMute.
+   */
+  gg.modl.proto.modl.v1.SimplePunishment getVoiceMute();
+  /**
+   * <code>.modl.v1.SimplePunishment voice_mute = 5 [json_name = "voiceMute"];</code>
+   */
+  gg.modl.proto.modl.v1.SimplePunishmentOrBuilder getVoiceMuteOrBuilder();
 }

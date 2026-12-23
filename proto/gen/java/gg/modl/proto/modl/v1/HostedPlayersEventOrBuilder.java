@@ -77,4 +77,28 @@ public interface HostedPlayersEventOrBuilder extends
    * @return The onlineCount.
    */
   int getOnlineCount();
+
+  /**
+   * <code>repeated .modl.v1.PlayerPlacement placements = 6 [json_name = "placements", (.buf.validate.field) = { ... }</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.PlayerPlacement> 
+      getPlacementsList();
+  /**
+   * <code>repeated .modl.v1.PlayerPlacement placements = 6 [json_name = "placements", (.buf.validate.field) = { ... }</code>
+   */
+  gg.modl.proto.modl.v1.PlayerPlacement getPlacements(int index);
+  /**
+   * <code>repeated .modl.v1.PlayerPlacement placements = 6 [json_name = "placements", (.buf.validate.field) = { ... }</code>
+   */
+  int getPlacementsCount();
+  /**
+   * <code>repeated .modl.v1.PlayerPlacement placements = 6 [json_name = "placements", (.buf.validate.field) = { ... }</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.PlayerPlacementOrBuilder> 
+      getPlacementsOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.PlayerPlacement placements = 6 [json_name = "placements", (.buf.validate.field) = { ... }</code>
+   */
+  gg.modl.proto.modl.v1.PlayerPlacementOrBuilder getPlacementsOrBuilder(
+      int index);
 }

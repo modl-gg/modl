@@ -343,7 +343,8 @@
         "player": "プレイヤー",
         "ticket": "チケット",
         "admin": "管理",
-        "staff": "スタッフ"
+        "staff": "スタッフ",
+        "voice": "ボイス"
       },
       "permissionName": {
         "adminSettingsView": "設定の閲覧",
@@ -380,6 +381,11 @@
         "staffIntercept": "チャットの傍受",
         "staffChatlogs": "チャットログ",
         "staffCommandlogs": "コマンドログ",
+        "voiceListen": "ボイスクリップを聞く",
+        "voiceCapture": "ボイスをキャプチャ",
+        "voiceWatch": "プレイヤーをライブで監視",
+        "voiceShare": "ボイスクリップを共有",
+        "staffVoicelogs": "ボイスログを表示",
         "ticketViewAll": "すべてのチケットの閲覧",
         "ticketViewAllNotes": "スタッフメモの閲覧",
         "ticketReplyAll": "すべてのチケットへの返信",
@@ -424,6 +430,11 @@
         "staffIntercept": "ネットワーク全体のチャットを傍受して閲覧します",
         "staffChatlogs": "プレイヤーのチャット履歴を閲覧します",
         "staffCommandlogs": "プレイヤーのコマンド履歴を閲覧します",
+        "voiceListen": "ボイスクリップを再生し、文字起こしを読みます",
+        "voiceCapture": "プレイヤーの直近のボイスチャットをキャプチャします",
+        "voiceWatch": "プレイヤーをライブモデレーションの監視リストに追加します",
+        "voiceShare": "ボイスクリップの公開リンクを作成、取り消しします",
+        "staffVoicelogs": "プレイヤーのフラグ付きボイス文字起こしと迷惑なマイク活動を表示します",
         "ticketViewAll": "内部スタッフメモを除くすべてのチケットを閲覧します",
         "ticketViewAllNotes": "チケットの内部スタッフメモを閲覧します (個別に付与)",
         "ticketReplyAll": "内部スタッフメモを追加せずに、すべての種類のチケットに返信します",

@@ -335,4 +335,39 @@ public interface PunishmentResponseOrBuilder extends
    * @return The silent.
    */
   boolean getSilent();
+
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+   * @return A list containing the channels.
+   */
+  java.util.List<gg.modl.proto.modl.v1.MuteChannel> getChannelsList();
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+   * @return The count of channels.
+   */
+  int getChannelsCount();
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+   * @param index The index of the element to return.
+   * @return The channels at the given index.
+   */
+  gg.modl.proto.modl.v1.MuteChannel getChannels(int index);
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+   * @return A list containing the enum numeric values on the wire for channels.
+   */
+  java.util.List<java.lang.Integer>
+  getChannelsValueList();
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+   * @param index The index of the value to return.
+   * @return The enum numeric value on the wire of channels at the given index.
+   */
+  int getChannelsValue(int index);
+
+  /**
+   * <code>bool automated_confirmed = 26 [json_name = "automatedConfirmed"];</code>
+   * @return The automatedConfirmed.
+   */
+  boolean getAutomatedConfirmed();
 }

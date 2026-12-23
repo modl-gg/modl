@@ -7,357 +7,15 @@ import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_struct, file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
+import type { MediaKind } from "./media_pb";
+import { file_modl_v1_media } from "./media_pb";
 import type { JsonObject, Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file modl/v1/ticket.proto.
  */
 export const file_modl_v1_ticket: GenFile = /*@__PURE__*/
-  fileDesc("ChRtb2RsL3YxL3RpY2tldC5wcm90bxIHbW9kbC52MSLQAQoLVGlja2V0UmVwbHkSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZhdmF0YXIYAyABKAkSDwoHY29udGVudBgEIAEoCRIMCgR0eXBlGAUgASgJEg8KB2NyZWF0ZWQYBiABKAMSDQoFc3RhZmYYByABKAgSDgoGYWN0aW9uGAggASgJEiwKC2F0dGFjaG1lbnRzGAkgAygLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIaChJjcmVhdG9yX2lkZW50aWZpZXIYCiABKAkigAEKClRpY2tldE5vdGUSDAoEdGV4dBgBIAEoCRITCgtpc3N1ZXJfbmFtZRgCIAEoCRIMCgRkYXRlGAQgASgDEiwKC2F0dGFjaG1lbnRzGAUgAygLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdEoECAMQBFINaXNzdWVyX2F2YXRhciLyAQoRUHVibGljVGlja2V0UmVwbHkSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZhdmF0YXIYAyABKAkSDwoHY29udGVudBgEIAEoCRIMCgR0eXBlGAUgASgJEisKB2NyZWF0ZWQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg0KBXN0YWZmGAcgASgIEg4KBmFjdGlvbhgIIAEoCRIsCgthdHRhY2htZW50cxgJIAMoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSGgoSY3JlYXRvcl9pZGVudGlmaWVyGAogASgJIkcKEVRpY2tldENoYXRNZXNzYWdlEg8KB2NvbnRlbnQYASABKAkSEQoJdGltZXN0YW1wGAIgASgDEg4KBnNlbmRlchgDIAEoCSLMAgoQQUlBbmFseXNpc1Jlc3VsdBIQCghhbmFseXNpcxgBIAEoCRJIChBzdWdnZXN0ZWRfYWN0aW9uGAIgASgLMikubW9kbC52MS5BSUFuYWx5c2lzUmVzdWx0LlN1Z2dlc3RlZEFjdGlvbkgAiAEBEhIKCmNyZWF0ZWRfYXQYAyABKAMSFAoMcmF3X3Jlc3BvbnNlGAQgASgJEiEKGXdhc19hcHBsaWVkX2F1dG9tYXRpY2FsbHkYBSABKAgSEQoJZGlzbWlzc2VkGAYgASgIEhcKCmFwcGxpZWRfYnkYByABKAlIAYgBARo/Cg9TdWdnZXN0ZWRBY3Rpb24SGgoScHVuaXNobWVudF90eXBlX2lkGAEgASgFEhAKCHNldmVyaXR5GAIgASgJQhMKEV9zdWdnZXN0ZWRfYWN0aW9uQg0KC19hcHBsaWVkX2J5IpIIChNDcmVhdGVUaWNrZXRSZXF1ZXN0EhUKBHR5cGUYASABKAlCB7pIBHICEAESHgoHc3ViamVjdBgCIAEoCUIIukgFcgMYgAJIAIgBARIiCgtkZXNjcmlwdGlvbhgDIAEoCUIIukgFcgMYkE5IAYgBARJvCgxjcmVhdG9yX3V1aWQYBCABKAlCVLpIUXJPMk1eWzAtOWEtZkEtRl17OH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17MTJ9JEgCiAEBEiIKDGNyZWF0b3JfbmFtZRgFIAEoCUIHukgEcgIYEEgDiAEBEiQKDWNyZWF0b3JfZW1haWwYBiABKAlCCLpIBXIDGP4BSASIAQESIQoUcmVwb3J0ZWRfcGxheWVyX3V1aWQYByABKAlIBYgBARJaChRyZXBvcnRlZF9wbGF5ZXJfbmFtZRgIIAEoCUI3ukg0cjIYEDIuXihbQS1aYS16MC05X117MSwxNn18Wy4qK11bQS1aYS16MC05X117MSwxNX0pJEgGiAEBEjgKDWNoYXRfbWVzc2FnZXMYCSADKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0Qgi6SAWSAQIQZBIvCglmb3JtX2RhdGEYCiABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0SAeIAQESNgoLYXR0YWNobWVudHMYCyADKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0Qgi6SAWSAQIQFBIcCgR0YWdzGAwgAygJQg66SAuSAQgQFCIEcgIYQBIVCghwcmlvcml0eRgNIAEoCUgIiAEBEikKEmNyZWF0b3JfaWRlbnRpZmllchgOIAEoCUIIukgFcgMYgAJICYgBARIfChJlbWFpbF9hdXRoX2VuYWJsZWQYDyABKAhICogBARJDCgxmaWVsZF9sYWJlbHMYECADKAsyLS5tb2RsLnYxLkNyZWF0ZVRpY2tldFJlcXVlc3QuRmllbGRMYWJlbHNFbnRyeRoyChBGaWVsZExhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAFCCgoIX3N1YmplY3RCDgoMX2Rlc2NyaXB0aW9uQg8KDV9jcmVhdG9yX3V1aWRCDwoNX2NyZWF0b3JfbmFtZUIQCg5fY3JlYXRvcl9lbWFpbEIXChVfcmVwb3J0ZWRfcGxheWVyX3V1aWRCFwoVX3JlcG9ydGVkX3BsYXllcl9uYW1lQgwKCl9mb3JtX2RhdGFCCwoJX3ByaW9yaXR5QhUKE19jcmVhdG9yX2lkZW50aWZpZXJCFQoTX2VtYWlsX2F1dGhfZW5hYmxlZCLNCQocTWluZWNyYWZ0Q3JlYXRlVGlja2V0UmVxdWVzdBJxCgxjcmVhdG9yX3V1aWQYASABKAlCVrpIU3JREAEyTV5bMC05YS1mQS1GXXs4fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXsxMn0kSACIAQESUgoMY3JlYXRvcl9uYW1lGAIgASgJQje6SDRyMhgQMi5eKFtBLVphLXowLTlfXXsxLDE2fXxbLiorXVtBLVphLXowLTlfXXsxLDE1fSkkSAGIAQESyQEKBHR5cGUYAyABKAlCugG6SLYBcrMBEAEyrgEoP2kpXihidWd8YnVnWyBfLV0/cmVwb3J0fHBsYXllcnxwbGF5ZXJbIF8tXT9yZXBvcnR8Y2hhdHxjaGF0WyBfLV0/cmVwb3J0fGFwcGVhbHxiYW5bIF8tXT9hcHBlYWx8YXBwbGljYXRpb258c3RhZmZ8c3RhZmZbIF8tXT9hcHBsaWNhdGlvbnxhcHBseXxzdXBwb3J0fGdlbmVyYWxbIF8tXT9zdXBwb3J0KSQSHgoHc3ViamVjdBgEIAEoCUIIukgFcgMYgAJIAogBARIiCgtkZXNjcmlwdGlvbhgFIAEoCUIIukgFcgMYkE5IA4gBARJ3ChRyZXBvcnRlZF9wbGF5ZXJfdXVpZBgGIAEoCUJUukhRck8yTV5bMC05YS1mQS1GXXs4fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXsxMn0kSASIAQESWgoUcmVwb3J0ZWRfcGxheWVyX25hbWUYByABKAlCN7pINHIyGBAyLl4oW0EtWmEtejAtOV9dezEsMTZ9fFsuKitdW0EtWmEtejAtOV9dezEsMTV9KSRIBYgBARImCg1jaGF0X21lc3NhZ2VzGAggAygJQg+6SAySAQkQMiIFcgMYgAQSHAoEdGFncxgJIAMoCUIOukgLkgEIEBQiBHICGEASawoIcHJpb3JpdHkYCiABKAlCVLpIUXJPMk0oP2kpXihsb3d8bWlub3J8bm9ybWFsfG1lZGl1bXxkZWZhdWx0fHN0YW5kYXJkfGhpZ2h8dXJnZW50fGNyaXRpY2FsfGhpZ2hlc3QpJEgGiAEBEiQKDmNyZWF0ZWRfc2VydmVyGAsgASgJQge6SARyAhhASAeIAQESIQoKcmVwbGF5X3VybBgMIAEoCUIIukgFcgMYgBBICIgBARIoChBhdXRvbWF0ZWRfc291cmNlGA0gASgJQgm6SAZyBBABGCBICYgBATonukgkIiIKDGNyZWF0b3JfdXVpZAoQYXV0b21hdGVkX3NvdXJjZRABQg8KDV9jcmVhdG9yX3V1aWRCDwoNX2NyZWF0b3JfbmFtZUIKCghfc3ViamVjdEIOCgxfZGVzY3JpcHRpb25CFwoVX3JlcG9ydGVkX3BsYXllcl91dWlkQhcKFV9yZXBvcnRlZF9wbGF5ZXJfbmFtZUILCglfcHJpb3JpdHlCEQoPX2NyZWF0ZWRfc2VydmVyQg0KC19yZXBsYXlfdXJsQhMKEV9hdXRvbWF0ZWRfc291cmNlIrwDChdTdWJtaXRUaWNrZXRGb3JtUmVxdWVzdBIPCgdzdWJqZWN0GAEgASgJEhoKDWNyZWF0b3JfZW1haWwYAiABKAlIAIgBARIvCglmb3JtX2RhdGEYAyABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0SAGIAQESLAoLYXR0YWNobWVudHMYBCADKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0EikKEmNyZWF0b3JfaWRlbnRpZmllchgFIAEoCUIIukgFcgMYgAJIAogBARJHCgxmaWVsZF9sYWJlbHMYBiADKAsyMS5tb2RsLnYxLlN1Ym1pdFRpY2tldEZvcm1SZXF1ZXN0LkZpZWxkTGFiZWxzRW50cnkSHwoSZW1haWxfYXV0aF9lbmFibGVkGAcgASgISAOIAQEaMgoQRmllbGRMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBQhAKDl9jcmVhdG9yX2VtYWlsQgwKCl9mb3JtX2RhdGFCFQoTX2NyZWF0b3JfaWRlbnRpZmllckIVChNfZW1haWxfYXV0aF9lbmFibGVkIo4DChNVcGRhdGVUaWNrZXRSZXF1ZXN0EhwKBnN0YXR1cxgBIAEoCUIHukgEcgIYIEgAiAEBEhMKBmxvY2tlZBgCIAEoCEgBiAEBEjAKCW5ld19yZXBseRgDIAEoCzIYLm1vZGwudjEuQWRkUmVwbHlSZXF1ZXN0SAKIAQESLgoIbmV3X25vdGUYBCABKAsyFy5tb2RsLnYxLkFkZE5vdGVSZXF1ZXN0SAOIAQESHAoEdGFncxgFIAMoCUIOukgLkgEIEBQiBHICGEASKgoEZGF0YRgGIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3RIBIgBARITCgZoaWRkZW4YByABKAhIBYgBARIrCglhc3NpZ25lZXMYCSABKAsyGC5tb2RsLnYxLlRpY2tldEFzc2lnbmVlc0IJCgdfc3RhdHVzQgkKB19sb2NrZWRCDAoKX25ld19yZXBseUILCglfbmV3X25vdGVCBwoFX2RhdGFCCQoHX2hpZGRlbkoECAgQCVILYXNzaWduZWRfdG8iMwoPVGlja2V0QXNzaWduZWVzEiAKBW5hbWVzGAEgAygJQhG6SA6SAQsQFCIHcgUQARiAAiKEAgoPQWRkUmVwbHlSZXF1ZXN0EhsKB2NvbnRlbnQYAiABKAlCCrpIB3IFEAEYkE4SNgoLYXR0YWNobWVudHMYBiADKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0Qgi6SAWSAQIQFBIcCgZhY3Rpb24YByABKAlCB7pIBHICGEBIAIgBARIpChJjcmVhdG9yX2lkZW50aWZpZXIYCCABKAlCCLpIBXIDGIACSAGIAQFCCQoHX2FjdGlvbkIVChNfY3JlYXRvcl9pZGVudGlmaWVySgQIARACSgQIAxAESgQIBBAFSgQIBRAGUgRuYW1lUgR0eXBlUgVzdGFmZlIGYXZhdGFyIooBCg5BZGROb3RlUmVxdWVzdBIYCgR0ZXh0GAEgASgJQgq6SAdyBRABGKAfEjYKC2F0dGFjaG1lbnRzGAQgAygLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdEIIukgFkgECEBRKBAgCEANKBAgDEARSC2lzc3Vlcl9uYW1lUg1pc3N1ZXJfYXZhdGFyIjkKDUFkZFRhZ1JlcXVlc3QSFgoDdGFnGAEgASgJQgm6SAZyBBABGEBKBAgCEANSCnN0YWZmX25hbWUi9AEKF0J1bGtUaWNrZXRVcGRhdGVSZXF1ZXN0Eh4KCnRpY2tldF9pZHMYASADKAlCCrpIB5IBBAgBEGQSEwoGbG9ja2VkGAIgASgISACIAQESIgoKYWRkX2xhYmVscxgDIAMoCUIOukgLkgEIEDIiBHICGEASJQoNcmVtb3ZlX2xhYmVscxgEIAMoCUIOukgLkgEIEDIiBHICGEASIAoJYXNzaWduX3RvGAUgASgJQgi6SAVyAxiAAkgBiAEBEhMKBmhpZGRlbhgGIAEoCEgCiAEBQgkKB19sb2NrZWRCDAoKX2Fzc2lnbl90b0IJCgdfaGlkZGVuIqEBChREaXNtaXNzUmVwb3J0UmVxdWVzdBIfCgxkaXNtaXNzZWRfYnkYASABKAlCCbpIBnIEEAEYQBIdCgZyZWFzb24YAiABKAlCCLpIBXIDGPQDSACIAQESHwoJaXNzdWVyX2lkGAMgASgJQge6SARyAhhASAGIAQESDwoHY29uc29sZRgEIAEoCEIJCgdfcmVhc29uQgwKCl9pc3N1ZXJfaWQitgEKFFJlc29sdmVSZXBvcnRSZXF1ZXN0Eh4KC3Jlc29sdmVkX2J5GAEgASgJQgm6SAZyBBABGEASHAoKcmVzb2x1dGlvbhgCIAEoCUIIukgFcgMY9AMSIAoNcHVuaXNobWVudF9pZBgDIAEoCUIJukgGcgQQARhAEh8KCWlzc3Vlcl9pZBgEIAEoCUIHukgEcgIYQEgAiAEBEg8KB2NvbnNvbGUYBSABKAhCDAoKX2lzc3Vlcl9pZCL4AQobTWluZWNyYWZ0Q2xhaW1UaWNrZXRSZXF1ZXN0EmsKC3BsYXllcl91dWlkGAEgASgJQla6SFNyURABMk1eWzAtOWEtZkEtRl17OH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17MTJ9JBJOCgtwbGF5ZXJfbmFtZRgCIAEoCUI5ukg2cjQQARgQMi5eKFtBLVphLXowLTlfXXsxLDE2fXxbLiorXVtBLVphLXowLTlfXXsxLDE1fSkkEhwKCmFjY2Vzc19rZXkYAyABKAlCCLpIBXIDGIABIj0KHE1pbmVjcmFmdFRpY2tldHNCeUlkc1JlcXVlc3QSHQoDaWRzGAEgAygJQhC6SA2SAQoQZCIGcgQQARhAIjIKF1ZlcmlmeVRpY2tldENvZGVSZXF1ZXN0EhcKBGNvZGUYASABKAlCCbpIBnIEEAEYQCKMBQoOVGlja2V0UmVzcG9uc2USCgoCaWQYASABKAkSDAoEdHlwZRgCIAEoCRIQCghjYXRlZ29yeRgDIAEoCRIPCgdzdWJqZWN0GAQgASgJEg4KBnN0YXR1cxgFIAEoCRIeChZhcHBlYWxfd29ya2Zsb3dfc3RhdHVzGAYgASgJEhQKDGNyZWF0b3JfbmFtZRgHIAEoCRIUCgxjcmVhdG9yX3V1aWQYCCABKAkSEwoLcmVwb3J0ZWRfYnkYCSABKAkSFwoPcmVwb3J0ZWRfcGxheWVyGAogASgJEhwKFHJlcG9ydGVkX3BsYXllcl91dWlkGAsgASgJEgwKBGRhdGUYDCABKAMSDgoGbG9ja2VkGA0gASgIEiYKCG1lc3NhZ2VzGA4gAygLMhQubW9kbC52MS5UaWNrZXRSZXBseRIiCgVub3RlcxgPIAMoCzITLm1vZGwudjEuVGlja2V0Tm90ZRIMCgR0YWdzGBAgAygJEioKCWZvcm1fZGF0YRgRIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSJQoEZGF0YRgSIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSMQoNY2hhdF9tZXNzYWdlcxgTIAMoCzIaLm1vZGwudjEuVGlja2V0Q2hhdE1lc3NhZ2USLgoLYWlfYW5hbHlzaXMYFCABKAsyGS5tb2RsLnYxLkFJQW5hbHlzaXNSZXN1bHQSGgoSZW1haWxfYXV0aF9lbmFibGVkGBUgASgIEg4KBmhpZGRlbhgWIAEoCBISCgpyZXBsYXlfdXJsGBcgASgJEhMKC2Fzc2lnbmVkX3RvGBggAygJEhIKCnB1YmxpY191cmwYGSABKAkipAIKFlRpY2tldExpc3RJdGVtUmVzcG9uc2USCgoCaWQYASABKAkSDwoHc3ViamVjdBgCIAEoCRIOCgZzdGF0dXMYAyABKAkSEwoLcmVwb3J0ZWRfYnkYBCABKAkSGAoQcmVwb3J0ZWRfYnlfbmFtZRgFIAEoCRIMCgRkYXRlGAYgASgDEhAKCGNhdGVnb3J5GAcgASgJEg4KBmxvY2tlZBgIIAEoCBIMCgR0eXBlGAkgASgJEigKCmxhc3RfcmVwbHkYCiABKAsyFC5tb2RsLnYxLlRpY2tldFJlcGx5EhMKC3JlcGx5X2NvdW50GAsgASgFEgwKBHRhZ3MYDCADKAkSEwoLYXNzaWduZWRfdG8YDSADKAkSDgoGaGlkZGVuGA4gASgIIs0DChhQYWdpbmF0ZWRUaWNrZXRzUmVzcG9uc2USMAoHdGlja2V0cxgBIAMoCzIfLm1vZGwudjEuVGlja2V0TGlzdEl0ZW1SZXNwb25zZRJUCgpwYWdpbmF0aW9uGAIgASgLMkAubW9kbC52MS5QYWdpbmF0ZWRUaWNrZXRzUmVzcG9uc2UuUGFnaW5hdGVkVGlja2V0c1BhZ2luYXRpb25JbmZvEk4KB2ZpbHRlcnMYAyABKAsyPS5tb2RsLnYxLlBhZ2luYXRlZFRpY2tldHNSZXNwb25zZS5QYWdpbmF0ZWRUaWNrZXRzRmlsdGVyc0luZm8aigEKHlBhZ2luYXRlZFRpY2tldHNQYWdpbmF0aW9uSW5mbxIPCgdjdXJyZW50GAEgASgFEg0KBXRvdGFsGAIgASgFEg0KBWxpbWl0GAMgASgFEhUKDXRvdGFsX3RpY2tldHMYBCABKAMSEAoIaGFzX25leHQYBSABKAgSEAoIaGFzX3ByZXYYBiABKAgaTAobUGFnaW5hdGVkVGlja2V0c0ZpbHRlcnNJbmZvEg4KBnNlYXJjaBgBIAEoCRIOCgZzdGF0dXMYAiABKAkSDQoFdHlwZXMYAyADKAkiNAoUVGlja2V0Q291bnRzUmVzcG9uc2USDAoEb3BlbhgBIAEoAxIOCgZjbG9zZWQYAiABKAMiPAoYQnVsa1RpY2tldFVwZGF0ZVJlc3BvbnNlEg8KB3VwZGF0ZWQYASABKAUSDwoHbWVzc2FnZRgCIAEoCSIiChJUaWNrZXRUYWdzUmVzcG9uc2USDAoEdGFncxgBIAMoCSKEAwoQUGxheWVyVGlja2V0SXRlbRIKCgJpZBgBIAEoCRIUCgdzdWJqZWN0GAIgASgJSACIAQESDgoGc3RhdHVzGAMgASgJEgwKBHR5cGUYBCABKAkSKwoHY3JlYXRlZBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGQoMY3JlYXRvcl9uYW1lGAYgASgJSAGIAQESGQoMY3JlYXRvcl91dWlkGAcgASgJSAKIAQESHAoPcmVwb3J0ZWRfcGxheWVyGAggASgJSAOIAQESIQoUcmVwb3J0ZWRfcGxheWVyX3V1aWQYCSABKAlIBIgBARIOCgZsb2NrZWQYCiABKAgSDAoEdGFncxgLIAMoCRITCgthc3NpZ25lZF90bxgMIAMoCUIKCghfc3ViamVjdEIPCg1fY3JlYXRvcl9uYW1lQg8KDV9jcmVhdG9yX3V1aWRCEgoQX3JlcG9ydGVkX3BsYXllckIXChVfcmVwb3J0ZWRfcGxheWVyX3V1aWQiQwoVUGxheWVyVGlja2V0c1Jlc3BvbnNlEioKB3RpY2tldHMYASADKAsyGS5tb2RsLnYxLlBsYXllclRpY2tldEl0ZW0ijAEKHU1pbmVjcmFmdENyZWF0ZVRpY2tldFJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoBRIPCgdzdWNjZXNzGAIgASgIEhEKCXRpY2tldF9pZBgDIAEoCRIPCgdtZXNzYWdlGAQgASgJEhcKCnB1YmxpY191cmwYBSABKAlIAIgBAUINCgtfcHVibGljX3VybCJUCg9UaWNrZXRzUmVzcG9uc2USDgoGc3RhdHVzGAEgASgFEjEKB3RpY2tldHMYAiADKAsyIC5tb2RsLnYxLk1pbmVjcmFmdFRpY2tldExpc3RJdGVtIpYDChdNaW5lY3JhZnRUaWNrZXRMaXN0SXRlbRIKCgJpZBgBIAEoCRIMCgR0eXBlGAIgASgJEhAKCGNhdGVnb3J5GAMgASgJEg8KB3N1YmplY3QYBCABKAkSDgoGc3RhdHVzGAUgASgJEhMKC3BsYXllcl9uYW1lGAYgASgJEhMKC3BsYXllcl91dWlkGAcgASgJEhAKCHByaW9yaXR5GAggASgJEiAKE2ZpcnN0X3JlcGx5X2NvbnRlbnQYCSABKAlIAIgBARITCgthc3NpZ25lZF90bxgKIAMoCRISCgpjcmVhdGVkX2F0GAsgASgDEhcKCnVwZGF0ZWRfYXQYDCABKANIAYgBARIaChJoYXNfc3RhZmZfcmVzcG9uc2UYDSABKAgSDgoGbG9ja2VkGA4gASgIEhMKC3JlcGx5X2NvdW50GA8gASgFEhcKCnB1YmxpY191cmwYECABKAlIAogBAUIWChRfZmlyc3RfcmVwbHlfY29udGVudEINCgtfdXBkYXRlZF9hdEINCgtfcHVibGljX3VybCJfCh1NaW5lY3JhZnRUaWNrZXREZXRhaWxSZXNwb25zZRIOCgZzdGF0dXMYASABKAUSLgoGdGlja2V0GAIgASgLMh4ubW9kbC52MS5NaW5lY3JhZnRUaWNrZXREZXRhaWwixwMKFU1pbmVjcmFmdFRpY2tldERldGFpbBIKCgJpZBgBIAEoCRIMCgR0eXBlGAIgASgJEhAKCGNhdGVnb3J5GAMgASgJEg8KB3N1YmplY3QYBCABKAkSDgoGc3RhdHVzGAUgASgJEhMKC3BsYXllcl9uYW1lGAYgASgJEhMKC3BsYXllcl91dWlkGAcgASgJEhAKCHByaW9yaXR5GAggASgJEhMKC2Fzc2lnbmVkX3RvGAkgAygJEi4KCmNyZWF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjMKCnVwZGF0ZWRfYXQYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSACIAQESDgoGbG9ja2VkGAwgASgIEjQKB3JlcGxpZXMYDSADKAsyIy5tb2RsLnYxLk1pbmVjcmFmdFRpY2tldERldGFpbFJlcGx5Ei4KDWNoYXRfbWVzc2FnZXMYDiADKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0EhcKCnJlcGxheV91cmwYDyABKAlIAYgBAUINCgtfdXBkYXRlZF9hdEINCgtfcmVwbGF5X3VybCKjAQoaTWluZWNyYWZ0VGlja2V0RGV0YWlsUmVwbHkSCgoCaWQYASABKAkSDwoHY29udGVudBgCIAEoCRITCgthdXRob3JfbmFtZRgDIAEoCRIRCglhdXRob3JfaWQYBCABKAkSEAoIaXNfc3RhZmYYBSABKAgSLgoKY3JlYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiSAoPUmVwb3J0c1Jlc3BvbnNlEg4KBnN0YXR1cxgBIAEoBRIlCgdyZXBvcnRzGAIgAygLMhQubW9kbC52MS5SZXBvcnRFbnRyeSLoAgoLUmVwb3J0RW50cnkSCgoCaWQYASABKAkSDAoEdHlwZRgCIAEoCRIQCghjYXRlZ29yeRgDIAEoCRIVCg1yZXBvcnRlcl9uYW1lGAQgASgJEhUKDXJlcG9ydGVyX3V1aWQYBSABKAkSHAoUcmVwb3J0ZWRfcGxheWVyX3V1aWQYBiABKAkSHAoUcmVwb3J0ZWRfcGxheWVyX25hbWUYByABKAkSDwoHc3ViamVjdBgIIAEoCRIPCgdjb250ZW50GAkgASgJEg4KBnN0YXR1cxgKIAEoCRIQCghwcmlvcml0eRgLIAEoCRISCgpjcmVhdGVkX2F0GAwgASgDEhMKC2Fzc2lnbmVkX3RvGA0gAygJEi4KDWNoYXRfbWVzc2FnZXMYDiADKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0EhcKCnJlcGxheV91cmwYDyABKAlIAIgBAUINCgtfcmVwbGF5X3VybCJUCiBNaW5lY3JhZnRSZXBvcnRPcGVyYXRpb25SZXNwb25zZRIOCgZzdGF0dXMYASABKAUSDwoHc3VjY2VzcxgCIAEoCBIPCgdtZXNzYWdlGAMgASgJIvoCChRDcmVhdGVUaWNrZXRSZXNwb25zZRIWCgl0aWNrZXRfaWQYASABKAlIAIgBARIUCgdtZXNzYWdlGAIgASgJSAGIAQESQwoGdGlja2V0GAMgASgLMi4ubW9kbC52MS5DcmVhdGVUaWNrZXRSZXNwb25zZS5DcmVhdGVUaWNrZXRJbmZvSAKIAQESDwoHc3VjY2VzcxgEIAEoCBIXCgpwdWJsaWNfdXJsGAUgASgJSAOIAQEakAEKEENyZWF0ZVRpY2tldEluZm8SCgoCaWQYASABKAkSDAoEdHlwZRgCIAEoCRIUCgdzdWJqZWN0GAMgASgJSACIAQESEwoGc3RhdHVzGAQgASgJSAGIAQESFAoHY3JlYXRlZBgFIAEoCUgCiAEBQgoKCF9zdWJqZWN0QgkKB19zdGF0dXNCCgoIX2NyZWF0ZWRCDAoKX3RpY2tldF9pZEIKCghfbWVzc2FnZUIJCgdfdGlja2V0Qg0KC19wdWJsaWNfdXJsIpoGChRQdWJsaWNUaWNrZXRSZXNwb25zZRIKCgJpZBgBIAEoCRIVCghpZF9hbGlhcxgCIAEoCVIDX2lkEgwKBHR5cGUYAyABKAkSDwoHc3ViamVjdBgEIAEoCRIOCgZzdGF0dXMYBSABKAkSFAoMY3JlYXRvcl9uYW1lGAYgASgJEg8KB2NyZWF0b3IYByABKAkSEwoLcmVwb3J0ZWRfYnkYCSABKAkSKwoHY3JlYXRlZBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKAoEZGF0ZRgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEAoIY2F0ZWdvcnkYDCABKAkSDgoGbG9ja2VkGA0gASgIEisKB3JlcGxpZXMYDiADKAsyGi5tb2RsLnYxLlB1YmxpY1RpY2tldFJlcGx5EiwKCG1lc3NhZ2VzGA8gAygLMhoubW9kbC52MS5QdWJsaWNUaWNrZXRSZXBseRIlCgRkYXRhGBIgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIqCglmb3JtX2RhdGEYEyABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0EhcKD3JlcG9ydGVkX3BsYXllchgUIAEoCRJMCg1jaGF0X21lc3NhZ2VzGBYgAygLMjUubW9kbC52MS5QdWJsaWNUaWNrZXRSZXNwb25zZS5QdWJsaWNUaWNrZXRDaGF0TWVzc2FnZRIaChJlbWFpbF9hdXRoX2VuYWJsZWQYFyABKAgSFgoOY3JlYXRvcl9saW5rZWQYGCABKAgaaQoXUHVibGljVGlja2V0Q2hhdE1lc3NhZ2USDwoHY29udGVudBgBIAEoCRItCgl0aW1lc3RhbXAYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBnNlbmRlchgDIAEoCUoECAgQCUoECBAQEUoECBEQEkoECBUQFlIMY3JlYXRvcl91dWlkUgVub3Rlc1IEdGFnc1IUcmVwb3J0ZWRfcGxheWVyX3V1aWQiewoiVGlja2V0VmVyaWZpY2F0aW9uUmVxdWlyZWRSZXNwb25zZRIdChVyZXF1aXJlc192ZXJpZmljYXRpb24YASABKAgSEgoKZW1haWxfaGludBgCIAEoCRIRCgl0aWNrZXRfaWQYAyABKAkSDwoHbWVzc2FnZRgEIAEoCSKUAQoaUHVibGljVGlja2V0U3RhdHVzUmVzcG9uc2USCgoCaWQYASABKAkSDAoEdHlwZRgCIAEoCRIPCgdzdWJqZWN0GAMgASgJEg4KBnN0YXR1cxgEIAEoCRIrCgdjcmVhdGVkGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIOCgZsb2NrZWQYBiABKAgiZQoWQWRkVGlja2V0UmVwbHlSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkSKQoFcmVwbHkYAyABKAsyGi5tb2RsLnYxLlB1YmxpY1RpY2tldFJlcGx5ItEBChpTdWJtaXRQdWJsaWNUaWNrZXRSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkSSgoGdGlja2V0GAMgASgLMjoubW9kbC52MS5TdWJtaXRQdWJsaWNUaWNrZXRSZXNwb25zZS5TdWJtaXRQdWJsaWNUaWNrZXRJbmZvGkUKFlN1Ym1pdFB1YmxpY1RpY2tldEluZm8SCgoCaWQYASABKAkSDwoHc3ViamVjdBgCIAEoCRIOCgZzdGF0dXMYAyABKAkiiQEKJ1B1YmxpY1RpY2tldFZlcmlmaWNhdGlvblJlcXVlc3RSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkSEgoKZW1haWxfaGludBgDIAEoCRIYCgtjb2RlX2xlbmd0aBgEIAEoBUgAiAEBQg4KDF9jb2RlX2xlbmd0aCJTCiBQdWJsaWNUaWNrZXRWZXJpZmljYXRpb25SZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg0KBXRva2VuGAIgASgJEg8KB21lc3NhZ2UYAyABKAkikwEKE0NsYWltVGlja2V0UmVzcG9uc2USDwoHbWVzc2FnZRgBIAEoCRIRCgl0aWNrZXRfaWQYAiABKAkSDwoHc3ViamVjdBgDIAEoCRIOCgZzdGF0dXMYBCABKAUSDwoHc3VjY2VzcxgFIAEoCBIXCgpwdWJsaWNfdXJsGAYgASgJSACIAQFCDQoLX3B1YmxpY191cmwi6QEKGlN1YnNjcmlwdGlvblVwZGF0ZVJlc3BvbnNlEgoKAmlkGAEgASgJEhEKCXRpY2tldF9pZBgCIAEoCRIUCgx0aWNrZXRfdGl0bGUYAyABKAkSFQoNcmVwbHlfY29udGVudBgEIAEoCRIQCghyZXBseV9ieRgFIAEoCRIQCghyZXBseV9hdBgGIAEoAxIWCg5pc19zdGFmZl9yZXBseRgHIAEoCBIPCgdpc19yZWFkGAggASgIEh0KEGFkZGl0aW9uYWxfY291bnQYCSABKAVIAIgBAUITChFfYWRkaXRpb25hbF9jb3VudCJcChpUaWNrZXRTdWJzY3JpcHRpb25SZXNwb25zZRIRCgl0aWNrZXRfaWQYASABKAkSFAoMdGlja2V0X3RpdGxlGAIgASgJEhUKDXN1YnNjcmliZWRfYXQYAyABKAMiWQobVGlja2V0U3Vic2NyaXB0aW9uc1Jlc3BvbnNlEjoKDXN1YnNjcmlwdGlvbnMYASADKAsyIy5tb2RsLnYxLlRpY2tldFN1YnNjcmlwdGlvblJlc3BvbnNlIlMKG1N1YnNjcmlwdGlvblVwZGF0ZXNSZXNwb25zZRI0Cgd1cGRhdGVzGAEgAygLMiMubW9kbC52MS5TdWJzY3JpcHRpb25VcGRhdGVSZXNwb25zZSIzCiBEZWxldGVUaWNrZXRTdWJzY3JpcHRpb25SZXNwb25zZRIPCgdtZXNzYWdlGAEgASgJIkcKIk1hcmtTdWJzY3JpcHRpb25VcGRhdGVSZWFkUmVzcG9uc2USDwoHbWVzc2FnZRgBIAEoCRIQCghtb2RpZmllZBgCIAEoCCI1CiJNYXJrVGlja2V0U3Vic2NyaXB0aW9uUmVhZFJlc3BvbnNlEg8KB21lc3NhZ2UYASABKAlCYQoVZ2cubW9kbC5wcm90by5tb2RsLnYxQgtUaWNrZXRQcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw", [file_google_protobuf_struct, file_google_protobuf_timestamp, file_buf_validate_validate]);
-
-/**
- * @generated from message modl.v1.TicketReply
- */
-export type TicketReply = Message<"modl.v1.TicketReply"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string name = 2;
-   */
-  name: string;
-
-  /**
-   * @generated from field: string avatar = 3;
-   */
-  avatar: string;
-
-  /**
-   * @generated from field: string content = 4;
-   */
-  content: string;
-
-  /**
-   * @generated from field: string type = 5;
-   */
-  type: string;
-
-  /**
-   * @generated from field: int64 created = 6;
-   */
-  created: bigint;
-
-  /**
-   * @generated from field: bool staff = 7;
-   */
-  staff: boolean;
-
-  /**
-   * @generated from field: string action = 8;
-   */
-  action: string;
-
-  /**
-   * @generated from field: repeated google.protobuf.Struct attachments = 9;
-   */
-  attachments: JsonObject[];
-
-  /**
-   * @generated from field: string creator_identifier = 10;
-   */
-  creatorIdentifier: string;
-};
-
-/**
- * Describes the message modl.v1.TicketReply.
- * Use `create(TicketReplySchema)` to create a new message.
- */
-export const TicketReplySchema: GenMessage<TicketReply> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 0);
-
-/**
- * @generated from message modl.v1.TicketNote
- */
-export type TicketNote = Message<"modl.v1.TicketNote"> & {
-  /**
-   * @generated from field: string text = 1;
-   */
-  text: string;
-
-  /**
-   * @generated from field: string issuer_name = 2;
-   */
-  issuerName: string;
-
-  /**
-   * @generated from field: int64 date = 4;
-   */
-  date: bigint;
-
-  /**
-   * @generated from field: repeated google.protobuf.Struct attachments = 5;
-   */
-  attachments: JsonObject[];
-};
-
-/**
- * Describes the message modl.v1.TicketNote.
- * Use `create(TicketNoteSchema)` to create a new message.
- */
-export const TicketNoteSchema: GenMessage<TicketNote> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 1);
-
-/**
- * @generated from message modl.v1.PublicTicketReply
- */
-export type PublicTicketReply = Message<"modl.v1.PublicTicketReply"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string name = 2;
-   */
-  name: string;
-
-  /**
-   * @generated from field: string avatar = 3;
-   */
-  avatar: string;
-
-  /**
-   * @generated from field: string content = 4;
-   */
-  content: string;
-
-  /**
-   * @generated from field: string type = 5;
-   */
-  type: string;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp created = 6;
-   */
-  created?: Timestamp | undefined;
-
-  /**
-   * @generated from field: bool staff = 7;
-   */
-  staff: boolean;
-
-  /**
-   * @generated from field: string action = 8;
-   */
-  action: string;
-
-  /**
-   * @generated from field: repeated google.protobuf.Struct attachments = 9;
-   */
-  attachments: JsonObject[];
-
-  /**
-   * @generated from field: string creator_identifier = 10;
-   */
-  creatorIdentifier: string;
-};
-
-/**
- * Describes the message modl.v1.PublicTicketReply.
- * Use `create(PublicTicketReplySchema)` to create a new message.
- */
-export const PublicTicketReplySchema: GenMessage<PublicTicketReply> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 2);
-
-/**
- * @generated from message modl.v1.TicketChatMessage
- */
-export type TicketChatMessage = Message<"modl.v1.TicketChatMessage"> & {
-  /**
-   * @generated from field: string content = 1;
-   */
-  content: string;
-
-  /**
-   * @generated from field: int64 timestamp = 2;
-   */
-  timestamp: bigint;
-
-  /**
-   * @generated from field: string sender = 3;
-   */
-  sender: string;
-};
-
-/**
- * Describes the message modl.v1.TicketChatMessage.
- * Use `create(TicketChatMessageSchema)` to create a new message.
- */
-export const TicketChatMessageSchema: GenMessage<TicketChatMessage> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 3);
-
-/**
- * @generated from message modl.v1.AIAnalysisResult
- */
-export type AIAnalysisResult = Message<"modl.v1.AIAnalysisResult"> & {
-  /**
-   * @generated from field: string analysis = 1;
-   */
-  analysis: string;
-
-  /**
-   * @generated from field: optional modl.v1.AIAnalysisResult.SuggestedAction suggested_action = 2;
-   */
-  suggestedAction?: AIAnalysisResult_SuggestedAction | undefined;
-
-  /**
-   * @generated from field: int64 created_at = 3;
-   */
-  createdAt: bigint;
-
-  /**
-   * @generated from field: string raw_response = 4;
-   */
-  rawResponse: string;
-
-  /**
-   * @generated from field: bool was_applied_automatically = 5;
-   */
-  wasAppliedAutomatically: boolean;
-
-  /**
-   * @generated from field: bool dismissed = 6;
-   */
-  dismissed: boolean;
-
-  /**
-   * @generated from field: optional string applied_by = 7;
-   */
-  appliedBy?: string | undefined;
-};
-
-/**
- * Describes the message modl.v1.AIAnalysisResult.
- * Use `create(AIAnalysisResultSchema)` to create a new message.
- */
-export const AIAnalysisResultSchema: GenMessage<AIAnalysisResult> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 4);
-
-/**
- * @generated from message modl.v1.AIAnalysisResult.SuggestedAction
- */
-export type AIAnalysisResult_SuggestedAction = Message<"modl.v1.AIAnalysisResult.SuggestedAction"> & {
-  /**
-   * @generated from field: int32 punishment_type_id = 1;
-   */
-  punishmentTypeId: number;
-
-  /**
-   * @generated from field: string severity = 2;
-   */
-  severity: string;
-};
-
-/**
- * Describes the message modl.v1.AIAnalysisResult.SuggestedAction.
- * Use `create(AIAnalysisResult_SuggestedActionSchema)` to create a new message.
- */
-export const AIAnalysisResult_SuggestedActionSchema: GenMessage<AIAnalysisResult_SuggestedAction> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 4, 0);
-
-/**
- * @generated from message modl.v1.CreateTicketRequest
- */
-export type CreateTicketRequest = Message<"modl.v1.CreateTicketRequest"> & {
-  /**
-   * @generated from field: string type = 1;
-   */
-  type: string;
-
-  /**
-   * @generated from field: optional string subject = 2;
-   */
-  subject?: string | undefined;
-
-  /**
-   * @generated from field: optional string description = 3;
-   */
-  description?: string | undefined;
-
-  /**
-   * @generated from field: optional string creator_uuid = 4;
-   */
-  creatorUuid?: string | undefined;
-
-  /**
-   * @generated from field: optional string creator_name = 5;
-   */
-  creatorName?: string | undefined;
-
-  /**
-   * @generated from field: optional string creator_email = 6;
-   */
-  creatorEmail?: string | undefined;
-
-  /**
-   * @generated from field: optional string reported_player_uuid = 7;
-   */
-  reportedPlayerUuid?: string | undefined;
-
-  /**
-   * @generated from field: optional string reported_player_name = 8;
-   */
-  reportedPlayerName?: string | undefined;
-
-  /**
-   * @generated from field: repeated google.protobuf.Struct chat_messages = 9;
-   */
-  chatMessages: JsonObject[];
-
-  /**
-   * @generated from field: optional google.protobuf.Struct form_data = 10;
-   */
-  formData?: JsonObject | undefined;
-
-  /**
-   * @generated from field: repeated google.protobuf.Struct attachments = 11;
-   */
-  attachments: JsonObject[];
-
-  /**
-   * @generated from field: repeated string tags = 12;
-   */
-  tags: string[];
-
-  /**
-   * @generated from field: optional string priority = 13;
-   */
-  priority?: string | undefined;
-
-  /**
-   * @generated from field: optional string creator_identifier = 14;
-   */
-  creatorIdentifier?: string | undefined;
-
-  /**
-   * @generated from field: optional bool email_auth_enabled = 15;
-   */
-  emailAuthEnabled?: boolean | undefined;
-
-  /**
-   * @generated from field: map<string, string> field_labels = 16;
-   */
-  fieldLabels: { [key: string]: string };
-};
-
-/**
- * Describes the message modl.v1.CreateTicketRequest.
- * Use `create(CreateTicketRequestSchema)` to create a new message.
- */
-export const CreateTicketRequestSchema: GenMessage<CreateTicketRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 5);
+  fileDesc("ChRtb2RsL3YxL3RpY2tldC5wcm90bxIHbW9kbC52MSKMCgocTWluZWNyYWZ0Q3JlYXRlVGlja2V0UmVxdWVzdBJxCgxjcmVhdG9yX3V1aWQYASABKAlCVrpIU3JREAEyTV5bMC05YS1mQS1GXXs4fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXsxMn0kSACIAQESUgoMY3JlYXRvcl9uYW1lGAIgASgJQje6SDRyMhgQMi5eKFtBLVphLXowLTlfXXsxLDE2fXxbLiorXVtBLVphLXowLTlfXXsxLDE1fSkkSAGIAQESyQEKBHR5cGUYAyABKAlCugG6SLYBcrMBEAEyrgEoP2kpXihidWd8YnVnWyBfLV0/cmVwb3J0fHBsYXllcnxwbGF5ZXJbIF8tXT9yZXBvcnR8Y2hhdHxjaGF0WyBfLV0/cmVwb3J0fGFwcGVhbHxiYW5bIF8tXT9hcHBlYWx8YXBwbGljYXRpb258c3RhZmZ8c3RhZmZbIF8tXT9hcHBsaWNhdGlvbnxhcHBseXxzdXBwb3J0fGdlbmVyYWxbIF8tXT9zdXBwb3J0KSQSHgoHc3ViamVjdBgEIAEoCUIIukgFcgMYgAJIAogBARIiCgtkZXNjcmlwdGlvbhgFIAEoCUIIukgFcgMYkE5IA4gBARJ3ChRyZXBvcnRlZF9wbGF5ZXJfdXVpZBgGIAEoCUJUukhRck8yTV5bMC05YS1mQS1GXXs4fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXsxMn0kSASIAQESWgoUcmVwb3J0ZWRfcGxheWVyX25hbWUYByABKAlCN7pINHIyGBAyLl4oW0EtWmEtejAtOV9dezEsMTZ9fFsuKitdW0EtWmEtejAtOV9dezEsMTV9KSRIBYgBARImCg1jaGF0X21lc3NhZ2VzGAggAygJQg+6SAySAQkQMiIFcgMYgAQSHAoEdGFncxgJIAMoCUIOukgLkgEIEBQiBHICGEASawoIcHJpb3JpdHkYCiABKAlCVLpIUXJPMk0oP2kpXihsb3d8bWlub3J8bm9ybWFsfG1lZGl1bXxkZWZhdWx0fHN0YW5kYXJkfGhpZ2h8dXJnZW50fGNyaXRpY2FsfGhpZ2hlc3QpJEgGiAEBEiQKDmNyZWF0ZWRfc2VydmVyGAsgASgJQge6SARyAhhASAeIAQESIQoKcmVwbGF5X3VybBgMIAEoCUIIukgFcgMYgBBICIgBARIoChBhdXRvbWF0ZWRfc291cmNlGA0gASgJQgm6SAZyBBABGCBICYgBARI9Cg52b2ljZV9jbGlwX2lkcxgOIAMoCUIlukgikgEfEAQYASIZchcyFV5bQS1aYS16MC05Xy1dezEsNjR9JDonukgkIiIKDGNyZWF0b3JfdXVpZAoQYXV0b21hdGVkX3NvdXJjZRABQg8KDV9jcmVhdG9yX3V1aWRCDwoNX2NyZWF0b3JfbmFtZUIKCghfc3ViamVjdEIOCgxfZGVzY3JpcHRpb25CFwoVX3JlcG9ydGVkX3BsYXllcl91dWlkQhcKFV9yZXBvcnRlZF9wbGF5ZXJfbmFtZUILCglfcHJpb3JpdHlCEQoPX2NyZWF0ZWRfc2VydmVyQg0KC19yZXBsYXlfdXJsQhMKEV9hdXRvbWF0ZWRfc291cmNlIlEKG0F0dGFjaFRpY2tldEV2aWRlbmNlUmVxdWVzdBIyCgVtZWRpYRgBIAMoCzIXLm1vZGwudjEuVGlja2V0TWVkaWFSZWZCCrpIB5IBBAgBEAgiaAoOVGlja2V0TWVkaWFSZWYSLAoEa2luZBgBIAEoDjISLm1vZGwudjEuTWVkaWFLaW5kQgq6SAeCAQQQASAAEigKAmlkGAIgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kIkkKHEF0dGFjaFRpY2tldEV2aWRlbmNlUmVzcG9uc2USKQoIYXR0YWNoZWQYASADKAsyFy5tb2RsLnYxLlRpY2tldE1lZGlhUmVmIqEBChREaXNtaXNzUmVwb3J0UmVxdWVzdBIfCgxkaXNtaXNzZWRfYnkYASABKAlCCbpIBnIEEAEYQBIdCgZyZWFzb24YAiABKAlCCLpIBXIDGPQDSACIAQESHwoJaXNzdWVyX2lkGAMgASgJQge6SARyAhhASAGIAQESDwoHY29uc29sZRgEIAEoCEIJCgdfcmVhc29uQgwKCl9pc3N1ZXJfaWQitgEKFFJlc29sdmVSZXBvcnRSZXF1ZXN0Eh4KC3Jlc29sdmVkX2J5GAEgASgJQgm6SAZyBBABGEASHAoKcmVzb2x1dGlvbhgCIAEoCUIIukgFcgMY9AMSIAoNcHVuaXNobWVudF9pZBgDIAEoCUIJukgGcgQQARhAEh8KCWlzc3Vlcl9pZBgEIAEoCUIHukgEcgIYQEgAiAEBEg8KB2NvbnNvbGUYBSABKAhCDAoKX2lzc3Vlcl9pZCL4AQobTWluZWNyYWZ0Q2xhaW1UaWNrZXRSZXF1ZXN0EmsKC3BsYXllcl91dWlkGAEgASgJQla6SFNyURABMk1eWzAtOWEtZkEtRl17OH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17MTJ9JBJOCgtwbGF5ZXJfbmFtZRgCIAEoCUI5ukg2cjQQARgQMi5eKFtBLVphLXowLTlfXXsxLDE2fXxbLiorXVtBLVphLXowLTlfXXsxLDE1fSkkEhwKCmFjY2Vzc19rZXkYAyABKAlCCLpIBXIDGIABIj0KHE1pbmVjcmFmdFRpY2tldHNCeUlkc1JlcXVlc3QSHQoDaWRzGAEgAygJQhC6SA2SAQoQZCIGcgQQARhAIowBCh1NaW5lY3JhZnRDcmVhdGVUaWNrZXRSZXNwb25zZRIOCgZzdGF0dXMYASABKAUSDwoHc3VjY2VzcxgCIAEoCBIRCgl0aWNrZXRfaWQYAyABKAkSDwoHbWVzc2FnZRgEIAEoCRIXCgpwdWJsaWNfdXJsGAUgASgJSACIAQFCDQoLX3B1YmxpY191cmwiVAoPVGlja2V0c1Jlc3BvbnNlEg4KBnN0YXR1cxgBIAEoBRIxCgd0aWNrZXRzGAIgAygLMiAubW9kbC52MS5NaW5lY3JhZnRUaWNrZXRMaXN0SXRlbSKWAwoXTWluZWNyYWZ0VGlja2V0TGlzdEl0ZW0SCgoCaWQYASABKAkSDAoEdHlwZRgCIAEoCRIQCghjYXRlZ29yeRgDIAEoCRIPCgdzdWJqZWN0GAQgASgJEg4KBnN0YXR1cxgFIAEoCRITCgtwbGF5ZXJfbmFtZRgGIAEoCRITCgtwbGF5ZXJfdXVpZBgHIAEoCRIQCghwcmlvcml0eRgIIAEoCRIgChNmaXJzdF9yZXBseV9jb250ZW50GAkgASgJSACIAQESEwoLYXNzaWduZWRfdG8YCiADKAkSEgoKY3JlYXRlZF9hdBgLIAEoAxIXCgp1cGRhdGVkX2F0GAwgASgDSAGIAQESGgoSaGFzX3N0YWZmX3Jlc3BvbnNlGA0gASgIEg4KBmxvY2tlZBgOIAEoCBITCgtyZXBseV9jb3VudBgPIAEoBRIXCgpwdWJsaWNfdXJsGBAgASgJSAKIAQFCFgoUX2ZpcnN0X3JlcGx5X2NvbnRlbnRCDQoLX3VwZGF0ZWRfYXRCDQoLX3B1YmxpY191cmwiXwodTWluZWNyYWZ0VGlja2V0RGV0YWlsUmVzcG9uc2USDgoGc3RhdHVzGAEgASgFEi4KBnRpY2tldBgCIAEoCzIeLm1vZGwudjEuTWluZWNyYWZ0VGlja2V0RGV0YWlsIscDChVNaW5lY3JhZnRUaWNrZXREZXRhaWwSCgoCaWQYASABKAkSDAoEdHlwZRgCIAEoCRIQCghjYXRlZ29yeRgDIAEoCRIPCgdzdWJqZWN0GAQgASgJEg4KBnN0YXR1cxgFIAEoCRITCgtwbGF5ZXJfbmFtZRgGIAEoCRITCgtwbGF5ZXJfdXVpZBgHIAEoCRIQCghwcmlvcml0eRgIIAEoCRITCgthc3NpZ25lZF90bxgJIAMoCRIuCgpjcmVhdGVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIzCgp1cGRhdGVkX2F0GAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgAiAEBEg4KBmxvY2tlZBgMIAEoCBI0CgdyZXBsaWVzGA0gAygLMiMubW9kbC52MS5NaW5lY3JhZnRUaWNrZXREZXRhaWxSZXBseRIuCg1jaGF0X21lc3NhZ2VzGA4gAygLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIXCgpyZXBsYXlfdXJsGA8gASgJSAGIAQFCDQoLX3VwZGF0ZWRfYXRCDQoLX3JlcGxheV91cmwiowEKGk1pbmVjcmFmdFRpY2tldERldGFpbFJlcGx5EgoKAmlkGAEgASgJEg8KB2NvbnRlbnQYAiABKAkSEwoLYXV0aG9yX25hbWUYAyABKAkSEQoJYXV0aG9yX2lkGAQgASgJEhAKCGlzX3N0YWZmGAUgASgIEi4KCmNyZWF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkgKD1JlcG9ydHNSZXNwb25zZRIOCgZzdGF0dXMYASABKAUSJQoHcmVwb3J0cxgCIAMoCzIULm1vZGwudjEuUmVwb3J0RW50cnki6AIKC1JlcG9ydEVudHJ5EgoKAmlkGAEgASgJEgwKBHR5cGUYAiABKAkSEAoIY2F0ZWdvcnkYAyABKAkSFQoNcmVwb3J0ZXJfbmFtZRgEIAEoCRIVCg1yZXBvcnRlcl91dWlkGAUgASgJEhwKFHJlcG9ydGVkX3BsYXllcl91dWlkGAYgASgJEhwKFHJlcG9ydGVkX3BsYXllcl9uYW1lGAcgASgJEg8KB3N1YmplY3QYCCABKAkSDwoHY29udGVudBgJIAEoCRIOCgZzdGF0dXMYCiABKAkSEAoIcHJpb3JpdHkYCyABKAkSEgoKY3JlYXRlZF9hdBgMIAEoAxITCgthc3NpZ25lZF90bxgNIAMoCRIuCg1jaGF0X21lc3NhZ2VzGA4gAygLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIXCgpyZXBsYXlfdXJsGA8gASgJSACIAQFCDQoLX3JlcGxheV91cmwiVAogTWluZWNyYWZ0UmVwb3J0T3BlcmF0aW9uUmVzcG9uc2USDgoGc3RhdHVzGAEgASgFEg8KB3N1Y2Nlc3MYAiABKAgSDwoHbWVzc2FnZRgDIAEoCSKTAQoTQ2xhaW1UaWNrZXRSZXNwb25zZRIPCgdtZXNzYWdlGAEgASgJEhEKCXRpY2tldF9pZBgCIAEoCRIPCgdzdWJqZWN0GAMgASgJEg4KBnN0YXR1cxgEIAEoBRIPCgdzdWNjZXNzGAUgASgIEhcKCnB1YmxpY191cmwYBiABKAlIAIgBAUINCgtfcHVibGljX3VybEJhChVnZy5tb2RsLnByb3RvLm1vZGwudjFCC1RpY2tldFByb3RvUAGiAgNNWFiqAgdNb2RsLlYxygIHTW9kbFxWMeICE01vZGxcVjFcR1BCTWV0YWRhdGHqAghNb2RsOjpWMWIGcHJvdG8z", [file_google_protobuf_struct, file_google_protobuf_timestamp, file_buf_validate_validate, file_modl_v1_media]);
 
 /**
  * @generated from message modl.v1.MinecraftCreateTicketRequest
@@ -427,6 +85,11 @@ export type MinecraftCreateTicketRequest = Message<"modl.v1.MinecraftCreateTicke
    * @generated from field: optional string automated_source = 13;
    */
   automatedSource?: string | undefined;
+
+  /**
+   * @generated from field: repeated string voice_clip_ids = 14;
+   */
+  voiceClipIds: string[];
 };
 
 /**
@@ -434,236 +97,63 @@ export type MinecraftCreateTicketRequest = Message<"modl.v1.MinecraftCreateTicke
  * Use `create(MinecraftCreateTicketRequestSchema)` to create a new message.
  */
 export const MinecraftCreateTicketRequestSchema: GenMessage<MinecraftCreateTicketRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 6);
+  messageDesc(file_modl_v1_ticket, 0);
 
 /**
- * @generated from message modl.v1.SubmitTicketFormRequest
+ * @generated from message modl.v1.AttachTicketEvidenceRequest
  */
-export type SubmitTicketFormRequest = Message<"modl.v1.SubmitTicketFormRequest"> & {
+export type AttachTicketEvidenceRequest = Message<"modl.v1.AttachTicketEvidenceRequest"> & {
   /**
-   * @generated from field: string subject = 1;
+   * @generated from field: repeated modl.v1.TicketMediaRef media = 1;
    */
-  subject: string;
-
-  /**
-   * @generated from field: optional string creator_email = 2;
-   */
-  creatorEmail?: string | undefined;
-
-  /**
-   * @generated from field: optional google.protobuf.Struct form_data = 3;
-   */
-  formData?: JsonObject | undefined;
-
-  /**
-   * @generated from field: repeated google.protobuf.Struct attachments = 4;
-   */
-  attachments: JsonObject[];
-
-  /**
-   * @generated from field: optional string creator_identifier = 5;
-   */
-  creatorIdentifier?: string | undefined;
-
-  /**
-   * @generated from field: map<string, string> field_labels = 6;
-   */
-  fieldLabels: { [key: string]: string };
-
-  /**
-   * @generated from field: optional bool email_auth_enabled = 7;
-   */
-  emailAuthEnabled?: boolean | undefined;
+  media: TicketMediaRef[];
 };
 
 /**
- * Describes the message modl.v1.SubmitTicketFormRequest.
- * Use `create(SubmitTicketFormRequestSchema)` to create a new message.
+ * Describes the message modl.v1.AttachTicketEvidenceRequest.
+ * Use `create(AttachTicketEvidenceRequestSchema)` to create a new message.
  */
-export const SubmitTicketFormRequestSchema: GenMessage<SubmitTicketFormRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 7);
+export const AttachTicketEvidenceRequestSchema: GenMessage<AttachTicketEvidenceRequest> = /*@__PURE__*/
+  messageDesc(file_modl_v1_ticket, 1);
 
 /**
- * @generated from message modl.v1.UpdateTicketRequest
+ * @generated from message modl.v1.TicketMediaRef
  */
-export type UpdateTicketRequest = Message<"modl.v1.UpdateTicketRequest"> & {
+export type TicketMediaRef = Message<"modl.v1.TicketMediaRef"> & {
   /**
-   * @generated from field: optional string status = 1;
+   * @generated from field: modl.v1.MediaKind kind = 1;
    */
-  status?: string | undefined;
+  kind: MediaKind;
 
   /**
-   * @generated from field: optional bool locked = 2;
+   * @generated from field: string id = 2;
    */
-  locked?: boolean | undefined;
-
-  /**
-   * @generated from field: optional modl.v1.AddReplyRequest new_reply = 3;
-   */
-  newReply?: AddReplyRequest | undefined;
-
-  /**
-   * @generated from field: optional modl.v1.AddNoteRequest new_note = 4;
-   */
-  newNote?: AddNoteRequest | undefined;
-
-  /**
-   * @generated from field: repeated string tags = 5;
-   */
-  tags: string[];
-
-  /**
-   * @generated from field: optional google.protobuf.Struct data = 6;
-   */
-  data?: JsonObject | undefined;
-
-  /**
-   * @generated from field: optional bool hidden = 7;
-   */
-  hidden?: boolean | undefined;
-
-  /**
-   * @generated from field: modl.v1.TicketAssignees assignees = 9;
-   */
-  assignees?: TicketAssignees | undefined;
+  id: string;
 };
 
 /**
- * Describes the message modl.v1.UpdateTicketRequest.
- * Use `create(UpdateTicketRequestSchema)` to create a new message.
+ * Describes the message modl.v1.TicketMediaRef.
+ * Use `create(TicketMediaRefSchema)` to create a new message.
  */
-export const UpdateTicketRequestSchema: GenMessage<UpdateTicketRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 8);
+export const TicketMediaRefSchema: GenMessage<TicketMediaRef> = /*@__PURE__*/
+  messageDesc(file_modl_v1_ticket, 2);
 
 /**
- * @generated from message modl.v1.TicketAssignees
+ * @generated from message modl.v1.AttachTicketEvidenceResponse
  */
-export type TicketAssignees = Message<"modl.v1.TicketAssignees"> & {
+export type AttachTicketEvidenceResponse = Message<"modl.v1.AttachTicketEvidenceResponse"> & {
   /**
-   * @generated from field: repeated string names = 1;
+   * @generated from field: repeated modl.v1.TicketMediaRef attached = 1;
    */
-  names: string[];
+  attached: TicketMediaRef[];
 };
 
 /**
- * Describes the message modl.v1.TicketAssignees.
- * Use `create(TicketAssigneesSchema)` to create a new message.
+ * Describes the message modl.v1.AttachTicketEvidenceResponse.
+ * Use `create(AttachTicketEvidenceResponseSchema)` to create a new message.
  */
-export const TicketAssigneesSchema: GenMessage<TicketAssignees> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 9);
-
-/**
- * @generated from message modl.v1.AddReplyRequest
- */
-export type AddReplyRequest = Message<"modl.v1.AddReplyRequest"> & {
-  /**
-   * @generated from field: string content = 2;
-   */
-  content: string;
-
-  /**
-   * @generated from field: repeated google.protobuf.Struct attachments = 6;
-   */
-  attachments: JsonObject[];
-
-  /**
-   * @generated from field: optional string action = 7;
-   */
-  action?: string | undefined;
-
-  /**
-   * @generated from field: optional string creator_identifier = 8;
-   */
-  creatorIdentifier?: string | undefined;
-};
-
-/**
- * Describes the message modl.v1.AddReplyRequest.
- * Use `create(AddReplyRequestSchema)` to create a new message.
- */
-export const AddReplyRequestSchema: GenMessage<AddReplyRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 10);
-
-/**
- * @generated from message modl.v1.AddNoteRequest
- */
-export type AddNoteRequest = Message<"modl.v1.AddNoteRequest"> & {
-  /**
-   * @generated from field: string text = 1;
-   */
-  text: string;
-
-  /**
-   * @generated from field: repeated google.protobuf.Struct attachments = 4;
-   */
-  attachments: JsonObject[];
-};
-
-/**
- * Describes the message modl.v1.AddNoteRequest.
- * Use `create(AddNoteRequestSchema)` to create a new message.
- */
-export const AddNoteRequestSchema: GenMessage<AddNoteRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 11);
-
-/**
- * @generated from message modl.v1.AddTagRequest
- */
-export type AddTagRequest = Message<"modl.v1.AddTagRequest"> & {
-  /**
-   * @generated from field: string tag = 1;
-   */
-  tag: string;
-};
-
-/**
- * Describes the message modl.v1.AddTagRequest.
- * Use `create(AddTagRequestSchema)` to create a new message.
- */
-export const AddTagRequestSchema: GenMessage<AddTagRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 12);
-
-/**
- * @generated from message modl.v1.BulkTicketUpdateRequest
- */
-export type BulkTicketUpdateRequest = Message<"modl.v1.BulkTicketUpdateRequest"> & {
-  /**
-   * @generated from field: repeated string ticket_ids = 1;
-   */
-  ticketIds: string[];
-
-  /**
-   * @generated from field: optional bool locked = 2;
-   */
-  locked?: boolean | undefined;
-
-  /**
-   * @generated from field: repeated string add_labels = 3;
-   */
-  addLabels: string[];
-
-  /**
-   * @generated from field: repeated string remove_labels = 4;
-   */
-  removeLabels: string[];
-
-  /**
-   * @generated from field: optional string assign_to = 5;
-   */
-  assignTo?: string | undefined;
-
-  /**
-   * @generated from field: optional bool hidden = 6;
-   */
-  hidden?: boolean | undefined;
-};
-
-/**
- * Describes the message modl.v1.BulkTicketUpdateRequest.
- * Use `create(BulkTicketUpdateRequestSchema)` to create a new message.
- */
-export const BulkTicketUpdateRequestSchema: GenMessage<BulkTicketUpdateRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 13);
+export const AttachTicketEvidenceResponseSchema: GenMessage<AttachTicketEvidenceResponse> = /*@__PURE__*/
+  messageDesc(file_modl_v1_ticket, 3);
 
 /**
  * @generated from message modl.v1.DismissReportRequest
@@ -695,7 +185,7 @@ export type DismissReportRequest = Message<"modl.v1.DismissReportRequest"> & {
  * Use `create(DismissReportRequestSchema)` to create a new message.
  */
 export const DismissReportRequestSchema: GenMessage<DismissReportRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 14);
+  messageDesc(file_modl_v1_ticket, 4);
 
 /**
  * @generated from message modl.v1.ResolveReportRequest
@@ -732,7 +222,7 @@ export type ResolveReportRequest = Message<"modl.v1.ResolveReportRequest"> & {
  * Use `create(ResolveReportRequestSchema)` to create a new message.
  */
 export const ResolveReportRequestSchema: GenMessage<ResolveReportRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 15);
+  messageDesc(file_modl_v1_ticket, 5);
 
 /**
  * @generated from message modl.v1.MinecraftClaimTicketRequest
@@ -759,7 +249,7 @@ export type MinecraftClaimTicketRequest = Message<"modl.v1.MinecraftClaimTicketR
  * Use `create(MinecraftClaimTicketRequestSchema)` to create a new message.
  */
 export const MinecraftClaimTicketRequestSchema: GenMessage<MinecraftClaimTicketRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 16);
+  messageDesc(file_modl_v1_ticket, 6);
 
 /**
  * @generated from message modl.v1.MinecraftTicketsByIdsRequest
@@ -776,489 +266,7 @@ export type MinecraftTicketsByIdsRequest = Message<"modl.v1.MinecraftTicketsById
  * Use `create(MinecraftTicketsByIdsRequestSchema)` to create a new message.
  */
 export const MinecraftTicketsByIdsRequestSchema: GenMessage<MinecraftTicketsByIdsRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 17);
-
-/**
- * @generated from message modl.v1.VerifyTicketCodeRequest
- */
-export type VerifyTicketCodeRequest = Message<"modl.v1.VerifyTicketCodeRequest"> & {
-  /**
-   * @generated from field: string code = 1;
-   */
-  code: string;
-};
-
-/**
- * Describes the message modl.v1.VerifyTicketCodeRequest.
- * Use `create(VerifyTicketCodeRequestSchema)` to create a new message.
- */
-export const VerifyTicketCodeRequestSchema: GenMessage<VerifyTicketCodeRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 18);
-
-/**
- * @generated from message modl.v1.TicketResponse
- */
-export type TicketResponse = Message<"modl.v1.TicketResponse"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string type = 2;
-   */
-  type: string;
-
-  /**
-   * @generated from field: string category = 3;
-   */
-  category: string;
-
-  /**
-   * @generated from field: string subject = 4;
-   */
-  subject: string;
-
-  /**
-   * @generated from field: string status = 5;
-   */
-  status: string;
-
-  /**
-   * @generated from field: string appeal_workflow_status = 6;
-   */
-  appealWorkflowStatus: string;
-
-  /**
-   * @generated from field: string creator_name = 7;
-   */
-  creatorName: string;
-
-  /**
-   * @generated from field: string creator_uuid = 8;
-   */
-  creatorUuid: string;
-
-  /**
-   * @generated from field: string reported_by = 9;
-   */
-  reportedBy: string;
-
-  /**
-   * @generated from field: string reported_player = 10;
-   */
-  reportedPlayer: string;
-
-  /**
-   * @generated from field: string reported_player_uuid = 11;
-   */
-  reportedPlayerUuid: string;
-
-  /**
-   * @generated from field: int64 date = 12;
-   */
-  date: bigint;
-
-  /**
-   * @generated from field: bool locked = 13;
-   */
-  locked: boolean;
-
-  /**
-   * @generated from field: repeated modl.v1.TicketReply messages = 14;
-   */
-  messages: TicketReply[];
-
-  /**
-   * @generated from field: repeated modl.v1.TicketNote notes = 15;
-   */
-  notes: TicketNote[];
-
-  /**
-   * @generated from field: repeated string tags = 16;
-   */
-  tags: string[];
-
-  /**
-   * @generated from field: google.protobuf.Struct form_data = 17;
-   */
-  formData?: JsonObject | undefined;
-
-  /**
-   * @generated from field: google.protobuf.Struct data = 18;
-   */
-  data?: JsonObject | undefined;
-
-  /**
-   * @generated from field: repeated modl.v1.TicketChatMessage chat_messages = 19;
-   */
-  chatMessages: TicketChatMessage[];
-
-  /**
-   * @generated from field: modl.v1.AIAnalysisResult ai_analysis = 20;
-   */
-  aiAnalysis?: AIAnalysisResult | undefined;
-
-  /**
-   * @generated from field: bool email_auth_enabled = 21;
-   */
-  emailAuthEnabled: boolean;
-
-  /**
-   * @generated from field: bool hidden = 22;
-   */
-  hidden: boolean;
-
-  /**
-   * @generated from field: string replay_url = 23;
-   */
-  replayUrl: string;
-
-  /**
-   * @generated from field: repeated string assigned_to = 24;
-   */
-  assignedTo: string[];
-
-  /**
-   * @generated from field: string public_url = 25;
-   */
-  publicUrl: string;
-};
-
-/**
- * Describes the message modl.v1.TicketResponse.
- * Use `create(TicketResponseSchema)` to create a new message.
- */
-export const TicketResponseSchema: GenMessage<TicketResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 19);
-
-/**
- * @generated from message modl.v1.TicketListItemResponse
- */
-export type TicketListItemResponse = Message<"modl.v1.TicketListItemResponse"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string subject = 2;
-   */
-  subject: string;
-
-  /**
-   * @generated from field: string status = 3;
-   */
-  status: string;
-
-  /**
-   * @generated from field: string reported_by = 4;
-   */
-  reportedBy: string;
-
-  /**
-   * @generated from field: string reported_by_name = 5;
-   */
-  reportedByName: string;
-
-  /**
-   * @generated from field: int64 date = 6;
-   */
-  date: bigint;
-
-  /**
-   * @generated from field: string category = 7;
-   */
-  category: string;
-
-  /**
-   * @generated from field: bool locked = 8;
-   */
-  locked: boolean;
-
-  /**
-   * @generated from field: string type = 9;
-   */
-  type: string;
-
-  /**
-   * @generated from field: modl.v1.TicketReply last_reply = 10;
-   */
-  lastReply?: TicketReply | undefined;
-
-  /**
-   * @generated from field: int32 reply_count = 11;
-   */
-  replyCount: number;
-
-  /**
-   * @generated from field: repeated string tags = 12;
-   */
-  tags: string[];
-
-  /**
-   * @generated from field: repeated string assigned_to = 13;
-   */
-  assignedTo: string[];
-
-  /**
-   * @generated from field: bool hidden = 14;
-   */
-  hidden: boolean;
-};
-
-/**
- * Describes the message modl.v1.TicketListItemResponse.
- * Use `create(TicketListItemResponseSchema)` to create a new message.
- */
-export const TicketListItemResponseSchema: GenMessage<TicketListItemResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 20);
-
-/**
- * @generated from message modl.v1.PaginatedTicketsResponse
- */
-export type PaginatedTicketsResponse = Message<"modl.v1.PaginatedTicketsResponse"> & {
-  /**
-   * @generated from field: repeated modl.v1.TicketListItemResponse tickets = 1;
-   */
-  tickets: TicketListItemResponse[];
-
-  /**
-   * @generated from field: modl.v1.PaginatedTicketsResponse.PaginatedTicketsPaginationInfo pagination = 2;
-   */
-  pagination?: PaginatedTicketsResponse_PaginatedTicketsPaginationInfo | undefined;
-
-  /**
-   * @generated from field: modl.v1.PaginatedTicketsResponse.PaginatedTicketsFiltersInfo filters = 3;
-   */
-  filters?: PaginatedTicketsResponse_PaginatedTicketsFiltersInfo | undefined;
-};
-
-/**
- * Describes the message modl.v1.PaginatedTicketsResponse.
- * Use `create(PaginatedTicketsResponseSchema)` to create a new message.
- */
-export const PaginatedTicketsResponseSchema: GenMessage<PaginatedTicketsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 21);
-
-/**
- * @generated from message modl.v1.PaginatedTicketsResponse.PaginatedTicketsPaginationInfo
- */
-export type PaginatedTicketsResponse_PaginatedTicketsPaginationInfo = Message<"modl.v1.PaginatedTicketsResponse.PaginatedTicketsPaginationInfo"> & {
-  /**
-   * @generated from field: int32 current = 1;
-   */
-  current: number;
-
-  /**
-   * @generated from field: int32 total = 2;
-   */
-  total: number;
-
-  /**
-   * @generated from field: int32 limit = 3;
-   */
-  limit: number;
-
-  /**
-   * @generated from field: int64 total_tickets = 4;
-   */
-  totalTickets: bigint;
-
-  /**
-   * @generated from field: bool has_next = 5;
-   */
-  hasNext: boolean;
-
-  /**
-   * @generated from field: bool has_prev = 6;
-   */
-  hasPrev: boolean;
-};
-
-/**
- * Describes the message modl.v1.PaginatedTicketsResponse.PaginatedTicketsPaginationInfo.
- * Use `create(PaginatedTicketsResponse_PaginatedTicketsPaginationInfoSchema)` to create a new message.
- */
-export const PaginatedTicketsResponse_PaginatedTicketsPaginationInfoSchema: GenMessage<PaginatedTicketsResponse_PaginatedTicketsPaginationInfo> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 21, 0);
-
-/**
- * @generated from message modl.v1.PaginatedTicketsResponse.PaginatedTicketsFiltersInfo
- */
-export type PaginatedTicketsResponse_PaginatedTicketsFiltersInfo = Message<"modl.v1.PaginatedTicketsResponse.PaginatedTicketsFiltersInfo"> & {
-  /**
-   * @generated from field: string search = 1;
-   */
-  search: string;
-
-  /**
-   * @generated from field: string status = 2;
-   */
-  status: string;
-
-  /**
-   * @generated from field: repeated string types = 3;
-   */
-  types: string[];
-};
-
-/**
- * Describes the message modl.v1.PaginatedTicketsResponse.PaginatedTicketsFiltersInfo.
- * Use `create(PaginatedTicketsResponse_PaginatedTicketsFiltersInfoSchema)` to create a new message.
- */
-export const PaginatedTicketsResponse_PaginatedTicketsFiltersInfoSchema: GenMessage<PaginatedTicketsResponse_PaginatedTicketsFiltersInfo> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 21, 1);
-
-/**
- * @generated from message modl.v1.TicketCountsResponse
- */
-export type TicketCountsResponse = Message<"modl.v1.TicketCountsResponse"> & {
-  /**
-   * @generated from field: int64 open = 1;
-   */
-  open: bigint;
-
-  /**
-   * @generated from field: int64 closed = 2;
-   */
-  closed: bigint;
-};
-
-/**
- * Describes the message modl.v1.TicketCountsResponse.
- * Use `create(TicketCountsResponseSchema)` to create a new message.
- */
-export const TicketCountsResponseSchema: GenMessage<TicketCountsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 22);
-
-/**
- * @generated from message modl.v1.BulkTicketUpdateResponse
- */
-export type BulkTicketUpdateResponse = Message<"modl.v1.BulkTicketUpdateResponse"> & {
-  /**
-   * @generated from field: int32 updated = 1;
-   */
-  updated: number;
-
-  /**
-   * @generated from field: string message = 2;
-   */
-  message: string;
-};
-
-/**
- * Describes the message modl.v1.BulkTicketUpdateResponse.
- * Use `create(BulkTicketUpdateResponseSchema)` to create a new message.
- */
-export const BulkTicketUpdateResponseSchema: GenMessage<BulkTicketUpdateResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 23);
-
-/**
- * @generated from message modl.v1.TicketTagsResponse
- */
-export type TicketTagsResponse = Message<"modl.v1.TicketTagsResponse"> & {
-  /**
-   * @generated from field: repeated string tags = 1;
-   */
-  tags: string[];
-};
-
-/**
- * Describes the message modl.v1.TicketTagsResponse.
- * Use `create(TicketTagsResponseSchema)` to create a new message.
- */
-export const TicketTagsResponseSchema: GenMessage<TicketTagsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 24);
-
-/**
- * @generated from message modl.v1.PlayerTicketItem
- */
-export type PlayerTicketItem = Message<"modl.v1.PlayerTicketItem"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: optional string subject = 2;
-   */
-  subject?: string | undefined;
-
-  /**
-   * @generated from field: string status = 3;
-   */
-  status: string;
-
-  /**
-   * @generated from field: string type = 4;
-   */
-  type: string;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp created = 5;
-   */
-  created?: Timestamp | undefined;
-
-  /**
-   * @generated from field: optional string creator_name = 6;
-   */
-  creatorName?: string | undefined;
-
-  /**
-   * @generated from field: optional string creator_uuid = 7;
-   */
-  creatorUuid?: string | undefined;
-
-  /**
-   * @generated from field: optional string reported_player = 8;
-   */
-  reportedPlayer?: string | undefined;
-
-  /**
-   * @generated from field: optional string reported_player_uuid = 9;
-   */
-  reportedPlayerUuid?: string | undefined;
-
-  /**
-   * @generated from field: bool locked = 10;
-   */
-  locked: boolean;
-
-  /**
-   * @generated from field: repeated string tags = 11;
-   */
-  tags: string[];
-
-  /**
-   * @generated from field: repeated string assigned_to = 12;
-   */
-  assignedTo: string[];
-};
-
-/**
- * Describes the message modl.v1.PlayerTicketItem.
- * Use `create(PlayerTicketItemSchema)` to create a new message.
- */
-export const PlayerTicketItemSchema: GenMessage<PlayerTicketItem> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 25);
-
-/**
- * @generated from message modl.v1.PlayerTicketsResponse
- */
-export type PlayerTicketsResponse = Message<"modl.v1.PlayerTicketsResponse"> & {
-  /**
-   * @generated from field: repeated modl.v1.PlayerTicketItem tickets = 1;
-   */
-  tickets: PlayerTicketItem[];
-};
-
-/**
- * Describes the message modl.v1.PlayerTicketsResponse.
- * Use `create(PlayerTicketsResponseSchema)` to create a new message.
- */
-export const PlayerTicketsResponseSchema: GenMessage<PlayerTicketsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 26);
+  messageDesc(file_modl_v1_ticket, 7);
 
 /**
  * @generated from message modl.v1.MinecraftCreateTicketResponse
@@ -1295,7 +303,7 @@ export type MinecraftCreateTicketResponse = Message<"modl.v1.MinecraftCreateTick
  * Use `create(MinecraftCreateTicketResponseSchema)` to create a new message.
  */
 export const MinecraftCreateTicketResponseSchema: GenMessage<MinecraftCreateTicketResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 27);
+  messageDesc(file_modl_v1_ticket, 8);
 
 /**
  * @generated from message modl.v1.TicketsResponse
@@ -1317,7 +325,7 @@ export type TicketsResponse = Message<"modl.v1.TicketsResponse"> & {
  * Use `create(TicketsResponseSchema)` to create a new message.
  */
 export const TicketsResponseSchema: GenMessage<TicketsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 28);
+  messageDesc(file_modl_v1_ticket, 9);
 
 /**
  * @generated from message modl.v1.MinecraftTicketListItem
@@ -1409,7 +417,7 @@ export type MinecraftTicketListItem = Message<"modl.v1.MinecraftTicketListItem">
  * Use `create(MinecraftTicketListItemSchema)` to create a new message.
  */
 export const MinecraftTicketListItemSchema: GenMessage<MinecraftTicketListItem> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 29);
+  messageDesc(file_modl_v1_ticket, 10);
 
 /**
  * @generated from message modl.v1.MinecraftTicketDetailResponse
@@ -1431,7 +439,7 @@ export type MinecraftTicketDetailResponse = Message<"modl.v1.MinecraftTicketDeta
  * Use `create(MinecraftTicketDetailResponseSchema)` to create a new message.
  */
 export const MinecraftTicketDetailResponseSchema: GenMessage<MinecraftTicketDetailResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 30);
+  messageDesc(file_modl_v1_ticket, 11);
 
 /**
  * @generated from message modl.v1.MinecraftTicketDetail
@@ -1518,7 +526,7 @@ export type MinecraftTicketDetail = Message<"modl.v1.MinecraftTicketDetail"> & {
  * Use `create(MinecraftTicketDetailSchema)` to create a new message.
  */
 export const MinecraftTicketDetailSchema: GenMessage<MinecraftTicketDetail> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 31);
+  messageDesc(file_modl_v1_ticket, 12);
 
 /**
  * @generated from message modl.v1.MinecraftTicketDetailReply
@@ -1560,7 +568,7 @@ export type MinecraftTicketDetailReply = Message<"modl.v1.MinecraftTicketDetailR
  * Use `create(MinecraftTicketDetailReplySchema)` to create a new message.
  */
 export const MinecraftTicketDetailReplySchema: GenMessage<MinecraftTicketDetailReply> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 32);
+  messageDesc(file_modl_v1_ticket, 13);
 
 /**
  * @generated from message modl.v1.ReportsResponse
@@ -1582,7 +590,7 @@ export type ReportsResponse = Message<"modl.v1.ReportsResponse"> & {
  * Use `create(ReportsResponseSchema)` to create a new message.
  */
 export const ReportsResponseSchema: GenMessage<ReportsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 33);
+  messageDesc(file_modl_v1_ticket, 14);
 
 /**
  * @generated from message modl.v1.ReportEntry
@@ -1669,7 +677,7 @@ export type ReportEntry = Message<"modl.v1.ReportEntry"> & {
  * Use `create(ReportEntrySchema)` to create a new message.
  */
 export const ReportEntrySchema: GenMessage<ReportEntry> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 34);
+  messageDesc(file_modl_v1_ticket, 15);
 
 /**
  * @generated from message modl.v1.MinecraftReportOperationResponse
@@ -1696,434 +704,7 @@ export type MinecraftReportOperationResponse = Message<"modl.v1.MinecraftReportO
  * Use `create(MinecraftReportOperationResponseSchema)` to create a new message.
  */
 export const MinecraftReportOperationResponseSchema: GenMessage<MinecraftReportOperationResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 35);
-
-/**
- * @generated from message modl.v1.CreateTicketResponse
- */
-export type CreateTicketResponse = Message<"modl.v1.CreateTicketResponse"> & {
-  /**
-   * @generated from field: optional string ticket_id = 1;
-   */
-  ticketId?: string | undefined;
-
-  /**
-   * @generated from field: optional string message = 2;
-   */
-  message?: string | undefined;
-
-  /**
-   * @generated from field: optional modl.v1.CreateTicketResponse.CreateTicketInfo ticket = 3;
-   */
-  ticket?: CreateTicketResponse_CreateTicketInfo | undefined;
-
-  /**
-   * @generated from field: bool success = 4;
-   */
-  success: boolean;
-
-  /**
-   * @generated from field: optional string public_url = 5;
-   */
-  publicUrl?: string | undefined;
-};
-
-/**
- * Describes the message modl.v1.CreateTicketResponse.
- * Use `create(CreateTicketResponseSchema)` to create a new message.
- */
-export const CreateTicketResponseSchema: GenMessage<CreateTicketResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 36);
-
-/**
- * @generated from message modl.v1.CreateTicketResponse.CreateTicketInfo
- */
-export type CreateTicketResponse_CreateTicketInfo = Message<"modl.v1.CreateTicketResponse.CreateTicketInfo"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string type = 2;
-   */
-  type: string;
-
-  /**
-   * @generated from field: optional string subject = 3;
-   */
-  subject?: string | undefined;
-
-  /**
-   * @generated from field: optional string status = 4;
-   */
-  status?: string | undefined;
-
-  /**
-   * @generated from field: optional string created = 5;
-   */
-  created?: string | undefined;
-};
-
-/**
- * Describes the message modl.v1.CreateTicketResponse.CreateTicketInfo.
- * Use `create(CreateTicketResponse_CreateTicketInfoSchema)` to create a new message.
- */
-export const CreateTicketResponse_CreateTicketInfoSchema: GenMessage<CreateTicketResponse_CreateTicketInfo> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 36, 0);
-
-/**
- * @generated from message modl.v1.PublicTicketResponse
- */
-export type PublicTicketResponse = Message<"modl.v1.PublicTicketResponse"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string id_alias = 2 [json_name = "_id"];
-   */
-  idAlias: string;
-
-  /**
-   * @generated from field: string type = 3;
-   */
-  type: string;
-
-  /**
-   * @generated from field: string subject = 4;
-   */
-  subject: string;
-
-  /**
-   * @generated from field: string status = 5;
-   */
-  status: string;
-
-  /**
-   * @generated from field: string creator_name = 6;
-   */
-  creatorName: string;
-
-  /**
-   * @generated from field: string creator = 7;
-   */
-  creator: string;
-
-  /**
-   * @generated from field: string reported_by = 9;
-   */
-  reportedBy: string;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp created = 10;
-   */
-  created?: Timestamp | undefined;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp date = 11;
-   */
-  date?: Timestamp | undefined;
-
-  /**
-   * @generated from field: string category = 12;
-   */
-  category: string;
-
-  /**
-   * @generated from field: bool locked = 13;
-   */
-  locked: boolean;
-
-  /**
-   * @generated from field: repeated modl.v1.PublicTicketReply replies = 14;
-   */
-  replies: PublicTicketReply[];
-
-  /**
-   * @generated from field: repeated modl.v1.PublicTicketReply messages = 15;
-   */
-  messages: PublicTicketReply[];
-
-  /**
-   * @generated from field: google.protobuf.Struct data = 18;
-   */
-  data?: JsonObject | undefined;
-
-  /**
-   * @generated from field: google.protobuf.Struct form_data = 19;
-   */
-  formData?: JsonObject | undefined;
-
-  /**
-   * @generated from field: string reported_player = 20;
-   */
-  reportedPlayer: string;
-
-  /**
-   * @generated from field: repeated modl.v1.PublicTicketResponse.PublicTicketChatMessage chat_messages = 22;
-   */
-  chatMessages: PublicTicketResponse_PublicTicketChatMessage[];
-
-  /**
-   * @generated from field: bool email_auth_enabled = 23;
-   */
-  emailAuthEnabled: boolean;
-
-  /**
-   * @generated from field: bool creator_linked = 24;
-   */
-  creatorLinked: boolean;
-};
-
-/**
- * Describes the message modl.v1.PublicTicketResponse.
- * Use `create(PublicTicketResponseSchema)` to create a new message.
- */
-export const PublicTicketResponseSchema: GenMessage<PublicTicketResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 37);
-
-/**
- * @generated from message modl.v1.PublicTicketResponse.PublicTicketChatMessage
- */
-export type PublicTicketResponse_PublicTicketChatMessage = Message<"modl.v1.PublicTicketResponse.PublicTicketChatMessage"> & {
-  /**
-   * @generated from field: string content = 1;
-   */
-  content: string;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp timestamp = 2;
-   */
-  timestamp?: Timestamp | undefined;
-
-  /**
-   * @generated from field: string sender = 3;
-   */
-  sender: string;
-};
-
-/**
- * Describes the message modl.v1.PublicTicketResponse.PublicTicketChatMessage.
- * Use `create(PublicTicketResponse_PublicTicketChatMessageSchema)` to create a new message.
- */
-export const PublicTicketResponse_PublicTicketChatMessageSchema: GenMessage<PublicTicketResponse_PublicTicketChatMessage> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 37, 0);
-
-/**
- * @generated from message modl.v1.TicketVerificationRequiredResponse
- */
-export type TicketVerificationRequiredResponse = Message<"modl.v1.TicketVerificationRequiredResponse"> & {
-  /**
-   * @generated from field: bool requires_verification = 1;
-   */
-  requiresVerification: boolean;
-
-  /**
-   * @generated from field: string email_hint = 2;
-   */
-  emailHint: string;
-
-  /**
-   * @generated from field: string ticket_id = 3;
-   */
-  ticketId: string;
-
-  /**
-   * @generated from field: string message = 4;
-   */
-  message: string;
-};
-
-/**
- * Describes the message modl.v1.TicketVerificationRequiredResponse.
- * Use `create(TicketVerificationRequiredResponseSchema)` to create a new message.
- */
-export const TicketVerificationRequiredResponseSchema: GenMessage<TicketVerificationRequiredResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 38);
-
-/**
- * @generated from message modl.v1.PublicTicketStatusResponse
- */
-export type PublicTicketStatusResponse = Message<"modl.v1.PublicTicketStatusResponse"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string type = 2;
-   */
-  type: string;
-
-  /**
-   * @generated from field: string subject = 3;
-   */
-  subject: string;
-
-  /**
-   * @generated from field: string status = 4;
-   */
-  status: string;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp created = 5;
-   */
-  created?: Timestamp | undefined;
-
-  /**
-   * @generated from field: bool locked = 6;
-   */
-  locked: boolean;
-};
-
-/**
- * Describes the message modl.v1.PublicTicketStatusResponse.
- * Use `create(PublicTicketStatusResponseSchema)` to create a new message.
- */
-export const PublicTicketStatusResponseSchema: GenMessage<PublicTicketStatusResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 39);
-
-/**
- * @generated from message modl.v1.AddTicketReplyResponse
- */
-export type AddTicketReplyResponse = Message<"modl.v1.AddTicketReplyResponse"> & {
-  /**
-   * @generated from field: bool success = 1;
-   */
-  success: boolean;
-
-  /**
-   * @generated from field: string message = 2;
-   */
-  message: string;
-
-  /**
-   * @generated from field: modl.v1.PublicTicketReply reply = 3;
-   */
-  reply?: PublicTicketReply | undefined;
-};
-
-/**
- * Describes the message modl.v1.AddTicketReplyResponse.
- * Use `create(AddTicketReplyResponseSchema)` to create a new message.
- */
-export const AddTicketReplyResponseSchema: GenMessage<AddTicketReplyResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 40);
-
-/**
- * @generated from message modl.v1.SubmitPublicTicketResponse
- */
-export type SubmitPublicTicketResponse = Message<"modl.v1.SubmitPublicTicketResponse"> & {
-  /**
-   * @generated from field: bool success = 1;
-   */
-  success: boolean;
-
-  /**
-   * @generated from field: string message = 2;
-   */
-  message: string;
-
-  /**
-   * @generated from field: modl.v1.SubmitPublicTicketResponse.SubmitPublicTicketInfo ticket = 3;
-   */
-  ticket?: SubmitPublicTicketResponse_SubmitPublicTicketInfo | undefined;
-};
-
-/**
- * Describes the message modl.v1.SubmitPublicTicketResponse.
- * Use `create(SubmitPublicTicketResponseSchema)` to create a new message.
- */
-export const SubmitPublicTicketResponseSchema: GenMessage<SubmitPublicTicketResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 41);
-
-/**
- * @generated from message modl.v1.SubmitPublicTicketResponse.SubmitPublicTicketInfo
- */
-export type SubmitPublicTicketResponse_SubmitPublicTicketInfo = Message<"modl.v1.SubmitPublicTicketResponse.SubmitPublicTicketInfo"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string subject = 2;
-   */
-  subject: string;
-
-  /**
-   * @generated from field: string status = 3;
-   */
-  status: string;
-};
-
-/**
- * Describes the message modl.v1.SubmitPublicTicketResponse.SubmitPublicTicketInfo.
- * Use `create(SubmitPublicTicketResponse_SubmitPublicTicketInfoSchema)` to create a new message.
- */
-export const SubmitPublicTicketResponse_SubmitPublicTicketInfoSchema: GenMessage<SubmitPublicTicketResponse_SubmitPublicTicketInfo> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 41, 0);
-
-/**
- * @generated from message modl.v1.PublicTicketVerificationRequestResponse
- */
-export type PublicTicketVerificationRequestResponse = Message<"modl.v1.PublicTicketVerificationRequestResponse"> & {
-  /**
-   * @generated from field: bool success = 1;
-   */
-  success: boolean;
-
-  /**
-   * @generated from field: string message = 2;
-   */
-  message: string;
-
-  /**
-   * @generated from field: string email_hint = 3;
-   */
-  emailHint: string;
-
-  /**
-   * @generated from field: optional int32 code_length = 4;
-   */
-  codeLength?: number | undefined;
-};
-
-/**
- * Describes the message modl.v1.PublicTicketVerificationRequestResponse.
- * Use `create(PublicTicketVerificationRequestResponseSchema)` to create a new message.
- */
-export const PublicTicketVerificationRequestResponseSchema: GenMessage<PublicTicketVerificationRequestResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 42);
-
-/**
- * @generated from message modl.v1.PublicTicketVerificationResponse
- */
-export type PublicTicketVerificationResponse = Message<"modl.v1.PublicTicketVerificationResponse"> & {
-  /**
-   * @generated from field: bool success = 1;
-   */
-  success: boolean;
-
-  /**
-   * @generated from field: string token = 2;
-   */
-  token: string;
-
-  /**
-   * @generated from field: string message = 3;
-   */
-  message: string;
-};
-
-/**
- * Describes the message modl.v1.PublicTicketVerificationResponse.
- * Use `create(PublicTicketVerificationResponseSchema)` to create a new message.
- */
-export const PublicTicketVerificationResponseSchema: GenMessage<PublicTicketVerificationResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 43);
+  messageDesc(file_modl_v1_ticket, 16);
 
 /**
  * @generated from message modl.v1.ClaimTicketResponse
@@ -2165,179 +746,5 @@ export type ClaimTicketResponse = Message<"modl.v1.ClaimTicketResponse"> & {
  * Use `create(ClaimTicketResponseSchema)` to create a new message.
  */
 export const ClaimTicketResponseSchema: GenMessage<ClaimTicketResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 44);
-
-/**
- * @generated from message modl.v1.SubscriptionUpdateResponse
- */
-export type SubscriptionUpdateResponse = Message<"modl.v1.SubscriptionUpdateResponse"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string ticket_id = 2;
-   */
-  ticketId: string;
-
-  /**
-   * @generated from field: string ticket_title = 3;
-   */
-  ticketTitle: string;
-
-  /**
-   * @generated from field: string reply_content = 4;
-   */
-  replyContent: string;
-
-  /**
-   * @generated from field: string reply_by = 5;
-   */
-  replyBy: string;
-
-  /**
-   * @generated from field: int64 reply_at = 6;
-   */
-  replyAt: bigint;
-
-  /**
-   * @generated from field: bool is_staff_reply = 7;
-   */
-  isStaffReply: boolean;
-
-  /**
-   * @generated from field: bool is_read = 8;
-   */
-  isRead: boolean;
-
-  /**
-   * @generated from field: optional int32 additional_count = 9;
-   */
-  additionalCount?: number | undefined;
-};
-
-/**
- * Describes the message modl.v1.SubscriptionUpdateResponse.
- * Use `create(SubscriptionUpdateResponseSchema)` to create a new message.
- */
-export const SubscriptionUpdateResponseSchema: GenMessage<SubscriptionUpdateResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 45);
-
-/**
- * @generated from message modl.v1.TicketSubscriptionResponse
- */
-export type TicketSubscriptionResponse = Message<"modl.v1.TicketSubscriptionResponse"> & {
-  /**
-   * @generated from field: string ticket_id = 1;
-   */
-  ticketId: string;
-
-  /**
-   * @generated from field: string ticket_title = 2;
-   */
-  ticketTitle: string;
-
-  /**
-   * @generated from field: int64 subscribed_at = 3;
-   */
-  subscribedAt: bigint;
-};
-
-/**
- * Describes the message modl.v1.TicketSubscriptionResponse.
- * Use `create(TicketSubscriptionResponseSchema)` to create a new message.
- */
-export const TicketSubscriptionResponseSchema: GenMessage<TicketSubscriptionResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 46);
-
-/**
- * @generated from message modl.v1.TicketSubscriptionsResponse
- */
-export type TicketSubscriptionsResponse = Message<"modl.v1.TicketSubscriptionsResponse"> & {
-  /**
-   * @generated from field: repeated modl.v1.TicketSubscriptionResponse subscriptions = 1;
-   */
-  subscriptions: TicketSubscriptionResponse[];
-};
-
-/**
- * Describes the message modl.v1.TicketSubscriptionsResponse.
- * Use `create(TicketSubscriptionsResponseSchema)` to create a new message.
- */
-export const TicketSubscriptionsResponseSchema: GenMessage<TicketSubscriptionsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 47);
-
-/**
- * @generated from message modl.v1.SubscriptionUpdatesResponse
- */
-export type SubscriptionUpdatesResponse = Message<"modl.v1.SubscriptionUpdatesResponse"> & {
-  /**
-   * @generated from field: repeated modl.v1.SubscriptionUpdateResponse updates = 1;
-   */
-  updates: SubscriptionUpdateResponse[];
-};
-
-/**
- * Describes the message modl.v1.SubscriptionUpdatesResponse.
- * Use `create(SubscriptionUpdatesResponseSchema)` to create a new message.
- */
-export const SubscriptionUpdatesResponseSchema: GenMessage<SubscriptionUpdatesResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 48);
-
-/**
- * @generated from message modl.v1.DeleteTicketSubscriptionResponse
- */
-export type DeleteTicketSubscriptionResponse = Message<"modl.v1.DeleteTicketSubscriptionResponse"> & {
-  /**
-   * @generated from field: string message = 1;
-   */
-  message: string;
-};
-
-/**
- * Describes the message modl.v1.DeleteTicketSubscriptionResponse.
- * Use `create(DeleteTicketSubscriptionResponseSchema)` to create a new message.
- */
-export const DeleteTicketSubscriptionResponseSchema: GenMessage<DeleteTicketSubscriptionResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 49);
-
-/**
- * @generated from message modl.v1.MarkSubscriptionUpdateReadResponse
- */
-export type MarkSubscriptionUpdateReadResponse = Message<"modl.v1.MarkSubscriptionUpdateReadResponse"> & {
-  /**
-   * @generated from field: string message = 1;
-   */
-  message: string;
-
-  /**
-   * @generated from field: bool modified = 2;
-   */
-  modified: boolean;
-};
-
-/**
- * Describes the message modl.v1.MarkSubscriptionUpdateReadResponse.
- * Use `create(MarkSubscriptionUpdateReadResponseSchema)` to create a new message.
- */
-export const MarkSubscriptionUpdateReadResponseSchema: GenMessage<MarkSubscriptionUpdateReadResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 50);
-
-/**
- * @generated from message modl.v1.MarkTicketSubscriptionReadResponse
- */
-export type MarkTicketSubscriptionReadResponse = Message<"modl.v1.MarkTicketSubscriptionReadResponse"> & {
-  /**
-   * @generated from field: string message = 1;
-   */
-  message: string;
-};
-
-/**
- * Describes the message modl.v1.MarkTicketSubscriptionReadResponse.
- * Use `create(MarkTicketSubscriptionReadResponseSchema)` to create a new message.
- */
-export const MarkTicketSubscriptionReadResponseSchema: GenMessage<MarkTicketSubscriptionReadResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_ticket, 51);
+  messageDesc(file_modl_v1_ticket, 17);
 

@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/common.proto.
  */
 export const file_modl_v1_common: GenFile = /*@__PURE__*/
-  fileDesc("ChRtb2RsL3YxL2NvbW1vbi5wcm90bxIHbW9kbC52MSIhCg5TaW1wbGVSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIIlIKD1BlbmRpbmdTdGF0V2lwZRIWCg5taW5lY3JhZnRfdXVpZBgBIAEoCRIQCgh1c2VybmFtZRgCIAEoCRIVCg1wdW5pc2htZW50X2lkGAMgASgJKlcKClNlcnZlclJvbGUSGwoXU0VSVkVSX1JPTEVfVU5TUEVDSUZJRUQQABIUChBTRVJWRVJfUk9MRV9DT1JFEAESFgoSU0VSVkVSX1JPTEVfTUVNQkVSEAJCYQoVZ2cubW9kbC5wcm90by5tb2RsLnYxQgtDb21tb25Qcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw");
+  fileDesc("ChRtb2RsL3YxL2NvbW1vbi5wcm90bxIHbW9kbC52MSIhCg5TaW1wbGVSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIIlIKD1BlbmRpbmdTdGF0V2lwZRIWCg5taW5lY3JhZnRfdXVpZBgBIAEoCRIQCgh1c2VybmFtZRgCIAEoCRIVCg1wdW5pc2htZW50X2lkGAMgASgJKlcKClNlcnZlclJvbGUSGwoXU0VSVkVSX1JPTEVfVU5TUEVDSUZJRUQQABIUChBTRVJWRVJfUk9MRV9DT1JFEAESFgoSU0VSVkVSX1JPTEVfTUVNQkVSEAIqdgoKVm9pY2VTY29wZRIbChdWT0lDRV9TQ09QRV9VTlNQRUNJRklFRBAAEhQKEFZPSUNFX1NDT1BFX0NIQVQQARIeChpWT0lDRV9TQ09QRV9DSEFUX0FORF9WT0lDRRACEhUKEVZPSUNFX1NDT1BFX1ZPSUNFEANCYQoVZ2cubW9kbC5wcm90by5tb2RsLnYxQgtDb21tb25Qcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw");
 
 /**
  * @generated from message modl.v1.SimpleResponse
@@ -81,4 +81,35 @@ export enum ServerRole {
  */
 export const ServerRoleSchema: GenEnum<ServerRole> = /*@__PURE__*/
   enumDesc(file_modl_v1_common, 0);
+
+/**
+ * @generated from enum modl.v1.VoiceScope
+ */
+export enum VoiceScope {
+  /**
+   * @generated from enum value: VOICE_SCOPE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: VOICE_SCOPE_CHAT = 1;
+   */
+  CHAT = 1,
+
+  /**
+   * @generated from enum value: VOICE_SCOPE_CHAT_AND_VOICE = 2;
+   */
+  CHAT_AND_VOICE = 2,
+
+  /**
+   * @generated from enum value: VOICE_SCOPE_VOICE = 3;
+   */
+  VOICE = 3,
+}
+
+/**
+ * Describes the enum modl.v1.VoiceScope.
+ */
+export const VoiceScopeSchema: GenEnum<VoiceScope> = /*@__PURE__*/
+  enumDesc(file_modl_v1_common, 1);
 

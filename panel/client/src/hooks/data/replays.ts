@@ -1,5 +1,5 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PanelReplayResponseSchema, type PanelReplayResponse } from '@proto/modl/v1/replay_pb.ts';
+import { PanelReplayResponseSchema, type PanelReplayResponse } from '@proto/modl/v1/replay_panel_pb.ts';
 import { apiErrorCode } from '@/lib/http-error';
 import { protoFetchOrNull } from '@/lib/proto-fetch';
 import { toNum, zeroAsNull } from '@/lib/proto-ui';

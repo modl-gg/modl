@@ -2,92 +2,18 @@
 // @generated from file modl/v1/servers.proto (package modl.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
-import type { Timestamp } from "@bufbuild/protobuf/wkt";
-import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { ServerRole } from "./common_pb";
-import { file_modl_v1_common } from "./common_pb";
+import type { VoiceFeatureStatus } from "./voice_pb";
+import { file_modl_v1_voice } from "./voice_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file modl/v1/servers.proto.
  */
 export const file_modl_v1_servers: GenFile = /*@__PURE__*/
-  fileDesc("ChVtb2RsL3YxL3NlcnZlcnMucHJvdG8SB21vZGwudjEiuwMKD0Nvbm5lY3RlZFNlcnZlchITCgtpbnN0YW5jZV9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCHBsYXRmb3JtGAMgASgJEhYKDnBsdWdpbl92ZXJzaW9uGAQgASgJEhYKDnNlcnZlcl92ZXJzaW9uGAUgASgJEhYKDm9ubGluZV9wbGF5ZXJzGAYgASgFEi0KCWxhc3Rfc2VlbhgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASIQoEcm9sZRgKIAEoDjITLm1vZGwudjEuU2VydmVyUm9sZRIVCghrZXlfbmFtZRgLIAEoCUgAiAEBEhUKDWh1Yl9jb25uZWN0ZWQYDCABKAgSMwoNY29tcGF0aWJpbGl0eRgNIAEoDjIcLm1vZGwudjEuU2VydmVyQ29tcGF0aWJpbGl0eRIzCghmZWF0dXJlcxgOIAEoCzIcLm1vZGwudjEuU2VydmVyRmVhdHVyZVN0YXR1c0gBiAEBQgsKCV9rZXlfbmFtZUILCglfZmVhdHVyZXNKBAgIEAlKBAgJEApSDmJyaWRnZV9zZXJ2ZXJzUgticmlkZ2VfcG9ydCLIAQoTU2VydmVyRmVhdHVyZVN0YXR1cxIZChFyZXBsYXlzX3N1cHBvcnRlZBgBIAEoCBIWCg5yZXBsYXlzX2FjdGl2ZRgCIAEoCBIkChxhbnRpY2hlYXRfaW50ZWdyYXRpb25fYWN0aXZlGAMgASgIEi0KE2RldGVjdGVkX2FudGljaGVhdHMYBCADKAlCELpIDZIBChAIIgZyBBABGCASKQoXcmVwbGF5X21lbW9yeV9idWRnZXRfbWIYBSABKA1CCLpIBSoDGIAIIlsKGENvbm5lY3RlZFNlcnZlcnNSZXNwb25zZRIpCgdzZXJ2ZXJzGAEgAygLMhgubW9kbC52MS5Db25uZWN0ZWRTZXJ2ZXISFAoMbW9kbF92ZXJzaW9uGAIgASgJIrACCglTZXJ2ZXJLZXkSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRImCgVzY29wZRgDIAEoDjIXLm1vZGwudjEuU2VydmVyS2V5U2NvcGUSEAoIa2V5X2hpbnQYBCABKAkSLgoKY3JlYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASNQoMbGFzdF9zZWVuX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgAiAEBEhcKCmNyZWF0ZWRfYnkYByABKAlIAYgBARIRCgljb25uZWN0ZWQYCCABKAgSHAoUYWxsb3dfcHJveHlfY29tbWFuZHMYCSABKAhCDwoNX2xhc3Rfc2Vlbl9hdEINCgtfY3JlYXRlZF9ieSJ8ChJTZXJ2ZXJLZXlzUmVzcG9uc2USIAoEa2V5cxgBIAMoCzISLm1vZGwudjEuU2VydmVyS2V5Eg0KBWxpbWl0GAIgASgFEjUKD3Byb3hpZWRfc2VydmVycxgDIAMoCzIcLm1vZGwudjEuUHJveGllZFNlcnZlclN0YXR1cyJXCg1Qcm94aWVkU2VydmVyEisKBG5hbWUYASABKAlCHbpIGnIYMhZeW0EtWmEtejAtOV8uLV17MSw2NH0kEhkKB2FkZHJlc3MYAiABKAlCCLpIBXIDKIABIokBChNQcm94aWVkU2VydmVyU3RhdHVzEiYKBnNlcnZlchgBIAEoCzIWLm1vZGwudjEuUHJveGllZFNlcnZlchIqCgVzdGF0ZRgCIAEoDjIbLm1vZGwudjEuUHJveGllZFNlcnZlclN0YXRlEhMKBmtleV9pZBgDIAEoCUgAiAEBQgkKB19rZXlfaWQilwEKFkNyZWF0ZVNlcnZlcktleVJlcXVlc3QSKwoEbmFtZRgBIAEoCUIdukgachgyFl5bQS1aYS16MC05Xy4tXXsxLDY0fSQSMgoFc2NvcGUYAiABKA4yFy5tb2RsLnYxLlNlcnZlcktleVNjb3BlQgq6SAeCAQQQASAAEhwKFGFsbG93X3Byb3h5X2NvbW1hbmRzGAMgASgIIjYKFlVwZGF0ZVNlcnZlcktleVJlcXVlc3QSHAoUYWxsb3dfcHJveHlfY29tbWFuZHMYASABKAgiXQoXQ3JlYXRlU2VydmVyS2V5UmVzcG9uc2USHwoDa2V5GAEgASgLMhIubW9kbC52MS5TZXJ2ZXJLZXkSDgoGc2VjcmV0GAIgASgJEhEKCXBhbmVsX3VybBgDIAEoCSrQAQoTU2VydmVyQ29tcGF0aWJpbGl0eRIkCiBTRVJWRVJfQ09NUEFUSUJJTElUWV9VTlNQRUNJRklFRBAAEiMKH1NFUlZFUl9DT01QQVRJQklMSVRZX0NPTVBBVElCTEUQARIlCiFTRVJWRVJfQ09NUEFUSUJJTElUWV9QTFVHSU5fT0xERVIQAhIlCiFTRVJWRVJfQ09NUEFUSUJJTElUWV9TRVJWRVJfT0xERVIQAxIgChxTRVJWRVJfQ09NUEFUSUJJTElUWV9VTktOT1dOEAQqcAoOU2VydmVyS2V5U2NvcGUSIAocU0VSVkVSX0tFWV9TQ09QRV9VTlNQRUNJRklFRBAAEhkKFVNFUlZFUl9LRVlfU0NPUEVfRlVMTBABEiEKHVNFUlZFUl9LRVlfU0NPUEVfQkVISU5EX1BST1hZEAIqpwEKElByb3hpZWRTZXJ2ZXJTdGF0ZRIkCiBQUk9YSUVEX1NFUlZFUl9TVEFURV9VTlNQRUNJRklFRBAAEh8KG1BST1hJRURfU0VSVkVSX1NUQVRFX05PX0tFWRABEiYKIlBST1hJRURfU0VSVkVSX1NUQVRFX05PVF9DT05ORUNURUQQAhIiCh5QUk9YSUVEX1NFUlZFUl9TVEFURV9DT05ORUNURUQQA0JiChVnZy5tb2RsLnByb3RvLm1vZGwudjFCDFNlcnZlcnNQcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_timestamp, file_modl_v1_common]);
-
-/**
- * @generated from message modl.v1.ConnectedServer
- */
-export type ConnectedServer = Message<"modl.v1.ConnectedServer"> & {
-  /**
-   * @generated from field: string instance_id = 1;
-   */
-  instanceId: string;
-
-  /**
-   * @generated from field: string name = 2;
-   */
-  name: string;
-
-  /**
-   * @generated from field: string platform = 3;
-   */
-  platform: string;
-
-  /**
-   * @generated from field: string plugin_version = 4;
-   */
-  pluginVersion: string;
-
-  /**
-   * @generated from field: string server_version = 5;
-   */
-  serverVersion: string;
-
-  /**
-   * @generated from field: int32 online_players = 6;
-   */
-  onlinePlayers: number;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp last_seen = 7;
-   */
-  lastSeen?: Timestamp | undefined;
-
-  /**
-   * @generated from field: modl.v1.ServerRole role = 10;
-   */
-  role: ServerRole;
-
-  /**
-   * @generated from field: optional string key_name = 11;
-   */
-  keyName?: string | undefined;
-
-  /**
-   * @generated from field: bool hub_connected = 12;
-   */
-  hubConnected: boolean;
-
-  /**
-   * @generated from field: modl.v1.ServerCompatibility compatibility = 13;
-   */
-  compatibility: ServerCompatibility;
-
-  /**
-   * @generated from field: optional modl.v1.ServerFeatureStatus features = 14;
-   */
-  features?: ServerFeatureStatus | undefined;
-};
-
-/**
- * Describes the message modl.v1.ConnectedServer.
- * Use `create(ConnectedServerSchema)` to create a new message.
- */
-export const ConnectedServerSchema: GenMessage<ConnectedServer> = /*@__PURE__*/
-  messageDesc(file_modl_v1_servers, 0);
+  fileDesc("ChVtb2RsL3YxL3NlcnZlcnMucHJvdG8SB21vZGwudjEioQIKE1NlcnZlckZlYXR1cmVTdGF0dXMSGQoRcmVwbGF5c19zdXBwb3J0ZWQYASABKAgSFgoOcmVwbGF5c19hY3RpdmUYAiABKAgSJAocYW50aWNoZWF0X2ludGVncmF0aW9uX2FjdGl2ZRgDIAEoCBItChNkZXRlY3RlZF9hbnRpY2hlYXRzGAQgAygJQhC6SA2SAQoQCCIGcgQQARggEikKF3JlcGxheV9tZW1vcnlfYnVkZ2V0X21iGAUgASgNQgi6SAUqAxiACBIvCgV2b2ljZRgGIAEoCzIbLm1vZGwudjEuVm9pY2VGZWF0dXJlU3RhdHVzSACIAQESHAoUY2hhdF9sb2dnaW5nX2VuYWJsZWQYByABKAhCCAoGX3ZvaWNlIlcKDVByb3hpZWRTZXJ2ZXISKwoEbmFtZRgBIAEoCUIdukgachgyFl5bQS1aYS16MC05Xy4tXXsxLDY0fSQSGQoHYWRkcmVzcxgCIAEoCUIIukgFcgMogAFCYgoVZ2cubW9kbC5wcm90by5tb2RsLnYxQgxTZXJ2ZXJzUHJvdG9QAaICA01YWKoCB01vZGwuVjHKAgdNb2RsXFYx4gITTW9kbFxWMVxHUEJNZXRhZGF0YeoCCE1vZGw6OlYxYgZwcm90bzM", [file_buf_validate_validate, file_modl_v1_voice]);
 
 /**
  * @generated from message modl.v1.ServerFeatureStatus
@@ -117,6 +43,16 @@ export type ServerFeatureStatus = Message<"modl.v1.ServerFeatureStatus"> & {
    * @generated from field: uint32 replay_memory_budget_mb = 5;
    */
   replayMemoryBudgetMb: number;
+
+  /**
+   * @generated from field: optional modl.v1.VoiceFeatureStatus voice = 6;
+   */
+  voice?: VoiceFeatureStatus | undefined;
+
+  /**
+   * @generated from field: bool chat_logging_enabled = 7;
+   */
+  chatLoggingEnabled: boolean;
 };
 
 /**
@@ -124,113 +60,7 @@ export type ServerFeatureStatus = Message<"modl.v1.ServerFeatureStatus"> & {
  * Use `create(ServerFeatureStatusSchema)` to create a new message.
  */
 export const ServerFeatureStatusSchema: GenMessage<ServerFeatureStatus> = /*@__PURE__*/
-  messageDesc(file_modl_v1_servers, 1);
-
-/**
- * @generated from message modl.v1.ConnectedServersResponse
- */
-export type ConnectedServersResponse = Message<"modl.v1.ConnectedServersResponse"> & {
-  /**
-   * @generated from field: repeated modl.v1.ConnectedServer servers = 1;
-   */
-  servers: ConnectedServer[];
-
-  /**
-   * @generated from field: string modl_version = 2;
-   */
-  modlVersion: string;
-};
-
-/**
- * Describes the message modl.v1.ConnectedServersResponse.
- * Use `create(ConnectedServersResponseSchema)` to create a new message.
- */
-export const ConnectedServersResponseSchema: GenMessage<ConnectedServersResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_servers, 2);
-
-/**
- * @generated from message modl.v1.ServerKey
- */
-export type ServerKey = Message<"modl.v1.ServerKey"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string name = 2;
-   */
-  name: string;
-
-  /**
-   * @generated from field: modl.v1.ServerKeyScope scope = 3;
-   */
-  scope: ServerKeyScope;
-
-  /**
-   * @generated from field: string key_hint = 4;
-   */
-  keyHint: string;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp created_at = 5;
-   */
-  createdAt?: Timestamp | undefined;
-
-  /**
-   * @generated from field: optional google.protobuf.Timestamp last_seen_at = 6;
-   */
-  lastSeenAt?: Timestamp | undefined;
-
-  /**
-   * @generated from field: optional string created_by = 7;
-   */
-  createdBy?: string | undefined;
-
-  /**
-   * @generated from field: bool connected = 8;
-   */
-  connected: boolean;
-
-  /**
-   * @generated from field: bool allow_proxy_commands = 9;
-   */
-  allowProxyCommands: boolean;
-};
-
-/**
- * Describes the message modl.v1.ServerKey.
- * Use `create(ServerKeySchema)` to create a new message.
- */
-export const ServerKeySchema: GenMessage<ServerKey> = /*@__PURE__*/
-  messageDesc(file_modl_v1_servers, 3);
-
-/**
- * @generated from message modl.v1.ServerKeysResponse
- */
-export type ServerKeysResponse = Message<"modl.v1.ServerKeysResponse"> & {
-  /**
-   * @generated from field: repeated modl.v1.ServerKey keys = 1;
-   */
-  keys: ServerKey[];
-
-  /**
-   * @generated from field: int32 limit = 2;
-   */
-  limit: number;
-
-  /**
-   * @generated from field: repeated modl.v1.ProxiedServerStatus proxied_servers = 3;
-   */
-  proxiedServers: ProxiedServerStatus[];
-};
-
-/**
- * Describes the message modl.v1.ServerKeysResponse.
- * Use `create(ServerKeysResponseSchema)` to create a new message.
- */
-export const ServerKeysResponseSchema: GenMessage<ServerKeysResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_servers, 4);
+  messageDesc(file_modl_v1_servers, 0);
 
 /**
  * @generated from message modl.v1.ProxiedServer
@@ -252,196 +82,5 @@ export type ProxiedServer = Message<"modl.v1.ProxiedServer"> & {
  * Use `create(ProxiedServerSchema)` to create a new message.
  */
 export const ProxiedServerSchema: GenMessage<ProxiedServer> = /*@__PURE__*/
-  messageDesc(file_modl_v1_servers, 5);
-
-/**
- * @generated from message modl.v1.ProxiedServerStatus
- */
-export type ProxiedServerStatus = Message<"modl.v1.ProxiedServerStatus"> & {
-  /**
-   * @generated from field: modl.v1.ProxiedServer server = 1;
-   */
-  server?: ProxiedServer | undefined;
-
-  /**
-   * @generated from field: modl.v1.ProxiedServerState state = 2;
-   */
-  state: ProxiedServerState;
-
-  /**
-   * @generated from field: optional string key_id = 3;
-   */
-  keyId?: string | undefined;
-};
-
-/**
- * Describes the message modl.v1.ProxiedServerStatus.
- * Use `create(ProxiedServerStatusSchema)` to create a new message.
- */
-export const ProxiedServerStatusSchema: GenMessage<ProxiedServerStatus> = /*@__PURE__*/
-  messageDesc(file_modl_v1_servers, 6);
-
-/**
- * @generated from message modl.v1.CreateServerKeyRequest
- */
-export type CreateServerKeyRequest = Message<"modl.v1.CreateServerKeyRequest"> & {
-  /**
-   * @generated from field: string name = 1;
-   */
-  name: string;
-
-  /**
-   * @generated from field: modl.v1.ServerKeyScope scope = 2;
-   */
-  scope: ServerKeyScope;
-
-  /**
-   * @generated from field: bool allow_proxy_commands = 3;
-   */
-  allowProxyCommands: boolean;
-};
-
-/**
- * Describes the message modl.v1.CreateServerKeyRequest.
- * Use `create(CreateServerKeyRequestSchema)` to create a new message.
- */
-export const CreateServerKeyRequestSchema: GenMessage<CreateServerKeyRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_servers, 7);
-
-/**
- * @generated from message modl.v1.UpdateServerKeyRequest
- */
-export type UpdateServerKeyRequest = Message<"modl.v1.UpdateServerKeyRequest"> & {
-  /**
-   * @generated from field: bool allow_proxy_commands = 1;
-   */
-  allowProxyCommands: boolean;
-};
-
-/**
- * Describes the message modl.v1.UpdateServerKeyRequest.
- * Use `create(UpdateServerKeyRequestSchema)` to create a new message.
- */
-export const UpdateServerKeyRequestSchema: GenMessage<UpdateServerKeyRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_servers, 8);
-
-/**
- * @generated from message modl.v1.CreateServerKeyResponse
- */
-export type CreateServerKeyResponse = Message<"modl.v1.CreateServerKeyResponse"> & {
-  /**
-   * @generated from field: modl.v1.ServerKey key = 1;
-   */
-  key?: ServerKey | undefined;
-
-  /**
-   * @generated from field: string secret = 2;
-   */
-  secret: string;
-
-  /**
-   * @generated from field: string panel_url = 3;
-   */
-  panelUrl: string;
-};
-
-/**
- * Describes the message modl.v1.CreateServerKeyResponse.
- * Use `create(CreateServerKeyResponseSchema)` to create a new message.
- */
-export const CreateServerKeyResponseSchema: GenMessage<CreateServerKeyResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_servers, 9);
-
-/**
- * @generated from enum modl.v1.ServerCompatibility
- */
-export enum ServerCompatibility {
-  /**
-   * @generated from enum value: SERVER_COMPATIBILITY_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * @generated from enum value: SERVER_COMPATIBILITY_COMPATIBLE = 1;
-   */
-  COMPATIBLE = 1,
-
-  /**
-   * @generated from enum value: SERVER_COMPATIBILITY_PLUGIN_OLDER = 2;
-   */
-  PLUGIN_OLDER = 2,
-
-  /**
-   * @generated from enum value: SERVER_COMPATIBILITY_SERVER_OLDER = 3;
-   */
-  SERVER_OLDER = 3,
-
-  /**
-   * @generated from enum value: SERVER_COMPATIBILITY_UNKNOWN = 4;
-   */
-  UNKNOWN = 4,
-}
-
-/**
- * Describes the enum modl.v1.ServerCompatibility.
- */
-export const ServerCompatibilitySchema: GenEnum<ServerCompatibility> = /*@__PURE__*/
-  enumDesc(file_modl_v1_servers, 0);
-
-/**
- * @generated from enum modl.v1.ServerKeyScope
- */
-export enum ServerKeyScope {
-  /**
-   * @generated from enum value: SERVER_KEY_SCOPE_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * @generated from enum value: SERVER_KEY_SCOPE_FULL = 1;
-   */
-  FULL = 1,
-
-  /**
-   * @generated from enum value: SERVER_KEY_SCOPE_BEHIND_PROXY = 2;
-   */
-  BEHIND_PROXY = 2,
-}
-
-/**
- * Describes the enum modl.v1.ServerKeyScope.
- */
-export const ServerKeyScopeSchema: GenEnum<ServerKeyScope> = /*@__PURE__*/
-  enumDesc(file_modl_v1_servers, 1);
-
-/**
- * @generated from enum modl.v1.ProxiedServerState
- */
-export enum ProxiedServerState {
-  /**
-   * @generated from enum value: PROXIED_SERVER_STATE_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * @generated from enum value: PROXIED_SERVER_STATE_NO_KEY = 1;
-   */
-  NO_KEY = 1,
-
-  /**
-   * @generated from enum value: PROXIED_SERVER_STATE_NOT_CONNECTED = 2;
-   */
-  NOT_CONNECTED = 2,
-
-  /**
-   * @generated from enum value: PROXIED_SERVER_STATE_CONNECTED = 3;
-   */
-  CONNECTED = 3,
-}
-
-/**
- * Describes the enum modl.v1.ProxiedServerState.
- */
-export const ProxiedServerStateSchema: GenEnum<ProxiedServerState> = /*@__PURE__*/
-  enumDesc(file_modl_v1_servers, 2);
+  messageDesc(file_modl_v1_servers, 1);
 

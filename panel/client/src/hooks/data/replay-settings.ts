@@ -1,11 +1,13 @@
 import { create } from '@bufbuild/protobuf';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ReplaySettingsEnvelopeSchema,
   ReplaySettingsSchema,
+} from '@proto/modl/v1/replay_pb.ts';
+import {
+  ReplaySettingsEnvelopeSchema,
   UpdateReplaySettingsRequestSchema,
   type ReplaySettingsEnvelope,
-} from '@proto/modl/v1/replay_pb.ts';
+} from '@proto/modl/v1/replay_panel_pb.ts';
 import { ApiHttpError, isConflictError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';

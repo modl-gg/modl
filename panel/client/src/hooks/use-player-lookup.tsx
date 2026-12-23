@@ -1,5 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { PlayerSearchResultsResponseSchema } from '@proto/modl/v1/player_pb.ts';
+import { PlayerSearchResultsResponseSchema } from '@proto/modl/v1/player_panel_pb.ts';
 import { PunishmentResponseSchema } from '@proto/modl/v1/punishment_pb.ts';
 import { exactPlayerMatch, isPlayerUuid, isSearchablePlayerName, type LookedUpPlayer } from '@/lib/player-lookup';
 import { protoFetch } from '@/lib/proto-fetch';

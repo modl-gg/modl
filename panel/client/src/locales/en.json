@@ -343,7 +343,8 @@
         "player": "Player",
         "ticket": "Ticket",
         "admin": "Admin",
-        "staff": "Staff"
+        "staff": "Staff",
+        "voice": "Voice"
       },
       "permissionName": {
         "adminSettingsView": "View Settings",
@@ -380,6 +381,11 @@
         "staffIntercept": "Intercept Chat",
         "staffChatlogs": "Chat Logs",
         "staffCommandlogs": "Command Logs",
+        "voiceListen": "Listen to Voice Clips",
+        "voiceCapture": "Capture Voice",
+        "voiceWatch": "Watch Players Live",
+        "voiceShare": "Share Voice Clips",
+        "staffVoicelogs": "View Voice Logs",
         "ticketViewAll": "View All Tickets",
         "ticketViewAllNotes": "View Staff Notes",
         "ticketReplyAll": "Reply to All Tickets",
@@ -424,6 +430,11 @@
         "staffIntercept": "Intercept and view all network chat",
         "staffChatlogs": "View player chat history",
         "staffCommandlogs": "View player command history",
+        "voiceListen": "Play voice clips and read their transcripts",
+        "voiceCapture": "Capture a player's recent voice chat",
+        "voiceWatch": "Add players to the live moderation watch list",
+        "voiceShare": "Create and revoke public links to voice clips",
+        "staffVoicelogs": "View flagged voice transcripts and disruptive microphone activity of players",
         "ticketViewAll": "View all tickets, without their internal staff notes",
         "ticketViewAllNotes": "View internal staff notes on tickets (granted on its own)",
         "ticketReplyAll": "Reply to all ticket types, without adding internal staff notes",

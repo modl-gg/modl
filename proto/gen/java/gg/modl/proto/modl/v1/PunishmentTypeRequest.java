@@ -32,6 +32,7 @@ private static final long serialVersionUID = 0L;
     category_ = "";
     staffDescription_ = "";
     playerDescription_ = "";
+    voiceScope_ = 0;
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -465,6 +466,31 @@ private static final long serialVersionUID = 0L;
     return permanentUntilUsernameChange_;
   }
 
+  public static final int VOICE_SCOPE_FIELD_NUMBER = 17;
+  private int voiceScope_ = 0;
+  /**
+   * <code>optional .modl.v1.VoiceScope voice_scope = 17 [json_name = "voiceScope", (.buf.validate.field) = { ... }</code>
+   * @return Whether the voiceScope field is set.
+   */
+  @java.lang.Override public boolean hasVoiceScope() {
+    return ((bitField0_ & 0x00001000) != 0);
+  }
+  /**
+   * <code>optional .modl.v1.VoiceScope voice_scope = 17 [json_name = "voiceScope", (.buf.validate.field) = { ... }</code>
+   * @return The enum numeric value on the wire for voiceScope.
+   */
+  @java.lang.Override public int getVoiceScopeValue() {
+    return voiceScope_;
+  }
+  /**
+   * <code>optional .modl.v1.VoiceScope voice_scope = 17 [json_name = "voiceScope", (.buf.validate.field) = { ... }</code>
+   * @return The voiceScope.
+   */
+  @java.lang.Override public gg.modl.proto.modl.v1.VoiceScope getVoiceScope() {
+    gg.modl.proto.modl.v1.VoiceScope result = gg.modl.proto.modl.v1.VoiceScope.forNumber(voiceScope_);
+    return result == null ? gg.modl.proto.modl.v1.VoiceScope.UNRECOGNIZED : result;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -526,6 +552,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000800) != 0)) {
       output.writeBool(16, permanentUntilUsernameChange_);
+    }
+    if (((bitField0_ & 0x00001000) != 0)) {
+      output.writeEnum(17, voiceScope_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -590,6 +619,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000800) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(16, permanentUntilUsernameChange_);
+    }
+    if (((bitField0_ & 0x00001000) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(17, voiceScope_);
     }
     return size;
   }
@@ -683,6 +716,10 @@ private static final long serialVersionUID = 0L;
       if (getPermanentUntilUsernameChange()
           != other.getPermanentUntilUsernameChange()) return false;
     }
+    if (hasVoiceScope() != other.hasVoiceScope()) return false;
+    if (hasVoiceScope()) {
+      if (voiceScope_ != other.voiceScope_) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -755,6 +792,10 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + PERMANENT_UNTIL_USERNAME_CHANGE_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
           getPermanentUntilUsernameChange());
+    }
+    if (hasVoiceScope()) {
+      hash = (37 * hash) + VOICE_SCOPE_FIELD_NUMBER;
+      hash = (53 * hash) + voiceScope_;
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -928,6 +969,7 @@ private static final long serialVersionUID = 0L;
       }
       permanentUntilSkinChange_ = false;
       permanentUntilUsernameChange_ = false;
+      voiceScope_ = 0;
       return this;
     }
 
@@ -1030,6 +1072,10 @@ private static final long serialVersionUID = 0L;
         result.permanentUntilUsernameChange_ = permanentUntilUsernameChange_;
         to_bitField0_ |= 0x00000800;
       }
+      if (((from_bitField0_ & 0x00010000) != 0)) {
+        result.voiceScope_ = voiceScope_;
+        to_bitField0_ |= 0x00001000;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -1100,6 +1146,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasPermanentUntilUsernameChange()) {
         setPermanentUntilUsernameChange(other.getPermanentUntilUsernameChange());
+      }
+      if (other.hasVoiceScope()) {
+        setVoiceScopeValue(other.getVoiceScopeValue());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1213,6 +1262,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00008000;
               break;
             } // case 128
+            case 136: {
+              voiceScope_ = input.readEnum();
+              bitField0_ |= 0x00010000;
+              break;
+            } // case 136
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2310,6 +2364,65 @@ private static final long serialVersionUID = 0L;
     public Builder clearPermanentUntilUsernameChange() {
       bitField0_ = (bitField0_ & ~0x00008000);
       permanentUntilUsernameChange_ = false;
+      onChanged();
+      return this;
+    }
+
+    private int voiceScope_ = 0;
+    /**
+     * <code>optional .modl.v1.VoiceScope voice_scope = 17 [json_name = "voiceScope", (.buf.validate.field) = { ... }</code>
+     * @return Whether the voiceScope field is set.
+     */
+    @java.lang.Override public boolean hasVoiceScope() {
+      return ((bitField0_ & 0x00010000) != 0);
+    }
+    /**
+     * <code>optional .modl.v1.VoiceScope voice_scope = 17 [json_name = "voiceScope", (.buf.validate.field) = { ... }</code>
+     * @return The enum numeric value on the wire for voiceScope.
+     */
+    @java.lang.Override public int getVoiceScopeValue() {
+      return voiceScope_;
+    }
+    /**
+     * <code>optional .modl.v1.VoiceScope voice_scope = 17 [json_name = "voiceScope", (.buf.validate.field) = { ... }</code>
+     * @param value The enum numeric value on the wire for voiceScope to set.
+     * @return This builder for chaining.
+     */
+    public Builder setVoiceScopeValue(int value) {
+      voiceScope_ = value;
+      bitField0_ |= 0x00010000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.VoiceScope voice_scope = 17 [json_name = "voiceScope", (.buf.validate.field) = { ... }</code>
+     * @return The voiceScope.
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.VoiceScope getVoiceScope() {
+      gg.modl.proto.modl.v1.VoiceScope result = gg.modl.proto.modl.v1.VoiceScope.forNumber(voiceScope_);
+      return result == null ? gg.modl.proto.modl.v1.VoiceScope.UNRECOGNIZED : result;
+    }
+    /**
+     * <code>optional .modl.v1.VoiceScope voice_scope = 17 [json_name = "voiceScope", (.buf.validate.field) = { ... }</code>
+     * @param value The voiceScope to set.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder setVoiceScope(gg.modl.proto.modl.v1.VoiceScope value) {
+      java.util.Objects.requireNonNull(value);
+      bitField0_ |= 0x00010000;
+      voiceScope_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.VoiceScope voice_scope = 17 [json_name = "voiceScope", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearVoiceScope() {
+      bitField0_ = (bitField0_ & ~0x00010000);
+      voiceScope_ = 0;
       onChanged();
       return this;
     }

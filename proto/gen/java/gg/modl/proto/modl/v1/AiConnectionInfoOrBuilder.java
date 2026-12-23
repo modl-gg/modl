@@ -82,4 +82,62 @@ public interface AiConnectionInfoOrBuilder extends
    * <code>.google.protobuf.Timestamp verified_at = 6 [json_name = "verifiedAt"];</code>
    */
   com.google.protobuf.TimestampOrBuilder getVerifiedAtOrBuilder();
+
+  /**
+   * <code>optional string live_model = 7 [json_name = "liveModel"];</code>
+   * @return Whether the liveModel field is set.
+   */
+  boolean hasLiveModel();
+  /**
+   * <code>optional string live_model = 7 [json_name = "liveModel"];</code>
+   * @return The liveModel.
+   */
+  java.lang.String getLiveModel();
+  /**
+   * <code>optional string live_model = 7 [json_name = "liveModel"];</code>
+   * @return The bytes for liveModel.
+   */
+  com.google.protobuf.ByteString
+      getLiveModelBytes();
+
+  /**
+   * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
+   * @return Whether the prices field is set.
+   */
+  boolean hasPrices();
+  /**
+   * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
+   * @return The prices.
+   */
+  gg.modl.proto.modl.v1.AiTokenPrices getPrices();
+  /**
+   * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
+   */
+  gg.modl.proto.modl.v1.AiTokenPricesOrBuilder getPricesOrBuilder();
+
+  /**
+   * <code>.modl.v1.AiResolvedScope resolved_scope = 9 [json_name = "resolvedScope"];</code>
+   * @return The enum numeric value on the wire for resolvedScope.
+   */
+  int getResolvedScopeValue();
+  /**
+   * <code>.modl.v1.AiResolvedScope resolved_scope = 9 [json_name = "resolvedScope"];</code>
+   * @return The resolvedScope.
+   */
+  gg.modl.proto.modl.v1.AiResolvedScope getResolvedScope();
+
+  /**
+   * <code>optional .modl.v1.AiTokenPrices live_prices = 10 [json_name = "livePrices"];</code>
+   * @return Whether the livePrices field is set.
+   */
+  boolean hasLivePrices();
+  /**
+   * <code>optional .modl.v1.AiTokenPrices live_prices = 10 [json_name = "livePrices"];</code>
+   * @return The livePrices.
+   */
+  gg.modl.proto.modl.v1.AiTokenPrices getLivePrices();
+  /**
+   * <code>optional .modl.v1.AiTokenPrices live_prices = 10 [json_name = "livePrices"];</code>
+   */
+  gg.modl.proto.modl.v1.AiTokenPricesOrBuilder getLivePricesOrBuilder();
 }

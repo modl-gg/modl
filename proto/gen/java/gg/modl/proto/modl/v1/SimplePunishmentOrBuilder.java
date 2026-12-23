@@ -136,4 +136,21 @@ public interface SimplePunishmentOrBuilder extends
    * @return The silent.
    */
   boolean getSilent();
+
+  /**
+   * <code>optional bool mutes_chat = 12 [json_name = "mutesChat"];</code>
+   * @return Whether the mutesChat field is set.
+   */
+  boolean hasMutesChat();
+  /**
+   * <code>optional bool mutes_chat = 12 [json_name = "mutesChat"];</code>
+   * @return The mutesChat.
+   */
+  boolean getMutesChat();
+
+  /**
+   * <code>bool mutes_voice = 13 [json_name = "mutesVoice"];</code>
+   * @return The mutesVoice.
+   */
+  boolean getMutesVoice();
 }

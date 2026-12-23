@@ -2,7 +2,7 @@ import type { PlayerDetail } from '@/hooks/data/players';
 import type { EvidenceEntry } from '@/components/ui/evidence-list';
 import type { PunishmentTypeConfig } from '@/lib/punishment-preview';
 import { MANUAL_PUNISHMENTS } from '@/lib/manual-punishments';
-import type { LinkedAccountResponse } from '@proto/modl/v1/player_pb.ts';
+import type { LinkedAccountResponse } from '@proto/modl/v1/player_panel_pb.ts';
 import { getEffectivePunishmentState, type EffectivePunishmentState } from '@/utils/punishment-status';
 
 export type PlayerPunishmentRecord = PlayerDetail['punishments'][number];

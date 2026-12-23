@@ -79,6 +79,11 @@ public class PermissionService {
     public static final String STAFF_INTERCEPT = "staff.intercept";
     public static final String STAFF_CHATLOGS = "staff.chatlogs";
     public static final String STAFF_COMMANDLOGS = "staff.commandlogs";
+    public static final String VOICE_LISTEN = "voice.listen";
+    public static final String VOICE_CAPTURE = "voice.capture";
+    public static final String VOICE_WATCH = "voice.watch";
+    public static final String VOICE_SHARE = "voice.share";
+    public static final String STAFF_VOICELOGS = "staff.voicelogs";
 
     private static final List<Permission> BASE_PERMISSIONS = List.of(
         new Permission(ADMIN_SETTINGS_VIEW, "View Settings", "View all system settings (includes all sub-permissions)", "admin"),
@@ -124,7 +129,12 @@ public class PermissionService {
         new Permission(TICKET_CLOSE_ALL, "Close/Reopen All Tickets", "Close and reopen all ticket types (includes all sub-permissions)", "ticket"),
         new Permission(TICKET_MANAGE, "Manage Tickets", "Advanced ticket management (includes all sub-permissions)", "ticket"),
         new Permission(TICKET_MANAGE_TAGS, "Manage Tags", "Add and remove tags from tickets", "ticket", TICKET_MANAGE),
-        new Permission(TICKET_MANAGE_HIDE, "Hide Tickets", "Hide tickets from public view", "ticket", TICKET_MANAGE)
+        new Permission(TICKET_MANAGE_HIDE, "Hide Tickets", "Hide tickets from public view", "ticket", TICKET_MANAGE),
+        new Permission(VOICE_LISTEN, "Listen to Voice Clips", "Play voice clips and read their transcripts", "voice"),
+        new Permission(VOICE_CAPTURE, "Capture Voice", "Capture a player's recent voice chat", "voice"),
+        new Permission(VOICE_WATCH, "Watch Players Live", "Add players to the live moderation watch list", "voice"),
+        new Permission(VOICE_SHARE, "Share Voice Clips", "Create and revoke public links to voice clips", "voice"),
+        new Permission(STAFF_VOICELOGS, "View Voice Logs", "View flagged voice transcripts and disruptive microphone activity of players", "staff")
     );
 
     private static final Set<String> SUPER_ADMIN_ONLY_PERMISSION_IDS = BASE_PERMISSIONS.stream()
@@ -137,7 +147,8 @@ public class PermissionService {
         "player", "Player Permissions",
         "ticket", "Ticket Permissions",
         "admin", "Administrative Permissions",
-        "staff", "Staff Tool Permissions"
+        "staff", "Staff Tool Permissions",
+        "voice", "Voice Permissions"
     );
 
     public List<Permission> getBasePermissions() {

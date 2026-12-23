@@ -1,0 +1,11 @@
+max-audience-samples 512
+max-compressed-bytes 8388608
+max-duration-ms 300000
+max-listeners-per-sample 64
+max-muted-attempts 256
+max-plasmo-packet-bytes 2048
+max-segment-bytes 524288
+max-spans-per-track 2048
+max-svc-packet-bytes 1275
+max-tracks 16
+max-transcript-chars-per-speech-second 40

@@ -241,4 +241,29 @@ public interface MinecraftCreateTicketRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getAutomatedSourceBytes();
+
+  /**
+   * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+   * @return A list containing the voiceClipIds.
+   */
+  java.util.List<java.lang.String>
+      getVoiceClipIdsList();
+  /**
+   * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+   * @return The count of voiceClipIds.
+   */
+  int getVoiceClipIdsCount();
+  /**
+   * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the element to return.
+   * @return The voiceClipIds at the given index.
+   */
+  java.lang.String getVoiceClipIds(int index);
+  /**
+   * <code>repeated string voice_clip_ids = 14 [json_name = "voiceClipIds", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the value to return.
+   * @return The bytes of the voiceClipIds at the given index.
+   */
+  com.google.protobuf.ByteString
+      getVoiceClipIdsBytes(int index);
 }

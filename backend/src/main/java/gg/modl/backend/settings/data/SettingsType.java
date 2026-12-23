@@ -29,7 +29,13 @@ public enum SettingsType {
     PUBLIC_HOMEPAGE("publicHomepage"),
     HOSTED_IMPORT("hostedImport"),
     HOSTED_IMPORT_CHOICES("hostedImportChoices"),
-    HOSTED_IMPORT_ALIASES("hostedImportAliases");
+    HOSTED_IMPORT_ALIASES("hostedImportAliases"),
+    VOICE_CHAT("voiceChat"),
+    TRANSCRIPTION_PROVIDER("transcriptionProvider"),
+    TRANSCRIPTION_USAGE("transcriptionUsage"),
+    SCREENING_PROVIDER("screeningProvider"),
+    LIVE_MODERATION("liveModeration"),
+    LIVE_USAGE("liveUsage");
 
     private final String id;
 

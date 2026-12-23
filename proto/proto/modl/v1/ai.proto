@@ -136,6 +136,35 @@ message SaveAiConnectionRequest {
   ];
   optional string model = 3 [(buf.validate.field).string.max_len = 200];
   bool activate = 4;
+  optional string live_model = 5 [
+    json_name = "liveModel",
+    (buf.validate.field).string.max_len = 200
+  ];
+  optional AiTokenPrices prices = 6;
+  optional AiTokenPrices live_prices = 7 [json_name = "livePrices"];
+}
+
+enum AiResolvedScope {
+  AI_RESOLVED_SCOPE_UNSPECIFIED = 0;
+  AI_RESOLVED_SCOPE_LOCAL = 1;
+  AI_RESOLVED_SCOPE_PUBLIC = 2;
+}
+
+message AiTokenPrices {
+  optional double input_per_million_tokens = 1 [
+    json_name = "inputPerMillionTokens",
+    (buf.validate.field).double = {
+      gte: 0
+      lte: 1000000
+    }
+  ];
+  optional double output_per_million_tokens = 2 [
+    json_name = "outputPerMillionTokens",
+    (buf.validate.field).double = {
+      gte: 0
+      lte: 1000000
+    }
+  ];
 }
 
 message AiConnectionDraft {
@@ -185,6 +214,10 @@ message AiConnectionInfo {
   optional string model = 4;
   AiOutputMode output_mode = 5 [json_name = "outputMode"];
   google.protobuf.Timestamp verified_at = 6 [json_name = "verifiedAt"];
+  optional string live_model = 7 [json_name = "liveModel"];
+  optional AiTokenPrices prices = 8;
+  AiResolvedScope resolved_scope = 9 [json_name = "resolvedScope"];
+  optional AiTokenPrices live_prices = 10 [json_name = "livePrices"];
 }
 
 message AiManagedFields {

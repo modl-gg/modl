@@ -21,4 +21,16 @@ public interface DataRetentionSettingsOrBuilder extends
    * @return The auditLogDays.
    */
   int getAuditLogDays();
+
+  /**
+   * <code>int32 voice_clip_days = 3 [json_name = "voiceClipDays"];</code>
+   * @return The voiceClipDays.
+   */
+  int getVoiceClipDays();
+
+  /**
+   * <code>int32 voice_log_days = 4 [json_name = "voiceLogDays"];</code>
+   * @return The voiceLogDays.
+   */
+  int getVoiceLogDays();
 }

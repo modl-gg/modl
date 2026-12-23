@@ -14,12 +14,12 @@ npm run lint
 echo "=== Generating proto code (Java + TypeScript) ==="
 npm run generate
 
-echo "=== Compiling generated Java ==="
-"$REPO_ROOT/gradlew" -p "$PROTO_DIR" build
+echo "=== Compiling generated Java (wire and panel) ==="
+"$REPO_ROOT/gradlew" :proto:build :proto:proto-panel:build
 
 echo ""
 echo "=== Generation complete ==="
-echo "  Java:        gen/java/"
+echo "  Java:        gen/java/ (files listed in wire-files.txt build :proto, every other file :proto:proto-panel)"
 echo "  TypeScript:  gen/ts/"
 echo ""
 echo "Commit gen/ together with the .proto changes; backend, minecraft and panel consume it from the repo."

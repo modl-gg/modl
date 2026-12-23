@@ -41,3 +41,8 @@ ticket.close.all
 ticket.manage
 ticket.manage.tags
 ticket.manage.hide
+voice.listen
+voice.capture
+voice.watch
+voice.share
+staff.voicelogs

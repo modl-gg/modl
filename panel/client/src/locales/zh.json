@@ -343,7 +343,8 @@
         "player": "玩家",
         "ticket": "工单",
         "admin": "管理",
-        "staff": "员工"
+        "staff": "员工",
+        "voice": "语音"
       },
       "permissionName": {
         "adminSettingsView": "查看设置",
@@ -380,6 +381,11 @@
         "staffIntercept": "监听聊天",
         "staffChatlogs": "聊天记录",
         "staffCommandlogs": "命令记录",
+        "voiceListen": "收听语音片段",
+        "voiceCapture": "捕获语音",
+        "voiceWatch": "实时关注玩家",
+        "voiceShare": "分享语音片段",
+        "staffVoicelogs": "查看语音日志",
         "ticketViewAll": "查看所有工单",
         "ticketViewAllNotes": "查看员工备注",
         "ticketReplyAll": "回复所有工单",
@@ -424,6 +430,11 @@
         "staffIntercept": "监听并查看整个网络的聊天",
         "staffChatlogs": "查看玩家聊天历史",
         "staffCommandlogs": "查看玩家命令历史",
+        "voiceListen": "播放语音片段并阅读其转录文本",
+        "voiceCapture": "捕获玩家最近的语音聊天",
+        "voiceWatch": "将玩家加入实时审核关注列表",
+        "voiceShare": "创建和撤销语音片段的公开链接",
+        "staffVoicelogs": "查看玩家被标记的语音转录文本和干扰性麦克风活动",
         "ticketViewAll": "查看所有工单，不含内部员工备注",
         "ticketViewAllNotes": "查看工单上的内部员工备注 (单独授予)",
         "ticketReplyAll": "回复所有类型的工单，不添加内部员工备注",

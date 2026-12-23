@@ -42,6 +42,7 @@ private static final long serialVersionUID = 0L;
     evidence_ = java.util.Collections.emptyList();
     attachedTicketIds_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
+    channels_ = emptyIntList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -783,6 +784,76 @@ private static final long serialVersionUID = 0L;
     return silent_;
   }
 
+  public static final int CHANNELS_FIELD_NUMBER = 25;
+  @SuppressWarnings("serial")
+  private com.google.protobuf.Internal.IntList channels_ =
+      emptyIntList();
+  private static final     com.google.protobuf.Internal.IntListAdapter.IntConverter<
+      gg.modl.proto.modl.v1.MuteChannel> channels_converter_ =
+          new com.google.protobuf.Internal.IntListAdapter.IntConverter<
+              gg.modl.proto.modl.v1.MuteChannel>() {
+            public gg.modl.proto.modl.v1.MuteChannel convert(int from) {
+              gg.modl.proto.modl.v1.MuteChannel result = gg.modl.proto.modl.v1.MuteChannel.forNumber(from);
+              return result == null ? gg.modl.proto.modl.v1.MuteChannel.UNRECOGNIZED : result;
+            }
+          };
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+   * @return A list containing the channels.
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.MuteChannel> getChannelsList() {
+    return new com.google.protobuf.Internal.IntListAdapter<
+        gg.modl.proto.modl.v1.MuteChannel>(channels_, channels_converter_);
+  }
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+   * @return The count of channels.
+   */
+  @java.lang.Override
+  public int getChannelsCount() {
+    return channels_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+   * @param index The index of the element to return.
+   * @return The channels at the given index.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.MuteChannel getChannels(int index) {
+    return channels_converter_.convert(channels_.getInt(index));
+  }
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+   * @return A list containing the enum numeric values on the wire for channels.
+   */
+  @java.lang.Override
+  public java.util.List<java.lang.Integer>
+  getChannelsValueList() {
+    return channels_;
+  }
+  /**
+   * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+   * @param index The index of the value to return.
+   * @return The enum numeric value on the wire of channels at the given index.
+   */
+  @java.lang.Override
+  public int getChannelsValue(int index) {
+    return channels_.getInt(index);
+  }
+  private int channelsMemoizedSerializedSize;
+
+  public static final int AUTOMATED_CONFIRMED_FIELD_NUMBER = 26;
+  private boolean automatedConfirmed_ = false;
+  /**
+   * <code>bool automated_confirmed = 26 [json_name = "automatedConfirmed"];</code>
+   * @return The automatedConfirmed.
+   */
+  @java.lang.Override
+  public boolean getAutomatedConfirmed() {
+    return automatedConfirmed_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -797,6 +868,7 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
+    getSerializedSize();
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(id_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, id_);
     }
@@ -868,6 +940,16 @@ private static final long serialVersionUID = 0L;
     }
     if (silent_ != false) {
       output.writeBool(24, silent_);
+    }
+    if (getChannelsList().size() > 0) {
+      output.writeUInt32NoTag(202);
+      output.writeUInt32NoTag(channelsMemoizedSerializedSize);
+    }
+    for (int i = 0; i < channels_.size(); i++) {
+      output.writeEnumNoTag(channels_.getInt(i));
+    }
+    if (automatedConfirmed_ != false) {
+      output.writeBool(26, automatedConfirmed_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -979,6 +1061,22 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(24, silent_);
     }
+    {
+      int dataSize = 0;
+      for (int i = 0; i < channels_.size(); i++) {
+        dataSize += com.google.protobuf.CodedOutputStream
+          .computeEnumSizeNoTag(channels_.getInt(i));
+      }
+      size += dataSize;
+      if (!getChannelsList().isEmpty()) {  size += 2;
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt32SizeNoTag(dataSize);
+      }channelsMemoizedSerializedSize = dataSize;
+    }
+    if (automatedConfirmed_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(26, automatedConfirmed_);
+    }
     return size;
   }
   @java.lang.Override
@@ -1084,6 +1182,9 @@ private static final long serialVersionUID = 0L;
         != other.getUnstarted()) return false;
     if (getSilent()
         != other.getSilent()) return false;
+    if (!channels_.equals(other.channels_)) return false;
+    if (getAutomatedConfirmed()
+        != other.getAutomatedConfirmed()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -1183,6 +1284,13 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + SILENT_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getSilent());
+    if (getChannelsCount() > 0) {
+      hash = (37 * hash) + CHANNELS_FIELD_NUMBER;
+      hash = (53 * hash) + channels_.hashCode();
+    }
+    hash = (37 * hash) + AUTOMATED_CONFIRMED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getAutomatedConfirmed());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -1357,6 +1465,8 @@ private static final long serialVersionUID = 0L;
       duration_ = 0L;
       unstarted_ = false;
       silent_ = false;
+      channels_ = emptyIntList();
+      automatedConfirmed_ = false;
       return this;
     }
 
@@ -1496,6 +1606,13 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x00800000) != 0)) {
         result.silent_ = silent_;
+      }
+      if (((from_bitField0_ & 0x01000000) != 0)) {
+        channels_.makeImmutable();
+        result.channels_ = channels_;
+      }
+      if (((from_bitField0_ & 0x02000000) != 0)) {
+        result.automatedConfirmed_ = automatedConfirmed_;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1678,6 +1795,20 @@ private static final long serialVersionUID = 0L;
       if (other.getSilent() != false) {
         setSilent(other.getSilent());
       }
+      if (!other.channels_.isEmpty()) {
+        if (channels_.isEmpty()) {
+          channels_ = other.channels_;
+          channels_.makeImmutable();
+          bitField0_ |= 0x01000000;
+        } else {
+          ensureChannelsIsMutable();
+          channels_.addAll(other.channels_);
+        }
+        onChanged();
+      }
+      if (other.getAutomatedConfirmed() != false) {
+        setAutomatedConfirmed(other.getAutomatedConfirmed());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1846,6 +1977,27 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00800000;
               break;
             } // case 192
+            case 200: {
+              int tmpRaw = input.readEnum();
+              ensureChannelsIsMutable();
+              channels_.addInt(tmpRaw);
+              break;
+            } // case 200
+            case 202: {
+              int length = input.readRawVarint32();
+              int limit = input.pushLimit(length);
+              ensureChannelsIsMutable();
+              while (input.getBytesUntilLimit() > 0) {
+                channels_.addInt(input.readEnum());
+              }
+              input.popLimit(limit);
+              break;
+            } // case 202
+            case 208: {
+              automatedConfirmed_ = input.readBool();
+              bitField0_ |= 0x02000000;
+              break;
+            } // case 208
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -3754,6 +3906,176 @@ private static final long serialVersionUID = 0L;
     public Builder clearSilent() {
       bitField0_ = (bitField0_ & ~0x00800000);
       silent_ = false;
+      onChanged();
+      return this;
+    }
+
+    private com.google.protobuf.Internal.IntList channels_ = emptyIntList();
+    private void ensureChannelsIsMutable() {
+      if (!channels_.isModifiable()) {
+        channels_ = makeMutableCopy(channels_);
+      }
+      bitField0_ |= 0x01000000;
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+     * @return A list containing the channels.
+     */
+    public java.util.List<gg.modl.proto.modl.v1.MuteChannel> getChannelsList() {
+      return new com.google.protobuf.Internal.IntListAdapter<
+          gg.modl.proto.modl.v1.MuteChannel>(channels_, channels_converter_);
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+     * @return The count of channels.
+     */
+    public int getChannelsCount() {
+      return channels_.size();
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+     * @param index The index of the element to return.
+     * @return The channels at the given index.
+     */
+    public gg.modl.proto.modl.v1.MuteChannel getChannels(int index) {
+      return channels_converter_.convert(channels_.getInt(index));
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+     * @param index The index to set the value at.
+     * @param value The channels to set.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder setChannels(
+        int index, gg.modl.proto.modl.v1.MuteChannel value) {
+      java.util.Objects.requireNonNull(value);
+      ensureChannelsIsMutable();
+      channels_.setInt(index, value.getNumber());
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+     * @param value The channels to add.
+     * @return This builder for chaining.
+     */
+    public Builder addChannels(gg.modl.proto.modl.v1.MuteChannel value) {
+      java.util.Objects.requireNonNull(value);
+      ensureChannelsIsMutable();
+      channels_.addInt(value.getNumber());
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+     * @param values The channels to add.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder addAllChannels(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.MuteChannel> values) {
+      ensureChannelsIsMutable();
+      for (gg.modl.proto.modl.v1.MuteChannel value : values) {
+        channels_.addInt(value.getNumber());
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearChannels() {
+      channels_ = emptyIntList();
+      bitField0_ = (bitField0_ & ~0x01000000);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+     * @return A list containing the enum numeric values on the wire for channels.
+     */
+    public java.util.List<java.lang.Integer>
+    getChannelsValueList() {
+      channels_.makeImmutable();
+      return channels_;
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+     * @param index The index of the value to return.
+     * @return The enum numeric value on the wire of channels at the given index.
+     */
+    public int getChannelsValue(int index) {
+      return channels_.getInt(index);
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+     * @param index The index to set the value at.
+     * @param value The enum numeric value on the wire for channels to set.
+     * @return This builder for chaining.
+     */
+    public Builder setChannelsValue(
+        int index, int value) {
+      ensureChannelsIsMutable();
+      channels_.setInt(index, value);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+     * @param value The enum numeric value on the wire for channels to add.
+     * @return This builder for chaining.
+     */
+    public Builder addChannelsValue(int value) {
+      ensureChannelsIsMutable();
+      channels_.addInt(value);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.MuteChannel channels = 25 [json_name = "channels"];</code>
+     * @param values The enum numeric values on the wire for channels to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllChannelsValue(
+        java.lang.Iterable<java.lang.Integer> values) {
+      ensureChannelsIsMutable();
+      for (int value : values) {
+        channels_.addInt(value);
+      }
+      onChanged();
+      return this;
+    }
+
+    private boolean automatedConfirmed_ ;
+    /**
+     * <code>bool automated_confirmed = 26 [json_name = "automatedConfirmed"];</code>
+     * @return The automatedConfirmed.
+     */
+    @java.lang.Override
+    public boolean getAutomatedConfirmed() {
+      return automatedConfirmed_;
+    }
+    /**
+     * <code>bool automated_confirmed = 26 [json_name = "automatedConfirmed"];</code>
+     * @param value The automatedConfirmed to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAutomatedConfirmed(boolean value) {
+
+      automatedConfirmed_ = value;
+      bitField0_ |= 0x02000000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool automated_confirmed = 26 [json_name = "automatedConfirmed"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAutomatedConfirmed() {
+      bitField0_ = (bitField0_ & ~0x02000000);
+      automatedConfirmed_ = false;
       onChanged();
       return this;
     }

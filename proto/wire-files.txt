@@ -1,0 +1,17 @@
+modl/v1/common.proto
+modl/v1/dashboard.proto
+modl/v1/errors.proto
+modl/v1/live_moderation.proto
+modl/v1/media.proto
+modl/v1/migration.proto
+modl/v1/operations.proto
+modl/v1/player.proto
+modl/v1/punishment.proto
+modl/v1/realtime.proto
+modl/v1/replay.proto
+modl/v1/replay_format.proto
+modl/v1/servers.proto
+modl/v1/staff.proto
+modl/v1/sync.proto
+modl/v1/ticket.proto
+modl/v1/voice.proto

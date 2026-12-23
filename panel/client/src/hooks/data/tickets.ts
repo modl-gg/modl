@@ -38,7 +38,7 @@ import {
   type PublicTicketReply,
   PlayerTicketsResponseSchema,
   type PlayerTicketItem,
-} from '@proto/modl/v1/ticket_pb.ts';
+} from '@proto/modl/v1/ticket_panel_pb.ts';
 import { AISuggestionActionResponseSchema, ApplyAIPunishmentRequestSchema } from '@proto/modl/v1/settings_pb.ts';
 
 import {

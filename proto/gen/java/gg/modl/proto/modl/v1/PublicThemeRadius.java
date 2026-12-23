@@ -124,7 +124,7 @@ public enum PublicThemeRadius
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(3);
+    return gg.modl.proto.modl.v1.SettingsProto.getDescriptor().getEnumType(4);
   }
 
   private static final PublicThemeRadius[] VALUES = values();

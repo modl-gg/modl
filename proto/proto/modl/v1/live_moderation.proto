@@ -1,0 +1,283 @@
+syntax = "proto3";
+package modl.v1;
+
+import "buf/validate/validate.proto";
+import "modl/v1/voice.proto";
+
+enum LiveChatMode {
+  LIVE_CHAT_MODE_UNSPECIFIED = 0;
+  LIVE_CHAT_MODE_OFF = 1;
+  LIVE_CHAT_MODE_MEASURE = 2;
+  LIVE_CHAT_MODE_OBSERVE = 3;
+  LIVE_CHAT_MODE_ACT = 4;
+}
+
+enum LiveVoiceMode {
+  LIVE_VOICE_MODE_UNSPECIFIED = 0;
+  LIVE_VOICE_MODE_OFF = 1;
+  LIVE_VOICE_MODE_MEASURE = 2;
+  LIVE_VOICE_MODE_OBSERVE = 3;
+}
+
+enum LiveVoiceScope {
+  LIVE_VOICE_SCOPE_UNSPECIFIED = 0;
+  LIVE_VOICE_SCOPE_WATCHED = 1;
+  LIVE_VOICE_SCOPE_EVERYONE = 2;
+}
+
+enum LiveRuleAction {
+  LIVE_RULE_ACTION_UNSPECIFIED = 0;
+  LIVE_RULE_ACTION_OFF = 1;
+  LIVE_RULE_ACTION_FLAG = 2;
+  LIVE_RULE_ACTION_WARN = 3;
+  LIVE_RULE_ACTION_BLOCK = 4;
+}
+
+enum LiveMatchMode {
+  LIVE_MATCH_MODE_UNSPECIFIED = 0;
+  LIVE_MATCH_MODE_WHOLE_WORD = 1;
+  LIVE_MATCH_MODE_ANYWHERE = 2;
+  LIVE_MATCH_MODE_PREFIX = 3;
+  LIVE_MATCH_MODE_SUFFIX = 4;
+}
+
+message LiveTermList {
+  string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,36}$"];
+  LiveMatchMode match_mode = 2 [
+    json_name = "matchMode",
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  LiveRuleAction action = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string outcome_target = 4 [
+    json_name = "outcomeTarget",
+    (buf.validate.field).string.max_len = 64
+  ];
+  repeated string terms = 5 [(buf.validate.field).repeated = {
+    max_items: 1000
+    items: {
+      string: {
+        min_len: 1
+        max_len: 64
+      }
+    }
+  }];
+}
+
+message LiveRegexRule {
+  string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,36}$"];
+  string pattern = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 256
+  }];
+  LiveRuleAction action = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional string outcome_target = 4 [
+    json_name = "outcomeTarget",
+    (buf.validate.field).string.max_len = 64
+  ];
+}
+
+message LiveHeuristic {
+  LiveRuleAction action = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  uint32 threshold = 2 [(buf.validate.field).uint32.lte = 1000];
+  uint32 window_seconds = 3 [
+    json_name = "windowSeconds",
+    (buf.validate.field).uint32.lte = 3600
+  ];
+}
+
+message LiveHeuristics {
+  LiveHeuristic message_rate = 1 [json_name = "messageRate"];
+  LiveHeuristic repetition = 2;
+  LiveHeuristic similarity = 3;
+  LiveHeuristic caps = 4;
+  LiveHeuristic links = 5;
+  LiveHeuristic ip_addresses = 6 [json_name = "ipAddresses"];
+  LiveHeuristic new_accounts = 7 [json_name = "newAccounts"];
+  repeated string link_allowlist = 8 [
+    json_name = "linkAllowlist",
+    (buf.validate.field).repeated = {
+      max_items: 200
+      items: {
+        string: {
+          min_len: 1
+          max_len: 253
+        }
+      }
+    }
+  ];
+}
+
+message LiveRules {
+  repeated LiveTermList term_lists = 1 [
+    json_name = "termLists",
+    (buf.validate.field).repeated.max_items = 20
+  ];
+  repeated string allow_terms = 2 [
+    json_name = "allowTerms",
+    (buf.validate.field).repeated = {
+      max_items: 1000
+      items: {
+        string: {
+          min_len: 1
+          max_len: 64
+        }
+      }
+    }
+  ];
+  repeated LiveRegexRule regex_rules = 3 [
+    json_name = "regexRules",
+    (buf.validate.field).repeated.max_items = 50
+  ];
+  LiveHeuristics heuristics = 4;
+}
+
+message LiveRuleSet {
+  string revision = 1 [(buf.validate.field).string.max_len = 64];
+  LiveRules rules = 2;
+}
+
+message LiveSettingsSummary {
+  option (buf.validate.message).cel = {
+    id: "live_settings_summary.segment_bounds_ordered"
+    message: "segment_min_seconds must not be above segment_max_seconds"
+    expression: "this.segment_min_seconds <= this.segment_max_seconds"
+  };
+
+  int64 version = 1;
+  LiveChatMode chat_mode = 2 [json_name = "chatMode"];
+  LiveVoiceMode voice_mode = 3 [json_name = "voiceMode"];
+  string rules_revision = 4 [
+    json_name = "rulesRevision",
+    (buf.validate.field).string.max_len = 64
+  ];
+  LiveVoiceScope voice_scope = 5 [json_name = "voiceScope"];
+  uint32 segment_min_seconds = 6 [
+    json_name = "segmentMinSeconds",
+    (buf.validate.field).uint32 = {
+      gte: 1
+      lte: 30
+    }
+  ];
+  uint32 segment_max_seconds = 7 [
+    json_name = "segmentMaxSeconds",
+    (buf.validate.field).uint32 = {
+      gte: 1
+      lte: 30
+    }
+  ];
+  bool screening_notice = 8 [json_name = "screeningNotice"];
+}
+
+message VoiceSegmentUpload {
+  option (buf.validate.message).cel = {
+    id: "voice_segment.spans_inside_segment"
+    message: "every span must end inside the segment"
+    expression: "this.spans.all(span, span.end_ms <= this.duration_ms)"
+  };
+
+  string speaker_uuid = 1 [
+    json_name = "speakerUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  string server_name = 2 [
+    json_name = "serverName",
+    (buf.validate.field).string.max_len = 64
+  ];
+  int64 started_at_ms = 3 [
+    json_name = "startedAtMs",
+    (buf.validate.field).int64.gte = 0
+  ];
+  uint32 duration_ms = 4 [
+    json_name = "durationMs",
+    (buf.validate.field).uint32 = {
+      gte: 1
+      lte: 30000
+    }
+  ];
+  bytes ogg_opus = 5 [
+    json_name = "oggOpus",
+    (buf.validate.field).bytes = {
+      min_len: 1
+      max_len: 524288
+    }
+  ];
+  repeated VoiceSpan spans = 6 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 2048
+  }];
+}
+
+message VoiceSegmentAccepted {
+  string segment_id = 1 [json_name = "segmentId"];
+}
+
+enum VoiceLogKind {
+  VOICE_LOG_KIND_UNSPECIFIED = 0;
+  VOICE_LOG_KIND_DISRUPTIVE = 1;
+}
+
+message VoiceLogEntry {
+  string uuid = 1 [(buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"];
+  string server = 2 [(buf.validate.field).string.max_len = 64];
+  int64 started_at = 3 [
+    json_name = "startedAt",
+    (buf.validate.field).int64.gte = 0
+  ];
+  VoiceLogKind kind = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  uint32 continuous_ms = 5 [
+    json_name = "continuousMs",
+    (buf.validate.field).uint32.lte = 86400000
+  ];
+  uint32 bytes_per_second = 6 [
+    json_name = "bytesPerSecond",
+    (buf.validate.field).uint32.lte = 1000000
+  ];
+}
+
+message VoiceActivityBatchRequest {
+  repeated VoiceLogEntry entries = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 500
+  }];
+}
+
+message LiveWatchListEvent {
+  uint64 revision = 1;
+  repeated string watched_uuids = 2 [
+    json_name = "watchedUuids",
+    (buf.validate.field).repeated = {
+      max_items: 512
+      items: {
+        string: {pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"}
+      }
+    }
+  ];
+  bool everyone = 3;
+}
+
+message WatchPlayerRequest {
+  uint32 hours = 1 [(buf.validate.field).uint32 = {
+    gte: 1
+    lte: 72
+  }];
+  string reason = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+    pattern: "(?s).*\\S.*"
+  }];
+}

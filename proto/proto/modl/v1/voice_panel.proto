@@ -1,0 +1,219 @@
+syntax = "proto3";
+package modl.v1;
+
+import "google/protobuf/timestamp.proto";
+import "buf/validate/validate.proto";
+import "modl/v1/media.proto";
+import "modl/v1/media_panel.proto";
+import "modl/v1/settings.proto";
+import "modl/v1/transcription.proto";
+import "modl/v1/voice.proto";
+
+message VoiceChatSettings {
+  VoiceMutesMode voice_mutes = 1 [json_name = "voiceMutes"];
+  bool evidence_enabled = 2 [json_name = "evidenceEnabled"];
+  bool buffer_everyone = 3 [json_name = "bufferEveryone"];
+  uint32 window_seconds = 4 [json_name = "windowSeconds"];
+  VoiceContextPolicy context_speakers = 5 [json_name = "contextSpeakers"];
+  uint32 max_context_speakers = 6 [json_name = "maxContextSpeakers"];
+  uint32 memory_share_mb = 7 [json_name = "memoryShareMb"];
+  uint32 clip_seconds = 8 [json_name = "clipSeconds"];
+  string privacy_contact = 9 [json_name = "privacyContact"];
+}
+
+message VoiceChatSettingsEnvelope {
+  VoiceChatSettings data = 1;
+  SettingsMeta meta = 2 [json_name = "_meta"];
+  optional google.protobuf.Timestamp evidence_choice_made_at = 3 [json_name = "evidenceChoiceMadeAt"];
+  repeated ProcessingAcknowledgement acknowledgements = 4;
+}
+
+message UpdateVoiceChatSettingsRequest {
+  int64 expected_version = 1 [
+    json_name = "expectedVersion",
+    (buf.validate.field).int64.gte = 0
+  ];
+  optional VoiceMutesMode voice_mutes = 2 [
+    json_name = "voiceMutes",
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  optional bool evidence_enabled = 3 [json_name = "evidenceEnabled"];
+  optional bool buffer_everyone = 4 [json_name = "bufferEveryone"];
+  optional uint32 window_seconds = 5 [
+    json_name = "windowSeconds",
+    (buf.validate.field).uint32 = {
+      gte: 30
+      lte: 300
+    }
+  ];
+  optional VoiceContextPolicy context_speakers = 6 [
+    json_name = "contextSpeakers",
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  optional uint32 max_context_speakers = 7 [
+    json_name = "maxContextSpeakers",
+    (buf.validate.field).uint32 = {
+      gte: 1
+      lte: 16
+    }
+  ];
+  optional uint32 memory_share_mb = 8 [
+    json_name = "memoryShareMb",
+    (buf.validate.field).uint32 = {
+      gte: 8
+      lte: 512
+    }
+  ];
+  optional uint32 clip_seconds = 9 [
+    json_name = "clipSeconds",
+    (buf.validate.field).uint32 = {
+      gte: 15
+      lte: 300
+    }
+  ];
+  optional string privacy_contact = 10 [
+    json_name = "privacyContact",
+    (buf.validate.field).string.max_len = 256
+  ];
+  repeated ProcessingAcknowledgementInput acknowledgements = 11 [(buf.validate.field).repeated.max_items = 8];
+}
+
+message VoiceTrackSummary {
+  uint32 index = 1;
+  string speaker_uuid = 2 [json_name = "speakerUuid"];
+  string speaker_name = 3 [json_name = "speakerName"];
+  VoiceTrackRole role = 4;
+  uint32 speech_ms = 5 [json_name = "speechMs"];
+  TranscriptStatus transcript = 6;
+}
+
+message VoiceClipProvenance {
+  string sha256 = 1;
+  string uploader_server = 2 [json_name = "uploaderServer"];
+  string uploader_key_name = 3 [json_name = "uploaderKeyName"];
+  bool full_trust_upload = 4 [json_name = "fullTrustUpload"];
+  VoiceCaptureReason reason = 5;
+  VoiceCaptureRequesterKind requester_kind = 6 [json_name = "requesterKind"];
+  optional string requester_name = 7 [json_name = "requesterName"];
+  optional string capture_request_id = 8 [json_name = "captureRequestId"];
+  VoicePlugin voice_plugin = 9 [json_name = "voicePlugin"];
+}
+
+message VoiceClipPreservation {
+  string preserved_by = 1 [json_name = "preservedBy"];
+  string reason = 2;
+  google.protobuf.Timestamp preserved_at = 3 [json_name = "preservedAt"];
+}
+
+message VoiceClipResponse {
+  string clip_id = 1 [json_name = "clipId"];
+  string target_uuid = 2 [json_name = "targetUuid"];
+  string target_name = 3 [json_name = "targetName"];
+  string server_name = 4 [json_name = "serverName"];
+  string mc_version = 5 [json_name = "mcVersion"];
+  google.protobuf.Timestamp created_at = 6 [json_name = "createdAt"];
+  uint32 duration_ms = 7 [json_name = "durationMs"];
+  int64 file_size = 8 [json_name = "fileSize"];
+  uint32 format_version = 9 [json_name = "formatVersion"];
+  MediaStatus status = 10;
+  repeated VoiceTrackSummary tracks = 11;
+  VoiceClipProvenance provenance = 12;
+  optional VoiceClipPreservation preserved = 13;
+  optional google.protobuf.Timestamp minimized_at = 14 [json_name = "minimizedAt"];
+  repeated MediaAccessEntry access = 15;
+}
+
+enum VoiceClipVerdict {
+  VOICE_CLIP_VERDICT_UNSPECIFIED = 0;
+  VOICE_CLIP_VERDICT_ABUSIVE = 1;
+  VOICE_CLIP_VERDICT_CLEAN = 2;
+  VOICE_CLIP_VERDICT_UNSURE = 3;
+}
+
+message VoiceClipLabel {
+  uint32 track_index = 1 [
+    json_name = "trackIndex",
+    (buf.validate.field).uint32.lt = 16
+  ];
+  VoiceClipVerdict verdict = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string notes = 3 [(buf.validate.field).string.max_len = 2000];
+}
+
+message SubmitVoiceClipLabelsRequest {
+  repeated VoiceClipLabel labels = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 16
+  }];
+}
+
+message PreserveVoiceClipRequest {
+  string reason = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+    pattern: "(?s).*\\S.*"
+  }];
+}
+
+message DeleteVoiceClipRequest {
+  string reason = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+    pattern: "(?s).*\\S.*"
+  }];
+}
+
+message VoiceDataRequest {
+  string reason = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+    pattern: "(?s).*\\S.*"
+  }];
+}
+
+message VoiceDataExportResponse {
+  string player_uuid = 1 [json_name = "playerUuid"];
+  repeated VoiceClipResponse clips = 2;
+  repeated VoiceTranscriptResponse transcripts = 3;
+  string archive_url = 4 [json_name = "archiveUrl"];
+  google.protobuf.Timestamp expires_at = 5 [json_name = "expiresAt"];
+}
+
+message VoiceDataPurgeResponse {
+  int32 deleted_clips = 1 [json_name = "deletedClips"];
+  int32 rewritten_clips = 2 [json_name = "rewrittenClips"];
+  int32 preserved_clips = 3 [json_name = "preservedClips"];
+  int32 deleted_voice_logs = 4 [json_name = "deletedVoiceLogs"];
+  int32 deleted_watch_entries = 5 [json_name = "deletedWatchEntries"];
+}
+
+message SetVoiceExemptRequest {
+  bool exempt = 1;
+  string reason = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+    pattern: "(?s).*\\S.*"
+  }];
+}
+
+message VoiceExemptResponse {
+  bool exempt = 1;
+}
+
+message SharedVoiceClipResponse {
+  string target_name = 1 [json_name = "targetName"];
+  string server_name = 2 [json_name = "serverName"];
+  google.protobuf.Timestamp created_at = 3 [json_name = "createdAt"];
+  uint32 duration_ms = 4 [json_name = "durationMs"];
+  int64 file_size = 5 [json_name = "fileSize"];
+  string file_url = 6 [json_name = "fileUrl"];
+  repeated VoiceTranscriptSegment transcript = 7;
+}

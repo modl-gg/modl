@@ -71,4 +71,42 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue);
    * @return The expectedVersion.
    */
   long getExpectedVersion();
+
+  /**
+   * <code>optional .modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription", (.buf.validate.field) = { ... }</code>
+   * @return Whether the reportTranscription field is set.
+   */
+  boolean hasReportTranscription();
+  /**
+   * <code>optional .modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription", (.buf.validate.field) = { ... }</code>
+   * @return The enum numeric value on the wire for reportTranscription.
+   */
+  int getReportTranscriptionValue();
+  /**
+   * <code>optional .modl.v1.ReportTranscriptionMode report_transcription = 5 [json_name = "reportTranscription", (.buf.validate.field) = { ... }</code>
+   * @return The reportTranscription.
+   */
+  gg.modl.proto.modl.v1.ReportTranscriptionMode getReportTranscription();
+
+  /**
+   * <code>optional bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];</code>
+   * @return Whether the analyzeVoiceReports field is set.
+   */
+  boolean hasAnalyzeVoiceReports();
+  /**
+   * <code>optional bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];</code>
+   * @return The analyzeVoiceReports.
+   */
+  boolean getAnalyzeVoiceReports();
+
+  /**
+   * <code>optional bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];</code>
+   * @return Whether the allowAutomatedActionsFromVoice field is set.
+   */
+  boolean hasAllowAutomatedActionsFromVoice();
+  /**
+   * <code>optional bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];</code>
+   * @return The allowAutomatedActionsFromVoice.
+   */
+  boolean getAllowAutomatedActionsFromVoice();
 }

@@ -2,91 +2,8 @@ syntax = "proto3";
 package modl.v1;
 
 import "buf/validate/validate.proto";
-import "google/protobuf/timestamp.proto";
-import "modl/v1/settings.proto";
-
-message SubmitReplayLabelsRequest {
-  repeated ReplayLabel players = 1 [(buf.validate.field).repeated = {
-    min_items: 1
-    max_items: 20
-  }];
-
-  message ReplayLabel {
-    string uuid = 1 [(buf.validate.field).string = {
-      min_len: 1
-      max_len: 64
-      pattern: ".*\\S.*"
-    }];
-    string player_name = 2 [(buf.validate.field).string.max_len = 64];
-    string verdict = 3 [(buf.validate.field).string = {
-      max_len: 32
-      in: [
-        "legit",
-        "cheating",
-        "unsure"
-      ]
-    }];
-    int32 confidence = 4 [(buf.validate.field).int32 = {
-      gte: 0
-      lte: 100
-    }];
-    repeated CheatDetail cheats = 5 [(buf.validate.field).repeated.max_items = 20];
-    string notes = 6 [(buf.validate.field).string.max_len = 2000];
-
-    message CheatDetail {
-      string type = 1 [(buf.validate.field).string = {
-        max_len: 64
-        in: [
-          "aim",
-          "trigger",
-          "strafe_wtap",
-          "connection",
-          "scaffold",
-          "automation",
-          "xray_esp",
-          "movement",
-          "other"
-        ]
-      }];
-      repeated TimeRange time_ranges = 2 [(buf.validate.field).repeated.max_items = 50];
-    }
-
-    message TimeRange {
-      option (buf.validate.message).cel = {
-        id: "time_range.end_after_start"
-        message: "end_ms must not be before start_ms"
-        expression: "this.end_ms >= this.start_ms"
-      };
-
-      int64 start_ms = 1 [(buf.validate.field).int64 = {
-        gte: 0
-        lte: 86400000
-      }];
-      int64 end_ms = 2 [(buf.validate.field).int64 = {
-        gte: 0
-        lte: 86400000
-      }];
-    }
-  }
-}
-
-message ReplayLabelResponse {
-  string status = 1;
-}
-
-message PanelReplayResponse {
-  string replay_id = 1;
-  string mc_version = 2;
-  string status = 3;
-  int64 file_size = 4;
-  int64 created_at = 5;
-  string target_uuid = 6;
-  string target_name = 7;
-  bool labeled = 8;
-  string replay_url = 9;
-  optional int64 marker_ms = 10;
-  uint32 format_version = 11;
-}
+import "modl/v1/live_moderation.proto";
+import "modl/v1/voice.proto";
 
 message ReplaySettings {
   bool enabled = 1;
@@ -111,63 +28,9 @@ message ReplaySettings {
   }];
 }
 
-message ReplaySettingsEnvelope {
-  ReplaySettings data = 1;
-  SettingsMeta meta = 2 [json_name = "_meta"];
-  optional google.protobuf.Timestamp choice_made_at = 3;
-}
-
-message UpdateReplaySettingsRequest {
-  int64 expected_version = 1 [(buf.validate.field).int64.gte = 0];
-  ReplaySettings settings = 2 [(buf.validate.field).required = true];
-}
-
-enum ReplayShareExpiry {
-  REPLAY_SHARE_EXPIRY_UNSPECIFIED = 0;
-  REPLAY_SHARE_EXPIRY_ONE_DAY = 1;
-  REPLAY_SHARE_EXPIRY_SEVEN_DAYS = 2;
-  REPLAY_SHARE_EXPIRY_THIRTY_DAYS = 3;
-  REPLAY_SHARE_EXPIRY_NEVER = 4;
-}
-
-message CreateReplayShareRequest {
-  ReplayShareExpiry expiry = 1 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
-}
-
-message ReplayShare {
-  string id = 1;
-  string created_by = 2;
-  google.protobuf.Timestamp created_at = 3;
-  optional google.protobuf.Timestamp expires_at = 4;
-  optional google.protobuf.Timestamp revoked_at = 5;
-  int64 view_count = 6;
-  optional google.protobuf.Timestamp last_viewed_at = 7;
-}
-
-message CreateReplayShareResponse {
-  ReplayShare share = 1;
-  string token = 2;
-  string url = 3;
-}
-
-message ReplaySharesResponse {
-  repeated ReplayShare shares = 1;
-}
-
-message SharedReplayResponse {
-  string target_name = 1;
-  string server_name = 2;
-  string mc_version = 3;
-  google.protobuf.Timestamp created_at = 4;
-  uint32 format_version = 5;
-  int64 file_size = 6;
-  string file_url = 7;
-}
-
 message FeatureSettingsEvent {
   ReplaySettings replays = 1;
   int64 version = 2;
+  optional VoiceSettings voice = 3;
+  optional LiveSettingsSummary live = 4;
 }

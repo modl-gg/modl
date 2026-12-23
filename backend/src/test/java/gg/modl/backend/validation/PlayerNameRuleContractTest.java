@@ -8,9 +8,12 @@ import com.google.protobuf.Descriptors.Descriptor;
 import com.google.protobuf.Descriptors.FieldDescriptor;
 import com.google.protobuf.Descriptors.FileDescriptor;
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
+import gg.modl.proto.modl.v1.PlayerPanelProto;
 import gg.modl.proto.modl.v1.PlayerProto;
+import gg.modl.proto.modl.v1.PunishmentPanelProto;
 import gg.modl.proto.modl.v1.PunishmentProto;
 import gg.modl.proto.modl.v1.RealtimeProto;
+import gg.modl.proto.modl.v1.TicketPanelProto;
 import gg.modl.proto.modl.v1.TicketProto;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -27,8 +30,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 class PlayerNameRuleContractTest {
     private static final Pattern NAME = Pattern.compile(RegExpConstants.MINECRAFT_USERNAME);
     private static final int MAX_PLAYER_NAME_LENGTH = 16;
-    private static final List<FileDescriptor> SCANNED_FILES = List.of(PlayerProto.getDescriptor(), TicketProto.getDescriptor(),
-        RealtimeProto.getDescriptor(), PunishmentProto.getDescriptor());
+    private static final List<FileDescriptor> SCANNED_FILES = List.of(PlayerProto.getDescriptor(), PlayerPanelProto.getDescriptor(),
+        TicketProto.getDescriptor(), TicketPanelProto.getDescriptor(), RealtimeProto.getDescriptor(), PunishmentProto.getDescriptor(),
+        PunishmentPanelProto.getDescriptor());
     private static final Set<String> NON_PLAYER_NAME_FIELDS = Set.of("server_name", "member_name", "issuer_name", "file_name");
     private static final Set<String> BOUNDED_NAMES_WITHOUT_THE_RULE = Set.of("CreateTicketRequest.creator_name");
 

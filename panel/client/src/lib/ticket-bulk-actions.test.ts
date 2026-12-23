@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { bulkTicketActions, MAX_TICKET_ASSIGNEES } from './ticket-bulk-actions.ts';
 
-const TICKET_PROTO = new URL('../../../../proto/proto/modl/v1/ticket.proto', import.meta.url);
+const TICKET_PROTO = new URL('../../../../proto/proto/modl/v1/ticket_panel.proto', import.meta.url);
 
 function protoAssigneeLimit(): number {
   const source = readFileSync(TICKET_PROTO, 'utf8');

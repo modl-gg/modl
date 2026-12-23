@@ -10,59 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/dashboard.proto.
  */
 export const file_modl_v1_dashboard: GenFile = /*@__PURE__*/
-  fileDesc("Chdtb2RsL3YxL2Rhc2hib2FyZC5wcm90bxIHbW9kbC52MSLYAQoYRGFzaGJvYXJkTWV0cmljc1Jlc3BvbnNlEhUKDXRvdGFsX3RpY2tldHMYASABKAMSFAoMb3Blbl90aWNrZXRzGAIgASgDEhUKDXRvdGFsX3BsYXllcnMYAyABKAMSGQoRdG90YWxfcHVuaXNobWVudHMYBCABKAMSGgoSYWN0aXZlX3B1bmlzaG1lbnRzGAUgASgDEhMKC3RvdGFsX3N0YWZmGAYgASgDEhUKDXRpY2tldHNfdHJlbmQYByABKAUSFQoNcGxheWVyc190cmVuZBgIIAEoBSJlChpNaW5lY3JhZnREYXNoYm9hcmRSZXNwb25zZRIOCgZzdGF0dXMYASABKAUSNwoFc3RhdHMYAiABKAsyKC5tb2RsLnYxLk1pbmVjcmFmdERhc2hib2FyZFN0YXRzUmVzcG9uc2Ui6wEKH01pbmVjcmFmdERhc2hib2FyZFN0YXRzUmVzcG9uc2USGgoSdW5yZXNvbHZlZF9yZXBvcnRzGAEgASgDEhoKEnVucmVzb2x2ZWRfdGlja2V0cxgCIAEoAxIUCgxvbmxpbmVfc3RhZmYYAyABKAMSFgoOb25saW5lX3BsYXllcnMYBCABKAMSEwoLYWN0aXZlX2JhbnMYBSABKAMSFAoMYWN0aXZlX211dGVzGAYgASgDEiAKGHRvdGFsX2FjdGl2ZV9wdW5pc2htZW50cxgHIAEoAxIVCg10b3RhbF9wbGF5ZXJzGAggASgDIqMBChhSZWNlbnRQdW5pc2htZW50UmVzcG9uc2USCgoCaWQYASABKAkSEwoLcGxheWVyX25hbWUYAiABKAkSEwoLcGxheWVyX3V1aWQYAyABKAkSDAoEdHlwZRgEIAEoCRIOCgZyZWFzb24YBSABKAkSEwoLaXNzdWVyX25hbWUYBiABKAkSDgoGaXNzdWVkGAcgASgDEg4KBmFjdGl2ZRgIIAEoCCKjAQoUUmVjZW50VGlja2V0UmVzcG9uc2USCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSFwoPaW5pdGlhbF9tZXNzYWdlGAMgASgJEg4KBnN0YXR1cxgEIAEoCRIQCghwcmlvcml0eRgFIAEoCRISCgpjcmVhdGVkX2F0GAYgASgDEhMKC3BsYXllcl9uYW1lGAcgASgJEgwKBHR5cGUYCCABKAkiUAoeRGFzaGJvYXJkUmVjZW50VGlja2V0c1Jlc3BvbnNlEi4KB3RpY2tldHMYASADKAsyHS5tb2RsLnYxLlJlY2VudFRpY2tldFJlc3BvbnNlIlwKIkRhc2hib2FyZFJlY2VudFB1bmlzaG1lbnRzUmVzcG9uc2USNgoLcHVuaXNobWVudHMYASADKAsyIS5tb2RsLnYxLlJlY2VudFB1bmlzaG1lbnRSZXNwb25zZUJkChVnZy5tb2RsLnByb3RvLm1vZGwudjFCDkRhc2hib2FyZFByb3RvUAGiAgNNWFiqAgdNb2RsLlYxygIHTW9kbFxWMeICE01vZGxcVjFcR1BCTWV0YWRhdGHqAghNb2RsOjpWMWIGcHJvdG8z");
-
-/**
- * @generated from message modl.v1.DashboardMetricsResponse
- */
-export type DashboardMetricsResponse = Message<"modl.v1.DashboardMetricsResponse"> & {
-  /**
-   * @generated from field: int64 total_tickets = 1;
-   */
-  totalTickets: bigint;
-
-  /**
-   * @generated from field: int64 open_tickets = 2;
-   */
-  openTickets: bigint;
-
-  /**
-   * @generated from field: int64 total_players = 3;
-   */
-  totalPlayers: bigint;
-
-  /**
-   * @generated from field: int64 total_punishments = 4;
-   */
-  totalPunishments: bigint;
-
-  /**
-   * @generated from field: int64 active_punishments = 5;
-   */
-  activePunishments: bigint;
-
-  /**
-   * @generated from field: int64 total_staff = 6;
-   */
-  totalStaff: bigint;
-
-  /**
-   * @generated from field: int32 tickets_trend = 7;
-   */
-  ticketsTrend: number;
-
-  /**
-   * @generated from field: int32 players_trend = 8;
-   */
-  playersTrend: number;
-};
-
-/**
- * Describes the message modl.v1.DashboardMetricsResponse.
- * Use `create(DashboardMetricsResponseSchema)` to create a new message.
- */
-export const DashboardMetricsResponseSchema: GenMessage<DashboardMetricsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_dashboard, 0);
+  fileDesc("Chdtb2RsL3YxL2Rhc2hib2FyZC5wcm90bxIHbW9kbC52MSJlChpNaW5lY3JhZnREYXNoYm9hcmRSZXNwb25zZRIOCgZzdGF0dXMYASABKAUSNwoFc3RhdHMYAiABKAsyKC5tb2RsLnYxLk1pbmVjcmFmdERhc2hib2FyZFN0YXRzUmVzcG9uc2Ui6wEKH01pbmVjcmFmdERhc2hib2FyZFN0YXRzUmVzcG9uc2USGgoSdW5yZXNvbHZlZF9yZXBvcnRzGAEgASgDEhoKEnVucmVzb2x2ZWRfdGlja2V0cxgCIAEoAxIUCgxvbmxpbmVfc3RhZmYYAyABKAMSFgoOb25saW5lX3BsYXllcnMYBCABKAMSEwoLYWN0aXZlX2JhbnMYBSABKAMSFAoMYWN0aXZlX211dGVzGAYgASgDEiAKGHRvdGFsX2FjdGl2ZV9wdW5pc2htZW50cxgHIAEoAxIVCg10b3RhbF9wbGF5ZXJzGAggASgDQmQKFWdnLm1vZGwucHJvdG8ubW9kbC52MUIORGFzaGJvYXJkUHJvdG9QAaICA01YWKoCB01vZGwuVjHKAgdNb2RsXFYx4gITTW9kbFxWMVxHUEJNZXRhZGF0YeoCCE1vZGw6OlYxYgZwcm90bzM");
 
 /**
  * @generated from message modl.v1.MinecraftDashboardResponse
@@ -84,7 +32,7 @@ export type MinecraftDashboardResponse = Message<"modl.v1.MinecraftDashboardResp
  * Use `create(MinecraftDashboardResponseSchema)` to create a new message.
  */
 export const MinecraftDashboardResponseSchema: GenMessage<MinecraftDashboardResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_dashboard, 1);
+  messageDesc(file_modl_v1_dashboard, 0);
 
 /**
  * @generated from message modl.v1.MinecraftDashboardStatsResponse
@@ -136,143 +84,5 @@ export type MinecraftDashboardStatsResponse = Message<"modl.v1.MinecraftDashboar
  * Use `create(MinecraftDashboardStatsResponseSchema)` to create a new message.
  */
 export const MinecraftDashboardStatsResponseSchema: GenMessage<MinecraftDashboardStatsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_dashboard, 2);
-
-/**
- * @generated from message modl.v1.RecentPunishmentResponse
- */
-export type RecentPunishmentResponse = Message<"modl.v1.RecentPunishmentResponse"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string player_name = 2;
-   */
-  playerName: string;
-
-  /**
-   * @generated from field: string player_uuid = 3;
-   */
-  playerUuid: string;
-
-  /**
-   * @generated from field: string type = 4;
-   */
-  type: string;
-
-  /**
-   * @generated from field: string reason = 5;
-   */
-  reason: string;
-
-  /**
-   * @generated from field: string issuer_name = 6;
-   */
-  issuerName: string;
-
-  /**
-   * @generated from field: int64 issued = 7;
-   */
-  issued: bigint;
-
-  /**
-   * @generated from field: bool active = 8;
-   */
-  active: boolean;
-};
-
-/**
- * Describes the message modl.v1.RecentPunishmentResponse.
- * Use `create(RecentPunishmentResponseSchema)` to create a new message.
- */
-export const RecentPunishmentResponseSchema: GenMessage<RecentPunishmentResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_dashboard, 3);
-
-/**
- * @generated from message modl.v1.RecentTicketResponse
- */
-export type RecentTicketResponse = Message<"modl.v1.RecentTicketResponse"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string title = 2;
-   */
-  title: string;
-
-  /**
-   * @generated from field: string initial_message = 3;
-   */
-  initialMessage: string;
-
-  /**
-   * @generated from field: string status = 4;
-   */
-  status: string;
-
-  /**
-   * @generated from field: string priority = 5;
-   */
-  priority: string;
-
-  /**
-   * @generated from field: int64 created_at = 6;
-   */
-  createdAt: bigint;
-
-  /**
-   * @generated from field: string player_name = 7;
-   */
-  playerName: string;
-
-  /**
-   * @generated from field: string type = 8;
-   */
-  type: string;
-};
-
-/**
- * Describes the message modl.v1.RecentTicketResponse.
- * Use `create(RecentTicketResponseSchema)` to create a new message.
- */
-export const RecentTicketResponseSchema: GenMessage<RecentTicketResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_dashboard, 4);
-
-/**
- * @generated from message modl.v1.DashboardRecentTicketsResponse
- */
-export type DashboardRecentTicketsResponse = Message<"modl.v1.DashboardRecentTicketsResponse"> & {
-  /**
-   * @generated from field: repeated modl.v1.RecentTicketResponse tickets = 1;
-   */
-  tickets: RecentTicketResponse[];
-};
-
-/**
- * Describes the message modl.v1.DashboardRecentTicketsResponse.
- * Use `create(DashboardRecentTicketsResponseSchema)` to create a new message.
- */
-export const DashboardRecentTicketsResponseSchema: GenMessage<DashboardRecentTicketsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_dashboard, 5);
-
-/**
- * @generated from message modl.v1.DashboardRecentPunishmentsResponse
- */
-export type DashboardRecentPunishmentsResponse = Message<"modl.v1.DashboardRecentPunishmentsResponse"> & {
-  /**
-   * @generated from field: repeated modl.v1.RecentPunishmentResponse punishments = 1;
-   */
-  punishments: RecentPunishmentResponse[];
-};
-
-/**
- * Describes the message modl.v1.DashboardRecentPunishmentsResponse.
- * Use `create(DashboardRecentPunishmentsResponseSchema)` to create a new message.
- */
-export const DashboardRecentPunishmentsResponseSchema: GenMessage<DashboardRecentPunishmentsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_dashboard, 6);
+  messageDesc(file_modl_v1_dashboard, 1);
 

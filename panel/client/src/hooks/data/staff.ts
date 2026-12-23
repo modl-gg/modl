@@ -16,7 +16,7 @@ import {
   StaffMutationResponseSchema,
   UpdateStaffRoleRequestSchema,
   ReorderRolesRequestSchema,
-} from '@proto/modl/v1/staff_pb.ts';
+} from '@proto/modl/v1/staff_panel_pb.ts';
 import { ApiHttpError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
@@ -66,7 +66,7 @@ export interface RolesResult {
   roles: StaffRole[];
 }
 
-export const STAFF_PERMISSION_CATEGORIES = ['punishment', 'player', 'ticket', 'admin', 'staff'] as const;
+export const STAFF_PERMISSION_CATEGORIES = ['punishment', 'player', 'ticket', 'admin', 'staff', 'voice'] as const;
 
 export type StaffPermissionCategory = (typeof STAFF_PERMISSION_CATEGORIES)[number];
 
