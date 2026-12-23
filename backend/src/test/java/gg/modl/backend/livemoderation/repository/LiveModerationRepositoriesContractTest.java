@@ -58,8 +58,8 @@ class LiveModerationRepositoriesContractTest {
 
             JooqTicketRepository tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(),
                 database.childRows(), database.jsonColumns());
-            TicketSearchFilter automodOnly = new TicketSearchFilter(null, null, List.of(), null, List.of(), List.of(), true);
-            TicketSearchFilter everything = new TicketSearchFilter(null, null, List.of(), null, List.of(), List.of(), false);
+            TicketSearchFilter automodOnly = new TicketSearchFilter(null, null, List.of(), null, List.of(), List.of(), List.of(), true);
+            TicketSearchFilter everything = new TicketSearchFilter(null, null, List.of(), null, List.of(), List.of(), List.of(), false);
             assertThat(tickets.search(automodOnly, TicketSortOption.NEWEST, 1, 10).tickets()).extracting(TicketSummary::getId)
                 .containsExactly("t1");
             assertThat(tickets.count(automodOnly).open()).isEqualTo(1);

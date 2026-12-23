@@ -731,19 +731,6 @@ table modl_tickets
   index modl_idx_tickets_type_created (type, created_at)
   index modl_idx_tickets_updated (updated_at)
   check (priority in ('low', 'normal', 'high'))
-table modl_voice_logs
-  column id BIGINT Long not null
-  column player_id VARCHAR(36) String not null
-  column username VARCHAR(64) String null
-  column server_name VARCHAR(64) String not null default ''
-  column kind VARCHAR(16) String not null
-  column started_at BIGINT Instant not null
-  column ended_at BIGINT Instant not null
-  column text CLOB String null
-  column segment_clip_id VARCHAR(64) String null
-  primary key pk_modl_voice_logs (id)
-  index modl_idx_voice_logs_player (player_id, started_at, id)
-  index modl_idx_voice_logs_started (started_at, id)
 table modl_voice_clip_speakers
   column clip_id VARCHAR(64) String not null
   column track_index INTEGER Integer not null
@@ -788,6 +775,19 @@ table modl_voice_clips
   index modl_idx_voice_clips_storage_key (storage_key)
   index modl_idx_voice_clips_target_created (target_uuid, created_at, id)
   check (voice_plugin in ('SIMPLE_VOICE_CHAT', 'PLASMO_VOICE'))
+table modl_voice_logs
+  column id BIGINT Long not null
+  column player_id VARCHAR(36) String not null
+  column username VARCHAR(64) String null
+  column server_name VARCHAR(64) String not null default ''
+  column kind VARCHAR(16) String not null
+  column started_at BIGINT Instant not null
+  column ended_at BIGINT Instant not null
+  column text CLOB String null
+  column segment_clip_id VARCHAR(64) String null
+  primary key pk_modl_voice_logs (id)
+  index modl_idx_voice_logs_player (player_id, started_at, id)
+  index modl_idx_voice_logs_started (started_at, id)
 table modl_webauthn_challenges
   column id VARCHAR(255) String not null
   column challenge_json CLOB String not null

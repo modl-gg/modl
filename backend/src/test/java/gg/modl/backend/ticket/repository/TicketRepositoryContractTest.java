@@ -758,7 +758,7 @@ class TicketRepositoryContractTest {
     }
 
     private static TicketSearchFilter mediaFilter(List<MediaKind> media) {
-        return new TicketSearchFilter(null, null, List.of(), null, List.of(), List.of(), media);
+        return new TicketSearchFilter(null, null, List.of(), null, List.of(), List.of(), media, false);
     }
 
     private static Set<String> found(TicketHarness harness, TicketSearchFilter filter) {
