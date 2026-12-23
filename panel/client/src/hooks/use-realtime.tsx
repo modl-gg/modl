@@ -216,6 +216,7 @@ function getTopicInvalidationTargets(topic: Topic): readonly InvalidationTarget[
     case Topic.NETWORK_REPLAY_CAPTURE:
     case Topic.NETWORK_ROSTER:
     case Topic.MINECRAFT_FEATURE_SETTINGS:
+    case Topic.NETWORK_VOICE:
       return [];
   }
 }
@@ -477,6 +478,11 @@ export function useRealtimeInvalidation(): void {
         case 'proxyServers':
         case 'featureSettings':
         case 'featureStatus':
+        case 'voiceMuteRoster':
+        case 'voiceCaptureRequest':
+        case 'voiceCaptureResult':
+        case 'liveWatchList':
+        case 'voiceExemptions':
         case undefined:
           break;
       }

@@ -34,6 +34,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class PlayerAccountWireTest {
@@ -42,6 +44,11 @@ class PlayerAccountWireTest {
     private static final Set<String> ACCOUNT_FIELDS_NEVER_SENT = Set.of("pending_notifications");
     private static final Set<String> PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS =
         Set.of("player_uuid", "player_username", "duration", "silent");
+    private static final Set<String> PUNISHMENT_FIELDS_NOT_MAPPED_BEFORE_VOICE_MUTES = Set.of("channels", "automated_confirmed");
+    private static final Set<String> PUNISHMENT_FIELDS_NOT_SENT_IN_THE_PROFILE =
+        Stream.of(PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS, PUNISHMENT_FIELDS_NOT_MAPPED_BEFORE_VOICE_MUTES)
+            .flatMap(Set::stream)
+            .collect(Collectors.toUnmodifiableSet());
     private static final Set<String> ADDRESS_FIELDS_NEVER_SENT = Set.of("ip_address", "vpn_status");
     private static final Set<String> LOOKUP_FIELDS_NEVER_SENT =
         Set.of("current_server", "ip_address", "country", "tickets_url");
@@ -65,7 +72,7 @@ class PlayerAccountWireTest {
         assertEveryFieldSet(response.getProfile().getNotes(0), Set.of());
         assertEveryFieldSet(response.getProfile().getIpAddresses(0), ADDRESS_FIELDS_NEVER_SENT);
         assertEveryFieldSetAcross(response.getProfile().getPunishmentsList(),
-            PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS);
+            PUNISHMENT_FIELDS_NOT_SENT_IN_THE_PROFILE);
     }
 
     @Test
