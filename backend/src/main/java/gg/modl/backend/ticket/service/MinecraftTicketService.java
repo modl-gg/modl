@@ -325,7 +325,7 @@ public class MinecraftTicketService {
                 applyMetadata.accept(metadata, now);
                 TicketReply reply = ticketMessages.staffReply(staffName != null ? staffName : "Staff", closeMessage, "close", null, now);
                 return new ReportOperationResult(ReportOperationStatus.SUCCESS,
-                    reportCloser.close(server, ticket, reply, metadata).orElse(ticket));
+                    reportCloser.closeLoadedInCallerUnit(server, ticket, reply, metadata).orElse(ticket));
             })
             .orElseGet(() -> new ReportOperationResult(ReportOperationStatus.NOT_FOUND, null)));
     }

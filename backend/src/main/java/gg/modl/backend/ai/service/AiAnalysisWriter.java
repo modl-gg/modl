@@ -15,7 +15,6 @@ import gg.modl.backend.settings.service.AiPunishmentEligibility;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketNote;
-import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketHeaderPatch;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import gg.modl.backend.ticket.service.ReportCloser;
@@ -93,10 +92,6 @@ public class AiAnalysisWriter {
             && (analysis.isWasAppliedAutomatically() || analysis.isDismissed() || analysis.getAppliedBy() != null);
     }
 
-    public static boolean isClosed(Ticket ticket) {
-        return ticket.isLocked() || ticket.getStatus() == TicketStatus.CLOSED;
-    }
-
     public static Optional<UUID> playerUuid(@Nullable String raw) {
         if (raw == null || raw.isBlank()) {
             return Optional.empty();
@@ -133,7 +128,7 @@ public class AiAnalysisWriter {
     private Optional<AIAnalysisResult.SuggestedAction> automatedAction(Server server, Ticket ticket, AIAnalysisResult analysis) {
         AIAnalysisResult.SuggestedAction suggestion = analysis.getSuggestedAction();
         Double confidence = analysis.getConfidence();
-        if (suggestion == null || isClosed(ticket) || confidence == null || confidence < AUTOMATED_ACTION_CONFIDENCE_THRESHOLD) {
+        if (suggestion == null || ticket.isClosed() || confidence == null || confidence < AUTOMATED_ACTION_CONFIDENCE_THRESHOLD) {
             return Optional.empty();
         }
         AIModerationSettings settings = moderationSettings.getAIModerationSettings(server);

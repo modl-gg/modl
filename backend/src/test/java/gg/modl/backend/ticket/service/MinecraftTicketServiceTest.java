@@ -264,6 +264,22 @@ class MinecraftTicketServiceTest {
     }
 
     @SqlContractTest
+    void aLoadedReportIsClosedOnlyInsideTheCallersUnit(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("PLAYER-1").type(TicketCategory.PLAYER).reportedPlayerUuid(OTHER));
+            Ticket loaded = harness.stored("PLAYER-1");
+
+            assertThrows(IllegalStateException.class, () -> harness.reportCloser().closeLoadedInCallerUnit(server, loaded,
+                TicketMessages.systemReply("Moderator", "Closed", "Close", TicketHarness.NOW), Map.of()));
+
+            Ticket stored = harness.stored("PLAYER-1");
+            assertEquals(TicketStatus.OPEN, stored.getStatus());
+            assertEquals(0, stored.getVersion());
+            assertTrue(stored.getReplies().isEmpty());
+        }
+    }
+
+    @SqlContractTest
     void resolveAndDismissRefuseAppealsAndOtherNonReportTickets(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("APPEAL-1").type(TicketCategory.APPEAL), ticket("SUPPORT-1"), ticket("BUG-1").type(TicketCategory.BUG));

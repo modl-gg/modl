@@ -42,7 +42,7 @@ public enum TicketChange {
         if (request.assignedTo() != null) {
             changes.add(ASSIGNMENT);
         }
-        if (request.data() != null) {
+        if (request.data() != null && !request.data().isEmpty()) {
             changes.add(DETAILS);
         }
         if (request.status() != null || request.locked() != null) {

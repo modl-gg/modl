@@ -96,6 +96,10 @@ public class Ticket {
         return AppealSubject.punishmentIdOf(data);
     }
 
+    public boolean isClosed() {
+        return locked || status.isTerminal();
+    }
+
     public void applyLifecycleStatus(TicketStatus status) {
         this.status = status;
         this.locked = status != null && status.isTerminal();

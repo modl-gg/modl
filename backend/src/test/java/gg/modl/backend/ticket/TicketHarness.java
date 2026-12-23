@@ -152,6 +152,11 @@ public record TicketHarness(
         return new TicketPublicLinks(urls);
     }
 
+    public TicketHarness withTickets(JooqTicketRepository replacement) {
+        return new TicketHarness(database, replacement, verifications, staff, storageFiles, forms, punishments, webhooks,
+            realtime, notifications, verificationService, auditor);
+    }
+
     public TicketResponseAssembler assembler() {
         return new TicketResponseAssembler(staff, links(), new StoredMediaLinks(mock(ObjectStorage.class)));
     }
