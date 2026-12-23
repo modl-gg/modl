@@ -77,7 +77,7 @@ class FeatureSettingsChannelTest {
         assertEquals(ReplayNumberSetting.MEMORY_BUDGET_MB.max(), settings.getMemoryBudgetMb());
         assertEquals(FeatureSettings.NONE.getAnticheatName(), settings.getAnticheatName());
         assertTrue(settings.startsRecordingAtFlags());
-        assertEquals(1024L * 1024L * 1024L, settings.memoryBudgetBytes(Long.MAX_VALUE));
+        assertEquals(1024L * 1024L * 1024L, settings.memoryBudgetBytes());
     }
 
     @Test
@@ -91,14 +91,10 @@ class FeatureSettingsChannelTest {
     }
 
     @Test
-    void theMemoryBudgetNeverExceedsAQuarterOfTheHeap() {
+    void theMemoryBudgetIsTheConfiguredRequestLeftForTheEvidenceBudgetToClamp() {
         FeatureSettings settings = FeatureSettings.fromProto(ReplaySettings.newBuilder().setMemoryBudgetMb(512).build());
-        long heap = 1024L * 1024L * 1024L;
 
-        assertEquals(256L * 1024L * 1024L, settings.memoryBudgetBytes(heap));
-        assertEquals(512L * 1024L * 1024L, settings.memoryBudgetBytes(8 * heap));
-        assertTrue(settings.memoryBudgetBytes() <= Runtime.getRuntime().maxMemory() / 4);
-        assertEquals(settings.memoryBudgetBytes() / (1024L * 1024L), settings.effectiveMemoryBudgetMb());
+        assertEquals(512L * 1024L * 1024L, settings.memoryBudgetBytes());
     }
 
     @Test

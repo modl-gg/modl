@@ -91,6 +91,11 @@ public final class ModdedServerFeatures extends AbstractServerFeatures {
     }
 
     @Override
+    protected long replayMemoryLimitBytes() {
+        return 0L;
+    }
+
+    @Override
     protected void registerPlatformEvents() {
         for (ServerPlayer online : moddedContext.server().players()) playerJoined(online.getUUID());
     }

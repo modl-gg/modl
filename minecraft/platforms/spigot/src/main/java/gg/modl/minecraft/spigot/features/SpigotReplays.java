@@ -136,6 +136,10 @@ final class SpigotReplays implements ReplayService, Listener {
         recorder.awaitShutdown();
     }
 
+    long memoryLimitBytes() {
+        return recorder.limitBytes();
+    }
+
     private void recordOnlinePlayers() {
         for (Player online : Bukkit.getOnlinePlayers()) {
             UUID uuid = online.getUniqueId();
