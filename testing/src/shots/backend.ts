@@ -87,6 +87,7 @@ function retryAfterMs(result: HttpResult): number {
 export type DataSource = { kind: "fresh" } | { kind: "snapshot"; dir: string };
 
 export class ShotsBackend {
+  readonly project = PROJECT;
   readonly port: number;
   readonly log = new ContainerLog(SERVICE, SHOTS_CONTAINER);
   private readonly logger: Logger;
