@@ -14,8 +14,6 @@ public record InvitationRefusal(HttpStatus status, String code, String message) 
         HttpStatus.CONFLICT, "STAFF_INVITE_ALREADY_STAFF", "Email is already associated with an existing user.");
     public static final InvitationRefusal ALREADY_PENDING = new InvitationRefusal(
         HttpStatus.CONFLICT, "STAFF_INVITE_PENDING", "An invitation for this email is already pending.");
-    public static final InvitationRefusal NOT_DELIVERED = new InvitationRefusal(
-        HttpStatus.BAD_GATEWAY, "STAFF_INVITE_NOT_DELIVERED", "Failed to send invitation email.");
     public static final InvitationRefusal NONE_SENT = new InvitationRefusal(
         HttpStatus.BAD_REQUEST, "STAFF_INVITE_NONE_SENT", "No invitations were sent.");
 

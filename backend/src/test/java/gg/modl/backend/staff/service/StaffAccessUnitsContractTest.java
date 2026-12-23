@@ -283,21 +283,6 @@ class StaffAccessUnitsContractTest {
     }
 
     @SqlContractTest
-    void anUndeliveredInvitationIsRemoved(DialectTarget target) {
-        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            Fixture access = fixture(database);
-            doThrow(new IllegalStateException("smtp down")).when(access.emailService)
-                .sendStaffInviteEmail(anyString(), any(), anyString(), any(), any(ValidityPeriod.class));
-
-            InvitationRefusal refusal = refusalOf(() -> access.invitationService.sendInvitations(
-                server, new InviteStaffRequest(EMAIL, null, "Helper"), OWNER));
-
-            assertThat(refusal).isEqualTo(InvitationRefusal.NOT_DELIVERED);
-            assertThat(access.ports.invitations().countActive(NOW)).isZero();
-        }
-    }
-
-    @SqlContractTest
     void resendAndRevokeKeepTheRankRule(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Fixture access = fixture(database);

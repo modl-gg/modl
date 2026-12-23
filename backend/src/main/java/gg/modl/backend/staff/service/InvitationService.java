@@ -41,13 +41,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class InvitationService {
     private final StaffRepository staffRepository;
     private final InvitationRepository invitationRepository;
@@ -164,14 +162,7 @@ public class InvitationService {
         }
 
         String invitationLink = publicUrls.invitation(token);
-
-        try {
-            emailInvitation(server, email, role, invitationLink);
-        } catch (RuntimeException e) {
-            log.error("Failed to send invitation email to {}", EmailAddressUtil.mask(email), e);
-            unitOfWork.write(() -> invitationRepository.deleteById(invitationId));
-            throw InvitationRefusal.NOT_DELIVERED.toException();
-        }
+        emailInvitation(server, email, role, invitationLink);
         return new InviteResultResponse.InviteLink(email, invitationLink);
     }
 
@@ -212,15 +203,7 @@ public class InvitationService {
         RotatedInvitation rotated = rotation.get();
         Invitation previous = rotated.previous();
         String invitationLink = publicUrls.invitation(rotated.token());
-
-        try {
-            emailInvitation(server, previous.getEmail(), rotated.role(), invitationLink);
-        } catch (RuntimeException e) {
-            log.error("Failed to resend invitation email to {}, restoring previous token", EmailAddressUtil.mask(previous.getEmail()), e);
-            unitOfWork.write(() -> invitationRepository.rotateToken(invitationId, rotated.tokenHash(), previous.getTokenHash(),
-                previous.getExpiresAt(), clock.instant()));
-            throw e;
-        }
+        emailInvitation(server, previous.getEmail(), rotated.role(), invitationLink);
         panelActionAuditor.recordStaffAction(server, performer.email(),
             "Resent a staff invitation for the " + rotated.role().getName() + " role");
 
@@ -243,7 +226,7 @@ public class InvitationService {
             Instant now = clock.instant();
             boolean rotated = invitationRepository.rotateToken(invitationId, invitation.getTokenHash(), tokenHash,
                 INVITATION_VALIDITY.expiresAfter(now), now);
-            return rotated ? Optional.of(new RotatedInvitation(invitation, role, token, tokenHash)) : Optional.empty();
+            return rotated ? Optional.of(new RotatedInvitation(invitation, role, token)) : Optional.empty();
         });
     }
 
@@ -320,6 +303,6 @@ public class InvitationService {
         }
     }
 
-    private record RotatedInvitation(Invitation previous, StaffRole role, String token, String tokenHash) {
+    private record RotatedInvitation(Invitation previous, StaffRole role, String token) {
     }
 }
