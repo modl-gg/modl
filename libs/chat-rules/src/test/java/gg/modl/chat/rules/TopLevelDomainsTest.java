@@ -22,6 +22,13 @@ class TopLevelDomainsTest {
     }
 
     @Test
+    void everyChatWordExemptionIsADelegatedDomain() {
+        for (String label : LinkScanner.CHAT_WORD_TOP_LEVEL_DOMAINS) {
+            assertTrue(DOMAINS.contains(label), label);
+        }
+    }
+
+    @Test
     void theTableNamesItsVersionAndDigest() {
         assertTrue(DOMAINS.version().matches("\\d{10}"), DOMAINS.version());
         assertEquals(64, DOMAINS.sha256().length());

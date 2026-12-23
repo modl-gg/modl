@@ -4,7 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 
 object UnicodeTablesFormat {
-    const val MAGIC = "MODLUCT1"
+    const val MAGIC = "MODLUCT2"
     const val BLOCK_BITS = 7
     const val IDENTITY = -1
     const val LENGTH_SHIFT = 21

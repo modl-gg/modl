@@ -46,18 +46,19 @@ public final class TextNormalizer {
 
     private static CodePointBuffer folded(String text) {
         CodePointBuffer folded = new CodePointBuffer(MAX_CODE_POINTS);
+        boolean marksOptional = true;
         int index = 0;
         while (index < text.length() && !folded.isFull()) {
             int codePoint = text.codePointAt(index);
             index += Character.charCount(codePoint);
             int entry = TABLES.foldEntry(codePoint);
             if (entry == UnicodeTables.IDENTITY) {
-                appendFolded(folded, codePoint);
+                marksOptional = appendFolded(folded, codePoint, marksOptional);
                 continue;
             }
             int length = UnicodeTables.mappingLength(entry);
             for (int i = 0; i < length; i++) {
-                appendFolded(folded, TABLES.mappingAt(entry, i));
+                marksOptional = appendFolded(folded, TABLES.mappingAt(entry, i), marksOptional);
             }
         }
         if (!folded.isEmpty() && folded.last() == SPACE) {
@@ -66,11 +67,17 @@ public final class TextNormalizer {
         return folded;
     }
 
-    private static void appendFolded(CodePointBuffer folded, int codePoint) {
-        if (codePoint == SPACE && (folded.isEmpty() || folded.last() == SPACE)) {
-            return;
+    private static boolean appendFolded(CodePointBuffer folded, int codePoint, boolean marksOptional) {
+        if (TABLES.isMark(codePoint)) {
+            if (!marksOptional) {
+                folded.add(codePoint);
+            }
+            return marksOptional;
         }
-        folded.add(codePoint);
+        if (codePoint != SPACE || !(folded.isEmpty() || folded.last() == SPACE)) {
+            folded.add(codePoint);
+        }
+        return TABLES.takesOptionalMarks(codePoint);
     }
 
     private static boolean inRun(int codePoint) {

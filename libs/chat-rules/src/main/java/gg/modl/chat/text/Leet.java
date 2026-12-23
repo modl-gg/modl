@@ -5,10 +5,10 @@ final class Leet {
 
     private static final String DIGITS = "0123456789";
     private static final String DIGIT_LETTERS = "oi-eas-tbg";
-    private static final String LOOSE_SYMBOLS = "@$";
-    private static final String LOOSE_SYMBOL_LETTERS = "as";
-    private static final String INNER_SYMBOLS = "!|+";
-    private static final String INNER_SYMBOL_LETTERS = "iit";
+    private static final String LOOSE_SYMBOLS = "$";
+    private static final String LOOSE_SYMBOL_LETTERS = "s";
+    private static final String INNER_SYMBOLS = "@!|+";
+    private static final String INNER_SYMBOL_LETTERS = "aiit";
     private static final char UNMAPPED = '-';
 
     private Leet() {

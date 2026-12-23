@@ -4,8 +4,11 @@ import gg.modl.chat.text.CharacterClasses;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 final class LinkScanner {
     static final int MAX_LABEL_LENGTH = 63;
@@ -18,6 +21,8 @@ final class LinkScanner {
     private static final int MIN_TOP_LEVEL_LETTERS = 2;
     private static final int MIN_LABELS = 2;
     private static final int MIN_BARE_FIRST_LABEL = 4;
+    static final Set<String> CHAT_WORD_TOP_LEVEL_DOMAINS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "am", "as", "at", "be", "by", "do", "how", "in", "is", "it", "my", "no", "now", "so", "to", "us")));
 
     private static final TopLevelDomains TOP_LEVEL_DOMAINS = TopLevelDomains.INSTANCE;
 
@@ -90,12 +95,13 @@ final class LinkScanner {
         return host.startsWith(WEB_PREFIX)
                 || folded.startsWith(SCHEME_SEPARATOR, start - SCHEME_SEPARATOR.length())
                 || (end < folded.length() && folded.charAt(end) == PATH_SEPARATOR)
-                || (TOP_LEVEL_DOMAINS.contains(topLevelLabel(host)) && !isWordPair(host));
+                || (TOP_LEVEL_DOMAINS.contains(topLevelLabel(host)) && !isMissingSpace(host));
     }
 
-    private static boolean isWordPair(String host) {
+    private static boolean isMissingSpace(String host) {
         int firstDot = host.indexOf(LABEL_SEPARATOR);
-        return firstDot == host.lastIndexOf(LABEL_SEPARATOR) && host.codePointCount(0, firstDot) < MIN_BARE_FIRST_LABEL;
+        return firstDot == host.lastIndexOf(LABEL_SEPARATOR) && host.codePointCount(0, firstDot) < MIN_BARE_FIRST_LABEL
+                && CHAT_WORD_TOP_LEVEL_DOMAINS.contains(topLevelLabel(host));
     }
 
     private boolean allows(String host) {

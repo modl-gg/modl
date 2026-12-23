@@ -59,7 +59,7 @@ class SpamGuardTest {
         SpamCounts counts = SpamCounts.SINGLE;
 
         for (int i = 0; i < 100; i++) {
-            counts = history.record(i, "same", SimilaritySketch.NONE, windows);
+            counts = history.record(i, MessageHash.of("same"), SimilaritySketch.NONE, windows);
         }
 
         assertEquals(SpeakerHistory.TIMESTAMPS + 1, counts.messages());

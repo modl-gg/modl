@@ -55,7 +55,7 @@ final class HeuristicRules {
         }
         String key = normalized.isEmpty() ? normalized.folded() : normalized.words();
         int[] sketch = rules.containsKey(Heuristic.SIMILARITY) ? SimilaritySketch.of(normalized) : SimilaritySketch.NONE;
-        return history.record(speaker.nowMillis(), key, sketch, windows);
+        return history.record(speaker.nowMillis(), MessageHash.of(key), sketch, windows);
     }
 
     private void hitWhen(Heuristic heuristic, Condition condition, List<RuleHit> hits) {

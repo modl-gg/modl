@@ -30,6 +30,8 @@ public final class ChatRulesBenchmark {
     private static final int SPEAKERS = 200;
     private static final int WARMUP = 50_000;
     private static final int MEASURED = 200_000;
+    private static final int HOSTILE_WARMUP = 5_000;
+    private static final int HOSTILE_MEASURED = 20_000;
     private static final int TERM_LISTS = 10;
     private static final int TERMS_PER_LIST = RuleLimits.MAX_TERMS / TERM_LISTS;
     private static final int ALLOW_TERMS = 200;
@@ -55,6 +57,7 @@ public final class ChatRulesBenchmark {
         for (int regexRules : REGEX_TIERS) {
             report.append(measure(regexRules));
         }
+        report.append(measureHostile());
         System.out.print(report);
         if (args.length > 0) {
             Path output = Paths.get(args[0]);
@@ -89,10 +92,37 @@ public final class ChatRulesBenchmark {
             engine.evaluate(speaker, message);
             samples[i] = System.nanoTime() - start;
         }
+        return line(String.format(Locale.ROOT, "%2d regex rules", regexRules), samples);
+    }
+
+    private static String measureHostile() throws InvalidRuleSetException {
+        ChatRuleEngine engine = RuleSetCompiler.compile(LiveRules.newBuilder()
+                .addRegexRules(LiveRegexRule.newBuilder().setId("nested").setPattern("(a+)+b").setAction(LiveRuleAction.LIVE_RULE_ACTION_BLOCK))
+                .addRegexRules(LiveRegexRule.newBuilder().setId("alternation").setPattern("(a|aa)+c").setAction(LiveRuleAction.LIVE_RULE_ACTION_BLOCK))
+                .build());
+        StringBuilder hostile = new StringBuilder(RuleLimits.MAX_INPUT_LENGTH);
+        while (hostile.length() < RuleLimits.MAX_INPUT_LENGTH) {
+            hostile.append('a');
+        }
+        String message = hostile.toString();
+        for (int i = 0; i < HOSTILE_WARMUP; i++) {
+            engine.evaluate(SpeakerContext.withoutHistory(i), message);
+        }
+        long[] samples = new long[HOSTILE_MEASURED];
+        for (int i = 0; i < HOSTILE_MEASURED; i++) {
+            SpeakerContext speaker = SpeakerContext.withoutHistory(i);
+            long start = System.nanoTime();
+            engine.evaluate(speaker, message);
+            samples[i] = System.nanoTime() - start;
+        }
+        return line(String.format(Locale.ROOT, "catastrophic regex rules on %d repeated letters", RuleLimits.MAX_INPUT_LENGTH), samples);
+    }
+
+    private static String line(String label, long[] samples) {
         Arrays.sort(samples);
         double p99 = micros(samples, P99);
-        return String.format(Locale.ROOT, "%2d regex rules: p50 %.2f us, p99 %.2f us, p99.9 %.2f us, max %.2f us; budget p99 under %.0f us %s%n",
-                regexRules, micros(samples, P50), p99, micros(samples, P999), samples[samples.length - 1] / NANOS_PER_MICRO, BUDGET_P99_MICROS,
+        return String.format(Locale.ROOT, "%s: p50 %.2f us, p99 %.2f us, p99.9 %.2f us, max %.2f us; budget p99 under %.0f us %s%n",
+                label, micros(samples, P50), p99, micros(samples, P999), samples[samples.length - 1] / NANOS_PER_MICRO, BUDGET_P99_MICROS,
                 p99 < BUDGET_P99_MICROS ? "met" : "missed");
     }
 

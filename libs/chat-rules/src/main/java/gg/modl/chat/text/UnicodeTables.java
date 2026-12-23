@@ -16,11 +16,14 @@ final class UnicodeTables {
     static final int CLASS_DIGIT = 3;
     static final int EVERY_SCRIPT = 0;
 
-    private static final byte[] MAGIC = "MODLUCT1".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] MAGIC = "MODLUCT2".getBytes(StandardCharsets.US_ASCII);
     private static final int LENGTH_SHIFT = 21;
     private static final int PAYLOAD_MASK = (1 << LENGTH_SHIFT) - 1;
     private static final int CLASS_BITS = 2;
     private static final int CLASS_MASK = (1 << CLASS_BITS) - 1;
+    private static final int FLAG_MARK = 1 << CLASS_BITS;
+    private static final int FLAG_OPTIONAL_MARKS = 1 << (CLASS_BITS + 1);
+    private static final int SCRIPT_SHIFT = CLASS_BITS + 2;
     private static final int MAX_BLOCK_BITS = 16;
 
     static final UnicodeTables INSTANCE = load();
@@ -117,8 +120,20 @@ final class UnicodeTables {
         return properties.get(codePoint) & CLASS_MASK;
     }
 
+    boolean isMark(int codePoint) {
+        return hasFlag(codePoint, FLAG_MARK);
+    }
+
+    boolean takesOptionalMarks(int codePoint) {
+        return hasFlag(codePoint, FLAG_OPTIONAL_MARKS);
+    }
+
     int scriptSet(int codePoint) {
-        return properties.get(codePoint) >>> CLASS_BITS;
+        return properties.get(codePoint) >>> SCRIPT_SHIFT;
+    }
+
+    private boolean hasFlag(int codePoint, int flag) {
+        return codePoint >= 0 && codePoint < CODE_POINTS && (properties.get(codePoint) & flag) != 0;
     }
 
     int scriptWords() {

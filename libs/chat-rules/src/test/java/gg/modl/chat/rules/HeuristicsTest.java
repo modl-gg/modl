@@ -83,7 +83,8 @@ class HeuristicsTest {
     @ParameterizedTest
     @ValueSource(strings = {"join discord.gg/abcdef", "https://evil.example/path", "visit WWW.Example.ORG now", "free-ranks.shop!",
             "\uff44\uff49\uff53\uff43\uff4f\uff52\uff44\uff0e\uff47\uff47", "http://ok.thanks", "www.ok.thanks", "see ok.thanks/rules",
-            "shop.\u0440\u0444", "shop.XN--P1AI", "lol.fun/rules", "http://yes.no", "www.it.is", "play.mc.net", "discord.gg"})
+            "shop.\u0440\u0444", "shop.XN--P1AI", "lol.fun/rules", "http://yes.no", "www.it.is", "play.mc.net", "discord.gg",
+            "join mcc.gg now", "play pvp.net", "abc.gg", "lol.fun", "pvp.me"})
     void linksOutsideTheAllowlistAreCaught(String message) {
         assertEquals(RuleAction.FLAG, evaluate(linkEngine(), message).action(), message);
     }
@@ -91,7 +92,7 @@ class HeuristicsTest {
     @ParameterizedTest
     @ValueSource(strings = {"see modl.gg for the rules", "our store is at store.modl.gg", "MODL.GG", "version 1.21.4", "i.e. no",
             "ends with a dot.", "-.-",
-            "ok.thanks", "gg.wp", "Mr.Smith", "fine.thanks a lot", "yes.no", "ok.so what", "hi.how are you", "lol.fun", "it.is fine"})
+            "ok.thanks", "gg.wp", "Mr.Smith", "fine.thanks a lot", "yes.no", "ok.so what", "hi.how are you", "it.is fine"})
     void allowedHostsAndOrdinaryTextAreNotLinks(String message) {
         assertEquals(RuleAction.NONE, evaluate(linkEngine(), message).action(), message);
     }

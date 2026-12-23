@@ -43,12 +43,27 @@ class GenerateUnicodeTablesTest {
         assertArrayEquals(intArrayOf('a'.code), tables.folds['A'.code])
         assertArrayEquals(intArrayOf('e'.code), tables.folds[0x00C9])
         assertArrayEquals(intArrayOf('f'.code, 'i'.code), tables.folds[0xFB01])
-        assertArrayEquals(intArrayOf(), tables.folds[0x0301])
         assertArrayEquals(intArrayOf(), tables.folds[0x200B])
         assertArrayEquals(intArrayOf(NormalizationTables.SPACE), tables.folds[0x00A0])
         assertArrayEquals(intArrayOf('i'.code), tables.folds[0x0131])
         assertNull(tables.folds['a'.code])
         assertNull(tables.folds[0x0430])
+    }
+
+    @Test
+    fun marksAreDroppedOnlyAfterBasesWhoseScriptTreatsThemAsOptional() {
+        val tables = NormalizationTables.build(UnicodeCharacterDatabase.parse(FILES))
+
+        assertArrayEquals(intArrayOf('e'.code), tables.folds[0x00C9])
+        assertNull(tables.folds[0x304C])
+        assertNull(tables.folds[0x0301])
+        assertNull(tables.folds[0x3099])
+        assertEquals(NormalizationTables.FLAG_MARK, tables.properties[0x0301] and NormalizationTables.FLAG_MARK)
+        assertEquals(NormalizationTables.FLAG_MARK, tables.properties[0x3099] and NormalizationTables.FLAG_MARK)
+        assertEquals(NormalizationTables.FLAG_OPTIONAL_MARKS, tables.properties['a'.code] and NormalizationTables.FLAG_OPTIONAL_MARKS)
+        assertEquals(NormalizationTables.FLAG_OPTIONAL_MARKS, tables.properties[' '.code] and NormalizationTables.FLAG_OPTIONAL_MARKS)
+        assertEquals(0, tables.properties[0x304B] and NormalizationTables.FLAG_OPTIONAL_MARKS)
+        assertEquals(0, tables.properties[0x093E] and NormalizationTables.FLAG_MARK)
     }
 
     @Test
@@ -69,8 +84,10 @@ class GenerateUnicodeTablesTest {
         assertEquals(NormalizationTables.CLASS_LETTER, tables.properties['a'.code] and mask)
         assertEquals(NormalizationTables.CLASS_DIGIT, tables.properties['1'.code] and mask)
         assertEquals(NormalizationTables.CLASS_SEPARATOR, tables.properties[' '.code] and mask)
-        assertEquals(NormalizationTables.EVERY_SCRIPT, tables.properties['1'.code] shr NormalizationTables.CLASS_BITS)
-        assertTrue(tables.properties['a'.code] shr NormalizationTables.CLASS_BITS != tables.properties[0x0430] shr NormalizationTables.CLASS_BITS)
+        assertEquals(NormalizationTables.CLASS_LETTER, tables.properties[0x0301] and mask)
+        assertEquals(NormalizationTables.CLASS_LETTER, tables.properties[0x093E] and mask)
+        assertEquals(NormalizationTables.EVERY_SCRIPT, tables.properties['1'.code] shr NormalizationTables.SCRIPT_SHIFT)
+        assertTrue(tables.properties['a'.code] shr NormalizationTables.SCRIPT_SHIFT != tables.properties[0x0430] shr NormalizationTables.SCRIPT_SHIFT)
     }
 
     @Test
@@ -125,7 +142,11 @@ class GenerateUnicodeTablesTest {
                 "0301;COMBINING ACUTE ACCENT;Mn;230;NSM;;;;;N;;;;;",
                 "0430;CYRILLIC SMALL LETTER A;Ll;0;L;;;;;N;;;0410;;0410",
                 "0436;CYRILLIC SMALL LETTER ZHE;Ll;0;L;;;;;N;;;0416;;0416",
+                "093E;DEVANAGARI VOWEL SIGN AA;Mc;0;L;;;;;N;;;;;",
                 "200B;ZERO WIDTH SPACE;Cf;0;BN;;;;;N;;;;;",
+                "304B;HIRAGANA LETTER KA;Lo;0;L;;;;;N;;;;;",
+                "304C;HIRAGANA LETTER GA;Lo;0;L;304B 3099;;;;N;;;;;",
+                "3099;COMBINING KATAKANA-HIRAGANA VOICED SOUND MARK;Mn;8;NSM;;;;;N;;;;;",
                 "4E00;<CJK Ideograph, First>;Lo;0;L;;;;;N;;;;;",
                 "4E05;<CJK Ideograph, Last>;Lo;0;L;;;;;N;;;;;",
                 "FB01;LATIN SMALL LIGATURE FI;Ll;0;L;<compat> 0066 0069;;;;N;;;;;",
@@ -149,6 +170,9 @@ class GenerateUnicodeTablesTest {
                 "0131          ; Latin",
                 "0301          ; Inherited",
                 "0430..0436    ; Cyrillic",
+                "093E          ; Devanagari",
+                "304B..304C    ; Hiragana",
+                "3099          ; Inherited",
                 "4E00..4E05    ; Han",
                 "FB01          ; Latin",
             ).joinToString("\n"),

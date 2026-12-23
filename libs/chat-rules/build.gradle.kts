@@ -38,7 +38,7 @@ dependencies {
     "benchmarkImplementation"(project(":libs:address-scope"))
     "benchmarkImplementation"(libs.re2j)
 
-    "vectorsRuntimeOnly"(project(":proto"))
+    "vectorsImplementation"(project(":proto"))
     "vectorsRuntimeOnly"(project(":libs:address-scope"))
     "vectorsRuntimeOnly"(libs.re2j)
 
@@ -105,7 +105,7 @@ val engineRuntimes = sortedSetOf(modlJava.release.get(), modlJava.toolchain.get(
 val verifyEngineAcrossJava = tasks.register<VerifyIdenticalFiles>("verifyEngineAcrossJava") {
     description = "Fails when the chat rule engine behaves differently on the oldest supported Java, the server Java, or the Gradle Java, or differs from its pinned record"
     subject = "The chat rule engine behavior digest"
-    files.from(engineRuntimes, layout.projectDirectory.file("src/test/resources/gg/modl/chat/rules/engine-behavior.txt"))
+    files.from(engineRuntimes, layout.projectDirectory.file("src/main/resources/gg/modl/chat/rules/engine-behavior.txt"))
     report = layout.buildDirectory.file("engine-behavior/report.txt")
 }
 

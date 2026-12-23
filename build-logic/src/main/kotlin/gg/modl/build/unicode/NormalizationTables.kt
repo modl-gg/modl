@@ -13,16 +13,21 @@ class NormalizationTables private constructor(
         const val CLASS_UPPER_LETTER = 2
         const val CLASS_DIGIT = 3
         const val CLASS_BITS = 2
+        const val FLAG_MARK = 1 shl CLASS_BITS
+        const val FLAG_OPTIONAL_MARKS = 1 shl (CLASS_BITS + 1)
+        const val SCRIPT_SHIFT = CLASS_BITS + 2
         const val EVERY_SCRIPT = 0
         const val MAX_SEQUENCE = 1023
 
         private const val LATIN = "Latin"
         private const val MAX_ROUNDS = 32
-        private val STRIPPED_CATEGORIES = setOf("Mn", "Me")
+        private val MARK_CATEGORIES = setOf("Mn", "Me")
+        private val WORD_MARK_CATEGORIES = MARK_CATEGORIES + "Mc"
         private val DROPPED_CATEGORIES = setOf("Cc", "Cs")
         private val UPPER_CATEGORIES = setOf("Lu", "Lt")
         private const val DIGIT_CATEGORY = "Nd"
         private val SCRIPT_FREE = setOf("Common", "Inherited", "Unknown")
+        private val OPTIONAL_MARK_SCRIPTS = SCRIPT_FREE + setOf(LATIN, "Greek", "Cyrillic", "Arabic", "Hebrew")
         private const val JAPANESE = "~Jpan"
         private const val KOREAN = "~Kore"
         private const val HAN_WITH_BOPOMOFO = "~Hanb"
@@ -53,7 +58,7 @@ class NormalizationTables private constructor(
                     scriptSets.add(scripts)
                     scriptSets.size - 1
                 }
-                characterClass(database.category(codePoint)) or (index shl CLASS_BITS)
+                characterClass(database.category(codePoint)) or markFlags(database, codePoint) or (index shl SCRIPT_SHIFT)
             }
             val skeletons = arrayOfNulls<IntArray>(UnicodeCharacterDatabase.CODE_POINTS)
             for (codePoint in 0 until UnicodeCharacterDatabase.CODE_POINTS) {
@@ -71,10 +76,21 @@ class NormalizationTables private constructor(
 
         private fun characterClass(category: String): Int = when {
             category in UPPER_CATEGORIES -> CLASS_UPPER_LETTER
-            category.startsWith("L") -> CLASS_LETTER
+            category.startsWith("L") || category in WORD_MARK_CATEGORIES -> CLASS_LETTER
             category == DIGIT_CATEGORY -> CLASS_DIGIT
             else -> CLASS_SEPARATOR
         }
+
+        private fun markFlags(database: UnicodeCharacterDatabase, codePoint: Int): Int = when {
+            isMark(database, codePoint) -> FLAG_MARK
+            takesOptionalMarks(database, codePoint) -> FLAG_OPTIONAL_MARKS
+            else -> 0
+        }
+
+        private fun isMark(database: UnicodeCharacterDatabase, codePoint: Int): Boolean = database.category(codePoint) in MARK_CATEGORIES
+
+        private fun takesOptionalMarks(database: UnicodeCharacterDatabase, codePoint: Int): Boolean =
+            database.script(codePoint)?.let { it in OPTIONAL_MARK_SCRIPTS } ?: true
 
         private fun scriptBits(database: UnicodeCharacterDatabase): Map<String, Int> {
             val names = database.scriptNames().filterNot { it in SCRIPT_FREE } + listOf(JAPANESE, KOREAN, HAN_WITH_BOPOMOFO)
@@ -109,7 +125,7 @@ class NormalizationTables private constructor(
 
         fun asciiLookalike(codePoint: Int, alphanumeric: Boolean): IntArray? {
             val prototype = database.prototype(codePoint) ?: return null
-            val folded = prototype.flatMap { fold(it).asList() }.toIntArray()
+            val folded = withoutOptionalMarks(prototype.flatMap { fold(it).asList() }.toIntArray())
             val ascii = folded.isNotEmpty() && folded.all { isAsciiLetter(it) || (alphanumeric && isAsciiDigit(it)) }
             return folded.takeIf { ascii && !(it.size == 1 && it[0] == codePoint) }
         }
@@ -119,8 +135,33 @@ class NormalizationTables private constructor(
 
         private fun asciiLetters(codePoint: Int): IntArray? {
             val prototype = database.prototype(codePoint) ?: return null
-            val folded = prototype.flatMap { base(it).asList() }.toIntArray()
+            val folded = withoutOptionalMarks(prototype.flatMap { base(it).asList() }.toIntArray())
             return folded.takeIf { it.isNotEmpty() && it.all(::isAsciiLetter) }
+        }
+
+        private fun withoutOptionalMarks(sequence: IntArray): IntArray {
+            var optional = false
+            val kept = sequence.filter { current ->
+                if (isMark(database, current)) {
+                    !optional
+                } else {
+                    optional = takesOptionalMarks(database, current)
+                    true
+                }
+            }
+            return if (kept.size == sequence.size) sequence else kept.toIntArray()
+        }
+
+        private fun keepsMarks(sequence: IntArray): Boolean {
+            var base: Int? = null
+            return sequence.any { current ->
+                if (isMark(database, current)) {
+                    base?.let { !takesOptionalMarks(database, it) } ?: false
+                } else {
+                    base = current
+                    false
+                }
+            }
         }
 
         private fun base(codePoint: Int): IntArray {
@@ -141,7 +182,7 @@ class NormalizationTables private constructor(
                     check(sequence.size <= MAX_SEQUENCE) { "U+%04X folds to more than $MAX_SEQUENCE code points".format(codePoint) }
                     return sequence
                 }
-                sequence = next.toIntArray()
+                sequence = withoutOptionalMarks(next.toIntArray())
             }
             throw IllegalStateException("U+%04X does not reach a fixed point within $MAX_ROUNDS rounds".format(codePoint))
         }
@@ -149,12 +190,16 @@ class NormalizationTables private constructor(
         private fun step(codePoint: Int): IntArray? {
             val category = database.category(codePoint)
             return when {
-                database.isDefaultIgnorable(codePoint) || category in STRIPPED_CATEGORIES -> EMPTY
+                database.isDefaultIgnorable(codePoint) -> EMPTY
                 database.isWhiteSpace(codePoint) -> if (codePoint == SPACE) null else intArrayOf(SPACE)
                 category in DROPPED_CATEGORIES -> EMPTY
-                else -> database.decomposition(codePoint) ?: database.caseFolding(codePoint)
+                isMark(database, codePoint) -> database.decomposition(codePoint)
+                else -> decomposition(codePoint) ?: database.caseFolding(codePoint)
             }
         }
+
+        private fun decomposition(codePoint: Int): IntArray? =
+            database.decomposition(codePoint)?.takeUnless { keepsMarks(it) }
 
         private fun isAsciiLetter(codePoint: Int): Boolean = codePoint in 'a'.code..'z'.code
 

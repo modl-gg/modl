@@ -1,7 +1,5 @@
 package gg.modl.chat.vectors;
 
-import gg.modl.chat.rules.ChatRuleEngine;
-import gg.modl.chat.text.CodePointEscapes;
 import gg.modl.chat.text.NormalizedText;
 import gg.modl.chat.text.TextNormalizer;
 
@@ -37,7 +35,7 @@ public final class NormalizationVectors {
             System.err.println(mismatches.size() + " of " + vectors.size() + " normalization vectors differ on Java " + runtime);
             System.exit(1);
         }
-        String behavior = ChatRuleEngine.behaviorRecord();
+        String behavior = EngineBehavior.record();
         System.out.println(vectors.size() + " normalization vectors match on Java " + runtime + "; " + behavior);
         if (args.length > 0) {
             Path output = Paths.get(args[0]);

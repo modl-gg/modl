@@ -70,6 +70,27 @@ class TermRulesTest {
     }
 
     @Test
+    void marksThatCarryMeaningKeepWordsApart() {
+        ChatRuleEngine engine = compile(withTerms(terms("words", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD,
+                LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "\u3070\u304b", "\u0915\u093e\u0932\u093e")));
+
+        assertTrue(evaluate(engine, "\u3070\u304b").blocks());
+        assertFalse(evaluate(engine, "\u306f\u304b").blocks());
+        assertTrue(evaluate(engine, "\u0915\u093e\u0932\u093e").blocks());
+        assertFalse(evaluate(engine, "\u0915\u094b\u0932\u093e").blocks());
+        assertFalse(evaluate(engine, "\u0915 \u0932").blocks());
+    }
+
+    @Test
+    void aMentionIsNotALeetSpelling() {
+        ChatRuleEngine engine = compile(withTerms(terms("words", LiveMatchMode.LIVE_MATCH_MODE_PREFIX,
+                LiveRuleAction.LIVE_RULE_ACTION_FLAG, "abo")));
+
+        assertEquals(RuleAction.NONE, evaluate(engine, "@bobby hi").action());
+        assertEquals(RuleAction.FLAG, evaluate(engine, "abo").action());
+    }
+
+    @Test
     void allowTermsProtectTheWordsThatContainADeniedTerm() {
         LiveRules rules = LiveRules.newBuilder()
                 .addTermLists(terms("anatomy", LiveMatchMode.LIVE_MATCH_MODE_ANYWHERE, LiveRuleAction.LIVE_RULE_ACTION_BLOCK, "cunt", "ass"))

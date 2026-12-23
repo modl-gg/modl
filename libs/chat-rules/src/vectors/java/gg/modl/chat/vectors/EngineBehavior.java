@@ -1,8 +1,13 @@
-package gg.modl.chat.rules;
+package gg.modl.chat.vectors;
 
+import gg.modl.chat.rules.ChatRuleEngine;
+import gg.modl.chat.rules.InvalidRuleSetException;
+import gg.modl.chat.rules.RuleDataVersions;
+import gg.modl.chat.rules.RuleSetCompiler;
+import gg.modl.chat.rules.RuleVerdict;
+import gg.modl.chat.rules.SpeakerContext;
+import gg.modl.chat.rules.SpeakerHistory;
 import gg.modl.chat.text.BundledResource;
-import gg.modl.chat.text.CharacterClasses;
-import gg.modl.chat.text.CodePointEscapes;
 import gg.modl.chat.text.Sha256;
 import gg.modl.proto.modl.v1.LiveHeuristic;
 import gg.modl.proto.modl.v1.LiveHeuristics;
@@ -22,53 +27,27 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-final class EngineBehavior {
-    static final String PROBES = "behavior-probes.txt";
-    static final int VERSION = 1;
+public final class EngineBehavior {
+    public static final String PROBES = "behavior-probes.txt";
 
     private static final long PROBE_INTERVAL_MILLIS = TimeUnit.SECONDS.toMillis(1);
     private static final long PROBE_ACCOUNT_AGE_MILLIS = TimeUnit.HOURS.toMillis(1);
-    private static final String DIGEST = compute();
 
     private EngineBehavior() {
     }
 
-    static String digest() {
-        return DIGEST;
+    public static String record() {
+        return RuleDataVersions.record(digest());
     }
 
-    static String record() {
-        return "engine " + VERSION + " " + DIGEST;
-    }
-
-    static String dataVersions() {
-        return "unicode " + CharacterClasses.unicodeVersion() + ' ' + CharacterClasses.tablesSha256() + '\n'
-                + "domains " + TopLevelDomains.INSTANCE.version() + ' ' + TopLevelDomains.INSTANCE.sha256() + '\n';
-    }
-
-    static List<String> probes() {
-        byte[] bytes = BundledResource.bytes(EngineBehavior.class, PROBES);
-        List<String> probes = new ArrayList<>();
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(new ByteArrayInputStream(bytes), StandardCharsets.UTF_8))) {
-            for (String line = reader.readLine(); line != null; line = reader.readLine()) {
-                if (!line.isEmpty()) {
-                    probes.add(CodePointEscapes.unescape(line));
-                }
-            }
-        } catch (IOException e) {
-            throw new IllegalStateException(PROBES + " cannot be read", e);
-        }
-        return Collections.unmodifiableList(probes);
-    }
-
-    private static String compute() {
+    public static String digest() {
         ChatRuleEngine engine;
         try {
             engine = RuleSetCompiler.compile(probeRules());
         } catch (InvalidRuleSetException e) {
             throw new IllegalStateException("The behavior probe rules do not compile: " + e.getMessage(), e);
         }
-        StringBuilder behavior = new StringBuilder(dataVersions());
+        StringBuilder behavior = new StringBuilder(RuleDataVersions.dataVersions());
         SpeakerHistory history = new SpeakerHistory();
         long now = 0;
         for (String probe : probes()) {
@@ -81,14 +60,33 @@ final class EngineBehavior {
         return Sha256.hex(behavior.toString());
     }
 
+    public static List<String> probes() {
+        List<String> probes = new ArrayList<>();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(new ByteArrayInputStream(probeBytes()), StandardCharsets.UTF_8))) {
+            for (String line = reader.readLine(); line != null; line = reader.readLine()) {
+                if (!line.isEmpty()) {
+                    probes.add(CodePointEscapes.unescape(line));
+                }
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(PROBES + " cannot be read", e);
+        }
+        return Collections.unmodifiableList(probes);
+    }
+
+    public static byte[] probeBytes() {
+        return BundledResource.bytes(EngineBehavior.class, PROBES);
+    }
+
     private static LiveRules probeRules() {
         LiveRuleAction flag = LiveRuleAction.LIVE_RULE_ACTION_FLAG;
         LiveRuleAction warn = LiveRuleAction.LIVE_RULE_ACTION_WARN;
         LiveRuleAction block = LiveRuleAction.LIVE_RULE_ACTION_BLOCK;
         return LiveRules.newBuilder()
-                .addTermLists(terms("whole", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD, block, "fuck", "shit", "ass", "bitch", "kill", "kys", "hello"))
+                .addTermLists(terms("whole", LiveMatchMode.LIVE_MATCH_MODE_WHOLE_WORD, block, "fuck", "shit", "ass", "bitch", "kill", "kys", "hello",
+                        "\u3070\u304b", "\u0915\u093e\u0932\u093e"))
                 .addTermLists(terms("anywhere", LiveMatchMode.LIVE_MATCH_MODE_ANYWHERE, warn, "nigger", "paypal", "apple", "ass"))
-                .addTermLists(terms("prefix", LiveMatchMode.LIVE_MATCH_MODE_PREFIX, flag, "gold", "steve"))
+                .addTermLists(terms("prefix", LiveMatchMode.LIVE_MATCH_MODE_PREFIX, flag, "gold", "steve", "abo"))
                 .addTermLists(terms("suffix", LiveMatchMode.LIVE_MATCH_MODE_SUFFIX, flag, "shop", "crme"))
                 .addAllowTerms("assassin")
                 .addAllowTerms("classic")

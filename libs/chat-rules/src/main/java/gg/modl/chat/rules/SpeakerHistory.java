@@ -6,7 +6,7 @@ public final class SpeakerHistory {
 
     private final long[] timestamps = new long[TIMESTAMPS];
     private final long[] messageTimes = new long[MESSAGES];
-    private final String[] messages = new String[MESSAGES];
+    private final long[] messageHashes = new long[MESSAGES];
     private final int[][] sketches = new int[MESSAGES][];
     private int timestampCount;
     private int nextTimestamp;
@@ -15,12 +15,11 @@ public final class SpeakerHistory {
 
     public SpeakerHistory() {
         for (int i = 0; i < MESSAGES; i++) {
-            messages[i] = "";
             sketches[i] = SimilaritySketch.NONE;
         }
     }
 
-    synchronized SpamCounts record(long now, String message, int[] sketch, SpamWindows windows) {
+    synchronized SpamCounts record(long now, long messageHash, int[] sketch, SpamWindows windows) {
         int rate = 1;
         for (int i = 0; i < timestampCount; i++) {
             if (within(now, timestamps[i], windows.rateMillis())) {
@@ -30,7 +29,7 @@ public final class SpeakerHistory {
         int repetitions = 1;
         int similar = 1;
         for (int i = 0; i < messageCount; i++) {
-            if (within(now, messageTimes[i], windows.repetitionMillis()) && messages[i].equals(message)) {
+            if (within(now, messageTimes[i], windows.repetitionMillis()) && messageHashes[i] == messageHash) {
                 repetitions++;
             }
             if (within(now, messageTimes[i], windows.similarityMillis()) && SimilaritySketch.similar(sketches[i], sketch)) {
@@ -41,7 +40,7 @@ public final class SpeakerHistory {
         nextTimestamp = (nextTimestamp + 1) % TIMESTAMPS;
         timestampCount = Math.min(TIMESTAMPS, timestampCount + 1);
         messageTimes[nextMessage] = now;
-        messages[nextMessage] = message;
+        messageHashes[nextMessage] = messageHash;
         sketches[nextMessage] = sketch;
         nextMessage = (nextMessage + 1) % MESSAGES;
         messageCount = Math.min(MESSAGES, messageCount + 1);

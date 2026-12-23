@@ -1,4 +1,4 @@
-package gg.modl.chat.text;
+package gg.modl.chat.vectors;
 
 public final class CodePointEscapes {
     private static final String ESCAPE_START = "\\u{";

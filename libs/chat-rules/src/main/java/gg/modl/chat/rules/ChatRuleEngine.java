@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class ChatRuleEngine {
-    private static final String FINGERPRINT_FORMAT = "modl-chat-rules 2";
+    private static final String FINGERPRINT_FORMAT = "modl-chat-rules 3";
     private static final int TYPICAL_HITS = 4;
 
     private final List<TermListRule> termLists;
@@ -39,10 +39,6 @@ public final class ChatRuleEngine {
         return new RuleVerdict(hits, normalized);
     }
 
-    public static String behaviorRecord() {
-        return EngineBehavior.record();
-    }
-
     public String fingerprint() {
         String known = fingerprint;
         if (known == null) {
@@ -65,8 +61,8 @@ public final class ChatRuleEngine {
 
     private String computeFingerprint() {
         StringBuilder canonical = new StringBuilder(FINGERPRINT_FORMAT).append('\n')
-                .append("engine ").append(EngineBehavior.VERSION).append('\n')
-                .append(EngineBehavior.dataVersions());
+                .append(RuleDataVersions.behaviorRecord()).append('\n')
+                .append(RuleDataVersions.dataVersions());
         for (TermListRule list : termLists) {
             canonical.append("terms ").append(list.id()).append(' ').append(list.mode()).append(' ').append(list.action()).append(' ')
                     .append(String.valueOf(list.outcomeTarget())).append('\n');
