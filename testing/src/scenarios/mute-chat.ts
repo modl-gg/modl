@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ConsoleCommands, Endpoints, PARDON_SUCCESS, PlayerNotices, VoiceScopes, publicPunishmentNotice, punishmentIssued } from "../lib/contract";
+import { ConsoleCommands, Endpoints, PARDON_SUCCESS, PlayerNotices, UNSTARTED_PUNISHMENT_STATUS, VoiceScopes, publicPunishmentNotice, punishmentIssued } from "../lib/contract";
 import type { TestBot } from "../lib/bots/bot";
 import { HttpStatus } from "../lib/http";
 import { TOPOLOGY_NAMES } from "../lib/state";
@@ -19,7 +19,13 @@ const TYPE_PICKUP_MS = 60_000;
 
 const playerMutes = z.object({
   profile: z.object({
-    punishments: z.array(z.object({ type: z.string(), active: z.boolean().optional(), unstarted: z.boolean().optional() })),
+    punishments: z.array(
+      z.object({
+        id: z.string(),
+        type: z.string(),
+        data: z.object({ active: z.boolean(), status: z.string().optional() }),
+      }),
+    ),
   }),
 });
 
@@ -99,12 +105,14 @@ export const muteChat = defineScenario({
       t.require(await issueOnceTypeIsKnown(t, targetName, CHAT_ONLY_TYPE), `the console never issued ${CHAT_ONLY_TYPE} for ${targetName}`);
       await t.sleep(2000);
       t.check("the chat-only mute blocks chat", !(await observerSees(t, target, observer, `chat-only-${Date.now().toString(36)}`)));
+      const earlier = new Set((await mutesOf(t, targetName)).map((mute) => mute.id));
       t.require(await issueOnceTypeIsKnown(t, targetName, VOICE_ONLY_TYPE), `the console never issued ${VOICE_ONLY_TYPE} for ${targetName}`);
       const mutes = await mutesOf(t, targetName);
       t.evidence("mutes", mutes);
-      const voiceOnly = mutes.filter((mute) => mute.type === VOICE_ONLY_TYPE && mute.active === true);
-      t.check("the voice-only mute is in force", voiceOnly.length > 0, mutes);
-      t.check("the voice-only mute does not wait behind the chat-only mute", voiceOnly.every((mute) => mute.unstarted !== true), mutes);
+      const voiceOnly = mutes.find((mute) => mute.type === VOICE_ONLY_TYPE && !earlier.has(mute.id));
+      t.require(voiceOnly !== undefined, `the profile of ${targetName} lists no new ${VOICE_ONLY_TYPE} mute`);
+      t.check("the voice-only mute is in force", voiceOnly.data.active, voiceOnly);
+      t.check("the voice-only mute does not wait behind the chat-only mute", voiceOnly.data.status !== UNSTARTED_PUNISHMENT_STATUS, voiceOnly);
       t.check("chat stays blocked by the chat-only mute", !(await observerSees(t, target, observer, `both-${Date.now().toString(36)}`)));
       await t.consoleExpect(ConsoleCommands.unmute(targetName), PARDON_SUCCESS);
       await t.sleep(2000);
