@@ -15,7 +15,7 @@ import {
   Staff2faPendingApprovalResponseSchema,
   Staff2faVerifyRequestSchema,
   Staff2faVerifyResponseSchema,
-} from '@proto/modl/v1/staff_pb.ts';
+} from '@proto/modl/v1/staff_panel_pb.ts';
 import { CredentialProofSchema } from '@proto/modl/v1/sign_in_pb.ts';
 import { apiFetch } from '@/lib/api';
 import { protoFetch, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';

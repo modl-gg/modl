@@ -7,19 +7,15 @@ import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { MediaAccessEntry, MediaStatus } from "./media_pb";
+import type { MediaStatus } from "./media_pb";
 import { file_modl_v1_media } from "./media_pb";
-import type { ProcessingAcknowledgement, ProcessingAcknowledgementInput, SettingsMeta } from "./settings_pb";
-import { file_modl_v1_settings } from "./settings_pb";
-import type { TranscriptStatus, VoiceTranscriptResponse, VoiceTranscriptSegment } from "./transcription_pb";
-import { file_modl_v1_transcription } from "./transcription_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file modl/v1/voice.proto.
  */
 export const file_modl_v1_voice: GenFile = /*@__PURE__*/
-  fileDesc("ChNtb2RsL3YxL3ZvaWNlLnByb3RvEgdtb2RsLnYxIrkCCg1Wb2ljZVNldHRpbmdzEg8KB3ZlcnNpb24YASABKAMSGAoQZXZpZGVuY2VfZW5hYmxlZBgCIAEoCBIXCg9idWZmZXJfZXZlcnlvbmUYAyABKAgSIgoOd2luZG93X3NlY29uZHMYBCABKA1CCrpIByoFGKwCKB4SIwoPbWVtb3J5X3NoYXJlX21iGAUgASgNQgq6SAcqBRiABCgIEiAKDGNsaXBfc2Vjb25kcxgGIAEoDUIKukgHKgUYrAIoDxI1ChBjb250ZXh0X3NwZWFrZXJzGAcgASgOMhsubW9kbC52MS5Wb2ljZUNvbnRleHRQb2xpY3kSJwoUbWF4X2NvbnRleHRfc3BlYWtlcnMYCCABKA1CCbpIBioEGBAoARIZChFwcm9jZXNzaW5nX2FjdGl2ZRgJIAEoCCKpAgoRVm9pY2VDaGF0U2V0dGluZ3MSLAoLdm9pY2VfbXV0ZXMYASABKA4yFy5tb2RsLnYxLlZvaWNlTXV0ZXNNb2RlEhgKEGV2aWRlbmNlX2VuYWJsZWQYAiABKAgSFwoPYnVmZmVyX2V2ZXJ5b25lGAMgASgIEhYKDndpbmRvd19zZWNvbmRzGAQgASgNEjUKEGNvbnRleHRfc3BlYWtlcnMYBSABKA4yGy5tb2RsLnYxLlZvaWNlQ29udGV4dFBvbGljeRIcChRtYXhfY29udGV4dF9zcGVha2VycxgGIAEoDRIXCg9tZW1vcnlfc2hhcmVfbWIYByABKA0SFAoMY2xpcF9zZWNvbmRzGAggASgNEhcKD3ByaXZhY3lfY29udGFjdBgJIAEoCSKNAgoZVm9pY2VDaGF0U2V0dGluZ3NFbnZlbG9wZRIoCgRkYXRhGAEgASgLMhoubW9kbC52MS5Wb2ljZUNoYXRTZXR0aW5ncxIqCgRtZXRhGAIgASgLMhUubW9kbC52MS5TZXR0aW5nc01ldGFSBV9tZXRhEkAKF2V2aWRlbmNlX2Nob2ljZV9tYWRlX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgAiAEBEjwKEGFja25vd2xlZGdlbWVudHMYBCADKAsyIi5tb2RsLnYxLlByb2Nlc3NpbmdBY2tub3dsZWRnZW1lbnRCGgoYX2V2aWRlbmNlX2Nob2ljZV9tYWRlX2F0ItcFCh5VcGRhdGVWb2ljZUNoYXRTZXR0aW5nc1JlcXVlc3QSIQoQZXhwZWN0ZWRfdmVyc2lvbhgBIAEoA0IHukgEIgIoABI9Cgt2b2ljZV9tdXRlcxgCIAEoDjIXLm1vZGwudjEuVm9pY2VNdXRlc01vZGVCCrpIB4IBBBABIABIAIgBARIdChBldmlkZW5jZV9lbmFibGVkGAMgASgISAGIAQESHAoPYnVmZmVyX2V2ZXJ5b25lGAQgASgISAKIAQESJwoOd2luZG93X3NlY29uZHMYBSABKA1CCrpIByoFGKwCKB5IA4gBARJGChBjb250ZXh0X3NwZWFrZXJzGAYgASgOMhsubW9kbC52MS5Wb2ljZUNvbnRleHRQb2xpY3lCCrpIB4IBBBABIABIBIgBARIsChRtYXhfY29udGV4dF9zcGVha2VycxgHIAEoDUIJukgGKgQYECgBSAWIAQESKAoPbWVtb3J5X3NoYXJlX21iGAggASgNQgq6SAcqBRiABCgISAaIAQESJQoMY2xpcF9zZWNvbmRzGAkgASgNQgq6SAcqBRisAigPSAeIAQESJgoPcHJpdmFjeV9jb250YWN0GAogASgJQgi6SAVyAxiAAkgIiAEBEksKEGFja25vd2xlZGdlbWVudHMYCyADKAsyJy5tb2RsLnYxLlByb2Nlc3NpbmdBY2tub3dsZWRnZW1lbnRJbnB1dEIIukgFkgECEAhCDgoMX3ZvaWNlX211dGVzQhMKEV9ldmlkZW5jZV9lbmFibGVkQhIKEF9idWZmZXJfZXZlcnlvbmVCEQoPX3dpbmRvd19zZWNvbmRzQhMKEV9jb250ZXh0X3NwZWFrZXJzQhcKFV9tYXhfY29udGV4dF9zcGVha2Vyc0ISChBfbWVtb3J5X3NoYXJlX21iQg8KDV9jbGlwX3NlY29uZHNCEgoQX3ByaXZhY3lfY29udGFjdCJbCgtWb2ljZVBsdWdpbhIyCgRraW5kGAEgASgOMhgubW9kbC52MS5Wb2ljZVBsdWdpbktpbmRCCrpIB4IBBBABIAASGAoHdmVyc2lvbhgCIAEoCUIHukgEcgIYICLyAQoSVm9pY2VGZWF0dXJlU3RhdHVzEj4KFmRldGVjdGVkX3ZvaWNlX3BsdWdpbnMYASADKAsyFC5tb2RsLnYxLlZvaWNlUGx1Z2luQgi6SAWSAQIQBBIaChJ2b2ljZV9tdXRlc19hY3RpdmUYAiABKAgSHQoVbmF0aXZlX211dGVfaW5kaWNhdG9yGAMgASgIEh0KFXZvaWNlX2V2aWRlbmNlX2FjdGl2ZRgEIAEoCBInChV2b2ljZV9tZW1vcnlfc2hhcmVfbWIYBSABKA1CCLpIBSoDGIAEEhkKEWxpdmVfdm9pY2VfYWN0aXZlGAYgASgIIucBCglWb2ljZVNwYW4SGwoIc3RhcnRfbXMYASABKA1CCbpIBioEGOCnEhIZCgZlbmRfbXMYAiABKA1CCbpIBioEGOCnEhIPCgd3aGlzcGVyGAMgASgIEhoKDWdyb3VwX2lkX2hhc2gYBCABKAZIAIgBATpjukhgGl4KGnZvaWNlX3NwYW4uZW5kX2FmdGVyX3N0YXJ0EiJlbmRfbXMgbXVzdCBub3QgYmUgYmVmb3JlIHN0YXJ0X21zGhx0aGlzLmVuZF9tcyA+PSB0aGlzLnN0YXJ0X21zQhAKDl9ncm91cF9pZF9oYXNoItYDCgpWb2ljZVRyYWNrEhYKBWluZGV4GAEgASgNQge6SAQqAhAQEmoKDHNwZWFrZXJfdXVpZBgCIAEoCUJUukhRck8yTV5bMC05YS1mQS1GXXs4fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXsxMn0kEksKDHNwZWFrZXJfbmFtZRgDIAEoCUI1ukgycjAyLl4oW0EtWmEtejAtOV9dezEsMTZ9fFsuKitdW0EtWmEtejAtOV9dezEsMTV9KSQSMQoEcm9sZRgEIAEoDjIXLm1vZGwudjEuVm9pY2VUcmFja1JvbGVCCrpIB4IBBBABIAASFAoMcGFja2V0X2NvdW50GAUgASgNEhwKCXNwZWVjaF9tcxgGIAEoDUIJukgGKgQY4KcSEiIKD2ZpcnN0X3BhY2tldF9tcxgHIAEoDUIJukgGKgQY4KcSEiEKDmxhc3RfcGFja2V0X21zGAggASgNQgm6SAYqBBjgpxISLAoFc3BhbnMYCSADKAsyEi5tb2RsLnYxLlZvaWNlU3BhbkIJukgGkgEDEIAQEhsKCGNoYW5uZWxzGAogASgNQgm6SAYqBBgCKAEikQEKDVZvaWNlQXVkaWVuY2USGAoFYXRfbXMYASABKA1CCbpIBioEGOCnEhIeCg1zcGVha2VyX2luZGV4GAIgASgNQge6SAQqAhAQEiIKD2xpc3RlbmVyX3RyYWNrcxgDIAEoDUIJukgGKgQQgIAEEiIKEW91dHNpZGVfbGlzdGVuZXJzGAQgASgNQge6SAQqAhhAImsKDE11dGVkQXR0ZW1wdBIeCg1zcGVha2VyX2luZGV4GAEgASgNQge6SAQqAhAQEhsKCHN0YXJ0X21zGAIgASgNQgm6SAYqBBjgpxISHgoLZHVyYXRpb25fbXMYAyABKA1CCbpIBioEGOCnEiLGBAoRVm9pY2VDbGlwTWFuaWZlc3QSHwoOZm9ybWF0X3ZlcnNpb24YASABKA1CB7pIBCoCMAESIwoSY2xpcF9zdGFydGVkX2F0X21zGAIgASgDQge6SAQiAigAEiAKC2R1cmF0aW9uX21zGAMgASgNQgu6SAgqBhjgpxIoARIcCgtzZXJ2ZXJfbmFtZRgEIAEoCUIHukgEcgIYQBIbCgptY192ZXJzaW9uGAUgASgJQge6SARyAhggEmkKC3RhcmdldF91dWlkGAYgASgJQlS6SFFyTzJNXlswLTlhLWZBLUZdezh9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezEyfSQSNwoGcmVhc29uGAcgASgOMhsubW9kbC52MS5Wb2ljZUNhcHR1cmVSZWFzb25CCrpIB4IBBBABIAASKgoMdm9pY2VfcGx1Z2luGAggASgLMhQubW9kbC52MS5Wb2ljZVBsdWdpbhIvCgZ0cmFja3MYCSADKAsyEy5tb2RsLnYxLlZvaWNlVHJhY2tCCrpIB5IBBAgBEBASMwoIYXVkaWVuY2UYCiADKAsyFi5tb2RsLnYxLlZvaWNlQXVkaWVuY2VCCbpIBpIBAxCABBI4Cg5tdXRlZF9hdHRlbXB0cxgLIAMoCzIVLm1vZGwudjEuTXV0ZWRBdHRlbXB0Qgm6SAaSAQMQgAISHgoLc2FtcGxlX3JhdGUYDCABKA1CCbpIBioEMID3AiLSAwoWVm9pY2VDbGlwVXBsb2FkUmVxdWVzdBJpCgt0YXJnZXRfdXVpZBgBIAEoCUJUukhRck8yTV5bMC05YS1mQS1GXXs4fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXsxMn0kEiAKCnNpemVfYnl0ZXMYAiABKANCDLpICSIHGICAgAQoARIgCgtkdXJhdGlvbl9tcxgDIAEoDUILukgIKgYY4KcSKAESHgoLdHJhY2tfY291bnQYBCABKA1CCbpIBioEGBAoARIbCgptY192ZXJzaW9uGAUgASgJQge6SARyAhggEhwKC3NlcnZlcl9uYW1lGAYgASgJQge6SARyAhhAEioKEmNhcHR1cmVfcmVxdWVzdF9pZBgHIAEoCUIJukgGcgQQARhASACIAQESNwoGcmVhc29uGAggASgOMhsubW9kbC52MS5Wb2ljZUNhcHR1cmVSZWFzb25CCrpIB4IBBBABIAASMgoMdm9pY2VfcGx1Z2luGAkgASgLMhQubW9kbC52MS5Wb2ljZVBsdWdpbkIGukgDyAEBQhUKE19jYXB0dXJlX3JlcXVlc3RfaWQi3gEKF1ZvaWNlQ2xpcFVwbG9hZFJlc3BvbnNlEg8KB2NsaXBfaWQYASABKAkSEgoKdXBsb2FkX3VybBgCIAEoCRI+CgdoZWFkZXJzGAMgAygLMi0ubW9kbC52MS5Wb2ljZUNsaXBVcGxvYWRSZXNwb25zZS5IZWFkZXJzRW50cnkSLgoKZXhwaXJlc19hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaLgoMSGVhZGVyc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiUQoYVm9pY2VDbGlwQ29uZmlybVJlc3BvbnNlEg8KB2NsaXBfaWQYASABKAkSJAoGc3RhdHVzGAIgASgOMhQubW9kbC52MS5NZWRpYVN0YXR1cyLGBgoTVm9pY2VDYXB0dXJlUmVxdWVzdBIdCgpyZXF1ZXN0X2lkGAEgASgJQgm6SAZyBBABGEASaQoLdGFyZ2V0X3V1aWQYAiABKAlCVLpIUXJPMk1eWzAtOWEtZkEtRl17OH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17MTJ9JBInCg9leHBlY3RlZF9zZXJ2ZXIYAyABKAlCCbpIBnIEEAEYQEgAiAEBEkYKDnJlcXVlc3Rlcl9raW5kGAQgASgOMiIubW9kbC52MS5Wb2ljZUNhcHR1cmVSZXF1ZXN0ZXJLaW5kQgq6SAeCAQQQASAAEiYKFXJlcXVlc3Rlcl9pbnN0YW5jZV9pZBgFIAEoCUIHukgEcgIYQBJwCg1yZXBvcnRlcl91dWlkGAYgASgJQlS6SFFyTzJNXlswLTlhLWZBLUZdezh9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezEyfSRIAYgBARIbCgdzZWNvbmRzGAcgASgNQgq6SAcqBRisAigPEjcKBnJlYXNvbhgIIAEoDjIbLm1vZGwudjEuVm9pY2VDYXB0dXJlUmVhc29uQgq6SAeCAQQQASAAEjMKBHZpZXcYCSABKA4yGS5tb2RsLnYxLlZvaWNlQ2FwdHVyZVZpZXdCCrpIB4IBBBABIAASIQoJdGlja2V0X2lkGAogASgJQgm6SAZyBBABGEBIAogBARIeCgh1bnRpbF9tcxgLIAEoA0IHukgEIgIoAEgDiAEBOooBukiGARqDAQoydm9pY2VfY2FwdHVyZV9yZXF1ZXN0LnJlcG9ydGVyX3ZpZXdfbmFtZXNfcmVwb3J0ZXISImEgcmVwb3J0ZXIgdmlldyBuZWVkcyB0aGUgcmVwb3J0ZXIaKXRoaXMudmlldyAhPSAxIHx8IGhhcyh0aGlzLnJlcG9ydGVyX3V1aWQpQhIKEF9leHBlY3RlZF9zZXJ2ZXJCEAoOX3JlcG9ydGVyX3V1aWRCDAoKX3RpY2tldF9pZEILCglfdW50aWxfbXMirgEKElZvaWNlQ2FwdHVyZVJlc3VsdBIdCgpyZXF1ZXN0X2lkGAEgASgJQgm6SAZyBBABGEASOQoHb3V0Y29tZRgCIAEoDjIcLm1vZGwudjEuVm9pY2VDYXB0dXJlT3V0Y29tZUIKukgHggEEEAEgABIyCgdjbGlwX2lkGAMgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kSACIAQFCCgoIX2NsaXBfaWQiqwEKDlZvaWNlTXV0ZUVudHJ5EmwKDm1pbmVjcmFmdF91dWlkGAEgASgJQlS6SFFyTzJNXlswLTlhLWZBLUZdezh9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezEyfSQSHgoIdW50aWxfbXMYAiABKANCB7pIBCICKABIAIgBAUILCglfdW50aWxfbXMixwIKFFZvaWNlTXV0ZVJvc3RlckV2ZW50EiMKEnNvdXJjZV9pbnN0YW5jZV9pZBgBIAEoCUIHukgEcgIYQBIYCgVlcG9jaBgCIAEoCUIJukgGcgQQARggEhAKCHJldmlzaW9uGAMgASgEEhUKBHBhZ2UYBCABKA1CB7pIBCoCEBASHQoKcGFnZV9jb3VudBgFIAEoDUIJukgGKgQYECgBEjMKB2VudHJpZXMYBiADKAsyFy5tb2RsLnYxLlZvaWNlTXV0ZUVudHJ5Qgm6SAaSAQMQgAQSDwoHcmV0aXJlZBgHIAEoCDpiukhfGl0KH3ZvaWNlX211dGVfcm9zdGVyLnBhZ2VfaW5fcmFuZ2USHXBhZ2UgbXVzdCBiZSBiZWxvdyBwYWdlX2NvdW50Ght0aGlzLnBhZ2UgPCB0aGlzLnBhZ2VfY291bnQitwEKEVZvaWNlVHJhY2tTdW1tYXJ5Eg0KBWluZGV4GAEgASgNEhQKDHNwZWFrZXJfdXVpZBgCIAEoCRIUCgxzcGVha2VyX25hbWUYAyABKAkSJQoEcm9sZRgEIAEoDjIXLm1vZGwudjEuVm9pY2VUcmFja1JvbGUSEQoJc3BlZWNoX21zGAUgASgNEi0KCnRyYW5zY3JpcHQYBiABKA4yGS5tb2RsLnYxLlRyYW5zY3JpcHRTdGF0dXMi8QIKE1ZvaWNlQ2xpcFByb3ZlbmFuY2USDgoGc2hhMjU2GAEgASgJEhcKD3VwbG9hZGVyX3NlcnZlchgCIAEoCRIZChF1cGxvYWRlcl9rZXlfbmFtZRgDIAEoCRIZChFmdWxsX3RydXN0X3VwbG9hZBgEIAEoCBIrCgZyZWFzb24YBSABKA4yGy5tb2RsLnYxLlZvaWNlQ2FwdHVyZVJlYXNvbhI6Cg5yZXF1ZXN0ZXJfa2luZBgGIAEoDjIiLm1vZGwudjEuVm9pY2VDYXB0dXJlUmVxdWVzdGVyS2luZBIbCg5yZXF1ZXN0ZXJfbmFtZRgHIAEoCUgAiAEBEh8KEmNhcHR1cmVfcmVxdWVzdF9pZBgIIAEoCUgBiAEBEioKDHZvaWNlX3BsdWdpbhgJIAEoCzIULm1vZGwudjEuVm9pY2VQbHVnaW5CEQoPX3JlcXVlc3Rlcl9uYW1lQhUKE19jYXB0dXJlX3JlcXVlc3RfaWQibwoVVm9pY2VDbGlwUHJlc2VydmF0aW9uEhQKDHByZXNlcnZlZF9ieRgBIAEoCRIOCgZyZWFzb24YAiABKAkSMAoMcHJlc2VydmVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCKkBAoRVm9pY2VDbGlwUmVzcG9uc2USDwoHY2xpcF9pZBgBIAEoCRITCgt0YXJnZXRfdXVpZBgCIAEoCRITCgt0YXJnZXRfbmFtZRgDIAEoCRITCgtzZXJ2ZXJfbmFtZRgEIAEoCRISCgptY192ZXJzaW9uGAUgASgJEi4KCmNyZWF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhMKC2R1cmF0aW9uX21zGAcgASgNEhEKCWZpbGVfc2l6ZRgIIAEoAxIWCg5mb3JtYXRfdmVyc2lvbhgJIAEoDRIkCgZzdGF0dXMYCiABKA4yFC5tb2RsLnYxLk1lZGlhU3RhdHVzEioKBnRyYWNrcxgLIAMoCzIaLm1vZGwudjEuVm9pY2VUcmFja1N1bW1hcnkSMAoKcHJvdmVuYW5jZRgMIAEoCzIcLm1vZGwudjEuVm9pY2VDbGlwUHJvdmVuYW5jZRI2CglwcmVzZXJ2ZWQYDSABKAsyHi5tb2RsLnYxLlZvaWNlQ2xpcFByZXNlcnZhdGlvbkgAiAEBEjUKDG1pbmltaXplZF9hdBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIAYgBARIpCgZhY2Nlc3MYDyADKAsyGS5tb2RsLnYxLk1lZGlhQWNjZXNzRW50cnlCDAoKX3ByZXNlcnZlZEIPCg1fbWluaW1pemVkX2F0In8KDlZvaWNlQ2xpcExhYmVsEhwKC3RyYWNrX2luZGV4GAEgASgNQge6SAQqAhAQEjYKB3ZlcmRpY3QYAiABKA4yGS5tb2RsLnYxLlZvaWNlQ2xpcFZlcmRpY3RCCrpIB4IBBBABIAASFwoFbm90ZXMYAyABKAlCCLpIBXIDGNAPIlMKHFN1Ym1pdFZvaWNlQ2xpcExhYmVsc1JlcXVlc3QSMwoGbGFiZWxzGAEgAygLMhcubW9kbC52MS5Wb2ljZUNsaXBMYWJlbEIKukgHkgEECAEQECJCChhQcmVzZXJ2ZVZvaWNlQ2xpcFJlcXVlc3QSJgoGcmVhc29uGAEgASgJQha6SBNyERABGPQDMgooP3MpLipcUy4qIkAKFkRlbGV0ZVZvaWNlQ2xpcFJlcXVlc3QSJgoGcmVhc29uGAEgASgJQha6SBNyERABGPQDMgooP3MpLipcUy4qIjoKEFZvaWNlRGF0YVJlcXVlc3QSJgoGcmVhc29uGAEgASgJQha6SBNyERABGPQDMgooP3MpLipcUy4qItUBChdWb2ljZURhdGFFeHBvcnRSZXNwb25zZRITCgtwbGF5ZXJfdXVpZBgBIAEoCRIpCgVjbGlwcxgCIAMoCzIaLm1vZGwudjEuVm9pY2VDbGlwUmVzcG9uc2USNQoLdHJhbnNjcmlwdHMYAyADKAsyIC5tb2RsLnYxLlZvaWNlVHJhbnNjcmlwdFJlc3BvbnNlEhMKC2FyY2hpdmVfdXJsGAQgASgJEi4KCmV4cGlyZXNfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIpwBChZWb2ljZURhdGFQdXJnZVJlc3BvbnNlEhUKDWRlbGV0ZWRfY2xpcHMYASABKAUSFwoPcmV3cml0dGVuX2NsaXBzGAIgASgFEhcKD3ByZXNlcnZlZF9jbGlwcxgDIAEoBRIaChJkZWxldGVkX3ZvaWNlX2xvZ3MYBCABKAUSHQoVZGVsZXRlZF93YXRjaF9lbnRyaWVzGAUgASgFIk8KFVNldFZvaWNlRXhlbXB0UmVxdWVzdBIOCgZleGVtcHQYASABKAgSJgoGcmVhc29uGAIgASgJQha6SBNyERABGPQDMgooP3MpLipcUy4qIiUKE1ZvaWNlRXhlbXB0UmVzcG9uc2USDgoGZXhlbXB0GAEgASgIIuIBChdTaGFyZWRWb2ljZUNsaXBSZXNwb25zZRITCgt0YXJnZXRfbmFtZRgBIAEoCRITCgtzZXJ2ZXJfbmFtZRgCIAEoCRIuCgpjcmVhdGVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBITCgtkdXJhdGlvbl9tcxgEIAEoDRIRCglmaWxlX3NpemUYBSABKAMSEAoIZmlsZV91cmwYBiABKAkSMwoKdHJhbnNjcmlwdBgHIAMoCzIfLm1vZGwudjEuVm9pY2VUcmFuc2NyaXB0U2VnbWVudCK3AgoUVm9pY2VFeGVtcHRpb25zRXZlbnQSEAoIcmV2aXNpb24YASABKAQSdAoMZXhlbXB0X3V1aWRzGAIgAygJQl66SFuSAVgQgAQYASJRck8yTV5bMC05YS1mQS1GXXs4fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXsxMn0kEhUKBHBhZ2UYAyABKA1CB7pIBCoCEBASHQoKcGFnZV9jb3VudBgEIAEoDUIJukgGKgQYECgBOmG6SF4aXAoedm9pY2VfZXhlbXB0aW9ucy5wYWdlX2luX3JhbmdlEh1wYWdlIG11c3QgYmUgYmVsb3cgcGFnZV9jb3VudBobdGhpcy5wYWdlIDwgdGhpcy5wYWdlX2NvdW50KmoKDlZvaWNlTXV0ZXNNb2RlEiAKHFZPSUNFX01VVEVTX01PREVfVU5TUEVDSUZJRUQQABIcChhWT0lDRV9NVVRFU19NT0RFX0VORk9SQ0UQARIYChRWT0lDRV9NVVRFU19NT0RFX09GRhACKpIBChJWb2ljZUNvbnRleHRQb2xpY3kSJAogVk9JQ0VfQ09OVEVYVF9QT0xJQ1lfVU5TUEVDSUZJRUQQABIkCiBWT0lDRV9DT05URVhUX1BPTElDWV9UQVJHRVRfT05MWRABEjAKLFZPSUNFX0NPTlRFWFRfUE9MSUNZX1RBUkdFVF9BTkRfQ09OVkVSU0FUSU9OEAIqgQEKD1ZvaWNlUGx1Z2luS2luZBIhCh1WT0lDRV9QTFVHSU5fS0lORF9VTlNQRUNJRklFRBAAEicKI1ZPSUNFX1BMVUdJTl9LSU5EX1NJTVBMRV9WT0lDRV9DSEFUEAESIgoeVk9JQ0VfUExVR0lOX0tJTkRfUExBU01PX1ZPSUNFEAIqnwEKElZvaWNlQ2FwdHVyZVJlYXNvbhIkCiBWT0lDRV9DQVBUVVJFX1JFQVNPTl9VTlNQRUNJRklFRBAAEh8KG1ZPSUNFX0NBUFRVUkVfUkVBU09OX1JFUE9SVBABEh4KGlZPSUNFX0NBUFRVUkVfUkVBU09OX1NUQUZGEAISIgoeVk9JQ0VfQ0FQVFVSRV9SRUFTT05fTElWRV9GTEFHEAMqjAEKDlZvaWNlVHJhY2tSb2xlEiAKHFZPSUNFX1RSQUNLX1JPTEVfVU5TUEVDSUZJRUQQABIbChdWT0lDRV9UUkFDS19ST0xFX1RBUkdFVBABEh0KGVZPSUNFX1RSQUNLX1JPTEVfUkVQT1JURVIQAhIcChhWT0lDRV9UUkFDS19ST0xFX0NPTlRFWFQQAyqaAQoZVm9pY2VDYXB0dXJlUmVxdWVzdGVyS2luZBIsCihWT0lDRV9DQVBUVVJFX1JFUVVFU1RFUl9LSU5EX1VOU1BFQ0lGSUVEEAASJQohVk9JQ0VfQ0FQVFVSRV9SRVFVRVNURVJfS0lORF9DT1JFEAESKAokVk9JQ0VfQ0FQVFVSRV9SRVFVRVNURVJfS0lORF9CQUNLRU5EEAIqoAEKEFZvaWNlQ2FwdHVyZVZpZXcSIgoeVk9JQ0VfQ0FQVFVSRV9WSUVXX1VOU1BFQ0lGSUVEEAASHwobVk9JQ0VfQ0FQVFVSRV9WSUVXX1JFUE9SVEVSEAESIwofVk9JQ0VfQ0FQVFVSRV9WSUVXX0NPTlZFUlNBVElPThACEiIKHlZPSUNFX0NBUFRVUkVfVklFV19UQVJHRVRfT05MWRADKusDChNWb2ljZUNhcHR1cmVPdXRjb21lEiUKIVZPSUNFX0NBUFRVUkVfT1VUQ09NRV9VTlNQRUNJRklFRBAAEiIKHlZPSUNFX0NBUFRVUkVfT1VUQ09NRV9DQVBUVVJFRBABEiYKIlZPSUNFX0NBUFRVUkVfT1VUQ09NRV9OT1RfQlVGRkVSRUQQAhIjCh9WT0lDRV9DQVBUVVJFX09VVENPTUVfTk9UX0hFQVJEEAMSIAocVk9JQ0VfQ0FQVFVSRV9PVVRDT01FX0VYRU1QVBAEEikKJVZPSUNFX0NBUFRVUkVfT1VUQ09NRV9OT19WT0lDRV9QTFVHSU4QBRInCiNWT0lDRV9DQVBUVVJFX09VVENPTUVfTUVNT1JZX0JVREdFVBAGEiUKIVZPSUNFX0NBUFRVUkVfT1VUQ09NRV9XUklURVJfQlVTWRAHEiMKH1ZPSUNFX0NBUFRVUkVfT1VUQ09NRV9UT09fTEFSR0UQCBInCiNWT0lDRV9DQVBUVVJFX09VVENPTUVfVVBMT0FEX0ZBSUxFRBAJEi0KKVZPSUNFX0NBUFRVUkVfT1VUQ09NRV9OT19TRVJWRVJfQ09OTkVDVEVEEAoSIgoeVk9JQ0VfQ0FQVFVSRV9PVVRDT01FX0RJU0FCTEVEEAsqkwEKEFZvaWNlQ2xpcFZlcmRpY3QSIgoeVk9JQ0VfQ0xJUF9WRVJESUNUX1VOU1BFQ0lGSUVEEAASHgoaVk9JQ0VfQ0xJUF9WRVJESUNUX0FCVVNJVkUQARIcChhWT0lDRV9DTElQX1ZFUkRJQ1RfQ0xFQU4QAhIdChlWT0lDRV9DTElQX1ZFUkRJQ1RfVU5TVVJFEANCYAoVZ2cubW9kbC5wcm90by5tb2RsLnYxQgpWb2ljZVByb3RvUAGiAgNNWFiqAgdNb2RsLlYxygIHTW9kbFxWMeICE01vZGxcVjFcR1BCTWV0YWRhdGHqAghNb2RsOjpWMWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_timestamp, file_modl_v1_media, file_modl_v1_settings, file_modl_v1_transcription]);
+  fileDesc("ChNtb2RsL3YxL3ZvaWNlLnByb3RvEgdtb2RsLnYxIrkCCg1Wb2ljZVNldHRpbmdzEg8KB3ZlcnNpb24YASABKAMSGAoQZXZpZGVuY2VfZW5hYmxlZBgCIAEoCBIXCg9idWZmZXJfZXZlcnlvbmUYAyABKAgSIgoOd2luZG93X3NlY29uZHMYBCABKA1CCrpIByoFGKwCKB4SIwoPbWVtb3J5X3NoYXJlX21iGAUgASgNQgq6SAcqBRiABCgIEiAKDGNsaXBfc2Vjb25kcxgGIAEoDUIKukgHKgUYrAIoDxI1ChBjb250ZXh0X3NwZWFrZXJzGAcgASgOMhsubW9kbC52MS5Wb2ljZUNvbnRleHRQb2xpY3kSJwoUbWF4X2NvbnRleHRfc3BlYWtlcnMYCCABKA1CCbpIBioEGBAoARIZChFwcm9jZXNzaW5nX2FjdGl2ZRgJIAEoCCJbCgtWb2ljZVBsdWdpbhIyCgRraW5kGAEgASgOMhgubW9kbC52MS5Wb2ljZVBsdWdpbktpbmRCCrpIB4IBBBABIAASGAoHdmVyc2lvbhgCIAEoCUIHukgEcgIYICLyAQoSVm9pY2VGZWF0dXJlU3RhdHVzEj4KFmRldGVjdGVkX3ZvaWNlX3BsdWdpbnMYASADKAsyFC5tb2RsLnYxLlZvaWNlUGx1Z2luQgi6SAWSAQIQBBIaChJ2b2ljZV9tdXRlc19hY3RpdmUYAiABKAgSHQoVbmF0aXZlX211dGVfaW5kaWNhdG9yGAMgASgIEh0KFXZvaWNlX2V2aWRlbmNlX2FjdGl2ZRgEIAEoCBInChV2b2ljZV9tZW1vcnlfc2hhcmVfbWIYBSABKA1CCLpIBSoDGIAEEhkKEWxpdmVfdm9pY2VfYWN0aXZlGAYgASgIIucBCglWb2ljZVNwYW4SGwoIc3RhcnRfbXMYASABKA1CCbpIBioEGOCnEhIZCgZlbmRfbXMYAiABKA1CCbpIBioEGOCnEhIPCgd3aGlzcGVyGAMgASgIEhoKDWdyb3VwX2lkX2hhc2gYBCABKAZIAIgBATpjukhgGl4KGnZvaWNlX3NwYW4uZW5kX2FmdGVyX3N0YXJ0EiJlbmRfbXMgbXVzdCBub3QgYmUgYmVmb3JlIHN0YXJ0X21zGhx0aGlzLmVuZF9tcyA+PSB0aGlzLnN0YXJ0X21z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aWQi3gEKF1ZvaWNlQ2xpcFVwbG9hZFJlc3BvbnNlEg8KB2NsaXBfaWQYASABKAkSEgoKdXBsb2FkX3VybBgCIAEoCRI+CgdoZWFkZXJzGAMgAygLMi0ubW9kbC52MS5Wb2ljZUNsaXBVcGxvYWRSZXNwb25zZS5IZWFkZXJzRW50cnkSLgoKZXhwaXJlc19hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaLgoMSGVhZGVyc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiUQoYVm9pY2VDbGlwQ29uZmlybVJlc3BvbnNlEg8KB2NsaXBfaWQYASABKAkSJAoGc3RhdHVzGAIgASgOMhQubW9kbC52MS5NZWRpYVN0YXR1cyLGBgoTVm9pY2VDYXB0dXJlUmVxdWVzdBIdCgpyZXF1ZXN0X2lkGAEgASgJQgm6SAZyBBABGEASaQoLdGFyZ2V0X3V1aWQYAiABKAlCVLpIUXJPMk1eWzAtOWEtZkEtRl17OH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17MTJ9JBInCg9leHBlY3RlZF9zZXJ2ZXIYAyABKAlCCbpIBnIEEAEYQEgAiAEBEkYKDnJlcXVlc3Rlcl9raW5kGAQgASgOMiIubW9kbC52MS5Wb2ljZUNhcHR1cmVSZXF1ZXN0ZXJLaW5kQgq6SAeCAQQQASAAEiYKFXJlcXVlc3Rlcl9pbnN0YW5jZV9pZBgFIAEoCUIHukgEcgIYQBJwCg1yZXBvcnRlcl91dWlkGAYgASgJQlS6SFFyTzJNXlswLTlhLWZBLUZdezh9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezEyfSRIAYgBARIbCgdzZWNvbmRzGAcgASgNQgq6SAcqBRisAigPEjcKBnJlYXNvbhgIIAEoDjIbLm1vZGwudjEuVm9pY2VDYXB0dXJlUmVhc29uQgq6SAeCAQQQASAAEjMKBHZpZXcYCSABKA4yGS5tb2RsLnYxLlZvaWNlQ2FwdHVyZVZpZXdCCrpIB4IBBBABIAASIQoJdGlja2V0X2lkGAogASgJQgm6SAZyBBABGEBIAogBARIeCgh1bnRpbF9tcxgLIAEoA0IHukgEIgIoAEgDiAEBOooBukiGARqDAQoydm9pY2VfY2FwdHVyZV9yZXF1ZXN0LnJlcG9ydGVyX3ZpZXdfbmFtZXNfcmVwb3J0ZXISImEgcmVwb3J0ZXIgdmlldyBuZWVkcyB0aGUgcmVwb3J0ZXIaKXRoaXMudmlldyAhPSAxIHx8IGhhcyh0aGlzLnJlcG9ydGVyX3V1aWQpQhIKEF9leHBlY3RlZF9zZXJ2ZXJCEAoOX3JlcG9ydGVyX3V1aWRCDAoKX3RpY2tldF9pZEILCglfdW50aWxfbXMirgEKElZvaWNlQ2FwdHVyZVJlc3VsdBIdCgpyZXF1ZXN0X2lkGAEgASgJQgm6SAZyBBABGEASOQoHb3V0Y29tZRgCIAEoDjIcLm1vZGwudjEuVm9pY2VDYXB0dXJlT3V0Y29tZUIKukgHggEEEAEgABIyCgdjbGlwX2lkGAMgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kSACIAQFCCgoIX2NsaXBfaWQiqwEKDlZvaWNlTXV0ZUVudHJ5EmwKDm1pbmVjcmFmdF91dWlkGAEgASgJQlS6SFFyTzJNXlswLTlhLWZBLUZdezh9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezEyfSQSHgoIdW50aWxfbXMYAiABKANCB7pIBCICKABIAIgBAUILCglfdW50aWxfbXMixwIKFFZvaWNlTXV0ZVJvc3RlckV2ZW50EiMKEnNvdXJjZV9pbnN0YW5jZV9pZBgBIAEoCUIHukgEcgIYQBIYCgVlcG9jaBgCIAEoCUIJukgGcgQQARggEhAKCHJldmlzaW9uGAMgASgEEhUKBHBhZ2UYBCABKA1CB7pIBCoCEBASHQoKcGFnZV9jb3VudBgFIAEoDUIJukgGKgQYECgBEjMKB2VudHJpZXMYBiADKAsyFy5tb2RsLnYxLlZvaWNlTXV0ZUVudHJ5Qgm6SAaSAQMQgAQSDwoHcmV0aXJlZBgHIAEoCDpiukhfGl0KH3ZvaWNlX211dGVfcm9zdGVyLnBhZ2VfaW5fcmFuZ2USHXBhZ2UgbXVzdCBiZSBiZWxvdyBwYWdlX2NvdW50Ght0aGlzLnBhZ2UgPCB0aGlzLnBhZ2VfY291bnQitwIKFFZvaWNlRXhlbXB0aW9uc0V2ZW50EhAKCHJldmlzaW9uGAEgASgEEnQKDGV4ZW1wdF91dWlkcxgCIAMoCUJeukhbkgFYEIAEGAEiUXJPMk1eWzAtOWEtZkEtRl17OH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17NH0tWzAtOWEtZkEtRl17MTJ9JBIVCgRwYWdlGAMgASgNQge6SAQqAhAQEh0KCnBhZ2VfY291bnQYBCABKA1CCbpIBioEGBAoATphukheGlwKHnZvaWNlX2V4ZW1wdGlvbnMucGFnZV9pbl9yYW5nZRIdcGFnZSBtdXN0IGJlIGJlbG93IHBhZ2VfY291bnQaG3RoaXMucGFnZSA8IHRoaXMucGFnZV9jb3VudCpqCg5Wb2ljZU11dGVzTW9kZRIgChxWT0lDRV9NVVRFU19NT0RFX1VOU1BFQ0lGSUVEEAASHAoYVk9JQ0VfTVVURVNfTU9ERV9FTkZPUkNFEAESGAoUVk9JQ0VfTVVURVNfTU9ERV9PRkYQAiqSAQoSVm9pY2VDb250ZXh0UG9saWN5EiQKIFZPSUNFX0NPTlRFWFRfUE9MSUNZX1VOU1BFQ0lGSUVEEAASJAogVk9JQ0VfQ09OVEVYVF9QT0xJQ1lfVEFSR0VUX09OTFkQARIwCixWT0lDRV9DT05URVhUX1BPTElDWV9UQVJHRVRfQU5EX0NPTlZFUlNBVElPThACKoEBCg9Wb2ljZVBsdWdpbktpbmQSIQodVk9JQ0VfUExVR0lOX0tJTkRfVU5TUEVDSUZJRUQQABInCiNWT0lDRV9QTFVHSU5fS0lORF9TSU1QTEVfVk9JQ0VfQ0hBVBABEiIKHlZPSUNFX1BMVUdJTl9LSU5EX1BMQVNNT19WT0lDRRACKp8BChJWb2ljZUNhcHR1cmVSZWFzb24SJAogVk9JQ0VfQ0FQVFVSRV9SRUFTT05fVU5TUEVDSUZJRUQQABIfChtWT0lDRV9DQVBUVVJFX1JFQVNPTl9SRVBPUlQQARIeChpWT0lDRV9DQVBUVVJFX1JFQVNPTl9TVEFGRhACEiIKHlZPSUNFX0NBUFRVUkVfUkVBU09OX0xJVkVfRkxBRxADKowBCg5Wb2ljZVRyYWNrUm9sZRIgChxWT0lDRV9UUkFDS19ST0xFX1VOU1BFQ0lGSUVEEAASGwoXVk9JQ0VfVFJBQ0tfUk9MRV9UQVJHRVQQARIdChlWT0lDRV9UUkFDS19ST0xFX1JFUE9SVEVSEAISHAoYVk9JQ0VfVFJBQ0tfUk9MRV9DT05URVhUEAMqmgEKGVZvaWNlQ2FwdHVyZVJlcXVlc3RlcktpbmQSLAooVk9JQ0VfQ0FQVFVSRV9SRVFVRVNURVJfS0lORF9VTlNQRUNJRklFRBAAEiUKIVZPSUNFX0NBUFRVUkVfUkVRVUVTVEVSX0tJTkRfQ09SRRABEigKJFZPSUNFX0NBUFRVUkVfUkVRVUVTVEVSX0tJTkRfQkFDS0VORBACKqABChBWb2ljZUNhcHR1cmVWaWV3EiIKHlZPSUNFX0NBUFRVUkVfVklFV19VTlNQRUNJRklFRBAAEh8KG1ZPSUNFX0NBUFRVUkVfVklFV19SRVBPUlRFUhABEiMKH1ZPSUNFX0NBUFRVUkVfVklFV19DT05WRVJTQVRJT04QAhIiCh5WT0lDRV9DQVBUVVJFX1ZJRVdfVEFSR0VUX09OTFkQAyrrAwoTVm9pY2VDYXB0dXJlT3V0Y29tZRIlCiFWT0lDRV9DQVBUVVJFX09VVENPTUVfVU5TUEVDSUZJRUQQABIiCh5WT0lDRV9DQVBUVVJFX09VVENPTUVfQ0FQVFVSRUQQARImCiJWT0lDRV9DQVBUVVJFX09VVENPTUVfTk9UX0JVRkZFUkVEEAISIwofVk9JQ0VfQ0FQVFVSRV9PVVRDT01FX05PVF9IRUFSRBADEiAKHFZPSUNFX0NBUFRVUkVfT1VUQ09NRV9FWEVNUFQQBBIpCiVWT0lDRV9DQVBUVVJFX09VVENPTUVfTk9fVk9JQ0VfUExVR0lOEAUSJwojVk9JQ0VfQ0FQVFVSRV9PVVRDT01FX01FTU9SWV9CVURHRVQQBhIlCiFWT0lDRV9DQVBUVVJFX09VVENPTUVfV1JJVEVSX0JVU1kQBxIjCh9WT0lDRV9DQVBUVVJFX09VVENPTUVfVE9PX0xBUkdFEAgSJwojVk9JQ0VfQ0FQVFVSRV9PVVRDT01FX1VQTE9BRF9GQUlMRUQQCRItCilWT0lDRV9DQVBUVVJFX09VVENPTUVfTk9fU0VSVkVSX0NPTk5FQ1RFRBAKEiIKHlZPSUNFX0NBUFRVUkVfT1VUQ09NRV9ESVNBQkxFRBALQmAKFWdnLm1vZGwucHJvdG8ubW9kbC52MUIKVm9pY2VQcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_timestamp, file_modl_v1_media]);
 
 /**
  * @generated from message modl.v1.VoiceSettings
@@ -79,162 +75,6 @@ export const VoiceSettingsSchema: GenMessage<VoiceSettings> = /*@__PURE__*/
   messageDesc(file_modl_v1_voice, 0);
 
 /**
- * @generated from message modl.v1.VoiceChatSettings
- */
-export type VoiceChatSettings = Message<"modl.v1.VoiceChatSettings"> & {
-  /**
-   * @generated from field: modl.v1.VoiceMutesMode voice_mutes = 1;
-   */
-  voiceMutes: VoiceMutesMode;
-
-  /**
-   * @generated from field: bool evidence_enabled = 2;
-   */
-  evidenceEnabled: boolean;
-
-  /**
-   * @generated from field: bool buffer_everyone = 3;
-   */
-  bufferEveryone: boolean;
-
-  /**
-   * @generated from field: uint32 window_seconds = 4;
-   */
-  windowSeconds: number;
-
-  /**
-   * @generated from field: modl.v1.VoiceContextPolicy context_speakers = 5;
-   */
-  contextSpeakers: VoiceContextPolicy;
-
-  /**
-   * @generated from field: uint32 max_context_speakers = 6;
-   */
-  maxContextSpeakers: number;
-
-  /**
-   * @generated from field: uint32 memory_share_mb = 7;
-   */
-  memoryShareMb: number;
-
-  /**
-   * @generated from field: uint32 clip_seconds = 8;
-   */
-  clipSeconds: number;
-
-  /**
-   * @generated from field: string privacy_contact = 9;
-   */
-  privacyContact: string;
-};
-
-/**
- * Describes the message modl.v1.VoiceChatSettings.
- * Use `create(VoiceChatSettingsSchema)` to create a new message.
- */
-export const VoiceChatSettingsSchema: GenMessage<VoiceChatSettings> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 1);
-
-/**
- * @generated from message modl.v1.VoiceChatSettingsEnvelope
- */
-export type VoiceChatSettingsEnvelope = Message<"modl.v1.VoiceChatSettingsEnvelope"> & {
-  /**
-   * @generated from field: modl.v1.VoiceChatSettings data = 1;
-   */
-  data?: VoiceChatSettings | undefined;
-
-  /**
-   * @generated from field: modl.v1.SettingsMeta meta = 2 [json_name = "_meta"];
-   */
-  meta?: SettingsMeta | undefined;
-
-  /**
-   * @generated from field: optional google.protobuf.Timestamp evidence_choice_made_at = 3;
-   */
-  evidenceChoiceMadeAt?: Timestamp | undefined;
-
-  /**
-   * @generated from field: repeated modl.v1.ProcessingAcknowledgement acknowledgements = 4;
-   */
-  acknowledgements: ProcessingAcknowledgement[];
-};
-
-/**
- * Describes the message modl.v1.VoiceChatSettingsEnvelope.
- * Use `create(VoiceChatSettingsEnvelopeSchema)` to create a new message.
- */
-export const VoiceChatSettingsEnvelopeSchema: GenMessage<VoiceChatSettingsEnvelope> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 2);
-
-/**
- * @generated from message modl.v1.UpdateVoiceChatSettingsRequest
- */
-export type UpdateVoiceChatSettingsRequest = Message<"modl.v1.UpdateVoiceChatSettingsRequest"> & {
-  /**
-   * @generated from field: int64 expected_version = 1;
-   */
-  expectedVersion: bigint;
-
-  /**
-   * @generated from field: optional modl.v1.VoiceMutesMode voice_mutes = 2;
-   */
-  voiceMutes?: VoiceMutesMode | undefined;
-
-  /**
-   * @generated from field: optional bool evidence_enabled = 3;
-   */
-  evidenceEnabled?: boolean | undefined;
-
-  /**
-   * @generated from field: optional bool buffer_everyone = 4;
-   */
-  bufferEveryone?: boolean | undefined;
-
-  /**
-   * @generated from field: optional uint32 window_seconds = 5;
-   */
-  windowSeconds?: number | undefined;
-
-  /**
-   * @generated from field: optional modl.v1.VoiceContextPolicy context_speakers = 6;
-   */
-  contextSpeakers?: VoiceContextPolicy | undefined;
-
-  /**
-   * @generated from field: optional uint32 max_context_speakers = 7;
-   */
-  maxContextSpeakers?: number | undefined;
-
-  /**
-   * @generated from field: optional uint32 memory_share_mb = 8;
-   */
-  memoryShareMb?: number | undefined;
-
-  /**
-   * @generated from field: optional uint32 clip_seconds = 9;
-   */
-  clipSeconds?: number | undefined;
-
-  /**
-   * @generated from field: optional string privacy_contact = 10;
-   */
-  privacyContact?: string | undefined;
-
-  /**
-   * @generated from field: repeated modl.v1.ProcessingAcknowledgementInput acknowledgements = 11;
-   */
-  acknowledgements: ProcessingAcknowledgementInput[];
-};
-
-/**
- * Describes the message modl.v1.UpdateVoiceChatSettingsRequest.
- * Use `create(UpdateVoiceChatSettingsRequestSchema)` to create a new message.
- */
-export const UpdateVoiceChatSettingsRequestSchema: GenMessage<UpdateVoiceChatSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 3);
-
-/**
  * @generated from message modl.v1.VoicePlugin
  */
 export type VoicePlugin = Message<"modl.v1.VoicePlugin"> & {
@@ -254,7 +94,7 @@ export type VoicePlugin = Message<"modl.v1.VoicePlugin"> & {
  * Use `create(VoicePluginSchema)` to create a new message.
  */
 export const VoicePluginSchema: GenMessage<VoicePlugin> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 4);
+  messageDesc(file_modl_v1_voice, 1);
 
 /**
  * @generated from message modl.v1.VoiceFeatureStatus
@@ -296,7 +136,7 @@ export type VoiceFeatureStatus = Message<"modl.v1.VoiceFeatureStatus"> & {
  * Use `create(VoiceFeatureStatusSchema)` to create a new message.
  */
 export const VoiceFeatureStatusSchema: GenMessage<VoiceFeatureStatus> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 5);
+  messageDesc(file_modl_v1_voice, 2);
 
 /**
  * @generated from message modl.v1.VoiceSpan
@@ -328,7 +168,7 @@ export type VoiceSpan = Message<"modl.v1.VoiceSpan"> & {
  * Use `create(VoiceSpanSchema)` to create a new message.
  */
 export const VoiceSpanSchema: GenMessage<VoiceSpan> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 6);
+  messageDesc(file_modl_v1_voice, 3);
 
 /**
  * @generated from message modl.v1.VoiceTrack
@@ -390,7 +230,7 @@ export type VoiceTrack = Message<"modl.v1.VoiceTrack"> & {
  * Use `create(VoiceTrackSchema)` to create a new message.
  */
 export const VoiceTrackSchema: GenMessage<VoiceTrack> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 7);
+  messageDesc(file_modl_v1_voice, 4);
 
 /**
  * @generated from message modl.v1.VoiceAudience
@@ -422,7 +262,7 @@ export type VoiceAudience = Message<"modl.v1.VoiceAudience"> & {
  * Use `create(VoiceAudienceSchema)` to create a new message.
  */
 export const VoiceAudienceSchema: GenMessage<VoiceAudience> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 8);
+  messageDesc(file_modl_v1_voice, 5);
 
 /**
  * @generated from message modl.v1.MutedAttempt
@@ -449,7 +289,7 @@ export type MutedAttempt = Message<"modl.v1.MutedAttempt"> & {
  * Use `create(MutedAttemptSchema)` to create a new message.
  */
 export const MutedAttemptSchema: GenMessage<MutedAttempt> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 9);
+  messageDesc(file_modl_v1_voice, 6);
 
 /**
  * @generated from message modl.v1.VoiceClipManifest
@@ -521,7 +361,7 @@ export type VoiceClipManifest = Message<"modl.v1.VoiceClipManifest"> & {
  * Use `create(VoiceClipManifestSchema)` to create a new message.
  */
 export const VoiceClipManifestSchema: GenMessage<VoiceClipManifest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 10);
+  messageDesc(file_modl_v1_voice, 7);
 
 /**
  * @generated from message modl.v1.VoiceClipUploadRequest
@@ -578,7 +418,7 @@ export type VoiceClipUploadRequest = Message<"modl.v1.VoiceClipUploadRequest"> &
  * Use `create(VoiceClipUploadRequestSchema)` to create a new message.
  */
 export const VoiceClipUploadRequestSchema: GenMessage<VoiceClipUploadRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 11);
+  messageDesc(file_modl_v1_voice, 8);
 
 /**
  * @generated from message modl.v1.VoiceClipUploadResponse
@@ -610,7 +450,7 @@ export type VoiceClipUploadResponse = Message<"modl.v1.VoiceClipUploadResponse">
  * Use `create(VoiceClipUploadResponseSchema)` to create a new message.
  */
 export const VoiceClipUploadResponseSchema: GenMessage<VoiceClipUploadResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 12);
+  messageDesc(file_modl_v1_voice, 9);
 
 /**
  * @generated from message modl.v1.VoiceClipConfirmResponse
@@ -632,7 +472,7 @@ export type VoiceClipConfirmResponse = Message<"modl.v1.VoiceClipConfirmResponse
  * Use `create(VoiceClipConfirmResponseSchema)` to create a new message.
  */
 export const VoiceClipConfirmResponseSchema: GenMessage<VoiceClipConfirmResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 13);
+  messageDesc(file_modl_v1_voice, 10);
 
 /**
  * @generated from message modl.v1.VoiceCaptureRequest
@@ -699,7 +539,7 @@ export type VoiceCaptureRequest = Message<"modl.v1.VoiceCaptureRequest"> & {
  * Use `create(VoiceCaptureRequestSchema)` to create a new message.
  */
 export const VoiceCaptureRequestSchema: GenMessage<VoiceCaptureRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 14);
+  messageDesc(file_modl_v1_voice, 11);
 
 /**
  * @generated from message modl.v1.VoiceCaptureResult
@@ -726,7 +566,7 @@ export type VoiceCaptureResult = Message<"modl.v1.VoiceCaptureResult"> & {
  * Use `create(VoiceCaptureResultSchema)` to create a new message.
  */
 export const VoiceCaptureResultSchema: GenMessage<VoiceCaptureResult> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 15);
+  messageDesc(file_modl_v1_voice, 12);
 
 /**
  * @generated from message modl.v1.VoiceMuteEntry
@@ -748,7 +588,7 @@ export type VoiceMuteEntry = Message<"modl.v1.VoiceMuteEntry"> & {
  * Use `create(VoiceMuteEntrySchema)` to create a new message.
  */
 export const VoiceMuteEntrySchema: GenMessage<VoiceMuteEntry> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 16);
+  messageDesc(file_modl_v1_voice, 13);
 
 /**
  * @generated from message modl.v1.VoiceMuteRosterEvent
@@ -795,475 +635,7 @@ export type VoiceMuteRosterEvent = Message<"modl.v1.VoiceMuteRosterEvent"> & {
  * Use `create(VoiceMuteRosterEventSchema)` to create a new message.
  */
 export const VoiceMuteRosterEventSchema: GenMessage<VoiceMuteRosterEvent> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 17);
-
-/**
- * @generated from message modl.v1.VoiceTrackSummary
- */
-export type VoiceTrackSummary = Message<"modl.v1.VoiceTrackSummary"> & {
-  /**
-   * @generated from field: uint32 index = 1;
-   */
-  index: number;
-
-  /**
-   * @generated from field: string speaker_uuid = 2;
-   */
-  speakerUuid: string;
-
-  /**
-   * @generated from field: string speaker_name = 3;
-   */
-  speakerName: string;
-
-  /**
-   * @generated from field: modl.v1.VoiceTrackRole role = 4;
-   */
-  role: VoiceTrackRole;
-
-  /**
-   * @generated from field: uint32 speech_ms = 5;
-   */
-  speechMs: number;
-
-  /**
-   * @generated from field: modl.v1.TranscriptStatus transcript = 6;
-   */
-  transcript: TranscriptStatus;
-};
-
-/**
- * Describes the message modl.v1.VoiceTrackSummary.
- * Use `create(VoiceTrackSummarySchema)` to create a new message.
- */
-export const VoiceTrackSummarySchema: GenMessage<VoiceTrackSummary> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 18);
-
-/**
- * @generated from message modl.v1.VoiceClipProvenance
- */
-export type VoiceClipProvenance = Message<"modl.v1.VoiceClipProvenance"> & {
-  /**
-   * @generated from field: string sha256 = 1;
-   */
-  sha256: string;
-
-  /**
-   * @generated from field: string uploader_server = 2;
-   */
-  uploaderServer: string;
-
-  /**
-   * @generated from field: string uploader_key_name = 3;
-   */
-  uploaderKeyName: string;
-
-  /**
-   * @generated from field: bool full_trust_upload = 4;
-   */
-  fullTrustUpload: boolean;
-
-  /**
-   * @generated from field: modl.v1.VoiceCaptureReason reason = 5;
-   */
-  reason: VoiceCaptureReason;
-
-  /**
-   * @generated from field: modl.v1.VoiceCaptureRequesterKind requester_kind = 6;
-   */
-  requesterKind: VoiceCaptureRequesterKind;
-
-  /**
-   * @generated from field: optional string requester_name = 7;
-   */
-  requesterName?: string | undefined;
-
-  /**
-   * @generated from field: optional string capture_request_id = 8;
-   */
-  captureRequestId?: string | undefined;
-
-  /**
-   * @generated from field: modl.v1.VoicePlugin voice_plugin = 9;
-   */
-  voicePlugin?: VoicePlugin | undefined;
-};
-
-/**
- * Describes the message modl.v1.VoiceClipProvenance.
- * Use `create(VoiceClipProvenanceSchema)` to create a new message.
- */
-export const VoiceClipProvenanceSchema: GenMessage<VoiceClipProvenance> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 19);
-
-/**
- * @generated from message modl.v1.VoiceClipPreservation
- */
-export type VoiceClipPreservation = Message<"modl.v1.VoiceClipPreservation"> & {
-  /**
-   * @generated from field: string preserved_by = 1;
-   */
-  preservedBy: string;
-
-  /**
-   * @generated from field: string reason = 2;
-   */
-  reason: string;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp preserved_at = 3;
-   */
-  preservedAt?: Timestamp | undefined;
-};
-
-/**
- * Describes the message modl.v1.VoiceClipPreservation.
- * Use `create(VoiceClipPreservationSchema)` to create a new message.
- */
-export const VoiceClipPreservationSchema: GenMessage<VoiceClipPreservation> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 20);
-
-/**
- * @generated from message modl.v1.VoiceClipResponse
- */
-export type VoiceClipResponse = Message<"modl.v1.VoiceClipResponse"> & {
-  /**
-   * @generated from field: string clip_id = 1;
-   */
-  clipId: string;
-
-  /**
-   * @generated from field: string target_uuid = 2;
-   */
-  targetUuid: string;
-
-  /**
-   * @generated from field: string target_name = 3;
-   */
-  targetName: string;
-
-  /**
-   * @generated from field: string server_name = 4;
-   */
-  serverName: string;
-
-  /**
-   * @generated from field: string mc_version = 5;
-   */
-  mcVersion: string;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp created_at = 6;
-   */
-  createdAt?: Timestamp | undefined;
-
-  /**
-   * @generated from field: uint32 duration_ms = 7;
-   */
-  durationMs: number;
-
-  /**
-   * @generated from field: int64 file_size = 8;
-   */
-  fileSize: bigint;
-
-  /**
-   * @generated from field: uint32 format_version = 9;
-   */
-  formatVersion: number;
-
-  /**
-   * @generated from field: modl.v1.MediaStatus status = 10;
-   */
-  status: MediaStatus;
-
-  /**
-   * @generated from field: repeated modl.v1.VoiceTrackSummary tracks = 11;
-   */
-  tracks: VoiceTrackSummary[];
-
-  /**
-   * @generated from field: modl.v1.VoiceClipProvenance provenance = 12;
-   */
-  provenance?: VoiceClipProvenance | undefined;
-
-  /**
-   * @generated from field: optional modl.v1.VoiceClipPreservation preserved = 13;
-   */
-  preserved?: VoiceClipPreservation | undefined;
-
-  /**
-   * @generated from field: optional google.protobuf.Timestamp minimized_at = 14;
-   */
-  minimizedAt?: Timestamp | undefined;
-
-  /**
-   * @generated from field: repeated modl.v1.MediaAccessEntry access = 15;
-   */
-  access: MediaAccessEntry[];
-};
-
-/**
- * Describes the message modl.v1.VoiceClipResponse.
- * Use `create(VoiceClipResponseSchema)` to create a new message.
- */
-export const VoiceClipResponseSchema: GenMessage<VoiceClipResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 21);
-
-/**
- * @generated from message modl.v1.VoiceClipLabel
- */
-export type VoiceClipLabel = Message<"modl.v1.VoiceClipLabel"> & {
-  /**
-   * @generated from field: uint32 track_index = 1;
-   */
-  trackIndex: number;
-
-  /**
-   * @generated from field: modl.v1.VoiceClipVerdict verdict = 2;
-   */
-  verdict: VoiceClipVerdict;
-
-  /**
-   * @generated from field: string notes = 3;
-   */
-  notes: string;
-};
-
-/**
- * Describes the message modl.v1.VoiceClipLabel.
- * Use `create(VoiceClipLabelSchema)` to create a new message.
- */
-export const VoiceClipLabelSchema: GenMessage<VoiceClipLabel> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 22);
-
-/**
- * @generated from message modl.v1.SubmitVoiceClipLabelsRequest
- */
-export type SubmitVoiceClipLabelsRequest = Message<"modl.v1.SubmitVoiceClipLabelsRequest"> & {
-  /**
-   * @generated from field: repeated modl.v1.VoiceClipLabel labels = 1;
-   */
-  labels: VoiceClipLabel[];
-};
-
-/**
- * Describes the message modl.v1.SubmitVoiceClipLabelsRequest.
- * Use `create(SubmitVoiceClipLabelsRequestSchema)` to create a new message.
- */
-export const SubmitVoiceClipLabelsRequestSchema: GenMessage<SubmitVoiceClipLabelsRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 23);
-
-/**
- * @generated from message modl.v1.PreserveVoiceClipRequest
- */
-export type PreserveVoiceClipRequest = Message<"modl.v1.PreserveVoiceClipRequest"> & {
-  /**
-   * @generated from field: string reason = 1;
-   */
-  reason: string;
-};
-
-/**
- * Describes the message modl.v1.PreserveVoiceClipRequest.
- * Use `create(PreserveVoiceClipRequestSchema)` to create a new message.
- */
-export const PreserveVoiceClipRequestSchema: GenMessage<PreserveVoiceClipRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 24);
-
-/**
- * @generated from message modl.v1.DeleteVoiceClipRequest
- */
-export type DeleteVoiceClipRequest = Message<"modl.v1.DeleteVoiceClipRequest"> & {
-  /**
-   * @generated from field: string reason = 1;
-   */
-  reason: string;
-};
-
-/**
- * Describes the message modl.v1.DeleteVoiceClipRequest.
- * Use `create(DeleteVoiceClipRequestSchema)` to create a new message.
- */
-export const DeleteVoiceClipRequestSchema: GenMessage<DeleteVoiceClipRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 25);
-
-/**
- * @generated from message modl.v1.VoiceDataRequest
- */
-export type VoiceDataRequest = Message<"modl.v1.VoiceDataRequest"> & {
-  /**
-   * @generated from field: string reason = 1;
-   */
-  reason: string;
-};
-
-/**
- * Describes the message modl.v1.VoiceDataRequest.
- * Use `create(VoiceDataRequestSchema)` to create a new message.
- */
-export const VoiceDataRequestSchema: GenMessage<VoiceDataRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 26);
-
-/**
- * @generated from message modl.v1.VoiceDataExportResponse
- */
-export type VoiceDataExportResponse = Message<"modl.v1.VoiceDataExportResponse"> & {
-  /**
-   * @generated from field: string player_uuid = 1;
-   */
-  playerUuid: string;
-
-  /**
-   * @generated from field: repeated modl.v1.VoiceClipResponse clips = 2;
-   */
-  clips: VoiceClipResponse[];
-
-  /**
-   * @generated from field: repeated modl.v1.VoiceTranscriptResponse transcripts = 3;
-   */
-  transcripts: VoiceTranscriptResponse[];
-
-  /**
-   * @generated from field: string archive_url = 4;
-   */
-  archiveUrl: string;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp expires_at = 5;
-   */
-  expiresAt?: Timestamp | undefined;
-};
-
-/**
- * Describes the message modl.v1.VoiceDataExportResponse.
- * Use `create(VoiceDataExportResponseSchema)` to create a new message.
- */
-export const VoiceDataExportResponseSchema: GenMessage<VoiceDataExportResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 27);
-
-/**
- * @generated from message modl.v1.VoiceDataPurgeResponse
- */
-export type VoiceDataPurgeResponse = Message<"modl.v1.VoiceDataPurgeResponse"> & {
-  /**
-   * @generated from field: int32 deleted_clips = 1;
-   */
-  deletedClips: number;
-
-  /**
-   * @generated from field: int32 rewritten_clips = 2;
-   */
-  rewrittenClips: number;
-
-  /**
-   * @generated from field: int32 preserved_clips = 3;
-   */
-  preservedClips: number;
-
-  /**
-   * @generated from field: int32 deleted_voice_logs = 4;
-   */
-  deletedVoiceLogs: number;
-
-  /**
-   * @generated from field: int32 deleted_watch_entries = 5;
-   */
-  deletedWatchEntries: number;
-};
-
-/**
- * Describes the message modl.v1.VoiceDataPurgeResponse.
- * Use `create(VoiceDataPurgeResponseSchema)` to create a new message.
- */
-export const VoiceDataPurgeResponseSchema: GenMessage<VoiceDataPurgeResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 28);
-
-/**
- * @generated from message modl.v1.SetVoiceExemptRequest
- */
-export type SetVoiceExemptRequest = Message<"modl.v1.SetVoiceExemptRequest"> & {
-  /**
-   * @generated from field: bool exempt = 1;
-   */
-  exempt: boolean;
-
-  /**
-   * @generated from field: string reason = 2;
-   */
-  reason: string;
-};
-
-/**
- * Describes the message modl.v1.SetVoiceExemptRequest.
- * Use `create(SetVoiceExemptRequestSchema)` to create a new message.
- */
-export const SetVoiceExemptRequestSchema: GenMessage<SetVoiceExemptRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 29);
-
-/**
- * @generated from message modl.v1.VoiceExemptResponse
- */
-export type VoiceExemptResponse = Message<"modl.v1.VoiceExemptResponse"> & {
-  /**
-   * @generated from field: bool exempt = 1;
-   */
-  exempt: boolean;
-};
-
-/**
- * Describes the message modl.v1.VoiceExemptResponse.
- * Use `create(VoiceExemptResponseSchema)` to create a new message.
- */
-export const VoiceExemptResponseSchema: GenMessage<VoiceExemptResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 30);
-
-/**
- * @generated from message modl.v1.SharedVoiceClipResponse
- */
-export type SharedVoiceClipResponse = Message<"modl.v1.SharedVoiceClipResponse"> & {
-  /**
-   * @generated from field: string target_name = 1;
-   */
-  targetName: string;
-
-  /**
-   * @generated from field: string server_name = 2;
-   */
-  serverName: string;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp created_at = 3;
-   */
-  createdAt?: Timestamp | undefined;
-
-  /**
-   * @generated from field: uint32 duration_ms = 4;
-   */
-  durationMs: number;
-
-  /**
-   * @generated from field: int64 file_size = 5;
-   */
-  fileSize: bigint;
-
-  /**
-   * @generated from field: string file_url = 6;
-   */
-  fileUrl: string;
-
-  /**
-   * @generated from field: repeated modl.v1.VoiceTranscriptSegment transcript = 7;
-   */
-  transcript: VoiceTranscriptSegment[];
-};
-
-/**
- * Describes the message modl.v1.SharedVoiceClipResponse.
- * Use `create(SharedVoiceClipResponseSchema)` to create a new message.
- */
-export const SharedVoiceClipResponseSchema: GenMessage<SharedVoiceClipResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 31);
+  messageDesc(file_modl_v1_voice, 14);
 
 /**
  * @generated from message modl.v1.VoiceExemptionsEvent
@@ -1295,7 +667,7 @@ export type VoiceExemptionsEvent = Message<"modl.v1.VoiceExemptionsEvent"> & {
  * Use `create(VoiceExemptionsEventSchema)` to create a new message.
  */
 export const VoiceExemptionsEventSchema: GenMessage<VoiceExemptionsEvent> = /*@__PURE__*/
-  messageDesc(file_modl_v1_voice, 32);
+  messageDesc(file_modl_v1_voice, 15);
 
 /**
  * @generated from enum modl.v1.VoiceMutesMode
@@ -1564,35 +936,4 @@ export enum VoiceCaptureOutcome {
  */
 export const VoiceCaptureOutcomeSchema: GenEnum<VoiceCaptureOutcome> = /*@__PURE__*/
   enumDesc(file_modl_v1_voice, 7);
-
-/**
- * @generated from enum modl.v1.VoiceClipVerdict
- */
-export enum VoiceClipVerdict {
-  /**
-   * @generated from enum value: VOICE_CLIP_VERDICT_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * @generated from enum value: VOICE_CLIP_VERDICT_ABUSIVE = 1;
-   */
-  ABUSIVE = 1,
-
-  /**
-   * @generated from enum value: VOICE_CLIP_VERDICT_CLEAN = 2;
-   */
-  CLEAN = 2,
-
-  /**
-   * @generated from enum value: VOICE_CLIP_VERDICT_UNSURE = 3;
-   */
-  UNSURE = 3,
-}
-
-/**
- * Describes the enum modl.v1.VoiceClipVerdict.
- */
-export const VoiceClipVerdictSchema: GenEnum<VoiceClipVerdict> = /*@__PURE__*/
-  enumDesc(file_modl_v1_voice, 8);
 

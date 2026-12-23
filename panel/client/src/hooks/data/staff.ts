@@ -16,7 +16,7 @@ import {
   StaffMutationResponseSchema,
   UpdateStaffRoleRequestSchema,
   ReorderRolesRequestSchema,
-} from '@proto/modl/v1/staff_pb.ts';
+} from '@proto/modl/v1/staff_panel_pb.ts';
 import { ApiHttpError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';

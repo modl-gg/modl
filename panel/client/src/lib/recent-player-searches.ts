@@ -1,5 +1,5 @@
 import { z } from './zod.ts';
-import type { PlayerSearchResult } from '@proto/modl/v1/player_pb.ts';
+import type { PlayerSearchResult } from '@proto/modl/v1/player_panel_pb.ts';
 import { parseJsonOrNull } from './http-error.ts';
 
 const STORAGE_KEY = 'recentPlayerSearches';

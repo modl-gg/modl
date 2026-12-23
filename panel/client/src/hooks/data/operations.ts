@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { create } from '@bufbuild/protobuf';
 import {
+  StatusLevel,
+  StatusReportResponseSchema,
+} from '@proto/modl/v1/operations_pb.ts';
+import {
   OperatorLimitKey,
   OperatorLimitsResponseSchema,
   PatchOperatorLimitsRequestSchema,
   SaveS3ConnectionRequestSchema,
-  StatusLevel,
-  StatusReportResponseSchema,
   StorageBackendKind,
   StorageSettingsResponseSchema,
   StorageTransferState,
@@ -18,7 +20,7 @@ import {
   type OperatorLimitsResponse,
   type StorageSettingsResponse,
   type StorageTransferView,
-} from '@proto/modl/v1/operations_pb.ts';
+} from '@proto/modl/v1/operations_panel_pb.ts';
 import { isConflictError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { tsToIso, toNum } from '@/lib/proto-ui';

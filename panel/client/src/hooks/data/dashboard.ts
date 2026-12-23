@@ -3,7 +3,7 @@ import {
   DashboardMetricsResponseSchema,
   DashboardRecentTicketsResponseSchema,
   DashboardRecentPunishmentsResponseSchema,
-} from '@proto/modl/v1/dashboard_pb.ts';
+} from '@proto/modl/v1/dashboard_panel_pb.ts';
 import { protoFetch } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
 import type { QueryGate } from './query-gate';

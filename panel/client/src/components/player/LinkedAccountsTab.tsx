@@ -4,7 +4,7 @@ import { LoadFailure } from '@/components/ui/load-failure';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ProfileEmpty } from './ProfileEmpty';
 import { Button } from '@/components/ui/button';
-import type { LinkedAccountResponse } from '@proto/modl/v1/player_pb.ts';
+import type { LinkedAccountResponse } from '@proto/modl/v1/player_panel_pb.ts';
 
 interface LinkedAccountsTabProps {
   readonly linkedAccounts: readonly LinkedAccountResponse[];

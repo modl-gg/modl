@@ -11,7 +11,7 @@ import {
   type ProxiedServerStatus,
   type ServerKey as ServerKeyMessage,
   type ServerKeysResponse,
-} from '@proto/modl/v1/servers_pb.ts';
+} from '@proto/modl/v1/servers_panel_pb.ts';
 import { apiFetch } from '@/lib/api';
 import { protoFetch, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
 import { tsToIso } from '@/lib/proto-ui';

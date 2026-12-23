@@ -3,7 +3,7 @@ package modl.v1;
 
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
-import "modl/v1/servers.proto";
+import "modl/v1/servers_panel.proto";
 
 enum DeploymentKind {
   DEPLOYMENT_KIND_UNSPECIFIED = 0;

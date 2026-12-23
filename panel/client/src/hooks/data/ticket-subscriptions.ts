@@ -6,7 +6,7 @@ import {
   DeleteTicketSubscriptionResponseSchema,
   MarkSubscriptionUpdateReadResponseSchema,
   MarkTicketSubscriptionReadResponseSchema,
-} from '@proto/modl/v1/ticket_pb.ts';
+} from '@proto/modl/v1/ticket_panel_pb.ts';
 import { invalidateQueryKeys } from './invalidating-mutation';
 import type { QueryGate } from './query-gate';
 import {

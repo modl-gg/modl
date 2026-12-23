@@ -1,0 +1,140 @@
+syntax = "proto3";
+package modl.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "buf/validate/validate.proto";
+import "modl/v1/ticket_panel.proto";
+
+message PanelCreatePunishmentRequest {
+  reserved 1, 2;
+  reserved "issuer_name", "issuer_id";
+  int32 type_ordinal = 3 [(buf.validate.field).int32.gte = 0];
+  repeated CreateNoteRequest notes = 4 [(buf.validate.field).repeated.max_items = 50];
+  repeated CreateEvidenceRequest evidence = 5 [(buf.validate.field).repeated.max_items = 50];
+  repeated string attached_ticket_ids = 6 [(buf.validate.field).repeated = {
+    max_items: 50
+    items: {
+      string: {max_len: 64}
+    }
+  }];
+  optional string severity = 7 [(buf.validate.field).string.max_len = 32];
+  optional string status = 8 [(buf.validate.field).string.max_len = 32];
+  optional google.protobuf.Struct data = 9;
+  optional string reason = 10 [(buf.validate.field).string.max_len = 1000];
+  optional int64 duration = 11 [(buf.validate.field).int64.lte = 31557600000000];
+  optional PanelReportReply report_reply = 12;
+}
+
+message PanelReportReply {
+  string ticket_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  AddReplyRequest reply = 2 [(buf.validate.field).required = true];
+}
+
+message CreateNoteRequest {
+  reserved 2, 3, 4;
+  reserved "issuer_name", "issuer_id", "date";
+  string text = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+}
+
+message CreateEvidenceRequest {
+  reserved 2, 3, 4;
+  reserved "issuer_name", "issuer_id", "date";
+  string text = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  optional string type = 5 [(buf.validate.field).string.max_len = 64];
+  optional string file_url = 6 [(buf.validate.field).string.max_len = 2048];
+  optional string file_name = 7 [(buf.validate.field).string.max_len = 255];
+  optional string file_type = 8 [(buf.validate.field).string.max_len = 128];
+  optional int64 file_size = 9;
+}
+
+message PanelAddModificationRequest {
+  reserved 2, 3;
+  reserved "issuer_name", "issuer_id";
+  string type = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  optional int64 effective_duration = 4 [
+    json_name = "effectiveDuration",
+    (buf.validate.field).int64 = {
+      gte: 0
+      lte: 31557600000000
+    }
+  ];
+  optional string reason = 5 [(buf.validate.field).string.max_len = 500];
+  optional string appeal_ticket_id = 6 [
+    json_name = "appealTicketId",
+    (buf.validate.field).string.max_len = 64
+  ];
+  optional AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];
+}
+
+message PanelAddPunishmentNoteRequest {
+  reserved 2, 3;
+  reserved "issuer_name", "issuer_id";
+  string text = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+}
+
+message PanelAddEvidenceRequest {
+  reserved 3, 4;
+  reserved "issuer_name", "issuer_id";
+  optional string text = 1 [(buf.validate.field).string.max_len = 4000];
+  string type = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  optional string url = 5 [(buf.validate.field).string.max_len = 2048];
+  optional string file_name = 6 [
+    json_name = "fileName",
+    (buf.validate.field).string.max_len = 255
+  ];
+  optional string file_type = 7 [
+    json_name = "fileType",
+    (buf.validate.field).string.max_len = 128
+  ];
+  optional int64 file_size = 8 [
+    json_name = "fileSize",
+    (buf.validate.field).int64.gte = 0
+  ];
+}
+
+message ConfirmAutomatedPunishmentRequest {
+  optional string reason = 1 [(buf.validate.field).string.max_len = 500];
+}
+
+message PunishmentSearchResult {
+  string id = 1;
+  optional string player_name = 2 [json_name = "playerName"];
+  int32 type_ordinal = 3 [json_name = "typeOrdinal"];
+  string status = 4;
+  google.protobuf.Timestamp issued = 5;
+}
+
+message PunishmentSearchResultsResponse {
+  repeated PunishmentSearchResult results = 1;
+}
+
+message PublicPunishmentAppealInfoResponse {
+  string id = 1;
+  string type = 2;
+  int64 issued = 3;
+  optional int64 expires = 4;
+  bool active = 5;
+  bool appealable = 6;
+  string player_uuid = 7;
+  optional google.protobuf.Struct existing_appeal = 8;
+  optional google.protobuf.Struct appeal_form = 9;
+}

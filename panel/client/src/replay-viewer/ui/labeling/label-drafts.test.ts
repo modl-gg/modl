@@ -13,7 +13,7 @@ import {
   type LabelDrafts,
 } from './label-drafts.ts';
 
-const REPLAY_PROTO = readFileSync(new URL('../../../../../../proto/proto/modl/v1/replay.proto', import.meta.url), 'utf8');
+const REPLAY_PROTO = readFileSync(new URL('../../../../../../proto/proto/modl/v1/replay_panel.proto', import.meta.url), 'utf8');
 
 function allowedValues(field: string): string[] {
   const rule = new RegExp(`string ${field} = \\d+ \\[\\(buf\\.validate\\.field\\)\\.string = \\{[^}]*?in: \\[([^\\]]*)\\]`).exec(REPLAY_PROTO);

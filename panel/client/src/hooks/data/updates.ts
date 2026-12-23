@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { create } from '@bufbuild/protobuf';
-import { ServerCompatibility } from '@proto/modl/v1/servers_pb.ts';
+import { ServerCompatibility } from '@proto/modl/v1/servers_panel_pb.ts';
 import {
   DeploymentKind,
   DismissUpdateRequestSchema,

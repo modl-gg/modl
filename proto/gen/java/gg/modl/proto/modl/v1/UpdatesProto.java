@@ -82,118 +82,118 @@ public final class UpdatesProto extends com.google.protobuf.GeneratedFile {
     java.lang.String[] descriptorData = {
       "\n\025modl/v1/updates.proto\022\007modl.v1\032\033buf/va" +
       "lidate/validate.proto\032\037google/protobuf/t" +
-      "imestamp.proto\032\025modl/v1/servers.proto\"\253\004" +
-      "\n\020AvailableRelease\022\030\n\007version\030\001 \001(\tR\007ver" +
-      "sion\022\036\n\nprerelease\030\002 \001(\010R\nprerelease\022\032\n\010" +
-      "critical\030\003 \001(\010R\010critical\022=\n\014published_at" +
-      "\030\004 \001(\0132\032.google.protobuf.TimestampR\013publ" +
-      "ishedAt\022\037\n\013release_url\030\005 \001(\tR\nreleaseUrl" +
-      "\0224\n\026requires_plugin_update\030\006 \001(\010R\024requir" +
-      "esPluginUpdate\022O\n\024install_availability\030\007" +
-      " \001(\0162\034.modl.v1.InstallAvailabilityR\023inst" +
-      "allAvailability\022(\n\020min_upgrade_from\030\n \001(" +
-      "\tR\016minUpgradeFrom\022\031\n\010min_java\030\013 \001(\005R\007min" +
-      "Java\022\'\n\017image_reference\030\014 \001(\tR\016imageRefe" +
-      "rence\022.\n\020required_version\030\r \001(\tH\000R\017requi" +
-      "redVersion\210\001\001B\023\n\021_required_versionJ\004\010\010\020\t" +
-      "J\004\010\t\020\nR\timage_tagR\020image_tag_change\"\241\001\n\016" +
-      "UpdateSettings\022%\n\016checks_enabled\030\001 \001(\010R\r" +
-      "checksEnabled\0227\n\030checks_managed_by_confi" +
-      "g\030\002 \001(\010R\025checksManagedByConfig\022/\n\023includ" +
-      "e_prereleases\030\003 \001(\010R\022includePrereleases\"" +
-      "\336\001\n\022UpdateInstallState\022+\n\005phase\030\001 \001(\0162\025." +
-      "modl.v1.InstallPhaseR\005phase\022*\n\016target_ve" +
-      "rsion\030\002 \001(\tH\000R\rtargetVersion\210\001\001\0221\n\007failu" +
-      "re\030\003 \001(\0162\027.modl.v1.InstallFailureR\007failu" +
-      "re\022)\n\020download_percent\030\004 \001(\005R\017downloadPe" +
-      "rcentB\021\n\017_target_version\"\266\001\n\014FailedUpdat" +
-      "e\022!\n\014from_version\030\001 \001(\tR\013fromVersion\022\035\n\n" +
-      "to_version\030\002 \001(\tR\ttoVersion\0227\n\tfailed_at" +
-      "\030\003 \001(\0132\032.google.protobuf.TimestampR\010fail" +
-      "edAt\022+\n\021database_restored\030\004 \001(\010R\020databas" +
-      "eRestored\"\327\001\n\023RefusedPluginServer\022\032\n\010pla" +
-      "tform\030\001 \001(\tR\010platform\022%\n\016plugin_version\030" +
-      "\002 \001(\tR\rpluginVersion\022B\n\rcompatibility\030\003 " +
-      "\001(\0162\034.modl.v1.ServerCompatibilityR\rcompa" +
-      "tibility\0229\n\nrefused_at\030\004 \001(\0132\032.google.pr" +
-      "otobuf.TimestampR\trefusedAt\"\262\006\n\024UpdateSt" +
-      "atusResponse\022\'\n\017current_version\030\001 \001(\tR\016c" +
-      "urrentVersion\0227\n\ndeployment\030\002 \001(\0162\027.modl" +
-      ".v1.DeploymentKindR\ndeployment\0228\n\007releas" +
-      "e\030\003 \001(\0132\031.modl.v1.AvailableReleaseH\000R\007re" +
-      "lease\210\001\001\022\034\n\tdismissed\030\004 \001(\010R\tdismissed\0223" +
-      "\n\010settings\030\005 \001(\0132\027.modl.v1.UpdateSetting" +
-      "sR\010settings\022G\n\017last_checked_at\030\006 \001(\0132\032.g" +
-      "oogle.protobuf.TimestampH\001R\rlastCheckedA" +
-      "t\210\001\001\022C\n\rnext_check_at\030\007 \001(\0132\032.google.pro" +
-      "tobuf.TimestampH\002R\013nextCheckAt\210\001\001\022>\n\014las" +
-      "t_outcome\030\010 \001(\0162\033.modl.v1.UpdateCheckOut" +
-      "comeR\013lastOutcome\0225\n\007install\030\t \001(\0132\033.mod" +
-      "l.v1.UpdateInstallStateR\007install\022=\n\014last" +
-      "_failure\030\n \001(\0132\025.modl.v1.FailedUpdateH\003R" +
-      "\013lastFailure\210\001\001\0221\n\024incompatible_servers\030" +
-      "\013 \001(\005R\023incompatibleServers\022*\n\021pre_update" +
-      "_backup\030\014 \001(\010R\017preUpdateBackup\022E\n\017refuse" +
-      "d_servers\030\r \003(\0132\034.modl.v1.RefusedPluginS" +
-      "erverR\016refusedServersB\n\n\010_releaseB\022\n\020_la" +
-      "st_checked_atB\020\n\016_next_check_atB\017\n\r_last" +
-      "_failure\";\n\024DismissUpdateRequest\022#\n\007vers" +
-      "ion\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\007version\"o\n\025UpdateS" +
-      "ettingsRequest\022%\n\016checks_enabled\030\001 \001(\010R\r" +
-      "checksEnabled\022/\n\023include_prereleases\030\002 \001" +
-      "(\010R\022includePrereleases\"w\n\024InstallUpdateR" +
-      "equest\022#\n\007version\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\007vers" +
-      "ion\022:\n\031acknowledge_plugin_update\030\002 \001(\010R\027" +
-      "acknowledgePluginUpdate*\243\001\n\016DeploymentKi" +
-      "nd\022\037\n\033DEPLOYMENT_KIND_UNSPECIFIED\020\000\022\027\n\023D" +
-      "EPLOYMENT_KIND_JAR\020\001\022\034\n\030DEPLOYMENT_KIND_" +
-      "EMBEDDED\020\002\022\032\n\026DEPLOYMENT_KIND_DOCKER\020\003\022\035" +
-      "\n\031DEPLOYMENT_KIND_UNMANAGED\020\004*\326\002\n\022Update" +
-      "CheckOutcome\022$\n UPDATE_CHECK_OUTCOME_UNS" +
-      "PECIFIED\020\000\022\"\n\036UPDATE_CHECK_OUTCOME_SUCCE" +
-      "EDED\020\001\022#\n\037UPDATE_CHECK_OUTCOME_NO_RELEAS" +
-      "E\020\002\022&\n\"UPDATE_CHECK_OUTCOME_NETWORK_ERRO" +
-      "R\020\003\022%\n!UPDATE_CHECK_OUTCOME_RATE_LIMITED" +
-      "\020\004\022*\n&UPDATE_CHECK_OUTCOME_INVALID_SIGNA" +
-      "TURE\020\005\022)\n%UPDATE_CHECK_OUTCOME_INVALID_M" +
-      "ANIFEST\020\006\022+\n\'UPDATE_CHECK_OUTCOME_UNSUPP" +
-      "ORTED_FORMAT\020\007*\304\004\n\023InstallAvailability\022$" +
-      "\n INSTALL_AVAILABILITY_UNSPECIFIED\020\000\022\"\n\036" +
-      "INSTALL_AVAILABILITY_AVAILABLE\020\001\022\037\n\033INST" +
-      "ALL_AVAILABILITY_DOCKER\020\002\022\"\n\036INSTALL_AVA" +
-      "ILABILITY_UNMANAGED\020\003\022,\n(INSTALL_AVAILAB" +
-      "ILITY_PLUGIN_JAR_REQUIRED\020\004\0221\n-INSTALL_A" +
-      "VAILABILITY_UPGRADE_PATH_UNSUPPORTED\020\005\022%" +
-      "\n!INSTALL_AVAILABILITY_JAVA_TOO_OLD\020\006\022)\n" +
-      "%INSTALL_AVAILABILITY_LAUNCHER_TOO_OLD\020\007" +
-      "\022%\n!INSTALL_AVAILABILITY_HOST_TOO_OLD\020\t\022" +
-      ")\n%INSTALL_AVAILABILITY_ARTIFACT_MISSING" +
-      "\020\n\0224\n0INSTALL_AVAILABILITY_SIGNING_KEY_U" +
-      "NKNOWN_TO_HOST\020\013\022,\n(INSTALL_AVAILABILITY" +
-      "_REQUIREMENT_UNKNOWN\020\014\"\004\010\010\020\010*/INSTALL_AV" +
-      "AILABILITY_DATA_DIRECTORY_UNSUPPORTED*\271\001" +
-      "\n\014InstallPhase\022\035\n\031INSTALL_PHASE_UNSPECIF" +
-      "IED\020\000\022\026\n\022INSTALL_PHASE_IDLE\020\001\022\035\n\031INSTALL" +
-      "_PHASE_DOWNLOADING\020\002\022\033\n\027INSTALL_PHASE_PR" +
-      "EPARING\020\003\022\034\n\030INSTALL_PHASE_RESTARTING\020\004\022" +
-      "\030\n\024INSTALL_PHASE_FAILED\020\005*\224\002\n\016InstallFai" +
-      "lure\022\037\n\033INSTALL_FAILURE_UNSPECIFIED\020\000\022\034\n" +
-      "\030INSTALL_FAILURE_DOWNLOAD\020\001\022 \n\034INSTALL_F" +
-      "AILURE_VERIFICATION\020\002\022\036\n\032INSTALL_FAILURE" +
-      "_DISK_SPACE\020\003\022$\n INSTALL_FAILURE_BACKUP_" +
-      "DIRECTORY\020\004\022\034\n\030INSTALL_FAILURE_DATABASE\020" +
-      "\005\022\037\n\033INSTALL_FAILURE_PREPARATION\020\006\022\034\n\030IN" +
-      "STALL_FAILURE_INTERNAL\020\007Bb\n\025gg.modl.prot" +
-      "o.modl.v1B\014UpdatesProtoP\001\242\002\003MXX\252\002\007Modl.V" +
-      "1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl" +
-      "::V1b\006proto3"
+      "imestamp.proto\032\033modl/v1/servers_panel.pr" +
+      "oto\"\253\004\n\020AvailableRelease\022\030\n\007version\030\001 \001(" +
+      "\tR\007version\022\036\n\nprerelease\030\002 \001(\010R\nprerelea" +
+      "se\022\032\n\010critical\030\003 \001(\010R\010critical\022=\n\014publis" +
+      "hed_at\030\004 \001(\0132\032.google.protobuf.Timestamp" +
+      "R\013publishedAt\022\037\n\013release_url\030\005 \001(\tR\nrele" +
+      "aseUrl\0224\n\026requires_plugin_update\030\006 \001(\010R\024" +
+      "requiresPluginUpdate\022O\n\024install_availabi" +
+      "lity\030\007 \001(\0162\034.modl.v1.InstallAvailability" +
+      "R\023installAvailability\022(\n\020min_upgrade_fro" +
+      "m\030\n \001(\tR\016minUpgradeFrom\022\031\n\010min_java\030\013 \001(" +
+      "\005R\007minJava\022\'\n\017image_reference\030\014 \001(\tR\016ima" +
+      "geReference\022.\n\020required_version\030\r \001(\tH\000R" +
+      "\017requiredVersion\210\001\001B\023\n\021_required_version" +
+      "J\004\010\010\020\tJ\004\010\t\020\nR\timage_tagR\020image_tag_chang" +
+      "e\"\241\001\n\016UpdateSettings\022%\n\016checks_enabled\030\001" +
+      " \001(\010R\rchecksEnabled\0227\n\030checks_managed_by" +
+      "_config\030\002 \001(\010R\025checksManagedByConfig\022/\n\023" +
+      "include_prereleases\030\003 \001(\010R\022includePrerel" +
+      "eases\"\336\001\n\022UpdateInstallState\022+\n\005phase\030\001 " +
+      "\001(\0162\025.modl.v1.InstallPhaseR\005phase\022*\n\016tar" +
+      "get_version\030\002 \001(\tH\000R\rtargetVersion\210\001\001\0221\n" +
+      "\007failure\030\003 \001(\0162\027.modl.v1.InstallFailureR" +
+      "\007failure\022)\n\020download_percent\030\004 \001(\005R\017down" +
+      "loadPercentB\021\n\017_target_version\"\266\001\n\014Faile" +
+      "dUpdate\022!\n\014from_version\030\001 \001(\tR\013fromVersi" +
+      "on\022\035\n\nto_version\030\002 \001(\tR\ttoVersion\0227\n\tfai" +
+      "led_at\030\003 \001(\0132\032.google.protobuf.Timestamp" +
+      "R\010failedAt\022+\n\021database_restored\030\004 \001(\010R\020d" +
+      "atabaseRestored\"\327\001\n\023RefusedPluginServer\022" +
+      "\032\n\010platform\030\001 \001(\tR\010platform\022%\n\016plugin_ve" +
+      "rsion\030\002 \001(\tR\rpluginVersion\022B\n\rcompatibil" +
+      "ity\030\003 \001(\0162\034.modl.v1.ServerCompatibilityR" +
+      "\rcompatibility\0229\n\nrefused_at\030\004 \001(\0132\032.goo" +
+      "gle.protobuf.TimestampR\trefusedAt\"\262\006\n\024Up" +
+      "dateStatusResponse\022\'\n\017current_version\030\001 " +
+      "\001(\tR\016currentVersion\0227\n\ndeployment\030\002 \001(\0162" +
+      "\027.modl.v1.DeploymentKindR\ndeployment\0228\n\007" +
+      "release\030\003 \001(\0132\031.modl.v1.AvailableRelease" +
+      "H\000R\007release\210\001\001\022\034\n\tdismissed\030\004 \001(\010R\tdismi" +
+      "ssed\0223\n\010settings\030\005 \001(\0132\027.modl.v1.UpdateS" +
+      "ettingsR\010settings\022G\n\017last_checked_at\030\006 \001" +
+      "(\0132\032.google.protobuf.TimestampH\001R\rlastCh" +
+      "eckedAt\210\001\001\022C\n\rnext_check_at\030\007 \001(\0132\032.goog" +
+      "le.protobuf.TimestampH\002R\013nextCheckAt\210\001\001\022" +
+      ">\n\014last_outcome\030\010 \001(\0162\033.modl.v1.UpdateCh" +
+      "eckOutcomeR\013lastOutcome\0225\n\007install\030\t \001(\013" +
+      "2\033.modl.v1.UpdateInstallStateR\007install\022=" +
+      "\n\014last_failure\030\n \001(\0132\025.modl.v1.FailedUpd" +
+      "ateH\003R\013lastFailure\210\001\001\0221\n\024incompatible_se" +
+      "rvers\030\013 \001(\005R\023incompatibleServers\022*\n\021pre_" +
+      "update_backup\030\014 \001(\010R\017preUpdateBackup\022E\n\017" +
+      "refused_servers\030\r \003(\0132\034.modl.v1.RefusedP" +
+      "luginServerR\016refusedServersB\n\n\010_releaseB" +
+      "\022\n\020_last_checked_atB\020\n\016_next_check_atB\017\n" +
+      "\r_last_failure\";\n\024DismissUpdateRequest\022#" +
+      "\n\007version\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\007version\"o\n\025U" +
+      "pdateSettingsRequest\022%\n\016checks_enabled\030\001" +
+      " \001(\010R\rchecksEnabled\022/\n\023include_prereleas" +
+      "es\030\002 \001(\010R\022includePrereleases\"w\n\024InstallU" +
+      "pdateRequest\022#\n\007version\030\001 \001(\tB\t\272H\006r\004\020\001\030@" +
+      "R\007version\022:\n\031acknowledge_plugin_update\030\002" +
+      " \001(\010R\027acknowledgePluginUpdate*\243\001\n\016Deploy" +
+      "mentKind\022\037\n\033DEPLOYMENT_KIND_UNSPECIFIED\020" +
+      "\000\022\027\n\023DEPLOYMENT_KIND_JAR\020\001\022\034\n\030DEPLOYMENT" +
+      "_KIND_EMBEDDED\020\002\022\032\n\026DEPLOYMENT_KIND_DOCK" +
+      "ER\020\003\022\035\n\031DEPLOYMENT_KIND_UNMANAGED\020\004*\326\002\n\022" +
+      "UpdateCheckOutcome\022$\n UPDATE_CHECK_OUTCO" +
+      "ME_UNSPECIFIED\020\000\022\"\n\036UPDATE_CHECK_OUTCOME" +
+      "_SUCCEEDED\020\001\022#\n\037UPDATE_CHECK_OUTCOME_NO_" +
+      "RELEASE\020\002\022&\n\"UPDATE_CHECK_OUTCOME_NETWOR" +
+      "K_ERROR\020\003\022%\n!UPDATE_CHECK_OUTCOME_RATE_L" +
+      "IMITED\020\004\022*\n&UPDATE_CHECK_OUTCOME_INVALID" +
+      "_SIGNATURE\020\005\022)\n%UPDATE_CHECK_OUTCOME_INV" +
+      "ALID_MANIFEST\020\006\022+\n\'UPDATE_CHECK_OUTCOME_" +
+      "UNSUPPORTED_FORMAT\020\007*\304\004\n\023InstallAvailabi" +
+      "lity\022$\n INSTALL_AVAILABILITY_UNSPECIFIED" +
+      "\020\000\022\"\n\036INSTALL_AVAILABILITY_AVAILABLE\020\001\022\037" +
+      "\n\033INSTALL_AVAILABILITY_DOCKER\020\002\022\"\n\036INSTA" +
+      "LL_AVAILABILITY_UNMANAGED\020\003\022,\n(INSTALL_A" +
+      "VAILABILITY_PLUGIN_JAR_REQUIRED\020\004\0221\n-INS" +
+      "TALL_AVAILABILITY_UPGRADE_PATH_UNSUPPORT" +
+      "ED\020\005\022%\n!INSTALL_AVAILABILITY_JAVA_TOO_OL" +
+      "D\020\006\022)\n%INSTALL_AVAILABILITY_LAUNCHER_TOO" +
+      "_OLD\020\007\022%\n!INSTALL_AVAILABILITY_HOST_TOO_" +
+      "OLD\020\t\022)\n%INSTALL_AVAILABILITY_ARTIFACT_M" +
+      "ISSING\020\n\0224\n0INSTALL_AVAILABILITY_SIGNING" +
+      "_KEY_UNKNOWN_TO_HOST\020\013\022,\n(INSTALL_AVAILA" +
+      "BILITY_REQUIREMENT_UNKNOWN\020\014\"\004\010\010\020\010*/INST" +
+      "ALL_AVAILABILITY_DATA_DIRECTORY_UNSUPPOR" +
+      "TED*\271\001\n\014InstallPhase\022\035\n\031INSTALL_PHASE_UN" +
+      "SPECIFIED\020\000\022\026\n\022INSTALL_PHASE_IDLE\020\001\022\035\n\031I" +
+      "NSTALL_PHASE_DOWNLOADING\020\002\022\033\n\027INSTALL_PH" +
+      "ASE_PREPARING\020\003\022\034\n\030INSTALL_PHASE_RESTART" +
+      "ING\020\004\022\030\n\024INSTALL_PHASE_FAILED\020\005*\224\002\n\016Inst" +
+      "allFailure\022\037\n\033INSTALL_FAILURE_UNSPECIFIE" +
+      "D\020\000\022\034\n\030INSTALL_FAILURE_DOWNLOAD\020\001\022 \n\034INS" +
+      "TALL_FAILURE_VERIFICATION\020\002\022\036\n\032INSTALL_F" +
+      "AILURE_DISK_SPACE\020\003\022$\n INSTALL_FAILURE_B" +
+      "ACKUP_DIRECTORY\020\004\022\034\n\030INSTALL_FAILURE_DAT" +
+      "ABASE\020\005\022\037\n\033INSTALL_FAILURE_PREPARATION\020\006" +
+      "\022\034\n\030INSTALL_FAILURE_INTERNAL\020\007Bb\n\025gg.mod" +
+      "l.proto.modl.v1B\014UpdatesProtoP\001\242\002\003MXX\252\002\007" +
+      "Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352" +
+      "\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
           com.buf.validate.ValidateProto.getDescriptor(),
           com.google.protobuf.TimestampProto.getDescriptor(),
-          gg.modl.proto.modl.v1.ServersProto.getDescriptor(),
+          gg.modl.proto.modl.v1.ServersPanelProto.getDescriptor(),
         });
     internal_static_modl_v1_AvailableRelease_descriptor =
       getDescriptor().getMessageType(0);
@@ -252,7 +252,7 @@ public final class UpdatesProto extends com.google.protobuf.GeneratedFile {
     descriptor.resolveAllFeaturesImmutable();
     com.buf.validate.ValidateProto.getDescriptor();
     com.google.protobuf.TimestampProto.getDescriptor();
-    gg.modl.proto.modl.v1.ServersProto.getDescriptor();
+    gg.modl.proto.modl.v1.ServersPanelProto.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =
         com.google.protobuf.ExtensionRegistry.newInstance();
     registry.add(com.buf.validate.ValidateProto.field);

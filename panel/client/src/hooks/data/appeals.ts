@@ -5,7 +5,7 @@ import { ProtoHttpError, protoFetchOrNull, protoSend } from '@/lib/proto-fetch';
 import { apiErrorCode } from '@/lib/http-error';
 import { parseAppealFormSettings } from '@/lib/appeal-form';
 import type { AppealFormSettings } from '@/types/forms';
-import { PublicPunishmentAppealInfoResponseSchema, type PublicPunishmentAppealInfoResponse } from '@proto/modl/v1/punishment_pb.ts';
+import { PublicPunishmentAppealInfoResponseSchema, type PublicPunishmentAppealInfoResponse } from '@proto/modl/v1/punishment_panel_pb.ts';
 import { definedJsonFields, tsToIso, toNum } from '@/lib/proto-ui';
 import {
   AddAppealReplyRequestSchema,
@@ -15,7 +15,7 @@ import {
   PublicAppealResponseSchema,
   type PublicAppealResponse,
 } from '@proto/modl/v1/appeal_pb.ts';
-import type { TicketReply } from '@proto/modl/v1/ticket_pb.ts';
+import type { TicketReply } from '@proto/modl/v1/ticket_panel_pb.ts';
 import {
   fetchPublicRecord,
   postPublicRecord,

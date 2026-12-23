@@ -1,4 +1,4 @@
-import type { PlayerSearchResult } from '@proto/modl/v1/player_pb.ts';
+import type { PlayerSearchResult } from '@proto/modl/v1/player_panel_pb.ts';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
 const MIN_SEARCH_LENGTH = 2;

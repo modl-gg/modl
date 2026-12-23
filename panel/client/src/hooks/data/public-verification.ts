@@ -5,7 +5,7 @@ import {
   TicketVerificationRequiredResponseSchema,
   VerifyTicketCodeRequestSchema,
   type TicketVerificationRequiredResponse,
-} from '@proto/modl/v1/ticket_pb.ts';
+} from '@proto/modl/v1/ticket_panel_pb.ts';
 import { decodeProtoResponse, ProtoHttpError, protoHttpErrorOf, READ_OPTS } from '@/lib/proto-fetch';
 import {
   publicRecordFetch,

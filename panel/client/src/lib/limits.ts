@@ -4,9 +4,9 @@ import {
   SubmitReplayLabelsRequest_ReplayLabel_CheatDetailSchema,
   SubmitReplayLabelsRequest_ReplayLabelSchema,
   SubmitReplayLabelsRequestSchema,
-} from '@proto/modl/v1/replay_pb.ts';
+} from '@proto/modl/v1/replay_panel_pb.ts';
 import { LabelSchema, PatchGeneralSettingsRequestSchema, PatchTicketLabelSettingsRequestSchema } from '@proto/modl/v1/settings_pb.ts';
-import { AddNoteRequestSchema, CreateTicketRequestSchema } from '@proto/modl/v1/ticket_pb.ts';
+import { AddNoteRequestSchema, CreateTicketRequestSchema } from '@proto/modl/v1/ticket_panel_pb.ts';
 
 function rulesOf(field: DescField): FieldRules['type'] {
   return getOption(field, fieldRules).type;

@@ -115,7 +115,7 @@ public enum StatusLevel
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.OperationsProto.getDescriptor().getEnumType(7);
+    return gg.modl.proto.modl.v1.OperationsProto.getDescriptor().getEnumType(0);
   }
 
   private static final StatusLevel[] VALUES = values();

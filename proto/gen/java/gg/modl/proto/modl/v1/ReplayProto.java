@@ -27,75 +27,10 @@ public final class ReplayProto extends com.google.protobuf.GeneratedFile {
         (com.google.protobuf.ExtensionRegistryLite) registry);
   }
   static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_SubmitReplayLabelsRequest_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_SubmitReplayLabelsRequest_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_CheatDetail_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_CheatDetail_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_TimeRange_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_TimeRange_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_ReplayLabelResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_ReplayLabelResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_PanelReplayResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_PanelReplayResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_ReplaySettings_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_ReplaySettings_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_ReplaySettingsEnvelope_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_ReplaySettingsEnvelope_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_UpdateReplaySettingsRequest_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_UpdateReplaySettingsRequest_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_CreateReplayShareRequest_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_CreateReplayShareRequest_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_ReplayShare_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_ReplayShare_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_CreateReplayShareResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_CreateReplayShareResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_ReplaySharesResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_ReplaySharesResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_SharedReplayResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_SharedReplayResponse_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_FeatureSettingsEvent_descriptor;
   static final 
@@ -111,208 +46,54 @@ public final class ReplayProto extends com.google.protobuf.GeneratedFile {
   static {
     java.lang.String[] descriptorData = {
       "\n\024modl/v1/replay.proto\022\007modl.v1\032\033buf/val" +
-      "idate/validate.proto\032\037google/protobuf/ti" +
-      "mestamp.proto\032\035modl/v1/live_moderation.p" +
-      "roto\032\026modl/v1/settings.proto\032\023modl/v1/vo" +
-      "ice.proto\"\342\006\n\031SubmitReplayLabelsRequest\022" +
-      "T\n\007players\030\001 \003(\0132..modl.v1.SubmitReplayL" +
-      "abelsRequest.ReplayLabelB\n\272H\007\222\001\004\010\001\020\024R\007pl" +
-      "ayers\032\356\005\n\013ReplayLabel\022%\n\004uuid\030\001 \001(\tB\021\272H\016" +
-      "r\014\020\001\030@2\006.*\\S.*R\004uuid\022(\n\013player_name\030\002 \001(" +
-      "\tB\007\272H\004r\002\030@R\nplayerName\022:\n\007verdict\030\003 \001(\tB" +
-      " \272H\035r\033\030 R\005legitR\010cheatingR\006unsureR\007verdi" +
-      "ct\022)\n\nconfidence\030\004 \001(\005B\t\272H\006\032\004\030d(\000R\nconfi" +
-      "dence\022\\\n\006cheats\030\005 \003(\0132:.modl.v1.SubmitRe" +
-      "playLabelsRequest.ReplayLabel.CheatDetai" +
-      "lB\010\272H\005\222\001\002\020\024R\006cheats\022\036\n\005notes\030\006 \001(\tB\010\272H\005r" +
-      "\003\030\320\017R\005notes\032\347\001\n\013CheatDetail\022s\n\004type\030\001 \001(" +
-      "\tB_\272H\\rZ\030@R\003aimR\007triggerR\013strafe_wtapR\nc" +
-      "onnectionR\010scaffoldR\nautomationR\010xray_es" +
-      "pR\010movementR\005otherR\004type\022c\n\013time_ranges\030" +
-      "\002 \003(\01328.modl.v1.SubmitReplayLabelsReques" +
-      "t.ReplayLabel.TimeRangeB\010\272H\005\222\001\002\0202R\ntimeR" +
-      "anges\032\276\001\n\tTimeRange\022\'\n\010start_ms\030\001 \001(\003B\014\272" +
-      "H\t\"\007\030\200\270\231)(\000R\007startMs\022#\n\006end_ms\030\002 \001(\003B\014\272H" +
-      "\t\"\007\030\200\270\231)(\000R\005endMs:c\272H`\032^\n\032time_range.end" +
-      "_after_start\022\"end_ms must not be before " +
-      "start_ms\032\034this.end_ms >= this.start_ms\"-" +
-      "\n\023ReplayLabelResponse\022\026\n\006status\030\001 \001(\tR\006s" +
-      "tatus\"\367\002\n\023PanelReplayResponse\022\033\n\treplay_" +
-      "id\030\001 \001(\tR\010replayId\022\035\n\nmc_version\030\002 \001(\tR\t" +
-      "mcVersion\022\026\n\006status\030\003 \001(\tR\006status\022\033\n\tfil" +
-      "e_size\030\004 \001(\003R\010fileSize\022\035\n\ncreated_at\030\005 \001" +
-      "(\003R\tcreatedAt\022\037\n\013target_uuid\030\006 \001(\tR\ntarg" +
-      "etUuid\022\037\n\013target_name\030\007 \001(\tR\ntargetName\022" +
-      "\030\n\007labeled\030\010 \001(\010R\007labeled\022\035\n\nreplay_url\030" +
-      "\t \001(\tR\treplayUrl\022 \n\tmarker_ms\030\n \001(\003H\000R\010m" +
-      "arkerMs\210\001\001\022%\n\016format_version\030\013 \001(\rR\rform" +
-      "atVersionB\014\n\n_marker_ms\"\224\003\n\016ReplaySettin" +
-      "gs\022\030\n\007enabled\030\001 \001(\010R\007enabled\022.\n\023record_e" +
-      "very_player\030\002 \001(\010R\021recordEveryPlayer\0227\n\030" +
-      "record_on_anticheat_flag\030\003 \001(\010R\025recordOn" +
-      "AnticheatFlag\0223\n\025anticheat_integration\030\004" +
-      " \001(\010R\024anticheatIntegration\0221\n\016window_sec" +
-      "onds\030\005 \001(\rB\n\272H\007*\005\030\254\002(\nR\rwindowSeconds\022/\n" +
-      "\rradius_blocks\030\006 \001(\rB\n\272H\007*\005\030\200\001(\020R\014radius" +
-      "Blocks\0224\n\020memory_budget_mb\030\007 \001(\rB\n\272H\007*\005\030" +
-      "\200\010(\020R\016memoryBudgetMb\0220\n\016anticheat_name\030\010" +
-      " \001(\tB\t\272H\006r\004\020\001\030 R\ranticheatName\"\313\001\n\026Repla" +
-      "ySettingsEnvelope\022+\n\004data\030\001 \001(\0132\027.modl.v" +
-      "1.ReplaySettingsR\004data\022*\n\004meta\030\002 \001(\0132\025.m" +
-      "odl.v1.SettingsMetaR\005_meta\022E\n\016choice_mad" +
-      "e_at\030\003 \001(\0132\032.google.protobuf.TimestampH\000" +
-      "R\014choiceMadeAt\210\001\001B\021\n\017_choice_made_at\"\216\001\n" +
-      "\033UpdateReplaySettingsRequest\0222\n\020expected" +
-      "_version\030\001 \001(\003B\007\272H\004\"\002(\000R\017expectedVersion" +
-      "\022;\n\010settings\030\002 \001(\0132\027.modl.v1.ReplaySetti" +
-      "ngsB\006\272H\003\310\001\001R\010settings\"Z\n\030CreateReplaySha" +
-      "reRequest\022>\n\006expiry\030\001 \001(\0162\032.modl.v1.Repl" +
-      "ayShareExpiryB\n\272H\007\202\001\004\020\001 \000R\006expiry\"\216\003\n\013Re" +
-      "playShare\022\016\n\002id\030\001 \001(\tR\002id\022\035\n\ncreated_by\030" +
-      "\002 \001(\tR\tcreatedBy\0229\n\ncreated_at\030\003 \001(\0132\032.g" +
-      "oogle.protobuf.TimestampR\tcreatedAt\022>\n\ne" +
-      "xpires_at\030\004 \001(\0132\032.google.protobuf.Timest" +
-      "ampH\000R\texpiresAt\210\001\001\022>\n\nrevoked_at\030\005 \001(\0132" +
-      "\032.google.protobuf.TimestampH\001R\trevokedAt" +
-      "\210\001\001\022\035\n\nview_count\030\006 \001(\003R\tviewCount\022E\n\016la" +
-      "st_viewed_at\030\007 \001(\0132\032.google.protobuf.Tim" +
-      "estampH\002R\014lastViewedAt\210\001\001B\r\n\013_expires_at" +
-      "B\r\n\013_revoked_atB\021\n\017_last_viewed_at\"o\n\031Cr" +
-      "eateReplayShareResponse\022*\n\005share\030\001 \001(\0132\024" +
-      ".modl.v1.ReplayShareR\005share\022\024\n\005token\030\002 \001" +
-      "(\tR\005token\022\020\n\003url\030\003 \001(\tR\003url\"D\n\024ReplaySha" +
-      "resResponse\022,\n\006shares\030\001 \003(\0132\024.modl.v1.Re" +
-      "playShareR\006shares\"\221\002\n\024SharedReplayRespon" +
-      "se\022\037\n\013target_name\030\001 \001(\tR\ntargetName\022\037\n\013s" +
-      "erver_name\030\002 \001(\tR\nserverName\022\035\n\nmc_versi" +
-      "on\030\003 \001(\tR\tmcVersion\0229\n\ncreated_at\030\004 \001(\0132" +
-      "\032.google.protobuf.TimestampR\tcreatedAt\022%" +
-      "\n\016format_version\030\005 \001(\rR\rformatVersion\022\033\n" +
-      "\tfile_size\030\006 \001(\003R\010fileSize\022\031\n\010file_url\030\007" +
-      " \001(\tR\007fileUrl\"\340\001\n\024FeatureSettingsEvent\0221" +
-      "\n\007replays\030\001 \001(\0132\027.modl.v1.ReplaySettings" +
-      "R\007replays\022\030\n\007version\030\002 \001(\003R\007version\0221\n\005v" +
-      "oice\030\003 \001(\0132\026.modl.v1.VoiceSettingsH\000R\005vo" +
-      "ice\210\001\001\0225\n\004live\030\004 \001(\0132\034.modl.v1.LiveSetti" +
-      "ngsSummaryH\001R\004live\210\001\001B\010\n\006_voiceB\007\n\005_live" +
-      "*\301\001\n\021ReplayShareExpiry\022#\n\037REPLAY_SHARE_E" +
-      "XPIRY_UNSPECIFIED\020\000\022\037\n\033REPLAY_SHARE_EXPI" +
-      "RY_ONE_DAY\020\001\022\"\n\036REPLAY_SHARE_EXPIRY_SEVE" +
-      "N_DAYS\020\002\022#\n\037REPLAY_SHARE_EXPIRY_THIRTY_D" +
-      "AYS\020\003\022\035\n\031REPLAY_SHARE_EXPIRY_NEVER\020\004Ba\n\025" +
-      "gg.modl.proto.modl.v1B\013ReplayProtoP\001\242\002\003M" +
-      "XX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMeta" +
-      "data\352\002\010Modl::V1b\006proto3"
+      "idate/validate.proto\032\035modl/v1/live_moder" +
+      "ation.proto\032\023modl/v1/voice.proto\"\224\003\n\016Rep" +
+      "laySettings\022\030\n\007enabled\030\001 \001(\010R\007enabled\022.\n" +
+      "\023record_every_player\030\002 \001(\010R\021recordEveryP" +
+      "layer\0227\n\030record_on_anticheat_flag\030\003 \001(\010R" +
+      "\025recordOnAnticheatFlag\0223\n\025anticheat_inte" +
+      "gration\030\004 \001(\010R\024anticheatIntegration\0221\n\016w" +
+      "indow_seconds\030\005 \001(\rB\n\272H\007*\005\030\254\002(\nR\rwindowS" +
+      "econds\022/\n\rradius_blocks\030\006 \001(\rB\n\272H\007*\005\030\200\001(" +
+      "\020R\014radiusBlocks\0224\n\020memory_budget_mb\030\007 \001(" +
+      "\rB\n\272H\007*\005\030\200\010(\020R\016memoryBudgetMb\0220\n\016antiche" +
+      "at_name\030\010 \001(\tB\t\272H\006r\004\020\001\030 R\ranticheatName\"" +
+      "\340\001\n\024FeatureSettingsEvent\0221\n\007replays\030\001 \001(" +
+      "\0132\027.modl.v1.ReplaySettingsR\007replays\022\030\n\007v" +
+      "ersion\030\002 \001(\003R\007version\0221\n\005voice\030\003 \001(\0132\026.m" +
+      "odl.v1.VoiceSettingsH\000R\005voice\210\001\001\0225\n\004live" +
+      "\030\004 \001(\0132\034.modl.v1.LiveSettingsSummaryH\001R\004" +
+      "live\210\001\001B\010\n\006_voiceB\007\n\005_liveBa\n\025gg.modl.pr" +
+      "oto.modl.v1B\013ReplayProtoP\001\242\002\003MXX\252\002\007Modl." +
+      "V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Mod" +
+      "l::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
           com.buf.validate.ValidateProto.getDescriptor(),
-          com.google.protobuf.TimestampProto.getDescriptor(),
           gg.modl.proto.modl.v1.LiveModerationProto.getDescriptor(),
-          gg.modl.proto.modl.v1.SettingsProto.getDescriptor(),
           gg.modl.proto.modl.v1.VoiceProto.getDescriptor(),
         });
-    internal_static_modl_v1_SubmitReplayLabelsRequest_descriptor =
-      getDescriptor().getMessageType(0);
-    internal_static_modl_v1_SubmitReplayLabelsRequest_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_SubmitReplayLabelsRequest_descriptor,
-        new java.lang.String[] { "Players", });
-    internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_descriptor =
-      internal_static_modl_v1_SubmitReplayLabelsRequest_descriptor.getNestedType(0);
-    internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_descriptor,
-        new java.lang.String[] { "Uuid", "PlayerName", "Verdict", "Confidence", "Cheats", "Notes", });
-    internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_CheatDetail_descriptor =
-      internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_descriptor.getNestedType(0);
-    internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_CheatDetail_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_CheatDetail_descriptor,
-        new java.lang.String[] { "Type", "TimeRanges", });
-    internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_TimeRange_descriptor =
-      internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_descriptor.getNestedType(1);
-    internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_TimeRange_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_SubmitReplayLabelsRequest_ReplayLabel_TimeRange_descriptor,
-        new java.lang.String[] { "StartMs", "EndMs", });
-    internal_static_modl_v1_ReplayLabelResponse_descriptor =
-      getDescriptor().getMessageType(1);
-    internal_static_modl_v1_ReplayLabelResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_ReplayLabelResponse_descriptor,
-        new java.lang.String[] { "Status", });
-    internal_static_modl_v1_PanelReplayResponse_descriptor =
-      getDescriptor().getMessageType(2);
-    internal_static_modl_v1_PanelReplayResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_PanelReplayResponse_descriptor,
-        new java.lang.String[] { "ReplayId", "McVersion", "Status", "FileSize", "CreatedAt", "TargetUuid", "TargetName", "Labeled", "ReplayUrl", "MarkerMs", "FormatVersion", });
     internal_static_modl_v1_ReplaySettings_descriptor =
-      getDescriptor().getMessageType(3);
+      getDescriptor().getMessageType(0);
     internal_static_modl_v1_ReplaySettings_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_ReplaySettings_descriptor,
         new java.lang.String[] { "Enabled", "RecordEveryPlayer", "RecordOnAnticheatFlag", "AnticheatIntegration", "WindowSeconds", "RadiusBlocks", "MemoryBudgetMb", "AnticheatName", });
-    internal_static_modl_v1_ReplaySettingsEnvelope_descriptor =
-      getDescriptor().getMessageType(4);
-    internal_static_modl_v1_ReplaySettingsEnvelope_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_ReplaySettingsEnvelope_descriptor,
-        new java.lang.String[] { "Data", "Meta", "ChoiceMadeAt", });
-    internal_static_modl_v1_UpdateReplaySettingsRequest_descriptor =
-      getDescriptor().getMessageType(5);
-    internal_static_modl_v1_UpdateReplaySettingsRequest_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_UpdateReplaySettingsRequest_descriptor,
-        new java.lang.String[] { "ExpectedVersion", "Settings", });
-    internal_static_modl_v1_CreateReplayShareRequest_descriptor =
-      getDescriptor().getMessageType(6);
-    internal_static_modl_v1_CreateReplayShareRequest_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_CreateReplayShareRequest_descriptor,
-        new java.lang.String[] { "Expiry", });
-    internal_static_modl_v1_ReplayShare_descriptor =
-      getDescriptor().getMessageType(7);
-    internal_static_modl_v1_ReplayShare_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_ReplayShare_descriptor,
-        new java.lang.String[] { "Id", "CreatedBy", "CreatedAt", "ExpiresAt", "RevokedAt", "ViewCount", "LastViewedAt", });
-    internal_static_modl_v1_CreateReplayShareResponse_descriptor =
-      getDescriptor().getMessageType(8);
-    internal_static_modl_v1_CreateReplayShareResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_CreateReplayShareResponse_descriptor,
-        new java.lang.String[] { "Share", "Token", "Url", });
-    internal_static_modl_v1_ReplaySharesResponse_descriptor =
-      getDescriptor().getMessageType(9);
-    internal_static_modl_v1_ReplaySharesResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_ReplaySharesResponse_descriptor,
-        new java.lang.String[] { "Shares", });
-    internal_static_modl_v1_SharedReplayResponse_descriptor =
-      getDescriptor().getMessageType(10);
-    internal_static_modl_v1_SharedReplayResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_SharedReplayResponse_descriptor,
-        new java.lang.String[] { "TargetName", "ServerName", "McVersion", "CreatedAt", "FormatVersion", "FileSize", "FileUrl", });
     internal_static_modl_v1_FeatureSettingsEvent_descriptor =
-      getDescriptor().getMessageType(11);
+      getDescriptor().getMessageType(1);
     internal_static_modl_v1_FeatureSettingsEvent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_FeatureSettingsEvent_descriptor,
         new java.lang.String[] { "Replays", "Version", "Voice", "Live", });
     descriptor.resolveAllFeaturesImmutable();
     com.buf.validate.ValidateProto.getDescriptor();
-    com.google.protobuf.TimestampProto.getDescriptor();
     gg.modl.proto.modl.v1.LiveModerationProto.getDescriptor();
-    gg.modl.proto.modl.v1.SettingsProto.getDescriptor();
     gg.modl.proto.modl.v1.VoiceProto.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =
         com.google.protobuf.ExtensionRegistry.newInstance();
     registry.add(com.buf.validate.ValidateProto.field);
-    registry.add(com.buf.validate.ValidateProto.message);
     com.google.protobuf.Descriptors.FileDescriptor
         .internalUpdateFileDescriptor(descriptor, registry);
   }

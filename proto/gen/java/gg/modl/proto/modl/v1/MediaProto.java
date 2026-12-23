@@ -26,36 +26,6 @@ public final class MediaProto extends com.google.protobuf.GeneratedFile {
     registerAllExtensions(
         (com.google.protobuf.ExtensionRegistryLite) registry);
   }
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_MediaShare_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_MediaShare_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_CreateMediaShareRequest_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_CreateMediaShareRequest_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_CreateMediaShareResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_CreateMediaShareResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_MediaSharesResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_MediaSharesResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_MediaAccessEntry_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_MediaAccessEntry_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_MediaAccessResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_MediaAccessResponse_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -65,107 +35,21 @@ public final class MediaProto extends com.google.protobuf.GeneratedFile {
       descriptor;
   static {
     java.lang.String[] descriptorData = {
-      "\n\023modl/v1/media.proto\022\007modl.v1\032\033buf/vali" +
-      "date/validate.proto\032\037google/protobuf/tim" +
-      "estamp.proto\"\265\003\n\nMediaShare\022\016\n\002id\030\001 \001(\tR" +
-      "\002id\022&\n\004kind\030\002 \001(\0162\022.modl.v1.MediaKindR\004k" +
-      "ind\022\035\n\ncreated_by\030\003 \001(\tR\tcreatedBy\0229\n\ncr" +
-      "eated_at\030\004 \001(\0132\032.google.protobuf.Timesta" +
-      "mpR\tcreatedAt\022>\n\nexpires_at\030\005 \001(\0132\032.goog" +
-      "le.protobuf.TimestampH\000R\texpiresAt\210\001\001\022>\n" +
-      "\nrevoked_at\030\006 \001(\0132\032.google.protobuf.Time" +
-      "stampH\001R\trevokedAt\210\001\001\022\035\n\nview_count\030\007 \001(" +
-      "\003R\tviewCount\022E\n\016last_viewed_at\030\010 \001(\0132\032.g" +
-      "oogle.protobuf.TimestampH\002R\014lastViewedAt" +
-      "\210\001\001B\r\n\013_expires_atB\r\n\013_revoked_atB\021\n\017_la" +
-      "st_viewed_at\"\361\001\n\027CreateMediaShareRequest" +
-      "\0222\n\004kind\030\001 \001(\0162\022.modl.v1.MediaKindB\n\272H\007\202" +
-      "\001\004\020\001 \000R\004kind\022=\n\006expiry\030\002 \001(\0162\031.modl.v1.M" +
-      "ediaShareExpiryB\n\272H\007\202\001\004\020\001 \000R\006expiry:c\272H`" +
-      "\032^\n\031media_share.voice_expires\022\035a voice c" +
-      "lip link must expire\032\"this.kind != 2 || " +
-      "this.expiry != 4\"m\n\030CreateMediaShareResp" +
-      "onse\022)\n\005share\030\001 \001(\0132\023.modl.v1.MediaShare" +
-      "R\005share\022\024\n\005token\030\002 \001(\tR\005token\022\020\n\003url\030\003 \001" +
-      "(\tR\003url\"B\n\023MediaSharesResponse\022+\n\006shares" +
-      "\030\001 \003(\0132\023.modl.v1.MediaShareR\006shares\"\273\001\n\020" +
-      "MediaAccessEntry\022\031\n\010staff_id\030\001 \001(\tR\007staf" +
-      "fId\022\035\n\nstaff_name\030\002 \001(\tR\tstaffName\0220\n\006ac" +
-      "cess\030\003 \001(\0162\030.modl.v1.MediaAccessKindR\006ac" +
-      "cess\022;\n\013accessed_at\030\004 \001(\0132\032.google.proto" +
-      "buf.TimestampR\naccessedAt\"\233\001\n\023MediaAcces" +
-      "sResponse\0223\n\007entries\030\001 \003(\0132\031.modl.v1.Med" +
-      "iaAccessEntryR\007entries\022\031\n\010has_more\030\002 \001(\010" +
-      "R\007hasMore\022$\n\013next_cursor\030\003 \001(\tH\000R\nnextCu" +
-      "rsor\210\001\001B\016\n\014_next_cursor*T\n\tMediaKind\022\032\n\026" +
-      "MEDIA_KIND_UNSPECIFIED\020\000\022\025\n\021MEDIA_KIND_R" +
-      "EPLAY\020\001\022\024\n\020MEDIA_KIND_VOICE\020\002*y\n\013MediaSt" +
-      "atus\022\034\n\030MEDIA_STATUS_UNSPECIFIED\020\000\022\030\n\024ME" +
-      "DIA_STATUS_PENDING\020\001\022\031\n\025MEDIA_STATUS_COM" +
-      "PLETE\020\002\022\027\n\023MEDIA_STATUS_FAILED\020\003*\273\001\n\020Med" +
-      "iaShareExpiry\022\"\n\036MEDIA_SHARE_EXPIRY_UNSP" +
-      "ECIFIED\020\000\022\036\n\032MEDIA_SHARE_EXPIRY_ONE_DAY\020" +
-      "\001\022!\n\035MEDIA_SHARE_EXPIRY_SEVEN_DAYS\020\002\022\"\n\036" +
-      "MEDIA_SHARE_EXPIRY_THIRTY_DAYS\020\003\022\034\n\030MEDI" +
-      "A_SHARE_EXPIRY_NEVER\020\004*\222\001\n\017MediaAccessKi" +
-      "nd\022!\n\035MEDIA_ACCESS_KIND_UNSPECIFIED\020\000\022\032\n" +
-      "\026MEDIA_ACCESS_KIND_PLAY\020\001\022\036\n\032MEDIA_ACCES" +
-      "S_KIND_DOWNLOAD\020\002\022 \n\034MEDIA_ACCESS_KIND_T" +
-      "RANSCRIPT\020\003B`\n\025gg.modl.proto.modl.v1B\nMe" +
-      "diaProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023M" +
-      "odl\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
+      "\n\023modl/v1/media.proto\022\007modl.v1*T\n\tMediaK" +
+      "ind\022\032\n\026MEDIA_KIND_UNSPECIFIED\020\000\022\025\n\021MEDIA" +
+      "_KIND_REPLAY\020\001\022\024\n\020MEDIA_KIND_VOICE\020\002*y\n\013" +
+      "MediaStatus\022\034\n\030MEDIA_STATUS_UNSPECIFIED\020" +
+      "\000\022\030\n\024MEDIA_STATUS_PENDING\020\001\022\031\n\025MEDIA_STA" +
+      "TUS_COMPLETE\020\002\022\027\n\023MEDIA_STATUS_FAILED\020\003B" +
+      "`\n\025gg.modl.proto.modl.v1B\nMediaProtoP\001\242\002" +
+      "\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMe" +
+      "tadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
-          com.buf.validate.ValidateProto.getDescriptor(),
-          com.google.protobuf.TimestampProto.getDescriptor(),
         });
-    internal_static_modl_v1_MediaShare_descriptor =
-      getDescriptor().getMessageType(0);
-    internal_static_modl_v1_MediaShare_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_MediaShare_descriptor,
-        new java.lang.String[] { "Id", "Kind", "CreatedBy", "CreatedAt", "ExpiresAt", "RevokedAt", "ViewCount", "LastViewedAt", });
-    internal_static_modl_v1_CreateMediaShareRequest_descriptor =
-      getDescriptor().getMessageType(1);
-    internal_static_modl_v1_CreateMediaShareRequest_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_CreateMediaShareRequest_descriptor,
-        new java.lang.String[] { "Kind", "Expiry", });
-    internal_static_modl_v1_CreateMediaShareResponse_descriptor =
-      getDescriptor().getMessageType(2);
-    internal_static_modl_v1_CreateMediaShareResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_CreateMediaShareResponse_descriptor,
-        new java.lang.String[] { "Share", "Token", "Url", });
-    internal_static_modl_v1_MediaSharesResponse_descriptor =
-      getDescriptor().getMessageType(3);
-    internal_static_modl_v1_MediaSharesResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_MediaSharesResponse_descriptor,
-        new java.lang.String[] { "Shares", });
-    internal_static_modl_v1_MediaAccessEntry_descriptor =
-      getDescriptor().getMessageType(4);
-    internal_static_modl_v1_MediaAccessEntry_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_MediaAccessEntry_descriptor,
-        new java.lang.String[] { "StaffId", "StaffName", "Access", "AccessedAt", });
-    internal_static_modl_v1_MediaAccessResponse_descriptor =
-      getDescriptor().getMessageType(5);
-    internal_static_modl_v1_MediaAccessResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_MediaAccessResponse_descriptor,
-        new java.lang.String[] { "Entries", "HasMore", "NextCursor", });
     descriptor.resolveAllFeaturesImmutable();
-    com.buf.validate.ValidateProto.getDescriptor();
-    com.google.protobuf.TimestampProto.getDescriptor();
-    com.google.protobuf.ExtensionRegistry registry =
-        com.google.protobuf.ExtensionRegistry.newInstance();
-    registry.add(com.buf.validate.ValidateProto.field);
-    registry.add(com.buf.validate.ValidateProto.message);
-    com.google.protobuf.Descriptors.FileDescriptor
-        .internalUpdateFileDescriptor(descriptor, registry);
   }
 
   // @@protoc_insertion_point(outer_class_scope)

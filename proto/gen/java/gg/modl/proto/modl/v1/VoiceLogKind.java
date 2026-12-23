@@ -97,7 +97,7 @@ public enum VoiceLogKind
   }
   public static com.google.protobuf.Descriptors.EnumDescriptor
       getDescriptor() {
-    return gg.modl.proto.modl.v1.LiveModerationProto.getDescriptor().getEnumType(12);
+    return gg.modl.proto.modl.v1.LiveModerationProto.getDescriptor().getEnumType(5);
   }
 
   private static final VoiceLogKind[] VALUES = values();

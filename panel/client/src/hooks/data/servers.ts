@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { ServerRole } from '@proto/modl/v1/common_pb.ts';
 import {
+  type ServerFeatureStatus,
+} from '@proto/modl/v1/servers_pb.ts';
+import {
   ConnectedServersResponseSchema,
   ServerCompatibility,
   type ConnectedServer as ConnectedServerMessage,
-  type ServerFeatureStatus,
-} from '@proto/modl/v1/servers_pb.ts';
+} from '@proto/modl/v1/servers_panel_pb.ts';
 import { protoFetch } from '@/lib/proto-fetch';
 import { tsToIso } from '@/lib/proto-ui';
 import type { QueryGate } from './query-gate';

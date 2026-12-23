@@ -7,16 +7,18 @@ import i18n from '@/lib/i18n';
 import { protoFetch, protoSend, protoFetchOrNull } from '@/lib/proto-fetch';
 import { SimpleResponseSchema } from '@proto/modl/v1/common_pb.ts';
 import {
+  ModifyPunishmentTicketsRequestSchema,
+  PunishmentResponseSchema,
+  PunishmentPreviewResponseSchema,
+} from '@proto/modl/v1/punishment_pb.ts';
+import {
   PanelCreatePunishmentRequestSchema,
   PanelAddModificationRequestSchema,
   PanelAddPunishmentNoteRequestSchema,
   PanelAddEvidenceRequestSchema,
-  ModifyPunishmentTicketsRequestSchema,
-  PunishmentResponseSchema,
-  PunishmentPreviewResponseSchema,
   PunishmentSearchResultsResponseSchema,
   type PanelCreatePunishmentRequest,
-} from '@proto/modl/v1/punishment_pb.ts';
+} from '@proto/modl/v1/punishment_panel_pb.ts';
 import { mapPunishment } from '@/lib/punishment-mapping';
 import { definedJsonFields } from '@/lib/proto-ui';
 import { isCustomPunishmentOrdinal } from '@/lib/manual-punishments';
@@ -29,7 +31,7 @@ import {
 } from '@/lib/punishment-request';
 import {
   PanelLinkedBansResponseSchema,
-} from '@proto/modl/v1/player_pb.ts';
+} from '@proto/modl/v1/player_panel_pb.ts';
 import {
   PanelPunishmentTypesResponseSchema,
 } from '@proto/modl/v1/settings_pb.ts';

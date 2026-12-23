@@ -57,111 +57,6 @@ public final class LiveModerationProto extends com.google.protobuf.GeneratedFile
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_LiveRuleSet_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveScreenThreshold_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveScreenThreshold_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveScreenSettings_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveScreenSettings_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveUsageLimits_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveUsageLimits_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveEscalationSettings_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveEscalationSettings_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveOutcomeRule_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveOutcomeRule_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveAlertRule_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveAlertRule_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveOutcomeSettings_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveOutcomeSettings_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveRaidSettings_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveRaidSettings_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveWatchedCriteria_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveWatchedCriteria_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveVoiceSettings_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveVoiceSettings_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveModerationSettings_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveModerationSettings_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveModerationSettingsEnvelope_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveModerationSettingsEnvelope_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_UpdateLiveModerationSettingsRequest_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_UpdateLiveModerationSettingsRequest_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveRuleTestRequest_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveRuleTestRequest_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveRuleHit_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveRuleHit_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveRuleTestResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveRuleTestResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveOutcomeStats_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveOutcomeStats_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveModerationStatsResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveModerationStatsResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveLaneHealth_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveLaneHealth_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveModerationHealthResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveModerationHealthResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveModerationProjectionResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveModerationProjectionResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_LiveSettingsSummary_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -196,21 +91,6 @@ public final class LiveModerationProto extends com.google.protobuf.GeneratedFile
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_WatchPlayerRequest_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveWatchEntry_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveWatchEntry_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_LiveWatchListResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_LiveWatchListResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_ModerationProcessingResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_ModerationProcessingResponse_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -221,277 +101,94 @@ public final class LiveModerationProto extends com.google.protobuf.GeneratedFile
   static {
     java.lang.String[] descriptorData = {
       "\n\035modl/v1/live_moderation.proto\022\007modl.v1" +
-      "\032\033buf/validate/validate.proto\032\037google/pr" +
-      "otobuf/timestamp.proto\032\026modl/v1/settings" +
-      ".proto\032\023modl/v1/voice.proto\"\255\002\n\014LiveTerm" +
-      "List\022,\n\002id\030\001 \001(\tB\034\272H\031r\0272\025^[A-Za-z0-9_-]{" +
-      "1,36}$R\002id\022A\n\nmatch_mode\030\002 \001(\0162\026.modl.v1" +
-      ".LiveMatchModeB\n\272H\007\202\001\004\020\001 \000R\tmatchMode\022;\n" +
-      "\006action\030\003 \001(\0162\027.modl.v1.LiveRuleActionB\n" +
-      "\272H\007\202\001\004\020\001 \000R\006action\0223\n\016outcome_target\030\004 \001" +
-      "(\tB\007\272H\004r\002\030@H\000R\routcomeTarget\210\001\001\022\'\n\005terms" +
-      "\030\005 \003(\tB\021\272H\016\222\001\013\020\350\007\"\006r\004\020\001\030@R\005termsB\021\n\017_out" +
-      "come_target\"\350\001\n\rLiveRegexRule\022,\n\002id\030\001 \001(" +
-      "\tB\034\272H\031r\0272\025^[A-Za-z0-9_-]{1,36}$R\002id\022$\n\007p" +
-      "attern\030\002 \001(\tB\n\272H\007r\005\020\001\030\200\002R\007pattern\022;\n\006act" +
-      "ion\030\003 \001(\0162\027.modl.v1.LiveRuleActionB\n\272H\007\202" +
-      "\001\004\020\001 \000R\006action\0223\n\016outcome_target\030\004 \001(\tB\007" +
-      "\272H\004r\002\030@H\000R\routcomeTarget\210\001\001B\021\n\017_outcome_" +
-      "target\"\245\001\n\rLiveHeuristic\022;\n\006action\030\001 \001(\016" +
-      "2\027.modl.v1.LiveRuleActionB\n\272H\007\202\001\004\020\001 \000R\006a" +
-      "ction\022&\n\tthreshold\030\002 \001(\rB\010\272H\005*\003\030\350\007R\tthre" +
-      "shold\022/\n\016window_seconds\030\003 \001(\rB\010\272H\005*\003\030\220\034R" +
-      "\rwindowSeconds\"\306\003\n\016LiveHeuristics\0229\n\014mes" +
-      "sage_rate\030\001 \001(\0132\026.modl.v1.LiveHeuristicR" +
-      "\013messageRate\0226\n\nrepetition\030\002 \001(\0132\026.modl." +
-      "v1.LiveHeuristicR\nrepetition\0226\n\nsimilari" +
-      "ty\030\003 \001(\0132\026.modl.v1.LiveHeuristicR\nsimila" +
-      "rity\022*\n\004caps\030\004 \001(\0132\026.modl.v1.LiveHeurist" +
-      "icR\004caps\022,\n\005links\030\005 \001(\0132\026.modl.v1.LiveHe" +
-      "uristicR\005links\0229\n\014ip_addresses\030\006 \001(\0132\026.m" +
-      "odl.v1.LiveHeuristicR\013ipAddresses\0229\n\014new" +
-      "_accounts\030\007 \001(\0132\026.modl.v1.LiveHeuristicR" +
-      "\013newAccounts\0229\n\016link_allowlist\030\010 \003(\tB\022\272H" +
-      "\017\222\001\014\020\310\001\"\007r\005\020\001\030\375\001R\rlinkAllowlist\"\373\001\n\tLive" +
-      "Rules\022>\n\nterm_lists\030\001 \003(\0132\025.modl.v1.Live" +
-      "TermListB\010\272H\005\222\001\002\020\024R\ttermLists\0222\n\013allow_t" +
-      "erms\030\002 \003(\tB\021\272H\016\222\001\013\020\350\007\"\006r\004\020\001\030@R\nallowTerm" +
-      "s\022A\n\013regex_rules\030\003 \003(\0132\026.modl.v1.LiveReg" +
-      "exRuleB\010\272H\005\222\001\002\0202R\nregexRules\0227\n\nheuristi" +
-      "cs\030\004 \001(\0132\027.modl.v1.LiveHeuristicsR\nheuri" +
-      "stics\"\\\n\013LiveRuleSet\022#\n\010revision\030\001 \001(\tB\007" +
-      "\272H\004r\002\030@R\010revision\022(\n\005rules\030\002 \001(\0132\022.modl." +
-      "v1.LiveRulesR\005rules\"k\n\023LiveScreenThresho" +
-      "ld\022%\n\010category\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\010categor" +
-      "y\022-\n\005score\030\002 \001(\001B\027\272H\024\022\022\031\000\000\000\000\000\000\360?)\000\000\000\000\000\000\000" +
-      "\000R\005score\"\216\001\n\022LiveScreenSettings\022F\n\nthres" +
-      "holds\030\001 \003(\0132\034.modl.v1.LiveScreenThreshol" +
-      "dB\010\272H\005\222\001\002\020 R\nthresholds\0220\n\016window_second" +
-      "s\030\002 \001(\rB\t\272H\006*\004\030\036(\005R\rwindowSeconds\"\245\002\n\017Li" +
-      "veUsageLimits\0221\n\016calls_per_hour\030\001 \001(\005B\013\272" +
-      "H\010\032\006\030\240\215\006(\001R\014callsPerHour\022/\n\rcalls_per_da" +
-      "y\030\002 \001(\005B\013\272H\010\032\006\030\300\204=(\001R\013callsPerDay\0223\n\016tok" +
-      "ens_per_day\030\003 \001(\003B\r\272H\n\"\010\030\200\224\353\334\003(\001R\014tokens" +
-      "PerDay\0224\n\020concurrent_calls\030\004 \001(\005B\t\272H\006\032\004\030" +
-      "\010(\001R\017concurrentCalls\022C\n\027player_cooldown_" +
-      "seconds\030\005 \001(\005B\013\272H\010\032\006\030\200\243\005(\000R\025playerCooldo" +
-      "wnSeconds\"\311\001\n\026LiveEscalationSettings\022\030\n\007" +
-      "enabled\030\001 \001(\010R\007enabled\0220\n\006limits\030\002 \001(\0132\030" +
-      ".modl.v1.LiveUsageLimitsR\006limits\022.\n\rcont" +
-      "ext_lines\030\003 \001(\rB\t\272H\006*\004\030d(\001R\014contextLines" +
-      "\0223\n\017context_seconds\030\004 \001(\rB\n\272H\007*\005\030\330\004(\nR\016c" +
-      "ontextSeconds\"\257\002\n\017LiveOutcomeRule\0220\n\016out" +
-      "come_target\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\routcomeTar" +
-      "get\0228\n\004mode\030\002 \001(\0162\030.modl.v1.LiveOutcomeM" +
-      "odeB\n\272H\007\202\001\004\020\001 \000R\004mode\022/\n\013max_minutes\030\003 \001" +
-      "(\rB\t\272H\006*\004\030<(\005H\000R\nmaxMinutes\210\001\001:o\272Hl\032j\n l" +
-      "ive_outcome_rule.act_has_length\022\035an ACT " +
-      "rule needs max_minutes\032\'this.mode != 2 |" +
-      "| has(this.max_minutes)B\016\n\014_max_minutes\"" +
-      "a\n\rLiveAlertRule\0226\n\004kind\030\001 \001(\0162\026.modl.v1" +
-      ".LiveAlertKindB\n\272H\007\202\001\004\020\001 \000R\004kind\022\030\n\007enab" +
-      "led\030\002 \001(\010R\007enabled\"\355\002\n\023LiveOutcomeSettin" +
-      "gs\0228\n\005rules\030\001 \003(\0132\030.modl.v1.LiveOutcomeR" +
-      "uleB\010\272H\005\222\001\002\020dR\005rules\0228\n\006alerts\030\002 \003(\0132\026.m" +
-      "odl.v1.LiveAlertRuleB\010\272H\005\222\001\002\020\002R\006alerts\022A" +
-      "\n\027automod_tickets_per_day\030\003 \001(\rB\n\272H\007*\005\030\350" +
-      "\007(\001R\024automodTicketsPerDay\022X\n\031ticket_with" +
-      "out_escalation\030\004 \001(\001B\027\272H\024\022\022\031\000\000\000\000\000\000\360?)\000\000\000" +
-      "\000\000\000\000\000H\000R\027ticketWithoutEscalation\210\001\001\022\'\n\017a" +
-      "utomod_webhook\030\005 \001(\010R\016automodWebhookB\034\n\032" +
-      "_ticket_without_escalation\"\322\005\n\020LiveRaidS" +
-      "ettings\022=\n\025flagged_share_percent\030\001 \001(\rB\t" +
-      "\272H\006*\004\030d(\001R\023flaggedSharePercent\022>\n\025flagge" +
-      "d_floor_players\030\002 \001(\rB\n\272H\007*\005\030\350\007(\002R\023flagg" +
-      "edFloorPlayers\022@\n\026flagged_window_seconds" +
-      "\030\003 \001(\rB\n\272H\007*\005\030\330\004(\nR\024flaggedWindowSeconds" +
-      "\022>\n\025repeat_min_characters\030\004 \001(\rB\n\272H\007*\005\030\200" +
-      "\002(\004R\023repeatMinCharacters\0220\n\016repeat_playe" +
-      "rs\030\005 \001(\rB\t\272H\006*\004\030d(\002R\rrepeatPlayers\022>\n\025re" +
-      "peat_window_seconds\030\006 \001(\rB\n\272H\007*\005\030\330\004(\005R\023r" +
-      "epeatWindowSeconds\022;\n\006action\030\007 \001(\0162\027.mod" +
-      "l.v1.LiveRaidActionB\n\272H\007\202\001\004\020\001 \000R\006action\022" +
-      ";\n\021slow_mode_seconds\030\010 \001(\rB\n\272H\007*\005\030\254\002(\001H\000" +
-      "R\017slowModeSeconds\210\001\001\0221\n\025new_account_chat" +
-      "_hold\030\t \001(\010R\022newAccountChatHold:\207\001\272H\203\001\032\200" +
-      "\001\n\037live_raid.slow_mode_has_seconds\022,the " +
-      "slow mode action needs slow_mode_seconds" +
-      "\032/this.action != 2 || has(this.slow_mode" +
-      "_seconds)B\024\n\022_slow_mode_seconds\"\315\001\n\023Live" +
-      "WatchedCriteria\022\035\n\nstaff_list\030\001 \001(\010R\tsta" +
-      "ffList\022&\n\017live_text_flags\030\002 \001(\010R\rliveTex" +
-      "tFlags\022)\n\020repeated_reports\030\003 \001(\010R\017repeat" +
-      "edReports\022!\n\014recent_mutes\030\004 \001(\010R\013recentM" +
-      "utes\022!\n\014new_accounts\030\005 \001(\010R\013newAccounts\"" +
-      "\206\001\n\021LiveVoiceSettings\0229\n\005scope\030\001 \001(\0162\027.m" +
-      "odl.v1.LiveVoiceScopeB\n\272H\007\202\001\004\020\001 \000R\005scope" +
-      "\0226\n\007watched\030\002 \001(\0132\034.modl.v1.LiveWatchedC" +
-      "riteriaR\007watched\"\276\003\n\026LiveModerationSetti" +
-      "ngs\0222\n\tchat_mode\030\001 \001(\0162\025.modl.v1.LiveCha" +
-      "tModeR\010chatMode\0225\n\nvoice_mode\030\002 \001(\0162\026.mo" +
-      "dl.v1.LiveVoiceModeR\tvoiceMode\022(\n\005rules\030" +
-      "\003 \001(\0132\022.modl.v1.LiveRulesR\005rules\0223\n\006scre" +
-      "en\030\004 \001(\0132\033.modl.v1.LiveScreenSettingsR\006s" +
-      "creen\022?\n\nescalation\030\005 \001(\0132\037.modl.v1.Live" +
-      "EscalationSettingsR\nescalation\0228\n\010outcom" +
-      "es\030\006 \001(\0132\034.modl.v1.LiveOutcomeSettingsR\010" +
-      "outcomes\022-\n\004raid\030\007 \001(\0132\031.modl.v1.LiveRai" +
-      "dSettingsR\004raid\0220\n\005voice\030\010 \001(\0132\032.modl.v1" +
-      ".LiveVoiceSettingsR\005voice\"\213\003\n\036LiveModera" +
-      "tionSettingsEnvelope\0223\n\004data\030\001 \001(\0132\037.mod" +
-      "l.v1.LiveModerationSettingsR\004data\022*\n\004met" +
-      "a\030\002 \001(\0132\025.modl.v1.SettingsMetaR\005_meta\022E\n" +
-      "\016choice_made_at\030\003 \001(\0132\032.google.protobuf." +
-      "TimestampH\000R\014choiceMadeAt\210\001\001\022%\n\016rules_re" +
-      "vision\030\004 \001(\tR\rrulesRevision\0227\n\027calibrati" +
-      "on_fingerprint\030\005 \001(\tR\026calibrationFingerp" +
-      "rint\022N\n\020acknowledgements\030\006 \003(\0132\".modl.v1" +
-      ".ProcessingAcknowledgementR\020acknowledgem" +
-      "entsB\021\n\017_choice_made_at\"\377\005\n#UpdateLiveMo" +
-      "derationSettingsRequest\0222\n\020expected_vers" +
-      "ion\030\001 \001(\003B\007\272H\004\"\002(\000R\017expectedVersion\022C\n\tc" +
-      "hat_mode\030\002 \001(\0162\025.modl.v1.LiveChatModeB\n\272" +
-      "H\007\202\001\004\020\001 \000H\000R\010chatMode\210\001\001\022F\n\nvoice_mode\030\003" +
-      " \001(\0162\026.modl.v1.LiveVoiceModeB\n\272H\007\202\001\004\020\001 \000" +
-      "H\001R\tvoiceMode\210\001\001\022-\n\005rules\030\004 \001(\0132\022.modl.v" +
-      "1.LiveRulesH\002R\005rules\210\001\001\0228\n\006screen\030\005 \001(\0132" +
-      "\033.modl.v1.LiveScreenSettingsH\003R\006screen\210\001" +
-      "\001\022D\n\nescalation\030\006 \001(\0132\037.modl.v1.LiveEsca" +
-      "lationSettingsH\004R\nescalation\210\001\001\022=\n\010outco" +
-      "mes\030\007 \001(\0132\034.modl.v1.LiveOutcomeSettingsH" +
-      "\005R\010outcomes\210\001\001\0222\n\004raid\030\010 \001(\0132\031.modl.v1.L" +
-      "iveRaidSettingsH\006R\004raid\210\001\001\0225\n\005voice\030\t \001(" +
-      "\0132\032.modl.v1.LiveVoiceSettingsH\007R\005voice\210\001" +
-      "\001\022]\n\020acknowledgements\030\n \003(\0132\'.modl.v1.Pr" +
-      "ocessingAcknowledgementInputB\010\272H\005\222\001\002\020\010R\020" +
-      "acknowledgementsB\014\n\n_chat_modeB\r\n\013_voice" +
-      "_modeB\010\n\006_rulesB\t\n\007_screenB\r\n\013_escalatio" +
-      "nB\013\n\t_outcomesB\007\n\005_raidB\010\n\006_voice\"n\n\023Liv" +
-      "eRuleTestRequest\022\036\n\004text\030\001 \001(\tB\n\272H\007r\005\020\001\030" +
-      "\200\004R\004text\022-\n\005rules\030\002 \001(\0132\022.modl.v1.LiveRu" +
-      "lesH\000R\005rules\210\001\001B\010\n\006_rules\"\304\001\n\013LiveRuleHi" +
-      "t\022,\n\004kind\030\001 \001(\0162\030.modl.v1.LiveRuleHitKin" +
-      "dR\004kind\022\027\n\007rule_id\030\002 \001(\tR\006ruleId\022/\n\006acti" +
-      "on\030\003 \001(\0162\027.modl.v1.LiveRuleActionR\006actio" +
-      "n\022*\n\016outcome_target\030\004 \001(\tH\000R\routcomeTarg" +
-      "et\210\001\001B\021\n\017_outcome_target\"\221\001\n\024LiveRuleTes" +
-      "tResponse\022/\n\006action\030\001 \001(\0162\027.modl.v1.Live" +
-      "RuleActionR\006action\022(\n\004hits\030\002 \003(\0132\024.modl." +
-      "v1.LiveRuleHitR\004hits\022\036\n\nnormalized\030\003 \001(\t" +
-      "R\nnormalized\"\332\001\n\020LiveOutcomeStats\022%\n\016out" +
-      "come_target\030\001 \001(\tR\routcomeTarget\022\030\n\007deci" +
-      "ded\030\002 \001(\005R\007decided\022\026\n\006agreed\030\003 \001(\005R\006agre" +
-      "ed\0222\n\025agreement_lower_bound\030\004 \001(\001R\023agree" +
-      "mentLowerBound\022\024\n\005ready\030\005 \001(\010R\005ready\022#\n\r" +
-      "pending_flags\030\006 \001(\005R\014pendingFlags\"\215\001\n\033Li" +
-      "veModerationStatsResponse\0225\n\010outcomes\030\001 " +
-      "\003(\0132\031.modl.v1.LiveOutcomeStatsR\010outcomes" +
-      "\0227\n\027calibration_fingerprint\030\002 \001(\tR\026calib" +
-      "rationFingerprint\"\343\001\n\016LiveLaneHealth\022%\n\004" +
-      "lane\030\001 \001(\0162\021.modl.v1.LiveLaneR\004lane\0223\n\007b" +
-      "reaker\030\002 \001(\0162\031.modl.v1.LiveBreakerStateR" +
-      "\007breaker\022B\n\014paused_until\030\003 \001(\0132\032.google." +
-      "protobuf.TimestampH\000R\013pausedUntil\210\001\001\022 \n\013" +
-      "concurrency\030\004 \001(\005R\013concurrencyB\017\n\r_pause" +
-      "d_until\"\261\003\n\034LiveModerationHealthResponse" +
-      "\022%\n\016screened_share\030\001 \001(\001R\rscreenedShare\022" +
-      "+\n\021transcribed_share\030\002 \001(\001R\020transcribedS" +
-      "hare\0225\n\027dropped_lines_last_hour\030\003 \001(\003R\024d" +
-      "roppedLinesLastHour\022;\n\032dropped_segments_" +
-      "last_hour\030\004 \001(\003R\027droppedSegmentsLastHour" +
-      "\0220\n\006ladder\030\005 \001(\0162\030.modl.v1.LiveLadderSta" +
-      "teR\006ladder\022-\n\005lanes\030\006 \003(\0132\027.modl.v1.Live" +
-      "LaneHealthR\005lanes\0222\n\025automod_tickets_tod" +
-      "ay\030\007 \001(\005R\023automodTicketsToday\0224\n\026chat_lo" +
-      "gging_available\030\010 \001(\010R\024chatLoggingAvaila" +
-      "ble\"\235\003\n LiveModerationProjectionResponse" +
-      "\022.\n\023escalations_per_day\030\001 \001(\003R\021escalatio" +
-      "nsPerDay\0225\n\027screening_lines_per_day\030\002 \001(" +
-      "\003R\024screeningLinesPerDay\0227\n\030screening_tok" +
-      "ens_per_day\030\003 \001(\003R\025screeningTokensPerDay" +
-      "\0229\n\031escalation_tokens_per_day\030\004 \001(\003R\026esc" +
-      "alationTokensPerDay\022A\n\035transcription_min" +
-      "utes_per_day\030\005 \001(\003R\032transcriptionMinutes" +
-      "PerDay\022%\n\014cost_per_day\030\006 \001(\001H\000R\ncostPerD" +
-      "ay\210\001\001\022#\n\rmeasured_days\030\007 \001(\005R\014measuredDa" +
-      "ysB\017\n\r_cost_per_day\"\316\004\n\023LiveSettingsSumm" +
-      "ary\022\030\n\007version\030\001 \001(\003R\007version\0222\n\tchat_mo" +
-      "de\030\002 \001(\0162\025.modl.v1.LiveChatModeR\010chatMod" +
-      "e\0225\n\nvoice_mode\030\003 \001(\0162\026.modl.v1.LiveVoic" +
-      "eModeR\tvoiceMode\022.\n\016rules_revision\030\004 \001(\t" +
-      "B\007\272H\004r\002\030@R\rrulesRevision\0228\n\013voice_scope\030" +
-      "\005 \001(\0162\027.modl.v1.LiveVoiceScopeR\nvoiceSco" +
-      "pe\0229\n\023segment_min_seconds\030\006 \001(\rB\t\272H\006*\004\030\036" +
-      "(\001R\021segmentMinSeconds\0229\n\023segment_max_sec" +
-      "onds\030\007 \001(\rB\t\272H\006*\004\030\036(\001R\021segmentMaxSeconds" +
-      "\022)\n\020screening_notice\030\010 \001(\010R\017screeningNot" +
-      "ice:\246\001\272H\242\001\032\237\001\n,live_settings_summary.seg" +
-      "ment_bounds_ordered\0229segment_min_seconds" +
-      " must not be above segment_max_seconds\0324" +
-      "this.segment_min_seconds <= this.segment" +
-      "_max_seconds\"\376\003\n\022VoiceSegmentUpload\022w\n\014s" +
-      "peaker_uuid\030\001 \001(\tBT\272HQrO2M^[0-9a-fA-F]{8" +
-      "}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA" +
-      "-F]{4}-[0-9a-fA-F]{12}$R\013speakerUuid\022(\n\013" +
-      "server_name\030\002 \001(\tB\007\272H\004r\002\030@R\nserverName\022+" +
-      "\n\rstarted_at_ms\030\003 \001(\003B\007\272H\004\"\002(\000R\013startedA" +
-      "tMs\022,\n\013duration_ms\030\004 \001(\rB\013\272H\010*\006\030\260\352\001(\001R\nd" +
-      "urationMs\022&\n\010ogg_opus\030\005 \001(\014B\013\272H\010z\006\020\001\030\200\200 " +
-      "R\007oggOpus\0225\n\005spans\030\006 \003(\0132\022.modl.v1.Voice" +
-      "SpanB\013\272H\010\222\001\005\010\001\020\200\020R\005spans:\212\001\272H\206\001\032\203\001\n\"voic" +
-      "e_segment.spans_inside_segment\022&every sp" +
-      "an must end inside the segment\0325this.spa" +
-      "ns.all(span, span.end_ms <= this.duratio" +
-      "n_ms)\"5\n\024VoiceSegmentAccepted\022\035\n\nsegment" +
-      "_id\030\001 \001(\tR\tsegmentId\"\337\002\n\rVoiceLogEntry\022h" +
-      "\n\004uuid\030\001 \001(\tBT\272HQrO2M^[0-9a-fA-F]{8}-[0-" +
+      "\032\033buf/validate/validate.proto\032\023modl/v1/v" +
+      "oice.proto\"\255\002\n\014LiveTermList\022,\n\002id\030\001 \001(\tB" +
+      "\034\272H\031r\0272\025^[A-Za-z0-9_-]{1,36}$R\002id\022A\n\nmat" +
+      "ch_mode\030\002 \001(\0162\026.modl.v1.LiveMatchModeB\n\272" +
+      "H\007\202\001\004\020\001 \000R\tmatchMode\022;\n\006action\030\003 \001(\0162\027.m" +
+      "odl.v1.LiveRuleActionB\n\272H\007\202\001\004\020\001 \000R\006actio" +
+      "n\0223\n\016outcome_target\030\004 \001(\tB\007\272H\004r\002\030@H\000R\rou" +
+      "tcomeTarget\210\001\001\022\'\n\005terms\030\005 \003(\tB\021\272H\016\222\001\013\020\350\007" +
+      "\"\006r\004\020\001\030@R\005termsB\021\n\017_outcome_target\"\350\001\n\rL" +
+      "iveRegexRule\022,\n\002id\030\001 \001(\tB\034\272H\031r\0272\025^[A-Za-" +
+      "z0-9_-]{1,36}$R\002id\022$\n\007pattern\030\002 \001(\tB\n\272H\007" +
+      "r\005\020\001\030\200\002R\007pattern\022;\n\006action\030\003 \001(\0162\027.modl." +
+      "v1.LiveRuleActionB\n\272H\007\202\001\004\020\001 \000R\006action\0223\n" +
+      "\016outcome_target\030\004 \001(\tB\007\272H\004r\002\030@H\000R\routcom" +
+      "eTarget\210\001\001B\021\n\017_outcome_target\"\245\001\n\rLiveHe" +
+      "uristic\022;\n\006action\030\001 \001(\0162\027.modl.v1.LiveRu" +
+      "leActionB\n\272H\007\202\001\004\020\001 \000R\006action\022&\n\tthreshol" +
+      "d\030\002 \001(\rB\010\272H\005*\003\030\350\007R\tthreshold\022/\n\016window_s" +
+      "econds\030\003 \001(\rB\010\272H\005*\003\030\220\034R\rwindowSeconds\"\306\003" +
+      "\n\016LiveHeuristics\0229\n\014message_rate\030\001 \001(\0132\026" +
+      ".modl.v1.LiveHeuristicR\013messageRate\0226\n\nr" +
+      "epetition\030\002 \001(\0132\026.modl.v1.LiveHeuristicR" +
+      "\nrepetition\0226\n\nsimilarity\030\003 \001(\0132\026.modl.v" +
+      "1.LiveHeuristicR\nsimilarity\022*\n\004caps\030\004 \001(" +
+      "\0132\026.modl.v1.LiveHeuristicR\004caps\022,\n\005links" +
+      "\030\005 \001(\0132\026.modl.v1.LiveHeuristicR\005links\0229\n" +
+      "\014ip_addresses\030\006 \001(\0132\026.modl.v1.LiveHeuris" +
+      "ticR\013ipAddresses\0229\n\014new_accounts\030\007 \001(\0132\026" +
+      ".modl.v1.LiveHeuristicR\013newAccounts\0229\n\016l" +
+      "ink_allowlist\030\010 \003(\tB\022\272H\017\222\001\014\020\310\001\"\007r\005\020\001\030\375\001R" +
+      "\rlinkAllowlist\"\373\001\n\tLiveRules\022>\n\nterm_lis" +
+      "ts\030\001 \003(\0132\025.modl.v1.LiveTermListB\010\272H\005\222\001\002\020" +
+      "\024R\ttermLists\0222\n\013allow_terms\030\002 \003(\tB\021\272H\016\222\001" +
+      "\013\020\350\007\"\006r\004\020\001\030@R\nallowTerms\022A\n\013regex_rules\030" +
+      "\003 \003(\0132\026.modl.v1.LiveRegexRuleB\010\272H\005\222\001\002\0202R" +
+      "\nregexRules\0227\n\nheuristics\030\004 \001(\0132\027.modl.v" +
+      "1.LiveHeuristicsR\nheuristics\"\\\n\013LiveRule" +
+      "Set\022#\n\010revision\030\001 \001(\tB\007\272H\004r\002\030@R\010revision" +
+      "\022(\n\005rules\030\002 \001(\0132\022.modl.v1.LiveRulesR\005rul" +
+      "es\"\316\004\n\023LiveSettingsSummary\022\030\n\007version\030\001 " +
+      "\001(\003R\007version\0222\n\tchat_mode\030\002 \001(\0162\025.modl.v" +
+      "1.LiveChatModeR\010chatMode\0225\n\nvoice_mode\030\003" +
+      " \001(\0162\026.modl.v1.LiveVoiceModeR\tvoiceMode\022" +
+      ".\n\016rules_revision\030\004 \001(\tB\007\272H\004r\002\030@R\rrulesR" +
+      "evision\0228\n\013voice_scope\030\005 \001(\0162\027.modl.v1.L" +
+      "iveVoiceScopeR\nvoiceScope\0229\n\023segment_min" +
+      "_seconds\030\006 \001(\rB\t\272H\006*\004\030\036(\001R\021segmentMinSec" +
+      "onds\0229\n\023segment_max_seconds\030\007 \001(\rB\t\272H\006*\004" +
+      "\030\036(\001R\021segmentMaxSeconds\022)\n\020screening_not" +
+      "ice\030\010 \001(\010R\017screeningNotice:\246\001\272H\242\001\032\237\001\n,li" +
+      "ve_settings_summary.segment_bounds_order" +
+      "ed\0229segment_min_seconds must not be abov" +
+      "e segment_max_seconds\0324this.segment_min_" +
+      "seconds <= this.segment_max_seconds\"\376\003\n\022" +
+      "VoiceSegmentUpload\022w\n\014speaker_uuid\030\001 \001(\t" +
+      "BT\272HQrO2M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-" +
+      "[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F" +
+      "]{12}$R\013speakerUuid\022(\n\013server_name\030\002 \001(\t" +
+      "B\007\272H\004r\002\030@R\nserverName\022+\n\rstarted_at_ms\030\003" +
+      " \001(\003B\007\272H\004\"\002(\000R\013startedAtMs\022,\n\013duration_m" +
+      "s\030\004 \001(\rB\013\272H\010*\006\030\260\352\001(\001R\ndurationMs\022&\n\010ogg_" +
+      "opus\030\005 \001(\014B\013\272H\010z\006\020\001\030\200\200 R\007oggOpus\0225\n\005span" +
+      "s\030\006 \003(\0132\022.modl.v1.VoiceSpanB\013\272H\010\222\001\005\010\001\020\200\020" +
+      "R\005spans:\212\001\272H\206\001\032\203\001\n\"voice_segment.spans_i" +
+      "nside_segment\022&every span must end insid" +
+      "e the segment\0325this.spans.all(span, span" +
+      ".end_ms <= this.duration_ms)\"5\n\024VoiceSeg" +
+      "mentAccepted\022\035\n\nsegment_id\030\001 \001(\tR\tsegmen" +
+      "tId\"\337\002\n\rVoiceLogEntry\022h\n\004uuid\030\001 \001(\tBT\272HQ" +
+      "rO2M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a" +
+      "-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" +
+      "$R\004uuid\022\037\n\006server\030\002 \001(\tB\007\272H\004r\002\030@R\006server" +
+      "\022&\n\nstarted_at\030\003 \001(\003B\007\272H\004\"\002(\000R\tstartedAt" +
+      "\0225\n\004kind\030\004 \001(\0162\025.modl.v1.VoiceLogKindB\n\272" +
+      "H\007\202\001\004\020\001 \000R\004kind\022/\n\rcontinuous_ms\030\005 \001(\rB\n" +
+      "\272H\007*\005\030\200\270\231)R\014continuousMs\0223\n\020bytes_per_se" +
+      "cond\030\006 \001(\rB\t\272H\006*\004\030\300\204=R\016bytesPerSecond\"Z\n" +
+      "\031VoiceActivityBatchRequest\022=\n\007entries\030\001 " +
+      "\003(\0132\026.modl.v1.VoiceLogEntryB\013\272H\010\222\001\005\010\001\020\364\003" +
+      "R\007entries\"\320\001\n\022LiveWatchListEvent\022\032\n\010revi" +
+      "sion\030\001 \001(\004R\010revision\022\201\001\n\rwatched_uuids\030\002" +
+      " \003(\tB\\\272HY\222\001V\020\200\004\"QrO2M^[0-9a-fA-F]{8}-[0-" +
       "9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4" +
-      "}-[0-9a-fA-F]{12}$R\004uuid\022\037\n\006server\030\002 \001(\t" +
-      "B\007\272H\004r\002\030@R\006server\022&\n\nstarted_at\030\003 \001(\003B\007\272" +
-      "H\004\"\002(\000R\tstartedAt\0225\n\004kind\030\004 \001(\0162\025.modl.v" +
-      "1.VoiceLogKindB\n\272H\007\202\001\004\020\001 \000R\004kind\022/\n\rcont" +
-      "inuous_ms\030\005 \001(\rB\n\272H\007*\005\030\200\270\231)R\014continuousM" +
-      "s\0223\n\020bytes_per_second\030\006 \001(\rB\t\272H\006*\004\030\300\204=R\016" +
-      "bytesPerSecond\"Z\n\031VoiceActivityBatchRequ" +
-      "est\022=\n\007entries\030\001 \003(\0132\026.modl.v1.VoiceLogE" +
-      "ntryB\013\272H\010\222\001\005\010\001\020\364\003R\007entries\"\320\001\n\022LiveWatch" +
-      "ListEvent\022\032\n\010revision\030\001 \001(\004R\010revision\022\201\001" +
-      "\n\rwatched_uuids\030\002 \003(\tB\\\272HY\222\001V\020\200\004\"QrO2M^[" +
-      "0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]" +
-      "{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$R\014wat" +
-      "chedUuids\022\032\n\010everyone\030\003 \001(\010R\010everyone\"e\n" +
-      "\022WatchPlayerRequest\022\037\n\005hours\030\001 \001(\rB\t\272H\006*" +
-      "\004\030H(\001R\005hours\022.\n\006reason\030\002 \001(\tB\026\272H\023r\021\020\001\030\364\003" +
-      "2\n(?s).*\\S.*R\006reason\"\301\001\n\016LiveWatchEntry\022" +
-      "%\n\016minecraft_uuid\030\001 \001(\tR\rminecraftUuid\022\032" +
-      "\n\010username\030\002 \001(\tR\010username\022\026\n\006reason\030\003 \001" +
-      "(\tR\006reason\022\031\n\010added_by\030\004 \001(\tR\007addedBy\0229\n" +
-      "\nexpires_at\030\005 \001(\0132\032.google.protobuf.Time" +
-      "stampR\texpiresAt\"J\n\025LiveWatchListRespons" +
-      "e\0221\n\007entries\030\001 \003(\0132\027.modl.v1.LiveWatchEn" +
-      "tryR\007entries\"\344\006\n\034ModerationProcessingRes" +
-      "ponse\022%\n\016voice_evidence\030\001 \001(\010R\rvoiceEvid" +
-      "ence\0220\n\024voice_window_seconds\030\002 \001(\rR\022voic" +
-      "eWindowSeconds\022&\n\017voice_clip_days\030\003 \001(\rR" +
-      "\rvoiceClipDays\022$\n\016voice_log_days\030\004 \001(\rR\014" +
-      "voiceLogDays\022\"\n\rchat_log_days\030\005 \001(\rR\013cha" +
-      "tLogDays\022S\n\024report_transcription\030\006 \001(\0162 " +
-      ".modl.v1.ReportTranscriptionModeR\023report" +
-      "Transcription\022:\n\026transcription_provider\030" +
-      "\007 \001(\tH\000R\025transcriptionProvider\210\001\001\0222\n\025ana" +
-      "lyze_voice_reports\030\010 \001(\010R\023analyzeVoiceRe" +
-      "ports\0220\n\024chat_report_analysis\030\t \001(\010R\022cha" +
-      "tReportAnalysis\022$\n\013ai_provider\030\n \001(\tH\001R\n" +
-      "aiProvider\210\001\001\022;\n\016live_chat_mode\030\013 \001(\0162\025." +
-      "modl.v1.LiveChatModeR\014liveChatMode\022>\n\017li" +
-      "ve_voice_mode\030\014 \001(\0162\026.modl.v1.LiveVoiceM" +
-      "odeR\rliveVoiceMode\0222\n\022screening_provider" +
-      "\030\r \001(\tH\002R\021screeningProvider\210\001\001\022\'\n\017privac" +
-      "y_contact\030\016 \001(\tR\016privacyContact\022@\n\rvoice" +
-      "_context\030\017 \001(\0162\033.modl.v1.VoiceContextPol" +
-      "icyR\014voiceContextB\031\n\027_transcription_prov" +
-      "iderB\016\n\014_ai_providerB\025\n\023_screening_provi" +
-      "der*\226\001\n\014LiveChatMode\022\036\n\032LIVE_CHAT_MODE_U" +
+      "}-[0-9a-fA-F]{12}$R\014watchedUuids\022\032\n\010ever" +
+      "yone\030\003 \001(\010R\010everyone\"e\n\022WatchPlayerReque" +
+      "st\022\037\n\005hours\030\001 \001(\rB\t\272H\006*\004\030H(\001R\005hours\022.\n\006r" +
+      "eason\030\002 \001(\tB\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S.*R\006rea" +
+      "son*\226\001\n\014LiveChatMode\022\036\n\032LIVE_CHAT_MODE_U" +
       "NSPECIFIED\020\000\022\026\n\022LIVE_CHAT_MODE_OFF\020\001\022\032\n\026" +
       "LIVE_CHAT_MODE_MEASURE\020\002\022\032\n\026LIVE_CHAT_MO" +
       "DE_OBSERVE\020\003\022\026\n\022LIVE_CHAT_MODE_ACT\020\004*\203\001\n" +
@@ -509,44 +206,17 @@ public final class LiveModerationProto extends com.google.protobuf.GeneratedFile
       "E_UNSPECIFIED\020\000\022\036\n\032LIVE_MATCH_MODE_WHOLE" +
       "_WORD\020\001\022\034\n\030LIVE_MATCH_MODE_ANYWHERE\020\002\022\032\n" +
       "\026LIVE_MATCH_MODE_PREFIX\020\003\022\032\n\026LIVE_MATCH_" +
-      "MODE_SUFFIX\020\004*k\n\017LiveOutcomeMode\022!\n\035LIVE" +
-      "_OUTCOME_MODE_UNSPECIFIED\020\000\022\032\n\026LIVE_OUTC" +
-      "OME_MODE_FLAG\020\001\022\031\n\025LIVE_OUTCOME_MODE_ACT" +
-      "\020\002*l\n\rLiveAlertKind\022\037\n\033LIVE_ALERT_KIND_U" +
-      "NSPECIFIED\020\000\022\035\n\031LIVE_ALERT_KIND_SELF_HAR" +
-      "M\020\001\022\033\n\027LIVE_ALERT_KIND_THREATS\020\002*n\n\016Live" +
-      "RaidAction\022 \n\034LIVE_RAID_ACTION_UNSPECIFI" +
-      "ED\020\000\022\032\n\026LIVE_RAID_ACTION_ALERT\020\001\022\036\n\032LIVE" +
-      "_RAID_ACTION_SLOW_MODE\020\002*\222\001\n\017LiveRuleHit" +
-      "Kind\022\"\n\036LIVE_RULE_HIT_KIND_UNSPECIFIED\020\000" +
-      "\022\033\n\027LIVE_RULE_HIT_KIND_TERM\020\001\022\034\n\030LIVE_RU" +
-      "LE_HIT_KIND_REGEX\020\002\022 \n\034LIVE_RULE_HIT_KIN" +
-      "D_HEURISTIC\020\003*\267\001\n\017LiveLadderState\022!\n\035LIV" +
-      "E_LADDER_STATE_UNSPECIFIED\020\000\022\034\n\030LIVE_LAD" +
-      "DER_STATE_NORMAL\020\001\022!\n\035LIVE_LADDER_STATE_" +
-      "SEVERE_ONLY\020\002\022\"\n\036LIVE_LADDER_STATE_REPOR" +
-      "TS_ONLY\020\003\022\034\n\030LIVE_LADDER_STATE_PAUSED\020\004*" +
-      "\302\001\n\010LiveLane\022\031\n\025LIVE_LANE_UNSPECIFIED\020\000\022" +
-      "\035\n\031LIVE_LANE_REPORT_ANALYSIS\020\001\022\035\n\031LIVE_L" +
-      "ANE_LIVE_ESCALATION\020\002\022\027\n\023LIVE_LANE_SCREE" +
-      "NING\020\003\022\"\n\036LIVE_LANE_REPORT_TRANSCRIPTION" +
-      "\020\004\022 \n\034LIVE_LANE_LIVE_TRANSCRIPTION\020\005*\224\001\n" +
-      "\020LiveBreakerState\022\"\n\036LIVE_BREAKER_STATE_" +
-      "UNSPECIFIED\020\000\022\035\n\031LIVE_BREAKER_STATE_CLOS" +
-      "ED\020\001\022\033\n\027LIVE_BREAKER_STATE_OPEN\020\002\022 \n\034LIV" +
-      "E_BREAKER_STATE_HALF_OPEN\020\003*M\n\014VoiceLogK" +
-      "ind\022\036\n\032VOICE_LOG_KIND_UNSPECIFIED\020\000\022\035\n\031V" +
-      "OICE_LOG_KIND_DISRUPTIVE\020\001Bi\n\025gg.modl.pr" +
-      "oto.modl.v1B\023LiveModerationProtoP\001\242\002\003MXX" +
-      "\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetada" +
-      "ta\352\002\010Modl::V1b\006proto3"
+      "MODE_SUFFIX\020\004*M\n\014VoiceLogKind\022\036\n\032VOICE_L" +
+      "OG_KIND_UNSPECIFIED\020\000\022\035\n\031VOICE_LOG_KIND_" +
+      "DISRUPTIVE\020\001Bi\n\025gg.modl.proto.modl.v1B\023L" +
+      "iveModerationProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007M" +
+      "odl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b" +
+      "\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
           com.buf.validate.ValidateProto.getDescriptor(),
-          com.google.protobuf.TimestampProto.getDescriptor(),
-          gg.modl.proto.modl.v1.SettingsProto.getDescriptor(),
           gg.modl.proto.modl.v1.VoiceProto.getDescriptor(),
         });
     internal_static_modl_v1_LiveTermList_descriptor =
@@ -585,196 +255,50 @@ public final class LiveModerationProto extends com.google.protobuf.GeneratedFile
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_LiveRuleSet_descriptor,
         new java.lang.String[] { "Revision", "Rules", });
-    internal_static_modl_v1_LiveScreenThreshold_descriptor =
-      getDescriptor().getMessageType(6);
-    internal_static_modl_v1_LiveScreenThreshold_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveScreenThreshold_descriptor,
-        new java.lang.String[] { "Category", "Score", });
-    internal_static_modl_v1_LiveScreenSettings_descriptor =
-      getDescriptor().getMessageType(7);
-    internal_static_modl_v1_LiveScreenSettings_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveScreenSettings_descriptor,
-        new java.lang.String[] { "Thresholds", "WindowSeconds", });
-    internal_static_modl_v1_LiveUsageLimits_descriptor =
-      getDescriptor().getMessageType(8);
-    internal_static_modl_v1_LiveUsageLimits_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveUsageLimits_descriptor,
-        new java.lang.String[] { "CallsPerHour", "CallsPerDay", "TokensPerDay", "ConcurrentCalls", "PlayerCooldownSeconds", });
-    internal_static_modl_v1_LiveEscalationSettings_descriptor =
-      getDescriptor().getMessageType(9);
-    internal_static_modl_v1_LiveEscalationSettings_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveEscalationSettings_descriptor,
-        new java.lang.String[] { "Enabled", "Limits", "ContextLines", "ContextSeconds", });
-    internal_static_modl_v1_LiveOutcomeRule_descriptor =
-      getDescriptor().getMessageType(10);
-    internal_static_modl_v1_LiveOutcomeRule_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveOutcomeRule_descriptor,
-        new java.lang.String[] { "OutcomeTarget", "Mode", "MaxMinutes", });
-    internal_static_modl_v1_LiveAlertRule_descriptor =
-      getDescriptor().getMessageType(11);
-    internal_static_modl_v1_LiveAlertRule_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveAlertRule_descriptor,
-        new java.lang.String[] { "Kind", "Enabled", });
-    internal_static_modl_v1_LiveOutcomeSettings_descriptor =
-      getDescriptor().getMessageType(12);
-    internal_static_modl_v1_LiveOutcomeSettings_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveOutcomeSettings_descriptor,
-        new java.lang.String[] { "Rules", "Alerts", "AutomodTicketsPerDay", "TicketWithoutEscalation", "AutomodWebhook", });
-    internal_static_modl_v1_LiveRaidSettings_descriptor =
-      getDescriptor().getMessageType(13);
-    internal_static_modl_v1_LiveRaidSettings_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveRaidSettings_descriptor,
-        new java.lang.String[] { "FlaggedSharePercent", "FlaggedFloorPlayers", "FlaggedWindowSeconds", "RepeatMinCharacters", "RepeatPlayers", "RepeatWindowSeconds", "Action", "SlowModeSeconds", "NewAccountChatHold", });
-    internal_static_modl_v1_LiveWatchedCriteria_descriptor =
-      getDescriptor().getMessageType(14);
-    internal_static_modl_v1_LiveWatchedCriteria_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveWatchedCriteria_descriptor,
-        new java.lang.String[] { "StaffList", "LiveTextFlags", "RepeatedReports", "RecentMutes", "NewAccounts", });
-    internal_static_modl_v1_LiveVoiceSettings_descriptor =
-      getDescriptor().getMessageType(15);
-    internal_static_modl_v1_LiveVoiceSettings_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveVoiceSettings_descriptor,
-        new java.lang.String[] { "Scope", "Watched", });
-    internal_static_modl_v1_LiveModerationSettings_descriptor =
-      getDescriptor().getMessageType(16);
-    internal_static_modl_v1_LiveModerationSettings_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveModerationSettings_descriptor,
-        new java.lang.String[] { "ChatMode", "VoiceMode", "Rules", "Screen", "Escalation", "Outcomes", "Raid", "Voice", });
-    internal_static_modl_v1_LiveModerationSettingsEnvelope_descriptor =
-      getDescriptor().getMessageType(17);
-    internal_static_modl_v1_LiveModerationSettingsEnvelope_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveModerationSettingsEnvelope_descriptor,
-        new java.lang.String[] { "Data", "Meta", "ChoiceMadeAt", "RulesRevision", "CalibrationFingerprint", "Acknowledgements", });
-    internal_static_modl_v1_UpdateLiveModerationSettingsRequest_descriptor =
-      getDescriptor().getMessageType(18);
-    internal_static_modl_v1_UpdateLiveModerationSettingsRequest_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_UpdateLiveModerationSettingsRequest_descriptor,
-        new java.lang.String[] { "ExpectedVersion", "ChatMode", "VoiceMode", "Rules", "Screen", "Escalation", "Outcomes", "Raid", "Voice", "Acknowledgements", });
-    internal_static_modl_v1_LiveRuleTestRequest_descriptor =
-      getDescriptor().getMessageType(19);
-    internal_static_modl_v1_LiveRuleTestRequest_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveRuleTestRequest_descriptor,
-        new java.lang.String[] { "Text", "Rules", });
-    internal_static_modl_v1_LiveRuleHit_descriptor =
-      getDescriptor().getMessageType(20);
-    internal_static_modl_v1_LiveRuleHit_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveRuleHit_descriptor,
-        new java.lang.String[] { "Kind", "RuleId", "Action", "OutcomeTarget", });
-    internal_static_modl_v1_LiveRuleTestResponse_descriptor =
-      getDescriptor().getMessageType(21);
-    internal_static_modl_v1_LiveRuleTestResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveRuleTestResponse_descriptor,
-        new java.lang.String[] { "Action", "Hits", "Normalized", });
-    internal_static_modl_v1_LiveOutcomeStats_descriptor =
-      getDescriptor().getMessageType(22);
-    internal_static_modl_v1_LiveOutcomeStats_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveOutcomeStats_descriptor,
-        new java.lang.String[] { "OutcomeTarget", "Decided", "Agreed", "AgreementLowerBound", "Ready", "PendingFlags", });
-    internal_static_modl_v1_LiveModerationStatsResponse_descriptor =
-      getDescriptor().getMessageType(23);
-    internal_static_modl_v1_LiveModerationStatsResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveModerationStatsResponse_descriptor,
-        new java.lang.String[] { "Outcomes", "CalibrationFingerprint", });
-    internal_static_modl_v1_LiveLaneHealth_descriptor =
-      getDescriptor().getMessageType(24);
-    internal_static_modl_v1_LiveLaneHealth_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveLaneHealth_descriptor,
-        new java.lang.String[] { "Lane", "Breaker", "PausedUntil", "Concurrency", });
-    internal_static_modl_v1_LiveModerationHealthResponse_descriptor =
-      getDescriptor().getMessageType(25);
-    internal_static_modl_v1_LiveModerationHealthResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveModerationHealthResponse_descriptor,
-        new java.lang.String[] { "ScreenedShare", "TranscribedShare", "DroppedLinesLastHour", "DroppedSegmentsLastHour", "Ladder", "Lanes", "AutomodTicketsToday", "ChatLoggingAvailable", });
-    internal_static_modl_v1_LiveModerationProjectionResponse_descriptor =
-      getDescriptor().getMessageType(26);
-    internal_static_modl_v1_LiveModerationProjectionResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveModerationProjectionResponse_descriptor,
-        new java.lang.String[] { "EscalationsPerDay", "ScreeningLinesPerDay", "ScreeningTokensPerDay", "EscalationTokensPerDay", "TranscriptionMinutesPerDay", "CostPerDay", "MeasuredDays", });
     internal_static_modl_v1_LiveSettingsSummary_descriptor =
-      getDescriptor().getMessageType(27);
+      getDescriptor().getMessageType(6);
     internal_static_modl_v1_LiveSettingsSummary_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_LiveSettingsSummary_descriptor,
         new java.lang.String[] { "Version", "ChatMode", "VoiceMode", "RulesRevision", "VoiceScope", "SegmentMinSeconds", "SegmentMaxSeconds", "ScreeningNotice", });
     internal_static_modl_v1_VoiceSegmentUpload_descriptor =
-      getDescriptor().getMessageType(28);
+      getDescriptor().getMessageType(7);
     internal_static_modl_v1_VoiceSegmentUpload_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceSegmentUpload_descriptor,
         new java.lang.String[] { "SpeakerUuid", "ServerName", "StartedAtMs", "DurationMs", "OggOpus", "Spans", });
     internal_static_modl_v1_VoiceSegmentAccepted_descriptor =
-      getDescriptor().getMessageType(29);
+      getDescriptor().getMessageType(8);
     internal_static_modl_v1_VoiceSegmentAccepted_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceSegmentAccepted_descriptor,
         new java.lang.String[] { "SegmentId", });
     internal_static_modl_v1_VoiceLogEntry_descriptor =
-      getDescriptor().getMessageType(30);
+      getDescriptor().getMessageType(9);
     internal_static_modl_v1_VoiceLogEntry_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceLogEntry_descriptor,
         new java.lang.String[] { "Uuid", "Server", "StartedAt", "Kind", "ContinuousMs", "BytesPerSecond", });
     internal_static_modl_v1_VoiceActivityBatchRequest_descriptor =
-      getDescriptor().getMessageType(31);
+      getDescriptor().getMessageType(10);
     internal_static_modl_v1_VoiceActivityBatchRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceActivityBatchRequest_descriptor,
         new java.lang.String[] { "Entries", });
     internal_static_modl_v1_LiveWatchListEvent_descriptor =
-      getDescriptor().getMessageType(32);
+      getDescriptor().getMessageType(11);
     internal_static_modl_v1_LiveWatchListEvent_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_LiveWatchListEvent_descriptor,
         new java.lang.String[] { "Revision", "WatchedUuids", "Everyone", });
     internal_static_modl_v1_WatchPlayerRequest_descriptor =
-      getDescriptor().getMessageType(33);
+      getDescriptor().getMessageType(12);
     internal_static_modl_v1_WatchPlayerRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_WatchPlayerRequest_descriptor,
         new java.lang.String[] { "Hours", "Reason", });
-    internal_static_modl_v1_LiveWatchEntry_descriptor =
-      getDescriptor().getMessageType(34);
-    internal_static_modl_v1_LiveWatchEntry_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveWatchEntry_descriptor,
-        new java.lang.String[] { "MinecraftUuid", "Username", "Reason", "AddedBy", "ExpiresAt", });
-    internal_static_modl_v1_LiveWatchListResponse_descriptor =
-      getDescriptor().getMessageType(35);
-    internal_static_modl_v1_LiveWatchListResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_LiveWatchListResponse_descriptor,
-        new java.lang.String[] { "Entries", });
-    internal_static_modl_v1_ModerationProcessingResponse_descriptor =
-      getDescriptor().getMessageType(36);
-    internal_static_modl_v1_ModerationProcessingResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_ModerationProcessingResponse_descriptor,
-        new java.lang.String[] { "VoiceEvidence", "VoiceWindowSeconds", "VoiceClipDays", "VoiceLogDays", "ChatLogDays", "ReportTranscription", "TranscriptionProvider", "AnalyzeVoiceReports", "ChatReportAnalysis", "AiProvider", "LiveChatMode", "LiveVoiceMode", "ScreeningProvider", "PrivacyContact", "VoiceContext", });
     descriptor.resolveAllFeaturesImmutable();
     com.buf.validate.ValidateProto.getDescriptor();
-    com.google.protobuf.TimestampProto.getDescriptor();
-    gg.modl.proto.modl.v1.SettingsProto.getDescriptor();
     gg.modl.proto.modl.v1.VoiceProto.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =
         com.google.protobuf.ExtensionRegistry.newInstance();

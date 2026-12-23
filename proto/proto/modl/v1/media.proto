@@ -1,9 +1,6 @@
 syntax = "proto3";
 package modl.v1;
 
-import "buf/validate/validate.proto";
-import "google/protobuf/timestamp.proto";
-
 enum MediaKind {
   MEDIA_KIND_UNSPECIFIED = 0;
   MEDIA_KIND_REPLAY = 1;
@@ -15,70 +12,4 @@ enum MediaStatus {
   MEDIA_STATUS_PENDING = 1;
   MEDIA_STATUS_COMPLETE = 2;
   MEDIA_STATUS_FAILED = 3;
-}
-
-enum MediaShareExpiry {
-  MEDIA_SHARE_EXPIRY_UNSPECIFIED = 0;
-  MEDIA_SHARE_EXPIRY_ONE_DAY = 1;
-  MEDIA_SHARE_EXPIRY_SEVEN_DAYS = 2;
-  MEDIA_SHARE_EXPIRY_THIRTY_DAYS = 3;
-  MEDIA_SHARE_EXPIRY_NEVER = 4;
-}
-
-message MediaShare {
-  string id = 1;
-  MediaKind kind = 2;
-  string created_by = 3 [json_name = "createdBy"];
-  google.protobuf.Timestamp created_at = 4 [json_name = "createdAt"];
-  optional google.protobuf.Timestamp expires_at = 5 [json_name = "expiresAt"];
-  optional google.protobuf.Timestamp revoked_at = 6 [json_name = "revokedAt"];
-  int64 view_count = 7 [json_name = "viewCount"];
-  optional google.protobuf.Timestamp last_viewed_at = 8 [json_name = "lastViewedAt"];
-}
-
-message CreateMediaShareRequest {
-  option (buf.validate.message).cel = {
-    id: "media_share.voice_expires"
-    message: "a voice clip link must expire"
-    expression: "this.kind != 2 || this.expiry != 4"
-  };
-
-  MediaKind kind = 1 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
-  MediaShareExpiry expiry = 2 [(buf.validate.field).enum = {
-    defined_only: true
-    not_in: [0]
-  }];
-}
-
-message CreateMediaShareResponse {
-  MediaShare share = 1;
-  string token = 2;
-  string url = 3;
-}
-
-message MediaSharesResponse {
-  repeated MediaShare shares = 1;
-}
-
-enum MediaAccessKind {
-  MEDIA_ACCESS_KIND_UNSPECIFIED = 0;
-  MEDIA_ACCESS_KIND_PLAY = 1;
-  MEDIA_ACCESS_KIND_DOWNLOAD = 2;
-  MEDIA_ACCESS_KIND_TRANSCRIPT = 3;
-}
-
-message MediaAccessEntry {
-  string staff_id = 1 [json_name = "staffId"];
-  string staff_name = 2 [json_name = "staffName"];
-  MediaAccessKind access = 3;
-  google.protobuf.Timestamp accessed_at = 4 [json_name = "accessedAt"];
-}
-
-message MediaAccessResponse {
-  repeated MediaAccessEntry entries = 1;
-  bool has_more = 2 [json_name = "hasMore"];
-  optional string next_cursor = 3 [json_name = "nextCursor"];
 }
