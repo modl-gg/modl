@@ -56,6 +56,22 @@ class DataRetentionSettingsServiceTest {
     }
 
     @Test
+    void aDocumentWrittenBeforeAPeriodExistedReadsThatPeriodAsItsDefault() {
+        kit.store(TYPE, Map.of("chatLogDays", 14));
+
+        assertThat(service.getDataRetentionSettings(kit.server())).isEqualTo(new DataRetentionSettings(14, 365));
+    }
+
+    @Test
+    void aPatchOfADocumentWrittenBeforeAPeriodExistedStoresThatPeriodsDefault() {
+        kit.store(TYPE, Map.of("chatLogDays", 14));
+
+        service.patchDataRetentionSettings(kit.server(), ACTOR, 1, 7, null);
+
+        assertThat(kit.stored(TYPE)).containsEntry("chatLogDays", 7).containsEntry("auditLogDays", 365);
+    }
+
+    @Test
     void aPartialPatchKeepsTheOtherPeriod() {
         kit.store(TYPE, Map.of("chatLogDays", 14, "auditLogDays", 400));
 

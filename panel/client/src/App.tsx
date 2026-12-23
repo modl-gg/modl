@@ -1,5 +1,5 @@
 import { Suspense, lazy } from "react";
-import { Switch, Route, useLocation } from "wouter";
+import { Switch, Route, Redirect, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,7 +9,7 @@ import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { ProtectedRoute, AuthRoute } from "@/lib/protected-route";
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useDocumentTitle } from "@/hooks/use-document-title";
-import { usePublicSettings } from "@/hooks/use-public-settings";
+import { useHomepageEnabled, usePublicSettings } from "@/hooks/use-public-settings";
 import { useLanguagePreference } from "@/hooks/use-language-preference";
 import { RealtimeProvider } from "@/hooks/use-realtime";
 import { PlayerWindowProvider } from "@/contexts/PlayerWindowContext";
@@ -23,6 +23,7 @@ import { ReplayDialogHost } from "@/components/replays/ReplayDialogHost";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { Button } from "@/components/ui/button";
 import { isNavPathActive } from "@/lib/nav-active";
+import { routeBranch } from "@/lib/route-branch";
 import { SETTINGS_ROOT_PATH } from "@/lib/settings-access";
 import { cn } from "@/lib/utils";
 
@@ -50,17 +51,8 @@ const KnowledgebasePage = lazy(async () => import("@/pages/KnowledgebasePage"));
 const ArticleDetailPage = lazy(async () => import("@/pages/ArticleDetailPage"));
 const HomePage = lazy(async () => import("@/pages/HomePage"));
 
-const STANDALONE_PATHS = ['/auth', '/panel/auth', '/auth/link', '/appeal'];
-const STANDALONE_PATH_PREFIXES = ['/ticket/', '/submit-ticket', '/accept-invitation', '/upload-evidence', '/verify/', '/replay', '/setup', '/reset-password'];
 const ALWAYS_REACHABLE_PATH_PREFIXES = ['/verify/', '/replay', '/setup', '/auth/link', '/reset-password'];
 const SECOND_FACTOR_GATED_PATH_PREFIXES = ['/panel', '/setup', '/verify/'];
-
-const SHARED_REPLAY_PATH_PREFIX = '/replay/';
-
-const isSharedReplayPage = (location: string) => location.startsWith(SHARED_REPLAY_PATH_PREFIX);
-
-const isStandalonePage = (location: string) =>
-  STANDALONE_PATHS.includes(location) || STANDALONE_PATH_PREFIXES.some((prefix) => location.startsWith(prefix));
 
 const isAlwaysReachablePath = (location: string) =>
   ALWAYS_REACHABLE_PATH_PREFIXES.some((prefix) => location.startsWith(prefix));
@@ -120,14 +112,28 @@ function SharedReplayRoute() {
 
 function Router() {
   const [location] = useLocation();
+  const branch = routeBranch(location, useHomepageEnabled());
 
-  if (isSharedReplayPage(location)) return <SharedReplayRoute />;
+  switch (branch.kind) {
+    case 'shared-replay':
+      return <SharedReplayRoute />;
+    case 'redirect':
+      return <Redirect to={branch.to} replace />;
+    case 'standalone':
+    case 'public':
+      return <PublicPages pages={branch.kind} />;
+    case 'panel':
+      return <PanelShell />;
+  }
+}
 
-  if (isStandalonePage(location)) {
-    return (
-      <PublicMain>
-        <RouteErrorBoundary resetKey={location}>
-          <Suspense fallback={<PageLoader />}>
+function PublicPages({ pages }: { pages: 'standalone' | 'public' }) {
+  const [location] = useLocation();
+  return (
+    <PublicMain>
+      <RouteErrorBoundary resetKey={location}>
+        <Suspense fallback={<PageLoader />}>
+          {pages === 'standalone' ? (
             <Switch>
               <AuthRoute path="/auth" component={AuthPage} />
               <AuthRoute path="/panel/auth" component={AuthPage} />
@@ -145,30 +151,18 @@ function Router() {
               <Route path="/reset-password" component={ResetPasswordPage} />
               <Route component={NotFound} />
             </Switch>
-          </Suspense>
-        </RouteErrorBoundary>
-      </PublicMain>
-    );
-  }
-
-  if (!location.startsWith("/panel")) {
-    return (
-      <PublicMain>
-        <RouteErrorBoundary resetKey={location}>
-          <Suspense fallback={<PageLoader />}>
+          ) : (
             <Switch>
               <Route path="/" component={HomePage} />
               <Route path="/knowledgebase" component={KnowledgebasePage} />
               <Route path="/article/:articleSlug" component={ArticleDetailPage} />
               <Route component={NotFound} />
             </Switch>
-          </Suspense>
-        </RouteErrorBoundary>
-      </PublicMain>
-    );
-  }
-
-  return <PanelShell />;
+          )}
+        </Suspense>
+      </RouteErrorBoundary>
+    </PublicMain>
+  );
 }
 
 function PanelShell() {

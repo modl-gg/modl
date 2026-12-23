@@ -1,7 +1,7 @@
 package gg.modl.backend.homepage.service;
 
 import gg.modl.backend.homepage.data.FooterLink;
-import gg.modl.backend.homepage.data.HomepageLayout;
+import gg.modl.backend.homepage.data.HomepageLayoutEdit;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.SafeUrls;
 import java.util.List;
@@ -23,12 +23,13 @@ final class HomepageSettingsValues {
     private HomepageSettingsValues() {
     }
 
-    static HomepageLayout validated(HomepageLayout requested) {
+    static HomepageLayoutEdit validated(HomepageLayoutEdit requested) {
         if (requested.footerLinks().size() > MAX_FOOTER_LINKS) {
             throw new ValidationException(TOO_MANY_LINKS_MESSAGE, TOO_MANY_LINKS_CODE);
         }
         List<FooterLink> links = requested.footerLinks().stream().map(HomepageSettingsValues::link).toList();
-        return new HomepageLayout(
+        return new HomepageLayoutEdit(
+            requested.enabled(),
             line(requested.tagline(), 0, MAX_TAGLINE_LENGTH),
             address(requested.serverAddress()),
             requested.showPlayerCount(),

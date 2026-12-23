@@ -55,6 +55,8 @@ export function ContentStep() {
   const categories = useKnowledgebaseCategories();
   const homepageSettings = useHomepageSettings();
 
+  const homepageShown = homepageSettings.data?.value.enabled ?? true;
+
   const summaries: ContentSummary[] = [
     {
       labelKey: 'pages.setup.content.punishmentTypes',
@@ -68,10 +70,10 @@ export function ContentStep() {
       labelKey: 'pages.setup.content.knowledgebaseCategories',
       count: countOf(categories, (list) => list.length),
     },
-    {
+    ...(homepageShown ? [{
       labelKey: 'pages.setup.content.homepageCards',
       count: countOf(homepageSettings, (settings) => settings.value.cards.length),
-    },
+    }] : []),
   ];
 
   return (

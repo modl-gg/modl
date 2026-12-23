@@ -9,6 +9,7 @@ import gg.modl.backend.homepage.data.HomepageCard;
 import gg.modl.backend.homepage.data.HomepageCardAction;
 import gg.modl.backend.homepage.data.HomepageCardEdit;
 import gg.modl.backend.homepage.data.HomepageLayout;
+import gg.modl.backend.homepage.data.HomepageLayoutEdit;
 import gg.modl.backend.homepage.data.PublishedHomepage;
 import gg.modl.backend.homepage.service.HomepageCardService;
 import gg.modl.backend.homepage.service.HomepageCardService.EnrichedCard;
@@ -86,8 +87,9 @@ final class HomepageSettingsProtoMapper {
         return response.build();
     }
 
-    static HomepageLayout layoutOf(HomepageSettings settings) {
-        return new HomepageLayout(
+    static HomepageLayoutEdit editOf(HomepageSettings settings) {
+        return new HomepageLayoutEdit(
+            settings.hasEnabled() ? settings.getEnabled() : null,
             settings.getTagline(),
             settings.getServerAddress(),
             settings.getShowPlayerCount(),
@@ -96,6 +98,7 @@ final class HomepageSettingsProtoMapper {
 
     private static HomepageSettings toProto(HomepageLayout settings) {
         HomepageSettings.Builder proto = HomepageSettings.newBuilder()
+            .setEnabled(settings.enabled())
             .setTagline(settings.tagline())
             .setServerAddress(settings.serverAddress())
             .setShowPlayerCount(settings.showPlayerCount());

@@ -242,6 +242,7 @@
       "editCard": "Editar tarjeta",
       "openHomepage": "Abrir la página de inicio",
       "cards": "Tarjetas",
+      "enabled": "Mostrar la página de inicio",
       "header": "Encabezado",
       "footerLinks": "Enlaces del pie de página",
       "tagline": "Lema",
@@ -1411,6 +1412,7 @@
         "dark": "Oscuro"
       },
       "resetDefaults": "Restablecer valores predeterminados",
+      "openKnowledgebase": "Abrir la base de conocimiento",
       "resetTitle": "¿Restablecer el tema?",
       "resetDescription": "Todos los ajustes del tema vuelven a su valor predeterminado."
     },

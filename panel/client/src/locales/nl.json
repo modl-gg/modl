@@ -242,6 +242,7 @@
       "editCard": "Kaart bewerken",
       "openHomepage": "Startpagina openen",
       "cards": "Kaarten",
+      "enabled": "Startpagina tonen",
       "header": "Koptekst",
       "footerLinks": "Links in de voettekst",
       "tagline": "Slogan",
@@ -1410,6 +1411,7 @@
         "dark": "Donker"
       },
       "resetDefaults": "Standaardwaarden herstellen",
+      "openKnowledgebase": "Kennisbank openen",
       "resetTitle": "Thema herstellen?",
       "resetDescription": "Alle thema-instellingen krijgen hun standaardwaarde terug."
     },

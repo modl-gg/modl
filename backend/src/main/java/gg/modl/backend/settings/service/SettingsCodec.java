@@ -2,6 +2,7 @@ package gg.modl.backend.settings.service;
 
 import java.util.Map;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,18 +23,27 @@ public final class SettingsCodec<T> {
 
     private final JavaType type;
     private final Supplier<T> defaults;
+    private final UnaryOperator<Object> completion;
 
-    private SettingsCodec(JavaType type, Supplier<T> defaults) {
+    private SettingsCodec(JavaType type, Supplier<T> defaults, UnaryOperator<Object> completion) {
         this.type = type;
         this.defaults = defaults;
+        this.completion = completion;
     }
 
     public static <T> SettingsCodec<T> of(Class<T> type, Supplier<T> defaults) {
-        return new SettingsCodec<>(DOCUMENT_MAPPER.getTypeFactory().constructType(type), defaults);
+        return new SettingsCodec<>(DOCUMENT_MAPPER.getTypeFactory().constructType(type), defaults, UnaryOperator.identity());
     }
 
     public static <T> SettingsCodec<T> of(TypeReference<T> type, Supplier<T> defaults) {
-        return new SettingsCodec<>(DOCUMENT_MAPPER.getTypeFactory().constructType(type), defaults);
+        return new SettingsCodec<>(DOCUMENT_MAPPER.getTypeFactory().constructType(type), defaults, UnaryOperator.identity());
+    }
+
+    public static <T> SettingsCodec<T> withDefaults(Class<T> type, Supplier<T> defaults) {
+        JavaType documentType = DOCUMENT_MAPPER.getTypeFactory().constructType(type);
+        SettingsDocumentShape shape = SettingsDocumentShape.of(documentType, DOCUMENT_MAPPER.serializationConfig());
+        return new SettingsCodec<>(documentType, defaults,
+            data -> data instanceof Map<?, ?> stored ? shape.storedOverDefaults(toDocument(defaults.get()), stored) : data);
     }
 
     public static Map<String, Object> toDocument(Object value) {
@@ -45,11 +55,11 @@ public final class SettingsCodec<T> {
     }
 
     public T decode(@Nullable Object data) {
-        if (isAbsent(data)) {
+        if (data == null || isEmptyDocument(data)) {
             return defaults.get();
         }
         try {
-            return DOCUMENT_MAPPER.convertValue(data, type);
+            return DOCUMENT_MAPPER.convertValue(completion.apply(data), type);
         } catch (JacksonException exception) {
             announceUnreadable(exception);
             return defaults.get();
@@ -57,19 +67,19 @@ public final class SettingsCodec<T> {
     }
 
     public T decodeForWrite(@Nullable Object data) {
-        if (isAbsent(data)) {
+        if (data == null || isEmptyDocument(data)) {
             return defaults.get();
         }
         try {
-            return DOCUMENT_MAPPER.convertValue(data, type);
+            return DOCUMENT_MAPPER.convertValue(completion.apply(data), type);
         } catch (JacksonException exception) {
             announceUnreadable(exception);
             throw new UnreadableSettingsException(settingsName());
         }
     }
 
-    private static boolean isAbsent(@Nullable Object data) {
-        return data == null || (data instanceof Map<?, ?> map && map.isEmpty());
+    private static boolean isEmptyDocument(Object data) {
+        return data instanceof Map<?, ?> map && map.isEmpty();
     }
 
     private void announceUnreadable(JacksonException exception) {
@@ -98,7 +108,7 @@ public final class SettingsCodec<T> {
         if (data == null) {
             throw new IllegalStateException("The stored " + type + " settings document is null");
         }
-        return DOCUMENT_MAPPER.convertValue(data, type);
+        return DOCUMENT_MAPPER.convertValue(completion.apply(data), type);
     }
 
     public Map<String, Object> encode(T value) {

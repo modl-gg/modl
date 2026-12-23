@@ -1,13 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { SquareArrowOutUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { usePublicCustomCss, useSavePublicCustomCss } from '@/hooks/data/public-theme';
 import { customCssFits } from '@/lib/custom-css';
 import { apiErrorCode, describeError } from '@/lib/http-error';
-import { openExternalUrl } from '@/lib/utils';
-import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
+import { OpenPublicSiteButton } from './OpenPublicPageButton';
+import { SettingsPageAction, useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { SettingsLoading } from './layout/SettingsSections';
 import { useVersionedSettingsDraft } from './save/use-settings-draft';
 
@@ -51,7 +50,7 @@ const CustomCssSettings = () => {
   return (
     <div className="space-y-2">
       <SettingsPageAction>
-        <SettingsPageActionButton icon={SquareArrowOutUpRight} label={t('settings.homepage.openHomepage')} onClick={() => { openExternalUrl('/'); }} />
+        <OpenPublicSiteButton />
       </SettingsPageAction>
       <Textarea
         value={draft.value}

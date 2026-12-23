@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, RotateCcw, SquareArrowOutUpRight, Trash2, Upload, X } from 'lucide-react';
+import { Loader2, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,7 +24,7 @@ import {
   type PublicTheme,
 } from '@/lib/public-theme';
 import { sameValue } from '@/lib/settings-save-model';
-import { openExternalUrl } from '@/lib/utils';
+import { OpenPublicSiteButton } from './OpenPublicPageButton';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { PublicThemePreview } from './PublicThemePreview';
@@ -278,7 +278,7 @@ const PublicThemeSettings = () => {
   return (
     <>
       <SettingsPageAction>
-        <SettingsPageActionButton icon={SquareArrowOutUpRight} label={t('settings.homepage.openHomepage')} onClick={() => { openExternalUrl('/'); }} />
+        <OpenPublicSiteButton />
         <SettingsPageActionButton
           icon={RotateCcw}
           label={t('settings.theme.resetDefaults')}

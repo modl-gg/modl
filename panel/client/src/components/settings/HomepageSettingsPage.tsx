@@ -1,6 +1,5 @@
 import { useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SquareArrowOutUpRight } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LoadFailure } from '@/components/ui/load-failure';
@@ -17,10 +16,10 @@ import {
 } from '@/hooks/data/homepage-settings';
 import type { VersionedSettings } from '@/hooks/data/settings';
 import { apiErrorCode, describeError } from '@/lib/http-error';
-import { openExternalUrl } from '@/lib/utils';
 import { editableFooterLinks, FooterLinkSettings, isFooterLinkValid, savedFooterLinks, type EditableFooterLink } from './FooterLinkSettings';
 import { editableHomepageCards, HomepageCardList, isHomepageCardValid, savedHomepageCards, type EditableHomepageCard } from './HomepageCardSettings';
-import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
+import { OpenHomepageButton } from './OpenPublicPageButton';
+import { SettingsPageAction, useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { SettingsDndProvider } from './save/SettingsDndProvider';
 import { useVersionedSettingsDraft } from './save/use-settings-draft';
@@ -76,6 +75,15 @@ function HeaderFields({ settings, disabled, onChange }: HeaderFieldsProps) {
   const fieldId = useId();
   return (
     <SettingsSection title={t('settings.homepage.header')}>
+      <div className="flex items-center gap-3">
+        <Switch
+          id={`${fieldId}-enabled`}
+          checked={settings.enabled}
+          disabled={disabled}
+          onCheckedChange={(enabled) => { onChange({ enabled }); }}
+        />
+        <Label htmlFor={`${fieldId}-enabled`}>{t('settings.homepage.enabled')}</Label>
+      </div>
       <div className="space-y-2">
         <Label htmlFor={`${fieldId}-tagline`}>{t('settings.homepage.tagline')}</Label>
         <Input
@@ -147,7 +155,7 @@ export default function HomepageSettingsPage() {
   return (
     <SettingsDndProvider>
       <SettingsPageAction requiresModify={false}>
-        <SettingsPageActionButton icon={SquareArrowOutUpRight} label={t('settings.homepage.openHomepage')} onClick={() => { openExternalUrl('/'); }} />
+        <OpenHomepageButton />
       </SettingsPageAction>
       <SettingsSections>
         <HeaderFields settings={draft.value} disabled={!canModify} onChange={change} />

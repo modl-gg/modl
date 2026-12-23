@@ -242,6 +242,7 @@
       "editCard": "Modifier la carte",
       "openHomepage": "Ouvrir la page d'accueil",
       "cards": "Cartes",
+      "enabled": "Afficher la page d'accueil",
       "header": "En-tête",
       "footerLinks": "Liens du pied de page",
       "tagline": "Slogan",
@@ -1411,6 +1412,7 @@
         "dark": "Sombre"
       },
       "resetDefaults": "Rétablir les valeurs par défaut",
+      "openKnowledgebase": "Ouvrir la base de connaissances",
       "resetTitle": "Réinitialiser le thème ?",
       "resetDescription": "Tous les réglages du thème reviennent à leur valeur par défaut."
     },

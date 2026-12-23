@@ -242,6 +242,7 @@
       "editCard": "Editar cartão",
       "openHomepage": "Abrir a página inicial",
       "cards": "Cartões",
+      "enabled": "Mostrar a página inicial",
       "header": "Cabeçalho",
       "footerLinks": "Links do rodapé",
       "tagline": "Slogan",
@@ -1411,6 +1412,7 @@
         "dark": "Escuro"
       },
       "resetDefaults": "Restaurar padrões",
+      "openKnowledgebase": "Abrir a base de conhecimento",
       "resetTitle": "Restaurar o tema?",
       "resetDescription": "Todas as configurações do tema voltam ao padrão."
     },

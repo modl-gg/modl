@@ -13,6 +13,7 @@ import {
   type HomepageSettingsSchema,
 } from '@proto/modl/v1/settings_pb.ts';
 import { optionalField } from '@/lib/defined-fields';
+import { PUBLIC_SETTINGS_QUERY_KEY } from '@/lib/public-queries';
 import { isConflictError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { RATE_LIMIT_AWARE_RETRY } from '@/lib/query-retry';
@@ -60,6 +61,7 @@ export interface HomepageCardDraft {
 }
 
 export interface HomepageSettings {
+  enabled: boolean;
   tagline: string;
   serverAddress: string;
   showPlayerCount: boolean;
@@ -75,6 +77,7 @@ export interface PublicHomepage {
 }
 
 export const DEFAULT_HOMEPAGE_SETTINGS: HomepageSettings = {
+  enabled: true,
   tagline: '',
   serverAddress: '',
   showPlayerCount: false,
@@ -136,6 +139,7 @@ function toCardDraftInit(card: HomepageCardDraft): MessageInitShape<typeof Homep
 function toHomepageSettings(settings: HomepageSettingsMessage | undefined): HomepageSettings {
   if (settings === undefined) return DEFAULT_HOMEPAGE_SETTINGS;
   return {
+    enabled: settings.enabled ?? DEFAULT_HOMEPAGE_SETTINGS.enabled,
     tagline: settings.tagline,
     serverAddress: settings.serverAddress,
     showPlayerCount: settings.showPlayerCount,
@@ -146,6 +150,7 @@ function toHomepageSettings(settings: HomepageSettingsMessage | undefined): Home
 
 function toHomepageSettingsInit(settings: HomepageSettings): MessageInitShape<typeof HomepageSettingsSchema> {
   return {
+    enabled: settings.enabled,
     tagline: settings.tagline,
     serverAddress: settings.serverAddress,
     showPlayerCount: settings.showPlayerCount,
@@ -176,7 +181,7 @@ export function useSaveHomepageSettings() {
     },
     onSuccess: async (saved) => {
       queryClient.setQueryData(PANEL_HOMEPAGE_SETTINGS_QUERY_KEY, saved);
-      await invalidateQueryKeys(queryClient, PUBLIC_HOMEPAGE_QUERY_KEYS);
+      await invalidateQueryKeys(queryClient, [...PUBLIC_HOMEPAGE_QUERY_KEYS, PUBLIC_SETTINGS_QUERY_KEY]);
     },
     onError: async (error) => {
       if (isConflictError(error)) await queryClient.invalidateQueries({ queryKey: PANEL_HOMEPAGE_SETTINGS_QUERY_KEY });

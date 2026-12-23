@@ -242,6 +242,7 @@
       "editCard": "कार्ड संपादित करें",
       "openHomepage": "होमपेज खोलें",
       "cards": "कार्ड",
+      "enabled": "होमपेज दिखाएँ",
       "header": "हेडर",
       "footerLinks": "फ़ुटर लिंक",
       "tagline": "टैगलाइन",
@@ -1410,6 +1411,7 @@
         "dark": "डार्क"
       },
       "resetDefaults": "डिफ़ॉल्ट पर रीसेट करें",
+      "openKnowledgebase": "नॉलेजबेस खोलें",
       "resetTitle": "थीम रीसेट करें?",
       "resetDescription": "सभी थीम सेटिंग्स अपने डिफ़ॉल्ट पर लौट आएँगी।"
     },

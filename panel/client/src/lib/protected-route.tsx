@@ -1,5 +1,6 @@
 import { Redirect, Route, useLocation, useSearch } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { useHomePath } from "@/hooks/use-home-path";
 import { Loader2 } from "lucide-react";
 import { PANEL_HOME_PATH, PANEL_SIGN_IN_PATH, readReturnPath, signInPathReturningTo } from "@/lib/return-path";
 
@@ -43,6 +44,7 @@ interface AuthRouteProps {
 export function AuthRoute({ path, component: Component }: AuthRouteProps) {
   const { user, isLoading } = useAuth();
   const search = useSearch();
+  const homePath = useHomePath();
 
   return (
     <Route path={path}>
@@ -56,7 +58,7 @@ export function AuthRoute({ path, component: Component }: AuthRouteProps) {
         }
 
         if (user) {
-          return <Redirect to={readReturnPath(search) ?? (path.startsWith(PANEL_SIGN_IN_PATH) ? PANEL_HOME_PATH : "/")} />;
+          return <Redirect to={readReturnPath(search) ?? (path.startsWith(PANEL_SIGN_IN_PATH) ? PANEL_HOME_PATH : homePath)} />;
         }
 
         return <Component {...params} />;

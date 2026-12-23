@@ -15,6 +15,7 @@ import gg.modl.backend.homepage.data.FooterLinkKind;
 import gg.modl.backend.homepage.data.HomepageCardAction;
 import gg.modl.backend.homepage.data.HomepageCardEdit;
 import gg.modl.backend.homepage.data.HomepageLayout;
+import gg.modl.backend.homepage.data.HomepageLayoutEdit;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.server.connection.OnlinePlayerCount;
@@ -23,6 +24,7 @@ import gg.modl.backend.support.CommittedAudits;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +36,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class HomepageSettingsServiceTest {
     private static final String OWNER = "owner@example.com";
     private static final FooterLink DISCORD = new FooterLink("Discord", "https://discord.gg/example", FooterLinkKind.DISCORD);
+    private static final HomepageLayoutEdit EMPTY = new HomepageLayoutEdit(null, "", "", false, List.of());
 
     @TempDir
     Path dataDirectory;
@@ -67,12 +70,12 @@ class HomepageSettingsServiceTest {
 
     @Test
     void savedSettingsAreTrimmedSurviveARestartAndAreAuditedByField() {
-        HomepageLayout requested = new HomepageLayout("  Survival since 2012 ", " play.example.net ", true,
+        HomepageLayoutEdit requested = new HomepageLayoutEdit(null, "  Survival since 2012 ", " play.example.net ", true,
             List.of(new FooterLink(" Discord ", " https://discord.gg/example ", FooterLinkKind.DISCORD)));
 
         VersionedSettings<HomepageLayout> saved = change(0, requested);
 
-        assertThat(saved.data()).isEqualTo(new HomepageLayout("Survival since 2012", "play.example.net", true, List.of(DISCORD)));
+        assertThat(saved.data()).isEqualTo(new HomepageLayout(true, "Survival since 2012", "play.example.net", true, List.of(DISCORD)));
         HomepageSettingsService restarted =
             new HomepageSettingsService(kit.documents(), kit.unitOfWork(), audits.auditor(), onlinePlayers, cards);
         assertThat(restarted.current()).isEqualTo(saved.data());
@@ -81,8 +84,40 @@ class HomepageSettingsServiceTest {
     }
 
     @Test
+    void aDocumentSavedBeforeTheSwitchExistedShowsTheHomepage() {
+        kit.store("publicHomepage", Map.of("tagline", "Since 2012", "serverAddress", "", "showPlayerCount", false, "footerLinks", List.of(),
+            "cardsRevision", 3));
+
+        HomepageLayout stored = new HomepageSettingsService(kit.documents(), kit.unitOfWork(), audits.auditor(), onlinePlayers, cards).current();
+
+        assertThat(stored).isEqualTo(new HomepageLayout(true, "Since 2012", "", false, List.of(), 3));
+    }
+
+    @Test
+    void turningTheHomepageOffIsAuditedAndSurvivesARestart() {
+        VersionedSettings<HomepageLayout> saved = change(0, new HomepageLayoutEdit(false, "", "", false, List.of()));
+
+        assertThat(saved.data().enabled()).isFalse();
+        assertThat(new HomepageSettingsService(kit.documents(), kit.unitOfWork(), audits.auditor(), onlinePlayers, cards).current().enabled())
+            .isFalse();
+        assertThat(audits.entries()).containsExactly(new CommittedAudits.Entry(OWNER, "Changed the homepage: shown"));
+    }
+
+    @Test
+    void anUpdateWithoutTheSwitchKeepsItsStoredValue() {
+        change(0, new HomepageLayoutEdit(false, "", "", false, List.of()));
+
+        VersionedSettings<HomepageLayout> saved = change(1, new HomepageLayoutEdit(null, "Since 2012", "", false, List.of()));
+
+        assertThat(saved.data().enabled()).isFalse();
+        assertThat(saved.data().tagline()).isEqualTo("Since 2012");
+        assertThat(audits.entries()).containsExactly(new CommittedAudits.Entry(OWNER, "Changed the homepage: shown"),
+            new CommittedAudits.Entry(OWNER, "Changed the homepage: tagline"));
+    }
+
+    @Test
     void savingTheSameSettingsAgainIsNotAudited() {
-        change(0, HomepageLayout.DEFAULT);
+        change(0, EMPTY);
 
         assertThat(audits.entries()).isEmpty();
     }
@@ -90,16 +125,16 @@ class HomepageSettingsServiceTest {
     @Test
     void thePlayerCountIsPublishedOnlyWhileTheSwitchIsOn() {
         when(onlinePlayers.total()).thenReturn(42);
-        change(0, new HomepageLayout("", "", true, List.of()));
+        change(0, new HomepageLayoutEdit(null, "", "", true, List.of()));
 
         assertThat(service.published().onlinePlayers()).isEqualTo(OptionalInt.of(42));
     }
 
     @Test
     void aStaleVersionIsRefused() {
-        change(0, new HomepageLayout("First", "", false, List.of()));
+        change(0, new HomepageLayoutEdit(null, "First", "", false, List.of()));
 
-        assertThatThrownBy(() -> change(0, new HomepageLayout("Second", "", false, List.of())))
+        assertThatThrownBy(() -> change(0, new HomepageLayoutEdit(null, "Second", "", false, List.of())))
             .isInstanceOf(StaleClientVersionException.class);
         assertThat(service.current().tagline()).isEqualTo("First");
     }
@@ -108,7 +143,7 @@ class HomepageSettingsServiceTest {
     @ValueSource(strings = {"javascript:alert(1)", "/appeal", "//evil.example", "ftp://example.com", "https://user@example.com",
         "https://", "https://exa mple.com", "data:text/html,hi"})
     void footerLinksMustBeHttpOrHttpsAddresses(String url) {
-        HomepageLayout requested = new HomepageLayout("", "", false, List.of(new FooterLink("Link", url, FooterLinkKind.OTHER)));
+        HomepageLayoutEdit requested = new HomepageLayoutEdit(null, "", "", false, List.of(new FooterLink("Link", url, FooterLinkKind.OTHER)));
 
         assertThatThrownBy(() -> change(0, requested))
             .isInstanceOfSatisfying(BaseApplicationException.class,
@@ -117,19 +152,19 @@ class HomepageSettingsServiceTest {
 
     @Test
     void theFooterHoldsAtMostEightLinks() {
-        HomepageLayout requested = new HomepageLayout("", "", false, Collections.nCopies(9, DISCORD));
+        HomepageLayoutEdit requested = new HomepageLayoutEdit(null, "", "", false, Collections.nCopies(9, DISCORD));
 
         assertThatThrownBy(() -> change(0, requested))
             .isInstanceOfSatisfying(BaseApplicationException.class,
                 error -> assertThat(error.getMachineCode()).isEqualTo(HomepageSettingsValues.TOO_MANY_LINKS_CODE));
-        assertThat(change(0, new HomepageLayout("", "", false, Collections.nCopies(8, DISCORD)))
+        assertThat(change(0, new HomepageLayoutEdit(null, "", "", false, Collections.nCopies(8, DISCORD)))
             .data().footerLinks()).hasSize(8);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"line\nbreak", "tab\taddress", "play example net"})
     void theServerAddressIsOneWordOnOneLine(String address) {
-        HomepageLayout requested = new HomepageLayout("", address, false, List.of());
+        HomepageLayoutEdit requested = new HomepageLayoutEdit(null, "", address, false, List.of());
 
         assertThatThrownBy(() -> change(0, requested))
             .isInstanceOfSatisfying(BaseApplicationException.class,
@@ -138,9 +173,9 @@ class HomepageSettingsServiceTest {
 
     @Test
     void textOverItsLimitOrAnEmptyLinkLabelIsRefused() {
-        HomepageLayout longTagline = new HomepageLayout("x".repeat(HomepageSettingsValues.MAX_TAGLINE_LENGTH + 1), "", false,
+        HomepageLayoutEdit longTagline = new HomepageLayoutEdit(null, "x".repeat(HomepageSettingsValues.MAX_TAGLINE_LENGTH + 1), "", false,
             List.of());
-        HomepageLayout emptyLabel = new HomepageLayout("", "", false,
+        HomepageLayoutEdit emptyLabel = new HomepageLayoutEdit(null, "", "", false,
             List.of(new FooterLink("  ", "https://example.com", FooterLinkKind.WEBSITE)));
 
         assertThatThrownBy(() -> change(0, longTagline))
@@ -155,12 +190,12 @@ class HomepageSettingsServiceTest {
         when(cards.replaceWith(anyList())).thenReturn(true);
         List<HomepageCardEdit> edited = List.of(new HomepageCardEdit(null, "Rules", "", "", HomepageCardAction.LINK, "/rules", "", true));
 
-        VersionedSettings<HomepageLayout> first = service.change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, edited);
+        VersionedSettings<HomepageLayout> first = service.change(kit.server(), OWNER, 0, EMPTY, edited);
 
         assertThat(first.version()).isEqualTo(1);
         assertThat(first.data().cardsRevision()).isEqualTo(1);
         assertThat(audits.entries()).containsExactly(new CommittedAudits.Entry(OWNER, "Changed the homepage: cards"));
-        assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, edited))
+        assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, EMPTY, edited))
             .isInstanceOf(StaleClientVersionException.class);
     }
 
@@ -169,7 +204,7 @@ class HomepageSettingsServiceTest {
     void aLinkCardNeedsASafeAddress(String url) {
         List<HomepageCardEdit> edited = List.of(new HomepageCardEdit(null, "Rules", "", "", HomepageCardAction.LINK, url, "", true));
 
-        assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, edited))
+        assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, EMPTY, edited))
             .isInstanceOfSatisfying(BaseApplicationException.class,
                 error -> assertThat(error.getMachineCode()).isEqualTo(HomepageCardValues.CARD_INVALID_CODE));
         verifyNoInteractions(cards);
@@ -180,7 +215,7 @@ class HomepageSettingsServiceTest {
     void aCardNeedsATitle(String title) {
         List<HomepageCardEdit> edited = List.of(new HomepageCardEdit(null, title, "", "", HomepageCardAction.LINK, "/rules", "", true));
 
-        assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, edited))
+        assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, EMPTY, edited))
             .isInstanceOfSatisfying(BaseApplicationException.class,
                 error -> assertThat(error.getMachineCode()).isEqualTo(HomepageCardValues.CARD_INVALID_CODE));
         verifyNoInteractions(cards);
@@ -191,9 +226,9 @@ class HomepageSettingsServiceTest {
         List<HomepageCardEdit> missing = List.of(new HomepageCardEdit(null, "Rules", "", "", HomepageCardAction.CATEGORY, "/x", " ", true));
         List<HomepageCardEdit> valid = List.of(new HomepageCardEdit(null, " Rules ", "", "", HomepageCardAction.CATEGORY, "/x", "c1", true));
 
-        assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, missing))
+        assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, EMPTY, missing))
             .isInstanceOf(BaseApplicationException.class);
-        service.change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, valid);
+        service.change(kit.server(), OWNER, 0, EMPTY, valid);
 
         verify(cards, atLeastOnce()).replaceWith(List.of(new HomepageCardEdit(null, "Rules", "", "", HomepageCardAction.CATEGORY, "", "c1", true)));
     }
@@ -206,16 +241,16 @@ class HomepageSettingsServiceTest {
             new HomepageCardEdit(null, "Store", "", "", HomepageCardAction.LINK, "/store", "", true),
             new HomepageCardEdit(" ", "Vote", "", "", HomepageCardAction.LINK, "/vote", "", true));
 
-        assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, repeated))
+        assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, EMPTY, repeated))
             .isInstanceOfSatisfying(BaseApplicationException.class,
                 error -> assertThat(error.getMachineCode()).isEqualTo(HomepageCardValues.CARD_INVALID_CODE));
         verifyNoInteractions(cards);
         assertThat(service.versioned().version()).isZero();
-        service.change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, repeated.subList(1, 4));
+        service.change(kit.server(), OWNER, 0, EMPTY, repeated.subList(1, 4));
         verify(cards, atLeastOnce()).replaceWith(anyList());
     }
 
-    private VersionedSettings<HomepageLayout> change(long expectedVersion, HomepageLayout layout) {
+    private VersionedSettings<HomepageLayout> change(long expectedVersion, HomepageLayoutEdit layout) {
         return service.change(kit.server(), OWNER, expectedVersion, layout, List.of());
     }
 }

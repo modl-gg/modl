@@ -15,6 +15,7 @@ Panel > Settings > Public site > Homepage. Viewing needs `admin.settings.view.co
 
 | Setting | Values | Effect |
 |---|---|---|
+| Show homepage | on (default), off | off sends `/` to the panel (or its sign-in) and hides the article page's link back to the homepage; the knowledgebase, articles, appeal, ticket, and shared replay pages stay reachable by their own links, and the other homepage settings stay editable |
 | Tagline | one line, at most 160 characters | line under the server name |
 | Server address | at most 255 characters, no spaces | address chip; a click copies it |
 | Show player count | off (default), on | players online on every proxy or standalone server connected to modl right now (servers behind a proxy are counted once, through the proxy), refreshed every 30 seconds; no names are shown |
@@ -79,7 +80,7 @@ The `page` element carries `data-modl-page`: `home`, `knowledgebase`, `article`,
 | `kb-category` | category section | knowledgebase |
 | `kb-category-title` | category title | knowledgebase |
 | `kb-category-description` | category text | knowledgebase |
-| `back-link` | link back to the homepage | article |
+| `back-link` | link back to the homepage, absent while the homepage is off | article |
 | `article` | article | article |
 | `article-title` | article title | article |
 | `article-updated` | last updated date | article |

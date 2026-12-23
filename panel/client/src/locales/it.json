@@ -242,6 +242,7 @@
       "editCard": "Modifica scheda",
       "openHomepage": "Apri la home page",
       "cards": "Schede",
+      "enabled": "Mostra la home page",
       "header": "Intestazione",
       "footerLinks": "Link del piè di pagina",
       "tagline": "Slogan",
@@ -1411,6 +1412,7 @@
         "dark": "Scuro"
       },
       "resetDefaults": "Ripristina predefiniti",
+      "openKnowledgebase": "Apri la knowledge base",
       "resetTitle": "Ripristinare il tema?",
       "resetDescription": "Tutte le impostazioni del tema tornano al valore predefinito."
     },
