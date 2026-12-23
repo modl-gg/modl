@@ -956,6 +956,7 @@ export async function runFlows(backend: ShotsBackend, owner: SessionCredentials,
   const results: FlowResult[] = [];
   try {
     for (const flow of FLOWS.filter((candidate) => only === null || candidate.name.includes(only))) {
+      await backend.skipRateLimitWindow();
       const context = new FlowContext(backend, browser, owner);
       const started = Date.now();
       try {
