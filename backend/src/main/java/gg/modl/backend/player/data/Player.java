@@ -1,7 +1,6 @@
 package gg.modl.backend.player.data;
 
 import gg.modl.backend.player.data.punishment.Punishment;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -14,7 +13,6 @@ import lombok.Data;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.jspecify.annotations.Nullable;
 
 @Data
 @NoArgsConstructor
@@ -47,15 +45,6 @@ public class Player {
 
     public PlayerDataView data() {
         return PlayerDataView.ownedBy(data, map -> data = map);
-    }
-
-    public @Nullable Instant firstSeen() {
-        Instant firstJoin = data().firstJoin();
-        Instant firstNamed = usernames == null || usernames.isEmpty() ? null : usernames.getFirst().date();
-        if (firstNamed == null) {
-            return firstJoin;
-        }
-        return firstJoin != null && firstJoin.isBefore(firstNamed) ? firstJoin : firstNamed;
     }
 
     public void replaceData(Map<String, Object> replacement) {

@@ -10,6 +10,7 @@ import gg.modl.backend.ai.model.AiConnection;
 import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.model.AiOutcome;
+import gg.modl.backend.ai.model.AiTokenUsage;
 import gg.modl.backend.ai.prompt.ModerationPromptBuilder;
 import gg.modl.backend.ai.prompt.ModerationSchema;
 import gg.modl.backend.ai.service.AiAnalysisResponseParser;
@@ -22,9 +23,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -36,6 +39,8 @@ public class LiveEscalator {
     static final Duration DEADLINE = Duration.ofSeconds(30);
     static final Duration REPORT_PRIORITY_WAIT = Duration.ofSeconds(30);
     private static final int CHARACTERS_PER_TOKEN = 4;
+    private static final Set<AiFailureKind> ANSWERED_FAILURES =
+        EnumSet.of(AiFailureKind.INVALID_RESPONSE, AiFailureKind.TRUNCATED, AiFailureKind.REFUSED, AiFailureKind.FILTERED);
 
     private final LiveModelConnection connection;
     private final LiveUsage usage;
@@ -87,12 +92,13 @@ public class LiveEscalator {
             return none;
         }
         stats.add(LiveStats.Counter.ESCALATIONS, episodes.size());
-        stats.add(LiveStats.Counter.ESCALATION_INPUT_TOKENS, inputTokens);
-        stats.add(LiveStats.Counter.ESCALATION_OUTPUT_TOKENS, maxOutputTokens);
         try (UsageGuard.Admitted admitted = admission.granted().get()) {
             AiCompletionRequest request = new AiCompletionRequest(prompt.systemInstruction(), prompt.userContent(),
                 ModerationSchema.forEpisodes(prompt.typeIds(), prompt.episodeIds()), maxOutputTokens);
             AiOutcome outcome = completer.complete(ready.get(), request, AiDeadline.after(DEADLINE), AiAttemptGate.UNMETERED);
+            AiTokenUsage spent = spent(outcome, inputTokens, maxOutputTokens);
+            stats.add(LiveStats.Counter.ESCALATION_INPUT_TOKENS, spent.inputTokens());
+            stats.add(LiveStats.Counter.ESCALATION_OUTPUT_TOKENS, spent.outputTokens());
             return switch (outcome) {
                 case AiOutcome.Failed failed -> {
                     admitted.failed(failed.failure().kind());
@@ -111,6 +117,23 @@ public class LiveEscalator {
                 }
             };
         }
+    }
+
+    static AiTokenUsage spent(AiOutcome outcome, long estimatedInputTokens, int maxOutputTokens) {
+        return switch (outcome) {
+            case AiOutcome.Completed completed -> {
+                AiTokenUsage reported = completed.usage();
+                yield reported != null ? reported
+                    : new AiTokenUsage(estimatedInputTokens, completed.text().length() / CHARACTERS_PER_TOKEN);
+            }
+            case AiOutcome.Failed failed -> {
+                AiFailureKind kind = failed.failure().kind();
+                if (!ANSWERED_FAILURES.contains(kind)) {
+                    yield new AiTokenUsage(0, 0);
+                }
+                yield new AiTokenUsage(estimatedInputTokens, kind == AiFailureKind.TRUNCATED ? maxOutputTokens : 0);
+            }
+        };
     }
 
     private boolean reportsYielded() {

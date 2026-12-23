@@ -1,5 +1,6 @@
 package gg.modl.backend.ai.protocol;
 
+import gg.modl.backend.ai.model.AiTokenUsage;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -55,6 +56,27 @@ public final class AiJson {
             return node.asString();
         }
         return null;
+    }
+
+    @Nullable
+    public static AiTokenUsage usage(JsonNode usage, String inputField, String outputField, String... extraOutputFields) {
+        JsonNode input = usage.path(inputField);
+        JsonNode output = usage.path(outputField);
+        if (!counted(input) || !counted(output)) {
+            return null;
+        }
+        long outputTokens = output.longValue();
+        for (String extra : extraOutputFields) {
+            JsonNode more = usage.path(extra);
+            if (counted(more)) {
+                outputTokens += more.longValue();
+            }
+        }
+        return new AiTokenUsage(input.longValue(), outputTokens);
+    }
+
+    private static boolean counted(JsonNode tokens) {
+        return tokens.isIntegralNumber() && tokens.canConvertToLong() && tokens.longValue() >= 0;
     }
 
     public static boolean arrayContains(JsonNode array, String value) {

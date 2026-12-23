@@ -14,6 +14,7 @@ import gg.modl.backend.livemoderation.rules.CompiledRules;
 import gg.modl.backend.livemoderation.rules.LiveRuleCompiler;
 import gg.modl.backend.livemoderation.rules.ResolvedHit;
 import gg.modl.backend.livemoderation.screen.LiveScreening;
+import gg.modl.backend.livemoderation.screen.LiveScreeningChanged;
 import gg.modl.backend.livemoderation.screen.ScreenItem;
 import gg.modl.backend.livemoderation.screen.ScreenOutcome;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
@@ -33,7 +34,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicLong;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -64,6 +67,7 @@ public class LivePipeline {
     private final Clock clock;
     private final Map<String, PendingScreen> screenBuffer = new LinkedHashMap<>();
     private final Queue<ScreenedWindow> screened = new ConcurrentLinkedQueue<>();
+    private final AtomicLong screeningGeneration = new AtomicLong();
     private Instant nextScreenAt = Instant.EPOCH;
 
     public LivePipeline(LiveModerationSettingsStore settingsStore, LiveRuleCompiler compiler, ServerChatWindow window,
@@ -122,7 +126,7 @@ public class LivePipeline {
         LiveModerationSettings settings = settingsStore.current();
         if (!settings.chatMode().ingests()) {
             screenBuffer.clear();
-            screened.clear();
+            discardScreening();
             return;
         }
         Instant now = clock.instant();
@@ -205,14 +209,21 @@ public class LivePipeline {
             return true;
         }
         List<PendingScreen> pending = List.copyOf(screenBuffer.values());
-        if (!screenings.submit(() -> screen(pending))) {
+        long generation = screeningGeneration.get();
+        if (!screenings.submit(() -> screen(generation, pending))) {
             return false;
         }
         screenBuffer.clear();
         return true;
     }
 
-    private void screen(List<PendingScreen> pending) {
+    @EventListener(LiveScreeningChanged.class)
+    public void discardScreening() {
+        screeningGeneration.incrementAndGet();
+        screened.clear();
+    }
+
+    private void screen(long generation, List<PendingScreen> pending) {
         List<ScreenItem> items = pending.stream()
             .map(screen -> new ScreenItem(screen.first().playerId(), screen.lines().stream().map(WindowLine::text).toList()))
             .toList();
@@ -222,15 +233,18 @@ public class LivePipeline {
                 .filter(item -> outcome.scores().containsKey(item.subjectPlayerId()))
                 .mapToLong(item -> item.lines().size())
                 .sum());
-            screened.add(new ScreenedWindow(pending, outcome));
+            screened.add(new ScreenedWindow(generation, pending, outcome));
         } catch (RuntimeException failed) {
             log.warn("Live moderation could not screen {} players", items.size(), failed);
         }
     }
 
     private void applyScreened(LiveModerationSettings settings, Instant now) {
-        ScreenedWindow done = screened.poll();
-        while (done != null) {
+        long current = screeningGeneration.get();
+        for (ScreenedWindow done = screened.poll(); done != null; done = screened.poll()) {
+            if (done.generation() != current) {
+                continue;
+            }
             ScreenOutcome outcome = done.outcome();
             for (PendingScreen screen : done.pending()) {
                 StoredChatLine first = screen.first();
@@ -246,7 +260,6 @@ public class LivePipeline {
                     }
                 });
             }
-            done = screened.poll();
         }
     }
 
@@ -254,7 +267,7 @@ public class LivePipeline {
         alerts.raid(raid.server(), raid.players());
     }
 
-    private record ScreenedWindow(List<PendingScreen> pending, ScreenOutcome outcome) {
+    private record ScreenedWindow(long generation, List<PendingScreen> pending, ScreenOutcome outcome) {
     }
 
     private static final class PendingScreen {

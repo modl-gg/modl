@@ -16,6 +16,7 @@ import gg.modl.backend.ai.model.AiOutcome;
 import gg.modl.backend.ai.model.AiRequestShape;
 import gg.modl.backend.ai.model.AiRequestShape.OutputMode;
 import gg.modl.backend.ai.model.AiRequestShape.TokenField;
+import gg.modl.backend.ai.model.AiTokenUsage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -46,6 +47,19 @@ class OpenAiChatClientTest {
             assertThat(body.path("response_format").path("json_schema").path("schema").path("additionalProperties").booleanValue()).isFalse();
             assertThat(body.path("reasoning_effort").asString()).isEqualTo("low");
             assertThat(body.has("temperature") || body.has("top_p") || body.has("top_k") || body.has("max_tokens")).isFalse();
+        }
+    }
+
+    @Test
+    void theReportedUsageTravelsWithTheAnswer() throws Exception {
+        try (LocalAiServer server = LocalAiServer.start()) {
+            server.json(CHAT, 200, "{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"{}\"}}],"
+                + "\"usage\":{\"prompt_tokens\":120,\"completion_tokens\":34}}");
+
+            AiOutcome outcome = client.complete(connection("openai", server, KEY, "model-a"), REQUEST,
+                new AiRequestShape(OutputMode.SCHEMA, TokenField.MAX_COMPLETION_TOKENS, true), deadline());
+
+            assertThat(((AiOutcome.Completed) outcome).usage()).isEqualTo(new AiTokenUsage(120, 34));
         }
     }
 

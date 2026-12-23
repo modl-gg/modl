@@ -25,6 +25,7 @@ import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.model.AiOutcome;
 import gg.modl.backend.ai.model.AiProviderDefinition;
 import gg.modl.backend.ai.model.AiRequestShape;
+import gg.modl.backend.ai.model.AiTokenUsage;
 import gg.modl.backend.ai.prompt.ModerationPromptBuilder;
 import gg.modl.backend.ai.service.AiAnalysisResponseParser;
 import gg.modl.backend.ai.usage.ReportAnalysisPriority;
@@ -95,6 +96,41 @@ class LiveEscalatorTest {
         verify(completer, times(1)).complete(any(), any(), any(), any());
         verify(admitted).succeeded();
         assertThat(stats.lastHour(LiveStats.Counter.ESCALATIONS)).isEqualTo(2L);
+    }
+
+    @Test
+    void theTokensTheProviderReportedAreCounted() {
+        when(completer.complete(any(), any(), any(), any()))
+            .thenReturn(new AiOutcome.Completed("{}", mock(AiRequestShape.class), new AiTokenUsage(812, 57)));
+        when(parser.parseEpisodes(any(), anyList(), anyMap(), any())).thenReturn(Map.of("E1", verdict(EVIDENCE)));
+
+        escalator.escalate(List.of(EVIDENCE), OFFERED, LiveUsageLimits.DEFAULTS);
+
+        assertThat(stats.lastHour(LiveStats.Counter.ESCALATION_INPUT_TOKENS)).isEqualTo(812L);
+        assertThat(stats.lastHour(LiveStats.Counter.ESCALATION_OUTPUT_TOKENS)).isEqualTo(57L);
+    }
+
+    @Test
+    void withoutReportedUsageTheOutputIsEstimatedFromTheAnswerNotTheReservation() {
+        String answer = "x".repeat(400);
+        when(completer.complete(any(), any(), any(), any())).thenReturn(new AiOutcome.Completed(answer, mock(AiRequestShape.class)));
+        when(parser.parseEpisodes(any(), anyList(), anyMap(), any())).thenReturn(Map.of("E1", verdict(EVIDENCE)));
+
+        escalator.escalate(List.of(EVIDENCE, OTHER), OFFERED, LiveUsageLimits.DEFAULTS);
+
+        assertThat(stats.lastHour(LiveStats.Counter.ESCALATION_OUTPUT_TOKENS)).isEqualTo(100L);
+    }
+
+    @Test
+    void aFailureCountsOnlyTokensTheProviderSpent() {
+        AiRequestShape shape = mock(AiRequestShape.class);
+
+        assertThat(LiveEscalator.spent(new AiOutcome.Failed(AiCallFailure.of(AiFailureKind.RATE_LIMITED), shape), 500, 300))
+            .isEqualTo(new AiTokenUsage(0, 0));
+        assertThat(LiveEscalator.spent(new AiOutcome.Failed(AiCallFailure.of(AiFailureKind.REFUSED), shape), 500, 300))
+            .isEqualTo(new AiTokenUsage(500, 0));
+        assertThat(LiveEscalator.spent(new AiOutcome.Failed(AiCallFailure.of(AiFailureKind.TRUNCATED), shape), 500, 300))
+            .isEqualTo(new AiTokenUsage(500, 300));
     }
 
     @Test

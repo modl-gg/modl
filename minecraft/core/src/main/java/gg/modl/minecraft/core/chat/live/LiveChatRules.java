@@ -33,8 +33,12 @@ public final class LiveChatRules {
         return current != null ? current.revision : null;
     }
 
-    public void joined(UUID speaker, long firstSeenMillis) {
-        firstSeen.put(speaker, firstSeenMillis);
+    public void joined(UUID speaker, @Nullable Long firstSeenMillis) {
+        if (firstSeenMillis == null) {
+            firstSeen.remove(speaker);
+        } else {
+            firstSeen.put(speaker, firstSeenMillis);
+        }
     }
 
     public void forget(UUID speaker) {

@@ -225,7 +225,7 @@ public class PlayerLookupService {
             .map(UsernameEntry::username)
             .toList();
 
-        Instant firstSeen = player.firstSeen();
+        Instant firstSeen = playerRepository.firstSeenAt(player.getId()).orElse(null);
         Instant lastSeen = lastSeen(usernames, player.data().lastLogin(), player.data().lastLogout());
         Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPunishments(server, player.getPunishments());
 

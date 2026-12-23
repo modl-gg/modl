@@ -66,6 +66,22 @@ class LoginCheckTest {
     }
 
     @Test
+    void theAdmissionCarriesTheFirstSeenTimeOnlyWhenThePanelNamesOne() {
+        client.answer(new LoginCheckResponse(ActivePunishments.none(),
+                Collections.<SyncResponse.PendingStatWipe>emptyList(), 1_700_000_000_000L));
+        check(TestHttpClients.connected(client)).check(ATTEMPT).join();
+        Admission known = admissions.take(PLAYER);
+        assertNotNull(known);
+        assertEquals(Long.valueOf(1_700_000_000_000L), known.getFirstSeenAt());
+
+        client.answer(new LoginCheckResponse(ActivePunishments.none(), Collections.<SyncResponse.PendingStatWipe>emptyList()));
+        check(TestHttpClients.connected(client)).check(ATTEMPT).join();
+        Admission unknown = admissions.take(PLAYER);
+        assertNotNull(unknown);
+        assertNull(unknown.getFirstSeenAt());
+    }
+
+    @Test
     void aBannedPlayerIsRefusedWithTheBanMessageAndNotAdmitted() {
         SimplePunishment ban = punishment("BAN");
         when(punishmentMessages.formatBanMessage(ban, PunishmentMessageContext.LOGIN)).thenReturn(ChatText.literal(BANNED));

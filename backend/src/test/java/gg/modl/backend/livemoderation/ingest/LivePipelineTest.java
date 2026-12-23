@@ -439,6 +439,42 @@ class LivePipelineTest {
     }
 
     @Test
+    void aScreeningThatFinishesAfterChatModerationWasTurnedOffIsDropped() {
+        use(settings(LiveChatMode.OBSERVE, false, List.of()));
+        when(screening.screen(any())).thenReturn(screened(ScreeningKind.MODERATION_API, 0.99));
+        List<Runnable> submitted = new ArrayList<>();
+        doAnswer(call -> submitted.add(call.getArgument(0))).when(screeningPool).submit(any());
+        pipeline.accept(line("p1", "Alex", "lobby", "you are awful", List.of()));
+        pipeline.tick();
+
+        use(settings(LiveChatMode.OFF, false, List.of()));
+        pipeline.tick();
+        submitted.getFirst().run();
+        use(settings(LiveChatMode.OBSERVE, false, List.of()));
+        pipeline.tick();
+        settle();
+
+        verify(writer, never()).record(any(), anyInt());
+    }
+
+    @Test
+    void aScreeningThatFinishesAfterTheScreeningConnectionChangedIsDropped() {
+        use(settings(LiveChatMode.OBSERVE, false, List.of()));
+        when(screening.screen(any())).thenReturn(screened(ScreeningKind.MODERATION_API, 0.99));
+        List<Runnable> submitted = new ArrayList<>();
+        doAnswer(call -> submitted.add(call.getArgument(0))).when(screeningPool).submit(any());
+        pipeline.accept(line("p1", "Alex", "lobby", "you are awful", List.of()));
+        pipeline.tick();
+
+        pipeline.discardScreening();
+        submitted.getFirst().run();
+        pipeline.tick();
+        settle();
+
+        verify(writer, never()).record(any(), anyInt());
+    }
+
+    @Test
     void aBusyScreeningThreadKeepsTheBufferForTheNextTick() {
         use(settings(LiveChatMode.OBSERVE, false, List.of()));
         when(screening.screen(any())).thenReturn(screened(ScreeningKind.MODERATION_API, 0.99));

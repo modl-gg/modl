@@ -75,13 +75,13 @@ public class PlayerLoginService {
         Optional<Player> known = playerRepository.findByMinecraftUuid(login.playerUuid().toString());
         if (known.isEmpty()) {
             Player unknown = Player.builder().minecraftUuid(login.playerUuid()).build();
-            return new Standing(unknown, !altBlockingParents.atAddress(null, login.ip(), now).isEmpty(), null);
+            return new Standing(unknown, !altBlockingParents.atAddress(null, login.ip(), now).isEmpty(), now);
         }
         Player player = loginEnforcement.standing(known.get().getId(), login.playerUuid(), login.username());
         boolean mayRefuse = holdsBan(player.getPunishments())
             || !altBlockingParents.amongLinked(player.getId(), now).isEmpty()
             || !altBlockingParents.atAddress(player.getId(), login.ip(), now).isEmpty();
-        return new Standing(player, mayRefuse, known.get().firstSeen());
+        return new Standing(player, mayRefuse, playerRepository.firstSeenAt(known.get().getId()).orElse(null));
     }
 
     private boolean holdsBan(List<Punishment> punishments) {

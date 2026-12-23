@@ -38,7 +38,9 @@ import gg.modl.backend.maintenance.MaintenanceOperations;
 import gg.modl.backend.maintenance.TestMaintenance;
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.IPEntry;
+import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNoteKind;
+import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
@@ -70,6 +72,7 @@ import gg.modl.backend.webhook.WebhookPublisher;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -124,12 +127,30 @@ class PlayerLoginServiceContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             Logins logins = logins(database);
 
-            assertThat(logins.check("Steve", HOME).firstSeen()).isNull();
+            assertThat(logins.check("Steve", HOME).firstSeen()).isEqualTo(database.clock().instant());
             Instant joinedAt = database.clock().instant();
             logins.join("Steve", HOME);
             database.clock().advance(Duration.ofHours(3));
 
             assertThat(logins.check("Steve", HOME).firstSeen()).isEqualTo(joinedAt);
+        }
+    }
+
+    @SqlContractTest
+    void theCheckNamesTheImportedHistoryOfAPlayerWhoNeverJoinedLive(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Logins logins = logins(database);
+            Instant firstAddressed = NOW.minus(Duration.ofDays(900));
+            Instant named = NOW.minus(Duration.ofDays(400));
+            IPEntry address = IPEntry.builder().ipAddress(HOME).firstLogin(firstAddressed).lastLogin(named).build();
+            PlayerRepositories.on(database).players().insertIfAbsent(Player.builder()
+                .minecraftUuid(uuid("Veteran"))
+                .usernames(new ArrayList<>(List.of(new UsernameEntry("Veteran", named))))
+                .ipAddresses(new ArrayList<>(List.of(address)))
+                .build());
+            assertThat(player(database, "Veteran").getFirstJoinAt()).isNull();
+
+            assertThat(logins.check("Veteran", HOME).firstSeen()).isEqualTo(firstAddressed);
         }
     }
 

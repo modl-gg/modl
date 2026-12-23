@@ -40,7 +40,7 @@ Rules run on the server that runs the core (the proxy on a network) before the m
 | Repeated messages, similar messages | repeats (2 to 6) within a window (1 to 3,600 seconds) |
 | Capital letters | share of capitals (50 to 100%) |
 | Links, IP addresses | none |
-| New accounts | account age under (1 to 720 hours); when another rule hits a line of a player first seen within that time, the new-account action applies too and the strongest action wins |
+| New accounts | account age under (1 to 720 hours); when another rule hits a line of a player first seen within that time (the earliest join, name, or address modl knows, imported history included), the new-account action applies too and the strongest action wins |
 
 Matching ignores case, accents, and common letter swaps (`h3ll0` matches `hello`). Test (10 per minute) runs a line through the rules on the page, without saving. A message that another plugin changed after modl checked it keeps its delivery but loses its rule hits.
 

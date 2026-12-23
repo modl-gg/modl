@@ -57,6 +57,15 @@ class LiveChatRulesTest {
     }
 
     @Test
+    void aJoinWithAnUnknownAgeDropsAnEarlierAge() {
+        rules.use("r1", LiveRuleSets.flaggedTermsBlockedForNewAccounts(24, "scam"));
+        rules.joined(speaker, System.currentTimeMillis());
+        rules.joined(speaker, null);
+
+        assertEquals(RuleAction.FLAG, rules.evaluate(speaker, "free scam").action());
+    }
+
+    @Test
     void forgettingASpeakerDropsTheirAccountAge() {
         rules.use("r1", LiveRuleSets.flaggedTermsBlockedForNewAccounts(24, "scam"));
         rules.joined(speaker, System.currentTimeMillis());
