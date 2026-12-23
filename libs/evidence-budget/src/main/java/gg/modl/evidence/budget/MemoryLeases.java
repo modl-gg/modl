@@ -1,4 +1,4 @@
-package gg.modl.minecraft.replay.recording;
+package gg.modl.evidence.budget;
 
 import org.jspecify.annotations.Nullable;
 
@@ -9,47 +9,47 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-final class RecordingMemory {
-    private final MemoryBudget budget;
+public final class MemoryLeases {
+    private final EvidenceShare share;
     private final List<Lease> leases = new ArrayList<>();
 
-    RecordingMemory(MemoryBudget budget) {
-        this.budget = budget;
+    public MemoryLeases(EvidenceShare share) {
+        this.share = share;
     }
 
-    MemoryBudget budget() {
-        return budget;
+    public EvidenceShare share() {
+        return share;
     }
 
-    void charge(long bytes) {
-        budget.reserve(bytes);
+    public void charge(long bytes) {
+        share.reserve(bytes);
     }
 
-    void free(long bytes) {
-        budget.release(bytes);
+    public void free(long bytes) {
+        share.release(bytes);
     }
 
-    void adjust(long delta) {
+    public void adjust(long delta) {
         if (delta >= 0) charge(delta);
         else free(-delta);
     }
 
-    synchronized boolean hasLeases() {
+    public synchronized boolean hasLeases() {
         return !leases.isEmpty();
     }
 
-    synchronized void freeShared(Object resource, long bytes) {
+    public synchronized void freeShared(Object resource, long bytes) {
         for (Lease lease : leases) {
             if (lease.adopt(resource, bytes)) {
-                budget.adopt(bytes);
+                share.adopt(bytes);
                 return;
             }
         }
-        budget.release(bytes);
+        share.release(bytes);
     }
 
-    @Nullable Lease lease(Set<Object> pinned, long exclusiveBytes) {
-        if (!budget.reserveSnapshot(exclusiveBytes)) return null;
+    public @Nullable Lease lease(Set<Object> pinned, long exclusiveBytes) {
+        if (!share.reserveSnapshot(exclusiveBytes)) return null;
         Lease lease = new Lease(pinned, exclusiveBytes);
         synchronized (this) {
             leases.add(lease);
@@ -57,11 +57,11 @@ final class RecordingMemory {
         return lease;
     }
 
-    synchronized void release(Lease lease) {
+    public synchronized void release(Lease lease) {
         if (!leases.remove(lease)) return;
-        budget.releaseSnapshot(lease.exclusiveBytes);
+        share.releaseSnapshot(lease.exclusiveBytes);
         for (Map.Entry<Object, Long> adopted : lease.adopted.entrySet()) {
-            if (!handOver(adopted.getKey(), adopted.getValue())) budget.releaseSnapshot(adopted.getValue());
+            if (!handOver(adopted.getKey(), adopted.getValue())) share.releaseSnapshot(adopted.getValue());
         }
     }
 
@@ -72,11 +72,11 @@ final class RecordingMemory {
         return false;
     }
 
-    static Set<Object> identitySet() {
+    public static Set<Object> identitySet() {
         return Collections.newSetFromMap(new IdentityHashMap<>());
     }
 
-    static final class Lease {
+    public static final class Lease {
         private final Set<Object> pinned;
         private final IdentityHashMap<Object, Long> adopted = new IdentityHashMap<>();
         private final long exclusiveBytes;

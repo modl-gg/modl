@@ -4,6 +4,8 @@ import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.PacketEventsAPI;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.player.User;
+import gg.modl.evidence.budget.EvidenceKind;
+import gg.modl.evidence.budget.EvidenceMemoryBudget;
 import gg.modl.minecraft.core.feature.FeatureSettings;
 import gg.modl.minecraft.core.service.ActiveRecording;
 import gg.modl.minecraft.core.service.RecordingOrigin;
@@ -86,12 +88,12 @@ final class SpigotReplays implements ReplayService, Listener {
         this.recorder = new ReplayRecorder(RecorderSettings.builder()
                 .windowSeconds(settings.getWindowSeconds())
                 .radiusBlocks(settings.getRadiusBlocks())
-                .memoryBudgetBytes(settings.memoryBudgetBytes())
                 .minecraftVersion(minecraftVersion)
                 .dataVersion(dataVersion())
                 .serverSoftware(Bukkit.getName() + " " + Bukkit.getVersion())
                 .recorderVersion(plugin.getDescription().getVersion())
-                .build(), files, plugin.getLogger());
+                .build(), EvidenceMemoryBudget.forHeap(Runtime.getRuntime().maxMemory()).share(EvidenceKind.REPLAY, settings.memoryBudgetBytes()),
+                files, plugin.getLogger());
         this.recorder.recordEveryPlayer(settings.recordsEveryPlayer());
         this.recorder.open();
     }

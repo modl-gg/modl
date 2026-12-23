@@ -1,5 +1,6 @@
 package gg.modl.minecraft.replay.recording;
 
+import gg.modl.evidence.budget.MemoryLeases;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -11,12 +12,12 @@ final class Journal {
     static final int BLOCK_BYTES = 16 * 1024;
 
     private final Deque<JournalBlock> blocks = new ArrayDeque<>();
-    private final RecordingMemory memory;
+    private final MemoryLeases memory;
     private @Nullable JournalBlock current;
     private long reservedBytes;
     private boolean closed;
 
-    Journal(RecordingMemory memory) {
+    Journal(MemoryLeases memory) {
         this.memory = memory;
     }
 

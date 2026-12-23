@@ -1,5 +1,6 @@
 package gg.modl.minecraft.replay.recording;
 
+import gg.modl.evidence.budget.MemoryLeases;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -17,7 +18,7 @@ final class ChunkStore {
     private final Map<Long, TimedPacket> orphanLight = new HashMap<>();
     private final ExpiryQueue unloads = new ExpiryQueue();
     private final ExpiryQueue orphanExpiries = new ExpiryQueue();
-    private final RecordingMemory memory;
+    private final MemoryLeases memory;
     private final AtomicLong retainedBytes = new AtomicLong();
     private boolean truncated;
     private int lowestSegment = Integer.MAX_VALUE;
@@ -50,7 +51,7 @@ final class ChunkStore {
         }
     };
 
-    ChunkStore(RecordingMemory memory) {
+    ChunkStore(MemoryLeases memory) {
         this.memory = memory;
     }
 

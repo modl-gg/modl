@@ -1,6 +1,7 @@
 package gg.modl.minecraft.replay.recording;
 
 import com.github.retrooper.packetevents.event.PacketSendEvent;
+import gg.modl.evidence.budget.EvidenceShare;
 import org.jspecify.annotations.Nullable;
 
 import java.util.concurrent.RejectedExecutionException;
@@ -13,11 +14,11 @@ final class ChunkIngest {
 
     private final AtomicLong pendingBytes = new AtomicLong();
     private final DecodeFailures failures;
-    private final MemoryBudget budget;
+    private final EvidenceShare budget;
     private final DeflaterPool deflaters;
     private final boolean fullChunkFlag;
 
-    ChunkIngest(DecodeFailures failures, MemoryBudget budget, DeflaterPool deflaters, boolean fullChunkFlag) {
+    ChunkIngest(DecodeFailures failures, EvidenceShare budget, DeflaterPool deflaters, boolean fullChunkFlag) {
         this.failures = failures;
         this.budget = budget;
         this.deflaters = deflaters;

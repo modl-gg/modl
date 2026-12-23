@@ -12,6 +12,7 @@ group = "gg.modl.minecraft.replay"
 
 dependencies {
     api(project(":libs:replay-format"))
+    api(project(":libs:evidence-budget"))
     compileOnly(project(":proto")) { isTransitive = false }
     compileOnly(libs.protobuf.java)
     compileOnly(libs.gson)

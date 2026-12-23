@@ -5,6 +5,7 @@ import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import com.github.retrooper.packetevents.netty.channel.ChannelHelper;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.player.User;
+import gg.modl.evidence.budget.EvidenceShare;
 import gg.modl.minecraft.replay.format.ReplayFileFormat;
 import gg.modl.minecraft.replay.format.ReplayFormatException;
 import org.jspecify.annotations.Nullable;
@@ -38,6 +39,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public final class ReplayRecorder implements AutoCloseable {
+    static final long MIN_RECORDING_BYTES = 2L * 1024 * 1024;
     static final int MAX_PENDING_CAPTURES = 2;
     private static final int WRITER_THREADS = 1;
     private static final long MAINTENANCE_PERIOD_MS = 1_000L;
@@ -50,7 +52,7 @@ public final class ReplayRecorder implements AutoCloseable {
     private final Map<UUID, Recording> recordings = new ConcurrentHashMap<>();
     private final Object admission = new Object();
     private boolean budgetFullNoticed;
-    private final MemoryBudget budget;
+    private final EvidenceShare budget;
     private final NameTable names = new NameTable();
     private final TranslationContext context;
     private final ReplayComposer composer;
@@ -67,11 +69,11 @@ public final class ReplayRecorder implements AutoCloseable {
     private volatile boolean closed;
     private volatile boolean recordsEveryPlayer;
 
-    public ReplayRecorder(RecorderSettings settings, ReplayOutput output, Logger logger) {
+    public ReplayRecorder(RecorderSettings settings, EvidenceShare budget, ReplayOutput output, Logger logger) {
         this.settings = settings;
         this.output = output;
         this.logger = logger;
-        this.budget = new MemoryBudget(settings.getMemoryBudgetBytes());
+        this.budget = budget;
         ServerVersion serverVersion = PacketEvents.getAPI().getServerManager().getVersion();
         this.context = new TranslationContext(serverVersion, names);
         this.failures = new DecodeFailures(logger);
@@ -109,9 +111,8 @@ public final class ReplayRecorder implements AutoCloseable {
         settings = settings.toBuilder()
                 .windowSeconds(windowSeconds)
                 .radiusBlocks(radiusBlocks)
-                .memoryBudgetBytes(memoryBudgetBytes)
                 .build();
-        budget.limit(memoryBudgetBytes);
+        budget.request(memoryBudgetBytes);
     }
 
     public void recordEveryPlayer(boolean enabled) {
@@ -184,7 +185,7 @@ public final class ReplayRecorder implements AutoCloseable {
                 existing.hold(cause);
                 return null;
             }
-            if (!budget.admits(recordings.size() + 1) && !makeRoomFor(cause)) {
+            if (!budget.admits(recordings.size() + 1, MIN_RECORDING_BYTES) && !makeRoomFor(cause)) {
                 noticeBudgetFull();
                 return null;
             }
@@ -198,7 +199,7 @@ public final class ReplayRecorder implements AutoCloseable {
     }
 
     private boolean makeRoomFor(RecordingCause cause) {
-        if (!budget.admits(recordings.size())) return false;
+        if (!budget.admits(recordings.size(), MIN_RECORDING_BYTES)) return false;
         Recording yielding = null;
         for (Recording recording : recordings.values()) {
             RecordingCause held = recording.rank();

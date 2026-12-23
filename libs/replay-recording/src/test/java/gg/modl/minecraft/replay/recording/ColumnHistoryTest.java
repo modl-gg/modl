@@ -55,7 +55,7 @@ class ColumnHistoryTest {
         NameTable names = new NameTable();
         TranslationContext context = new TranslationContext(VERSION, names);
         Recording recording = new Recording(TARGET, "Target", RecordingCause.AUTO_RECORD, context.getPlayerType(),
-                new MemoryBudget(64L * 1024 * 1024), Runnable::run, () -> RadiusChunks.of(RADIUS_BLOCKS), e -> { throw e; });
+                TestBudgets.share(64L * 1024 * 1024), Runnable::run, () -> RadiusChunks.of(RADIUS_BLOCKS), e -> { throw e; });
         DeflaterPool deflaters = new DeflaterPool(1);
         recording.enterWorld(WorldPackets.OVERWORLD, "world", 0, 256, true, null, 42);
         long time = recording.now();

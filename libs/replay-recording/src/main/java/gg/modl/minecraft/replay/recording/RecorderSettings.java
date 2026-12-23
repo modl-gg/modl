@@ -8,7 +8,6 @@ import lombok.Value;
 public class RecorderSettings {
     int windowSeconds;
     int radiusBlocks;
-    long memoryBudgetBytes;
     String minecraftVersion;
     int dataVersion;
     String serverSoftware;
