@@ -125,7 +125,7 @@ public final class PunishmentMapper {
     public static SimplePunishmentView toSimplePunishment(Punishment punishment, PunishmentTypeLookup types,
                                                           PlayerStatusCalculator statusCalculator,
                                                           Map<String, String> resolvedIssuers,
-                                                          @Nullable MuteChannels channels) {
+                                                          MuteChannels channels) {
         PunishmentDataView data = punishment.data();
         Instant expires = statusCalculator.getEffectiveExpiry(punishment);
 

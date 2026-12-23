@@ -4,6 +4,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.booleanVal
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.intValue;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.legacyStruct;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.longValue;
+import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalBoolean;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalEpochMillis;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalInt;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalLong;
@@ -321,7 +322,8 @@ public final class MinecraftPlayerProtoMapper {
             .map(PunishmentEntryProto::accountEvidence)
             .forEach(builder::addEvidence);
         punishment.attachedTicketIds().forEach(builder::addAttachedTicketIds);
-        builder.addAllChannels(MuteChannelProtos.of(standing.channels()));
+        builder.addAllChannels(MuteChannelProtos.of(standing.mute().channels()));
+        setOptionalBoolean(builder::setVoiceMute, standing.mute().voiceChoice());
 
         return builder.build();
     }
@@ -348,7 +350,8 @@ public final class MinecraftPlayerProtoMapper {
         punishment.attachedTicketIds().forEach(builder::addAttachedTicketIds);
 
         builder.setData(legacyStruct(punishment.releasedData()));
-        builder.addAllChannels(MuteChannelProtos.of(punishment.standing().channels()));
+        builder.addAllChannels(MuteChannelProtos.of(punishment.standing().mute().channels()));
+        setOptionalBoolean(builder::setVoiceMute, punishment.standing().mute().voiceChoice());
 
         return builder.build();
     }

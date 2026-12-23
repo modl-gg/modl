@@ -2,7 +2,6 @@ package gg.modl.backend.player.service;
 
 import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
-import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -23,7 +22,8 @@ final class EnforcedPunishmentChoice {
             if (isUndeliveredKick(punishment)) {
                 kicks.add(punishment);
             } else if (isEnforcedInForce(punishment, statusCalculator)) {
-                for (EnforcementSlot slot : slotsOf(punishment, statusCalculator, channels)) {
+                for (EnforcementSlot slot : EnforcementSlot.heldBy(statusCalculator.getEffectiveCategory(punishment),
+                    channels.apply(punishment))) {
                     chosenBySlot.merge(slot, punishment, EnforcedPunishmentChoice::preferred);
                 }
             }
@@ -48,23 +48,6 @@ final class EnforcedPunishmentChoice {
             }
         }
         return -1;
-    }
-
-    private static List<EnforcementSlot> slotsOf(Punishment punishment, PlayerStatusCalculator statusCalculator,
-                                                 Function<Punishment, MuteChannels> channels) {
-        ResolvedCategory category = statusCalculator.getEffectiveCategory(punishment);
-        if (category == ResolvedCategory.BAN) {
-            return List.of(EnforcementSlot.BAN);
-        }
-        MuteChannels muted = channels.apply(punishment);
-        List<EnforcementSlot> slots = new ArrayList<>(2);
-        if (muted.chat()) {
-            slots.add(EnforcementSlot.CHAT_MUTE);
-        }
-        if (muted.voice()) {
-            slots.add(EnforcementSlot.VOICE_MUTE);
-        }
-        return slots;
     }
 
     private static boolean isUndeliveredKick(Punishment punishment) {
@@ -102,10 +85,6 @@ final class EnforcedPunishmentChoice {
 
         MuteChannels deliveredChannels() {
             return new MuteChannels(holds(EnforcementSlot.CHAT_MUTE), holds(EnforcementSlot.VOICE_MUTE));
-        }
-
-        boolean isMute() {
-            return holds(EnforcementSlot.CHAT_MUTE) || holds(EnforcementSlot.VOICE_MUTE);
         }
     }
 }

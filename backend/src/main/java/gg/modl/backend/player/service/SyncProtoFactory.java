@@ -71,7 +71,7 @@ public class SyncProtoFactory {
         return builder.build();
     }
 
-    private SyncInForce toInForce(SyncInForceView entry) {
+    public SyncInForce toInForce(SyncInForceView entry) {
         SyncInForce.Builder inForce = SyncInForce.newBuilder()
             .setMinecraftUuid(stringValue(entry.minecraftUuid()))
             .setUsername(stringValue(entry.username()));

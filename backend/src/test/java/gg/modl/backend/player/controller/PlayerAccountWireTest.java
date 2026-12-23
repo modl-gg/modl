@@ -47,8 +47,10 @@ class PlayerAccountWireTest {
     private static final Set<String> PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS =
         Set.of("player_uuid", "player_username", "duration", "silent");
     private static final Set<String> PUNISHMENT_FIELDS_NOT_MAPPED_BEFORE_AI_DECISIONS = Set.of("automated_confirmed");
+    private static final Set<String> PUNISHMENT_FIELDS_ONLY_FOR_MUTES_WITH_A_VOICE_CHOICE = Set.of("voice_mute");
     private static final Set<String> PUNISHMENT_FIELDS_NOT_SENT_IN_THE_PROFILE =
-        Stream.of(PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS, PUNISHMENT_FIELDS_NOT_MAPPED_BEFORE_AI_DECISIONS)
+        Stream.of(PUNISHMENT_FIELDS_ONLY_IN_CROSS_PLAYER_LISTS, PUNISHMENT_FIELDS_NOT_MAPPED_BEFORE_AI_DECISIONS,
+                PUNISHMENT_FIELDS_ONLY_FOR_MUTES_WITH_A_VOICE_CHOICE)
             .flatMap(Set::stream)
             .collect(Collectors.toUnmodifiableSet());
     private static final Set<String> ADDRESS_FIELDS_NEVER_SENT = Set.of("ip_address", "vpn_status");

@@ -71,10 +71,11 @@ final class LifecycleHarness {
         lifecycle = new PunishmentLifecycleService(unitOfWork, clock, players, punishments, lock, evidenceFiles, tickets,
             statusCalculator, types.types(), new PunishmentDurationCalculator(types.types(), types.thresholds(), statusCalculator),
             issuers, permissions, mock(RoleAuthorization.class), webhooks, realtime, logs,
-            new PunishmentPromotion(unitOfWork, clock, punishments, lock, statusCalculator, realtime), issuerAuthorizer,
+            new PunishmentPromotion(unitOfWork, clock, punishments, lock, statusCalculator, realtime,
+                types.types(), TestMuteChannelRules.enforcing(statusCalculator)), issuerAuthorizer,
             new AltBlockingParents(punishments, statusCalculator, TestAddressSettings.defaults()));
         mutations = new PunishmentMutationService(unitOfWork, clock, punishments, tickets, appeals, issuers, lifecycle, realtime,
-            statusCalculator, ticketChanges, mock(MuteRuleChangePublisher.class));
+            statusCalculator, ticketChanges);
         player = Player.builder()
             .id(PLAYER_ID)
             .minecraftUuid(PLAYER_UUID)

@@ -44,6 +44,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.socket.WebSocketSession;
@@ -778,5 +779,29 @@ class NetworkHubTest {
         assertThat(sent.getVersion()).isEqualTo(3);
         assertThat(sent.getReplays().getEnabled()).isTrue();
         assertThat(sent.getVoice().getProcessingActive()).isTrue();
+    }
+
+    @Test
+    void aReplayChangeBeforeAnySettingsWereSentStillCarriesTheVoiceSection() {
+        FeatureSettingsEvent composed = FeatureSettingsEvent.newBuilder()
+            .setVoice(VoiceSettings.newBuilder().setVersion(6).setProcessingActive(true)).build();
+        AtomicBoolean readable = new AtomicBoolean();
+        hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
+            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
+            () -> {
+                if (!readable.get()) {
+                    throw new IllegalStateException("settings unavailable");
+                }
+                return composed;
+            }, clock);
+        RealtimeConnectionState core = join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "paper", "Paper"),
+            Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS);
+        readable.set(true);
+
+        hub.onFeatureSettingsChanged(new FeatureSettingsChanged(replaySettingsAt(2)));
+
+        FeatureSettingsEvent sent = only(core, PayloadCase.FEATURE_SETTINGS).getFeatureSettings();
+        assertThat(sent.getReplays().getEnabled()).isTrue();
+        assertThat(sent.getVoice().getVersion()).isEqualTo(6);
     }
 }

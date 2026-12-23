@@ -351,6 +351,7 @@ message PunishmentResponse {
   bool silent = 24;
   repeated MuteChannel channels = 25;
   bool automated_confirmed = 26;
+  optional bool voice_mute = 27;
 }
 
 enum MuteChannel {
@@ -498,6 +499,7 @@ message PunishmentListEntry {
   repeated string attached_ticket_ids = 10;
   google.protobuf.Struct data = 11;
   repeated MuteChannel channels = 12 [(buf.validate.field).repeated.max_items = 2];
+  optional bool voice_mute = 13;
 }
 
 message PunishmentTypesResponse {

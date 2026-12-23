@@ -370,4 +370,15 @@ public interface PunishmentResponseOrBuilder extends
    * @return The automatedConfirmed.
    */
   boolean getAutomatedConfirmed();
+
+  /**
+   * <code>optional bool voice_mute = 27 [json_name = "voiceMute"];</code>
+   * @return Whether the voiceMute field is set.
+   */
+  boolean hasVoiceMute();
+  /**
+   * <code>optional bool voice_mute = 27 [json_name = "voiceMute"];</code>
+   * @return The voiceMute.
+   */
+  boolean getVoiceMute();
 }

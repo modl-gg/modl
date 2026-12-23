@@ -1,5 +1,6 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.player.data.punishment.MuteStanding;
 import gg.modl.backend.support.TestServers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -310,8 +311,8 @@ class MinecraftPlayerServiceTest {
 
         List<PunishmentView> views = ((PaginatedPunishmentsResult.Found) result).punishments();
         assertEquals(List.of("running", "expired"), views.stream().map(PunishmentView::id).toList());
-        assertEquals(new PunishmentStanding(true, runsUntil, false), views.get(0).standing());
-        assertEquals(new PunishmentStanding(false, expiredAt, false), views.get(1).standing());
+        assertEquals(new PunishmentStanding(true, runsUntil, false, MuteStanding.NONE), views.get(0).standing());
+        assertEquals(new PunishmentStanding(false, expiredAt, false, MuteStanding.NONE), views.get(1).standing());
         assertEquals(runsUntil.toEpochMilli(), views.get(0).releasedData().get("expires"));
     }
 

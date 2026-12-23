@@ -2,6 +2,7 @@ package gg.modl.backend.player.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.addressValue;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.nullToEmpty;
+import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalBoolean;
 
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
@@ -156,7 +157,8 @@ final class PanelPlayerProtoMapper {
         if (punishment.attachedTicketIds() != null) {
             builder.addAllAttachedTicketIds(punishment.attachedTicketIds());
         }
-        builder.addAllChannels(MuteChannelProtos.of(punishment.channels()));
+        builder.addAllChannels(MuteChannelProtos.of(punishment.mute().channels()));
+        setOptionalBoolean(builder::setVoiceMute, punishment.mute().voiceChoice());
         return builder.build();
     }
 

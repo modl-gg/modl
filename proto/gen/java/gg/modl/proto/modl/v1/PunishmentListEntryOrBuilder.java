@@ -214,4 +214,15 @@ public interface PunishmentListEntryOrBuilder extends
    * @return The enum numeric value on the wire of channels at the given index.
    */
   int getChannelsValue(int index);
+
+  /**
+   * <code>optional bool voice_mute = 13 [json_name = "voiceMute"];</code>
+   * @return Whether the voiceMute field is set.
+   */
+  boolean hasVoiceMute();
+  /**
+   * <code>optional bool voice_mute = 13 [json_name = "voiceMute"];</code>
+   * @return The voiceMute.
+   */
+  boolean getVoiceMute();
 }

@@ -64,7 +64,7 @@ public record PunishmentServices(
             realtime,
             mock(LogService.class),
             new PunishmentPromotion(database.unitOfWork(), database.clock(), store.punishments(), store.lock(), statusCalculator,
-                realtime),
+                realtime, types, TestMuteChannelRules.enforcing(statusCalculator)),
             mock(MinecraftIssuerAuthorizer.class),
             altBlockingParents);
         PunishmentMutationService mutations = new PunishmentMutationService(
@@ -77,7 +77,7 @@ public record PunishmentServices(
             lifecycle,
             realtime,
             statusCalculator,
-            mock(TicketChangeAuthorizer.class), mock(MuteRuleChangePublisher.class));
+            mock(TicketChangeAuthorizer.class));
         PlayerPresence presence = new PlayerPresence(database.unitOfWork(), store.players(), mock(RealtimeEventPublisher.class));
         PlayerLoginService logins = new PlayerLoginService(
             database.unitOfWork(),

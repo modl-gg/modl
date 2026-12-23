@@ -3,6 +3,7 @@ package gg.modl.backend.player.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.instance.PublicUrls;
@@ -15,6 +16,7 @@ import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.SyncInForceView;
 import gg.modl.backend.player.dto.response.SyncResult;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.MinecraftSyncService.OnlinePlayerInput;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
@@ -26,6 +28,8 @@ import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.SimplePunishment;
+import gg.modl.proto.modl.v1.SyncInForce;
+import gg.modl.proto.modl.v1.SyncPendingPunishment;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -35,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class VoiceMuteDeliveryTest {
     private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
@@ -48,6 +53,8 @@ class VoiceMuteDeliveryTest {
     private final PlayerRepository players = mock(PlayerRepository.class);
     private final PunishmentRepository punishments = mock(PunishmentRepository.class);
     private final PunishmentTypeService types = mock(PunishmentTypeService.class);
+    private final RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
+    private final IssuerNameResolver issuers = mock(IssuerNameResolver.class);
     private final PlayerStatusCalculator calculator =
         new PlayerStatusCalculator(types, mock(OffenderThresholdSettingsService.class), clock);
 
@@ -112,6 +119,60 @@ class VoiceMuteDeliveryTest {
         assertThat(inForce.mute()).isNotNull().extracting(SimplePunishmentView::id).isEqualTo("VOICE001");
         assertThat(SimplePunishmentProto.of(inForce.mute()).getMutesChat()).isFalse();
         assertThat(inForce.voiceMute()).isNotNull().extracting(SimplePunishmentView::id).isEqualTo("VOICE001");
+    }
+
+    @Test
+    void aVoiceOnlyMuteWhileVoiceMutesAreOffIsPushedWithNoChannelInsteadOfAsAChatMute() {
+        givenTypes();
+        when(issuers.resolveForPunishments(any(), any())).thenReturn(Map.of());
+        Punishment voice = mute("VOICE001", VOICE_TYPE, 60);
+
+        publisher(new MuteChannelRules(calculator, () -> false)).punishmentIssued(server,
+            new PunishmentRecord(PLAYER_ID, PLAYER.toString(), "Steve", voice, 1));
+
+        ArgumentCaptor<List<SyncPendingPunishment>> pushed = ArgumentCaptor.captor();
+        verify(realtime).pushPunishments(any(), pushed.capture(), any());
+        SimplePunishment wire = pushed.getValue().getFirst().getPunishment();
+        assertThat(wire.hasMutesChat()).isTrue();
+        assertThat(wire.getMutesChat()).isFalse();
+        assertThat(wire.getMutesVoice()).isFalse();
+    }
+
+    @Test
+    void aBanCarriesNoMuteChannels() {
+        givenTypes();
+        Punishment ban = new Punishment("BAN00001", 2, "Mod", null, PunishmentIssuerKind.STAFF, NOW, NOW, new ArrayList<>(),
+            new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
+            new HashMap<>(Map.of(PunishmentData.ENFORCEMENT_CATEGORY, "BAN")));
+
+        SimplePunishment wire = SimplePunishmentProto.of(delivered(List.of(ban)).getFirst());
+
+        assertThat(wire.hasMutesChat()).isFalse();
+        assertThat(wire.getMutesVoice()).isFalse();
+    }
+
+    @Test
+    void aVoiceToggleIsPushedAsThePlayersResolvedSlots() {
+        givenTypes();
+        when(issuers.resolveForPunishments(any(), any())).thenReturn(Map.of());
+        Punishment chat = mute("CHAT0001", CHAT_TYPE, 900);
+        chat.data().setVoiceMute(false);
+        Punishment both = mute("BOTH0001", CHAT_TYPE, 60);
+
+        publisher(TestMuteChannelRules.enforcing(calculator)).inForceChanged(server, PLAYER.toString(), "Steve",
+            List.of(chat, both));
+
+        ArgumentCaptor<SyncInForce> pushed = ArgumentCaptor.captor();
+        verify(realtime).pushInForce(any(), pushed.capture());
+        assertThat(pushed.getValue().getMute().getId()).isEqualTo("CHAT0001");
+        assertThat(pushed.getValue().getVoiceMute().getId()).isEqualTo("BOTH0001");
+        assertThat(pushed.getValue().getVoiceMute().getMutesChat()).isFalse();
+        assertThat(pushed.getValue().getVoiceMute().getMutesVoice()).isTrue();
+    }
+
+    private PunishmentRealtimePublisher publisher(MuteChannelRules rules) {
+        return new PunishmentRealtimePublisher(realtime, new SyncProtoFactory(), types, calculator, issuers,
+            new StaffNotices(clock, mock(PublicUrls.class), calculator), rules);
     }
 
     private List<SimplePunishmentView> delivered(List<Punishment> enforced) {

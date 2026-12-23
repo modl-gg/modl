@@ -11,6 +11,7 @@ import gg.modl.backend.settings.data.OffenseLevelDurations;
 import gg.modl.backend.settings.data.PunishmentDurations;
 import gg.modl.backend.settings.data.PunishmentPoints;
 import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.backend.settings.data.VoiceScope;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import java.util.ArrayList;
@@ -24,6 +25,8 @@ final class PunishmentTypesFixture {
     static final int DELETABLE = 33;
     static final int ZERO_LENGTH = 34;
     static final int SKIN_RESTRICTED = 35;
+    static final int CHAT_MUTE = 36;
+    static final int VOICE_MUTE = 37;
     static final long LENIENT_FIRST = 24L * 3_600_000L;
     static final long SEVERE_FIRST = 7L * 24L * 3_600_000L;
     static final long SINGLE_FIRST = 3L * 24L * 3_600_000L;
@@ -69,6 +72,9 @@ final class PunishmentTypesFixture {
             .permanentUntilSkinChange(true)
             .build());
 
+        live.add(muting(CHAT_MUTE, "Spam", VoiceScope.CHAT));
+        live.add(muting(VOICE_MUTE, "Voice Abuse", VoiceScope.VOICE));
+
         when(types.getPunishmentTypes(any())).thenAnswer(call -> List.copyOf(live));
         when(types.getPunishmentTypeByOrdinal(any(), anyInt())).thenAnswer(call -> find(call.getArgument(1)));
         when(types.getPunishmentTypeName(any(), anyInt())).thenAnswer(call -> nameOf(call.getArgument(1)));
@@ -84,6 +90,10 @@ final class PunishmentTypesFixture {
 
     OffenderThresholdSettingsService thresholds() {
         return thresholds;
+    }
+
+    void scope(int ordinal, VoiceScope scope) {
+        live.replaceAll(type -> type.getOrdinal() == ordinal ? type.toBuilder().voiceScope(scope).build() : type);
     }
 
     void delete(int ordinal) {
@@ -111,6 +121,21 @@ final class PunishmentTypesFixture {
             .category("Gameplay")
             .points(new PunishmentPoints(4, 6, 10))
             .durations(new PunishmentDurations(banDurations(1), banDurations(3), banDurations(7)));
+    }
+
+    private static PunishmentType muting(int ordinal, String name, VoiceScope scope) {
+        OffenseLevelDurations mutes = new OffenseLevelDurations(
+            new DurationDetail(1, "days", "mute"),
+            new DurationDetail(2, "days", "mute"),
+            new DurationDetail(4, "days", "mute"));
+        return PunishmentType.builder()
+            .ordinal(ordinal)
+            .name(name)
+            .category("Social")
+            .points(new PunishmentPoints(1, 2, 3))
+            .durations(new PunishmentDurations(mutes, mutes, mutes))
+            .voiceScope(scope)
+            .build();
     }
 
     private static OffenseLevelDurations banDurations(int days) {

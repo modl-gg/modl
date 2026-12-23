@@ -21,18 +21,18 @@ class MuteChannelsTest {
         "VOICE, false, false, true"
     })
     void theScopeAndTheToggleDecideTheChannels(VoiceScope scope, Boolean override, boolean chat, boolean voice) {
-        assertThat(MuteChannels.resolve(scope, Optional.ofNullable(override), true)).isEqualTo(new MuteChannels(chat, voice));
+        assertThat(MuteChannels.covered(scope, Optional.ofNullable(override))).isEqualTo(new MuteChannels(chat, voice));
     }
 
     @Test
     void voiceMutesSwitchedOffLeaveOnlyChat() {
-        assertThat(MuteChannels.resolve(VoiceScope.CHAT_AND_VOICE, Optional.of(true), false))
+        assertThat(MuteChannels.covered(VoiceScope.CHAT_AND_VOICE, Optional.of(true)).enforcedWhen(false))
             .isEqualTo(new MuteChannels(true, false));
-        assertThat(MuteChannels.resolve(VoiceScope.VOICE, Optional.empty(), false)).isEqualTo(MuteChannels.NONE);
+        assertThat(MuteChannels.covered(VoiceScope.VOICE, Optional.empty()).enforcedWhen(false)).isEqualTo(MuteChannels.NONE);
     }
 
     @Test
     void existingMutesWithoutAScopeMuteChatAndVoice() {
-        assertThat(MuteChannels.resolve(VoiceScope.DEFAULT, Optional.empty(), true)).isEqualTo(new MuteChannels(true, true));
+        assertThat(MuteChannels.covered(VoiceScope.DEFAULT, Optional.empty())).isEqualTo(new MuteChannels(true, true));
     }
 }

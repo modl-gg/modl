@@ -141,7 +141,7 @@ public class MinecraftPlayerService {
         List<PunishmentView> allPunishments = player.getPunishments()
             .stream()
             .sorted(Comparator.comparing(Punishment::getIssued).thenComparing(Punishment::getId).reversed())
-            .map(p -> punishmentViews.of(p, types, resolvedIssuers))
+            .map(punishmentViews.forRequest(types, resolvedIssuers))
             .toList();
 
         PaginationHelper.PageResult<PunishmentView> result = PaginationHelper.paginate(allPunishments, page, limit);

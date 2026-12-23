@@ -3,7 +3,6 @@ package gg.modl.backend.player.service;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.player.data.Player;
-import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
@@ -98,7 +97,7 @@ public class PunishmentQueryService {
 
     private List<PunishmentResponse> toPunishmentResponses(Server server, List<Punishment> punishments) {
         Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPunishments(server, punishments);
-        Function<Punishment, MuteChannels> channels = channelsOf(server);
+        MuteChannelResolver channels = channelsOf(server);
         return punishments.stream()
             .map(punishment -> buildPunishmentResponse(server, punishment, null, resolvedIssuers, channels))
             .toList();
@@ -109,13 +108,12 @@ public class PunishmentQueryService {
             issuerNameResolver.resolveForPunishments(server, List.of(found.punishment())), channelsOf(server));
     }
 
-    private Function<Punishment, MuteChannels> channelsOf(Server server) {
-        PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
-        return punishment -> muteChannelRules.of(punishment, types);
+    private MuteChannelResolver channelsOf(Server server) {
+        return muteChannelRules.forRequest(PunishmentTypeLookup.of(server, punishmentTypeService));
     }
 
     private PunishmentResponse buildPunishmentResponse(Server server, Punishment punishment, @Nullable PunishmentRecord owner,
-                                                       Map<String, String> resolvedIssuers, Function<Punishment, MuteChannels> channels) {
+                                                       Map<String, String> resolvedIssuers, MuteChannelResolver channels) {
         PunishmentDataView data = punishment.data();
         boolean active = statusCalculator.isPunishmentActive(punishment);
         Instant expires = statusCalculator.getEffectiveExpiry(punishment);
@@ -152,7 +150,7 @@ public class PunishmentQueryService {
             punishment.getAttachedTicketIds(),
             data.duration(),
             data.isUnstarted(),
-            channels.apply(punishment)
+            channels.standing(punishment)
         );
     }
 
@@ -234,9 +232,9 @@ public class PunishmentQueryService {
         PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
         Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPunishments(server,
             records.stream().map(PunishmentRecord::punishment).toList());
+        Function<Punishment, PunishmentView> views = punishmentViews.forRequest(types, resolvedIssuers);
         return records.stream()
-            .map(found -> punishmentViews.of(found.punishment(), types, resolvedIssuers)
-                .withPlayer(found.playerMinecraftUuid(), found.playerUsername()))
+            .map(found -> views.apply(found.punishment()).withPlayer(found.playerMinecraftUuid(), found.playerUsername()))
             .toList();
     }
 

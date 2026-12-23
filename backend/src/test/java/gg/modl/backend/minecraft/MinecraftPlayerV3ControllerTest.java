@@ -25,6 +25,7 @@ import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.player.controller.MinecraftPlayerV3Controller;
+import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
 import gg.modl.backend.player.dto.response.LinkedAccountsResult;
 import gg.modl.backend.player.dto.request.OnlinePlayerPage;
@@ -216,7 +217,7 @@ class MinecraftPlayerV3ControllerTest {
             1_700_000_000_000L,
             "You are banned",
             List.of(),
-            false, null
+            false, MuteChannels.NONE
         );
     }
 

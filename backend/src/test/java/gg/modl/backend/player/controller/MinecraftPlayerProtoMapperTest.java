@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gg.modl.backend.player.data.punishment.MuteChannels;
+import gg.modl.backend.player.data.punishment.MuteStanding;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
@@ -14,6 +16,7 @@ import gg.modl.backend.player.dto.response.PunishmentNoteView;
 import gg.modl.backend.player.dto.response.PunishmentStanding;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.service.TestPunishmentViews;
+import gg.modl.proto.modl.v1.MuteChannel;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -28,10 +31,10 @@ class MinecraftPlayerProtoMapperTest {
 
     @Test
     void anAccountPunishmentCarriesItsActiveFlagAndItsModifications() {
-        PunishmentView enforced = view(Map.of(), List.of(), new PunishmentStanding(true, null, false));
+        PunishmentView enforced = view(Map.of(), List.of(), new PunishmentStanding(true, null, false, MuteStanding.NONE));
         PunishmentView rolledBack = view(Map.of("active", true),
             List.of(new PunishmentModificationView("modification", "ROLLBACK", ROLLED_BACK, "Admin", "", null, null,
-                null, null)), new PunishmentStanding(false, null, false));
+                null, null)), new PunishmentStanding(false, null, false, MuteStanding.NONE));
 
         List<PunishmentResponse> punishments = MinecraftPlayerProtoMapper
             .toPlayerProfileResponse(accountOf(enforced, rolledBack))
@@ -55,7 +58,7 @@ class MinecraftPlayerProtoMapperTest {
                 "altBlocking", true,
                 "wipeAfterExpiry", true,
                 "enforcementCategory", "BAN"),
-            List.of(), new PunishmentStanding(false, Instant.ofEpochMilli(1_800_000_000_000L), true));
+            List.of(), new PunishmentStanding(false, Instant.ofEpochMilli(1_800_000_000_000L), true, MuteStanding.NONE));
 
         PunishmentResponse response = account(view);
 
@@ -68,6 +71,19 @@ class MinecraftPlayerProtoMapperTest {
         assertTrue(response.getAltBlocking());
         assertTrue(response.getStatWiping());
         assertEquals("BAN", response.getEffectiveCategory());
+    }
+
+    @Test
+    void aMuteCarriesItsEnforcedChannelsAndTheStaffVoiceChoiceApart() {
+        PunishmentView muted = view(Map.of("enforcementCategory", "MUTE"), List.of(),
+            new PunishmentStanding(true, null, false, new MuteStanding(new MuteChannels(true, false), true)));
+
+        PunishmentResponse response = account(muted);
+
+        assertEquals(List.of(MuteChannel.MUTE_CHANNEL_CHAT), response.getChannelsList());
+        assertTrue(response.hasVoiceMute());
+        assertTrue(response.getVoiceMute());
+        assertFalse(account(view(Map.of(), List.of(), TestPunishmentViews.ENDED)).hasVoiceMute());
     }
 
     @Test

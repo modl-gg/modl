@@ -119,4 +119,28 @@ public interface PunishmentPushEventOrBuilder extends
    */
   com.google.protobuf.ByteString
       getServerNameBytes();
+
+  /**
+   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.SyncInForce> 
+      getInForceList();
+  /**
+   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   */
+  gg.modl.proto.modl.v1.SyncInForce getInForce(int index);
+  /**
+   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   */
+  int getInForceCount();
+  /**
+   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.SyncInForceOrBuilder> 
+      getInForceOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.SyncInForce in_force = 4 [json_name = "inForce"];</code>
+   */
+  gg.modl.proto.modl.v1.SyncInForceOrBuilder getInForceOrBuilder(
+      int index);
 }

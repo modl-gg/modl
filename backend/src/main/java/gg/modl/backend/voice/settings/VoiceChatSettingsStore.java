@@ -7,6 +7,7 @@ import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import org.springframework.stereotype.Component;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Component;
 public class VoiceChatSettingsStore {
     private final CachedSettingsDocument<VoiceChatSettings> settings;
     private final UnitOfWork unitOfWork;
+    private final AtomicReference<Normalized> normalized = new AtomicReference<>();
 
     public VoiceChatSettingsStore(SettingsDocumentService documents, UnitOfWork unitOfWork) {
         this.settings = new CachedSettingsDocument<>(SettingsType.VOICE_CHAT,
@@ -23,7 +25,14 @@ public class VoiceChatSettingsStore {
     }
 
     public VersionedSettings<VoiceChatSettings> versioned() {
-        return normalized(settings.versioned());
+        VersionedSettings<VoiceChatSettings> stored = settings.versioned();
+        Normalized cached = normalized.get();
+        if (cached != null && cached.stored() == stored) {
+            return cached.settings();
+        }
+        Normalized fresh = new Normalized(stored, normalized(stored));
+        normalized.set(fresh);
+        return fresh.settings();
     }
 
     public VersionedSettings<VoiceChatSettings> updateExpecting(long expectedVersion,
@@ -41,5 +50,8 @@ public class VoiceChatSettingsStore {
 
     private static VersionedSettings<VoiceChatSettings> normalized(VersionedSettings<VoiceChatSettings> stored) {
         return new VersionedSettings<>(stored.data().normalized(), stored.version(), stored.updatedAt());
+    }
+
+    private record Normalized(VersionedSettings<VoiceChatSettings> stored, VersionedSettings<VoiceChatSettings> settings) {
     }
 }

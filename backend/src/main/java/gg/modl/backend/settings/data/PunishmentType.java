@@ -86,10 +86,6 @@ public class PunishmentType {
         return producesMutes() && voiceScope().offersVoiceToggle();
     }
 
-    public boolean mutesChat() {
-        return voiceScope().mutesChat();
-    }
-
     public boolean isKick() {
         return PunishmentCategory.fromCoreOrdinal(ordinal) == PunishmentCategory.KICK;
     }

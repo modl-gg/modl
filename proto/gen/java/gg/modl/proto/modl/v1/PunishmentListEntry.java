@@ -469,6 +469,25 @@ private static final long serialVersionUID = 0L;
   }
   private int channelsMemoizedSerializedSize;
 
+  public static final int VOICE_MUTE_FIELD_NUMBER = 13;
+  private boolean voiceMute_ = false;
+  /**
+   * <code>optional bool voice_mute = 13 [json_name = "voiceMute"];</code>
+   * @return Whether the voiceMute field is set.
+   */
+  @java.lang.Override
+  public boolean hasVoiceMute() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>optional bool voice_mute = 13 [json_name = "voiceMute"];</code>
+   * @return The voiceMute.
+   */
+  @java.lang.Override
+  public boolean getVoiceMute() {
+    return voiceMute_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -523,6 +542,9 @@ private static final long serialVersionUID = 0L;
     }
     for (int i = 0; i < channels_.size(); i++) {
       output.writeEnumNoTag(channels_.getInt(i));
+    }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      output.writeBool(13, voiceMute_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -600,6 +622,10 @@ private static final long serialVersionUID = 0L;
           .computeUInt32SizeNoTag(dataSize);
       }channelsMemoizedSerializedSize = dataSize;
     }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(13, voiceMute_);
+    }
     return size;
   }
   @java.lang.Override
@@ -656,6 +682,11 @@ private static final long serialVersionUID = 0L;
           .equals(other.getData())) return false;
     }
     if (!channels_.equals(other.channels_)) return false;
+    if (hasVoiceMute() != other.hasVoiceMute()) return false;
+    if (hasVoiceMute()) {
+      if (getVoiceMute()
+          != other.getVoiceMute()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -708,6 +739,11 @@ private static final long serialVersionUID = 0L;
     if (getChannelsCount() > 0) {
       hash = (37 * hash) + CHANNELS_FIELD_NUMBER;
       hash = (53 * hash) + channels_.hashCode();
+    }
+    if (hasVoiceMute()) {
+      hash = (37 * hash) + VOICE_MUTE_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getVoiceMute());
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -884,6 +920,7 @@ private static final long serialVersionUID = 0L;
         dataBuilder_ = null;
       }
       channels_ = emptyIntList();
+      voiceMute_ = false;
       return this;
     }
 
@@ -982,6 +1019,10 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000800) != 0)) {
         channels_.makeImmutable();
         result.channels_ = channels_;
+      }
+      if (((from_bitField0_ & 0x00001000) != 0)) {
+        result.voiceMute_ = voiceMute_;
+        to_bitField0_ |= 0x00000008;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1124,6 +1165,9 @@ private static final long serialVersionUID = 0L;
         }
         onChanged();
       }
+      if (other.hasVoiceMute()) {
+        setVoiceMute(other.getVoiceMute());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1245,6 +1289,11 @@ private static final long serialVersionUID = 0L;
               input.popLimit(limit);
               break;
             } // case 98
+            case 104: {
+              voiceMute_ = input.readBool();
+              bitField0_ |= 0x00001000;
+              break;
+            } // case 104
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2656,6 +2705,46 @@ private static final long serialVersionUID = 0L;
       for (int value : values) {
         channels_.addInt(value);
       }
+      onChanged();
+      return this;
+    }
+
+    private boolean voiceMute_ ;
+    /**
+     * <code>optional bool voice_mute = 13 [json_name = "voiceMute"];</code>
+     * @return Whether the voiceMute field is set.
+     */
+    @java.lang.Override
+    public boolean hasVoiceMute() {
+      return ((bitField0_ & 0x00001000) != 0);
+    }
+    /**
+     * <code>optional bool voice_mute = 13 [json_name = "voiceMute"];</code>
+     * @return The voiceMute.
+     */
+    @java.lang.Override
+    public boolean getVoiceMute() {
+      return voiceMute_;
+    }
+    /**
+     * <code>optional bool voice_mute = 13 [json_name = "voiceMute"];</code>
+     * @param value The voiceMute to set.
+     * @return This builder for chaining.
+     */
+    public Builder setVoiceMute(boolean value) {
+
+      voiceMute_ = value;
+      bitField0_ |= 0x00001000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional bool voice_mute = 13 [json_name = "voiceMute"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearVoiceMute() {
+      bitField0_ = (bitField0_ & ~0x00001000);
+      voiceMute_ = false;
       onChanged();
       return this;
     }

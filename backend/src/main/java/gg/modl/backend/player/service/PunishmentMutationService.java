@@ -55,7 +55,6 @@ public class PunishmentMutationService {
     private final PunishmentRealtimePublisher realtimePublisher;
     private final PlayerStatusCalculator statusCalculator;
     private final TicketChangeAuthorizer ticketChangeAuthorizer;
-    private final MuteRuleChangePublisher muteRuleChanges;
 
     public void addModification(Server server, UUID playerUuid, String punishmentId, AddModificationRequest request,
                                 PunishmentShortening shortening) {
@@ -243,10 +242,10 @@ public class PunishmentMutationService {
             punishmentRepository.appendModification(punishmentId, target.version(), modification,
                 optionPatch(change), List.of());
             cascadeOptionChange(server, punishmentId, change, shortening);
-            if (change.changesMuteChannels()) {
-                muteRuleChanges.afterCommit(server);
-            }
             publishModified(server, punishmentId);
+            if (change.changesMuteChannels()) {
+                publishInForce(server, target);
+            }
             return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Option toggled", true, 1);
         });
     }
@@ -364,6 +363,12 @@ public class PunishmentMutationService {
                 punishmentRepository.attachTicket(punishmentId, appealId, note);
             }
         });
+    }
+
+    private void publishInForce(Server server, PunishmentRecord target) {
+        List<Punishment> enforcementRelevant = punishmentRepository.findEnforcementRelevant(target.playerId(), clock.instant());
+        unitOfWork.afterCommit(() -> realtimePublisher.inForceChanged(server, target.playerMinecraftUuid(),
+            target.playerUsername(), enforcementRelevant));
     }
 
     private void publishModified(Server server, String punishmentId) {

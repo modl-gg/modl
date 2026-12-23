@@ -2,6 +2,7 @@ package gg.modl.backend.player.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import gg.modl.backend.player.data.punishment.MuteStanding;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
@@ -21,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class PunishmentViewGoldenTest {
     private static final Map<String, String> ISSUERS = Map.of("staff-1", "Resolved Mod");
     private static final PunishmentStanding STANDING =
-        new PunishmentStanding(true, Instant.ofEpochMilli(1_600_086_410_000L), true);
+        new PunishmentStanding(true, Instant.ofEpochMilli(1_600_086_410_000L), true, MuteStanding.NONE);
     private static final List<PunishmentType> TYPES = List.of(PunishmentType.builder().ordinal(3).name("Cheating").build());
 
     private static final String FULL_JSON = "{\"id\":\"p-1\",\"issuerName\":\"Resolved Mod\","

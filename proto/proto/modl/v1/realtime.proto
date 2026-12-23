@@ -168,6 +168,7 @@ message PunishmentPushEvent {
   // changed and must be re-applied.
   repeated SyncModifiedPunishment modified = 2;
   optional string server_name = 3;
+  repeated SyncInForce in_force = 4;
 }
 
 message PlayerNotificationPushEvent {

@@ -42,6 +42,7 @@ import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.player.controller.MinecraftPunishmentController;
 import gg.modl.backend.player.controller.MinecraftPunishmentV3Controller;
+import gg.modl.backend.player.data.punishment.MuteStanding;
 import gg.modl.backend.player.dto.request.MinecraftCreatePunishmentRequest;
 import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentEvidenceView;
@@ -300,7 +301,7 @@ class MinecraftPunishmentV3ControllerTest {
             "punishment-1", "Mod", Instant.ofEpochMilli(1_700_000_000_000L), Instant.ofEpochMilli(1_700_000_010_000L),
             7, "Mute", List.of(modification), List.of(note), List.of(evidence),
             List.of("ticket-1", "ticket-2"), data, PLAYER_UUID, "PlayerOne",
-            new PunishmentStanding(false, Instant.ofEpochMilli(1_700_000_020_000L), false));
+            new PunishmentStanding(false, Instant.ofEpochMilli(1_700_000_020_000L), false, MuteStanding.NONE));
         when(punishmentQueryService.getMinecraftPunishmentById(server, "punishment-1"))
             .thenReturn(Optional.of(punishment));
 
