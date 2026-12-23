@@ -2,6 +2,7 @@ package gg.modl.backend.voice.service;
 
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.voice.data.VoiceClip;
+import gg.modl.backend.voice.service.VoiceClipRewriter.Marks;
 import gg.modl.backend.voice.service.VoiceClipRewriter.Outcome;
 import java.time.Clock;
 import java.util.Optional;
@@ -18,7 +19,7 @@ public class HeldClipMinimizer {
         if (clip.completedStorageKey().isEmpty() || clip.minimized() || clip.preserved() || clip.trackCount() <= 1) {
             return false;
         }
-        return rewriter.rewrite(server, clip, archive -> Optional.of(VoiceArchives.targetOnly(archive)), clock.instant())
+        return rewriter.rewrite(server, clip, archive -> Optional.of(VoiceArchives.targetOnly(archive)), Marks.minimized(clock.instant()))
             == Outcome.REWRITTEN;
     }
 }

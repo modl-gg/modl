@@ -26,7 +26,8 @@ public class PublicModerationProcessingController {
             .setVoiceClipDays(current.voiceClipDays())
             .setVoiceLogDays(current.voiceLogDays())
             .setChatLogDays(current.chatLogDays())
-            .setVoiceContext(VoiceSettingsProtos.toProto(current.voiceContext()))
+            .setVoiceReportContextSpeakers(current.voiceReportContextSpeakers())
+            .setVoiceContext(VoiceSettingsProtos.toProto(current.voiceCaptureContext()))
             .setPrivacyContact(current.privacyContact());
         if (current.transcriptionProvider() != null) {
             response.setTranscriptionProvider(current.transcriptionProvider());

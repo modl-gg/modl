@@ -30,6 +30,7 @@ import gg.modl.backend.voice.data.VoiceClip;
 import gg.modl.backend.voice.data.VoiceClipReason;
 import gg.modl.backend.voice.data.VoicePluginName;
 import gg.modl.backend.voice.repository.VoiceClipRepository;
+import gg.modl.backend.voice.service.VoiceClipRewriter.Marks;
 import gg.modl.backend.voice.service.VoiceClipRewriter.Outcome;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -72,7 +73,7 @@ class VoiceClipRewriterTest {
     void aFullStorageLimitFailsTheRewriteWithoutWritingAnything() {
         doThrow(new StorageLimitExceededException("full")).when(limits).reserve(anyString(), anyLong(), any());
 
-        assertThat(rewriter.rewrite(server, clip(), this::targetOnly, NOW)).isEqualTo(Outcome.FAILED);
+        assertThat(rewriter.rewrite(server, clip(), this::targetOnly, Marks.minimized(NOW))).isEqualTo(Outcome.FAILED);
 
         verify(storage, never()).write(anyString(), any(InputStream.class), anyLong(), anyString());
         verify(clips, never()).swapArchive(any());
@@ -83,7 +84,7 @@ class VoiceClipRewriterTest {
         doThrow(new IllegalStateException("bucket unavailable")).when(storage)
             .write(anyString(), any(InputStream.class), anyLong(), anyString());
 
-        assertThat(rewriter.rewrite(server, clip(), this::targetOnly, NOW)).isEqualTo(Outcome.FAILED);
+        assertThat(rewriter.rewrite(server, clip(), this::targetOnly, Marks.minimized(NOW))).isEqualTo(Outcome.FAILED);
 
         verify(limits).cancel(anyString());
         verify(clips, never()).swapArchive(any());
@@ -94,7 +95,7 @@ class VoiceClipRewriterTest {
     void aClipThatChangedMeanwhileKeepsItsFileAndTheRewrittenOneIsDeleted() {
         when(clips.swapArchive(any())).thenReturn(false);
 
-        assertThat(rewriter.rewrite(server, clip(), this::targetOnly, NOW)).isEqualTo(Outcome.FAILED);
+        assertThat(rewriter.rewrite(server, clip(), this::targetOnly, Marks.minimized(NOW))).isEqualTo(Outcome.FAILED);
 
         assertThat(deletedKeys()).singleElement().satisfies(keys -> assertThat(keys).doesNotContain(SOURCE_KEY));
     }
@@ -103,7 +104,8 @@ class VoiceClipRewriterTest {
     void aFailedSwapUnitDeletesTheRewrittenFileAndPropagates() {
         when(clips.swapArchive(any())).thenThrow(new IllegalStateException("database unavailable"));
 
-        assertThatThrownBy(() -> rewriter.rewrite(server, clip(), this::targetOnly, NOW)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> rewriter.rewrite(server, clip(), this::targetOnly, Marks.minimized(NOW)))
+            .isInstanceOf(IllegalStateException.class);
 
         assertThat(deletedKeys()).singleElement().satisfies(keys -> assertThat(keys).doesNotContain(SOURCE_KEY));
     }
@@ -112,7 +114,7 @@ class VoiceClipRewriterTest {
     void anUnconfirmedUploadIsDiscarded() {
         when(metadata.confirmUpload(any(), anyString(), anyLong(), anyString())).thenReturn(UploadConfirmation.EXPIRED);
 
-        assertThat(rewriter.rewrite(server, clip(), this::targetOnly, NOW)).isEqualTo(Outcome.FAILED);
+        assertThat(rewriter.rewrite(server, clip(), this::targetOnly, Marks.minimized(NOW))).isEqualTo(Outcome.FAILED);
 
         verify(deletions).discard(eq(server), anyString());
         verify(clips, never()).swapArchive(any());
@@ -120,14 +122,14 @@ class VoiceClipRewriterTest {
 
     @Test
     void aSwappedClipDeletesItsOldFileAfterCommit() {
-        assertThat(rewriter.rewrite(server, clip(), this::targetOnly, NOW)).isEqualTo(Outcome.REWRITTEN);
+        assertThat(rewriter.rewrite(server, clip(), this::targetOnly, Marks.minimized(NOW))).isEqualTo(Outcome.REWRITTEN);
 
         verify(deletions).delete(server, List.of(SOURCE_KEY));
     }
 
     @Test
     void aRewriteThatChangesNothingLeavesTheClip() {
-        assertThat(rewriter.rewrite(server, clip(), data -> Optional.empty(), NOW)).isEqualTo(Outcome.UNCHANGED);
+        assertThat(rewriter.rewrite(server, clip(), data -> Optional.empty(), Marks.minimized(NOW))).isEqualTo(Outcome.UNCHANGED);
 
         verify(limits, never()).reserve(anyString(), anyLong(), any());
     }

@@ -16,8 +16,8 @@ import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.service.StorageMetadataService;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.data.Ticket;
-import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.TicketMediaViews;
 import gg.modl.backend.ticket.service.TicketPublicLinks;
 import java.time.Instant;
 import java.util.List;
@@ -56,7 +56,7 @@ class PlayerReplayListingServiceTest {
             objectStorage,
             storageMetadataService,
             ticketRepository,
-            new TicketPublicLinks(mock(PublicUrls.class), mock(TicketMediaRepository.class))
+            new TicketPublicLinks(mock(PublicUrls.class), mock(TicketMediaViews.class))
         );
         server = TestServers.server("server", "admin@example.com");
     }

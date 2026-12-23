@@ -3172,9 +3172,9 @@
       "maxContextSpeakers": "Máximo de falantes por clipe",
       "speakers": "falantes",
       "context": {
-        "title": "Falantes em um clipe",
-        "targetOnly": "Apenas o jogador denunciado",
-        "targetAndConversation": "O jogador denunciado e os jogadores com quem ele fala"
+        "title": "Falantes em capturas da equipe",
+        "targetOnly": "Apenas o jogador capturado",
+        "targetAndConversation": "O jogador capturado e os jogadores com quem ele fala"
       }
     },
     "privacy": {
@@ -3304,8 +3304,12 @@
       "off": "O chat de voz não é gravado.",
       "window_one": "Quando um jogador é denunciado, até o último {{count}} segundo do chat de voz é salvo como prova.",
       "window_other": "Quando um jogador é denunciado, até os últimos {{count}} segundos do chat de voz são salvos como prova.",
-      "targetOnly": "Apenas a voz do jogador denunciado é salva.",
-      "contextIncluded": "As vozes dos jogadores que falam com o jogador denunciado podem ser salvas junto.",
+      "reportView_one": "Uma denúncia pode salvar a voz do jogador denunciado enquanto o denunciante podia ouvi-la, a voz do próprio denunciante e a voz de até {{count}} outro jogador que o denunciante podia ouvir.",
+      "reportView_other": "Uma denúncia pode salvar a voz do jogador denunciado enquanto o denunciante podia ouvi-la, a voz do próprio denunciante e as vozes de até {{count}} outros jogadores que o denunciante podia ouvir.",
+      "staffCapture": {
+        "targetOnly": "Uma captura iniciada pela equipe salva apenas a voz do jogador capturado.",
+        "contextIncluded": "Uma captura iniciada pela equipe também pode salvar as vozes dos jogadores que falam com o jogador capturado."
+      },
       "clipRetention_one": "Os clipes de voz são mantidos por {{count}} dia, ou mais enquanto uma denúncia ou punição em aberto precisar deles.",
       "clipRetention_other": "Os clipes de voz são mantidos por {{count}} dias, ou mais enquanto uma denúncia ou punição em aberto precisar deles.",
       "kept": "Um clipe mantido por um administrador fica armazenado até ser liberado, e um clipe compartilhado até o link expirar ou ser revogado.",

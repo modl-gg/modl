@@ -1,7 +1,6 @@
 package gg.modl.backend.media.attach;
 
 import gg.modl.backend.infrastructure.util.UuidUtils;
-import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.attach.AttachCandidate.Captured;
 import gg.modl.backend.media.attach.AttachCandidate.Unrecorded;
@@ -20,7 +19,7 @@ public class MediaAttachRule {
         attachable.forEach(media -> kinds.put(media.kind(), media));
     }
 
-    public boolean admits(MediaKind kind, String mediaId, @Nullable String reportedUuid, Optional<MinecraftCredential> member) {
+    public boolean admits(MediaKind kind, String mediaId, @Nullable String reportedUuid, Optional<MemberScope> member) {
         AttachableMedia media = kinds.get(kind);
         if (media == null || reportedUuid == null) {
             return false;
@@ -28,7 +27,7 @@ public class MediaAttachRule {
         return media.find(mediaId)
             .filter(candidate -> candidate.status().attachable())
             .filter(candidate -> sameTarget(candidate.targetUuid(), reportedUuid))
-            .filter(candidate -> member.map(credential -> boundTo(candidate, credential)).orElse(true))
+            .filter(candidate -> member.map(scope -> boundTo(candidate, scope)).orElse(true))
             .isPresent();
     }
 
@@ -36,11 +35,11 @@ public class MediaAttachRule {
         return targetUuid != null && UuidUtils.normalize(targetUuid).equals(UuidUtils.normalize(reportedUuid));
     }
 
-    private static boolean boundTo(AttachCandidate candidate, MinecraftCredential member) {
+    private static boolean boundTo(AttachCandidate candidate, MemberScope member) {
+        String keyId = member.credential().keyId();
         return switch (candidate.provenance()) {
-            case Unrecorded unused -> true;
-            case Captured captured -> captured.captureRequestId() != null && member.keyId() != null
-                && member.keyId().equals(captured.uploaderKeyId());
+            case Unrecorded unused -> member.filedTheTicket();
+            case Captured captured -> captured.captureRequestId() != null && keyId != null && keyId.equals(captured.uploaderKeyId());
         };
     }
 }

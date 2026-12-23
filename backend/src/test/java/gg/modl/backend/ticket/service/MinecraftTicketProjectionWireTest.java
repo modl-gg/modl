@@ -19,7 +19,6 @@ import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.ListedTicket;
 import gg.modl.backend.ticket.repository.ThreadDigest;
-import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -44,7 +43,7 @@ class MinecraftTicketProjectionWireTest {
         mock(TicketInserter.class),
         mock(TicketEvidenceService.class),
         mock(TicketOpenedAnnouncer.class),
-        new TicketPublicLinks(publicUrls(), mock(TicketMediaRepository.class)),
+        new TicketPublicLinks(publicUrls(), mock(TicketMediaViews.class)),
         mock(PublicRecordAccessService.class),
         mock(MinecraftIssuerAuthorizer.class),
         new TicketMessages(mock(TicketContentService.class)),

@@ -140,8 +140,8 @@ class VoiceStoragePressureTest {
         when(grants.claim(any(), anyString(), anyString(), anyString())).thenReturn(Optional.empty());
         VoiceChatSettingsStore voiceChat = mock(VoiceChatSettingsStore.class);
         when(voiceChat.versioned()).thenReturn(new VersionedSettings<>(evidenceOn(), 1L, NOW));
-        VoiceClipService service = new VoiceClipService(clips, grants, voiceChat, pressure, limits, mock(ObjectStorage.class),
-            new ImmediateUnitOfWork(), clock);
+        VoiceClipService service = new VoiceClipService(clips, grants, voiceChat, mock(VoiceExemptionService.class), pressure, limits,
+            mock(ObjectStorage.class), new ImmediateUnitOfWork(), clock);
         MinecraftCredential member = new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby");
 
         assertThatThrownBy(() -> service.initUpload(server, member, new VoiceClipUpload(VoiceTestClips.TARGET, 8L * 1024 * 1024,

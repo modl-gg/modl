@@ -3164,9 +3164,9 @@
       "maxContextSpeakers": "Höchstens Sprecher pro Clip",
       "speakers": "Sprecher",
       "context": {
-        "title": "Sprecher in einem Clip",
-        "targetOnly": "Nur der gemeldete Spieler",
-        "targetAndConversation": "Der gemeldete Spieler und die Spieler, mit denen er spricht"
+        "title": "Sprecher in Aufnahmen durch das Team",
+        "targetOnly": "Nur der aufgenommene Spieler",
+        "targetAndConversation": "Der aufgenommene Spieler und die Spieler, mit denen er spricht"
       }
     },
     "privacy": {
@@ -3296,8 +3296,12 @@
       "off": "Der Sprachchat wird nicht aufgezeichnet.",
       "window_one": "Wenn ein Spieler gemeldet wird, wird bis zur letzten {{count}} Sekunde des Sprachchats als Beweis gespeichert.",
       "window_other": "Wenn ein Spieler gemeldet wird, werden bis zu den letzten {{count}} Sekunden des Sprachchats als Beweis gespeichert.",
-      "targetOnly": "Nur die Stimme des gemeldeten Spielers wird gespeichert.",
-      "contextIncluded": "Die Stimmen der Spieler, die mit dem gemeldeten Spieler sprechen, können mitgespeichert werden.",
+      "reportView_one": "Eine Meldung kann die Stimme des gemeldeten Spielers speichern, solange der Meldende sie hören konnte, die eigene Stimme des Meldenden und die Stimme von bis zu {{count}} weiteren Spieler, den der Meldende hören konnte.",
+      "reportView_other": "Eine Meldung kann die Stimme des gemeldeten Spielers speichern, solange der Meldende sie hören konnte, die eigene Stimme des Meldenden und die Stimmen von bis zu {{count}} weiteren Spielern, die der Meldende hören konnte.",
+      "staffCapture": {
+        "targetOnly": "Eine vom Team gestartete Aufnahme speichert nur die Stimme des aufgenommenen Spielers.",
+        "contextIncluded": "Eine vom Team gestartete Aufnahme kann auch die Stimmen der Spieler speichern, die mit dem aufgenommenen Spieler sprechen."
+      },
       "clipRetention_one": "Sprachclips werden {{count}} Tag aufbewahrt, oder länger, solange eine offene Meldung oder Strafe sie braucht.",
       "clipRetention_other": "Sprachclips werden {{count}} Tage aufbewahrt, oder länger, solange eine offene Meldung oder Strafe sie braucht.",
       "kept": "Ein von einem Administrator behaltener Clip wird gespeichert, bis er freigegeben wird, und ein geteilter Clip, bis sein Link abläuft oder widerrufen wird.",

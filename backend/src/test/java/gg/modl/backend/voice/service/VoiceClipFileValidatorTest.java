@@ -27,7 +27,8 @@ import org.junit.jupiter.api.Test;
 
 class VoiceClipFileValidatorTest {
     private final VoicePlayerNames names = names();
-    private final VoiceClipFileValidator validator = new VoiceClipFileValidator(names);
+    private final VoiceExemptionService exemptions = mock(VoiceExemptionService.class);
+    private final VoiceClipFileValidator validator = new VoiceClipFileValidator(names, exemptions);
 
     private static VoicePlayerNames names() {
         VoicePlayerNames names = mock(VoicePlayerNames.class);
@@ -84,6 +85,14 @@ class VoiceClipFileValidatorTest {
         byte[] archive = VoiceTestClips.twoSpeakers();
 
         assertThat(check("00000000-0000-4000-8000-000000000009", archive).problem()).contains("the clip is of another player");
+    }
+
+    @Test
+    void aClipOfAnExemptPlayerIsRefused() throws IOException {
+        when(exemptions.exempt(VoiceTestClips.TARGET)).thenReturn(true);
+
+        assertThat(check(VoiceTestClips.TARGET, VoiceTestClips.twoSpeakers()).problem())
+            .contains("the clip is of a player exempt from voice capture");
     }
 
     @Test

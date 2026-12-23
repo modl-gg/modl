@@ -1,6 +1,5 @@
 package gg.modl.backend.ticket.service;
 
-import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
@@ -79,16 +78,11 @@ public class TicketResponseAssembler {
             ticket.getAiAnalysis(),
             ticket.isEmailAuthEnabled(),
             ticket.isHidden(),
-            ticketPublicLinks.replay(ticket, firstReplayId(media)),
+            ticketPublicLinks.replay(ticket, media),
             ticket.getAssignedTo(),
             ticketPublicLinks.of(ticket),
             media
         );
-    }
-
-    @Nullable
-    private static String firstReplayId(List<TicketMediaView> media) {
-        return media.stream().filter(view -> view.kind() == MediaKind.REPLAY).map(TicketMediaView::id).findFirst().orElse(null);
     }
 
     @Nullable

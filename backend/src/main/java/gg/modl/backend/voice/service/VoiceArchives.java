@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class VoiceArchives {
     private static final int NOT_KEPT = -1;
@@ -62,11 +63,14 @@ public final class VoiceArchives {
     }
 
     public static Optional<RewrittenArchive> without(byte[] archive, String speakerUuid) throws IOException {
+        return withoutAny(archive, Set.of(UuidUtils.normalize(speakerUuid)));
+    }
+
+    public static Optional<RewrittenArchive> withoutAny(byte[] archive, Set<String> normalizedSpeakerUuids) throws IOException {
         ScannedVoiceClip scanned = VoiceClipScan.scan(archive);
         VoiceClipManifest manifest = scanned.manifest();
-        String removed = UuidUtils.normalize(speakerUuid);
         int[] kept = keptIndexes(manifest, index -> index == 0
-            || !UuidUtils.normalize(manifest.getTracks(index).getSpeakerUuid()).equals(removed));
+            || !normalizedSpeakerUuids.contains(UuidUtils.normalize(manifest.getTracks(index).getSpeakerUuid())));
         if (Arrays.stream(kept).allMatch(position -> position != NOT_KEPT)) {
             return Optional.empty();
         }

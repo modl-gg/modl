@@ -58,6 +58,7 @@ class VoiceClipServiceTest {
     private StorageLimitPolicy limits;
     private VoiceChatSettingsStore voiceChat;
     private VoiceStoragePressure pressure;
+    private VoiceExemptionService exemptions;
     private VoiceClipService service;
 
     @BeforeEach
@@ -73,8 +74,20 @@ class VoiceClipServiceTest {
         when(storage.presignUpload(anyString(), anyString(), anyLong()))
             .thenReturn(new UploadTarget("https://storage.example/upload", "PUT", Map.of(), NOW.plus(UploadTarget.VALIDITY)));
         pressure = mock(VoiceStoragePressure.class);
-        service = new VoiceClipService(clips, captureGrants, voiceChat, pressure, limits, storage,
+        exemptions = mock(VoiceExemptionService.class);
+        service = new VoiceClipService(clips, captureGrants, voiceChat, exemptions, pressure, limits, storage,
             new ImmediateUnitOfWork(), clock);
+    }
+
+    @Test
+    void aClipOfAnExemptPlayerIsRefusedBeforeStorageIsReserved() {
+        when(exemptions.exempt(VoiceTestClips.TARGET)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.initUpload(server, PROXY, upload(null)))
+            .isInstanceOf(ConflictException.class)
+            .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_TARGET_EXEMPT);
+        verify(pressure, never()).reserve(any(), anyString(), anyLong());
+        verify(clips, never()).insert(any());
     }
 
     @Test

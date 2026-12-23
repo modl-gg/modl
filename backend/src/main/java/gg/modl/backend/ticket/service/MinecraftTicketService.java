@@ -5,6 +5,7 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.attach.MemberScope;
 import gg.modl.backend.replay.util.ReplayReferenceUtil;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
@@ -97,7 +98,7 @@ public class MinecraftTicketService {
             requested.add(new MediaRef(MediaKind.REPLAY, replayId));
         }
         voiceClipIds.forEach(id -> requested.add(new MediaRef(MediaKind.VOICE, id)));
-        List<MediaRef> admitted = evidence.admitted(reportedUuid, requested, member);
+        List<MediaRef> admitted = evidence.admitted(reportedUuid, requested, member.map(MemberScope::filing));
         Ticket created = createMinecraftTicketInternal(server, request, unfinished);
         evidence.link(created.getId(), admitted);
         return created;
@@ -121,7 +122,7 @@ public class MinecraftTicketService {
 
         Map<String, Object> ticketData = new HashMap<>();
         if (request.createdServer() != null && !request.createdServer().isBlank()) {
-            ticketData.put("createdServer", request.createdServer());
+            ticketData.put(Ticket.CREATED_SERVER, request.createdServer());
         }
 
         Ticket ticket = Ticket.builder()

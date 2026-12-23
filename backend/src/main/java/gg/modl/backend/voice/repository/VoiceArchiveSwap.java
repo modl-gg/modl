@@ -13,7 +13,8 @@ public record VoiceArchiveSwap(
     String sha256,
     int durationMs,
     List<VoiceClipSpeaker> speakers,
-    @Nullable Instant minimizedAt
+    @Nullable Instant minimizedAt,
+    @Nullable String forgottenRequester
 ) {
     public VoiceArchiveSwap {
         speakers = List.copyOf(speakers);

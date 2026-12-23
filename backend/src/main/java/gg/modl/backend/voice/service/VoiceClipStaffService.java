@@ -19,10 +19,8 @@ import gg.modl.backend.voice.repository.VoiceClipRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -45,20 +43,6 @@ public class VoiceClipStaffService {
     public VoiceClipDetails details(String clipId) {
         VoiceClip clip = requireClip(clipId);
         return describe(clip, clips.speakers(clip.id()));
-    }
-
-    public List<VoiceClipDetails> describeForExport(List<VoiceClip> page) {
-        Map<String, List<VoiceClipSpeaker>> speakers = clips.speakersOf(page.stream().map(VoiceClip::id).toList());
-        List<String> uuids = new ArrayList<>();
-        page.forEach(clip -> uuids.addAll(namedUuids(clip, speakers.getOrDefault(clip.id(), List.of()))));
-        Map<String, String> speakerNames = names.namesOf(uuids);
-        Map<String, String> keyNames = new HashMap<>();
-        page.stream().map(VoiceClip::uploaderKeyId).filter(Objects::nonNull).distinct()
-            .forEach(keyId -> serverKeys.findById(keyId).ifPresent(key -> keyNames.put(keyId, key.name())));
-        return page.stream()
-            .map(clip -> new VoiceClipDetails(clip, speakers.getOrDefault(clip.id(), List.of()), speakerNames,
-                clip.uploaderKeyId() == null ? null : keyNames.get(clip.uploaderKeyId()), requesterName(clip, speakerNames), List.of()))
-            .toList();
     }
 
     public StoredMediaFile file(Server server, @Nullable String actorEmail, String clipId, MediaAccessKind access) {

@@ -10,9 +10,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class PublicTicketFieldsGoldenTest {
@@ -20,31 +22,39 @@ class PublicTicketFieldsGoldenTest {
 
     @Test
     void publicTicketsCarryExactlyThePinnedFields() throws IOException {
-        List<String> fields = new ArrayList<>();
-        collect(PublicTicketResponse.getDescriptor(), fields);
-        collect(PublicTicketReply.getDescriptor(), fields);
-
-        assertThat(fields).containsExactlyElementsOf(golden());
+        assertThat(reachableFields()).containsExactlyElementsOf(golden());
     }
 
     @Test
     void publicTicketsNeverCarryMediaOrTranscripts() {
-        List<String> fields = new ArrayList<>();
-        collect(PublicTicketResponse.getDescriptor(), fields);
-        collect(PublicTicketReply.getDescriptor(), fields);
-
-        assertThat(fields).noneMatch(field -> {
+        assertThat(reachableFields()).noneMatch(field -> {
             String lower = field.toLowerCase(Locale.ROOT);
             return lower.contains("media") || lower.contains("transcript") || lower.contains("voice") || lower.contains("replay");
         });
     }
 
-    private static void collect(Descriptor descriptor, List<String> fields) {
+    private static List<String> reachableFields() {
+        List<String> fields = new ArrayList<>();
+        Set<String> visited = new HashSet<>();
+        collect(PublicTicketResponse.getDescriptor(), fields, visited);
+        collect(PublicTicketReply.getDescriptor(), fields, visited);
+        return fields;
+    }
+
+    private static void collect(Descriptor descriptor, List<String> fields, Set<String> visited) {
+        if (!visited.add(descriptor.getFullName())) {
+            return;
+        }
         for (FieldDescriptor field : descriptor.getFields()) {
             fields.add(descriptor.getName() + "." + field.getName());
         }
+        for (FieldDescriptor field : descriptor.getFields()) {
+            if (field.getJavaType() == FieldDescriptor.JavaType.MESSAGE) {
+                collect(field.getMessageType(), fields, visited);
+            }
+        }
         for (Descriptor nested : descriptor.getNestedTypes()) {
-            collect(nested, fields);
+            collect(nested, fields, visited);
         }
     }
 

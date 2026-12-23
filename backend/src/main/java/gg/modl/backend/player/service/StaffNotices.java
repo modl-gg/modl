@@ -48,7 +48,7 @@ public class StaffNotices {
         data.put("firstReplyContent", openingText(opening));
         data.put("ticketUrl", publicUrls.staffTicket(ticket.getId()));
         data.put("ticketType", category.getId());
-        createdServer(ticket).ifPresent(server -> data.put(CREATED_SERVER, server));
+        ticket.createdServer().ifPresent(server -> data.put(CREATED_SERVER, server));
         if (category.isReport()) {
             data.put("reportedPlayer", Objects.requireNonNullElse(ticket.getReportedPlayer(), ""));
             data.put("category", category.getId());
@@ -137,7 +137,7 @@ public class StaffNotices {
     private static String ticketMessage(Ticket ticket, String creatorName) {
         TicketCategory category = ticket.getType();
         StringBuilder message = new StringBuilder(creatorName);
-        createdServer(ticket).ifPresent(server -> message.append(" on ").append(server));
+        ticket.createdServer().ifPresent(server -> message.append(" on ").append(server));
         if (category.isReport()) {
             message.append(": reported ").append(Objects.requireNonNullElse(ticket.getReportedPlayer(), UNKNOWN))
                 .append(" (").append(category == TicketCategory.CHAT ? "Chat" : "Gameplay").append(')');
@@ -145,14 +145,6 @@ public class StaffNotices {
             message.append(": created ").append(ticket.getId());
         }
         return message.toString();
-    }
-
-    private static Optional<String> createdServer(Ticket ticket) {
-        Map<String, Object> data = ticket.getData();
-        if (data != null && data.get(CREATED_SERVER) instanceof String server && !server.isBlank()) {
-            return Optional.of(server);
-        }
-        return Optional.empty();
     }
 
     private static String openingText(@Nullable TicketReply opening) {

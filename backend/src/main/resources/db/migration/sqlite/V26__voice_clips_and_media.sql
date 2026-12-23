@@ -31,6 +31,7 @@ CREATE INDEX modl_idx_voice_clips_status_created ON modl_voice_clips (status, cr
 CREATE INDEX modl_idx_voice_clips_target_created ON modl_voice_clips (target_uuid, created_at, id);
 CREATE INDEX modl_idx_voice_clips_storage_key ON modl_voice_clips (storage_key);
 CREATE INDEX modl_idx_voice_clips_share_storage_key ON modl_voice_clips (share_storage_key);
+CREATE INDEX modl_idx_voice_clips_requester ON modl_voice_clips (requester_id, id);
 
 CREATE TABLE modl_voice_clip_speakers (
     clip_id VARCHAR(64) NOT NULL,

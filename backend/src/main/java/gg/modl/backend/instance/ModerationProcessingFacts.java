@@ -30,8 +30,8 @@ public class ModerationProcessingFacts {
             ? transcription.usable().map(connection -> connection.provider().displayName()).orElse(null)
             : null;
         return new Facts(voice.processingActive(), voice.windowSeconds(), voice.clipSeconds(), retention.getVoiceClipDays(),
-            retention.getVoiceLogDays(), retention.getChatLogDays(), voice.contextSpeakers(), voice.privacyContact(),
-            transcriptionProvider, analysisProvider(server));
+            retention.getVoiceLogDays(), retention.getChatLogDays(), voice.maxContextSpeakers(), voice.contextSpeakers(),
+            voice.privacyContact(), transcriptionProvider, analysisProvider(server));
     }
 
     private @Nullable String analysisProvider(Server server) {
@@ -49,7 +49,8 @@ public class ModerationProcessingFacts {
         int voiceClipDays,
         int voiceLogDays,
         int chatLogDays,
-        VoiceContextSpeakers voiceContext,
+        int voiceReportContextSpeakers,
+        VoiceContextSpeakers voiceCaptureContext,
         String privacyContact,
         @Nullable String transcriptionProvider,
         @Nullable String analysisProvider

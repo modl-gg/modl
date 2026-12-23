@@ -164,4 +164,10 @@ public interface ModerationProcessingResponseOrBuilder extends
    * @return The voiceClipSeconds.
    */
   int getVoiceClipSeconds();
+
+  /**
+   * <code>uint32 voice_report_context_speakers = 17 [json_name = "voiceReportContextSpeakers"];</code>
+   * @return The voiceReportContextSpeakers.
+   */
+  int getVoiceReportContextSpeakers();
 }

@@ -66,7 +66,7 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
         row.setUploaderScope(clip.uploaderScope().name());
         row.setCaptureRequestId(TextLimits.requireIfPresent(VOICE_CLIPS.CAPTURE_REQUEST_ID, clip.captureRequestId()));
         row.setReason(clip.reason().name());
-        row.setRequesterKind(clip.requesterKind().name());
+        row.setRequesterKind(TextLimits.require(VOICE_CLIPS.REQUESTER_KIND, clip.requesterKind().name()));
         row.setRequesterId(TextLimits.requireIfPresent(VOICE_CLIPS.REQUESTER_ID, clip.requesterId()));
         row.setVoicePlugin(clip.voicePlugin().name());
         row.setVoicePluginVersion(TextLimits.requireIfPresent(VOICE_CLIPS.VOICE_PLUGIN_VERSION, clip.voicePluginVersion()));
@@ -192,14 +192,18 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
         }
         Condition asTarget = VOICE_CLIPS.TARGET_UUID.eq(playerUuid);
         Condition asSpeaker = VOICE_CLIP_SPEAKERS.SPEAKER_UUID.eq(playerUuid);
+        Condition asRequester = requestedBy(playerUuid);
         if (afterId != null) {
             asTarget = asTarget.and(VOICE_CLIPS.ID.gt(afterId));
             asSpeaker = asSpeaker.and(VOICE_CLIP_SPEAKERS.CLIP_ID.gt(afterId));
+            asRequester = asRequester.and(VOICE_CLIPS.ID.gt(afterId));
         }
         return dsl.select(VOICE_CLIPS.ID).from(VOICE_CLIPS)
             .where(asTarget)
             .union(DSL.select(VOICE_CLIP_SPEAKERS.CLIP_ID).from(VOICE_CLIP_SPEAKERS)
                 .where(asSpeaker))
+            .union(DSL.select(VOICE_CLIPS.ID).from(VOICE_CLIPS)
+                .where(asRequester))
             .orderBy(DSL.field(VOICE_CLIPS.ID.getUnqualifiedName()))
             .limit(Math.clamp(limit, 1, MAX_PAGE))
             .fetch(0, String.class);
@@ -301,8 +305,28 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
             : update.set(VOICE_CLIPS.MINIMIZED_AT, minimizedAt).where(current.and(VOICE_CLIPS.MINIMIZED_AT.isNull())).execute() == 1;
         if (swapped) {
             replaceSpeakers(swap.clipId(), swap.speakers());
+            String forgotten = swap.forgottenRequester();
+            if (forgotten != null) {
+                forgetRequester(swap.clipId(), forgotten);
+            }
         }
         return swapped;
+    }
+
+    @Override
+    public boolean forgetRequester(String clipId, String requesterUuid) {
+        if (!TextLimits.canMatch(VOICE_CLIPS.REQUESTER_ID, requesterUuid)) {
+            return false;
+        }
+        return dsl.update(VOICE_CLIPS)
+            .setNull(VOICE_CLIPS.REQUESTER_ID)
+            .where(VOICE_CLIPS.ID.eq(clipId))
+            .and(requestedBy(requesterUuid))
+            .execute() == 1;
+    }
+
+    private static Condition requestedBy(String playerUuid) {
+        return VOICE_CLIPS.REQUESTER_ID.eq(playerUuid).and(VOICE_CLIPS.REQUESTER_KIND.eq(CaptureRequesterKind.CORE.name()));
     }
 
     @Override

@@ -102,6 +102,46 @@ class JooqVoiceClipRepositoryContractTest {
     }
 
     @SqlContractTest
+    void aPlayerWhoRequestedAClipIsInvolvedUntilTheRequesterIsForgotten(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqVoiceClipRepository clips = clips(database);
+            database.unitOfWork().write(() -> {
+                clips.insert(pending("asked", TARGET).toBuilder().requesterId(BYSTANDER).build());
+                clips.insert(pending("staff", TARGET).toBuilder().requesterKind(CaptureRequesterKind.BACKEND).requesterId(BYSTANDER).build());
+            });
+
+            assertThat(clips.findIdsInvolving(BYSTANDER, null, 10)).containsExactly("asked");
+            assertThat(database.unitOfWork().write(() -> clips.forgetRequester("staff", BYSTANDER))).isFalse();
+            assertThat(database.unitOfWork().write(() -> clips.forgetRequester("asked", BYSTANDER))).isTrue();
+            assertThat(database.unitOfWork().write(() -> clips.forgetRequester("asked", BYSTANDER))).isFalse();
+
+            assertThat(clips.findById("asked").orElseThrow().requesterId()).isNull();
+            assertThat(clips.findById("staff").orElseThrow().requesterId()).isEqualTo(BYSTANDER);
+            assertThat(clips.findIdsInvolving(BYSTANDER, null, 10)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void aSwapThatForgetsTheRequesterClearsItWithTheNewFile(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqVoiceClipRepository clips = clips(database);
+            MediaUploadClaim claim = new MediaUploadClaim("clip", NOW.plusSeconds(120));
+            database.unitOfWork().write(() -> {
+                clips.insert(pending("clip", TARGET).toBuilder().requesterId(REPORTER).build());
+                clips.claimUpload(claim, NOW);
+                clips.completeUpload(claim, 900, validated("Target"));
+            });
+            List<VoiceClipSpeaker> targetOnly = List.of(speaker(0, TARGET, VoiceSpeakerRole.TARGET));
+
+            assertThat(database.unitOfWork().write(() -> clips.swapArchive(new VoiceArchiveSwap("clip", SOURCE_KEY,
+                "modl_instance/voice/purged.modlvoice", 400, "b".repeat(64), 2_000, targetOnly, null, REPORTER)))).isTrue();
+
+            assertThat(clips.findById("clip").orElseThrow().requesterId()).isNull();
+            assertThat(clips.findIdsInvolving(REPORTER, null, 10)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
     void anArchiveSwapNeedsTheExpectedFileAndReplacesTheSpeakers(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqVoiceClipRepository clips = clips(database);
@@ -209,7 +249,7 @@ class JooqVoiceClipRepositoryContractTest {
 
     private static VoiceArchiveSwap swap(String expectedKey, String newKey, List<VoiceClipSpeaker> speakers,
                                          @Nullable Instant minimizedAt) {
-        return new VoiceArchiveSwap("clip", expectedKey, newKey, 400, "b".repeat(64), 2_000, speakers, minimizedAt);
+        return new VoiceArchiveSwap("clip", expectedKey, newKey, 400, "b".repeat(64), 2_000, speakers, minimizedAt, null);
     }
 
     private static ValidatedVoiceClip validated(String targetName) {

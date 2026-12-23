@@ -70,12 +70,11 @@ final class VoiceClipProtoMapper {
     }
 
     static VoiceDataExportResponse toExport(VoiceDataExport export, String archiveUrl) {
-        VoiceDataExportResponse.Builder response = VoiceDataExportResponse.newBuilder()
+        return VoiceDataExportResponse.newBuilder()
             .setPlayerUuid(export.playerUuid())
             .setArchiveUrl(archiveUrl)
-            .setExpiresAt(toTimestamp(export.expiresAt()));
-        export.clips().forEach(clip -> response.addClips(toResponse(clip)));
-        return response.build();
+            .setExpiresAt(toTimestamp(export.expiresAt()))
+            .build();
     }
 
     static VoiceDataPurgeResponse toPurge(VoiceDataPurge purge) {

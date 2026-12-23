@@ -23,6 +23,7 @@ public final class VoiceFailures {
     public static final String VOICE_CLIP_NOT_PRESERVABLE = "VOICE_CLIP_NOT_PRESERVABLE";
     public static final String VOICE_CLIP_NOT_PRESERVED = "VOICE_CLIP_NOT_PRESERVED";
     public static final String VOICE_CLIP_PRESERVED = "VOICE_CLIP_PRESERVED";
+    public static final String VOICE_TARGET_EXEMPT = "VOICE_TARGET_EXEMPT";
 
     private VoiceFailures() {
     }
@@ -57,6 +58,10 @@ public final class VoiceFailures {
 
     public static ConflictException evidenceDisabled() {
         return new ConflictException("Voice evidence is off on this instance", VOICE_EVIDENCE_DISABLED);
+    }
+
+    public static ConflictException targetExempt() {
+        return new ConflictException("The player is exempt from voice capture", VOICE_TARGET_EXEMPT);
     }
 
     public static ConflictException notPreservable() {

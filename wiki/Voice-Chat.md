@@ -16,13 +16,13 @@ Settings > Moderation > Voice chat > Voice evidence. Turning it on, the speakers
 
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
-| Save voice clips with reports | Off | | A player report saves a clip of the reported player's voice chat to this server. |
+| Save voice clips with reports | Off | | A player report saves a clip of what the reporter could hear: the reported player while the reporter heard them, the reporter, and the other players the reporter heard. |
 | Buffer every player | On | | Keep the buffer window for every speaker, not only for ranked players. |
 | Buffer window | 120 seconds | 30 to 300 | How far back a clip can reach. |
 | Memory budget | 32 MB | 8 to 512 | Voice's share of the evidence memory it shares with replays. |
 | Clip length | 60 seconds | 15 to the buffer window | The longest clip a report saves. |
-| Speakers in a clip | The reported player and the players they talk to | | Or the reported player only. |
-| Most speakers per clip | 8 | 1 to 16 | |
+| Speakers in staff captures | The captured player and the players they talk to | | Or the captured player only. Player reports always save what the reporter could hear. |
+| Most speakers per clip | 8 | 1 to 16 | The other speakers a clip can hold beside the reported player and the reporter. |
 | Privacy contact | empty | 256 characters | Shown on the public page Moderation data (`/privacy/moderation`). |
 
 A clip is a `.modlvoice` file (a stored ZIP of the manifest and one Ogg Opus track per speaker). The server checks every upload before it accepts it and refuses a file that is damaged, compressed, or of another player with `VOICE_FILE_INVALID`. A server behind a proxy uploads only clips the core asked it for. A report lists its clips under Voice evidence, with a spinner until the upload completes; the ticket list filters by Media (Replay, Voice clip).
@@ -50,13 +50,13 @@ In the player window, the Voice tab is owner only and every action takes a reaso
 
 | Action | Result |
 |---|---|
-| Export voice data | A ZIP of the player's own tracks from every clip, with `index.json` listing each clip and any that could not be read, valid for 10 minutes. |
-| Delete voice data | Deletes the clips of the player, removes the player's track from other clips, keeps kept clips, and reports clips it could not rewrite. |
-| Exempt from voice recording | The player's voice is no longer buffered. |
+| Export voice data | A ZIP of the player's own tracks from every clip, with `index.json` listing each clip, the clips the player reported, and any that could not be read, valid for 10 minutes. |
+| Delete voice data | Deletes the clips of the player, removes the player's track and name from other clips, keeps kept clips, and reports clips it could not rewrite. |
+| Exempt from voice recording | The player's voice is no longer buffered. The server refuses new clips of the player with `VOICE_TARGET_EXEMPT` and removes the player's track from new clips of others. |
 
 ## Retention
 
-Voice clips are kept 10 days (1 to 365) and voice activity logs 7 days (1 to 90), Settings > System > Data retention ([Database and Storage](Database-and-Storage#retention)). A clip past its period that an open ticket, a punishment in force, or an open share link still needs is reduced to the reported player's track. When the total storage limit is full, the oldest clips nothing holds are removed first and the console prints:
+Voice clips are kept 10 days (1 to 365) and voice activity logs 7 days (1 to 90), Settings > System > Data retention ([Database and Storage](Database-and-Storage#retention)). A clip past its period that an open ticket, a punishment in force, or an open share link still needs is reduced to the reported player's track. When the total storage limit is full and a server uploads a new clip, the oldest clips nothing holds are removed to make room and the console prints:
 
 ```log
 Voice clips are being removed early: storage is full (9.8 GB of 10.0 GB).

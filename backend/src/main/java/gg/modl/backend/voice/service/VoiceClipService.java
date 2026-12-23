@@ -43,6 +43,7 @@ public class VoiceClipService {
     private final VoiceClipRepository clips;
     private final CaptureGrants captureGrants;
     private final VoiceChatSettingsStore voiceChat;
+    private final VoiceExemptionService exemptions;
     private final VoiceStoragePressure storagePressure;
     private final StorageLimitPolicy storageLimitPolicy;
     private final ObjectStorage objectStorage;
@@ -62,6 +63,9 @@ public class VoiceClipService {
             throw VoiceFailures.captureRequestInvalid();
         }
         String targetUuid = UuidUtils.normalize(upload.targetUuid());
+        if (exemptions.exempt(targetUuid)) {
+            throw VoiceFailures.targetExempt();
+        }
         String serverName = storable(credential.serverName(upload.serverName()), UNNAMED_SERVER);
         Optional<CaptureGrant> grant = requestId == null ? Optional.empty()
             : captureGrants.claim(MediaKind.VOICE, requestId, serverName, targetUuid);

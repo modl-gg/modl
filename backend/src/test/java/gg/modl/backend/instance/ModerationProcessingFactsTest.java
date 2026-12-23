@@ -23,6 +23,7 @@ import gg.modl.backend.transcription.provider.TranscriptionProviderCatalog;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
 import gg.modl.backend.voice.settings.VoiceChatSettings;
 import gg.modl.backend.voice.settings.VoiceChatSettingsService;
+import gg.modl.backend.voice.settings.VoiceContextSpeakers;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
@@ -82,11 +83,26 @@ class ModerationProcessingFactsTest {
         assertThat(facts.of(server).analysisProvider()).isNull();
     }
 
+    @Test
+    void reportsAreDescribedByTheReporterViewWhateverStaffCapturesSave() {
+        voiceEvidence(true, VoiceContextSpeakers.TARGET_ONLY, 5);
+        aiReview(false, AiConnectionState.Readiness.READY);
+
+        ModerationProcessingFacts.Facts current = facts.of(server);
+
+        assertThat(current.voiceReportContextSpeakers()).isEqualTo(5);
+        assertThat(current.voiceCaptureContext()).isEqualTo(VoiceContextSpeakers.TARGET_ONLY);
+    }
+
     private void voiceEvidence(boolean enabled) {
         VoiceChatSettings defaults = VoiceChatSettings.DEFAULTS;
+        voiceEvidence(enabled, defaults.contextSpeakers(), defaults.maxContextSpeakers());
+    }
+
+    private void voiceEvidence(boolean enabled, VoiceContextSpeakers context, int maxContextSpeakers) {
+        VoiceChatSettings defaults = VoiceChatSettings.DEFAULTS;
         VoiceChatSettings settings = new VoiceChatSettings(defaults.voiceMutes(), enabled, defaults.bufferEveryone(),
-            defaults.windowSeconds(), defaults.contextSpeakers(), defaults.maxContextSpeakers(), defaults.memoryShareMb(),
-            defaults.clipSeconds(), "", null, null);
+            defaults.windowSeconds(), context, maxContextSpeakers, defaults.memoryShareMb(), defaults.clipSeconds(), "", null, null);
         when(voiceChat.view()).thenReturn(new VersionedSettings<>(settings, 1L, null));
     }
 

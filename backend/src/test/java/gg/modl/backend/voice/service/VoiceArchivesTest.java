@@ -76,6 +76,16 @@ class VoiceArchivesTest {
     }
 
     @Test
+    void severalSpeakersAreRemovedInOneRewriteAndTheTargetIsAlwaysKept() throws IOException {
+        RewrittenArchive rewritten = VoiceArchives.withoutAny(VoiceTestClips.threeSpeakers(),
+            Set.of(VoiceTestClips.TARGET, VoiceTestClips.REPORTER, VoiceTestClips.BYSTANDER)).orElseThrow();
+
+        assertThat(VoiceArchives.scan(rewritten.archive()).manifest().getTracksList()).extracting(VoiceTrack::getSpeakerUuid)
+            .containsExactly(VoiceTestClips.TARGET);
+        assertThat(VoiceArchives.withoutAny(VoiceTestClips.threeSpeakers(), Set.of())).isEmpty();
+    }
+
+    @Test
     void thePublicShareArchiveCarriesOnlyTheAllowlistedFieldsOfTheTargetTrack() throws IOException {
         RewrittenArchive shared = VoiceArchives.publicShare(VoiceTestClips.threeSpeakers());
 

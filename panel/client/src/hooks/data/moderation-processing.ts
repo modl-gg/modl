@@ -9,7 +9,8 @@ export interface ModerationProcessing {
   readonly voiceClipDays: number;
   readonly voiceLogDays: number;
   readonly chatLogDays: number;
-  readonly voiceContextIncluded: boolean;
+  readonly voiceReportContextSpeakers: number;
+  readonly voiceCaptureContextIncluded: boolean;
   readonly transcriptionProvider: string | null;
   readonly chatAnalysisProvider: string | null;
   readonly privacyContact: string;
@@ -28,7 +29,8 @@ export function useModerationProcessing() {
         voiceClipDays: facts.voiceClipDays,
         voiceLogDays: facts.voiceLogDays,
         chatLogDays: facts.chatLogDays,
-        voiceContextIncluded: facts.voiceContext === VoiceContextPolicy.TARGET_AND_CONVERSATION,
+        voiceReportContextSpeakers: facts.voiceReportContextSpeakers,
+        voiceCaptureContextIncluded: facts.voiceContext === VoiceContextPolicy.TARGET_AND_CONVERSATION,
         transcriptionProvider: facts.transcriptionProvider ?? null,
         chatAnalysisProvider: facts.chatReportAnalysis ? facts.aiProvider ?? null : null,
         privacyContact: facts.privacyContact,

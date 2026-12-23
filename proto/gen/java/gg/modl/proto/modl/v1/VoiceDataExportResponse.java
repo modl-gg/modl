@@ -29,7 +29,6 @@ private static final long serialVersionUID = 0L;
   }
   private VoiceDataExportResponse() {
     playerUuid_ = "";
-    clips_ = java.util.Collections.emptyList();
     transcripts_ = java.util.Collections.emptyList();
     archiveUrl_ = "";
   }
@@ -90,47 +89,6 @@ private static final long serialVersionUID = 0L;
     } else {
       return (com.google.protobuf.ByteString) ref;
     }
-  }
-
-  public static final int CLIPS_FIELD_NUMBER = 2;
-  @SuppressWarnings("serial")
-  private java.util.List<gg.modl.proto.modl.v1.VoiceClipResponse> clips_;
-  /**
-   * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<gg.modl.proto.modl.v1.VoiceClipResponse> getClipsList() {
-    return clips_;
-  }
-  /**
-   * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<? extends gg.modl.proto.modl.v1.VoiceClipResponseOrBuilder> 
-      getClipsOrBuilderList() {
-    return clips_;
-  }
-  /**
-   * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-   */
-  @java.lang.Override
-  public int getClipsCount() {
-    return clips_.size();
-  }
-  /**
-   * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.VoiceClipResponse getClips(int index) {
-    return clips_.get(index);
-  }
-  /**
-   * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.VoiceClipResponseOrBuilder getClipsOrBuilder(
-      int index) {
-    return clips_.get(index);
   }
 
   public static final int TRANSCRIPTS_FIELD_NUMBER = 3;
@@ -256,9 +214,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(playerUuid_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, playerUuid_);
     }
-    for (int i = 0; i < clips_.size(); i++) {
-      output.writeMessage(2, clips_.get(i));
-    }
     for (int i = 0; i < transcripts_.size(); i++) {
       output.writeMessage(3, transcripts_.get(i));
     }
@@ -275,15 +230,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(playerUuid_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(1, playerUuid_);
     }
-
-        {
-          final int count = clips_.size();
-          for (int i = 0; i < count; i++) {
-            size += com.google.protobuf.CodedOutputStream
-              .computeMessageSizeNoTag(clips_.get(i));
-          }
-          size += 1 * count;
-        }
 
         {
           final int count = transcripts_.size();
@@ -326,8 +272,6 @@ private static final long serialVersionUID = 0L;
 
     if (!getPlayerUuid()
         .equals(other.getPlayerUuid())) return false;
-    if (!getClipsList()
-        .equals(other.getClipsList())) return false;
     if (!getTranscriptsList()
         .equals(other.getTranscriptsList())) return false;
     if (!getArchiveUrl()
@@ -350,10 +294,6 @@ private static final long serialVersionUID = 0L;
     hash = (19 * hash) + getDescriptor().hashCode();
     hash = (37 * hash) + PLAYER_UUID_FIELD_NUMBER;
     hash = (53 * hash) + getPlayerUuid().hashCode();
-    if (getClipsCount() > 0) {
-      hash = (37 * hash) + CLIPS_FIELD_NUMBER;
-      hash = (53 * hash) + getClipsList().hashCode();
-    }
     if (getTranscriptsCount() > 0) {
       hash = (37 * hash) + TRANSCRIPTS_FIELD_NUMBER;
       hash = (53 * hash) + getTranscriptsList().hashCode();
@@ -494,7 +434,6 @@ private static final long serialVersionUID = 0L;
     private void maybeForceBuilderInitialization() {
       if (com.google.protobuf.GeneratedMessage
               .alwaysUseFieldBuilders) {
-        internalGetClipsFieldBuilder();
         internalGetTranscriptsFieldBuilder();
         internalGetExpiresAtFieldBuilder();
       }
@@ -504,20 +443,13 @@ private static final long serialVersionUID = 0L;
       super.clear();
       bitField0_ = 0;
       playerUuid_ = "";
-      if (clipsBuilder_ == null) {
-        clips_ = java.util.Collections.emptyList();
-      } else {
-        clips_ = null;
-        clipsBuilder_.clear();
-      }
-      bitField0_ = (bitField0_ & ~0x00000002);
       if (transcriptsBuilder_ == null) {
         transcripts_ = java.util.Collections.emptyList();
       } else {
         transcripts_ = null;
         transcriptsBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000002);
       archiveUrl_ = "";
       expiresAt_ = null;
       if (expiresAtBuilder_ != null) {
@@ -557,19 +489,10 @@ private static final long serialVersionUID = 0L;
     }
 
     private void buildPartialRepeatedFields(gg.modl.proto.modl.v1.VoiceDataExportResponse result) {
-      if (clipsBuilder_ == null) {
-        if (((bitField0_ & 0x00000002) != 0)) {
-          clips_ = java.util.Collections.unmodifiableList(clips_);
-          bitField0_ = (bitField0_ & ~0x00000002);
-        }
-        result.clips_ = clips_;
-      } else {
-        result.clips_ = clipsBuilder_.build();
-      }
       if (transcriptsBuilder_ == null) {
-        if (((bitField0_ & 0x00000004) != 0)) {
+        if (((bitField0_ & 0x00000002) != 0)) {
           transcripts_ = java.util.Collections.unmodifiableList(transcripts_);
-          bitField0_ = (bitField0_ & ~0x00000004);
+          bitField0_ = (bitField0_ & ~0x00000002);
         }
         result.transcripts_ = transcripts_;
       } else {
@@ -582,11 +505,11 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000001) != 0)) {
         result.playerUuid_ = playerUuid_;
       }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
+      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.archiveUrl_ = archiveUrl_;
       }
       int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000010) != 0)) {
+      if (((from_bitField0_ & 0x00000008) != 0)) {
         result.expiresAt_ = expiresAtBuilder_ == null
             ? expiresAt_
             : expiresAtBuilder_.build();
@@ -612,37 +535,11 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000001;
         onChanged();
       }
-      if (clipsBuilder_ == null) {
-        if (!other.clips_.isEmpty()) {
-          if (clips_.isEmpty()) {
-            clips_ = other.clips_;
-            bitField0_ = (bitField0_ & ~0x00000002);
-          } else {
-            ensureClipsIsMutable();
-            clips_.addAll(other.clips_);
-          }
-          onChanged();
-        }
-      } else {
-        if (!other.clips_.isEmpty()) {
-          if (clipsBuilder_.isEmpty()) {
-            clipsBuilder_.dispose();
-            clipsBuilder_ = null;
-            clips_ = other.clips_;
-            bitField0_ = (bitField0_ & ~0x00000002);
-            clipsBuilder_ = 
-              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
-                 internalGetClipsFieldBuilder() : null;
-          } else {
-            clipsBuilder_.addAllMessages(other.clips_);
-          }
-        }
-      }
       if (transcriptsBuilder_ == null) {
         if (!other.transcripts_.isEmpty()) {
           if (transcripts_.isEmpty()) {
             transcripts_ = other.transcripts_;
-            bitField0_ = (bitField0_ & ~0x00000004);
+            bitField0_ = (bitField0_ & ~0x00000002);
           } else {
             ensureTranscriptsIsMutable();
             transcripts_.addAll(other.transcripts_);
@@ -655,7 +552,7 @@ private static final long serialVersionUID = 0L;
             transcriptsBuilder_.dispose();
             transcriptsBuilder_ = null;
             transcripts_ = other.transcripts_;
-            bitField0_ = (bitField0_ & ~0x00000004);
+            bitField0_ = (bitField0_ & ~0x00000002);
             transcriptsBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetTranscriptsFieldBuilder() : null;
@@ -666,7 +563,7 @@ private static final long serialVersionUID = 0L;
       }
       if (!other.getArchiveUrl().isEmpty()) {
         archiveUrl_ = other.archiveUrl_;
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000004;
         onChanged();
       }
       if (other.hasExpiresAt()) {
@@ -701,19 +598,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000001;
               break;
             } // case 10
-            case 18: {
-              gg.modl.proto.modl.v1.VoiceClipResponse m =
-                  input.readMessage(
-                      gg.modl.proto.modl.v1.VoiceClipResponse.parser(),
-                      extensionRegistry);
-              if (clipsBuilder_ == null) {
-                ensureClipsIsMutable();
-                clips_.add(m);
-              } else {
-                clipsBuilder_.addMessage(m);
-              }
-              break;
-            } // case 18
             case 26: {
               gg.modl.proto.modl.v1.VoiceTranscriptResponse m =
                   input.readMessage(
@@ -729,14 +613,14 @@ private static final long serialVersionUID = 0L;
             } // case 26
             case 34: {
               archiveUrl_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
+              bitField0_ |= 0x00000004;
               break;
             } // case 34
             case 42: {
               input.readMessage(
                   internalGetExpiresAtFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00000010;
+              bitField0_ |= 0x00000008;
               break;
             } // case 42
             default: {
@@ -828,246 +712,12 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.util.List<gg.modl.proto.modl.v1.VoiceClipResponse> clips_ =
-      java.util.Collections.emptyList();
-    private void ensureClipsIsMutable() {
-      if (!((bitField0_ & 0x00000002) != 0)) {
-        clips_ = new java.util.ArrayList<gg.modl.proto.modl.v1.VoiceClipResponse>(clips_);
-        bitField0_ |= 0x00000002;
-       }
-    }
-
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.VoiceClipResponse, gg.modl.proto.modl.v1.VoiceClipResponse.Builder, gg.modl.proto.modl.v1.VoiceClipResponseOrBuilder> clipsBuilder_;
-
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public java.util.List<gg.modl.proto.modl.v1.VoiceClipResponse> getClipsList() {
-      if (clipsBuilder_ == null) {
-        return java.util.Collections.unmodifiableList(clips_);
-      } else {
-        return clipsBuilder_.getMessageList();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public int getClipsCount() {
-      if (clipsBuilder_ == null) {
-        return clips_.size();
-      } else {
-        return clipsBuilder_.getCount();
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public gg.modl.proto.modl.v1.VoiceClipResponse getClips(int index) {
-      if (clipsBuilder_ == null) {
-        return clips_.get(index);
-      } else {
-        return clipsBuilder_.getMessage(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public Builder setClips(
-        int index, gg.modl.proto.modl.v1.VoiceClipResponse value) {
-      if (clipsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureClipsIsMutable();
-        clips_.set(index, value);
-        onChanged();
-      } else {
-        clipsBuilder_.setMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public Builder setClips(
-        int index, gg.modl.proto.modl.v1.VoiceClipResponse.Builder builderForValue) {
-      if (clipsBuilder_ == null) {
-        ensureClipsIsMutable();
-        clips_.set(index, builderForValue.build());
-        onChanged();
-      } else {
-        clipsBuilder_.setMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public Builder addClips(gg.modl.proto.modl.v1.VoiceClipResponse value) {
-      if (clipsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureClipsIsMutable();
-        clips_.add(value);
-        onChanged();
-      } else {
-        clipsBuilder_.addMessage(value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public Builder addClips(
-        int index, gg.modl.proto.modl.v1.VoiceClipResponse value) {
-      if (clipsBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        ensureClipsIsMutable();
-        clips_.add(index, value);
-        onChanged();
-      } else {
-        clipsBuilder_.addMessage(index, value);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public Builder addClips(
-        gg.modl.proto.modl.v1.VoiceClipResponse.Builder builderForValue) {
-      if (clipsBuilder_ == null) {
-        ensureClipsIsMutable();
-        clips_.add(builderForValue.build());
-        onChanged();
-      } else {
-        clipsBuilder_.addMessage(builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public Builder addClips(
-        int index, gg.modl.proto.modl.v1.VoiceClipResponse.Builder builderForValue) {
-      if (clipsBuilder_ == null) {
-        ensureClipsIsMutable();
-        clips_.add(index, builderForValue.build());
-        onChanged();
-      } else {
-        clipsBuilder_.addMessage(index, builderForValue.build());
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public Builder addAllClips(
-        java.lang.Iterable<? extends gg.modl.proto.modl.v1.VoiceClipResponse> values) {
-      if (clipsBuilder_ == null) {
-        ensureClipsIsMutable();
-        com.google.protobuf.AbstractMessageLite.Builder.addAll(
-            values, clips_);
-        onChanged();
-      } else {
-        clipsBuilder_.addAllMessages(values);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public Builder clearClips() {
-      if (clipsBuilder_ == null) {
-        clips_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000002);
-        onChanged();
-      } else {
-        clipsBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public Builder removeClips(int index) {
-      if (clipsBuilder_ == null) {
-        ensureClipsIsMutable();
-        clips_.remove(index);
-        onChanged();
-      } else {
-        clipsBuilder_.remove(index);
-      }
-      return this;
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public gg.modl.proto.modl.v1.VoiceClipResponse.Builder getClipsBuilder(
-        int index) {
-      return internalGetClipsFieldBuilder().getBuilder(index);
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public gg.modl.proto.modl.v1.VoiceClipResponseOrBuilder getClipsOrBuilder(
-        int index) {
-      if (clipsBuilder_ == null) {
-        return clips_.get(index);  } else {
-        return clipsBuilder_.getMessageOrBuilder(index);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public java.util.List<? extends gg.modl.proto.modl.v1.VoiceClipResponseOrBuilder> 
-         getClipsOrBuilderList() {
-      if (clipsBuilder_ != null) {
-        return clipsBuilder_.getMessageOrBuilderList();
-      } else {
-        return java.util.Collections.unmodifiableList(clips_);
-      }
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public gg.modl.proto.modl.v1.VoiceClipResponse.Builder addClipsBuilder() {
-      return internalGetClipsFieldBuilder().addBuilder(
-          gg.modl.proto.modl.v1.VoiceClipResponse.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public gg.modl.proto.modl.v1.VoiceClipResponse.Builder addClipsBuilder(
-        int index) {
-      return internalGetClipsFieldBuilder().addBuilder(
-          index, gg.modl.proto.modl.v1.VoiceClipResponse.getDefaultInstance());
-    }
-    /**
-     * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-     */
-    public java.util.List<gg.modl.proto.modl.v1.VoiceClipResponse.Builder> 
-         getClipsBuilderList() {
-      return internalGetClipsFieldBuilder().getBuilderList();
-    }
-    private com.google.protobuf.RepeatedFieldBuilder<
-        gg.modl.proto.modl.v1.VoiceClipResponse, gg.modl.proto.modl.v1.VoiceClipResponse.Builder, gg.modl.proto.modl.v1.VoiceClipResponseOrBuilder> 
-        internalGetClipsFieldBuilder() {
-      if (clipsBuilder_ == null) {
-        clipsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
-            gg.modl.proto.modl.v1.VoiceClipResponse, gg.modl.proto.modl.v1.VoiceClipResponse.Builder, gg.modl.proto.modl.v1.VoiceClipResponseOrBuilder>(
-                clips_,
-                ((bitField0_ & 0x00000002) != 0),
-                getParentForChildren(),
-                isClean());
-        clips_ = null;
-      }
-      return clipsBuilder_;
-    }
-
     private java.util.List<gg.modl.proto.modl.v1.VoiceTranscriptResponse> transcripts_ =
       java.util.Collections.emptyList();
     private void ensureTranscriptsIsMutable() {
-      if (!((bitField0_ & 0x00000004) != 0)) {
+      if (!((bitField0_ & 0x00000002) != 0)) {
         transcripts_ = new java.util.ArrayList<gg.modl.proto.modl.v1.VoiceTranscriptResponse>(transcripts_);
-        bitField0_ |= 0x00000004;
+        bitField0_ |= 0x00000002;
        }
     }
 
@@ -1211,7 +861,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearTranscripts() {
       if (transcriptsBuilder_ == null) {
         transcripts_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000004);
+        bitField0_ = (bitField0_ & ~0x00000002);
         onChanged();
       } else {
         transcriptsBuilder_.clear();
@@ -1288,7 +938,7 @@ private static final long serialVersionUID = 0L;
         transcriptsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             gg.modl.proto.modl.v1.VoiceTranscriptResponse, gg.modl.proto.modl.v1.VoiceTranscriptResponse.Builder, gg.modl.proto.modl.v1.VoiceTranscriptResponseOrBuilder>(
                 transcripts_,
-                ((bitField0_ & 0x00000004) != 0),
+                ((bitField0_ & 0x00000002) != 0),
                 getParentForChildren(),
                 isClean());
         transcripts_ = null;
@@ -1339,7 +989,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       archiveUrl_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1349,7 +999,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearArchiveUrl() {
       archiveUrl_ = getDefaultInstance().getArchiveUrl();
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000004);
       onChanged();
       return this;
     }
@@ -1363,7 +1013,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       archiveUrl_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1376,7 +1026,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the expiresAt field is set.
      */
     public boolean hasExpiresAt() {
-      return ((bitField0_ & 0x00000010) != 0);
+      return ((bitField0_ & 0x00000008) != 0);
     }
     /**
      * <code>.google.protobuf.Timestamp expires_at = 5 [json_name = "expiresAt"];</code>
@@ -1399,7 +1049,7 @@ private static final long serialVersionUID = 0L;
       } else {
         expiresAtBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1413,7 +1063,7 @@ private static final long serialVersionUID = 0L;
       } else {
         expiresAtBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1422,7 +1072,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeExpiresAt(com.google.protobuf.Timestamp value) {
       if (expiresAtBuilder_ == null) {
-        if (((bitField0_ & 0x00000010) != 0) &&
+        if (((bitField0_ & 0x00000008) != 0) &&
           expiresAt_ != null &&
           expiresAt_ != com.google.protobuf.Timestamp.getDefaultInstance()) {
           getExpiresAtBuilder().mergeFrom(value);
@@ -1433,7 +1083,7 @@ private static final long serialVersionUID = 0L;
         expiresAtBuilder_.mergeFrom(value);
       }
       if (expiresAt_ != null) {
-        bitField0_ |= 0x00000010;
+        bitField0_ |= 0x00000008;
         onChanged();
       }
       return this;
@@ -1442,7 +1092,7 @@ private static final long serialVersionUID = 0L;
      * <code>.google.protobuf.Timestamp expires_at = 5 [json_name = "expiresAt"];</code>
      */
     public Builder clearExpiresAt() {
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000008);
       expiresAt_ = null;
       if (expiresAtBuilder_ != null) {
         expiresAtBuilder_.dispose();
@@ -1455,7 +1105,7 @@ private static final long serialVersionUID = 0L;
      * <code>.google.protobuf.Timestamp expires_at = 5 [json_name = "expiresAt"];</code>
      */
     public com.google.protobuf.Timestamp.Builder getExpiresAtBuilder() {
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return internalGetExpiresAtFieldBuilder().getBuilder();
     }

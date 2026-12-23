@@ -23,30 +23,6 @@ public interface VoiceDataExportResponseOrBuilder extends
       getPlayerUuidBytes();
 
   /**
-   * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-   */
-  java.util.List<gg.modl.proto.modl.v1.VoiceClipResponse> 
-      getClipsList();
-  /**
-   * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-   */
-  gg.modl.proto.modl.v1.VoiceClipResponse getClips(int index);
-  /**
-   * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-   */
-  int getClipsCount();
-  /**
-   * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-   */
-  java.util.List<? extends gg.modl.proto.modl.v1.VoiceClipResponseOrBuilder> 
-      getClipsOrBuilderList();
-  /**
-   * <code>repeated .modl.v1.VoiceClipResponse clips = 2 [json_name = "clips"];</code>
-   */
-  gg.modl.proto.modl.v1.VoiceClipResponseOrBuilder getClipsOrBuilder(
-      int index);
-
-  /**
    * <code>repeated .modl.v1.VoiceTranscriptResponse transcripts = 3 [json_name = "transcripts"];</code>
    */
   java.util.List<gg.modl.proto.modl.v1.VoiceTranscriptResponse> 

@@ -3164,9 +3164,9 @@
       "maxContextSpeakers": "Maximaal aantal sprekers per clip",
       "speakers": "sprekers",
       "context": {
-        "title": "Sprekers in een clip",
-        "targetOnly": "Alleen de gemelde speler",
-        "targetAndConversation": "De gemelde speler en de spelers met wie die praat"
+        "title": "Sprekers in opnames door het team",
+        "targetOnly": "Alleen de opgenomen speler",
+        "targetAndConversation": "De opgenomen speler en de spelers met wie die praat"
       }
     },
     "privacy": {
@@ -3296,8 +3296,12 @@
       "off": "De spraakchat wordt niet opgenomen.",
       "window_one": "Wanneer een speler wordt gemeld, wordt tot de laatste {{count}} seconde van de spraakchat als bewijs opgeslagen.",
       "window_other": "Wanneer een speler wordt gemeld, worden tot de laatste {{count}} seconden van de spraakchat als bewijs opgeslagen.",
-      "targetOnly": "Alleen de stem van de gemelde speler wordt opgeslagen.",
-      "contextIncluded": "De stemmen van spelers die met de gemelde speler praten, kunnen mee worden opgeslagen.",
+      "reportView_one": "Een melding kan de stem van de gemelde speler opslaan zolang de melder die kon horen, de eigen stem van de melder en de stem van maximaal {{count}} andere speler die de melder kon horen.",
+      "reportView_other": "Een melding kan de stem van de gemelde speler opslaan zolang de melder die kon horen, de eigen stem van de melder en de stemmen van maximaal {{count}} andere spelers die de melder kon horen.",
+      "staffCapture": {
+        "targetOnly": "Een opname die het team start, slaat alleen de stem van de opgenomen speler op.",
+        "contextIncluded": "Een opname die het team start, kan ook de stemmen opslaan van spelers die met de opgenomen speler praten."
+      },
       "clipRetention_one": "Spraakclips worden {{count}} dag bewaard, of langer zolang een open melding of straf ze nodig heeft.",
       "clipRetention_other": "Spraakclips worden {{count}} dagen bewaard, of langer zolang een open melding of straf ze nodig heeft.",
       "kept": "Een clip die een beheerder bewaart, wordt opgeslagen tot hij wordt vrijgegeven, en een gedeelde clip tot de link verloopt of wordt ingetrokken.",

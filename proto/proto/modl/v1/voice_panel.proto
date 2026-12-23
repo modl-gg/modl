@@ -180,8 +180,9 @@ message VoiceDataRequest {
 }
 
 message VoiceDataExportResponse {
+  reserved 2;
+  reserved "clips";
   string player_uuid = 1 [json_name = "playerUuid"];
-  repeated VoiceClipResponse clips = 2;
   repeated VoiceTranscriptResponse transcripts = 3;
   string archive_url = 4 [json_name = "archiveUrl"];
   google.protobuf.Timestamp expires_at = 5 [json_name = "expiresAt"];

@@ -3172,9 +3172,9 @@
       "maxContextSpeakers": "Máximo de hablantes por clip",
       "speakers": "hablantes",
       "context": {
-        "title": "Hablantes en un clip",
-        "targetOnly": "Solo el jugador reportado",
-        "targetAndConversation": "El jugador reportado y los jugadores con los que habla"
+        "title": "Hablantes en capturas del equipo",
+        "targetOnly": "Solo el jugador capturado",
+        "targetAndConversation": "El jugador capturado y los jugadores con los que habla"
       }
     },
     "privacy": {
@@ -3304,8 +3304,12 @@
       "off": "El chat de voz no se graba.",
       "window_one": "Cuando se reporta a un jugador, se guarda como prueba hasta el último {{count}} segundo del chat de voz.",
       "window_other": "Cuando se reporta a un jugador, se guardan como prueba hasta los últimos {{count}} segundos del chat de voz.",
-      "targetOnly": "Solo se guarda la voz del jugador reportado.",
-      "contextIncluded": "Las voces de los jugadores que hablan con el jugador reportado pueden guardarse con ella.",
+      "reportView_one": "Un reporte puede guardar la voz del jugador reportado mientras el autor del reporte podía oírla, la voz del propio autor y la voz de hasta {{count}} jugador más que el autor podía oír.",
+      "reportView_other": "Un reporte puede guardar la voz del jugador reportado mientras el autor del reporte podía oírla, la voz del propio autor y las voces de hasta {{count}} jugadores más que el autor podía oír.",
+      "staffCapture": {
+        "targetOnly": "Una captura iniciada por el equipo guarda solo la voz del jugador capturado.",
+        "contextIncluded": "Una captura iniciada por el equipo también puede guardar las voces de los jugadores que hablan con el jugador capturado."
+      },
       "clipRetention_one": "Los clips de voz se conservan {{count}} día, o más mientras un reporte o una sanción abiertos los necesiten.",
       "clipRetention_other": "Los clips de voz se conservan {{count}} días, o más mientras un reporte o una sanción abiertos los necesiten.",
       "kept": "Un clip que un administrador conserva se guarda hasta que se libera, y un clip compartido hasta que su enlace caduca o se revoca.",

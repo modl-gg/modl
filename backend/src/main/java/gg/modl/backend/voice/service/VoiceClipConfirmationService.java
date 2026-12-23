@@ -21,13 +21,15 @@ import org.springframework.stereotype.Service;
 @Service
 public class VoiceClipConfirmationService {
     private final VoiceClipRepository clips;
+    private final ExemptSpeakerRemoval exemptSpeakers;
     private final ClaimedUploadConfirmer<VoiceClip, ValidatedVoiceClip> confirmer;
 
-    public VoiceClipConfirmationService(VoiceClipRepository clips, ObjectStorage objectStorage,
+    public VoiceClipConfirmationService(VoiceClipRepository clips, ExemptSpeakerRemoval exemptSpeakers, ObjectStorage objectStorage,
                                         StorageMetadataService storageMetadataService,
                                         StorageDeletionService storageDeletionService, VoiceClipFileValidator validator,
                                         MediaValidationGate validationGate, UnitOfWork unitOfWork, Clock clock) {
         this.clips = clips;
+        this.exemptSpeakers = exemptSpeakers;
         this.confirmer = ClaimedUploadConfirmer.<VoiceClip, ValidatedVoiceClip>builder()
             .label("Voice clip")
             .contentType(VoiceClipService.CONTENT_TYPE)
@@ -47,7 +49,11 @@ public class VoiceClipConfirmationService {
         if (clip.isEmpty() || !uploadedBy(clip.get(), uploaderKeyId)) {
             return MediaConfirmation.NOT_FOUND;
         }
-        return confirmer.confirm(server, clipId);
+        MediaConfirmation confirmation = confirmer.confirm(server, clipId);
+        if (confirmation == MediaConfirmation.CONFIRMED && !exemptSpeakers.removeFrom(server, clipId)) {
+            return MediaConfirmation.TRY_AGAIN;
+        }
+        return confirmation;
     }
 
     private static boolean uploadedBy(VoiceClip clip, Optional<String> uploaderKeyId) {

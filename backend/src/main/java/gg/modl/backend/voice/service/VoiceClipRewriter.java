@@ -36,7 +36,7 @@ public class VoiceClipRewriter {
     private final StorageDeletionService storageDeletionService;
     private final UnitOfWork unitOfWork;
 
-    public Outcome rewrite(Server server, VoiceClip clip, Rewrite rewrite, @Nullable Instant minimizedAt) {
+    public Outcome rewrite(Server server, VoiceClip clip, Rewrite rewrite, Marks marks) {
         Optional<String> sourceKey = clip.completedStorageKey();
         if (sourceKey.isEmpty()) {
             return Outcome.UNCHANGED;
@@ -51,7 +51,7 @@ public class VoiceClipRewriter {
         if (rewritten.isEmpty()) {
             return Outcome.UNCHANGED;
         }
-        return swap(server, clip, sourceKey.get(), rewritten.get(), minimizedAt);
+        return swap(server, clip, sourceKey.get(), rewritten.get(), marks);
     }
 
     private Optional<byte[]> read(String sourceKey, VoiceClip clip) throws IOException {
@@ -72,14 +72,14 @@ public class VoiceClipRewriter {
         }
     }
 
-    private Outcome swap(Server server, VoiceClip clip, String sourceKey, RewrittenArchive rewritten, @Nullable Instant minimizedAt) {
+    private Outcome swap(Server server, VoiceClip clip, String sourceKey, RewrittenArchive rewritten, Marks marks) {
         byte[] archive = rewritten.archive();
         String rewrittenKey = StorageKeyUtils.buildKey(MediaCategory.VOICE, REWRITTEN_FILE_NAME, null);
         if (!store(clip, rewrittenKey, archive)) {
             return Outcome.FAILED;
         }
         VoiceArchiveSwap change = new VoiceArchiveSwap(clip.id(), sourceKey, rewrittenKey, archive.length, rewritten.sha256(),
-            rewritten.durationMs(), rewritten.speakers(), minimizedAt);
+            rewritten.durationMs(), rewritten.speakers(), marks.minimizedAt(), marks.forgottenRequester());
         boolean recorded;
         try {
             recorded = storageMetadataService.confirmUpload(server, rewrittenKey, archive.length, VoiceClipService.CONTENT_TYPE).recorded();
@@ -131,6 +131,20 @@ public class VoiceClipRewriter {
     @FunctionalInterface
     public interface Rewrite {
         Optional<RewrittenArchive> apply(byte[] archive) throws IOException;
+    }
+
+    public record Marks(@Nullable Instant minimizedAt, @Nullable String forgottenRequester) {
+        public static Marks none() {
+            return new Marks(null, null);
+        }
+
+        public static Marks minimized(Instant at) {
+            return new Marks(at, null);
+        }
+
+        public static Marks forgetting(String requesterUuid) {
+            return new Marks(null, requesterUuid);
+        }
     }
 
     public enum Outcome {

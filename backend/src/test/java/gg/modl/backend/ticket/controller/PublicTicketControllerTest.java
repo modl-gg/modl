@@ -83,7 +83,7 @@ class PublicTicketControllerTest {
         PublicUrls publicUrls = mock(PublicUrls.class);
         when(publicUrls.ticket(any(), any())).thenAnswer(invocation ->
             "https://panel.example.com/ticket/" + invocation.getArgument(0) + "?key=" + invocation.getArgument(1));
-        assembler = new TicketResponseAssembler(mock(StaffRepository.class), new TicketPublicLinks(publicUrls, mock(TicketMediaRepository.class)),
+        assembler = new TicketResponseAssembler(mock(StaffRepository.class), new TicketPublicLinks(publicUrls, mock(TicketMediaViews.class)),
             new StoredMediaLinks(mock(ObjectStorage.class)),
             new TicketMediaViews(mock(TicketMediaRepository.class), List.of()));
         PublicRecordAccessService recordAccessService = new PublicRecordAccessService(

@@ -3164,9 +3164,9 @@
       "maxContextSpeakers": "每个片段最多发言者",
       "speakers": "人",
       "context": {
-        "title": "片段中的发言者",
-        "targetOnly": "仅被举报的玩家",
-        "targetAndConversation": "被举报的玩家及与其交谈的玩家"
+        "title": "工作人员录制中的发言者",
+        "targetOnly": "仅被录制的玩家",
+        "targetAndConversation": "被录制的玩家及与其交谈的玩家"
       }
     },
     "privacy": {
@@ -3296,8 +3296,12 @@
       "off": "语音聊天不会被录制。",
       "window_one": "玩家被举报时，最多保存最近 {{count}} 秒的语音聊天作为证据。",
       "window_other": "玩家被举报时，最多保存最近 {{count}} 秒的语音聊天作为证据。",
-      "targetOnly": "仅保存被举报玩家的声音。",
-      "contextIncluded": "与被举报玩家交谈的玩家的声音也可能一并保存。",
+      "reportView_one": "举报可能会保存举报者能听到时被举报玩家的声音、举报者本人的声音，以及举报者能听到的最多 {{count}} 名其他玩家的声音。",
+      "reportView_other": "举报可能会保存举报者能听到时被举报玩家的声音、举报者本人的声音，以及举报者能听到的最多 {{count}} 名其他玩家的声音。",
+      "staffCapture": {
+        "targetOnly": "由工作人员发起的录制仅保存被录制玩家的声音。",
+        "contextIncluded": "由工作人员发起的录制还可能保存与被录制玩家交谈的玩家的声音。"
+      },
       "clipRetention_one": "语音片段保留 {{count}} 天；在未结的举报或处罚需要时会保留更久。",
       "clipRetention_other": "语音片段保留 {{count}} 天；在未结的举报或处罚需要时会保留更久。",
       "kept": "管理员保留的片段会一直存储到被释放为止，共享的片段会一直存储到其链接过期或被撤销为止。",

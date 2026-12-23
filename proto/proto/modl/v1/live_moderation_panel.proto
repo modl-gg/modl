@@ -409,4 +409,5 @@ message ModerationProcessingResponse {
   string privacy_contact = 14 [json_name = "privacyContact"];
   VoiceContextPolicy voice_context = 15 [json_name = "voiceContext"];
   uint32 voice_clip_seconds = 16 [json_name = "voiceClipSeconds"];
+  uint32 voice_report_context_speakers = 17 [json_name = "voiceReportContextSpeakers"];
 }

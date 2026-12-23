@@ -3164,9 +3164,9 @@
       "maxContextSpeakers": "Most speakers per clip",
       "speakers": "speakers",
       "context": {
-        "title": "Speakers in a clip",
-        "targetOnly": "The reported player only",
-        "targetAndConversation": "The reported player and the players they talk to"
+        "title": "Speakers in staff captures",
+        "targetOnly": "The captured player only",
+        "targetAndConversation": "The captured player and the players they talk to"
       }
     },
     "privacy": {
@@ -3296,8 +3296,12 @@
       "off": "Voice chat is not recorded.",
       "window_one": "When a player is reported, up to the last {{count}} second of voice chat is saved as evidence.",
       "window_other": "When a player is reported, up to the last {{count}} seconds of voice chat are saved as evidence.",
-      "targetOnly": "Only the reported player's voice is saved.",
-      "contextIncluded": "The voices of players talking with the reported player can be saved with it.",
+      "reportView_one": "A report can save the reported player's voice while the reporter could hear it, the reporter's own voice, and the voice of up to {{count}} other player the reporter could hear.",
+      "reportView_other": "A report can save the reported player's voice while the reporter could hear it, the reporter's own voice, and the voices of up to {{count}} other players the reporter could hear.",
+      "staffCapture": {
+        "targetOnly": "A capture started by staff saves only the captured player's voice.",
+        "contextIncluded": "A capture started by staff can also save the voices of players talking with the captured player."
+      },
       "clipRetention_one": "Voice clips are kept for {{count}} day, or longer while an open report or punishment needs them.",
       "clipRetention_other": "Voice clips are kept for {{count}} days, or longer while an open report or punishment needs them.",
       "kept": "A clip kept by an administrator is stored until it is released, and a shared clip until its link expires or is revoked.",

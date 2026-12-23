@@ -3172,9 +3172,9 @@
       "maxContextSpeakers": "Nombre maximal d'interlocuteurs par clip",
       "speakers": "interlocuteurs",
       "context": {
-        "title": "Interlocuteurs dans un clip",
-        "targetOnly": "Le joueur signalé uniquement",
-        "targetAndConversation": "Le joueur signalé et les joueurs avec qui il parle"
+        "title": "Interlocuteurs dans les captures de l'équipe",
+        "targetOnly": "Le joueur capturé uniquement",
+        "targetAndConversation": "Le joueur capturé et les joueurs avec qui il parle"
       }
     },
     "privacy": {
@@ -3304,8 +3304,12 @@
       "off": "Le chat vocal n'est pas enregistré.",
       "window_one": "Lorsqu'un joueur est signalé, jusqu'à la dernière {{count}} seconde du chat vocal est enregistrée comme preuve.",
       "window_other": "Lorsqu'un joueur est signalé, jusqu'aux {{count}} dernières secondes du chat vocal sont enregistrées comme preuve.",
-      "targetOnly": "Seule la voix du joueur signalé est enregistrée.",
-      "contextIncluded": "Les voix des joueurs qui parlent avec le joueur signalé peuvent être enregistrées avec elle.",
+      "reportView_one": "Un signalement peut enregistrer la voix du joueur signalé pendant que l'auteur du signalement pouvait l'entendre, la voix de l'auteur lui-même et la voix d'au plus {{count}} autre joueur que l'auteur pouvait entendre.",
+      "reportView_other": "Un signalement peut enregistrer la voix du joueur signalé pendant que l'auteur du signalement pouvait l'entendre, la voix de l'auteur lui-même et les voix d'au plus {{count}} autres joueurs que l'auteur pouvait entendre.",
+      "staffCapture": {
+        "targetOnly": "Une capture lancée par l'équipe n'enregistre que la voix du joueur capturé.",
+        "contextIncluded": "Une capture lancée par l'équipe peut aussi enregistrer les voix des joueurs qui parlent avec le joueur capturé."
+      },
       "clipRetention_one": "Les clips vocaux sont conservés {{count}} jour, ou plus longtemps tant qu'un signalement ou une sanction en cours en a besoin.",
       "clipRetention_other": "Les clips vocaux sont conservés {{count}} jours, ou plus longtemps tant qu'un signalement ou une sanction en cours en a besoin.",
       "kept": "Un extrait conservé par un administrateur est stocké jusqu'à ce qu'il soit libéré, et un extrait partagé jusqu'à l'expiration ou la révocation de son lien.",

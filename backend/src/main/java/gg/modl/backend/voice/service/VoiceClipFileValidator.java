@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class VoiceClipFileValidator implements MediaFileValidator<VoiceClip, ValidatedVoiceClip> {
     private final VoicePlayerNames names;
+    private final VoiceExemptionService exemptions;
 
     @Override
     public MediaFileCheck<ValidatedVoiceClip> check(VoiceClip upload, InputStream file, long size) throws IOException {
@@ -38,6 +39,9 @@ public class VoiceClipFileValidator implements MediaFileValidator<VoiceClip, Val
             return MediaFileCheck.invalid("the clip is of another player");
         }
         String targetUuid = UuidUtils.normalize(upload.targetUuid());
+        if (exemptions.exempt(targetUuid)) {
+            return MediaFileCheck.invalid("the clip is of a player exempt from voice capture");
+        }
         return MediaFileCheck.valid(new ValidatedVoiceClip(VoiceArchives.sha256(data), manifest.getDurationMs(),
             manifest.getFormatVersion(), VoiceArchives.speakersOf(manifest), names.namesOf(List.of(targetUuid)).get(targetUuid)));
     }

@@ -53,6 +53,8 @@ public interface VoiceClipRepository {
 
     boolean swapArchive(VoiceArchiveSwap swap);
 
+    boolean forgetRequester(String clipId, String requesterUuid);
+
     void lockForShare(String clipId);
 
     boolean setShareStorageKey(String clipId, String storageKey);

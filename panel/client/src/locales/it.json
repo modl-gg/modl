@@ -3172,9 +3172,9 @@
       "maxContextSpeakers": "Massimo di interlocutori per clip",
       "speakers": "interlocutori",
       "context": {
-        "title": "Interlocutori in una clip",
-        "targetOnly": "Solo il giocatore segnalato",
-        "targetAndConversation": "Il giocatore segnalato e i giocatori con cui parla"
+        "title": "Interlocutori nelle registrazioni dello staff",
+        "targetOnly": "Solo il giocatore registrato",
+        "targetAndConversation": "Il giocatore registrato e i giocatori con cui parla"
       }
     },
     "privacy": {
@@ -3304,8 +3304,12 @@
       "off": "La chat vocale non viene registrata.",
       "window_one": "Quando un giocatore viene segnalato, fino all'ultimo {{count}} secondo di chat vocale viene salvato come prova.",
       "window_other": "Quando un giocatore viene segnalato, fino agli ultimi {{count}} secondi di chat vocale vengono salvati come prova.",
-      "targetOnly": "Viene salvata solo la voce del giocatore segnalato.",
-      "contextIncluded": "Le voci dei giocatori che parlano con il giocatore segnalato possono essere salvate insieme.",
+      "reportView_one": "Una segnalazione può salvare la voce del giocatore segnalato mentre chi segnala poteva sentirla, la voce di chi segnala e la voce di al massimo {{count}} altro giocatore che chi segnala poteva sentire.",
+      "reportView_other": "Una segnalazione può salvare la voce del giocatore segnalato mentre chi segnala poteva sentirla, la voce di chi segnala e le voci di al massimo {{count}} altri giocatori che chi segnala poteva sentire.",
+      "staffCapture": {
+        "targetOnly": "Una registrazione avviata dallo staff salva solo la voce del giocatore registrato.",
+        "contextIncluded": "Una registrazione avviata dallo staff può salvare anche le voci dei giocatori che parlano con il giocatore registrato."
+      },
       "clipRetention_one": "Le clip vocali vengono conservate per {{count}} giorno, o più a lungo finché una segnalazione o una sanzione aperta ne ha bisogno.",
       "clipRetention_other": "Le clip vocali vengono conservate per {{count}} giorni, o più a lungo finché una segnalazione o una sanzione aperta ne ha bisogno.",
       "kept": "Una clip conservata da un amministratore resta salvata finché non viene rilasciata, e una clip condivisa finché il suo link non scade o viene revocato.",
