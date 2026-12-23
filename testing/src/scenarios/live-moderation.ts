@@ -51,6 +51,7 @@ const ROOMY_ESCALATION = {
   contextLines: 20,
   contextSeconds: 120,
 };
+const LIVE_MODEL = "stub-violation";
 const SEEDING_IS_NO_RAID = {
   flaggedSharePercent: 100,
   flaggedFloorPlayers: 1000,
@@ -274,7 +275,7 @@ async function connectStub(t: ScenarioContext, stub: AiStub): Promise<void> {
     baseUrl: stub.baseUrl,
     apiKey: stub.key,
     model: "stub-clean",
-    liveModel: "stub-violation",
+    liveModel: LIVE_MODEL,
     activate: true,
   });
   await offerChatAbuse(t, {});
@@ -386,7 +387,7 @@ export const liveChatEscalation = defineScenario({
         target.chat(`you are all ${FLAG_WORD} players`);
         const id = await automodTicket(t, target.username);
         const sent = (await stub.requests()).slice(before);
-        t.check("the live model was asked", sent.some((request) => request.model === "stub-violation"), sent);
+        t.check("the live model was asked", sent.some((request) => request.model === LIVE_MODEL), sent);
         return id;
       }, { timeoutMs: EPISODE_TIMEOUT_MS + 30_000 });
 
@@ -511,7 +512,7 @@ export const liveRaid = defineScenario({
         const opened = await Promise.all(raiders.map(async (raider) => findAutomodTicket(t, raider.username, 45_000)));
         const alerts = staff.messagesSince(since).filter((message) => LiveStaffTexts.raid.test(message.text));
         t.check("the alert is sent once while the raid lasts", alerts.length === 1, alerts.map((message) => message.text));
-        const escalations = (await stub.requests()).slice(before).filter((request) => request.model === "stub-violation");
+        const escalations = (await stub.requests()).slice(before).filter((request) => request.model === LIVE_MODEL);
         t.check("the raid is escalated once", escalations.length === 1, escalations);
         t.check("one automod ticket stands for the raid", opened.filter((id) => id !== null).length === 1, opened);
       }, { timeoutMs: CASE_TIMEOUT_MS });
@@ -602,7 +603,7 @@ export const liveLoad = defineScenario({
 
       await t.step("a chat report filed under load is analyzed in its normal time", async () => {
         t.check(`the report received its AI analysis within ${String(ANALYSIS_TIMEOUT_MS / 1000)} seconds`, load.reportAnalyzed);
-        const escalations = (await stub.requests()).filter((request) => request.model === "stub-violation").length;
+        const escalations = (await stub.requests()).filter((request) => request.model === LIVE_MODEL).length;
         t.check(`the live model was asked under load (${String(escalations)} calls)`, escalations > 0);
       });
 

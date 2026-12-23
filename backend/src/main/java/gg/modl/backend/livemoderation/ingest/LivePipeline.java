@@ -69,6 +69,7 @@ public class LivePipeline {
     private final Queue<ScreenedWindow> screened = new ConcurrentLinkedQueue<>();
     private final AtomicLong screeningGeneration = new AtomicLong();
     private Instant nextScreenAt = Instant.EPOCH;
+    private boolean episodesOpen;
 
     public LivePipeline(LiveModerationSettingsStore settingsStore, LiveRuleCompiler compiler, ServerChatWindow window,
                         LiveScreening screening, EpisodeTracker tracker, RaidDetector raids, EpisodeHandler episodes,
@@ -91,6 +92,7 @@ public class LivePipeline {
 
     void accept(ReceivedLine received) {
         LiveModerationSettings settings = settingsStore.current();
+        followMode(settings);
         if (!settings.chatMode().ingests()) {
             return;
         }
@@ -130,12 +132,10 @@ public class LivePipeline {
 
     public void tick() {
         LiveModerationSettings settings = settingsStore.current();
-        if (!settings.chatMode().opensEpisodes()) {
-            raids.clear();
-            discardScreening();
-        }
+        followMode(settings);
         if (!settings.chatMode().ingests()) {
             screenBuffer.clear();
+            discardScreening();
             return;
         }
         Instant now = clock.instant();
@@ -160,6 +160,17 @@ public class LivePipeline {
             finished(candidate);
         }
         byServer.values().forEach(this::dispatch);
+    }
+
+    private void followMode(LiveModerationSettings settings) {
+        boolean opens = settings.chatMode().opensEpisodes();
+        if (opens == episodesOpen) {
+            return;
+        }
+        episodesOpen = opens;
+        raids.clear();
+        screenBuffer.clear();
+        discardScreening();
     }
 
     private void dispatch(List<PendingEscalation> serverWindow) {
@@ -249,6 +260,10 @@ public class LivePipeline {
     }
 
     private void applyScreened(LiveModerationSettings settings, Instant now) {
+        if (!settings.chatMode().opensEpisodes()) {
+            screened.clear();
+            return;
+        }
         long current = screeningGeneration.get();
         for (ScreenedWindow done = screened.poll(); done != null; done = screened.poll()) {
             if (done.generation() != current) {

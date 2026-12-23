@@ -21,6 +21,7 @@ public class RaidDetector {
     static final Duration RAID_HOLD = Duration.ofMinutes(10);
     static final int MAX_TRACKED = 10_000;
     static final int MAX_RAID_LINES = 64;
+    static final int MAX_RAID_PLAYERS = 10_000;
 
     private final Map<String, Deque<Mark>> flagged = new HashMap<>();
     private final Map<String, Deque<Mark>> repeats = new HashMap<>();
@@ -149,21 +150,27 @@ public class RaidDetector {
         private boolean escalated;
 
         private Raid(Set<String> players, @Nullable String line, Instant until) {
-            this.players = new HashSet<>(players);
+            this.players = new HashSet<>();
             this.until = until;
+            addPlayers(players);
             if (line != null) {
                 lines.add(line);
             }
         }
 
         private void join(Set<String> repeaters, String line) {
-            for (String player : repeaters) {
-                if (players.size() < MAX_TRACKED) {
-                    players.add(player);
-                }
-            }
+            addPlayers(repeaters);
             if (lines.size() < MAX_RAID_LINES) {
                 lines.add(line);
+            }
+        }
+
+        private void addPlayers(Set<String> joining) {
+            for (String player : joining) {
+                if (players.size() >= MAX_RAID_PLAYERS) {
+                    return;
+                }
+                players.add(player);
             }
         }
 
