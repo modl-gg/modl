@@ -168,7 +168,7 @@ public class SpigotPlatform implements Platform {
 
     @Override
     @SuppressWarnings("deprecation")
-    public @Nullable AbstractPlayer knownProfile(String name) {
+    public @Nullable AbstractPlayer localProfileBlocking(String name) {
         if (!assignsOfflineUuids()) return null;
         OfflinePlayer known = Bukkit.getOfflinePlayer(name);
         String knownName = known.getName();

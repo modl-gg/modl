@@ -73,7 +73,7 @@ class SpigotPlatformNameLookupTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getOfflinePlayer("steve")).thenReturn(known);
 
-            AbstractPlayer found = platform.knownProfile("steve");
+            AbstractPlayer found = platform.localProfileBlocking("steve");
 
             assertNotNull(found);
             assertEquals(offlineId, found.getUuid());
@@ -90,7 +90,7 @@ class SpigotPlatformNameLookupTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getOfflinePlayer("Stranger")).thenReturn(stranger);
 
-            assertNull(platform.knownProfile("Stranger"));
+            assertNull(platform.localProfileBlocking("Stranger"));
         }
     }
 
@@ -100,7 +100,7 @@ class SpigotPlatformNameLookupTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getOnlineMode).thenReturn(true);
 
-            assertNull(platform.knownProfile("Steve"));
+            assertNull(platform.localProfileBlocking("Steve"));
             bukkit.verify(() -> Bukkit.getOfflinePlayer("Steve"), never());
         }
     }

@@ -199,7 +199,7 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public @Nullable AbstractPlayer knownProfile(String name) {
+    public @Nullable AbstractPlayer localProfileBlocking(String name) {
         return null;
     }
 
