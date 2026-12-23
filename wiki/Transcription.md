@@ -74,6 +74,23 @@ Each clip modl transcribes is sent to the connected provider, together with the 
 - Languages: up to 4 codes such as `en` or `de`. With one code, providers that take a language get it; otherwise the language is detected.
 - Vocabulary: up to 100 names and terms (32 characters each), one per line. modl adds them to the provider's prompt or keyword list where the provider supports one: OpenAI, Groq, Deepgram, Speaches, whisper.cpp, vLLM, and LocalAI. Mistral, Gemini, Ollama, and Custom ignore the list.
 
+## Reports
+
+| What | Rule |
+|---|---|
+| When | set by Transcribe report voice clips in [AI Moderation](AI-Moderation#voice-reports): when staff open the report, or when it arrives |
+| Order | the reported player's track first; other speakers only within 5 seconds of the reported player's speech, and only when that track produced text |
+| What is sent | only the speech of a track, joined with short silences; timestamps are mapped back onto the clip |
+| Dropped lines | no-speech probability 0.6 or higher, known filler such as "thanks for watching", text far outside the track's speech, mostly vocabulary terms, or a language outside the list with low confidence |
+| Faint lines | low confidence, a provider without speech probability, or a language model |
+| Retries | up to 3 attempts; a restart resumes queued and running jobs |
+| Manual | Transcribe on a voice clip (player view rule, `voice.listen`, and `ticket.reply.all`): the reported player's track by default, or all tracks |
+| Retention | transcripts are kept with their clip and deleted with it; finished jobs are removed after 7 days |
+
+The voice clip window lists the transcript as one timeline (time, speaker, text); clicking a line plays from there. A shared clip shows the reported player's transcript. Voice data exports include each track's transcript.
+
+When no provider is ready, the budget is used up, or the provider keeps failing or refuses the connection, transcription pauses with one console line, and reports wait with their audio until it resumes.
+
 ## Limits and billing
 
 Usage is counted in submitted audio minutes, rounded up to the provider's minimum per request. The charge is taken before the request and returned when it fails; the counters survive a restart. Report and live transcription have separate limits, set on the same page.

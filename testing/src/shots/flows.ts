@@ -856,6 +856,80 @@ const TRANSCRIPTION_TRAINING_PROVIDER: Flow = {
   },
 };
 
+const TRANSCRIPTION_SETTINGS = "/v1/panel/settings/transcription";
+const TRANSCRIPTION_STUB_PROVIDER = "speaches";
+
+async function withTranscriptionStub(context: FlowContext, run: () => Promise<void>): Promise<void> {
+  const activeProvider = jsonString((await expectOk(context, "GET", TRANSCRIPTION_SETTINGS)).json, "activeProvider") ?? "";
+  const stub = await AiStub.start(context.backend.project);
+  const connection = `${TRANSCRIPTION_SETTINGS}/connections/${TRANSCRIPTION_STUB_PROVIDER}`;
+  try {
+    await expectOk(context, "PUT", connection, { baseUrl: stub.baseUrl, apiKey: stub.key, model: "stub-whisper", activate: true });
+    await run();
+  } finally {
+    await context.api(connection, "DELETE");
+    await context.api(TRANSCRIPTION_SETTINGS, "PUT", { activeProvider });
+    await AiStub.stop(context.backend.project);
+  }
+}
+
+const VOICE_REPORTS_SETTINGS: Flow = {
+  name: "settings/ai-moderation: report voice transcription is switched on with its acknowledgement and switched off again",
+  async run(context) {
+    await withTranscriptionStub(context, async () => voiceReportsSettings(context));
+  },
+};
+
+async function voiceReportsSettings(context: FlowContext): Promise<void> {
+  const before = (await context.api("/v1/panel/settings/ai-moderation")).json;
+  expect(jsonField(before, "transcriptionReady") === true, "no transcription provider is ready for the voice reports section");
+  const page = await context.page(true);
+  await context.open(page, "/panel/settings/ai-moderation");
+  const mode = page.getByRole("combobox", { name: context.t("settings.tickets.voice.mode.label"), exact: true });
+  await mode.click();
+  await page.getByRole("option", { name: context.t("settings.tickets.voice.mode.onOpen"), exact: true }).click();
+  const save = page.getByRole("button", { name: context.t("settings.saveBar.save"), exact: true });
+  await save.waitFor();
+  expect(await save.isDisabled(), "report transcription could be saved before its warning was accepted");
+  await page.getByRole("checkbox", { name: context.t("settings.tickets.voice.acknowledge"), exact: true }).check();
+  await saveSettings(page, context);
+  const saved = (await context.api("/v1/panel/settings/ai-moderation")).json;
+  expect(jsonString(saved, "reportTranscription") === "REPORT_TRANSCRIPTION_MODE_ON_OPEN", "the transcription mode was not saved");
+  expect(findInJson(jsonField(saved, "acknowledgements"), (entry) => jsonString(entry, "kind") === "PROCESSING_ACKNOWLEDGEMENT_KIND_REPORT_TRANSCRIPTION") !== null,
+    "the report transcription acknowledgement was not recorded");
+  await page.reload();
+  await mode.click();
+  await page.getByRole("option", { name: context.t("settings.tickets.voice.mode.off"), exact: true }).click();
+  expect(await page.getByRole("checkbox", { name: context.t("settings.tickets.voice.acknowledge"), exact: true }).count() === 0,
+    "the warning asks again after it was accepted");
+  await saveSettings(page, context);
+  const restored = (await context.api("/v1/panel/settings/ai-moderation")).json;
+  expect(jsonString(restored, "reportTranscription") === "REPORT_TRANSCRIPTION_MODE_OFF", "report transcription was not switched off again");
+}
+
+const VOICE_TRANSCRIBE_ACTION: Flow = {
+  name: "the voice clip of a report offers Transcribe for the reported player and for all tracks",
+  async run(context) {
+    await withTranscriptionStub(context, async () => voiceTranscribeAction(context));
+  },
+};
+
+async function voiceTranscribeAction(context: FlowContext): Promise<void> {
+  const id = await context.ticketIdWithSubject(`${EXAMPLE_PLAYER.name} is insulting players`);
+  const page = await context.page(true);
+  await context.open(page, `/panel/tickets/${encodeURIComponent(id)}`);
+  await page.getByRole("button", { name: context.t("ticket.voice.listen"), exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: EXAMPLE_PLAYER.name });
+  await visible(dialog.getByRole("slider", { name: context.t("voiceClip.player.position") }));
+  const transcribe = dialog.getByRole("button", { name: context.t("voiceClip.transcribe.title"), exact: true });
+  await visible(transcribe);
+  await eventually(async () => transcribe.isEnabled(), "Transcribe stays disabled while a transcription provider is ready");
+  await transcribe.click();
+  await visible(page.getByRole("menuitem", { name: context.t("voiceClip.transcribe.target"), exact: true }));
+  await visible(page.getByRole("menuitem", { name: context.t("voiceClip.transcribe.allTracks"), exact: true }));
+  await page.keyboard.press("Escape");
+}
+
 type SettingsEdit =
   | { page: string; role: "textbox" | "spinbutton"; label: string; value: string }
   | { page: string; role: "switch" | "slider"; label: string }
@@ -1077,7 +1151,7 @@ const CONFIRM_AUTOMATED_MUTE: Flow = {
   },
 };
 
-export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, VOICE_EVIDENCE, VOICE_SHARE, REPLAY_SHARE, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, TRANSCRIPTION_TRAINING_PROVIDER, ...SETTINGS_EDITS.map(settingsFlow)];
+export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, VOICE_EVIDENCE, VOICE_SHARE, REPLAY_SHARE, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, TRANSCRIPTION_TRAINING_PROVIDER, VOICE_REPORTS_SETTINGS, VOICE_TRANSCRIBE_ACTION, ...SETTINGS_EDITS.map(settingsFlow)];
 
 export interface FlowResult {
   name: string;

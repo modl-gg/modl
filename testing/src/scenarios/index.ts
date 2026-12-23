@@ -6,6 +6,7 @@ import type { Logger } from "../lib/log";
 import { lineSummary, lineTopologies, LINES, type LineSummary } from "../lib/lines";
 import { LINE_NAMES, readState, type LineName, type TopologyName, type UpOptions } from "../lib/state";
 import { aiChatReport } from "./ai-chat-report";
+import { aiVoiceReportApi, aiVoiceReportOnOpen, transcriptionReal } from "./ai-voice-report";
 import { liveChatEscalation, liveChatRules, liveLoad, liveRaid } from "./live-moderation";
 import { alts } from "./alts";
 import { passwordLogin, passwordRestart, passwordStaff, secondFactorRequired, setupPasswordClaim, totpLogin } from "./auth";
@@ -90,6 +91,9 @@ export const SCENARIOS: readonly Scenario[] = [
   commandErrors,
   commandSources,
   aiChatReport,
+  aiVoiceReportApi,
+  aiVoiceReportOnOpen,
+  transcriptionReal,
   liveChatRules,
   liveChatEscalation,
   liveRaid,
