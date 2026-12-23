@@ -147,6 +147,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   { id: "storage-panel-choice-kept", pattern: ConsolePatterns.storagePanelChoiceKept },
   { id: "storage-versioning-unknown", pattern: ConsolePatterns.storageVersioningUnknown },
   { id: "storage-not-owned", pattern: ConsolePatterns.storageNotOwned },
+  { id: "voice-clips-removed-early", pattern: ConsolePatterns.voiceClipsRemovedEarly },
   { id: "setup-code", pattern: ConsolePatterns.setupCode },
   { id: "setup-code-file", pattern: new RegExp(`${ConsolePatterns.setupCodeFile.source}|${ConsolePatterns.setupConfigFallback.source}`) },
   { id: "api-key-generated", pattern: /API key generated\. View it in Panel > Settings > General > Minecraft servers\./ },

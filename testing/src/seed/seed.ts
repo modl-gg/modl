@@ -156,6 +156,18 @@ class LenientTarget implements MinecraftTarget {
     return bytes;
   }
 
+  async putUpload(url: string, headers: Readonly<Record<string, string>>, body: Buffer, label: string): Promise<boolean> {
+    const response = await fetch(new URL(url, this.baseUrl), { method: "PUT", headers: { ...headers }, body: new Uint8Array(body) });
+    await response.arrayBuffer();
+    if (!response.ok) {
+      this.failures += 1;
+      log.warn(`${label} failed (${String(response.status)})`);
+      return false;
+    }
+    this.counts.set(label, (this.counts.get(label) ?? 0) + 1);
+    return true;
+  }
+
   summary(): void {
     for (const [label, count] of this.counts) log.info(`${label}: ${String(count)}`);
     if (this.failures === 0) {

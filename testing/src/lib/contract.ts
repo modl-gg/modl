@@ -48,6 +48,7 @@ export const ConsolePatterns = {
   storageVersioningUnknown:
     /modl cannot read the versioning state of the S3 bucket \S+; deleted files may remain as old versions\. Allow s3:GetBucketVersioning for the modl keys\./,
   storageNotOwned: /This modl installation cannot use the storage for uploaded files: .+\./,
+  voiceClipsRemovedEarly: /Voice clips are being removed early: storage is full \([\d.]+ (?:B|KB|MB|GB) of [\d.]+ (?:B|KB|MB|GB)\)\./,
   tunnelConnected: /Cloudflare Tunnel connected: https:\/\/\S+/,
   tunnelNotConnected:
     /Cloudflare Tunnel is not connected after 1 minute\. Check the tunnel token \(MODL_TUNNEL_TOKEN or connection\.yml embedded\.tunnel\.token\) and that this host allows outbound connections to Cloudflare on port 7844; modl keeps retrying\./,
@@ -599,6 +600,9 @@ export const Endpoints = {
   minecraftSyncV3: "/v3/minecraft/players/sync",
   minecraftLoginCheck: "/v3/minecraft/players/login-check",
   minecraftJoin: "/v3/minecraft/players/join",
+  minecraftVoiceClipUpload: "/v3/minecraft/voice-clips/upload",
+  minecraftVoiceClipConfirm: (clipId: string) => `/v3/minecraft/voice-clips/${encodeURIComponent(clipId)}/confirm`,
+  minecraftTicketEvidence: (ticketId: string) => `/v3/minecraft/tickets/${encodeURIComponent(ticketId)}/evidence`,
   minecraftDisconnect: "/v3/minecraft/players/disconnect",
   generalSettings: "/v1/panel/settings/general",
   playerAddressSettings: "/v1/panel/settings/player-addresses",

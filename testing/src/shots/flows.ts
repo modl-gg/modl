@@ -261,6 +261,26 @@ const LINKED_TICKETS: Flow = {
   },
 };
 
+const VOICE_EVIDENCE: Flow = {
+  name: "listen to the voice clip of a report and see the access recorded",
+  async run(context) {
+    const id = await context.ticketIdWithSubject(`${EXAMPLE_PLAYER.name} is insulting players`);
+    const ticket = (await context.api(`/v1/panel/tickets/${encodeURIComponent(id)}`)).json;
+    const clipId = jsonString(findInJson(ticket, (candidate) => jsonString(candidate, "kind") === "MEDIA_KIND_VOICE"), "id");
+    expect(clipId !== null, "the seeded report has no voice clip");
+    const page = await context.page(true);
+    await context.open(page, `/panel/tickets/${encodeURIComponent(id)}`);
+    await page.getByRole("button", { name: context.t("ticket.voice.listen"), exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: EXAMPLE_PLAYER.name });
+    await visible(dialog.getByRole("slider", { name: context.t("voiceClip.player.position") }));
+    await visible(dialog.getByText(context.t("voiceClip.provenance.reasons.report"), { exact: true }));
+    await eventually(async () => {
+      const access = (await context.api(`/v1/panel/voice-clips/${encodeURIComponent(clipId ?? "")}/access`)).json;
+      return findInJson(access, (candidate) => jsonString(candidate, "access") === "MEDIA_ACCESS_KIND_PLAY") !== null;
+    }, "opening the voice clip recorded no play access");
+  },
+};
+
 const ACCEPT_REPLY = "we have accepted this and the reported player will be receiving a punishment";
 const GENERIC_ACCEPTANCE = "Report accepted - punishment has been issued.";
 
@@ -967,7 +987,7 @@ const CONFIRM_AUTOMATED_MUTE: Flow = {
   },
 };
 
-export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, TRANSCRIPTION_TRAINING_PROVIDER, ...SETTINGS_EDITS.map(settingsFlow)];
+export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, VOICE_EVIDENCE, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, TRANSCRIPTION_TRAINING_PROVIDER, ...SETTINGS_EDITS.map(settingsFlow)];
 
 export interface FlowResult {
   name: string;
