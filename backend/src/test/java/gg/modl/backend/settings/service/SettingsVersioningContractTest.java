@@ -22,6 +22,7 @@ import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.DataRetentionSettings;
 import gg.modl.backend.settings.data.OffenderThresholdSettings;
+import gg.modl.backend.settings.data.SettingsFieldGroup;
 import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.data.WebhookSettings;
 import gg.modl.backend.settings.data.WebhookSettingsChange;
@@ -226,11 +227,11 @@ class SettingsVersioningContractTest {
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
             AIModerationSettingsService service = new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class),
                 mock(PanelActionAuditor.class));
-            AIModerationSettings enabled = AIModerationSettings.builder().enableAIReview(true).build();
-            service.updateAIModerationSettings(kit.server(), "owner@example.com", 0, enabled);
+            AiModerationSettingsChange enabled = AiModerationSettingsChange.builder().enableAIReview(true).build();
+            service.update(kit.server(), "owner@example.com", 0, SettingsFieldGroup.POLICY, enabled);
 
-            assertThatThrownBy(() -> service.updateAIModerationSettings(kit.server(), "owner@example.com", 0,
-                AIModerationSettings.builder().build()))
+            assertThatThrownBy(() -> service.update(kit.server(), "owner@example.com", 0, SettingsFieldGroup.POLICY,
+                AiModerationSettingsChange.builder().build()))
                 .isInstanceOf(StaleClientVersionException.class);
 
             assertThat(service.getAIModerationSettings(kit.server()).isEnableAIReview()).isTrue();
@@ -298,8 +299,8 @@ class SettingsVersioningContractTest {
             AIModerationSettingsService service = new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class),
                 mock(PanelActionAuditor.class));
 
-            assertThatThrownBy(() -> service.updateAIModerationSettings(kit.server(), "owner@example.com", version,
-                AIModerationSettings.builder().build()))
+            assertThatThrownBy(() -> service.update(kit.server(), "owner@example.com", version, SettingsFieldGroup.POLICY,
+                AiModerationSettingsChange.builder().build()))
                 .isInstanceOf(UnreadableSettingsException.class);
 
             assertThat(kit.stored(type)).isEqualTo(unreadable);

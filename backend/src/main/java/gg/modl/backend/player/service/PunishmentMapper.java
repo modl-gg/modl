@@ -8,6 +8,7 @@ import gg.modl.backend.player.data.punishment.PunishmentEvidence;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
+import gg.modl.backend.player.dto.response.AutomatedReview;
 import gg.modl.backend.player.dto.response.PunishmentEvidenceView;
 import gg.modl.backend.player.dto.response.PunishmentModificationView;
 import gg.modl.backend.player.dto.response.PunishmentNoteView;
@@ -61,7 +62,8 @@ public final class PunishmentMapper {
             dataWithTypeName,
             null,
             null,
-            standing
+            standing,
+            AutomatedReview.of(punishment)
         );
     }
 

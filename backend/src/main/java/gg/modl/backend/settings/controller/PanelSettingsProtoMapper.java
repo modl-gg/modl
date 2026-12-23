@@ -8,6 +8,7 @@ import static gg.modl.backend.settings.controller.SettingsMetaMapper.toSettingsM
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.service.AiModerationSettingsChange;
 import gg.modl.backend.settings.data.ReportTranscriptionMode;
 import gg.modl.backend.settings.data.AppealForm;
 import gg.modl.backend.settings.data.AppealFormField;
@@ -320,7 +321,7 @@ final class PanelSettingsProtoMapper {
     }
 
     @Nullable
-    static ReportTranscriptionMode reportTranscriptionOf(gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest request) {
+    private static ReportTranscriptionMode reportTranscriptionOf(gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest request) {
         if (!request.hasReportTranscription()) {
             return null;
         }
@@ -742,11 +743,8 @@ final class PanelSettingsProtoMapper {
             .build();
     }
 
-    static AIModerationSettings fromUpdateAIModerationSettingsRequest(
+    static AiModerationSettingsChange fromUpdateAIModerationSettingsRequest(
         gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest request) {
-        AIModerationSettings.AIModerationSettingsBuilder builder = AIModerationSettings.builder()
-            .enableAIReview(request.getEnableAiReview())
-            .enableAutomatedActions(request.getEnableAutomatedActions());
         Map<String, AIModerationSettings.AIPunishmentConfig> configs =
             request.getAiPunishmentConfigsMap().entrySet().stream()
                 .collect(Collectors.toMap(
@@ -755,7 +753,15 @@ final class PanelSettingsProtoMapper {
                     (left, right) -> right,
                     LinkedHashMap::new
                 ));
-        return builder.aiPunishmentConfigs(configs).build();
+        return AiModerationSettingsChange.builder()
+            .enableAIReview(request.hasEnableAiReview() ? request.getEnableAiReview() : null)
+            .enableAutomatedActions(request.hasEnableAutomatedActions() ? request.getEnableAutomatedActions() : null)
+            .aiPunishmentConfigs(configs)
+            .allowAutomatedActionsFromVoice(
+                request.hasAllowAutomatedActionsFromVoice() ? request.getAllowAutomatedActionsFromVoice() : null)
+            .reportTranscription(reportTranscriptionOf(request))
+            .analyzeVoiceReports(request.hasAnalyzeVoiceReports() ? request.getAnalyzeVoiceReports() : null)
+            .build();
     }
 
     private static AIModerationSettings.AIPunishmentConfig fromAIPunishmentConfigRequest(

@@ -91,7 +91,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import org.mockito.stubbing.Answer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.function.Executable;
@@ -156,8 +155,7 @@ class AITicketAnalysisServiceTest {
         try (TicketHarness harness = chatReport(target, null)) {
             enable();
 
-            AIAnalysisResult confident = suggestion(MANUAL_BAN);
-            confident.setConfidence(0.99);
+            AIAnalysisResult confident = suggestion(MANUAL_BAN).toBuilder().confidence(0.99).build();
 
             writer(harness).record(server, REPORT, verdict(confident));
 
@@ -380,13 +378,11 @@ class AITicketAnalysisServiceTest {
 
     @SqlContractTest
     void aPreviouslyAppliedOrDismissedAnalysisIsNeverActedOnAgain(DialectTarget target) {
-        List<Consumer<AIAnalysisResult>> handled = List.of(
-            analysis -> analysis.setWasAppliedAutomatically(true),
-            analysis -> analysis.setDismissed(true),
-            analysis -> analysis.setAppliedBy("Mod"));
-        for (Consumer<AIAnalysisResult> handling : handled) {
-            AIAnalysisResult previous = suggestion();
-            handling.accept(previous);
+        List<AIAnalysisResult> handled = List.of(
+            suggestion().toBuilder().wasAppliedAutomatically(true).build(),
+            suggestion().asDismissed(),
+            suggestion().withAppliedBy("Mod"));
+        for (AIAnalysisResult previous : handled) {
             try (TicketHarness harness = chatReport(target, previous)) {
                 answer("0.99");
 
@@ -421,8 +417,7 @@ class AITicketAnalysisServiceTest {
         try (TicketHarness harness = chatReport(target, null)) {
             enable();
             answerAfter(() -> {
-                AIAnalysisResult dismissed = suggestion();
-                dismissed.setDismissed(true);
+                AIAnalysisResult dismissed = suggestion().asDismissed();
                 harness.tickets().updateHeader(REPORT, harness.stored(REPORT).getVersion(),
                     TicketHeaderPatch.builder().updatedAt(NOW).aiAnalysis(dismissed).build());
             }, response("0.99"));
@@ -595,9 +590,7 @@ class AITicketAnalysisServiceTest {
 
     @SqlContractTest
     void anAnalysisThatWasAlreadyAppliedCannotBeDismissed(DialectTarget target) {
-        AIAnalysisResult applied = suggestion();
-        applied.setWasAppliedAutomatically(true);
-        applied.setAppliedBy(AiAnalysisWriter.AI_MODERATOR);
+        AIAnalysisResult applied = suggestion().appliedAutomaticallyBy(AiAnalysisWriter.AI_MODERATOR);
         try (TicketHarness harness = chatReport(target, applied)) {
             assertRefused(AITicketAnalysisService.SUGGESTION_HANDLED,
                 () -> service(harness).dismissAISuggestion(server, REPORT, ACTOR));
@@ -916,11 +909,7 @@ class AITicketAnalysisServiceTest {
     }
 
     private static AIAnalysisResult automaticallyApplied() {
-        AIAnalysisResult applied = suggestion();
-        applied.setWasAppliedAutomatically(true);
-        applied.setAppliedBy(AiAnalysisWriter.AI_MODERATOR);
-        applied.setPunishmentId(PUNISHMENT_ID);
-        return applied;
+        return suggestion().appliedAutomaticallyBy(AiAnalysisWriter.AI_MODERATOR).withPunishment(PUNISHMENT_ID);
     }
 
     private static AIModerationSettings.AIPunishmentConfig config(int ordinal, String name, boolean enabled) {
@@ -932,7 +921,12 @@ class AITicketAnalysisServiceTest {
     }
 
     private static AIAnalysisResult suggestion(int typeOrdinal) {
-        return new AIAnalysisResult("violation", new AIAnalysisResult.SuggestedAction(typeOrdinal, "severe"), NOW, "{}");
+        return AIAnalysisResult.builder()
+            .analysis("violation")
+            .suggestedAction(new AIAnalysisResult.SuggestedAction(typeOrdinal, "severe"))
+            .createdAt(NOW)
+            .rawResponse("{}")
+            .build();
     }
 
     private AITicketAnalysisService service(TicketHarness harness) {

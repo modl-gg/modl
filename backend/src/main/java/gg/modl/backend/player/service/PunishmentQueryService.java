@@ -11,6 +11,7 @@ import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.PunishmentStatus;
 import gg.modl.backend.player.dto.response.PunishmentPreviewResponse;
 import gg.modl.backend.player.dto.response.PunishmentPreviewView;
+import gg.modl.backend.player.dto.response.AutomatedReview;
 import gg.modl.backend.player.dto.response.PunishmentResponse;
 import gg.modl.backend.player.dto.response.PunishmentSearchResult;
 import gg.modl.backend.player.dto.response.AppealEligibility;
@@ -142,7 +143,8 @@ public class PunishmentQueryService {
             resolveEvidence(punishment.getEvidence(), resolvedIssuers),
             punishment.getAttachedTicketIds(),
             data.duration(),
-            data.isUnstarted()
+            data.isUnstarted(),
+            AutomatedReview.of(punishment)
         );
     }
 

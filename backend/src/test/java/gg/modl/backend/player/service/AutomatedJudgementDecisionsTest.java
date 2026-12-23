@@ -13,10 +13,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-import gg.modl.backend.ai.decision.AiDecision;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
@@ -46,7 +44,7 @@ class AutomatedJudgementDecisionsTest {
             argThat(modification -> PunishmentModificationType.confirmsAutomated(modification.type())
                 && "staff-1".equals(modification.issuerId()) && "looks right".equals(modification.reason())),
             eq(PunishmentPatch.NONE), eq(List.of()));
-        verify(harness.decisions, times(1)).judgementDecided(automated, AiDecision.CONFIRMED, "Moderator");
+        assertThat(harness.published).containsExactly(decided(JudgementOutcome.CONFIRMED));
     }
 
     @Test
@@ -63,7 +61,7 @@ class AutomatedJudgementDecisionsTest {
                     assertThat(conflict.getMachineCode()).isEqualTo(PunishmentMutationService.NOT_AWAITING_CONFIRMATION));
         }
         verify(harness.punishments, never()).appendModification(anyString(), anyInt(), any(), any(), any());
-        verify(harness.decisions, never()).judgementDecided(any(), any(), any());
+        assertThat(harness.published).isEmpty();
     }
 
     @Test
@@ -75,7 +73,7 @@ class AutomatedJudgementDecisionsTest {
             new AddModificationRequest("MANUAL_PARDON", "Moderator", "staff-1", null, "false positive", null),
             PunishmentShortening.grantedBy(() -> permission -> true));
 
-        verify(harness.decisions, times(1)).judgementDecided(automated, AiDecision.PARDONED, "Moderator");
+        assertThat(harness.published).containsExactly(decided(JudgementOutcome.PARDONED));
     }
 
     @Test
@@ -85,7 +83,25 @@ class AutomatedJudgementDecisionsTest {
 
         harness.lifecycle.pardonPunishment(server, ID, "Moderator", "staff-1", "false positive", null);
 
-        verify(harness.decisions, times(1)).judgementDecided(automated, AiDecision.PARDONED, "Moderator");
+        assertThat(harness.published).containsExactly(decided(JudgementOutcome.PARDONED));
+    }
+
+    @Test
+    void aRollbackOfAnAutomatedPunishmentPublishesARollbackDecision() {
+        harness.store(automated());
+
+        harness.lifecycle.rollbackPunishment(server, ID, STAFF, "wrong player");
+
+        assertThat(harness.published).containsExactly(decided(JudgementOutcome.ROLLED_BACK));
+    }
+
+    @Test
+    void aRollbackOfAStaffPunishmentIsNotADecision() {
+        harness.store(draft(ID, BAN, 86_400_000L, NOW, null));
+
+        harness.lifecycle.rollbackPunishment(server, ID, STAFF, "wrong player");
+
+        assertThat(harness.published).isEmpty();
     }
 
     @Test
@@ -96,7 +112,11 @@ class AutomatedJudgementDecisionsTest {
             new AddModificationRequest("MANUAL_DURATION_CHANGE", "Moderator", "staff-1", 1_000L, "shorter", null),
             PunishmentShortening.grantedBy(() -> permission -> true));
 
-        verify(harness.decisions, never()).judgementDecided(any(), any(), any());
+        assertThat(harness.published).isEmpty();
+    }
+
+    private static AutomatedJudgementDecided decided(JudgementOutcome outcome) {
+        return new AutomatedJudgementDecided(ID, null, outcome, "staff-1", null, NOW);
     }
 
     private static Punishment automated() {

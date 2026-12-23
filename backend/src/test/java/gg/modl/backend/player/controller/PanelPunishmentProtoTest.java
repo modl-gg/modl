@@ -2,6 +2,7 @@ package gg.modl.backend.player.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import gg.modl.backend.player.dto.response.AutomatedReview;
 import gg.modl.backend.player.dto.response.PunishmentResponse;
 import java.time.Instant;
 import java.util.List;
@@ -29,6 +30,6 @@ class PanelPunishmentProtoTest {
     private static PunishmentResponse punishment(boolean altBlocking, boolean statWiping, boolean silent) {
         return new PunishmentResponse("AB12CD34", "Manual Ban", 2, "Console", Instant.parse("2026-06-15T13:58:00Z"),
             null, true, "x", null, null, true, null, null, null, altBlocking, statWiping, silent, "Ban",
-            List.of(), List.of(), List.of(), List.of(), null, false);
+            List.of(), List.of(), List.of(), List.of(), null, false, AutomatedReview.NONE);
     }
 }

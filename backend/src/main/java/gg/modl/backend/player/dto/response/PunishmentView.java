@@ -21,7 +21,8 @@ public record PunishmentView(
     @JsonIgnore Map<String, Object> data,
     @Nullable String playerUuid,
     @Nullable String playerName,
-    @JsonIgnore PunishmentStanding standing
+    @JsonIgnore PunishmentStanding standing,
+    @JsonIgnore AutomatedReview automatedReview
 ) {
     @JsonProperty("data")
     public Map<String, Object> releasedData() {
@@ -30,11 +31,11 @@ public record PunishmentView(
 
     public PunishmentView withPlayer(@Nullable String playerUuid, @Nullable String playerName) {
         return new PunishmentView(id, issuerName, issued, started, typeOrdinal, type,
-            modifications, notes, evidence, attachedTicketIds, data, playerUuid, playerName, standing);
+            modifications, notes, evidence, attachedTicketIds, data, playerUuid, playerName, standing, automatedReview);
     }
 
     public PunishmentView withEvidence(List<PunishmentEvidenceView> evidence) {
         return new PunishmentView(id, issuerName, issued, started, typeOrdinal, type,
-            modifications, notes, evidence, attachedTicketIds, data, playerUuid, playerName, standing);
+            modifications, notes, evidence, attachedTicketIds, data, playerUuid, playerName, standing, automatedReview);
     }
 }

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gg.modl.backend.player.dto.response.AutomatedReview;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
@@ -91,7 +92,7 @@ class MinecraftPlayerProtoMapperTest {
             List.of(new PunishmentNoteView("note", "staff only", "Admin", ROLLED_BACK, "staff-1")),
             List.of(new PunishmentEvidenceView(null, "https://example.com/evidence.png", "url", "Admin", ROLLED_BACK,
                 null, null, null, "staff-1")),
-            List.of(), Map.of(), null, null, TestPunishmentViews.ENDED);
+            List.of(), Map.of(), null, null, TestPunishmentViews.ENDED, AutomatedReview.NONE);
 
         PunishmentResponse response = account(view);
 
@@ -109,7 +110,7 @@ class MinecraftPlayerProtoMapperTest {
         PunishmentView view = new PunishmentView("punishment", "Mod", ISSUED, ISSUED, 2, "Ban",
             List.of(new PunishmentModificationView("modification", "MANUAL_PARDON", ROLLED_BACK, "Admin", "internal",
                 null, Map.of("secret", "detail"), "staff-1", "ticket-1")),
-            List.of(), List.of(), List.of(), Map.of(), null, null, TestPunishmentViews.ENDED);
+            List.of(), List.of(), List.of(), Map.of(), null, null, TestPunishmentViews.ENDED, AutomatedReview.NONE);
 
         PunishmentResponse response = account(view);
 
@@ -149,6 +150,6 @@ class MinecraftPlayerProtoMapperTest {
     private static PunishmentView view(Map<String, Object> data, List<PunishmentModificationView> modifications,
                                        PunishmentStanding standing) {
         return new PunishmentView("punishment", "Mod", ISSUED, ISSUED, 2, "Ban",
-            modifications, List.of(), List.of(), List.of(), data, null, null, standing);
+            modifications, List.of(), List.of(), List.of(), data, null, null, standing, AutomatedReview.NONE);
     }
 }

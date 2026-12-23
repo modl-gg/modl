@@ -13,7 +13,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
-@Builder
+@Builder(toBuilder = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class AIModerationSettings {
@@ -26,18 +26,6 @@ public class AIModerationSettings {
     private ReportTranscriptionMode reportTranscription = ReportTranscriptionMode.OFF;
     private boolean analyzeVoiceReports;
     private boolean allowAutomatedActionsFromVoice;
-
-    public AIModerationSettings withPolicy(boolean enableAIReview, boolean enableAutomatedActions,
-                                           Map<String, AIPunishmentConfig> aiPunishmentConfigs,
-                                           boolean allowAutomatedActionsFromVoice) {
-        return new AIModerationSettings(enableAIReview, enableAutomatedActions, aiPunishmentConfigs, reportTranscription,
-            analyzeVoiceReports, allowAutomatedActionsFromVoice);
-    }
-
-    public AIModerationSettings withDataFlow(ReportTranscriptionMode reportTranscription, boolean analyzeVoiceReports) {
-        return new AIModerationSettings(enableAIReview, enableAutomatedActions, aiPunishmentConfigs, reportTranscription,
-            analyzeVoiceReports, allowAutomatedActionsFromVoice);
-    }
 
     public static AIModerationSettings defaults() {
         Map<String, AIPunishmentConfig> configs = new LinkedHashMap<>();

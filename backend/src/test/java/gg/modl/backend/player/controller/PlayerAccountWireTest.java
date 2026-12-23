@@ -221,7 +221,7 @@ class PlayerAccountWireTest {
             .setId("p-3")
             .setType("Cheating")
             .setTypeOrdinal(PlayerLookupFixture.TYPE_ORDINAL)
-            .setIssuerName("Resolved Mod")
+            .setIssuerName("AI Moderator")
             .setIssued(NOW.minusSeconds(30).toEpochMilli())
             .setIsAppealable(true)
             .setStatus("Unstarted")
@@ -230,6 +230,7 @@ class PlayerAccountWireTest {
             .setStatWiping(false)
             .setEffectiveCategory("BAN")
             .setUnstarted(true)
+            .setAwaitingConfirmation(true)
             .build();
     }
 
@@ -265,7 +266,7 @@ class PlayerAccountWireTest {
                 .setKicks(1)
                 .setWarnings(1))
             .addRecentPunishments(recent("p-4", "Kick", NOW.minusSeconds(10), "", false))
-            .addRecentPunishments(recent("p-3", "Cheating", NOW.minusSeconds(30), "", false))
+            .addRecentPunishments(recent("p-3", "Cheating", NOW.minusSeconds(30), "", false).toBuilder().setIssuer("AI Moderator"))
             .addRecentPunishments(recent("p-2", "Cheating", NOW.minusSeconds(120), "", true))
             .addRecentPunishments(recent("p-1", "Cheating", Instant.ofEpochMilli(5_000L), "1970-01-01T01:00:07Z", false))
             .addRecentTickets(PlayerLookupResponse.PlayerLookupRecentTicket.newBuilder()

@@ -91,11 +91,9 @@ public class AiAnalysisWriter {
 
     private void recordPunishment(String ticketId, AIAnalysisResult analysis, String punishmentId) {
         Ticket closed = ticketRepository.findById(ticketId).orElseThrow();
-        AIAnalysisResult applied = analysis.copy();
-        applied.setPunishmentId(punishmentId);
         ticketRepository.updateHeader(ticketId, closed.getVersion(), TicketHeaderPatch.builder()
             .updatedAt(clock.instant())
-            .aiAnalysis(applied)
+            .aiAnalysis(analysis.withPunishment(punishmentId))
             .build());
     }
 
@@ -115,15 +113,14 @@ public class AiAnalysisWriter {
         if (ticket == null || ticket.getAiAnalysis() != null) {
             return;
         }
-        AIAnalysisResult analysis = verdict.result().copy();
+        AIAnalysisResult analysis = verdict.result();
         Optional<UUID> target = playerUuid(ticket.getReportedPlayerUuid());
         Optional<AIAnalysisResult.SuggestedAction> automated = mayAct && target.isPresent()
             ? automatedAction(server, ticket, verdict)
             : Optional.empty();
         if (automated.isPresent()) {
-            analysis.setWasAppliedAutomatically(true);
-            analysis.setAppliedBy(AI_MODERATOR);
-            applyAndClose(server, ticket, analysis, automated.get(), target.get(), PunishmentIssuer.automated(AI_MODERATOR));
+            applyAndClose(server, ticket, analysis.appliedAutomaticallyBy(AI_MODERATOR), automated.get(), target.get(),
+                PunishmentIssuer.automated(AI_MODERATOR));
             return;
         }
         ticketRepository.updateHeader(ticket.getId(), ticket.getVersion(), TicketHeaderPatch.builder()

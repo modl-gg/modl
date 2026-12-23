@@ -1,13 +1,13 @@
 package gg.modl.backend.ai.decision;
 
 import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.log.service.AuditActor;
-import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.service.AutomatedJudgementDecided;
+import gg.modl.backend.player.service.PunishmentIssuer;
 import java.time.Clock;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -17,24 +17,15 @@ public class AiDecisions {
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
-    public void suggestionDecided(String ticketId, @Nullable String punishmentId, AiDecision decision, @Nullable String decidedBy) {
-        publish(new AiSuggestionDecided(ticketId, punishmentId, decision, AuditActor.displayNameFor(decidedBy), clock.instant()));
-    }
-
-    public void judgementDecided(Punishment before, AiDecision decision, @Nullable String decidedBy) {
-        if (!before.awaitsConfirmation()) {
-            return;
-        }
-        publish(new AiSuggestionDecided(ticketOf(before.getAttachedTicketIds()), before.getId(), decision,
-            AuditActor.displayNameFor(decidedBy), clock.instant()));
-    }
-
-    private void publish(AiSuggestionDecided decided) {
+    public void suggestionDecided(String ticketId, @Nullable String punishmentId, AiDecision decision, PunishmentIssuer decidedBy) {
+        AiSuggestionDecided decided = new AiSuggestionDecided(ticketId, punishmentId, decision, decidedBy.id(), decidedBy.name(),
+            clock.instant());
         unitOfWork.afterCommit(() -> events.publishEvent(decided));
     }
 
-    @Nullable
-    private static String ticketOf(List<String> attachedTicketIds) {
-        return attachedTicketIds.isEmpty() ? null : attachedTicketIds.getFirst();
+    @EventListener
+    public void judgementDecided(AutomatedJudgementDecided decided) {
+        events.publishEvent(new AiSuggestionDecided(decided.ticketId(), decided.punishmentId(), AiDecision.of(decided.outcome()),
+            decided.decidedByStaffId(), decided.decidedByName(), decided.decidedAt()));
     }
 }

@@ -370,4 +370,10 @@ public interface PunishmentResponseOrBuilder extends
    * @return The automatedConfirmed.
    */
   boolean getAutomatedConfirmed();
+
+  /**
+   * <code>bool awaiting_confirmation = 27 [json_name = "awaitingConfirmation"];</code>
+   * @return The awaitingConfirmation.
+   */
+  boolean getAwaitingConfirmation();
 }

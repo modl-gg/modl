@@ -3,54 +3,54 @@ package gg.modl.backend.ai.decision;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.player.data.punishment.Punishment;
-import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
-import gg.modl.backend.player.data.punishment.PunishmentModification;
-import gg.modl.backend.player.data.punishment.PunishmentModificationType;
+import gg.modl.backend.player.service.AutomatedJudgementDecided;
+import gg.modl.backend.player.service.JudgementOutcome;
+import gg.modl.backend.player.service.PunishmentIssuer;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
 class AiDecisionsTest {
     private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
+    private static final Instant DECIDED = Instant.parse("2026-12-01T11:00:00Z");
 
     private final List<Runnable> afterCommit = new ArrayList<>();
     private final List<Object> published = new ArrayList<>();
     private final AiDecisions decisions = new AiDecisions(new DeferringUnit(), published::add, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
-    void aDecisionIsPublishedOnlyAfterCommit() {
-        decisions.suggestionDecided("CHAT-1", "P-1", AiDecision.APPLIED, "Moderator");
+    void aTicketDecisionIsPublishedOnlyAfterCommitWithTheStaffId() {
+        decisions.suggestionDecided("CHAT-1", "P-1", AiDecision.APPLIED, PunishmentIssuer.staff("Moderator", "staff-1"));
 
         assertThat(published).isEmpty();
         afterCommit.forEach(Runnable::run);
-        assertThat(published).containsExactly(new AiSuggestionDecided("CHAT-1", "P-1", AiDecision.APPLIED, "Moderator", NOW));
+        assertThat(published).containsExactly(new AiSuggestionDecided("CHAT-1", "P-1", AiDecision.APPLIED, "staff-1", null, NOW));
     }
 
     @Test
-    void anEmailNeverBecomesTheDecider() {
-        decisions.suggestionDecided("CHAT-1", null, AiDecision.DISMISSED, "mod@example.com");
+    void aDeciderWithoutAStaffIdKeepsADisplayNameAndNeverAnEmail() {
+        decisions.suggestionDecided("CHAT-1", null, AiDecision.DISMISSED, PunishmentIssuer.staff("mod@example.com", null));
+        decisions.suggestionDecided("CHAT-2", null, AiDecision.DISMISSED, PunishmentIssuer.staff("Console", null));
         afterCommit.forEach(Runnable::run);
 
-        assertThat(((AiSuggestionDecided) published.getFirst()).decidedBy()).isEqualTo("Unknown Staff");
+        assertThat(published).extracting(decided -> ((AiSuggestionDecided) decided).decidedByName())
+            .containsExactly("Unknown Staff", "Console");
     }
 
     @Test
-    void onlyAnAutomatedPunishmentAwaitingConfirmationProducesAJudgementDecision() {
-        decisions.judgementDecided(punishment(PunishmentIssuerKind.AUTOMATED, List.of()), AiDecision.PARDONED, "Moderator");
-        decisions.judgementDecided(punishment(PunishmentIssuerKind.STAFF, List.of()), AiDecision.PARDONED, "Moderator");
-        decisions.judgementDecided(punishment(PunishmentIssuerKind.AUTOMATED, List.of(PunishmentModificationType.AUTOMATED_CONFIRMED)),
-            AiDecision.PARDONED, "Moderator");
-        decisions.judgementDecided(punishment(PunishmentIssuerKind.AUTOMATED, List.of(PunishmentModificationType.MANUAL_PARDON)),
-            AiDecision.PARDONED, "Moderator");
-        afterCommit.forEach(Runnable::run);
+    void eachJudgementOutcomeBecomesOneDecision() {
+        for (JudgementOutcome outcome : JudgementOutcome.values()) {
+            decisions.judgementDecided(new AutomatedJudgementDecided("P-1", "CHAT-7", outcome, "staff-1", null, DECIDED));
+        }
 
-        assertThat(published).containsExactly(new AiSuggestionDecided("CHAT-7", "P-1", AiDecision.PARDONED, "Moderator", NOW));
+        assertThat(published).containsExactly(
+            new AiSuggestionDecided("CHAT-7", "P-1", AiDecision.CONFIRMED, "staff-1", null, DECIDED),
+            new AiSuggestionDecided("CHAT-7", "P-1", AiDecision.PARDONED, "staff-1", null, DECIDED),
+            new AiSuggestionDecided("CHAT-7", "P-1", AiDecision.ROLLED_BACK, "staff-1", null, DECIDED));
     }
 
     @Test
@@ -59,13 +59,7 @@ class AiDecisionsTest {
         assertThat(AiDecision.CONFIRMED.agrees()).isTrue();
         assertThat(AiDecision.DISMISSED.agrees()).isFalse();
         assertThat(AiDecision.PARDONED.agrees()).isFalse();
-    }
-
-    private static Punishment punishment(PunishmentIssuerKind issuerKind, List<PunishmentModificationType> modifications) {
-        List<PunishmentModification> applied = new ArrayList<>();
-        modifications.forEach(type -> applied.add(new PunishmentModification("m", type.name(), NOW, "Staff", null, "", null, null, null)));
-        return new Punishment("P-1", 6, "AI Moderator", null, issuerKind, NOW, NOW, applied, new ArrayList<>(), new ArrayList<>(),
-            new ArrayList<>(List.of("CHAT-7")), new HashMap<>());
+        assertThat(AiDecision.ROLLED_BACK.agrees()).isFalse();
     }
 
     private final class DeferringUnit implements UnitOfWork {

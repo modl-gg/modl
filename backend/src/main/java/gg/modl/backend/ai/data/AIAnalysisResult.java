@@ -2,33 +2,48 @@ package gg.modl.backend.ai.data;
 
 import java.time.Instant;
 import java.util.List;
-import lombok.Data;
+import lombok.Builder;
+import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
-@Data
+@Value
 public class AIAnalysisResult {
-    private final String analysis;
+    String analysis;
     @Nullable
-    private final SuggestedAction suggestedAction;
-    private final Instant createdAt;
-    private final String rawResponse;
+    SuggestedAction suggestedAction;
+    Instant createdAt;
+    String rawResponse;
     @Nullable
-    private Double confidence;
-    private boolean wasAppliedAutomatically;
+    Double confidence;
+    boolean wasAppliedAutomatically;
     @Nullable
-    private String appliedBy;
-    private boolean dismissed = false;
-    private List<AnalysisQuote> quotes = List.of();
-    private boolean unverified;
+    String appliedBy;
+    boolean dismissed;
+    List<AnalysisQuote> quotes;
+    boolean unverified;
     @Nullable
-    private String punishmentId;
+    String punishmentId;
+
+    @Builder(toBuilder = true)
+    private AIAnalysisResult(String analysis, @Nullable SuggestedAction suggestedAction, Instant createdAt, String rawResponse,
+                             @Nullable Double confidence, boolean wasAppliedAutomatically, @Nullable String appliedBy,
+                             boolean dismissed, @Nullable List<AnalysisQuote> quotes, boolean unverified,
+                             @Nullable String punishmentId) {
+        this.analysis = analysis;
+        this.suggestedAction = suggestedAction;
+        this.createdAt = createdAt;
+        this.rawResponse = rawResponse;
+        this.confidence = confidence;
+        this.wasAppliedAutomatically = wasAppliedAutomatically;
+        this.appliedBy = appliedBy;
+        this.dismissed = dismissed;
+        this.quotes = quotes == null ? List.of() : List.copyOf(quotes);
+        this.unverified = unverified;
+        this.punishmentId = punishmentId;
+    }
 
     public boolean hasViolation() {
         return suggestedAction != null;
-    }
-
-    public void setQuotes(List<AnalysisQuote> quotes) {
-        this.quotes = List.copyOf(quotes);
     }
 
     public boolean isHandled() {
@@ -39,21 +54,25 @@ public class AIAnalysisResult {
         return wasAppliedAutomatically && !dismissed && punishmentId != null;
     }
 
-    public AIAnalysisResult copy() {
-        AIAnalysisResult copy = new AIAnalysisResult(analysis, suggestedAction, createdAt, rawResponse);
-        copy.setConfidence(confidence);
-        copy.setWasAppliedAutomatically(wasAppliedAutomatically);
-        copy.setAppliedBy(appliedBy);
-        copy.setDismissed(dismissed);
-        copy.setQuotes(quotes);
-        copy.setUnverified(unverified);
-        copy.setPunishmentId(punishmentId);
-        return copy;
+    public AIAnalysisResult withAppliedBy(String issuerName) {
+        return toBuilder().appliedBy(issuerName).build();
     }
 
-    @Data
+    public AIAnalysisResult appliedAutomaticallyBy(String issuerName) {
+        return toBuilder().wasAppliedAutomatically(true).appliedBy(issuerName).build();
+    }
+
+    public AIAnalysisResult withPunishment(String punishmentId) {
+        return toBuilder().punishmentId(punishmentId).build();
+    }
+
+    public AIAnalysisResult asDismissed() {
+        return toBuilder().dismissed(true).build();
+    }
+
+    @Value
     public static class SuggestedAction {
-        private final int punishmentTypeId;
-        private final String severity;
+        int punishmentTypeId;
+        String severity;
     }
 }

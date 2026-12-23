@@ -1,6 +1,5 @@
 package gg.modl.backend.player.service;
 
-import gg.modl.backend.ai.decision.AiDecisions;
 import gg.modl.backend.support.TestServers;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -81,7 +80,7 @@ class PunishmentPermissionAuthorityTest {
             mock(PunishmentPromotion.class),
             mock(MinecraftIssuerAuthorizer.class),
             mock(AltBlockingParents.class),
-            mock(AiDecisions.class)
+            mock(PunishmentAmendments.class)
         );
     }
 

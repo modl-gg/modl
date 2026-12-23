@@ -166,7 +166,7 @@ public final class PlayerLookupFixture {
 
     public static Punishment unstartedPunishment() {
         return new Punishment(
-            "p-3", TYPE_ORDINAL, null, "staff-1", PunishmentIssuerKind.STAFF, NOW.minusSeconds(30), null,
+            "p-3", TYPE_ORDINAL, "AI Moderator", null, PunishmentIssuerKind.AUTOMATED, NOW.minusSeconds(30), null,
             new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
             new LinkedHashMap<>(Map.of("status", "Unstarted", "enforcementCategory", "BAN")));
     }

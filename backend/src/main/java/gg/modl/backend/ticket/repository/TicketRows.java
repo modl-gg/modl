@@ -356,19 +356,21 @@ final class TicketRows {
         }
 
         AIAnalysisResult toResult() {
-            AIAnalysisResult result = new AIAnalysisResult(analysis,
-                suggestedAction == null
+            return AIAnalysisResult.builder()
+                .analysis(analysis)
+                .suggestedAction(suggestedAction == null
                     ? null
-                    : new AIAnalysisResult.SuggestedAction(suggestedAction.punishmentTypeId(), suggestedAction.severity()),
-                createdAt, rawResponse);
-            result.setConfidence(confidence);
-            result.setWasAppliedAutomatically(wasAppliedAutomatically);
-            result.setAppliedBy(appliedBy);
-            result.setDismissed(dismissed);
-            result.setQuotes(quotes == null ? List.of() : quotes.stream().map(StoredQuote::toQuote).flatMap(Optional::stream).toList());
-            result.setUnverified(unverified);
-            result.setPunishmentId(punishmentId);
-            return result;
+                    : new AIAnalysisResult.SuggestedAction(suggestedAction.punishmentTypeId(), suggestedAction.severity()))
+                .createdAt(createdAt)
+                .rawResponse(rawResponse)
+                .confidence(confidence)
+                .wasAppliedAutomatically(wasAppliedAutomatically)
+                .appliedBy(appliedBy)
+                .dismissed(dismissed)
+                .quotes(quotes == null ? List.of() : quotes.stream().map(StoredQuote::toQuote).flatMap(Optional::stream).toList())
+                .unverified(unverified)
+                .punishmentId(punishmentId)
+                .build();
         }
     }
 }

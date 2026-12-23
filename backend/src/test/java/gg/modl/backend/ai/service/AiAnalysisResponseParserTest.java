@@ -160,6 +160,20 @@ class AiAnalysisResponseParserTest {
     }
 
     @Test
+    void aViolationQuotingOnlyAnotherSpeakerKeepsTheQuoteButIsUnverified() {
+        ModerationVerdict verdict = verdict(quoted("{\"ref\":\"L1\",\"text\":\"hello there\"}")).orElseThrow();
+
+        assertThat(verdict.result().getQuotes()).containsExactly(new AnalysisQuote.ChatQuote(0, "hello there"));
+        assertThat(verdict.result().isUnverified()).isTrue();
+    }
+
+    @Test
+    void aPartialQuoteMustCoverWholeWords() {
+        assertThat(verdict(quoted("{\"ref\":\"L2\",\"text\":\"seless tra\"}")).orElseThrow().result().isUnverified()).isTrue();
+        assertThat(verdict(quoted("{\"ref\":\"L2\",\"text\":\"all useless\"}")).orElseThrow().result().isUnverified()).isFalse();
+    }
+
+    @Test
     void aVoiceQuoteIsStoredAsAReferenceOnly() {
         ModerationVerdict verdict = verdict(quoted("{\"ref\":\"L3\",\"text\":\"go away loser\"}")).orElseThrow();
 

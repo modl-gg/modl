@@ -197,9 +197,9 @@ public class AITicketAnalysisService {
         }
         punishmentLifecycleService.validatePunishmentPermission(server, actingEmail, suggestion.getPunishmentTypeId());
         PunishmentIssuer issuer = issuerNameResolver.panelIssuer(server, actingEmail);
-        analysis.setAppliedBy(issuer.name());
-        String punishmentId = writer.applyAndClose(server, ticket, analysis, suggestion, playerUuid, issuer);
-        decisions.suggestionDecided(ticketId, punishmentId, AiDecision.APPLIED, issuer.name());
+        String punishmentId = writer.applyAndClose(server, ticket, analysis.withAppliedBy(issuer.name()), suggestion, playerUuid,
+            issuer);
+        decisions.suggestionDecided(ticketId, punishmentId, AiDecision.APPLIED, issuer);
     }
 
     public void dismissAISuggestion(Server server, String ticketId, String actingEmail) {
@@ -219,14 +219,12 @@ public class AITicketAnalysisService {
             pardonAutomated(server, automatedPunishmentId, actingEmail, issuer);
         } else {
             requireUnhandled(analysis);
-            decisions.suggestionDecided(ticketId, null, AiDecision.DISMISSED, issuer.name());
+            decisions.suggestionDecided(ticketId, null, AiDecision.DISMISSED, issuer);
         }
         Ticket current = requireTicket(ticketId);
-        AIAnalysisResult dismissed = analysis.copy();
-        dismissed.setDismissed(true);
         ticketRepository.updateHeader(ticketId, current.getVersion(), TicketHeaderPatch.builder()
             .updatedAt(clock.instant())
-            .aiAnalysis(dismissed)
+            .aiAnalysis(analysis.asDismissed())
             .build());
     }
 

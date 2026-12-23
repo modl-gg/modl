@@ -1,10 +1,13 @@
 package gg.modl.backend.ai.decision;
 
+import gg.modl.backend.player.service.JudgementOutcome;
+
 public enum AiDecision {
     APPLIED(true),
     CONFIRMED(true),
     DISMISSED(false),
-    PARDONED(false);
+    PARDONED(false),
+    ROLLED_BACK(false);
 
     private final boolean agrees;
 
@@ -14,5 +17,13 @@ public enum AiDecision {
 
     public boolean agrees() {
         return agrees;
+    }
+
+    static AiDecision of(JudgementOutcome outcome) {
+        return switch (outcome) {
+            case CONFIRMED -> CONFIRMED;
+            case PARDONED -> PARDONED;
+            case ROLLED_BACK -> ROLLED_BACK;
+        };
     }
 }

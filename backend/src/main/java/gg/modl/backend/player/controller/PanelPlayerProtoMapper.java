@@ -24,7 +24,6 @@ import gg.modl.backend.player.dto.request.CreateNoteRequest;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.dto.request.ModifyPunishmentTicketsRequest;
 import gg.modl.backend.player.dto.request.ReportReplyRequest;
-import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.dto.response.PunishmentResponse;
 import gg.modl.backend.player.dto.response.LinkedBanView;
 import gg.modl.backend.player.service.PunishmentIssuer;
@@ -113,8 +112,8 @@ final class PanelPlayerProtoMapper {
             .setActive(punishment.active())
             .setUnstarted(punishment.unstarted())
             .setSilent(punishment.silent())
-            .setAutomatedConfirmed(punishment.modifications().stream()
-                .anyMatch(modification -> PunishmentModificationType.confirmsAutomated(modification.type())));
+            .setAutomatedConfirmed(punishment.automatedReview().confirmed())
+            .setAwaitingConfirmation(punishment.automatedReview().awaitingConfirmation());
 
         if (punishment.issued() != null) {
             builder.setIssued(punishment.issued().toEpochMilli());

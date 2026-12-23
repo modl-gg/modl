@@ -25,12 +25,11 @@ class AutomatedActionRuleTest {
     @Test
     void lowConfidenceUnverifiedOrNoViolationNeverActs() {
         assertThat(AutomatedActionRule.permits(verdict(0.84, List.of(SUBJECT_CHAT), SUBJECT_CHAT), settings(true))).isFalse();
-        AIAnalysisResult unverified = result(0.99);
-        unverified.setUnverified(true);
+        AIAnalysisResult unverified = result(0.99).toBuilder().unverified(true).build();
         assertThat(AutomatedActionRule.permits(new ModerationVerdict(unverified, List.of(), evidence(SUBJECT_CHAT)), settings(true)))
             .isFalse();
-        AIAnalysisResult none = new AIAnalysisResult("fine", null, Instant.EPOCH, "{}");
-        none.setConfidence(0.99);
+        AIAnalysisResult none = AIAnalysisResult.builder().analysis("fine").createdAt(Instant.EPOCH).rawResponse("{}").confidence(0.99)
+            .build();
         assertThat(AutomatedActionRule.permits(new ModerationVerdict(none, List.of(), evidence(SUBJECT_CHAT)), settings(true)))
             .isFalse();
     }
@@ -101,9 +100,13 @@ class AutomatedActionRuleTest {
     }
 
     private static AIAnalysisResult result(double confidence) {
-        AIAnalysisResult result = new AIAnalysisResult("violation", new AIAnalysisResult.SuggestedAction(6, "regular"), Instant.EPOCH, "{}");
-        result.setConfidence(confidence);
-        return result;
+        return AIAnalysisResult.builder()
+            .analysis("violation")
+            .suggestedAction(new AIAnalysisResult.SuggestedAction(6, "regular"))
+            .createdAt(Instant.EPOCH)
+            .rawResponse("{}")
+            .confidence(confidence)
+            .build();
     }
 
     private static AIModerationSettings settings(boolean voiceActions) {

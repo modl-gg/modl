@@ -64,12 +64,17 @@ public class AiAnalysisResponseParser {
         }
         AIAnalysisResult.SuggestedAction suggestion = noAction ? null
             : new AIAnalysisResult.SuggestedAction(Integer.parseInt(typeId), severity);
-        AIAnalysisResult result = new AIAnalysisResult(analysis, suggestion, now, capped(STRICT.writeValueAsString(root)));
-        result.setConfidence(confidence);
         Map<String, Quoted> quoted = noAction ? Map.of() : validQuotes(root.path(ModerationSchema.QUOTES), evidence);
         List<EvidenceLine> quotedLines = quoted.values().stream().map(Quoted::line).toList();
-        result.setQuotes(quoted.values().stream().map(Quoted::quote).toList());
-        result.setUnverified(!noAction && quoted.isEmpty());
+        AIAnalysisResult result = AIAnalysisResult.builder()
+            .analysis(analysis)
+            .suggestedAction(suggestion)
+            .createdAt(now)
+            .rawResponse(capped(STRICT.writeValueAsString(root)))
+            .confidence(confidence)
+            .quotes(quoted.values().stream().map(Quoted::quote).toList())
+            .unverified(!noAction && quotedLines.stream().noneMatch(EvidenceLine::bySubject))
+            .build();
         return Optional.of(new ModerationVerdict(result, quotedLines, evidence));
     }
 

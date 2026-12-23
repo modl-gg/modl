@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.settings.data.SettingsFieldGroup;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
 import gg.modl.backend.settings.data.PunishmentType;
@@ -112,7 +113,7 @@ class AiPunishmentTypeReferencesTest {
     }
 
     private VersionedSettings<AIModerationSettings> save(long version, boolean automated, Map<String, AIPunishmentConfig> configs) {
-        return aiSettings.updateAIModerationSettings(kit.server(), ACTOR, version, AIModerationSettings.builder()
+        return aiSettings.update(kit.server(), ACTOR, version, SettingsFieldGroup.POLICY, AiModerationSettingsChange.builder()
             .enableAIReview(true)
             .enableAutomatedActions(automated)
             .aiPunishmentConfigs(configs)

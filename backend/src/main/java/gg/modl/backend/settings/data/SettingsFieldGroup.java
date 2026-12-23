@@ -1,5 +1,6 @@
 package gg.modl.backend.settings.data;
 
 public enum SettingsFieldGroup {
-    POLICY, DATA_FLOW
+    POLICY,
+    DATA_FLOW
 }

@@ -22,6 +22,7 @@ import gg.modl.backend.settings.data.WebhookSettings;
 import gg.modl.backend.settings.data.WebhookSettingsChange;
 import gg.modl.backend.settings.dto.request.UpdateQuickResponsesRequest;
 import gg.modl.backend.settings.service.AIModerationSettingsService;
+import gg.modl.backend.settings.service.AiModerationSettingsChange;
 import gg.modl.backend.settings.service.DataRetentionSettingsService;
 import gg.modl.backend.settings.service.GeneralSettingsService;
 import gg.modl.backend.settings.service.IconUploadService;
@@ -209,14 +210,7 @@ public class PanelSettingsController {
         @RequestBody UpdateAIModerationSettingsRequest requestBody,
         HttpServletRequest request
     ) {
-        AiModerationRequestFields.requireWithin(requestBody, SettingsFieldGroup.POLICY);
-        Server server = RequestUtil.getRequestServer(request);
-        AIModerationSettings settings = PanelSettingsProtoMapper.fromUpdateAIModerationSettingsRequest(requestBody);
-        validationRunner.validate(settings);
-        VersionedSettings<AIModerationSettings> updated = aiModerationSettingsService.updateAIModerationSettings(
-            server, RequestUtil.requireSessionEmail(request), requestBody.getExpectedVersion(), settings,
-            requestBody.hasAllowAutomatedActionsFromVoice() ? requestBody.getAllowAutomatedActionsFromVoice() : null);
-        return PanelSettingsProtoMapper.toAIModerationSettings(updated);
+        return updateAIModeration(requestBody, request, SettingsFieldGroup.POLICY);
     }
 
     @PatchMapping("/ai-moderation/data-flow")
@@ -225,11 +219,15 @@ public class PanelSettingsController {
         @RequestBody UpdateAIModerationSettingsRequest requestBody,
         HttpServletRequest request
     ) {
-        AiModerationRequestFields.requireWithin(requestBody, SettingsFieldGroup.DATA_FLOW);
-        VersionedSettings<AIModerationSettings> updated = aiModerationSettingsService.updateDataFlow(
-            RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request), requestBody.getExpectedVersion(),
-            PanelSettingsProtoMapper.reportTranscriptionOf(requestBody),
-            requestBody.hasAnalyzeVoiceReports() ? requestBody.getAnalyzeVoiceReports() : null);
+        return updateAIModeration(requestBody, request, SettingsFieldGroup.DATA_FLOW);
+    }
+
+    private gg.modl.proto.modl.v1.AIModerationSettings updateAIModeration(UpdateAIModerationSettingsRequest requestBody,
+                                                                         HttpServletRequest request, SettingsFieldGroup group) {
+        AiModerationSettingsChange change = PanelSettingsProtoMapper.fromUpdateAIModerationSettingsRequest(requestBody);
+        validationRunner.validate(change);
+        VersionedSettings<AIModerationSettings> updated = aiModerationSettingsService.update(RequestUtil.getRequestServer(request),
+            RequestUtil.requireSessionEmail(request), requestBody.getExpectedVersion(), group, change);
         return PanelSettingsProtoMapper.toAIModerationSettings(updated);
     }
 
