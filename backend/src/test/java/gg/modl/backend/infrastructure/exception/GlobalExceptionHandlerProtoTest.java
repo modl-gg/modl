@@ -445,6 +445,29 @@ class GlobalExceptionHandlerProtoTest {
     }
 
     @Test
+    void aFieldProblemIsNamedInTheJsonBody() throws Exception {
+        MvcResult result = mockMvc.perform(get("/v1/public/field-problem").accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isBadRequest())
+            .andReturn();
+
+        ErrorResponseDTO error = ApplicationJson.MAPPER.readValue(result.getResponse().getContentAsByteArray(), ErrorResponseDTO.class);
+        assertEquals("LIVE_RULE_INVALID", error.code());
+        assertEquals(List.of(new FieldProblem("rules.regex_rules[1]", "the pattern is invalid", "INVALID_PATTERN")), error.fieldViolations());
+    }
+
+    @Test
+    void aFieldProblemIsNamedInTheProtobufBody() throws Exception {
+        MvcResult result = mockMvc.perform(get(RESTMappingV3.PREFIX_MINECRAFT + "/field-problem"))
+            .andExpect(status().isBadRequest())
+            .andReturn();
+
+        ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
+        assertEquals("LIVE_RULE_INVALID", error.getCode());
+        assertEquals(List.of(FieldViolation.newBuilder().setField("rules.regex_rules[1]").setMessage("the pattern is invalid")
+            .setCode("INVALID_PATTERN").build()), error.getFieldViolationsList());
+    }
+
+    @Test
     void aProtobufCooldownCarriesRetryMetadata() throws Exception {
         MvcResult result = mockMvc.perform(get(RESTMappingV3.PREFIX_MINECRAFT + "/cooldown"))
             .andExpect(status().isTooManyRequests())
@@ -475,6 +498,13 @@ class GlobalExceptionHandlerProtoTest {
         @ResponseBody
         SimpleResponse cooldown() {
             throw new TooManyRequestsException("Wait", "SETUP_CODE_COOLDOWN", Duration.ofMillis(90_001));
+        }
+
+        @GetMapping({"/v1/public/field-problem", RESTMappingV3.PREFIX_MINECRAFT + "/field-problem"})
+        @ResponseBody
+        SimpleResponse fieldProblem() {
+            throw new FieldValidationException("Rule invalid", "LIVE_RULE_INVALID",
+                List.of(new FieldProblem("rules.regex_rules[1]", "the pattern is invalid", "INVALID_PATTERN")));
         }
 
         @PostMapping(

@@ -71,6 +71,20 @@ public class GlobalExceptionHandler {
         return respondRetryingAfter(request, ex.getStatus(), ex.getMachineCode(), ex.userMessage(), retryAfterSeconds(retryAfter.get()));
     }
 
+    @ExceptionHandler(FieldValidationException.class)
+    public ResponseEntity<?> handleFieldValidation(FieldValidationException ex, HttpServletRequest request) {
+        if (protobufErrorResponseWriter.shouldWriteProtobuf(request)) {
+            ApiError.Builder error = apiError(ex.getStatus(), ex.getMachineCode(), ex.userMessage());
+            ex.problems().forEach(problem -> error.addFieldViolations(FieldViolation.newBuilder()
+                .setField(problem.field())
+                .setMessage(problem.message())
+                .setCode(problem.code())));
+            return protobufError(ex.getStatus(), error.build());
+        }
+        return ErrorBodies.json(ResponseEntity.status(ex.getStatus()),
+            ErrorResponseDTO.of(ex.getStatus().value(), ex.userMessage(), ex.getMachineCode()).withFieldViolations(ex.problems()));
+    }
+
     @ExceptionHandler(BaseApplicationException.class)
     public ResponseEntity<?> handleApplicationException(BaseApplicationException ex, HttpServletRequest request) {
         return respond(request, ex.getStatus(), ex.getMachineCode(), ex.userMessage());

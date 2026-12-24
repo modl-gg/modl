@@ -1,7 +1,10 @@
 package gg.modl.backend.livemoderation;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
+import gg.modl.backend.infrastructure.exception.FieldProblem;
+import gg.modl.backend.infrastructure.exception.FieldValidationException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import java.util.List;
 
 public final class LiveModerationFailures {
     public static final String LIVE_RULE_INVALID = "LIVE_RULE_INVALID";
@@ -15,8 +18,9 @@ public final class LiveModerationFailures {
     private LiveModerationFailures() {
     }
 
-    public static ValidationException ruleInvalid(String rule, String problem) {
-        return new ValidationException("Live moderation rule " + rule + " is invalid: " + problem, LIVE_RULE_INVALID);
+    public static ValidationException ruleInvalid(FieldProblem problem) {
+        return new FieldValidationException("Live moderation rule " + problem.field() + " is invalid: " + problem.message(),
+            LIVE_RULE_INVALID, List.of(problem));
     }
 
     public static ConflictException outcomeNotReady(String outcomeTarget) {

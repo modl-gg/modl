@@ -55,6 +55,6 @@ public class CustomErrorController implements ErrorController {
         }
 
         return ErrorBodies.json(ResponseEntity.status(statusCode),
-            new ErrorResponseDTO(statusCode, error, errorMessage, machineCode, null));
+            new ErrorResponseDTO(statusCode, error, errorMessage, machineCode, null, null));
     }
 }
