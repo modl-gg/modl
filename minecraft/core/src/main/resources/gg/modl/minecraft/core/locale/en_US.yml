@@ -1455,8 +1455,7 @@ voiceclip:
 
 watch:
   usage: "&fUsage: &a/{command}&f <player> <hours {min} to {max}> <reason>"
-  added_one: "&a{player} is watched for 1 hour."
-  added_other: "&a{player} is watched for {hours} hours."
+  added: "&a{player} is watched for {duration}."
   error: "&cCould not watch the player: {error}"
 
 standing_gui:

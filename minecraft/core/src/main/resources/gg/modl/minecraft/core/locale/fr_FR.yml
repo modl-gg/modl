@@ -1456,8 +1456,7 @@ voiceclip:
 
 watch:
   usage: "&fUtilisation : &a/{command}&f <joueur> <heures de {min} à {max}> <raison>"
-  added_one: "&a{player} est surveillé pendant 1 heure."
-  added_other: "&a{player} est surveillé pendant {hours} heures."
+  added: "&a{player} est surveillé pendant {duration}."
   error: "&cImpossible de surveiller le joueur : {error}"
 
 standing_gui:

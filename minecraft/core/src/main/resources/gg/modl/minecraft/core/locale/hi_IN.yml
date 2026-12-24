@@ -1455,8 +1455,7 @@ voiceclip:
 
 watch:
   usage: "&fउपयोग: &a/{command}&f <खिलाड़ी> <घंटे {min} से {max}> <कारण>"
-  added_one: "&a{player} पर 1 घंटे नज़र रखी जाएगी।"
-  added_other: "&a{player} पर {hours} घंटे नज़र रखी जाएगी।"
+  added: "&a{player} पर {duration} तक नज़र रखी जाएगी।"
   error: "&cखिलाड़ी पर नज़र नहीं रखी जा सकी: {error}"
 
 standing_gui:

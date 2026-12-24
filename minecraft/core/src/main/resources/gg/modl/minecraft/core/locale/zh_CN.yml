@@ -1455,8 +1455,7 @@ voiceclip:
 
 watch:
   usage: "&f用法: &a/{command}&f <玩家> <{min} 到 {max} 小时> <原因>"
-  added_one: "&a已观察 {player}，持续 1 小时。"
-  added_other: "&a已观察 {player}，持续 {hours} 小时。"
+  added: "&a已观察 {player}，持续 {duration}。"
   error: "&c无法观察该玩家: {error}"
 
 standing_gui:

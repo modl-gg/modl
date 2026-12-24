@@ -1112,8 +1112,7 @@ voiceclip:
 
 watch:
   usage: "&fUso: &a/{command}&f <jugador> <horas de {min} a {max}> <motivo>"
-  added_one: "&a{player} queda en observación durante 1 hora."
-  added_other: "&a{player} queda en observación durante {hours} horas."
+  added: "&a{player} queda en observación durante {duration}."
   error: "&cNo se pudo observar al jugador: {error}"
 
 standing_gui:

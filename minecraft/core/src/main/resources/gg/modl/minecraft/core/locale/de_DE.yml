@@ -1113,8 +1113,7 @@ voiceclip:
 
 watch:
   usage: "&fVerwendung: &a/{command}&f <Spieler> <Stunden {min} bis {max}> <Grund>"
-  added_one: "&a{player} wird 1 Stunde lang beobachtet."
-  added_other: "&a{player} wird {hours} Stunden lang beobachtet."
+  added: "&a{player} wird {duration} lang beobachtet."
   error: "&cDer Spieler konnte nicht beobachtet werden: {error}"
 
 standing_gui:

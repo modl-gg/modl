@@ -1145,8 +1145,7 @@ voiceclip:
 
 watch:
   usage: "&fGebruik: &a/{command}&f <speler> <uren {min} tot {max}> <reden>"
-  added_one: "&a{player} wordt 1 uur in de gaten gehouden."
-  added_other: "&a{player} wordt {hours} uur in de gaten gehouden."
+  added: "&a{player} wordt {duration} in de gaten gehouden."
   error: "&cDe speler kon niet in de gaten worden gehouden: {error}"
 
 standing_gui:

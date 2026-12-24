@@ -1455,8 +1455,7 @@ voiceclip:
 
 watch:
   usage: "&fИспользование: &a/{command}&f <игрок> <часы от {min} до {max}> <причина>"
-  added_one: "&aЗа {player} ведётся наблюдение 1 ч."
-  added_other: "&aЗа {player} ведётся наблюдение {hours} ч."
+  added: "&aЗа {player} ведётся наблюдение в течение {duration}."
   error: "&cНе удалось начать наблюдение за игроком: {error}"
 
 standing_gui:

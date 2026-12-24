@@ -1456,8 +1456,7 @@ voiceclip:
 
 watch:
   usage: "&f使い方: &a/{command}&f <プレイヤー> <{min}〜{max} 時間> <理由>"
-  added_one: "&a{player} を 1 時間監視します。"
-  added_other: "&a{player} を {hours} 時間監視します。"
+  added: "&a{player} を {duration} の間監視します。"
   error: "&cプレイヤーを監視できませんでした: {error}"
 
 standing_gui:
