@@ -180,7 +180,7 @@ class TranscriptionJobRunnerContractTest {
         database.unitOfWork().write(() -> {
             clips.insert(JooqTranscriptionJobRepositoryContractTest.clip("clip"));
             clips.claimUpload(claim, NOW);
-            clips.completeUpload(claim, new UploadedFile(KEY, size), new ValidatedVoiceClip("a".repeat(64), 2_000, 1, speakers,
+            clips.completeUpload(claim, new UploadedFile(KEY, size), new ValidatedVoiceClip("a".repeat(64), NOW.minusMillis(2_000), 2_000, 1, speakers,
                 null));
         });
     }

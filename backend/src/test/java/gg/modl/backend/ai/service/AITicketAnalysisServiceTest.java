@@ -1183,7 +1183,7 @@ class AITicketAnalysisServiceTest {
             harness.database().unitOfWork().write(() -> {
                 clips.claimUpload(claim, NOW);
                 clips.completeUpload(claim, new UploadedFile("modl_instance/voice/" + CLIP + ".modlvoice", 900),
-                    new ValidatedVoiceClip("a".repeat(64), 2_000, 1, List.of(
+                    new ValidatedVoiceClip("a".repeat(64), NOW.minusMillis(2_000), 2_000, 1, List.of(
                         new VoiceClipSpeaker(0, REPORTED, VoiceSpeakerRole.TARGET, 1_500),
                         new VoiceClipSpeaker(1, REPORTER, VoiceSpeakerRole.REPORTER, 400)), null));
             });
