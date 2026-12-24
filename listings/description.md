@@ -41,7 +41,7 @@ Built to sanction players fairly and consistently while keeping moderator discre
 
 ### Reports and tickets
 
-- In-game `/report`, `/chatreport`, and `/hackreport` that attach the **chat log** or a **replay** of the reported player
+- In-game `/report`, `/chatreport`, and `/hackreport` that attach the **chat log**, a **replay**, or a **voice clip** of the reported player
 - Ticket forms for support, staff applications, bug reports, and anything else you define
 - Labels, assignees, quick replies, internal staff notes, and Discord webhooks
 - A public page where players follow their ticket or appeal, with email updates when mail is set up
@@ -59,10 +59,28 @@ Built to sanction players fairly and consistently while keeping moderator discre
 
 ![Watching a replay in the panel](https://raw.githubusercontent.com/modl-gg/modl/main/listings/images/panel-replay.webp)
 
+### Voice chat
+
+- Chat mutes also mute players in **Simple Voice Chat** and **Plasmo Voice**, on one server or a whole network, and each punishment type covers chat, voice, or both
+- Reports can save a **voice clip** of what the reporter heard, played in the browser with one lane per speaker
+- Clips transcribed by the provider you pick or by a server on your own network
+- Players are told before anything is recorded, clips expire on their own, and a player's voice data can be exported or deleted
+
+Voice clips and transcription are off until you turn them on.
+
+### Live moderation
+
+- **Chat rules** that block, warn, or flag a message before it is delivered: term lists, patterns, spam, links, and IP addresses
+- Optional screening by a moderation service or your own model, and AI review of what it flags
+- Findings land on tickets for staff to apply or dismiss, and an outcome can mute on its own only after your staff agreed with it at least 90% of the time
+- Voice chat checked as it is spoken, for watched players or everyone
+
+Live moderation is off until you turn it on.
+
 ### AI moderation
 
-- Chat reports reviewed by the AI provider you choose (OpenAI, Anthropic, Google Gemini, or any OpenAI-compatible endpoint), with your own key
-- Automatic action only within the limits you set, with hourly and daily budgets
+- Chat and voice reports reviewed by the AI provider you choose (OpenAI, Anthropic, Google Gemini, or any OpenAI-compatible endpoint), with your own key
+- Automatic action only within the limits you set, with hourly and daily budgets, and no offender points until staff confirm it
 
 ### Alt detection
 
