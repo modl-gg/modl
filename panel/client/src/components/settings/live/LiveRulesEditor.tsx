@@ -31,6 +31,7 @@ import {
   normalizedRules,
   type LiveHeuristicLimitsValue,
 } from './live-draft';
+import { HEURISTIC_LABELS, liveRuleProblemText } from './live-rule-problem';
 
 export const NO_TARGET = 'none';
 
@@ -51,16 +52,6 @@ const MATCH_LABELS: Record<LiveMatchModeId, string> = {
   anywhere: 'settings.live.rules.matchAnywhere',
   prefix: 'settings.live.rules.matchPrefix',
   suffix: 'settings.live.rules.matchSuffix',
-};
-
-const HEURISTIC_LABELS: Record<LiveHeuristicId, string> = {
-  messageRate: 'settings.live.rules.heuristicMessageRate',
-  repetition: 'settings.live.rules.heuristicRepetition',
-  similarity: 'settings.live.rules.heuristicSimilarity',
-  caps: 'settings.live.rules.heuristicCaps',
-  links: 'settings.live.rules.heuristicLinks',
-  ipAddresses: 'settings.live.rules.heuristicIpAddresses',
-  newAccounts: 'settings.live.rules.heuristicNewAccounts',
 };
 
 interface ThresholdLabel {
@@ -193,7 +184,11 @@ function RuleTester({ rules }: { rules: LiveRulesValue }) {
           {t('settings.live.rules.test')}
         </Button>
       </div>
-      {test.isError && <Notice variant="error" announce>{describeError(test.error, t('settings.live.rules.testFailed'))}</Notice>}
+      {test.isError && (
+        <Notice variant="error" announce>
+          {liveRuleProblemText(test.error, t) ?? describeError(test.error, t('settings.live.rules.testFailed'))}
+        </Notice>
+      )}
       {result !== undefined && (
         <div className="space-y-1 text-sm" aria-live="polite">
           <p>{t(ACTION_LABELS[result.action])}</p>

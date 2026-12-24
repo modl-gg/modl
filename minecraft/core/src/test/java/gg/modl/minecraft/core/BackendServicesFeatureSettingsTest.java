@@ -15,6 +15,7 @@ import gg.modl.minecraft.core.voice.VoiceIntegration;
 import gg.modl.minecraft.core.voice.VoicePluginType;
 import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
+import gg.modl.proto.modl.v1.NetworkResendRequest;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
 import gg.modl.proto.modl.v1.ServerFeatureStatus;
@@ -101,6 +102,18 @@ class BackendServicesFeatureSettingsTest {
         assertTrue(status.getVoice().getVoiceMutesActive());
         assertEquals(VoicePluginKind.VOICE_PLUGIN_KIND_PLASMO_VOICE,
                 status.getVoice().getDetectedVoicePlugins(0).getKind());
+    }
+
+    @Test
+    void theStatusIsSentAgainWhenTheHubLostMessages() throws InterruptedException {
+        connectTheProxy();
+        ServerFeatureStatus reported = hub.next(PayloadCase.FEATURE_STATUS).getFeatureStatus();
+
+        hub.send(RealtimeEnvelope.newBuilder().setProtocolVersion(1)
+                .setNetworkResend(NetworkResendRequest.newBuilder().setHostedPlayers(true))
+                .build());
+
+        assertEquals(reported, hub.next(PayloadCase.FEATURE_STATUS).getFeatureStatus());
     }
 
     @Test

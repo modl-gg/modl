@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.feature;
 
+import gg.modl.minecraft.core.realtime.RealtimeConnection;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
@@ -20,6 +21,11 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class FeatureSettingsChannelTest {
     private static final PluginLogger LOGGER = new PluginLogger() {
@@ -249,6 +255,22 @@ class FeatureSettingsChannelTest {
 
         assertEquals(Collections.singletonList(LiveWatchListEvent.getDefaultInstance()), target.watchLists);
         assertTrue(target.live.isEmpty());
+    }
+
+    @Test
+    void anUnchangedStatusIsSentAgainOnlyWhenItIsAskedFor() {
+        RealtimeConnection connection = mock(RealtimeConnection.class);
+        when(connection.isConnected()).thenReturn(true);
+        when(connection.send(any())).thenReturn(true);
+        FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER, () -> true);
+        channel.attachTo(connection);
+
+        channel.statusChanged();
+        channel.statusChanged();
+        verify(connection, times(1)).send(any());
+
+        channel.resendStatus();
+        verify(connection, times(2)).send(any());
     }
 
     @Test

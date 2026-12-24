@@ -252,6 +252,19 @@ public class JooqPunishmentRepository implements PunishmentRepository {
     }
 
     @Override
+    public List<String> findOnlinePlayersWithQueued(@Nullable String afterPlayerId, int limit) {
+        return dsl.selectDistinct(PUNISHMENTS.PLAYER_ID)
+            .from(PUNISHMENTS)
+            .join(PLAYERS).on(PLAYERS.ID.eq(PUNISHMENTS.PLAYER_ID))
+            .where(PunishmentConditions.queued(PUNISHMENTS))
+            .and(PLAYERS.IS_ONLINE.eq(true))
+            .and(afterPlayerId == null ? DSL.noCondition() : PUNISHMENTS.PLAYER_ID.gt(afterPlayerId))
+            .orderBy(PUNISHMENTS.PLAYER_ID)
+            .limit(limit)
+            .fetch(PUNISHMENTS.PLAYER_ID);
+    }
+
+    @Override
     public void appendModification(String id, int expectedVersion, PunishmentModification modification, PunishmentPatch patch,
                                    List<PunishmentNote> notes) {
         unitOfWork.write(() -> {

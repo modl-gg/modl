@@ -178,6 +178,25 @@ class JooqPunishmentRepositoryContractTest {
     }
 
     @SqlContractTest
+    void onlinePlayersWithAQueuedPunishmentArePagedOnceEach(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentStore store = PunishmentStore.on(database);
+            store.addPlayers(List.of("a", "b", "c", "none"), true);
+            String offline = store.addPlayer("d");
+            store.issue("a", draft("QUEUEDA1", MUTE, HOUR, null, PunishmentStatus.UNSTARTED), ResolvedCategory.MUTE);
+            store.issue("a", draft("QUEUEDA2", BAN, HOUR, null, PunishmentStatus.UNSTARTED), ResolvedCategory.BAN);
+            store.issue("b", draft("QUEUEDB1", MUTE, HOUR, null, PunishmentStatus.UNSTARTED), ResolvedCategory.MUTE);
+            store.issue("c", draft("QUEUEDC1", MUTE, HOUR, null, PunishmentStatus.UNSTARTED), ResolvedCategory.MUTE);
+            store.issue("none", draft("ACTIVE01", MUTE, HOUR, NOW, null), ResolvedCategory.MUTE);
+            store.issue(offline, draft("QUEUEDD1", MUTE, HOUR, null, PunishmentStatus.UNSTARTED), ResolvedCategory.MUTE);
+
+            assertThat(store.punishments().findOnlinePlayersWithQueued(null, 2)).containsExactly("a", "b");
+            assertThat(store.punishments().findOnlinePlayersWithQueued("b", 2)).containsExactly("c");
+            assertThat(store.punishments().findOnlinePlayersWithQueued("c", 2)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
     void aFullAggregateRoundTrips(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentStore store = PunishmentStore.on(database);

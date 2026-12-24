@@ -669,7 +669,7 @@ public class NetworkHub {
     }
 
     private Disposition acceptFeatureStatus(NetworkSession from, ServerFeatureStatus reported) {
-        if (isValid(reported) && from.rates().featureStatus().tryAcquire()) {
+        if (isValid(reported)) {
             from.reportFeatures(FeatureStatus.of(reported));
         }
         return Disposition.HANDLED;

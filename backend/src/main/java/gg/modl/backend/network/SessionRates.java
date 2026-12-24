@@ -12,7 +12,6 @@ final class SessionRates {
     private final RateBucket hostedPlayers;
     private final RateBucket moderationPages;
     private final RateBucket proxyServers;
-    private final RateBucket featureStatus;
     private final RateBucket statWipePushes;
     private final RateBucket voiceRosterPages;
 
@@ -27,7 +26,6 @@ final class SessionRates {
         this.hostedPlayers = new RateBucket(NetworkLimits.HOSTED_PLAYER_EVENTS_PER_SECOND, NetworkLimits.HOSTED_PLAYER_EVENT_BURST, clock);
         this.moderationPages = new RateBucket(NetworkLimits.MODERATION_PAGES_PER_SECOND, NetworkLimits.MODERATION_PAGE_BURST, clock);
         this.proxyServers = new RateBucket(NetworkLimits.PROXY_SERVER_REPORTS_PER_SECOND, clock);
-        this.featureStatus = new RateBucket(NetworkLimits.FEATURE_STATUS_REPORTS_PER_SECOND, clock);
         this.statWipePushes = new RateBucket(NetworkLimits.STAT_WIPE_PUSHES_PER_SECOND, clock);
         this.voiceRosterPages = new RateBucket(NetworkLimits.VOICE_ROSTER_PAGES_PER_SECOND, clock);
     }
@@ -66,10 +64,6 @@ final class SessionRates {
 
     RateBucket proxyServers() {
         return proxyServers;
-    }
-
-    RateBucket featureStatus() {
-        return featureStatus;
     }
 
     RateBucket statWipePushes() {

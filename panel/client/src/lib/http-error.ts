@@ -59,11 +59,16 @@ export function parseRetryAfterSeconds(header: string | null): number | null {
 
 const errorBodyText = z.string().min(1).optional().catch(undefined);
 
+const fieldViolationSchema = z.object({ field: z.string(), message: z.string() });
+
 const apiErrorBodySchema = z.object({
   code: errorBodyText,
   error: errorBodyText,
   message: errorBodyText,
+  fieldViolations: z.array(fieldViolationSchema).optional().catch(undefined),
 });
+
+export type ApiFieldViolation = z.infer<typeof fieldViolationSchema>;
 
 type ApiErrorBody = z.infer<typeof apiErrorBodySchema>;
 
@@ -104,4 +109,8 @@ export async function readResponseErrorCode(response: Response): Promise<string 
 
 export function apiErrorCode(error: unknown): string | null {
   return error instanceof ApiHttpError ? apiErrorBodyCode(error.bodyText) : null;
+}
+
+export function apiFieldViolations(error: unknown): readonly ApiFieldViolation[] {
+  return error instanceof ApiHttpError ? parseApiErrorBody(error.bodyText)?.fieldViolations ?? [] : [];
 }

@@ -15,6 +15,7 @@ import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class ReportEvidenceAssemblerTest {
@@ -36,6 +37,16 @@ class ReportEvidenceAssemblerTest {
         assertThat(subject.trust().supportsAutomatedAction()).isTrue();
         assertThat(subject.startMs()).isEqualTo(CLIP_END.toEpochMilli() - DURATION_MS + 1_000);
         assertThat(evidence.line("V2").orElseThrow().bySubject()).isFalse();
+    }
+
+    @Test
+    void voiceLinesFollowTheRecordedStartOfTheClip() {
+        Instant recordedStart = CLIP_END.minusSeconds(50);
+
+        ReportEvidence evidence = assembler.assemble(ticket(), true, voice(ServerKeyScope.FULL, recordedStart));
+
+        assertThat(evidence.lines()).extracting(EvidenceLine::ref).containsExactly("V1", "V2", "L1");
+        assertThat(((VoiceLineEvidence) evidence.line("V1").orElseThrow()).startMs()).isEqualTo(recordedStart.toEpochMilli() + 1_000);
     }
 
     @Test
@@ -64,8 +75,12 @@ class ReportEvidenceAssemblerTest {
     }
 
     private static ReportVoice voice(ServerKeyScope scope) {
+        return voice(scope, null);
+    }
+
+    private static ReportVoice voice(ServerKeyScope scope, @Nullable Instant recordedStart) {
         VoiceClip clip = VoiceClip.builder().id("clip").status(MediaStatus.COMPLETE).uploaderScope(scope).durationMs(DURATION_MS)
-            .createdAt(CLIP_END).build();
+            .createdAt(CLIP_END).recordedStart(recordedStart).build();
         List<VoiceTranscript> transcripts = List.of(
             transcript(0, new TranscriptLine(0, 1_000, 2_000, "you are terrible", 0.05, false, false)),
             transcript(1, new TranscriptLine(0, 20_000, 21_000, "please stop", 0.05, false, false)));

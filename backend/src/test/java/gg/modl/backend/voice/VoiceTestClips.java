@@ -17,6 +17,7 @@ import gg.modl.voice.format.VoiceLimits;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Instant;
 import java.util.List;
 
 public final class VoiceTestClips {
@@ -24,6 +25,7 @@ public final class VoiceTestClips {
     public static final String REPORTER = "00000000-0000-4000-8000-000000000002";
     public static final String BYSTANDER = "00000000-0000-4000-8000-000000000003";
     public static final String SECOND_BYSTANDER = "00000000-0000-4000-8000-000000000004";
+    public static final Instant STARTED_AT = Instant.ofEpochMilli(1_750_000_000_000L);
     private static final int DURATION_MS = 2_000;
     private static final int FRAME_MS = 20;
     private static final int PACKETS = 25;
@@ -115,7 +117,7 @@ public final class VoiceTestClips {
     private static VoiceClipManifest.Builder manifest(String targetUuid) {
         return VoiceClipManifest.newBuilder()
             .setFormatVersion(VoiceClipFormat.FORMAT_VERSION)
-            .setClipStartedAtMs(1_750_000_000_000L)
+            .setClipStartedAtMs(STARTED_AT.toEpochMilli())
             .setDurationMs(DURATION_MS)
             .setServerName("survival")
             .setMcVersion("1.21.11")

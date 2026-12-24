@@ -290,7 +290,7 @@ class TranscriptionJobsContractTest {
                 clips.insert(JooqTranscriptionJobRepositoryContractTest.clip(id));
                 clips.claimUpload(claim, NOW);
                 clips.completeUpload(claim, new UploadedFile("modl_instance/voice/" + id + ".modlvoice", 900),
-                    new ValidatedVoiceClip("a".repeat(64), 2_000, 1, List.of(
+                    new ValidatedVoiceClip("a".repeat(64), NOW.minusMillis(2_000), 2_000, 1, List.of(
                         new VoiceClipSpeaker(0, TARGET, VoiceSpeakerRole.TARGET, 400),
                         new VoiceClipSpeaker(1, REPORTER, VoiceSpeakerRole.REPORTER, 400)), null));
             });

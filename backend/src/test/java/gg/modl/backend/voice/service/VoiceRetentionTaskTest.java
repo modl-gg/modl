@@ -68,12 +68,12 @@ class VoiceRetentionTaskTest {
     }
 
     @Test
-    void aHeldClipThatCannotBeReducedWhileStorageIsFullDoesNotStopRetention() {
+    void aHeldClipThatCannotBeReducedDoesNotStopRetention() {
         byte[] archive = VoiceTestClips.twoSpeakers();
         ObjectStorage storage = mock(ObjectStorage.class);
         when(storage.read(anyString())).thenAnswer(call -> new ByteArrayInputStream(archive));
         StorageLimitPolicy limits = mock(StorageLimitPolicy.class);
-        doThrow(new StorageLimitExceededException("full")).when(limits).reserve(anyString(), anyLong(), any());
+        doThrow(new StorageLimitExceededException("low disk space")).when(limits).reserveRewrite(anyString(), anyLong(), anyLong(), any());
         HeldClipMinimizer realMinimizer = new HeldClipMinimizer(new VoiceClipRewriter(clips, storage, limits,
             mock(StorageMetadataService.class), mock(StorageDeletionService.class), new ImmediateUnitOfWork(), List.of()), new MutableClock(NOW));
         List<VoiceClip> held = IntStream.range(0, VoiceRetentionTask.PAGE_SIZE)
@@ -92,6 +92,23 @@ class VoiceRetentionTaskTest {
         assertThat(task(realMinimizer).purge(server, NOW)).isEqualTo(1L);
 
         verify(clips, never()).swapArchive(any());
+    }
+
+    @Test
+    void aReducedClipIsNeverReadAgainAndIsDeletedOnceNothingHoldsIt() {
+        ObjectStorage storage = mock(ObjectStorage.class);
+        HeldClipMinimizer realMinimizer = new HeldClipMinimizer(new VoiceClipRewriter(clips, storage, mock(StorageLimitPolicy.class),
+            mock(StorageMetadataService.class), mock(StorageDeletionService.class), new ImmediateUnitOfWork(), List.of()), new MutableClock(NOW));
+        VoiceClip reduced = clip("reduced", MediaStatus.COMPLETE).toBuilder().trackCount(1).minimizedAt(NOW.minusSeconds(3_600)).build();
+        when(clips.findSettledBefore(any(), isNull(), eq(VoiceRetentionTask.PAGE_SIZE))).thenReturn(List.of(reduced));
+        when(deletion.heldAmong(server, MediaKind.VOICE, List.of("reduced"))).thenReturn(Set.of("reduced"), Set.of());
+        when(deletion.deleteUnheld(server, MediaKind.VOICE, List.of("reduced"))).thenReturn(1L);
+        VoiceRetentionTask task = task(realMinimizer);
+
+        assertThat(task.purge(server, NOW)).isZero();
+        assertThat(task.purge(server, NOW.plusSeconds(3_600))).isEqualTo(1L);
+
+        verify(storage, never()).read(anyString());
     }
 
     private VoiceRetentionTask task() {

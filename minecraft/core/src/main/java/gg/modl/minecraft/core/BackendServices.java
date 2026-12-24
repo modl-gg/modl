@@ -132,6 +132,7 @@ public final class BackendServices {
                         .publisher(core.getModerationPublisher())
                         .availability(core.getNetworkAvailability())
                         .platform(platform)
+                        .featureSettings(featureSettings)
                         .voiceMutes(core.getVoiceMuteRoster())
                         .voiceEvidence(featureSettings::voiceEvidenceEnabled)
                         .voiceWindowMillis(featureSettings::voiceWindowMillis)
@@ -142,7 +143,7 @@ public final class BackendServices {
         core.loadServerState(syncService);
 
         this.standaloneCoreLink = realtimeConnection != null && !platform.hostsNetworkMembers() && !networkTopics.isEmpty()
-                ? new StandaloneCoreLink(realtimeConnection, platform, logger)
+                ? new StandaloneCoreLink(realtimeConnection, platform, featureSettings, logger)
                 : null;
 
         LiveRulesFetcher liveRules = new LiveRulesFetcher(httpManager.getLiveModerationClient(), core.getLiveChatRules(), logger);

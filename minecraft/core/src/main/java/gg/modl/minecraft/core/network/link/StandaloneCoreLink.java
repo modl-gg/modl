@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.network.link;
 
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
 import gg.modl.minecraft.core.network.VoiceCaptureHandler;
 import gg.modl.minecraft.core.realtime.ConnectionListener;
 import gg.modl.minecraft.core.realtime.RealtimeConnection;
@@ -28,14 +29,17 @@ public final class StandaloneCoreLink implements ConnectionListener {
 
     private final RealtimeConnection connection;
     private final Platform platform;
+    private final FeatureSettingsChannel featureSettings;
     private final PluginLogger logger;
     private final HostedPlayersReporter hostedPlayers;
     private final ScheduledExecutorService scheduler;
     private volatile @Nullable VoiceCaptureHandler captures;
 
-    public StandaloneCoreLink(RealtimeConnection connection, Platform platform, PluginLogger logger) {
+    public StandaloneCoreLink(RealtimeConnection connection, Platform platform, FeatureSettingsChannel featureSettings,
+                              PluginLogger logger) {
         this.connection = connection;
         this.platform = platform;
+        this.featureSettings = featureSettings;
         this.logger = logger;
         this.hostedPlayers = new HostedPlayersReporter(this::onlinePlayers, connection::send, logger, System::currentTimeMillis);
         this.scheduler = Executors.newSingleThreadScheduledExecutor(task -> {
@@ -60,6 +64,7 @@ public final class StandaloneCoreLink implements ConnectionListener {
 
     private void onResend(NetworkResendRequest request) {
         if (request.getHostedPlayers()) submit(hostedPlayers::resend);
+        submit(featureSettings::resendStatus);
     }
 
     private void onCaptureRequest(VoiceCaptureRequest request) {

@@ -22,7 +22,6 @@ public final class NetworkLimits {
     public static final int MODERATION_PAGE_BURST = 8 * MODERATION_MAX_PAGES;
     public static final Duration RESEND_REQUEST_INTERVAL = Duration.ofSeconds(5);
     public static final int PROXY_SERVER_REPORTS_PER_SECOND = 2;
-    public static final int FEATURE_STATUS_REPORTS_PER_SECOND = 10;
     public static final int STAT_WIPE_PUSHES_PER_SECOND = 5;
     public static final int TRACKED_STAT_WIPE_DELIVERIES = 4096;
     public static final Duration STAT_WIPE_DELIVERY_RETAINED = Duration.ofMinutes(15);

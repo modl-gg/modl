@@ -23,6 +23,7 @@ import { LiveEscalationSection, LiveOutcomeTable, LiveRaidSection, LiveScreenSec
 import { LiveRulesEditor, type LiveOutcomeTarget } from './live/LiveRulesEditor';
 import { LiveHealthLines, LiveWatchSection } from './live/LiveStatusSections';
 import { isValidLiveDraft, needsVoiceAcknowledgement, normalizedLiveValue } from './live/live-draft';
+import { liveRuleProblemText } from './live/live-rule-problem';
 import { useSettingsDraft } from './save/use-settings-draft';
 
 const SAVE_FAILURE_KEYS = {
@@ -62,7 +63,7 @@ const LiveModerationSettings = () => {
       && (!acknowledgementNeeded(value) || value.acknowledgeLiveTranscription),
     describeRejection: (error) => {
       const failure = liveSaveFailure(error);
-      return failure === null ? null : t(SAVE_FAILURE_KEYS[failure]);
+      return liveRuleProblemText(error, t) ?? (failure === null ? null : t(SAVE_FAILURE_KEYS[failure]));
     },
     save: async (value, base) => save.mutateAsync({ expectedVersion: base.version, value: { base, value: normalizedLiveValue(value) } }),
   });
