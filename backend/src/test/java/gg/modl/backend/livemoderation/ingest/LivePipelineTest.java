@@ -114,7 +114,7 @@ class LivePipelineTest {
         EpisodeHandler episodes = new EpisodeHandler(window, new FlaggedSpeech(), pendingFlags, raids, ladder, escalator, writer, alerts, calibration, readiness,
             aiSettings, eligibility, punishmentTypes, contextCapture, instance);
         pipeline = new LivePipeline(store, new LiveRuleCompiler(), window, screening, new EpisodeTracker(), raids,
-            new EpisodeDispatcher(episodes, pool, clock), screeningPool, alerts, onlinePlayers, new LiveStats(clock), clock);
+            new EpisodeDispatcher(episodes, pool, alerts, mock(KeptClips.class), clock), screeningPool, alerts, onlinePlayers, new LiveStats(clock), clock);
         when(pool.submit(anyInt(), any())).thenAnswer(call -> {
             call.<Runnable>getArgument(1).run();
             return true;

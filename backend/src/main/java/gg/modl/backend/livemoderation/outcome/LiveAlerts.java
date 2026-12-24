@@ -12,6 +12,8 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -51,6 +53,11 @@ public class LiveAlerts {
         digest.priorityAlert(kind, player, serverName, ticketId);
     }
 
+    public synchronized Set<LiveAlertKind> owed(Set<LiveAlertKind> enabled, String playerId) {
+        Instant now = clock.instant();
+        return enabled.stream().filter(kind -> !throttled(kind, playerId, now)).collect(Collectors.toUnmodifiableSet());
+    }
+
     public void raid(String serverName, int players) {
         push(staffNotices.liveRaid(serverName, players));
         digest.raid(serverName, players);
@@ -58,13 +65,20 @@ public class LiveAlerts {
 
     private synchronized boolean admitPriority(LiveAlertKind kind, String playerId) {
         Instant now = clock.instant();
-        String key = kind.name() + ':' + playerId;
-        Instant last = lastPriority.get(key);
-        if (last != null && last.plus(PRIORITY_INTERVAL).isAfter(now)) {
+        if (throttled(kind, playerId, now)) {
             return false;
         }
-        lastPriority.put(key, now);
+        lastPriority.put(throttleKey(kind, playerId), now);
         return true;
+    }
+
+    private boolean throttled(LiveAlertKind kind, String playerId, Instant now) {
+        Instant last = lastPriority.get(throttleKey(kind, playerId));
+        return last != null && last.plus(PRIORITY_INTERVAL).isAfter(now);
+    }
+
+    private static String throttleKey(LiveAlertKind kind, String playerId) {
+        return kind.name() + ':' + playerId;
     }
 
     private void push(StaffNoticeView notice) {

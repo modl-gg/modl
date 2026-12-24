@@ -1,12 +1,15 @@
 package gg.modl.backend.livemoderation.episode;
 
 import gg.modl.backend.livemoderation.RecentlyUsed;
+import gg.modl.backend.livemoderation.settings.LiveAlertKind;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 public class EpisodeTracker {
@@ -16,48 +19,47 @@ public class EpisodeTracker {
 
     private final Map<String, PlayerEpisodes> players = RecentlyUsed.atMost(CAPACITY);
 
-    public synchronized void offer(LiveSignal signal, Instant now) {
-        PlayerEpisodes episodes = players.computeIfAbsent(signal.playerId(), ignored -> new PlayerEpisodes());
-        episodes.minecraftUuid = signal.minecraftUuid();
-        if (episodes.pending.isEmpty()) {
-            episodes.firstSignalAt = now;
+    public synchronized boolean offer(List<LiveSignal> signals, Instant now) {
+        boolean accepted = false;
+        for (LiveSignal signal : signals) {
+            accepted |= players.computeIfAbsent(signal.playerId(), PlayerEpisodes::new).add(signal, now);
         }
-        if (episodes.pending.size() < MAX_SIGNALS) {
-            episodes.pending.add(signal);
-        }
+        return accepted;
     }
 
-    public synchronized boolean mayOpenEpisode(String playerId, int severity, Instant now, Duration cooldown) {
+    public synchronized boolean mayOpenEpisode(String playerId, int severity, Set<LiveAlertKind> alertKinds, Instant now,
+                                               EpisodePacing pacing) {
         PlayerEpisodes episodes = players.get(playerId);
         if (episodes == null) {
             return true;
         }
+        if (!episodes.hasRoomFor(alertKinds)) {
+            return false;
+        }
         Instant firstSignalAt = episodes.firstSignalAt != null ? episodes.firstSignalAt : now;
         int strongest = episodes.pending.stream().mapToInt(LiveSignal::severity).reduce(severity, Math::max);
-        return !episodes.coolsDown(strongest, firstSignalAt.plus(DEBOUNCE), cooldown);
+        Set<LiveAlertKind> kinds = new HashSet<>(alertKinds);
+        kinds.addAll(episodes.pendingAlertKinds());
+        return !episodes.holdsBack(strongest, kinds, firstSignalAt.plus(DEBOUNCE), pacing);
     }
 
-    public synchronized List<EpisodeCandidate> due(Instant now, Duration cooldown) {
-        List<EpisodeCandidate> due = new ArrayList<>();
-        Iterator<Map.Entry<String, PlayerEpisodes>> entries = players.entrySet().iterator();
-        while (entries.hasNext()) {
-            PlayerEpisodes episodes = entries.next().getValue();
+    public synchronized DueEpisodes due(Instant now, EpisodePacing pacing) {
+        List<EpisodeCandidate> opening = new ArrayList<>();
+        List<EpisodeCandidate> heldBack = new ArrayList<>();
+        for (PlayerEpisodes episodes : players.values()) {
             if (episodes.pending.isEmpty() || episodes.inFlight || episodes.firstSignalAt == null
                 || episodes.firstSignalAt.plus(DEBOUNCE).isAfter(now)) {
                 continue;
             }
-            LiveSignal first = episodes.pending.getFirst();
-            EpisodeCandidate candidate = new EpisodeCandidate(first.playerId(), first.minecraftUuid(), first.username(),
-                first.serverName(), episodes.pending);
-            episodes.pending = new ArrayList<>();
-            episodes.firstSignalAt = null;
-            if (episodes.coolsDown(candidate.severity(), now, cooldown)) {
+            EpisodeCandidate candidate = episodes.takePending();
+            if (episodes.holdsBack(candidate.severity(), candidate.alertKinds(), now, pacing)) {
+                heldBack.add(candidate);
                 continue;
             }
             episodes.inFlight = true;
-            due.add(candidate);
+            opening.add(candidate);
         }
-        return due;
+        return new DueEpisodes(opening, heldBack);
     }
 
     public synchronized void finished(String playerId, Instant now, int severity) {
@@ -84,11 +86,17 @@ public class EpisodeTracker {
         return flagged;
     }
 
-    public synchronized void clear() {
+    public synchronized List<EpisodeCandidate> clear() {
+        List<EpisodeCandidate> dropped = players.values().stream()
+            .filter(episodes -> !episodes.pending.isEmpty())
+            .map(PlayerEpisodes::takePending)
+            .toList();
         players.clear();
+        return dropped;
     }
 
     private static final class PlayerEpisodes {
+        private final String playerId;
         private @Nullable String minecraftUuid;
         private List<LiveSignal> pending = new ArrayList<>();
         private @Nullable Instant firstSignalAt;
@@ -96,8 +104,42 @@ public class EpisodeTracker {
         private @Nullable Instant lastEscalatedAt;
         private int lastSeverity;
 
-        private boolean coolsDown(int severity, Instant at, Duration cooldown) {
-            return lastEscalatedAt != null && lastEscalatedAt.plus(cooldown).isAfter(at) && severity <= lastSeverity;
+        private PlayerEpisodes(String playerId) {
+            this.playerId = playerId;
+        }
+
+        private boolean add(LiveSignal signal, Instant now) {
+            minecraftUuid = signal.minecraftUuid();
+            if (!hasRoomFor(signal.alertKinds())) {
+                return false;
+            }
+            if (pending.isEmpty()) {
+                firstSignalAt = now;
+            }
+            pending.add(signal);
+            return true;
+        }
+
+        private boolean hasRoomFor(Set<LiveAlertKind> alertKinds) {
+            return pending.size() < MAX_SIGNALS || !pendingAlertKinds().containsAll(alertKinds);
+        }
+
+        private Set<LiveAlertKind> pendingAlertKinds() {
+            return pending.stream().flatMap(signal -> signal.alertKinds().stream()).collect(Collectors.toUnmodifiableSet());
+        }
+
+        private EpisodeCandidate takePending() {
+            LiveSignal first = pending.getFirst();
+            EpisodeCandidate candidate = new EpisodeCandidate(first.playerId(), first.minecraftUuid(), first.username(),
+                first.serverName(), pending);
+            pending = new ArrayList<>();
+            firstSignalAt = null;
+            return candidate;
+        }
+
+        private boolean holdsBack(int severity, Set<LiveAlertKind> alertKinds, Instant at, EpisodePacing pacing) {
+            boolean coolsDown = lastEscalatedAt != null && lastEscalatedAt.plus(pacing.cooldown()).isAfter(at) && severity <= lastSeverity;
+            return coolsDown && !pacing.owesAlert(playerId, alertKinds);
         }
     }
 }

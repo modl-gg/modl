@@ -1,13 +1,15 @@
 package gg.modl.backend.livemoderation.ingest;
 
+import gg.modl.backend.livemoderation.episode.DueEpisodes;
 import gg.modl.backend.livemoderation.episode.EpisodeCandidate;
+import gg.modl.backend.livemoderation.episode.EpisodePacing;
 import gg.modl.backend.livemoderation.episode.EpisodeTracker;
 import gg.modl.backend.livemoderation.episode.LiveSignal;
 import gg.modl.backend.livemoderation.escalate.LiveEscalator;
 import gg.modl.backend.livemoderation.escalate.LiveVerdict;
+import gg.modl.backend.livemoderation.outcome.LiveAlerts;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -29,20 +31,23 @@ public class EpisodeDispatcher {
 
     private final EpisodeHandler episodes;
     private final LiveEscalationPool escalations;
+    private final LiveAlerts alerts;
+    private final KeptClips clips;
     private final Clock clock;
 
-    public EpisodeDispatcher(EpisodeHandler episodes, LiveEscalationPool escalations, Clock clock) {
+    public EpisodeDispatcher(EpisodeHandler episodes, LiveEscalationPool escalations, LiveAlerts alerts, KeptClips clips, Clock clock) {
         this.episodes = episodes;
         this.escalations = escalations;
+        this.alerts = alerts;
+        this.clips = clips;
         this.clock = clock;
     }
 
     public void dispatchDue(EpisodeTracker tracker, LiveModerationSettings settings, Instant now) {
-        Duration cooldown = Duration.ofSeconds(settings.escalation().limits().playerCooldownSeconds());
-        List<EpisodeCandidate> due = new ArrayList<>(tracker.due(now, cooldown));
-        due.sort(STRONGEST_FIRST);
+        DueEpisodes due = tracker.due(now, EpisodePacing.of(settings, alerts));
+        List<EpisodeCandidate> opening = due.opening().stream().sorted(STRONGEST_FIRST).toList();
         Map<String, List<PendingEscalation>> byServer = new LinkedHashMap<>();
-        for (EpisodeCandidate candidate : due) {
+        for (EpisodeCandidate candidate : opening) {
             try {
                 Optional<PendingEscalation> pending = episodes.route(settings, candidate, now);
                 if (pending.isPresent()) {
@@ -55,6 +60,18 @@ public class EpisodeDispatcher {
             finished(tracker, candidate);
         }
         byServer.values().forEach(window -> dispatch(tracker, window));
+        discardClips(due.heldBack());
+    }
+
+    public void abandon(EpisodeTracker tracker) {
+        discardClips(tracker.clear());
+    }
+
+    private void discardClips(List<EpisodeCandidate> dropped) {
+        List<String> clipIds = dropped.stream().flatMap(candidate -> candidate.keptClipIds().stream()).distinct().toList();
+        if (!clipIds.isEmpty()) {
+            clips.discard(clipIds);
+        }
     }
 
     private void dispatch(EpisodeTracker tracker, List<PendingEscalation> serverWindow) {

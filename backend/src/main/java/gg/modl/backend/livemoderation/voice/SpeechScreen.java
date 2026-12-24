@@ -38,7 +38,7 @@ public class SpeechScreen {
         }
         List<SpokenFlag> flags = new ArrayList<>(ruleFlags(settings, lines));
         ScreenOutcome outcome = screening.screen(List.of(new ScreenItem(playerId, lines.stream().map(TranscriptLine::text).toList())));
-        outcome.of(playerId).strongestOver(settings.screen()).ifPresent(category -> flags.add(new SpokenFlag(lines.size() - 1,
+        outcome.of(playerId).flagged(settings.screen()).forEach(category -> flags.add(new SpokenFlag(lines.size() - 1,
             SignalSource.SCREENING, outcome.kind(), null, category.getKey(), category.getValue(),
             SignalSeverity.ofScreening(settings, outcome.kind(), category.getValue()))));
         return List.copyOf(flags);

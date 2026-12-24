@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -13,18 +15,25 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.livemoderation.LiveStats;
 import gg.modl.backend.livemoderation.episode.EpisodeCandidate;
+import gg.modl.backend.livemoderation.episode.EpisodePacing;
 import gg.modl.backend.livemoderation.episode.EpisodeTracker;
 import gg.modl.backend.livemoderation.episode.LiveSignal;
+import gg.modl.backend.livemoderation.episode.SignalSource;
 import gg.modl.backend.livemoderation.ingest.EpisodeDispatcher;
 import gg.modl.backend.livemoderation.ingest.FlaggedSpeech;
 import gg.modl.backend.livemoderation.ingest.SpokenLine;
+import gg.modl.backend.livemoderation.ingest.WindowLine;
+import gg.modl.backend.livemoderation.outcome.LiveAlerts;
 import gg.modl.backend.livemoderation.rules.LiveRuleCompiler;
 import gg.modl.backend.livemoderation.screen.LiveScreening;
 import gg.modl.backend.livemoderation.screen.ScreenOutcome;
+import gg.modl.backend.livemoderation.screen.ScreenScores;
+import gg.modl.backend.livemoderation.settings.LiveAlertKind;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
 import gg.modl.backend.livemoderation.settings.LiveRuleDocument;
 import gg.modl.backend.livemoderation.settings.LiveVoiceMode;
 import gg.modl.backend.livemoderation.settings.LiveVoiceScope;
+import gg.modl.backend.screening.settings.ScreeningKind;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.transcription.job.LiveSpeechTranscriber;
 import gg.modl.backend.transcription.job.LiveTranscription;
@@ -32,8 +41,11 @@ import gg.modl.backend.voice.service.VoiceExemptionService;
 import gg.modl.chat.rules.MatchMode;
 import gg.modl.chat.rules.RuleAction;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -41,6 +53,8 @@ class LiveVoicePipelineTest {
     private static final LiveRuleDocument RULES = new LiveRuleDocument(
         List.of(new LiveRuleDocument.TermList("fruit", MatchMode.WHOLE_WORD, RuleAction.FLAG, "4", List.of("banana"))),
         List.of(), List.of(), null);
+    private static final int MORE_SIGNALS_THAN_AN_EPISODE_HOLDS = 50;
+    private static final EpisodePacing NO_COOLDOWN = new EpisodePacing(Duration.ZERO, playerId -> Set.of());
     private static final Speaker STEVE = new Speaker("player-1", SPEAKER, "Steve");
 
     private final MutableClock clock = new MutableClock(LiveVoiceFixtures.NOW);
@@ -54,10 +68,11 @@ class LiveVoicePipelineTest {
     private final VoiceLogs logs = mock(VoiceLogs.class);
     private final EpisodeTracker tracker = new EpisodeTracker();
     private final EpisodeDispatcher dispatcher = mock(EpisodeDispatcher.class);
+    private final LiveAlerts alerts = mock(LiveAlerts.class);
     private final LiveStats stats = new LiveStats(clock);
     private final LiveVoicePipeline pipeline = new LiveVoicePipeline(store, speakers, exemptions, directory, transcriber,
         new SpeechScreen(new LiveRuleCompiler(), screening, clock), promoter, new SpeechContext(), logs, new FlaggedSpeech(),
-        tracker, dispatcher, stats, clock);
+        tracker, dispatcher, alerts, stats, clock);
 
     @BeforeEach
     void setUp() {
@@ -96,7 +111,7 @@ class LiveVoicePipelineTest {
 
         verifyNoInteractions(promoter);
         verify(logs).spoken(STEVE, List.of());
-        assertThat(tracker.due(LiveVoiceFixtures.NOW.plusSeconds(60), Duration.ZERO)).isEmpty();
+        assertThat(tracker.due(LiveVoiceFixtures.NOW.plusSeconds(60), NO_COOLDOWN).opening()).isEmpty();
     }
 
     @Test
@@ -109,7 +124,7 @@ class LiveVoicePipelineTest {
 
         assertThat(stats.lastHour(LiveStats.Counter.FLAGS)).isEqualTo(1);
         verifyNoInteractions(promoter, logs);
-        assertThat(tracker.due(LiveVoiceFixtures.NOW.plusSeconds(60), Duration.ZERO)).isEmpty();
+        assertThat(tracker.due(LiveVoiceFixtures.NOW.plusSeconds(60), NO_COOLDOWN).opening()).isEmpty();
     }
 
     @Test
@@ -140,6 +155,37 @@ class LiveVoicePipelineTest {
     }
 
     @Test
+    void anOwedAlertDuringThePlayersCooldownStillKeepsItsClip() {
+        hears("you banana");
+        pipeline.process(LiveVoiceFixtures.segment());
+        dueSignal();
+        tracker.finished(STEVE.playerId(), LiveVoiceFixtures.NOW, 3);
+        when(alerts.owed(any(), eq(STEVE.playerId()))).thenReturn(Set.of(LiveAlertKind.SELF_HARM));
+        when(screening.screen(any())).thenReturn(new ScreenOutcome(ScreeningKind.MODERATION_API,
+            Map.of(STEVE.playerId(), new ScreenScores(Map.of("harassment", 0.9, "self-harm/intent", 0.85))), false));
+        hears("I want to hurt myself");
+
+        pipeline.process(LiveVoiceFixtures.segment());
+
+        verify(promoter, times(2)).promote(any(), any(), any());
+        verify(promoter, never()).discard(any());
+    }
+
+    @Test
+    void theClipOfASegmentWhoseFlagsAreAllDroppedIsRemovedAndNotLogged() {
+        when(promoter.promote(any(), any(), any())).thenAnswer(promoted -> {
+            fillPendingEpisode();
+            return Optional.of("clip-1");
+        });
+        hears("you banana");
+
+        pipeline.process(LiveVoiceFixtures.segment());
+
+        verify(promoter).discard(List.of("clip-1"));
+        verify(logs).spoken(eq(STEVE), argThat(heard -> heard.size() == 1 && heard.getFirst().clipId() == null));
+    }
+
+    @Test
     void aSpeakerWhoIsNoLongerWatchedOrIsNowExemptIsNeverTranscribed() {
         when(speakers.mayBeHeard(SPEAKER)).thenReturn(false);
         pipeline.process(LiveVoiceFixtures.segment());
@@ -167,11 +213,19 @@ class LiveVoicePipelineTest {
         use(LiveVoiceMode.MEASURE);
         pipeline.tick();
 
+        verify(dispatcher, times(2)).abandon(tracker);
+
         verifyNoMoreInteractions(dispatcher);
     }
 
+    private void fillPendingEpisode() {
+        LiveSignal signal = new LiveSignal(STEVE.playerId(), STEVE.minecraftUuid(), STEVE.username(), "lobby", SignalSource.RULES,
+            ScreeningKind.NONE, "4", null, 1.0, 1, new WindowLine(1, STEVE.playerId(), STEVE.username(), "banana", LiveVoiceFixtures.NOW));
+        tracker.offer(Collections.nCopies(MORE_SIGNALS_THAN_AN_EPISODE_HOLDS, signal), LiveVoiceFixtures.NOW);
+    }
+
     private LiveSignal dueSignal() {
-        List<EpisodeCandidate> due = tracker.due(LiveVoiceFixtures.NOW.plusSeconds(60), Duration.ZERO);
+        List<EpisodeCandidate> due = tracker.due(LiveVoiceFixtures.NOW.plusSeconds(60), NO_COOLDOWN).opening();
         assertThat(due).hasSize(1);
         return due.getFirst().signals().getFirst();
     }

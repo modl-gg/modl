@@ -2,6 +2,7 @@ package gg.modl.backend.livemoderation.voice;
 
 import static gg.modl.backend.livemoderation.voice.LiveVoiceFixtures.SPEAKER;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -119,6 +120,24 @@ class SegmentPromoterContractTest {
 
             String clipId = fixture.clips.findOldestComplete(null, 1).getFirst().id();
             verify(fixture.deletion).delete(SERVER, MediaKind.VOICE, List.of(clipId));
+        }
+    }
+
+    @SqlContractTest
+    void discardingClipsRemovesOnlyThoseNothingHolds(DialectTarget target) {
+        try (Fixture fixture = Fixture.start(target, dataDirectory, 0)) {
+            fixture.promoter.discard(List.of("clip-1"));
+
+            verify(fixture.deletion).deleteUnheld(SERVER, MediaKind.VOICE, List.of("clip-1"));
+        }
+    }
+
+    @SqlContractTest
+    void aFailedDiscardIsNotPassedOn(DialectTarget target) {
+        try (Fixture fixture = Fixture.start(target, dataDirectory, 0)) {
+            doThrow(new IllegalStateException("unavailable")).when(fixture.deletion).deleteUnheld(any(), any(), any());
+
+            assertThatCode(() -> fixture.promoter.discard(List.of("clip-1"))).doesNotThrowAnyException();
         }
     }
 
