@@ -3,6 +3,8 @@ package gg.modl.minecraft.core.impl.menus;
 import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.menu.Menu;
 import dev.simplix.cirrus.menu.Menus;
+import dev.simplix.cirrus.model.CirrusClickType;
+import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import dev.simplix.cirrus.service.CirrusServiceRegistry;
 import dev.simplix.cirrus.service.MenuBuildService;
@@ -29,6 +31,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReportConfirmMenuTest {
     private static final AbstractPlayer REPORTER =
@@ -70,6 +73,26 @@ class ReportConfirmMenuTest {
         assertEquals(1, menus.updates);
         assertEquals(Collections.singletonList(ReportConfirmMenu.REPLAY_SLOT), slotsOf(menu, "toggleReplay"));
         assertEquals(Collections.singletonList(ReportConfirmMenu.VOICE_SLOT), slotsOf(menu, "toggleVoice"));
+    }
+
+    @Test
+    void clickingAToggleRedrawsTheOpenMenu() {
+        ReportData reportData = new ReportData("Cheating", false);
+        reportData.setReplayCapture(true);
+        reportData.setVoiceOffer(CompletableFuture.completedFuture(true));
+        ReportConfirmMenu menu = new ReportConfirmMenu(REPORTER, TARGET, new FakeModlHttpClient(), locale, new FakePlatform(),
+                ReportGuiConfig.createDefault(), new ChatMessageCache(), reportData);
+        menu.registerActionHandlers();
+        DisplayedMenu displayed = menu.display(new FakeCirrusPlayerWrapper(REPORTER.getUuid()));
+
+        menu.actionHandler(ReportConfirmMenu.VOICE_SLOT).orElseThrow(AssertionError::new)
+                .handle(new Click(CirrusClickType.LEFT_CLICK, displayed, null, ReportConfirmMenu.VOICE_SLOT));
+        menu.actionHandler(ReportConfirmMenu.REPLAY_SLOT).orElseThrow(AssertionError::new)
+                .handle(new Click(CirrusClickType.LEFT_CLICK, displayed, null, ReportConfirmMenu.REPLAY_SLOT));
+
+        assertTrue(reportData.isAttachVoice());
+        assertTrue(reportData.isAttachReplay());
+        assertEquals(2, menus.updates);
     }
 
     private static List<Integer> slotsOf(ReportConfirmMenu menu, String action) {

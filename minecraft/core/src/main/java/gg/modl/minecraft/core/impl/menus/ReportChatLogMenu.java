@@ -4,6 +4,7 @@ import dev.simplix.cirrus.actionhandler.ActionHandlers;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.menu.CirrusInventoryType;
+import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.CallResult;
 import dev.simplix.cirrus.model.Click;
 import gg.modl.minecraft.api.AbstractPlayer;
@@ -60,6 +61,11 @@ public class ReportChatLogMenu extends TitledMenu {
         title(locale.text("messages.report_gui_title", mapOf("player", target.getUsername())));
         type(CirrusInventoryType.GENERIC_9X3);
         buildMenu();
+    }
+
+    private void rebuild(DisplayedMenu displayed) {
+        buildMenu();
+        displayed.update();
     }
 
     private void buildMenu() {
@@ -188,14 +194,14 @@ public class ReportChatLogMenu extends TitledMenu {
             } else {
                 reportData.setChatLog(null);
             }
-            buildMenu();
+            rebuild(click.clickedMenu());
             return CallResult.DENY_GRABBING;
         });
 
         registerActionHandler("toggleReplay", click -> {
             replayToggled = !replayToggled;
             reportData.setAttachReplay(replayToggled);
-            buildMenu();
+            rebuild(click.clickedMenu());
             return CallResult.DENY_GRABBING;
         });
 

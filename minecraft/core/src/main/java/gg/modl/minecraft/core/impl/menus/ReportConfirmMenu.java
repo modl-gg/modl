@@ -140,6 +140,10 @@ public class ReportConfirmMenu extends TitledMenu {
 
     private void rebuildIfShowing(DisplayedMenu displayed) {
         if (displayed.closed().get() || Menus.of(reporter.getUuid()).orElse(null) != displayed) return;
+        rebuild(displayed);
+    }
+
+    private void rebuild(DisplayedMenu displayed) {
         buildMenu();
         displayed.update();
     }
@@ -159,13 +163,13 @@ public class ReportConfirmMenu extends TitledMenu {
 
         registerActionHandler("toggleReplay", click -> {
             reportData.setAttachReplay(!reportData.isAttachReplay());
-            buildMenu();
+            rebuild(click.clickedMenu());
             return CallResult.DENY_GRABBING;
         });
 
         registerActionHandler("toggleVoice", click -> {
             reportData.setAttachVoice(!reportData.isAttachVoice());
-            buildMenu();
+            rebuild(click.clickedMenu());
             return CallResult.DENY_GRABBING;
         });
 

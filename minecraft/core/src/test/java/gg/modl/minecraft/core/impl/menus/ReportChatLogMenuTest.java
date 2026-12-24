@@ -99,6 +99,16 @@ class ReportChatLogMenuTest {
     }
 
     @Test
+    void clickingAToggleOfTheCombinedStepRedrawsTheOpenMenu() {
+        ReportData reportData = reportData(true, true);
+
+        click(menu(reportData, new ChatMessageCache()), 16);
+
+        assertTrue(reportData.isAttachReplay());
+        assertEquals(1, menus.updates);
+    }
+
+    @Test
     void skippingTheChatLogAfterAttachingItDropsTheAttachedLog() {
         ReportData reportData = reportData(true, false);
         ChatMessageCache chat = new ChatMessageCache();
@@ -171,6 +181,7 @@ class ReportChatLogMenuTest {
 
     private static final class RecordingMenus implements MenuBuildService {
         private final List<Menu> opened = new ArrayList<>();
+        private int updates;
 
         @Override
         public DisplayedMenu buildAndOpenMenu(Menu menu, CirrusPlayerWrapper playerWrapper) {
@@ -185,6 +196,7 @@ class ReportChatLogMenuTest {
 
         @Override
         public void updateMenu(DisplayedMenu displayedMenu) {
+            updates++;
         }
 
         @Override
