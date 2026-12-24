@@ -1137,106 +1137,106 @@ menus:
 help:
   header: "&a&lmodl &av{version} &f- &eCommand List"
   entry: "&f/{command} &7- {description}"
-  footer: "&ePage {page}/{total_pages}. Use &a/modl help {next_page}&e for the next page."
+  footer: "&ePage {page}/{total_pages}. Use &a/{command} help {next_page}&e for the next page."
   version_header: "&a&lmodl&a v{version}&f - &eModeration and Support Management System"
-  version_footer: "&7GNU AGPLv3 Free Software. Use /modl help for command information."
+  version_footer: "&7GNU AGPLv3 Free Software. Use /{command} help for command information."
   player_commands:
     iammuted:
-      usage: "iammuted <player>"
+      usage: "{command} <player>"
       description: "Tell someone you are muted"
     standing:
-      usage: "standing"
+      usage: "{command}"
       description: "View your punishment standing"
     report:
-      usage: "report <player>"
+      usage: "{command} <player>"
       description: "Report a player"
     chatreport:
-      usage: "chatreport <player>"
+      usage: "{command} <player>"
       description: "Report a player's chat"
     claimticket:
-      usage: "claimticket <id> <key>"
+      usage: "{command} <id> <key>"
       description: "Link a ticket to your account"
     apply:
-      usage: "apply"
+      usage: "{command}"
       description: "Apply for a staff position"
     bugreport:
-      usage: "bugreport"
+      usage: "{command}"
       description: "Report a bug"
     support:
-      usage: "support"
+      usage: "{command}"
       description: "Open support ticket"
     link:
-      usage: "modl link <code>"
+      usage: "{command} link <code>"
       description: "Link your Minecraft account to the panel"
     panel:
-      usage: "modl panel"
+      usage: "{command} panel"
       description: "Get a one-time panel login link"
   staff_commands:
     staffmenu:
-      usage: "staffmenu"
+      usage: "{command}"
       description: "Open staff menu"
     inspect:
-      usage: "inspect <player> [-p]"
+      usage: "{command} <player> [-p]"
       description: "Open player inspect menu (-p for print)"
     history:
-      usage: "history <player> [-p [page]]"
+      usage: "{command} <player> [-p [page]]"
       description: "Open player history (-p for print)"
     notes:
-      usage: "notes <player> [-p [page]]"
+      usage: "{command} <player> [-p [page]]"
       description: "Open player notes (-p for print)"
     alts:
-      usage: "alts <player> [-p [page]]"
+      usage: "{command} <player> [-p [page]]"
       description: "Open player alts (-p for print)"
     reports:
-      usage: "reports [player] [-p [page]]"
+      usage: "{command} [player] [-p [page]]"
       description: "Open reports menu (-p for print)"
     punish:
-      usage: "punish <player> [type] [reason]"
+      usage: "{command} <player> [type] [reason]"
       description: "Issue a punishment"
     ban:
-      usage: "ban <player> [duration] [reason]"
+      usage: "{command} <player> [duration] [reason]"
       description: "Ban a player"
     mute:
-      usage: "mute <player> [duration] [reason]"
+      usage: "{command} <player> [duration] [reason]"
       description: "Mute a player"
     kick:
-      usage: "kick <player> [reason]"
+      usage: "{command} <player> [reason]"
       description: "Kick a player"
     blacklist:
-      usage: "blacklist <player> [reason]"
+      usage: "{command} <player> [reason]"
       description: "Blacklist a player"
     pardon:
-      usage: "pardon <player>"
+      usage: "{command} <player>"
       description: "Pardon every active and queued punishment"
     unban:
-      usage: "unban <player>"
+      usage: "{command} <player>"
       description: "Pardon every active and queued ban"
     unmute:
-      usage: "unmute <player>"
+      usage: "{command} <player>"
       description: "Pardon every active and queued mute"
     replay:
-      usage: "replay <status|record|stop|capture> [player]"
+      usage: "{command} <status|record|stop|capture> [player]"
       description: "Manage replay recordings"
     voiceclip_status:
-      usage: "voiceclip status <player>"
+      usage: "{command} status <player>"
       description: "Show whether a player's voice is buffered"
     voiceclip_capture:
-      usage: "voiceclip capture <player> <reason>"
+      usage: "{command} capture <player> <reason>"
       description: "Capture recent voice into a new ticket"
     voiceclip_attach:
-      usage: "voiceclip attach <ticket> <player> <reason>"
+      usage: "{command} attach <ticket> <player> <reason>"
       description: "Capture recent voice into a ticket"
     watchplayer:
-      usage: "watchplayer <player> <hours> <reason>"
+      usage: "{command} <player> <hours> <reason>"
       description: "Watch a player in voice chat"
     modl_reload:
-      usage: "modl reload"
+      usage: "{command} reload"
       description: "Reload configuration"
     modl_import:
-      usage: "modl import [source]"
+      usage: "{command} import [source]"
       description: "Import punishments from another plugin (console only)"
     modl_status:
-      usage: "modl status"
+      usage: "{command} status"
       description: "Show a support report that is safe to share (console only)"
 
 punishment_modifications:
@@ -1455,8 +1455,7 @@ voiceclip:
 
 watch:
   usage: "&fUsage: &a/{command}&f <player> <hours {min} to {max}> <reason>"
-  added_one: "&a{player} is watched for 1 hour."
-  added_other: "&a{player} is watched for {hours} hours."
+  added: "&a{player} is watched for {duration}."
   error: "&cCould not watch the player: {error}"
 
 standing_gui:

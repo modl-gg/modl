@@ -75,6 +75,7 @@ public final class NetworkMemberLink implements MemberActionSender {
     private final IntSupplier onlinePlayerCount;
     private final Supplier<String> serverName;
     private final Runnable credentialsRejected;
+    private final Runnable startupOutdated;
     private final String configPath;
     private final PluginLogger logger;
     private final boolean debugMode;
@@ -87,7 +88,8 @@ public final class NetworkMemberLink implements MemberActionSender {
                               @Nullable VoiceCaptureHandler voiceCaptures, MemberStatWipes statWipes,
                               FeatureSettingsChannel featureSettings, @Nullable MemberVoiceSink voice,
                               IntSupplier onlinePlayerCount, Supplier<String> serverName,
-                              Runnable credentialsRejected, String configPath, PluginLogger logger, boolean debugMode) {
+                              Runnable credentialsRejected, Runnable startupOutdated, String configPath,
+                              PluginLogger logger, boolean debugMode) {
         this.captures = captures;
         this.voiceCaptures = voiceCaptures;
         this.statWipes = statWipes;
@@ -96,6 +98,7 @@ public final class NetworkMemberLink implements MemberActionSender {
         this.onlinePlayerCount = onlinePlayerCount;
         this.serverName = serverName;
         this.credentialsRejected = credentialsRejected;
+        this.startupOutdated = startupOutdated;
         this.configPath = configPath;
         this.logger = logger;
         this.debugMode = debugMode;
@@ -148,6 +151,7 @@ public final class NetworkMemberLink implements MemberActionSender {
             connection.register(PayloadCase.VOICE_BUFFER_RANK,
                     envelope -> voiceHandler.raiseBuffering(envelope.getVoiceBufferRank()));
         }
+        connection.register(PayloadCase.SYNC_REQUESTED, envelope -> startupOutdated.run());
         connection.register(PayloadCase.NETWORK_RESEND, envelope -> created.onResend(envelope.getNetworkResend()));
         featureSettings.attachTo(connection);
         connection.addListener(created);
@@ -373,6 +377,7 @@ public final class NetworkMemberLink implements MemberActionSender {
             notices.connected();
             moderation.connected();
             submit(hosted::connected);
+            if (!first) startupOutdated.run();
         }
 
         @Override

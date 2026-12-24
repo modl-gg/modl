@@ -397,7 +397,7 @@ public class PluginLoader {
                 staffActionGate);
         this.punishCommand = registerIfEnabled(configuredCommandAliases, punish) ? punish : null;
 
-        registerIfEnabled(configuredCommandAliases, new ModlHelpCommand(cache, this.localeManager));
+        registerIfEnabled(configuredCommandAliases, new ModlHelpCommand(cache, this.localeManager, configuredCommandAliases));
         registerIfEnabled(configuredCommandAliases, new ModlImportCommand(imports));
         registerIfEnabled(configuredCommandAliases, new ModlStatusCommand(platform, httpClientHolder, availability, panelUrl,
                 this.localeManager));
@@ -417,12 +417,10 @@ public class PluginLoader {
         registerIfEnabled(configuredCommandAliases, new UnmuteCommand(httpClientHolder, platform, cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new WarnCommand(httpClientHolder, platform, cache, this.localeManager,
                 staffAudiences, playerTargets));
-        String watchAlias = configuredCommandAliases.primaryAlias(WatchPlayerCommand.ALIAS_KEY);
         registerIfEnabled(configuredCommandAliases, new WatchPlayerCommand(httpClientHolder, platform, this.localeManager,
-                playerTargets, watchAlias != null ? watchAlias : WatchPlayerCommand.ALIAS_KEY));
-        String voiceClipAlias = configuredCommandAliases.primaryAlias(VoiceClipCommand.ALIAS_KEY);
+                playerTargets, configuredCommandAliases.nameOf(WatchPlayerCommand.ALIAS_KEY)));
         registerIfEnabled(configuredCommandAliases, new VoiceClipCommand(httpClientHolder, platform, this.localeManager,
-                playerTargets, voiceClipAlias != null ? voiceClipAlias : VoiceClipCommand.ALIAS_KEY));
+                playerTargets, configuredCommandAliases.nameOf(VoiceClipCommand.ALIAS_KEY)));
         registerIfEnabled(configuredCommandAliases, new IAmMutedCommand(platform, cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new StandingCommand(httpClientHolder, platform, this.localeManager, configManager, cache));
 

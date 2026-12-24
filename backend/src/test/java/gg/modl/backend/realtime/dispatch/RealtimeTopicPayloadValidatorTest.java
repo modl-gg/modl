@@ -38,7 +38,7 @@ class RealtimeTopicPayloadValidatorTest {
             RealtimeEnvelope.newBuilder().setPermissionInvalidated(PermissionInvalidatedEvent.newBuilder().build()).build()
         )));
         assertTrue(validator.isValid(event(
-            Topic.TOPIC_MINECRAFT_PERMISSIONS,
+            Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS,
             RealtimeEnvelope.newBuilder().setSyncRequested(SyncRequestedEvent.newBuilder().build()).build()
         )));
         assertTrue(validator.isValid(event(

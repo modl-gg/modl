@@ -62,6 +62,7 @@ public final class MemberMode {
                     .onlinePlayerCount(features::onlinePlayerCount)
                     .serverName(featuresConfig::getServerName)
                     .credentialsRejected(() -> connection.restart(REJECTED_KEY_REASON))
+                    .startupOutdated(connection::refreshStartup)
                     .configPath(configPath)
                     .logger(logger)
                     .debugMode(debug)

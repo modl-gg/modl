@@ -1137,106 +1137,106 @@ menus:
 help:
   header: "&a&lmodl &av{version} &f- &eСписок команд"
   entry: "&f/{command} &7- {description}"
-  footer: "&eСтраница {page}/{total_pages}. Используйте &a/modl help {next_page}&e для следующей страницы."
+  footer: "&eСтраница {page}/{total_pages}. Используйте &a/{command} help {next_page}&e для следующей страницы."
   version_header: "&a&lmodl&a v{version}&f - &eСистема управления модерацией и поддержкой"
-  version_footer: "&7Свободное ПО под GNU AGPLv3. Используйте /modl help для справки по командам."
+  version_footer: "&7Свободное ПО под GNU AGPLv3. Используйте /{command} help для справки по командам."
   player_commands:
     iammuted:
-      usage: "iammuted <игрок>"
+      usage: "{command} <игрок>"
       description: "Сообщить кому-либо, что вы замучены"
     standing:
-      usage: "standing"
+      usage: "{command}"
       description: "Посмотреть свой статус нарушений"
     report:
-      usage: "report <игрок>"
+      usage: "{command} <игрок>"
       description: "Пожаловаться на игрока"
     chatreport:
-      usage: "chatreport <игрок>"
+      usage: "{command} <игрок>"
       description: "Пожаловаться на чат игрока"
     claimticket:
-      usage: "claimticket <id> <ключ>"
+      usage: "{command} <id> <ключ>"
       description: "Привязать тикет к своему аккаунту"
     apply:
-      usage: "apply"
+      usage: "{command}"
       description: "Подать заявку в персонал"
     bugreport:
-      usage: "bugreport"
+      usage: "{command}"
       description: "Сообщить об ошибке"
     support:
-      usage: "support"
+      usage: "{command}"
       description: "Открыть тикет в поддержку"
     link:
-      usage: "modl link <код>"
+      usage: "{command} link <код>"
       description: "Привязать аккаунт Minecraft к панели"
     panel:
-      usage: "modl panel"
+      usage: "{command} panel"
       description: "Получить одноразовую ссылку для входа в панель"
   staff_commands:
     staffmenu:
-      usage: "staffmenu"
+      usage: "{command}"
       description: "Открыть меню персонала"
     inspect:
-      usage: "inspect <игрок> [-p]"
+      usage: "{command} <игрок> [-p]"
       description: "Открыть меню проверки игрока (-p для текста)"
     history:
-      usage: "history <игрок> [-p [страница]]"
+      usage: "{command} <игрок> [-p [страница]]"
       description: "Открыть историю игрока (-p для текста)"
     notes:
-      usage: "notes <игрок> [-p [страница]]"
+      usage: "{command} <игрок> [-p [страница]]"
       description: "Открыть заметки об игроке (-p для текста)"
     alts:
-      usage: "alts <игрок> [-p [страница]]"
+      usage: "{command} <игрок> [-p [страница]]"
       description: "Открыть альт-аккаунты игрока (-p для текста)"
     reports:
-      usage: "reports [игрок] [-p [страница]]"
+      usage: "{command} [игрок] [-p [страница]]"
       description: "Открыть меню жалоб (-p для текста)"
     punish:
-      usage: "punish <игрок> [тип] [причина]"
+      usage: "{command} <игрок> [тип] [причина]"
       description: "Выдать наказание"
     ban:
-      usage: "ban <игрок> [длительность] [причина]"
+      usage: "{command} <игрок> [длительность] [причина]"
       description: "Забанить игрока"
     mute:
-      usage: "mute <игрок> [длительность] [причина]"
+      usage: "{command} <игрок> [длительность] [причина]"
       description: "Замутить игрока"
     kick:
-      usage: "kick <игрок> [причина]"
+      usage: "{command} <игрок> [причина]"
       description: "Кикнуть игрока"
     blacklist:
-      usage: "blacklist <игрок> [причина]"
+      usage: "{command} <игрок> [причина]"
       description: "Внести игрока в чёрный список"
     pardon:
-      usage: "pardon <игрок>"
+      usage: "{command} <игрок>"
       description: "Снять все активные и ожидающие наказания"
     unban:
-      usage: "unban <игрок>"
+      usage: "{command} <игрок>"
       description: "Снять все активные и ожидающие баны"
     unmute:
-      usage: "unmute <игрок>"
+      usage: "{command} <игрок>"
       description: "Снять все активные и ожидающие муты"
     replay:
-      usage: "replay <status|record|stop|capture> [игрок]"
+      usage: "{command} <status|record|stop|capture> [игрок]"
       description: "Управление записями реплеев"
     voiceclip_status:
-      usage: "voiceclip status <игрок>"
+      usage: "{command} status <игрок>"
       description: "Показывает, буферизуется ли голос игрока"
     voiceclip_capture:
-      usage: "voiceclip capture <игрок> <причина>"
+      usage: "{command} capture <игрок> <причина>"
       description: "Сохраняет недавний голос в новый тикет"
     voiceclip_attach:
-      usage: "voiceclip attach <тикет> <игрок> <причина>"
+      usage: "{command} attach <тикет> <игрок> <причина>"
       description: "Сохраняет недавний голос в тикет"
     watchplayer:
-      usage: "watchplayer <игрок> <часы> <причина>"
+      usage: "{command} <игрок> <часы> <причина>"
       description: "Наблюдение за игроком в голосовом чате"
     modl_reload:
-      usage: "modl reload"
+      usage: "{command} reload"
       description: "Перезагрузить конфигурацию"
     modl_import:
-      usage: "modl import [источник]"
+      usage: "{command} import [источник]"
       description: "Импорт наказаний из другого плагина (только консоль)"
     modl_status:
-      usage: "modl status"
+      usage: "{command} status"
       description: "Показать отчёт для поддержки, которым можно безопасно поделиться (только консоль)"
 
 punishment_modifications:
@@ -1455,8 +1455,7 @@ voiceclip:
 
 watch:
   usage: "&fИспользование: &a/{command}&f <игрок> <часы от {min} до {max}> <причина>"
-  added_one: "&aЗа {player} ведётся наблюдение 1 ч."
-  added_other: "&aЗа {player} ведётся наблюдение {hours} ч."
+  added: "&aЗа {player} ведётся наблюдение в течение {duration}."
   error: "&cНе удалось начать наблюдение за игроком: {error}"
 
 standing_gui:

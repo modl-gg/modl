@@ -36,6 +36,7 @@ import gg.modl.minecraft.api.http.response.PaginatedNotesResponse;
 import gg.modl.minecraft.api.http.response.PaginatedPunishmentsResponse;
 import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.core.util.Uuids;
 import gg.modl.proto.modl.v1.IPEntry;
 import gg.modl.proto.modl.v1.NoteEntry;
 import gg.modl.proto.modl.v1.PlayerLoginCheckResponse;
@@ -510,10 +511,8 @@ public final class PlayerProtoMapper {
     }
 
     private static UUID parseAccountUuid(String value) {
-        try {
-            return UUID.fromString(value);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalStateException("Backend sent an account with an invalid minecraftUuid: " + value, e);
-        }
+        UUID uuid = Uuids.parse(value);
+        if (uuid == null) throw new IllegalStateException("Backend sent an account with an invalid minecraftUuid: " + value);
+        return uuid;
     }
 }

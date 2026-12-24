@@ -22,6 +22,7 @@ import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.util.Uuids;
 import lombok.Getter;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
@@ -88,12 +89,7 @@ public class StaffMembersMenu extends BaseStaffListMenu<StaffMembersMenu.StaffMe
 
             staffMembers.clear();
             for (StaffListResponse.StaffEntry entry : response.getStaff()) {
-                UUID uuid = null;
-                if (entry.getMinecraftUuid() != null) {
-                    try {
-                        uuid = UUID.fromString(entry.getMinecraftUuid());
-                    } catch (Exception ignored) {}
-                }
+                UUID uuid = Uuids.parse(entry.getMinecraftUuid());
 
                 CachedProfile staffProfile = uuid != null && cache != null ? cache.getPlayerProfile(uuid) : null;
                 boolean online = staffProfile != null;

@@ -23,6 +23,7 @@ import gg.modl.minecraft.core.staff.SuperAdminRole;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.util.Uuids;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -121,12 +122,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
 
             staffMembers.clear();
             for (StaffListResponse.StaffEntry entry : response.getStaff()) {
-                UUID uuid = null;
-                if (entry.getMinecraftUuid() != null) {
-                    try {
-                        uuid = UUID.fromString(entry.getMinecraftUuid());
-                    } catch (Exception ignored) {}
-                }
+                UUID uuid = Uuids.parse(entry.getMinecraftUuid());
                 String displayName = entry.getMinecraftUsername() != null ? entry.getMinecraftUsername() : entry.getUsername();
                 staffMembers.add(new StaffMember(entry.getId(), uuid, displayName, entry.getRole(), entry.getSuperAdmin()));
 

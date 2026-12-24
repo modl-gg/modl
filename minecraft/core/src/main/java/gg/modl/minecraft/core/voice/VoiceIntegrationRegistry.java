@@ -146,7 +146,6 @@ public final class VoiceIntegrationRegistry {
     }
 
     private static String reasonOf(Throwable failure) {
-        if (failure instanceof VoiceIntegrationUnsupported) return String.valueOf(failure.getMessage());
         if (failure instanceof LinkageError) return "its API does not match the one modl was built against";
         String message = failure.getMessage();
         return message == null || message.isEmpty() ? failure.getClass().getSimpleName() : message;

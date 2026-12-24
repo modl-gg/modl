@@ -1,0 +1,1 @@
+moderation-source-retirement-seconds	120
