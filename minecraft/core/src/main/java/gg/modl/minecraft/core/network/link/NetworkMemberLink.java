@@ -65,10 +65,8 @@ public final class NetworkMemberLink implements MemberActionSender {
     static final long ACTION_TIMEOUT_MILLIS = 10_000;
     static final int MAX_PENDING_ACTIONS = 256;
     private static final String THREAD_NAME = "modl-network";
-    private static final String HUB_SOURCE_PREFIX = "hub:";
 
-    private final ModerationSnapshotListener moderation;
-    private final ModerationRounds moderationRounds = new ModerationRounds();
+    private final HubModerationSources moderation;
     private final ReplayCaptureHandler captures;
     private final @Nullable VoiceCaptureHandler voiceCaptures;
     private final MemberStatWipes statWipes;
@@ -90,7 +88,6 @@ public final class NetworkMemberLink implements MemberActionSender {
                               FeatureSettingsChannel featureSettings, @Nullable MemberVoiceSink voice,
                               IntSupplier onlinePlayerCount, Supplier<String> serverName,
                               Runnable credentialsRejected, String configPath, PluginLogger logger, boolean debugMode) {
-        this.moderation = moderation;
         this.captures = captures;
         this.voiceCaptures = voiceCaptures;
         this.statWipes = statWipes;
@@ -107,6 +104,7 @@ public final class NetworkMemberLink implements MemberActionSender {
             thread.setDaemon(true);
             return thread;
         });
+        this.moderation = new HubModerationSources(moderation, scheduler);
     }
 
     static String rejectedKeyNotice(String configPath) {
@@ -163,8 +161,7 @@ public final class NetworkMemberLink implements MemberActionSender {
         if (ended == null) return;
         ended.stop();
         failPending(MemberActionOutcome.NO_CORE);
-        moderationRounds.clear();
-        moderation.linkDown();
+        moderation.disconnected();
     }
 
     public void shutdown() {
@@ -195,13 +192,7 @@ public final class NetworkMemberLink implements MemberActionSender {
     }
 
     void onModeration(ModerationStateEvent event) {
-        String source = HUB_SOURCE_PREFIX + event.getSourceInstanceId();
-        if (event.getRetired()) {
-            moderationRounds.retire(event.getSourceInstanceId());
-            moderation.retire(source);
-            return;
-        }
-        moderationRounds.accept(event).ifPresent(state -> moderation.accept(source, ModerationStateProtos.fromProto(state)));
+        moderation.accept(event);
     }
 
     void onResult(MemberActionResult result) {
@@ -380,15 +371,14 @@ public final class NetworkMemberLink implements MemberActionSender {
         public void onConnected(boolean first) {
             if (stopped) return;
             notices.connected();
-            moderation.linkUp();
+            moderation.connected();
             submit(hosted::connected);
         }
 
         @Override
         public void onDisconnected() {
             if (stopped) return;
-            moderationRounds.clear();
-            moderation.linkDown();
+            moderation.disconnected();
             submit(hosted::disconnected);
             failPending(MemberActionOutcome.NO_CORE);
             notices.disconnected();

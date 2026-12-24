@@ -51,6 +51,7 @@ import { noBridgePort } from "./no-bridge-port";
 import { offlineWarning } from "./offline-warning";
 import { panelLinkLogin } from "./panel-link-login";
 import { crashRecovery, restartPersistence } from "./persistence";
+import { proxyRestartReleasesFreeze } from "./proxy-restart-releases-freeze";
 import { reloadTwice } from "./reload-twice";
 import { remoteBackendOutage } from "./remote-backend-outage";
 import { remoteLateBackend } from "./remote-late-backend";
@@ -120,6 +121,7 @@ export const SCENARIOS: readonly Scenario[] = [
   networkMembers,
   memberReloadResyncsFreeze,
   freezeSurvivesRejoin,
+  proxyRestartReleasesFreeze,
   vanishQuit,
   offlineWarning,
   memberKeyScope,
