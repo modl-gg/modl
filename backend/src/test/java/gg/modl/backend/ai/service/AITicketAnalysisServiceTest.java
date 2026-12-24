@@ -141,6 +141,7 @@ class AITicketAnalysisServiceTest {
     private static final String VOICE_REPORT = "PLAYER-100002";
     private static final String REPORTER = "33333333-4444-4555-8666-777777777777";
     private static final String CLIP = "clip-1";
+    private static final String OTHER_CLIP = "clip-2";
     private static final String CLIP_JOB = "clip-1-job";
     private static final String SUBJECT_LINE = "you are all trash";
 
@@ -889,6 +890,26 @@ class AITicketAnalysisServiceTest {
     }
 
     @SqlContractTest
+    void aVoiceOnlyReportIsAnalysedOnceItsOtherClipFailsToUpload(DialectTarget target) {
+        try (TicketHarness harness = report(target, VOICE_REPORT, TicketCategory.PLAYER)) {
+            VoiceFixture voice = voiceClip(harness, VOICE_REPORT);
+            voice.startUpload(OTHER_CLIP);
+            voice.attach(OTHER_CLIP, VOICE_REPORT);
+            voice.transcribe(SUBJECT_LINE, 0.1);
+            enableVoice(false);
+            answerWith(voiceResponse("0.10", "V1", SUBJECT_LINE));
+
+            service(harness).analyzeTicketAsync(server, VOICE_REPORT);
+            assertNull(harness.stored(VOICE_REPORT).getAiAnalysis());
+
+            voice.failUpload(OTHER_CLIP);
+            service(harness).analyzeTicketAsync(server, VOICE_REPORT);
+
+            assertEquals(List.of(CLIP + "/" + REPORTED), harness.stored(VOICE_REPORT).getAiAnalysis().getTranscribedTracks());
+        }
+    }
+
+    @SqlContractTest
     void aMixedReportRunsOnChatAfterTheVoiceWaitAndIsRevisedOnceWhenTheTranscriptArrives(DialectTarget target) {
         try (TicketHarness harness = report(target, REPORT, TicketCategory.CHAT)) {
             VoiceFixture voice = voiceClip(harness, REPORT);
@@ -1115,21 +1136,33 @@ class AITicketAnalysisServiceTest {
                 new JooqVoiceTranscriptRepository(harness.database().dsl(), harness.database().upserts(), harness.database().jsonColumns()));
         }
 
+        private void startUpload(String clipId) {
+            harness.database().unitOfWork().write(() -> clips.insert(VoiceClip.builder()
+                .id(clipId)
+                .targetUuid(REPORTED)
+                .serverName("survival")
+                .storageKey("modl_instance/voice/" + clipId + ".modlvoice")
+                .status(MediaStatus.PENDING)
+                .uploaderScope(ServerKeyScope.FULL)
+                .reason(VoiceClipReason.REPORT)
+                .requesterKind(CaptureRequesterKind.CORE)
+                .voicePlugin(VoicePluginName.SIMPLE_VOICE_CHAT)
+                .createdAt(NOW)
+                .build()));
+        }
+
+        private void failUpload(String clipId) {
+            MediaUploadClaim claim = new MediaUploadClaim(clipId, NOW.plusSeconds(120));
+            harness.database().unitOfWork().write(() -> {
+                clips.claimUpload(claim, NOW);
+                clips.failUpload(claim);
+            });
+        }
+
         private void completeClip() {
+            startUpload(CLIP);
             MediaUploadClaim claim = new MediaUploadClaim(CLIP, NOW.plusSeconds(120));
             harness.database().unitOfWork().write(() -> {
-                clips.insert(VoiceClip.builder()
-                    .id(CLIP)
-                    .targetUuid(REPORTED)
-                    .serverName("survival")
-                    .storageKey("modl_instance/voice/" + CLIP + ".modlvoice")
-                    .status(MediaStatus.PENDING)
-                    .uploaderScope(ServerKeyScope.FULL)
-                    .reason(VoiceClipReason.REPORT)
-                    .requesterKind(CaptureRequesterKind.CORE)
-                    .voicePlugin(VoicePluginName.SIMPLE_VOICE_CHAT)
-                    .createdAt(NOW)
-                    .build());
                 clips.claimUpload(claim, NOW);
                 clips.completeUpload(claim, new UploadedFile("modl_instance/voice/" + CLIP + ".modlvoice", 900),
                     new ValidatedVoiceClip("a".repeat(64), 2_000, 1, List.of(
@@ -1139,7 +1172,11 @@ class AITicketAnalysisServiceTest {
         }
 
         private void attachTo(String ticketId) {
-            harness.database().unitOfWork().write(() -> media.attach(new TicketMedia(ticketId, MediaKind.VOICE, CLIP, NOW)));
+            attach(CLIP, ticketId);
+        }
+
+        private void attach(String clipId, String ticketId) {
+            harness.database().unitOfWork().write(() -> media.attach(new TicketMedia(ticketId, MediaKind.VOICE, clipId, NOW)));
         }
 
         private void queue() {

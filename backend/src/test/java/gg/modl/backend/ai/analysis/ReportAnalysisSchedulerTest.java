@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.ai.data.AIAnalysisResult;
@@ -16,6 +17,7 @@ import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
@@ -25,12 +27,18 @@ import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketMedia;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.JooqTicketMediaRepository;
+import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.service.TicketMediaDetached;
+import gg.modl.backend.voice.service.VoiceClipSettled;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class ReportAnalysisSchedulerTest {
@@ -84,6 +92,21 @@ class ReportAnalysisSchedulerTest {
 
             verify(analysis, times(reports)).analyzeTicketAsync(any(), anyString());
         }
+    }
+
+    @Test
+    void aVoiceClipThatSettlesOrIsDeletedFollowsUpItsReports() {
+        ReportFollowUp followUp = mock(ReportFollowUp.class);
+        ReportAnalysisScheduler scheduler = new ReportAnalysisScheduler(analysis, followUp, instance, mock(TicketMediaRepository.class),
+            mock(ScheduledDatabaseJobs.class), new ImmediateUnitOfWork(), Clock.systemUTC());
+
+        scheduler.clipSettled(new VoiceClipSettled("clip"));
+        scheduler.mediaDetached(new TicketMediaDetached(MediaKind.REPLAY, Set.of("replay-report")));
+        scheduler.mediaDetached(new TicketMediaDetached(MediaKind.VOICE, Set.of("voice-report")));
+
+        verify(followUp).clipSettled("clip");
+        verify(followUp).clipsDetached(Set.of("voice-report"));
+        verifyNoMoreInteractions(followUp);
     }
 
     private static AIAnalysisResult analysed() {

@@ -91,6 +91,7 @@ public class TranscriptionJobRunner {
     private final TranscriptionJobRepository jobs;
     private final VoiceTranscriptRepository transcripts;
     private final TranscriptionPauseNotice pause;
+    private final AutomaticTranscription automatic;
     private final ApplicationEventPublisher events;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
@@ -105,6 +106,10 @@ public class TranscriptionJobRunner {
     }
 
     private void execute(TranscriptionJob job) {
+        if (!automatic.allows(job.requestedBy())) {
+            settle(job, settlement(TranscriptionJobStatus.SKIPPED, TranscriptionJob.TRANSCRIPTION_OFF, null, 0));
+            return;
+        }
         Optional<TranscriptionConnection> usable = settings.usable();
         if (usable.isEmpty()) {
             pause.paused(TranscriptionPauseNotice.NOT_READY);
@@ -181,6 +186,12 @@ public class TranscriptionJobRunner {
                 }
                 TranscriptionAudio audio = preparer.prepare(provider, request.oggOpus(), request.durationMs(),
                     "voice-" + job.trackIndex() + "-" + part);
+                if (!automatic.allows(job.requestedBy())) {
+                    admitted.released();
+                    settleFrom(job, scanned.key(), settlement(TranscriptionJobStatus.SKIPPED, TranscriptionJob.TRANSCRIPTION_OFF,
+                        connection, sentMs));
+                    return;
+                }
                 TranscriptSegments result = clients.forProtocol(provider.protocol())
                     .transcribe(connection, new TranscriptionRequest(audio, hints), AiDeadline.after(TranscriptionTimeouts.RESPONSE));
                 admitted.spent(TranscriptionUsage.requestCharge(provider, request.durationMs()));
@@ -328,9 +339,6 @@ public class TranscriptionJobRunner {
             AiFailureKind kind = UsageGuard.budgetFailure(budget);
             retry(job, false, kind.name(), resets.isAfter(now) ? Duration.between(now, resets) : PAUSED_BACKOFF);
             return;
-        }
-        if (admission.paused()) {
-            pause.paused(TranscriptionPauseNotice.PROVIDER_FAILING);
         }
         AiFailureKind refusal = admission.refusal();
         retry(job, false, refusal == null ? AiFailureKind.BUSY.name() : refusal.name(), admission.paused() ? PAUSED_BACKOFF : RETRY_BACKOFF);

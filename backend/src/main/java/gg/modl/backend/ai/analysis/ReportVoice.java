@@ -18,10 +18,6 @@ public record ReportVoice(List<Clip> clips, Map<String, String> speakerNames) {
         speakerNames = Map.copyOf(speakerNames);
     }
 
-    public boolean present() {
-        return !clips.isEmpty();
-    }
-
     public boolean pending() {
         return clips.stream().anyMatch(Clip::pending);
     }

@@ -25,8 +25,13 @@ public record TranscriptionJob(
     Instant updatedAt
 ) {
     public static final int MAX_ATTEMPTS = 3;
+    static final String TRANSCRIPTION_OFF = "TRANSCRIPTION_OFF";
 
     public boolean lastAttempt() {
         return attempts >= MAX_ATTEMPTS;
+    }
+
+    public boolean skippedWhileOff() {
+        return status == TranscriptionJobStatus.SKIPPED && TRANSCRIPTION_OFF.equals(errorCode);
     }
 }

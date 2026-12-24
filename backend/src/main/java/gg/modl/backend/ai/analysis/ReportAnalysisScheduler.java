@@ -10,8 +10,9 @@ import gg.modl.backend.ticket.repository.TicketMediaRepository;
 import gg.modl.backend.ticket.repository.TicketMediaRepository.OpenReport;
 import gg.modl.backend.ticket.service.ReportTicketCreated;
 import gg.modl.backend.ticket.service.TicketMediaAttached;
+import gg.modl.backend.ticket.service.TicketMediaDetached;
 import gg.modl.backend.transcription.job.ClipTranscribed;
-import gg.modl.backend.voice.service.VoiceClipCompleted;
+import gg.modl.backend.voice.service.VoiceClipSettled;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -51,8 +52,15 @@ public class ReportAnalysisScheduler {
     }
 
     @EventListener
-    public void clipCompleted(VoiceClipCompleted completed) {
-        followUp.clipCompleted(completed.clipId());
+    public void mediaDetached(TicketMediaDetached detached) {
+        if (detached.kind() == MediaKind.VOICE) {
+            followUp.clipsDetached(detached.ticketIds());
+        }
+    }
+
+    @EventListener
+    public void clipSettled(VoiceClipSettled settled) {
+        followUp.clipSettled(settled.clipId());
     }
 
     @EventListener

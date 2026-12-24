@@ -19,6 +19,7 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
+import org.jooq.UpdateSetMoreStep;
 import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Repository;
@@ -106,18 +107,22 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
             .and(TRANSCRIPTION_JOBS.ATTEMPTS.lt(TranscriptionJob.MAX_ATTEMPTS))
             .and(TRANSCRIPTION_JOBS.TRACK_INDEX.eq(job.trackIndex()))
             .and(TRANSCRIPTION_JOBS.FULL_TRACK.eq(job.fullTrack()))
+            .and(TRANSCRIPTION_JOBS.REQUESTED_BY.eq(job.requestedBy().name()))
             .and(claimable(now))
             .execute() == 1;
     }
 
     @Override
-    public boolean widen(String jobId, Instant now) {
-        return dsl.update(TRANSCRIPTION_JOBS)
-            .set(TRANSCRIPTION_JOBS.FULL_TRACK, true)
-            .set(TRANSCRIPTION_JOBS.UPDATED_AT, now)
-            .where(TRANSCRIPTION_JOBS.ID.eq(jobId))
+    public boolean adopt(String jobId, String staffId, boolean fullTrack, Instant now) {
+        UpdateSetMoreStep<TranscriptionJobsRecord> adopted = dsl.update(TRANSCRIPTION_JOBS)
+            .set(TRANSCRIPTION_JOBS.REQUESTED_BY, TranscriptionRequester.STAFF.name())
+            .set(TRANSCRIPTION_JOBS.REQUESTED_BY_ID, TextLimits.require(TRANSCRIPTION_JOBS.REQUESTED_BY_ID, staffId))
+            .set(TRANSCRIPTION_JOBS.UPDATED_AT, now);
+        if (fullTrack) {
+            adopted = adopted.set(TRANSCRIPTION_JOBS.FULL_TRACK, true);
+        }
+        return adopted.where(TRANSCRIPTION_JOBS.ID.eq(jobId))
             .and(TRANSCRIPTION_JOBS.STATUS.eq(TranscriptionJobStatus.QUEUED.name()))
-            .and(TRANSCRIPTION_JOBS.FULL_TRACK.isFalse())
             .execute() == 1;
     }
 

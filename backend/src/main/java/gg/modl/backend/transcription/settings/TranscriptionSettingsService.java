@@ -170,10 +170,6 @@ public class TranscriptionSettingsService {
         mutate(actorEmail, current -> acknowledged(current, inputs, acknowledgedBy, now), change -> change.describeSettings(null));
     }
 
-    public boolean acknowledged(AcknowledgementKind kind) {
-        return store.current().effectiveAcknowledgements().holds(kind);
-    }
-
     public TranscriptionConnection draft(TranscriptionDraft draft, boolean requireModel) {
         TranscriptionProviderDefinition provider = endpoints.provider(draft.provider());
         return TranscriptionConnectionResolver.connectionOf(endpoints.draft(provider, store.current().connection(provider.id()),

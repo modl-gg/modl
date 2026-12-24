@@ -2,7 +2,6 @@ package gg.modl.backend.transcription.transcript;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 public record VoiceTranscript(
@@ -20,10 +19,6 @@ public record VoiceTranscript(
 ) {
     public VoiceTranscript {
         lines = List.copyOf(lines);
-    }
-
-    public Optional<TranscriptLine> line(int index) {
-        return lines.stream().filter(line -> line.index() == index).findFirst();
     }
 
     public VoiceTranscript onTrack(int newTrackIndex) {

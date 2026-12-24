@@ -85,6 +85,7 @@ Each clip modl transcribes is sent to the connected provider, together with the 
 | Dropped lines | no-speech probability 0.6 or higher, known filler such as "thanks for watching", text far outside the track's speech, mostly vocabulary terms, or a language outside the list with low confidence |
 | Faint lines | low confidence, a provider without speech probability, or a language model |
 | Retries | up to 3 attempts; a restart resumes queued and running jobs |
+| Turned off | with Transcribe report voice clips set to Off, waiting automatic transcriptions are skipped and nothing more is sent for them; after it is turned on again, a skipped clip is queued at the next open or report change. Staff can still use Transcribe |
 | Manual | Transcribe on a voice clip (player view rule, `voice.listen`, and `ticket.reply.all`): the reported player's track by default, or all tracks |
 | Retention | transcripts and transcription jobs are kept with their clip and deleted with it |
 

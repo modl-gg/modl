@@ -48,10 +48,18 @@ class ReportFollowUpTest {
     }
 
     @Test
-    void aCompletedClipFollowsUpEveryReportItIsAttachedTo() {
+    void aSettledClipFollowsUpEveryReportItIsAttachedTo() {
         when(ticketMedia.ticketIdsByMediaId(MediaKind.VOICE, List.of("clip"))).thenReturn(Map.of("clip", Set.of("b", "a")));
 
-        followUp.clipCompleted("clip");
+        followUp.clipSettled("clip");
+
+        verify(analysis).analyzeTicketAsync(SERVER, "a");
+        verify(analysis).analyzeTicketAsync(SERVER, "b");
+    }
+
+    @Test
+    void everyReportThatLostAClipIsAnalysedAgain() {
+        followUp.clipsDetached(Set.of("a", "b"));
 
         verify(analysis).analyzeTicketAsync(SERVER, "a");
         verify(analysis).analyzeTicketAsync(SERVER, "b");

@@ -10,7 +10,10 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.ai.capability.UsageCeiling;
@@ -21,10 +24,17 @@ import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.http.LocalAiServer;
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.capture.CaptureRequesterKind;
+import gg.modl.backend.server.data.Server;
 import gg.modl.backend.serverkey.ServerKeyScope;
+import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.ReportTranscriptionMode;
+import gg.modl.backend.settings.service.AIModerationSettingsService;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.support.TestServers;
 import gg.modl.backend.transcription.TranscriptionFixtures;
 import gg.modl.backend.transcription.audio.AudioDecodeException;
 import gg.modl.backend.transcription.audio.OpusToWav;
@@ -59,6 +69,7 @@ import org.springframework.context.ApplicationEventPublisher;
 
 class TranscriptionJobRunnerTest {
     private static final Instant NOW = Instant.parse("2026-06-15T14:00:00Z");
+    private static final Server SERVER = TestServers.server("server", "owner@example.com");
     private static final String KEY = "modl_instance/voice/clip.modlvoice";
     private static final long TARGET_SPEECH_MS = 500;
     private static final String ANSWER = "{\"text\":\"you are terrible\",\"language\":\"english\",\"segments\":[{\"start\":0.0,\"end\":0.4,"
@@ -74,6 +85,8 @@ class TranscriptionJobRunnerTest {
     private final VoiceTranscriptRepository transcripts = mock(VoiceTranscriptRepository.class);
     private final TranscriptionPauseNotice pause = mock(TranscriptionPauseNotice.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    private final AIModerationSettingsService moderation = mock(AIModerationSettingsService.class);
+    private final InstanceContext instance = mock(InstanceContext.class);
     private final UsageGuard.Admitted admitted = mock(UsageGuard.Admitted.class);
     private final AiConnectScopes scopes = new AiConnectScopes();
     private final OpusToWav decoder = new OpusToWav();
@@ -88,6 +101,8 @@ class TranscriptionJobRunnerTest {
         connection = TranscriptionFixtures.connection("speaches", server, null, "whisper", List.of("en"));
         when(settings.usable()).thenReturn(Optional.of(connection));
         when(settings.settings()).thenReturn(TranscriptionSettings.EMPTY);
+        when(instance.instance()).thenReturn(SERVER);
+        when(moderation.getAIModerationSettings(SERVER)).thenReturn(mode(ReportTranscriptionMode.AUTO));
         when(clips.findById("clip")).thenReturn(Optional.of(clip()));
         when(clips.lockById("clip")).thenReturn(Optional.of(clip()));
         when(jobs.findById("job")).thenReturn(Optional.of(job(0, false)));
@@ -101,8 +116,13 @@ class TranscriptionJobRunnerTest {
     }
 
     private TranscriptionJobRunner runnerWith(TranscriptionAudioPreparer preparer) {
+        return runnerWith(preparer, pause);
+    }
+
+    private TranscriptionJobRunner runnerWith(TranscriptionAudioPreparer preparer, TranscriptionPauseNotice notice) {
         return new TranscriptionJobRunner(clips, storage, settings, usage, TranscriptionFixtures.clients(scopes), preparer, hints, jobs,
-            transcripts, pause, events, new ImmediateUnitOfWork(afterCommit), Clock.fixed(NOW, ZoneOffset.UTC));
+            transcripts, notice, new AutomaticTranscription(moderation, instance), events, new ImmediateUnitOfWork(afterCommit),
+            Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @AfterEach
@@ -215,6 +235,81 @@ class TranscriptionJobRunnerTest {
         verify(admitted).failed(AiFailureKind.AUTH);
         verify(pause).paused(TranscriptionPauseNotice.CONFIGURATION);
         verify(jobs).retryLater(eq("job"), eq(1), eq(false), eq(AiFailureKind.AUTH.name()), eq(0L), any(), eq(NOW));
+    }
+
+    @Test
+    void aRefusedKeyIsAnnouncedOnceUntilTranscriptionResumes() {
+        OperatorNotice console = mock(OperatorNotice.class);
+        TranscriptionPauseNotice notice = new TranscriptionPauseNotice(console);
+        TranscriptionJobRunner announcing = runnerWith(new TranscriptionAudioPreparer(decoder), notice);
+        UsageGuard.Admission granted = new UsageGuard.Admission(admitted, null, false, null);
+        UsageGuard.Admission paused = new UsageGuard.Admission(null, AiFailureKind.BUSY, true, null);
+        when(usage.admit(any(), any(), anyList())).thenReturn(granted, paused, granted, granted);
+        when(admitted.failed(AiFailureKind.AUTH)).thenReturn(true);
+        server.json("/v1/audio/transcriptions", 401, "{\"error\":{\"message\":\"bad key\"}}");
+
+        announcing.run(job(0, false));
+        announcing.run(job(0, false));
+        announcing.run(job(0, false));
+
+        verify(console, times(1)).publish(TranscriptionPauseNotice.PAUSED, TranscriptionPauseNotice.CONFIGURATION);
+        verifyNoMoreInteractions(console);
+        verify(jobs).retryLater(eq("job"), eq(1), eq(false), eq(AiFailureKind.BUSY.name()), eq(0L),
+            eq(NOW.plus(TranscriptionJobRunner.PAUSED_BACKOFF)), eq(NOW));
+
+        notice.resumed();
+        announcing.run(job(0, false));
+
+        verify(console, times(2)).publish(TranscriptionPauseNotice.PAUSED, TranscriptionPauseNotice.CONFIGURATION);
+    }
+
+    @Test
+    void anAutomaticJobIsSkippedUnreadOnceReportTranscriptionIsOff() {
+        when(moderation.getAIModerationSettings(SERVER)).thenReturn(mode(ReportTranscriptionMode.OFF));
+
+        runner.run(job(0, false));
+
+        verifyNoInteractions(storage, usage);
+        assertThat(server.requests()).isEmpty();
+        assertSkippedWhileOff();
+        afterCommit.forEach(Runnable::run);
+        verify(events).publishEvent(new ClipTranscribed("clip", 0, false));
+    }
+
+    @Test
+    void anAutomaticJobStopsBeforeItsRequestWhenReportTranscriptionIsTurnedOffMeanwhile() {
+        when(moderation.getAIModerationSettings(SERVER)).thenReturn(mode(ReportTranscriptionMode.AUTO), mode(ReportTranscriptionMode.OFF));
+
+        runner.run(job(0, false));
+
+        verify(usage).admit(any(), any(), anyList());
+        verify(admitted).released();
+        assertThat(server.requests()).isEmpty();
+        assertSkippedWhileOff();
+    }
+
+    @Test
+    void aStaffRequestRunsWhileReportTranscriptionIsOff() {
+        when(moderation.getAIModerationSettings(SERVER)).thenReturn(mode(ReportTranscriptionMode.OFF));
+        server.json("/v1/audio/transcriptions", 200, ANSWER);
+
+        runner.run(job(0, false).toBuilder().requestedBy(TranscriptionRequester.STAFF).requestedById("staff-1").build());
+
+        verify(transcripts).save(any());
+        verify(admitted).succeeded();
+    }
+
+    private void assertSkippedWhileOff() {
+        ArgumentCaptor<Settlement> settlement = ArgumentCaptor.forClass(Settlement.class);
+        verify(jobs).finish(eq("job"), eq(1), settlement.capture(), eq(NOW));
+        assertThat(settlement.getValue().status()).isEqualTo(TranscriptionJobStatus.SKIPPED);
+        assertThat(settlement.getValue().errorCode()).isEqualTo(TranscriptionJob.TRANSCRIPTION_OFF);
+        assertThat(settlement.getValue().newlySubmittedMs()).isZero();
+        verify(jobs, never()).enqueue(any());
+    }
+
+    private static AIModerationSettings mode(ReportTranscriptionMode mode) {
+        return AIModerationSettings.builder().reportTranscription(mode).build();
     }
 
     @Test

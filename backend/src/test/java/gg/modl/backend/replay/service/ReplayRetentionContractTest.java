@@ -55,6 +55,7 @@ import java.util.List;
 import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.context.ApplicationEventPublisher;
 
 class ReplayRetentionContractTest {
     private static final Instant NOW = SqlTestDatabase.START;
@@ -208,7 +209,7 @@ class ReplayRetentionContractTest {
             new ActivePunishmentMediaHold(ticketMedia, punishments, database.clock()),
             new OpenShareMediaHold(shares, database.clock()));
         MediaDeletionService deletion = new MediaDeletionService(List.of(new ReplayRecords(replays)), ticketMedia, shares,
-            holds, storage, database.unitOfWork());
+            holds, storage, database.unitOfWork(), mock(ApplicationEventPublisher.class));
         return new ReplayRetentionTask(settings, replays, deletion);
     }
 

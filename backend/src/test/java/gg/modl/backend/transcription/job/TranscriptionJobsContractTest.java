@@ -187,7 +187,50 @@ class TranscriptionJobsContractTest {
             assertThat(database.unitOfWork().write(() -> fixture.jobs.claim(stale, NOW.plusSeconds(300), NOW))).isFalse();
             TranscriptionJob widened = fixture.jobs.findById("context").orElseThrow();
             assertThat(database.unitOfWork().write(() -> fixture.jobs.claim(widened, NOW.plusSeconds(300), NOW))).isTrue();
-            assertThat(database.unitOfWork().write(() -> fixture.jobs.widen("context", NOW))).isFalse();
+            assertThat(database.unitOfWork().write(() -> fixture.jobs.adopt("context", STAFF, true, NOW))).isFalse();
+        }
+    }
+
+    @SqlContractTest
+    void aStaffRequestTakesOverAnAutomaticJobThatIsStillQueued(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture fixture = new Fixture(database);
+            fixture.complete("clip");
+            fixture.service.requestAutomatic(List.of("clip"), TranscriptionRequester.REPORT, REPORTER);
+            TranscriptionJob automatic = fixture.jobs.findByClip("clip").getFirst();
+
+            fixture.service.requestManual("clip", STAFF, false);
+
+            assertThat(fixture.jobs.findByClip("clip")).singleElement().satisfies(job -> {
+                assertThat(job.status()).isEqualTo(TranscriptionJobStatus.QUEUED);
+                assertThat(job.requestedBy()).isEqualTo(TranscriptionRequester.STAFF);
+                assertThat(job.requestedById()).isEqualTo(STAFF);
+                assertThat(job.fullTrack()).isFalse();
+            });
+            assertThat(database.unitOfWork().write(() -> fixture.jobs.claim(automatic, NOW.plusSeconds(300), NOW))).isFalse();
+        }
+    }
+
+    @SqlContractTest
+    void aClipSkippedWhileTranscriptionWasOffIsQueuedAgainByTheNextAutomaticRequest(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            Fixture fixture = new Fixture(database);
+            fixture.complete("off");
+            fixture.complete("silent");
+            fixture.service.requestAutomatic(List.of("off", "silent"), TranscriptionRequester.REPORT, REPORTER);
+            fixture.skip("off", TranscriptionJob.TRANSCRIPTION_OFF);
+            fixture.skip("silent", TranscriptionJobRunner.NO_SPEECH);
+
+            assertThat(fixture.service.awaitingTranscription(List.of("off", "silent"))).containsExactly("off");
+            assertThat(fixture.service.requestAutomatic(List.of("off", "silent"), TranscriptionRequester.ON_OPEN, REPORTER)).isEqualTo(1);
+
+            assertThat(fixture.jobs.findByClip("off")).singleElement().satisfies(job -> {
+                assertThat(job.status()).isEqualTo(TranscriptionJobStatus.QUEUED);
+                assertThat(job.requestedBy()).isEqualTo(TranscriptionRequester.ON_OPEN);
+                assertThat(job.attempts()).isZero();
+                assertThat(job.errorCode()).isNull();
+            });
+            assertThat(fixture.jobs.findByClip("silent").getFirst().status()).isEqualTo(TranscriptionJobStatus.SKIPPED);
         }
     }
 
@@ -230,6 +273,15 @@ class TranscriptionJobsContractTest {
 
         private void pending(String id) {
             database.unitOfWork().write(() -> clips.insert(JooqTranscriptionJobRepositoryContractTest.clip(id)));
+        }
+
+        private void skip(String clipId, String errorCode) {
+            TranscriptionJob queued = jobs.findByClip(clipId).getFirst();
+            database.unitOfWork().write(() -> {
+                jobs.claim(queued, NOW.plusSeconds(300), NOW);
+                jobs.finish(queued.id(), 1, new TranscriptionJobRepository.Settlement(TranscriptionJobStatus.SKIPPED, null, null, errorCode,
+                    0), NOW);
+            });
         }
 
         private void complete(String id) {

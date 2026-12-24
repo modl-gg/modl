@@ -55,8 +55,8 @@ public class VoiceClipConfirmationService {
             return MediaConfirmation.NOT_FOUND;
         }
         MediaConfirmation confirmation = confirmer.confirm(server, clipId);
-        if (confirmation == MediaConfirmation.CONFIRMED) {
-            events.publishEvent(new VoiceClipCompleted(clipId));
+        if (confirmation.settled()) {
+            events.publishEvent(new VoiceClipSettled(clipId));
         }
         return confirmation;
     }

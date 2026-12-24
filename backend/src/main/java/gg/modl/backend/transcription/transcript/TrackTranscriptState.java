@@ -30,8 +30,4 @@ public enum TrackTranscriptState {
             case SKIPPED -> SKIPPED;
         };
     }
-
-    public boolean pending() {
-        return this == QUEUED || this == RUNNING;
-    }
 }

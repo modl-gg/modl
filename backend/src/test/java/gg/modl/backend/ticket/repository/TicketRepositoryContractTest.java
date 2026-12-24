@@ -540,6 +540,29 @@ class TicketRepositoryContractTest {
     }
 
     @SqlContractTest
+    void anAnalysisStoredByAnOlderVersionLoadsWithItsMissingFlagsOff(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            harness.insert(ticket("C-1").type(TicketCategory.CHAT));
+            String stored = "{\"analysis\":\"spam\",\"suggestedAction\":{\"punishmentTypeId\":7,\"severity\":\"severe\"},"
+                + "\"createdAt\":\"2026-11-25T19:31:41.000Z\",\"rawResponse\":\"{}\",\"confidence\":0.9,"
+                + "\"wasAppliedAutomatically\":false,\"appliedBy\":null,\"dismissed\":true}";
+            harness.database().unitOfWork().write(() -> harness.database().dsl().update(TICKETS)
+                .set(TICKETS.AI_ANALYSIS_JSON, stored)
+                .where(TICKETS.ID.eq("C-1"))
+                .execute());
+
+            assertEquals(AIAnalysisResult.builder()
+                .analysis("spam")
+                .suggestedAction(new AIAnalysisResult.SuggestedAction(7, "severe"))
+                .createdAt(Instant.parse("2026-11-25T19:31:41Z"))
+                .rawResponse("{}")
+                .confidence(0.9)
+                .dismissed(true)
+                .build(), harness.stored("C-1").getAiAnalysis());
+        }
+    }
+
+    @SqlContractTest
     void theVoiceDeadlineSweepPagesOpenChatReportsWithVoiceAndNoAnalysis(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
             AIAnalysisResult analysed = AIAnalysisResult.builder().analysis("none").createdAt(NOW).build();

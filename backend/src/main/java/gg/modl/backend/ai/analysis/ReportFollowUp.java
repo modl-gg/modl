@@ -35,9 +35,15 @@ public class ReportFollowUp {
     }
 
     @Async
-    public void clipCompleted(String clipId) {
+    public void clipSettled(String clipId) {
         Server server = instanceContext.instance();
         ticketsOf(clipId).forEach(ticketId -> changed(server, ticketId));
+    }
+
+    @Async
+    public void clipsDetached(Set<String> ticketIds) {
+        Server server = instanceContext.instance();
+        ticketIds.forEach(ticketId -> analysis.analyzeTicketAsync(server, ticketId));
     }
 
     @Async

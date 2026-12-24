@@ -29,13 +29,16 @@ import gg.modl.backend.storage.service.StorageDeletion;
 import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.service.TicketMediaDetached;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
+import org.springframework.context.ApplicationEventPublisher;
 
 class MediaDeletionServiceTest {
     private static final String R1_KEY = StorageNamespace.KEY_PREFIX + "replays/r1.modlreplay";
@@ -48,6 +51,7 @@ class MediaDeletionServiceTest {
     private MediaShareRepository shares;
     private StorageDeletionService storageDeletionService;
     private CommittingUnitOfWork unitOfWork;
+    private ApplicationEventPublisher events;
     private MediaDeletionService service;
 
     @BeforeEach
@@ -58,13 +62,14 @@ class MediaDeletionServiceTest {
         when(shares.deleteFor(any(), anyList())).thenReturn(0L);
         storageDeletionService = mock(StorageDeletionService.class);
         unitOfWork = new CommittingUnitOfWork();
+        events = mock(ApplicationEventPublisher.class);
         MediaHold lateHold = (target, kind, ids) -> {
             assertTrue(unitOfWork.insideWrite());
             Set<String> held = Set.copyOf(heldInsideTheUnit);
             return ids.stream().filter(held::contains).collect(Collectors.toSet());
         };
         service = new MediaDeletionService(List.of(new ReplayRecords(replayRepository)), ticketMedia, shares,
-            List.of(lateHold), storageDeletionService, unitOfWork);
+            List.of(lateHold), storageDeletionService, unitOfWork, events);
     }
 
     @Test
@@ -109,6 +114,25 @@ class MediaDeletionServiceTest {
         when(replayRepository.deleteByIds(List.of("r1"))).thenReturn(1L);
 
         assertEquals(1L, service.delete(server, MediaKind.REPLAY, List.of("r1")));
+    }
+
+    @Test
+    void theTicketsThatLoseMediaAreAnnouncedOnceAfterCommit() {
+        when(replayRepository.lockForDeletion(List.of("r1", "r2"))).thenReturn(List.of(replay("r1", R1_KEY), replay("r2", R2_KEY)));
+        when(ticketMedia.ticketIdsByMediaId(MediaKind.REPLAY, List.of("r1", "r2")))
+            .thenReturn(Map.of("r1", Set.of("ticket-a", "ticket-b"), "r2", Set.of("ticket-b")));
+        when(replayRepository.deleteByIds(List.of("r1", "r2"))).thenReturn(2L);
+        doAnswer(invocation -> {
+            assertFalse(unitOfWork.insideWrite());
+            return null;
+        }).when(events).publishEvent(any(Object.class));
+
+        service.delete(server, MediaKind.REPLAY, List.of("r1", "r2"));
+
+        InOrder order = inOrder(ticketMedia, events);
+        order.verify(ticketMedia).ticketIdsByMediaId(MediaKind.REPLAY, List.of("r1", "r2"));
+        order.verify(ticketMedia).clear(MediaKind.REPLAY, List.of("r1", "r2"));
+        order.verify(events).publishEvent(new TicketMediaDetached(MediaKind.REPLAY, Set.of("ticket-a", "ticket-b")));
     }
 
     @Test

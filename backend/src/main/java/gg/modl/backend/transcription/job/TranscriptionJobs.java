@@ -15,6 +15,7 @@ import gg.modl.backend.voice.repository.VoiceClipRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -65,21 +66,19 @@ public class TranscriptionJobs {
         TranscriptionUsageLimits limits = settings.settings().effectiveLimits();
         return unitOfWork.write(() -> {
             Instant now = clock.instant();
-            List<VoiceClip> awaiting = awaitingAmong(clipIds);
+            List<AwaitingClip> awaiting = awaitingAmong(clipIds);
             if (awaiting.isEmpty()) {
                 return 0;
             }
             int allowance = reporterId == null ? Integer.MAX_VALUE
                 : limits.autoPerReporterPerHour() - jobs.countClipsRequestedSince(requestedBy, reporterId, now.minus(REQUEST_WINDOW));
-            Map<String, List<VoiceClipSpeaker>> speakers = clips.speakersOf(awaiting.stream().map(VoiceClip::id).toList());
+            Map<String, List<VoiceClipSpeaker>> speakers = clips.speakersOf(awaiting.stream().map(AwaitingClip::clipId).toList());
             int enqueued = 0;
-            for (VoiceClip clip : awaiting) {
+            for (AwaitingClip clip : awaiting) {
                 if (enqueued >= allowance) {
                     break;
                 }
-                Optional<VoiceClipSpeaker> target = targetOf(speakers.getOrDefault(clip.id(), List.of()));
-                if (target.isPresent() && jobs.enqueue(queued(EntityIds.next(), clip.id(), target.get().trackIndex(), TranscriptionLane.REPORT,
-                    requestedBy, reporterId, false, now))) {
+                if (queueAutomatic(clip, speakers.getOrDefault(clip.clipId(), List.of()), requestedBy, reporterId, now)) {
                     enqueued++;
                 }
             }
@@ -87,20 +86,43 @@ public class TranscriptionJobs {
         });
     }
 
+    private boolean queueAutomatic(AwaitingClip clip, List<VoiceClipSpeaker> speakers, TranscriptionRequester requestedBy,
+                                   @Nullable String reporterId, Instant now) {
+        if (!clip.skippedWhileOff().isEmpty()) {
+            boolean requeued = false;
+            for (TranscriptionJob job : clip.skippedWhileOff()) {
+                requeued |= jobs.requeue(job.id(), requestedBy, reporterId, job.fullTrack(), now);
+            }
+            return requeued;
+        }
+        Optional<VoiceClipSpeaker> target = targetOf(speakers);
+        return target.isPresent() && jobs.enqueue(queued(EntityIds.next(), clip.clipId(), target.get().trackIndex(),
+            TranscriptionLane.REPORT, requestedBy, reporterId, false, now));
+    }
+
     public List<String> awaitingTranscription(Collection<String> clipIds) {
         if (clipIds.isEmpty() || settings.usable().isEmpty()) {
             return List.of();
         }
-        return unitOfWork.read(() -> awaitingAmong(clipIds).stream().map(VoiceClip::id).toList());
+        return unitOfWork.read(() -> awaitingAmong(clipIds).stream().map(AwaitingClip::clipId).toList());
     }
 
-    private List<VoiceClip> awaitingAmong(Collection<String> clipIds) {
+    private List<AwaitingClip> awaitingAmong(Collection<String> clipIds) {
         Map<String, List<TranscriptionJob>> existing = jobs.findByClips(clipIds);
         Set<String> transcribed = transcripts.findByClips(clipIds).keySet();
-        return clips.findByIds(clipIds).stream()
-            .filter(VoiceClip::isComplete)
-            .filter(clip -> !existing.containsKey(clip.id()) && !transcribed.contains(clip.id()))
-            .toList();
+        List<AwaitingClip> awaiting = new ArrayList<>();
+        for (VoiceClip clip : clips.findByIds(clipIds)) {
+            List<TranscriptionJob> known = existing.getOrDefault(clip.id(), List.of());
+            List<TranscriptionJob> skippedWhileOff = known.stream().filter(TranscriptionJob::skippedWhileOff).toList();
+            boolean neverRequested = known.isEmpty() && !transcribed.contains(clip.id());
+            if (clip.isComplete() && (neverRequested || !skippedWhileOff.isEmpty())) {
+                awaiting.add(new AwaitingClip(clip.id(), skippedWhileOff));
+            }
+        }
+        return awaiting;
+    }
+
+    private record AwaitingClip(String clipId, List<TranscriptionJob> skippedWhileOff) {
     }
 
     public void requestManual(String clipId, String staffId, boolean allTracks) {
@@ -131,8 +153,8 @@ public class TranscriptionJobs {
                         TranscriptionRequester.STAFF, staffId, fullTrack, now));
                 } else if (current.status().settled()) {
                     jobs.requeue(current.id(), TranscriptionRequester.STAFF, staffId, fullTrack, now);
-                } else if (fullTrack && !current.fullTrack()) {
-                    jobs.widen(current.id(), now);
+                } else if (current.requestedBy().automatic() || (fullTrack && !current.fullTrack())) {
+                    jobs.adopt(current.id(), staffId, fullTrack, now);
                 }
             }
             return null;

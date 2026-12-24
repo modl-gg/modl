@@ -24,6 +24,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 
 class MediaRecordPurgerTest {
     private static final String R1_KEY = StorageNamespace.KEY_PREFIX + "replays/r1.modlreplay";
@@ -46,7 +47,7 @@ class MediaRecordPurgerTest {
         unitOfWork = new ImmediateUnitOfWork();
         storageDeletion = mock(StorageDeletionService.class);
         deletion = new MediaDeletionService(List.of(new ReplayRecords(replayRepository)), ticketMedia, shares,
-            List.of(), storageDeletion, unitOfWork);
+            List.of(), storageDeletion, unitOfWork, mock(ApplicationEventPublisher.class));
         ObjectProvider<MediaDeletionService> provider = mock();
         when(provider.getObject()).thenReturn(deletion);
         purger = new MediaRecordPurger(provider);

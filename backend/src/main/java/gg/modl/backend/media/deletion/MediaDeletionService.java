@@ -9,6 +9,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.service.TicketMediaDetached;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -16,6 +17,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -26,15 +29,18 @@ public class MediaDeletionService {
     private final List<MediaHold> holds;
     private final StorageDeletionService storageDeletionService;
     private final UnitOfWork unitOfWork;
+    private final ApplicationEventPublisher events;
 
     public MediaDeletionService(List<MediaRecordStore> stores, TicketMediaRepository ticketMedia, MediaShareRepository shares,
-                                List<MediaHold> holds, StorageDeletionService storageDeletionService, UnitOfWork unitOfWork) {
+                                List<MediaHold> holds, StorageDeletionService storageDeletionService, UnitOfWork unitOfWork,
+                                ApplicationEventPublisher events) {
         stores.forEach(store -> this.stores.put(store.kind(), store));
         this.ticketMedia = ticketMedia;
         this.shares = shares;
         this.holds = holds;
         this.storageDeletionService = storageDeletionService;
         this.unitOfWork = unitOfWork;
+        this.events = events;
     }
 
     public long deleteUnheld(Server server, MediaKind kind, List<String> mediaIds) {
@@ -119,7 +125,13 @@ public class MediaDeletionService {
     }
 
     private void detach(MediaKind kind, List<String> mediaIds) {
+        Set<String> ticketIds = ticketMedia.ticketIdsByMediaId(kind, mediaIds).values().stream()
+            .flatMap(Set::stream)
+            .collect(Collectors.toSet());
         ticketMedia.clear(kind, mediaIds);
         shares.deleteFor(kind, mediaIds);
+        if (!ticketIds.isEmpty()) {
+            unitOfWork.afterCommit(() -> events.publishEvent(new TicketMediaDetached(kind, ticketIds)));
+        }
     }
 }

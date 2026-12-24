@@ -168,9 +168,11 @@ class TranscriptionJobRunnerContractTest {
             null));
         TranscriptionHintSource hints = mock(TranscriptionHintSource.class);
         when(hints.hints(any(), anyString())).thenReturn(List.of());
+        AutomaticTranscription automatic = mock(AutomaticTranscription.class);
+        when(automatic.allows(any())).thenReturn(true);
         return new TranscriptionJobRunner(clips, storage, settings, usage, TranscriptionFixtures.clients(new AiConnectScopes()),
-            new TranscriptionAudioPreparer(decoder), hints, jobs, transcripts, mock(TranscriptionPauseNotice.class), events,
-            database.unitOfWork(), database.clock());
+            new TranscriptionAudioPreparer(decoder), hints, jobs, transcripts, mock(TranscriptionPauseNotice.class), automatic,
+            events, database.unitOfWork(), database.clock());
     }
 
     private static void completeClip(SqlTestDatabase database, JooqVoiceClipRepository clips, int size, List<VoiceClipSpeaker> speakers) {
