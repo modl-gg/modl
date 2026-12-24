@@ -1223,106 +1223,106 @@ punishments:
 help:
   header: "&a&lmodl &av{version} &f- &eCommandolijst"
   entry: "&f/{command} &7- {description}"
-  footer: "&ePagina {page}/{total_pages}. Gebruik &a/modl help {next_page}&e voor de volgende pagina."
+  footer: "&ePagina {page}/{total_pages}. Gebruik &a/{command} help {next_page}&e voor de volgende pagina."
   version_header: "&a&lmodl&a v{version}&f - &eModeratie- en supportbeheersysteem"
-  version_footer: "&7Vrije software onder GNU AGPLv3. Gebruik /modl help voor informatie over commando's."
+  version_footer: "&7Vrije software onder GNU AGPLv3. Gebruik /{command} help voor informatie over commando's."
   player_commands:
     iammuted:
-      usage: "iammuted <speler>"
+      usage: "{command} <speler>"
       description: "Vertel iemand dat je gedempt bent"
     standing:
-      usage: "standing"
+      usage: "{command}"
       description: "Bekijk je strafstatus"
     report:
-      usage: "report <speler>"
+      usage: "{command} <speler>"
       description: "Rapporteer een speler"
     chatreport:
-      usage: "chatreport <speler>"
+      usage: "{command} <speler>"
       description: "Rapporteer de chat van een speler"
     claimticket:
-      usage: "claimticket <id> <sleutel>"
+      usage: "{command} <id> <sleutel>"
       description: "Koppel een ticket aan je account"
     apply:
-      usage: "apply"
+      usage: "{command}"
       description: "Solliciteer als personeelslid"
     bugreport:
-      usage: "bugreport"
+      usage: "{command}"
       description: "Meld een bug"
     support:
-      usage: "support"
+      usage: "{command}"
       description: "Open een supportticket"
     link:
-      usage: "modl link <code>"
+      usage: "{command} link <code>"
       description: "Koppel je Minecraft-account aan het paneel"
     panel:
-      usage: "modl panel"
+      usage: "{command} panel"
       description: "Ontvang een eenmalige inloglink voor het paneel"
   staff_commands:
     staffmenu:
-      usage: "staffmenu"
+      usage: "{command}"
       description: "Open personeelsmenu"
     inspect:
-      usage: "inspect <speler> [-p]"
+      usage: "{command} <speler> [-p]"
       description: "Open inspectie menu (-p voor tekst)"
     history:
-      usage: "history <speler> [-p [pagina]]"
+      usage: "{command} <speler> [-p [pagina]]"
       description: "Open spelersgeschiedenis (-p voor tekst)"
     notes:
-      usage: "notes <speler> [-p [pagina]]"
+      usage: "{command} <speler> [-p [pagina]]"
       description: "Open spelersnotities (-p voor tekst)"
     alts:
-      usage: "alts <speler> [-p [pagina]]"
+      usage: "{command} <speler> [-p [pagina]]"
       description: "Open alt-accounts (-p voor tekst)"
     reports:
-      usage: "reports [speler] [-p [pagina]]"
+      usage: "{command} [speler] [-p [pagina]]"
       description: "Open rapportenmenu (-p voor tekst)"
     punish:
-      usage: "punish <speler> [type] [reden]"
+      usage: "{command} <speler> [type] [reden]"
       description: "Leg een straf op"
     ban:
-      usage: "ban <speler> [duur] [reden]"
+      usage: "{command} <speler> [duur] [reden]"
       description: "Verban een speler"
     mute:
-      usage: "mute <speler> [duur] [reden]"
+      usage: "{command} <speler> [duur] [reden]"
       description: "Demp een speler"
     kick:
-      usage: "kick <speler> [reden]"
+      usage: "{command} <speler> [reden]"
       description: "Kick een speler"
     blacklist:
-      usage: "blacklist <speler> [reden]"
+      usage: "{command} <speler> [reden]"
       description: "Zet een speler op de zwarte lijst"
     pardon:
-      usage: "pardon <speler>"
+      usage: "{command} <speler>"
       description: "Scheld alle actieve en wachtende straffen kwijt"
     unban:
-      usage: "unban <speler>"
+      usage: "{command} <speler>"
       description: "Scheld alle actieve en wachtende bans kwijt"
     unmute:
-      usage: "unmute <speler>"
+      usage: "{command} <speler>"
       description: "Scheld alle actieve en wachtende mutes kwijt"
     replay:
-      usage: "replay <status|record|stop|capture> [speler]"
+      usage: "{command} <status|record|stop|capture> [speler]"
       description: "Beheer replay-opnames"
     voiceclip_status:
-      usage: "voiceclip status <speler>"
+      usage: "{command} status <speler>"
       description: "Toont of de spraak van een speler wordt gebufferd"
     voiceclip_capture:
-      usage: "voiceclip capture <speler> <reden>"
+      usage: "{command} capture <speler> <reden>"
       description: "Legt recente spraak vast in een nieuw ticket"
     voiceclip_attach:
-      usage: "voiceclip attach <ticket> <speler> <reden>"
+      usage: "{command} attach <ticket> <speler> <reden>"
       description: "Legt recente spraak vast in een ticket"
     watchplayer:
-      usage: "watchplayer <speler> <uren> <reden>"
+      usage: "{command} <speler> <uren> <reden>"
       description: "Houdt een speler in de gaten in de voicechat"
     modl_reload:
-      usage: "modl reload"
+      usage: "{command} reload"
       description: "Herlaad configuratie"
     modl_import:
-      usage: "modl import [bron]"
+      usage: "{command} import [bron]"
       description: "Straffen importeren uit een andere plugin (alleen console)"
     modl_status:
-      usage: "modl status"
+      usage: "{command} status"
       description: "Een supportrapport tonen dat veilig gedeeld kan worden (alleen console)"
 
 punishment_modifications:

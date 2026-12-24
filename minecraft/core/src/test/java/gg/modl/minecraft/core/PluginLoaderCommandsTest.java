@@ -330,7 +330,7 @@ class PluginLoaderCommandsTest {
         state.set(CoreState.RUNNING);
 
         withLoader(platform, loader -> {
-            String helpFooter = loader.getLocaleManager().text("help.version_footer").legacyText();
+            String helpFooter = loader.getLocaleManager().text("help.version_footer", mapOf("command", "modl")).legacyText();
             FakeCommandActor blockedBlock = commandBlock();
             FakeCommandActor blockedExecuteAs = executedAsByConsole();
             platform.lamp().dispatch(blockedBlock, "modl");

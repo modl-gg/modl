@@ -1138,106 +1138,106 @@ menus:
 help:
   header: "&a&lmodl &av{version} &f- &eコマンド一覧"
   entry: "&f/{command} &7- {description}"
-  footer: "&eページ {page}/{total_pages}。次のページは &a/modl help {next_page}&e で表示できます。"
+  footer: "&eページ {page}/{total_pages}。次のページは &a/{command} help {next_page}&e で表示できます。"
   version_header: "&a&lmodl&a v{version}&f - &eモデレーション・サポート管理システム"
-  version_footer: "&7GNU AGPLv3 フリーソフトウェア。コマンド情報は /modl help を使用してください。"
+  version_footer: "&7GNU AGPLv3 フリーソフトウェア。コマンド情報は /{command} help を使用してください。"
   player_commands:
     iammuted:
-      usage: "iammuted <プレイヤー>"
+      usage: "{command} <プレイヤー>"
       description: "自分がミュート中であることを相手に伝える"
     standing:
-      usage: "standing"
+      usage: "{command}"
       description: "自分の素行状況を表示する"
     report:
-      usage: "report <プレイヤー>"
+      usage: "{command} <プレイヤー>"
       description: "プレイヤーを通報する"
     chatreport:
-      usage: "chatreport <プレイヤー>"
+      usage: "{command} <プレイヤー>"
       description: "プレイヤーのチャットを通報する"
     claimticket:
-      usage: "claimticket <id> <キー>"
+      usage: "{command} <id> <キー>"
       description: "チケットを自分のアカウントに紐付ける"
     apply:
-      usage: "apply"
+      usage: "{command}"
       description: "スタッフに応募する"
     bugreport:
-      usage: "bugreport"
+      usage: "{command}"
       description: "不具合を報告する"
     support:
-      usage: "support"
+      usage: "{command}"
       description: "サポートチケットを作成する"
     link:
-      usage: "modl link <コード>"
+      usage: "{command} link <コード>"
       description: "Minecraftアカウントをパネルに紐付ける"
     panel:
-      usage: "modl panel"
+      usage: "{command} panel"
       description: "ワンタイムのパネルログインリンクを取得する"
   staff_commands:
     staffmenu:
-      usage: "staffmenu"
+      usage: "{command}"
       description: "スタッフメニューを開く"
     inspect:
-      usage: "inspect <プレイヤー> [-p]"
+      usage: "{command} <プレイヤー> [-p]"
       description: "プレイヤーの調査メニューを開く（-pでテキスト表示）"
     history:
-      usage: "history <プレイヤー> [-p [ページ]]"
+      usage: "{command} <プレイヤー> [-p [ページ]]"
       description: "プレイヤーの処罰履歴を開く（-pでテキスト表示）"
     notes:
-      usage: "notes <プレイヤー> [-p [ページ]]"
+      usage: "{command} <プレイヤー> [-p [ページ]]"
       description: "プレイヤーのスタッフメモを開く（-pでテキスト表示）"
     alts:
-      usage: "alts <プレイヤー> [-p [ページ]]"
+      usage: "{command} <プレイヤー> [-p [ページ]]"
       description: "プレイヤーの関連アカウントを開く（-pでテキスト表示）"
     reports:
-      usage: "reports [プレイヤー] [-p [ページ]]"
+      usage: "{command} [プレイヤー] [-p [ページ]]"
       description: "通報メニューを開く（-pでテキスト表示）"
     punish:
-      usage: "punish <プレイヤー> [タイプ] [理由]"
+      usage: "{command} <プレイヤー> [タイプ] [理由]"
       description: "処罰を実行する"
     ban:
-      usage: "ban <プレイヤー> [期間] [理由]"
+      usage: "{command} <プレイヤー> [期間] [理由]"
       description: "プレイヤーをBANする"
     mute:
-      usage: "mute <プレイヤー> [期間] [理由]"
+      usage: "{command} <プレイヤー> [期間] [理由]"
       description: "プレイヤーをミュートする"
     kick:
-      usage: "kick <プレイヤー> [理由]"
+      usage: "{command} <プレイヤー> [理由]"
       description: "プレイヤーをキックする"
     blacklist:
-      usage: "blacklist <プレイヤー> [理由]"
+      usage: "{command} <プレイヤー> [理由]"
       description: "プレイヤーをブラックリストに登録する"
     pardon:
-      usage: "pardon <プレイヤー>"
+      usage: "{command} <プレイヤー>"
       description: "有効な処罰と待機中の処罰をすべて解除する"
     unban:
-      usage: "unban <プレイヤー>"
+      usage: "{command} <プレイヤー>"
       description: "有効なBANと待機中のBANをすべて解除する"
     unmute:
-      usage: "unmute <プレイヤー>"
+      usage: "{command} <プレイヤー>"
       description: "有効なミュートと待機中のミュートをすべて解除する"
     replay:
-      usage: "replay <status|record|stop|capture> [プレイヤー]"
+      usage: "{command} <status|record|stop|capture> [プレイヤー]"
       description: "リプレイ録画を管理する"
     voiceclip_status:
-      usage: "voiceclip status <プレイヤー>"
+      usage: "{command} status <プレイヤー>"
       description: "プレイヤーのボイスがバッファされているか表示"
     voiceclip_capture:
-      usage: "voiceclip capture <プレイヤー> <理由>"
+      usage: "{command} capture <プレイヤー> <理由>"
       description: "直近のボイスを新しいチケットに記録"
     voiceclip_attach:
-      usage: "voiceclip attach <チケット> <プレイヤー> <理由>"
+      usage: "{command} attach <チケット> <プレイヤー> <理由>"
       description: "直近のボイスをチケットに記録"
     watchplayer:
-      usage: "watchplayer <プレイヤー> <時間> <理由>"
+      usage: "{command} <プレイヤー> <時間> <理由>"
       description: "ボイスチャットでプレイヤーを監視"
     modl_reload:
-      usage: "modl reload"
+      usage: "{command} reload"
       description: "設定を再読み込みする"
     modl_import:
-      usage: "modl import [ソース]"
+      usage: "{command} import [ソース]"
       description: "他のプラグインから処罰をインポート（コンソール専用）"
     modl_status:
-      usage: "modl status"
+      usage: "{command} status"
       description: "安全に共有できるサポートレポートを表示（コンソール専用）"
 
 punishment_modifications:

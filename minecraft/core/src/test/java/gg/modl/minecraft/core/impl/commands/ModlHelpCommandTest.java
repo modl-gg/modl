@@ -6,12 +6,15 @@ import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakePlatform;
+import gg.modl.minecraft.core.support.TempConfigs;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
@@ -48,7 +51,7 @@ class ModlHelpCommandTest {
 
         platform.lamp().dispatch(player, "modl help 1");
 
-        assertTrue(repliesOf(player).contains("/claimticket <id> <key> "), repliesOf(player));
+        assertTrue(repliesOf(player).contains("/tclaim <id> <key> "), repliesOf(player));
     }
 
     @Test
@@ -86,6 +89,35 @@ class ModlHelpCommandTest {
     }
 
     @Test
+    void theConsoleSeesEveryCommandOfThePackagedConfiguration() {
+        String help = consoleHelp("modl");
+
+        for (String usage : Arrays.asList("/iammuted <player> ", "/tclaim <id> <key> ", "/modl link <code> ", "/staffmenu ",
+                "/inspect <player> [-p] ", "/punish <player> [type] [reason] ", "/unmute <player> ", "/replay <",
+                "/voiceclip status <player> ", "/watchplayer <player> ", "/modl reload ", "/modl status ")) {
+            assertTrue(help.contains(usage), usage + " is missing in " + help);
+        }
+        assertFalse(help.contains("{command}"), help);
+    }
+
+    @Test
+    void commandsAreShownUnderTheirConfiguredNamesAndDisabledOnesAreLeftOut() throws IOException {
+        loader.shutdown();
+        TempConfigs.write(dataDirectory.resolve("config.yml"), "commands:", "  modl: \"moderation|modl\"",
+                "  report: \"tell|report\"", "  voiceclip: \"clip\"", "  ban: \"\"");
+        loadCommands();
+
+        String help = consoleHelp("moderation");
+
+        assertTrue(help.contains("/tell <player> "), help);
+        assertTrue(help.contains("/clip capture <player> <reason> "), help);
+        assertTrue(help.contains("/moderation reload "), help);
+        assertTrue(help.contains("/moderation help 2"), help);
+        assertFalse(help.contains("/modl "), help);
+        assertFalse(help.contains("/ban "), help);
+    }
+
+    @Test
     void aPageAfterTheLastIsRefusedWithTheLastPage() {
         FakeCommandActor player = player();
 
@@ -113,6 +145,12 @@ class ModlHelpCommandTest {
 
         assertEquals(Collections.singletonList(error("command_errors.invalid_integer", mapOf("input", "abc"))),
                 player.messages());
+    }
+
+    private String consoleHelp(String command) {
+        FakeCommandActor console = FakeCommandActor.console();
+        for (int page = 1; page <= 4; page++) platform.lamp().dispatch(console, command + " help " + page);
+        return repliesOf(console);
     }
 
     private String error(String key, Map<String, String> values) {

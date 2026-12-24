@@ -1138,106 +1138,106 @@ menus:
 help:
   header: "&a&lmodl &av{version} &f- &eLista de Comandos"
   entry: "&f/{command} &7- {description}"
-  footer: "&ePágina {page}/{total_pages}. Use &a/modl help {next_page}&e para ver a próxima página."
+  footer: "&ePágina {page}/{total_pages}. Use &a/{command} help {next_page}&e para ver a próxima página."
   version_header: "&a&lmodl&a v{version}&f - &eSistema de gerenciamento de moderação e suporte"
-  version_footer: "&7Software livre GNU AGPLv3. Use /modl help para informações sobre os comandos."
+  version_footer: "&7Software livre GNU AGPLv3. Use /{command} help para informações sobre os comandos."
   player_commands:
     iammuted:
-      usage: "iammuted <jogador>"
+      usage: "{command} <jogador>"
       description: "Avisar alguém de que você está mutado"
     standing:
-      usage: "standing"
+      usage: "{command}"
       description: "Ver sua situação de punições"
     report:
-      usage: "report <jogador>"
+      usage: "{command} <jogador>"
       description: "Denunciar um jogador"
     chatreport:
-      usage: "chatreport <jogador>"
+      usage: "{command} <jogador>"
       description: "Denunciar o chat de um jogador"
     claimticket:
-      usage: "claimticket <id> <chave>"
+      usage: "{command} <id> <chave>"
       description: "Vincular um ticket à sua conta"
     apply:
-      usage: "apply"
+      usage: "{command}"
       description: "Candidatar-se a uma vaga na staff"
     bugreport:
-      usage: "bugreport"
+      usage: "{command}"
       description: "Reportar um bug"
     support:
-      usage: "support"
+      usage: "{command}"
       description: "Abrir um ticket de suporte"
     link:
-      usage: "modl link <código>"
+      usage: "{command} link <código>"
       description: "Vincular sua conta do Minecraft ao painel"
     panel:
-      usage: "modl panel"
+      usage: "{command} panel"
       description: "Obter um link de login de uso único para o painel"
   staff_commands:
     staffmenu:
-      usage: "staffmenu"
+      usage: "{command}"
       description: "Abrir o menu da staff"
     inspect:
-      usage: "inspect <jogador> [-p]"
+      usage: "{command} <jogador> [-p]"
       description: "Abrir o menu de inspeção do jogador (-p para texto)"
     history:
-      usage: "history <jogador> [-p [página]]"
+      usage: "{command} <jogador> [-p [página]]"
       description: "Abrir o histórico do jogador (-p para texto)"
     notes:
-      usage: "notes <jogador> [-p [página]]"
+      usage: "{command} <jogador> [-p [página]]"
       description: "Abrir as notas do jogador (-p para texto)"
     alts:
-      usage: "alts <jogador> [-p [página]]"
+      usage: "{command} <jogador> [-p [página]]"
       description: "Abrir as contas alt do jogador (-p para texto)"
     reports:
-      usage: "reports [jogador] [-p [página]]"
+      usage: "{command} [jogador] [-p [página]]"
       description: "Abrir o menu de denúncias (-p para texto)"
     punish:
-      usage: "punish <jogador> [tipo] [motivo]"
+      usage: "{command} <jogador> [tipo] [motivo]"
       description: "Aplicar uma punição"
     ban:
-      usage: "ban <jogador> [duração] [motivo]"
+      usage: "{command} <jogador> [duração] [motivo]"
       description: "Banir um jogador"
     mute:
-      usage: "mute <jogador> [duração] [motivo]"
+      usage: "{command} <jogador> [duração] [motivo]"
       description: "Mutar um jogador"
     kick:
-      usage: "kick <jogador> [motivo]"
+      usage: "{command} <jogador> [motivo]"
       description: "Expulsar um jogador"
     blacklist:
-      usage: "blacklist <jogador> [motivo]"
+      usage: "{command} <jogador> [motivo]"
       description: "Colocar um jogador na lista negra"
     pardon:
-      usage: "pardon <jogador>"
+      usage: "{command} <jogador>"
       description: "Perdoar todas as punições ativas e em espera"
     unban:
-      usage: "unban <jogador>"
+      usage: "{command} <jogador>"
       description: "Perdoar todos os bans ativos e em espera"
     unmute:
-      usage: "unmute <jogador>"
+      usage: "{command} <jogador>"
       description: "Perdoar todos os mutes ativos e em espera"
     replay:
-      usage: "replay <status|record|stop|capture> [jogador]"
+      usage: "{command} <status|record|stop|capture> [jogador]"
       description: "Gerenciar as gravações de replay"
     voiceclip_status:
-      usage: "voiceclip status <jogador>"
+      usage: "{command} status <jogador>"
       description: "Mostra se a voz de um jogador está no buffer"
     voiceclip_capture:
-      usage: "voiceclip capture <jogador> <motivo>"
+      usage: "{command} capture <jogador> <motivo>"
       description: "Captura a voz recente em um novo ticket"
     voiceclip_attach:
-      usage: "voiceclip attach <ticket> <jogador> <motivo>"
+      usage: "{command} attach <ticket> <jogador> <motivo>"
       description: "Captura a voz recente em um ticket"
     watchplayer:
-      usage: "watchplayer <jogador> <horas> <motivo>"
+      usage: "{command} <jogador> <horas> <motivo>"
       description: "Observa um jogador no chat de voz"
     modl_reload:
-      usage: "modl reload"
+      usage: "{command} reload"
       description: "Recarregar a configuração"
     modl_import:
-      usage: "modl import [origem]"
+      usage: "{command} import [origem]"
       description: "Importar punições de outro plugin (somente console)"
     modl_status:
-      usage: "modl status"
+      usage: "{command} status"
       description: "Mostrar um relatório de suporte que pode ser compartilhado com segurança (somente console)"
 
 punishment_modifications:
