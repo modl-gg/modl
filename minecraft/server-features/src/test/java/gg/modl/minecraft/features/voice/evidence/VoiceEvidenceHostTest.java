@@ -4,6 +4,7 @@ import gg.modl.evidence.budget.EvidenceKind;
 import gg.modl.evidence.budget.EvidenceMemoryBudget;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;
+import gg.modl.minecraft.core.voice.VoiceProcessingNotice;
 import gg.modl.minecraft.core.voice.VoiceRuntime;
 import gg.modl.minecraft.features.FeaturePlayer;
 import gg.modl.minecraft.features.media.LocalMediaFiles;
@@ -38,14 +39,17 @@ class VoiceEvidenceHostTest {
         SwitchableVoiceService service = new SwitchableVoiceService();
         Set<UUID> online = new HashSet<>(Arrays.asList(STAYING, LEAVING));
         ChangingPlayers players = new ChangingPlayers(online);
+        VoiceProcessingNotice notice = new VoiceProcessingNotice(new ImmediateVoicePlayers(), new PlainVoiceTexts());
         VoiceEvidenceHost host = VoiceEvidenceHost.builder()
                 .runtime(VoiceRuntime.builder()
                         .integrations(Collections.emptyList())
-                        .roster(new VoiceMuteRoster())
+                        .roster(new VoiceMuteRoster(failure -> { }))
                         .players(new ImmediateVoicePlayers())
                         .texts(new PlainVoiceTexts())
+                        .sessions(notice)
                         .logger(logger)
                         .build())
+                .notice(notice)
                 .scheduler(new ImmediateScheduler())
                 .players(players)
                 .share(EvidenceMemoryBudget.unclamped().share(EvidenceKind.VOICE, 0L))

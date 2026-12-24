@@ -2,7 +2,6 @@ package gg.modl.minecraft.core.voice;
 
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Scheduling;
-import gg.modl.proto.modl.v1.VoiceSettings;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
@@ -25,7 +24,7 @@ public final class VoiceRuntime implements VoiceHost {
     private final PluginLogger logger;
     private final VoiceIntegrationRegistry registry;
     private final MutedSpeakerNotices mutedSpeakers;
-    private final VoiceProcessingNotice processing;
+    private final VoiceSessions sessions;
     private final Set<UUID> online = ConcurrentHashMap.newKeySet();
     private volatile VoiceEvidenceTap evidence = VoiceEvidenceTap.NONE;
     private volatile @Nullable VoicePacketDecryptor decryptor;
@@ -36,13 +35,13 @@ public final class VoiceRuntime implements VoiceHost {
 
     @Builder
     private VoiceRuntime(List<VoiceIntegration> integrations, VoiceMuteRoster roster, VoicePlayers players,
-                         VoiceTexts texts, PluginLogger logger) {
+                         VoiceTexts texts, VoiceSessions sessions, PluginLogger logger) {
         this.roster = roster;
         this.players = players;
         this.logger = logger;
         this.registry = new VoiceIntegrationRegistry(integrations, logger);
         this.mutedSpeakers = new MutedSpeakerNotices(roster, players, texts, System::currentTimeMillis);
-        this.processing = new VoiceProcessingNotice(players, texts);
+        this.sessions = sessions;
     }
 
     public synchronized void start() {
@@ -77,10 +76,6 @@ public final class VoiceRuntime implements VoiceHost {
         statusChanged = listener == null ? VoiceRuntime::nobodyListens : listener;
     }
 
-    public void applySettings(VoiceSettings settings) {
-        processing.setActive(settings.getProcessingActive());
-    }
-
     public void useEvidence(@Nullable VoiceEvidenceTap tap) {
         evidence = tap == null ? VoiceEvidenceTap.NONE : tap;
     }
@@ -101,11 +96,6 @@ public final class VoiceRuntime implements VoiceHost {
     public void playerLeft(UUID player) {
         online.remove(player);
         mutedSpeakers.forget(player);
-        processing.playerLeft(player);
-    }
-
-    public VoiceProcessingNotice processingNotice() {
-        return processing;
     }
 
     @Override
@@ -125,7 +115,7 @@ public final class VoiceRuntime implements VoiceHost {
 
     @Override
     public VoiceSessions sessions() {
-        return processing;
+        return sessions;
     }
 
     @Override

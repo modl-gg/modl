@@ -43,7 +43,7 @@ class NetworkCoreLinkTest {
             .connection(connection)
             .availability(availability)
             .platform(platform)
-            .voiceMutes(new VoiceMuteRoster())
+            .voiceMutes(new VoiceMuteRoster(failure -> { }))
             .voiceEvidence(() -> true)
             .voiceWindowMillis(() -> 120_000L)
             .logger(logger)

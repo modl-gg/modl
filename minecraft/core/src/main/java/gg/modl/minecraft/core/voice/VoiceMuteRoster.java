@@ -8,6 +8,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 public final class VoiceMuteRoster {
     public static final long PERMANENT = Long.MAX_VALUE;
@@ -15,7 +16,12 @@ public final class VoiceMuteRoster {
     private final ConcurrentMap<UUID, Long> mutedUntil = new ConcurrentHashMap<>();
     private final List<VoiceMuteRosterListener> listeners = new CopyOnWriteArrayList<>();
     private final Object writes = new Object();
+    private final Consumer<RuntimeException> failures;
     private volatile long revision;
+
+    public VoiceMuteRoster(Consumer<RuntimeException> failures) {
+        this.failures = failures;
+    }
 
     public boolean isMuted(UUID player, long nowMillis) {
         Long until = mutedUntil.get(player);
@@ -80,10 +86,11 @@ public final class VoiceMuteRoster {
         for (VoiceMuteRosterListener listener : listeners) notifySafely(listener, player, muted);
     }
 
-    private static void notifySafely(VoiceMuteRosterListener listener, UUID player, boolean muted) {
+    private void notifySafely(VoiceMuteRosterListener listener, UUID player, boolean muted) {
         try {
             listener.rosterChanged(player, muted);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException failure) {
+            failures.accept(failure);
         }
     }
 }

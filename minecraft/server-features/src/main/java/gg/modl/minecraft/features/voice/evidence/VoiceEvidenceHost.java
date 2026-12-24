@@ -5,6 +5,7 @@ import gg.modl.minecraft.api.http.VoiceApi;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.voice.DetectedVoicePlugin;
 import gg.modl.proto.modl.v1.VoicePlugin;
+import gg.modl.minecraft.core.voice.VoiceProcessingNotice;
 import gg.modl.minecraft.core.voice.VoiceRuntime;
 import gg.modl.minecraft.core.voice.VoiceStatus;
 import gg.modl.minecraft.features.FeaturePlayer;
@@ -34,6 +35,7 @@ public final class VoiceEvidenceHost {
     static final long SHED_CHECK_SECONDS = 1L;
 
     private final VoiceRuntime runtime;
+    private final VoiceProcessingNotice notice;
     private final FeatureScheduler scheduler;
     private final FeaturePlayerProvider players;
     private final EvidenceShare share;
@@ -51,11 +53,12 @@ public final class VoiceEvidenceHost {
     private volatile Predicate<UUID> staffTargeted = player -> false;
 
     @Builder
-    private VoiceEvidenceHost(VoiceRuntime runtime, FeatureScheduler scheduler, FeaturePlayerProvider players, EvidenceShare share,
-                              LocalMediaFiles files, VoiceClipSender sender, Supplier<String> serverName, String minecraftVersion,
+    private VoiceEvidenceHost(VoiceRuntime runtime, VoiceProcessingNotice notice, FeatureScheduler scheduler,
+                              FeaturePlayerProvider players, EvidenceShare share, LocalMediaFiles files, VoiceClipSender sender, Supplier<String> serverName, String minecraftVersion,
                               Predicate<UUID> exemptByPermission, Supplier<@Nullable VoiceApi> backend, PluginLogger logger,
                               SwitchableVoiceService service) {
         this.runtime = runtime;
+        this.notice = notice;
         this.scheduler = scheduler;
         this.players = players;
         this.share = share;
@@ -82,7 +85,7 @@ public final class VoiceEvidenceHost {
         if (running != null) return;
         MicActivityMeter meter = new MicActivityMeter();
         VoiceEvidence evidence = VoiceEvidence.builder()
-                .notice(runtime.processingNotice())
+                .notice(notice)
                 .names(names::get)
                 .staffTargeted(player -> staffTargeted.test(player))
                 .share(share)

@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PlasmoMuteListenerTest {
     private static final long NOW = 5_000L;
 
-    private final VoiceMuteRoster roster = new VoiceMuteRoster();
+    private final VoiceMuteRoster roster = new VoiceMuteRoster(failure -> { });
     private final List<UUID> notified = new ArrayList<>();
     private final List<UUID> packets = new ArrayList<>();
     private final List<UUID> connected = new ArrayList<>();

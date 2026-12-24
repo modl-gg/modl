@@ -96,10 +96,10 @@ export const voiceNotice = defineScenario({
       });
       const late = await t.step("a player who joins voice now is told at once", async () => joinSpeaker(t, "VnL"));
       await t.step("the notice is shown once per session", async () => {
-        const since = late.bot.lastSeq;
         await late.voice.speak("probe", 50);
         await t.sleep(3000);
-        t.check("no second notice", !late.bot.messagesSince(since).some((message) => PlayerNotices.voiceProcessingNotice.test(message.text)));
+        const notices = late.bot.messagesSince(0).filter((message) => PlayerNotices.voiceProcessingNotice.test(message.text));
+        t.check("the processing notice came exactly once", notices.length === 1, `${notices.length} notices`);
       });
       const exemptName = t.playerName("VnX");
       await t.step("a player exempt in the panel is never captured", async () => {

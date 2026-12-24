@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MutedSpeakerNoticesTest {
-    private final VoiceMuteRoster roster = new VoiceMuteRoster();
+    private final VoiceMuteRoster roster = new VoiceMuteRoster(failure -> { });
     private final RecordingVoicePlayers players = new RecordingVoicePlayers();
     private final FixedVoiceTexts texts = new FixedVoiceTexts();
     private final AtomicLong now = new AtomicLong(10_000);

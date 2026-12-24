@@ -163,7 +163,7 @@ public class PluginLoader {
     private final HttpClientHolder httpClientHolder;
     private final CachedProfileRegistry cachedProfileRegistry;
     private final MuteLedgers muteLedgers;
-    private final VoiceMuteRoster voiceMuteRoster = new VoiceMuteRoster();
+    private final VoiceMuteRoster voiceMuteRoster;
     private final Cache cache;
     private final UpdateNotice updateNotice;
     private final ChatMessageCache chatMessageCache;
@@ -254,6 +254,8 @@ public class PluginLoader {
         PluginLogger startupLogger = platform.getLogger();
         muteLedgers = MuteLedgers.started(failure -> startupLogger.warning("A mute change could not be applied: " + failure));
         teardown.push("stop the mute expiry clock", muteLedgers::close);
+        voiceMuteRoster = new VoiceMuteRoster(failure ->
+                startupLogger.warning("[voice] A mute change could not be applied to voice chat: " + failure));
         cachedProfileRegistry = new CachedProfileRegistry(muteLedgers);
         teardown.push("stop feeding the voice mute roster", muteLedgers.listen(new LedgerVoiceRosterFeed(voiceMuteRoster,
                 PluginLoader.ledgerLookup(cachedProfileRegistry))));

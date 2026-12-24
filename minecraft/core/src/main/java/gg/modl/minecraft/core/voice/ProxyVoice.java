@@ -9,7 +9,6 @@ import gg.modl.minecraft.core.feature.FeatureSettingsTarget;
 import gg.modl.minecraft.core.feature.FeatureStatus;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.proto.modl.v1.VoiceSettings;
 
 import java.util.Collections;
 import java.util.Optional;
@@ -33,6 +32,7 @@ public final class ProxyVoice implements FeatureSettingsTarget {
                 .roster(roster)
                 .players(new PlatformVoicePlayers(platform, platform))
                 .texts(new LocaleVoiceTexts(locale, panelUrl))
+                .sessions(VoiceSessions.UNOBSERVED)
                 .logger(logger)
                 .build(), platform);
     }
@@ -60,11 +60,6 @@ public final class ProxyVoice implements FeatureSettingsTarget {
 
     @Override
     public void applyFeatureSettings(FeatureSettings settings) {
-    }
-
-    @Override
-    public void applyVoiceSettings(VoiceSettings settings) {
-        runtime.applySettings(settings);
     }
 
     @Override

@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VoiceMuteRosterReconcilerTest {
-    private final VoiceMuteRoster roster = new VoiceMuteRoster();
+    private final VoiceMuteRoster roster = new VoiceMuteRoster(failure -> { });
     private final VoiceMuteRosterReconciler reconciler = new VoiceMuteRosterReconciler(roster);
     private final UUID first = UUID.randomUUID();
     private final UUID second = UUID.randomUUID();

@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LedgerVoiceRosterFeedTest {
-    private final VoiceMuteRoster roster = new VoiceMuteRoster();
+    private final VoiceMuteRoster roster = new VoiceMuteRoster(failure -> { });
     private final MuteLedgers ledgers = MuteLedgers.unscheduled();
     private final UUID player = UUID.randomUUID();
     private final MuteLedger ledger = ledgers.create(player);

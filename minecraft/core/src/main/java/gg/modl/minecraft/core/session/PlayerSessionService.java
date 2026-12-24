@@ -56,7 +56,7 @@ public final class PlayerSessionService {
     private final SessionRecorder recorder;
     private final ChatInputManager chatInput;
     private final Supplier<@Nullable ReplayService> replays;
-    private final @Nullable ChatScreeningNotice screeningNotice;
+    private final ChatScreeningNotice screeningNotice;
     private final LiveChatRules liveRules;
 
     public CompletableFuture<Void> handlePlayerJoin(UUID uuid, String playerName, PlayerConnection connection) {
@@ -77,7 +77,7 @@ public final class PlayerSessionService {
         startStaffSession(uuid, playerName);
         cacheSkinTexture(uuid);
         syncService.deliverPendingNotifications(uuid);
-        if (screeningNotice != null) screeningNotice.greet(uuid);
+        screeningNotice.joined(uuid);
         return recorder.recordJoin(new SessionRecorder.Joining(uuid, playerName, connection, profile,
                 admission.getRequest(), admittedMutes));
     }
@@ -88,6 +88,7 @@ public final class PlayerSessionService {
             if (registry.hasProfile(uuid)) continue;
             CachedProfile profile = registry.createProfile(uuid, player.getConnection());
             startStaffVerification(uuid);
+            screeningNotice.joined(uuid);
             PlayerLoginRequest request = new PlayerLoginRequest(uuid.toString(), player.getUsername(),
                     player.getIpAddress(), loginSkins.skinHashAtLogin(uuid, platform.getPlayerSkinTexture(uuid)),
                     platform.getServerName());
@@ -122,6 +123,7 @@ public final class PlayerSessionService {
         cache.setOffline(uuid);
         chatInput.clearOnDisconnect(uuid);
         liveRules.forget(uuid);
+        screeningNotice.left(uuid);
     }
 
     private void startStaffVerification(UUID uuid) {

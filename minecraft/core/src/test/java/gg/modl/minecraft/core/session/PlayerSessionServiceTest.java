@@ -12,6 +12,7 @@ import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.PlayerNotificationType;
 import gg.modl.minecraft.api.http.response.PlayerNotifications;
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.core.chat.live.ChatScreeningNotice;
 import gg.modl.minecraft.core.chat.live.LiveChatRules;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.TestHttpClients;
@@ -41,6 +42,7 @@ import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.support.TestPluginServices;
 import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.proto.modl.v1.LiveSettingsSummary;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -71,7 +73,7 @@ import static org.mockito.Mockito.verify;
 
 class PlayerSessionServiceTest {
     private static final String JOIN = "joined", LEAVE = "left", FROZEN_LEFT = "frozen player left",
-            NOT_CHECKED = "not checked", UNVERIFIABLE = "could not be checked";
+            NOT_CHECKED = "not checked", UNVERIFIABLE = "could not be checked", SCREENED = "chat is screened";
     private static final long SESSION_STARTED_AT = 1_700_000_000_000L;
     private static final long WAIT_SECONDS = 10;
 
@@ -89,12 +91,14 @@ class PlayerSessionServiceTest {
             .put("freeze.logout_notification", FROZEN_LEFT)
             .put("target.target_left", "target left")
             .put("api_errors.login_check_skipped", NOT_CHECKED)
+            .put("live.screening_notice", SCREENED)
             .put("api_errors.ban_check_failed", UNVERIFIABLE);
     private final SyncService syncService = mock(SyncService.class);
     private final Admissions admissions = new Admissions();
     private final ModerationSessionService moderation = new ModerationSessionService();
     private final RecordingClient client = new RecordingClient();
     private final ChatInputManager chatInput = new ChatInputManager(platform, locale);
+    private final ChatScreeningNotice screeningNotice = new ChatScreeningNotice(platform, locale);
     private @Nullable ReplayService replayService;
     private PluginServices services;
     private SessionRecorder recorder;
@@ -286,6 +290,51 @@ class PlayerSessionServiceTest {
     }
 
     @Test
+    void aPlayerIsToldOnceAboutScreeningWhenItsSettingsArriveAfterTheJoin() {
+        PlayerSessionService sessions = sessions(false);
+        admit(player, "Alex", null);
+        PlayerConnection connection = PlayerConnection.of(new Object());
+        sessions.handlePlayerJoin(player, "Alex", connection).join();
+        assertEquals(0, screeningNoticesTo(player));
+
+        screening(true);
+        screening(false);
+        screening(true);
+
+        assertEquals(1, screeningNoticesTo(player));
+
+        sessions.handlePlayerDisconnect(player, "Alex", connection);
+        admit(player, "Alex", null);
+        sessions.handlePlayerJoin(player, "Alex", PlayerConnection.of(new Object())).join();
+
+        assertEquals(2, screeningNoticesTo(player));
+    }
+
+    @Test
+    void anAdoptedPlayerIsToldAboutScreeningTurnedOnLater() {
+        PlayerSessionService sessions = sessions(false);
+        platform.connect(new ConnectedPlayer(player, "Alex", "203.0.113.7", PlayerConnection.of(new Object())));
+        sessions.adoptConnectedPlayers();
+
+        screening(true);
+
+        assertEquals(1, screeningNoticesTo(player));
+    }
+
+    @Test
+    void aPlayerWhoLeftIsNotToldAboutScreening() {
+        PlayerSessionService sessions = sessions(false);
+        admit(player, "Alex", null);
+        PlayerConnection connection = PlayerConnection.of(new Object());
+        sessions.handlePlayerJoin(player, "Alex", connection).join();
+        sessions.handlePlayerDisconnect(player, "Alex", connection);
+
+        screening(true);
+
+        assertEquals(0, screeningNoticesTo(player));
+    }
+
+    @Test
     void anUnverifiedStaffMemberJoinsAndLeavesWithoutAnnouncements() {
         PlayerSessionService sessions = sessions(true);
         admit(staff, "Mod", null);
@@ -387,6 +436,16 @@ class PlayerSessionServiceTest {
         assertEquals(staff, moderation.snapshot().getState().getFrozen().get(player).getStaff());
     }
 
+    private void screening(boolean noticed) {
+        screeningNotice.apply(LiveSettingsSummary.newBuilder().setScreeningNotice(noticed).build());
+    }
+
+    private long screeningNoticesTo(UUID recipient) {
+        return platform.sentTexts().stream()
+                .filter(sent -> recipient.equals(sent.uuid()) && SCREENED.equals(sent.text().plainText()))
+                .count();
+    }
+
     private PlayerLoginRequest admit(UUID uuid, String name, @Nullable SimplePunishment mute) {
         PlayerLoginRequest request = new PlayerLoginRequest(uuid.toString(), name, "203.0.113.7", null, "hub");
         List<SimplePunishment> punishments = mute == null
@@ -430,6 +489,7 @@ class PlayerSessionServiceTest {
                 .chatInput(chatInput)
                 .replays(() -> replayService)
                 .liveRules(liveRules)
+                .screeningNotice(screeningNotice)
                 .build();
     }
 

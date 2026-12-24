@@ -34,6 +34,7 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.voice.LocaleVoiceTexts;
 import gg.modl.minecraft.core.voice.MemberVoiceSink;
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;
+import gg.modl.minecraft.core.voice.VoiceProcessingNotice;
 import gg.modl.minecraft.core.voice.VoiceRuntime;
 import gg.modl.minecraft.features.voice.VoiceFeatureModule;
 import gg.modl.minecraft.features.voice.evidence.MemberVoiceCapture;
@@ -122,7 +123,9 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
                              Supplier<Optional<String>> panelUrl, Supplier<@Nullable VoiceApi> voiceApi) {
         warnIfServerNameMissing();
         FeaturesLocaleManager localeManager = FeaturesLocaleManager.forDataFolder(context.getDataFolder(), pluginLogger);
-        VoiceFeatureModule prepared = prepareVoice(new VoiceMuteRoster(), localeManager, panelUrl, serverName, voiceApi);
+        VoiceMuteRoster roster = new VoiceMuteRoster(failure ->
+                pluginLogger.warning("[voice] A mute change could not be applied to voice chat: " + failure));
+        VoiceFeatureModule prepared = prepareVoice(roster, localeManager, panelUrl, serverName, voiceApi);
         if (prepared != null) {
             memberVoice = new VoiceMuteRosterReconciler(prepared.runtime().roster());
         }
@@ -138,15 +141,19 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
                                                       Supplier<@Nullable VoiceApi> voiceApi) {
         VoicePlatform platform = voicePlatform();
         if (platform == null || platform.integrations().isEmpty()) return null;
+        LocaleVoiceTexts texts = new LocaleVoiceTexts(localeManager::shared, panelUrl);
+        VoiceProcessingNotice notice = new VoiceProcessingNotice(platform.players(), texts);
         VoiceRuntime runtime = VoiceRuntime.builder()
                 .integrations(platform.integrations())
                 .roster(roster)
                 .players(platform.players())
-                .texts(new LocaleVoiceTexts(localeManager::shared, panelUrl))
+                .texts(texts)
+                .sessions(notice)
                 .logger(pluginLogger)
                 .build();
         VoiceEvidenceHost evidence = VoiceEvidenceHost.builder()
                 .runtime(runtime)
+                .notice(notice)
                 .scheduler(context.getScheduler())
                 .players(context.getPlayerProvider())
                 .share(evidenceBudget.share(EvidenceKind.VOICE, 0L))
@@ -159,7 +166,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
                 .logger(pluginLogger)
                 .service(voiceCaptures)
                 .build();
-        VoiceFeatureModule module = new VoiceFeatureModule(runtime, evidence, this::voiceStatusChanged);
+        VoiceFeatureModule module = new VoiceFeatureModule(runtime, evidence, notice, this::voiceStatusChanged);
         voice = module;
         return module;
     }

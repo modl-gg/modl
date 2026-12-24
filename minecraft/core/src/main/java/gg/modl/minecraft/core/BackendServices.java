@@ -148,6 +148,8 @@ public final class BackendServices {
         LiveRulesFetcher liveRules = new LiveRulesFetcher(httpManager.getLiveModerationClient(), core.getLiveChatRules(), logger);
         teardown.push("stop applying the live chat rules", featureSettings.onLiveSettings(liveRules::apply));
         teardown.push("forget the live chat rules", liveRules::stop);
+        ChatScreeningNotice screeningNotice = new ChatScreeningNotice(platform, core.getLocaleManager());
+        teardown.push("stop showing the chat screening notice", featureSettings.onLiveSettings(screeningNotice::apply));
 
         LoginMessages loginMessages = new LoginMessages(core.getLocaleManager());
         this.loginCheck = LoginCheck.builder()
@@ -188,7 +190,7 @@ public final class BackendServices {
                 .recorder(sessionRecorder)
                 .chatInput(core.getPluginServices().getChatInputManager())
                 .replays(core.getPluginServices()::getReplayService)
-                .screeningNotice(new ChatScreeningNotice(platform, core.getLocaleManager(), featureSettings::liveSettings))
+                .screeningNotice(screeningNotice)
                 .liveRules(core.getLiveChatRules())
                 .build();
         this.serverSwitchService = new ServerSwitchService(httpClientHolder, core.getCache(), core.getLocaleManager(),

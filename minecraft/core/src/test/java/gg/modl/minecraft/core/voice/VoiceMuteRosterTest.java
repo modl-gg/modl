@@ -14,7 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VoiceMuteRosterTest {
-    private final VoiceMuteRoster roster = new VoiceMuteRoster();
+    private final List<RuntimeException> failures = new ArrayList<>();
+    private final VoiceMuteRoster roster = new VoiceMuteRoster(failures::add);
     private final List<String> changes = new ArrayList<>();
     private final UUID player = UUID.randomUUID();
 
@@ -64,7 +65,7 @@ class VoiceMuteRosterTest {
     }
 
     @Test
-    void aFailingListenerDoesNotStopTheOthers() {
+    void aFailingListenerIsReportedAndDoesNotStopTheOthers() {
         roster.listen((changed, muted) -> {
             throw new IllegalStateException("broken");
         });
@@ -73,5 +74,7 @@ class VoiceMuteRosterTest {
         roster.mute(player, VoiceMuteRoster.PERMANENT);
 
         assertEquals(1, changes.size());
+        assertEquals(1, failures.size());
+        assertEquals("broken", failures.get(0).getMessage());
     }
 }

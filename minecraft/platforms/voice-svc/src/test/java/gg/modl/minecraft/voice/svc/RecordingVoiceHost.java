@@ -20,7 +20,7 @@ import java.util.Set;
 import java.util.UUID;
 
 final class RecordingVoiceHost implements VoiceHost {
-    final VoiceMuteRoster roster = new VoiceMuteRoster();
+    final VoiceMuteRoster roster = new VoiceMuteRoster(failure -> { });
     final List<UUID> notified = new ArrayList<>();
     final List<UUID> connected = new ArrayList<>();
     final List<UUID> disconnected = new ArrayList<>();

@@ -175,7 +175,7 @@ class NetworkEnvelopeFixturesTest {
 
     @Test
     void aCoreSendsItsVoiceMutesAsTheSharedRosterBytes() {
-        VoiceMuteRoster roster = new VoiceMuteRoster();
+        VoiceMuteRoster roster = new VoiceMuteRoster(failure -> { });
         roster.mute(staff, VoiceMuteRoster.PERMANENT);
         new VoiceRosterPublisher(roster, sent::add, () -> true, System::currentTimeMillis, new RecordingPluginLogger()).connected();
 

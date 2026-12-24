@@ -104,7 +104,7 @@ class BackendServicesFeatureSettingsTest {
     }
 
     @Test
-    void theVoiceSettingsFromTheHubReachTheProxyVoiceIntegration() throws InterruptedException {
+    void aProxyLeavesTheProcessingNoticeToTheServersThatRecordVoice() throws InterruptedException {
         connectTheProxy();
         hub.next(PayloadCase.FEATURE_STATUS);
         VoiceHost host = plasmo.attachedHost();
@@ -115,7 +115,9 @@ class BackendServicesFeatureSettingsTest {
                         .setVoice(VoiceSettings.newBuilder().setVersion(1).setProcessingActive(true)))
                 .build());
 
-        assertTrue(waitForNoticeTo(SPEAKER), "the voice settings never reached the proxy's voice integration");
+        requestCapture();
+        hub.next(PayloadCase.VOICE_CAPTURE_RESULT);
+        assertTrue(proxy.sentTexts().isEmpty(), "the proxy told a player about voice it never records");
     }
 
     @Test
@@ -164,15 +166,6 @@ class BackendServicesFeatureSettingsTest {
         ProxyVoice.create(plasmo, prepared.getVoiceMuteRoster(), proxy, prepared::getLocaleManager,
                 Optional::<String>empty, prepared.getLogger()).install(services);
         services.start();
-    }
-
-    private boolean waitForNoticeTo(UUID player) throws InterruptedException {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS);
-        while (System.nanoTime() < deadline) {
-            if (proxy.sentTexts().stream().anyMatch(sent -> player.equals(sent.uuid()))) return true;
-            TimeUnit.MILLISECONDS.sleep(20);
-        }
-        return false;
     }
 
     private static final class FakeCaptures implements VoiceCaptureHandler {

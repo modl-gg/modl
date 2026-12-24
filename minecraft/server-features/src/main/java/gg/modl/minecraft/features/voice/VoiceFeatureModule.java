@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features.voice;
 
+import gg.modl.minecraft.core.voice.VoiceProcessingNotice;
 import gg.modl.minecraft.core.voice.VoiceRuntime;
 import gg.modl.minecraft.features.FeatureStatusReport;
 import gg.modl.minecraft.features.ServerFeatureModule;
@@ -14,11 +15,14 @@ import java.util.function.Predicate;
 public final class VoiceFeatureModule implements ServerFeatureModule {
     private final VoiceRuntime runtime;
     private final VoiceEvidenceHost evidence;
+    private final VoiceProcessingNotice notice;
     private final Runnable statusChanged;
 
-    public VoiceFeatureModule(VoiceRuntime runtime, VoiceEvidenceHost evidence, Runnable statusChanged) {
+    public VoiceFeatureModule(VoiceRuntime runtime, VoiceEvidenceHost evidence, VoiceProcessingNotice notice,
+                              Runnable statusChanged) {
         this.runtime = runtime;
         this.evidence = evidence;
+        this.notice = notice;
         this.statusChanged = statusChanged;
     }
 
@@ -42,7 +46,7 @@ public final class VoiceFeatureModule implements ServerFeatureModule {
     @Override
     public void applyVoice(VoiceSettings settings) {
         evidence.apply(settings);
-        runtime.applySettings(settings);
+        notice.setActive(settings.getProcessingActive());
     }
 
     @Override
@@ -70,6 +74,7 @@ public final class VoiceFeatureModule implements ServerFeatureModule {
     public void playerLeft(UUID player) {
         evidence.playerLeft(player);
         runtime.playerLeft(player);
+        notice.playerLeft(player);
     }
 
     @Override

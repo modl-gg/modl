@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VoiceRosterPublisherTest {
-    private final VoiceMuteRoster roster = new VoiceMuteRoster();
+    private final VoiceMuteRoster roster = new VoiceMuteRoster(failure -> { });
     private final List<VoiceMuteRosterEvent> sent = new ArrayList<>();
     private final AtomicBoolean accepted = new AtomicBoolean(true);
     private final AtomicLong now = new AtomicLong(1_000);

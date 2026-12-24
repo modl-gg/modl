@@ -81,10 +81,6 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         return voice == null ? 0L : voice.getWindowSeconds() * 1000L;
     }
 
-    public synchronized @Nullable LiveSettingsSummary liveSettings() {
-        return receivedLive;
-    }
-
     public Runnable onLiveSettings(Consumer<LiveSettingsSummary> listener) {
         liveListeners.add(listener);
         return () -> liveListeners.remove(listener);

@@ -221,7 +221,6 @@ class FeatureSettingsChannelTest {
 
         assertEquals(Arrays.asList(4L, 5L), versions);
         assertEquals(Arrays.asList(false, false), lockHeld);
-        assertEquals(5L, channel.liveSettings().getVersion());
     }
 
     @Test
