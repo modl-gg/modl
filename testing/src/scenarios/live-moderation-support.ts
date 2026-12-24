@@ -1,13 +1,12 @@
 import { AiEndpoints } from "../lib/ai-contract";
-import { AiStub } from "../lib/ai-stub";
-import { HttpStatus, jsonArray, jsonField, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
+import { AI_STUB_PROVIDER, AiStub } from "../lib/ai-stub";
+import { HttpStatus, jsonArray, jsonField, jsonString, type HttpResult } from "../lib/http";
 import { AUTOMOD_SUBJECT, LiveChatModes, LiveEndpoints, LiveMatchModes } from "../lib/live-contract";
 import { offlineUuid, sleep } from "../lib/util";
 import type { ScenarioContext } from "./framework";
-import { ownerSession } from "./support";
+import { expectOk, ownerSession, send } from "./support";
 
 const POLL_MS = 1000;
-const DEFAULT_RETRY_AFTER_SECONDS = 5;
 export const EPISODE_TIMEOUT_MS = 150_000;
 export const CHAT_ABUSE = "6";
 export const LIVE_MODEL = "stub-violation";
@@ -20,20 +19,6 @@ export const ROOMY_ESCALATION = {
 
 export interface OriginalLive {
   data: unknown;
-}
-
-export async function send(t: ScenarioContext, method: HttpMethod, path: string, json?: unknown): Promise<HttpResult> {
-  const result = await t.instance.api(path, { method, json, timeoutMs: 60_000 });
-  if (result.status !== HttpStatus.tooManyRequests) return result;
-  await sleep((retryAfterSeconds(result) ?? DEFAULT_RETRY_AFTER_SECONDS) * 1000);
-  return t.instance.api(path, { method, json, timeoutMs: 60_000 });
-}
-
-export async function expectOk(t: ScenarioContext, method: HttpMethod, path: string, json?: unknown): Promise<HttpResult> {
-  const result = await send(t, method, path, json);
-  t.require(result.status === HttpStatus.ok || result.status === HttpStatus.noContent,
-    `${method} ${path} returned ${result.status}: ${result.text.slice(0, 400)}`);
-  return result;
 }
 
 export function versionOf(envelope: unknown): number {
@@ -80,13 +65,7 @@ export function termList(id: string, action: string, term: string, outcomeTarget
 }
 
 export async function connectStub(t: ScenarioContext, stub: AiStub): Promise<void> {
-  await expectOk(t, "PUT", AiEndpoints.connection("custom"), {
-    baseUrl: stub.baseUrl,
-    apiKey: stub.key,
-    model: "stub-clean",
-    liveModel: LIVE_MODEL,
-    activate: true,
-  });
+  await expectOk(t, "PUT", AiEndpoints.connection(AI_STUB_PROVIDER), stub.connection({ model: "stub-clean", liveModel: LIVE_MODEL }));
   await offerChatAbuse(t, {});
 }
 
@@ -105,7 +84,7 @@ export async function stopStub(t: ScenarioContext, original: OriginalLive): Prom
   try {
     await t.step("the settings are restored", async () => {
       await restore(t, original);
-      await send(t, "DELETE", AiEndpoints.connection("custom"));
+      await send(t, "DELETE", AiEndpoints.connection(AI_STUB_PROVIDER));
     }, { allowConsoleErrors: true });
   } finally {
     await AiStub.stop(t.env.state.project);

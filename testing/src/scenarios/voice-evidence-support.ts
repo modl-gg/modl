@@ -6,15 +6,15 @@ import {
   PlayerCommands,
   PlayerNotices,
   REPORT_TICKET_ID,
-  VOICE_EVIDENCE_ACKNOWLEDGEMENT,
   VoiceClipLines,
 } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import type { TopologyName } from "../lib/state";
+import { voiceEvidenceChange, voiceSettingsVersion } from "../lib/voice-evidence-settings";
 import type { VoiceClient } from "../lib/voice/client";
 import type { VoiceSampleName } from "../lib/voice/samples";
 import type { ScenarioContext } from "./framework";
-import { passOptionalReplayStep } from "./support";
+import { expectOk, passOptionalReplayStep } from "./support";
 
 export const VOICE_EVIDENCE_TOPOLOGIES: readonly TopologyName[] = ["standalone", "network", "remote"];
 
@@ -52,29 +52,28 @@ export interface CapturedTrack {
   speakerUuid: string;
 }
 
-async function settingsVersion(t: ScenarioContext): Promise<string> {
-  const result = await t.instance.apiWithCredentials(Endpoints.voiceChatSettings);
-  t.require(result.status === HttpStatus.ok, `reading the voice chat settings answered ${String(result.status)}`);
-  return String(Number(jsonField(jsonField(result.json, "_meta"), "version") ?? 0));
+async function voiceSettings(t: ScenarioContext): Promise<unknown> {
+  await t.instance.ensureOwnerSession();
+  return (await expectOk(t, "GET", Endpoints.voiceChatSettings)).json;
 }
 
-async function putSettings(t: ScenarioContext, path: string, change: Record<string, unknown>): Promise<void> {
-  const result = await t.instance.apiWithCredentials(path, {
-    method: "PUT",
-    json: { expectedVersion: await settingsVersion(t), ...change },
-  });
-  t.require(result.status === HttpStatus.ok, `saving the voice chat settings answered ${String(result.status)}: ${result.text}`);
+export async function saveVoiceEvidence(t: ScenarioContext, enabled: boolean, values: object = {}): Promise<void> {
+  await expectOk(t, "PUT", Endpoints.voiceChatDataFlow, voiceEvidenceChange(await voiceSettings(t), enabled, values));
 }
 
 export async function setVoiceEvidence(t: ScenarioContext, enabled: boolean, choice: VoiceEvidenceChoice = DEFAULT_EVIDENCE): Promise<void> {
-  await putSettings(t, Endpoints.voiceChatDataFlow, {
-    evidenceEnabled: enabled,
+  await saveVoiceEvidence(t, enabled, {
     bufferEveryone: choice.bufferEveryone,
     windowSeconds: choice.windowSeconds,
     contextSpeakers: choice.conversation ? "VOICE_CONTEXT_POLICY_TARGET_AND_CONVERSATION" : "VOICE_CONTEXT_POLICY_TARGET_ONLY",
-    acknowledgements: enabled ? [VOICE_EVIDENCE_ACKNOWLEDGEMENT] : [],
   });
-  if (enabled) await putSettings(t, Endpoints.voiceChatSettings, { memoryShareMb: choice.memoryShareMb, clipSeconds: choice.clipSeconds });
+  if (enabled) {
+    await expectOk(t, "PUT", Endpoints.voiceChatSettings, {
+      expectedVersion: voiceSettingsVersion(await voiceSettings(t)),
+      memoryShareMb: choice.memoryShareMb,
+      clipSeconds: choice.clipSeconds,
+    });
+  }
   await voiceFeatureReaches(t, "voiceEvidenceActive", enabled);
 }
 

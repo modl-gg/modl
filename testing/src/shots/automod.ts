@@ -1,5 +1,5 @@
 import { AiEndpoints } from "../lib/ai-contract";
-import { AiStub } from "../lib/ai-stub";
+import { AI_STUB_PROVIDER, AiStub } from "../lib/ai-stub";
 import { jsonArray, jsonField, jsonObject, jsonString, type HttpRequest } from "../lib/http";
 import { AUTOMOD_SUBJECT, LiveChatModes, LiveEndpoints, LiveMatchModes, LiveRuleActions } from "../lib/live-contract";
 import { encodeChatLog } from "../lib/minecraft-api";
@@ -8,7 +8,6 @@ import { seedPlayers } from "../seed/dataset";
 import type { ShotsBackend } from "./backend";
 
 export const AUTOMOD_DELAY_MS = 3 * 60_000;
-const AI_PROVIDER = "custom";
 const TERM_LIST = "seed-insults";
 const FLAGGED_TERM = "worthless";
 const SERVER = "survival";
@@ -59,9 +58,9 @@ export async function seedAutomodTickets(backend: ShotsBackend, at: number): Pro
   const escalation = jsonObject(original, "escalation") ?? {};
   const stub = await AiStub.start(backend.project);
   try {
-    await send(backend, AiEndpoints.connection(AI_PROVIDER), {
+    await send(backend, AiEndpoints.connection(AI_STUB_PROVIDER), {
       method: "PUT",
-      json: { baseUrl: stub.baseUrl, apiKey: stub.key, model: "stub-clean", liveModel: "stub-violation", activate: true },
+      json: stub.connection({ model: "stub-clean", liveModel: "stub-violation" }),
     });
     await putLiveSettings(backend, LiveEndpoints.settings, {
       rules: { termLists: [{ id: TERM_LIST, matchMode: LiveMatchModes.wholeWord, action: LiveRuleActions.flag, terms: [FLAGGED_TERM] }], allowTerms: [], regexRules: [] },
@@ -78,7 +77,7 @@ export async function seedAutomodTickets(backend: ShotsBackend, at: number): Pro
     });
     for (const player of SUSPECTS) await awaitTicket(backend, player);
     await putLiveSettings(backend, LiveEndpoints.settings, { escalation });
-    await send(backend, AiEndpoints.connection(AI_PROVIDER), { method: "DELETE" });
+    await send(backend, AiEndpoints.connection(AI_STUB_PROVIDER), { method: "DELETE" });
   } finally {
     await AiStub.stop(backend.project);
   }

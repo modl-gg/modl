@@ -14,7 +14,7 @@ import { settings } from "../lib/settings";
 import type { LineName, TopologyName, UpOptions, VoicePlugin } from "../lib/state";
 import type { VoiceClient } from "../lib/voice/client";
 import { voiceClientFor } from "../lib/voice/hosts";
-import { errorDetail, errorMessage, sleep, type Awaitable, truncate, uniquePlayerName, writeJson } from "../lib/util";
+import { errorDetail, errorMessage, sleep, type Awaitable, truncate, uniquePlayerName, writeJson, writeText } from "../lib/util";
 import { JoinRaceLedger, type JoinRaceSource, type KnownJoinRace, type KnownOccurrence } from "./join-race";
 
 export interface Coverage {
@@ -114,6 +114,7 @@ export interface ScenarioReport {
   notes: string[];
   knownOccurrences?: KnownOccurrence[];
   file?: string;
+  panelLog?: string;
 }
 
 export class StepFailure extends Error {}
@@ -394,9 +395,24 @@ export interface RunResult {
   ok: boolean;
 }
 
-function reportFile(report: ScenarioReport): string {
+function reportFile(report: ScenarioReport, extension: "json" | "server.log"): string {
   const stamp = report.startedAt.replace(/[:.]/g, "-");
-  return join(REPORTS_DIR, "scenarios", report.topology, `${report.scenario}--${report.line}--${stamp}.json`);
+  return join(REPORTS_DIR, "scenarios", report.topology, `${report.scenario}--${report.line}--${stamp}.${extension}`);
+}
+
+async function keepPanelLog(env: Environment, report: ScenarioReport): Promise<void> {
+  try {
+    const log = await env.panelLog();
+    if (log === null) {
+      report.notes.push("the panel wrote no log");
+      return;
+    }
+    const file = reportFile(report, "server.log");
+    writeText(file, log);
+    report.panelLog = file;
+  } catch (error) {
+    report.notes.push(`the panel log could not be kept: ${errorMessage(error)}`);
+  }
 }
 
 export async function runScenario(scenario: Scenario, env: Environment, logger: Logger, joinRaceSource: JoinRaceSource): Promise<RunResult> {
@@ -436,7 +452,8 @@ export async function runScenario(scenario: Scenario, env: Environment, logger: 
     report.reason = "scenario ran no steps";
   }
   report.finishedAt = new Date().toISOString();
-  report.file = reportFile(report);
+  if (report.status === "failed") await keepPanelLog(env, report);
+  report.file = reportFile(report, "json");
   writeJson(report.file, report);
   logger.info(`=== ${report.status.toUpperCase()} ${scenario.name}${report.reason ? `: ${report.reason}` : ""}`);
   return { report, ok: report.status !== "failed" };

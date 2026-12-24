@@ -48,6 +48,7 @@ const SAMPLES: Readonly<Record<string, string>> = {
   "releases/rc9-compat.txt": "build-logic image",
   ".github/compatibility-shim-markers.txt": "build-logic harness",
   "backend/build.gradle.kts": "backend sql",
+  "backend/src/test/resources/golden/acknowledgement-texts.txt": "backend harness panel sql",
   "minecraft/core/build.gradle.kts": "minecraft",
   "libs/address-scope/build.gradle.kts": "lib",
   "libs/README.md": "java",

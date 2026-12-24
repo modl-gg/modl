@@ -15,7 +15,7 @@ import { SHOTS_DATASETS } from "./paths";
 export const VIRTUAL_NOW = Date.parse("2026-06-15T14:00:00.000Z");
 const SEED_END = VIRTUAL_NOW - 10 * 60_000;
 const BOOT_LEAD_MS = 2 * 60_000;
-const DATASET_SOURCES = ["seed/dataset.ts", "shots/automod.ts", "shots/dataset.ts", "lib/instance.ts", "lib/setup-choices.ts", "lib/voice-clip-fixture.ts"]
+const DATASET_SOURCES = ["seed/dataset.ts", "shots/automod.ts", "shots/dataset.ts", "lib/instance.ts", "lib/setup-choices.ts", "lib/voice-clip-fixture.ts", "lib/voice-evidence-settings.ts", "lib/ai-stub.ts"]
   .map((file) => join(SOURCE_DIR, file));
 const PRODUCT_SOURCES = [
   "backend/src/main/java/gg/modl/backend/server/service/ServerProvisioningService.java",
@@ -26,7 +26,7 @@ const PRODUCT_SOURCES = [
   "backend/src/main/java/gg/modl/backend/role/service/RoleService.java",
   "backend/src/main/java/gg/modl/backend/role/service/PermissionService.java",
   "backend/src/main/java/gg/modl/backend/knowledgebase/data/StarterArticles.java",
-  "backend/src/main/java/gg/modl/backend/voice/settings/VoiceEvidenceAcknowledgement.java",
+  "backend/src/test/resources/golden/acknowledgement-texts.txt",
   "libs/voice-format/src/test/resources/gg/modl/voice/format/golden-v1.modlvoice",
 ].map((file) => join(REPO_ROOT, file));
 const MIGRATIONS = join(REPO_ROOT, "backend", "src", "main", "resources", "db", "migration", "sqlite");

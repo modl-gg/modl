@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Locator, Page } from "playwright-core";
 import { z } from "zod";
 import { AiEndpoints } from "../lib/ai-contract";
-import { AiStub } from "../lib/ai-stub";
+import { AI_STUB_PROVIDER, AiStub } from "../lib/ai-stub";
 import { Endpoints, LOGIN_CODE_LINE, loginCodeIn } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonObject, jsonString, type HttpMethod, type HttpResult, type SessionCredentials } from "../lib/http";
 import { AUTOMOD_SUBJECT, AutomodDecisions, LiveEndpoints } from "../lib/live-contract";
@@ -893,7 +893,7 @@ async function withTranscriptionStub(context: FlowContext, run: () => Promise<vo
   const stub = await AiStub.start(context.backend.project);
   const connection = `${TRANSCRIPTION_SETTINGS}/connections/${TRANSCRIPTION_STUB_PROVIDER}`;
   try {
-    await expectOk(context, "PUT", connection, { baseUrl: stub.baseUrl, apiKey: stub.key, model: "stub-whisper", activate: true });
+    await expectOk(context, "PUT", connection, stub.connection({ model: "stub-whisper" }));
     await run();
   } finally {
     await context.api(connection, "DELETE");
@@ -1058,7 +1058,6 @@ function settingsFlow(edit: SettingsEdit): Flow {
   };
 }
 
-const AI_PROVIDER = "custom";
 const CHAT_ABUSE = "6";
 const AI_ANALYSIS_TIMEOUT_MS = 60_000;
 const AI_SUGGESTED_PLAYER = seedPlayers().find((player) => player.name === "Creeperz");
@@ -1081,7 +1080,7 @@ async function withAiModel(context: FlowContext, model: string, automated: boole
   const activeProvider = jsonString((await expectOk(context, "GET", AiEndpoints.settings)).json, "activeProvider") ?? "";
   const stub = await AiStub.start(context.backend.project);
   try {
-    await expectOk(context, "PUT", AiEndpoints.connection(AI_PROVIDER), { baseUrl: stub.baseUrl, apiKey: stub.key, model, activate: true });
+    await expectOk(context, "PUT", AiEndpoints.connection(AI_STUB_PROVIDER), stub.connection({ model }));
     await setAiModeration(context, {
       enableAIReview: true,
       enableAutomatedActions: automated,
@@ -1096,7 +1095,7 @@ async function withAiModel(context: FlowContext, model: string, automated: boole
       enableAutomatedActions: jsonField(original, "enableAutomatedActions") === true,
       aiPunishmentConfigsUpdate: { configs: jsonField(original, "aiPunishmentConfigs") ?? {} },
     });
-    await context.api(AiEndpoints.connection(AI_PROVIDER), "DELETE");
+    await context.api(AiEndpoints.connection(AI_STUB_PROVIDER), "DELETE");
     await context.api(AiEndpoints.settings, "PUT", { activeProvider });
     await AiStub.stop(context.backend.project);
   }

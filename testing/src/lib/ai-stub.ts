@@ -7,6 +7,9 @@ export const TRANSCRIPTION_ROUTE = "/v1/audio/transcriptions";
 export const PROBE_TRANSCRIPTION_MODEL = "stub-whisper-probe";
 export const PROBE_TRANSCRIPT = "modl voice test banana seven";
 
+export const AI_STUB_PROVIDER = "custom";
+export const AI_STUB_KEY_PREFIX = "sk-modl-testing-";
+
 const IMAGE = "node:24-alpine";
 const ALIAS = "ai-stub";
 const PORT = 8089;
@@ -27,6 +30,11 @@ const STUB_REQUEST = z.object({
   maxTokens: z.number().nullable(),
   samplingFields: z.array(z.string()),
 });
+
+export interface StubModels {
+  readonly model: string;
+  readonly liveModel?: string;
+}
 
 export type StubRequest = z.infer<typeof STUB_REQUEST>;
 
@@ -53,7 +61,7 @@ export class AiStub {
   }
 
   static async start(project: string): Promise<AiStub> {
-    const stub = new AiStub(`sk-modl-testing-${randomSecret()}`, stubContainer(project));
+    const stub = new AiStub(`${AI_STUB_KEY_PREFIX}${randomSecret()}`, stubContainer(project));
     await startSidecar({
       name: stub.container,
       image: IMAGE,
@@ -70,6 +78,10 @@ export class AiStub {
 
   static async stop(project: string): Promise<void> {
     await removeSidecar(stubContainer(project));
+  }
+
+  connection(models: StubModels): object {
+    return { baseUrl: this.baseUrl, apiKey: this.key, ...models, activate: true };
   }
 
   async requests(): Promise<StubRequest[]> {

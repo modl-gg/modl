@@ -21,6 +21,7 @@ import type { Logger } from "./log";
 import { parseEntries, type ConsoleEntry } from "./log-entries";
 import { ContainerLog, LOG_START, type LogMark } from "./logs";
 import { REPORTS_DIR } from "./paths";
+import { EMBEDDED_PANEL_LOGS, keptPanelLog } from "./panel-log";
 import { requireEmbeddedArchive } from "./product";
 import { releaseFixture } from "./release-fixtures";
 import { settings } from "./settings";
@@ -362,6 +363,25 @@ export class Environment {
       reports.push(...(await Promise.all(names.map(async (name) => this.stopGracefully(name)))));
     }
     return reports;
+  }
+
+  async panelLog(): Promise<string | null> {
+    const written = this.noticeHostIsBackend() ? await this.backendConsole() : await this.embeddedPanelLog();
+    return written === "" ? null : keptPanelLog(written, this.secrets());
+  }
+
+  private async backendConsole(): Promise<string> {
+    return (await this.log(this.state.instance.noticeServer).lines()).map((line) => `${line.ts} ${line.text}\n`).join("");
+  }
+
+  private async embeddedPanelLog(): Promise<string> {
+    const files = await Promise.all(EMBEDDED_PANEL_LOGS.map(async (file) => this.readServerFile(this.state.instance.noticeServer, this.noticeModlPath(file))));
+    return files.map((content) => content ?? "").join("");
+  }
+
+  private secrets(): string[] {
+    const { apiKey, sessionKey, cookies } = this.state.instance;
+    return [this.state.rconPassword, this.state.forwardingSecret, apiKey ?? "", sessionKey ?? "", ...Object.values(cookies)];
   }
 
   async archiveLogs(): Promise<string> {

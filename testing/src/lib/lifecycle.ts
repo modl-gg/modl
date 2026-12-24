@@ -35,7 +35,7 @@ import { publishedPorts, serverHostPorts, TOPOLOGIES } from "./topologies/index"
 import { BOT_GATEWAY_SERVICE, botGatewayVersion, waitForBotGateway } from "./topologies/bot-gateway";
 import { RELEASE_MIRROR_SERVICE, ReleaseMirror } from "./topologies/release-mirror";
 import { runsVoiceRelay, VOICE_RELAY_SERVICE, waitForVoiceRelay } from "./topologies/voice-relay";
-import { loadPluginResources } from "./topologies/server-files";
+import { loadPluginResources, removeInstalledJars } from "./topologies/server-files";
 import type { BootStep, PrepareContext, TopologyDefinition } from "./topologies/types";
 import { errorMessage, randomSecret, removePath, sleep, writeText } from "./util";
 
@@ -194,6 +194,7 @@ export async function up(options: UpOptions, logger: Logger): Promise<UpReport> 
   const { plugin: pluginJar, server: serverJar } = await productJars(definition, options, logger);
   const state = buildState(definition, options, pluginJar, serverJar, reuse, credentials);
   const context: PrepareContext = { state, resources: await loadPluginResources(pluginJar), artifactPath, logger };
+  for (const server of Object.values(state.servers)) removeInstalledJars(server.dataDir);
   await definition.prepare(context);
   writeText(state.composeFile, definition.compose(context));
   saveState(state);

@@ -1,9 +1,9 @@
+import { LIVE_TRANSCRIPTION_ACKNOWLEDGEMENT } from "../lib/acknowledgements";
 import { AiStub, PROBE_TRANSCRIPTION_MODEL } from "../lib/ai-stub";
 import { Endpoints, VoiceReportEndpoints } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonObject, jsonString } from "../lib/http";
 import {
   AutomodDecisions,
-  LIVE_TRANSCRIPTION_ACKNOWLEDGEMENT,
   LiveEndpoints,
   LiveErrors,
   LiveOutcomeModes,
@@ -20,19 +20,18 @@ import {
   awaitEpisodes,
   CHAT_ABUSE,
   connectStub,
-  expectOk,
   findAutomodTicket,
   LIVE_MODEL,
   liveSettings,
   type OriginalLive,
   readOriginal,
   ROOMY_ESCALATION,
-  send,
   setPolicy,
   stopStub,
   termList,
   versionOf,
 } from "./live-moderation-support";
+import { expectOk, send } from "./support";
 import { clipTracks, joinSpeaker, playServer, voiceFeatureReaches, VOICE_EVIDENCE_TOPOLOGIES, type Speaker } from "./voice-evidence-support";
 
 const TRANSCRIPTION_PROVIDER = "speaches";
@@ -66,12 +65,7 @@ async function setTerm(t: ScenarioContext, term: string): Promise<void> {
 }
 
 async function connectTranscription(t: ScenarioContext, stub: AiStub): Promise<void> {
-  await expectOk(t, "PUT", VoiceReportEndpoints.transcriptionConnection(TRANSCRIPTION_PROVIDER), {
-    baseUrl: stub.baseUrl,
-    apiKey: stub.key,
-    model: PROBE_TRANSCRIPTION_MODEL,
-    activate: true,
-  });
+  await expectOk(t, "PUT", VoiceReportEndpoints.transcriptionConnection(TRANSCRIPTION_PROVIDER), stub.connection({ model: PROBE_TRANSCRIPTION_MODEL }));
 }
 
 async function restoreVoice(t: ScenarioContext, original: OriginalLive, transcriptionProvider: string): Promise<void> {
