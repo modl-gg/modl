@@ -1,6 +1,7 @@
 package gg.modl.backend.screening.protocol;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -57,6 +58,20 @@ class ScreeningCallTest {
         assertThatThrownBy(() -> call.guard(GUARD, items(1), CATEGORIES, deadline()))
             .isInstanceOfSatisfying(AiCallFailedException.class,
                 failed -> assertThat(failed.failure().kind()).isEqualTo(AiFailureKind.INVALID_RESPONSE));
+    }
+
+    @Test
+    void theProbePassesOnlyWhenTheGuardScoresItsItem() throws AiCallFailedException {
+        answer("{\"results\":[{\"id\":\"" + ScreeningCall.PROBE_ITEM + "\",\"scores\":{\"" + CATEGORIES.get(0) + "\":0.1}}]}");
+        assertThatCode(() -> call.probe(GUARD, deadline())).doesNotThrowAnyException();
+
+        for (String unusable : List.of("The text is safe.", "safe", "{\"ok\": true}",
+            "{\"results\":[{\"id\":\"" + ScreeningCall.PROBE_ITEM + "\",\"scores\":{\"invented\":0.1}}]}")) {
+            answer(unusable);
+            assertThatThrownBy(() -> call.probe(GUARD, deadline())).as(unusable)
+                .isInstanceOfSatisfying(AiCallFailedException.class,
+                    failed -> assertThat(failed.failure().kind()).isEqualTo(AiFailureKind.INVALID_RESPONSE));
+        }
     }
 
     @Test

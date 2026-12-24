@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,6 +54,8 @@ import org.springframework.mock.env.MockEnvironment;
 class ScreeningSettingsServiceTest {
     private static final String OWNER = "owner@example.com";
     private static final String INVALID_ARGUMENT = "INVALID_ARGUMENT";
+    private static final String PROBE_SCORES = """
+        {"choices":[{"message":{"content":"{\\"results\\":[{\\"id\\":\\"probe\\",\\"scores\\":{\\"violence\\":0.1}}]}"}}]}""";
 
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final AuditActors actors = mock(AuditActors.class);
@@ -203,10 +206,44 @@ class ScreeningSettingsServiceTest {
     }
 
     @SqlContractTest
+    void acknowledgingTheHostOfASavedPublicGuardNotifiesTheListeners(DialectTarget target) {
+        ScreeningSettingsListener listener = mock(ScreeningSettingsListener.class);
+        AcknowledgementInput acknowledgement = new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING,
+            AcknowledgementKind.PUBLIC_SCREENING.textRevision(), "guard.example");
+        run(target, new MockEnvironment(), List.of(listener), service -> {
+            service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "https://guard.example/v1", null,
+                "guard"), List.of());
+            verify(listener, times(1)).screeningConnectionChanged();
+
+            service.updateSettings(OWNER, null, List.of(acknowledgement));
+            verify(listener, times(2)).screeningConnectionChanged();
+
+            service.updateSettings(OWNER, new ScreeningLimitsWrite(0, new ScreenUsageLimits(10, 1000, 1)), List.of(acknowledgement));
+            verify(listener, times(2)).screeningConnectionChanged();
+        });
+    }
+
+    @Test
+    void aGuardThatAnswersInProseFailsTheProbeAndIsNotRecordedAsVerified() throws Exception {
+        ScreeningSettingsService settings = mock(ScreeningSettingsService.class);
+        try (LocalAiServer server = LocalAiServer.start()) {
+            server.json("/v1/chat/completions", 200, "{\"choices\":[{\"message\":{\"content\":\"safe\"}}]}");
+            ScreeningProbeService probe = new ScreeningProbeService(settings, new ScreeningCall(AiProviderCallFactory.local(scopes)), scopes);
+
+            ScreeningProbeResult result = probe.test(new ScreeningConnection(ScreeningKind.GUARD_MODEL,
+                URI.create(server.baseUrl() + "/v1"), null, "guard"));
+
+            assertThat(result.success()).isFalse();
+            assertThat(result.failure()).isEqualTo(AiFailureKind.INVALID_RESPONSE);
+            verify(settings, never()).recordVerified(any(), any());
+        }
+    }
+
+    @SqlContractTest
     void aSuccessfulProbeMarksTheConnectionVerified(DialectTarget target) {
         run(target, new MockEnvironment(), service -> {
             try (LocalAiServer server = LocalAiServer.start()) {
-                server.json("/v1/chat/completions", 200, "{\"choices\":[{\"message\":{\"content\":\"safe\"}}]}");
+                server.json("/v1/chat/completions", 200, PROBE_SCORES);
                 service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, server.baseUrl() + "/v1", null,
                     "guard"), List.of());
                 ScreeningProbeService probe = new ScreeningProbeService(service, new ScreeningCall(AiProviderCallFactory.local(scopes)),

@@ -203,7 +203,11 @@ public class ScreeningSettingsService {
     private void mutate(String actorEmail, UnaryOperator<ScreeningSettings> change,
                         Function<ScreeningSettingsChange, Optional<String>> audit) {
         writes.write(store::change, actorEmail, change, (before, after) -> audit.apply(new ScreeningSettingsChange(before, after)),
-            settings -> resolve(settings).fingerprint(),
-            () -> listeners.forEach(ScreeningSettingsListener::screeningConnectionChanged));
+            this::permittedUse, () -> listeners.forEach(ScreeningSettingsListener::screeningConnectionChanged));
+    }
+
+    private Optional<String> permittedUse(ScreeningSettings settings) {
+        return resolve(settings).ready().map(endpoint -> endpoint.fingerprint() + ":" + settings.effectiveAcknowledgements()
+            .holds(AcknowledgementKind.PUBLIC_SCREENING, screenedHost(endpoint.baseUrl())));
     }
 }
