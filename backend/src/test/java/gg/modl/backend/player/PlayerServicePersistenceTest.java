@@ -3,6 +3,7 @@ package gg.modl.backend.player;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
@@ -14,6 +15,7 @@ import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
+import gg.modl.backend.player.data.PlayerDataKeys;
 import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
@@ -103,6 +105,34 @@ class PlayerServicePersistenceTest {
         assertEquals(AuditActor.UNKNOWN_STAFF, issuers.get("removed-unnamed"));
         assertNull(issuers.get("unattributed"));
         assertNull(player.getNotes().getFirst().getIssuerName());
+    }
+
+    @Test
+    void anImportedPlayerWithoutAFirstJoinShowsWhenTheyWereFirstSeen() {
+        Instant firstSeen = Instant.parse("2021-05-01T00:00:00Z");
+        Player imported = Player.builder().id("player-id").minecraftUuid(PLAYER_UUID).data(Map.of(PlayerDataKeys.LAST_SERVER, "survival"))
+            .build();
+        detailsOf(imported);
+        when(playerRepository.firstSeenAt("player-id")).thenReturn(Optional.of(firstSeen));
+
+        Map<String, Object> data = playerService.getPlayerDetails(server, PLAYER_UUID).data();
+
+        assertEquals(Map.of(PlayerDataKeys.LAST_SERVER, "survival", PlayerDataKeys.FIRST_JOIN, firstSeen), data);
+    }
+
+    @Test
+    void aPlayerNeverSeenHasNoFirstJoin() {
+        detailsOf(Player.builder().id("player-id").minecraftUuid(PLAYER_UUID).build());
+
+        Map<String, Object> data = playerService.getPlayerDetails(server, PLAYER_UUID).data();
+
+        assertTrue(data == null || !data.containsKey(PlayerDataKeys.FIRST_JOIN));
+    }
+
+    private void detailsOf(Player player) {
+        when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString(), PlayerParts.values())).thenReturn(Optional.of(player));
+        when(statusCalculator.calculateStatus(server, player.getPunishments()))
+            .thenReturn(new PlayerStatusCalculator.PlayerStatus(OffenderLevel.FIRST, OffenderLevel.FIRST, 0, 0));
     }
 
     private static NoteEntry note(String id, String issuerName, String issuerId, PlayerNoteKind kind) {

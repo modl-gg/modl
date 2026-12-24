@@ -6,6 +6,7 @@ import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
+import gg.modl.backend.player.data.PlayerDataKeys;
 import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.dto.response.PlayerDetailResponse;
@@ -24,8 +25,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -196,7 +199,7 @@ public class PlayerService {
             issuerNameResolver.withIssuerNames(server, capNotes(player.getNotes())),
             sanitizedIps,
             punishmentResponses,
-            player.data().asMapAt(now),
+            dataWithFirstSeen(player, now),
             status.social().displayName(),
             status.gameplay().displayName(),
             status.socialPoints(),
@@ -205,6 +208,18 @@ public class PlayerService {
             player.data().lastServer(),
             playtimeHours
         );
+    }
+
+    @Nullable
+    private Map<String, Object> dataWithFirstSeen(Player player, Instant now) {
+        Map<String, Object> data = player.data().asMapAt(now);
+        Instant firstSeen = playerRepository.firstSeenAt(player.getId()).orElse(null);
+        if (firstSeen == null) {
+            return data;
+        }
+        Map<String, Object> shown = data == null ? new LinkedHashMap<>() : new LinkedHashMap<>(data);
+        shown.put(PlayerDataKeys.FIRST_JOIN, firstSeen);
+        return shown;
     }
 
     private static IPEntry withoutAddress(IPEntry ip) {
