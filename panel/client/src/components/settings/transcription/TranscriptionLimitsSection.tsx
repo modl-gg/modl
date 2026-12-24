@@ -18,6 +18,7 @@ import {
   type TranscriptionLimitsText,
 } from '@/lib/transcription-settings';
 import { FIELD_WIDTH, SettingsSection } from '../layout/SettingsSections';
+import { PriceField } from '../PriceField';
 import { useSettingsDraft } from '../save/use-settings-draft';
 import { transcriptionErrorMessageKey } from './transcription-messages';
 
@@ -55,7 +56,7 @@ function NumberField({ label, value, error, onChange }: NumberFieldProps) {
       {(control) => (
         <Input
           {...control}
-          inputMode="decimal"
+          inputMode="numeric"
           autoComplete="off"
           maxLength={9}
           value={value}
@@ -125,12 +126,11 @@ export function TranscriptionLimitsSection({ settings }: { settings: VersionedLi
         </div>
       </SettingsSection>
       <SettingsSection title={t('settings.transcription.limits.priceTitle')}>
-        <NumberField
+        <PriceField
           label={t('settings.transcription.limits.pricePerAudioMinute')}
           value={values.price}
-          error={parsedPrice(values.price) === undefined
-            ? t('settings.transcription.limits.priceRange', { max: MAX_PRICE_PER_AUDIO_MINUTE })
-            : null}
+          max={MAX_PRICE_PER_AUDIO_MINUTE}
+          invalid={parsedPrice(values.price) === undefined}
           onChange={(price) => {
             draft.update((current) => ({ ...current, price }));
           }}

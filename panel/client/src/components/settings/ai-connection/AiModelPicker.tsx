@@ -47,11 +47,13 @@ interface AiModelPickerProps {
   disabled: boolean;
   onChange: (model: string) => void;
   modelsPath?: string;
+  label?: string;
 }
 
-export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODELS_PATH }: AiModelPickerProps) {
+export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODELS_PATH, label }: AiModelPickerProps) {
   const { t } = useTranslation();
   const id = useId();
+  const fieldLabel = label ?? t('settings.ai.model');
   const listModels = useAiModels(modelsPath);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -109,7 +111,7 @@ export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODEL
   };
 
   return (
-    <Field label={t('settings.ai.model')}>
+    <Field label={fieldLabel}>
       {(control) => (
         <Popover open={open} onOpenChange={changeOpen}>
           <PopoverTrigger asChild>
@@ -159,7 +161,7 @@ export function AiModelPicker({ draft, disabled, onChange, modelsPath = AI_MODEL
             {list?.failure && <Notice variant="warning" announce>{t(FAILURE_MESSAGES[list.failure])}</Notice>}
             {list?.stale === true && <p className="text-xs text-muted-foreground">{t('settings.ai.modelsStale')}</p>}
 
-            <div id={`${id}-list`} role="listbox" aria-label={t('settings.ai.model')} className="max-h-64 overflow-y-auto">
+            <div id={`${id}-list`} role="listbox" aria-label={fieldLabel} className="max-h-64 overflow-y-auto">
               {choices.map((choice, index) => {
                 const model = matches[index];
                 return (

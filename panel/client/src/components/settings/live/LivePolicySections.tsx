@@ -16,6 +16,7 @@ import { SettingsSection } from '../layout/SettingsSections';
 import { ScreeningConnectionSettings } from '../screening/ScreeningConnectionSettings';
 import { LiveNumber, LiveSelect, LiveSwitch } from './LiveFields';
 import { LIVE_RANGES, percentOf, scoreOf } from './live-draft';
+import { LiveModelSettings } from './LiveModelSettings';
 import type { LiveOutcomeTarget } from './LiveRulesEditor';
 
 const OUTCOME_LABELS: Record<LiveOutcomeModeId, string> = {
@@ -93,14 +94,16 @@ export function LiveScreenSection({ screen, acknowledgementMissing, connectionEd
 interface LiveEscalationSectionProps {
   escalation: LiveEscalationValue;
   modelReady: boolean;
+  modelEditable: boolean;
   disabled: boolean;
   onChange: (escalation: LiveEscalationValue) => void;
 }
 
-export function LiveEscalationSection({ escalation, modelReady, disabled, onChange }: LiveEscalationSectionProps) {
+export function LiveEscalationSection({ escalation, modelReady, modelEditable, disabled, onChange }: LiveEscalationSectionProps) {
   const { t } = useTranslation();
   return (
     <SettingsSection title={t('settings.live.escalation.title')}>
+      {modelEditable && <LiveModelSettings disabled={disabled} />}
       <LiveSwitch id="live-escalation-enabled" label={t('settings.live.escalation.enabled')} checked={escalation.enabled}
         disabled={disabled || (!modelReady && !escalation.enabled)}
         onChange={(enabled) => { onChange({ ...escalation, enabled }); }} />

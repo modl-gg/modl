@@ -1,4 +1,5 @@
 import type { LiveTranscriptionLimitsValue, TranscriptionLimitsValue } from '@/hooks/data/transcription-settings';
+import { parsedPriceOf, type PriceFormat } from './price.ts';
 import { wholeNumberInRange, type WholeNumberRange } from './whole-number.ts';
 
 export type TranscriptionLimitField = keyof TranscriptionLimitsValue;
@@ -51,7 +52,7 @@ export const MAX_HINT_TERMS = 100;
 export const MAX_HINT_TERM_LENGTH = 32;
 
 const LANGUAGE_CODE = /^[a-z]{2,3}$/u;
-const DECIMAL = /^\d{1,4}(?:\.\d{1,4})?$/u;
+const AUDIO_PRICE: PriceFormat = { pattern: /^\d{1,4}(?:\.\d{1,4})?$/u, max: MAX_PRICE_PER_AUDIO_MINUTE };
 const CODE_POINT = /./gsu;
 
 export interface TranscriptionLimitsText {
@@ -87,11 +88,7 @@ export function limitsText(limits: TranscriptionLimitsValue, liveLimits: LiveTra
 }
 
 export function parsedPrice(raw: string): number | null | undefined {
-  const trimmed = raw.trim();
-  if (trimmed === '') return null;
-  if (!DECIMAL.test(trimmed)) return undefined;
-  const value = Number(trimmed);
-  return value <= MAX_PRICE_PER_AUDIO_MINUTE ? value : undefined;
+  return parsedPriceOf(raw, AUDIO_PRICE);
 }
 
 export function parsedLimits(text: TranscriptionLimitsText): ParsedTranscriptionLimits | null {

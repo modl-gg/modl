@@ -1674,6 +1674,9 @@
       "escalation": {
         "title": "升级",
         "enabled": "升级到实时模型",
+        "model": "实时模型",
+        "inputPrice": "每百万输入令牌价格",
+        "outputPrice": "每百万输出令牌价格",
         "callsPerHour": "每小时调用次数",
         "callsPerDay": "每天调用次数",
         "tokensPerDay": "每天令牌数",

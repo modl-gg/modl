@@ -1674,6 +1674,9 @@
       "escalation": {
         "title": "エスカレーション",
         "enabled": "ライブモデルにエスカレーション",
+        "model": "ライブモデル",
+        "inputPrice": "入力トークン 100 万件あたりの料金",
+        "outputPrice": "出力トークン 100 万件あたりの料金",
         "callsPerHour": "1時間あたりの呼び出し",
         "callsPerDay": "1日あたりの呼び出し",
         "tokensPerDay": "1日あたりのトークン",

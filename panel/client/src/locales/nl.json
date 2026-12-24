@@ -1674,6 +1674,9 @@
       "escalation": {
         "title": "Escalatie",
         "enabled": "Escaleren naar het live model",
+        "model": "Live model",
+        "inputPrice": "Prijs per miljoen invoertokens",
+        "outputPrice": "Prijs per miljoen uitvoertokens",
         "callsPerHour": "Aanroepen per uur",
         "callsPerDay": "Aanroepen per dag",
         "tokensPerDay": "Tokens per dag",

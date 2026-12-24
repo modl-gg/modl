@@ -1674,6 +1674,9 @@
       "escalation": {
         "title": "Eskalation",
         "enabled": "An das Live-Modell eskalieren",
+        "model": "Live-Modell",
+        "inputPrice": "Preis pro Million Eingabe-Tokens",
+        "outputPrice": "Preis pro Million Ausgabe-Tokens",
         "callsPerHour": "Aufrufe pro Stunde",
         "callsPerDay": "Aufrufe pro Tag",
         "tokensPerDay": "Tokens pro Tag",

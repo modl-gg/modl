@@ -113,7 +113,8 @@ const LiveModerationSettings = () => {
           <LiveScreenSection screen={value.policy.screen} acknowledgementMissing={settings.data.screeningAcknowledgementMissing}
             connectionEditable={isSuperAdmin} disabled={disabled}
             onChange={(screen) => { changePolicy({ screen }); }} />
-          <LiveEscalationSection escalation={value.policy.escalation} modelReady={settings.data.escalationReady} disabled={disabled}
+          <LiveEscalationSection escalation={value.policy.escalation} modelReady={settings.data.escalationReady}
+            modelEditable={isSuperAdmin} disabled={disabled}
             onChange={(escalation) => { changePolicy({ escalation }); }} />
           <LiveOutcomeTable outcomes={value.policy.outcomes} targets={targets} stats={stats.data ?? []}
             classifiesSeparately={settings.data.screeningKind === 'moderationApi'} defaults={settings.data.outcomeDefaults} disabled={disabled}

@@ -1,4 +1,4 @@
-import { create } from '@bufbuild/protobuf';
+import { create, type MessageInitShape } from '@bufbuild/protobuf';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AiConnectionDraftSchema,
@@ -28,11 +28,13 @@ import {
   type AiStatusResponse,
   type AiTestResponse,
   type AiTokenPrices,
+  type AiTokenPricesSchema,
 } from '@proto/modl/v1/ai_pb.ts';
 import { apiErrorCode, isConflictError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { tsToIso, tsToUtcDay, toNum } from '@/lib/proto-ui';
 import { optionalField } from '@/lib/defined-fields';
+import { LIVE_MODERATION_PATH } from './live-moderation';
 
 export const AI_SETTINGS_PATH = '/v1/panel/settings/ai';
 export const AI_STATUS_PATH = `${AI_SETTINGS_PATH}/status`;
@@ -190,6 +192,8 @@ export interface AiConnectionSave {
   baseUrl?: string;
   apiKey?: string;
   model?: string;
+  liveModel?: string;
+  livePrices?: AiTokenPricesValue;
   activate: boolean;
 }
 
@@ -320,6 +324,13 @@ export const RESOLVED_SCOPES: Record<AiResolvedScope, AiResolvedScopeId | null> 
 function toPrices(prices: AiTokenPrices | undefined): AiTokenPricesValue | null {
   if (!prices) return null;
   return { inputPerMillionTokens: prices.inputPerMillionTokens ?? null, outputPerMillionTokens: prices.outputPerMillionTokens ?? null };
+}
+
+function toPricesInit(prices: AiTokenPricesValue): MessageInitShape<typeof AiTokenPricesSchema> {
+  return {
+    ...optionalField('inputPerMillionTokens', prices.inputPerMillionTokens ?? undefined),
+    ...optionalField('outputPerMillionTokens', prices.outputPerMillionTokens ?? undefined),
+  };
 }
 
 function toConnection(info: AiConnectionInfoMessage): AiConnectionInfo {
@@ -456,6 +467,7 @@ function useAiSettingsMutation<Input>(send: (input: Input) => Promise<AiSettings
     onSuccess: (state) => {
       queryClient.setQueryData(AI_SETTINGS_QUERY_KEY, state);
       void queryClient.invalidateQueries({ queryKey: AI_STATUS_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: [LIVE_MODERATION_PATH] });
     },
     onError: (error) => {
       if (classifyAiSaveFailure(error) === 'managedByConfig' || isConflictError(error)) {
@@ -466,7 +478,7 @@ function useAiSettingsMutation<Input>(send: (input: Input) => Promise<AiSettings
 }
 
 export function useSaveAiConnection() {
-  return useAiSettingsMutation(async ({ provider, baseUrl, apiKey, model, activate }: AiConnectionSave) => protoSend(
+  return useAiSettingsMutation(async ({ provider, baseUrl, apiKey, model, liveModel, livePrices, activate }: AiConnectionSave) => protoSend(
     'PUT',
     `${AI_SETTINGS_PATH}/connections/${encodeURIComponent(provider)}`,
     SaveAiConnectionRequestSchema,
@@ -475,6 +487,8 @@ export function useSaveAiConnection() {
       ...optionalField('baseUrl', baseUrl),
       ...optionalField('apiKey', apiKey),
       ...optionalField('model', model),
+      ...optionalField('liveModel', liveModel),
+      ...optionalField('livePrices', livePrices && toPricesInit(livePrices)),
     }),
     AiSettingsResponseSchema,
   ));
