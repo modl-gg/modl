@@ -94,14 +94,18 @@ public final class VoiceEvidenceHost {
                 LocalMediaFiles.SWEEP_PERIOD_SECONDS, TimeUnit.SECONDS);
         Running started = new Running(evidence, exemptions, sweep, statusChanged);
         started.shedCheck = scheduler.runTimerAsync(() -> checkShed(started), SHED_CHECK_SECONDS, SHED_CHECK_SECONDS, TimeUnit.SECONDS);
-        for (FeaturePlayer online : players.getOnlinePlayers()) {
-            names.put(online.getUniqueId(), online.getName());
-            evidence.playerJoined(online.getUniqueId());
-        }
         running = started;
         runtime.useEvidence(evidence);
         service.use(evidence);
+        for (FeaturePlayer online : players.getOnlinePlayers()) adopt(evidence, online);
         exemptions.start();
+    }
+
+    private void adopt(VoiceEvidence evidence, FeaturePlayer online) {
+        UUID player = online.getUniqueId();
+        names.put(player, online.getName());
+        evidence.playerOnline(player);
+        if (!players.isOnline(player)) playerLeft(player);
     }
 
     public synchronized void stop() {
@@ -121,6 +125,11 @@ public final class VoiceEvidenceHost {
     public void apply(VoiceSettings settings) {
         Running current = running;
         if (current != null) current.evidence.apply(settings);
+    }
+
+    public void voicePluginChanged() {
+        Running current = running;
+        if (current != null) current.evidence.voicePluginChanged();
     }
 
     public void playerJoined(UUID player) {
@@ -167,7 +176,7 @@ public final class VoiceEvidenceHost {
     }
 
     private @Nullable VoicePlugin capturingPlugin() {
-        DetectedVoicePlugin capturing = runtime.status().getCapturing();
+        DetectedVoicePlugin capturing = runtime.reportedStatus().getCapturing();
         return capturing == null ? null : capturing.toProto();
     }
 

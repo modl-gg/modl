@@ -27,6 +27,7 @@ import gg.modl.voice.recording.VoiceOutput;
 import gg.modl.voice.recording.VoiceRecorder;
 import lombok.Builder;
 import lombok.Value;
+import lombok.With;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -34,7 +35,6 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -63,10 +63,11 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     private final PluginLogger logger;
     private final LongSupplier clock;
     private final RecentVoiceClips recentClips = new RecentVoiceClips();
-    private final Set<UUID> admitted = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Presence> present = new ConcurrentHashMap<>();
     private final VoiceRecorder recorder;
-    private volatile VoiceEvidenceSettings settings = VoiceEvidenceSettings.OFF;
+    private final Object switching = new Object();
+    private volatile CaptureState state = CaptureState.OFF;
+    private boolean closed;
 
     @Builder
     private VoiceEvidence(VoiceProcessingNotice notice, Function<UUID, @Nullable String> names, Predicate<UUID> staffTargeted,
@@ -99,22 +100,38 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     }
 
     public void close() {
+        synchronized (switching) {
+            closed = true;
+        }
         recorder.close();
         recentClips.clear();
-        admitted.clear();
         present.clear();
         share.request(0L);
     }
 
     public void apply(VoiceSettings next) {
-        VoiceEvidenceSettings applied = VoiceEvidenceSettings.of(next);
-        settings = applied;
-        share.request(applied.getMemoryShareBytes());
-        recorder.policy(applied.policy());
+        synchronized (switching) {
+            switchTo(VoiceEvidenceSettings.of(next));
+        }
+    }
+
+    public void voicePluginChanged() {
+        synchronized (switching) {
+            switchTo(state.getConfigured());
+        }
+    }
+
+    private void switchTo(VoiceEvidenceSettings configured) {
+        if (closed) return;
+        CaptureState next = new CaptureState(configured, voicePlugin.get());
+        VoiceEvidenceSettings effective = next.effective();
+        state = next;
+        share.request(effective.getMemoryShareBytes());
+        recorder.policy(effective.policy());
     }
 
     public boolean active() {
-        return settings.isEvidenceEnabled();
+        return state.isCapturing();
     }
 
     public int memoryShareMb() {
@@ -127,24 +144,31 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
 
     @Override
     public boolean wantsAudience(UUID speaker) {
-        return settings.isEvidenceEnabled() && admit(speaker);
+        return active() && admit(speaker);
     }
 
     @Override
     public void onPacket(UUID speaker, byte[] data, int flags) {
-        if (!settings.isEvidenceEnabled() || !admit(speaker)) return;
+        if (!active() || !admit(speaker)) return;
         recorder.onPacket(speaker, data, 0, data.length, flags, clock.getAsLong());
     }
 
     @Override
     public void onAudience(UUID speaker, Collection<UUID> listeners, long groupHash) {
-        if (!settings.isEvidenceEnabled() || !admit(speaker)) return;
+        if (!active() || !admit(speaker)) return;
         UUID[] heard = listeners.toArray(new UUID[0]);
         recorder.onAudienceSample(speaker, clock.getAsLong(), heard, heard.length, groupHash);
     }
 
+    public void playerOnline(UUID player) {
+        present.putIfAbsent(player, Presence.UNDECIDED);
+    }
+
     public void playerJoined(UUID player) {
-        present.putIfAbsent(player, new Presence());
+        present.compute(player, (joined, stale) -> {
+            endPresence(joined, stale);
+            return Presence.UNDECIDED;
+        });
     }
 
     public boolean isPresent(UUID player) {
@@ -153,29 +177,38 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
 
     public void playerLeft(UUID player) {
         present.compute(player, (left, presence) -> {
-            recorder.exempt(left, false);
+            endPresence(left, presence);
             return null;
         });
-        if (admitted.remove(player)) recorder.departed(player, clock.getAsLong());
+    }
+
+    private void endPresence(UUID player, @Nullable Presence presence) {
+        recorder.exempt(player, false);
+        if (presence != null && presence.isAdmitted()) recorder.departed(player, clock.getAsLong());
     }
 
     @Override
     public void exempt(UUID player, boolean value) {
         present.computeIfPresent(player, (decided, presence) -> {
             recorder.exempt(decided, value);
-            return presence.withExemptionKnown();
+            return presence.withExemptionKnown(true);
         });
     }
 
     public void raiseBuffering(UUID player, VoiceBufferRank rank) {
         if (rank != VoiceBufferRank.VOICE_BUFFER_RANK_REPORTED) return;
-        if (present.computeIfPresent(player, (raised, presence) -> presence.withReported()) != null) {
-            recorder.rank(player, rankOf(player));
-        }
+        present.computeIfPresent(player, (raised, presence) -> {
+            Presence reported = presence.withReported(true);
+            recorder.rank(raised, rankOf(raised, reported));
+            return reported;
+        });
     }
 
     public void staffTargetChanged(UUID player) {
-        if (admitted.contains(player)) recorder.rank(player, rankOf(player));
+        present.computeIfPresent(player, (changed, presence) -> {
+            recorder.rank(changed, rankOf(changed, presence));
+            return presence;
+        });
     }
 
     public String nameOf(UUID player) {
@@ -186,29 +219,29 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     }
 
     public boolean bufferShed() {
-        return settings.isEvidenceEnabled() && recorder.ranOutOfRoomSince(clock.getAsLong() - SHED_NOTICE_MILLIS);
+        return active() && recorder.ranOutOfRoomSince(clock.getAsLong() - SHED_NOTICE_MILLIS);
     }
 
-    private BufferRank rankOf(UUID player) {
+    private BufferRank rankOf(UUID player, Presence presence) {
         if (staffTargeted.test(player)) return BufferRank.STAFF;
-        Presence presence = present.get(player);
-        return presence != null && presence.isReported() ? BufferRank.REPORTED : BufferRank.EVERYONE;
+        return presence.isReported() ? BufferRank.REPORTED : BufferRank.EVERYONE;
     }
 
     public boolean offersCapture(UUID reporter, UUID target) {
-        return recorder.offersCapture(reporter, target, clock.getAsLong());
+        return active() && recorder.offersCapture(reporter, target, clock.getAsLong());
     }
 
     public VoiceBufferState bufferState(UUID target) {
-        if (!settings.isEvidenceEnabled()) return VoiceBufferState.OFF;
+        if (!active()) return VoiceBufferState.OFF;
         if (recorder.isExempt(target)) return VoiceBufferState.EXEMPT;
         return recorder.buffers(target) ? VoiceBufferState.BUFFERED : VoiceBufferState.NOT_BUFFERED;
     }
 
     public CompletableFuture<VoiceClipOutcome> capture(VoiceCaptureOrder order, @Nullable String captureRequestId) {
-        VoiceEvidenceSettings current = settings;
+        CaptureState capturing = state;
+        VoiceEvidenceSettings current = capturing.getConfigured();
         if (!current.isEvidenceEnabled()) return refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_DISABLED);
-        VoicePlugin plugin = voicePlugin.get();
+        VoicePlugin plugin = capturing.getPlugin();
         if (plugin == null) return refused(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_VOICE_PLUGIN);
         long untilMs = Math.min(order.getUntilMs(), clock.getAsLong());
         long fromMs = untilMs - current.getClipSeconds() * MILLIS;
@@ -310,15 +343,22 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     }
 
     private boolean admit(UUID speaker) {
-        if (admitted.contains(speaker)) return true;
         Presence presence = present.get(speaker);
-        if (presence == null || !presence.isExemptionKnown() || !notice.admitted(speaker) || recorder.isExempt(speaker)) return false;
+        if (presence == null) return false;
+        if (presence.isAdmitted()) return true;
+        Presence decided = present.computeIfPresent(speaker, this::decideAdmission);
+        return decided != null && decided.isAdmitted();
+    }
+
+    private Presence decideAdmission(UUID speaker, Presence presence) {
+        if (presence.isAdmitted() || !presence.isExemptionKnown() || !notice.admitted(speaker) || recorder.isExempt(speaker)) {
+            return presence;
+        }
         String name = names.apply(speaker);
-        if (name == null) return false;
+        if (name == null) return presence;
         recorder.noticed(speaker, name);
-        recorder.rank(speaker, rankOf(speaker));
-        admitted.add(speaker);
-        return true;
+        recorder.rank(speaker, rankOf(speaker, presence));
+        return presence.withAdmitted(true);
     }
 
     private void deleteQuietly(CapturedVoiceClip clip) {
@@ -334,37 +374,44 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     }
 
     Set<UUID> admittedSpeakers() {
-        return Collections.unmodifiableSet(admitted);
+        return playersWhere(Presence::isAdmitted);
     }
 
     Set<UUID> reportedPlayers() {
-        Set<UUID> reported = new HashSet<>();
+        return playersWhere(Presence::isReported);
+    }
+
+    private Set<UUID> playersWhere(Predicate<Presence> condition) {
+        Set<UUID> matching = new HashSet<>();
         for (Map.Entry<UUID, Presence> entry : present.entrySet()) {
-            if (entry.getValue().isReported()) reported.add(entry.getKey());
+            if (condition.test(entry.getValue())) matching.add(entry.getKey());
         }
-        return reported;
+        return matching;
     }
 
     @Value
+    private static class CaptureState {
+        static final CaptureState OFF = new CaptureState(VoiceEvidenceSettings.OFF, null);
+
+        VoiceEvidenceSettings configured;
+        @Nullable VoicePlugin plugin;
+
+        boolean isCapturing() {
+            return plugin != null && configured.isEvidenceEnabled();
+        }
+
+        VoiceEvidenceSettings effective() {
+            return plugin == null ? VoiceEvidenceSettings.OFF : configured;
+        }
+    }
+
+    @Value
+    @With
     private static class Presence {
+        static final Presence UNDECIDED = new Presence(false, false, false);
+
         boolean exemptionKnown;
         boolean reported;
-
-        private Presence() {
-            this(false, false);
-        }
-
-        private Presence(boolean exemptionKnown, boolean reported) {
-            this.exemptionKnown = exemptionKnown;
-            this.reported = reported;
-        }
-
-        Presence withExemptionKnown() {
-            return new Presence(true, reported);
-        }
-
-        Presence withReported() {
-            return new Presence(exemptionKnown, true);
-        }
+        boolean admitted;
     }
 }

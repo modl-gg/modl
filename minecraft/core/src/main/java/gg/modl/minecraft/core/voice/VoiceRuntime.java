@@ -69,6 +69,10 @@ public final class VoiceRuntime implements VoiceHost {
         return registry.status();
     }
 
+    public VoiceStatus reportedStatus() {
+        return reportedStatus;
+    }
+
     public void onStatusChange(@Nullable Runnable listener) {
         statusChanged = listener == null ? VoiceRuntime::nobodyListens : listener;
     }

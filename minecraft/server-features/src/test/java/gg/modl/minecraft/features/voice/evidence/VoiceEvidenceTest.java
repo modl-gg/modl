@@ -2,11 +2,8 @@ package gg.modl.minecraft.features.voice.evidence;
 
 import gg.modl.evidence.budget.EvidenceKind;
 import gg.modl.evidence.budget.EvidenceMemoryBudget;
-import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.minecraft.core.voice.VoicePlayers;
 import gg.modl.minecraft.core.voice.VoiceProcessingNotice;
-import gg.modl.minecraft.core.voice.VoiceTexts;
 import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureOrder;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
@@ -65,23 +62,29 @@ class VoiceEvidenceTest {
     private final List<CompletableFuture<String>> heldUploads = new CopyOnWriteArrayList<>();
     private final List<Runnable> heldGrants = new CopyOnWriteArrayList<>();
     private volatile boolean holdUploads;
+    private volatile Runnable beforeNaming = () -> {
+    };
+    private volatile VoicePlugin capturingPlugin = PLUGIN;
     private VoiceProcessingNotice notice;
     private VoiceEvidence evidence;
     private final Set<UUID> staffTargets = ConcurrentHashMap.newKeySet();
 
     @BeforeEach
     void start() {
-        notice = new VoiceProcessingNotice(new ImmediatePlayers(), new PlainTexts());
+        notice = new VoiceProcessingNotice(new ImmediateVoicePlayers(), new PlainVoiceTexts());
         evidence = VoiceEvidence.builder()
                 .notice(notice)
-                .names(uuid -> "Player" + uuid.getLeastSignificantBits())
+                .names(uuid -> {
+                    beforeNaming.run();
+                    return "Player" + uuid.getLeastSignificantBits();
+                })
                 .staffTargeted(staffTargets::contains)
                 .share(EvidenceMemoryBudget.unclamped().share(EvidenceKind.VOICE, 0L))
                 .files(LocalMediaFiles.voiceIn(dataFolder))
                 .sender(this::upload)
                 .serverName(() -> "lobby")
                 .minecraftVersion("1.21.11")
-                .voicePlugin(() -> PLUGIN)
+                .voicePlugin(() -> capturingPlugin)
                 .decryptor(() -> null)
                 .logger(PluginLogger.fromJul(Logger.getLogger("modl-test")))
                 .clock(clock::get)
@@ -168,6 +171,53 @@ class VoiceEvidenceTest {
         assertEquals(VoiceBufferState.NOT_BUFFERED, evidence.bufferState(TARGET));
         speak(TARGET, 0, 2_000);
         assertFalse(evidence.admittedSpeakers().contains(TARGET));
+    }
+
+    @Test
+    void aPlayerWhoQuitsWhileTheirVoiceIsBeingAdmittedIsDecidedAgainWhenTheyReturn() throws Exception {
+        known(TARGET);
+        Thread quit = new Thread(() -> evidence.playerLeft(TARGET));
+        beforeNaming = () -> {
+            beforeNaming = () -> {
+            };
+            quit.start();
+            joinBriefly(quit);
+        };
+        speak(TARGET, 0, 20);
+        quit.join(TimeUnit.SECONDS.toMillis(10));
+        assertFalse(quit.isAlive());
+
+        evidence.playerJoined(TARGET);
+        speak(TARGET, 20, 2_000);
+        assertFalse(evidence.admittedSpeakers().contains(TARGET));
+
+        evidence.exempt(TARGET, false);
+        speak(TARGET, 2_000, 4_000);
+        assertTrue(evidence.admittedSpeakers().contains(TARGET));
+    }
+
+    @Test
+    void whileNoVoicePluginCanCaptureNothingIsBufferedOrOffered() throws Exception {
+        known(TARGET, REPORTER);
+        capturingPlugin = null;
+        evidence.voicePluginChanged();
+        speak(TARGET, 1_000, 5_000, REPORTER);
+
+        assertFalse(evidence.active());
+        assertFalse(evidence.wantsAudience(TARGET));
+        assertTrue(evidence.admittedSpeakers().isEmpty());
+        assertFalse(evidence.offersCapture(REPORTER, TARGET));
+        assertEquals(VoiceBufferState.OFF, evidence.bufferState(TARGET));
+        assertEquals(0, evidence.memoryShareMb());
+        assertEquals(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_VOICE_PLUGIN, report().get(10, TimeUnit.SECONDS).getOutcome());
+
+        capturingPlugin = PLUGIN;
+        evidence.voicePluginChanged();
+        speak(TARGET, 5_000, 9_000, REPORTER);
+
+        assertTrue(evidence.offersCapture(REPORTER, TARGET));
+        assertEquals(VoiceBufferState.BUFFERED, evidence.bufferState(TARGET));
+        assertEquals(16, evidence.memoryShareMb());
     }
 
     @Test
@@ -354,6 +404,14 @@ class VoiceEvidenceTest {
         assertEquals(count, heldGrants.size());
     }
 
+    private static void joinBriefly(Thread thread) {
+        try {
+            thread.join(200);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     private void noticed(UUID... players) {
         notice.setActive(true);
         for (UUID player : players) notice.connected(player);
@@ -379,32 +437,5 @@ class VoiceEvidenceTest {
         packet[0] = (byte) 0xF8;
         for (int i = 1; i < packet.length; i++) packet[i] = (byte) (seed * 31 + i * 7 + 1);
         return packet;
-    }
-
-    private static final class ImmediatePlayers implements VoicePlayers {
-        @Override
-        public void runForPlayer(UUID player, Runnable task) {
-            task.run();
-        }
-
-        @Override
-        public void sendActionBar(UUID player, ChatText text) {
-        }
-
-        @Override
-        public void sendMessage(UUID player, ChatText text) {
-        }
-    }
-
-    private static final class PlainTexts implements VoiceTexts {
-        @Override
-        public ChatText mutedNotice(long remainingMillis) {
-            return ChatText.literal("muted");
-        }
-
-        @Override
-        public ChatText processingNotice() {
-            return ChatText.literal("processing");
-        }
     }
 }

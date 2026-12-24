@@ -27,9 +27,14 @@ public final class VoiceFeatureModule implements ServerFeatureModule {
 
     @Override
     public void start() {
-        runtime.onStatusChange(statusChanged);
+        runtime.onStatusChange(this::integrationsChanged);
         evidence.start(statusChanged);
         runtime.start();
+    }
+
+    private void integrationsChanged() {
+        evidence.voicePluginChanged();
+        statusChanged.run();
     }
 
     @Override

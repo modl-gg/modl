@@ -104,6 +104,7 @@ public final class VoiceExemptions {
                             + (failure == null ? "no answer" : failure.getMessage()));
                     for (UUID player : batch) {
                         if (byPermission.contains(player)) target.exempt(player, true);
+                        else pending.add(player);
                     }
                     return;
                 }

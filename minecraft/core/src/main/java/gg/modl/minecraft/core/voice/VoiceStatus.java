@@ -39,13 +39,8 @@ public class VoiceStatus {
         this.bufferShed = evidenceActive && bufferShed;
     }
 
-    public boolean isCapture() {
-        return capturing != null;
-    }
-
     public VoiceStatus withEvidence(boolean active, int shareMb, boolean shed) {
-        boolean evidence = isCapture() && active;
-        return new VoiceStatus(detected, mutesActive, nativeMuteIndicator, capturing, evidence, evidence ? shareMb : 0, shed);
+        return new VoiceStatus(detected, mutesActive, nativeMuteIndicator, capturing, active, active ? shareMb : 0, shed);
     }
 
     public VoiceFeatureStatus toProto() {
