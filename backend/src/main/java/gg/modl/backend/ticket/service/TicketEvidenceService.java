@@ -43,6 +43,17 @@ public class TicketEvidenceService {
         });
     }
 
+    public boolean reportsPlayer(String ticketId, String playerUuid) {
+        Ticket ticket = unitOfWork.read(() -> tickets.findById(ticketId))
+            .orElseThrow(() -> new ResourceNotFoundException("Ticket not found", TICKET_NOT_FOUND));
+        return playerUuid.equalsIgnoreCase(ticket.getReportedPlayerUuid());
+    }
+
+    public void linkRequestedCapture(String ticketId, MediaRef media) {
+        tickets.findById(ticketId).ifPresent(ticket -> link(ticket.getId(),
+            admitted(ticket.getReportedPlayerUuid(), List.of(media), Optional.empty())));
+    }
+
     private static boolean filedBy(Ticket ticket, MinecraftCredential member) {
         String keyName = member.keyName();
         return keyName != null && ticket.getCreatorUuid() == null && ticket.createdServer().filter(keyName::equals).isPresent();

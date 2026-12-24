@@ -43,7 +43,7 @@ public final class MemberMode {
                                                                        boolean debug, FeaturesLifecycle<F> lifecycle,
                                                                        Supplier<RemoteSettings> reloadedRemoteSettings) {
         ServerFeaturesConfig featuresConfig = features.getFeaturesConfig();
-        MemberLinkSessions sessions = new MemberLinkSessions(features::uploadReplaysTo, features::stopReplayUploads);
+        MemberLinkSessions sessions = new MemberLinkSessions(features::uploadEvidenceTo, features::stopEvidenceUploads);
         FeatureSettingsChannel featureSettings = new FeatureSettingsChannel(logger);
         MemberConnection connection = MemberConnection.create(config.getRemote(), configPath, request,
                 BackendClientIdentity.newBoot(platformType), debug, logger, sessions);
@@ -51,10 +51,11 @@ public final class MemberMode {
         try {
             LinkedCoreLink coreLink = new LinkedCoreLink();
             features.enableMember(BackendTicketCreator.standalone(logger, connection::httpClient),
-                    coreLink, featuresConfig::getServerName, sessions.panelUrl()::known);
+                    coreLink, featuresConfig::getServerName, sessions.panelUrl()::known, connection::httpClient);
             NetworkMemberLink link = NetworkMemberLink.builder()
                     .moderation(features.getModerationReconciler())
                     .captures(features.memberReplayCaptures())
+                    .voiceCaptures(features.memberVoiceCaptures())
                     .statWipes(features.memberStatWipes(connection::httpClient, featuresConfig::getServerName))
                     .featureSettings(featureSettings)
                     .voice(features.memberVoice())

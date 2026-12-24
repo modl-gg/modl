@@ -101,6 +101,12 @@ public class ModlHelpCommand {
 
             addEntry(entries, "staff_commands.replay");
 
+            if (visibleWith(origin, Permissions.VOICE_CAPTURE)) {
+                addEntry(entries, "staff_commands.voiceclip_status");
+                addEntry(entries, "staff_commands.voiceclip_capture");
+                addEntry(entries, "staff_commands.voiceclip_attach");
+            }
+
             if (isAdmin || isConsole) {
                 addEntry(entries, "staff_commands.modl_reload");
             }

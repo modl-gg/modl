@@ -31,6 +31,7 @@ public final class TicketProtoMapper {
         if (request.getPriority() != null) builder.setPriority(request.getPriority());
         if (request.getCreatedServer() != null) builder.setCreatedServer(request.getCreatedServer());
         if (request.getReplayUrl() != null) builder.setReplayUrl(request.getReplayUrl());
+        builder.addAllVoiceClipIds(request.getVoiceClipIds());
         if (request.getChatMessages() != null) builder.addAllChatMessages(request.getChatMessages());
         if (request.getTags() != null) builder.addAllTags(request.getTags());
         return builder.build();

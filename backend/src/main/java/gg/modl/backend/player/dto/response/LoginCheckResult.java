@@ -7,7 +7,6 @@ import org.jspecify.annotations.Nullable;
 public record LoginCheckResult(
     List<SimplePunishmentView> activePunishments,
     List<PendingStatWipeView> pendingStatWipes,
-    boolean voiceExempt,
     @Nullable Instant firstSeen
 ) {
 }

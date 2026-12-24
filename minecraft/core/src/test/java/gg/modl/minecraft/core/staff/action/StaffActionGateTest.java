@@ -14,6 +14,7 @@ import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -196,6 +197,19 @@ class StaffActionGateTest {
         assertEquals("No permission", denial(gate, player(), StaffRequirements.VIEW_PLAYERS));
         assertDoesNotThrow(() -> gate.require(StaffActors.of(FakeCommandActor.console()),
                 StaffRequirements.VIEW_PLAYERS));
+    }
+
+    @Test
+    void aVoiceCaptureNeedsThePlayerViewRuleOnTopOfItsPermission() {
+        StaffActionGate gate = new StaffActionGate(RUNNING, cache, locale, null, noSources());
+        StaffRequirement capture = StaffRequirement.builder().staffOnly(true).playerView(true)
+                .permission(Permissions.VOICE_CAPTURE).build();
+        UUID viewer = UUID.randomUUID();
+        cache.cacheStaffPermissions(viewer, "Staff", "staff-viewer", "Helper", null,
+                Arrays.asList(Permissions.VOICE_CAPTURE, Permissions.PUNISHMENT_VIEW));
+
+        assertEquals("No permission", denial(gate, staffHolding("Listener", Permissions.VOICE_CAPTURE), capture));
+        assertDoesNotThrow(() -> gate.require(StaffActors.of(new FakeCommandActor(viewer, "Staff")), capture));
     }
 
     @Test

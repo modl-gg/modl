@@ -65,6 +65,10 @@ messages:
   report_summary_chat_log: "&7Registro de Chat: &fAdjunto"
   report_summary_replay: "&7Replay: &aSe capturará"
   report_attach_replay: "&eAdjuntar Replay"
+  report_attach_voice: "&eAdjuntar voz"
+  report_voice_attached: "&aLa voz se capturará"
+  report_voice_not_attached: "&cLa voz no se capturará"
+  report_summary_voice: "&7Voz: &aSe capturará"
   report_close: "&cCerrar"
   report_close_lore: []
   report_details_prompt: "Ingresa detalles adicionales para tu reporte contra {player}:"
@@ -1088,6 +1092,24 @@ live:
   warned: "&eTu mensaje incumple las normas del chat. Si continúas, se avisará al staff."
   screening_notice: "&7El chat de este servidor lo revisa un servicio automatizado para ayudar al staff a mantenerlo seguro."
 
+voiceclip:
+  usage:
+    - "&f/{command} status <jugador> &7- Muestra si la voz de un jugador está en el búfer"
+    - "&f/{command} capture <jugador> <motivo> &7- Captura la voz reciente en un ticket nuevo"
+    - "&f/{command} attach <ticket> <jugador> <motivo> &7- Captura la voz reciente en un ticket"
+  capturing: "&aCapturando la voz reciente de {player}..."
+  nothing_captured: "&cNo se capturó voz de {player}."
+  ticket_created: "&aVoz de {player} guardada en el ticket {ticket}."
+  attached: "&aVoz de {player} adjuntada al ticket {ticket}."
+  console_needs_ticket: "&cDesde la consola, usa /{command} attach <ticket> <jugador> <motivo>."
+  error: "&cNo se pudo capturar la voz: {error}"
+  ticket_subject: "Captura de voz: {player}"
+  state:
+    evidence_off: "&cLa evidencia de voz está desactivada para {player}."
+    exempt: "&e{player} está exento de la evidencia de voz."
+    not_buffered: "&eLa voz de {player} no está en el búfer."
+    buffered: "&aLa voz de {player} está en el búfer."
+
 watch:
   usage: "&fUso: &a/{command}&f <jugador> <horas de {min} a {max}> <motivo>"
   added_one: "&a{player} queda en observación durante 1 hora."
@@ -1249,6 +1271,15 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [jugador]"
       description: "Gestionar grabaciones de replay"
+    voiceclip_status:
+      usage: "voiceclip status <jugador>"
+      description: "Muestra si la voz de un jugador está en el búfer"
+    voiceclip_capture:
+      usage: "voiceclip capture <jugador> <motivo>"
+      description: "Captura la voz reciente en un ticket nuevo"
+    voiceclip_attach:
+      usage: "voiceclip attach <ticket> <jugador> <motivo>"
+      description: "Captura la voz reciente en un ticket"
     modl_reload:
       usage: "modl reload"
       description: "Recargar configuración"

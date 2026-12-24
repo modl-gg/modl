@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.network.link;
 
+import gg.modl.minecraft.core.util.Uuids;
 import gg.modl.minecraft.core.network.Freeze;
 import gg.modl.minecraft.core.network.ModerationSnapshot;
 import gg.modl.minecraft.core.network.ModerationState;

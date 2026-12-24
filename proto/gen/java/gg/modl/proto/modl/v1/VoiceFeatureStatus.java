@@ -145,6 +145,17 @@ private static final long serialVersionUID = 0L;
     return liveVoiceActive_;
   }
 
+  public static final int VOICE_BUFFER_SHED_FIELD_NUMBER = 7;
+  private boolean voiceBufferShed_ = false;
+  /**
+   * <code>bool voice_buffer_shed = 7 [json_name = "voiceBufferShed"];</code>
+   * @return The voiceBufferShed.
+   */
+  @java.lang.Override
+  public boolean getVoiceBufferShed() {
+    return voiceBufferShed_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -176,6 +187,9 @@ private static final long serialVersionUID = 0L;
     }
     if (liveVoiceActive_ != false) {
       output.writeBool(6, liveVoiceActive_);
+    }
+    if (voiceBufferShed_ != false) {
+      output.writeBool(7, voiceBufferShed_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -209,6 +223,10 @@ private static final long serialVersionUID = 0L;
     if (liveVoiceActive_ != false) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(6, liveVoiceActive_);
+    }
+    if (voiceBufferShed_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(7, voiceBufferShed_);
     }
     return size;
   }
@@ -246,6 +264,8 @@ private static final long serialVersionUID = 0L;
         != other.getVoiceMemoryShareMb()) return false;
     if (getLiveVoiceActive()
         != other.getLiveVoiceActive()) return false;
+    if (getVoiceBufferShed()
+        != other.getVoiceBufferShed()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -275,6 +295,9 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + LIVE_VOICE_ACTIVE_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getLiveVoiceActive());
+    hash = (37 * hash) + VOICE_BUFFER_SHED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getVoiceBufferShed());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -418,6 +441,7 @@ private static final long serialVersionUID = 0L;
       voiceEvidenceActive_ = false;
       voiceMemoryShareMb_ = 0;
       liveVoiceActive_ = false;
+      voiceBufferShed_ = false;
       return this;
     }
 
@@ -479,6 +503,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000020) != 0)) {
         result.liveVoiceActive_ = liveVoiceActive_;
       }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.voiceBufferShed_ = voiceBufferShed_;
+      }
     }
 
     @java.lang.Override
@@ -533,6 +560,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getLiveVoiceActive() != false) {
         setLiveVoiceActive(other.getLiveVoiceActive());
+      }
+      if (other.getVoiceBufferShed() != false) {
+        setVoiceBufferShed(other.getVoiceBufferShed());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -596,6 +626,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000020;
               break;
             } // case 48
+            case 56: {
+              voiceBufferShed_ = input.readBool();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 56
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1003,6 +1038,38 @@ private static final long serialVersionUID = 0L;
     public Builder clearLiveVoiceActive() {
       bitField0_ = (bitField0_ & ~0x00000020);
       liveVoiceActive_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean voiceBufferShed_ ;
+    /**
+     * <code>bool voice_buffer_shed = 7 [json_name = "voiceBufferShed"];</code>
+     * @return The voiceBufferShed.
+     */
+    @java.lang.Override
+    public boolean getVoiceBufferShed() {
+      return voiceBufferShed_;
+    }
+    /**
+     * <code>bool voice_buffer_shed = 7 [json_name = "voiceBufferShed"];</code>
+     * @param value The voiceBufferShed to set.
+     * @return This builder for chaining.
+     */
+    public Builder setVoiceBufferShed(boolean value) {
+
+      voiceBufferShed_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool voice_buffer_shed = 7 [json_name = "voiceBufferShed"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearVoiceBufferShed() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      voiceBufferShed_ = false;
       onChanged();
       return this;
     }

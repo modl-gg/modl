@@ -129,6 +129,8 @@ public final class BackendServices {
                         .availability(core.getNetworkAvailability())
                         .platform(platform)
                         .voiceMutes(core.getVoiceMuteRoster())
+                        .voiceEvidence(featureSettings::voiceEvidenceEnabled)
+                        .voiceWindowMillis(featureSettings::voiceWindowMillis)
                         .logger(logger)
                         .build()
                 : null;

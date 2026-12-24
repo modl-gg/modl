@@ -1,5 +1,8 @@
 package gg.modl.backend.network;
 
+import gg.modl.voice.format.VoiceCaptureDeadlines;
+import gg.modl.voice.format.VoiceCaptureLimits;
+import gg.modl.voice.settings.VoiceNumberSetting;
 import java.time.Duration;
 
 public final class NetworkLimits {
@@ -8,6 +11,8 @@ public final class NetworkLimits {
     public static final int PROXY_COMMANDS_PER_SECOND = 1;
     public static final int FORWARDED_ACTIONS_PER_CORE_PER_SECOND = 200;
     public static final int CAPTURE_REQUESTS_PER_SECOND = 5;
+    public static final int VOICE_CAPTURE_REQUESTS_PER_SECOND = 2 * VoiceCaptureLimits.CLIPS_PER_TICKET;
+    public static final int VOICE_CAPTURE_REQUEST_BURST = 5 * VoiceCaptureLimits.CLIPS_PER_TICKET;
     public static final int HOSTED_PLAYER_EVENTS_PER_SECOND = 10;
     public static final int HOSTED_UUIDS_PER_EVENT = 1000;
     public static final int PLACEMENTS_PER_EVENT = 256;
@@ -21,6 +26,13 @@ public final class NetworkLimits {
     public static final Duration ACTION_RESULT_TIMEOUT = Duration.ofSeconds(30);
     public static final int PENDING_CAPTURES_PER_CORE = 64;
     public static final Duration CAPTURE_DEADLINE = Duration.ofMinutes(10);
+    public static final Duration VOICE_CAPTURE_CLAIM_WINDOW = Duration.ofMillis(VoiceCaptureDeadlines.CLAIM_MILLIS);
+    public static final Duration VOICE_CAPTURE_DEADLINE = Duration.ofMillis(VoiceCaptureDeadlines.HUB_MILLIS);
+    public static final Duration VOICE_CLIP_REUSE_WINDOW = VOICE_CAPTURE_DEADLINE.plusSeconds(VoiceNumberSetting.CLIP_SECONDS.max());
+    public static final int TRACKED_VOICE_CLIPS = 4096;
+    public static final Duration VOICE_OFFER_DEADLINE = Duration.ofMillis(VoiceCaptureDeadlines.HUB_OFFER_MILLIS);
+    public static final int PENDING_VOICE_OFFERS_PER_CORE = 64;
+    public static final int VOICE_OFFER_QUERIES_PER_SECOND = 20;
     public static final Duration RETIRE_AFTER = Duration.ofMinutes(2);
     public static final int HOSTED_PLAYERS_PER_CONNECTION = 5000;
     public static final int HOSTED_PLAYER_EVENT_BURST = eventsFor(HOSTED_PLAYERS_PER_CONNECTION, HOSTED_UUIDS_PER_EVENT)

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.network.link;
 
+import gg.modl.minecraft.core.util.Uuids;
 import gg.modl.minecraft.api.http.response.StartupResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.connection.PanelLocations;
@@ -13,6 +14,15 @@ import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.core.network.MemberStatWipes;
 import gg.modl.minecraft.core.network.ModerationSnapshotListener;
 import gg.modl.minecraft.core.network.ReplayCaptureHandler;
+import gg.modl.minecraft.core.network.VoiceCaptureHandler;
+import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
+import gg.modl.proto.modl.v1.VoiceCaptureRequest;
+import gg.modl.proto.modl.v1.VoiceCaptureResult;
+import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
+import gg.modl.proto.modl.v1.VoiceBufferAnswer;
+import gg.modl.proto.modl.v1.VoiceBufferQuery;
+import gg.modl.proto.modl.v1.VoiceOfferAnswer;
+import gg.modl.proto.modl.v1.VoiceOfferQuery;
 import gg.modl.minecraft.core.realtime.ConnectionListener;
 import gg.modl.minecraft.core.realtime.RealtimeConnection;
 import gg.modl.minecraft.core.realtime.RealtimeTopics;
@@ -61,6 +71,7 @@ public final class NetworkMemberLink implements MemberActionSender {
 
     private final ModerationSnapshotListener moderation;
     private final ReplayCaptureHandler captures;
+    private final @Nullable VoiceCaptureHandler voiceCaptures;
     private final MemberStatWipes statWipes;
     private final FeatureSettingsChannel featureSettings;
     private final @Nullable MemberVoiceSink voice;
@@ -75,12 +86,14 @@ public final class NetworkMemberLink implements MemberActionSender {
     private volatile @Nullable Connection current;
 
     @Builder
-    private NetworkMemberLink(ModerationSnapshotListener moderation, ReplayCaptureHandler captures, MemberStatWipes statWipes,
+    private NetworkMemberLink(ModerationSnapshotListener moderation, ReplayCaptureHandler captures,
+                              @Nullable VoiceCaptureHandler voiceCaptures, MemberStatWipes statWipes,
                               FeatureSettingsChannel featureSettings, @Nullable MemberVoiceSink voice,
                               IntSupplier onlinePlayerCount, Supplier<String> serverName,
                               Runnable credentialsRejected, String configPath, PluginLogger logger, boolean debugMode) {
         this.moderation = moderation;
         this.captures = captures;
+        this.voiceCaptures = voiceCaptures;
         this.statWipes = statWipes;
         this.featureSettings = featureSettings;
         this.voice = voice;
@@ -126,6 +139,17 @@ public final class NetworkMemberLink implements MemberActionSender {
         MemberVoiceSink voiceSink = voice;
         if (voiceSink != null) {
             connection.register(PayloadCase.VOICE_MUTE_ROSTER, envelope -> voiceSink.roster(envelope.getVoiceMuteRoster()));
+        }
+        VoiceCaptureHandler voiceHandler = voiceCaptures;
+        if (voiceHandler != null) {
+            connection.register(PayloadCase.VOICE_CAPTURE_REQUEST,
+                    envelope -> onVoiceRequest(voiceHandler, envelope.getVoiceCaptureRequest(), connection));
+            connection.register(PayloadCase.VOICE_OFFER_QUERY,
+                    envelope -> onVoiceOffer(voiceHandler, envelope.getVoiceOfferQuery(), connection));
+            connection.register(PayloadCase.VOICE_BUFFER_QUERY,
+                    envelope -> onVoiceBufferQuery(voiceHandler, envelope.getVoiceBufferQuery(), connection));
+            connection.register(PayloadCase.VOICE_BUFFER_RANK,
+                    envelope -> voiceHandler.raiseBuffering(envelope.getVoiceBufferRank()));
         }
         featureSettings.attachTo(connection);
         connection.addListener(created);
@@ -209,6 +233,51 @@ public final class NetworkMemberLink implements MemberActionSender {
             default:
                 return ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_ERROR;
         }
+    }
+
+    void onVoiceRequest(VoiceCaptureHandler handler, VoiceCaptureRequest request, RealtimeConnection connection) {
+        Futures.whenComplete(handler.capture(request), (result, failure) -> {
+            if (!connection.accepts(Topic.TOPIC_NETWORK_VOICE)) return;
+            VoiceCaptureResult answer = failure != null || result == null
+                    ? VoiceCaptureResult.newBuilder().setRequestId(request.getRequestId())
+                            .setOutcome(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_FAILED).build()
+                    : result;
+            connection.send(RealtimeEnvelope.newBuilder().setVoiceCaptureResult(answer).build());
+        }, logger);
+    }
+
+    void onVoiceOffer(VoiceCaptureHandler handler, VoiceOfferQuery query, RealtimeConnection connection) {
+        boolean heard;
+        try {
+            heard = handler.offers(query);
+        } catch (RuntimeException failure) {
+            logger.debug("[voice] Could not answer a voice offer query: " + failure);
+            heard = false;
+        }
+        if (connection.accepts(Topic.TOPIC_NETWORK_VOICE)) connection.send(offerAnswer(query, heard));
+    }
+
+    static RealtimeEnvelope offerAnswer(VoiceOfferQuery query, boolean heard) {
+        return RealtimeEnvelope.newBuilder()
+                .setVoiceOfferAnswer(VoiceOfferAnswer.newBuilder().setRequestId(query.getRequestId()).setHeard(heard))
+                .build();
+    }
+
+    void onVoiceBufferQuery(VoiceCaptureHandler handler, VoiceBufferQuery query, RealtimeConnection connection) {
+        VoiceBufferState state;
+        try {
+            state = handler.bufferState(query);
+        } catch (RuntimeException failure) {
+            logger.debug("[voice] Could not answer a voice buffer query: " + failure);
+            state = VoiceBufferState.NOT_BUFFERED;
+        }
+        if (connection.accepts(Topic.TOPIC_NETWORK_VOICE)) connection.send(bufferAnswer(query, state));
+    }
+
+    static RealtimeEnvelope bufferAnswer(VoiceBufferQuery query, VoiceBufferState state) {
+        return RealtimeEnvelope.newBuilder()
+                .setVoiceBufferAnswer(VoiceBufferAnswer.newBuilder().setRequestId(query.getRequestId()).setStatus(state.toProto()))
+                .build();
     }
 
     void onReplayRequest(ReplayCaptureRequest request, Consumer<RealtimeEnvelope> reply) {

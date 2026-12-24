@@ -78,6 +78,22 @@ class MinecraftIssuerAuthorizerTest {
     }
 
     @Test
+    void aPermissionOnTopOfThePlayerViewRuleNeedsBoth() {
+        when(roles.minecraftPerformer(server, "listener")).thenReturn(new PerformerAuthority("l@example.com", "listener-role", false, true));
+        when(roles.minecraftPerformer(server, "viewer")).thenReturn(new PerformerAuthority("v@example.com", "viewer-role", false, true));
+        when(permissions.hasPermission(server, "listener-role", PermissionService.VOICE_CAPTURE)).thenReturn(true);
+        when(permissions.hasPermission(server, "viewer-role", PermissionService.VOICE_CAPTURE)).thenReturn(true);
+        when(permissions.hasPermission(server, "viewer-role", PermissionService.PUNISHMENT_VIEW)).thenReturn(true);
+
+        assertThatThrownBy(() -> authorizer.requirePlayerViewWith(server, MinecraftIssuer.of("listener", false),
+            PermissionService.VOICE_CAPTURE)).isInstanceOf(ForbiddenException.class);
+        assertThatCode(() -> authorizer.requirePlayerViewWith(server, MinecraftIssuer.of("viewer", false),
+            PermissionService.VOICE_CAPTURE)).doesNotThrowAnyException();
+        assertThatCode(() -> authorizer.requirePlayerViewWith(server, MinecraftIssuer.of(null, true),
+            PermissionService.VOICE_CAPTURE)).doesNotThrowAnyException();
+    }
+
+    @Test
     void anUnknownStaffIdFailsClosed() {
         when(roles.minecraftPerformer(any(), any())).thenReturn(PerformerAuthority.unidentified());
 

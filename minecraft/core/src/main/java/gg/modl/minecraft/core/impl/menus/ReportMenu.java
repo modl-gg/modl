@@ -10,6 +10,7 @@ import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.config.ReportGuiConfig;
+import gg.modl.minecraft.core.evidence.ReportVoice;
 import gg.modl.minecraft.core.impl.menus.base.TitledMenu;
 import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
@@ -102,6 +103,7 @@ public class ReportMenu extends TitledMenu {
             registerActionHandler("category_" + configSlot, click -> {
                 ReportData reportData = new ReportData(text.title(finalSlot).plainText(), finalSlot.isChatReport());
                 reportData.setReplayCapture(finalSlot.isReplayCapture() && replayOffered());
+                reportData.setVoiceOffer(ReportVoice.offered(PluginServices.get(), reporter.getUuid(), target.getUuid()));
 
                 if (reportData.hasEvidenceStep()) {
                     ActionHandlers.openMenu(new ReportChatLogMenu(

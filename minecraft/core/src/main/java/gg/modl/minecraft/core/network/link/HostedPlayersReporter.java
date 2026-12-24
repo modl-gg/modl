@@ -27,6 +27,7 @@ public final class HostedPlayersReporter {
     private final Predicate<RealtimeEnvelope> sender;
     private final PluginLogger logger;
     private final LongSupplier clock;
+    private final PlacementObserver observer;
     private final Deque<HostedPlayersEvent.Builder> queued = new ArrayDeque<>();
     private Map<UUID, String> reported = new HashMap<>();
     private boolean connected;
@@ -36,10 +37,16 @@ public final class HostedPlayersReporter {
 
     HostedPlayersReporter(Supplier<Map<UUID, String>> hostedPlayers, Predicate<RealtimeEnvelope> sender,
                           PluginLogger logger, LongSupplier clock) {
+        this(hostedPlayers, sender, logger, clock, PlacementObserver.NONE);
+    }
+
+    HostedPlayersReporter(Supplier<Map<UUID, String>> hostedPlayers, Predicate<RealtimeEnvelope> sender,
+                          PluginLogger logger, LongSupplier clock, PlacementObserver observer) {
         this.hostedPlayers = hostedPlayers;
         this.sender = sender;
         this.logger = logger;
         this.clock = clock;
+        this.observer = observer;
     }
 
     void connected() {
@@ -94,6 +101,7 @@ public final class HostedPlayersReporter {
         queuePlacementChunks(placements(current), current.size());
         queued.getLast().setSnapshotComplete(true);
         reported = current;
+        observer.replaced(current, snapshotQueuedAt);
     }
 
     private void queueChanges() {
@@ -101,13 +109,18 @@ public final class HostedPlayersReporter {
         if (current.equals(reported)) return;
         List<String> joined = new ArrayList<>();
         List<String> left = new ArrayList<>();
+        List<UUID> departed = new ArrayList<>();
         Map<UUID, String> moved = new HashMap<>();
         for (Map.Entry<UUID, String> player : current.entrySet()) {
             String before = reported.get(player.getKey());
             if (before == null) joined.add(player.getKey().toString());
             if (!player.getValue().equals(before)) moved.put(player.getKey(), player.getValue());
         }
-        for (UUID uuid : reported.keySet()) if (!current.containsKey(uuid)) left.add(uuid.toString());
+        for (UUID uuid : reported.keySet()) {
+            if (current.containsKey(uuid)) continue;
+            left.add(uuid.toString());
+            departed.add(uuid);
+        }
         List<List<String>> joinedChunks = chunks(joined, CHUNK_SIZE);
         List<List<String>> leftChunks = chunks(left, CHUNK_SIZE);
         int rounds = Math.max(joinedChunks.size(), leftChunks.size());
@@ -119,6 +132,7 @@ public final class HostedPlayersReporter {
         }
         queuePlacementChunks(placements(moved), current.size());
         reported = current;
+        observer.changed(moved, departed, clock.getAsLong());
     }
 
     private void queuePlacementChunks(List<PlayerPlacement> placements, int onlineCount) {

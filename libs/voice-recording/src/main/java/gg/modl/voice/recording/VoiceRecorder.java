@@ -7,6 +7,7 @@ import gg.modl.voice.format.VoiceClipScan;
 import gg.modl.voice.format.VoiceClipFormat;
 import gg.modl.voice.format.VoiceFormatException;
 import gg.modl.voice.format.VoiceLimits;
+import gg.modl.voice.format.VoicePacketFlags;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -69,6 +70,7 @@ public final class VoiceRecorder implements AutoCloseable {
     private @Nullable ScheduledFuture<?> maintenanceTask;
     private int rings;
     private long refusedAdmissions;
+    private long outOfRoomAtMs = Long.MIN_VALUE;
 
     public VoiceRecorder(VoicePolicy policy, EvidenceShare share, VoiceOutput output, Logger logger, LongSupplier clock) {
         this.policy = policy;
@@ -129,6 +131,11 @@ public final class VoiceRecorder implements AutoCloseable {
         }
     }
 
+    public @Nullable String nameOf(UUID speaker) {
+        Speaker existing = speakers.get(speaker);
+        return existing == null ? null : existing.name();
+    }
+
     public void departed(UUID speaker, long nowMs) {
         Speaker existing = speakers.get(speaker);
         if (existing != null) existing.depart(nowMs);
@@ -146,6 +153,10 @@ public final class VoiceRecorder implements AutoCloseable {
         }
     }
 
+    public boolean isExempt(UUID speaker) {
+        return exempt.contains(speaker);
+    }
+
     public void rank(UUID speaker, BufferRank rank) {
         Speaker existing = speakers.get(speaker);
         if (existing != null) existing.rank(rank);
@@ -153,6 +164,7 @@ public final class VoiceRecorder implements AutoCloseable {
 
     public void forget(UUID speaker) {
         synchronized (admission) {
+            exempt.remove(speaker);
             Speaker removed = speakers.remove(speaker);
             if (removed != null) shed(removed);
         }
@@ -175,8 +187,12 @@ public final class VoiceRecorder implements AutoCloseable {
         }
         SpeakerRing.Append appended = ring.append(nowMs, flags, data, offset, length);
         if (appended == SpeakerRing.Append.NO_ROOM && !speaker.backingOff(nowMs)) {
-            if (shedBelow(speaker)) appended = ring.append(nowMs, flags, data, offset, length);
-            else speaker.backOff(nowMs + ADMISSION_BACKOFF_MS);
+            if (shedBelow(speaker)) {
+                appended = ring.append(nowMs, flags, data, offset, length);
+            } else {
+                speaker.backOff(nowMs + ADMISSION_BACKOFF_MS);
+                outOfRoom();
+            }
         }
         if (appended == SpeakerRing.Append.APPENDED) speaker.spoke(nowMs);
     }
@@ -195,15 +211,22 @@ public final class VoiceRecorder implements AutoCloseable {
 
     public boolean offersCapture(UUID reporter, UUID target, long nowMs) {
         if (closed || !policy.isEvidenceEnabled() || exempt.contains(target)) return false;
+        return !heardSpeech(reporter, target, nowMs - policy.windowMs(), nowMs + 1).isEmpty();
+    }
+
+    public boolean buffers(UUID speaker) {
+        Speaker known = speakers.get(speaker);
+        return known != null && known.ring() != null && !exempt.contains(speaker);
+    }
+
+    public List<TimeSpan> heardSpeech(UUID listener, UUID target, long fromMs, long toMs) {
         Speaker speaker = speakers.get(target);
-        if (speaker == null) return false;
-        SpeakerRing ring = speaker.ring();
-        if (ring == null) return false;
-        long fromMs = nowMs - policy.windowMs();
+        SpeakerRing ring = speaker == null ? null : speaker.ring();
+        if (speaker == null || ring == null || toMs <= fromMs) return Collections.emptyList();
         SpeechSpans spans = new SpeechSpans();
-        ring.visit(fromMs, nowMs + 1, spans);
-        List<TimeSpan> heard = AudienceIntervals.heardBy(speaker.audience().between(fromMs, nowMs + 1), reporter, fromMs, nowMs + 1);
-        return !Intervals.intersect(spans.spans(), heard).isEmpty();
+        ring.visit(fromMs, toMs, spans);
+        List<TimeSpan> heard = AudienceIntervals.heardBy(speaker.audience().between(fromMs, toMs), listener, fromMs, toMs);
+        return Collections.unmodifiableList(Intervals.intersect(spans.spans(), heard));
     }
 
     public CompletableFuture<VoiceCapture> capture(CaptureSpec spec) {
@@ -263,6 +286,7 @@ public final class VoiceRecorder implements AutoCloseable {
                 Speaker victim = lowest(null, Collections.<UUID>emptySet(), true);
                 if (victim == null) break;
                 shed(victim);
+                outOfRoom();
                 pool.trim();
             }
         }
@@ -285,6 +309,12 @@ public final class VoiceRecorder implements AutoCloseable {
     public long refusedAdmissions() {
         synchronized (admission) {
             return refusedAdmissions;
+        }
+    }
+
+    public boolean ranOutOfRoomSince(long sinceMs) {
+        synchronized (admission) {
+            return outOfRoomAtMs >= sinceMs;
         }
     }
 
@@ -311,6 +341,7 @@ public final class VoiceRecorder implements AutoCloseable {
         synchronized (admission) {
             for (Speaker speaker : new ArrayList<>(speakers.values())) shed(speaker);
             speakers.clear();
+            exempt.clear();
         }
         pool.trim();
     }
@@ -401,15 +432,22 @@ public final class VoiceRecorder implements AutoCloseable {
                 share.releaseReservation(working);
             }
         } catch (VoiceFormatException e) {
-            logger.warning("[voice] The voice clip of " + spec.getTarget() + " would not pass the upload check: " + e.getMessage());
+            logger.warning("[voice] Could not capture the voice of " + displayName(spec.getTarget())
+                    + ": the clip would not pass the upload check: " + e.getMessage());
             discard(partial);
             return VoiceCapture.refused(VoiceCapture.Refusal.UNUPLOADABLE);
         } catch (IOException | RuntimeException e) {
-            logger.log(Level.WARNING, "[voice] Could not write the voice clip of " + spec.getTarget(), e);
+            logger.log(Level.WARNING, "[voice] Could not capture the voice of " + displayName(spec.getTarget())
+                    + ": the clip could not be written", e);
             discard(partial);
             discard(file);
             return VoiceCapture.refused(VoiceCapture.Refusal.WRITE_FAILED);
         }
+    }
+
+    private String displayName(UUID speaker) {
+        String name = nameOf(speaker);
+        return name == null ? speaker.toString() : name;
     }
 
     private boolean reserveForCompose(long bytes, Set<UUID> spared) {
@@ -421,6 +459,7 @@ public final class VoiceRecorder implements AutoCloseable {
                 Speaker victim = lowest(null, spared, true);
                 if (victim == null) return false;
                 shed(victim);
+                outOfRoom();
             }
             return true;
         }
@@ -439,6 +478,7 @@ public final class VoiceRecorder implements AutoCloseable {
             if (closed || speaker.departed() || exempt.contains(speaker.uuid()) || speakers.get(speaker.uuid()) != speaker) return null;
             if (!share.admits(rings + 1, Slab.BYTES) && !makeRoomFor(speaker)) {
                 refusedAdmissions++;
+                outOfRoom();
                 speaker.backOff(nowMs + ADMISSION_BACKOFF_MS);
                 return null;
             }
@@ -453,6 +493,7 @@ public final class VoiceRecorder implements AutoCloseable {
         Speaker victim = lowest(speaker, Collections.<UUID>emptySet(), false);
         if (victim == null) return false;
         shed(victim);
+        outOfRoom();
         return share.admits(rings + 1, Slab.BYTES);
     }
 
@@ -461,6 +502,7 @@ public final class VoiceRecorder implements AutoCloseable {
             Speaker victim = lowest(speaker, Collections.<UUID>emptySet(), true);
             if (victim == null) return false;
             shed(victim);
+            outOfRoom();
             return true;
         }
     }
@@ -475,6 +517,12 @@ public final class VoiceRecorder implements AutoCloseable {
             if (lowest == null || candidate.shedOrder(lowest) < 0) lowest = candidate;
         }
         return lowest;
+    }
+
+    private void outOfRoom() {
+        synchronized (admission) {
+            outOfRoomAtMs = clock.getAsLong();
+        }
     }
 
     private void shed(Speaker speaker) {

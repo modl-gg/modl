@@ -98,9 +98,14 @@ public final class VoiceIntegrationRegistry {
             String version = installed.get(integration.type());
             if (version != null) detected.add(new DetectedVoicePlugin(integration.type(), version));
         }
-        for (Attached running : attached.values()) capabilities.addAll(currentCapabilities(running));
+        DetectedVoicePlugin capturing = null;
+        for (Attached running : attached.values()) {
+            Set<VoiceCapability> current = currentCapabilities(running);
+            capabilities.addAll(current);
+            if (capturing == null && current.contains(VoiceCapability.CAPTURE)) capturing = running.plugin;
+        }
         return new VoiceStatus(detected, capabilities.contains(VoiceCapability.MUTE),
-                capabilities.contains(VoiceCapability.NATIVE_MUTE_INDICATOR));
+                capabilities.contains(VoiceCapability.NATIVE_MUTE_INDICATOR), capturing);
     }
 
     static String attachedLine(DetectedVoicePlugin plugin, Set<VoiceCapability> capabilities) {

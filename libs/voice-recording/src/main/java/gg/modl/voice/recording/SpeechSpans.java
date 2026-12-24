@@ -4,6 +4,7 @@ import gg.modl.voice.format.OpusPacket;
 import gg.modl.voice.format.TimeSpan;
 import gg.modl.voice.format.VoiceClipFormat;
 import gg.modl.voice.format.VoiceFormatException;
+import gg.modl.voice.format.VoicePacketFlags;
 
 import java.util.ArrayList;
 import java.util.List;

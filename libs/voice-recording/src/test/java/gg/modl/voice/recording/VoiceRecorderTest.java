@@ -6,8 +6,10 @@ import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.proto.modl.v1.VoiceTrack;
 import gg.modl.proto.modl.v1.VoiceTrackRole;
 import gg.modl.voice.format.ScannedVoiceClip;
+import gg.modl.voice.format.TimeSpan;
 import gg.modl.voice.format.VoiceClipScan;
 import gg.modl.voice.format.VoiceLimits;
+import gg.modl.voice.format.VoicePacketFlags;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -108,6 +110,54 @@ class VoiceRecorderTest {
         assertFalse(recorder.offersCapture(REPORTER, TARGET, t + 3_000));
         VoiceCapture capture = recorder.capture(TestVoice.spec(TARGET, CaptureView.REPORTER, t + 3_000, 30).reporter(REPORTER).build()).get(10, TimeUnit.SECONDS);
         assertEquals(VoiceCapture.Refusal.NOT_HEARD, capture.getRefusal());
+    }
+
+    @Test
+    void heardSpeechIsTheTargetSpeechInsideTheSpansTheListenerHeard() {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        recorder.noticed(REPORTER, "Reporter");
+        TestVoice.speak(recorder, TARGET, t + 1_000, t + 4_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, TARGET, t + 1_000, t + 2_500, REPORTER);
+
+        List<TimeSpan> heard = recorder.heardSpeech(REPORTER, TARGET, t, t + 10_000);
+
+        assertFalse(heard.isEmpty());
+        assertTrue(heard.get(0).startMs() >= t + 1_000);
+        assertTrue(heard.get(heard.size() - 1).endMs() <= t + 4_000);
+        assertTrue(recorder.heardSpeech(BYSTANDER, TARGET, t, t + 10_000).isEmpty());
+        assertTrue(recorder.heardSpeech(REPORTER, BYSTANDER, t, t + 10_000).isEmpty());
+        assertTrue(recorder.heardSpeech(REPORTER, TARGET, t + 5_000, t + 5_000).isEmpty());
+    }
+
+    @Test
+    void forgettingASpeakerAlsoForgetsTheirExemption() {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        recorder.exempt(TARGET, true);
+        assertTrue(recorder.isExempt(TARGET));
+
+        recorder.forget(TARGET);
+        recorder.noticed(TARGET, "Target");
+        TestVoice.speak(recorder, TARGET, t, t + 2_000, VoicePacketFlags.NONE);
+
+        assertFalse(recorder.isExempt(TARGET));
+        assertTrue(recorder.buffers(TARGET));
+    }
+
+    @Test
+    void onlyANoticedSpeakerWithARingAndNoExemptionIsBuffered() {
+        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
+        long t = TestVoice.START_MS;
+        recorder.noticed(TARGET, "Target");
+        TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
+
+        assertTrue(recorder.buffers(TARGET));
+        assertFalse(recorder.buffers(BYSTANDER));
+        recorder.exempt(TARGET, true);
+        assertFalse(recorder.buffers(TARGET));
     }
 
     @Test
@@ -482,6 +532,26 @@ class VoiceRecorderTest {
         assertEquals(2L * crowd.size(), recorder.refusedAdmissions());
         assertEquals(staff.size(), recorder.bufferedSpeakers());
         for (UUID uuid : crowd) assertNull(recorder.speaker(uuid).ring());
+    }
+
+    @Test
+    void aRecorderThatRanOutOfRoomSaysSoUntilTheMomentPasses() {
+        recorder = TestVoice.recorder(TestVoice.evidence(60), TestVoice.share(2L * Slab.BYTES), directory, clock);
+        long t = TestVoice.START_MS;
+        UUID first = TestVoice.uuid(70);
+        recorder.noticed(first, TestVoice.name(first));
+        TestVoice.speak(recorder, first, t, t + 20, VoicePacketFlags.NONE);
+        assertFalse(recorder.ranOutOfRoomSince(Long.MIN_VALUE + 1));
+
+        for (int i = 0; i < 4; i++) {
+            UUID uuid = TestVoice.uuid(71 + i);
+            recorder.noticed(uuid, TestVoice.name(uuid));
+            clock.set(t + 100 + i);
+            TestVoice.speak(recorder, uuid, t + 100 + i, t + 120 + i, VoicePacketFlags.NONE);
+        }
+
+        assertTrue(recorder.ranOutOfRoomSince(t + 100));
+        assertFalse(recorder.ranOutOfRoomSince(t + 10_000));
     }
 
     @Test

@@ -10,6 +10,7 @@ modlJava {
 
 dependencies {
     implementation(project(":minecraft:core"))
+    implementation(project(":libs:voice-format"))
     compileOnly(libs.svc.api) {
         isTransitive = false
     }

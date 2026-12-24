@@ -80,6 +80,7 @@ message VoiceFeatureStatus {
     (buf.validate.field).uint32.lte = 512
   ];
   bool live_voice_active = 6 [json_name = "liveVoiceActive"];
+  bool voice_buffer_shed = 7 [json_name = "voiceBufferShed"];
 }
 
 enum VoiceCaptureReason {
@@ -324,9 +325,13 @@ enum VoiceCaptureOutcome {
   VOICE_CAPTURE_OUTCOME_UPLOAD_FAILED = 9;
   VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED = 10;
   VOICE_CAPTURE_OUTCOME_DISABLED = 11;
+  VOICE_CAPTURE_OUTCOME_FAILED = 12;
+  VOICE_CAPTURE_OUTCOME_TIMED_OUT = 13;
 }
 
 message VoiceCaptureRequest {
+  reserved 7;
+  reserved "seconds";
   option (buf.validate.message).cel = {
     id: "voice_capture_request.reporter_view_names_reporter"
     message: "a reporter view needs the reporter"
@@ -366,10 +371,6 @@ message VoiceCaptureRequest {
     json_name = "reporterUuid",
     (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
   ];
-  uint32 seconds = 7 [(buf.validate.field).uint32 = {
-    gte: 15
-    lte: 300
-  }];
   VoiceCaptureReason reason = 8 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
@@ -449,15 +450,22 @@ message VoiceMuteRosterEvent {
   repeated VoiceMuteEntry entries = 6 [(buf.validate.field).repeated.max_items = 512];
 }
 
-message VoiceExemptionsEvent {
-  option (buf.validate.message).cel = {
-    id: "voice_exemptions.page_in_range"
-    message: "page must be below page_count"
-    expression: "this.page < this.page_count"
-  };
+message VoiceExemptionQuery {
+  repeated string player_uuids = 1 [
+    json_name = "playerUuids",
+    (buf.validate.field).repeated = {
+      min_items: 1
+      max_items: 512
+      unique: true
+      items: {
+        string: {pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"}
+      }
+    }
+  ];
+}
 
-  uint64 revision = 1;
-  repeated string exempt_uuids = 2 [
+message VoiceExemptionAnswer {
+  repeated string exempt_uuids = 1 [
     json_name = "exemptUuids",
     (buf.validate.field).repeated = {
       max_items: 512
@@ -467,12 +475,136 @@ message VoiceExemptionsEvent {
       }
     }
   ];
-  uint32 page = 3 [(buf.validate.field).uint32.lt = 16];
-  uint32 page_count = 4 [
-    json_name = "pageCount",
-    (buf.validate.field).uint32 = {
-      gte: 1
-      lte: 16
+  repeated string unplaced_uuids = 2 [
+    json_name = "unplacedUuids",
+    (buf.validate.field).repeated = {
+      max_items: 512
+      unique: true
+      items: {
+        string: {pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"}
+      }
     }
   ];
+}
+
+message VoiceStaffCaptureRequest {
+  string reason = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+    pattern: "(?s).*\\S.*"
+  }];
+  optional string issuer_id = 2 [
+    json_name = "issuerId",
+    (buf.validate.field).string.max_len = 64
+  ];
+  bool console = 3;
+  optional string ticket_id = 4 [
+    json_name = "ticketId",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+}
+
+message VoiceOfferQuery {
+  string request_id = 1 [
+    json_name = "requestId",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+  string target_uuid = 2 [
+    json_name = "targetUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  string reporter_uuid = 3 [
+    json_name = "reporterUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  string expected_server = 4 [
+    json_name = "expectedServer",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+}
+
+message VoiceOfferAnswer {
+  string request_id = 1 [
+    json_name = "requestId",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+  bool heard = 2;
+}
+
+enum VoiceBufferRank {
+  VOICE_BUFFER_RANK_UNSPECIFIED = 0;
+  VOICE_BUFFER_RANK_REPORTED = 1;
+}
+
+message VoiceBufferRankRequest {
+  string target_uuid = 1 [
+    json_name = "targetUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  string expected_server = 2 [
+    json_name = "expectedServer",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+  VoiceBufferRank rank = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+enum VoiceBufferStatus {
+  VOICE_BUFFER_STATUS_UNSPECIFIED = 0;
+  VOICE_BUFFER_STATUS_OFF = 1;
+  VOICE_BUFFER_STATUS_EXEMPT = 2;
+  VOICE_BUFFER_STATUS_NOT_BUFFERED = 3;
+  VOICE_BUFFER_STATUS_BUFFERED = 4;
+}
+
+message VoiceBufferQuery {
+  string request_id = 1 [
+    json_name = "requestId",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+  string target_uuid = 2 [
+    json_name = "targetUuid",
+    (buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+  ];
+  string expected_server = 3 [
+    json_name = "expectedServer",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+}
+
+message VoiceBufferAnswer {
+  string request_id = 1 [
+    json_name = "requestId",
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }
+  ];
+  VoiceBufferStatus status = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
 }

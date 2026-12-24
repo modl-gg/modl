@@ -287,17 +287,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int SECONDS_FIELD_NUMBER = 7;
-  private int seconds_ = 0;
-  /**
-   * <code>uint32 seconds = 7 [json_name = "seconds", (.buf.validate.field) = { ... }</code>
-   * @return The seconds.
-   */
-  @java.lang.Override
-  public int getSeconds() {
-    return seconds_;
-  }
-
   public static final int REASON_FIELD_NUMBER = 8;
   private int reason_ = 0;
   /**
@@ -432,9 +421,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000002) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 6, reporterUuid_);
     }
-    if (seconds_ != 0) {
-      output.writeUInt32(7, seconds_);
-    }
     if (reason_ != gg.modl.proto.modl.v1.VoiceCaptureReason.VOICE_CAPTURE_REASON_UNSPECIFIED.getNumber()) {
       output.writeEnum(8, reason_);
     }
@@ -469,10 +455,6 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(6, reporterUuid_);
-    }
-    if (seconds_ != 0) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeUInt32Size(7, seconds_);
     }
     if (reason_ != gg.modl.proto.modl.v1.VoiceCaptureReason.VOICE_CAPTURE_REASON_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
@@ -530,8 +512,6 @@ private static final long serialVersionUID = 0L;
       if (!getReporterUuid()
           .equals(other.getReporterUuid())) return false;
     }
-    if (getSeconds()
-        != other.getSeconds()) return false;
     if (reason_ != other.reason_) return false;
     if (view_ != other.view_) return false;
     if (hasTicketId() != other.hasTicketId()) return false;
@@ -571,8 +551,6 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + REPORTER_UUID_FIELD_NUMBER;
       hash = (53 * hash) + getReporterUuid().hashCode();
     }
-    hash = (37 * hash) + SECONDS_FIELD_NUMBER;
-    hash = (53 * hash) + getSeconds();
     hash = (37 * hash) + REASON_FIELD_NUMBER;
     hash = (53 * hash) + reason_;
     hash = (37 * hash) + VIEW_FIELD_NUMBER;
@@ -723,7 +701,6 @@ private static final long serialVersionUID = 0L;
       requesterKind_ = 0;
       requesterInstanceId_ = "";
       reporterUuid_ = "";
-      seconds_ = 0;
       reason_ = 0;
       view_ = 0;
       ticketId_ = "";
@@ -783,19 +760,16 @@ private static final long serialVersionUID = 0L;
         to_bitField0_ |= 0x00000002;
       }
       if (((from_bitField0_ & 0x00000040) != 0)) {
-        result.seconds_ = seconds_;
-      }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.reason_ = reason_;
       }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
+      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.view_ = view_;
       }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
+      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.ticketId_ = ticketId_;
         to_bitField0_ |= 0x00000004;
       }
-      if (((from_bitField0_ & 0x00000400) != 0)) {
+      if (((from_bitField0_ & 0x00000200) != 0)) {
         result.untilMs_ = untilMs_;
         to_bitField0_ |= 0x00000008;
       }
@@ -842,9 +816,6 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000020;
         onChanged();
       }
-      if (other.getSeconds() != 0) {
-        setSeconds(other.getSeconds());
-      }
       if (other.reason_ != 0) {
         setReasonValue(other.getReasonValue());
       }
@@ -853,7 +824,7 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasTicketId()) {
         ticketId_ = other.ticketId_;
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000100;
         onChanged();
       }
       if (other.hasUntilMs()) {
@@ -913,29 +884,24 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000020;
               break;
             } // case 50
-            case 56: {
-              seconds_ = input.readUInt32();
-              bitField0_ |= 0x00000040;
-              break;
-            } // case 56
             case 64: {
               reason_ = input.readEnum();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000040;
               break;
             } // case 64
             case 72: {
               view_ = input.readEnum();
-              bitField0_ |= 0x00000100;
+              bitField0_ |= 0x00000080;
               break;
             } // case 72
             case 82: {
               ticketId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000200;
+              bitField0_ |= 0x00000100;
               break;
             } // case 82
             case 88: {
               untilMs_ = input.readInt64();
-              bitField0_ |= 0x00000400;
+              bitField0_ |= 0x00000200;
               break;
             } // case 88
             default: {
@@ -1381,38 +1347,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private int seconds_ ;
-    /**
-     * <code>uint32 seconds = 7 [json_name = "seconds", (.buf.validate.field) = { ... }</code>
-     * @return The seconds.
-     */
-    @java.lang.Override
-    public int getSeconds() {
-      return seconds_;
-    }
-    /**
-     * <code>uint32 seconds = 7 [json_name = "seconds", (.buf.validate.field) = { ... }</code>
-     * @param value The seconds to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSeconds(int value) {
-
-      seconds_ = value;
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>uint32 seconds = 7 [json_name = "seconds", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSeconds() {
-      bitField0_ = (bitField0_ & ~0x00000040);
-      seconds_ = 0;
-      onChanged();
-      return this;
-    }
-
     private int reason_ = 0;
     /**
      * <code>.modl.v1.VoiceCaptureReason reason = 8 [json_name = "reason", (.buf.validate.field) = { ... }</code>
@@ -1428,7 +1362,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setReasonValue(int value) {
       reason_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -1449,7 +1383,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setReason(gg.modl.proto.modl.v1.VoiceCaptureReason value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000040;
       reason_ = value.getNumber();
       onChanged();
       return this;
@@ -1459,7 +1393,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearReason() {
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000040);
       reason_ = 0;
       onChanged();
       return this;
@@ -1480,7 +1414,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setViewValue(int value) {
       view_ = value;
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -1501,7 +1435,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setView(gg.modl.proto.modl.v1.VoiceCaptureView value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       view_ = value.getNumber();
       onChanged();
       return this;
@@ -1511,7 +1445,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearView() {
-      bitField0_ = (bitField0_ & ~0x00000100);
+      bitField0_ = (bitField0_ & ~0x00000080);
       view_ = 0;
       onChanged();
       return this;
@@ -1523,7 +1457,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the ticketId field is set.
      */
     public boolean hasTicketId() {
-      return ((bitField0_ & 0x00000200) != 0);
+      return ((bitField0_ & 0x00000100) != 0);
     }
     /**
      * <code>optional string ticket_id = 10 [json_name = "ticketId", (.buf.validate.field) = { ... }</code>
@@ -1567,7 +1501,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       ticketId_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -1577,7 +1511,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearTicketId() {
       ticketId_ = getDefaultInstance().getTicketId();
-      bitField0_ = (bitField0_ & ~0x00000200);
+      bitField0_ = (bitField0_ & ~0x00000100);
       onChanged();
       return this;
     }
@@ -1591,7 +1525,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       ticketId_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -1603,7 +1537,7 @@ private static final long serialVersionUID = 0L;
      */
     @java.lang.Override
     public boolean hasUntilMs() {
-      return ((bitField0_ & 0x00000400) != 0);
+      return ((bitField0_ & 0x00000200) != 0);
     }
     /**
      * <code>optional int64 until_ms = 11 [json_name = "untilMs", (.buf.validate.field) = { ... }</code>
@@ -1621,7 +1555,7 @@ private static final long serialVersionUID = 0L;
     public Builder setUntilMs(long value) {
 
       untilMs_ = value;
-      bitField0_ |= 0x00000400;
+      bitField0_ |= 0x00000200;
       onChanged();
       return this;
     }
@@ -1630,7 +1564,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearUntilMs() {
-      bitField0_ = (bitField0_ & ~0x00000400);
+      bitField0_ = (bitField0_ & ~0x00000200);
       untilMs_ = 0L;
       onChanged();
       return this;

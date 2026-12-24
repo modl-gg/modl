@@ -59,6 +59,14 @@ public enum VoiceCaptureOutcome
    * <code>VOICE_CAPTURE_OUTCOME_DISABLED = 11;</code>
    */
   VOICE_CAPTURE_OUTCOME_DISABLED(11),
+  /**
+   * <code>VOICE_CAPTURE_OUTCOME_FAILED = 12;</code>
+   */
+  VOICE_CAPTURE_OUTCOME_FAILED(12),
+  /**
+   * <code>VOICE_CAPTURE_OUTCOME_TIMED_OUT = 13;</code>
+   */
+  VOICE_CAPTURE_OUTCOME_TIMED_OUT(13),
   UNRECOGNIZED(-1),
   ;
 
@@ -119,6 +127,14 @@ public enum VoiceCaptureOutcome
    * <code>VOICE_CAPTURE_OUTCOME_DISABLED = 11;</code>
    */
   public static final int VOICE_CAPTURE_OUTCOME_DISABLED_VALUE = 11;
+  /**
+   * <code>VOICE_CAPTURE_OUTCOME_FAILED = 12;</code>
+   */
+  public static final int VOICE_CAPTURE_OUTCOME_FAILED_VALUE = 12;
+  /**
+   * <code>VOICE_CAPTURE_OUTCOME_TIMED_OUT = 13;</code>
+   */
+  public static final int VOICE_CAPTURE_OUTCOME_TIMED_OUT_VALUE = 13;
 
 
   public final int getNumber() {
@@ -157,6 +173,8 @@ public enum VoiceCaptureOutcome
       case 9: return VOICE_CAPTURE_OUTCOME_UPLOAD_FAILED;
       case 10: return VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED;
       case 11: return VOICE_CAPTURE_OUTCOME_DISABLED;
+      case 12: return VOICE_CAPTURE_OUTCOME_FAILED;
+      case 13: return VOICE_CAPTURE_OUTCOME_TIMED_OUT;
       default: return null;
     }
   }

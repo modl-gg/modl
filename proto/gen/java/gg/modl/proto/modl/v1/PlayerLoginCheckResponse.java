@@ -133,17 +133,6 @@ private static final long serialVersionUID = 0L;
     return pendingStatWipes_.get(index);
   }
 
-  public static final int VOICE_EXEMPT_FIELD_NUMBER = 3;
-  private boolean voiceExempt_ = false;
-  /**
-   * <code>bool voice_exempt = 3 [json_name = "voiceExempt"];</code>
-   * @return The voiceExempt.
-   */
-  @java.lang.Override
-  public boolean getVoiceExempt() {
-    return voiceExempt_;
-  }
-
   public static final int FIRST_SEEN_AT_FIELD_NUMBER = 4;
   private long firstSeenAt_ = 0L;
   /**
@@ -183,9 +172,6 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < pendingStatWipes_.size(); i++) {
       output.writeMessage(2, pendingStatWipes_.get(i));
     }
-    if (voiceExempt_ != false) {
-      output.writeBool(3, voiceExempt_);
-    }
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeInt64(4, firstSeenAt_);
     }
@@ -211,10 +197,6 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
-    if (voiceExempt_ != false) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(3, voiceExempt_);
-    }
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(4, firstSeenAt_);
@@ -247,8 +229,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getActivePunishmentsList())) return false;
     if (!getPendingStatWipesList()
         .equals(other.getPendingStatWipesList())) return false;
-    if (getVoiceExempt()
-        != other.getVoiceExempt()) return false;
     if (hasFirstSeenAt() != other.hasFirstSeenAt()) return false;
     if (hasFirstSeenAt()) {
       if (getFirstSeenAt()
@@ -273,9 +253,6 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + PENDING_STAT_WIPES_FIELD_NUMBER;
       hash = (53 * hash) + getPendingStatWipesList().hashCode();
     }
-    hash = (37 * hash) + VOICE_EXEMPT_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getVoiceExempt());
     if (hasFirstSeenAt()) {
       hash = (37 * hash) + FIRST_SEEN_AT_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
@@ -426,7 +403,6 @@ private static final long serialVersionUID = 0L;
         pendingStatWipesBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000002);
-      voiceExempt_ = false;
       firstSeenAt_ = 0L;
       return this;
     }
@@ -483,11 +459,8 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartial0(gg.modl.proto.modl.v1.PlayerLoginCheckResponse result) {
       int from_bitField0_ = bitField0_;
-      if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.voiceExempt_ = voiceExempt_;
-      }
       int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000008) != 0)) {
+      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.firstSeenAt_ = firstSeenAt_;
         to_bitField0_ |= 0x00000001;
       }
@@ -558,9 +531,6 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
-      if (other.getVoiceExempt() != false) {
-        setVoiceExempt(other.getVoiceExempt());
-      }
       if (other.hasFirstSeenAt()) {
         setFirstSeenAt(other.getFirstSeenAt());
       }
@@ -614,14 +584,9 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 18
-            case 24: {
-              voiceExempt_ = input.readBool();
-              bitField0_ |= 0x00000004;
-              break;
-            } // case 24
             case 32: {
               firstSeenAt_ = input.readInt64();
-              bitField0_ |= 0x00000008;
+              bitField0_ |= 0x00000004;
               break;
             } // case 32
             default: {
@@ -1109,38 +1074,6 @@ private static final long serialVersionUID = 0L;
       return pendingStatWipesBuilder_;
     }
 
-    private boolean voiceExempt_ ;
-    /**
-     * <code>bool voice_exempt = 3 [json_name = "voiceExempt"];</code>
-     * @return The voiceExempt.
-     */
-    @java.lang.Override
-    public boolean getVoiceExempt() {
-      return voiceExempt_;
-    }
-    /**
-     * <code>bool voice_exempt = 3 [json_name = "voiceExempt"];</code>
-     * @param value The voiceExempt to set.
-     * @return This builder for chaining.
-     */
-    public Builder setVoiceExempt(boolean value) {
-
-      voiceExempt_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>bool voice_exempt = 3 [json_name = "voiceExempt"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearVoiceExempt() {
-      bitField0_ = (bitField0_ & ~0x00000004);
-      voiceExempt_ = false;
-      onChanged();
-      return this;
-    }
-
     private long firstSeenAt_ ;
     /**
      * <code>optional int64 first_seen_at = 4 [json_name = "firstSeenAt"];</code>
@@ -1148,7 +1081,7 @@ private static final long serialVersionUID = 0L;
      */
     @java.lang.Override
     public boolean hasFirstSeenAt() {
-      return ((bitField0_ & 0x00000008) != 0);
+      return ((bitField0_ & 0x00000004) != 0);
     }
     /**
      * <code>optional int64 first_seen_at = 4 [json_name = "firstSeenAt"];</code>
@@ -1166,7 +1099,7 @@ private static final long serialVersionUID = 0L;
     public Builder setFirstSeenAt(long value) {
 
       firstSeenAt_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1175,7 +1108,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearFirstSeenAt() {
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000004);
       firstSeenAt_ = 0L;
       onChanged();
       return this;

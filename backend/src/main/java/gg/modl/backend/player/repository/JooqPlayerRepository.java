@@ -83,11 +83,11 @@ public class JooqPlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public Optional<LoginIdentity> findLoginIdentity(String minecraftUuid) {
-        return dsl.select(PLAYERS.ID, PLAYERS.VOICE_EXEMPT_AT)
+    public Optional<String> findIdByMinecraftUuid(String minecraftUuid) {
+        return dsl.select(PLAYERS.ID)
             .from(PLAYERS)
             .where(PLAYERS.MINECRAFT_UUID.eq(PlayerColumns.uuid(minecraftUuid)))
-            .fetchOptional(row -> new LoginIdentity(row.value1(), row.value2() != null));
+            .fetchOptional(PLAYERS.ID);
     }
 
     @Override

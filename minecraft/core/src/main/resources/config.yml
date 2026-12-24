@@ -141,6 +141,7 @@ commands:
   commandlogs: "commandlogs"
   replay: "replay"
   watchplayer: "watchplayer"
+  voiceclip: "voiceclip"
 
 locale_config:
   default_reason: "No reason specified"

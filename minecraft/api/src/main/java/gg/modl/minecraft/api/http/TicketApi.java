@@ -21,4 +21,6 @@ public interface TicketApi {
     CompletableFuture<ClaimTicketResponse> claimTicket(ClaimTicketRequest request);
 
     CompletableFuture<TicketsResponse> getTicketsByIds(List<String> ticketIds);
+
+    CompletableFuture<Void> attachVoiceClips(String ticketId, List<String> clipIds);
 }

@@ -10,6 +10,7 @@ modlJava {
 
 dependencies {
     implementation(project(":minecraft:core"))
+    implementation(project(":libs:voice-format"))
     compileOnly(libs.plasmo.voice.server) {
         isTransitive = false
     }

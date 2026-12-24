@@ -36,6 +36,16 @@ import gg.modl.minecraft.core.voice.MemberVoiceSink;
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;
 import gg.modl.minecraft.core.voice.VoiceRuntime;
 import gg.modl.minecraft.features.voice.VoiceFeatureModule;
+import gg.modl.minecraft.features.voice.evidence.MemberVoiceCapture;
+import gg.modl.minecraft.features.voice.evidence.SwitchableVoiceService;
+import gg.modl.minecraft.features.voice.evidence.VoiceClipUploads;
+import gg.modl.minecraft.features.voice.evidence.VoiceEvidenceHost;
+import gg.modl.minecraft.features.media.LocalMediaFiles;
+import gg.modl.minecraft.core.voice.capture.VoiceCaptureService;
+import gg.modl.minecraft.core.network.VoiceCaptureHandler;
+import gg.modl.minecraft.api.http.VoiceApi;
+import gg.modl.evidence.budget.EvidenceKind;
+import gg.modl.evidence.budget.EvidenceMemoryBudget;
 import gg.modl.minecraft.features.voice.VoiceMuteRosterReconciler;
 import gg.modl.minecraft.features.voice.VoicePlatform;
 import gg.modl.proto.modl.v1.VoiceSettings;
@@ -63,6 +73,9 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     protected final PluginLogger pluginLogger;
     protected final ViolationTracker violationTracker = new ViolationTracker();
     protected final SwitchableReplayService replays = new SwitchableReplayService();
+    protected final EvidenceMemoryBudget evidenceBudget = EvidenceMemoryBudget.forHeap(Runtime.getRuntime().maxMemory());
+    private final SwitchableVoiceService voiceCaptures = new SwitchableVoiceService();
+    private final VoiceClipUploads voiceUploads = new VoiceClipUploads();
 
     @Getter protected final ServerFeaturesConfig featuresConfig;
     @Getter private final StatWipeHandler statWipeHandler;
@@ -97,17 +110,17 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
 
     public void enableStandalone(TicketCreator ticketCreator, MemberActionSender localActions,
                                  Supplier<String> serverName, LocaleManager coreLocale, VoiceMuteRoster voiceMutes,
-                                 Supplier<Optional<String>> panelUrl) {
+                                 Supplier<Optional<String>> panelUrl, Supplier<@Nullable VoiceApi> voiceApi) {
         FeaturesLocaleManager localeManager = new FeaturesLocaleManager(coreLocale);
-        prepareVoice(voiceMutes, localeManager, panelUrl);
+        prepareVoice(voiceMutes, localeManager, panelUrl, serverName, voiceApi);
         startFeatures(ticketCreator, localActions, null, serverName, localeManager);
     }
 
     public void enableMember(TicketCreator ticketCreator, CoreLink coreLink, Supplier<String> serverName,
-                             Supplier<Optional<String>> panelUrl) {
+                             Supplier<Optional<String>> panelUrl, Supplier<@Nullable VoiceApi> voiceApi) {
         warnIfServerNameMissing();
         FeaturesLocaleManager localeManager = FeaturesLocaleManager.forDataFolder(context.getDataFolder(), pluginLogger);
-        VoiceFeatureModule prepared = prepareVoice(new VoiceMuteRoster(), localeManager, panelUrl);
+        VoiceFeatureModule prepared = prepareVoice(new VoiceMuteRoster(), localeManager, panelUrl, serverName, voiceApi);
         if (prepared != null) {
             memberVoice = new VoiceMuteRosterReconciler(prepared.runtime().roster());
         }
@@ -119,7 +132,8 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     }
 
     private @Nullable VoiceFeatureModule prepareVoice(VoiceMuteRoster roster, FeaturesLocaleManager localeManager,
-                                                      Supplier<Optional<String>> panelUrl) {
+                                                      Supplier<Optional<String>> panelUrl, Supplier<String> serverName,
+                                                      Supplier<@Nullable VoiceApi> voiceApi) {
         VoicePlatform platform = voicePlatform();
         if (platform == null || platform.integrations().isEmpty()) return null;
         VoiceRuntime runtime = VoiceRuntime.builder()
@@ -129,7 +143,21 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
                 .texts(new LocaleVoiceTexts(localeManager::shared, panelUrl))
                 .logger(pluginLogger)
                 .build();
-        VoiceFeatureModule module = new VoiceFeatureModule(runtime, this::voiceStatusChanged);
+        VoiceEvidenceHost evidence = VoiceEvidenceHost.builder()
+                .runtime(runtime)
+                .scheduler(context.getScheduler())
+                .players(context.getPlayerProvider())
+                .share(evidenceBudget.share(EvidenceKind.VOICE, 0L))
+                .files(LocalMediaFiles.voiceIn(context.getDataFolder()))
+                .sender(voiceUploads)
+                .serverName(serverName)
+                .minecraftVersion(context.getMinecraftVersion())
+                .exemptByPermission(platform::exemptByPermission)
+                .backend(voiceApi)
+                .logger(pluginLogger)
+                .service(voiceCaptures)
+                .build();
+        VoiceFeatureModule module = new VoiceFeatureModule(runtime, evidence, this::voiceStatusChanged);
         voice = module;
         return module;
     }
@@ -157,7 +185,11 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         modules.add(new AnticheatModule());
         modules.add(new ReplayModule());
         VoiceFeatureModule voiceModule = voice;
-        if (voiceModule != null) modules.add(voiceModule);
+        if (voiceModule != null) {
+            voiceModule.rankStaffTargetsBy(moderationOps::isTargeted);
+            moderationOps.listenToTargets(voiceModule::staffTargetChanged);
+            modules.add(voiceModule);
+        }
         registerRuntimeHooks(localeManager, coreLink);
         for (ServerFeatureModule module : modules) startModule(module);
         featureStatusChanged();
@@ -181,6 +213,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         context.getScheduler().runOnMainThread(() -> {
             if (started == null) return;
             for (ServerFeatureModule module : modules) module.applyVoice(next);
+            featureStatusChanged();
         });
     }
 
@@ -222,6 +255,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         if (running != null) running.moderationReconciler.stop();
         stopModules();
         onDisable();
+        voiceUploads.awaitStopped();
         violationTracker.stopCleanupTask();
         anticheats.listen(null);
         anticheats.disable();
@@ -252,14 +286,32 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         return started == null ? null : replays;
     }
 
-    public void uploadReplaysTo(BackendConnections connections) {
+    public final void uploadEvidenceTo(BackendConnections connections) {
+        voiceUploads.uploadTo(connections);
+        uploadReplaysTo(connections);
     }
 
-    public void stopReplayUploads() {
+    public final void stopEvidenceUploads() {
+        stopReplayUploads();
+        voiceUploads.stop();
+    }
+
+    protected void uploadReplaysTo(BackendConnections connections) {
+    }
+
+    protected void stopReplayUploads() {
+    }
+
+    public VoiceCaptureService voiceCaptureService() {
+        return voiceCaptures;
     }
 
     public ReplayCaptureHandler memberReplayCaptures() {
         return new MemberReplayCapture(context.getPlayerProvider(), this::getReplayService, pluginLogger);
+    }
+
+    public VoiceCaptureHandler memberVoiceCaptures() {
+        return new MemberVoiceCapture(voiceCaptures::current, pluginLogger, System::currentTimeMillis);
     }
 
     public MemberStatWipes memberStatWipes(Supplier<ModlHttpClient> httpClient, Supplier<String> serverName) {

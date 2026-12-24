@@ -40,5 +40,6 @@ public final class Permissions {
             TICKET_CLOSE_ALL = "ticket.close.all",
             TICKET_MANAGE = "ticket.manage",
             TICKET_MANAGE_TAGS = "ticket.manage.tags",
-            VOICE_WATCH = "voice.watch";
+            VOICE_WATCH = "voice.watch",
+            VOICE_CAPTURE = "voice.capture";
 }

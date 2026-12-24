@@ -65,6 +65,10 @@ messages:
   report_summary_chat_log: "&7Registro do Chat: &fAnexado"
   report_summary_replay: "&7Replay: &aSerá capturado"
   report_attach_replay: "&eAnexar Replay"
+  report_attach_voice: "&eAnexar voz"
+  report_voice_attached: "&aA voz será capturada"
+  report_voice_not_attached: "&cA voz não será capturada"
+  report_summary_voice: "&7Voz: &aSerá capturada"
   report_close: "&cFechar"
   report_close_lore: []
   report_details_prompt: "Digite detalhes adicionais para sua denúncia contra {player}:"
@@ -1214,6 +1218,15 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [jogador]"
       description: "Gerenciar as gravações de replay"
+    voiceclip_status:
+      usage: "voiceclip status <jogador>"
+      description: "Mostra se a voz de um jogador está no buffer"
+    voiceclip_capture:
+      usage: "voiceclip capture <jogador> <motivo>"
+      description: "Captura a voz recente em um novo ticket"
+    voiceclip_attach:
+      usage: "voiceclip attach <ticket> <jogador> <motivo>"
+      description: "Captura a voz recente em um ticket"
     modl_reload:
       usage: "modl reload"
       description: "Recarregar a configuração"
@@ -1418,6 +1431,24 @@ live:
   blocked: "&cSua mensagem não foi enviada porque viola as regras do chat."
   warned: "&eSua mensagem viola as regras do chat. Se continuar, a equipe será avisada."
   screening_notice: "&7O chat deste servidor é verificado por um serviço automatizado para ajudar a equipe a mantê-lo seguro."
+
+voiceclip:
+  usage:
+    - "&f/{command} status <jogador> &7- Mostra se a voz de um jogador está no buffer"
+    - "&f/{command} capture <jogador> <motivo> &7- Captura a voz recente em um novo ticket"
+    - "&f/{command} attach <ticket> <jogador> <motivo> &7- Captura a voz recente em um ticket"
+  capturing: "&aCapturando a voz recente de {player}..."
+  nothing_captured: "&cNenhuma voz de {player} foi capturada."
+  ticket_created: "&aVoz de {player} salva no ticket {ticket}."
+  attached: "&aVoz de {player} anexada ao ticket {ticket}."
+  console_needs_ticket: "&cNo console, use /{command} attach <ticket> <jogador> <motivo>."
+  error: "&cNão foi possível capturar a voz: {error}"
+  ticket_subject: "Captura de voz: {player}"
+  state:
+    evidence_off: "&cA evidência de voz está desativada para {player}."
+    exempt: "&e{player} está isento da evidência de voz."
+    not_buffered: "&eA voz de {player} não está no buffer."
+    buffered: "&aA voz de {player} está no buffer."
 
 watch:
   usage: "&fUso: &a/{command}&f <jogador> <horas de {min} a {max}> <motivo>"

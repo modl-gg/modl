@@ -1,5 +1,7 @@
 package gg.modl.minecraft.features;
 
+import gg.modl.evidence.budget.EvidenceKind;
+import gg.modl.evidence.budget.EvidenceShare;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.core.feature.FeatureSettings;
@@ -36,6 +38,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -53,6 +56,20 @@ class AbstractServerFeaturesTest {
     Path dataFolder;
 
     @Test
+    void replaysAndVoiceShareOneEvidenceBudgetClampedToAQuarterOfTheHeap() {
+        TestFeatures features = new TestFeatures(new TestContext(dataFolder), ServerFeaturesConfig.load(dataFolder));
+        long heap = Runtime.getRuntime().maxMemory();
+
+        EvidenceShare replay = features.evidenceBudget.share(EvidenceKind.REPLAY, heap);
+        EvidenceShare voice = features.evidenceBudget.share(EvidenceKind.VOICE, heap);
+
+        assertTrue(replay.limitBytes() + voice.limitBytes() <= heap / 4 + 1);
+        assertTrue(features.evidenceBudget.grantedBytes() <= features.evidenceBudget.clampBytes());
+        replay.request(0L);
+        voice.request(0L);
+    }
+
+    @Test
     void quittingClearsTheViolationsAndTheReportCooldownOfThePlayer() throws IOException {
         Files.write(dataFolder.resolve("server-features.yml"), String.join(System.lineSeparator(),
                 "report-cooldown: 60",
@@ -61,7 +78,7 @@ class AbstractServerFeaturesTest {
         ).getBytes(StandardCharsets.UTF_8));
         RecordingTicketCreator tickets = new RecordingTicketCreator();
         TestFeatures features = new TestFeatures(new TestContext(dataFolder), ServerFeaturesConfig.load(dataFolder));
-        features.enableStandalone(tickets, (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(), Optional::empty);
+        features.enableStandalone(tickets, (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(), Optional::empty, () -> null);
         UUID player = UUID.randomUUID();
 
         features.flag(player);
@@ -80,7 +97,7 @@ class AbstractServerFeaturesTest {
     @Test
     void panelSettingsReachTheRecorderAndTheAnticheatHooksAndReportTheStatus() throws IOException {
         TestFeatures features = new TestFeatures(new TestContext(dataFolder), ServerFeaturesConfig.load(dataFolder));
-        features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(), Optional::empty);
+        features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(), Optional::empty, () -> null);
         List<Boolean> reportedHooks = new ArrayList<>();
         features.reportStatusTo(() -> reportedHooks.add(serverFeatures(features).isAnticheatIntegrationActive()));
         FeatureSettings enabled = new FeatureSettings(true, true, true, true, 90, 48, 128, "Grim");
@@ -105,7 +122,7 @@ class AbstractServerFeaturesTest {
         writeReportCooldown(60);
         QueuedScheduler scheduler = new QueuedScheduler();
         TestFeatures features = new TestFeatures(new TestContext(dataFolder, scheduler), ServerFeaturesConfig.load(dataFolder));
-        features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(), Optional::empty);
+        features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(), Optional::empty, () -> null);
         features.applyFeatureSettings(new FeatureSettings(true, true, true, true, 90, 48, 128, "Grim"));
         scheduler.runMainThreadTasks();
         assertEquals(1, features.grim.attaches);
@@ -138,7 +155,7 @@ class AbstractServerFeaturesTest {
     void aReloadThatFinishesAfterTheFeaturesStoppedReportsNothing() throws IOException {
         QueuedScheduler scheduler = new QueuedScheduler();
         TestFeatures features = new TestFeatures(new TestContext(dataFolder, scheduler), ServerFeaturesConfig.load(dataFolder));
-        features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(), Optional::empty);
+        features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(), Optional::empty, () -> null);
         List<FeaturesReloadResult> results = new ArrayList<>();
 
         features.reload(results::add);
@@ -154,7 +171,7 @@ class AbstractServerFeaturesTest {
         writeReportCooldown(60);
         ThrowableRecordingLogger logger = new ThrowableRecordingLogger();
         TestFeatures features = new TestFeatures(new TestContext(dataFolder), ServerFeaturesConfig.load(dataFolder), logger);
-        features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(), Optional::empty);
+        features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(), Optional::empty, () -> null);
         writeLines("server-features.yml", "report-cooldown: 30", "debug: [oops");
         List<FeaturesReloadResult> results = new ArrayList<>();
 
@@ -173,7 +190,7 @@ class AbstractServerFeaturesTest {
     void aReloadedStaffModeFileWithAWrongShapeIsReportedWithoutAStackTrace() throws IOException {
         ThrowableRecordingLogger logger = new ThrowableRecordingLogger();
         TestFeatures features = new TestFeatures(new TestContext(dataFolder), ServerFeaturesConfig.load(dataFolder), logger);
-        features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(), Optional::empty);
+        features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager(), new VoiceMuteRoster(), Optional::empty, () -> null);
         writeLines("staff_mode.yml", "target_hotbar:", "  - \"minecraft:book\"");
         List<FeaturesReloadResult> results = new ArrayList<>();
 
@@ -542,6 +559,15 @@ class AbstractServerFeaturesTest {
 
         @Override
         public void clearTarget(UUID staff) {
+        }
+
+        @Override
+        public boolean isTargeted(UUID player) {
+            return false;
+        }
+
+        @Override
+        public void listenToTargets(Consumer<UUID> targetChanged) {
         }
     }
 }

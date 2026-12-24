@@ -1,5 +1,6 @@
 package gg.modl.backend.network;
 
+import gg.modl.backend.voice.service.PlayerPlacements;
 import gg.modl.proto.modl.v1.HostedPlayersEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.Topic;
@@ -12,10 +13,11 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 @Component
-public class NetworkVoiceRoster {
+public class NetworkVoiceRoster implements PlayerPlacements {
     static final String SOURCE = "network";
     private static final String SLOT = "voice-roster:";
     private static final int EPOCH_BYTES = 8;
@@ -52,6 +54,15 @@ public class NetworkVoiceRoster {
     synchronized void coreJoined(NetworkSession core) {
         dirty |= rosters.coreJoined(core.instanceId(), core.coreIdentity(), core.connectionId());
         dirty |= placements.coreJoined(core);
+    }
+
+    public synchronized Optional<String> placementOf(String playerUuid) {
+        return placements.serverOf(playerUuid);
+    }
+
+    @Override
+    public synchronized boolean placedOn(String playerUuid, String serverName) {
+        return placements.serverOf(playerUuid).filter(PlayerPlacementIndex.normalized(serverName)::equals).isPresent();
     }
 
     synchronized void coreClosed(String coreConnectionId) {

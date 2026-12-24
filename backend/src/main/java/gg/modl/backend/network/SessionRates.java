@@ -7,6 +7,8 @@ final class SessionRates {
     private final RateBucket proxyCommands;
     private final RateBucket forwardedActions;
     private final RateBucket captureRequests;
+    private final RateBucket voiceCaptureRequests;
+    private final RateBucket voiceQueries;
     private final RateBucket hostedPlayers;
     private final RateBucket moderationStates;
     private final RateBucket proxyServers;
@@ -19,6 +21,9 @@ final class SessionRates {
         this.proxyCommands = new RateBucket(NetworkLimits.PROXY_COMMANDS_PER_SECOND, clock);
         this.forwardedActions = new RateBucket(NetworkLimits.FORWARDED_ACTIONS_PER_CORE_PER_SECOND, clock);
         this.captureRequests = new RateBucket(NetworkLimits.CAPTURE_REQUESTS_PER_SECOND, clock);
+        this.voiceCaptureRequests = new RateBucket(NetworkLimits.VOICE_CAPTURE_REQUESTS_PER_SECOND,
+            NetworkLimits.VOICE_CAPTURE_REQUEST_BURST, clock);
+        this.voiceQueries = new RateBucket(NetworkLimits.VOICE_OFFER_QUERIES_PER_SECOND, clock);
         this.hostedPlayers = new RateBucket(NetworkLimits.HOSTED_PLAYER_EVENTS_PER_SECOND, NetworkLimits.HOSTED_PLAYER_EVENT_BURST, clock);
         this.moderationStates = new RateBucket(NetworkLimits.MODERATION_STATES_PER_SECOND, clock);
         this.proxyServers = new RateBucket(NetworkLimits.PROXY_SERVER_REPORTS_PER_SECOND, clock);
@@ -41,6 +46,14 @@ final class SessionRates {
 
     RateBucket captureRequests() {
         return captureRequests;
+    }
+
+    RateBucket voiceCaptureRequests() {
+        return voiceCaptureRequests;
+    }
+
+    RateBucket voiceQueries() {
+        return voiceQueries;
     }
 
     RateBucket hostedPlayers() {

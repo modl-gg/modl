@@ -65,6 +65,10 @@ messages:
   report_summary_chat_log: "&7Chatprotokoll: &fAngehängt"
   report_summary_replay: "&7Replay: &aWird aufgenommen"
   report_attach_replay: "&eReplay anhängen"
+  report_attach_voice: "&eSprache anhängen"
+  report_voice_attached: "&aSprache wird aufgezeichnet"
+  report_voice_not_attached: "&cSprache wird nicht aufgezeichnet"
+  report_summary_voice: "&7Sprache: &aWird aufgezeichnet"
   report_close: "&cSchließen"
   report_close_lore: []
   report_details_prompt: "Gib zusätzliche Details für deine Meldung gegen {player} ein:"
@@ -1089,6 +1093,24 @@ live:
   warned: "&eDeine Nachricht verstößt gegen die Chatregeln. Wenn das so weitergeht, wird das Team benachrichtigt."
   screening_notice: "&7Der Chat auf diesem Server wird von einem automatisierten Dienst geprüft, damit das Team ihn sicher halten kann."
 
+voiceclip:
+  usage:
+    - "&f/{command} status <spieler> &7- Zeigt, ob die Sprache eines Spielers gepuffert wird"
+    - "&f/{command} capture <spieler> <grund> &7- Speichert die letzte Sprache in einem neuen Ticket"
+    - "&f/{command} attach <ticket> <spieler> <grund> &7- Speichert die letzte Sprache in einem Ticket"
+  capturing: "&aDie letzte Sprache von {player} wird aufgezeichnet..."
+  nothing_captured: "&cVon {player} wurde keine Sprache aufgezeichnet."
+  ticket_created: "&aSprache von {player} in Ticket {ticket} gespeichert."
+  attached: "&aSprache von {player} an Ticket {ticket} angehängt."
+  console_needs_ticket: "&cNutze in der Konsole /{command} attach <ticket> <spieler> <grund>."
+  error: "&cSprache konnte nicht aufgezeichnet werden: {error}"
+  ticket_subject: "Sprachaufnahme: {player}"
+  state:
+    evidence_off: "&cSprachbeweise sind für {player} aus."
+    exempt: "&e{player} ist von Sprachbeweisen ausgenommen."
+    not_buffered: "&eDie Sprache von {player} wird nicht gepuffert."
+    buffered: "&aDie Sprache von {player} wird gepuffert."
+
 watch:
   usage: "&fVerwendung: &a/{command}&f <Spieler> <Stunden {min} bis {max}> <Grund>"
   added_one: "&a{player} wird 1 Stunde lang beobachtet."
@@ -1250,6 +1272,15 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [spieler]"
       description: "Replay-Aufnahmen verwalten"
+    voiceclip_status:
+      usage: "voiceclip status <spieler>"
+      description: "Zeigt, ob die Sprache eines Spielers gepuffert wird"
+    voiceclip_capture:
+      usage: "voiceclip capture <spieler> <grund>"
+      description: "Speichert die letzte Sprache in einem neuen Ticket"
+    voiceclip_attach:
+      usage: "voiceclip attach <ticket> <spieler> <grund>"
+      description: "Speichert die letzte Sprache in einem Ticket"
     modl_reload:
       usage: "modl reload"
       description: "Konfiguration neu laden"

@@ -422,7 +422,7 @@ class VoiceUploadContractTest {
             JooqVoiceClipRepository clips = new JooqVoiceClipRepository(database.dsl(), database.dialect(), database.childRows());
             JooqVoiceExemptionRepository exemptionRepository = new JooqVoiceExemptionRepository(database.dsl());
             VoiceExemptionService exemptions = new VoiceExemptionService(exemptionRepository, mock(AuditActors.class),
-                mock(PanelActionAuditor.class), database.unitOfWork(), database.clock());
+                mock(PanelActionAuditor.class), database.unitOfWork(), database.clock(), mock(PlayerPlacements.class));
             ObjectStorage storage = spy(new LocalObjectStorage(dataDirectory.resolve("storage"), new UploadSigner(() -> "signing-key"),
                 database.clock()));
             doReturn(true).when(storage).hasCapacityFor(anyLong());
@@ -447,7 +447,7 @@ class VoiceUploadContractTest {
             VoiceChatSettingsStore voiceChat = mock(VoiceChatSettingsStore.class);
             when(voiceChat.versioned()).thenReturn(new VersionedSettings<>(evidenceOn(), 1L, SqlTestDatabase.START));
             VoiceClipService uploads = new VoiceClipService(clips, noGrants, voiceChat, exemptions, pressure, limits, storage,
-                database.unitOfWork(), database.clock());
+                mock(TicketEvidenceService.class), database.unitOfWork(), database.clock());
             AtomicReference<Runnable> afterValidation = new AtomicReference<>(() -> { });
             VoiceClipFileValidator validator = new VoiceClipFileValidator(names, exemptions, voiceChat) {
                 @Override

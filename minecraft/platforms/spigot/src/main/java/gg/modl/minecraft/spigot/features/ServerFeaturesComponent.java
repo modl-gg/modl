@@ -3,6 +3,7 @@ package gg.modl.minecraft.spigot.features;
 import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.evidence.budget.EvidenceKind;
 import gg.modl.minecraft.features.AbstractServerFeatures;
 import gg.modl.minecraft.features.FeatureTask;
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
@@ -11,6 +12,7 @@ import gg.modl.minecraft.features.config.ServerFeaturesConfig;
 import gg.modl.minecraft.features.config.StaffModeConfig;
 import gg.modl.minecraft.features.link.CoreLink;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
+import gg.modl.minecraft.features.media.LocalMediaFiles;
 import gg.modl.minecraft.features.moderation.FeatureModerationOps;
 import gg.modl.minecraft.features.moderation.LocalModerationOps;
 import gg.modl.minecraft.features.reporter.ModlBackendReplayUploader;
@@ -84,12 +86,12 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     }
 
     @Override
-    public void uploadReplaysTo(BackendConnections connections) {
+    protected void uploadReplaysTo(BackendConnections connections) {
         replaceReplayUploader(ModlBackendReplayUploader.direct(connections));
     }
 
     @Override
-    public void stopReplayUploads() {
+    protected void stopReplayUploads() {
         replaceReplayUploader(null);
     }
 
@@ -163,7 +165,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
             return;
         }
         SpigotReplays started = SpigotReplays.start(plugin, next, context.getScheduler(), pluginLogger, () -> replayUploader,
-                context.getMinecraftVersion(), replayFiles);
+                context.getMinecraftVersion(), replayFiles, evidenceBudget.share(EvidenceKind.REPLAY, next.memoryBudgetBytes()));
         recorder = started;
         replays.use(started);
     }
@@ -207,13 +209,14 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
         recorder = null;
         replays.use(null);
         if (running != null) running.detach();
+        evidenceBudget.share(EvidenceKind.REPLAY, 0L);
         return running;
     }
 
     @Override
     protected void registerPlatformEvents() {
         cleanupTask = context.getScheduler().runTimerAsync(() -> replayFiles.sweep(System.currentTimeMillis()),
-                LocalReplayFiles.SWEEP_DELAY_SECONDS, LocalReplayFiles.SWEEP_PERIOD_SECONDS, TimeUnit.SECONDS);
+                LocalMediaFiles.SWEEP_DELAY_SECONDS, LocalMediaFiles.SWEEP_PERIOD_SECONDS, TimeUnit.SECONDS);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         for (Player online : Bukkit.getOnlinePlayers()) {
             playerJoined(online.getUniqueId());

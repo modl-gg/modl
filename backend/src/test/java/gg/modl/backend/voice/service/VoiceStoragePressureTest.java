@@ -1,5 +1,6 @@
 package gg.modl.backend.voice.service;
 
+import gg.modl.backend.ticket.service.TicketEvidenceService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -141,7 +142,7 @@ class VoiceStoragePressureTest {
         VoiceChatSettingsStore voiceChat = mock(VoiceChatSettingsStore.class);
         when(voiceChat.versioned()).thenReturn(new VersionedSettings<>(evidenceOn(), 1L, NOW));
         VoiceClipService service = new VoiceClipService(clips, grants, voiceChat, mock(VoiceExemptionService.class), pressure, limits,
-            mock(ObjectStorage.class), new ImmediateUnitOfWork(), clock);
+            mock(ObjectStorage.class), mock(TicketEvidenceService.class), new ImmediateUnitOfWork(), clock);
         MinecraftCredential member = new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "key-1", "lobby");
 
         assertThatThrownBy(() -> service.initUpload(server, member, new VoiceClipUpload(VoiceTestClips.TARGET, 8L * 1024 * 1024,

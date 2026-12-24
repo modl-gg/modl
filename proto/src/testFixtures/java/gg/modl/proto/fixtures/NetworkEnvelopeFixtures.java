@@ -31,7 +31,21 @@ public enum NetworkEnvelopeFixtures {
     CORE_PROXY_SERVERS("core-to-hub.proxy-servers"),
     CORE_HOSTED_PLACEMENTS("core-to-hub.hosted-placements"),
     CORE_VOICE_ROSTER("core-to-hub.voice-mute-roster"),
-    MEMBER_VOICE_ROSTER("hub-to-member.voice-mute-roster");
+    MEMBER_VOICE_ROSTER("hub-to-member.voice-mute-roster"),
+    CORE_VOICE_CAPTURE_REQUEST("core-to-hub.voice-capture-request"),
+    MEMBER_VOICE_CAPTURE_REQUEST("hub-to-member.voice-capture-request"),
+    MEMBER_VOICE_CAPTURE_RESULT("member-to-hub.voice-capture-result"),
+    CORE_VOICE_CAPTURE_RESULT("hub-to-core.voice-capture-result"),
+    CORE_VOICE_OFFER_QUERY("core-to-hub.voice-offer-query"),
+    MEMBER_VOICE_OFFER_QUERY("hub-to-member.voice-offer-query"),
+    MEMBER_VOICE_OFFER_ANSWER("member-to-hub.voice-offer-answer"),
+    CORE_VOICE_OFFER_ANSWER("hub-to-core.voice-offer-answer"),
+    CORE_VOICE_BUFFER_QUERY("core-to-hub.voice-buffer-query"),
+    MEMBER_VOICE_BUFFER_QUERY("hub-to-member.voice-buffer-query"),
+    MEMBER_VOICE_BUFFER_ANSWER("member-to-hub.voice-buffer-answer"),
+    CORE_VOICE_BUFFER_ANSWER("hub-to-core.voice-buffer-answer"),
+    CORE_VOICE_BUFFER_RANK("core-to-hub.voice-buffer-rank"),
+    MEMBER_VOICE_BUFFER_RANK("hub-to-member.voice-buffer-rank");
 
     public static final String STAFF = "0f8fad5b-d9cb-469f-a165-70867728950e";
     public static final String TARGET = "1f8fad5b-d9cb-469f-a165-70867728950e";
@@ -40,6 +54,9 @@ public enum NetworkEnvelopeFixtures {
     public static final String MEMBER_ADDRESS = "lobby:25565";
     public static final String VOICE_EPOCH = "0123456789abcdef";
     public static final String NETWORK_VOICE_SOURCE = "network";
+    public static final String VOICE_REQUEST_ID = "voice-1";
+    public static final String VOICE_CLIP_ID = "clip-1";
+    public static final long VOICE_UNTIL_MS = 42_000L;
 
     private static final String DIRECTORY = "/network/";
     static final String EXTENSION = ".binpb";

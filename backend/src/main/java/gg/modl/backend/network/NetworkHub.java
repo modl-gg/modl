@@ -4,6 +4,7 @@ import build.buf.protovalidate.Validator;
 import build.buf.protovalidate.ValidatorFactory;
 import build.buf.protovalidate.exceptions.ValidationException;
 import com.google.protobuf.Message;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.lifecycle.RealtimeConnectionClosedEvent;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
@@ -30,12 +31,23 @@ import gg.modl.proto.modl.v1.ReplayCaptureResult;
 import gg.modl.proto.modl.v1.ServerFeatureStatus;
 import gg.modl.proto.modl.v1.StatWipePushEvent;
 import gg.modl.proto.modl.v1.Topic;
+import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
+import gg.modl.proto.modl.v1.VoiceCaptureRequest;
+import gg.modl.proto.modl.v1.VoiceCaptureRequesterKind;
+import gg.modl.proto.modl.v1.VoiceBufferRankRequest;
+import gg.modl.proto.modl.v1.VoiceCaptureResult;
 import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
+import gg.modl.proto.modl.v1.VoiceBufferAnswer;
+import gg.modl.proto.modl.v1.VoiceBufferQuery;
+import gg.modl.proto.modl.v1.VoiceBufferStatus;
+import gg.modl.proto.modl.v1.VoiceOfferAnswer;
+import gg.modl.proto.modl.v1.VoiceOfferQuery;
 import java.time.Clock;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -60,7 +72,14 @@ public class NetworkHub {
         PayloadCase.PROXY_SERVERS,
         PayloadCase.STAT_WIPE_PUSH,
         PayloadCase.FEATURE_STATUS,
-        PayloadCase.VOICE_MUTE_ROSTER);
+        PayloadCase.VOICE_MUTE_ROSTER,
+        PayloadCase.VOICE_CAPTURE_REQUEST,
+        PayloadCase.VOICE_CAPTURE_RESULT,
+        PayloadCase.VOICE_OFFER_QUERY,
+        PayloadCase.VOICE_OFFER_ANSWER,
+        PayloadCase.VOICE_BUFFER_RANK,
+        PayloadCase.VOICE_BUFFER_QUERY,
+        PayloadCase.VOICE_BUFFER_ANSWER);
     private static final String MODERATION_SLOT = "moderation:";
     private static final String FEATURE_SETTINGS_SLOT = "feature-settings";
 
@@ -74,11 +93,13 @@ public class NetworkHub {
     private final ModerationStateCache moderationStates;
     private final HostedPlayerIndex hostedPlayers;
     private final PendingMemberActions pendingActions;
-    private final PendingReplayCaptures pendingCaptures;
+    private final CaptureRequests captures;
     private final StatWipeDeliveries statWipeDeliveries;
     private final ServerKeyCache serverKeys;
     private final FeatureSettingsSource featureSettings;
     private final NetworkVoiceRoster voiceRoster;
+    private final PendingRoutes voiceOffers;
+    private final PendingRoutes voiceBufferQueries;
     private final Clock clock;
     private final AtomicBoolean rosterChanged = new AtomicBoolean();
     private final Object featureSettingsLock = new Object();
@@ -86,7 +107,7 @@ public class NetworkHub {
 
     public NetworkHub(NetworkSessionRegistry registry, NetworkOutbound outbound, ModerationStateCache moderationStates,
                       HostedPlayerIndex hostedPlayers, PendingMemberActions pendingActions,
-                      PendingReplayCaptures pendingCaptures, StatWipeDeliveries statWipeDeliveries,
+                      CaptureRequests captures, StatWipeDeliveries statWipeDeliveries,
                       ServerKeyCache serverKeys, FeatureSettingsSource featureSettings, NetworkVoiceRoster voiceRoster,
                       Clock clock) {
         this.registry = registry;
@@ -94,11 +115,13 @@ public class NetworkHub {
         this.moderationStates = moderationStates;
         this.hostedPlayers = hostedPlayers;
         this.pendingActions = pendingActions;
-        this.pendingCaptures = pendingCaptures;
+        this.captures = captures;
         this.statWipeDeliveries = statWipeDeliveries;
         this.serverKeys = serverKeys;
         this.featureSettings = featureSettings;
         this.voiceRoster = voiceRoster;
+        this.voiceOffers = new PendingRoutes(clock, NetworkLimits.VOICE_OFFER_DEADLINE, NetworkLimits.PENDING_VOICE_OFFERS_PER_CORE);
+        this.voiceBufferQueries = new PendingRoutes(clock, NetworkLimits.VOICE_OFFER_DEADLINE, NetworkLimits.PENDING_VOICE_OFFERS_PER_CORE);
         this.clock = clock;
     }
 
@@ -173,6 +196,13 @@ public class NetworkHub {
             case PROXY_SERVERS -> fromCore(from, () -> acceptProxyServers(from, envelope.getProxyServers()));
             case FEATURE_STATUS -> acceptFeatureStatus(from, envelope.getFeatureStatus());
             case VOICE_MUTE_ROSTER -> fromCore(from, () -> acceptVoiceRoster(from, envelope.getVoiceMuteRoster()));
+            case VOICE_CAPTURE_REQUEST -> fromCore(from, () -> acceptVoiceCaptureRequest(from, envelope.getVoiceCaptureRequest()));
+            case VOICE_CAPTURE_RESULT -> fromMember(from, () -> acceptVoiceCaptureResult(from, envelope.getVoiceCaptureResult()));
+            case VOICE_OFFER_QUERY -> fromCore(from, () -> acceptVoiceOfferQuery(from, envelope.getVoiceOfferQuery()));
+            case VOICE_OFFER_ANSWER -> fromMember(from, () -> acceptVoiceOfferAnswer(from, envelope.getVoiceOfferAnswer()));
+            case VOICE_BUFFER_RANK -> fromCore(from, () -> acceptVoiceBufferRank(from, envelope.getVoiceBufferRank()));
+            case VOICE_BUFFER_QUERY -> fromCore(from, () -> acceptVoiceBufferQuery(from, envelope.getVoiceBufferQuery()));
+            case VOICE_BUFFER_ANSWER -> fromMember(from, () -> acceptVoiceBufferAnswer(from, envelope.getVoiceBufferAnswer()));
             default -> Disposition.FORBIDDEN;
         };
     }
@@ -207,9 +237,12 @@ public class NetworkHub {
     @Scheduled(initialDelayString = "PT5S", fixedDelayString = "PT5S")
     public void sweep() {
         pendingActions.expire();
-        for (PendingReplayCaptures.Pending timedOut : pendingCaptures.expire()) {
-            answerCapture(timedOut.coreConnectionId(), timedOut.requestId(), ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_TIMED_OUT);
+        for (CaptureRequests.Pending timedOut : captures.expire()) {
+            answerUnfinished(timedOut, ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_TIMED_OUT,
+                VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_TIMED_OUT);
         }
+        voiceOffers.expire().forEach(this::answerNotHeard);
+        voiceBufferQueries.expire().forEach(this::answerNotBuffered);
         retireSources(moderationStates.retireDue());
     }
 
@@ -379,7 +412,8 @@ public class NetworkHub {
             answerCapture(core.connectionId(), submitted.getRequestId(), ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_NO_MEMBER);
             return;
         }
-        if (!pendingCaptures.track(submitted.getRequestId(), core.connectionId(), member.get().connectionId())) {
+        if (!captures.track(CaptureRequests.Request.fromCore(MediaKind.REPLAY, submitted.getRequestId(), core, member.get(),
+            submitted.getTargetUuid()))) {
             answerCapture(core.connectionId(), submitted.getRequestId(), ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_ERROR);
             return;
         }
@@ -391,9 +425,177 @@ public class NetworkHub {
         if (!isValid(result)) {
             return;
         }
-        pendingCaptures.complete(result.getRequestId(), member.connectionId())
-            .flatMap(pending -> registry.get(pending.coreConnectionId()))
+        captures.complete(result.getRequestId(), member.connectionId(), MediaKind.REPLAY)
+            .flatMap(pending -> coreOf(pending.request()))
             .ifPresent(core -> outbound.send(core, RealtimeEnvelope.newBuilder().setReplayCaptureResult(result).build()));
+    }
+
+    public Optional<String> requestBackendVoiceCapture(BackendVoiceCapture capture) {
+        Optional<NetworkSession> member = voiceRoster.placementOf(capture.targetUuid()).flatMap(this::voiceMemberNamed);
+        if (member.isEmpty()) {
+            return Optional.empty();
+        }
+        String requestId = UUID.randomUUID().toString();
+        if (!captures.track(CaptureRequests.Request.fromBackend(requestId, member.get(), capture.targetUuid(), capture.ticketId()))) {
+            return Optional.empty();
+        }
+        VoiceCaptureRequest request = capture.toRequest(requestId, member.get().name());
+        if (!isValid(request)) {
+            captures.complete(requestId, member.get().connectionId(), MediaKind.VOICE);
+            return Optional.empty();
+        }
+        outbound.send(member.get(), RealtimeEnvelope.newBuilder().setVoiceCaptureRequest(request).build());
+        return Optional.of(requestId);
+    }
+
+    private void acceptVoiceCaptureRequest(NetworkSession core, VoiceCaptureRequest submitted) {
+        if (!isValid(submitted) || !core.rates().voiceCaptureRequests().tryAcquire()) {
+            answerVoiceCapture(core.connectionId(), submitted.getRequestId(), VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_FAILED);
+            return;
+        }
+        Optional<NetworkSession> member = submitted.hasExpectedServer()
+            ? voiceMemberNamed(submitted.getExpectedServer())
+            : Optional.empty();
+        if (member.isEmpty()) {
+            answerVoiceCapture(core.connectionId(), submitted.getRequestId(), VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED);
+            return;
+        }
+        if (!captures.track(CaptureRequests.Request.fromCore(MediaKind.VOICE, submitted.getRequestId(), core, member.get(),
+            submitted.getTargetUuid()))) {
+            answerVoiceCapture(core.connectionId(), submitted.getRequestId(), VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_FAILED);
+            return;
+        }
+        VoiceCaptureRequest stamped = submitted.toBuilder()
+            .setRequesterKind(VoiceCaptureRequesterKind.VOICE_CAPTURE_REQUESTER_KIND_CORE)
+            .setRequesterInstanceId(core.instanceId())
+            .clearTicketId()
+            .build();
+        outbound.send(member.get(), RealtimeEnvelope.newBuilder().setVoiceCaptureRequest(stamped).build());
+    }
+
+    private void acceptVoiceCaptureResult(NetworkSession member, VoiceCaptureResult result) {
+        if (!isValid(result)) {
+            return;
+        }
+        captures.complete(result.getRequestId(), member.connectionId(), MediaKind.VOICE).ifPresent(pending ->
+            coreOf(pending.request()).ifPresent(core -> outbound.send(core, RealtimeEnvelope.newBuilder()
+                .setVoiceCaptureResult(withGrantedClip(result, member, pending.request())).build())));
+    }
+
+    private VoiceCaptureResult withGrantedClip(VoiceCaptureResult result, NetworkSession member, CaptureRequests.Request request) {
+        if (!result.hasClipId() || captures.grantedTo(result.getClipId(), member.name(), request.targetUuid())) {
+            return result;
+        }
+        return VoiceCaptureResult.newBuilder().setRequestId(result.getRequestId())
+            .setOutcome(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_FAILED).build();
+    }
+
+    private void acceptVoiceOfferQuery(NetworkSession core, VoiceOfferQuery query) {
+        if (!isValid(query) || !core.rates().voiceQueries().tryAcquire()) {
+            answerNotHeard(core.connectionId(), query.getRequestId());
+            return;
+        }
+        Optional<NetworkSession> member = voiceMemberNamed(query.getExpectedServer());
+        if (member.isEmpty() || !voiceOffers.track(query.getRequestId(), core.connectionId(), member.get().connectionId())) {
+            answerNotHeard(core.connectionId(), query.getRequestId());
+            return;
+        }
+        outbound.send(member.get(), RealtimeEnvelope.newBuilder().setVoiceOfferQuery(query).build());
+    }
+
+    private void acceptVoiceOfferAnswer(NetworkSession member, VoiceOfferAnswer answer) {
+        if (!isValid(answer)) {
+            return;
+        }
+        voiceOffers.answered(answer.getRequestId(), member.connectionId())
+            .flatMap(route -> registry.get(route.requesterConnectionId()))
+            .ifPresent(core -> outbound.send(core, RealtimeEnvelope.newBuilder().setVoiceOfferAnswer(answer).build()));
+    }
+
+    private void acceptVoiceBufferRank(NetworkSession core, VoiceBufferRankRequest request) {
+        if (!isValid(request) || !core.rates().voiceQueries().tryAcquire()) {
+            return;
+        }
+        voiceMemberNamed(request.getExpectedServer())
+            .ifPresent(member -> outbound.send(member, RealtimeEnvelope.newBuilder().setVoiceBufferRank(request).build()));
+    }
+
+    private void acceptVoiceBufferQuery(NetworkSession core, VoiceBufferQuery query) {
+        if (!isValid(query) || !core.rates().voiceQueries().tryAcquire()) {
+            answerNotBuffered(core.connectionId(), query.getRequestId());
+            return;
+        }
+        Optional<NetworkSession> member = voiceMemberNamed(query.getExpectedServer());
+        if (member.isEmpty() || !voiceBufferQueries.track(query.getRequestId(), core.connectionId(), member.get().connectionId())) {
+            answerNotBuffered(core.connectionId(), query.getRequestId());
+            return;
+        }
+        outbound.send(member.get(), RealtimeEnvelope.newBuilder().setVoiceBufferQuery(query).build());
+    }
+
+    private void acceptVoiceBufferAnswer(NetworkSession member, VoiceBufferAnswer answer) {
+        if (!isValid(answer)) {
+            return;
+        }
+        voiceBufferQueries.answered(answer.getRequestId(), member.connectionId())
+            .flatMap(route -> registry.get(route.requesterConnectionId()))
+            .ifPresent(core -> outbound.send(core, RealtimeEnvelope.newBuilder().setVoiceBufferAnswer(answer).build()));
+    }
+
+    private void answerNotBuffered(PendingRoutes.Route route) {
+        answerNotBuffered(route.requesterConnectionId(), route.requestId());
+    }
+
+    private void answerNotBuffered(String coreConnectionId, String requestId) {
+        if (requestId.isEmpty()) {
+            return;
+        }
+        registry.get(coreConnectionId).ifPresent(core -> outbound.send(core, RealtimeEnvelope.newBuilder()
+            .setVoiceBufferAnswer(VoiceBufferAnswer.newBuilder().setRequestId(requestId)
+                .setStatus(VoiceBufferStatus.VOICE_BUFFER_STATUS_NOT_BUFFERED))
+            .build()));
+    }
+
+    private Optional<NetworkSession> voiceMemberNamed(String serverName) {
+        return registry.memberNamed(serverName).filter(candidate -> candidate.subscribedTo(Topic.TOPIC_NETWORK_VOICE));
+    }
+
+    private void answerNotHeard(PendingRoutes.Route route) {
+        answerNotHeard(route.requesterConnectionId(), route.requestId());
+    }
+
+    private void answerNotHeard(String coreConnectionId, String requestId) {
+        if (requestId.isEmpty()) {
+            return;
+        }
+        registry.get(coreConnectionId).ifPresent(core -> outbound.send(core, RealtimeEnvelope.newBuilder()
+            .setVoiceOfferAnswer(VoiceOfferAnswer.newBuilder().setRequestId(requestId).setHeard(false))
+            .build()));
+    }
+
+    private Optional<NetworkSession> coreOf(CaptureRequests.Request request) {
+        String coreConnectionId = request.coreConnectionId();
+        return coreConnectionId == null ? Optional.empty() : registry.get(coreConnectionId);
+    }
+
+    private void answerUnfinished(CaptureRequests.Pending pending, ReplayCaptureOutcome replay, VoiceCaptureOutcome voice) {
+        String coreConnectionId = pending.request().coreConnectionId();
+        if (coreConnectionId == null) {
+            return;
+        }
+        switch (pending.request().kind()) {
+            case REPLAY -> answerCapture(coreConnectionId, pending.requestId(), replay);
+            case VOICE -> answerVoiceCapture(coreConnectionId, pending.requestId(), voice);
+        }
+    }
+
+    private void answerVoiceCapture(String coreConnectionId, String requestId, VoiceCaptureOutcome outcome) {
+        if (requestId.isEmpty()) {
+            return;
+        }
+        registry.get(coreConnectionId).ifPresent(core -> outbound.send(core, RealtimeEnvelope.newBuilder()
+            .setVoiceCaptureResult(VoiceCaptureResult.newBuilder().setRequestId(requestId).setOutcome(outcome))
+            .build()));
     }
 
     private void answerCapture(String coreConnectionId, String requestId, ReplayCaptureOutcome outcome) {
@@ -503,7 +705,9 @@ public class NetworkHub {
             moderationStates.coreClosed(session.connectionId());
             hostedPlayers.forget(session.connectionId());
             voiceRoster.coreClosed(session.connectionId());
-            pendingCaptures.coreClosed(session.connectionId());
+            captures.coreClosed(session.connectionId());
+            voiceOffers.requesterClosed(session.connectionId());
+            voiceBufferQueries.requesterClosed(session.connectionId());
             for (PendingMemberActions.Pending orphaned : pendingActions.coreClosed(session.connectionId())) {
                 registry.get(orphaned.memberConnectionId()).ifPresent(member -> answerMember(member, orphaned.requestId(),
                     MemberActionStatus.MEMBER_ACTION_STATUS_NO_CORE, orphaned.actorUuid()));
@@ -512,9 +716,11 @@ public class NetworkHub {
         }
         pendingActions.memberClosed(session.connectionId());
         voiceRoster.memberClosed(session.connectionId());
-        for (PendingReplayCaptures.Pending orphaned : pendingCaptures.memberClosed(session.connectionId())) {
-            answerCapture(orphaned.coreConnectionId(), orphaned.requestId(),
-                ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_MEMBER_DISCONNECTED);
+        voiceOffers.responderClosed(session.connectionId()).forEach(this::answerNotHeard);
+        voiceBufferQueries.responderClosed(session.connectionId()).forEach(this::answerNotBuffered);
+        for (CaptureRequests.Pending orphaned : captures.memberClosed(session.connectionId())) {
+            answerUnfinished(orphaned, ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_MEMBER_DISCONNECTED,
+                VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED);
         }
         rosterChanged.set(true);
     }

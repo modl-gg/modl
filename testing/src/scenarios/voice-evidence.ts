@@ -1,0 +1,319 @@
+import { ConsoleCommands, Endpoints, PlayerCommands, PlayerNotices, RECORD_EVERY_PLAYER, VOICE_STAFF_CAPTURE_AUDIT, VoiceClipLines, VoiceTrackRoles } from "../lib/contract";
+import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
+import { maxHeapMegabytes } from "../lib/jvm-heap";
+import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
+import { opusSample } from "../lib/voice/samples";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
+import { linkedOwnerBot, needsMenus, ownerSession } from "./support";
+import {
+  bufferState,
+  clipServer,
+  clipTracks,
+  connectedServerFeatures,
+  DEFAULT_EVIDENCE,
+  isProxyTopology,
+  joinSpeaker,
+  reportThroughMenus,
+  setExempt,
+  setVoiceEvidence,
+  speakTo,
+  teleportAway,
+  ticketVoiceClipIds,
+  VOICE_EVIDENCE_TOPOLOGIES,
+} from "./voice-evidence-support";
+
+const NOTICE_TIMEOUT_MS = 15_000;
+const EXEMPTION_PICKUP_MS = 75_000;
+const NETWORK_LOBBY = "lobby";
+const NETWORK_SURVIVAL = "survival";
+const BUDGET_SPEAKERS = 16;
+const BUDGET_WINDOW_SECONDS = 300;
+const MIN_VOICE_SHARE_MB = 8;
+const MAX_SHARE_MB = 512;
+const BYTES_PER_MEGABYTE = 1024 * 1024;
+const SHARE_OVERFILL = 1.5;
+const SHED_REPORT_MS = 60_000;
+
+function roundsToOverfill(shareMb: number): number {
+  const passBytes = opusSample("pink-noise").reduce((total, frame) => total + frame.length, 0);
+  return Math.ceil((shareMb * BYTES_PER_MEGABYTE * SHARE_OVERFILL) / (BUDGET_SPEAKERS * passBytes));
+}
+
+async function serverFeatures(t: ScenarioContext, until: (features: unknown) => boolean, timeoutMs: number): Promise<unknown> {
+  const deadline = Date.now() + timeoutMs;
+  let features: unknown = null;
+  while (Date.now() < deadline) {
+    features = jsonField((await connectedServerFeatures(t))[0], "features");
+    if (until(features)) return features;
+    await t.sleep(1000);
+  }
+  return features;
+}
+
+function voiceFeature(features: unknown, field: string): unknown {
+  return jsonField(jsonField(features, "voice"), field);
+}
+
+async function withEvidence(t: ScenarioContext, body: () => Promise<void>): Promise<void> {
+  await t.step("the owner has a panel session", async () => ownerSession(t));
+  await t.step("voice evidence is turned on with the acknowledgement", async () => setVoiceEvidence(t, true));
+  try {
+    await body();
+  } finally {
+    await t.step("voice evidence is off again", async () => setVoiceEvidence(t, false));
+  }
+}
+
+export const voiceNotice = defineScenario({
+  name: "voice-notice",
+  description:
+    "a player is told voice chat can be recorded once they join voice, a player already in voice is told when evidence turns on, nobody is buffered before the notice, and a player exempt in the panel is never buffered or captured",
+  topologies: VOICE_EVIDENCE_TOPOLOGIES,
+  coverage: COVERAGE.perVoiceHost,
+  voice: ["svc", "plasmo"],
+  async run(t: ScenarioContext) {
+    await t.step("the owner has a panel session", async () => ownerSession(t));
+    const early = await t.step("a player joins voice while evidence is off", async () => {
+      const bot = await t.bot(t.playerName("VnE"));
+      const since = bot.lastSeq;
+      const voice = await t.voice(bot);
+      await t.sleep(3000);
+      t.check("no processing notice while evidence is off", !bot.messagesSince(since).some((message) => PlayerNotices.voiceProcessingNotice.test(message.text)));
+      return { bot, voice, since };
+    });
+    await t.step("speech before the notice is not buffered", async () => {
+      await early.voice.speak("pangram", 100);
+      t.expectMatch("the early player is not buffered", await bufferState(t, early.bot.username), VoiceClipLines.evidenceOff(early.bot.username));
+    });
+    await t.step("voice evidence is turned on with the acknowledgement", async () => setVoiceEvidence(t, true));
+    try {
+      await t.step("the player already in voice is told once evidence turns on", async () => {
+        await early.bot.awaitMessage(PlayerNotices.voiceProcessingNotice, NOTICE_TIMEOUT_MS, early.since);
+      });
+      await t.step("their speech is buffered after the notice", async () => {
+        await early.voice.speak("pangram", 100);
+        t.expectMatch("the player is buffered", await bufferState(t, early.bot.username), VoiceClipLines.buffered(early.bot.username));
+      });
+      const late = await t.step("a player who joins voice now is told at once", async () => joinSpeaker(t, "VnL"));
+      await t.step("the notice is shown once per session", async () => {
+        const since = late.bot.lastSeq;
+        await late.voice.speak("probe", 50);
+        await t.sleep(3000);
+        t.check("no second notice", !late.bot.messagesSince(since).some((message) => PlayerNotices.voiceProcessingNotice.test(message.text)));
+      });
+      const exemptName = t.playerName("VnX");
+      await t.step("a player exempt in the panel is never captured", async () => {
+        const staff = await linkedOwnerBot(t);
+        const first = await t.bot(exemptName);
+        await setExempt(t, first.pluginChannels().uuid, true);
+        t.quitBot(exemptName);
+        const bot = await t.bot(exemptName);
+        const voice = await t.voice(bot);
+        if (!isProxyTopology(t)) {
+          const deadline = Date.now() + EXEMPTION_PICKUP_MS;
+          let state = "";
+          while (Date.now() < deadline) {
+            await voice.speak("pangram", 50);
+            state = await bufferState(t, exemptName);
+            if (VoiceClipLines.exempt(exemptName).test(state)) break;
+            t.check("the exempt player is never buffered", !VoiceClipLines.buffered(exemptName).test(state), state);
+            await t.sleep(2000);
+          }
+          t.expectMatch("the exempt player is reported exempt", state, VoiceClipLines.exempt(exemptName));
+        }
+        await voice.speak("pangram", 150);
+        const since = staff.lastSeq;
+        staff.chat(PlayerCommands.voiceClipCapture(exemptName, "harness exempt capture"));
+        const line = await staff.awaitMessage(VoiceClipLines.outcome(exemptName), 120_000, since);
+        t.check("no clip of the exempt player is saved", !VoiceClipLines.ticketCreated(exemptName).test(line.text), line.text);
+        await setExempt(t, voice.uuid, false);
+      }, { timeoutMs: 240_000 });
+    } finally {
+      await t.step("voice evidence is off again", async () => setVoiceEvidence(t, false));
+    }
+  },
+});
+
+export const voiceEvidence = defineScenario({
+  name: "voice-evidence",
+  description:
+    "a report attaches a clip of what the reporter heard, a reporter who heard nothing gets no voice option, a second report of the same speech reuses the clip, and a target who quit is still captured",
+  topologies: VOICE_EVIDENCE_TOPOLOGIES,
+  coverage: COVERAGE.perVoiceHost,
+  voice: ["svc", "plasmo"],
+  unsupportedBy: needsMenus,
+  async run(t: ScenarioContext) {
+    await withEvidence(t, async () => {
+      const target = await t.step("the reported player joins voice", async () => joinSpeaker(t, "VeT"));
+      const reporter = await t.step("the reporter joins voice", async () => joinSpeaker(t, "VeR"));
+      const second = await t.step("a second reporter joins voice", async () => joinSpeaker(t, "VeS"));
+      await t.step("the reported player talks next to both reporters", async () => {
+        await speakTo(t, target, reporter);
+        t.check("the second reporter heard the target too", second.voice.heardFrom(target.voice.uuid, 0).length > 0);
+      });
+
+      const first = await t.step("the report attaches a clip with the reporter's view", async () => {
+        const outcome = await reportThroughMenus(t, reporter.bot, target.bot.username, true);
+        t.check("the confirm menu offers Attach Voice", outcome.voiceOffered);
+        const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);
+        t.require(clips[0], `ticket ${outcome.ticketId} has no voice clip`);
+        const tracks = await clipTracks(t, clips[0]);
+        t.check("the clip has the reported player's track", tracks.some((track) => track.role === VoiceTrackRoles.target && track.speakerUuid === target.voice.uuid), tracks);
+        t.check("the clip has the reporter's track", tracks.some((track) => track.role === VoiceTrackRoles.reporter && track.speakerUuid === reporter.voice.uuid), tracks);
+        return clips[0];
+      }, { timeoutMs: 180_000 });
+
+      await t.step("a second report of the same speech reuses the clip", async () => {
+        const outcome = await reportThroughMenus(t, second.bot, target.bot.username, true);
+        const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);
+        t.require(clips[0], `ticket ${outcome.ticketId} has no voice clip`);
+        t.check("the second report attaches the first clip", clips[0] === first, { first, second: clips[0] });
+      }, { timeoutMs: 180_000 });
+
+      await t.step("a reporter who heard nothing gets no voice option", async () => {
+        const far = await joinSpeaker(t, "VeF");
+        await teleportAway(t, far.bot);
+        const outcome = await reportThroughMenus(t, far.bot, target.bot.username, true);
+        t.check("the confirm menu offers no Attach Voice", !outcome.voiceOffered);
+        const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1, 10_000);
+        t.check("the ticket has no voice clip", clips.length === 0, clips);
+      }, { timeoutMs: 120_000 });
+
+      await t.step("a target who quit is still captured", async () => {
+        const ticket = await reportThroughMenus(t, reporter.bot, target.bot.username, false);
+        await target.voice.speak("pangram", 150);
+        t.quitBot(target.bot.username);
+        await t.sleep(2000);
+        await t.consoleExpect(ConsoleCommands.voiceClipAttach(ticket.ticketId, target.bot.username, "harness quit target"),
+          VoiceClipLines.attached(target.bot.username, ticket.ticketId), { timeoutMs: 120_000 });
+        const clips = await ticketVoiceClipIds(t, ticket.ticketId, 1);
+        t.check("the ticket holds the departed player's clip", clips.length > 0, clips);
+      }, { timeoutMs: 240_000 });
+    });
+  },
+});
+
+export const voiceEvidenceNetwork = defineScenario({
+  name: "voice-evidence-network",
+  description: "on a network, a report filed after the reported player switched servers still attaches the clip from the server where they talked",
+  topologies: ["network"],
+  coverage: COVERAGE.perVoiceHost,
+  voice: ["svc", "plasmo"],
+  unsupportedBy: needsMenus,
+  async run(t: ScenarioContext) {
+    await withEvidence(t, async () => {
+      const target = await t.step("the reported player joins voice", async () => joinSpeaker(t, "VnT"));
+      const reporter = await t.step("the reporter joins voice", async () => joinSpeaker(t, "VnR"));
+      await t.step("the reported player talks to the reporter", async () => speakTo(t, target, reporter));
+      await t.step(`the reported player moves to ${NETWORK_SURVIVAL}`, async () => {
+        const switches = target.bot.serverSwitches;
+        target.bot.chat(PlayerCommands.switchServer(NETWORK_SURVIVAL));
+        await target.bot.awaitServerSwitch(switches);
+      });
+      await t.step("the report attaches the clip captured on the server where they talked", async () => {
+        const outcome = await reportThroughMenus(t, reporter.bot, target.bot.username, true);
+        t.check("the confirm menu offers Attach Voice", outcome.voiceOffered);
+        const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);
+        t.require(clips[0], `ticket ${outcome.ticketId} has no voice clip`);
+        t.check(`the clip comes from ${NETWORK_LOBBY}`, (await clipServer(t, clips[0])).toLowerCase() === NETWORK_LOBBY);
+      }, { timeoutMs: 180_000 });
+    });
+  },
+});
+
+export const voiceEvidenceBudget = defineScenario({
+  name: "voice-evidence-budget",
+  description:
+    "with more speakers than the smallest voice share holds, the buffer sheds without breaking a capture, and replays and voice together stay within a quarter of the heap",
+  topologies: ["standalone"],
+  coverage: COVERAGE.perVoiceHost,
+  voice: ["svc", "plasmo"],
+  unsupportedBy: needsMenus,
+  async run(t: ScenarioContext) {
+    await t.step("the owner has a panel session", async () => ownerSession(t));
+    try {
+      await t.step("replays and voice both ask for their largest share", async () => {
+        await t.instance.updateReplaySettings({ ...RECORD_EVERY_PLAYER, memoryBudgetMb: MAX_SHARE_MB });
+        await setVoiceEvidence(t, true, { ...DEFAULT_EVIDENCE, memoryShareMb: MAX_SHARE_MB });
+      });
+      await t.step("the shares the server reports stay inside the combined clamp", async () => {
+        const features = await serverFeatures(t, (current) => Number(voiceFeature(current, "voiceMemoryShareMb") ?? 0) > 0, 60_000);
+        const voiceMb = Number(voiceFeature(features, "voiceMemoryShareMb") ?? 0);
+        const replayMb = Number(jsonField(features, "replayMemoryBudgetMb") ?? 0);
+        const heapMb = await maxHeapMegabytes(t.env.server(t.coreServer).container);
+        t.evidence("shares", { voiceMb, replayMb, heapMb, features });
+        t.check("voice has a share", voiceMb > 0);
+        t.check(`replays and voice together take at most a quarter of the ${String(heapMb)} MB heap`, voiceMb + replayMb <= heapMb / 4, { voiceMb, replayMb, heapMb });
+      });
+      await t.step("voice falls to its smallest share", async () => {
+        await t.instance.updateReplaySettings({ ...RECORD_EVERY_PLAYER, ...SETUP_REPLAY_CHOICE });
+        await setVoiceEvidence(t, true, { ...DEFAULT_EVIDENCE, windowSeconds: BUDGET_WINDOW_SECONDS, memoryShareMb: MIN_VOICE_SHARE_MB });
+      });
+      const target = await t.step("the reported player joins voice", async () => joinSpeaker(t, "VbT"));
+      const reporter = await t.step("the reporter joins voice", async () => joinSpeaker(t, "VbR"));
+      await t.step(`${String(BUDGET_SPEAKERS)} more players talk until the share overflows`, async () => {
+        const crowd = [];
+        for (let index = 0; index < BUDGET_SPEAKERS; index += 1) crowd.push(await joinSpeaker(t, `Vb${String(index)}`));
+        const rounds = roundsToOverfill(MIN_VOICE_SHARE_MB);
+        t.evidence("speech rounds", rounds);
+        for (let round = 0; round < rounds; round += 1) await Promise.all(crowd.map(async (speaker) => speaker.voice.speak("pink-noise")));
+      }, { timeoutMs: 600_000 });
+      await t.step("the server reports that the voice buffer shed", async () => {
+        const features = await serverFeatures(t, (current) => voiceFeature(current, "voiceBufferShed") === true, SHED_REPORT_MS);
+        t.evidence("features after shedding", features);
+        t.check("the voice buffer shed", voiceFeature(features, "voiceBufferShed") === true);
+      }, { timeoutMs: SHED_REPORT_MS + 30_000 });
+      await t.step("a report still attaches a clip after shedding", async () => {
+        await speakTo(t, target, reporter);
+        const outcome = await reportThroughMenus(t, reporter.bot, target.bot.username, true);
+        t.check("the confirm menu offers Attach Voice", outcome.voiceOffered);
+        const clips = await ticketVoiceClipIds(t, outcome.ticketId, 1);
+        t.check("the ticket holds a voice clip", clips.length > 0, clips);
+      }, { timeoutMs: 180_000 });
+    } finally {
+      await t.step("replays and voice are back to their setup choices", async () => {
+        await t.instance.updateReplaySettings({ ...RECORD_EVERY_PLAYER, ...SETUP_REPLAY_CHOICE });
+        await setVoiceEvidence(t, false);
+      });
+    }
+  },
+});
+
+export const voiceStaffCapture = defineScenario({
+  name: "voice-staff-capture",
+  description: "staff save a player's recent voice to a new ticket with a reason, the console attaches it to an existing ticket, and both captures are in the audit log",
+  topologies: VOICE_EVIDENCE_TOPOLOGIES,
+  coverage: COVERAGE.perVoiceHost,
+  voice: ["svc", "plasmo"],
+  async run(t: ScenarioContext) {
+    await withEvidence(t, async () => {
+      const staff = await t.step("a linked staff member is online", async () => linkedOwnerBot(t));
+      const target = await t.step("the player joins voice", async () => joinSpeaker(t, "VsT"));
+      await t.step("the player talks", async () => target.voice.speak("pangram", 150));
+      const ticketId = await t.step("staff capture the voice into a new ticket", async () => {
+        const since = staff.lastSeq;
+        staff.chat(PlayerCommands.voiceClipCapture(target.bot.username, "harness staff capture"));
+        const line = await staff.awaitMessage(VoiceClipLines.outcome(target.bot.username), 120_000, since);
+        const id = VoiceClipLines.ticketCreated(target.bot.username).exec(line.text)?.[1];
+        t.require(id, `the capture answered "${line.text}"`);
+        const clips = await ticketVoiceClipIds(t, id, 1);
+        t.check("the new ticket holds the clip", clips.length > 0, clips);
+        return id;
+      }, { timeoutMs: 180_000 });
+      await t.step("the console attaches another capture to the ticket", async () => {
+        await target.voice.speak("pangram", 150);
+        await t.consoleExpect(ConsoleCommands.voiceClipAttach(ticketId, target.bot.username, "harness console capture"),
+          VoiceClipLines.attached(target.bot.username, ticketId), { timeoutMs: 120_000 });
+      }, { timeoutMs: 180_000 });
+      await t.step("both captures are audited with their reason", async () => {
+        const result = await t.instance.apiWithCredentials(Endpoints.auditLogs);
+        t.require(result.status === HttpStatus.ok, `the audit log answered ${String(result.status)}`);
+        const entries = jsonArray(result.json, "logs").map((entry) => jsonString(entry, "description") ?? jsonString(entry, "message") ?? "");
+        const captures = entries.filter((entry) => VOICE_STAFF_CAPTURE_AUDIT.test(entry) && entry.includes(target.bot.username));
+        t.evidence("voice capture audit entries", captures);
+        t.check("the staff capture is audited", captures.some((entry) => entry.includes("harness staff capture")));
+        t.check("the console capture is audited", captures.some((entry) => entry.includes("harness console capture")));
+      });
+    });
+  },
+});

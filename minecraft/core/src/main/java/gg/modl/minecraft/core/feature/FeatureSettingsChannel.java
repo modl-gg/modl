@@ -63,6 +63,16 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         target = null;
     }
 
+    public synchronized boolean voiceEvidenceEnabled() {
+        VoiceSettings voice = receivedVoice;
+        return voice != null && voice.getEvidenceEnabled();
+    }
+
+    public synchronized long voiceWindowMillis() {
+        VoiceSettings voice = receivedVoice;
+        return voice == null ? 0L : voice.getWindowSeconds() * 1000L;
+    }
+
     public synchronized @Nullable LiveSettingsSummary liveSettings() {
         return receivedLive;
     }

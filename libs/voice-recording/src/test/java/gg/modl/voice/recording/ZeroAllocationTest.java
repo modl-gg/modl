@@ -1,5 +1,6 @@
 package gg.modl.voice.recording;
 
+import gg.modl.voice.format.VoicePacketFlags;
 import com.sun.management.ThreadMXBean;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

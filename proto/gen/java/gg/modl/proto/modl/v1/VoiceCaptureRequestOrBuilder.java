@@ -92,12 +92,6 @@ public interface VoiceCaptureRequestOrBuilder extends
       getReporterUuidBytes();
 
   /**
-   * <code>uint32 seconds = 7 [json_name = "seconds", (.buf.validate.field) = { ... }</code>
-   * @return The seconds.
-   */
-  int getSeconds();
-
-  /**
    * <code>.modl.v1.VoiceCaptureReason reason = 8 [json_name = "reason", (.buf.validate.field) = { ... }</code>
    * @return The enum numeric value on the wire for reason.
    */

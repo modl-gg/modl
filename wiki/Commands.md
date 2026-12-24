@@ -77,6 +77,9 @@ https://github.com/user-attachments/assets/624395db-d5af-4c94-8408-900165f51c13
 | `/chatlogs` | | `<player> [page]` | `staff.chatlogs` |
 | `/commandlogs` | | `<player> [page]` | `staff.commandlogs` |
 | `/watchplayer` | | `<player> <hours> <reason>` | `voice.watch` ([Live Moderation](Live-Moderation#watch-list)) |
+| `/voiceclip status` | | `<player>` | `voice.capture` and view players |
+| `/voiceclip capture` | | `<player> <reason>` | `voice.capture` and view players (players only; [Voice Chat](Voice-Chat#staff-captures)) |
+| `/voiceclip attach` | | `<ticket> <player> <reason>` | `voice.capture` and view players ([Voice Chat](Voice-Chat#staff-captures)) |
 | `/interceptnetworkchat` | `inc` | | `staff.intercept` (players only) |
 | `/verify` | | | staff, players only; with `staff_2fa.enabled` |
 | `/modl reload` | | | owner (Super Admin) or console; also the Reload button in the staff menu's settings |

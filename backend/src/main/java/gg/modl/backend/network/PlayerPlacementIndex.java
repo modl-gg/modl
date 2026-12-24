@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
 
@@ -47,6 +48,17 @@ final class PlayerPlacementIndex {
             });
         }
         return byServer;
+    }
+
+    synchronized Optional<String> serverOf(String playerUuid) {
+        String player = normalized(playerUuid);
+        for (Source source : bySource.values()) {
+            String server = source.serverOf(player);
+            if (server != null) {
+                return Optional.of(server);
+            }
+        }
+        return Optional.empty();
     }
 
     synchronized void coreClosed(String coreConnectionId) {

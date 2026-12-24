@@ -37,7 +37,7 @@ final class PlayerSightings {
             String id = EntityIds.next();
             if (writer.insertHeader(firstSighting(id, username, update))) {
                 writer.adoptUsername(id, username, update.loggedInAt());
-                return withAddress(id, true, false, update);
+                return withAddress(id, true, update);
             }
             existing = findHeader(update.minecraftUuid());
         }
@@ -48,7 +48,7 @@ final class PlayerSightings {
         if (renamed) {
             writer.adoptUsername(player.getId(), username, update.loggedInAt());
         }
-        return withAddress(player.getId(), false, player.getVoiceExemptAt() != null, update);
+        return withAddress(player.getId(), false, update);
     }
 
     private static PlayersRecord firstSighting(String id, String username, LoginUpdate update) {
@@ -108,12 +108,12 @@ final class PlayerSightings {
         return PlayerColumns.storedSkinHash(update.skinHash());
     }
 
-    private LoginRecord withAddress(String id, boolean created, boolean voiceExempt, LoginUpdate update) {
+    private LoginRecord withAddress(String id, boolean created, LoginUpdate update) {
         String address = PlayerColumns.storableAddress(update.ip());
         if (address != null) {
             recordAddress(id, address, update.geo(), update.loggedInAt());
         }
-        return new LoginRecord(id, created, voiceExempt);
+        return new LoginRecord(id, created);
     }
 
     void recordAddress(String playerId, String address, @Nullable IpGeo geo, Instant seenAt) {

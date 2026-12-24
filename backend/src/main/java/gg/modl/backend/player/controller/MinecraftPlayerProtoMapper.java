@@ -74,7 +74,6 @@ public final class MinecraftPlayerProtoMapper {
         result.pendingStatWipes().stream()
             .map(MinecraftPlayerProtoMapper::toPendingStatWipe)
             .forEach(response::addPendingStatWipes);
-        response.setVoiceExempt(result.voiceExempt());
         Instant firstSeen = result.firstSeen();
         if (firstSeen != null) {
             response.setFirstSeenAt(firstSeen.toEpochMilli());
@@ -101,7 +100,6 @@ public final class MinecraftPlayerProtoMapper {
         if (result.sessionStartedAt() != null) {
             response.setSessionStartedAt(result.sessionStartedAt().toEpochMilli());
         }
-        response.setVoiceExempt(result.voiceExempt());
         return response.build();
     }
 

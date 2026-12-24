@@ -32,6 +32,8 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 
 public final class NetworkCoreLink implements ModerationStateSink, ConnectionListener {
     private static final String THREAD_NAME = "modl-network";
@@ -48,14 +50,20 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
     private final ProxyServersReporter proxyServers;
     private final VoiceRosterPublisher voiceRoster;
     private final PluginLogger logger;
+    private final BooleanSupplier voiceEvidence;
+    private final RecentPlacements placements;
     private volatile @Nullable NetworkReplayService replayService;
+    private volatile @Nullable NetworkVoiceCaptureService voiceCaptures;
     private volatile @Nullable ModerationSnapshot latest;
 
     @Builder
     private NetworkCoreLink(RealtimeConnection connection, MemberActionExecutor executor, ModerationPublisher publisher,
                             SwitchableNetworkAvailability availability, Platform platform,
-                            VoiceMuteRoster voiceMutes, PluginLogger logger) {
+                            VoiceMuteRoster voiceMutes, BooleanSupplier voiceEvidence, LongSupplier voiceWindowMillis,
+                            PluginLogger logger) {
         this.connection = connection;
+        this.voiceEvidence = voiceEvidence;
+        this.placements = new RecentPlacements(voiceWindowMillis);
         this.executor = executor;
         this.publisher = publisher;
         this.availability = availability;
@@ -70,7 +78,7 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
         networkThread.setRemoveOnCancelPolicy(true);
         this.scheduler = networkThread;
         this.hostedPlayers = new HostedPlayersReporter(this::onlinePlayers, connection::send, logger,
-                System::currentTimeMillis);
+                System::currentTimeMillis, placements);
         this.proxyServers = new ProxyServersReporter(platform::proxyBackends, connection::send, logger);
         this.voiceRoster = new VoiceRosterPublisher(voiceMutes, connection::send,
                 () -> connection.accepts(Topic.TOPIC_NETWORK_VOICE), System::currentTimeMillis, logger);
@@ -81,6 +89,11 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
         NetworkReplayService replays = new NetworkReplayService(platform, roster, connection::send, scheduler);
         replayService = replays;
         services.setReplayService(replays);
+        NetworkVoiceCaptureService voice = new NetworkVoiceCaptureService(roster, placements, connection::send,
+                () -> voiceEvidence.getAsBoolean() && connection.accepts(Topic.TOPIC_NETWORK_VOICE), scheduler,
+                System::currentTimeMillis);
+        voiceCaptures = voice;
+        services.setVoiceCaptureService(voice);
         syncService.setStatWipeExecutor(new NetworkStatWipeExecutor(roster, connection::send));
         Runnable stopUsingRoster = availability.use(roster);
         publisher.addSink(this);
@@ -95,8 +108,10 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
             stopUsingRoster.run();
             syncService.setStatWipeExecutor(null);
             services.setReplayService(null);
+            services.setVoiceCaptureService(null);
             detach.run();
             replays.disconnected();
+            voice.disconnected();
         };
     }
 
@@ -106,6 +121,18 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
         connection.register(PayloadCase.REPLAY_CAPTURE_RESULT, envelope -> {
             NetworkReplayService replays = replayService;
             if (replays != null) replays.onResult(envelope.getReplayCaptureResult());
+        });
+        connection.register(PayloadCase.VOICE_CAPTURE_RESULT, envelope -> {
+            NetworkVoiceCaptureService voice = voiceCaptures;
+            if (voice != null) voice.onResult(envelope.getVoiceCaptureResult());
+        });
+        connection.register(PayloadCase.VOICE_OFFER_ANSWER, envelope -> {
+            NetworkVoiceCaptureService voice = voiceCaptures;
+            if (voice != null) voice.onOfferAnswer(envelope.getVoiceOfferAnswer());
+        });
+        connection.register(PayloadCase.VOICE_BUFFER_ANSWER, envelope -> {
+            NetworkVoiceCaptureService voice = voiceCaptures;
+            if (voice != null) voice.onBufferAnswer(envelope.getVoiceBufferAnswer());
         });
         connection.addListener(this);
         return scheduler::shutdownNow;
@@ -134,6 +161,8 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
         roster.clear();
         NetworkReplayService replays = replayService;
         if (replays != null) replays.disconnected();
+        NetworkVoiceCaptureService voice = voiceCaptures;
+        if (voice != null) voice.disconnected();
     }
 
     @Override

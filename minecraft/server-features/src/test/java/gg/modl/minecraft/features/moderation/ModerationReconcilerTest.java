@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -473,6 +474,15 @@ class ModerationReconcilerTest {
         public void clearTarget(UUID staff) {
             operations.add("clear target " + staff);
             targets.remove(staff);
+        }
+
+        @Override
+        public boolean isTargeted(UUID player) {
+            return targets.containsValue(player);
+        }
+
+        @Override
+        public void listenToTargets(Consumer<UUID> targetChanged) {
         }
     }
 

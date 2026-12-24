@@ -308,6 +308,8 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   { id: "voice-integration", pattern: ConsolePatterns.voiceIntegrationAttached },
   { id: "voice-integration-failed", pattern: ConsolePatterns.voiceIntegrationFailed },
   { id: "voice-runtime-warnings", pattern: ConsolePatterns.voiceRuntimeWarnings },
+  { id: "voice-clip-delivery-failures", pattern: ConsolePatterns.voiceClipNotDelivered },
+  { id: "plasmo-encryption-unavailable", pattern: ConsolePatterns.plasmoEncryptionUnavailable },
   {
     id: "staff-mode-custody",
     pattern: new RegExp(

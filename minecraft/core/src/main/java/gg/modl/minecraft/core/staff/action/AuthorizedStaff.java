@@ -24,6 +24,10 @@ public final class AuthorizedStaff {
         return new AuthorizedStaff(uuid, staffId);
     }
 
+    public @Nullable UUID uuid() {
+        return uuid;
+    }
+
     public boolean isConsole() {
         return uuid == null;
     }

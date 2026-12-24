@@ -65,6 +65,10 @@ messages:
   report_summary_chat_log: "&7Лог чата: &fПриложен"
   report_summary_replay: "&7Реплей: &aБудет сохранён"
   report_attach_replay: "&eПриложить реплей"
+  report_attach_voice: "&eПриложить голос"
+  report_voice_attached: "&aГолос будет записан"
+  report_voice_not_attached: "&cГолос не будет записан"
+  report_summary_voice: "&7Голос: &aБудет записан"
   report_close: "&cЗакрыть"
   report_close_lore: []
   report_details_prompt: "Введите дополнительные подробности для вашей жалобы на игрока {player}:"
@@ -1213,6 +1217,15 @@ help:
     replay:
       usage: "replay <status|record|stop|capture> [игрок]"
       description: "Управление записями реплеев"
+    voiceclip_status:
+      usage: "voiceclip status <игрок>"
+      description: "Показывает, буферизуется ли голос игрока"
+    voiceclip_capture:
+      usage: "voiceclip capture <игрок> <причина>"
+      description: "Сохраняет недавний голос в новый тикет"
+    voiceclip_attach:
+      usage: "voiceclip attach <тикет> <игрок> <причина>"
+      description: "Сохраняет недавний голос в тикет"
     modl_reload:
       usage: "modl reload"
       description: "Перезагрузить конфигурацию"
@@ -1417,6 +1430,24 @@ live:
   blocked: "&cВаше сообщение не отправлено, так как нарушает правила чата."
   warned: "&eВаше сообщение нарушает правила чата. Если так продолжится, персонал будет уведомлён."
   screening_notice: "&7Чат на этом сервере проверяется автоматической службой, чтобы помочь персоналу поддерживать безопасность."
+
+voiceclip:
+  usage:
+    - "&f/{command} status <игрок> &7- Показывает, буферизуется ли голос игрока"
+    - "&f/{command} capture <игрок> <причина> &7- Сохраняет недавний голос в новый тикет"
+    - "&f/{command} attach <тикет> <игрок> <причина> &7- Сохраняет недавний голос в тикет"
+  capturing: "&aЗаписываем недавний голос {player}..."
+  nothing_captured: "&cГолос {player} не записан."
+  ticket_created: "&aГолос {player} сохранён в тикете {ticket}."
+  attached: "&aГолос {player} приложен к тикету {ticket}."
+  console_needs_ticket: "&cВ консоли используйте /{command} attach <тикет> <игрок> <причина>."
+  error: "&cНе удалось записать голос: {error}"
+  ticket_subject: "Запись голоса: {player}"
+  state:
+    evidence_off: "&cГолосовые доказательства для {player} выключены."
+    exempt: "&e{player} освобождён от голосовых доказательств."
+    not_buffered: "&eГолос {player} не буферизуется."
+    buffered: "&aГолос {player} буферизуется."
 
 watch:
   usage: "&fИспользование: &a/{command}&f <игрок> <часы от {min} до {max}> <причина>"

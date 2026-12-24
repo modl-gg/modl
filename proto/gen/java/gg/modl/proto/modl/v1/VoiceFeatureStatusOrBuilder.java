@@ -63,4 +63,10 @@ public interface VoiceFeatureStatusOrBuilder extends
    * @return The liveVoiceActive.
    */
   boolean getLiveVoiceActive();
+
+  /**
+   * <code>bool voice_buffer_shed = 7 [json_name = "voiceBufferShed"];</code>
+   * @return The voiceBufferShed.
+   */
+  boolean getVoiceBufferShed();
 }
