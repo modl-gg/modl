@@ -591,5 +591,20 @@ public interface RealtimeEnvelopeOrBuilder extends
    */
   gg.modl.proto.modl.v1.VoiceBufferAnswerOrBuilder getVoiceBufferAnswerOrBuilder();
 
+  /**
+   * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+   * @return Whether the networkResend field is set.
+   */
+  boolean hasNetworkResend();
+  /**
+   * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+   * @return The networkResend.
+   */
+  gg.modl.proto.modl.v1.NetworkResendRequest getNetworkResend();
+  /**
+   * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+   */
+  gg.modl.proto.modl.v1.NetworkResendRequestOrBuilder getNetworkResendOrBuilder();
+
   gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase getPayloadCase();
 }

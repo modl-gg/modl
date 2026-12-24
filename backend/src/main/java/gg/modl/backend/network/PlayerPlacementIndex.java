@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -22,10 +23,10 @@ final class PlayerPlacementIndex {
         this.clock = clock;
     }
 
-    synchronized boolean apply(NetworkSession core, HostedPlayersEvent event) {
+    synchronized boolean apply(NetworkSession core, HostedPlayersEvent event, List<String> unplacedUuids) {
         Source source = sourceOf(core);
         source.retireAt = null;
-        return source.apply(event);
+        return source.apply(event, unplacedUuids);
     }
 
     synchronized boolean isSettled(String sourceInstanceId) {
@@ -132,7 +133,7 @@ final class PlayerPlacementIndex {
             return everComplete || !firstSeenAt.plus(NetworkLimits.FIRST_PLACEMENT_SNAPSHOT_WAIT).isAfter(now);
         }
 
-        private boolean apply(HostedPlayersEvent event) {
+        private boolean apply(HostedPlayersEvent event, List<String> unplacedUuids) {
             Map<String, String> before = effective();
             if (event.getReplace()) {
                 if (complete) {
@@ -141,10 +142,8 @@ final class PlayerPlacementIndex {
                 placed = new HashMap<>();
                 complete = false;
             }
-            for (String uuid : event.getLeftUuidsList()) {
-                placed.remove(normalized(uuid));
-                lastComplete.remove(normalized(uuid));
-            }
+            event.getLeftUuidsList().forEach(this::remove);
+            unplacedUuids.forEach(this::remove);
             for (PlayerPlacement placement : event.getPlacementsList()) {
                 String player = normalized(placement.getMinecraftUuid());
                 if (!placed.containsKey(player) && placed.size() >= NetworkLimits.HOSTED_PLAYERS_PER_CONNECTION) {
@@ -158,6 +157,11 @@ final class PlayerPlacementIndex {
                 lastComplete = new HashMap<>();
             }
             return !Objects.equals(before, effective());
+        }
+
+        private void remove(String uuid) {
+            placed.remove(normalized(uuid));
+            lastComplete.remove(normalized(uuid));
         }
 
         private void awaitSnapshot() {

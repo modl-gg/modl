@@ -30,10 +30,10 @@ class NetworkRolePolicyTest {
     @Test
     void aCoreIsGrantedOnlyTopicsTheBackendPublishesToIt() {
         assertThat(NetworkRolePolicy.topicsFor(ServerRole.SERVER_ROLE_CORE))
-            .contains(Topic.TOPIC_MINECRAFT_STAFF_NOTIFICATIONS)
+            .contains(Topic.TOPIC_MINECRAFT_STAFF_NOTIFICATIONS, Topic.TOPIC_NETWORK_MODERATION_PAGES)
             .doesNotContain(Topic.TOPIC_MINECRAFT_STAT_WIPES, Topic.TOPIC_NETWORK_MODERATION);
         assertThat(NetworkRolePolicy.topicsFor(ServerRole.SERVER_ROLE_MEMBER))
             .containsExactly(Topic.TOPIC_NETWORK_MODERATION, Topic.TOPIC_NETWORK_REPLAY_CAPTURE, Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS,
-                Topic.TOPIC_NETWORK_VOICE);
+                Topic.TOPIC_NETWORK_VOICE, Topic.TOPIC_NETWORK_MODERATION_PAGES);
     }
 }

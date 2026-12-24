@@ -19,6 +19,7 @@ public final class NetworkSession {
     private final RealtimePrincipal principal;
     private final Instant connectedAt;
     private final SessionRates rates;
+    private final LostReports lostReports;
     private final AtomicReference<@Nullable Boolean> proxyCommandsGrant = new AtomicReference<>();
     private volatile int onlinePlayers;
     private volatile List<ProxyServer> proxyServers = List.of();
@@ -31,6 +32,7 @@ public final class NetworkSession {
         this.principal = principal;
         this.connectedAt = clock.instant();
         this.rates = new SessionRates(clock);
+        this.lostReports = new LostReports(clock);
     }
 
     public String connectionId() {
@@ -143,6 +145,10 @@ public final class NetworkSession {
 
     SessionRates rates() {
         return rates;
+    }
+
+    LostReports lostReports() {
+        return lostReports;
     }
 
     WebSocketSession socket() {

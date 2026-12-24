@@ -16,7 +16,11 @@ public final class NetworkLimits {
     public static final int HOSTED_PLAYER_EVENTS_PER_SECOND = 10;
     public static final int HOSTED_UUIDS_PER_EVENT = 1000;
     public static final int PLACEMENTS_PER_EVENT = 256;
-    public static final int MODERATION_STATES_PER_SECOND = 20;
+    public static final int MODERATION_PAGE_ENTRIES = 256;
+    public static final int MODERATION_MAX_PAGES = 16;
+    public static final int MODERATION_PAGES_PER_SECOND = 4 * MODERATION_MAX_PAGES;
+    public static final int MODERATION_PAGE_BURST = 8 * MODERATION_MAX_PAGES;
+    public static final Duration RESEND_REQUEST_INTERVAL = Duration.ofSeconds(5);
     public static final int PROXY_SERVER_REPORTS_PER_SECOND = 2;
     public static final int FEATURE_STATUS_REPORTS_PER_SECOND = 10;
     public static final int STAT_WIPE_PUSHES_PER_SECOND = 5;

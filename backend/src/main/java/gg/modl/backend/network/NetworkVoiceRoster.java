@@ -47,8 +47,8 @@ public class NetworkVoiceRoster implements PlayerPlacements {
         dirty |= rosters.accept(core.connectionId(), core.coreIdentity(), core.instanceId(), page);
     }
 
-    synchronized void acceptPlacements(NetworkSession core, HostedPlayersEvent event) {
-        dirty |= placements.apply(core, event);
+    synchronized void acceptPlacements(NetworkSession core, HostedPlayersEvent event, List<String> unplacedUuids) {
+        dirty |= placements.apply(core, event, unplacedUuids);
     }
 
     synchronized void coreJoined(NetworkSession core) {

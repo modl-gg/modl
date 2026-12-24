@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -27,6 +28,7 @@ import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.ClientHello;
 import gg.modl.proto.modl.v1.ClientKind;
+import gg.modl.proto.modl.v1.Heartbeat;
 import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ServerRole;
@@ -45,6 +47,8 @@ import org.springframework.web.socket.WebSocketMessage;
 import org.springframework.web.socket.WebSocketSession;
 
 class RealtimeNetworkAdmissionTest {
+    private static final int FLOOD = 500;
+
     private final RealtimeProperties properties = new RealtimeProperties();
     private final RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
     private final RealtimeAuthenticator authenticator = mock(RealtimeAuthenticator.class);
@@ -127,6 +131,29 @@ class RealtimeNetworkAdmissionTest {
         handler.handleBinaryMessage(socket, hello());
 
         assertThat(closeCodeOf(socket)).isEqualTo(RealtimeCloseCode.REALTIME_CLOSE_CODE_VERSION_MISMATCH.getNumber());
+    }
+
+    @Test
+    void theHubLearnsThatAMessageOfAWelcomedServerWasDropped() throws Exception {
+        WebSocketSession socket = socket("flooding");
+        RealtimeConnectionState state = registry.register(socket);
+        when(hub.admit(same(socket), same(state), same(member))).thenReturn(NetworkHub.Admission.ADMITTED);
+        handler.handleBinaryMessage(socket, hello());
+        verify(hub, never()).messageDropped(any());
+
+        for (int message = 0; message < FLOOD; message++) {
+            handler.handleBinaryMessage(socket, heartbeat());
+        }
+
+        verify(hub, atLeastOnce()).messageDropped(state);
+    }
+
+    private BinaryMessage heartbeat() {
+        return new BinaryMessage(RealtimeEnvelope.newBuilder()
+            .setProtocolVersion(properties.getProtocolVersion())
+            .setHeartbeat(Heartbeat.newBuilder().setSequence(1))
+            .build()
+            .toByteArray());
     }
 
     private static int closeCodeOf(WebSocketSession socket) throws Exception {

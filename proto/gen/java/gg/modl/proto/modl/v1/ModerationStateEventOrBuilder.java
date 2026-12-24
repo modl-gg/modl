@@ -93,4 +93,16 @@ public interface ModerationStateEventOrBuilder extends
    * @return The retired.
    */
   boolean getRetired();
+
+  /**
+   * <code>uint32 page = 7 [json_name = "page", (.buf.validate.field) = { ... }</code>
+   * @return The page.
+   */
+  int getPage();
+
+  /**
+   * <code>uint32 page_count = 8 [json_name = "pageCount", (.buf.validate.field) = { ... }</code>
+   * @return The pageCount.
+   */
+  int getPageCount();
 }

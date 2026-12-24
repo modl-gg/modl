@@ -26,6 +26,7 @@ import gg.modl.proto.modl.v1.MemberActionRequest;
 import gg.modl.proto.modl.v1.MemberActionResult;
 import gg.modl.proto.modl.v1.MemberActionStatus;
 import gg.modl.proto.modl.v1.ModerationStateEvent;
+import gg.modl.proto.modl.v1.NetworkResendRequest;
 import gg.modl.proto.modl.v1.PlayerPlacement;
 import gg.modl.proto.modl.v1.ProxiedServer;
 import gg.modl.proto.modl.v1.ProxyServersEvent;
@@ -62,6 +63,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -1436,6 +1438,207 @@ class NetworkHubTest {
         hub.publishVoiceRosters();
         assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList())
             .extracting(VoiceMuteEntry::getMinecraftUuid).containsExactly(TARGET);
+    }
+
+    @Test
+    void aFrozenPlayerBeyondTheFirstPageReachesAMemberThatReadsPages() {
+        RealtimeConnectionState core = core("proxy-instance");
+        RealtimeConnectionState member = pagingMember("lobby");
+
+        hub.accept(core, moderationPage(1, 0, 2, NetworkLimits.MODERATION_PAGE_ENTRIES));
+        assertThat(outbound.to(member.getConnectionId())).isEmpty();
+        hub.accept(core, moderationPage(1, 1, 2, 44));
+
+        assertThat(outbound.sent).filteredOn(sent -> sent.connectionId().equals(member.getConnectionId()))
+            .extracting(RecordingOutbound.Sent::slot)
+            .containsExactly("moderation:proxy-instance", "moderation:proxy-instance:1");
+        assertThat(moderationTo(member)).extracting(ModerationStateEvent::getPage).containsExactly(0, 1);
+        assertThat(moderationTo(member)).allSatisfy(page -> {
+            assertThat(page.getSourceInstanceId()).isEqualTo("proxy-instance");
+            assertThat(page.getPageCount()).isEqualTo(2);
+        });
+        assertThat(frozenIn(moderationTo(member))).hasSize(NetworkLimits.MODERATION_PAGE_ENTRIES + 44).doesNotHaveDuplicates();
+
+        RealtimeConnectionState late = pagingMember("survival");
+        assertThat(moderationTo(late)).isEqualTo(moderationTo(member));
+    }
+
+    @Test
+    void aMemberThatReadsNoPagesGetsEveryPageAsASourceOfItsOwnUntilThePageIsGone() {
+        RealtimeConnectionState core = core("proxy-instance");
+        RealtimeConnectionState older = member("lobby-key", "lobby");
+
+        hub.accept(core, moderationPage(1, 0, 2, NetworkLimits.MODERATION_PAGE_ENTRIES));
+        hub.accept(core, moderationPage(1, 1, 2, 44));
+
+        assertThat(moderationTo(older)).extracting(ModerationStateEvent::getSourceInstanceId)
+            .containsExactly("proxy-instance", "proxy-instance#1");
+        assertThat(moderationTo(older)).allSatisfy(source -> {
+            assertThat(source.getPage()).isZero();
+            assertThat(source.getPageCount()).isZero();
+            assertThat(source.getRetired()).isFalse();
+        });
+        assertThat(frozenIn(moderationTo(older))).hasSize(NetworkLimits.MODERATION_PAGE_ENTRIES + 44).doesNotHaveDuplicates();
+        outbound.sent.clear();
+
+        hub.accept(core, moderation("e1", 2));
+        assertThat(moderationTo(older)).extracting(ModerationStateEvent::getSourceInstanceId)
+            .containsExactly("proxy-instance", "proxy-instance#1");
+        assertThat(moderationTo(older)).extracting(ModerationStateEvent::getRetired).containsExactly(false, true);
+        outbound.sent.clear();
+
+        hub.onClosed(new RealtimeConnectionClosedEvent(core));
+        clock.advance(NetworkLimits.RETIRE_AFTER.plusSeconds(1));
+        hub.sweep();
+        assertThat(moderationTo(older)).hasSize(2).allMatch(ModerationStateEvent::getRetired);
+    }
+
+    @Test
+    void anIncompleteModerationRoundNeverReplacesTheLastCompleteOne() {
+        RealtimeConnectionState core = core("proxy-instance");
+        RealtimeConnectionState member = pagingMember("lobby");
+        hub.accept(core, moderation("e1", 1));
+        outbound.sent.clear();
+
+        hub.accept(core, moderationPage(2, 0, 2, 1));
+        hub.accept(core, moderationPage(3, 1, 2, 1));
+        hub.accept(core, moderationPage(2, 1, 2, 1));
+
+        assertThat(outbound.to(member.getConnectionId())).isEmpty();
+        assertThat(moderationTo(pagingMember("survival"))).extracting(ModerationStateEvent::getRevision).containsExactly(1L);
+
+        hub.accept(core, moderationPage(3, 0, 2, 1));
+        assertThat(moderationTo(member)).extracting(ModerationStateEvent::getRevision).containsExactly(3L, 3L);
+        assertThat(moderationTo(member)).extracting(ModerationStateEvent::getPage).containsExactly(0, 1);
+        outbound.sent.clear();
+
+        hub.accept(core, moderationPage(3, 0, 2, 1));
+        hub.accept(core, moderationPage(3, 1, 2, 1));
+        assertThat(moderationTo(member)).hasSize(2);
+    }
+
+    @Test
+    void aModerationPageOutsideItsRoundIsRefused() {
+        RealtimeConnectionState core = core("proxy-instance");
+        RealtimeConnectionState member = pagingMember("lobby");
+
+        hub.accept(core, moderationPage(1, 2, 2, 1));
+        hub.accept(core, moderationPage(1, 0, NetworkLimits.MODERATION_MAX_PAGES + 1, 1));
+
+        assertThat(outbound.to(member.getConnectionId())).isEmpty();
+    }
+
+    @Test
+    void aReportOverItsRateIsAskedForAgain() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        for (int event = 0; event < NetworkLimits.HOSTED_PLAYER_EVENT_BURST; event++) {
+            hub.accept(core, snapshotPart(false, false));
+        }
+        hub.requestLostReports();
+        assertThat(sentTo(core)).doesNotContain(PayloadCase.NETWORK_RESEND);
+
+        hub.accept(core, snapshotPart(false, false, placement(TARGET, "lobby")));
+        hub.requestLostReports();
+        hub.requestLostReports();
+        assertThat(only(core, PayloadCase.NETWORK_RESEND).getNetworkResend())
+            .isEqualTo(NetworkResendRequest.newBuilder().setHostedPlayers(true).build());
+        outbound.sent.clear();
+
+        for (int page = 0; page <= NetworkLimits.VOICE_ROSTER_PAGES_PER_SECOND; page++) {
+            hub.accept(core, voiceRoster("e1", page + 1, 0, 1));
+        }
+        for (int page = 0; page <= NetworkLimits.MODERATION_PAGE_BURST; page++) {
+            hub.accept(core, moderation("e1", page + 1));
+        }
+        hub.requestLostReports();
+        assertThat(sentTo(core)).doesNotContain(PayloadCase.NETWORK_RESEND);
+
+        clock.advance(NetworkLimits.RESEND_REQUEST_INTERVAL);
+        hub.requestLostReports();
+        assertThat(only(core, PayloadCase.NETWORK_RESEND).getNetworkResend())
+            .isEqualTo(NetworkResendRequest.newBuilder().setModerationState(true).setVoiceMuteRoster(true).build());
+    }
+
+    @Test
+    void aMessageDroppedBeforeItWasReadIsAskedForAgain() {
+        RealtimeConnectionState core = core("proxy-instance");
+        RealtimeConnectionState member = member("lobby-key", "lobby");
+
+        hub.messageDropped(core);
+        hub.messageDropped(member);
+        hub.requestLostReports();
+
+        assertThat(only(core, PayloadCase.NETWORK_RESEND).getNetworkResend()).isEqualTo(NetworkResendRequest.newBuilder()
+            .setHostedPlayers(true).setModerationState(true).setVoiceMuteRoster(true).build());
+        assertThat(only(member, PayloadCase.NETWORK_RESEND).getNetworkResend())
+            .isEqualTo(NetworkResendRequest.newBuilder().setHostedPlayers(true).build());
+    }
+
+    @Test
+    void aSnapshotThatLostAPartKeepsTheEarlierPlacementsUntilItIsSentAgain() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        hub.accept(core, placements(placement(TARGET, "lobby")));
+        hub.accept(core, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET)));
+        hub.publishVoiceRosters();
+        outbound.sent.clear();
+
+        hub.accept(core, snapshotPart(true, false));
+        for (int event = 0; event < NetworkLimits.HOSTED_PLAYER_EVENT_BURST; event++) {
+            hub.accept(core, snapshotPart(false, false, placement(STAFF, "lobby")));
+        }
+        clock.advance(Duration.ofSeconds(1));
+        hub.accept(core, snapshotPart(false, true));
+        hub.publishVoiceRosters();
+        assertThat(sentTo(lobby)).doesNotContain(PayloadCase.VOICE_MUTE_ROSTER);
+
+        hub.accept(core, placements(placement(TARGET, "survival")));
+        hub.publishVoiceRosters();
+        assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList()).isEmpty();
+    }
+
+    @Test
+    void aMoveToAServerWithAnInvalidNameEndsTheOldPlacementAndKeepsTheRestOfTheReport() {
+        RealtimeConnectionState core = voiceCore("proxy-instance");
+        RealtimeConnectionState lobby = voiceMember("lobby-key", "lobby");
+        RealtimeConnectionState survival = voiceMember("survival-key", "survival");
+        hub.accept(core, placements(placement(TARGET, "lobby")));
+        hub.accept(core, voiceRoster("e1", 1, 0, 1, permanentMute(TARGET), permanentMute(STAFF)));
+        hub.publishVoiceRosters();
+        outbound.sent.clear();
+
+        hub.accept(core, snapshotPart(false, false, placement(TARGET, "mini games!"), placement(STAFF, "survival")));
+        hub.publishVoiceRosters();
+
+        assertThat(only(lobby, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList()).isEmpty();
+        assertThat(only(survival, PayloadCase.VOICE_MUTE_ROSTER).getVoiceMuteRoster().getEntriesList())
+            .extracting(VoiceMuteEntry::getMinecraftUuid).containsExactly(STAFF);
+    }
+
+    private RealtimeConnectionState pagingMember(String name) {
+        return join(principal(ServerRole.SERVER_ROLE_MEMBER, MinecraftCredential.instanceKey(), name + "-instance", name),
+            Topic.TOPIC_NETWORK_MODERATION, Topic.TOPIC_NETWORK_MODERATION_PAGES);
+    }
+
+    private List<ModerationStateEvent> moderationTo(RealtimeConnectionState member) {
+        return outbound.to(member.getConnectionId()).stream()
+            .filter(envelope -> envelope.getPayloadCase() == PayloadCase.MODERATION_STATE)
+            .map(RealtimeEnvelope::getModerationState)
+            .toList();
+    }
+
+    private static List<String> frozenIn(List<ModerationStateEvent> states) {
+        return states.stream().flatMap(state -> state.getFrozenList().stream()).map(FrozenPlayer::getMinecraftUuid).toList();
+    }
+
+    private static RealtimeEnvelope moderationPage(long revision, int page, int pageCount, int frozen) {
+        ModerationStateEvent.Builder state = ModerationStateEvent.newBuilder()
+            .setEpoch("e1").setRevision(revision).setPage(page).setPageCount(pageCount);
+        for (int index = 0; index < frozen; index++) {
+            state.addFrozen(FrozenPlayer.newBuilder().setMinecraftUuid(new UUID(page + 1L, index).toString()).setStaffUuid(STAFF)
+                .setFrozenAt(1));
+        }
+        return RealtimeEnvelope.newBuilder().setModerationState(state).build();
     }
 
     private static RealtimeEnvelope voiceOffer(String requestId, String server) {
