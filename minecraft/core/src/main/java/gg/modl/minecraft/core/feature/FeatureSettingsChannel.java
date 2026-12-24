@@ -19,6 +19,8 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 public final class FeatureSettingsChannel implements RealtimeInbound {
+    private static final String LIVE_SETTINGS_FAILED = "[live] Could not apply the live moderation settings from the panel: ";
+
     private final PluginLogger logger;
     private final @Nullable BooleanSupplier chatLoggingEnabled;
     private volatile @Nullable FeatureSettingsTarget target;
@@ -125,7 +127,7 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         try {
             change.accept(current);
         } catch (RuntimeException failure) {
-            logger.warning("[live] Could not apply the live voice moderation settings from the panel: " + failure.getMessage());
+            logger.warning(LIVE_SETTINGS_FAILED + failure.getMessage());
         }
     }
 
@@ -141,7 +143,7 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
             try {
                 listener.accept(live);
             } catch (RuntimeException failure) {
-                logger.warning("[live] Could not apply the live moderation settings from the panel: " + failure.getMessage());
+                logger.warning(LIVE_SETTINGS_FAILED + failure.getMessage());
             }
         }
     }

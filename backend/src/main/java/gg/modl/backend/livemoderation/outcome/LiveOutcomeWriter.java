@@ -11,6 +11,8 @@ import gg.modl.backend.livemoderation.repository.AutomodEpisodeRepository;
 import gg.modl.backend.livemoderation.repository.AutomodEpisodeRow;
 import gg.modl.backend.livemoderation.repository.AutomodTicketRow;
 import gg.modl.backend.livemoderation.repository.EpisodeDecision;
+import gg.modl.backend.livemoderation.repository.EpisodeEvidence;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.repository.PlayerPunishmentLock;
 import gg.modl.backend.player.service.PunishmentDurationCap;
@@ -20,6 +22,8 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketPriority;
 import gg.modl.backend.ticket.data.TicketStatus;
+import gg.modl.backend.ticket.service.TicketEvidenceService;
+import gg.modl.backend.ticket.service.TicketEvidenceService.MediaRef;
 import gg.modl.backend.ticket.service.TicketInserter;
 import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.time.Clock;
@@ -27,14 +31,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import gg.modl.backend.livemoderation.repository.EpisodeEvidence;
-import gg.modl.backend.media.MediaKind;
-import gg.modl.backend.ticket.service.TicketEvidenceService.MediaRef;
-import gg.modl.backend.ticket.service.TicketEvidenceService;
-import java.util.Objects;
 
 @Component
 @Slf4j

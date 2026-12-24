@@ -69,6 +69,7 @@ https://github.com/user-attachments/assets/86094b75-3b7e-4f5d-bbb5-5a3705dfe535
 | `staff.intercept` | `/interceptnetworkchat` | yes | yes | | |
 | `staff.chatlogs` | `/chatlogs` | yes | yes | yes | |
 | `staff.commandlogs` | `/commandlogs` | yes | yes | yes | |
+| `staff.voicelogs` | The player window's Voice log tab ([Live Moderation](Live-Moderation#live-voice)); also needs the player view rule | yes | | | |
 | `voice.watch` | `/watchplayer` and the player window's Watch; the watch list of [Live Moderation](Live-Moderation#watch-list) | yes | | | |
 | `voice.capture` | `/voiceclip status`, `/voiceclip capture`, and `/voiceclip attach` ([Voice Chat](Voice-Chat#staff-captures)); also needs the player view rule | yes | | | |
 

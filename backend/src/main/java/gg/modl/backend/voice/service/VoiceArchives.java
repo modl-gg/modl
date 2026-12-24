@@ -4,12 +4,14 @@ import gg.modl.backend.infrastructure.util.DigestUtils;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.voice.data.VoiceClipReason;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
+import gg.modl.backend.voice.data.VoicePluginName;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import gg.modl.proto.modl.v1.MutedAttempt;
 import gg.modl.proto.modl.v1.VoiceAudience;
 import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.proto.modl.v1.VoicePlugin;
+import gg.modl.proto.modl.v1.VoicePluginKind;
 import gg.modl.proto.modl.v1.VoiceSpan;
 import gg.modl.proto.modl.v1.VoiceTrack;
 import gg.modl.voice.format.ArchiveEntry;
@@ -27,8 +29,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import gg.modl.backend.voice.data.VoicePluginName;
-import gg.modl.proto.modl.v1.VoicePluginKind;
 
 public final class VoiceArchives {
     private static final int NOT_KEPT = -1;

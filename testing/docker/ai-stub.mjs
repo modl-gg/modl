@@ -17,7 +17,7 @@ const CHAT_MODELS = [
   "stub-unauthorized",
   "stub-flaky",
 ];
-const TRANSCRIPTION_MODELS = ["stub-whisper", "stub-whisper-text", "stub-whisper-unauthorized"];
+const TRANSCRIPTION_MODELS = ["stub-whisper", "stub-whisper-text", "stub-whisper-probe", "stub-whisper-unauthorized"];
 const GUARD_MODEL = "stub-guard";
 const MODEL_IDS = [...CHAT_MODELS, ...TRANSCRIPTION_MODELS, GUARD_MODEL, "stub-text-embedding"];
 const MODEL_LIST_ROUTES = new Set(["/v1/models", "/other/v1/models"]);
@@ -27,6 +27,7 @@ const LISTEN_ROUTE = "/v1/listen";
 const MODERATION_ROUTE = "/v1/moderations";
 const GEMINI_ROUTE = /^\/v1beta\/models\/([^/:]+):generateContent$/u;
 const STUB_TRANSCRIPT = "modl transcription test";
+const MODEL_TRANSCRIPTS = { "stub-whisper-probe": "modl voice test banana seven" };
 const MODERATION_CATEGORIES = ["harassment", "hate", "self-harm", "sexual", "violence"];
 
 let flakyCalls = 0;
@@ -242,15 +243,16 @@ function transcribeOpenAi(request, response, body) {
     send(response, 401, { error: { message: "invalid key" } });
     return;
   }
+  const text = MODEL_TRANSCRIPTS[body?.model] ?? STUB_TRANSCRIPT;
   if (body?.response_format === "verbose_json") {
     send(response, 200, {
-      text: STUB_TRANSCRIPT,
+      text,
       language: "english",
-      segments: [{ start: 0, end: 2.5, text: STUB_TRANSCRIPT, no_speech_prob: 0.01, avg_logprob: -0.2 }],
+      segments: [{ start: 0, end: 2.5, text, no_speech_prob: 0.01, avg_logprob: -0.2 }],
     });
     return;
   }
-  send(response, 200, { text: STUB_TRANSCRIPT });
+  send(response, 200, { text });
 }
 
 function transcribeDeepgram(request, response) {

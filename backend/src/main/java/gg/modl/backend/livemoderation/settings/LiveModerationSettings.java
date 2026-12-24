@@ -1,8 +1,8 @@
 package gg.modl.backend.livemoderation.settings;
 
+import gg.modl.backend.livemoderation.repository.EpisodeSource;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
-import gg.modl.backend.livemoderation.repository.EpisodeSource;
 
 public record LiveModerationSettings(
     LiveChatMode chatMode,

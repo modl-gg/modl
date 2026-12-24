@@ -1,6 +1,7 @@
 package gg.modl.backend.livemoderation.voice;
 
 import com.google.protobuf.ByteString;
+import gg.modl.backend.livemoderation.settings.LiveChatMode;
 import gg.modl.backend.livemoderation.settings.LiveEscalationPolicy;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
 import gg.modl.backend.livemoderation.settings.LiveOutcomePolicy;
@@ -13,7 +14,6 @@ import gg.modl.backend.livemoderation.settings.LiveVoiceScope;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.transcription.job.SpeechTranscript;
 import gg.modl.backend.transcription.transcript.TranscriptLine;
-import gg.modl.backend.livemoderation.settings.LiveChatMode;
 import gg.modl.proto.modl.v1.VoicePlugin;
 import gg.modl.proto.modl.v1.VoicePluginKind;
 import gg.modl.proto.modl.v1.VoiceSegmentUpload;

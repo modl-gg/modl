@@ -1,9 +1,9 @@
 package gg.modl.backend.livemoderation.episode;
 
+import gg.modl.backend.livemoderation.repository.EpisodeSource;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import gg.modl.backend.livemoderation.repository.EpisodeSource;
 
 public record EpisodeCandidate(String playerId, String minecraftUuid, String username, String serverName, List<LiveSignal> signals) {
     public EpisodeCandidate {

@@ -16,8 +16,13 @@ import gg.modl.backend.livemoderation.repository.AutomodEpisodeRepository;
 import gg.modl.backend.livemoderation.repository.OutcomeCounts;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
+import gg.modl.backend.livemoderation.settings.LiveVoiceScope;
+import gg.modl.backend.livemoderation.voice.LiveVoiceCoverage;
 import gg.modl.backend.server.connection.ConnectedServer;
 import gg.modl.backend.server.connection.ConnectedServersView;
+import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
+import gg.modl.backend.transcription.usage.TranscriptionLane;
+import gg.modl.backend.transcription.usage.TranscriptionUsage;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
@@ -26,11 +31,6 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
-import gg.modl.backend.livemoderation.settings.LiveVoiceScope;
-import gg.modl.backend.livemoderation.voice.LiveVoiceCoverage;
-import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
-import gg.modl.backend.transcription.usage.TranscriptionLane;
-import gg.modl.backend.transcription.usage.TranscriptionUsage;
 
 @Service
 public class LiveModerationReports {

@@ -4,11 +4,11 @@ import gg.modl.backend.ai.analysis.ChatLineEvidence;
 import gg.modl.backend.ai.analysis.EvidenceLine;
 import gg.modl.backend.ai.analysis.ReportEvidence;
 import gg.modl.backend.ai.analysis.SpeakerHandles;
+import gg.modl.backend.ai.analysis.VoiceLineEvidence;
+import gg.modl.backend.livemoderation.ingest.SpokenLine;
 import gg.modl.backend.livemoderation.ingest.WindowLine;
 import java.util.ArrayList;
 import java.util.List;
-import gg.modl.backend.ai.analysis.VoiceLineEvidence;
-import gg.modl.backend.livemoderation.ingest.SpokenLine;
 
 public final class LiveEvidence {
     static final int MAX_LINE_CODE_POINTS = 256;

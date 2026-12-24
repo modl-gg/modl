@@ -2,8 +2,8 @@ package gg.modl.backend.livemoderation.episode;
 
 import gg.modl.backend.livemoderation.ingest.WindowLine;
 import gg.modl.backend.screening.settings.ScreeningKind;
-import org.jspecify.annotations.Nullable;
 import java.util.Locale;
+import org.jspecify.annotations.Nullable;
 
 public record LiveSignal(
     String playerId,

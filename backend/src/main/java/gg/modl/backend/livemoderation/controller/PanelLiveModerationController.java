@@ -10,6 +10,7 @@ import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettingsService;
 import gg.modl.backend.livemoderation.settings.LiveRulesProtos;
 import gg.modl.backend.role.service.PermissionService;
+import gg.modl.backend.settings.controller.AcknowledgementProtoMapper;
 import gg.modl.backend.settings.data.SettingsFieldGroup;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.proto.modl.v1.LiveModerationHealthResponse;
@@ -28,7 +29,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import gg.modl.backend.settings.controller.AcknowledgementProtoMapper;
 
 @RestController
 @RequestMapping(RESTMappingV1.PANEL_SETTINGS_LIVE_MODERATION)

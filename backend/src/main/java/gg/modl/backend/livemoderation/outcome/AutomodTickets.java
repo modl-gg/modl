@@ -2,17 +2,17 @@ package gg.modl.backend.livemoderation.outcome;
 
 import gg.modl.backend.ai.service.AiAnalysisWriter;
 import gg.modl.backend.livemoderation.repository.AutomodEpisodeRepository;
+import gg.modl.backend.livemoderation.repository.EpisodeSource;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.service.AutomodTicketIndex;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
-import gg.modl.backend.livemoderation.repository.EpisodeSource;
-import java.util.EnumSet;
 
 @Component
 public class AutomodTickets implements AutomodTicketIndex {

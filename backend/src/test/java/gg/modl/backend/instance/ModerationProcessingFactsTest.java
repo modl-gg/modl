@@ -11,6 +11,9 @@ import gg.modl.backend.ai.model.AiConnectionState;
 import gg.modl.backend.ai.model.AiConnections;
 import gg.modl.backend.ai.model.AiUsageLimits;
 import gg.modl.backend.ai.provider.AiProviderCatalog;
+import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
+import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
+import gg.modl.backend.livemoderation.settings.LiveVoiceMode;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.DataRetentionSettings;
@@ -29,9 +32,6 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
-import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
-import gg.modl.backend.livemoderation.settings.LiveVoiceMode;
 
 class ModerationProcessingFactsTest {
     private static final AiConnection AI = new AiConnection(new AiProviderCatalog().find("openai").orElseThrow(),

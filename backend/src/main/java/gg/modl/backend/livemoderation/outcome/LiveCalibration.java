@@ -2,6 +2,7 @@ package gg.modl.backend.livemoderation.outcome;
 
 import gg.modl.backend.ai.capability.CapabilityDigest;
 import gg.modl.backend.livemoderation.escalate.LiveModelConnection;
+import gg.modl.backend.livemoderation.repository.EpisodeSource;
 import gg.modl.backend.livemoderation.rules.LiveRuleCompiler;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
 import gg.modl.backend.livemoderation.settings.LiveScreenPolicy;
@@ -12,7 +13,6 @@ import gg.modl.backend.screening.settings.ScreeningSettingsService;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
-import gg.modl.backend.livemoderation.repository.EpisodeSource;
 
 @Component
 public class LiveCalibration {

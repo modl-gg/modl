@@ -1,7 +1,8 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
+import { VoiceSegmentUploadSchema } from "@proto/modl/v1/live_moderation_pb";
 import { MediaKind } from "@proto/modl/v1/media_pb";
 import { AttachTicketEvidenceRequestSchema } from "@proto/modl/v1/ticket_pb";
-import { VoiceClipUploadRequestSchema, VoiceClipUploadResponseSchema } from "@proto/modl/v1/voice_pb";
+import { VoiceClipUploadRequestSchema, VoiceClipUploadResponseSchema, VoicePluginKind } from "@proto/modl/v1/voice_pb";
 import type { VoiceClipFixture } from "./voice-clip-fixture";
 import {
   PlayerDisconnectRequestSchema,
@@ -66,5 +67,20 @@ export function decodeVoiceClipUpload(bytes: Uint8Array): VoiceClipUploadTarget 
 export function encodeVoiceEvidence(clipId: string): Uint8Array {
   return toBinary(AttachTicketEvidenceRequestSchema, create(AttachTicketEvidenceRequestSchema, {
     media: [{ kind: MediaKind.VOICE, id: clipId }],
+  }));
+}
+
+const SEGMENT_MS = 2000;
+
+export function encodeVoiceSegment(speakerUuid: string, serverName: string, oggOpus: Uint8Array): Uint8Array {
+  return toBinary(VoiceSegmentUploadSchema, create(VoiceSegmentUploadSchema, {
+    speakerUuid,
+    serverName,
+    startedAtMs: BigInt(Date.now() - SEGMENT_MS),
+    durationMs: SEGMENT_MS,
+    oggOpus,
+    spans: [{ startMs: 0, endMs: SEGMENT_MS }],
+    voicePlugin: { kind: VoicePluginKind.SIMPLE_VOICE_CHAT, version: "harness" },
+    mcVersion: "harness",
   }));
 }

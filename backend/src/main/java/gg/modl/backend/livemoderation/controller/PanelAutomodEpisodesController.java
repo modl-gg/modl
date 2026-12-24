@@ -18,6 +18,7 @@ import gg.modl.proto.modl.v1.AutomodEpisodeDecision;
 import gg.modl.proto.modl.v1.AutomodEpisodeSource;
 import gg.modl.proto.modl.v1.AutomodEpisodesResponse;
 import gg.modl.proto.modl.v1.AutomodEvidence;
+import gg.modl.proto.modl.v1.VoiceEvidenceQuote;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import gg.modl.proto.modl.v1.VoiceEvidenceQuote;
 
 @RestController
 @RequestMapping(RESTMappingV1.PANEL_TICKETS)

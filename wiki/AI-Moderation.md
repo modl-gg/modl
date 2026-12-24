@@ -1,6 +1,6 @@
 # AI Moderation
 
-An AI model can review reports and suggest or apply a punishment. Only the report's evidence is sent to the provider, with players named by handles instead of usernames: the reported chat of chat reports (`/chatreport`) and, with [voice reports](#voice-reports) on, the transcripts of the report's voice clips. [Live Moderation](Live-Moderation) escalation also sends recent chat around a flagged line. Each ticket is analysed once, and once more when late transcripts arrive while the verdict is still undecided; a closed ticket is never analysed.
+An AI model can review reports and suggest or apply a punishment. Only the report's evidence is sent to the provider, with players named by handles instead of usernames: the reported chat of chat reports (`/chatreport`) and, with [voice reports](#voice-reports) on, the transcripts of the report's voice clips. [Live Moderation](Live-Moderation) escalation also sends recent chat around a flagged line and the text of flagged speech. Each ticket is analysed once, and once more when late transcripts arrive while the verdict is still undecided; a closed ticket is never analysed.
 
 ## Connect a provider
 

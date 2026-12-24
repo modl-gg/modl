@@ -95,7 +95,7 @@ When no provider is ready, the budget is used up, or the provider keeps failing 
 
 ## Limits and billing
 
-Usage is counted in submitted audio minutes, rounded up to the provider's minimum per request. The charge is taken before the request and returned when it fails; the counters survive a restart. Report and live transcription have separate limits, set on the same page.
+Usage is counted in submitted audio minutes, rounded up to the provider's minimum per request. The charge is taken before the request and returned when it fails; the counters survive a restart. Report and [live](Live-Moderation#live-voice) transcription have separate limits, set on the same page.
 
 | Limit (default) | Range |
 |---|---|

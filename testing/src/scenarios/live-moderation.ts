@@ -1,17 +1,14 @@
-import { AiEndpoints } from "../lib/ai-contract";
 import { AiStub } from "../lib/ai-stub";
 import type { CapturedMessage, TestBot } from "../lib/bots/bot";
 import { Endpoints, REPORT_TICKET_ID } from "../lib/contract";
 import { contendedBefore, HostLoadWatch } from "../lib/host-load-watch";
-import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
+import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import {
-  AUTOMOD_SUBJECT,
   AutomodDecisions,
   LiveChatModes,
   LiveEndpoints,
   LiveErrors,
   LiveLadderStates,
-  LiveMatchModes,
   LiveOutcomeModes,
   LivePlayerTexts,
   LiveRuleActions,
@@ -20,7 +17,29 @@ import {
 import { TOPOLOGY_NAMES } from "../lib/state";
 import { errorMessage, offlineUuid, sleep } from "../lib/util";
 import { COVERAGE, defineScenario, StepFailure, type ScenarioContext } from "./framework";
-import { linkedOwnerBot, ownerSession, scenarioProcesses } from "./support";
+import {
+  automodTicket,
+  awaitEpisodes,
+  CHAT_ABUSE,
+  connectStub,
+  EPISODE_TIMEOUT_MS,
+  episodesOf,
+  expectOk,
+  findAutomodTicket,
+  LIVE_MODEL,
+  liveSettings,
+  offerChatAbuse,
+  putPolicy,
+  readOriginal,
+  restore,
+  ROOMY_ESCALATION,
+  send,
+  setChatMode,
+  setPolicy,
+  stopStub,
+  termList,
+} from "./live-moderation-support";
+import { linkedOwnerBot, scenarioProcesses } from "./support";
 
 const BLOCK_WORD = "harnessblockterm";
 const WARN_WORD = "harnesswarnterm";
@@ -29,12 +48,9 @@ const REGEX_SAMPLE = "harness417code";
 const RULES_PICKUP_MS = 45_000;
 const DELIVERY_MS = 3000;
 const LOG_UPLOAD_MS = 20_000;
-const EPISODE_TIMEOUT_MS = 150_000;
 const RAID_TIMEOUT_MS = 60_000;
 const POLL_MS = 1000;
-const DEFAULT_RETRY_AFTER_SECONDS = 5;
 const CASE_TIMEOUT_MS = 240_000;
-const CHAT_ABUSE = "6";
 const RAID_LINE = `join the ${FLAG_WORD} raid server right now everyone`;
 const RAIDERS = 5;
 const SEED_PLAYERS = 11;
@@ -47,13 +63,6 @@ const LOAD_REPORT_AT_MS = 300_000;
 const ANALYSIS_TIMEOUT_MS = 30_000;
 const CHAT_CAPTURE_MS = 1500;
 const REPORTER_MESSAGES_KEPT = 20;
-const ROOMY_ESCALATION = {
-  enabled: true,
-  limits: { callsPerHour: 1000, callsPerDay: 10_000, tokensPerDay: 10_000_000, concurrentCalls: 2, playerCooldownSeconds: 0 },
-  contextLines: 20,
-  contextSeconds: 120,
-};
-const LIVE_MODEL = "stub-violation";
 const SEEDING_IS_NO_RAID = {
   flaggedSharePercent: 100,
   flaggedFloorPlayers: 1000,
@@ -63,67 +72,6 @@ const SEEDING_IS_NO_RAID = {
   repeatWindowSeconds: 5,
 };
 const FLAG_RULES = { termLists: [termList("harness-flag", LiveRuleActions.flag, FLAG_WORD)], allowTerms: [], regexRules: [] };
-
-interface OriginalLive {
-  data: unknown;
-}
-
-async function send(t: ScenarioContext, method: HttpMethod, path: string, json?: unknown): Promise<HttpResult> {
-  const result = await t.instance.api(path, { method, json, timeoutMs: 60_000 });
-  if (result.status !== HttpStatus.tooManyRequests) return result;
-  await sleep((retryAfterSeconds(result) ?? DEFAULT_RETRY_AFTER_SECONDS) * 1000);
-  return t.instance.api(path, { method, json, timeoutMs: 60_000 });
-}
-
-async function expectOk(t: ScenarioContext, method: HttpMethod, path: string, json?: unknown): Promise<HttpResult> {
-  const result = await send(t, method, path, json);
-  t.require(result.status === HttpStatus.ok || result.status === HttpStatus.noContent,
-    `${method} ${path} returned ${result.status}: ${result.text.slice(0, 400)}`);
-  return result;
-}
-
-function versionOf(envelope: unknown): number {
-  return Number(jsonField(jsonField(envelope, "_meta"), "version") ?? 0);
-}
-
-async function liveSettings(t: ScenarioContext): Promise<unknown> {
-  return (await expectOk(t, "GET", LiveEndpoints.settings)).json;
-}
-
-async function putPolicy(t: ScenarioContext, policy: object): Promise<HttpResult> {
-  const current = await liveSettings(t);
-  return send(t, "PUT", LiveEndpoints.settings, { expectedVersion: versionOf(current), ...policy });
-}
-
-async function setPolicy(t: ScenarioContext, policy: object): Promise<void> {
-  const result = await putPolicy(t, policy);
-  t.require(result.status === HttpStatus.ok, `saving the live moderation policy returned ${result.status}: ${result.text.slice(0, 400)}`);
-}
-
-async function setChatMode(t: ScenarioContext, chatMode: string): Promise<void> {
-  const current = await liveSettings(t);
-  await expectOk(t, "PUT", LiveEndpoints.dataFlow, { expectedVersion: versionOf(current), chatMode });
-}
-
-async function readOriginal(t: ScenarioContext): Promise<OriginalLive> {
-  await ownerSession(t);
-  return { data: jsonField(await liveSettings(t), "data") };
-}
-
-async function restore(t: ScenarioContext, original: OriginalLive): Promise<void> {
-  const data = original.data;
-  await setPolicy(t, {
-    rules: jsonField(data, "rules") ?? {},
-    escalation: jsonField(data, "escalation") ?? {},
-    outcomes: jsonField(data, "outcomes") ?? {},
-    raid: jsonField(data, "raid") ?? {},
-  });
-  await setChatMode(t, jsonString(data, "chatMode") ?? LiveChatModes.off);
-}
-
-function termList(id: string, action: string, term: string, outcomeTarget?: string): object {
-  return { id, matchMode: LiveMatchModes.wholeWord, action, terms: [term], ...(outcomeTarget === undefined ? {} : { outcomeTarget }) };
-}
 
 const HARNESS_RULES = {
   termLists: [termList("harness-block", LiveRuleActions.block, BLOCK_WORD), termList("harness-warn", LiveRuleActions.warn, WARN_WORD)],
@@ -272,28 +220,6 @@ export const liveChatRules = defineScenario({
   },
 });
 
-async function connectStub(t: ScenarioContext, stub: AiStub): Promise<void> {
-  await expectOk(t, "PUT", AiEndpoints.connection("custom"), {
-    baseUrl: stub.baseUrl,
-    apiKey: stub.key,
-    model: "stub-clean",
-    liveModel: LIVE_MODEL,
-    activate: true,
-  });
-  await offerChatAbuse(t, {});
-}
-
-async function offerChatAbuse(t: ScenarioContext, moderation: object): Promise<void> {
-  const current = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
-  await expectOk(t, "PATCH", AiEndpoints.moderation, {
-    ...moderation,
-    expectedVersion: jsonField(current, "version") ?? 0,
-    aiPunishmentConfigs: {
-      [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true },
-    },
-  });
-}
-
 async function configureEscalation(t: ScenarioContext, stub: AiStub, raid?: object): Promise<void> {
   await connectStub(t, stub);
   await setPolicy(t, {
@@ -303,44 +229,6 @@ async function configureEscalation(t: ScenarioContext, stub: AiStub, raid?: obje
     ...(raid === undefined ? {} : { raid }),
   });
   await setChatMode(t, LiveChatModes.observe);
-}
-
-async function stopStub(t: ScenarioContext, original: OriginalLive): Promise<void> {
-  try {
-    await t.step("the settings are restored", async () => {
-      await restore(t, original);
-      await send(t, "DELETE", AiEndpoints.connection("custom"));
-    }, { allowConsoleErrors: true });
-  } finally {
-    await AiStub.stop(t.env.state.project);
-  }
-}
-
-async function automodTicket(t: ScenarioContext, player: string): Promise<string> {
-  const id = await findAutomodTicket(t, player, EPISODE_TIMEOUT_MS);
-  return id ?? t.fail(`no automod ticket was opened for ${player}`);
-}
-
-async function findAutomodTicket(t: ScenarioContext, player: string, timeoutMs: number): Promise<string | null> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const result = await expectOk(t, "GET", LiveEndpoints.playerTickets(offlineUuid(player)));
-    const ticket = jsonArray(result.json, "tickets").find((candidate) => jsonString(candidate, "subject") === AUTOMOD_SUBJECT(player));
-    const id = jsonString(ticket, "id");
-    if (id !== null) return id;
-    await sleep(POLL_MS * 3);
-  }
-  return null;
-}
-
-async function awaitEpisodes(t: ScenarioContext, ticketId: string, count: number): Promise<unknown[]> {
-  const deadline = Date.now() + EPISODE_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    const episodes = await episodesOf(t, ticketId);
-    if (episodes.length >= count) return episodes;
-    await sleep(POLL_MS * 3);
-  }
-  return t.fail(`ticket ${ticketId} never reached ${String(count)} episodes`);
 }
 
 async function decideAll(t: ScenarioContext, ticketId: string): Promise<number> {
@@ -361,10 +249,6 @@ async function flaggedEpisode(t: ScenarioContext, prefix: string): Promise<unkno
   const episode = (await awaitEpisodes(t, ticketId, 1))[0];
   t.require(episode !== undefined, `the automod ticket of ${bot.username} has no episode`);
   return episode;
-}
-
-async function episodesOf(t: ScenarioContext, ticketId: string): Promise<unknown[]> {
-  return jsonArray((await expectOk(t, "GET", LiveEndpoints.episodes(ticketId))).json, "episodes");
 }
 
 async function outcomeStats(t: ScenarioContext, target: string): Promise<unknown> {

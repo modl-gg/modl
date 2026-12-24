@@ -217,6 +217,8 @@ export const LiveModerationMessages = {
   screeningLimited: /Live moderation screening is at its daily limit until .+\. Only rules apply\./,
   ticketLimit: /Live moderation reached its daily automod ticket limit \(\d+\)\./,
   demoted: /Live moderation demoted .+ to flag: (?:agreement fell below 90%|fewer than 50 episodes were decided in the last 30 days)\./,
+  voiceBehind: /Live voice moderation fell back to watched players: transcription is behind\./,
+  settingsFailed: /\[live\] Could not apply the live moderation settings from the panel: /,
   rulesFetchFailed: /Could not load the live moderation chat rules from the panel; modl keeps retrying\./,
 } as const;
 
@@ -678,6 +680,7 @@ export const Endpoints = {
   minecraftJoin: "/v3/minecraft/players/join",
   minecraftVoiceClipUpload: "/v3/minecraft/voice-clips/upload",
   minecraftVoiceClipConfirm: (clipId: string) => `/v3/minecraft/voice-clips/${encodeURIComponent(clipId)}/confirm`,
+  minecraftVoiceSegments: "/v3/minecraft/voice/segments",
   minecraftTicketEvidence: (ticketId: string) => `/v3/minecraft/tickets/${encodeURIComponent(ticketId)}/evidence`,
   minecraftDisconnect: "/v3/minecraft/players/disconnect",
   generalSettings: "/v1/panel/settings/general",
@@ -732,6 +735,7 @@ export const Endpoints = {
   voiceChatSettings: "/v1/panel/settings/voice-chat",
   voiceChatDataFlow: "/v1/panel/settings/voice-chat/data-flow",
   voiceClip: (id: string) => `/v1/panel/voice-clips/${encodeURIComponent(id)}`,
+  playerVoiceLogs: (uuid: string) => `/v1/panel/players/${encodeURIComponent(uuid)}/voice-logs`,
   playerVoiceExempt: (uuid: string) => `/v1/panel/players/${encodeURIComponent(uuid)}/voice-exempt`,
   auditLogs: "/v1/panel/logs?limit=100",
   punishmentTypes: "/v1/panel/settings/punishment-types",

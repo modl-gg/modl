@@ -12,6 +12,7 @@ import {
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import type { TopologyName } from "../lib/state";
 import type { VoiceClient } from "../lib/voice/client";
+import type { VoiceSampleName } from "../lib/voice/samples";
 import type { ScenarioContext } from "./framework";
 import { passOptionalReplayStep } from "./support";
 
@@ -74,7 +75,7 @@ export async function setVoiceEvidence(t: ScenarioContext, enabled: boolean, cho
     acknowledgements: enabled ? [VOICE_EVIDENCE_ACKNOWLEDGEMENT] : [],
   });
   if (enabled) await putSettings(t, Endpoints.voiceChatSettings, { memoryShareMb: choice.memoryShareMb, clipSeconds: choice.clipSeconds });
-  await evidenceReaches(t, enabled);
+  await voiceFeatureReaches(t, "voiceEvidenceActive", enabled);
 }
 
 export async function connectedServerFeatures(t: ScenarioContext): Promise<unknown[]> {
@@ -91,16 +92,16 @@ export function isProxyTopology(t: ScenarioContext): boolean {
   return t.env.state.topology === "network" || t.env.state.topology === "network-bungee";
 }
 
-async function evidenceReaches(t: ScenarioContext, enabled: boolean): Promise<void> {
+export async function voiceFeatureReaches(t: ScenarioContext, feature: "voiceEvidenceActive" | "liveVoiceActive", enabled: boolean): Promise<void> {
   const deadline = Date.now() + SETTINGS_PICKUP_MS;
   let servers: unknown[] = [];
   while (Date.now() < deadline) {
     servers = await connectedServerFeatures(t);
-    const voiceStates = servers.map((server) => jsonField(jsonField(jsonField(server, "features"), "voice"), "voiceEvidenceActive") === true);
+    const voiceStates = servers.map((server) => jsonField(jsonField(jsonField(server, "features"), "voice"), feature) === true);
     if (voiceStates.length > 0 && voiceStates.every((active) => active === enabled)) return;
     await t.sleep(1000);
   }
-  t.fail(`voice evidence did not turn ${enabled ? "on" : "off"} on every server: ${JSON.stringify(servers)}`);
+  t.fail(`${feature} did not turn ${enabled ? "on" : "off"} on every server: ${JSON.stringify(servers)}`);
 }
 
 export async function joinSpeaker(t: ScenarioContext, prefix: string): Promise<Speaker> {
@@ -111,9 +112,9 @@ export async function joinSpeaker(t: ScenarioContext, prefix: string): Promise<S
   return { bot, voice };
 }
 
-export async function speakTo(t: ScenarioContext, speaker: Speaker, listener: Speaker, frames = SPEECH_FRAMES): Promise<void> {
+export async function speakTo(t: ScenarioContext, speaker: Speaker, listener: Speaker, sample: VoiceSampleName = "pangram"): Promise<void> {
   const since = Date.now();
-  await speaker.voice.speak("pangram", frames);
+  await speaker.voice.speak(sample, SPEECH_FRAMES);
   await t.sleep(1000);
   t.check(`${listener.bot.username} heard ${speaker.bot.username}`, listener.voice.heardFrom(speaker.voice.uuid, since).length > 0);
 }

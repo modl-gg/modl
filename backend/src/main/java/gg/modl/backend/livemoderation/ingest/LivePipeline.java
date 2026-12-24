@@ -2,6 +2,7 @@ package gg.modl.backend.livemoderation.ingest;
 
 import gg.modl.backend.livemoderation.LiveStats;
 import gg.modl.backend.livemoderation.episode.EpisodeTracker;
+import gg.modl.backend.livemoderation.episode.EpisodeTrackers;
 import gg.modl.backend.livemoderation.episode.LiveSignal;
 import gg.modl.backend.livemoderation.episode.RaidDetector;
 import gg.modl.backend.livemoderation.episode.SignalSource;
@@ -28,10 +29,9 @@ import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicLong;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
-import gg.modl.backend.livemoderation.episode.EpisodeTrackers;
-import org.springframework.beans.factory.annotation.Qualifier;
 
 @Component
 @Slf4j

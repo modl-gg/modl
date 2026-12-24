@@ -1,16 +1,16 @@
 package gg.modl.backend.livemoderation.ingest;
 
 import java.util.ArrayDeque;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.Comparator;
-import java.util.Objects;
 import java.util.function.ToLongFunction;
 
 public final class FairServerQueue<T> {
