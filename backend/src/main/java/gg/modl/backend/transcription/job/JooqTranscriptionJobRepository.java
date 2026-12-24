@@ -104,6 +104,7 @@ public class JooqTranscriptionJobRepository implements TranscriptionJobRepositor
             .where(TRANSCRIPTION_JOBS.ID.eq(job.id()))
             .and(TRANSCRIPTION_JOBS.ATTEMPTS.eq(job.attempts()))
             .and(TRANSCRIPTION_JOBS.ATTEMPTS.lt(TranscriptionJob.MAX_ATTEMPTS))
+            .and(TRANSCRIPTION_JOBS.TRACK_INDEX.eq(job.trackIndex()))
             .and(TRANSCRIPTION_JOBS.FULL_TRACK.eq(job.fullTrack()))
             .and(claimable(now))
             .execute() == 1;

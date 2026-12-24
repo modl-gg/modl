@@ -196,6 +196,22 @@ class JooqTranscriptionJobRepositoryContractTest {
     }
 
     @SqlContractTest
+    void aCandidateReadBeforeItsTrackMovedIsNotClaimed(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqTranscriptionJobRepository jobs = prepare(database, "clip");
+            database.unitOfWork().write(() -> jobs.enqueue(queued("job", "clip", 2, NOW)));
+            TranscriptionJob candidate = jobs.findClaimable(TranscriptionLane.REPORT, NOW, 10).getFirst();
+            database.unitOfWork().write(() -> jobs.moveTrack("clip", 2, 1));
+
+            assertThat(database.unitOfWork().write(() -> jobs.claim(candidate, NOW.plus(LEASE), NOW))).isFalse();
+
+            TranscriptionJob moved = jobs.findClaimable(TranscriptionLane.REPORT, NOW, 10).getFirst();
+            assertThat(moved.trackIndex()).isEqualTo(1);
+            assertThat(database.unitOfWork().write(() -> jobs.claim(moved, NOW.plus(LEASE), NOW))).isTrue();
+        }
+    }
+
+    @SqlContractTest
     void aModelNameAsLongAsTheModelRuleAllowsIsStored(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqTranscriptionJobRepository jobs = prepare(database, "clip");

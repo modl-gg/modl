@@ -27,7 +27,6 @@ public class AiAnalysisResponseParser {
     static final int MAX_ANALYSIS_CODE_POINTS = 500;
     static final int MAX_QUOTE_CODE_POINTS = 500;
     static final int MAX_QUOTES = 8;
-    static final int MAX_RAW_RESPONSE = 8192;
 
     private static final JsonMapper STRICT = JsonMapper.builder()
         .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
@@ -99,7 +98,6 @@ public class AiAnalysisResponseParser {
             .analysis(analysis)
             .suggestedAction(suggestion)
             .createdAt(now)
-            .rawResponse(capped(STRICT.writeValueAsString(root)))
             .confidence(confidence)
             .quotes(quoted.values().stream().map(Quoted::quote).toList())
             .unverified(!noAction && quotedLines.stream().noneMatch(EvidenceLine::bySubject))
@@ -188,10 +186,6 @@ public class AiAnalysisResponseParser {
         }
         String value = node.stringValue().strip().toLowerCase(Locale.ROOT);
         return ModerationSchema.SEVERITIES.contains(value) ? value : null;
-    }
-
-    private static String capped(String raw) {
-        return raw.length() <= MAX_RAW_RESPONSE ? raw : raw.substring(0, MAX_RAW_RESPONSE);
     }
 
     private record Quoted(EvidenceLine line, AnalysisQuote quote) {

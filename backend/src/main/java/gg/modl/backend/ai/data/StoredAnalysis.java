@@ -9,7 +9,7 @@ public record StoredAnalysis(
     String analysis,
     @Nullable StoredAction suggestedAction,
     Instant createdAt,
-    String rawResponse,
+    @Nullable String rawResponse,
     @Nullable Double confidence,
     boolean wasAppliedAutomatically,
     @Nullable String appliedBy,

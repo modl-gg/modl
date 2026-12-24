@@ -89,6 +89,8 @@ class TranscriptionJobRunnerTest {
         when(settings.usable()).thenReturn(Optional.of(connection));
         when(settings.settings()).thenReturn(TranscriptionSettings.EMPTY);
         when(clips.findById("clip")).thenReturn(Optional.of(clip()));
+        when(clips.lockById("clip")).thenReturn(Optional.of(clip()));
+        when(jobs.findById("job")).thenReturn(Optional.of(job(0, false)));
         when(storage.read(KEY)).thenAnswer(call -> new ByteArrayInputStream(archive));
         when(hints.hints(any(), anyString())).thenReturn(List.of("Speaker0", "Speaker1", "survival"));
         when(jobs.renew(anyString(), anyInt(), any(), any())).thenReturn(true);
@@ -228,8 +230,47 @@ class TranscriptionJobRunnerTest {
     }
 
     @Test
+    void anAnswerForAnArchiveReplacedMeanwhileIsDroppedAndTheJobRunsAgain() {
+        server.json("/v1/audio/transcriptions", 200, ANSWER);
+        when(clips.lockById("clip")).thenReturn(Optional.of(clip().toBuilder().storageKey("modl_instance/voice/purged.modlvoice").build()));
+
+        runner.run(job(0, false));
+
+        verify(jobs).retryLater("job", 1, false, TranscriptionJobRunner.ARCHIVE_REPLACED, TARGET_SPEECH_MS, NOW, NOW);
+        verify(jobs, never()).finish(anyString(), anyInt(), any(), any());
+        verify(jobs, never()).enqueue(any());
+        verify(transcripts, never()).save(any());
+        verify(admitted, never()).succeeded();
+        assertThat(afterCommit).isEmpty();
+    }
+
+    @Test
+    void anArchiveThatCannotBeReadCostsAnAttemptOnlyWhileItIsStillTheClips() {
+        when(storage.read(KEY)).thenThrow(new IllegalStateException("gone"));
+
+        runner.run(job(0, false));
+        verify(jobs).retryLater(eq("job"), eq(1), eq(true), eq(TranscriptionJobRunner.STORAGE_UNAVAILABLE), eq(0L), any(), eq(NOW));
+
+        when(clips.lockById("clip")).thenReturn(Optional.of(clip().toBuilder().storageKey("modl_instance/voice/purged.modlvoice").build()));
+        runner.run(job(0, false));
+        verify(jobs).retryLater("job", 1, false, TranscriptionJobRunner.ARCHIVE_REPLACED, 0, NOW, NOW);
+    }
+
+    @Test
+    void aJobWhoseTrackMovedBeforeItsClipWasReadRunsAgainInsteadOfSettling() {
+        when(jobs.findById("job")).thenReturn(Optional.of(job(1, false)));
+
+        runner.run(job(2, false));
+
+        assertThat(server.requests()).isEmpty();
+        verify(jobs).retryLater("job", 1, false, TranscriptionJobRunner.ARCHIVE_REPLACED, 0, NOW, NOW);
+        verify(jobs, never()).finish(anyString(), anyInt(), any(), any());
+    }
+
+    @Test
     void aContextTrackIsSentOnlyNearTheTargetsSpeech() {
         server.json("/v1/audio/transcriptions", 200, ANSWER);
+        when(jobs.findById("job")).thenReturn(Optional.of(job(1, false)));
         when(transcripts.findByClip("clip")).thenReturn(List.of(new VoiceTranscript("clip", 0, "speaches", "whisper", "en", true, true,
             false, true, List.of(new TranscriptLine(0, 200, 600, "you are terrible", 0.05, false, false)), NOW)));
 
@@ -245,6 +286,7 @@ class TranscriptionJobRunnerTest {
     @Test
     void aContextTrackWithoutTargetSpeechIsSkippedUnsent() {
         when(transcripts.findByClip("clip")).thenReturn(List.of());
+        when(jobs.findById("job")).thenReturn(Optional.of(job(1, false)));
 
         runner.run(job(1, false));
 

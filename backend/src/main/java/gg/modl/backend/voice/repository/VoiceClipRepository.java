@@ -44,6 +44,8 @@ public interface VoiceClipRepository {
 
     Set<String> findPreservedAmong(Collection<String> clipIds);
 
+    Optional<VoiceClip> lockById(String clipId);
+
     List<VoiceClip> lockForDeletion(Collection<String> clipIds);
 
     long deleteByIds(Collection<String> clipIds);

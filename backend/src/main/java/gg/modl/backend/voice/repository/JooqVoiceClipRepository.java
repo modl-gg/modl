@@ -249,6 +249,11 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
     }
 
     @Override
+    public Optional<VoiceClip> lockById(String clipId) {
+        return lockForDeletion(List.of(clipId)).stream().findFirst();
+    }
+
+    @Override
     public List<VoiceClip> lockForDeletion(Collection<String> clipIds) {
         UnitFrame.requireWrite();
         return InClauseChunks.<String, VoiceClip>collect(matchable(clipIds), chunk -> lockingOnExternal(dsl.selectFrom(VOICE_CLIPS)

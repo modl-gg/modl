@@ -38,7 +38,7 @@ public interface DefaultPrompts {
     String OUTPUT_FORMAT = """
         OUTPUT FORMAT:
         Respond with only one JSON object with exactly these fields: analysis, confidence, punishmentTypeId, severity, quotes.
-        - analysis: a brief explanation of your verdict, at most two sentences.
+        - analysis: a brief explanation of your verdict, at most two sentences. Never repeat the words of a voice line here; quote them only in quotes.
         - confidence: a JSON number from 0.0 to 1.0.
         - punishmentTypeId: one of %s, or "none".
         - severity: one of "none", "lenient", "regular", "severe".
@@ -56,7 +56,7 @@ public interface DefaultPrompts {
         Respond with only one JSON object with one field, verdicts: a list with exactly one object per episode, each with exactly \
         these fields: episode, analysis, confidence, punishmentTypeId, severity, quotes.
         - episode: the id of the episode the verdict is for.
-        - analysis: a brief explanation of your verdict, at most two sentences.
+        - analysis: a brief explanation of your verdict, at most two sentences. Never repeat the words of a voice line here; quote them only in quotes.
         - confidence: a JSON number from 0.0 to 1.0.
         - punishmentTypeId: one of %s, or "none".
         - severity: one of "none", "lenient", "regular", "severe".

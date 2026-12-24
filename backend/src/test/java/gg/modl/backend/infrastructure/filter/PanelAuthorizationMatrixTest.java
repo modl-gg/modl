@@ -109,6 +109,9 @@ class PanelAuthorizationMatrixTest {
         Row.playerViewWith("GET", "/v1/panel/voice-clips/v1", "voice.listen"),
         Row.playerViewWith("GET", "/v1/panel/voice-clips/v1/file", "voice.listen"),
         Row.playerViewWith("GET", "/v1/panel/voice-clips/v1/access", "voice.listen"),
+        Row.playerViewWith("GET", "/v1/panel/voice-clips/v1/transcript", "voice.listen"),
+        Row.playerViewWith("POST", "/v1/panel/voice-clips/v1/transcribe", "voice.listen"),
+        Row.playerViewWith("POST", "/v1/panel/voice-clips/v1/label", "voice.listen"),
         Row.playerViewWith("GET", "/v1/panel/voice-clips/v1/shares", "voice.share"),
         Row.playerViewWith("POST", "/v1/panel/voice-clips/v1/shares", "voice.share"),
         Row.playerViewWith("DELETE", "/v1/panel/voice-clips/v1/shares/s1", "voice.share"),
@@ -128,6 +131,7 @@ class PanelAuthorizationMatrixTest {
         Row.permission("POST", "/v1/panel/players/uuid1/punishments/p1/confirm", "punishment.modify"),
         Row.permission("POST", "/v1/panel/players/uuid1/find-linked", "punishment.modify"),
         Row.permission("GET", "/v1/panel/tickets", "ticket.view.all"),
+        Row.permission("GET", "/v1/panel/tickets/media", "ticket.view.all"),
         Row.permission("POST", "/v1/panel/tickets", "ticket.reply.all"),
         Row.permission("POST", "/v1/panel/tickets/bulk", "ticket.close.all"),
         Row.permission("PATCH", "/v1/panel/tickets/t1", "ticket.view.all"),
@@ -476,6 +480,17 @@ class PanelAuthorizationMatrixTest {
             lenient().when(mocks.permissionService().hasPermission(mocks.server(), ROLE, "replay.share")).thenReturn(true);
             lenient().when(mocks.permissionService().hasPermission(mocks.server(), ROLE, "punishment.modify")).thenReturn(true);
         }).granted());
+    }
+
+    @Test
+    void transcriptsNeedBothThePlayerViewRuleAndTheListenPermission() {
+        String clip = "/v1/panel/voice-clips/v1";
+        Map<String, String> routes = Map.of(clip + "/transcript", "GET", clip + "/transcribe", "POST", clip + "/label", "POST");
+        routes.forEach((path, method) -> {
+            for (String held : List.of("voice.listen", "punishment.view")) {
+                Assertions.assertFalse(invoke(method, path, staffHolding(held)).granted(), () -> held + " alone on " + path);
+            }
+        });
     }
 
     @Test
