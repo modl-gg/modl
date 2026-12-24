@@ -94,6 +94,23 @@ class VoiceRetentionTaskTest {
         verify(clips, never()).swapArchive(any());
     }
 
+    @Test
+    void aReducedClipIsNeverReadAgainAndIsDeletedOnceNothingHoldsIt() {
+        ObjectStorage storage = mock(ObjectStorage.class);
+        HeldClipMinimizer realMinimizer = new HeldClipMinimizer(new VoiceClipRewriter(clips, storage, mock(StorageLimitPolicy.class),
+            mock(StorageMetadataService.class), mock(StorageDeletionService.class), new ImmediateUnitOfWork(), List.of()), new MutableClock(NOW));
+        VoiceClip reduced = clip("reduced", MediaStatus.COMPLETE).toBuilder().trackCount(1).minimizedAt(NOW.minusSeconds(3_600)).build();
+        when(clips.findSettledBefore(any(), isNull(), eq(VoiceRetentionTask.PAGE_SIZE))).thenReturn(List.of(reduced));
+        when(deletion.heldAmong(server, MediaKind.VOICE, List.of("reduced"))).thenReturn(Set.of("reduced"), Set.of());
+        when(deletion.deleteUnheld(server, MediaKind.VOICE, List.of("reduced"))).thenReturn(1L);
+        VoiceRetentionTask task = task(realMinimizer);
+
+        assertThat(task.purge(server, NOW)).isZero();
+        assertThat(task.purge(server, NOW.plusSeconds(3_600))).isEqualTo(1L);
+
+        verify(storage, never()).read(anyString());
+    }
+
     private VoiceRetentionTask task() {
         return task(minimizer);
     }
