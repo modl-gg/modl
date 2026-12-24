@@ -93,6 +93,14 @@ class StrictTargets implements MinecraftTarget, PanelTarget {
     return true;
   }
 
+  async get(path: string, label: string): Promise<unknown> {
+    return this.send(label, async () => this.backend.instance().apiWithCredentials(path));
+  }
+
+  async put(path: string, body: unknown, label: string): Promise<unknown> {
+    return this.send(label, async () => this.backend.instance().apiWithCredentials(path, { method: "PUT", json: body }));
+  }
+
   async patch(path: string, body: unknown, label: string): Promise<unknown> {
     return this.send(label, async () => this.backend.instance().apiWithCredentials(path, { method: "PATCH", json: body }));
   }

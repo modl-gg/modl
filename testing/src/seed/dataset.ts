@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Endpoints } from "../lib/contract";
+import { Endpoints, VOICE_EVIDENCE_ACKNOWLEDGEMENT } from "../lib/contract";
 import { jsonField, jsonString } from "../lib/http";
 import {
   decodeJoin,
@@ -85,6 +85,8 @@ class PlayerSessions {
 }
 
 export interface PanelTarget {
+  get(path: string, label: string): Promise<unknown>;
+  put(path: string, body: unknown, label: string): Promise<unknown>;
   patch(path: string, body: unknown, label: string): Promise<unknown>;
   postPublic(path: string, body: unknown, label: string): Promise<unknown>;
 }
@@ -187,6 +189,7 @@ export function planDataset(targets: DatasetTargets): SeedTimeline {
   const [example, ...others] = players;
   if (!example) throw new Error("the example player is missing");
   const sessions = new PlayerSessions(targets.minecraft);
+  if (targets.panel) planPanelSettings(timeline, targets.panel);
   planLogins(timeline, sessions, others);
   planExamplePlayer(timeline, targets, sessions, example, others);
   planChat(timeline, targets.minecraft, players);
@@ -194,6 +197,12 @@ export function planDataset(targets: DatasetTargets): SeedTimeline {
   planNotes(timeline, targets.minecraft, others);
   planTickets(timeline, targets, others);
   return timeline;
+}
+
+function planPanelSettings(timeline: SeedTimeline, panel: PanelTarget): void {
+  timeline.at(timeline.daysAgo(HISTORY_DAYS, 8), async () => {
+    await enableVoiceEvidence(panel);
+  });
 }
 
 function planLogins(timeline: SeedTimeline, sessions: PlayerSessions, players: readonly SeedPlayer[]): void {
@@ -287,12 +296,12 @@ function planExamplePlayer(timeline: SeedTimeline, targets: DatasetTargets, sess
       createdServer: "survival",
     }, "tickets"));
   });
-  const clipAt = timeline.daysAgo(2, 22);
-  timeline.at(clipAt, async () => {
-    if (reportId === null) return;
-    await attachVoiceEvidence(minecraft, reportId, example, reporter, clipAt);
-  });
   if (panel) {
+    const clipAt = timeline.daysAgo(2, 22);
+    timeline.at(clipAt, async () => {
+      if (reportId === null) return;
+      await attachVoiceEvidence(minecraft, reportId, example, reporter, clipAt);
+    });
     timeline.at(timeline.daysAgo(1, 10), async () => {
       if (reportId === null) return;
       await panel.patch(`/v1/panel/tickets/${encodeURIComponent(reportId)}`, {
@@ -300,6 +309,19 @@ function planExamplePlayer(timeline: SeedTimeline, targets: DatasetTargets, sess
       }, "staff replies");
     });
   }
+}
+
+async function enableVoiceEvidence(panel: PanelTarget): Promise<void> {
+  const current = await panel.get(Endpoints.voiceChatSettings, "voice chat settings");
+  await panel.put(Endpoints.voiceChatDataFlow, {
+    expectedVersion: String(settingsVersion(current)),
+    evidenceEnabled: true,
+    acknowledgements: [VOICE_EVIDENCE_ACKNOWLEDGEMENT],
+  }, "voice evidence");
+}
+
+function settingsVersion(envelope: unknown): number {
+  return Number(jsonField(jsonField(envelope, "_meta"), "version") ?? 0);
 }
 
 async function attachVoiceEvidence(minecraft: MinecraftTarget, ticketId: string, target: SeedPlayer, reporter: SeedPlayer,
