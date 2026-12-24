@@ -19,6 +19,7 @@ import gg.modl.backend.realtime.dispatch.RealtimeOutboundEvent;
 import gg.modl.backend.settings.data.DurationDetail;
 import gg.modl.backend.settings.data.OffenseLevelDurations;
 import gg.modl.backend.settings.data.PunishmentDurations;
+import gg.modl.backend.settings.data.PunishmentPoints;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.VoiceScope;
 import java.nio.file.Path;
@@ -218,6 +219,7 @@ class PunishmentTypeEditorTest {
                 new DurationDetail(1, "days", "mute"), new DurationDetail(3, "days", "mute"), new DurationDetail(7, "days", "ban")))
             .build());
         PunishmentType untilNameChange = editor.updatePunishmentType(kit.server(), TARGETING, withLowFirst(before, unset).toBuilder()
+            .singleSeverityPunishment(false)
             .permanentUntilUsernameChange(true)
             .build());
 
@@ -225,8 +227,53 @@ class PunishmentTypeEditorTest {
         assertThat(untilNameChange.restrictsIdentity()).isTrue();
         assertThatThrownBy(() -> editor.updatePunishmentType(kit.server(), TARGETING, before.toBuilder()
             .singleSeverityPunishment(true)
+            .permanentUntilUsernameChange(false)
             .singleSeverityDurations(new OffenseLevelDurations(unset, unset, unset))
             .build()))
+            .isInstanceOfSatisfying(ValidationException.class,
+                invalid -> assertThat(invalid.getMachineCode()).isEqualTo(PunishmentTypeEditor.DURATION_INVALID));
+    }
+
+    @Test
+    void aPartialUpdateOfACustomTypeKeepsEverythingItLeavesOut() {
+        PunishmentType created = editor.createPunishmentType(kit.server(), configured("Griefing"));
+
+        PunishmentType saved = editor.updatePunishmentType(kit.server(), created.getOrdinal(),
+            PunishmentType.builder().playerDescription("Changed").build());
+
+        assertThat(saved).isEqualTo(created.toBuilder().playerDescription("Changed").build());
+        assertThat(kit.catalog().snapshot().find(created.getOrdinal())).contains(saved);
+    }
+
+    @Test
+    void aPartialUpdateOfABuiltInTypeKeepsEverythingItLeavesOut() {
+        PunishmentType before = kit.catalog().snapshot().find(MANUAL_BAN).orElseThrow();
+
+        PunishmentType saved = editor.updatePunishmentType(kit.server(), MANUAL_BAN,
+            PunishmentType.builder().staffDescription("Changed").build());
+
+        assertThat(saved).isEqualTo(before.toBuilder().staffDescription("Changed").build());
+    }
+
+    @Test
+    void anEmptyDescriptionAndASwitchTurnedOffAreSaved() {
+        PunishmentType created = editor.createPunishmentType(kit.server(), configured("Griefing"));
+
+        PunishmentType saved = editor.updatePunishmentType(kit.server(), created.getOrdinal(),
+            PunishmentType.builder().staffDescription("").canBeAltBlocking(false).build());
+
+        assertThat(saved).isEqualTo(created.toBuilder().staffDescription("").canBeAltBlocking(false).build());
+    }
+
+    @Test
+    void aPartialUpdateThatPutsStoredDurationsInEffectChecksTheirLength() {
+        DurationDetail unset = new DurationDetail(0, "hours", "mute");
+        PunishmentType created = editor.createPunishmentType(kit.server(), configured("Griefing").toBuilder()
+            .singleSeverityDurations(new OffenseLevelDurations(unset, unset, unset))
+            .build());
+
+        assertThatThrownBy(() -> editor.updatePunishmentType(kit.server(), created.getOrdinal(),
+            PunishmentType.builder().singleSeverityPunishment(true).build()))
             .isInstanceOfSatisfying(ValidationException.class,
                 invalid -> assertThat(invalid.getMachineCode()).isEqualTo(PunishmentTypeEditor.DURATION_INVALID));
     }
@@ -239,6 +286,19 @@ class PunishmentTypeEditorTest {
 
     private static PunishmentType custom(String name) {
         return PunishmentType.builder().name(name).category("Gameplay").build();
+    }
+
+    private static PunishmentType configured(String name) {
+        return withLowFirst(custom(name), new DurationDetail(1, "hours", "mute")).toBuilder()
+            .staffDescription("For staff")
+            .playerDescription("For players")
+            .points(new PunishmentPoints(1, 2, 3))
+            .customPoints(4)
+            .canBeAltBlocking(true)
+            .canBeStatWiping(true)
+            .appealable(true)
+            .voiceScope(VoiceScope.VOICE)
+            .build();
     }
 
     private static PunishmentType withLowFirst(PunishmentType type, DurationDetail lowFirst) {

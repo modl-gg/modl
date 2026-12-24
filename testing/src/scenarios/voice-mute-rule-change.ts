@@ -50,12 +50,12 @@ export const voiceMuteRuleChange = defineScenario({
     });
 
     await t.step("switching the type to voice only reopens chat without a reconnect", async () => {
-      await t.instance.setMuteTypeScope(ordinal, RULE_CHANGE_TYPE, VoiceScopes.voice);
+      await t.instance.setMuteTypeScope(ordinal, VoiceScopes.voice);
       t.check("the target's chat reaches the observer again", await chatReachesWithin(t, target, observer, true));
     });
 
     await t.step("switching it back blocks chat again", async () => {
-      await t.instance.setMuteTypeScope(ordinal, RULE_CHANGE_TYPE, VoiceScopes.chatAndVoice);
+      await t.instance.setMuteTypeScope(ordinal, VoiceScopes.chatAndVoice);
       t.check("the target's chat is blocked again", await chatReachesWithin(t, target, observer, false));
     });
 

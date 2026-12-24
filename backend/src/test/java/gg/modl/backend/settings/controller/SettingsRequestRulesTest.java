@@ -49,6 +49,13 @@ class SettingsRequestRulesTest {
     }
 
     @Test
+    void aPunishmentTypePatchChecksOnlyTheFieldsItSends() throws ValidationException {
+        assertThat(valid(PunishmentTypeRequest.newBuilder().setPlayerDescription("Changed").build())).isTrue();
+        assertThat(valid(PunishmentTypeRequest.newBuilder().setName("").build())).isFalse();
+        assertThat(valid(PunishmentTypeRequest.newBuilder().setPlayerDescription("d".repeat(2001)).build())).isFalse();
+    }
+
+    @Test
     void aReplayRetentionPatchBoundsOnlyTheDaysItSends() throws ValidationException {
         assertThat(valid(PatchReplayRetentionSettingsRequest.newBuilder().setEnabled(false).build())).isTrue();
         assertThat(valid(PatchReplayRetentionSettingsRequest.newBuilder().setDays(365).build())).isTrue();

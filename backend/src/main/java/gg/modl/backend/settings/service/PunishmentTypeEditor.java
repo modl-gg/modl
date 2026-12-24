@@ -11,7 +11,6 @@ import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.DurationDetail;
 import gg.modl.backend.settings.data.PunishmentCategory;
 import gg.modl.backend.settings.data.PunishmentType;
-import gg.modl.backend.settings.data.VoiceScope;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -102,41 +101,47 @@ public class PunishmentTypeEditor {
     }
 
     private static PunishmentType updated(List<PunishmentType> current, PunishmentType existing, PunishmentType requested) {
+        PunishmentType merged = withSentSettings(existing, requested);
         if (existing.isCustomizable()) {
-            String name = requested.getName();
-            if (name != null && !name.isBlank() && !name.equals(existing.getName())) {
-                PunishmentTypeNames.requireUnused(current, name, existing.getOrdinal());
-            }
-            return withEnforceableDurations(requested.toBuilder()
-                .id(existing.getId())
-                .ordinal(existing.getOrdinal())
-                .customizable(true)
-                .name(name == null || name.isBlank() ? existing.getName() : name)
-                .category(customCategory(requested.getCategory()))
-                .voiceScope(requestedVoiceScope(existing, requested))
-                .build()).withVoiceScopeOnlyForMutes();
+            merged = withEnforceableDurations(merged.toBuilder()
+                .name(sentName(current, existing, requested))
+                .category(requested.getCategory() == null ? existing.getCategory() : customCategory(requested.getCategory()))
+                .customPoints(sentOr(requested.getCustomPoints(), existing.getCustomPoints()))
+                .build());
         }
-        return existing.toBuilder()
-            .staffDescription(requested.getStaffDescription())
-            .playerDescription(requested.getPlayerDescription())
-            .appealable(requested.getAppealable())
-            .appealForm(requested.getAppealForm())
-            .durations(requested.getDurations())
-            .points(requested.getPoints())
-            .singleSeverityPunishment(requested.getSingleSeverityPunishment())
-            .singleSeverityDurations(requested.getSingleSeverityDurations())
-            .singleSeverityPoints(requested.getSingleSeverityPoints())
-            .canBeAltBlocking(requested.getCanBeAltBlocking())
-            .canBeStatWiping(requested.getCanBeStatWiping())
-            .permanentUntilSkinChange(requested.getPermanentUntilSkinChange())
-            .permanentUntilUsernameChange(requested.getPermanentUntilUsernameChange())
-            .voiceScope(requestedVoiceScope(existing, requested))
-            .build()
-            .withVoiceScopeOnlyForMutes();
+        return merged.withVoiceScopeOnlyForMutes();
     }
 
-    private static @Nullable VoiceScope requestedVoiceScope(PunishmentType existing, PunishmentType requested) {
-        return requested.getVoiceScope() != null ? requested.getVoiceScope() : existing.getVoiceScope();
+    private static PunishmentType withSentSettings(PunishmentType existing, PunishmentType requested) {
+        return existing.toBuilder()
+            .staffDescription(sentOr(requested.getStaffDescription(), existing.getStaffDescription()))
+            .playerDescription(sentOr(requested.getPlayerDescription(), existing.getPlayerDescription()))
+            .appealable(sentOr(requested.getAppealable(), existing.getAppealable()))
+            .appealForm(sentOr(requested.getAppealForm(), existing.getAppealForm()))
+            .durations(sentOr(requested.getDurations(), existing.getDurations()))
+            .points(sentOr(requested.getPoints(), existing.getPoints()))
+            .singleSeverityPunishment(sentOr(requested.getSingleSeverityPunishment(), existing.getSingleSeverityPunishment()))
+            .singleSeverityDurations(sentOr(requested.getSingleSeverityDurations(), existing.getSingleSeverityDurations()))
+            .singleSeverityPoints(sentOr(requested.getSingleSeverityPoints(), existing.getSingleSeverityPoints()))
+            .canBeAltBlocking(sentOr(requested.getCanBeAltBlocking(), existing.getCanBeAltBlocking()))
+            .canBeStatWiping(sentOr(requested.getCanBeStatWiping(), existing.getCanBeStatWiping()))
+            .permanentUntilSkinChange(sentOr(requested.getPermanentUntilSkinChange(), existing.getPermanentUntilSkinChange()))
+            .permanentUntilUsernameChange(sentOr(requested.getPermanentUntilUsernameChange(), existing.getPermanentUntilUsernameChange()))
+            .voiceScope(sentOr(requested.getVoiceScope(), existing.getVoiceScope()))
+            .build();
+    }
+
+    private static @Nullable String sentName(List<PunishmentType> current, PunishmentType existing, PunishmentType requested) {
+        String name = requested.getName();
+        if (name == null || name.isBlank() || name.equals(existing.getName())) {
+            return existing.getName();
+        }
+        PunishmentTypeNames.requireUnused(current, name, existing.getOrdinal());
+        return name;
+    }
+
+    private static <T> @Nullable T sentOr(@Nullable T sent, @Nullable T stored) {
+        return sent != null ? sent : stored;
     }
 
     private static PunishmentType withEnforceableDurations(PunishmentType type) {
