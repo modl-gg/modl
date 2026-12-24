@@ -1,4 +1,4 @@
-import { create } from '@bufbuild/protobuf';
+import { create, type MessageInitShape } from '@bufbuild/protobuf';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LiveChatMode,
@@ -46,7 +46,6 @@ import { apiErrorCode } from '@/lib/http-error';
 import { protoFetch, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
 import { toNum, tsToIso } from '@/lib/proto-ui';
 import { sameValue } from '@/lib/settings-save-model';
-import { steppedSave } from '@/lib/stepped-save';
 import {
   acknowledgementInputs,
   acknowledgementRequest,
@@ -55,10 +54,11 @@ import {
   toRequirements,
   type AcknowledgementRequirements,
 } from './acknowledgements';
-import { useVersionedSettingsSave } from './settings';
+import { useVersionedSettingsSave, type SettingsWrite } from './settings';
 import type { QueryGate } from './query-gate';
 
 const LIVE_MODERATION_PATH = '/v1/panel/settings/live-moderation';
+const LIVE_MODERATION_DATA_FLOW_PATH = `${LIVE_MODERATION_PATH}/data-flow`;
 const LIVE_WATCH_PATH = '/v1/panel/live-moderation/watch';
 
 export type LiveChatModeId = 'off' | 'measure' | 'observe' | 'act';
@@ -601,11 +601,9 @@ export function rulesMessage(rules: LiveRulesValue) {
   };
 }
 
-function policyRequest(expectedVersion: number, policy: LivePolicyValue) {
-  const { escalation, outcomes, raid, screen } = policy;
-  return create(UpdateLiveModerationSettingsRequestSchema, {
-    expectedVersion: BigInt(expectedVersion),
-    rules: rulesMessage(policy.rules),
+function policyFields({ escalation, outcomes, raid, rules, screen }: LivePolicyValue) {
+  return {
+    rules: rulesMessage(rules),
     screen: { thresholds: screen.thresholds, windowSeconds: screen.windowSeconds },
     escalation: {
       enabled: escalation.enabled,
@@ -632,18 +630,16 @@ function policyRequest(expectedVersion: number, policy: LivePolicyValue) {
       repeatPlayers: raid.repeatPlayers,
       repeatWindowSeconds: raid.repeatWindowSeconds,
     },
-  });
+  };
 }
 
-function dataFlowRequest(expectedVersion: number, { acknowledgeLiveTranscription, dataFlow }: LiveModerationValue,
-  requirements: AcknowledgementRequirements) {
-  return create(UpdateLiveModerationSettingsRequestSchema, {
-    expectedVersion: BigInt(expectedVersion),
+function dataFlowFields({ acknowledgeLiveTranscription, dataFlow }: LiveModerationValue, requirements: AcknowledgementRequirements) {
+  return {
     chatMode: CHAT_MODE_PROTO[dataFlow.chatMode],
     voiceMode: VOICE_MODE_PROTO[dataFlow.voiceMode],
     voice: { scope: VOICE_SCOPE_PROTO[dataFlow.voice.scope], watched: dataFlow.voice.watched },
     acknowledgements: acknowledgeLiveTranscription ? acknowledgementInputs([acknowledgementRequest(requirements, 'liveTranscription')]) : [],
-  });
+  };
 }
 
 const liveModerationQuery = () => queryOptions({
@@ -661,34 +657,22 @@ export interface LiveModerationWrite {
   value: LiveModerationValue;
 }
 
-async function putSettings(path: string, request: ReturnType<typeof policyRequest>): Promise<VersionedLiveModeration> {
+async function putSettings(path: string, init: MessageInitShape<typeof UpdateLiveModerationSettingsRequestSchema>): Promise<VersionedLiveModeration> {
+  const request = create(UpdateLiveModerationSettingsRequestSchema, init);
   return versionedOf(await protoSend('PUT', path, UpdateLiveModerationSettingsRequestSchema, request, LiveModerationSettingsEnvelopeSchema));
 }
 
-function putPolicy(stored: VersionedLiveModeration, { policy }: LiveModerationValue): Promise<VersionedLiveModeration> {
-  return putSettings(LIVE_MODERATION_PATH, policyRequest(stored.version, policy));
+function saveLiveModeration({ base, value }: LiveModerationWrite): Promise<VersionedLiveModeration> {
+  const policy = { expectedVersion: BigInt(base.version), ...policyFields(value.policy) };
+  if (sameValue(value.dataFlow, base.value.dataFlow)) {
+    return putSettings(LIVE_MODERATION_PATH, policy);
+  }
+  return putSettings(LIVE_MODERATION_DATA_FLOW_PATH, { ...policy, ...dataFlowFields(value, base.voice.requirements) });
 }
-
-function putDataFlow(stored: VersionedLiveModeration, value: LiveModerationValue): Promise<VersionedLiveModeration> {
-  return putSettings(`${LIVE_MODERATION_PATH}/data-flow`, dataFlowRequest(stored.version, value, stored.voice.requirements));
-}
-
-const saveLiveModeration = steppedSave<VersionedLiveModeration, LiveModerationValue>({
-  steps: [
-    { needed: (stored, next) => !sameValue(next.policy, stored.value.policy), send: putPolicy },
-    { needed: (stored, next) => !sameValue(next.dataFlow, stored.value.dataFlow), send: putDataFlow },
-  ],
-  confirmUnchanged: putPolicy,
-});
 
 export function useSaveLiveModeration() {
-  const queryClient = useQueryClient();
-  const queryKey = liveModerationQuery().queryKey;
-  return useVersionedSettingsSave(queryKey, ({ value }: { expectedVersion: number; value: LiveModerationWrite }) => (
-    saveLiveModeration(value.base, value.value, (saved) => {
-      queryClient.setQueryData(queryKey, saved);
-    })
-  ), { cached: (saved) => saved });
+  return useVersionedSettingsSave(liveModerationQuery().queryKey, ({ value }: SettingsWrite<LiveModerationWrite>) => saveLiveModeration(value),
+    { cached: (saved) => saved });
 }
 
 export type LiveSaveFailureId =

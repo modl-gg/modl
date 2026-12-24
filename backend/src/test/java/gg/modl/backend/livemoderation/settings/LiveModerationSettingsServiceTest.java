@@ -126,6 +126,18 @@ class LiveModerationSettingsServiceTest {
     }
 
     @Test
+    void theDataFlowGroupTakesPolicyFieldsInTheSameWrite() {
+        LiveRaidPolicy raid = new LiveRaidPolicy(50, 10, 60, 12, 6, 30);
+
+        VersionedSettings<LiveModerationSettings> saved = service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1,
+            LiveModerationSettingsChange.builder().chatMode(LiveChatMode.MEASURE).raid(raid).build(), List.of());
+
+        assertThat(saved.data().chatMode()).isEqualTo(LiveChatMode.MEASURE);
+        assertThat(saved.data().raid()).isEqualTo(raid);
+        verify(store).updateExpecting(anyLong(), any(), any());
+    }
+
+    @Test
     void theScreeningNoticeIsSentOnlyWhileChatIsReadAndLeavesTheServer() {
         when(screening.sendsToPublicProvider()).thenReturn(true);
 

@@ -248,6 +248,9 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
     }
 
     private static void requireInGroup(SettingsFieldGroup group, LiveModerationSettingsChange change) {
+        if (group == SettingsFieldGroup.DATA_FLOW) {
+            return;
+        }
         for (LiveModerationField field : LiveModerationField.values()) {
             if (field.group() != group && field.requestedIn(change)) {
                 throw SettingsFailures.fieldOutsideGroup(field.label());
