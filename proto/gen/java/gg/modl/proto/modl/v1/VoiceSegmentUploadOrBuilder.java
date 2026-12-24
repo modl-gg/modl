@@ -75,4 +75,31 @@ public interface VoiceSegmentUploadOrBuilder extends
    */
   gg.modl.proto.modl.v1.VoiceSpanOrBuilder getSpansOrBuilder(
       int index);
+
+  /**
+   * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+   * @return Whether the voicePlugin field is set.
+   */
+  boolean hasVoicePlugin();
+  /**
+   * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+   * @return The voicePlugin.
+   */
+  gg.modl.proto.modl.v1.VoicePlugin getVoicePlugin();
+  /**
+   * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+   */
+  gg.modl.proto.modl.v1.VoicePluginOrBuilder getVoicePluginOrBuilder();
+
+  /**
+   * <code>string mc_version = 8 [json_name = "mcVersion", (.buf.validate.field) = { ... }</code>
+   * @return The mcVersion.
+   */
+  java.lang.String getMcVersion();
+  /**
+   * <code>string mc_version = 8 [json_name = "mcVersion", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for mcVersion.
+   */
+  com.google.protobuf.ByteString
+      getMcVersionBytes();
 }
