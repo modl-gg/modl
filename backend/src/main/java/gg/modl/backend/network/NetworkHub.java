@@ -46,13 +46,11 @@ import gg.modl.proto.modl.v1.VoiceOfferQuery;
 import java.time.Clock;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -633,10 +631,10 @@ public class NetworkHub {
         if (isValid(submitted)) {
             return Optional.of(new HostedPlayersReport(submitted, List.of()));
         }
-        Map<Boolean, List<PlayerPlacement>> valid = submitted.getPlacementsList().stream()
-            .collect(Collectors.partitioningBy(this::isValid));
-        HostedPlayersEvent placed = submitted.toBuilder().clearPlacements().addAllPlacements(valid.get(true)).build();
-        List<String> unplaced = valid.get(false).stream().map(PlayerPlacement::getMinecraftUuid).toList();
+        List<PlayerPlacement> placeable = submitted.getPlacementsList().stream().filter(this::isValid).toList();
+        HostedPlayersEvent placed = submitted.toBuilder().clearPlacements().addAllPlacements(placeable).build();
+        List<String> unplaced = submitted.getPlacementsList().stream().filter(placement -> !isValid(placement))
+            .map(PlayerPlacement::getMinecraftUuid).toList();
         return !unplaced.isEmpty() && isValid(placed) ? Optional.of(new HostedPlayersReport(placed, unplaced)) : Optional.empty();
     }
 
