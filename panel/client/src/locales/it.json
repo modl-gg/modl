@@ -2323,7 +2323,7 @@
         "title": "Moderazione AI",
         "optionOn": "Attiva la moderazione IA",
         "optionNone": "Nessuna moderazione IA",
-        "intro": "La moderazione AI esamina le segnalazioni della chat con un fornitore AI a tua scelta e può punire automaticamente chi infrange le regole. Richiede una chiave API di quel fornitore."
+        "intro": "La moderazione AI esamina le segnalazioni della chat con un provider AI a tua scelta e può punire automaticamente chi infrange le regole. Richiede una chiave API di quel provider."
       },
       "content": {
         "title": "Contenuti predefiniti",

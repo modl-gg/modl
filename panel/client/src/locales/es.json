@@ -843,7 +843,7 @@
         "title": "Límites de uso",
         "callsPerHour": "Solicitudes por hora",
         "callsPerDay": "Solicitudes por día",
-        "perReporter": "Análisis por denunciante y hora",
+        "perReporter": "Análisis por autor del reporte y hora",
         "concurrent": "Solicitudes simultáneas",
         "maxOutputTokens": "Límite de tokens de salida",
         "saveFailed": "No se pudieron guardar los límites de IA.",
