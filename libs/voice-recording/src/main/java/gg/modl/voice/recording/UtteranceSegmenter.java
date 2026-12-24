@@ -79,7 +79,7 @@ public final class UtteranceSegmenter {
             snapshot.visit(spans);
             List<TimeSpan> speech = Intervals.intersect(spans.spans(), ReporterView.window(startMs, endMs));
             SelectedTrack selected = new SelectedTrack(new CapturedSpeaker(speaker.uuid(), speaker.name(), snapshot,
-                    Collections.<AudienceSample>emptyList(), Collections.<TimeSpan>emptyList()), VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, speech);
+                    Collections.<AudienceSample>emptyList()), VoiceTrackRole.VOICE_TRACK_ROLE_TARGET, speech);
             TrackMeasure[] measures = new TrackMeasure[2];
             List<ComposedTrack> tracks = build(selected, startMs, endMs, channels -> {
                 TrackMeasure measure = new TrackMeasure();
