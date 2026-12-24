@@ -44,9 +44,8 @@ import java.util.concurrent.CompletableFuture;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public class ReportConfirmMenu extends TitledMenu {
-    private static final int TOGGLE_SLOT = 4;
-    private static final int REPLAY_SLOT_BESIDE_VOICE = 3;
-    private static final int VOICE_SLOT_BESIDE_REPLAY = 5;
+    static final int REPLAY_SLOT = 3;
+    static final int VOICE_SLOT = 5;
 
     private final AbstractPlayer reporter, target;
     private final ModlHttpClient httpClient;
@@ -99,7 +98,6 @@ public class ReportConfirmMenu extends TitledMenu {
                 MenuItems.lore(locale.textLines("messages.report_cancel_lore"))
         ).slot(15).actionHandler("cancel"));
 
-        boolean bothToggles = reportData.isReplayCapture() && reportData.isVoiceCapture();
         if (reportData.isReplayCapture()) {
             boolean replayOn = reportData.isAttachReplay();
             List<ChatText> replayLore = ReportRenderUtil.replayToggleLore(locale, replayOn);
@@ -107,7 +105,7 @@ public class ReportConfirmMenu extends TitledMenu {
                     CirrusItemType.of("minecraft:ender_eye"),
                     CirrusText.element(locale.text("messages.report_attach_replay")),
                     MenuItems.lore(replayLore)
-            ).slot(bothToggles ? REPLAY_SLOT_BESIDE_VOICE : TOGGLE_SLOT).actionHandler("toggleReplay");
+            ).slot(REPLAY_SLOT).actionHandler("toggleReplay");
             if (replayOn) replayItem.glow();
             set(replayItem);
         }
@@ -117,7 +115,7 @@ public class ReportConfirmMenu extends TitledMenu {
                     CirrusItemType.of("minecraft:note_block"),
                     CirrusText.element(locale.text("messages.report_attach_voice")),
                     MenuItems.lore(ReportRenderUtil.voiceToggleLore(locale, voiceOn))
-            ).slot(bothToggles ? VOICE_SLOT_BESIDE_REPLAY : TOGGLE_SLOT).actionHandler("toggleVoice");
+            ).slot(VOICE_SLOT).actionHandler("toggleVoice");
             if (voiceOn) voiceItem.glow();
             set(voiceItem);
         }
