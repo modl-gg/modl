@@ -10,7 +10,6 @@ import {
   type LiveChatModeId,
   type LiveDataFlowValue,
   type LiveVoiceModeId,
-  type LiveVoiceReadinessValue,
   type LiveVoiceScopeId,
   type LiveVoiceValue,
   type LiveWatchedCriterionId,
