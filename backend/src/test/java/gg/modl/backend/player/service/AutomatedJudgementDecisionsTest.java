@@ -45,6 +45,8 @@ class AutomatedJudgementDecisionsTest {
                 && "staff-1".equals(modification.issuerId()) && "looks right".equals(modification.reason())),
             eq(PunishmentPatch.NONE), eq(List.of()));
         assertThat(harness.published).containsExactly(decided(JudgementOutcome.CONFIRMED));
+        verify(harness.realtime).punishmentDetailsChanged(eq(server), any());
+        verify(harness.realtime, never()).punishmentModified(any(), any());
     }
 
     @Test

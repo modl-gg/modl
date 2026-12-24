@@ -175,7 +175,7 @@ public class MinecraftSyncService {
             boolean recentlyModified = punishment.getModifications()
                 .stream()
                 .anyMatch(mod -> mod.date() != null && mod.date().isAfter(lastSync)
-                                 && !PunishmentModificationType.changesMuteChannels(mod.type()));
+                                 && PunishmentModificationType.changesEnforcement(mod.type()));
             if (recentlyModified) {
                 collected.recentlyModified().add(new SyncPunishmentEntry(uuid, username,
                     PunishmentMapper.toSimplePunishment(punishment, channels.types(), statusCalculator, resolvedIssuers,

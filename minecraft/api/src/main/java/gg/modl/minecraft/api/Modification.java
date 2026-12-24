@@ -52,6 +52,7 @@ public final class Modification {
         SET_ALT_BLOCKING_FALSE,
         SET_WIPING_TRUE,
         SET_WIPING_FALSE,
+        AUTOMATED_CONFIRMED,
         SET_VOICE_MUTE_TRUE,
         SET_VOICE_MUTE_FALSE;
 

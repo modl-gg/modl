@@ -9,8 +9,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -70,6 +72,14 @@ class ModificationLinesTest {
                         localeName + " " + type);
             }
         }
+    }
+
+    @Test
+    void everyModificationTypeTheBackendRecordsIsKnown() {
+        assertEquals(new HashSet<>(Arrays.asList("MANUAL_PARDON", "APPEAL_ACCEPT", "APPEAL_REJECT", "APPEAL_DURATION_CHANGE",
+                "SYSTEM_PARDON", "MANUAL_DURATION_CHANGE", "ROLLBACK", "SET_ALT_BLOCKING_TRUE", "SET_ALT_BLOCKING_FALSE",
+                "SET_WIPING_TRUE", "SET_WIPING_FALSE", "AUTOMATED_CONFIRMED", "SET_VOICE_MUTE_TRUE", "SET_VOICE_MUTE_FALSE")),
+                Arrays.stream(Modification.Type.values()).map(Enum::name).collect(Collectors.toSet()));
     }
 
     private static List<String> plain(List<ChatText> lines) {

@@ -1256,6 +1256,7 @@ punishment_modifications:
     set_alt_blocking_false: "Bloqueio de alts desativado"
     set_wiping_true: "Limpeza de estatísticas ativada"
     set_wiping_false: "Limpeza de estatísticas desativada"
+    automated_confirmed: "Punição automática confirmada"
     set_voice_mute_true: "Mute de voz ativado"
     set_voice_mute_false: "Mute de voz desativado"
 

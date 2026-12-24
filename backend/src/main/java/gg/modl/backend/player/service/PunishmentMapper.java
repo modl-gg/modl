@@ -143,7 +143,7 @@ public final class PunishmentMapper {
         String reason = PlayerFacingReason.of(punishment.getTypeOrdinal(), data.reason(), playerDescription);
         List<SimplePunishmentView.Modification> modifications = punishment.getModifications()
             .stream()
-            .filter(m -> !PunishmentModificationType.changesMuteChannels(m.type()))
+            .filter(m -> PunishmentModificationType.changesEnforcement(m.type()))
             .map(m -> new SimplePunishmentView.Modification(
                 m.type(),
                 m.date() != null ? m.date().toEpochMilli() : null,

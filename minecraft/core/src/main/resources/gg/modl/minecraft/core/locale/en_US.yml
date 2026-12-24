@@ -1255,6 +1255,7 @@ punishment_modifications:
     set_alt_blocking_false: "Alt blocking turned off"
     set_wiping_true: "Stat wiping turned on"
     set_wiping_false: "Stat wiping turned off"
+    automated_confirmed: "Automated punishment confirmed"
     set_voice_mute_true: "Voice mute turned on"
     set_voice_mute_false: "Voice mute turned off"
 

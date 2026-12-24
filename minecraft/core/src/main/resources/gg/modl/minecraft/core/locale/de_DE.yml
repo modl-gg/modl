@@ -1310,6 +1310,7 @@ punishment_modifications:
     set_alt_blocking_false: "Alt-Blockierung deaktiviert"
     set_wiping_true: "Statistik-Zurücksetzung aktiviert"
     set_wiping_false: "Statistik-Zurücksetzung deaktiviert"
+    automated_confirmed: "Automatische Strafe bestätigt"
     set_voice_mute_true: "Sprachchat-Stummschaltung aktiviert"
     set_voice_mute_false: "Sprachchat-Stummschaltung deaktiviert"
 

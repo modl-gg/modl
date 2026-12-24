@@ -100,8 +100,8 @@ class PunishmentExecutorTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"SET_ALT_BLOCKING_TRUE", "SET_ALT_BLOCKING_FALSE", "SET_WIPING_TRUE", "SET_WIPING_FALSE",
-            "SET_VOICE_MUTE_TRUE", "SET_VOICE_MUTE_FALSE"})
-    void anOptionChangeLeavesTheMuteAndItsExpiryWithoutAWarning(String type) {
+            "AUTOMATED_CONFIRMED", "SET_VOICE_MUTE_TRUE", "SET_VOICE_MUTE_FALSE"})
+    void aChangeThatServersDoNotEnforceLeavesTheMuteAndItsExpiryWithoutAWarning(String type) {
         profile.mutes().apply(profile.mutes().held(MuteSlot.CHAT).withExpiration(MODIFIED_AT + DURATION));
 
         executor.processModifiedPunishment(new SyncResponse.ModifiedPunishment(player.toString(), "Player",

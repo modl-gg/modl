@@ -1342,6 +1342,7 @@ punishment_modifications:
     set_alt_blocking_false: "Alt-blokkering uitgeschakeld"
     set_wiping_true: "Stat-reset ingeschakeld"
     set_wiping_false: "Stat-reset uitgeschakeld"
+    automated_confirmed: "Automatische straf bevestigd"
     set_voice_mute_true: "Voicechat dempen ingeschakeld"
     set_voice_mute_false: "Voicechat dempen uitgeschakeld"
 

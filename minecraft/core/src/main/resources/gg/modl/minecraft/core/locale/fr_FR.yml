@@ -1256,6 +1256,7 @@ punishment_modifications:
     set_alt_blocking_false: "Blocage des comptes liés désactivé"
     set_wiping_true: "Réinitialisation des statistiques activée"
     set_wiping_false: "Réinitialisation des statistiques désactivée"
+    automated_confirmed: "Sanction automatique confirmée"
     set_voice_mute_true: "Mute vocal activé"
     set_voice_mute_false: "Mute vocal désactivé"
 

@@ -1255,6 +1255,7 @@ punishment_modifications:
     set_alt_blocking_false: "Блокировка альт-аккаунтов выключена"
     set_wiping_true: "Сброс статистики включён"
     set_wiping_false: "Сброс статистики выключен"
+    automated_confirmed: "Автоматическое наказание подтверждено"
     set_voice_mute_true: "Мут голосового чата включён"
     set_voice_mute_false: "Мут голосового чата выключен"
 

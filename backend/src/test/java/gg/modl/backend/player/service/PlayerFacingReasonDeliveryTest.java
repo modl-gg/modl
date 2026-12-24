@@ -95,7 +95,7 @@ class PlayerFacingReasonDeliveryTest {
         when(types.getPunishmentTypeName(server, ordinal)).thenReturn("Type");
         Instant issued = NOW.minusSeconds(30);
         Punishment punishment = new Punishment("PUNISH01", ordinal, "Mod", null, PunishmentIssuerKind.STAFF, issued, issued,
-            new ArrayList<>(List.of(new PunishmentModification("M1", "APPEAL_REJECT", issued, "Mod", null,
+            new ArrayList<>(List.of(new PunishmentModification("M1", "MANUAL_DURATION_CHANGE", issued, "Mod", null,
                 INTERNAL, null, null, null))),
             new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
             new HashMap<>(Map.of("enforcementCategory", "BAN", "reason", INTERNAL)));

@@ -119,7 +119,7 @@ class SimplePunishmentViewGoldenTest {
         Map<String, Object> data = new HashMap<>();
         data.put("reason", "griefing");
         PunishmentModification modification = new PunishmentModification(
-            "mod-2", "SET_ALT_BLOCKING", null, null, null,
+            "mod-2", "MANUAL_PARDON", null, null, null,
             "toggled", null, null, null);
         Punishment punishment = punishment(6, null, "staff-77", List.of(modification), List.of(), data);
 

@@ -38,11 +38,6 @@ public enum PunishmentModificationType {
         return value != null ? value.optionChange() : null;
     }
 
-    public static boolean changesMuteChannels(String type) {
-        PunishmentOptionChange change = optionChange(type);
-        return change != null && change.changesMuteChannels();
-    }
-
     public boolean isPardon() {
         return this == MANUAL_PARDON || this == APPEAL_ACCEPT || this == SYSTEM_PARDON;
     }
@@ -53,6 +48,11 @@ public enum PunishmentModificationType {
 
     public boolean isDurationChange() {
         return this == MANUAL_DURATION_CHANGE || this == APPEAL_DURATION_CHANGE;
+    }
+
+    public static boolean changesEnforcement(String type) {
+        PunishmentModificationType value = fromName(type);
+        return value != null && (value.endsEnforcement() || value.isDurationChange());
     }
 
     public static boolean isPardon(String type) {

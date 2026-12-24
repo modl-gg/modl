@@ -1255,6 +1255,7 @@ punishment_modifications:
     set_alt_blocking_false: "ऑल्ट-ब्लॉकिंग बंद की गई"
     set_wiping_true: "स्टैट-वाइपिंग चालू की गई"
     set_wiping_false: "स्टैट-वाइपिंग बंद की गई"
+    automated_confirmed: "स्वचालित दंड की पुष्टि हुई"
     set_voice_mute_true: "वॉइस म्यूट चालू किया गया"
     set_voice_mute_false: "वॉइस म्यूट बंद किया गया"
 

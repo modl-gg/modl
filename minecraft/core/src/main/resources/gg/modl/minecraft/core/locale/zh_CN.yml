@@ -1255,6 +1255,7 @@ punishment_modifications:
     set_alt_blocking_false: "关闭封锁小号"
     set_wiping_true: "开启清除统计数据"
     set_wiping_false: "关闭清除统计数据"
+    automated_confirmed: "已确认自动处罚"
     set_voice_mute_true: "已启用语音禁言"
     set_voice_mute_false: "已停用语音禁言"
 

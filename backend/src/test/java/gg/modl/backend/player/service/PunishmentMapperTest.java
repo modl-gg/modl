@@ -4,9 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 
+import gg.modl.backend.player.PunishmentStore;
 import gg.modl.backend.player.data.punishment.MuteChannels;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.settings.data.PunishmentType;
@@ -110,6 +112,19 @@ class PunishmentMapperTest {
         SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of(), MuteChannels.NONE);
 
         assertNull(simple.description());
+    }
+
+    @Test
+    void serversReceiveOnlyTheModificationsThatChangeEnforcement() {
+        Punishment punishment = punishment(6, List.of(), new HashMap<>());
+        for (PunishmentModificationType type : PunishmentModificationType.values()) {
+            punishment.getModifications().add(PunishmentStore.change("mod-" + type.name(), type.name(), Instant.now(), 3_600_000L));
+        }
+
+        SimplePunishmentView simple = PunishmentMapper.toSimplePunishment(punishment, lookupOf(types), statusCalculator, Map.of(), MuteChannels.NONE);
+
+        assertEquals(List.of("MANUAL_PARDON", "APPEAL_ACCEPT", "APPEAL_DURATION_CHANGE", "SYSTEM_PARDON", "MANUAL_DURATION_CHANGE", "ROLLBACK"),
+            simple.modifications().stream().map(SimplePunishmentView.Modification::type).toList());
     }
 
     @Test

@@ -128,7 +128,7 @@ public class PunishmentMutationService {
                 clock.instant(), PunishmentMapper.storedName(issuer.id(), issuer.name()), issuer.id(),
                 Objects.requireNonNullElse(reason, ""), null);
             amendments.append(target, modification, PunishmentPatch.NONE, List.of());
-            publishModified(server, punishmentId);
+            unitOfWork.afterCommit(() -> realtimePublisher.punishmentDetailsChanged(server, target));
         });
     }
 
