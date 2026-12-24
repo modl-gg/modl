@@ -164,6 +164,7 @@ class PanelSettingsProtoMapperTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     void anAiModerationUpdateReplacesTheConfigsOnlyWhenTheyAreSent() {
         AIPunishmentConfigRequest config = AIPunishmentConfigRequest.newBuilder().setId("6").setName("Chat Abuse")
             .setAiDescription("insults").setEnabled(true).build();

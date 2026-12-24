@@ -124,14 +124,14 @@ private static final long serialVersionUID = 0L;
     }
     return aiPunishmentConfigs_;
   }
-  public int getAiPunishmentConfigsCount() {
+  @java.lang.Deprecated public int getAiPunishmentConfigsCount() {
     return internalGetAiPunishmentConfigs().getMap().size();
   }
   /**
-   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
    */
   @java.lang.Override
-  public boolean containsAiPunishmentConfigs(
+  @java.lang.Deprecated public boolean containsAiPunishmentConfigs(
       java.lang.String key) {
     java.util.Objects.requireNonNull(key, "map key");
     return internalGetAiPunishmentConfigs().getMap().containsKey(key);
@@ -145,17 +145,17 @@ private static final long serialVersionUID = 0L;
     return getAiPunishmentConfigsMap();
   }
   /**
-   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
    */
   @java.lang.Override
-  public java.util.Map<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequest> getAiPunishmentConfigsMap() {
+  @java.lang.Deprecated public java.util.Map<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequest> getAiPunishmentConfigsMap() {
     return internalGetAiPunishmentConfigs().getMap();
   }
   /**
-   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
    */
   @java.lang.Override
-  public /* nullable */
+  @java.lang.Deprecated public /* nullable */
 gg.modl.proto.modl.v1.AIPunishmentConfigRequest getAiPunishmentConfigsOrDefault(
       java.lang.String key,
       /* nullable */
@@ -166,10 +166,10 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
     return map.containsKey(key) ? map.get(key) : defaultValue;
   }
   /**
-   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
    */
   @java.lang.Override
-  public gg.modl.proto.modl.v1.AIPunishmentConfigRequest getAiPunishmentConfigsOrThrow(
+  @java.lang.Deprecated public gg.modl.proto.modl.v1.AIPunishmentConfigRequest getAiPunishmentConfigsOrThrow(
       java.lang.String key) {
     java.util.Objects.requireNonNull(key, "map key");
     java.util.Map<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequest> map =
@@ -1044,14 +1044,14 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
 
     private com.google.protobuf.MapFieldBuilder<
         java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequestOrBuilder, gg.modl.proto.modl.v1.AIPunishmentConfigRequest, gg.modl.proto.modl.v1.AIPunishmentConfigRequest.Builder> aiPunishmentConfigs_;
-    private com.google.protobuf.MapFieldBuilder<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequestOrBuilder, gg.modl.proto.modl.v1.AIPunishmentConfigRequest, gg.modl.proto.modl.v1.AIPunishmentConfigRequest.Builder>
+    @java.lang.Deprecated private com.google.protobuf.MapFieldBuilder<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequestOrBuilder, gg.modl.proto.modl.v1.AIPunishmentConfigRequest, gg.modl.proto.modl.v1.AIPunishmentConfigRequest.Builder>
         internalGetAiPunishmentConfigs() {
       if (aiPunishmentConfigs_ == null) {
         return new com.google.protobuf.MapFieldBuilder<>(aiPunishmentConfigsConverter);
       }
       return aiPunishmentConfigs_;
     }
-    private com.google.protobuf.MapFieldBuilder<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequestOrBuilder, gg.modl.proto.modl.v1.AIPunishmentConfigRequest, gg.modl.proto.modl.v1.AIPunishmentConfigRequest.Builder>
+    @java.lang.Deprecated private com.google.protobuf.MapFieldBuilder<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequestOrBuilder, gg.modl.proto.modl.v1.AIPunishmentConfigRequest, gg.modl.proto.modl.v1.AIPunishmentConfigRequest.Builder>
         internalGetMutableAiPunishmentConfigs() {
       if (aiPunishmentConfigs_ == null) {
         aiPunishmentConfigs_ = new com.google.protobuf.MapFieldBuilder<>(aiPunishmentConfigsConverter);
@@ -1060,14 +1060,14 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
       onChanged();
       return aiPunishmentConfigs_;
     }
-    public int getAiPunishmentConfigsCount() {
+    @java.lang.Deprecated public int getAiPunishmentConfigsCount() {
       return internalGetAiPunishmentConfigs().ensureBuilderMap().size();
     }
     /**
-     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
      */
     @java.lang.Override
-    public boolean containsAiPunishmentConfigs(
+    @java.lang.Deprecated public boolean containsAiPunishmentConfigs(
         java.lang.String key) {
       java.util.Objects.requireNonNull(key, "map key");
       return internalGetAiPunishmentConfigs().ensureBuilderMap().containsKey(key);
@@ -1081,17 +1081,17 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
       return getAiPunishmentConfigsMap();
     }
     /**
-     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
      */
     @java.lang.Override
-    public java.util.Map<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequest> getAiPunishmentConfigsMap() {
+    @java.lang.Deprecated public java.util.Map<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequest> getAiPunishmentConfigsMap() {
       return internalGetAiPunishmentConfigs().getImmutableMap();
     }
     /**
-     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
      */
     @java.lang.Override
-    public /* nullable */
+    @java.lang.Deprecated public /* nullable */
 gg.modl.proto.modl.v1.AIPunishmentConfigRequest getAiPunishmentConfigsOrDefault(
         java.lang.String key,
         /* nullable */
@@ -1101,10 +1101,10 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
       return map.containsKey(key) ? aiPunishmentConfigsConverter.build(map.get(key)) : defaultValue;
     }
     /**
-     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
      */
     @java.lang.Override
-    public gg.modl.proto.modl.v1.AIPunishmentConfigRequest getAiPunishmentConfigsOrThrow(
+    @java.lang.Deprecated public gg.modl.proto.modl.v1.AIPunishmentConfigRequest getAiPunishmentConfigsOrThrow(
         java.lang.String key) {
       java.util.Objects.requireNonNull(key, "map key");
       java.util.Map<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequestOrBuilder> map = internalGetMutableAiPunishmentConfigs().ensureBuilderMap();
@@ -1113,15 +1113,15 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
       }
       return aiPunishmentConfigsConverter.build(map.get(key));
     }
-    public Builder clearAiPunishmentConfigs() {
+    @java.lang.Deprecated public Builder clearAiPunishmentConfigs() {
       bitField0_ = (bitField0_ & ~0x00000004);
       internalGetMutableAiPunishmentConfigs().clear();
       return this;
     }
     /**
-     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
      */
-    public Builder removeAiPunishmentConfigs(
+    @java.lang.Deprecated public Builder removeAiPunishmentConfigs(
         java.lang.String key) {
       java.util.Objects.requireNonNull(key, "map key");
       internalGetMutableAiPunishmentConfigs().ensureBuilderMap()
@@ -1138,9 +1138,9 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
       return internalGetMutableAiPunishmentConfigs().ensureMessageMap();
     }
     /**
-     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
      */
-    public Builder putAiPunishmentConfigs(
+    @java.lang.Deprecated public Builder putAiPunishmentConfigs(
         java.lang.String key,
         gg.modl.proto.modl.v1.AIPunishmentConfigRequest value) {
       java.util.Objects.requireNonNull(key, "map key");
@@ -1151,9 +1151,9 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
       return this;
     }
     /**
-     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
      */
-    public Builder putAllAiPunishmentConfigs(
+    @java.lang.Deprecated public Builder putAllAiPunishmentConfigs(
         java.util.Map<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequest> values) {
       for (java.util.Map.Entry<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequest> e : values.entrySet()) {
         java.util.Objects.requireNonNull(e.getKey());
@@ -1165,9 +1165,9 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue) {
       return this;
     }
     /**
-     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+     * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
      */
-    public gg.modl.proto.modl.v1.AIPunishmentConfigRequest.Builder putAiPunishmentConfigsBuilderIfAbsent(
+    @java.lang.Deprecated public gg.modl.proto.modl.v1.AIPunishmentConfigRequest.Builder putAiPunishmentConfigsBuilderIfAbsent(
         java.lang.String key) {
       java.util.Map<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequestOrBuilder> builderMap = internalGetMutableAiPunishmentConfigs().ensureBuilderMap();
       gg.modl.proto.modl.v1.AIPunishmentConfigRequestOrBuilder entry = builderMap.get(key);

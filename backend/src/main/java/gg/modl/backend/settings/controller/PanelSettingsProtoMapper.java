@@ -773,6 +773,7 @@ final class PanelSettingsProtoMapper {
     }
 
     @Nullable
+    @SuppressWarnings("deprecation")
     private static Map<String, AIModerationSettings.AIPunishmentConfig> aiPunishmentConfigsOf(
         gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest request) {
         if (request.hasAiPunishmentConfigsUpdate()) {
