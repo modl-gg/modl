@@ -10,7 +10,6 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -19,52 +18,51 @@ import java.util.function.Supplier;
 public final class DatabaseWorkExecutor implements ReportExecutor, InFlightUnits, AutoCloseable {
     public static final int JOB_THREADS = 2;
 
-    private final ThreadPoolExecutor reports;
-    private final ThreadPoolExecutor jobs;
+    private final Lane reports;
+    private final Lane jobs;
 
     public DatabaseWorkExecutor(int reportThreads, int jobThreads) {
-        this.reports = pool(reportThreads, "modl-db-report-");
-        this.jobs = pool(jobThreads, "modl-db-job-");
+        this.reports = new Lane(reportThreads, "modl-db-report-");
+        this.jobs = new Lane(jobThreads, "modl-db-job-");
     }
 
     @Override
     public <T> T run(Supplier<T> report) {
-        return await(submit(reports, report::get));
+        return reports.call(report::get);
     }
 
     public void runJob(Runnable job) {
-        await(submit(jobs, () -> {
+        if (reports.runsCurrentThread()) {
+            throw new IllegalStateException("A report cannot start a database job");
+        }
+        if (jobs.runsCurrentThread()) {
+            job.run();
+            return;
+        }
+        jobs.call(() -> {
             job.run();
             return null;
-        }));
+        });
     }
 
     @Override
     public int inFlight() {
-        return reports.getActiveCount() + jobs.getActiveCount() + reports.getQueue().size() + jobs.getQueue().size();
+        return reports.inFlight() + jobs.inFlight();
     }
 
     public boolean isAccepting() {
-        return !reports.isShutdown() && !jobs.isShutdown();
+        return !reports.pool.isShutdown() && !jobs.pool.isShutdown();
     }
 
     public void stopAccepting() {
-        reports.shutdown();
-        jobs.shutdown();
+        reports.pool.shutdown();
+        jobs.pool.shutdown();
     }
 
     @Override
     public void close() {
-        reports.shutdownNow();
-        jobs.shutdownNow();
-    }
-
-    private static <T> Future<T> submit(ThreadPoolExecutor pool, Callable<T> task) {
-        try {
-            return pool.submit(task);
-        } catch (RejectedExecutionException e) {
-            throw new DatabaseUnavailableException(Reason.SHUTTING_DOWN);
-        }
+        reports.pool.shutdownNow();
+        jobs.pool.shutdownNow();
     }
 
     private static <T> T await(Future<T> future) {
@@ -86,13 +84,46 @@ public final class DatabaseWorkExecutor implements ReportExecutor, InFlightUnits
         }
     }
 
-    private static ThreadPoolExecutor pool(int threads, String namePrefix) {
-        AtomicInteger counter = new AtomicInteger();
-        ThreadFactory factory = task -> {
-            Thread thread = new Thread(task, namePrefix + counter.incrementAndGet());
-            thread.setDaemon(true);
-            return thread;
-        };
-        return new ThreadPoolExecutor(threads, threads, 0, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(), factory);
+    private static final class Lane {
+        private final ThreadPoolExecutor pool;
+
+        private Lane(int threads, String namePrefix) {
+            AtomicInteger counter = new AtomicInteger();
+            this.pool = new ThreadPoolExecutor(threads, threads, 0, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(),
+                task -> new LaneThread(this, task, namePrefix + counter.incrementAndGet()));
+        }
+
+        private boolean runsCurrentThread() {
+            return Thread.currentThread() instanceof LaneThread thread && thread.lane == this;
+        }
+
+        private int inFlight() {
+            return pool.getActiveCount() + pool.getQueue().size();
+        }
+
+        private <T> T call(Callable<T> task) {
+            if (runsCurrentThread()) {
+                throw new IllegalStateException("Database work cannot wait for the lane it runs on");
+            }
+            return await(submit(task));
+        }
+
+        private <T> Future<T> submit(Callable<T> task) {
+            try {
+                return pool.submit(task);
+            } catch (RejectedExecutionException e) {
+                throw new DatabaseUnavailableException(Reason.SHUTTING_DOWN);
+            }
+        }
+    }
+
+    private static final class LaneThread extends Thread {
+        private final Lane lane;
+
+        private LaneThread(Lane lane, Runnable task, String name) {
+            super(task, name);
+            this.lane = lane;
+            setDaemon(true);
+        }
     }
 }
