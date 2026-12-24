@@ -30,6 +30,7 @@ import {
   type LiveBounds,
   type LiveHeuristicBounds,
   type LiveHeuristicLimits,
+  type LiveLaneHealth,
   type LiveModerationSettingsEnvelope,
   type LiveWatchEntry,
 } from '@proto/modl/v1/live_moderation_panel_pb.ts';
@@ -45,6 +46,14 @@ import { apiErrorCode } from '@/lib/http-error';
 import { protoFetch, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
 import { toNum, tsToIso } from '@/lib/proto-ui';
 import { sameValue } from '@/lib/settings-save-model';
+import {
+  acknowledgementInputs,
+  acknowledgementRequest,
+  holdsAcknowledgement,
+  toAcknowledgements,
+  toRequirements,
+  type AcknowledgementRequirements,
+} from './acknowledgements';
 import { useVersionedSettingsSave } from './settings';
 import type { QueryGate } from './query-gate';
 
@@ -278,6 +287,14 @@ export interface LiveDataFlowValue {
 export interface LiveModerationValue {
   policy: LivePolicyValue;
   dataFlow: LiveDataFlowValue;
+  acknowledgeLiveTranscription: boolean;
+}
+
+export interface LiveVoiceReadinessValue {
+  transcriptionReady: boolean;
+  everyoneAllowed: boolean;
+  acknowledged: boolean;
+  requirements: AcknowledgementRequirements;
 }
 
 export interface VersionedLiveModeration {
@@ -288,6 +305,7 @@ export interface VersionedLiveModeration {
   screeningKind: LiveScreeningKindId;
   escalationReady: boolean;
   outcomeDefaults: LiveOutcomeDefaultsValue;
+  voice: LiveVoiceReadinessValue;
   heuristicLimits: Record<LiveHeuristicId, LiveHeuristicBoundsValue>;
 }
 
@@ -335,6 +353,11 @@ export interface LiveHealthValue {
   escalationPausedUntil: string | null;
   automodTicketsToday: number;
   chatLoggingAvailable: boolean;
+  transcribedShare: number;
+  droppedSegmentsLastHour: number;
+  disruptiveMicrophonesLastHour: number;
+  voiceWatchedOnly: boolean;
+  transcriptionPausedUntil: string | null;
 }
 
 export interface LiveProjectionValue {
@@ -342,6 +365,7 @@ export interface LiveProjectionValue {
   screeningLinesPerDay: number;
   screeningTokensPerDay: number;
   escalationTokensPerDay: number;
+  transcriptionMinutesPerDay: number;
   costPerDay: number | null;
   measuredDays: number;
 }
@@ -354,13 +378,19 @@ export interface LiveWatchEntryValue {
   expiresAt: string | null;
 }
 
+export interface AutomodVoiceQuoteValue {
+  clipId: string;
+  speakerUuid: string;
+  lineKey: string;
+}
+
 export interface AutomodEvidenceValue {
   key: string;
   text: string;
   sentAt: string | null;
   serverName: string;
   bySubject: boolean;
-  voice: boolean;
+  voice: AutomodVoiceQuoteValue | null;
 }
 
 export interface AutomodEpisodeValue {
@@ -455,6 +485,7 @@ function versionedOf(envelope: LiveModerationSettingsEnvelope): VersionedLiveMod
   const limits = data?.escalation?.limits;
   const raid = data?.raid;
   const watched = data?.voice?.watched;
+  const requirements = toRequirements(envelope.acknowledgementRequirements);
   return {
     value: {
       policy: {
@@ -509,6 +540,7 @@ function versionedOf(envelope: LiveModerationSettingsEnvelope): VersionedLiveMod
           },
         },
       },
+      acknowledgeLiveTranscription: false,
     },
     version: envelope.meta === undefined ? 0 : toNum(envelope.meta.version),
     choiceMade: envelope.choiceMadeAt !== undefined,
@@ -518,6 +550,12 @@ function versionedOf(envelope: LiveModerationSettingsEnvelope): VersionedLiveMod
     outcomeDefaults: {
       muteMinutes: envelope.outcomeDefaults?.muteMinutes ?? 0,
       ticketWithoutEscalation: envelope.outcomeDefaults?.ticketWithoutEscalation ?? 0,
+    },
+    voice: {
+      transcriptionReady: envelope.voiceTranscriptionReady,
+      everyoneAllowed: envelope.voiceEveryoneAllowed,
+      acknowledged: holdsAcknowledgement(toAcknowledgements(envelope.acknowledgements), requirements, 'liveTranscription', null),
+      requirements,
     },
     heuristicLimits: heuristicLimitsOf(envelope.heuristicLimits),
   };
@@ -594,12 +632,14 @@ function policyRequest(expectedVersion: number, policy: LivePolicyValue) {
   });
 }
 
-function dataFlowRequest(expectedVersion: number, dataFlow: LiveDataFlowValue) {
+function dataFlowRequest(expectedVersion: number, { acknowledgeLiveTranscription, dataFlow }: LiveModerationValue,
+  requirements: AcknowledgementRequirements) {
   return create(UpdateLiveModerationSettingsRequestSchema, {
     expectedVersion: BigInt(expectedVersion),
     chatMode: CHAT_MODE_PROTO[dataFlow.chatMode],
     voiceMode: VOICE_MODE_PROTO[dataFlow.voiceMode],
     voice: { scope: VOICE_SCOPE_PROTO[dataFlow.voice.scope], watched: dataFlow.voice.watched },
+    acknowledgements: acknowledgeLiveTranscription ? acknowledgementInputs([acknowledgementRequest(requirements, 'liveTranscription')]) : [],
   });
 }
 
@@ -632,19 +672,23 @@ export function useSaveLiveModeration() {
       queryClient.setQueryData(queryKey, saved);
     }
     if (!sameValue(value.value.dataFlow, value.base.value.dataFlow)) {
-      saved = await putSettings(`${LIVE_MODERATION_PATH}/data-flow`, dataFlowRequest(saved.version, value.value.dataFlow));
+      saved = await putSettings(`${LIVE_MODERATION_PATH}/data-flow`, dataFlowRequest(saved.version, value.value, saved.voice.requirements));
     }
     return saved;
   }, { cached: (saved) => saved });
 }
 
-const LIVE_SAVE_FAILURES: Readonly<Record<string, 'notReady' | 'limitsInvalid' | 'rulesInvalid'>> = {
+export type LiveSaveFailureId = 'notReady' | 'limitsInvalid' | 'rulesInvalid' | 'transcriptionMissing' | 'acknowledgementRequired';
+
+const LIVE_SAVE_FAILURES: Readonly<Record<string, LiveSaveFailureId>> = {
   LIVE_OUTCOME_NOT_READY: 'notReady',
   LIVE_LIMITS_INVALID: 'limitsInvalid',
   LIVE_RULE_INVALID: 'rulesInvalid',
+  TRANSCRIPTION_NOT_CONFIGURED: 'transcriptionMissing',
+  ACKNOWLEDGEMENT_REQUIRED: 'acknowledgementRequired',
 };
 
-export function liveSaveFailure(error: unknown): 'notReady' | 'limitsInvalid' | 'rulesInvalid' | null {
+export function liveSaveFailure(error: unknown): LiveSaveFailureId | null {
   const code = apiErrorCode(error);
   return code === null ? null : LIVE_SAVE_FAILURES[code] ?? null;
 }
@@ -687,6 +731,10 @@ export function useLiveModerationStats({ enabled = true }: QueryGate = {}) {
   });
 }
 
+function pausedUntil(lanes: readonly LiveLaneHealth[], wanted: LiveLane): string | null {
+  return tsToIso(lanes.find((lane) => lane.lane === wanted && lane.breaker === LiveBreakerState.OPEN)?.pausedUntil);
+}
+
 export function useLiveModerationHealth({ enabled = true }: QueryGate = {}) {
   return useQuery({
     queryKey: [LIVE_MODERATION_PATH, 'health'],
@@ -697,10 +745,14 @@ export function useLiveModerationHealth({ enabled = true }: QueryGate = {}) {
         screenedShare: response.screenedShare,
         droppedLinesLastHour: toNum(response.droppedLinesLastHour),
         ladder: LADDER_STATES[response.ladder],
-        escalationPausedUntil: tsToIso(response.lanes.find((lane) => lane.lane === LiveLane.LIVE_ESCALATION
-          && lane.breaker === LiveBreakerState.OPEN)?.pausedUntil),
+        escalationPausedUntil: pausedUntil(response.lanes, LiveLane.LIVE_ESCALATION),
         automodTicketsToday: response.automodTicketsToday,
         chatLoggingAvailable: response.chatLoggingAvailable,
+        transcribedShare: response.transcribedShare,
+        droppedSegmentsLastHour: toNum(response.droppedSegmentsLastHour),
+        disruptiveMicrophonesLastHour: toNum(response.disruptiveMicrophonesLastHour),
+        voiceWatchedOnly: response.voiceWatchedOnly,
+        transcriptionPausedUntil: pausedUntil(response.lanes, LiveLane.LIVE_TRANSCRIPTION),
       };
     },
     refetchInterval: 60_000,
@@ -719,6 +771,7 @@ export function useLiveModerationProjection({ enabled = true }: QueryGate = {}) 
         screeningLinesPerDay: toNum(response.screeningLinesPerDay),
         screeningTokensPerDay: toNum(response.screeningTokensPerDay),
         escalationTokensPerDay: toNum(response.escalationTokensPerDay),
+        transcriptionMinutesPerDay: toNum(response.transcriptionMinutesPerDay),
         costPerDay: response.costPerDay ?? null,
         measuredDays: response.measuredDays,
       };
@@ -804,7 +857,7 @@ function evidenceOf(episode: AutomodEpisode): AutomodEvidenceValue[] {
           sentAt: tsToIso(source.value.sentAt),
           serverName: source.value.serverName,
           bySubject: source.value.bySubject,
-          voice: false,
+          voice: null,
         }];
       case 'voice':
         return [{
@@ -813,7 +866,7 @@ function evidenceOf(episode: AutomodEpisode): AutomodEvidenceValue[] {
           sentAt: null,
           serverName: '',
           bySubject: true,
-          voice: true,
+          voice: { clipId: source.value.clipId, speakerUuid: source.value.speakerUuid, lineKey: source.value.lineKey },
         }];
       case undefined:
         return [];

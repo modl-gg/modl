@@ -18,17 +18,19 @@ import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { describeError } from '@/lib/http-error';
 import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { SettingsLoading, SettingsSections } from './layout/SettingsSections';
-import { LiveModeSection } from './live/LiveModeSection';
+import { LiveModeSection, LiveVoiceSection } from './live/LiveModeSection';
 import { LiveEscalationSection, LiveOutcomeTable, LiveRaidSection, LiveScreenSection } from './live/LivePolicySections';
 import { LiveRulesEditor, type LiveOutcomeTarget } from './live/LiveRulesEditor';
 import { LiveHealthLines, LiveWatchSection } from './live/LiveStatusSections';
-import { isValidLiveDraft, normalizedLiveValue } from './live/live-draft';
+import { isValidLiveDraft, needsVoiceAcknowledgement, normalizedLiveValue } from './live/live-draft';
 import { useSettingsDraft } from './save/use-settings-draft';
 
 const SAVE_FAILURE_KEYS = {
   notReady: 'settings.live.errors.notReady',
   limitsInvalid: 'settings.live.errors.limitsInvalid',
   rulesInvalid: 'settings.live.errors.rulesInvalid',
+  transcriptionMissing: 'settings.transcription.readiness.notConfigured',
+  acknowledgementRequired: 'settings.transcription.error.acknowledgementRequired',
 } as const;
 
 function useOutcomeTargets(): LiveOutcomeTarget[] {
@@ -48,11 +50,15 @@ const LiveModerationSettings = () => {
   const health = useLiveModerationHealth();
   const targets = useOutcomeTargets();
   const save = useSaveLiveModeration();
+  const voice = settings.data?.voice;
+  const acknowledgementNeeded = (value: LiveModerationValue) => needsVoiceAcknowledgement(
+    settings.data?.value.dataFlow.voiceMode ?? 'off', value.dataFlow.voiceMode, voice?.acknowledged ?? false);
   const draft = useSettingsDraft<VersionedLiveModeration, LiveModerationValue>({
     snapshot: settings.data,
     fallback: EMPTY_LIVE_MODERATION,
     valueOf: (snapshot) => snapshot.value,
-    isValid: (value) => isValidLiveDraft(value, settings.data?.heuristicLimits ?? NO_HEURISTIC_LIMITS),
+    isValid: (value) => isValidLiveDraft(value, settings.data?.heuristicLimits ?? NO_HEURISTIC_LIMITS)
+      && (!acknowledgementNeeded(value) || value.acknowledgeLiveTranscription),
     describeRejection: (error) => {
       const failure = liveSaveFailure(error);
       return failure === null ? null : t(SAVE_FAILURE_KEYS[failure]);
@@ -77,16 +83,29 @@ const LiveModerationSettings = () => {
     draft.update((current) => ({ ...current, policy: { ...current.policy, ...patch } }));
   };
   const changeDataFlow = (dataFlow: LiveModerationValue['dataFlow']) => {
-    draft.update((current) => ({ ...current, dataFlow }));
+    draft.update((current) => ({
+      ...current,
+      dataFlow,
+      acknowledgeLiveTranscription: current.acknowledgeLiveTranscription && dataFlow.voiceMode !== 'off',
+    }));
+  };
+  const acknowledgeVoice = (acknowledgeLiveTranscription: boolean) => {
+    draft.update((current) => ({ ...current, acknowledgeLiveTranscription }));
   };
   const chatActive = value.dataFlow.chatMode !== 'off';
+  const voiceActive = value.dataFlow.voiceMode !== 'off';
 
   return (
     <SettingsSections>
       <LiveModeSection dataFlow={value.dataFlow} disabled={dataFlowDisabled} chatLoggingAvailable={health.data?.chatLoggingAvailable ?? true}
-        onChange={changeDataFlow} />
-      <LiveHealthLines chatMode={value.dataFlow.chatMode} />
-      {chatActive && (
+        transcriptionReady={settings.data.voice.transcriptionReady} acknowledgementNeeded={acknowledgementNeeded(value)}
+        acknowledged={value.acknowledgeLiveTranscription} onChange={changeDataFlow} onAcknowledge={acknowledgeVoice} />
+      <LiveHealthLines chatMode={value.dataFlow.chatMode} voiceMode={value.dataFlow.voiceMode} />
+      {voiceActive && (
+        <LiveVoiceSection voice={value.dataFlow.voice} everyoneAllowed={settings.data.voice.everyoneAllowed} disabled={dataFlowDisabled}
+          onChange={(next) => { changeDataFlow({ ...value.dataFlow, voice: next }); }} />
+      )}
+      {(chatActive || voiceActive) && (
         <>
           <LiveRulesEditor rules={value.policy.rules} limits={settings.data.heuristicLimits} targets={targets} disabled={disabled}
             onChange={(rules) => { changePolicy({ rules }); }} />
@@ -97,7 +116,7 @@ const LiveModerationSettings = () => {
           <LiveOutcomeTable outcomes={value.policy.outcomes} targets={targets} stats={stats.data ?? []}
             classifiesSeparately={settings.data.screeningKind === 'moderationApi'} defaults={settings.data.outcomeDefaults} disabled={disabled}
             onChange={(outcomes) => { changePolicy({ outcomes }); }} />
-          <LiveRaidSection raid={value.policy.raid} disabled={disabled} onChange={(raid) => { changePolicy({ raid }); }} />
+          {chatActive && <LiveRaidSection raid={value.policy.raid} disabled={disabled} onChange={(raid) => { changePolicy({ raid }); }} />}
         </>
       )}
       {hasPermission(PERMISSIONS.VOICE_WATCH) && <LiveWatchSection />}

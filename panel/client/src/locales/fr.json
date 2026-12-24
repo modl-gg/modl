@@ -1589,7 +1589,16 @@
         "tickets_other": "{{count}} tickets d’automodération aujourd’hui.",
         "projection": "Environ {{escalations}} escalades et {{lines}} lignes analysées par jour.",
         "tokens": "Environ {{screening}} jetons d’analyse et {{escalation}} jetons d’escalade par jour.",
-        "cost": "Environ {{cost}} par jour aux prix saisis."
+        "cost": "Environ {{cost}} par jour aux prix saisis.",
+        "transcriptionPaused": "La transcription en direct est en pause après des erreurs du fournisseur jusqu’à {{time}}.",
+        "voiceWatchedOnly": "Seuls les joueurs surveillés sont transcrits : la transcription a pris du retard.",
+        "transcribed": "{{share}} de la parole reçue au cours de la dernière heure a été transcrite.",
+        "droppedSegments_one": "{{count}} extrait vocal ignoré au cours de la dernière heure.",
+        "droppedSegments_other": "{{count}} extraits vocaux ignorés au cours de la dernière heure.",
+        "microphones_one": "{{count}} micro ouvert compté au cours de la dernière heure.",
+        "microphones_other": "{{count}} micros ouverts comptés au cours de la dernière heure.",
+        "minutes_one": "Environ {{count}} minute transcrite par jour.",
+        "minutes_other": "Environ {{count}} minutes transcrites par jour."
       },
       "rules": {
         "termLists": "Listes de termes",
@@ -1696,7 +1705,9 @@
         "liveTextFlags": "Joueurs avec des signalements de texte en direct",
         "repeatedReports": "Joueurs souvent signalés",
         "recentMutes": "Joueurs récemment rendus muets",
-        "newAccounts": "Nouveaux comptes"
+        "newAccounts": "Nouveaux comptes",
+        "warning": "Pendant que les joueurs parlent, leur chat vocal est envoyé à votre fournisseur de transcription. Les moments signalés sont enregistrés sous forme de clips, et leur texte est conservé dans le journal vocal. Prévenez vos joueurs, par exemple dans vos règles ou votre politique de confidentialité, avant d’activer cette option.",
+        "acknowledge": "Mes joueurs savent que le chat vocal est transcrit en direct"
       },
       "watch": {
         "title": "Joueurs surveillés",
@@ -2696,7 +2707,8 @@
       "punish": "Sanctionner",
       "addresses": "Adresses",
       "label": "Section",
-      "voice": "Voix"
+      "voice": "Voix",
+      "voiceLogs": "Journal vocal"
     },
     "unstarted": "Non démarré",
     "noEvidence": "Aucune preuve ajoutée",
@@ -2811,7 +2823,13 @@
       "full": "La liste de surveillance est pleine.",
       "until": "Surveillé jusqu’au {{time}}"
     },
-    "voiceClips": "Clips vocaux"
+    "voiceClips": "Clips vocaux",
+    "voiceLogs": {
+      "none": "Aucune entrée dans le journal vocal.",
+      "loadFailed": "Le journal vocal n’a pas pu être chargé.",
+      "openMicrophone_one": "Micro ouvert pendant {{count}} minute",
+      "openMicrophone_other": "Micro ouvert pendant {{count}} minutes"
+    }
   },
   "punishment": {
     "applied": "Sanction appliquée",
@@ -3549,7 +3567,10 @@
       "kept": "Un extrait conservé par un administrateur est stocké jusqu'à ce qu'il soit libéré, et un extrait partagé jusqu'à l'expiration ou la révocation de son lien.",
       "logRetention_one": "Les journaux d'activité vocale sont conservés {{count}} jour.",
       "logRetention_other": "Les journaux d'activité vocale sont conservés {{count}} jours.",
-      "transcription": "Les clips enregistrés sont envoyés à {{provider}} pour être transcrits."
+      "transcription": "Les clips enregistrés sont envoyés à {{provider}} pour être transcrits.",
+      "liveFlag": "Le chat vocal peut être transcrit pendant que les joueurs parlent. Seuls les moments signalés pour non-respect des règles sont enregistrés, sous forme de clip et de texte.",
+      "liveMeasure": "Le chat vocal peut être transcrit pendant que les joueurs parlent, pour compter les infractions aux règles. Le son et le texte ne sont pas enregistrés.",
+      "liveTranscription": "Le chat vocal en direct est envoyé à {{provider}} pour être transcrit."
     },
     "contact": {
       "title": "Contact pour la confidentialité"

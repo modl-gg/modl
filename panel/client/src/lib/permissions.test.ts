@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PERMISSIONS, canAttachTicketsAtCreation, canViewPlayers, dashboardFeedAccess, playerProfileAccess, ticketNoteAccess } from './permissions.ts';
+import { PERMISSIONS, canAttachTicketsAtCreation, canListenToVoice, canViewPlayers, dashboardFeedAccess, playerProfileAccess, ticketNoteAccess } from './permissions.ts';
 
 await test('view, modify or any apply permission views players', () => {
   for (const granted of ['punishment.view', 'punishment.modify', 'punishment.apply.7']) {
@@ -61,4 +61,16 @@ await test('attaching tickets to a new punishment needs both the link and the ti
 await test('the voice data tab is only for the super admin', () => {
   assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_MODIFY], true, false).voiceData, false);
   assert.equal(playerProfileAccess([], false, true).voiceData, true);
+});
+
+await test('the voice log tab needs its own permission and access to players', () => {
+  assert.equal(playerProfileAccess([PERMISSIONS.STAFF_VOICELOGS, PERMISSIONS.PUNISHMENT_VIEW], false, false).voiceLogs, true);
+  assert.equal(playerProfileAccess([PERMISSIONS.STAFF_VOICELOGS], false, false).voiceLogs, false);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], false, true).voiceLogs, false);
+});
+
+await test('listening to voice clips needs the listen permission and access to players', () => {
+  assert.equal(canListenToVoice([PERMISSIONS.VOICE_LISTEN, PERMISSIONS.PUNISHMENT_VIEW]), true);
+  assert.equal(canListenToVoice([PERMISSIONS.VOICE_LISTEN]), false);
+  assert.equal(canListenToVoice([PERMISSIONS.PUNISHMENT_VIEW]), false);
 });

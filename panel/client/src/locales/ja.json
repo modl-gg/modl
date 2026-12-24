@@ -1588,7 +1588,16 @@
         "tickets_other": "本日の自動モデレーションチケット: {{count}}件",
         "projection": "1日あたり約{{escalations}}件のエスカレーションと{{lines}}行の判定。",
         "tokens": "1日あたり約{{screening}}件の判定トークンと{{escalation}}件のエスカレーショントークン。",
-        "cost": "入力した価格で1日あたり約{{cost}}。"
+        "cost": "入力した価格で1日あたり約{{cost}}。",
+        "transcriptionPaused": "プロバイダーの障害により、ライブ文字起こしは{{time}}まで一時停止中です。",
+        "voiceWatchedOnly": "文字起こしが遅れているため、監視中のプレイヤーのみ文字起こししています。",
+        "transcribed": "直近1時間に受信した音声の{{share}}を文字起こししました。",
+        "droppedSegments_one": "直近1時間で{{count}}件の音声区間を破棄しました。",
+        "droppedSegments_other": "直近1時間で{{count}}件の音声区間を破棄しました。",
+        "microphones_one": "直近1時間で開いたままのマイクを{{count}}件計測しました。",
+        "microphones_other": "直近1時間で開いたままのマイクを{{count}}件計測しました。",
+        "minutes_one": "1日あたり約{{count}}分の文字起こし。",
+        "minutes_other": "1日あたり約{{count}}分の文字起こし。"
       },
       "rules": {
         "termLists": "語句リスト",
@@ -1695,7 +1704,9 @@
         "liveTextFlags": "ライブテキストでフラグが付いたプレイヤー",
         "repeatedReports": "繰り返し報告されたプレイヤー",
         "recentMutes": "最近ミュートされたプレイヤー",
-        "newAccounts": "新規アカウント"
+        "newAccounts": "新規アカウント",
+        "warning": "プレイヤーの発言中、そのボイスチャットは文字起こしプロバイダーに送信されます。フラグが付いた場面はクリップとして保存され、そのテキストはボイスログに保存されます。有効にする前に、ルールやプライバシーポリシーなどでプレイヤーに知らせてください。",
+        "acknowledge": "ボイスチャットがライブで文字起こしされることをプレイヤーに伝えています"
       },
       "watch": {
         "title": "監視中のプレイヤー",
@@ -2688,7 +2699,8 @@
       "punish": "処罰する",
       "addresses": "アドレス",
       "label": "セクション",
-      "voice": "ボイス"
+      "voice": "ボイス",
+      "voiceLogs": "ボイスログ"
     },
     "unstarted": "未開始",
     "noEvidence": "証拠は追加されていません",
@@ -2803,7 +2815,13 @@
       "full": "監視リストがいっぱいです。",
       "until": "{{time}}まで監視"
     },
-    "voiceClips": "ボイスクリップ"
+    "voiceClips": "ボイスクリップ",
+    "voiceLogs": {
+      "none": "ボイスログの記録はありません。",
+      "loadFailed": "ボイスログを読み込めませんでした。",
+      "openMicrophone_one": "マイクが{{count}}分間開いたまま",
+      "openMicrophone_other": "マイクが{{count}}分間開いたまま"
+    }
   },
   "punishment": {
     "applied": "処罰が適用されました",
@@ -3541,7 +3559,10 @@
       "kept": "管理者が保持したクリップは解除されるまで、共有されたクリップはリンクの期限切れまたは取り消しまで保存されます。",
       "logRetention_one": "ボイス活動ログは {{count}} 日間保存されます。",
       "logRetention_other": "ボイス活動ログは {{count}} 日間保存されます。",
-      "transcription": "保存されたクリップは文字起こしのため {{provider}} に送信されます。"
+      "transcription": "保存されたクリップは文字起こしのため {{provider}} に送信されます。",
+      "liveFlag": "ボイスチャットはプレイヤーの発言中に文字起こしされることがあります。ルール違反としてフラグが付いた場面だけが、クリップとテキストで保存されます。",
+      "liveMeasure": "ルール違反を数えるため、ボイスチャットはプレイヤーの発言中に文字起こしされることがあります。音声とテキストは保存されません。",
+      "liveTranscription": "ライブのボイスチャットは文字起こしのため {{provider}} に送信されます。"
     },
     "contact": {
       "title": "プライバシーの連絡先"

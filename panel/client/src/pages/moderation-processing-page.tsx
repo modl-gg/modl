@@ -4,18 +4,38 @@ import { LoadFailure } from '@/components/ui/load-failure';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useModerationProcessing, type ModerationProcessing } from '@/hooks/data/moderation-processing';
 
+const LIVE_VOICE_LINES: Readonly<Record<ModerationProcessing['liveVoice'], string | null>> = {
+  off: null,
+  measure: 'privacy.voice.liveMeasure',
+  observe: 'privacy.voice.liveFlag',
+};
+
 function VoiceFacts({ facts }: { readonly facts: ModerationProcessing }) {
   const { t } = useTranslation();
-  if (!facts.voiceEvidence) return <p>{t('privacy.voice.off')}</p>;
+  const liveLine = LIVE_VOICE_LINES[facts.liveVoice];
+  if (!facts.voiceEvidence && liveLine === null) return <p>{t('privacy.voice.off')}</p>;
+  const clipsKept = facts.voiceEvidence || facts.liveVoice === 'observe';
   return (
     <ul className="list-disc space-y-2 pl-5">
-      <li>{t('privacy.voice.window', { count: facts.voiceClipSeconds })}</li>
-      <li>{t('privacy.voice.reportView', { count: facts.voiceReportContextSpeakers })}</li>
-      <li>{facts.voiceCaptureContextIncluded ? t('privacy.voice.staffCapture.contextIncluded') : t('privacy.voice.staffCapture.targetOnly')}</li>
-      <li>{t('privacy.voice.clipRetention', { count: facts.voiceClipDays })}</li>
-      <li>{t('privacy.voice.kept')}</li>
+      {facts.voiceEvidence && (
+        <>
+          <li>{t('privacy.voice.window', { count: facts.voiceClipSeconds })}</li>
+          <li>{t('privacy.voice.reportView', { count: facts.voiceReportContextSpeakers })}</li>
+          <li>{facts.voiceCaptureContextIncluded ? t('privacy.voice.staffCapture.contextIncluded') : t('privacy.voice.staffCapture.targetOnly')}</li>
+        </>
+      )}
+      {liveLine !== null && <li>{t(liveLine)}</li>}
+      {clipsKept && (
+        <>
+          <li>{t('privacy.voice.clipRetention', { count: facts.voiceClipDays })}</li>
+          <li>{t('privacy.voice.kept')}</li>
+        </>
+      )}
       <li>{t('privacy.voice.logRetention', { count: facts.voiceLogDays })}</li>
-      {facts.transcriptionProvider !== null && <li>{t('privacy.voice.transcription', { provider: facts.transcriptionProvider })}</li>}
+      {clipsKept && facts.transcriptionProvider !== null && <li>{t('privacy.voice.transcription', { provider: facts.transcriptionProvider })}</li>}
+      {liveLine !== null && facts.transcriptionProvider !== null && (
+        <li>{t('privacy.voice.liveTranscription', { provider: facts.transcriptionProvider })}</li>
+      )}
     </ul>
   );
 }

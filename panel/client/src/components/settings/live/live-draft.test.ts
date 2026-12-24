@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import type { LiveModerationValue } from '@/hooks/data/live-moderation';
-import { entriesOf, isValidLiveDraft, nextRuleId, normalizedLiveValue, wholeNumberOf, type LiveHeuristicLimitsValue } from './live-draft.ts';
+import { entriesOf, isValidLiveDraft, needsVoiceAcknowledgement, nextRuleId, normalizedLiveValue, wholeNumberOf, type LiveHeuristicLimitsValue } from './live-draft.ts';
 
 const HEURISTIC = { action: 'off', threshold: 0, windowSeconds: 0 } as const;
 const UNUSED = { threshold: null, windowSeconds: null };
@@ -62,6 +62,7 @@ const VALID: LiveModerationValue = {
     voiceMode: 'off',
     voice: { scope: 'watched', watched: { staffList: true, liveTextFlags: false, repeatedReports: false, recentMutes: false, newAccounts: false } },
   },
+  acknowledgeLiveTranscription: false,
 };
 
 await test('a complete draft is valid', () => {
@@ -111,6 +112,13 @@ await test('saving trims, drops blank lines and duplicates, and clears unused le
   assert.deepEqual(normalized.policy.rules.termLists[0]?.terms, ['slur', 'other']);
   assert.equal(normalized.policy.outcomes.rules[0]?.maxMinutes, null);
   assert.deepEqual(entriesOf(['a', ' a ', '', 'b']), ['a', 'b']);
+});
+
+await test('only turning voice on without a recorded acknowledgement asks for one', () => {
+  assert.equal(needsVoiceAcknowledgement('off', 'measure', false), true);
+  assert.equal(needsVoiceAcknowledgement('off', 'observe', true), false);
+  assert.equal(needsVoiceAcknowledgement('measure', 'observe', false), false);
+  assert.equal(needsVoiceAcknowledgement('off', 'off', false), false);
 });
 
 await test('new rule ids never collide with existing ones', () => {

@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { ModerationProcessingResponseSchema } from '@proto/modl/v1/live_moderation_panel_pb.ts';
+import { LiveVoiceMode } from '@proto/modl/v1/live_moderation_pb.ts';
 import { VoiceContextPolicy } from '@proto/modl/v1/voice_pb.ts';
 import { protoFetch } from '@/lib/proto-fetch';
 
 export interface ModerationProcessing {
   readonly voiceEvidence: boolean;
+  readonly liveVoice: 'off' | 'measure' | 'observe';
   readonly voiceClipSeconds: number;
   readonly voiceClipDays: number;
   readonly voiceLogDays: number;
@@ -16,6 +18,13 @@ export interface ModerationProcessing {
   readonly privacyContact: string;
 }
 
+const LIVE_VOICE: Readonly<Record<LiveVoiceMode, ModerationProcessing['liveVoice']>> = {
+  [LiveVoiceMode.UNSPECIFIED]: 'off',
+  [LiveVoiceMode.OFF]: 'off',
+  [LiveVoiceMode.MEASURE]: 'measure',
+  [LiveVoiceMode.OBSERVE]: 'observe',
+};
+
 const MODERATION_PROCESSING_PATH = '/v1/public/moderation-processing';
 
 export function useModerationProcessing() {
@@ -25,6 +34,7 @@ export function useModerationProcessing() {
       const facts = await protoFetch(ModerationProcessingResponseSchema, MODERATION_PROCESSING_PATH);
       return {
         voiceEvidence: facts.voiceEvidence,
+        liveVoice: LIVE_VOICE[facts.liveVoiceMode],
         voiceClipSeconds: facts.voiceClipSeconds,
         voiceClipDays: facts.voiceClipDays,
         voiceLogDays: facts.voiceLogDays,

@@ -10,6 +10,7 @@ import gg.modl.backend.log.repository.VoiceLogRow;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.proto.modl.v1.PlayerVoiceLog;
 import gg.modl.proto.modl.v1.PlayerVoiceLogsResponse;
+import gg.modl.proto.modl.v1.VoiceLogKind;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,8 +35,8 @@ public class PanelVoiceLogController {
         PlayerVoiceLog.Builder entry = PlayerVoiceLog.newBuilder()
             .setId(String.valueOf(row.id()))
             .setKind(switch (row.kind()) {
-                case TRANSCRIPT -> gg.modl.proto.modl.v1.VoiceLogKind.VOICE_LOG_KIND_TRANSCRIPT;
-                case DISRUPTIVE -> gg.modl.proto.modl.v1.VoiceLogKind.VOICE_LOG_KIND_DISRUPTIVE;
+                case TRANSCRIPT -> VoiceLogKind.VOICE_LOG_KIND_TRANSCRIPT;
+                case DISRUPTIVE -> VoiceLogKind.VOICE_LOG_KIND_DISRUPTIVE;
             })
             .setServerName(row.serverName())
             .setStartedAt(toTimestamp(row.startedAt()))

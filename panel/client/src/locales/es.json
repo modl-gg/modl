@@ -1589,7 +1589,16 @@
         "tickets_other": "{{count}} tickets de automoderación hoy.",
         "projection": "Unas {{escalations}} escaladas y {{lines}} líneas revisadas al día.",
         "tokens": "Unos {{screening}} tokens de revisión y {{escalation}} tokens de escalada al día.",
-        "cost": "Unos {{cost}} al día con los precios introducidos."
+        "cost": "Unos {{cost}} al día con los precios introducidos.",
+        "transcriptionPaused": "La transcripción en vivo está en pausa por fallos del proveedor hasta las {{time}}.",
+        "voiceWatchedOnly": "Solo se transcribe a los jugadores vigilados: la transcripción va con retraso.",
+        "transcribed": "Se transcribió el {{share}} de la voz recibida en la última hora.",
+        "droppedSegments_one": "{{count}} fragmento de voz descartado en la última hora.",
+        "droppedSegments_other": "{{count}} fragmentos de voz descartados en la última hora.",
+        "microphones_one": "{{count}} micrófono abierto contado en la última hora.",
+        "microphones_other": "{{count}} micrófonos abiertos contados en la última hora.",
+        "minutes_one": "Alrededor de {{count}} minuto transcrito al día.",
+        "minutes_other": "Unos {{count}} minutos transcritos al día."
       },
       "rules": {
         "termLists": "Listas de términos",
@@ -1696,7 +1705,9 @@
         "liveTextFlags": "Jugadores con marcas de texto en vivo",
         "repeatedReports": "Jugadores con reportes repetidos",
         "recentMutes": "Jugadores silenciados recientemente",
-        "newAccounts": "Cuentas nuevas"
+        "newAccounts": "Cuentas nuevas",
+        "warning": "Mientras los jugadores hablan, su chat de voz se envía a tu proveedor de transcripción. Los momentos marcados se guardan como clips, y su texto se conserva en el registro de voz. Avisa a tus jugadores, por ejemplo en tus reglas o tu política de privacidad, antes de activarlo.",
+        "acknowledge": "Mis jugadores saben que el chat de voz se transcribe en vivo"
       },
       "watch": {
         "title": "Jugadores vigilados",
@@ -2696,7 +2707,8 @@
       "punish": "Sancionar",
       "addresses": "Direcciones",
       "label": "Sección",
-      "voice": "Voz"
+      "voice": "Voz",
+      "voiceLogs": "Registro de voz"
     },
     "unstarted": "No iniciado",
     "noEvidence": "No se añadió evidencia",
@@ -2811,7 +2823,13 @@
       "full": "La lista de vigilancia está llena.",
       "until": "Vigilado hasta {{time}}"
     },
-    "voiceClips": "Clips de voz"
+    "voiceClips": "Clips de voz",
+    "voiceLogs": {
+      "none": "No hay entradas en el registro de voz.",
+      "loadFailed": "No se pudo cargar el registro de voz.",
+      "openMicrophone_one": "Micrófono abierto durante {{count}} minuto",
+      "openMicrophone_other": "Micrófono abierto durante {{count}} minutos"
+    }
   },
   "punishment": {
     "applied": "Sanción aplicada",
@@ -3549,7 +3567,10 @@
       "kept": "Un clip que un administrador conserva se guarda hasta que se libera, y un clip compartido hasta que su enlace caduca o se revoca.",
       "logRetention_one": "Los registros de actividad de voz se conservan {{count}} día.",
       "logRetention_other": "Los registros de actividad de voz se conservan {{count}} días.",
-      "transcription": "Los clips guardados se envían a {{provider}} para su transcripción."
+      "transcription": "Los clips guardados se envían a {{provider}} para su transcripción.",
+      "liveFlag": "El chat de voz se puede transcribir mientras los jugadores hablan. Solo se guardan, como clip y como texto, los momentos marcados por infringir las reglas.",
+      "liveMeasure": "El chat de voz se puede transcribir mientras los jugadores hablan, para contar infracciones de las reglas. El audio y el texto no se guardan.",
+      "liveTranscription": "El chat de voz en vivo se envía a {{provider}} para su transcripción."
     },
     "contact": {
       "title": "Contacto de privacidad"

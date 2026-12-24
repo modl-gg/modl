@@ -6,7 +6,9 @@ import {
   useLiveWatchList,
   useStopWatchingPlayer,
   type LiveChatModeId,
+  type LiveHealthValue,
   type LiveLadderStateId,
+  type LiveVoiceModeId,
 } from '@/hooks/data/live-moderation';
 import { SettingsSection } from '../layout/SettingsSections';
 
@@ -17,9 +19,30 @@ const LADDER_LABELS: Record<LiveLadderStateId, string | null> = {
   paused: 'settings.live.health.paused',
 };
 
-export function LiveHealthLines({ chatMode }: { chatMode: LiveChatModeId }) {
+function VoiceHealthLines({ health, percent, times }: { health: LiveHealthValue; percent: Intl.NumberFormat; times: Intl.DateTimeFormat }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {health.transcriptionPausedUntil !== null && (
+        <li className="text-warning">{t('settings.live.health.transcriptionPaused', { time: times.format(new Date(health.transcriptionPausedUntil)) })}</li>
+      )}
+      {health.voiceWatchedOnly && <li className="text-warning">{t('settings.live.health.voiceWatchedOnly')}</li>}
+      <li>{t('settings.live.health.transcribed', { share: percent.format(health.transcribedShare) })}</li>
+      {health.droppedSegmentsLastHour > 0 && (
+        <li className="text-warning">{t('settings.live.health.droppedSegments', { count: health.droppedSegmentsLastHour })}</li>
+      )}
+      {health.disruptiveMicrophonesLastHour > 0 && (
+        <li>{t('settings.live.health.microphones', { count: health.disruptiveMicrophonesLastHour })}</li>
+      )}
+    </>
+  );
+}
+
+export function LiveHealthLines({ chatMode, voiceMode }: { chatMode: LiveChatModeId; voiceMode: LiveVoiceModeId }) {
   const { t, i18n } = useTranslation();
-  const active = chatMode !== 'off';
+  const chatActive = chatMode !== 'off';
+  const voiceActive = voiceMode !== 'off';
+  const active = chatActive || voiceActive;
   const health = useLiveModerationHealth({ enabled: active });
   const projection = useLiveModerationProjection({ enabled: active });
   if (!active || health.data === undefined) return null;
@@ -36,10 +59,11 @@ export function LiveHealthLines({ chatMode }: { chatMode: LiveChatModeId }) {
         {health.data.escalationPausedUntil !== null && (
           <li className="text-warning">{t('settings.live.health.escalationPaused', { time: times.format(new Date(health.data.escalationPausedUntil)) })}</li>
         )}
-        <li>{t('settings.live.health.screened', { share: percent.format(health.data.screenedShare) })}</li>
-        {health.data.droppedLinesLastHour > 0 && (
+        {chatActive && <li>{t('settings.live.health.screened', { share: percent.format(health.data.screenedShare) })}</li>}
+        {chatActive && health.data.droppedLinesLastHour > 0 && (
           <li className="text-warning">{t('settings.live.health.dropped', { count: health.data.droppedLinesLastHour })}</li>
         )}
+        {voiceActive && <VoiceHealthLines health={health.data} percent={percent} times={times} />}
         <li>{t('settings.live.health.tickets', { count: health.data.automodTicketsToday })}</li>
         {projected !== undefined && projected.measuredDays > 0 && (
           <>
@@ -50,6 +74,7 @@ export function LiveHealthLines({ chatMode }: { chatMode: LiveChatModeId }) {
                 escalation: counts.format(projected.escalationTokensPerDay),
               })}
             </li>
+            {voiceActive && <li>{t('settings.live.health.minutes', { count: projected.transcriptionMinutesPerDay })}</li>}
             {projected.costPerDay !== null && (
               <li>{t('settings.live.health.cost', { cost: money.format(projected.costPerDay) })}</li>
             )}
