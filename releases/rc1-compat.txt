@@ -26,3 +26,14 @@ libs/update-protocol/src/test/resources/gg/modl/update/rc1/modl-release-3.0.0-rc
 libs/update-protocol/src/tool/java/gg/modl/update/ReleaseEnvelopeTool.java LEGACY_PAIR_ROLE = ReleaseKeyRole.RECOVERY;
 releases/README.md (so rc.1 still reads the release)
 releases/README.md rc1-compat.txt
+backend/src/main/java/gg/modl/backend/network/CoreModeration.java int mostPages
+backend/src/main/java/gg/modl/backend/network/CoreModeration.java CoreModeration replacing(CoreModeration earlier)
+backend/src/main/java/gg/modl/backend/network/CoreModeration.java List<ModerationStateEvent> asSeparateSources()
+backend/src/main/java/gg/modl/backend/network/ModerationStateCache.java state.replacing(previous.state())
+backend/src/main/java/gg/modl/backend/network/ModerationRelay.java state.asSeparateSources()
+backend/src/test/java/gg/modl/backend/network/NetworkHubTest.java void aMemberThatReadsNoPagesGetsEveryPageAsASourceOfItsOwnUntilThePageIsGone()
+minecraft/core/src/main/java/gg/modl/minecraft/core/network/link/ModerationStateSender.java if (!pagesAccepted.getAsBoolean())
+minecraft/core/src/main/java/gg/modl/minecraft/core/network/link/ModerationStateProtos.java static ModerationStateEvent unpaged(
+minecraft/core/src/test/java/gg/modl/minecraft/core/network/link/ModerationStateSenderTest.java void aHubThatReadsNoPagesGetsTheFirstOnesAndTheConsoleSaysSoOnce()
+testing/src/lib/contract.ts moderationStateClipped:
+testing/src/lib/console-policy.ts ConsolePatterns.moderationStateClipped
