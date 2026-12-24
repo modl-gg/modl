@@ -101,21 +101,6 @@ public interface AiConnectionInfoOrBuilder extends
       getLiveModelBytes();
 
   /**
-   * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-   * @return Whether the prices field is set.
-   */
-  boolean hasPrices();
-  /**
-   * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-   * @return The prices.
-   */
-  gg.modl.proto.modl.v1.AiTokenPrices getPrices();
-  /**
-   * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-   */
-  gg.modl.proto.modl.v1.AiTokenPricesOrBuilder getPricesOrBuilder();
-
-  /**
    * <code>.modl.v1.AiResolvedScope resolved_scope = 9 [json_name = "resolvedScope"];</code>
    * @return The enum numeric value on the wire for resolvedScope.
    */

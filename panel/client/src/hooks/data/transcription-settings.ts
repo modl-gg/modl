@@ -172,7 +172,6 @@ function toConnection(info: TranscriptionConnectionInfoMessage): TranscriptionCo
     outputMode: null,
     verifiedAt: tsToIso(info.verifiedAt),
     liveModel: null,
-    prices: null,
     livePrices: null,
     resolvedScope: RESOLVED_SCOPES[info.resolvedScope],
     languages: [...info.languages],

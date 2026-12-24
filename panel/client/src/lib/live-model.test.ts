@@ -11,7 +11,6 @@ const CONNECTION: AiConnectionInfo = {
   outputMode: null,
   verifiedAt: null,
   liveModel: 'live-model',
-  prices: null,
   livePrices: { inputPerMillionTokens: 0.15, outputPerMillionTokens: null },
   resolvedScope: 'public',
 };

@@ -140,7 +140,6 @@ message SaveAiConnectionRequest {
     json_name = "liveModel",
     (buf.validate.field).string.max_len = 200
   ];
-  optional AiTokenPrices prices = 6;
   optional AiTokenPrices live_prices = 7 [json_name = "livePrices"];
 }
 
@@ -215,7 +214,6 @@ message AiConnectionInfo {
   AiOutputMode output_mode = 5 [json_name = "outputMode"];
   google.protobuf.Timestamp verified_at = 6 [json_name = "verifiedAt"];
   optional string live_model = 7 [json_name = "liveModel"];
-  optional AiTokenPrices prices = 8;
   AiResolvedScope resolved_scope = 9 [json_name = "resolvedScope"];
   optional AiTokenPrices live_prices = 10 [json_name = "livePrices"];
 }

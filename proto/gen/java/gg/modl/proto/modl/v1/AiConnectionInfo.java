@@ -282,32 +282,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int PRICES_FIELD_NUMBER = 8;
-  private gg.modl.proto.modl.v1.AiTokenPrices prices_;
-  /**
-   * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-   * @return Whether the prices field is set.
-   */
-  @java.lang.Override
-  public boolean hasPrices() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-   * @return The prices.
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.AiTokenPrices getPrices() {
-    return prices_ == null ? gg.modl.proto.modl.v1.AiTokenPrices.getDefaultInstance() : prices_;
-  }
-  /**
-   * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.AiTokenPricesOrBuilder getPricesOrBuilder() {
-    return prices_ == null ? gg.modl.proto.modl.v1.AiTokenPrices.getDefaultInstance() : prices_;
-  }
-
   public static final int RESOLVED_SCOPE_FIELD_NUMBER = 9;
   private int resolvedScope_ = 0;
   /**
@@ -334,7 +308,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasLivePrices() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>optional .modl.v1.AiTokenPrices live_prices = 10 [json_name = "livePrices"];</code>
@@ -387,13 +361,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 7, liveModel_);
     }
-    if (((bitField0_ & 0x00000008) != 0)) {
-      output.writeMessage(8, getPrices());
-    }
     if (resolvedScope_ != gg.modl.proto.modl.v1.AiResolvedScope.AI_RESOLVED_SCOPE_UNSPECIFIED.getNumber()) {
       output.writeEnum(9, resolvedScope_);
     }
-    if (((bitField0_ & 0x00000010) != 0)) {
+    if (((bitField0_ & 0x00000008) != 0)) {
       output.writeMessage(10, getLivePrices());
     }
     getUnknownFields().writeTo(output);
@@ -424,15 +395,11 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(7, liveModel_);
     }
-    if (((bitField0_ & 0x00000008) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(8, getPrices());
-    }
     if (resolvedScope_ != gg.modl.proto.modl.v1.AiResolvedScope.AI_RESOLVED_SCOPE_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(9, resolvedScope_);
     }
-    if (((bitField0_ & 0x00000010) != 0)) {
+    if (((bitField0_ & 0x00000008) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(10, getLivePrices());
     }
@@ -482,11 +449,6 @@ private static final long serialVersionUID = 0L;
       if (!getLiveModel()
           .equals(other.getLiveModel())) return false;
     }
-    if (hasPrices() != other.hasPrices()) return false;
-    if (hasPrices()) {
-      if (!getPrices()
-          .equals(other.getPrices())) return false;
-    }
     if (resolvedScope_ != other.resolvedScope_) return false;
     if (hasLivePrices() != other.hasLivePrices()) return false;
     if (hasLivePrices()) {
@@ -524,10 +486,6 @@ private static final long serialVersionUID = 0L;
     if (hasLiveModel()) {
       hash = (37 * hash) + LIVE_MODEL_FIELD_NUMBER;
       hash = (53 * hash) + getLiveModel().hashCode();
-    }
-    if (hasPrices()) {
-      hash = (37 * hash) + PRICES_FIELD_NUMBER;
-      hash = (53 * hash) + getPrices().hashCode();
     }
     hash = (37 * hash) + RESOLVED_SCOPE_FIELD_NUMBER;
     hash = (53 * hash) + resolvedScope_;
@@ -666,7 +624,6 @@ private static final long serialVersionUID = 0L;
       if (com.google.protobuf.GeneratedMessage
               .alwaysUseFieldBuilders) {
         internalGetVerifiedAtFieldBuilder();
-        internalGetPricesFieldBuilder();
         internalGetLivePricesFieldBuilder();
       }
     }
@@ -685,11 +642,6 @@ private static final long serialVersionUID = 0L;
         verifiedAtBuilder_ = null;
       }
       liveModel_ = "";
-      prices_ = null;
-      if (pricesBuilder_ != null) {
-        pricesBuilder_.dispose();
-        pricesBuilder_ = null;
-      }
       resolvedScope_ = 0;
       livePrices_ = null;
       if (livePricesBuilder_ != null) {
@@ -757,19 +709,13 @@ private static final long serialVersionUID = 0L;
         to_bitField0_ |= 0x00000004;
       }
       if (((from_bitField0_ & 0x00000080) != 0)) {
-        result.prices_ = pricesBuilder_ == null
-            ? prices_
-            : pricesBuilder_.build();
-        to_bitField0_ |= 0x00000008;
-      }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.resolvedScope_ = resolvedScope_;
       }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
+      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.livePrices_ = livePricesBuilder_ == null
             ? livePrices_
             : livePricesBuilder_.build();
-        to_bitField0_ |= 0x00000010;
+        to_bitField0_ |= 0x00000008;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -814,9 +760,6 @@ private static final long serialVersionUID = 0L;
         liveModel_ = other.liveModel_;
         bitField0_ |= 0x00000040;
         onChanged();
-      }
-      if (other.hasPrices()) {
-        mergePrices(other.getPrices());
       }
       if (other.resolvedScope_ != 0) {
         setResolvedScopeValue(other.getResolvedScopeValue());
@@ -885,23 +828,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000040;
               break;
             } // case 58
-            case 66: {
-              input.readMessage(
-                  internalGetPricesFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              bitField0_ |= 0x00000080;
-              break;
-            } // case 66
             case 72: {
               resolvedScope_ = input.readEnum();
-              bitField0_ |= 0x00000100;
+              bitField0_ |= 0x00000080;
               break;
             } // case 72
             case 82: {
               input.readMessage(
                   internalGetLivePricesFieldBuilder().getBuilder(),
                   extensionRegistry);
-              bitField0_ |= 0x00000200;
+              bitField0_ |= 0x00000100;
               break;
             } // case 82
             default: {
@@ -1426,125 +1362,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private gg.modl.proto.modl.v1.AiTokenPrices prices_;
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.AiTokenPrices, gg.modl.proto.modl.v1.AiTokenPrices.Builder, gg.modl.proto.modl.v1.AiTokenPricesOrBuilder> pricesBuilder_;
-    /**
-     * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-     * @return Whether the prices field is set.
-     */
-    public boolean hasPrices() {
-      return ((bitField0_ & 0x00000080) != 0);
-    }
-    /**
-     * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-     * @return The prices.
-     */
-    public gg.modl.proto.modl.v1.AiTokenPrices getPrices() {
-      if (pricesBuilder_ == null) {
-        return prices_ == null ? gg.modl.proto.modl.v1.AiTokenPrices.getDefaultInstance() : prices_;
-      } else {
-        return pricesBuilder_.getMessage();
-      }
-    }
-    /**
-     * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-     */
-    public Builder setPrices(gg.modl.proto.modl.v1.AiTokenPrices value) {
-      if (pricesBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        prices_ = value;
-      } else {
-        pricesBuilder_.setMessage(value);
-      }
-      bitField0_ |= 0x00000080;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-     */
-    public Builder setPrices(
-        gg.modl.proto.modl.v1.AiTokenPrices.Builder builderForValue) {
-      if (pricesBuilder_ == null) {
-        prices_ = builderForValue.build();
-      } else {
-        pricesBuilder_.setMessage(builderForValue.build());
-      }
-      bitField0_ |= 0x00000080;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-     */
-    public Builder mergePrices(gg.modl.proto.modl.v1.AiTokenPrices value) {
-      if (pricesBuilder_ == null) {
-        if (((bitField0_ & 0x00000080) != 0) &&
-          prices_ != null &&
-          prices_ != gg.modl.proto.modl.v1.AiTokenPrices.getDefaultInstance()) {
-          getPricesBuilder().mergeFrom(value);
-        } else {
-          prices_ = value;
-        }
-      } else {
-        pricesBuilder_.mergeFrom(value);
-      }
-      if (prices_ != null) {
-        bitField0_ |= 0x00000080;
-        onChanged();
-      }
-      return this;
-    }
-    /**
-     * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-     */
-    public Builder clearPrices() {
-      bitField0_ = (bitField0_ & ~0x00000080);
-      prices_ = null;
-      if (pricesBuilder_ != null) {
-        pricesBuilder_.dispose();
-        pricesBuilder_ = null;
-      }
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-     */
-    public gg.modl.proto.modl.v1.AiTokenPrices.Builder getPricesBuilder() {
-      bitField0_ |= 0x00000080;
-      onChanged();
-      return internalGetPricesFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-     */
-    public gg.modl.proto.modl.v1.AiTokenPricesOrBuilder getPricesOrBuilder() {
-      if (pricesBuilder_ != null) {
-        return pricesBuilder_.getMessageOrBuilder();
-      } else {
-        return prices_ == null ?
-            gg.modl.proto.modl.v1.AiTokenPrices.getDefaultInstance() : prices_;
-      }
-    }
-    /**
-     * <code>optional .modl.v1.AiTokenPrices prices = 8 [json_name = "prices"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.AiTokenPrices, gg.modl.proto.modl.v1.AiTokenPrices.Builder, gg.modl.proto.modl.v1.AiTokenPricesOrBuilder> 
-        internalGetPricesFieldBuilder() {
-      if (pricesBuilder_ == null) {
-        pricesBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            gg.modl.proto.modl.v1.AiTokenPrices, gg.modl.proto.modl.v1.AiTokenPrices.Builder, gg.modl.proto.modl.v1.AiTokenPricesOrBuilder>(
-                getPrices(),
-                getParentForChildren(),
-                isClean());
-        prices_ = null;
-      }
-      return pricesBuilder_;
-    }
-
     private int resolvedScope_ = 0;
     /**
      * <code>.modl.v1.AiResolvedScope resolved_scope = 9 [json_name = "resolvedScope"];</code>
@@ -1560,7 +1377,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setResolvedScopeValue(int value) {
       resolvedScope_ = value;
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -1581,7 +1398,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setResolvedScope(gg.modl.proto.modl.v1.AiResolvedScope value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000080;
       resolvedScope_ = value.getNumber();
       onChanged();
       return this;
@@ -1591,7 +1408,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearResolvedScope() {
-      bitField0_ = (bitField0_ & ~0x00000100);
+      bitField0_ = (bitField0_ & ~0x00000080);
       resolvedScope_ = 0;
       onChanged();
       return this;
@@ -1605,7 +1422,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the livePrices field is set.
      */
     public boolean hasLivePrices() {
-      return ((bitField0_ & 0x00000200) != 0);
+      return ((bitField0_ & 0x00000100) != 0);
     }
     /**
      * <code>optional .modl.v1.AiTokenPrices live_prices = 10 [json_name = "livePrices"];</code>
@@ -1628,7 +1445,7 @@ private static final long serialVersionUID = 0L;
       } else {
         livePricesBuilder_.setMessage(value);
       }
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -1642,7 +1459,7 @@ private static final long serialVersionUID = 0L;
       } else {
         livePricesBuilder_.setMessage(builderForValue.build());
       }
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
@@ -1651,7 +1468,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder mergeLivePrices(gg.modl.proto.modl.v1.AiTokenPrices value) {
       if (livePricesBuilder_ == null) {
-        if (((bitField0_ & 0x00000200) != 0) &&
+        if (((bitField0_ & 0x00000100) != 0) &&
           livePrices_ != null &&
           livePrices_ != gg.modl.proto.modl.v1.AiTokenPrices.getDefaultInstance()) {
           getLivePricesBuilder().mergeFrom(value);
@@ -1662,7 +1479,7 @@ private static final long serialVersionUID = 0L;
         livePricesBuilder_.mergeFrom(value);
       }
       if (livePrices_ != null) {
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000100;
         onChanged();
       }
       return this;
@@ -1671,7 +1488,7 @@ private static final long serialVersionUID = 0L;
      * <code>optional .modl.v1.AiTokenPrices live_prices = 10 [json_name = "livePrices"];</code>
      */
     public Builder clearLivePrices() {
-      bitField0_ = (bitField0_ & ~0x00000200);
+      bitField0_ = (bitField0_ & ~0x00000100);
       livePrices_ = null;
       if (livePricesBuilder_ != null) {
         livePricesBuilder_.dispose();
@@ -1684,7 +1501,7 @@ private static final long serialVersionUID = 0L;
      * <code>optional .modl.v1.AiTokenPrices live_prices = 10 [json_name = "livePrices"];</code>
      */
     public gg.modl.proto.modl.v1.AiTokenPrices.Builder getLivePricesBuilder() {
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000100;
       onChanged();
       return internalGetLivePricesFieldBuilder().getBuilder();
     }

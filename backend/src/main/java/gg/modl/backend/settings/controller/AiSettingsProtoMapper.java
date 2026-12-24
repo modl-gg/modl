@@ -112,7 +112,6 @@ public final class AiSettingsProtoMapper {
             request.hasModel() ? request.getModel() : null,
             request.getActivate(),
             request.hasLiveModel() ? request.getLiveModel() : null,
-            request.hasPrices() ? prices(request.getPrices()) : null,
             request.hasLivePrices() ? prices(request.getLivePrices()) : null);
     }
 
@@ -209,9 +208,6 @@ public final class AiSettingsProtoMapper {
         }
         if (connection.liveModel() != null) {
             info.setLiveModel(connection.liveModel());
-        }
-        if (connection.prices() != null) {
-            info.setPrices(prices(connection.prices()));
         }
         if (connection.livePrices() != null) {
             info.setLivePrices(prices(connection.livePrices()));

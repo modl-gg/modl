@@ -94,7 +94,6 @@ public class AiConnectionService implements AiConnections {
     public AiSettingsView saveConnection(String actorEmail, String providerId, AiConnectionInput input) {
         AiProviderDefinition provider = endpoints.provider(providerId);
         String liveModel = input.liveModel() == null ? null : endpoints.validatedModel(provider, input.liveModel().trim());
-        requireValidPrices(input.prices());
         requireValidPrices(input.livePrices());
         EndpointInput endpoint = new EndpointInput(input.baseUrl(), input.apiKey(), input.model());
         mutate(actorEmail, current -> {
@@ -177,13 +176,12 @@ public class AiConnectionService implements AiConnections {
 
     private static AiProviderSettings withLive(AiProviderSettings current, AiProviderDefinition provider, AiConnectionInput input,
                                                @Nullable String liveModel) {
-        if (input.liveModel() == null && input.prices() == null && input.livePrices() == null) {
+        if (input.liveModel() == null && input.livePrices() == null) {
             return current;
         }
         StoredConnection saved = current.connection(provider.id()).orElse(StoredConnection.EMPTY);
         return current.withConnection(provider.id(), saved.withLive(
             input.liveModel() == null ? saved.liveModel() : blankToNull(liveModel),
-            input.prices() == null ? saved.prices() : input.prices(),
             input.livePrices() == null ? saved.livePrices() : input.livePrices()));
     }
 
@@ -236,7 +234,7 @@ public class AiConnectionService implements AiConnections {
         URI baseUrl = connection.baseUrl();
         AiResolvedScope scope = scopes.shown(baseUrl, stored.scope(connection.provider().id()));
         return new ConnectionInfo(connection.provider().id(), baseUrl.toString(), connection.apiKey() != null,
-            connection.model(), shape == null ? null : shape.outputMode(), verifiedAt, saved.liveModel(), saved.prices(),
+            connection.model(), shape == null ? null : shape.outputMode(), verifiedAt, saved.liveModel(),
             saved.livePrices(), scope);
     }
 

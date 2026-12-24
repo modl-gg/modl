@@ -108,7 +108,6 @@ export interface AiConnectionInfo {
   outputMode: AiOutputModeId | null;
   verifiedAt: string | null;
   liveModel: string | null;
-  prices: AiTokenPricesValue | null;
   livePrices: AiTokenPricesValue | null;
   resolvedScope: AiResolvedScopeId | null;
 }
@@ -342,7 +341,6 @@ function toConnection(info: AiConnectionInfoMessage): AiConnectionInfo {
     outputMode: OUTPUT_MODES[info.outputMode],
     verifiedAt: tsToIso(info.verifiedAt),
     liveModel: info.liveModel ?? null,
-    prices: toPrices(info.prices),
     livePrices: toPrices(info.livePrices),
     resolvedScope: RESOLVED_SCOPES[info.resolvedScope],
   };

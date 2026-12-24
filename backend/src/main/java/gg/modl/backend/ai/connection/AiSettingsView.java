@@ -27,7 +27,6 @@ public record AiSettingsView(
         @Nullable OutputMode outputMode,
         @Nullable Instant verifiedAt,
         @Nullable String liveModel,
-        @Nullable AiTokenPrices prices,
         @Nullable AiTokenPrices livePrices,
         @Nullable AiResolvedScope resolvedScope
     ) {
