@@ -4,6 +4,7 @@ import { PlayerCommands, PlayerNotices, REPORT_TICKET_ID } from "../../lib/contr
 import { sleep } from "../../lib/util";
 import type { VoiceClient } from "../../lib/voice/client";
 import { voiceClientFor } from "../../lib/voice/hosts";
+import { ATTACH_VOICE, VOICE_OFFER_MS, VOICE_WILL_BE_CAPTURED } from "../../scenarios/voice-evidence-support";
 import type { VideoContext, VideoDefinition } from "../definition";
 import type { StepLabel } from "../labels";
 import type { Segment } from "../studio/segment";
@@ -19,7 +20,7 @@ const NOTICE_MS = 15_000;
 const TICKET_MS = 40_000;
 const TARGET_FRAMES = 400;
 const REPORTER_FRAMES = 150;
-const REPORT_CHOICES = [/Cheating/i, /Skip Details/i, /Attach Voice/i] as const;
+const REPORT_CHOICES = [/Cheating/i, /Skip Details/i] as const;
 const CONFIRM_REPORT = /Confirm Report/i;
 
 const LABELS = {
@@ -89,6 +90,9 @@ async function reportWithVoice(reporter: TestBot, target: string): Promise<strin
     if (slot === null) throw new Error(`the report menu has no item matching ${choice.toString()}`);
     await reporter.clickAndAwaitWindow(slot.slot);
   }
+  const voice = await reporter.slotWithin(ATTACH_VOICE, VOICE_OFFER_MS);
+  if (voice === null) throw new Error("the report menu never offered Attach Voice");
+  await reporter.clickUntilShown(voice.slot, VOICE_WILL_BE_CAPTURED);
   const confirm = reporter.findSlot(CONFIRM_REPORT);
   if (confirm === null) throw new Error("the report menu has no Confirm Report button");
   const since = reporter.lastSeq;

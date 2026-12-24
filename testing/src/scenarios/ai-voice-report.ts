@@ -128,11 +128,14 @@ async function minecraftProtobuf(t: ScenarioContext, path: string, body: Uint8Ar
   return result.bytes;
 }
 
+async function knownPlayer(t: ScenarioContext, label: string): Promise<{ name: string; uuid: string }> {
+  const { username } = await t.bot(t.playerName(label));
+  return { name: username, uuid: offlineUuid(username) };
+}
+
 async function fileVoiceReport(t: ScenarioContext, label: string): Promise<FiledVoiceReport> {
-  const target = { name: t.playerName(`${label}T`), uuid: "" };
-  target.uuid = offlineUuid(target.name);
-  const reporterName = t.playerName(`${label}R`);
-  const reporter = { name: reporterName, uuid: offlineUuid(reporterName) };
+  const target = await knownPlayer(t, `${label}T`);
+  const reporter = await knownPlayer(t, `${label}R`);
   const created = await t.instance.apiWithCredentials(VoiceReportEndpoints.minecraftTickets, {
     method: "POST",
     auth: "api-key",
@@ -245,6 +248,9 @@ async function checkReadiness(t: ScenarioContext): Promise<void> {
     t.check("transcription is ready", jsonField(moderation, "transcriptionReady") === true, moderation);
     t.check("voice analysis is ready", jsonField(moderation, "voiceAnalysisReady") === true, moderation);
     t.check("automated voice actions are supported", jsonField(moderation, "voiceActionsSupported") === true, moderation);
+    const acknowledged = jsonArray(moderation, "acknowledgements")
+      .some((entry) => jsonString(entry, "kind") === REPORT_TRANSCRIPTION_ACKNOWLEDGEMENT.kind);
+    if (acknowledged) return;
     const refused = await send(t, "PATCH", VoiceReportEndpoints.aiModerationDataFlow, {
       expectedVersion: jsonField(moderation, "version") ?? 0,
       reportTranscription: ReportTranscriptionModes.auto,
@@ -413,7 +419,7 @@ async function awaitSpeaches(t: ScenarioContext, container: string): Promise<voi
   const download = ["python", "-c",
     `import urllib.request;urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:${String(SPEACHES_PORT)}/v1/models/${encodeURIComponent(SPEACHES_MODEL)}',method='POST'),timeout=550)`];
   while (Date.now() < deadline) {
-    if ((await execInContainer(container, download)).code === 0) return;
+    if ((await execInContainer(container, download, { allowFailure: true, timeoutMs: SPEACHES_READY_TIMEOUT_MS })).code === 0) return;
     await sleep(5000);
   }
   t.fail(`${container} did not download ${SPEACHES_MODEL}`);

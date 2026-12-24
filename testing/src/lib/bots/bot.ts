@@ -502,6 +502,23 @@ export class TestBot {
     await click.catch(rethrowUnlessMenuTookOverTheClick);
   }
 
+  async slotWithin(pattern: RegExp, timeoutMs: number): Promise<WindowSlot | null> {
+    const deadline = Date.now() + timeoutMs;
+    let slot = this.findSlot(pattern);
+    while (slot === null && Date.now() < deadline) {
+      await sleep(100);
+      slot = this.findSlot(pattern);
+    }
+    return slot;
+  }
+
+  async clickUntilShown(slot: number, pattern: RegExp, timeoutMs = 6000): Promise<WindowSlot> {
+    await this.clickSlot(slot);
+    const shown = await this.slotWithin(pattern, timeoutMs);
+    if (shown === null) throw new Error(`bot ${this.username}: the open menu never showed ${String(pattern)} within ${String(timeoutMs)}ms of the click`);
+    return shown;
+  }
+
   hotbar(): WindowSlot[] {
     const inventory = this.require().inventory;
     const slots: WindowSlot[] = [];

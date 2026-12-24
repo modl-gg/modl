@@ -23,8 +23,9 @@ const NETWORK_JOIN_SERVER = "lobby";
 const NOTICE_TIMEOUT_MS = 15_000;
 const CLIP_TIMEOUT_MS = 90_000;
 const SPEECH_FRAMES = 150;
-const ATTACH_VOICE = /Attach Voice/i;
-const VOICE_WILL_BE_CAPTURED = /Voice will be captured/i;
+export const ATTACH_VOICE = /Attach Voice/i;
+export const VOICE_OFFER_MS = 3000;
+export const VOICE_WILL_BE_CAPTURED = /Voice will be captured/i;
 
 export interface VoiceEvidenceChoice {
   bufferEveryone: boolean;
@@ -142,10 +143,9 @@ export async function reportThroughMenus(t: ScenarioContext, reporter: TestBot, 
   const skip = reporter.findSlot(/Skip Details/i);
   t.require(skip, "the details menu has no Skip Details button");
   await reporter.clickAndAwaitWindow(skip.slot);
-  const voice = reporter.findSlot(ATTACH_VOICE);
+  const voice = await reporter.slotWithin(ATTACH_VOICE, VOICE_OFFER_MS);
   if (voice !== null && attachVoice) {
-    await reporter.clickAndAwaitWindow(voice.slot);
-    t.check("the confirm menu says voice will be captured", reporter.findSlot(VOICE_WILL_BE_CAPTURED) !== null);
+    await reporter.clickUntilShown(voice.slot, VOICE_WILL_BE_CAPTURED);
   }
   const confirm = reporter.findSlot(/Confirm Report/i);
   t.require(confirm, "the confirm menu has no Confirm Report button");

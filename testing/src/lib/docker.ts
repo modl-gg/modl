@@ -125,8 +125,8 @@ export async function waitForListening(wait: ListeningWait): Promise<void> {
   throw new Error(`${wait.what} did not listen within ${String(wait.timeoutMs)}ms`);
 }
 
-export async function execInContainer(container: string, command: string[]): Promise<CommandResult> {
-  return runDocker(["exec", container, ...command], { timeoutMs: 30_000 });
+export async function execInContainer(container: string, command: string[], options: RunOptions = {}): Promise<CommandResult> {
+  return runDocker(["exec", container, ...command], { timeoutMs: 30_000, ...options });
 }
 
 export async function readContainerFile(container: string, path: string): Promise<string | null> {
