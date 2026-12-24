@@ -5,7 +5,9 @@ import static gg.modl.backend.player.PunishmentStore.KICK;
 import static gg.modl.backend.player.PunishmentStore.MUTE;
 import static gg.modl.backend.player.PunishmentStore.NOW;
 import static gg.modl.backend.player.PunishmentStore.draft;
+import static gg.modl.backend.player.service.PunishmentTypesFixture.CHAT_MUTE;
 import static gg.modl.backend.player.service.PunishmentTypesFixture.CONFIGURED;
+import static gg.modl.backend.player.service.PunishmentTypesFixture.VOICE_MUTE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -42,6 +44,7 @@ import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperation
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.data.VoiceScope;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
@@ -211,12 +214,36 @@ class PunishmentLifecycleOwnershipContractTest {
             QueuedPunishmentPromotionJob job = new QueuedPunishmentPromotionJob(store.punishments(), promotion(database, services),
                 mock(InstanceContext.class), mock(ScheduledDatabaseJobs.class), database.clock());
 
-            assertThat(job.promoteBehindExpired(server)).isZero();
+            assertThat(job.promoteDue(server)).isZero();
             database.clock().advance(Duration.ofDays(1).plusSeconds(1));
 
-            assertThat(job.promoteBehindExpired(server)).isEqualTo(1);
+            assertThat(job.promoteDue(server)).isEqualTo(1);
             assertThat(store.punishment("WAITINGM").data().status()).isNull();
-            assertThat(job.promoteBehindExpired(server)).isZero();
+            assertThat(job.promoteDue(server)).isZero();
+        }
+    }
+
+    @SqlContractTest
+    void aScopeChangeStartsTheQueuedMuteItFrees(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            PunishmentServices services = services(database);
+            PunishmentStore store = services.store();
+            store.addPlayers(List.of("muted"), true);
+            store.issue("muted", draft("ACTIVEMU", CHAT_MUTE, 7 * DAY, NOW, null), ResolvedCategory.MUTE);
+            store.issue("muted", draft("WAITINGM", VOICE_MUTE, DAY, null, PunishmentStatus.UNSTARTED), ResolvedCategory.MUTE);
+            types.scope(CHAT_MUTE, VoiceScope.CHAT_AND_VOICE);
+            QueuedPunishmentPromotionJob job = new QueuedPunishmentPromotionJob(store.punishments(), promotion(database, services),
+                mock(InstanceContext.class), mock(ScheduledDatabaseJobs.class), database.clock());
+            assertThat(job.promoteDue(server)).isZero();
+            types.scope(CHAT_MUTE, VoiceScope.CHAT);
+            assertThat(job.promoteDue(server)).isZero();
+
+            job.muteRulesChanged();
+
+            assertThat(job.promoteDue(server)).isEqualTo(1);
+            assertThat(store.punishment("WAITINGM").data().status()).isNull();
+            verify(services.realtime()).punishmentsTookEffect(eq(server), argThat(promoted -> ids(promoted).equals(List.of("WAITINGM"))));
+            assertThat(job.promoteDue(server)).isZero();
         }
     }
 
