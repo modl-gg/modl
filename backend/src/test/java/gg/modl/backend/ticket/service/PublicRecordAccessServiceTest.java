@@ -17,6 +17,7 @@ import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.service.PublicRecordAccessService.Access;
 import gg.modl.backend.ticket.service.PublicRecordAccessService.AccessResult;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class PublicRecordAccessServiceTest {
@@ -24,6 +25,7 @@ class PublicRecordAccessServiceTest {
 
     private final Server server = TestServers.server("Demo", "admin@example.com");
     private final TicketEmailVerificationService verificationService = mock(TicketEmailVerificationService.class);
+    private Set<String> automodTickets = Set.of();
 
     @Test
     void theStoredAccessKeyGrantsAccessWithoutEmailVerification() {
@@ -93,6 +95,13 @@ class PublicRecordAccessServiceTest {
     }
 
     @Test
+    void anAutomodTicketIsNotFoundEvenWithItsStoredKey() {
+        automodTickets = Set.of("SUPPORT-100001");
+
+        assertEquals(Access.NOT_FOUND, service(true).authorize(server, ticket(Map.of()), ACCESS_KEY).access());
+    }
+
+    @Test
     void anOptedInTicketIsNotReadableWithTheLinkAlone() {
         Ticket opted = optedIn(Map.of("creatorEmail", "player@example.com"));
 
@@ -135,7 +144,8 @@ class PublicRecordAccessServiceTest {
     }
 
     private PublicRecordAccessService service(boolean deliveryEnabled) {
-        return new PublicRecordAccessService(new TicketAccessKeys(new IdGenerator()), verificationService, () -> deliveryEnabled);
+        return new PublicRecordAccessService(new TicketAccessKeys(new IdGenerator()), verificationService, () -> deliveryEnabled,
+            tickets -> automodTickets);
     }
 
     private static Ticket ticket(Map<String, Object> data) {

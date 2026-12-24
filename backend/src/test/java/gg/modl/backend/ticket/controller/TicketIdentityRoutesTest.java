@@ -73,6 +73,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
@@ -297,7 +298,7 @@ class TicketIdentityRoutesTest {
         AITicketAnalysisService analysis = mock(AITicketAnalysisService.class);
         IssuerNameResolver identities = new IssuerNameResolver(harness.staff());
         PublicRecordAccessService access = new PublicRecordAccessService(
-            new TicketAccessKeys(new IdGenerator()), harness.verificationService(), () -> false);
+            new TicketAccessKeys(new IdGenerator()), harness.verificationService(), () -> false, tickets -> Set.of());
         PublicRecordVerificationService verification =
             new PublicRecordVerificationService(harness.verificationService(), () -> false);
         MinecraftTicketService minecraft = harness.minecraftService();

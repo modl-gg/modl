@@ -155,7 +155,8 @@ export function TicketSummaryCard({ ticket, category }: TicketSummaryCardProps) 
   const reportedBy = ticket.reportedBy || t('common.unknown');
   const emailDelivery = useEmailDelivery();
   const requiresVerification = emailDelivery && ticket.emailAuthEnabled && ticket.creatorEmail !== undefined;
-  const isWebUser = !ticket.creatorUuid || ticket.creatorEmail !== undefined;
+  const isUnlinked = !ticket.automod && !ticket.creatorUuid;
+  const isWebUser = isUnlinked || ticket.creatorEmail !== undefined;
 
   return (
     <div className="flex flex-col gap-3">
@@ -221,7 +222,7 @@ export function TicketSummaryCard({ ticket, category }: TicketSummaryCardProps) 
 
         <TicketAssignment ticket={ticket} />
 
-        {!ticket.creatorUuid && (
+        {isUnlinked && (
           <ClaimTicketNotice
             title={t('ticketClaim.staffTitle')}
             commandIntro={t('ticketClaim.staffCommandIntro')}

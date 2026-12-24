@@ -243,7 +243,7 @@ public record TicketHarness(
     private MinecraftTicketService minecraftService(TicketEvidenceService evidence, MinecraftIssuerAuthorizer issuerAuthorizer,
                                                     ApplicationEventPublisher events) {
         PublicRecordAccessService access = new PublicRecordAccessService(
-            new TicketAccessKeys(new IdGenerator()), verificationService, DELIVERY);
+            new TicketAccessKeys(new IdGenerator()), verificationService, DELIVERY, tickets -> Set.of());
         return new MinecraftTicketService(tickets, inserter(), evidence, announcer(), links(), access, issuerAuthorizer,
             messages(), panelInvalidation(), reportCloser(), mock(TicketClosureListener.class), events, database.unitOfWork(),
             database.clock());

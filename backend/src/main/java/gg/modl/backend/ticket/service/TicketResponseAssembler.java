@@ -84,7 +84,7 @@ public class TicketResponseAssembler {
             ticket.isHidden(),
             ticketPublicLinks.replay(ticket, media),
             ticket.getAssignedTo(),
-            ticketPublicLinks.of(ticket),
+            automod.contains(ticket.getId()) ? null : ticketPublicLinks.of(ticket),
             media,
             automod.contains(ticket.getId())
         );

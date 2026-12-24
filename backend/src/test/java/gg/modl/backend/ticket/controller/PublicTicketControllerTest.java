@@ -88,7 +88,7 @@ class PublicTicketControllerTest {
             new TicketMediaViews(mock(TicketMediaRepository.class), List.of()),
             tickets -> Set.of());
         PublicRecordAccessService recordAccessService = new PublicRecordAccessService(
-            new TicketAccessKeys(new IdGenerator()), verificationService, () -> true);
+            new TicketAccessKeys(new IdGenerator()), verificationService, () -> true, tickets -> Set.of());
         PublicRecordVerificationService recordVerificationService =
             new PublicRecordVerificationService(verificationService, () -> true);
         server = TestServers.server("Demo", "admin@example.com");

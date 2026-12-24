@@ -5,6 +5,7 @@ import gg.modl.backend.email.EmailCapability;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ public class PublicRecordAccessService {
     private final TicketAccessKeys ticketAccessKeys;
     private final TicketEmailVerificationService verificationService;
     private final EmailCapability emailCapability;
+    private final AutomodTicketIndex automodTickets;
 
     public enum Access {
         GRANTED,
@@ -65,7 +67,7 @@ public class PublicRecordAccessService {
     }
 
     public AccessResult authorize(Server server, @Nullable Ticket record, @Nullable String presentedToken) {
-        if (record == null || record.isHidden()) {
+        if (record == null || record.isHidden() || isAutomod(record)) {
             return AccessResult.notFound();
         }
         if (!requiresEmailVerification(record) && ticketAccessKeys.matches(record, presentedToken)) {
@@ -75,6 +77,10 @@ public class PublicRecordAccessService {
             return AccessResult.grantedByEmailVerification();
         }
         return AccessResult.tokenRequired(emailHint(record));
+    }
+
+    private boolean isAutomod(Ticket record) {
+        return !automodTickets.automodAmong(List.of(record)).isEmpty();
     }
 
     private boolean requiresEmailVerification(Ticket record) {

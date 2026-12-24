@@ -2,6 +2,7 @@ package gg.modl.backend.ticket.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.storage.StorageType;
@@ -76,5 +77,21 @@ class TicketResponseAssemblerTest {
         assertThat(note.getText()).isEqualTo(StoredObjectRoute.of(KEY));
         assertThat(note.getAttachments()).containsExactly(Map.of("url", StoredObjectRoute.of(KEY), "name", "shot.png"));
         assertThat(response.formData()).containsEntry("evidence", StoredObjectRoute.of(KEY));
+    }
+
+    @Test
+    void onlyATicketAPlayerCanOpenCarriesAPublicLink() {
+        Ticket ticket = Ticket.builder().id("CHAT-1").type(TicketCategory.CHAT).created(NOW).build();
+        TicketPublicLinks publicLinks = mock(TicketPublicLinks.class);
+        when(publicLinks.of(ticket)).thenReturn("https://panel.example.com/ticket/CHAT-1");
+
+        assertThat(publicUrlOf(ticket, publicLinks, Set.of())).isEqualTo("https://panel.example.com/ticket/CHAT-1");
+        assertThat(publicUrlOf(ticket, publicLinks, Set.of("CHAT-1"))).isNull();
+    }
+
+    private static String publicUrlOf(Ticket ticket, TicketPublicLinks publicLinks, Set<String> automodTickets) {
+        TicketResponseAssembler assembler = new TicketResponseAssembler(mock(StaffRepository.class), publicLinks,
+            mock(StoredMediaLinks.class), new TicketMediaViews(mock(TicketMediaRepository.class), List.of()), tickets -> automodTickets);
+        return assembler.toTicketResponse(TestServers.server("server", "admin@example.com"), ticket).publicUrl();
     }
 }
