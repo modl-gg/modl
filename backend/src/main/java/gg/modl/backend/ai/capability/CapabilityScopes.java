@@ -20,6 +20,10 @@ public final class CapabilityScopes {
         return resolver.known(baseUrl).or(() -> recorded.flatMap(scope -> scope.forUrl(baseUrl))).orElse(null);
     }
 
+    public Optional<RecordedScope> resolve(URI baseUrl) {
+        return resolver.resolve(baseUrl).map(scope -> RecordedScope.of(baseUrl, scope));
+    }
+
     public <D extends ScopeRecords<D>> void recordAfterSave(String providerId, URI baseUrl, Consumer<UnaryOperator<D>> update) {
         resolver.resolve(baseUrl).ifPresent(scope -> update.accept(current -> withConnectScope(current, providerId, baseUrl,
             Optional.of(scope))));
@@ -27,7 +31,11 @@ public final class CapabilityScopes {
 
     public static <D extends ScopeRecords<D>> D withConnectScope(D current, String providerId, URI baseUrl,
                                                                  Optional<AiResolvedScope> scope) {
-        return scope.map(resolved -> RecordedScope.of(baseUrl, resolved))
+        return withRecordedScope(current, providerId, scope.map(resolved -> RecordedScope.of(baseUrl, resolved)));
+    }
+
+    public static <D extends ScopeRecords<D>> D withRecordedScope(D current, String providerId, Optional<RecordedScope> scope) {
+        return scope
             .filter(recorded -> !current.scope(providerId).equals(Optional.of(recorded)))
             .map(recorded -> current.withScope(providerId, recorded))
             .orElse(current);

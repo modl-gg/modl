@@ -11,10 +11,13 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.ai.capability.CapabilityEnvironmentReader;
 import gg.modl.backend.ai.capability.CapabilitySettingsWrites;
+import gg.modl.backend.ai.capability.RecordedScope;
 import gg.modl.backend.ai.http.AiAddressPolicy;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
 import gg.modl.backend.ai.http.AiConnectScopes;
 import gg.modl.backend.ai.http.AiProviderCallFactory;
+import gg.modl.backend.ai.http.AiResolvedScope;
+import gg.modl.backend.ai.http.AiScopeResolver;
 import gg.modl.backend.ai.http.AiScopeResolvers;
 import gg.modl.backend.ai.http.LocalAiServer;
 import gg.modl.backend.ai.model.AiConnectionState.Readiness;
@@ -42,9 +45,11 @@ import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
+import java.net.InetAddress;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
@@ -206,6 +211,39 @@ class ScreeningSettingsServiceTest {
     }
 
     @SqlContractTest
+    void theListenersFindTheScopeOfTheSavedGuard(DialectTarget target) {
+        ScreeningConnectionInput guard = new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "http://guard.internal:8000/v1", null,
+            "guard");
+        List<AiResolvedScope> recorded = new ArrayList<>();
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory.resolve("instance"))) {
+            ScreeningSettingsStore store = new ScreeningSettingsStore(kit.documents(), kit.unitOfWork());
+            ScreeningSettingsListener listener = () -> store.current().scope(ScreeningCatalog.GUARD_MODEL.id())
+                .map(RecordedScope::scope).ifPresent(recorded::add);
+
+            service(kit, store, new MockEnvironment(), AiScopeResolvers.resolving(scopes, InetAddress.getLoopbackAddress()),
+                List.of(listener)).saveConnection(OWNER, guard, List.of());
+        }
+
+        assertThat(recorded).containsExactly(AiResolvedScope.LOCAL);
+    }
+
+    @SqlContractTest
+    void savingAGuardAgainOnceItsScopeIsKnownNotifiesTheListeners(DialectTarget target) {
+        ScreeningConnectionInput guard = new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "http://guard.internal:8000/v1", null,
+            "guard");
+        ScreeningSettingsListener listener = mock(ScreeningSettingsListener.class);
+        run(target, new MockEnvironment(), List.of(listener), service -> {
+            service.saveConnection(OWNER, guard, List.of());
+            service.saveConnection(OWNER, guard, List.of());
+            verify(listener, times(1)).screeningConnectionChanged();
+
+            scopes.record(URI.create("http://guard.internal:8000/v1"), AiResolvedScope.LOCAL);
+            service.saveConnection(OWNER, guard, List.of());
+            verify(listener, times(2)).screeningConnectionChanged();
+        });
+    }
+
+    @SqlContractTest
     void acknowledgingTheHostOfASavedPublicGuardNotifiesTheListeners(DialectTarget target) {
         ScreeningSettingsListener listener = mock(ScreeningSettingsListener.class);
         AcknowledgementInput acknowledgement = new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING,
@@ -286,13 +324,18 @@ class ScreeningSettingsServiceTest {
                      ServiceConsumer test) {
         when(actors.account(any(), any())).thenReturn(AuditActor.named("Admin"));
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory.resolve("instance"))) {
-            test.accept(new ScreeningSettingsService(new ScreeningSettingsStore(kit.documents(), kit.unitOfWork()), new ScreeningCatalog(),
-                new AiBaseUrlPolicy(new AiAddressPolicy()), new CapabilityEnvironmentReader(environment),
-                new CapabilitySettingsWrites(kit.unitOfWork(), auditor, kit.instanceContext()), actors, kit.instanceContext(),
-                AiScopeResolvers.offline(scopes), listeners, Clock.systemUTC()));
+            test.accept(service(kit, new ScreeningSettingsStore(kit.documents(), kit.unitOfWork()), environment,
+                AiScopeResolvers.offline(scopes), listeners));
         } catch (Exception failure) {
             throw new IllegalStateException(failure);
         }
+    }
+
+    private ScreeningSettingsService service(InstanceTestKit kit, ScreeningSettingsStore store, MockEnvironment environment,
+                                             AiScopeResolver resolver, List<ScreeningSettingsListener> listeners) {
+        return new ScreeningSettingsService(store, new ScreeningCatalog(), new AiBaseUrlPolicy(new AiAddressPolicy()),
+            new CapabilityEnvironmentReader(environment), new CapabilitySettingsWrites(kit.unitOfWork(), auditor, kit.instanceContext()),
+            actors, kit.instanceContext(), resolver, listeners, Clock.systemUTC());
     }
 
     private static void assertCode(ThrowingCallable call, String code) {
