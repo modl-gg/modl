@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 import { queryOptions, useQuery, useMutation, useQueryClient, type DataTag, type QueryKey } from '@tanstack/react-query';
 import { create, type Message, type MessageInitShape } from '@bufbuild/protobuf';
 import type { GenMessage } from '@bufbuild/protobuf/codegenv2';
@@ -53,7 +53,7 @@ import {
 import type { TicketFormSettings } from '@/types/forms';
 import { toTicketFormsDocument, type TicketFormsDocument } from '@/hooks/data/ticket-forms';
 import type { QuickResponseAction, QuickResponseCategory, QuickResponsesConfiguration } from '@/types/quickResponses';
-import { saveAiModeration } from '@/lib/ai-moderation-save';
+import { aiModerationSave } from '@/lib/ai-moderation-save';
 import { ApiHttpError, apiErrorCode, isConflictError, serverErrorMessage } from '@/lib/http-error';
 import { protoFetch, protoSend, ProtoHttpError } from '@/lib/proto-fetch';
 import { definedFields, optionalField } from '@/lib/defined-fields';
@@ -524,21 +524,14 @@ export interface AiModerationWrite {
   value: AiModerationConfig;
 }
 
+const saveAiModeration = aiModerationSave({ dataFlow: patchAiModerationDataFlow, policy: patchAiModerationPolicy });
+
 export function useSaveAiModerationSettings() {
   const queryClient = useQueryClient();
-  const dataFlowSavedRef = useRef<{ base: VersionedAiModeration; saved: VersionedAiModeration } | null>(null);
   return useMutation({
-    mutationFn: ({ base, value }: AiModerationWrite): Promise<VersionedAiModeration> => {
-      const earlier = dataFlowSavedRef.current;
-      return saveAiModeration(earlier?.base === base ? earlier.saved : base, value, {
-        dataFlow: async (from, next) => {
-          const saved = await patchAiModerationDataFlow(from, next);
-          dataFlowSavedRef.current = { base, saved };
-          return saved;
-        },
-        policy: patchAiModerationPolicy,
-      });
-    },
+    mutationFn: ({ base, value }: AiModerationWrite): Promise<VersionedAiModeration> => saveAiModeration(base, value, (saved) => {
+      queryClient.setQueryData(AI_MODERATION_QUERY_KEY, saved);
+    }),
     onSuccess: (saved) => {
       queryClient.setQueryData(AI_MODERATION_QUERY_KEY, saved);
     },

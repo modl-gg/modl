@@ -156,17 +156,3 @@ export function parsedHintTerms(raw: string): string[] | null {
   }
   return terms.length <= MAX_HINT_TERMS ? terms : null;
 }
-
-export type TranscriptionConnectionWrite = 'connection' | 'acknowledgement' | 'none';
-
-export interface TranscriptionConnectionDraftState {
-  connectionChanged: boolean;
-  needsTraining: boolean;
-  trainingAccepted: boolean;
-  connectionExists: boolean;
-}
-
-export function transcriptionConnectionWrite(state: TranscriptionConnectionDraftState): TranscriptionConnectionWrite {
-  if (state.connectionChanged) return 'connection';
-  return state.needsTraining && state.trainingAccepted && state.connectionExists ? 'acknowledgement' : 'none';
-}

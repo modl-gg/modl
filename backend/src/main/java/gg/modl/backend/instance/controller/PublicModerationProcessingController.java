@@ -22,6 +22,7 @@ public class PublicModerationProcessingController {
         Facts current = facts.of(RequestUtil.getRequestServer(request));
         ModerationProcessingResponse.Builder response = ModerationProcessingResponse.newBuilder()
             .setVoiceEvidence(current.voiceEvidence())
+            .setLiveChatMode(LiveModerationProtos.toProto(current.liveChatMode()))
             .setLiveVoiceMode(LiveModerationProtos.toProto(current.liveVoiceMode()))
             .setVoiceWindowSeconds(current.voiceWindowSeconds())
             .setVoiceClipSeconds(current.voiceClipSeconds())
@@ -30,12 +31,19 @@ public class PublicModerationProcessingController {
             .setChatLogDays(current.chatLogDays())
             .setVoiceReportContextSpeakers(current.voiceReportContextSpeakers())
             .setVoiceContext(VoiceSettingsProtos.toProto(current.voiceCaptureContext()))
-            .setPrivacyContact(current.privacyContact());
+            .setPrivacyContact(current.privacyContact())
+            .setChatReportAnalysis(current.ai().chatReports())
+            .setAnalyzeVoiceReports(current.ai().voiceReports())
+            .setLiveChatEscalation(current.ai().liveChat())
+            .setLiveVoiceEscalation(current.ai().liveVoice());
         if (current.transcriptionProvider() != null) {
             response.setTranscriptionProvider(current.transcriptionProvider());
         }
-        if (current.analysisProvider() != null) {
-            response.setChatReportAnalysis(true).setAiProvider(current.analysisProvider());
+        if (current.screeningProvider() != null) {
+            response.setScreeningProvider(current.screeningProvider());
+        }
+        if (current.ai().active() && current.ai().provider() != null) {
+            response.setAiProvider(current.ai().provider());
         }
         return response.build();
     }

@@ -4,11 +4,37 @@ import { LoadFailure } from '@/components/ui/load-failure';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useModerationProcessing, type ModerationProcessing } from '@/hooks/data/moderation-processing';
 
+const LIVE_CHAT_LINES: Readonly<Record<ModerationProcessing['liveChat'], readonly string[]>> = {
+  off: [],
+  measure: ['privacy.chat.liveMeasure'],
+  observe: ['privacy.chat.liveFlag'],
+  act: ['privacy.chat.liveFlag', 'privacy.chat.liveMute'],
+};
+
 const LIVE_VOICE_LINES: Readonly<Record<ModerationProcessing['liveVoice'], string | null>> = {
   off: null,
   measure: 'privacy.voice.liveMeasure',
   observe: 'privacy.voice.liveFlag',
 };
+
+function ChatFacts({ facts }: { readonly facts: ModerationProcessing }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="list-disc space-y-2 pl-5">
+      <li>{t('privacy.chat.retention', { count: facts.chatLogDays })}</li>
+      {LIVE_CHAT_LINES[facts.liveChat].map((line) => <li key={line}>{t(line)}</li>)}
+      {facts.liveChat !== 'off' && facts.screeningProvider !== null && (
+        <li>{t('privacy.chat.screening', { provider: facts.screeningProvider })}</li>
+      )}
+      {facts.liveChatEscalationProvider !== null && (
+        <li>{t('privacy.chat.escalation', { provider: facts.liveChatEscalationProvider })}</li>
+      )}
+      {facts.chatReportAnalysisProvider !== null && (
+        <li>{t('privacy.chat.analysis', { provider: facts.chatReportAnalysisProvider })}</li>
+      )}
+    </ul>
+  );
+}
 
 function VoiceFacts({ facts }: { readonly facts: ModerationProcessing }) {
   const { t } = useTranslation();
@@ -36,6 +62,15 @@ function VoiceFacts({ facts }: { readonly facts: ModerationProcessing }) {
       {liveLine !== null && facts.transcriptionProvider !== null && (
         <li>{t('privacy.voice.liveTranscription', { provider: facts.transcriptionProvider })}</li>
       )}
+      {liveLine !== null && facts.screeningProvider !== null && (
+        <li>{t('privacy.voice.liveScreening', { provider: facts.screeningProvider })}</li>
+      )}
+      {facts.liveVoiceEscalationProvider !== null && (
+        <li>{t('privacy.voice.liveEscalation', { provider: facts.liveVoiceEscalationProvider })}</li>
+      )}
+      {facts.voiceReportAnalysisProvider !== null && (
+        <li>{t('privacy.voice.reportAnalysis', { provider: facts.voiceReportAnalysisProvider })}</li>
+      )}
     </ul>
   );
 }
@@ -58,10 +93,7 @@ export default function ModerationProcessingPage() {
           <>
             <section className="space-y-3">
               <h2 className="text-base font-semibold">{t('privacy.chat.title')}</h2>
-              <p>{t('privacy.chat.retention', { count: processing.data.chatLogDays })}</p>
-              {processing.data.chatAnalysisProvider !== null && (
-                <p>{t('privacy.chat.analysis', { provider: processing.data.chatAnalysisProvider })}</p>
-              )}
+              <ChatFacts facts={processing.data} />
             </section>
             <section className="space-y-3">
               <h2 className="text-base font-semibold">{t('privacy.voice.title')}</h2>

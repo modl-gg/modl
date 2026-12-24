@@ -2,6 +2,8 @@ package gg.modl.backend.voice.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
 
+import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
+import gg.modl.backend.settings.controller.AcknowledgementProtoMapper;
 import gg.modl.backend.settings.controller.SettingsMetaMapper;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.voice.settings.VoiceChatSettings;
@@ -17,6 +19,7 @@ import gg.modl.proto.modl.v1.ProcessingAcknowledgementKind;
 import gg.modl.proto.modl.v1.UpdateVoiceChatSettingsRequest;
 import gg.modl.proto.modl.v1.VoiceChatSettingsEnvelope;
 import gg.modl.proto.modl.v1.VoiceContextPolicy;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 final class VoiceChatSettingsProtoMapper {
@@ -36,7 +39,8 @@ final class VoiceChatSettingsProtoMapper {
                 .setMemoryShareMb(settings.memoryShareMb())
                 .setClipSeconds(settings.clipSeconds())
                 .setPrivacyContact(settings.privacyContact()))
-            .setMeta(SettingsMetaMapper.toSettingsMeta(versioned));
+            .setMeta(SettingsMetaMapper.toSettingsMeta(versioned))
+            .addAllAcknowledgementRequirements(AcknowledgementProtoMapper.requirements(Set.of(AcknowledgementKind.VOICE_EVIDENCE)));
         Long chosenAt = settings.evidenceChoiceMadeAt();
         if (chosenAt != null) {
             envelope.setEvidenceChoiceMadeAt(toTimestamp(chosenAt));

@@ -46,6 +46,7 @@ import { apiErrorCode } from '@/lib/http-error';
 import { protoFetch, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
 import { toNum, tsToIso } from '@/lib/proto-ui';
 import { sameValue } from '@/lib/settings-save-model';
+import { steppedSave } from '@/lib/stepped-save';
 import {
   acknowledgementInputs,
   acknowledgementRequest,
@@ -303,6 +304,7 @@ export interface VersionedLiveModeration {
   choiceMade: boolean;
   rulesRevision: string;
   screeningKind: LiveScreeningKindId;
+  screeningAcknowledgementMissing: boolean;
   escalationReady: boolean;
   outcomeDefaults: LiveOutcomeDefaultsValue;
   voice: LiveVoiceReadinessValue;
@@ -401,7 +403,7 @@ export interface AutomodEpisodeValue {
   decision: AutomodDecisionId;
   evidence: AutomodEvidenceValue[];
   analysis: string | null;
-  suggested: boolean;
+  suggestedType: number | null;
   decidedBy: string | null;
   punishmentId: string | null;
 }
@@ -546,6 +548,7 @@ function versionedOf(envelope: LiveModerationSettingsEnvelope): VersionedLiveMod
     choiceMade: envelope.choiceMadeAt !== undefined,
     rulesRevision: envelope.rulesRevision,
     screeningKind: SCREENING_KINDS[envelope.screeningKind],
+    screeningAcknowledgementMissing: envelope.screeningAcknowledgementMissing,
     escalationReady: envelope.escalationReady,
     outcomeDefaults: {
       muteMinutes: envelope.outcomeDefaults?.muteMinutes ?? 0,
@@ -662,20 +665,30 @@ async function putSettings(path: string, request: ReturnType<typeof policyReques
   return versionedOf(await protoSend('PUT', path, UpdateLiveModerationSettingsRequestSchema, request, LiveModerationSettingsEnvelopeSchema));
 }
 
+function putPolicy(stored: VersionedLiveModeration, { policy }: LiveModerationValue): Promise<VersionedLiveModeration> {
+  return putSettings(LIVE_MODERATION_PATH, policyRequest(stored.version, policy));
+}
+
+function putDataFlow(stored: VersionedLiveModeration, value: LiveModerationValue): Promise<VersionedLiveModeration> {
+  return putSettings(`${LIVE_MODERATION_PATH}/data-flow`, dataFlowRequest(stored.version, value, stored.voice.requirements));
+}
+
+const saveLiveModeration = steppedSave<VersionedLiveModeration, LiveModerationValue>({
+  steps: [
+    { needed: (stored, next) => !sameValue(next.policy, stored.value.policy), send: putPolicy },
+    { needed: (stored, next) => !sameValue(next.dataFlow, stored.value.dataFlow), send: putDataFlow },
+  ],
+  confirmUnchanged: putPolicy,
+});
+
 export function useSaveLiveModeration() {
   const queryClient = useQueryClient();
   const queryKey = liveModerationQuery().queryKey;
-  return useVersionedSettingsSave(queryKey, async ({ value }: { expectedVersion: number; value: LiveModerationWrite }) => {
-    let saved = value.base;
-    if (!sameValue(value.value.policy, value.base.value.policy)) {
-      saved = await putSettings(LIVE_MODERATION_PATH, policyRequest(saved.version, value.value.policy));
+  return useVersionedSettingsSave(queryKey, ({ value }: { expectedVersion: number; value: LiveModerationWrite }) => (
+    saveLiveModeration(value.base, value.value, (saved) => {
       queryClient.setQueryData(queryKey, saved);
-    }
-    if (!sameValue(value.value.dataFlow, value.base.value.dataFlow)) {
-      saved = await putSettings(`${LIVE_MODERATION_PATH}/data-flow`, dataFlowRequest(saved.version, value.value, saved.voice.requirements));
-    }
-    return saved;
-  }, { cached: (saved) => saved });
+    })
+  ), { cached: (saved) => saved });
 }
 
 export type LiveSaveFailureId =
@@ -901,7 +914,7 @@ export function useAutomodEpisodes(ticketId: string, { enabled = true }: QueryGa
           decision: EPISODE_DECISIONS[episode.decision],
           evidence: evidenceOf(episode),
           analysis: episode.verdict?.analysis ?? null,
-          suggested: episode.verdict?.suggestedAction !== undefined,
+          suggestedType: episode.verdict?.suggestedAction?.punishmentTypeId ?? null,
           decidedBy: episode.decidedBy ?? null,
           punishmentId: episode.punishmentId ?? null,
         })),

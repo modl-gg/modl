@@ -110,7 +110,8 @@ const LiveModerationSettings = () => {
         <>
           <LiveRulesEditor rules={value.policy.rules} limits={settings.data.heuristicLimits} targets={targets} disabled={disabled}
             onChange={(rules) => { changePolicy({ rules }); }} />
-          <LiveScreenSection screen={value.policy.screen} connectionEditable={isSuperAdmin} disabled={disabled}
+          <LiveScreenSection screen={value.policy.screen} acknowledgementMissing={settings.data.screeningAcknowledgementMissing}
+            connectionEditable={isSuperAdmin} disabled={disabled}
             onChange={(screen) => { changePolicy({ screen }); }} />
           <LiveEscalationSection escalation={value.policy.escalation} modelReady={settings.data.escalationReady} disabled={disabled}
             onChange={(escalation) => { changePolicy({ escalation }); }} />

@@ -2,7 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ScreeningSettingsState } from '@/hooks/data/screening-settings';
 import { draftOf } from './ai-connection.ts';
-import { screeningConnections, screeningDraftComplete, screeningInput, screeningKindOf, screeningProvider } from './screening-connection.ts';
+import {
+  guardHostToAcknowledge,
+  screeningConnections,
+  screeningDraftComplete,
+  screeningInput,
+  screeningKindOf,
+  screeningProvider,
+  SCREENING_LIMIT_BOUNDS,
+} from './screening-connection.ts';
+import { protoBounds } from '../../../test-support/proto-bounds.ts';
 
 function state(connection: Partial<ScreeningSettingsState['connection']>): ScreeningSettingsState {
   return {
@@ -65,6 +74,29 @@ await test('a guard save sends only the fields that were edited', () => {
   assert.deepEqual(screeningInput('guardModel', draftOf(guard, saved, keyOnly), keyOnly), { kind: 'guardModel', guardKey: 'sk-guard' });
   assert.deepEqual(screeningInput('guardModel', draftOf(guard, saved, edited), edited),
     { kind: 'guardModel', guardBaseUrl: 'http://10.0.0.6:8000/v1', guardModel: 'guard-2' });
+});
+
+await test('a guard model outside the network needs its host acknowledged once', () => {
+  const saved = state({ kind: 'guardModel', guardBaseUrl: 'https://Guard.example/v1', guardModel: 'guard', resolvedScope: 'public' });
+  const requirements = { publicScreening: 2 };
+  const pending = { ...saved, acknowledgementRequirements: requirements };
+  const guard = { kind: 'guardModel', baseUrl: 'https://Guard.example/v1', resolvedScope: 'public' } as const;
+  const held = {
+    ...pending,
+    acknowledgements: [{ kind: 'publicScreening', textRevision: 2, acknowledgedBy: 'Owner', acknowledgedAt: null, subject: 'guard.example' }],
+  } satisfies ScreeningSettingsState;
+
+  assert.equal(guardHostToAcknowledge(pending, guard), 'guard.example');
+  assert.equal(guardHostToAcknowledge(held, guard), null);
+  assert.equal(guardHostToAcknowledge(held, { ...guard, baseUrl: 'https://other.example/v1' }), 'other.example');
+  assert.equal(guardHostToAcknowledge(pending, { ...guard, resolvedScope: 'local' }), null);
+  assert.equal(guardHostToAcknowledge(pending, { ...guard, baseUrl: 'http://10.0.0.5:8000/v1', resolvedScope: null }), null);
+  assert.equal(guardHostToAcknowledge(pending, { ...guard, resolvedScope: null }), 'guard.example');
+  assert.equal(guardHostToAcknowledge(pending, { ...guard, kind: 'moderationApi' }), null);
+});
+
+await test('the limit bounds are the bounds of the save request', () => {
+  assert.deepEqual(SCREENING_LIMIT_BOUNDS, protoBounds('screening.proto', 'ScreeningLimits'));
 });
 
 await test('provider ids map back to their kind', () => {

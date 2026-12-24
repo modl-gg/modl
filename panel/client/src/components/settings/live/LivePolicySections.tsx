@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from '@/components/ui/notice';
 import {
   LIVE_ALERT_KINDS,
   type LiveAlertKindId,
@@ -54,12 +55,13 @@ const LIMIT_FIELDS: readonly { key: keyof LiveUsageLimitsValue; label: string; u
 
 interface LiveScreenSectionProps {
   screen: LiveScreenValue;
+  acknowledgementMissing: boolean;
   connectionEditable: boolean;
   disabled: boolean;
   onChange: (screen: LiveScreenValue) => void;
 }
 
-export function LiveScreenSection({ screen, connectionEditable, disabled, onChange }: LiveScreenSectionProps) {
+export function LiveScreenSection({ screen, acknowledgementMissing, connectionEditable, disabled, onChange }: LiveScreenSectionProps) {
   const { t } = useTranslation();
   const categoryLabel = (category: string) => {
     const key = CATEGORY_LABELS[category];
@@ -67,6 +69,7 @@ export function LiveScreenSection({ screen, connectionEditable, disabled, onChan
   };
   return (
     <SettingsSection title={t('settings.live.screen.title')}>
+      {acknowledgementMissing && <Notice variant="warning">{t('settings.live.screen.acknowledgementMissing')}</Notice>}
       {connectionEditable && <ScreeningConnectionSettings />}
       <LiveNumber label={t('settings.live.screen.window')} unit={t('settings.live.seconds')} value={screen.windowSeconds}
         range={LIVE_RANGES.screenWindowSeconds} disabled={disabled} onChange={(windowSeconds) => { onChange({ ...screen, windowSeconds }); }} />

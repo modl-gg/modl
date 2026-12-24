@@ -885,7 +885,8 @@
       },
       "apiKeySavedPlaceholder": "••••••••••••••••••••••••",
       "apiKeyClearTitle": "移除已保存的密钥？",
-      "apiKeyClearDesc": "保存时将删除已保存的 {{provider}} 密钥。"
+      "apiKeyClearDesc": "保存时将删除已保存的 {{provider}} 密钥。",
+      "acknowledge": "我已了解"
     },
     "mail": {
       "statusConfig": "邮件服务器由服务器配置设置（MODL_SMTP_* 或 connection.yml 中的 embedded.smtp）。请在那里修改。",
@@ -1495,7 +1496,6 @@
       "languages": "语言",
       "languagesPlaceholder": "en, zh",
       "trainingWarning": "除非你的账户选择退出，{{provider}} 可能会使用收到的音频训练其模型。",
-      "trainingAccept": "我已了解",
       "publicWarning": "语音片段会发送到 {{provider}} 进行转录。",
       "heard": "识别结果：{{text}}",
       "saveFailed": "无法保存转录连接。",
@@ -1557,6 +1557,10 @@
         "managedByConfig": "此设置由服务器配置管理。",
         "limitsInvalid": "限制超出了允许的范围。",
         "acknowledgementRequired": "请先确认警告。"
+      },
+      "limits": {
+        "linesPerDay": "每天聊天行数",
+        "saveFailed": "无法保存筛查限制。"
       }
     },
     "live": {
@@ -1664,7 +1668,8 @@
           "sexualMinors": "涉及未成年人的色情内容",
           "violence": "暴力",
           "violenceGraphic": "血腥暴力"
-        }
+        },
+        "acknowledgementMissing": "在所有者确认已连接提供商的警告之前，筛查处于关闭状态。"
       },
       "escalation": {
         "title": "升级",
@@ -3547,7 +3552,12 @@
       "title": "聊天",
       "retention_one": "聊天和命令日志保留 {{count}} 天。",
       "retention_other": "聊天和命令日志保留 {{count}} 天。",
-      "analysis": "被举报的聊天会发送到 {{provider}} 进行分析。"
+      "analysis": "被举报的聊天会发送到 {{provider}} 进行分析。",
+      "liveMeasure": "聊天在发送时会被检查，用于统计违规次数，不会创建工单。",
+      "liveFlag": "聊天在发送时会被检查。因违反规则而被标记的消息及其前后的消息会保存在供工作人员查看的工单中。",
+      "liveMute": "消息被标记的玩家可能会被自动禁言。工作人员会审核这些禁言。",
+      "screening": "聊天会发送到 {{provider}}，以查找违反规则的消息。",
+      "escalation": "被标记的消息及其前后的消息会发送到 {{provider}} 进行分析。"
     },
     "voice": {
       "title": "语音聊天",
@@ -3568,7 +3578,10 @@
       "transcription": "保存的片段会发送给 {{provider}} 进行转录。",
       "liveFlag": "玩家说话时，语音聊天可能会被转录。只有因违反规则而被标记的时刻才会以片段和文本形式保存。",
       "liveMeasure": "玩家说话时，语音聊天可能会被转录，用于统计违规次数。音频和文本不会保存。",
-      "liveTranscription": "实时语音聊天会发送给 {{provider}} 进行转录。"
+      "liveTranscription": "实时语音聊天会发送给 {{provider}} 进行转录。",
+      "reportAnalysis": "被举报的语音聊天的文本会发送到 {{provider}} 进行分析。",
+      "liveScreening": "实时语音聊天的文本会发送到 {{provider}}，以查找违规内容。",
+      "liveEscalation": "被标记时刻的文本会发送到 {{provider}} 进行分析。"
     },
     "contact": {
       "title": "隐私联系方式"

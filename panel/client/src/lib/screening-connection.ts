@@ -1,10 +1,24 @@
-import type { AiConnectionInfo, AiProvider } from '@/hooks/data/ai';
-import type { ScreeningConnectionInput, ScreeningKindId, ScreeningSettingsState } from '@/hooks/data/screening-settings';
+import type { AiConnectionInfo, AiProvider, AiResolvedScopeId } from '@/hooks/data/ai';
+import { holdsAcknowledgement } from '@/hooks/data/acknowledgements';
+import type {
+  ScreeningConnectionInput,
+  ScreeningKindId,
+  ScreeningLimitsValue,
+  ScreeningSettingsState,
+} from '@/hooks/data/screening-settings';
 import { canSave, hasUsableKey, type AiDraft, type AiDraftEdits } from './ai-connection.ts';
+import { isPrivateHost } from './host-scope.ts';
+import type { WholeNumberRange } from './whole-number.ts';
 
 export type ScreeningProviderKind = Exclude<ScreeningKindId, 'none'>;
 
 export const SCREENING_PROVIDER_KINDS: readonly ScreeningProviderKind[] = ['moderationApi', 'guardModel'];
+
+export const SCREENING_LIMIT_BOUNDS: Readonly<Record<keyof ScreeningLimitsValue, WholeNumberRange>> = {
+  linesPerDay: { min: 1, max: 100_000_000 },
+  tokensPerDay: { min: 1, max: 1_000_000_000 },
+  concurrentCalls: { min: 1, max: 16 },
+};
 
 export const SCREENING_PROVIDER_IDS: Readonly<Record<ScreeningProviderKind, string>> = {
   moderationApi: 'moderation-api',
@@ -63,6 +77,20 @@ export function screeningDraftComplete(kind: ScreeningKindId, draft: AiDraft | n
     case 'guardModel':
       return draft !== null && canSave(draft);
   }
+}
+
+export interface GuardAddress {
+  kind: ScreeningKindId;
+  baseUrl: string;
+  resolvedScope: AiResolvedScopeId | null;
+}
+
+export function guardHostToAcknowledge(state: ScreeningSettingsState, { kind, baseUrl, resolvedScope }: GuardAddress): string | null {
+  const address = baseUrl.trim();
+  if (kind !== 'guardModel' || !URL.canParse(address)) return null;
+  const host = new URL(address).hostname;
+  const local = resolvedScope === null ? isPrivateHost(host) : resolvedScope === 'local';
+  return local || holdsAcknowledgement(state.acknowledgements, state.acknowledgementRequirements, 'publicScreening', host) ? null : host;
 }
 
 function typedKey(draft: AiDraft, edits: AiDraftEdits | null): string | undefined {

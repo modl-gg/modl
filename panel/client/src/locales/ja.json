@@ -885,7 +885,8 @@
       },
       "apiKeySavedPlaceholder": "••••••••••••••••••••••••",
       "apiKeyClearTitle": "保存済みのキーを削除しますか？",
-      "apiKeyClearDesc": "保存すると、保存済みの {{provider}} キーが削除されます。"
+      "apiKeyClearDesc": "保存すると、保存済みの {{provider}} キーが削除されます。",
+      "acknowledge": "了解しました"
     },
     "mail": {
       "statusConfig": "メールサーバーはサーバー構成（MODL_SMTP_* または connection.yml の embedded.smtp）で設定されています。変更はそちらで行ってください。",
@@ -1495,7 +1496,6 @@
       "languages": "言語",
       "languagesPlaceholder": "en, ja",
       "trainingWarning": "{{provider}} は、アカウントでオプトアウトしない限り、受け取った音声をモデルの学習に使う場合があります。",
-      "trainingAccept": "了解しました",
       "publicWarning": "ボイスクリップは文字起こしのために {{provider}} に送信されます。",
       "heard": "認識結果: {{text}}",
       "saveFailed": "文字起こしの接続を保存できませんでした。",
@@ -1557,6 +1557,10 @@
         "managedByConfig": "この設定はサーバー構成で管理されています。",
         "limitsInvalid": "制限値が許可された範囲外です。",
         "acknowledgementRequired": "先に警告を確認してください。"
+      },
+      "limits": {
+        "linesPerDay": "1 日あたりのチャット行数",
+        "saveFailed": "審査の制限を保存できませんでした。"
       }
     },
     "live": {
@@ -1664,7 +1668,8 @@
           "sexualMinors": "未成年者に関わる性的内容",
           "violence": "暴力",
           "violenceGraphic": "残虐な暴力"
-        }
+        },
+        "acknowledgementMissing": "オーナーが接続中のプロバイダーの警告を確認するまで、審査はオフです。"
       },
       "escalation": {
         "title": "エスカレーション",
@@ -3547,7 +3552,12 @@
       "title": "チャット",
       "retention_one": "チャットとコマンドのログは {{count}} 日間保存されます。",
       "retention_other": "チャットとコマンドのログは {{count}} 日間保存されます。",
-      "analysis": "通報されたチャットは分析のために {{provider}} に送信されます。"
+      "analysis": "通報されたチャットは分析のために {{provider}} に送信されます。",
+      "liveMeasure": "ルール違反を数えるため、チャットは送信時に確認されます。チケットは作成されません。",
+      "liveFlag": "チャットは送信時に確認されます。ルール違反としてフラグが付いたメッセージとその前後のメッセージは、スタッフ向けのチケットに保存されます。",
+      "liveMute": "メッセージにフラグが付いたプレイヤーは、自動的にミュートされることがあります。これらのミュートはスタッフが確認します。",
+      "screening": "チャットは、ルールに違反するメッセージを見つけるため {{provider}} に送信されます。",
+      "escalation": "フラグが付いたメッセージとその前後のメッセージは分析のために {{provider}} に送信されます。"
     },
     "voice": {
       "title": "ボイスチャット",
@@ -3568,7 +3578,10 @@
       "transcription": "保存されたクリップは文字起こしのため {{provider}} に送信されます。",
       "liveFlag": "ボイスチャットはプレイヤーの発言中に文字起こしされることがあります。ルール違反としてフラグが付いた場面だけが、クリップとテキストで保存されます。",
       "liveMeasure": "ルール違反を数えるため、ボイスチャットはプレイヤーの発言中に文字起こしされることがあります。音声とテキストは保存されません。",
-      "liveTranscription": "ライブのボイスチャットは文字起こしのため {{provider}} に送信されます。"
+      "liveTranscription": "ライブのボイスチャットは文字起こしのため {{provider}} に送信されます。",
+      "reportAnalysis": "通報されたボイスチャットのテキストは分析のために {{provider}} に送信されます。",
+      "liveScreening": "ライブのボイスチャットのテキストは、ルール違反を見つけるため {{provider}} に送信されます。",
+      "liveEscalation": "フラグが付いた場面のテキストは分析のために {{provider}} に送信されます。"
     },
     "contact": {
       "title": "プライバシーの連絡先"

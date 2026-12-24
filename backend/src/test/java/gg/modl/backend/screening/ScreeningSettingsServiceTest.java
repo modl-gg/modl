@@ -64,7 +64,7 @@ class ScreeningSettingsServiceTest {
     @SqlContractTest
     void theModerationApiUsesTheFixedEndpointAndItsModel(DialectTarget target) {
         run(target, new MockEnvironment(), service -> {
-            service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.MODERATION_API, "sk-moderation-key", null, null, null));
+            service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.MODERATION_API, "sk-moderation-key", null, null, null), List.of());
 
             ScreeningConnection connection = service.state().ready().orElseThrow();
             assertThat(connection.baseUrl()).isEqualTo(ScreeningCatalog.MODERATION_BASE_URL);
@@ -78,10 +78,10 @@ class ScreeningSettingsServiceTest {
     void aGuardModelNeedsAUrlAndAModelButNoKey(DialectTarget target) {
         run(target, new MockEnvironment(), service -> {
             assertCode(() -> service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null,
-                "http://10.0.0.5:11434/v1", null, null)), ScreeningSettingsService.NOT_READY);
+                "http://10.0.0.5:11434/v1", null, null), List.of()), ScreeningSettingsService.NOT_READY);
 
             service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "http://10.0.0.5:11434/v1", null,
-                "llama-guard3:1b"));
+                "llama-guard3:1b"), List.of());
 
             assertThat(service.state().readiness()).isEqualTo(Readiness.READY);
         });
@@ -91,10 +91,10 @@ class ScreeningSettingsServiceTest {
     void changingTheGuardUrlDropsItsKey(DialectTarget target) {
         run(target, new MockEnvironment(), service -> {
             service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "http://10.0.0.5:8000/v1",
-                "guard-key-123", "guard"));
+                "guard-key-123", "guard"), List.of());
 
             service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "http://10.0.0.6:8000/v1", null,
-                null));
+                null), List.of());
 
             assertThat(service.view().hasGuardKey()).isFalse();
             assertThat(service.view().guardBaseUrl()).isEqualTo("http://10.0.0.6:8000/v1");
@@ -104,7 +104,7 @@ class ScreeningSettingsServiceTest {
     @SqlContractTest
     void plainHttpToAPublicGuardIsRefused(DialectTarget target) {
         run(target, new MockEnvironment(), service -> assertCode(() -> service.saveConnection(OWNER,
-            new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "http://8.8.8.8/v1", null, "guard")), AiBaseUrlPolicy.HTTP_PUBLIC));
+            new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "http://8.8.8.8/v1", null, "guard"), List.of()), AiBaseUrlPolicy.HTTP_PUBLIC));
     }
 
     @SqlContractTest
@@ -117,7 +117,7 @@ class ScreeningSettingsServiceTest {
                 assertThat(connection.kind()).isEqualTo(ScreeningKind.MODERATION_API);
                 assertThat(connection.apiKey()).isEqualTo("sk-env-moderation");
             });
-            assertThatThrownBy(() -> service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.NONE, null, null, null, null)))
+            assertThatThrownBy(() -> service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.NONE, null, null, null, null), List.of()))
                 .isInstanceOf(ConflictException.class).hasFieldOrPropertyWithValue("machineCode", ScreeningSettingsService.MANAGED_BY_CONFIG);
         });
     }
@@ -142,7 +142,7 @@ class ScreeningSettingsServiceTest {
             assertCode(() -> service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING,
                 revision, "guard.example"))), INVALID_ARGUMENT);
             service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "https://Guard.example/v1", null,
-                "guard"));
+                "guard"), List.of());
             assertCode(() -> service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING,
                 revision - 1, "guard.example"))), SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
             assertCode(() -> service.updateSettings(OWNER, null, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING,
@@ -154,6 +154,24 @@ class ScreeningSettingsServiceTest {
             assertThat(service.view().acknowledgements().holds(AcknowledgementKind.PUBLIC_SCREENING, "guard.example")).isTrue();
             assertThat(service.view().acknowledgements().holds(AcknowledgementKind.PUBLIC_SCREENING, "other.example")).isFalse();
             assertThat(service.view().acknowledgementKinds()).containsExactly(AcknowledgementKind.PUBLIC_SCREENING);
+        });
+    }
+
+    @SqlContractTest
+    void theAcknowledgementIsSavedWithTheConnectionItNames(DialectTarget target) {
+        int revision = AcknowledgementKind.PUBLIC_SCREENING.textRevision();
+        run(target, new MockEnvironment(), service -> {
+            ScreeningConnectionInput guard = new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "https://Guard.example/v1", null,
+                "guard");
+            assertCode(() -> service.saveConnection(OWNER, guard, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING,
+                revision, "other.example"))), INVALID_ARGUMENT);
+            assertThat(service.state().ready()).isEmpty();
+
+            service.saveConnection(OWNER, guard, List.of(new AcknowledgementInput(AcknowledgementKind.PUBLIC_SCREENING, revision,
+                "guard.example")));
+
+            assertThat(service.state().ready()).isPresent();
+            assertThat(service.view().acknowledgements().holds(AcknowledgementKind.PUBLIC_SCREENING, "guard.example")).isTrue();
         });
     }
 
@@ -177,7 +195,7 @@ class ScreeningSettingsServiceTest {
         ScreeningSettingsListener listener = mock(ScreeningSettingsListener.class);
         run(target, new MockEnvironment(), List.of(listener), service -> {
             service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, "http://10.0.0.5:8000/v1", null,
-                "guard"));
+                "guard"), List.of());
             service.updateSettings(OWNER, new ScreeningLimitsWrite(0, new ScreenUsageLimits(10, 1000, 1)), List.of());
 
             verify(listener, times(1)).screeningConnectionChanged();
@@ -190,7 +208,7 @@ class ScreeningSettingsServiceTest {
             try (LocalAiServer server = LocalAiServer.start()) {
                 server.json("/v1/chat/completions", 200, "{\"choices\":[{\"message\":{\"content\":\"safe\"}}]}");
                 service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, server.baseUrl() + "/v1", null,
-                    "guard"));
+                    "guard"), List.of());
                 ScreeningProbeService probe = new ScreeningProbeService(service, new ScreeningCall(AiProviderCallFactory.local(scopes)),
                     scopes);
 
@@ -199,7 +217,7 @@ class ScreeningSettingsServiceTest {
                 assertThat(result.success()).isTrue();
                 assertThat(service.view().verifiedAt()).isNotNull();
 
-                service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, null, null, "guard-2"));
+                service.saveConnection(OWNER, new ScreeningConnectionInput(ScreeningKind.GUARD_MODEL, null, null, null, "guard-2"), List.of());
 
                 assertThat(service.view().verifiedAt()).isNull();
             }

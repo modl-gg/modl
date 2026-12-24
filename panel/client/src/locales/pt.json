@@ -885,7 +885,8 @@
       },
       "apiKeySavedPlaceholder": "••••••••••••••••••••••••",
       "apiKeyClearTitle": "Remover a chave salva?",
-      "apiKeyClearDesc": "A chave salva do {{provider}} será excluída ao salvar."
+      "apiKeyClearDesc": "A chave salva do {{provider}} será excluída ao salvar.",
+      "acknowledge": "Entendi"
     },
     "mail": {
       "statusConfig": "O servidor de e-mail é definido pela configuração do servidor (MODL_SMTP_* ou embedded.smtp no connection.yml). Altere-o lá.",
@@ -1496,7 +1497,6 @@
       "languages": "Idiomas",
       "languagesPlaceholder": "en, pt",
       "trainingWarning": "{{provider}} pode usar o áudio recebido para treinar seus modelos, a menos que sua conta recuse.",
-      "trainingAccept": "Entendi",
       "publicWarning": "Os clipes de voz são enviados a {{provider}} para transcrição.",
       "heard": "Ouvido: {{text}}",
       "saveFailed": "Não foi possível salvar a conexão de transcrição.",
@@ -1558,6 +1558,10 @@
         "managedByConfig": "Esta configuração é gerenciada pela configuração do servidor.",
         "limitsInvalid": "Os limites estão fora dos intervalos permitidos.",
         "acknowledgementRequired": "Confirme o aviso primeiro."
+      },
+      "limits": {
+        "linesPerDay": "Linhas de chat por dia",
+        "saveFailed": "Não foi possível salvar os limites da triagem."
       }
     },
     "live": {
@@ -1665,7 +1669,8 @@
           "sexualMinors": "Conteúdo sexual envolvendo menores",
           "violence": "Violência",
           "violenceGraphic": "Violência explícita"
-        }
+        },
+        "acknowledgementMissing": "A triagem fica desativada até que o proprietário confirme o aviso do provedor conectado."
       },
       "escalation": {
         "title": "Escalada",
@@ -3555,7 +3560,12 @@
       "title": "Chat",
       "retention_one": "Os registros de chat e comandos são mantidos por {{count}} dia.",
       "retention_other": "Os registros de chat e comandos são mantidos por {{count}} dias.",
-      "analysis": "O chat denunciado é enviado para {{provider}} para análise."
+      "analysis": "O chat denunciado é enviado para {{provider}} para análise.",
+      "liveMeasure": "O chat é verificado ao ser enviado, para contar violações das regras. Isso não abre tickets.",
+      "liveFlag": "O chat é verificado ao ser enviado. As mensagens sinalizadas por violar as regras, e as mensagens próximas, são salvas em um ticket para a equipe.",
+      "liveMute": "Um jogador cujas mensagens são sinalizadas pode ser silenciado automaticamente. A equipe revisa esses silenciamentos.",
+      "screening": "O chat é enviado para {{provider}} para encontrar mensagens que violam as regras.",
+      "escalation": "As mensagens sinalizadas e as mensagens próximas são enviadas para {{provider}} para análise."
     },
     "voice": {
       "title": "Chat de voz",
@@ -3576,7 +3586,10 @@
       "transcription": "Os clipes salvos são enviados para {{provider}} para transcrição.",
       "liveFlag": "O chat de voz pode ser transcrito enquanto os jogadores falam. Só os momentos sinalizados por violar as regras são salvos, como clipe e como texto.",
       "liveMeasure": "O chat de voz pode ser transcrito enquanto os jogadores falam, para contar violações das regras. O áudio e o texto não são salvos.",
-      "liveTranscription": "O chat de voz ao vivo é enviado para {{provider}} para transcrição."
+      "liveTranscription": "O chat de voz ao vivo é enviado para {{provider}} para transcrição.",
+      "reportAnalysis": "O texto do chat de voz denunciado é enviado para {{provider}} para análise.",
+      "liveScreening": "O texto do chat de voz ao vivo é enviado para {{provider}} para encontrar violações das regras.",
+      "liveEscalation": "O texto dos momentos sinalizados é enviado para {{provider}} para análise."
     },
     "contact": {
       "title": "Contato de privacidade"

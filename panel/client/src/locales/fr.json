@@ -885,7 +885,8 @@
       },
       "apiKeySavedPlaceholder": "••••••••••••••••••••••••",
       "apiKeyClearTitle": "Retirer la clé enregistrée ?",
-      "apiKeyClearDesc": "La clé {{provider}} enregistrée est supprimée lors de l'enregistrement."
+      "apiKeyClearDesc": "La clé {{provider}} enregistrée est supprimée lors de l'enregistrement.",
+      "acknowledge": "Je comprends"
     },
     "mail": {
       "statusConfig": "Le serveur de messagerie est défini par la configuration du serveur (MODL_SMTP_* ou embedded.smtp dans connection.yml). Modifiez-le à cet endroit.",
@@ -1496,7 +1497,6 @@
       "languages": "Langues",
       "languagesPlaceholder": "en, fr",
       "trainingWarning": "{{provider}} peut utiliser l'audio reçu pour entraîner ses modèles, sauf si votre compte le refuse.",
-      "trainingAccept": "Je comprends",
       "publicWarning": "Les clips vocaux sont envoyés à {{provider}} pour la transcription.",
       "heard": "Entendu : {{text}}",
       "saveFailed": "Impossible d'enregistrer la connexion de transcription.",
@@ -1558,6 +1558,10 @@
         "managedByConfig": "Ce réglage est géré par la configuration du serveur.",
         "limitsInvalid": "Les limites sont en dehors des plages autorisées.",
         "acknowledgementRequired": "Confirmez d'abord l'avertissement."
+      },
+      "limits": {
+        "linesPerDay": "Lignes de chat par jour",
+        "saveFailed": "Impossible d'enregistrer les limites du filtrage."
       }
     },
     "live": {
@@ -1665,7 +1669,8 @@
           "sexualMinors": "Contenu sexuel impliquant des mineurs",
           "violence": "Violence",
           "violenceGraphic": "Violence explicite"
-        }
+        },
+        "acknowledgementMissing": "Le filtrage est désactivé jusqu'à ce que le propriétaire confirme l'avertissement du fournisseur connecté."
       },
       "escalation": {
         "title": "Escalade",
@@ -3555,7 +3560,12 @@
       "title": "Chat",
       "retention_one": "Les journaux de chat et de commandes sont conservés {{count}} jour.",
       "retention_other": "Les journaux de chat et de commandes sont conservés {{count}} jours.",
-      "analysis": "Le chat signalé est envoyé à {{provider}} pour analyse."
+      "analysis": "Le chat signalé est envoyé à {{provider}} pour analyse.",
+      "liveMeasure": "Le chat est vérifié au moment de l'envoi, pour compter les infractions aux règles. Cela n'ouvre aucun ticket.",
+      "liveFlag": "Le chat est vérifié au moment de l'envoi. Les messages signalés pour non-respect des règles, et les messages qui les entourent, sont enregistrés dans un ticket pour l'équipe.",
+      "liveMute": "Un joueur dont les messages sont signalés peut être rendu muet automatiquement. L'équipe vérifie ces sanctions.",
+      "screening": "Le chat est envoyé à {{provider}} pour repérer les messages qui enfreignent les règles.",
+      "escalation": "Les messages signalés et les messages qui les entourent sont envoyés à {{provider}} pour analyse."
     },
     "voice": {
       "title": "Chat vocal",
@@ -3576,7 +3586,10 @@
       "transcription": "Les clips enregistrés sont envoyés à {{provider}} pour être transcrits.",
       "liveFlag": "Le chat vocal peut être transcrit pendant que les joueurs parlent. Seuls les moments signalés pour non-respect des règles sont enregistrés, sous forme de clip et de texte.",
       "liveMeasure": "Le chat vocal peut être transcrit pendant que les joueurs parlent, pour compter les infractions aux règles. Le son et le texte ne sont pas enregistrés.",
-      "liveTranscription": "Le chat vocal en direct est envoyé à {{provider}} pour être transcrit."
+      "liveTranscription": "Le chat vocal en direct est envoyé à {{provider}} pour être transcrit.",
+      "reportAnalysis": "Le texte du chat vocal signalé est envoyé à {{provider}} pour analyse.",
+      "liveScreening": "Le texte du chat vocal en direct est envoyé à {{provider}} pour repérer les infractions aux règles.",
+      "liveEscalation": "Le texte des moments signalés est envoyé à {{provider}} pour analyse."
     },
     "contact": {
       "title": "Contact pour la confidentialité"

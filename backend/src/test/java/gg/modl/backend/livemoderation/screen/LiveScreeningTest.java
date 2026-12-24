@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.ai.capability.CapabilityEnvironment;
 import gg.modl.backend.ai.capability.UsageGuard;
+import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.model.AiConnectionState;
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.protocol.AiCallFailedException;
@@ -20,8 +21,13 @@ import gg.modl.backend.screening.protocol.ScreeningCall;
 import gg.modl.backend.screening.settings.ScreeningConnection;
 import gg.modl.backend.screening.settings.ScreeningConnectionState;
 import gg.modl.backend.screening.settings.ScreeningKind;
+import gg.modl.backend.screening.settings.ScreeningSettings;
 import gg.modl.backend.screening.settings.ScreeningSettingsService;
+import gg.modl.backend.screening.settings.ScreeningSettingsView;
 import gg.modl.backend.screening.usage.ScreeningUsage;
+import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
+import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgement;
+import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
 import gg.modl.backend.support.MutableClock;
 import java.net.URI;
 import java.time.Instant;
@@ -121,6 +127,29 @@ class LiveScreeningTest {
         assertThat(outcome.limited()).isFalse();
         assertThat(outcome.scores()).isEmpty();
         verify(call, never()).moderate(any(), anyList(), any());
+    }
+
+    @Test
+    void aPublicGuardModelIsNotUsedUntilItsWarningIsAccepted() throws AiCallFailedException {
+        ScreeningConnection guard = new ScreeningConnection(ScreeningKind.GUARD_MODEL, URI.create("https://guard.example/v1"), null, "guard");
+        when(settings.state()).thenReturn(new ScreeningConnectionState(AiConnectionState.Readiness.READY, ScreeningKind.GUARD_MODEL,
+            Optional.of(guard), CapabilityEnvironment.Managed.NONE));
+        ScreeningSettingsView view = mock(ScreeningSettingsView.class);
+        when(view.resolvedScope()).thenReturn(AiResolvedScope.PUBLIC);
+        when(settings.view()).thenReturn(view);
+        when(settings.settings()).thenReturn(ScreeningSettings.EMPTY);
+
+        assertThat(screening.acknowledgementMissing()).isTrue();
+        assertThat(screening.activeKind()).isEqualTo(ScreeningKind.NONE);
+        assertThat(screening.screen(items(1)).scores()).isEmpty();
+        verify(call, never()).guard(any(), any(), any(), any());
+
+        when(settings.settings()).thenReturn(ScreeningSettings.EMPTY.withAcknowledgements(new ProcessingAcknowledgements(List.of(
+            new ProcessingAcknowledgement(AcknowledgementKind.PUBLIC_SCREENING, AcknowledgementKind.PUBLIC_SCREENING.textRevision(),
+                "Owner", 1L, "guard.example")))));
+
+        assertThat(screening.acknowledgementMissing()).isFalse();
+        assertThat(screening.activeKind()).isEqualTo(ScreeningKind.GUARD_MODEL);
     }
 
     @Test

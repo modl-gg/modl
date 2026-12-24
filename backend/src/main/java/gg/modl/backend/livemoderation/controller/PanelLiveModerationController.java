@@ -88,7 +88,9 @@ public class PanelLiveModerationController {
 
     private LiveModerationSettingsEnvelope envelope(VersionedSettings<LiveModerationSettings> versioned) {
         return LiveModerationProtoMapper.toEnvelope(versioned, settingsService.rulesRevision(versioned.data()),
-            settingsService.fingerprint(versioned.data()), settingsService.screeningKind(), settingsService.escalationReady(),
+            settingsService.fingerprint(versioned.data()),
+            new LiveModerationProtoMapper.ModelReadiness(settingsService.screeningKind(),
+                settingsService.screeningAcknowledgementMissing(), settingsService.escalationReady()),
             new LiveModerationProtoMapper.VoiceReadiness(settingsService.voiceTranscriptionReady(), settingsService.voiceEveryoneAllowed(),
                 settingsService.acknowledgements()));
     }

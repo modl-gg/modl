@@ -55,7 +55,7 @@ public class PanelScreeningSettingsController {
     @PutMapping("/connection")
     public ScreeningSettingsResponse saveConnection(@RequestBody SaveScreeningConnectionRequest body, HttpServletRequest request) {
         return toResponse(settingsService.saveConnection(RequestUtil.requireSessionEmail(request),
-            ScreeningSettingsProtoMapper.toInput(body)));
+            ScreeningSettingsProtoMapper.toInput(body), AcknowledgementProtoMapper.toInputs(body.getAcknowledgementsList())));
     }
 
     @DeleteMapping("/connection")

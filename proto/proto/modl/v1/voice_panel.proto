@@ -26,6 +26,7 @@ message VoiceChatSettingsEnvelope {
   SettingsMeta meta = 2 [json_name = "_meta"];
   optional google.protobuf.Timestamp evidence_choice_made_at = 3 [json_name = "evidenceChoiceMadeAt"];
   repeated ProcessingAcknowledgement acknowledgements = 4;
+  repeated AcknowledgementRequirement acknowledgement_requirements = 5 [json_name = "acknowledgementRequirements"];
 }
 
 message UpdateVoiceChatSettingsRequest {

@@ -1,5 +1,6 @@
 import type { AiModerationConfig, VersionedAiModeration } from '@/hooks/data/settings';
 import { sameValue } from './settings-save-model.ts';
+import { steppedSave, type SteppedSave } from './stepped-save.ts';
 
 export type AiModerationPatch = (base: VersionedAiModeration, value: AiModerationConfig) => Promise<VersionedAiModeration>;
 
@@ -8,27 +9,25 @@ export interface AiModerationPatches {
   policy: AiModerationPatch;
 }
 
-function changesDataFlow(base: AiModerationConfig, next: AiModerationConfig): boolean {
-  return next.acknowledgeReportTranscription
-    || next.voice.reportTranscription !== base.voice.reportTranscription
-    || next.voice.analyzeVoiceReports !== base.voice.analyzeVoiceReports;
+function changesDataFlow({ value: stored, readiness }: VersionedAiModeration, next: AiModerationConfig): boolean {
+  return (next.acknowledgeReportTranscription && !readiness.reportTranscriptionAcknowledged)
+    || next.voice.reportTranscription !== stored.voice.reportTranscription
+    || next.voice.analyzeVoiceReports !== stored.voice.analyzeVoiceReports;
 }
 
-function changesPolicy(base: AiModerationConfig, next: AiModerationConfig): boolean {
-  return next.enableAIReview !== base.enableAIReview
-    || next.enableAutomatedActions !== base.enableAutomatedActions
-    || next.voice.allowAutomatedActionsFromVoice !== base.voice.allowAutomatedActionsFromVoice
-    || !sameValue(next.aiPunishmentConfigs, base.aiPunishmentConfigs);
+function changesPolicy({ value: stored }: VersionedAiModeration, next: AiModerationConfig): boolean {
+  return next.enableAIReview !== stored.enableAIReview
+    || next.enableAutomatedActions !== stored.enableAutomatedActions
+    || next.voice.allowAutomatedActionsFromVoice !== stored.voice.allowAutomatedActionsFromVoice
+    || !sameValue(next.aiPunishmentConfigs, stored.aiPunishmentConfigs);
 }
 
-export async function saveAiModeration(
-  base: VersionedAiModeration,
-  value: AiModerationConfig,
-  patches: AiModerationPatches,
-): Promise<VersionedAiModeration> {
-  if (!changesDataFlow(base.value, value)) {
-    return patches.policy(base, value);
-  }
-  const saved = await patches.dataFlow(base, value);
-  return changesPolicy(saved.value, value) ? patches.policy(saved, value) : saved;
+export function aiModerationSave({ dataFlow, policy }: AiModerationPatches): SteppedSave<VersionedAiModeration, AiModerationConfig> {
+  return steppedSave({
+    steps: [
+      { needed: changesDataFlow, send: dataFlow },
+      { needed: changesPolicy, send: policy },
+    ],
+    confirmUnchanged: policy,
+  });
 }

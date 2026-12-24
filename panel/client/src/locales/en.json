@@ -885,7 +885,8 @@
         "managedByConfig": "This setting is managed by the server configuration."
       },
       "apiKeyClearTitle": "Remove the saved key?",
-      "apiKeyClearDesc": "The saved {{provider}} key is deleted when you save."
+      "apiKeyClearDesc": "The saved {{provider}} key is deleted when you save.",
+      "acknowledge": "I understand"
     },
     "mail": {
       "statusConfig": "The mail server is set by the server configuration (MODL_SMTP_* or embedded.smtp in connection.yml). Change it there.",
@@ -1495,7 +1496,6 @@
       "languages": "Languages",
       "languagesPlaceholder": "en, de",
       "trainingWarning": "{{provider}} may use the audio it receives to train its models unless your account opts out.",
-      "trainingAccept": "I understand",
       "publicWarning": "Voice clips are sent to {{provider}} for transcription.",
       "heard": "Heard: {{text}}",
       "saveFailed": "Could not save the transcription connection.",
@@ -1557,6 +1557,10 @@
         "managedByConfig": "This setting is managed by the server configuration.",
         "limitsInvalid": "The limits are outside their allowed ranges.",
         "acknowledgementRequired": "Confirm the warning first."
+      },
+      "limits": {
+        "linesPerDay": "Chat lines per day",
+        "saveFailed": "Could not save the screening limits."
       }
     },
     "live": {
@@ -1664,7 +1668,8 @@
           "sexualMinors": "Sexual content involving minors",
           "violence": "Violence",
           "violenceGraphic": "Graphic violence"
-        }
+        },
+        "acknowledgementMissing": "Screening is off until the owner confirms the warning of the connected provider."
       },
       "escalation": {
         "title": "Escalation",
@@ -3547,7 +3552,12 @@
       "title": "Chat",
       "retention_one": "Chat and command logs are kept for {{count}} day.",
       "retention_other": "Chat and command logs are kept for {{count}} days.",
-      "analysis": "Reported chat is sent to {{provider}} for analysis."
+      "analysis": "Reported chat is sent to {{provider}} for analysis.",
+      "liveMeasure": "Chat is checked as it is sent, to count rule violations. This opens no tickets.",
+      "liveFlag": "Chat is checked as it is sent. Messages flagged for breaking the rules, and the messages around them, are saved in a ticket for staff.",
+      "liveMute": "A player whose messages are flagged can be muted automatically. Staff review these mutes.",
+      "screening": "Chat is sent to {{provider}} to find messages that break the rules.",
+      "escalation": "Flagged messages and the messages around them are sent to {{provider}} for analysis."
     },
     "voice": {
       "title": "Voice chat",
@@ -3568,7 +3578,10 @@
       "transcription": "Saved clips are sent to {{provider}} for transcription.",
       "liveFlag": "Voice chat can be transcribed while players speak. Only moments flagged for breaking the rules are saved, as a clip and as text.",
       "liveMeasure": "Voice chat can be transcribed while players speak, to count rule violations. The audio and the text are not saved.",
-      "liveTranscription": "Live voice chat is sent to {{provider}} for transcription."
+      "liveTranscription": "Live voice chat is sent to {{provider}} for transcription.",
+      "reportAnalysis": "The text of reported voice chat is sent to {{provider}} for analysis.",
+      "liveScreening": "The text of live voice chat is sent to {{provider}} to find speech that breaks the rules.",
+      "liveEscalation": "The text of flagged moments is sent to {{provider}} for analysis."
     },
     "contact": {
       "title": "Privacy contact"

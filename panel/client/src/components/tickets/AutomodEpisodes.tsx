@@ -12,7 +12,7 @@ import {
   type AutomodEvidenceValue,
 } from '@/hooks/data/live-moderation';
 import { describeError } from '@/lib/http-error';
-import { canListenToVoice } from '@/lib/permissions';
+import { aiDecisionAccess, canListenToVoice } from '@/lib/permissions';
 import { formatDateWithTime, formatTime } from '@/utils/date-utils';
 import { VoiceQuoteLine } from './VoiceQuoteLine';
 
@@ -51,7 +51,9 @@ function EvidenceLine({ line }: { line: AutomodEvidenceValue }) {
 function Episode({ ticketId, episode, targetName, actionable, closed }: EpisodeProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const { userPermissions, canCloseTickets } = usePermissions();
   const decide = useDecideAutomodEpisode(ticketId);
+  const access = aiDecisionAccess(userPermissions, { suggestedType: episode.suggestedType, punished: episode.punishmentId !== null });
   const decision = DECISION_LABELS[episode.decision];
   const run = (choice: 'apply' | 'dismiss') => {
     decide.mutate({ episodeId: episode.id, decision: choice }, {
@@ -78,12 +80,18 @@ function Episode({ ticketId, episode, targetName, actionable, closed }: EpisodeP
       {episode.decision === 'pending' && !closed && (
         <div className="flex gap-2">
           {episode.punishmentId !== null && (
-            <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => { run('apply'); }}>{t('ticket.automod.confirm')}</Button>
+            <Button size="sm" variant="outline" disabled={decide.isPending || !canCloseTickets || !access.confirm} onClick={() => { run('apply'); }}>
+              {t('ticket.automod.confirm')}
+            </Button>
           )}
-          {episode.punishmentId === null && actionable && episode.suggested && (
-            <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => { run('apply'); }}>{t('ticket.automod.apply')}</Button>
+          {episode.punishmentId === null && actionable && episode.suggestedType !== null && (
+            <Button size="sm" variant="outline" disabled={decide.isPending || !access.apply} onClick={() => { run('apply'); }}>
+              {t('ticket.automod.apply')}
+            </Button>
           )}
-          <Button size="sm" variant="ghost" disabled={decide.isPending} onClick={() => { run('dismiss'); }}>{t('ticket.automod.dismiss')}</Button>
+          <Button size="sm" variant="ghost" disabled={decide.isPending || !access.dismiss} onClick={() => { run('dismiss'); }}>
+            {t('ticket.automod.dismiss')}
+          </Button>
         </div>
       )}
     </li>

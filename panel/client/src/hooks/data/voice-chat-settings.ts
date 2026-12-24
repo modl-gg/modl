@@ -10,14 +10,21 @@ import {
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { toNum, tsToIso } from '@/lib/proto-ui';
-import { acknowledgementInputs, toAcknowledgements, type ProcessingAcknowledgementValue } from './acknowledgements';
+import {
+  acknowledgementInputs,
+  acknowledgementRequest,
+  holdsAcknowledgement,
+  toAcknowledgements,
+  toRequirements,
+  type AcknowledgementRequest,
+  type AcknowledgementRequirements,
+  type ProcessingAcknowledgementValue,
+} from './acknowledgements';
 import { useVersionedSettingsSave, type SettingsWrite } from './settings';
 import type { QueryGate } from './query-gate';
 
 const VOICE_CHAT_SETTINGS_PATH = '/v1/panel/settings/voice-chat';
 const VOICE_CHAT_DATA_FLOW_PATH = `${VOICE_CHAT_SETTINGS_PATH}/data-flow`;
-
-export const VOICE_EVIDENCE_TEXT_REVISION = 1;
 
 export type VoiceContextChoice = 'targetOnly' | 'targetAndConversation';
 
@@ -48,6 +55,7 @@ export interface VersionedVoiceChatSettings {
   version: number;
   evidenceChoiceMadeAt: string | null;
   acknowledgements: readonly ProcessingAcknowledgementValue[];
+  requirements: AcknowledgementRequirements;
 }
 
 export interface VoiceChatWrite {
@@ -89,16 +97,12 @@ function versionedOf(envelope: VoiceChatSettingsEnvelope): VersionedVoiceChatSet
     version: envelope.meta === undefined ? 0 : toNum(envelope.meta.version),
     evidenceChoiceMadeAt: tsToIso(envelope.evidenceChoiceMadeAt),
     acknowledgements: toAcknowledgements(envelope.acknowledgements),
+    requirements: toRequirements(envelope.acknowledgementRequirements),
   };
 }
 
 export function evidenceAcknowledged(settings: VersionedVoiceChatSettings): boolean {
-  return settings.acknowledgements.some((entry) => entry.kind === 'voiceEvidence' && entry.textRevision === VOICE_EVIDENCE_TEXT_REVISION);
-}
-
-function samePolicy(left: VoiceChatPolicy, right: VoiceChatPolicy): boolean {
-  return left.enforceVoiceMutes === right.enforceVoiceMutes && left.memoryShareMb === right.memoryShareMb
-    && left.clipSeconds === right.clipSeconds;
+  return holdsAcknowledgement(settings.acknowledgements, settings.requirements, 'voiceEvidence', null);
 }
 
 function sameFlow(left: VoiceEvidenceFlow, right: VoiceEvidenceFlow): boolean {
@@ -109,28 +113,33 @@ function sameFlow(left: VoiceEvidenceFlow, right: VoiceEvidenceFlow): boolean {
 
 type UpdateInit = MessageInitShape<typeof UpdateVoiceChatSettingsRequestSchema>;
 
-function policyRequest(version: number, policy: VoiceChatPolicy): UpdateInit {
+function policyFields(policy: VoiceChatPolicy) {
   return {
-    expectedVersion: BigInt(version),
     voiceMutes: policy.enforceVoiceMutes ? VoiceMutesMode.ENFORCE : VoiceMutesMode.OFF,
     memoryShareMb: policy.memoryShareMb,
     clipSeconds: policy.clipSeconds,
   };
 }
 
-function flowRequest(version: number, flow: VoiceEvidenceFlow, acknowledgeEvidence: boolean): UpdateInit {
+function flowFields(flow: VoiceEvidenceFlow, acknowledgements: readonly AcknowledgementRequest[]) {
   return {
-    expectedVersion: BigInt(version),
     evidenceEnabled: flow.evidenceEnabled,
     bufferEveryone: flow.bufferEveryone,
     windowSeconds: flow.windowSeconds,
     contextSpeakers: WIRE_CONTEXT[flow.contextSpeakers],
     maxContextSpeakers: flow.maxContextSpeakers,
     privacyContact: flow.privacyContact.trim(),
-    acknowledgements: acknowledgeEvidence
-      ? acknowledgementInputs([{ kind: 'voiceEvidence', textRevision: VOICE_EVIDENCE_TEXT_REVISION }])
-      : [],
+    acknowledgements: acknowledgementInputs(acknowledgements),
   };
+}
+
+function saveVoiceChat({ value, base, acknowledgeEvidence }: VoiceChatWrite): Promise<VersionedVoiceChatSettings | null> {
+  const policy = { expectedVersion: BigInt(base.version), ...policyFields(value.policy) };
+  if (!acknowledgeEvidence && sameFlow(value.flow, base.value.flow)) {
+    return put(VOICE_CHAT_SETTINGS_PATH, policy);
+  }
+  const acknowledgements = acknowledgeEvidence ? [acknowledgementRequest(base.requirements, 'voiceEvidence')] : [];
+  return put(VOICE_CHAT_DATA_FLOW_PATH, { ...policy, ...flowFields(value.flow, acknowledgements) });
 }
 
 async function put(path: string, init: UpdateInit): Promise<VersionedVoiceChatSettings | null> {
@@ -149,15 +158,6 @@ export function useVoiceChatSettings({ enabled = true }: QueryGate = {}) {
 }
 
 export function useSaveVoiceChatSettings() {
-  return useVersionedSettingsSave(voiceChatSettingsQuery().queryKey, async ({ value }: SettingsWrite<VoiceChatWrite>) => {
-    const { base } = value;
-    let saved: VersionedVoiceChatSettings | null = base;
-    if (!samePolicy(value.value.policy, base.value.policy)) {
-      saved = await put(VOICE_CHAT_SETTINGS_PATH, policyRequest(base.version, value.value.policy));
-    }
-    if (saved !== null && (value.acknowledgeEvidence || !sameFlow(value.value.flow, base.value.flow))) {
-      saved = await put(VOICE_CHAT_DATA_FLOW_PATH, flowRequest(saved.version, value.value.flow, value.acknowledgeEvidence));
-    }
-    return saved;
-  }, { cached: (saved) => saved });
+  return useVersionedSettingsSave(voiceChatSettingsQuery().queryKey, ({ value }: SettingsWrite<VoiceChatWrite>) => saveVoiceChat(value),
+    { cached: (saved) => saved });
 }

@@ -885,7 +885,8 @@
       },
       "apiKeySavedPlaceholder": "••••••••••••••••••••••••",
       "apiKeyClearTitle": "Gespeicherten Schlüssel entfernen?",
-      "apiKeyClearDesc": "Der gespeicherte Schlüssel für {{provider}} wird beim Speichern gelöscht."
+      "apiKeyClearDesc": "Der gespeicherte Schlüssel für {{provider}} wird beim Speichern gelöscht.",
+      "acknowledge": "Verstanden"
     },
     "mail": {
       "statusConfig": "Der Mailserver wird durch die Serverkonfiguration festgelegt (MODL_SMTP_* oder embedded.smtp in connection.yml). Ändere ihn dort.",
@@ -1495,7 +1496,6 @@
       "languages": "Sprachen",
       "languagesPlaceholder": "en, de",
       "trainingWarning": "{{provider}} kann empfangene Audiodaten zum Training seiner Modelle verwenden, sofern dein Konto dem nicht widerspricht.",
-      "trainingAccept": "Verstanden",
       "publicWarning": "Sprachclips werden zur Transkription an {{provider}} gesendet.",
       "heard": "Erkannt: {{text}}",
       "saveFailed": "Die Transkriptionsverbindung konnte nicht gespeichert werden.",
@@ -1557,6 +1557,10 @@
         "managedByConfig": "Diese Einstellung wird von der Serverkonfiguration verwaltet.",
         "limitsInvalid": "Die Limits liegen außerhalb der erlaubten Bereiche.",
         "acknowledgementRequired": "Bestätige zuerst den Hinweis."
+      },
+      "limits": {
+        "linesPerDay": "Chatzeilen pro Tag",
+        "saveFailed": "Die Prüflimits konnten nicht gespeichert werden."
       }
     },
     "live": {
@@ -1664,7 +1668,8 @@
           "sexualMinors": "Sexuelle Inhalte mit Minderjährigen",
           "violence": "Gewalt",
           "violenceGraphic": "Drastische Gewalt"
-        }
+        },
+        "acknowledgementMissing": "Die Prüfung ist aus, bis der Inhaber den Warnhinweis des verbundenen Anbieters bestätigt."
       },
       "escalation": {
         "title": "Eskalation",
@@ -3547,7 +3552,12 @@
       "title": "Chat",
       "retention_one": "Chat- und Befehlsprotokolle werden {{count}} Tag aufbewahrt.",
       "retention_other": "Chat- und Befehlsprotokolle werden {{count}} Tage aufbewahrt.",
-      "analysis": "Gemeldeter Chat wird zur Analyse an {{provider}} gesendet."
+      "analysis": "Gemeldeter Chat wird zur Analyse an {{provider}} gesendet.",
+      "liveMeasure": "Der Chat wird beim Senden geprüft, um Regelverstöße zu zählen. Dabei werden keine Tickets eröffnet.",
+      "liveFlag": "Der Chat wird beim Senden geprüft. Nachrichten, die wegen Regelverstößen markiert wurden, und die Nachrichten darum herum werden in einem Ticket für das Team gespeichert.",
+      "liveMute": "Ein Spieler, dessen Nachrichten markiert wurden, kann automatisch stummgeschaltet werden. Das Team prüft diese Stummschaltungen.",
+      "screening": "Der Chat wird an {{provider}} gesendet, um Nachrichten zu finden, die gegen die Regeln verstoßen.",
+      "escalation": "Markierte Nachrichten und die Nachrichten darum herum werden zur Analyse an {{provider}} gesendet."
     },
     "voice": {
       "title": "Sprachchat",
@@ -3568,7 +3578,10 @@
       "transcription": "Gespeicherte Clips werden zur Transkription an {{provider}} gesendet.",
       "liveFlag": "Der Sprachchat kann transkribiert werden, während Spieler sprechen. Nur Momente, die wegen Regelverstößen markiert wurden, werden als Clip und als Text gespeichert.",
       "liveMeasure": "Der Sprachchat kann transkribiert werden, während Spieler sprechen, um Regelverstöße zu zählen. Ton und Text werden nicht gespeichert.",
-      "liveTranscription": "Live-Sprachchat wird zur Transkription an {{provider}} gesendet."
+      "liveTranscription": "Live-Sprachchat wird zur Transkription an {{provider}} gesendet.",
+      "reportAnalysis": "Der Text von gemeldetem Sprachchat wird zur Analyse an {{provider}} gesendet.",
+      "liveScreening": "Der Text des Live-Sprachchats wird an {{provider}} gesendet, um Regelverstöße zu finden.",
+      "liveEscalation": "Der Text markierter Momente wird zur Analyse an {{provider}} gesendet."
     },
     "contact": {
       "title": "Datenschutzkontakt"

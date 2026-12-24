@@ -9,19 +9,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useCheckOutcome } from '@/hooks/use-check-outcome';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import {
-  classifyScreeningSaveFailure,
   SCREENING_MODELS_PATH,
   useRemoveScreeningConnection,
   useSaveScreeningConnection,
   useScreeningSettings,
   useTestScreeningConnection,
+  useUpdateScreeningSettings,
   type ScreeningKindId,
-  type ScreeningSaveErrorId,
   type ScreeningSettingsState,
   type ScreeningTestResult,
 } from '@/hooks/data/screening-settings';
+import { acknowledgementRequest } from '@/hooks/data/acknowledgements';
 import { environmentMisconfigured } from '@/lib/ai-connection';
+import { connectionWrite } from '@/lib/connection-write';
 import {
+  guardHostToAcknowledge,
   SCREENING_PROVIDER_IDS,
   SCREENING_PROVIDER_KINDS,
   screeningConnections,
@@ -30,7 +32,7 @@ import {
   screeningKindOf,
   screeningProvider,
 } from '@/lib/screening-connection';
-import { aiErrorMessageKey } from '../ai-connection/ai-messages';
+import { AcknowledgementNotice } from '../ai-connection/AcknowledgementNotice';
 import { AiConnectionTestFailure, aiConnectionTestPassed } from '../ai-connection/AiConnectionTestStatus';
 import { AiEndpointField } from '../ai-connection/AiEndpointField';
 import { AiKeyField } from '../ai-connection/AiKeyField';
@@ -38,6 +40,8 @@ import { AiModelPicker } from '../ai-connection/AiModelPicker';
 import { useAiProviderDraft } from '../ai-connection/use-ai-provider-draft';
 import { SettingsLoadPlaceholder } from '../layout/SettingsSections';
 import { useSettingsSaveSource } from '../save/settings-save-scope';
+import { ScreeningLimitsFields } from './ScreeningLimitsFields';
+import { screeningErrorMessageKey } from './screening-messages';
 
 const KIND_LABELS: Record<ScreeningKindId, string> = {
   none: 'settings.screening.kind.none',
@@ -47,25 +51,15 @@ const KIND_LABELS: Record<ScreeningKindId, string> = {
 
 const KIND_ORDER: readonly ScreeningKindId[] = ['none', ...SCREENING_PROVIDER_KINDS];
 
-const ERROR_MESSAGES: Record<ScreeningSaveErrorId, string> = {
-  notReady: 'settings.screening.error.notReady',
-  managedByConfig: 'settings.screening.error.managedByConfig',
-  limitsInvalid: 'settings.screening.error.limitsInvalid',
-  acknowledgementRequired: 'settings.screening.error.acknowledgementRequired',
-};
-
-function screeningErrorMessageKey(error: unknown, fallbackKey: string): string {
-  const reason = classifyScreeningSaveFailure(error);
-  return reason === null ? aiErrorMessageKey(error, fallbackKey) : ERROR_MESSAGES[reason];
-}
-
 function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
   const { t } = useTranslation();
   const saveConnection = useSaveScreeningConnection();
+  const updateSettings = useUpdateScreeningSettings();
   const removeConnection = useRemoveScreeningConnection();
   const testConnection = useTestScreeningConnection();
   const confirmation = useConfirmation();
   const [errorKey, setErrorKey] = useState<string | null>(null);
+  const [acceptedHost, setAcceptedHost] = useState<string | null>(null);
 
   const providers = SCREENING_PROVIDER_KINDS.map((kind) => screeningProvider(kind, t(KIND_LABELS[kind])));
   const activeKind = state.connection.kind;
@@ -78,24 +72,36 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
   const { managed } = state;
   const configured = managed.kind || managed.apiKey || managed.baseUrl || managed.model;
   const misconfigured = environmentMisconfigured(state.readiness);
-  const busy = saveConnection.isPending || removeConnection.isPending || testConnection.isPending;
+  const busy = saveConnection.isPending || removeConnection.isPending || testConnection.isPending || updateSettings.isPending;
   const locked = busy || misconfigured;
   const ready = screeningDraftComplete(kind, draft);
   const input = screeningInput(kind, draft, edits);
   const check = useCheckOutcome<ScreeningTestResult>(JSON.stringify([input, draft?.storedKeyApplies]));
   const testResult = check.outcome?.kind === 'result' ? check.outcome.result : null;
   const resolvedScope = testResult?.resolvedScope ?? (changed ? null : state.connection.resolvedScope);
+  const hostToAcknowledge = guardHostToAcknowledge(state, { kind, baseUrl: draft?.baseUrl ?? '', resolvedScope });
+  const needsAcknowledgement = hostToAcknowledge !== null;
+  const accepted = needsAcknowledgement && acceptedHost === hostToAcknowledge;
+  const write = connectionWrite({ connectionChanged: changed, needsAcknowledgement, accepted, connectionExists: activeKind === 'guardModel' });
 
   const resetAll = () => {
     reset();
+    setAcceptedHost(null);
     setErrorKey(null);
   };
 
   const save = async (): Promise<boolean> => {
     setErrorKey(null);
     try {
-      await saveConnection.mutateAsync(input);
-      reset();
+      const acknowledge = hostToAcknowledge === null
+        ? []
+        : [acknowledgementRequest(state.acknowledgementRequirements, 'publicScreening', hostToAcknowledge)];
+      if (write === 'acknowledgement') {
+        await updateSettings.mutateAsync({ acknowledge });
+      } else {
+        await saveConnection.mutateAsync({ input, acknowledge });
+      }
+      resetAll();
       return true;
     } catch (error) {
       setErrorKey(screeningErrorMessageKey(error, 'settings.screening.saveFailed'));
@@ -103,7 +109,12 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
     }
   };
 
-  useSettingsSaveSource({ isDirty: changed && !misconfigured, isValid: ready, save, reset: resetAll });
+  useSettingsSaveSource({
+    isDirty: write !== 'none' && !misconfigured,
+    isValid: write === 'acknowledgement' || (ready && (!needsAcknowledgement || accepted)),
+    save,
+    reset: resetAll,
+  });
 
   const runTest = async () => {
     setErrorKey(null);
@@ -183,7 +194,17 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
               }}
             />
           )}
-          {resolvedScope !== 'local' && <Notice variant="warning">{t('settings.screening.publicWarning')}</Notice>}
+          {resolvedScope !== 'local' && (
+            <AcknowledgementNotice
+              warning={t('settings.screening.publicWarning')}
+              needed={needsAcknowledgement}
+              accepted={accepted}
+              disabled={locked}
+              onAccept={(checked) => {
+                setAcceptedHost(checked ? hostToAcknowledge : null);
+              }}
+            />
+          )}
           <AiConnectionTestFailure outcome={check.outcome} errorMessageKey={screeningErrorMessageKey} />
         </>
       )}
@@ -216,5 +237,10 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
 export function ScreeningConnectionSettings() {
   const load = useScreeningSettings(true);
   if (load.data === undefined) return <SettingsLoadPlaceholder loads={[load]} />;
-  return <ScreeningConnectionForm state={load.data} />;
+  return (
+    <>
+      <ScreeningConnectionForm state={load.data} />
+      {load.data.connection.kind !== 'none' && <ScreeningLimitsFields settings={load.data} />}
+    </>
+  );
 }

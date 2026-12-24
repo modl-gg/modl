@@ -107,6 +107,26 @@ export function canListenToVoice(granted: readonly string[]): boolean {
   return granted.includes(PERMISSIONS.VOICE_LISTEN) && canViewPlayers(granted);
 }
 
+export interface AiDecision {
+  readonly suggestedType: number | null;
+  readonly punished: boolean;
+}
+
+export interface AiDecisionAccess {
+  readonly apply: boolean;
+  readonly confirm: boolean;
+  readonly dismiss: boolean;
+}
+
+export function aiDecisionAccess(granted: readonly string[], { suggestedType, punished }: AiDecision): AiDecisionAccess {
+  return {
+    apply: suggestedType !== null && granted.includes(PERMISSIONS.TICKET_CLOSE_ALL)
+      && granted.includes(punishmentApplyPermission(suggestedType)),
+    confirm: granted.includes(PERMISSIONS.PUNISHMENT_MODIFY),
+    dismiss: granted.includes(PERMISSIONS.TICKET_REPLY_ALL) && (!punished || granted.includes(PERMISSIONS.PUNISHMENT_MODIFY_PARDON)),
+  };
+}
+
 export interface TicketNoteAccess {
   readonly canView: boolean;
   readonly canAdd: boolean;

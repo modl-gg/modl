@@ -95,12 +95,15 @@ public class VoiceChatSettingsService implements FeatureSettingsContributor, Voi
     }
 
     private static void requireInGroup(SettingsFieldGroup group, VoiceChatSettingsChange change) {
+        if (group == SettingsFieldGroup.DATA_FLOW) {
+            return;
+        }
         for (VoiceChatField field : VoiceChatField.values()) {
             if (field.group() != group && field.requestedIn(change)) {
                 throw SettingsFailures.fieldOutsideGroup(field.label());
             }
         }
-        if (group != SettingsFieldGroup.DATA_FLOW && change.acknowledgesEvidence()) {
+        if (change.acknowledgesEvidence()) {
             throw SettingsFailures.fieldOutsideGroup("The voice evidence acknowledgement");
         }
     }

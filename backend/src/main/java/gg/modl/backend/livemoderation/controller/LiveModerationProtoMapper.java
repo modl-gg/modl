@@ -88,15 +88,14 @@ final class LiveModerationProtoMapper {
     }
 
     static LiveModerationSettingsEnvelope toEnvelope(VersionedSettings<LiveModerationSettings> versioned, String rulesRevision,
-                                                     String fingerprint, ScreeningKind screeningKind, boolean escalationReady,
-                                                     VoiceReadiness voice) {
+                                                     String fingerprint, ModelReadiness models, VoiceReadiness voice) {
         LiveModerationSettings settings = versioned.data();
         LiveModerationSettingsEnvelope.Builder envelope = LiveModerationSettingsEnvelope.newBuilder()
             .setData(gg.modl.proto.modl.v1.LiveModerationSettings.newBuilder()
                 .setChatMode(LiveModerationProtos.toProto(settings.chatMode()))
                 .setVoiceMode(LiveModerationProtos.toProto(settings.voiceMode()))
                 .setRules(LiveRulesProtos.toProto(settings.rules()))
-                .setScreen(toProto(settings.screen(), screeningKind))
+                .setScreen(toProto(settings.screen(), models.screeningKind()))
                 .setEscalation(toProto(settings.escalation()))
                 .setOutcomes(toProto(settings.outcomes()))
                 .setRaid(toProto(settings.raid()))
@@ -104,8 +103,9 @@ final class LiveModerationProtoMapper {
             .setMeta(SettingsMetaMapper.toSettingsMeta(versioned))
             .setRulesRevision(rulesRevision)
             .setCalibrationFingerprint(fingerprint)
-            .setScreeningKind(ScreeningKindProtos.toProto(screeningKind))
-            .setEscalationReady(escalationReady)
+            .setScreeningKind(ScreeningKindProtos.toProto(models.screeningKind()))
+            .setScreeningAcknowledgementMissing(models.screeningAcknowledgementMissing())
+            .setEscalationReady(models.escalationReady())
             .setOutcomeDefaults(LiveOutcomeDefaults.newBuilder()
                 .setMuteMinutes(LiveOutcomePolicy.OutcomeRule.DEFAULT_MINUTES)
                 .setTicketWithoutEscalation(LiveOutcomePolicy.DEFAULT_TICKET_WITHOUT_ESCALATION))
@@ -284,6 +284,9 @@ final class LiveModerationProtoMapper {
         return new LiveVoicePolicy(LiveModerationProtos.fromProto(voice.getScope()), new LiveVoicePolicy.WatchedCriteria(
             watched.getStaffList(), watched.getLiveTextFlags(), watched.getRepeatedReports(), watched.getRecentMutes(),
             watched.getNewAccounts()));
+    }
+
+    record ModelReadiness(ScreeningKind screeningKind, boolean screeningAcknowledgementMissing, boolean escalationReady) {
     }
 
     record VoiceReadiness(boolean transcriptionReady, boolean everyoneAllowed, ProcessingAcknowledgements acknowledgements) {

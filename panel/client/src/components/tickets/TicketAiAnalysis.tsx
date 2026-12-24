@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { severityLabel } from '@/components/ui/punishment-level-badges';
 import { useToast } from '@/hooks/use-toast';
-import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
+import { usePermissions } from '@/hooks/use-permissions';
 import {
   useApplyTicketAiSuggestion,
   useDismissTicketAiSuggestion,
@@ -15,7 +15,7 @@ import {
 import { useConfirmAutomatedPunishment, usePunishmentById } from '@/hooks/data/punishments';
 import { VoiceQuoteLine } from './VoiceQuoteLine';
 import { apiErrorCode, describeError } from '@/lib/http-error';
-import { canListenToVoice } from '@/lib/permissions';
+import { aiDecisionAccess, canListenToVoice } from '@/lib/permissions';
 import { formatDateWithTime } from '@/utils/date-utils';
 
 const SUGGESTION_ERROR_KEYS: Readonly<Record<string, string>> = {
@@ -125,6 +125,8 @@ function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, chatMessages
     ? punishmentTypes.find((type) => type.ordinal === suggestedAction.punishmentTypeId)?.name ?? t('ticket.ai.unknownPunishment')
     : '';
   const busy = applySuggestion.isPending || dismissSuggestion.isPending;
+  const { userPermissions } = usePermissions();
+  const access = aiDecisionAccess(userPermissions, { suggestedType: suggestedAction?.punishmentTypeId ?? null, punished: false });
 
   const apply = () => {
     applySuggestion.mutate({ ticketId, reportedPlayerUuid }, {
@@ -166,10 +168,10 @@ function AiSuggestionCard({ ticketId, reportedPlayerUuid, analysis, chatMessages
           </div>
           {suggestedAction && (
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" disabled={busy} onClick={apply}>
+              <Button size="sm" variant="outline" disabled={busy || !access.apply} onClick={apply}>
                 {t('ticket.ai.apply')}
               </Button>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={dismiss}>
+              <Button size="sm" variant="ghost" disabled={busy || !access.dismiss} onClick={dismiss}>
                 {t('ticket.ai.dismiss')}
               </Button>
             </div>
@@ -191,7 +193,8 @@ interface AutomatedActionReviewProps {
 function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, chatMessages, punishmentId }: AutomatedActionReviewProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const { hasPermission } = usePermissions();
+  const { userPermissions } = usePermissions();
+  const access = aiDecisionAccess(userPermissions, { suggestedType: null, punished: true });
   const describeFailure = useSuggestionFailure();
   const { data: punishment } = usePunishmentById(punishmentId);
   const confirmPunishment = useConfirmAutomatedPunishment();
@@ -234,10 +237,10 @@ function AutomatedActionReview({ ticketId, reportedPlayerUuid, analysis, chatMes
       <CardContent className="space-y-3">
         <AiVerdict analysis={analysis} chatMessages={chatMessages} />
         <div className="flex justify-end gap-2 border-t pt-3">
-          <Button size="sm" variant="outline" disabled={busy || !hasPermission(PERMISSIONS.PUNISHMENT_MODIFY)} onClick={confirm}>
+          <Button size="sm" variant="outline" disabled={busy || !access.confirm} onClick={confirm}>
             {t('ticket.ai.confirm')}
           </Button>
-          <Button size="sm" variant="ghost" disabled={busy || !hasPermission(PERMISSIONS.PUNISHMENT_MODIFY_PARDON)} onClick={dismiss}>
+          <Button size="sm" variant="ghost" disabled={busy || !access.dismiss} onClick={dismiss}>
             {t('ticket.ai.dismiss')}
           </Button>
         </div>

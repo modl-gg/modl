@@ -83,6 +83,11 @@ export interface ScreeningConnectionInput {
   guardModel?: string;
 }
 
+export interface ScreeningConnectionSave {
+  input: ScreeningConnectionInput;
+  acknowledge: AcknowledgementRequest[];
+}
+
 export interface ScreeningTestResult {
   success: boolean;
   failure: AiFailureId | null;
@@ -170,13 +175,14 @@ function toTestResult(response: ScreeningTestResponse): ScreeningTestResult {
   };
 }
 
-function connectionMessage(input: ScreeningConnectionInput): SaveScreeningConnectionRequest {
+function connectionMessage(input: ScreeningConnectionInput, acknowledge: readonly AcknowledgementRequest[] = []): SaveScreeningConnectionRequest {
   return create(SaveScreeningConnectionRequestSchema, {
     kind: WIRE_KINDS[input.kind],
     ...optionalField('moderationApiKey', input.moderationApiKey),
     ...optionalField('guardBaseUrl', input.guardBaseUrl),
     ...optionalField('guardKey', input.guardKey),
     ...optionalField('guardModel', input.guardModel),
+    acknowledgements: acknowledgementInputs(acknowledge),
   });
 }
 
@@ -210,11 +216,11 @@ function useScreeningMutation<Input>(send: (input: Input) => Promise<ScreeningSe
 }
 
 export function useSaveScreeningConnection() {
-  return useScreeningMutation(async (input: ScreeningConnectionInput) => protoSend(
+  return useScreeningMutation(async ({ input, acknowledge }: ScreeningConnectionSave) => protoSend(
     'PUT',
     `${SCREENING_SETTINGS_PATH}/connection`,
     SaveScreeningConnectionRequestSchema,
-    connectionMessage(input),
+    connectionMessage(input, acknowledge),
     ScreeningSettingsResponseSchema,
   ));
 }

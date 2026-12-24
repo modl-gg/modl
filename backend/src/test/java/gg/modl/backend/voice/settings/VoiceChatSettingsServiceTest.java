@@ -113,10 +113,16 @@ class VoiceChatSettingsServiceTest {
     }
 
     @Test
-    void policyFieldsAreRefusedOnTheDataFlowRoute() {
-        assertThatThrownBy(() -> service.update(server, ACTOR, SettingsFieldGroup.DATA_FLOW, 0,
-            VoiceChatSettingsChange.builder().voiceMutes(VoiceMutesMode.OFF).build()))
-            .hasFieldOrPropertyWithValue("machineCode", SettingsFailures.SETTINGS_FIELD_OUTSIDE_GROUP);
+    void theWindowAndTheClipLengthGrowAndShrinkTogetherOnTheDataFlowRoute() {
+        VersionedSettings<VoiceChatSettings> grown = service.update(server, ACTOR, SettingsFieldGroup.DATA_FLOW, 0,
+            VoiceChatSettingsChange.builder().windowSeconds(300).clipSeconds(300).build());
+        assertThat(grown.data().windowSeconds()).isEqualTo(300);
+        assertThat(grown.data().clipSeconds()).isEqualTo(300);
+
+        VersionedSettings<VoiceChatSettings> shrunk = service.update(server, ACTOR, SettingsFieldGroup.DATA_FLOW, 0,
+            VoiceChatSettingsChange.builder().windowSeconds(30).clipSeconds(30).build());
+        assertThat(shrunk.data().windowSeconds()).isEqualTo(30);
+        assertThat(shrunk.data().clipSeconds()).isEqualTo(30);
     }
 
     @Test

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import type { AiModerationConfig, VersionedAiModeration } from '@/hooks/data/settings';
-import { saveAiModeration, type AiModerationPatches } from './ai-moderation-save.ts';
+import { aiModerationSave, type AiModerationPatches } from './ai-moderation-save.ts';
 
 const CONFIG: AiModerationConfig = {
   enableAIReview: false,
@@ -56,7 +56,7 @@ function server(stored: VersionedAiModeration): { patches: AiModerationPatches; 
 await test('a policy change is sent with the version the draft started from, so a newer save is not overwritten', async () => {
   const { patches, sent } = server(snapshot(6, { ...CONFIG, enableAutomatedActions: true }));
 
-  await assert.rejects(saveAiModeration(snapshot(5), { ...CONFIG, enableAIReview: true }, patches), /stale/);
+  await assert.rejects(aiModerationSave(patches)(snapshot(5), { ...CONFIG, enableAIReview: true }), /stale/);
 
   assert.deepEqual(sent, ['policy@5']);
 });
@@ -64,7 +64,7 @@ await test('a policy change is sent with the version the draft started from, so 
 await test('a policy change never sends the data flow route when the stored mode changed meanwhile', async () => {
   const { patches, sent } = server(snapshot(6, { ...CONFIG, voice: { ...CONFIG.voice, reportTranscription: 'auto' } }));
 
-  await assert.rejects(saveAiModeration(snapshot(5), { ...CONFIG, enableAIReview: true }, patches), /stale/);
+  await assert.rejects(aiModerationSave(patches)(snapshot(5), { ...CONFIG, enableAIReview: true }), /stale/);
 
   assert.deepEqual(sent, ['policy@5']);
 });
@@ -72,7 +72,7 @@ await test('a policy change never sends the data flow route when the stored mode
 await test('a value equal to an outdated draft base is still checked against the stored version', async () => {
   const { patches, sent } = server(snapshot(6, { ...CONFIG, enableAIReview: true }));
 
-  await assert.rejects(saveAiModeration(snapshot(5), CONFIG, patches), /stale/);
+  await assert.rejects(aiModerationSave(patches)(snapshot(5), CONFIG), /stale/);
 
   assert.deepEqual(sent, ['policy@5']);
 });
@@ -81,7 +81,7 @@ await test('a data flow change alone sends only the data flow route', async () =
   const { patches, sent } = server(snapshot(5));
   const value: AiModerationConfig = { ...CONFIG, voice: { ...CONFIG.voice, reportTranscription: 'auto' } };
 
-  const saved = await saveAiModeration(snapshot(5), value, patches);
+  const saved = await aiModerationSave(patches)(snapshot(5), value);
 
   assert.deepEqual(sent, ['dataFlow@5']);
   assert.equal(saved.version, 6);
@@ -91,7 +91,7 @@ await test('a policy change follows a data flow change on the version it returne
   const { patches, sent } = server(snapshot(5));
   const value: AiModerationConfig = { ...CONFIG, enableAIReview: true, voice: { ...CONFIG.voice, analyzeVoiceReports: true } };
 
-  const saved = await saveAiModeration(snapshot(5), value, patches);
+  const saved = await aiModerationSave(patches)(snapshot(5), value);
 
   assert.deepEqual(sent, ['dataFlow@5', 'policy@6']);
   assert.deepEqual(saved.value, value);

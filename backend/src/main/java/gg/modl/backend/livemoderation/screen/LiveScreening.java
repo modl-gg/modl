@@ -65,6 +65,10 @@ public class LiveScreening {
         return usable().isPresent() && settings.view().resolvedScope() != AiResolvedScope.LOCAL;
     }
 
+    public boolean acknowledgementMissing() {
+        return settings.state().ready().isPresent() && usable().isEmpty();
+    }
+
     public ScreeningKind configuredKind() {
         return settings.state().ready().map(ScreeningConnection::kind).orElse(ScreeningKind.NONE);
     }

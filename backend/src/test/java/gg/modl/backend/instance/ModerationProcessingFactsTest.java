@@ -11,9 +11,15 @@ import gg.modl.backend.ai.model.AiConnectionState;
 import gg.modl.backend.ai.model.AiConnections;
 import gg.modl.backend.ai.model.AiUsageLimits;
 import gg.modl.backend.ai.provider.AiProviderCatalog;
+import gg.modl.backend.instance.ModerationProcessingFacts.AiProcessing;
+import gg.modl.backend.livemoderation.escalate.LiveEscalator;
+import gg.modl.backend.livemoderation.screen.LiveScreening;
+import gg.modl.backend.livemoderation.settings.LiveChatMode;
+import gg.modl.backend.livemoderation.settings.LiveEscalationPolicy;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
 import gg.modl.backend.livemoderation.settings.LiveVoiceMode;
+import gg.modl.backend.screening.settings.ScreeningKind;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.DataRetentionSettings;
@@ -46,6 +52,8 @@ class ModerationProcessingFactsTest {
     private final AiConnections aiConnections = mock(AiConnections.class);
     private final AIModerationSettingsService aiModeration = mock(AIModerationSettingsService.class);
     private final LiveModerationSettingsStore liveModeration = mock(LiveModerationSettingsStore.class);
+    private final LiveScreening screening = mock(LiveScreening.class);
+    private final LiveEscalator escalator = mock(LiveEscalator.class);
     private ModerationProcessingFacts facts;
 
     @BeforeEach
@@ -54,7 +62,9 @@ class ModerationProcessingFactsTest {
         when(retention.getDataRetentionSettings(any())).thenReturn(DataRetentionSettings.builder().build());
         when(transcription.usable()).thenReturn(Optional.of(TRANSCRIPTION));
         when(liveModeration.current()).thenReturn(LiveModerationSettings.DEFAULTS);
-        facts = new ModerationProcessingFacts(voiceChat, retention, transcription, aiConnections, aiModeration, liveModeration);
+        when(screening.activeKind()).thenReturn(ScreeningKind.NONE);
+        facts = new ModerationProcessingFacts(voiceChat, retention, transcription, aiConnections, aiModeration, liveModeration,
+            screening, escalator);
     }
 
     @Test
@@ -66,7 +76,8 @@ class ModerationProcessingFactsTest {
 
         assertThat(active.voiceEvidence()).isTrue();
         assertThat(active.transcriptionProvider()).isEqualTo("Deepgram");
-        assertThat(active.analysisProvider()).isEqualTo(AI.provider().displayName());
+        assertThat(active.screeningProvider()).isNull();
+        assertThat(active.ai()).isEqualTo(new AiProcessing(AI.provider().displayName(), true, false, false, false));
     }
 
     @Test
@@ -81,9 +92,7 @@ class ModerationProcessingFactsTest {
     void liveVoiceNamesTheTranscriptionProviderWithoutVoiceEvidence() {
         voiceEvidence(false);
         aiReview(false, AiConnectionState.Readiness.READY);
-        LiveModerationSettings defaults = LiveModerationSettings.DEFAULTS;
-        when(liveModeration.current()).thenReturn(new LiveModerationSettings(defaults.chatMode(), LiveVoiceMode.OBSERVE, 1L,
-            defaults.rules(), defaults.screen(), defaults.escalation(), defaults.outcomes(), defaults.raid(), defaults.voice()));
+        live(LiveChatMode.OFF, LiveVoiceMode.OBSERVE, false);
 
         ModerationProcessingFacts.Facts current = facts.of(server);
 
@@ -97,10 +106,59 @@ class ModerationProcessingFactsTest {
         voiceEvidence(true);
 
         aiReview(false, AiConnectionState.Readiness.READY);
-        assertThat(facts.of(server).analysisProvider()).isNull();
+        assertThat(facts.of(server).ai().active()).isFalse();
 
         aiReview(true, AiConnectionState.Readiness.KEY_MISSING);
-        assertThat(facts.of(server).analysisProvider()).isNull();
+        assertThat(facts.of(server).ai().active()).isFalse();
+    }
+
+    @Test
+    void screeningIsNamedOnlyWhileItIsUsedForChatOrVoice() {
+        voiceEvidence(false);
+        aiReview(false, AiConnectionState.Readiness.KEY_MISSING);
+        when(screening.activeKind()).thenReturn(ScreeningKind.MODERATION_API);
+        assertThat(facts.of(server).screeningProvider()).isNull();
+
+        live(LiveChatMode.MEASURE, LiveVoiceMode.OFF, false);
+        assertThat(facts.of(server).liveChatMode()).isEqualTo(LiveChatMode.MEASURE);
+        assertThat(facts.of(server).screeningProvider()).isEqualTo("OpenAI moderation");
+
+        live(LiveChatMode.OFF, LiveVoiceMode.MEASURE, false);
+        assertThat(facts.of(server).screeningProvider()).isEqualTo("OpenAI moderation");
+
+        when(screening.activeKind()).thenReturn(ScreeningKind.NONE);
+        assertThat(facts.of(server).screeningProvider()).isNull();
+    }
+
+    @Test
+    void escalationIsNamedPerSourceWithoutReportAnalysis() {
+        voiceEvidence(false);
+        aiReview(false, AiConnectionState.Readiness.READY);
+        when(escalator.available()).thenReturn(true);
+        String provider = AI.provider().displayName();
+
+        live(LiveChatMode.OBSERVE, LiveVoiceMode.MEASURE, true);
+        assertThat(facts.of(server).ai()).isEqualTo(new AiProcessing(provider, false, false, true, false));
+
+        live(LiveChatMode.MEASURE, LiveVoiceMode.OBSERVE, true);
+        assertThat(facts.of(server).ai()).isEqualTo(new AiProcessing(provider, false, false, false, true));
+
+        when(escalator.available()).thenReturn(false);
+        assertThat(facts.of(server).ai().active()).isFalse();
+    }
+
+    @Test
+    void voiceReportAnalysisIsNamedWhileVoiceEvidenceIsSaved() {
+        when(aiModeration.getAIModerationSettings(any()))
+            .thenReturn(AIModerationSettings.builder().enableAIReview(true).analyzeVoiceReports(true).build());
+        when(aiConnections.state()).thenReturn(new AiConnectionState(AiConnectionState.Readiness.READY, AI.provider(), Optional.of(AI),
+            CapabilityEnvironment.Managed.NONE, AiUsageLimits.DEFAULTS));
+
+        voiceEvidence(true);
+        assertThat(facts.of(server).ai().voiceReports()).isTrue();
+
+        voiceEvidence(false);
+        assertThat(facts.of(server).ai().voiceReports()).isFalse();
     }
 
     @Test
@@ -117,6 +175,14 @@ class ModerationProcessingFactsTest {
 
         assertThat(facts.of(server).voiceReportContextSpeakers()).isEqualTo(3);
         assertThat(facts.of(server).voiceCaptureContext()).isEqualTo(VoiceContextSpeakers.TARGET_AND_CONVERSATION);
+    }
+
+    private void live(LiveChatMode chat, LiveVoiceMode voice, boolean escalation) {
+        LiveModerationSettings defaults = LiveModerationSettings.DEFAULTS;
+        LiveEscalationPolicy policy = defaults.escalation();
+        when(liveModeration.current()).thenReturn(new LiveModerationSettings(chat, voice, 1L, defaults.rules(), defaults.screen(),
+            new LiveEscalationPolicy(escalation, policy.limits(), policy.contextLines(), policy.contextSeconds()), defaults.outcomes(),
+            defaults.raid(), defaults.voice()));
     }
 
     private void voiceEvidence(boolean enabled) {

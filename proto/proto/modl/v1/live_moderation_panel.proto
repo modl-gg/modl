@@ -242,6 +242,7 @@ message LiveModerationSettingsEnvelope {
   bool voice_transcription_ready = 11 [json_name = "voiceTranscriptionReady"];
   bool voice_everyone_allowed = 12 [json_name = "voiceEveryoneAllowed"];
   repeated AcknowledgementRequirement acknowledgement_requirements = 13 [json_name = "acknowledgementRequirements"];
+  bool screening_acknowledgement_missing = 14 [json_name = "screeningAcknowledgementMissing"];
 }
 
 message LiveBounds {
@@ -420,12 +421,14 @@ message PlayerVoiceLogsResponse {
 }
 
 message ModerationProcessingResponse {
+  reserved 6;
+  reserved "report_transcription";
+
   bool voice_evidence = 1 [json_name = "voiceEvidence"];
   uint32 voice_window_seconds = 2 [json_name = "voiceWindowSeconds"];
   uint32 voice_clip_days = 3 [json_name = "voiceClipDays"];
   uint32 voice_log_days = 4 [json_name = "voiceLogDays"];
   uint32 chat_log_days = 5 [json_name = "chatLogDays"];
-  ReportTranscriptionMode report_transcription = 6 [json_name = "reportTranscription"];
   optional string transcription_provider = 7 [json_name = "transcriptionProvider"];
   bool analyze_voice_reports = 8 [json_name = "analyzeVoiceReports"];
   bool chat_report_analysis = 9 [json_name = "chatReportAnalysis"];
@@ -437,4 +440,6 @@ message ModerationProcessingResponse {
   VoiceContextPolicy voice_context = 15 [json_name = "voiceContext"];
   uint32 voice_clip_seconds = 16 [json_name = "voiceClipSeconds"];
   uint32 voice_report_context_speakers = 17 [json_name = "voiceReportContextSpeakers"];
+  bool live_chat_escalation = 18 [json_name = "liveChatEscalation"];
+  bool live_voice_escalation = 19 [json_name = "liveVoiceEscalation"];
 }

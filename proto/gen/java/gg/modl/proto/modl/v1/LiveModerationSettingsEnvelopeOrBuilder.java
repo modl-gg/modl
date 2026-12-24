@@ -185,4 +185,10 @@ public interface LiveModerationSettingsEnvelopeOrBuilder extends
    */
   gg.modl.proto.modl.v1.AcknowledgementRequirementOrBuilder getAcknowledgementRequirementsOrBuilder(
       int index);
+
+  /**
+   * <code>bool screening_acknowledgement_missing = 14 [json_name = "screeningAcknowledgementMissing"];</code>
+   * @return The screeningAcknowledgementMissing.
+   */
+  boolean getScreeningAcknowledgementMissing();
 }

@@ -141,125 +141,128 @@ public final class VoicePanelProto extends com.google.protobuf.GeneratedFile {
       "\006 \001(\rR\022maxContextSpeakers\022&\n\017memory_shar" +
       "e_mb\030\007 \001(\rR\rmemoryShareMb\022!\n\014clip_second" +
       "s\030\010 \001(\rR\013clipSeconds\022\'\n\017privacy_contact\030" +
-      "\t \001(\tR\016privacyContact\"\273\002\n\031VoiceChatSetti" +
+      "\t \001(\tR\016privacyContact\"\243\003\n\031VoiceChatSetti" +
       "ngsEnvelope\022.\n\004data\030\001 \001(\0132\032.modl.v1.Voic" +
       "eChatSettingsR\004data\022*\n\004meta\030\002 \001(\0132\025.modl" +
       ".v1.SettingsMetaR\005_meta\022V\n\027evidence_choi" +
       "ce_made_at\030\003 \001(\0132\032.google.protobuf.Times" +
       "tampH\000R\024evidenceChoiceMadeAt\210\001\001\022N\n\020ackno" +
       "wledgements\030\004 \003(\0132\".modl.v1.ProcessingAc" +
-      "knowledgementR\020acknowledgementsB\032\n\030_evid" +
-      "ence_choice_made_at\"\207\007\n\036UpdateVoiceChatS" +
-      "ettingsRequest\0222\n\020expected_version\030\001 \001(\003" +
-      "B\007\272H\004\"\002(\000R\017expectedVersion\022I\n\013voice_mute" +
-      "s\030\002 \001(\0162\027.modl.v1.VoiceMutesModeB\n\272H\007\202\001\004" +
-      "\020\001 \000H\000R\nvoiceMutes\210\001\001\022.\n\020evidence_enable" +
-      "d\030\003 \001(\010H\001R\017evidenceEnabled\210\001\001\022,\n\017buffer_" +
-      "everyone\030\004 \001(\010H\002R\016bufferEveryone\210\001\001\0226\n\016w" +
-      "indow_seconds\030\005 \001(\rB\n\272H\007*\005\030\254\002(\036H\003R\rwindo" +
-      "wSeconds\210\001\001\022W\n\020context_speakers\030\006 \001(\0162\033." +
-      "modl.v1.VoiceContextPolicyB\n\272H\007\202\001\004\020\001 \000H\004" +
-      "R\017contextSpeakers\210\001\001\022@\n\024max_context_spea" +
-      "kers\030\007 \001(\rB\t\272H\006*\004\030\016(\001H\005R\022maxContextSpeak" +
-      "ers\210\001\001\0227\n\017memory_share_mb\030\010 \001(\rB\n\272H\007*\005\030\200" +
-      "\004(\010H\006R\rmemoryShareMb\210\001\001\0222\n\014clip_seconds\030" +
-      "\t \001(\rB\n\272H\007*\005\030\254\002(\017H\007R\013clipSeconds\210\001\001\0226\n\017p" +
-      "rivacy_contact\030\n \001(\tB\010\272H\005r\003\030\200\002H\010R\016privac" +
-      "yContact\210\001\001\022]\n\020acknowledgements\030\013 \003(\0132\'." +
-      "modl.v1.ProcessingAcknowledgementInputB\010" +
-      "\272H\005\222\001\002\020\010R\020acknowledgementsB\016\n\014_voice_mut" +
-      "esB\023\n\021_evidence_enabledB\022\n\020_buffer_every" +
-      "oneB\021\n\017_window_secondsB\023\n\021_context_speak" +
-      "ersB\027\n\025_max_context_speakersB\022\n\020_memory_" +
-      "share_mbB\017\n\r_clip_secondsB\022\n\020_privacy_co" +
-      "ntact\"\313\001\n\021VoiceTrackSummary\022\024\n\005index\030\001 \001" +
-      "(\rR\005index\022!\n\014speaker_uuid\030\002 \001(\tR\013speaker" +
-      "Uuid\022!\n\014speaker_name\030\003 \001(\tR\013speakerName\022" +
-      "+\n\004role\030\004 \001(\0162\027.modl.v1.VoiceTrackRoleR\004" +
-      "role\022\033\n\tspeech_ms\030\005 \001(\rR\010speechMsJ\004\010\006\020\007R" +
-      "\ntranscript\"\360\003\n\023VoiceClipProvenance\022\026\n\006s" +
-      "ha256\030\001 \001(\tR\006sha256\022\'\n\017uploader_server\030\002" +
-      " \001(\tR\016uploaderServer\022*\n\021uploader_key_nam" +
-      "e\030\003 \001(\tR\017uploaderKeyName\022*\n\021full_trust_u" +
-      "pload\030\004 \001(\010R\017fullTrustUpload\0223\n\006reason\030\005" +
-      " \001(\0162\033.modl.v1.VoiceCaptureReasonR\006reaso" +
-      "n\022I\n\016requester_kind\030\006 \001(\0162\".modl.v1.Voic" +
-      "eCaptureRequesterKindR\rrequesterKind\022*\n\016" +
-      "requester_name\030\007 \001(\tH\000R\rrequesterName\210\001\001" +
-      "\0221\n\022capture_request_id\030\010 \001(\tH\001R\020captureR" +
-      "equestId\210\001\001\0227\n\014voice_plugin\030\t \001(\0132\024.modl" +
-      ".v1.VoicePluginR\013voicePluginB\021\n\017_request" +
-      "er_nameB\025\n\023_capture_request_id\"\221\001\n\025Voice" +
-      "ClipPreservation\022!\n\014preserved_by\030\001 \001(\tR\013" +
-      "preservedBy\022\026\n\006reason\030\002 \001(\tR\006reason\022=\n\014p" +
-      "reserved_at\030\003 \001(\0132\032.google.protobuf.Time" +
-      "stampR\013preservedAt\"\200\006\n\021VoiceClipResponse" +
-      "\022\027\n\007clip_id\030\001 \001(\tR\006clipId\022\037\n\013target_uuid" +
-      "\030\002 \001(\tR\ntargetUuid\022\037\n\013target_name\030\003 \001(\tR" +
-      "\ntargetName\022\037\n\013server_name\030\004 \001(\tR\nserver" +
-      "Name\022\035\n\nmc_version\030\005 \001(\tR\tmcVersion\0229\n\nc" +
-      "reated_at\030\006 \001(\0132\032.google.protobuf.Timest" +
-      "ampR\tcreatedAt\022\037\n\013duration_ms\030\007 \001(\rR\ndur" +
-      "ationMs\022\033\n\tfile_size\030\010 \001(\003R\010fileSize\022%\n\016" +
-      "format_version\030\t \001(\rR\rformatVersion\022,\n\006s" +
-      "tatus\030\n \001(\0162\024.modl.v1.MediaStatusR\006statu" +
-      "s\0222\n\006tracks\030\013 \003(\0132\032.modl.v1.VoiceTrackSu" +
-      "mmaryR\006tracks\022<\n\nprovenance\030\014 \001(\0132\034.modl" +
-      ".v1.VoiceClipProvenanceR\nprovenance\022A\n\tp" +
-      "reserved\030\r \001(\0132\036.modl.v1.VoiceClipPreser" +
-      "vationH\000R\tpreserved\210\001\001\022B\n\014minimized_at\030\016" +
-      " \001(\0132\032.google.protobuf.TimestampH\001R\013mini" +
-      "mizedAt\210\001\001\0221\n\006access\030\017 \003(\0132\031.modl.v1.Med" +
-      "iaAccessEntryR\006access\0227\n\006labels\030\020 \003(\0132\037." +
-      "modl.v1.RecordedVoiceClipLabelR\006labelsB\014" +
-      "\n\n_preservedB\017\n\r_minimized_at\"\342\001\n\026Record" +
-      "edVoiceClipLabel\022\037\n\013track_index\030\001 \001(\rR\nt" +
-      "rackIndex\0223\n\007verdict\030\002 \001(\0162\031.modl.v1.Voi" +
-      "ceClipVerdictR\007verdict\022\024\n\005notes\030\003 \001(\tR\005n" +
-      "otes\022\037\n\013labelled_by\030\004 \001(\tR\nlabelledBy\022;\n" +
-      "\013labelled_at\030\005 \001(\0132\032.google.protobuf.Tim" +
-      "estampR\nlabelledAt\"\233\001\n\016VoiceClipLabel\022(\n" +
-      "\013track_index\030\001 \001(\rB\007\272H\004*\002\020\020R\ntrackIndex\022" +
-      "?\n\007verdict\030\002 \001(\0162\031.modl.v1.VoiceClipVerd" +
-      "ictB\n\272H\007\202\001\004\020\001 \000R\007verdict\022\036\n\005notes\030\003 \001(\tB" +
-      "\010\272H\005r\003\030\320\017R\005notes\"[\n\034SubmitVoiceClipLabel" +
-      "sRequest\022;\n\006labels\030\001 \003(\0132\027.modl.v1.Voice" +
-      "ClipLabelB\n\272H\007\222\001\004\010\001\020\020R\006labels\"J\n\030Preserv" +
-      "eVoiceClipRequest\022.\n\006reason\030\001 \001(\tB\026\272H\023r\021" +
-      "\020\001\030\364\0032\n(?s).*\\S.*R\006reason\"H\n\026DeleteVoice" +
-      "ClipRequest\022.\n\006reason\030\001 \001(\tB\026\272H\023r\021\020\001\030\364\0032" +
-      "\n(?s).*\\S.*R\006reason\"B\n\020VoiceDataRequest\022" +
-      ".\n\006reason\030\001 \001(\tB\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S.*R" +
-      "\006reason\"\266\001\n\027VoiceDataExportResponse\022\037\n\013p" +
-      "layer_uuid\030\001 \001(\tR\nplayerUuid\022\037\n\013archive_" +
-      "url\030\004 \001(\tR\narchiveUrl\0229\n\nexpires_at\030\005 \001(" +
-      "\0132\032.google.protobuf.TimestampR\texpiresAt" +
-      "J\004\010\002\020\003J\004\010\003\020\004R\005clipsR\013transcripts\"\224\002\n\026Voi" +
-      "ceDataPurgeResponse\022#\n\rdeleted_clips\030\001 \001" +
-      "(\005R\014deletedClips\022\'\n\017rewritten_clips\030\002 \001(" +
-      "\005R\016rewrittenClips\022\'\n\017preserved_clips\030\003 \001" +
-      "(\005R\016preservedClips\022,\n\022deleted_voice_logs" +
-      "\030\004 \001(\005R\020deletedVoiceLogs\0222\n\025deleted_watc" +
-      "h_entries\030\005 \001(\005R\023deletedWatchEntries\022!\n\014" +
-      "failed_clips\030\006 \001(\005R\013failedClips\"_\n\025SetVo" +
-      "iceExemptRequest\022\026\n\006exempt\030\001 \001(\010R\006exempt" +
-      "\022.\n\006reason\030\002 \001(\tB\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S.*" +
-      "R\006reason\"-\n\023VoiceExemptResponse\022\026\n\006exemp" +
-      "t\030\001 \001(\010R\006exempt\"\260\002\n\027SharedVoiceClipRespo" +
-      "nse\022\037\n\013target_name\030\001 \001(\tR\ntargetName\022\037\n\013" +
-      "server_name\030\002 \001(\tR\nserverName\0229\n\ncreated" +
-      "_at\030\003 \001(\0132\032.google.protobuf.TimestampR\tc" +
-      "reatedAt\022\037\n\013duration_ms\030\004 \001(\rR\ndurationM" +
-      "s\022\033\n\tfile_size\030\005 \001(\003R\010fileSize\022\031\n\010file_u" +
-      "rl\030\006 \001(\tR\007fileUrl\022?\n\ntranscript\030\007 \003(\0132\037." +
-      "modl.v1.VoiceTranscriptSegmentR\ntranscri" +
-      "pt*\223\001\n\020VoiceClipVerdict\022\"\n\036VOICE_CLIP_VE" +
-      "RDICT_UNSPECIFIED\020\000\022\036\n\032VOICE_CLIP_VERDIC" +
-      "T_ABUSIVE\020\001\022\034\n\030VOICE_CLIP_VERDICT_CLEAN\020" +
-      "\002\022\035\n\031VOICE_CLIP_VERDICT_UNSURE\020\003Be\n\025gg.m" +
-      "odl.proto.modl.v1B\017VoicePanelProtoP\001\242\002\003M" +
-      "XX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMeta" +
-      "data\352\002\010Modl::V1b\006proto3"
+      "knowledgementR\020acknowledgements\022f\n\034ackno" +
+      "wledgement_requirements\030\005 \003(\0132#.modl.v1." +
+      "AcknowledgementRequirementR\033acknowledgem" +
+      "entRequirementsB\032\n\030_evidence_choice_made" +
+      "_at\"\207\007\n\036UpdateVoiceChatSettingsRequest\0222" +
+      "\n\020expected_version\030\001 \001(\003B\007\272H\004\"\002(\000R\017expec" +
+      "tedVersion\022I\n\013voice_mutes\030\002 \001(\0162\027.modl.v" +
+      "1.VoiceMutesModeB\n\272H\007\202\001\004\020\001 \000H\000R\nvoiceMut" +
+      "es\210\001\001\022.\n\020evidence_enabled\030\003 \001(\010H\001R\017evide" +
+      "nceEnabled\210\001\001\022,\n\017buffer_everyone\030\004 \001(\010H\002" +
+      "R\016bufferEveryone\210\001\001\0226\n\016window_seconds\030\005 " +
+      "\001(\rB\n\272H\007*\005\030\254\002(\036H\003R\rwindowSeconds\210\001\001\022W\n\020c" +
+      "ontext_speakers\030\006 \001(\0162\033.modl.v1.VoiceCon" +
+      "textPolicyB\n\272H\007\202\001\004\020\001 \000H\004R\017contextSpeaker" +
+      "s\210\001\001\022@\n\024max_context_speakers\030\007 \001(\rB\t\272H\006*" +
+      "\004\030\016(\001H\005R\022maxContextSpeakers\210\001\001\0227\n\017memory" +
+      "_share_mb\030\010 \001(\rB\n\272H\007*\005\030\200\004(\010H\006R\rmemorySha" +
+      "reMb\210\001\001\0222\n\014clip_seconds\030\t \001(\rB\n\272H\007*\005\030\254\002(" +
+      "\017H\007R\013clipSeconds\210\001\001\0226\n\017privacy_contact\030\n" +
+      " \001(\tB\010\272H\005r\003\030\200\002H\010R\016privacyContact\210\001\001\022]\n\020a" +
+      "cknowledgements\030\013 \003(\0132\'.modl.v1.Processi" +
+      "ngAcknowledgementInputB\010\272H\005\222\001\002\020\010R\020acknow" +
+      "ledgementsB\016\n\014_voice_mutesB\023\n\021_evidence_" +
+      "enabledB\022\n\020_buffer_everyoneB\021\n\017_window_s" +
+      "econdsB\023\n\021_context_speakersB\027\n\025_max_cont" +
+      "ext_speakersB\022\n\020_memory_share_mbB\017\n\r_cli" +
+      "p_secondsB\022\n\020_privacy_contact\"\313\001\n\021VoiceT" +
+      "rackSummary\022\024\n\005index\030\001 \001(\rR\005index\022!\n\014spe" +
+      "aker_uuid\030\002 \001(\tR\013speakerUuid\022!\n\014speaker_" +
+      "name\030\003 \001(\tR\013speakerName\022+\n\004role\030\004 \001(\0162\027." +
+      "modl.v1.VoiceTrackRoleR\004role\022\033\n\tspeech_m" +
+      "s\030\005 \001(\rR\010speechMsJ\004\010\006\020\007R\ntranscript\"\360\003\n\023" +
+      "VoiceClipProvenance\022\026\n\006sha256\030\001 \001(\tR\006sha" +
+      "256\022\'\n\017uploader_server\030\002 \001(\tR\016uploaderSe" +
+      "rver\022*\n\021uploader_key_name\030\003 \001(\tR\017uploade" +
+      "rKeyName\022*\n\021full_trust_upload\030\004 \001(\010R\017ful" +
+      "lTrustUpload\0223\n\006reason\030\005 \001(\0162\033.modl.v1.V" +
+      "oiceCaptureReasonR\006reason\022I\n\016requester_k" +
+      "ind\030\006 \001(\0162\".modl.v1.VoiceCaptureRequeste" +
+      "rKindR\rrequesterKind\022*\n\016requester_name\030\007" +
+      " \001(\tH\000R\rrequesterName\210\001\001\0221\n\022capture_requ" +
+      "est_id\030\010 \001(\tH\001R\020captureRequestId\210\001\001\0227\n\014v" +
+      "oice_plugin\030\t \001(\0132\024.modl.v1.VoicePluginR" +
+      "\013voicePluginB\021\n\017_requester_nameB\025\n\023_capt" +
+      "ure_request_id\"\221\001\n\025VoiceClipPreservation" +
+      "\022!\n\014preserved_by\030\001 \001(\tR\013preservedBy\022\026\n\006r" +
+      "eason\030\002 \001(\tR\006reason\022=\n\014preserved_at\030\003 \001(" +
+      "\0132\032.google.protobuf.TimestampR\013preserved" +
+      "At\"\200\006\n\021VoiceClipResponse\022\027\n\007clip_id\030\001 \001(" +
+      "\tR\006clipId\022\037\n\013target_uuid\030\002 \001(\tR\ntargetUu" +
+      "id\022\037\n\013target_name\030\003 \001(\tR\ntargetName\022\037\n\013s" +
+      "erver_name\030\004 \001(\tR\nserverName\022\035\n\nmc_versi" +
+      "on\030\005 \001(\tR\tmcVersion\0229\n\ncreated_at\030\006 \001(\0132" +
+      "\032.google.protobuf.TimestampR\tcreatedAt\022\037" +
+      "\n\013duration_ms\030\007 \001(\rR\ndurationMs\022\033\n\tfile_" +
+      "size\030\010 \001(\003R\010fileSize\022%\n\016format_version\030\t" +
+      " \001(\rR\rformatVersion\022,\n\006status\030\n \001(\0162\024.mo" +
+      "dl.v1.MediaStatusR\006status\0222\n\006tracks\030\013 \003(" +
+      "\0132\032.modl.v1.VoiceTrackSummaryR\006tracks\022<\n" +
+      "\nprovenance\030\014 \001(\0132\034.modl.v1.VoiceClipPro" +
+      "venanceR\nprovenance\022A\n\tpreserved\030\r \001(\0132\036" +
+      ".modl.v1.VoiceClipPreservationH\000R\tpreser" +
+      "ved\210\001\001\022B\n\014minimized_at\030\016 \001(\0132\032.google.pr" +
+      "otobuf.TimestampH\001R\013minimizedAt\210\001\001\0221\n\006ac" +
+      "cess\030\017 \003(\0132\031.modl.v1.MediaAccessEntryR\006a" +
+      "ccess\0227\n\006labels\030\020 \003(\0132\037.modl.v1.Recorded" +
+      "VoiceClipLabelR\006labelsB\014\n\n_preservedB\017\n\r" +
+      "_minimized_at\"\342\001\n\026RecordedVoiceClipLabel" +
+      "\022\037\n\013track_index\030\001 \001(\rR\ntrackIndex\0223\n\007ver" +
+      "dict\030\002 \001(\0162\031.modl.v1.VoiceClipVerdictR\007v" +
+      "erdict\022\024\n\005notes\030\003 \001(\tR\005notes\022\037\n\013labelled" +
+      "_by\030\004 \001(\tR\nlabelledBy\022;\n\013labelled_at\030\005 \001" +
+      "(\0132\032.google.protobuf.TimestampR\nlabelled" +
+      "At\"\233\001\n\016VoiceClipLabel\022(\n\013track_index\030\001 \001" +
+      "(\rB\007\272H\004*\002\020\020R\ntrackIndex\022?\n\007verdict\030\002 \001(\016" +
+      "2\031.modl.v1.VoiceClipVerdictB\n\272H\007\202\001\004\020\001 \000R" +
+      "\007verdict\022\036\n\005notes\030\003 \001(\tB\010\272H\005r\003\030\320\017R\005notes" +
+      "\"[\n\034SubmitVoiceClipLabelsRequest\022;\n\006labe" +
+      "ls\030\001 \003(\0132\027.modl.v1.VoiceClipLabelB\n\272H\007\222\001" +
+      "\004\010\001\020\020R\006labels\"J\n\030PreserveVoiceClipReques" +
+      "t\022.\n\006reason\030\001 \001(\tB\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S." +
+      "*R\006reason\"H\n\026DeleteVoiceClipRequest\022.\n\006r" +
+      "eason\030\001 \001(\tB\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S.*R\006rea" +
+      "son\"B\n\020VoiceDataRequest\022.\n\006reason\030\001 \001(\tB" +
+      "\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S.*R\006reason\"\266\001\n\027Voic" +
+      "eDataExportResponse\022\037\n\013player_uuid\030\001 \001(\t" +
+      "R\nplayerUuid\022\037\n\013archive_url\030\004 \001(\tR\narchi" +
+      "veUrl\0229\n\nexpires_at\030\005 \001(\0132\032.google.proto" +
+      "buf.TimestampR\texpiresAtJ\004\010\002\020\003J\004\010\003\020\004R\005cl" +
+      "ipsR\013transcripts\"\224\002\n\026VoiceDataPurgeRespo" +
+      "nse\022#\n\rdeleted_clips\030\001 \001(\005R\014deletedClips" +
+      "\022\'\n\017rewritten_clips\030\002 \001(\005R\016rewrittenClip" +
+      "s\022\'\n\017preserved_clips\030\003 \001(\005R\016preservedCli" +
+      "ps\022,\n\022deleted_voice_logs\030\004 \001(\005R\020deletedV" +
+      "oiceLogs\0222\n\025deleted_watch_entries\030\005 \001(\005R" +
+      "\023deletedWatchEntries\022!\n\014failed_clips\030\006 \001" +
+      "(\005R\013failedClips\"_\n\025SetVoiceExemptRequest" +
+      "\022\026\n\006exempt\030\001 \001(\010R\006exempt\022.\n\006reason\030\002 \001(\t" +
+      "B\026\272H\023r\021\020\001\030\364\0032\n(?s).*\\S.*R\006reason\"-\n\023Voic" +
+      "eExemptResponse\022\026\n\006exempt\030\001 \001(\010R\006exempt\"" +
+      "\260\002\n\027SharedVoiceClipResponse\022\037\n\013target_na" +
+      "me\030\001 \001(\tR\ntargetName\022\037\n\013server_name\030\002 \001(" +
+      "\tR\nserverName\0229\n\ncreated_at\030\003 \001(\0132\032.goog" +
+      "le.protobuf.TimestampR\tcreatedAt\022\037\n\013dura" +
+      "tion_ms\030\004 \001(\rR\ndurationMs\022\033\n\tfile_size\030\005" +
+      " \001(\003R\010fileSize\022\031\n\010file_url\030\006 \001(\tR\007fileUr" +
+      "l\022?\n\ntranscript\030\007 \003(\0132\037.modl.v1.VoiceTra" +
+      "nscriptSegmentR\ntranscript*\223\001\n\020VoiceClip" +
+      "Verdict\022\"\n\036VOICE_CLIP_VERDICT_UNSPECIFIE" +
+      "D\020\000\022\036\n\032VOICE_CLIP_VERDICT_ABUSIVE\020\001\022\034\n\030V" +
+      "OICE_CLIP_VERDICT_CLEAN\020\002\022\035\n\031VOICE_CLIP_" +
+      "VERDICT_UNSURE\020\003Be\n\025gg.modl.proto.modl.v" +
+      "1B\017VoicePanelProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007M" +
+      "odl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b" +
+      "\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -283,7 +286,7 @@ public final class VoicePanelProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_VoiceChatSettingsEnvelope_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_VoiceChatSettingsEnvelope_descriptor,
-        new java.lang.String[] { "Data", "Meta", "EvidenceChoiceMadeAt", "Acknowledgements", });
+        new java.lang.String[] { "Data", "Meta", "EvidenceChoiceMadeAt", "Acknowledgements", "AcknowledgementRequirements", });
     internal_static_modl_v1_UpdateVoiceChatSettingsRequest_descriptor =
       getDescriptor().getMessageType(2);
     internal_static_modl_v1_UpdateVoiceChatSettingsRequest_fieldAccessorTable = new

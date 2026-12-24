@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import {
   LIVE_TRANSCRIPTION_LIMIT_BOUNDS,
   TRANSCRIPTION_LIMIT_BOUNDS,
@@ -9,28 +8,14 @@ import {
   parsedLanguages,
   parsedLimits,
   parsedPrice,
-  transcriptionConnectionWrite,
   DEFAULT_LIVE_TRANSCRIPTION_LIMITS,
   DEFAULT_TRANSCRIPTION_LIMITS,
 } from './transcription-settings.ts';
-
-const TRANSCRIPTION_PROTO = new URL('../../../../proto/proto/modl/v1/transcription.proto', import.meta.url);
-const RULE = /json_name = "(\w+)",\s*\(buf\.validate\.field\)\.int32 = \{\s*gte: (\d+)\s*lte: (\d+)\s*\}/g;
-
-function protoBounds(message: string): Record<string, { min: number; max: number }> {
-  const body = new RegExp(`message ${message} \\{([\\s\\S]*?)\\n\\}`, 'u').exec(readFileSync(TRANSCRIPTION_PROTO, 'utf8'))?.[1];
-  assert.ok(body !== undefined);
-  const bounds: Record<string, { min: number; max: number }> = {};
-  for (const [, field, min, max] of body.matchAll(RULE)) {
-    assert.ok(field !== undefined && min !== undefined && max !== undefined);
-    bounds[field] = { min: Number(min), max: Number(max) };
-  }
-  return bounds;
-}
+import { protoBounds } from '../../../test-support/proto-bounds.ts';
 
 await test('the limit bounds are the bounds of the save request', () => {
-  assert.deepEqual(TRANSCRIPTION_LIMIT_BOUNDS, protoBounds('TranscriptionLimits'));
-  assert.deepEqual(LIVE_TRANSCRIPTION_LIMIT_BOUNDS, protoBounds('LiveTranscriptionLimits'));
+  assert.deepEqual(TRANSCRIPTION_LIMIT_BOUNDS, protoBounds('transcription.proto', 'TranscriptionLimits'));
+  assert.deepEqual(LIVE_TRANSCRIPTION_LIMIT_BOUNDS, protoBounds('transcription.proto', 'LiveTranscriptionLimits'));
 });
 
 await test('the default limits parse back to themselves', () => {
@@ -62,13 +47,4 @@ await test('languages are lowercased, deduplicated, and capped at four codes', (
 await test('hint terms are one per line, deduplicated without case, and length checked', () => {
   assert.deepEqual(parsedHintTerms('byteful\n  Survival \nBYTEFUL\n\n'), ['byteful', 'Survival']);
   assert.equal(parsedHintTerms('x'.repeat(33)), null);
-});
-
-await test('an accepted training warning alone saves only the acknowledgement of an existing connection', () => {
-  const unchanged = { connectionChanged: false, needsTraining: true, trainingAccepted: true, connectionExists: true };
-  assert.equal(transcriptionConnectionWrite(unchanged), 'acknowledgement');
-  assert.equal(transcriptionConnectionWrite({ ...unchanged, trainingAccepted: false }), 'none');
-  assert.equal(transcriptionConnectionWrite({ ...unchanged, connectionExists: false }), 'none');
-  assert.equal(transcriptionConnectionWrite({ ...unchanged, needsTraining: false }), 'none');
-  assert.equal(transcriptionConnectionWrite({ ...unchanged, connectionChanged: true }), 'connection');
 });

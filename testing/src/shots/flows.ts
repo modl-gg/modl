@@ -866,7 +866,7 @@ const TRANSCRIPTION_TRAINING_PROVIDER: Flow = {
     const save = page.getByRole("button", { name: context.t("settings.saveBar.save"), exact: true });
     await save.waitFor();
     expect(await save.isDisabled(), "the connection could be saved before the training warning was accepted");
-    await page.getByRole("checkbox", { name: context.t("settings.transcription.trainingAccept"), exact: true }).check();
+    await page.getByRole("checkbox", { name: context.t("settings.ai.acknowledge"), exact: true }).check();
     await saveSettings(page, context);
     const settings = (await context.api("/v1/panel/settings/transcription")).json;
     expect(jsonString(settings, "activeProvider") === "mistral", "Mistral is not the active transcription provider after one save");
@@ -874,7 +874,7 @@ const TRANSCRIPTION_TRAINING_PROVIDER: Flow = {
       "the training acknowledgement was not recorded for Mistral");
     await page.reload();
     await page.getByRole("combobox", { name: context.t("settings.ai.provider"), exact: true }).waitFor();
-    expect(await page.getByRole("checkbox", { name: context.t("settings.transcription.trainingAccept"), exact: true }).count() === 0,
+    expect(await page.getByRole("checkbox", { name: context.t("settings.ai.acknowledge"), exact: true }).count() === 0,
       "the training warning asks again after it was accepted for Mistral");
   },
 };

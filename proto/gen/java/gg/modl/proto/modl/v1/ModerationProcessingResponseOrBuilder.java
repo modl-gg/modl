@@ -41,17 +41,6 @@ public interface ModerationProcessingResponseOrBuilder extends
   int getChatLogDays();
 
   /**
-   * <code>.modl.v1.ReportTranscriptionMode report_transcription = 6 [json_name = "reportTranscription"];</code>
-   * @return The enum numeric value on the wire for reportTranscription.
-   */
-  int getReportTranscriptionValue();
-  /**
-   * <code>.modl.v1.ReportTranscriptionMode report_transcription = 6 [json_name = "reportTranscription"];</code>
-   * @return The reportTranscription.
-   */
-  gg.modl.proto.modl.v1.ReportTranscriptionMode getReportTranscription();
-
-  /**
    * <code>optional string transcription_provider = 7 [json_name = "transcriptionProvider"];</code>
    * @return Whether the transcriptionProvider field is set.
    */
@@ -170,4 +159,16 @@ public interface ModerationProcessingResponseOrBuilder extends
    * @return The voiceReportContextSpeakers.
    */
   int getVoiceReportContextSpeakers();
+
+  /**
+   * <code>bool live_chat_escalation = 18 [json_name = "liveChatEscalation"];</code>
+   * @return The liveChatEscalation.
+   */
+  boolean getLiveChatEscalation();
+
+  /**
+   * <code>bool live_voice_escalation = 19 [json_name = "liveVoiceEscalation"];</code>
+   * @return The liveVoiceEscalation.
+   */
+  boolean getLiveVoiceEscalation();
 }

@@ -885,7 +885,8 @@
       },
       "apiKeySavedPlaceholder": "••••••••••••••••••••••••",
       "apiKeyClearTitle": "Opgeslagen sleutel verwijderen?",
-      "apiKeyClearDesc": "De opgeslagen sleutel voor {{provider}} wordt bij het opslaan verwijderd."
+      "apiKeyClearDesc": "De opgeslagen sleutel voor {{provider}} wordt bij het opslaan verwijderd.",
+      "acknowledge": "Ik begrijp het"
     },
     "mail": {
       "statusConfig": "De mailserver is ingesteld via de serverconfiguratie (MODL_SMTP_* of embedded.smtp in connection.yml). Wijzig hem daar.",
@@ -1495,7 +1496,6 @@
       "languages": "Talen",
       "languagesPlaceholder": "en, nl",
       "trainingWarning": "{{provider}} kan de ontvangen audio gebruiken om zijn modellen te trainen, tenzij je account zich afmeldt.",
-      "trainingAccept": "Ik begrijp het",
       "publicWarning": "Spraakclips worden voor transcriptie naar {{provider}} gestuurd.",
       "heard": "Gehoord: {{text}}",
       "saveFailed": "De transcriptieverbinding kon niet worden opgeslagen.",
@@ -1557,6 +1557,10 @@
         "managedByConfig": "Deze instelling wordt beheerd door de serverconfiguratie.",
         "limitsInvalid": "De limieten vallen buiten de toegestane bereiken.",
         "acknowledgementRequired": "Bevestig eerst de waarschuwing."
+      },
+      "limits": {
+        "linesPerDay": "Chatregels per dag",
+        "saveFailed": "De controlelimieten konden niet worden opgeslagen."
       }
     },
     "live": {
@@ -1664,7 +1668,8 @@
           "sexualMinors": "Seksuele inhoud met minderjarigen",
           "violence": "Geweld",
           "violenceGraphic": "Expliciet geweld"
-        }
+        },
+        "acknowledgementMissing": "De controle staat uit totdat de eigenaar de waarschuwing van de verbonden provider bevestigt."
       },
       "escalation": {
         "title": "Escalatie",
@@ -3547,7 +3552,12 @@
       "title": "Chat",
       "retention_one": "Chat- en commandologs worden {{count}} dag bewaard.",
       "retention_other": "Chat- en commandologs worden {{count}} dagen bewaard.",
-      "analysis": "Gemelde chat wordt ter analyse naar {{provider}} gestuurd."
+      "analysis": "Gemelde chat wordt ter analyse naar {{provider}} gestuurd.",
+      "liveMeasure": "Chat wordt bij het versturen gecontroleerd, om overtredingen van de regels te tellen. Hiermee worden geen tickets geopend.",
+      "liveFlag": "Chat wordt bij het versturen gecontroleerd. Berichten die zijn gemarkeerd omdat ze de regels overtreden, en de berichten eromheen, worden opgeslagen in een ticket voor het team.",
+      "liveMute": "Een speler van wie berichten zijn gemarkeerd, kan automatisch worden gedempt. Het team controleert deze dempingen.",
+      "screening": "Chat wordt naar {{provider}} gestuurd om berichten te vinden die de regels overtreden.",
+      "escalation": "Gemarkeerde berichten en de berichten eromheen worden ter analyse naar {{provider}} gestuurd."
     },
     "voice": {
       "title": "Spraakchat",
@@ -3568,7 +3578,10 @@
       "transcription": "Opgeslagen clips worden voor transcriptie naar {{provider}} gestuurd.",
       "liveFlag": "Spraakchat kan worden getranscribeerd terwijl spelers praten. Alleen momenten die zijn gemarkeerd omdat ze de regels overtreden, worden opgeslagen, als clip en als tekst.",
       "liveMeasure": "Spraakchat kan worden getranscribeerd terwijl spelers praten, om overtredingen van de regels te tellen. Het geluid en de tekst worden niet opgeslagen.",
-      "liveTranscription": "Live spraakchat wordt voor transcriptie naar {{provider}} gestuurd."
+      "liveTranscription": "Live spraakchat wordt voor transcriptie naar {{provider}} gestuurd.",
+      "reportAnalysis": "De tekst van gemelde spraakchat wordt ter analyse naar {{provider}} gestuurd.",
+      "liveScreening": "De tekst van live spraakchat wordt naar {{provider}} gestuurd om overtredingen van de regels te vinden.",
+      "liveEscalation": "De tekst van gemarkeerde momenten wordt ter analyse naar {{provider}} gestuurd."
     },
     "contact": {
       "title": "Privacycontact"

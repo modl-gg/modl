@@ -88,4 +88,28 @@ public interface SaveScreeningConnectionRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getGuardModelBytes();
+
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgementInput acknowledgements = 6 [json_name = "acknowledgements", (.buf.validate.field) = { ... }</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.ProcessingAcknowledgementInput> 
+      getAcknowledgementsList();
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgementInput acknowledgements = 6 [json_name = "acknowledgements", (.buf.validate.field) = { ... }</code>
+   */
+  gg.modl.proto.modl.v1.ProcessingAcknowledgementInput getAcknowledgements(int index);
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgementInput acknowledgements = 6 [json_name = "acknowledgements", (.buf.validate.field) = { ... }</code>
+   */
+  int getAcknowledgementsCount();
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgementInput acknowledgements = 6 [json_name = "acknowledgements", (.buf.validate.field) = { ... }</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.ProcessingAcknowledgementInputOrBuilder> 
+      getAcknowledgementsOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgementInput acknowledgements = 6 [json_name = "acknowledgements", (.buf.validate.field) = { ... }</code>
+   */
+  gg.modl.proto.modl.v1.ProcessingAcknowledgementInputOrBuilder getAcknowledgementsOrBuilder(
+      int index);
 }

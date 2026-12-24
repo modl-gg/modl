@@ -82,6 +82,10 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
         return screening.configuredKind();
     }
 
+    public boolean screeningAcknowledgementMissing() {
+        return screening.acknowledgementMissing();
+    }
+
     public boolean escalationReady() {
         return liveModel.ready().isPresent();
     }

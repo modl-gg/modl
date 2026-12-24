@@ -1,7 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PERMISSIONS, canAttachTicketsAtCreation, canListenToVoice, canViewPlayers, dashboardFeedAccess, playerProfileAccess, ticketNoteAccess } from './permissions.ts';
+import {
+  PERMISSIONS,
+  aiDecisionAccess,
+  canAttachTicketsAtCreation,
+  canListenToVoice,
+  canViewPlayers,
+  dashboardFeedAccess,
+  playerProfileAccess,
+  punishmentApplyPermission,
+  ticketNoteAccess,
+} from './permissions.ts';
 
 await test('view, modify or any apply permission views players', () => {
   for (const granted of ['punishment.view', 'punishment.modify', 'punishment.apply.7']) {
@@ -56,6 +66,22 @@ await test('attaching tickets to a new punishment needs both the link and the ti
   assert.equal(canAttachTicketsAtCreation([PERMISSIONS.PUNISHMENT_MODIFY_TICKETS]), false);
   assert.equal(canAttachTicketsAtCreation([PERMISSIONS.TICKET_CLOSE_ALL]), false);
   assert.equal(canAttachTicketsAtCreation([PERMISSIONS.PUNISHMENT_MODIFY_TICKETS, PERMISSIONS.TICKET_CLOSE_ALL]), true);
+});
+
+await test('applying an AI suggestion needs the ticket status permission and the type of the suggestion', () => {
+  const suggestion = { suggestedType: 8, punished: false };
+  assert.equal(aiDecisionAccess([PERMISSIONS.TICKET_CLOSE_ALL, punishmentApplyPermission(8)], suggestion).apply, true);
+  assert.equal(aiDecisionAccess([PERMISSIONS.TICKET_CLOSE_ALL, punishmentApplyPermission(9)], suggestion).apply, false);
+  assert.equal(aiDecisionAccess([punishmentApplyPermission(8)], suggestion).apply, false);
+  assert.equal(aiDecisionAccess([PERMISSIONS.TICKET_CLOSE_ALL, punishmentApplyPermission(8)], { ...suggestion, suggestedType: null }).apply, false);
+});
+
+await test('dismissing an automated punishment also needs the pardon permission', () => {
+  const replies = [PERMISSIONS.TICKET_REPLY_ALL];
+  assert.equal(aiDecisionAccess(replies, { suggestedType: 8, punished: false }).dismiss, true);
+  assert.equal(aiDecisionAccess(replies, { suggestedType: 8, punished: true }).dismiss, false);
+  assert.equal(aiDecisionAccess([...replies, PERMISSIONS.PUNISHMENT_MODIFY_PARDON], { suggestedType: 8, punished: true }).dismiss, true);
+  assert.equal(aiDecisionAccess([PERMISSIONS.PUNISHMENT_MODIFY], { suggestedType: 8, punished: true }).confirm, true);
 });
 
 await test('the voice data tab is only for the super admin', () => {

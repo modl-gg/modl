@@ -1,12 +1,10 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageForm } from '@/components/ui/action-form';
 import { Button } from '@/components/ui/button';
 import { CheckButton } from '@/components/ui/check-button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { useCheckOutcome } from '@/hooks/use-check-outcome';
 import { useConfirmation } from '@/hooks/use-confirmation';
@@ -21,7 +19,9 @@ import {
   type TranscriptionTestResult,
 } from '@/hooks/data/transcription-settings';
 import { canSave, draftRequest, environmentMisconfigured, saveRequest } from '@/lib/ai-connection';
-import { languagesText, parsedLanguages, transcriptionConnectionWrite } from '@/lib/transcription-settings';
+import { connectionWrite } from '@/lib/connection-write';
+import { languagesText, parsedLanguages } from '@/lib/transcription-settings';
+import { AcknowledgementNotice } from '../ai-connection/AcknowledgementNotice';
 import { AiConnectionTestFailure, aiConnectionTestPassed } from '../ai-connection/AiConnectionTestStatus';
 import { AiEndpointField } from '../ai-connection/AiEndpointField';
 import { AiKeyField } from '../ai-connection/AiKeyField';
@@ -40,7 +40,6 @@ interface LanguagesEdit {
 
 export function TranscriptionConnectionForm({ state }: { state: TranscriptionSettingsState }) {
   const { t } = useTranslation();
-  const trainingId = useId();
   const { providerId, draft, edits, changed, choose, edit, reset } = useAiProviderDraft(state);
   const saveConnection = useSaveTranscriptionConnection();
   const updateSettings = useUpdateTranscriptionSettings();
@@ -66,10 +65,10 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
   const busy = saveConnection.isPending || removeConnection.isPending || testConnection.isPending || updateSettings.isPending;
   const locked = busy || misconfigured;
   const dirty = changed || languagesChanged;
-  const write = transcriptionConnectionWrite({
+  const write = connectionWrite({
     connectionChanged: dirty,
-    needsTraining,
-    trainingAccepted,
+    needsAcknowledgement: needsTraining,
+    accepted: trainingAccepted,
     connectionExists: saved !== null || managed.provider,
   });
   const complete = write === 'acknowledgement'
@@ -195,24 +194,13 @@ export function TranscriptionConnectionForm({ state }: { state: TranscriptionSet
           </Field>
 
           {provider?.trainsOnDataByDefault === true && (
-            <Notice variant="warning">
-              <div className="space-y-2">
-                <p>{t('settings.transcription.trainingWarning', { provider: provider.displayName })}</p>
-                {!trainingHeld && (
-                  <div className="flex items-center gap-2">
-                    <Checkbox
-                      id={trainingId}
-                      checked={trainingAccepted}
-                      disabled={locked}
-                      onCheckedChange={(checked) => {
-                        setTrainingAccepted(checked === true);
-                      }}
-                    />
-                    <Label htmlFor={trainingId} className="font-normal">{t('settings.transcription.trainingAccept')}</Label>
-                  </div>
-                )}
-              </div>
-            </Notice>
+            <AcknowledgementNotice
+              warning={t('settings.transcription.trainingWarning', { provider: provider.displayName })}
+              needed={needsTraining}
+              accepted={trainingAccepted}
+              disabled={locked}
+              onAccept={setTrainingAccepted}
+            />
           )}
           {resolvedScope !== 'local' && (
             <Notice variant="warning">{t('settings.transcription.publicWarning', { provider: draft.provider.displayName })}</Notice>

@@ -93,7 +93,8 @@ public class ScreeningSettingsService {
             stored.effectiveAcknowledgements(), ACCEPTED_ACKNOWLEDGEMENTS, ScreeningCatalog.categories(state.kind()));
     }
 
-    public ScreeningSettingsView saveConnection(String actorEmail, ScreeningConnectionInput input) {
+    public ScreeningSettingsView saveConnection(String actorEmail, ScreeningConnectionInput input,
+                                                List<AcknowledgementInput> acknowledgements) {
         Optional<ScreeningProvider> chosen = ScreeningCatalog.of(input.kind());
         if (chosen.isEmpty()) {
             endpoints.requireUnmanaged();
@@ -102,6 +103,8 @@ public class ScreeningSettingsService {
         }
         ScreeningProvider provider = chosen.get();
         EndpointInput endpoint = input.endpoint();
+        String acknowledgedBy = acknowledger(actorEmail, acknowledgements);
+        Instant now = clock.instant();
         mutate(actorEmail, current -> {
             EndpointValues values = endpoints.saved(provider, current.connection(provider.id()), endpoint);
             ScreeningSettings next = current.withConnection(provider.id(), new StoredScreeningConnection(values.baseUrl(), values.apiKey(),
@@ -113,7 +116,7 @@ public class ScreeningSettingsService {
             if (resolution.ready().filter(ready -> ready.provider().equals(provider)).isEmpty()) {
                 throw endpoints.notReady();
             }
-            return next;
+            return acknowledged(next, acknowledgements, acknowledgedBy, now);
         }, ScreeningSettingsChange::describeConnection);
         recordScopeOf(provider);
         return view();
@@ -130,11 +133,10 @@ public class ScreeningSettingsService {
         if (limits != null && !limits.limits().withinBounds()) {
             throw new ValidationException("The screening limits are outside their allowed ranges", LIMITS_INVALID);
         }
-        String acknowledgedBy = acknowledgements.isEmpty() ? "" : auditActors.account(instance.instance(), actorEmail).displayName();
+        String acknowledgedBy = acknowledger(actorEmail, acknowledgements);
         Instant now = clock.instant();
         mutate(actorEmail, current -> {
-            ScreeningSettings next = current.withAcknowledgements(current.effectiveAcknowledgements()
-                .with(acknowledgements, accepted(current), acknowledgedBy, now));
+            ScreeningSettings next = acknowledged(current, acknowledgements, acknowledgedBy, now);
             if (limits == null) {
                 return next;
             }
@@ -169,6 +171,16 @@ public class ScreeningSettingsService {
     public static String screenedHost(URI baseUrl) {
         String host = baseUrl.getHost();
         return host == null ? "" : host.toLowerCase(Locale.ROOT);
+    }
+
+    private String acknowledger(String actorEmail, List<AcknowledgementInput> acknowledgements) {
+        return acknowledgements.isEmpty() ? "" : auditActors.account(instance.instance(), actorEmail).displayName();
+    }
+
+    private ScreeningSettings acknowledged(ScreeningSettings settings, List<AcknowledgementInput> acknowledgements,
+                                           String acknowledgedBy, Instant now) {
+        return settings.withAcknowledgements(settings.effectiveAcknowledgements()
+            .with(acknowledgements, accepted(settings), acknowledgedBy, now));
     }
 
     private AcceptedAcknowledgements accepted(ScreeningSettings current) {

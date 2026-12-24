@@ -2,7 +2,6 @@ package gg.modl.backend.screening.settings;
 
 import gg.modl.backend.ai.capability.CapabilityAudit;
 import gg.modl.backend.screening.settings.ScreeningSettings.StoredScreeningConnection;
-import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +18,7 @@ record ScreeningSettingsChange(ScreeningSettings before, ScreeningSettings after
         CapabilityAudit.valuePart("guard base URL", guardBefore.baseUrl(), guardAfter.baseUrl()).ifPresent(parts::add);
         CapabilityAudit.keyPart(guardBefore.apiKey(), guardAfter.apiKey()).map(part -> "guard " + part).ifPresent(parts::add);
         CapabilityAudit.valuePart("guard model", guardBefore.model(), guardAfter.model()).ifPresent(parts::add);
+        parts.addAll(acknowledged());
         return CapabilityAudit.sentence("Changed the screening connection", parts);
     }
 
@@ -35,9 +35,13 @@ record ScreeningSettingsChange(ScreeningSettings before, ScreeningSettings after
         if (!before.effectiveLimits().equals(after.effectiveLimits())) {
             parts.add("changed the usage limits");
         }
-        for (ProcessingAcknowledgement added : after.effectiveAcknowledgements().addedSince(before.effectiveAcknowledgements())) {
-            parts.add("acknowledged the " + added.description() + " warning");
-        }
+        parts.addAll(acknowledged());
         return CapabilityAudit.sentence("Changed the screening settings", parts);
+    }
+
+    private List<String> acknowledged() {
+        return after.effectiveAcknowledgements().addedSince(before.effectiveAcknowledgements()).stream()
+            .map(added -> "acknowledged the " + added.description() + " warning")
+            .toList();
     }
 }
