@@ -1156,7 +1156,8 @@
         "email": "E-Mail",
         "updates": "Updates",
         "transcription": "Transkription",
-        "voice": "Sprachchat"
+        "voice": "Sprachchat",
+        "ai": "KI-Moderation"
       },
       "item": {
         "instance": {
@@ -1182,7 +1183,7 @@
           "used": "Uploads",
           "transfer": "Dateikopie",
           "diskFree": "Freier Speicherplatz",
-          "voiceClips": "Sprachclips"
+          "voiceClips": "Vorzeitig entfernte Sprachclips"
         },
         "backups": {
           "latest": "Letztes nächtliches Backup",
@@ -1205,7 +1206,11 @@
         },
         "voice": {
           "plugins": "Sprachchat-Plugins",
-          "evidence": "Sprachbeweise"
+          "evidence": "Sprachbeweise",
+          "live": "Live-Sprachmoderation"
+        },
+        "ai": {
+          "punishmentTypes": "Strafarten, die die KI vorschlagen kann"
         }
       }
     },
@@ -1588,7 +1593,7 @@
         "tickets_one": "{{count}} Automod-Ticket heute.",
         "tickets_other": "{{count}} Automod-Tickets heute.",
         "projection": "Etwa {{escalations}} Eskalationen und {{lines}} geprüfte Zeilen pro Tag.",
-        "tokens": "Etwa {{screening}} Prüf-Token und {{escalation}} Eskalations-Token pro Tag.",
+        "tokens": "Etwa {{screening}} Prüf-Tokens und {{escalation}} Eskalations-Tokens pro Tag.",
         "cost": "Etwa {{cost}} pro Tag zu den eingegebenen Preisen.",
         "transcriptionPaused": "Die Live-Transkription ist nach Anbieterfehlern bis {{time}} pausiert.",
         "voiceWatchedOnly": "Nur beobachtete Spieler werden transkribiert: Die Transkription ist im Rückstand.",
@@ -1651,7 +1656,7 @@
           "hate": "Hass",
           "hateThreatening": "Bedrohlicher Hass",
           "illicit": "Illegales",
-          "illicitViolent": "Gewaltbezogenes Illegales",
+          "illicitViolent": "Illegales mit Gewaltbezug",
           "selfHarm": "Selbstverletzung",
           "selfHarmIntent": "Selbstverletzungsabsicht",
           "selfHarmInstructions": "Anleitungen zur Selbstverletzung",
@@ -3421,7 +3426,7 @@
       "revoke": "Link widerrufen",
       "revokeTitle": "Diesen Link widerrufen?",
       "revokeDescription": {
-        "replay": "Mit dem Link kann niemand mehr das Replay ansehen.",
+        "replay": "Mit diesem Link kann niemand mehr das Replay ansehen.",
         "voice": "Mit diesem Link kann niemand mehr den Sprachclip anhören."
       },
       "revokeFailed": "Der Link konnte nicht widerrufen werden.",
@@ -3547,9 +3552,9 @@
     "voice": {
       "title": "Sprachchat",
       "off": "Der Sprachchat wird nicht aufgezeichnet.",
-      "window_one": "Wenn ein Spieler gemeldet wird, wird bis zur letzten {{count}} Sekunde des Sprachchats als Beweis gespeichert.",
-      "window_other": "Wenn ein Spieler gemeldet wird, werden bis zu den letzten {{count}} Sekunden des Sprachchats als Beweis gespeichert.",
-      "reportView_one": "Eine Meldung kann die Stimme des gemeldeten Spielers speichern, solange der Meldende sie hören konnte, die eigene Stimme des Meldenden und die Stimme von bis zu {{count}} weiteren Spieler, den der Meldende hören konnte.",
+      "window_one": "Wenn ein Spieler gemeldet wird, wird höchstens die letzte {{count}} Sekunde des Sprachchats als Beweis gespeichert.",
+      "window_other": "Wenn ein Spieler gemeldet wird, werden höchstens die letzten {{count}} Sekunden des Sprachchats als Beweis gespeichert.",
+      "reportView_one": "Eine Meldung kann die Stimme des gemeldeten Spielers speichern, solange der Meldende sie hören konnte, die eigene Stimme des Meldenden und die Stimme von bis zu {{count}} weiterem Spieler, den der Meldende hören konnte.",
       "reportView_other": "Eine Meldung kann die Stimme des gemeldeten Spielers speichern, solange der Meldende sie hören konnte, die eigene Stimme des Meldenden und die Stimmen von bis zu {{count}} weiteren Spielern, die der Meldende hören konnte.",
       "staffCapture": {
         "targetOnly": "Eine vom Team gestartete Aufnahme speichert nur die Stimme des aufgenommenen Spielers.",
@@ -3557,7 +3562,7 @@
       },
       "clipRetention_one": "Sprachclips werden {{count}} Tag aufbewahrt, oder länger, solange eine offene Meldung oder Strafe sie braucht.",
       "clipRetention_other": "Sprachclips werden {{count}} Tage aufbewahrt, oder länger, solange eine offene Meldung oder Strafe sie braucht.",
-      "kept": "Ein von einem Administrator behaltener Clip wird gespeichert, bis er freigegeben wird, und ein geteilter Clip, bis sein Link abläuft oder widerrufen wird.",
+      "kept": "Ein von einem Administrator aufbewahrter Clip wird gespeichert, bis er freigegeben wird, und ein geteilter Clip, bis sein Link abläuft oder widerrufen wird.",
       "logRetention_one": "Sprachaktivitätsprotokolle werden {{count}} Tag aufbewahrt.",
       "logRetention_other": "Sprachaktivitätsprotokolle werden {{count}} Tage aufbewahrt.",
       "transcription": "Gespeicherte Clips werden zur Transkription an {{provider}} gesendet.",

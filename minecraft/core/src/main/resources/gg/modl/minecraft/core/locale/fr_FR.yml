@@ -716,7 +716,7 @@ menus:
     status_permanent: "&7N'expire jamais"
     status_unstarted: "&7Sanction pas encore commencée"
     note_format: "&e{note_date} {note_issuer}&f : {note}"
-    channels: "&7Muet {channels}"
+    channels: "&7Mute {channels}"
 
   recent_item:
     title_active: "&f&l{punishment_type}{details}"
@@ -1441,7 +1441,7 @@ voiceclip:
   nothing_captured: "&cAucune voix de {player} n'a été capturée."
   ticket_created: "&aVoix de {player} enregistrée dans le ticket {ticket}."
   attached: "&aVoix de {player} jointe au ticket {ticket}."
-  console_needs_ticket: "&cDepuis la console, utilisez /{command} attach <ticket> <joueur> <raison>."
+  console_needs_ticket: "&cDepuis la console, utilise /{command} attach <ticket> <joueur> <raison>."
   error: "&cImpossible de capturer la voix : {error}"
   ticket_subject: "Capture vocale : {player}"
   state:

@@ -1156,7 +1156,8 @@
         "email": "メール",
         "updates": "アップデート",
         "transcription": "文字起こし",
-        "voice": "ボイスチャット"
+        "voice": "ボイスチャット",
+        "ai": "AI モデレーション"
       },
       "item": {
         "instance": {
@@ -1182,7 +1183,7 @@
           "used": "アップロード",
           "transfer": "ファイルのコピー",
           "diskFree": "ディスクの空き容量",
-          "voiceClips": "ボイスクリップ"
+          "voiceClips": "早期に削除されたボイスクリップ"
         },
         "backups": {
           "latest": "最新の夜間バックアップ",
@@ -1205,7 +1206,11 @@
         },
         "voice": {
           "plugins": "ボイスチャットプラグイン",
-          "evidence": "音声証拠"
+          "evidence": "ボイスの証拠",
+          "live": "ライブボイスモデレーション"
+        },
+        "ai": {
+          "punishmentTypes": "AI が提案できる処罰の種類"
         }
       }
     },
@@ -1582,13 +1587,13 @@
         "reportsOnly": "エスカレーションは一時停止中です。チケットは引き続き作成されます。",
         "paused": "予算がリセットされるまでライブモデレーションは一時停止中です。",
         "escalationPaused": "プロバイダーの障害により、エスカレーションは{{time}}まで一時停止中です。",
-        "screened": "直近1時間で{{share}}の行を判定しました。",
+        "screened": "直近1時間の行のうち{{share}}を審査しました。",
         "dropped_one": "直近1時間で{{count}}行を破棄しました。",
         "dropped_other": "直近1時間で{{count}}行を破棄しました。",
         "tickets_one": "本日の自動モデレーションチケット: {{count}}件",
         "tickets_other": "本日の自動モデレーションチケット: {{count}}件",
-        "projection": "1日あたり約{{escalations}}件のエスカレーションと{{lines}}行の判定。",
-        "tokens": "1日あたり約{{screening}}件の判定トークンと{{escalation}}件のエスカレーショントークン。",
+        "projection": "1日あたり約{{escalations}}件のエスカレーションと{{lines}}行の審査。",
+        "tokens": "1日あたり約{{screening}}審査トークンと{{escalation}}エスカレーショントークン。",
         "cost": "入力した価格で1日あたり約{{cost}}。",
         "transcriptionPaused": "プロバイダーの障害により、ライブ文字起こしは{{time}}まで一時停止中です。",
         "voiceWatchedOnly": "文字起こしが遅れているため、監視中のプレイヤーのみ文字起こししています。",
@@ -1633,7 +1638,7 @@
         "thresholdMessages": "メッセージ数",
         "thresholdRepeats": "繰り返し回数",
         "thresholdCaps": "大文字の割合",
-        "thresholdAccountAge": "アカウント作成からの時間が次未満",
+        "thresholdAccountAge": "アカウントの経過期間の下限",
         "window": "期間",
         "linkAllowlist": "許可するリンクのホスト (1行に1つ)",
         "testTitle": "1行を試す",
@@ -1643,7 +1648,7 @@
         "hit": "{{rule}}: {{action}}"
       },
       "screen": {
-        "title": "判定",
+        "title": "審査",
         "window": "期間",
         "categories": {
           "harassment": "嫌がらせ",
@@ -1684,7 +1689,7 @@
         "alertThreats": "脅迫を通知",
         "ticketsPerDay": "1日あたりの自動モデレーションチケット",
         "ticketWithoutEscalation": "エスカレーションなしでチケットを作成",
-        "ticketScore": "判定スコア",
+        "ticketScore": "審査スコア",
         "webhook": "自動モデレーションチケットをWebhookに送信"
       },
       "raid": {
@@ -1703,7 +1708,7 @@
         "scopeEveryone": "全員",
         "staffList": "監視リストのプレイヤー",
         "liveTextFlags": "ライブテキストでフラグが付いたプレイヤー",
-        "repeatedReports": "繰り返し報告されたプレイヤー",
+        "repeatedReports": "繰り返し通報されたプレイヤー",
         "recentMutes": "最近ミュートされたプレイヤー",
         "newAccounts": "新規アカウント",
         "warning": "プレイヤーの発言中、そのボイスチャットは文字起こしプロバイダーに送信されます。フラグが付いた場面はクリップとして保存され、そのテキストはボイスログに保存されます。有効にする前に、ルールやプライバシーポリシーなどでプレイヤーに知らせてください。",
@@ -1976,7 +1981,7 @@
       "agreed": "一致",
       "disagreed": "不一致",
       "unreviewed": "未確認",
-      "decidedBy": "{{name}}が{{decision}}",
+      "decidedBy": "{{name}}: {{decision}}",
       "apply": "適用",
       "confirm": "確認",
       "dismiss": "却下",
@@ -3419,14 +3424,14 @@
       "views_other": "{{count}}回表示",
       "lastViewed": "最終表示 {{date}}",
       "revoke": "リンクを取り消す",
-      "revokeTitle": "このリンクを取り消しますか?",
+      "revokeTitle": "このリンクを取り消しますか？",
       "revokeDescription": {
         "replay": "このリンクではリプレイを見られなくなります。",
         "voice": "このリンクではボイスクリップを聞けなくなります。"
       },
       "revokeFailed": "リンクを取り消せませんでした。",
       "loadFailed": "リンクを読み込めませんでした。",
-      "limitReached": "この録画はリンクの上限に達しました。",
+      "limitReached": "この記録はリンクの上限に達しました。",
       "createFailed": "リンクを作成できませんでした。",
       "create": "リンクを作成",
       "unavailable": "このリンクは利用できなくなりました。",
@@ -3438,7 +3443,7 @@
         "never": "無期限"
       },
       "rateLimited": "作成されたリンクが多すぎます。しばらくしてからもう一度お試しください。",
-      "missing": "この録画はもう存在しません。"
+      "missing": "この記録はもう存在しません。"
     }
   },
   "voiceClip": {
@@ -3542,7 +3547,7 @@
       "title": "チャット",
       "retention_one": "チャットとコマンドのログは {{count}} 日間保存されます。",
       "retention_other": "チャットとコマンドのログは {{count}} 日間保存されます。",
-      "analysis": "報告されたチャットは分析のために {{provider}} に送信されます。"
+      "analysis": "通報されたチャットは分析のために {{provider}} に送信されます。"
     },
     "voice": {
       "title": "ボイスチャット",

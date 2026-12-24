@@ -1157,7 +1157,8 @@
         "email": "E-mail",
         "updates": "Atualizações",
         "transcription": "Transcrição",
-        "voice": "Chat de voz"
+        "voice": "Chat de voz",
+        "ai": "Moderação por IA"
       },
       "item": {
         "instance": {
@@ -1183,7 +1184,7 @@
           "used": "Envios",
           "transfer": "Cópia de arquivos",
           "diskFree": "Espaço livre em disco",
-          "voiceClips": "Clipes de voz"
+          "voiceClips": "Clipes de voz removidos antes do prazo"
         },
         "backups": {
           "latest": "Último backup noturno",
@@ -1206,7 +1207,11 @@
         },
         "voice": {
           "plugins": "Plugins de chat de voz",
-          "evidence": "Evidências de voz"
+          "evidence": "Provas de voz",
+          "live": "Moderação de voz ao vivo"
+        },
+        "ai": {
+          "punishmentTypes": "Tipos de punição que a IA pode sugerir"
         }
       }
     },
@@ -1578,20 +1583,20 @@
         "act": "Agir"
       },
       "health": {
-        "title": "Estado",
+        "title": "Status",
         "severeOnly": "A escalada está limitada a sinais graves.",
         "reportsOnly": "A escalada está pausada; tickets ainda são abertos.",
         "paused": "A moderação ao vivo está pausada até o orçamento ser renovado.",
-        "escalationPaused": "A escalada está pausada por falhas do provedor até {{time}}.",
-        "screened": "{{share}} das linhas analisadas na última hora.",
+        "escalationPaused": "A escalada está pausada até {{time}} por falhas do provedor.",
+        "screened": "{{share}} das linhas passaram pela triagem na última hora.",
         "dropped_one": "{{count}} linha descartada na última hora.",
         "dropped_other": "{{count}} linhas descartadas na última hora.",
         "tickets_one": "{{count}} ticket de automoderação hoje.",
         "tickets_other": "{{count}} tickets de automoderação hoje.",
-        "projection": "Cerca de {{escalations}} escaladas e {{lines}} linhas analisadas por dia.",
-        "tokens": "Cerca de {{screening}} tokens de análise e {{escalation}} tokens de escalada por dia.",
+        "projection": "Cerca de {{escalations}} escaladas e {{lines}} linhas triadas por dia.",
+        "tokens": "Cerca de {{screening}} tokens de triagem e {{escalation}} tokens de escalada por dia.",
         "cost": "Cerca de {{cost}} por dia com os preços informados.",
-        "transcriptionPaused": "A transcrição ao vivo está pausada por falhas do provedor até {{time}}.",
+        "transcriptionPaused": "A transcrição ao vivo está pausada até {{time}} por falhas do provedor.",
         "voiceWatchedOnly": "Apenas jogadores observados são transcritos: a transcrição está atrasada.",
         "transcribed": "{{share}} da fala recebida na última hora foi transcrita.",
         "droppedSegments_one": "{{count}} trecho de voz descartado na última hora.",
@@ -1644,7 +1649,7 @@
         "hit": "{{rule}}: {{action}}"
       },
       "screen": {
-        "title": "Análise",
+        "title": "Triagem",
         "window": "Janela",
         "categories": {
           "harassment": "Assédio",
@@ -1685,7 +1690,7 @@
         "alertThreats": "Alertar sobre ameaças",
         "ticketsPerDay": "Tickets de automoderação por dia",
         "ticketWithoutEscalation": "Abrir tickets sem escalada",
-        "ticketScore": "Pontuação da análise",
+        "ticketScore": "Pontuação da triagem",
         "webhook": "Enviar tickets de automoderação para webhooks"
       },
       "raid": {
@@ -1798,7 +1803,7 @@
       "voice": "Clipe de voz"
     },
     "source": "Origem",
-    "automod": "Automod"
+    "automod": "Automoderação"
   },
   "ticket": {
     "backToTickets": "Voltar para os Tickets",
@@ -3468,11 +3473,11 @@
     },
     "provenance": {
       "server": "Servidor",
-      "reason": "Capturado por",
+      "reason": "Motivo da captura",
       "reasons": {
         "report": "Denúncia de jogador",
         "staff": "Pedido da equipe",
-        "liveFlag": "Alerta de moderação ao vivo"
+        "liveFlag": "Sinalização da moderação ao vivo"
       },
       "requestedBy": "Solicitado por",
       "uploadedBy": "Enviado por",

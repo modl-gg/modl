@@ -383,7 +383,7 @@
         "staffChatlogs": "聊天记录",
         "staffCommandlogs": "命令记录",
         "voiceListen": "收听语音片段",
-        "voiceCapture": "捕获语音",
+        "voiceCapture": "录制语音",
         "voiceWatch": "实时关注玩家",
         "voiceShare": "分享语音片段",
         "staffVoicelogs": "查看语音日志",
@@ -432,7 +432,7 @@
         "staffChatlogs": "查看玩家聊天历史",
         "staffCommandlogs": "查看玩家命令历史",
         "voiceListen": "播放语音片段并阅读其转录文本",
-        "voiceCapture": "捕获玩家最近的语音聊天",
+        "voiceCapture": "录制玩家最近的语音聊天",
         "voiceWatch": "将玩家加入实时审核关注列表",
         "voiceShare": "创建和撤销语音片段的公开链接",
         "staffVoicelogs": "查看玩家被标记的语音转录文本和干扰性麦克风活动",
@@ -628,14 +628,14 @@
       "voice": {
         "title": "语音举报",
         "mode": {
-          "label": "转写举报的语音片段",
+          "label": "转录举报的语音片段",
           "off": "关闭",
           "onOpen": "工作人员打开举报时",
           "auto": "收到举报时"
         },
-        "warning": "举报附带的语音片段会发送给你的转写服务商，转写文本会与片段一起保存。开启前请告知玩家，例如写在规则或隐私政策中。",
-        "acknowledge": "我的玩家已被告知举报的语音聊天会被转写",
-        "analyze": "分析语音转写",
+        "warning": "举报附带的语音片段会发送给你的转录提供商，转录文本会与片段一起保存。开启前请告知玩家，例如写在规则或隐私政策中。",
+        "acknowledge": "我的玩家已被告知举报的语音聊天会被转录",
+        "analyze": "分析语音转录",
         "automatedActions": "允许根据语音自动处罚"
       }
     },
@@ -1156,7 +1156,8 @@
         "email": "邮件",
         "updates": "更新",
         "transcription": "转录",
-        "voice": "语音聊天"
+        "voice": "语音聊天",
+        "ai": "AI 审核"
       },
       "item": {
         "instance": {
@@ -1182,7 +1183,7 @@
           "used": "上传文件",
           "transfer": "文件复制",
           "diskFree": "可用磁盘空间",
-          "voiceClips": "语音片段"
+          "voiceClips": "提前删除的语音片段"
         },
         "backups": {
           "latest": "最近一次夜间备份",
@@ -1200,12 +1201,16 @@
         "transcription": {
           "provider": "提供商",
           "budget": "今日已用举报分钟数",
-          "queue": "等待转写的音轨",
-          "coverage": "过去 7 天转写的音轨"
+          "queue": "等待转录的音轨",
+          "coverage": "过去 7 天转录的音轨"
         },
         "voice": {
           "plugins": "语音聊天插件",
-          "evidence": "语音证据"
+          "evidence": "语音证据",
+          "live": "实时语音审核"
+        },
+        "ai": {
+          "punishmentTypes": "AI 可建议的处罚类型"
         }
       }
     },
@@ -1581,7 +1586,7 @@
         "severeOnly": "升级仅限严重信号。",
         "reportsOnly": "升级已暂停，工单仍会创建。",
         "paused": "实时审核已暂停，直到预算重置。",
-        "escalationPaused": "由于提供方故障，升级已暂停至 {{time}}。",
+        "escalationPaused": "由于提供商故障，升级已暂停至 {{time}}。",
         "screened": "过去一小时已筛查 {{share}} 的消息。",
         "dropped_one": "过去一小时丢弃了 {{count}} 条消息。",
         "dropped_other": "过去一小时丢弃了 {{count}} 条消息。",
@@ -1590,15 +1595,15 @@
         "projection": "每天约 {{escalations}} 次升级和 {{lines}} 条筛查消息。",
         "tokens": "每天约 {{screening}} 个筛查令牌和 {{escalation}} 个升级令牌。",
         "cost": "按填写的价格每天约 {{cost}}。",
-        "transcriptionPaused": "由于提供方故障，实时转写已暂停至 {{time}}。",
-        "voiceWatchedOnly": "仅转写被关注的玩家：转写进度落后。",
-        "transcribed": "过去一小时收到的语音中，{{share}} 已转写。",
+        "transcriptionPaused": "由于提供商故障，实时转录已暂停至 {{time}}。",
+        "voiceWatchedOnly": "仅转录被关注的玩家：转录进度落后。",
+        "transcribed": "过去一小时收到的语音中，{{share}} 已转录。",
         "droppedSegments_one": "过去一小时丢弃了 {{count}} 段语音。",
         "droppedSegments_other": "过去一小时丢弃了 {{count}} 段语音。",
         "microphones_one": "过去一小时统计到 {{count}} 个常开麦克风。",
         "microphones_other": "过去一小时统计到 {{count}} 个常开麦克风。",
-        "minutes_one": "每天约转写 {{count}} 分钟。",
-        "minutes_other": "每天约转写 {{count}} 分钟。"
+        "minutes_one": "每天约转录 {{count}} 分钟。",
+        "minutes_other": "每天约转录 {{count}} 分钟。"
       },
       "rules": {
         "termLists": "词语列表",
@@ -1617,10 +1622,10 @@
         "noOutcome": "无",
         "terms": "词语，每行一个",
         "allowTerms": "允许的词语，每行一个",
-        "regexRules": "模式匹配",
-        "addRegex": "添加模式",
-        "pattern": "模式",
-        "patternRequired": "请输入模式。",
+        "regexRules": "匹配模式",
+        "addRegex": "添加匹配模式",
+        "pattern": "匹配模式",
+        "patternRequired": "请输入匹配模式。",
         "heuristics": "启发式规则",
         "heuristicMessageRate": "消息频率",
         "heuristicRepetition": "重复消息",
@@ -1633,7 +1638,7 @@
         "thresholdMessages": "消息数",
         "thresholdRepeats": "重复次数",
         "thresholdCaps": "大写字母占比",
-        "thresholdAccountAge": "账号时长少于",
+        "thresholdAccountAge": "账户时长少于",
         "window": "时间窗口",
         "linkAllowlist": "允许的链接主机，每行一个",
         "testTitle": "测试一行",
@@ -1706,8 +1711,8 @@
         "repeatedReports": "多次被举报的玩家",
         "recentMutes": "最近被禁言的玩家",
         "newAccounts": "新账户",
-        "warning": "玩家说话时，其语音聊天会发送给你的转写服务商。被标记的时刻会保存为片段，其文本会保存在语音日志中。开启前请告知玩家，例如写在规则或隐私政策中。",
-        "acknowledge": "我的玩家已被告知语音聊天会被实时转写"
+        "warning": "玩家说话时，其语音聊天会发送给你的转录提供商。被标记的时刻会保存为片段，其文本会保存在语音日志中。开启前请告知玩家，例如写在规则或隐私政策中。",
+        "acknowledge": "我的玩家已被告知语音聊天会被实时转录"
       },
       "watch": {
         "title": "被关注的玩家",
@@ -2813,7 +2818,7 @@
       "confirm": "关注",
       "failed": "无法关注该玩家。",
       "limit": "已达到每日关注玩家上限。",
-      "full": "观察名单已满。",
+      "full": "关注列表已满。",
       "until": "关注至 {{time}}"
     },
     "voiceClips": "语音片段",
@@ -3419,7 +3424,7 @@
       "views_other": "{{count}} 次观看",
       "lastViewed": "最后观看于 {{date}}",
       "revoke": "撤销链接",
-      "revokeTitle": "撤销此链接?",
+      "revokeTitle": "撤销此链接？",
       "revokeDescription": {
         "replay": "任何人都无法再通过此链接观看回放。",
         "voice": "此后无人能通过此链接收听该语音片段。"
@@ -3456,7 +3461,7 @@
       "title": "访问记录",
       "play": "播放",
       "download": "下载",
-      "transcript": "查看了转写"
+      "transcript": "查看了转录"
     },
     "provenance": {
       "server": "服务器",
@@ -3507,7 +3512,7 @@
       "purgedPartly": "已删除：{{deleted}}。已重写：{{rewritten}}。已保留：{{preserved}}。失败：{{failed}}。"
     },
     "transcript": {
-      "title": "转写文本"
+      "title": "转录文本"
     },
     "labels": {
       "title": "标签",
@@ -3524,12 +3529,12 @@
       }
     },
     "transcribe": {
-      "title": "转写",
+      "title": "转录",
       "target": "被举报的玩家",
       "allTracks": "所有音轨",
       "failure": {
-        "limit": "你已达到每小时的转写上限。",
-        "notConfigured": "尚未设置转写。",
+        "limit": "你已达到每小时的转录上限。",
+        "notConfigured": "尚未设置转录。",
         "notReady": "此语音片段尚未就绪。"
       }
     }
@@ -3560,10 +3565,10 @@
       "kept": "管理员保留的片段会一直存储到被释放为止，共享的片段会一直存储到其链接过期或被撤销为止。",
       "logRetention_one": "语音活动日志保留 {{count}} 天。",
       "logRetention_other": "语音活动日志保留 {{count}} 天。",
-      "transcription": "保存的片段会发送给 {{provider}} 进行转写。",
-      "liveFlag": "玩家说话时，语音聊天可能会被转写。只有因违反规则而被标记的时刻才会以片段和文本形式保存。",
-      "liveMeasure": "玩家说话时，语音聊天可能会被转写，用于统计违规次数。音频和文本不会保存。",
-      "liveTranscription": "实时语音聊天会发送给 {{provider}} 进行转写。"
+      "transcription": "保存的片段会发送给 {{provider}} 进行转录。",
+      "liveFlag": "玩家说话时，语音聊天可能会被转录。只有因违反规则而被标记的时刻才会以片段和文本形式保存。",
+      "liveMeasure": "玩家说话时，语音聊天可能会被转录，用于统计违规次数。音频和文本不会保存。",
+      "liveTranscription": "实时语音聊天会发送给 {{provider}} 进行转录。"
     },
     "contact": {
       "title": "隐私联系方式"

@@ -631,9 +631,9 @@
           "label": "Trascrivi le clip vocali delle segnalazioni",
           "off": "Disattivato",
           "onOpen": "Quando lo staff apre la segnalazione",
-          "auto": "All’arrivo della segnalazione"
+          "auto": "All'arrivo della segnalazione"
         },
-        "warning": "Le clip vocali allegate alle segnalazioni vengono inviate al tuo fornitore di trascrizione, e le loro trascrizioni vengono conservate con la clip. Informa i tuoi giocatori, ad esempio nelle regole o nell’informativa sulla privacy, prima di attivarlo.",
+        "warning": "Le clip vocali allegate alle segnalazioni vengono inviate al tuo provider di trascrizione, e le loro trascrizioni vengono conservate con la clip. Informa i tuoi giocatori, ad esempio nelle regole o nell'informativa sulla privacy, prima di attivarlo.",
         "acknowledge": "I miei giocatori sanno che la chat vocale segnalata viene trascritta",
         "analyze": "Analizza le trascrizioni vocali",
         "automatedActions": "Consenti azioni automatiche dalla voce"
@@ -1157,7 +1157,8 @@
         "email": "Email",
         "updates": "Aggiornamenti",
         "transcription": "Trascrizione",
-        "voice": "Chat vocale"
+        "voice": "Chat vocale",
+        "ai": "Moderazione IA"
       },
       "item": {
         "instance": {
@@ -1183,7 +1184,7 @@
           "used": "File caricati",
           "transfer": "Copia dei file",
           "diskFree": "Spazio libero su disco",
-          "voiceClips": "Clip vocali"
+          "voiceClips": "Clip vocali rimosse in anticipo"
         },
         "backups": {
           "latest": "Ultimo backup notturno",
@@ -1206,7 +1207,11 @@
         },
         "voice": {
           "plugins": "Plugin di chat vocale",
-          "evidence": "Prove vocali"
+          "evidence": "Prove vocali",
+          "live": "Moderazione vocale dal vivo"
+        },
+        "ai": {
+          "punishmentTypes": "Tipi di punizione che l'IA può suggerire"
         }
       }
     },
@@ -1517,7 +1522,7 @@
       },
       "limits": {
         "reportTitle": "Limiti delle segnalazioni",
-        "liveTitle": "Limiti in tempo reale",
+        "liveTitle": "Limiti dal vivo",
         "priceTitle": "Prezzo",
         "minutesPerHour": "Minuti audio all'ora",
         "minutesPerDay": "Minuti audio al giorno",
@@ -1563,7 +1568,7 @@
       "hours": "ore",
       "percent": "%",
       "errors": {
-        "notReady": "Questo esito non ha ancora raggiunto l’accordo necessario per agire.",
+        "notReady": "Questo esito non ha ancora raggiunto l'accordo necessario per agire.",
         "limitsInvalid": "Un limite è fuori intervallo.",
         "rulesInvalid": "Una regola della chat non è valida.",
         "transcriptionNotLocal": "Per trascrivere tutti serve un provider di trascrizione su un indirizzo locale o privato."
@@ -1579,25 +1584,25 @@
       },
       "health": {
         "title": "Stato",
-        "severeOnly": "L’escalation è limitata ai segnali gravi.",
-        "reportsOnly": "L’escalation è in pausa; i ticket vengono ancora aperti.",
+        "severeOnly": "L'escalation è limitata ai segnali gravi.",
+        "reportsOnly": "L'escalation è in pausa; i ticket vengono ancora aperti.",
         "paused": "La moderazione dal vivo è in pausa fino al rinnovo del budget.",
-        "escalationPaused": "L’escalation è in pausa per errori del fornitore fino alle {{time}}.",
-        "screened": "{{share}} delle righe analizzate nell’ultima ora.",
-        "dropped_one": "{{count}} riga scartata nell’ultima ora.",
-        "dropped_other": "{{count}} righe scartate nell’ultima ora.",
+        "escalationPaused": "L'escalation è in pausa per errori del provider fino a {{time}}.",
+        "screened": "{{share}} delle righe controllate nell'ultima ora.",
+        "dropped_one": "{{count}} riga scartata nell'ultima ora.",
+        "dropped_other": "{{count}} righe scartate nell'ultima ora.",
         "tickets_one": "{{count}} ticket di automoderazione oggi.",
         "tickets_other": "{{count}} ticket di automoderazione oggi.",
-        "projection": "Circa {{escalations}} escalation e {{lines}} righe analizzate al giorno.",
-        "tokens": "Circa {{screening}} token di analisi e {{escalation}} token di escalation al giorno.",
+        "projection": "Circa {{escalations}} escalation e {{lines}} righe controllate al giorno.",
+        "tokens": "Circa {{screening}} token di controllo e {{escalation}} token di escalation al giorno.",
         "cost": "Circa {{cost}} al giorno ai prezzi inseriti.",
-        "transcriptionPaused": "La trascrizione dal vivo è in pausa per errori del fornitore fino alle {{time}}.",
+        "transcriptionPaused": "La trascrizione dal vivo è in pausa per errori del provider fino a {{time}}.",
         "voiceWatchedOnly": "Vengono trascritti solo i giocatori osservati: la trascrizione è in ritardo.",
-        "transcribed": "{{share}} del parlato ricevuto nell’ultima ora è stato trascritto.",
-        "droppedSegments_one": "{{count}} segmento vocale scartato nell’ultima ora.",
-        "droppedSegments_other": "{{count}} segmenti vocali scartati nell’ultima ora.",
-        "microphones_one": "{{count}} microfono aperto contato nell’ultima ora.",
-        "microphones_other": "{{count}} microfoni aperti contati nell’ultima ora.",
+        "transcribed": "{{share}} del parlato ricevuto nell'ultima ora è stato trascritto.",
+        "droppedSegments_one": "{{count}} segmento vocale scartato nell'ultima ora.",
+        "droppedSegments_other": "{{count}} segmenti vocali scartati nell'ultima ora.",
+        "microphones_one": "{{count}} microfono aperto contato nell'ultima ora.",
+        "microphones_other": "{{count}} microfoni aperti contati nell'ultima ora.",
         "minutes_one": "Circa {{count}} minuto trascritto al giorno.",
         "minutes_other": "Circa {{count}} minuti trascritti al giorno."
       },
@@ -1634,7 +1639,7 @@
         "thresholdMessages": "Messaggi",
         "thresholdRepeats": "Ripetizioni",
         "thresholdCaps": "Maiuscole",
-        "thresholdAccountAge": "Età dell’account inferiore a",
+        "thresholdAccountAge": "Età dell'account inferiore a",
         "window": "Finestra",
         "linkAllowlist": "Host dei link consentiti, uno per riga",
         "testTitle": "Prova una riga",
@@ -1644,7 +1649,7 @@
         "hit": "{{rule}}: {{action}}"
       },
       "screen": {
-        "title": "Analisi",
+        "title": "Controllo",
         "window": "Finestra",
         "categories": {
           "harassment": "Molestie",
@@ -1665,7 +1670,7 @@
       "escalation": {
         "title": "Escalation",
         "enabled": "Inoltra al modello dal vivo",
-        "callsPerHour": "Chiamate all’ora",
+        "callsPerHour": "Chiamate all'ora",
         "callsPerDay": "Chiamate al giorno",
         "tokensPerDay": "Token al giorno",
         "concurrentCalls": "Chiamate simultanee",
@@ -1685,7 +1690,7 @@
         "alertThreats": "Avvisa in caso di minacce",
         "ticketsPerDay": "Ticket di automoderazione al giorno",
         "ticketWithoutEscalation": "Apri ticket senza escalation",
-        "ticketScore": "Punteggio di analisi",
+        "ticketScore": "Punteggio di controllo",
         "webhook": "Invia i ticket di automoderazione ai webhook"
       },
       "raid": {
@@ -1707,7 +1712,7 @@
         "repeatedReports": "Giocatori segnalati più volte",
         "recentMutes": "Giocatori silenziati di recente",
         "newAccounts": "Nuovi account",
-        "warning": "Mentre i giocatori parlano, la loro chat vocale viene inviata al tuo fornitore di trascrizione. I momenti segnalati vengono salvati come clip e il loro testo viene conservato nel registro vocale. Informa i tuoi giocatori, ad esempio nelle regole o nell’informativa sulla privacy, prima di attivarlo.",
+        "warning": "Mentre i giocatori parlano, la loro chat vocale viene inviata al tuo provider di trascrizione. I momenti segnalati vengono salvati come clip e il loro testo viene conservato nel registro vocale. Informa i tuoi giocatori, ad esempio nelle regole o nell'informativa sulla privacy, prima di attivarlo.",
         "acknowledge": "I miei giocatori sanno che la chat vocale viene trascritta dal vivo"
       },
       "watch": {
@@ -2821,7 +2826,7 @@
       "confirm": "Osserva",
       "failed": "Impossibile osservare questo giocatore.",
       "limit": "Hai raggiunto il limite giornaliero di giocatori osservati.",
-      "full": "L’elenco dei giocatori osservati è pieno.",
+      "full": "La lista di osservazione è piena.",
       "until": "Osservato fino al {{time}}"
     },
     "voiceClips": "Clip vocali",
@@ -3365,7 +3370,7 @@
     "loadFailed": "Non è stato possibile caricare le impostazioni della chat vocale.",
     "mutes": {
       "title": "Mute vocali",
-      "enforce": "Applicare i mute vocali"
+      "enforce": "Applica i mute vocali"
     },
     "scope": {
       "label": "Mute",
@@ -3377,7 +3382,7 @@
       "chat": "chat",
       "voice": "voce"
     },
-    "option": "Silenziare la chat vocale",
+    "option": "Silenzia la chat vocale",
     "modify": {
       "enable": "Attiva il mute vocale",
       "disable": "Disattiva il mute vocale"
@@ -3468,7 +3473,7 @@
     },
     "provenance": {
       "server": "Server",
-      "reason": "Registrata per",
+      "reason": "Motivo della registrazione",
       "reasons": {
         "report": "Segnalazione di un giocatore",
         "staff": "Richiesta dello staff",
@@ -3570,7 +3575,7 @@
       "logRetention_other": "I registri di attività vocale vengono conservati per {{count}} giorni.",
       "transcription": "Le clip salvate vengono inviate a {{provider}} per la trascrizione.",
       "liveFlag": "La chat vocale può essere trascritta mentre i giocatori parlano. Vengono salvati, come clip e come testo, solo i momenti segnalati per violazione delle regole.",
-      "liveMeasure": "La chat vocale può essere trascritta mentre i giocatori parlano, per contare le violazioni delle regole. L’audio e il testo non vengono salvati.",
+      "liveMeasure": "La chat vocale può essere trascritta mentre i giocatori parlano, per contare le violazioni delle regole. L'audio e il testo non vengono salvati.",
       "liveTranscription": "La chat vocale dal vivo viene inviata a {{provider}} per la trascrizione."
     },
     "contact": {
