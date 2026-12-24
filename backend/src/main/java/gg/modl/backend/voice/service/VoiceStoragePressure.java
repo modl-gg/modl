@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -58,18 +59,31 @@ public class VoiceStoragePressure implements StatusContributor {
         try {
             limits.reserve(storageKey, bytes, limits.uploadDeadline());
         } catch (StorageLimitExceededException full) {
-            if (!uploadLimits.limitsTotalStorage() || prune(server, bytes) == 0) {
+            OptionalLong shortage = full.shortageBytes();
+            if (shortage.isEmpty() || prune(server, shortage.getAsLong()) == 0) {
                 throw full;
             }
             limits.reserve(storageKey, bytes, limits.uploadDeadline());
         }
     }
 
-    long prune(Server server, long wantedBytes) {
-        long freedBytes = 0L;
+    long prune(Server server, long shortageBytes) {
         long removed = 0L;
+        for (List<String> page : oldestCovering(server, shortageBytes)) {
+            removed += deletion.deleteUnheld(server, MediaKind.VOICE, page);
+        }
+        if (removed > 0) {
+            removedEarly.addAndGet(removed);
+            announce();
+        }
+        return removed;
+    }
+
+    private List<List<String>> oldestCovering(Server server, long shortageBytes) {
+        List<List<String>> pages = new ArrayList<>();
+        long chosenBytes = 0L;
         VoiceClipCursor cursor = null;
-        for (int page = 0; page < MAX_PAGES && freedBytes < wantedBytes; page++) {
+        for (int page = 0; page < MAX_PAGES && chosenBytes < shortageBytes; page++) {
             List<VoiceClip> oldest = clips.findOldestComplete(cursor, PAGE_SIZE);
             if (oldest.isEmpty()) {
                 break;
@@ -77,28 +91,21 @@ public class VoiceStoragePressure implements StatusContributor {
             VoiceClip last = oldest.getLast();
             cursor = new VoiceClipCursor(last.createdAt(), last.id());
             Set<String> held = deletion.heldAmong(server, MediaKind.VOICE, oldest.stream().map(VoiceClip::id).toList());
-            List<VoiceClip> chosen = new ArrayList<>();
-            long chosenBytes = 0L;
+            List<String> chosen = new ArrayList<>();
             for (VoiceClip clip : oldest) {
-                if (freedBytes + chosenBytes >= wantedBytes) {
+                if (chosenBytes >= shortageBytes) {
                     break;
                 }
                 if (!held.contains(clip.id())) {
-                    chosen.add(clip);
+                    chosen.add(clip.id());
                     chosenBytes += clip.fileSize();
                 }
             }
-            long deleted = deletion.deleteUnheld(server, MediaKind.VOICE, chosen.stream().map(VoiceClip::id).toList());
-            removed += deleted;
-            if (deleted == chosen.size()) {
-                freedBytes += chosenBytes;
+            if (!chosen.isEmpty()) {
+                pages.add(chosen);
             }
         }
-        if (removed > 0) {
-            removedEarly.addAndGet(removed);
-            announce();
-        }
-        return removed;
+        return chosenBytes >= shortageBytes ? pages : List.of();
     }
 
     private void announce() {

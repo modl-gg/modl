@@ -35,9 +35,18 @@ public class TranscriptionUsage implements TranscriptionSettingsListener {
     }
 
     public UsageGuard.Admission admit(TranscriptionLane lane, TranscriptionProviderDefinition provider, List<Long> requestMs) {
-        return guard.admit(lane, budget(lane), new UsageUnit.AudioSeconds(requestMs.stream()
+        return guard.admit(lane, budget(lane), charge(provider, requestMs));
+    }
+
+    public boolean exceedsLimits(TranscriptionLane lane, TranscriptionProviderDefinition provider, List<Long> requestMs) {
+        long seconds = charge(provider, requestMs).seconds();
+        return budget(lane).ceilings().stream().anyMatch(ceiling -> seconds > ceiling.limit());
+    }
+
+    private static UsageUnit.AudioSeconds charge(TranscriptionProviderDefinition provider, List<Long> requestMs) {
+        return new UsageUnit.AudioSeconds(requestMs.stream()
             .mapToLong(submittedMs -> requestCharge(provider, submittedMs).seconds())
-            .sum()));
+            .sum());
     }
 
     public static UsageUnit.AudioSeconds requestCharge(TranscriptionProviderDefinition provider, long submittedMs) {

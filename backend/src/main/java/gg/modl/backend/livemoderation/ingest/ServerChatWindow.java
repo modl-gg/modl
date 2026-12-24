@@ -1,11 +1,11 @@
 package gg.modl.backend.livemoderation.ingest;
 
+import gg.modl.backend.livemoderation.RecentlyUsed;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -23,17 +23,10 @@ public class ServerChatWindow {
     private static final Pattern NOT_NAME = Pattern.compile("[^a-z0-9_.*+]+");
     private static final Pattern TRAILING_DOTS = Pattern.compile("\\.+$");
 
-    private final Map<String, Deque<WindowLine>> windows = new HashMap<>();
+    private final Map<String, Deque<WindowLine>> windows = RecentlyUsed.atMost(MAX_SERVERS);
 
     public synchronized void append(String server, WindowLine line) {
-        Deque<WindowLine> window = windows.get(server);
-        if (window == null) {
-            if (windows.size() >= MAX_SERVERS) {
-                return;
-            }
-            window = new ArrayDeque<>(LINES_PER_SERVER);
-            windows.put(server, window);
-        }
+        Deque<WindowLine> window = windows.computeIfAbsent(server, ignored -> new ArrayDeque<>());
         if (window.size() == LINES_PER_SERVER) {
             window.pollFirst();
         }

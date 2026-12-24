@@ -342,11 +342,15 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
     }
 
     @Override
-    public boolean setShareStorageKey(String clipId, String storageKey) {
+    public boolean setShareStorageKey(String clipId, @Nullable String replacedKey, String storageKey) {
+        Condition replaceable = VOICE_CLIPS.SHARE_STORAGE_KEY.isNull();
+        if (replacedKey != null) {
+            replaceable = replaceable.or(VOICE_CLIPS.SHARE_STORAGE_KEY.eq(replacedKey));
+        }
         return dsl.update(VOICE_CLIPS)
             .set(VOICE_CLIPS.SHARE_STORAGE_KEY, TextLimits.require(VOICE_CLIPS.SHARE_STORAGE_KEY, storageKey))
             .where(VOICE_CLIPS.ID.eq(clipId))
-            .and(VOICE_CLIPS.SHARE_STORAGE_KEY.isNull())
+            .and(replaceable)
             .execute() == 1;
     }
 

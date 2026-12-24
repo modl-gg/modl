@@ -3,11 +3,13 @@ package gg.modl.backend.livemoderation.outcome;
 import gg.modl.backend.ai.decision.AiSuggestionDecided;
 import gg.modl.backend.database.Sequencer;
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.livemoderation.repository.AutomodEpisodeRepository;
 import gg.modl.backend.livemoderation.repository.AutomodEpisodeRow;
 import gg.modl.backend.livemoderation.repository.EpisodeDecision;
 import gg.modl.backend.livemoderation.repository.LiveOutcomeRepository;
 import gg.modl.backend.livemoderation.repository.LiveOutcomeRow;
+import gg.modl.backend.player.service.IssuerNameResolver;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.event.EventListener;
@@ -18,14 +20,18 @@ public class AgreementRecorder {
     private final AutomodEpisodeRepository episodes;
     private final LiveOutcomeRepository outcomes;
     private final DemotionWatcher demotions;
+    private final IssuerNameResolver issuerNames;
+    private final InstanceContext instanceContext;
     private final UnitOfWork unitOfWork;
     private final Sequencer sequencer;
 
     public AgreementRecorder(AutomodEpisodeRepository episodes, LiveOutcomeRepository outcomes, DemotionWatcher demotions,
-                             UnitOfWork unitOfWork, Sequencer sequencer) {
+                             IssuerNameResolver issuerNames, InstanceContext instanceContext, UnitOfWork unitOfWork, Sequencer sequencer) {
         this.episodes = episodes;
         this.outcomes = outcomes;
         this.demotions = demotions;
+        this.issuerNames = issuerNames;
+        this.instanceContext = instanceContext;
         this.unitOfWork = unitOfWork;
         this.sequencer = sequencer;
     }
@@ -48,7 +54,7 @@ public class AgreementRecorder {
         if (punishmentId == null) {
             return;
         }
-        String decidedBy = decided.decidedByStaffId() != null ? decided.decidedByStaffId() : decided.decidedByName();
+        String decidedBy = issuerNames.resolve(decided.decidedByStaffId(), decided.decidedByName(), instanceContext.instance());
         unitOfWork.write(() -> {
             episodes.findByPunishment(punishmentId)
                 .filter(episode -> episode.decision() == EpisodeDecision.PENDING)

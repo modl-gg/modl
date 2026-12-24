@@ -137,9 +137,10 @@ public class StorageLimitPolicy {
             return;
         }
         long maxStorageBytes = uploadLimits.maxStorageBytes();
-        if (confirmedStorageTotal.bytes() + pendingBytes > maxStorageBytes) {
-            throw new StorageLimitExceededException("The storage limit of "
-                + ByteFormatUtil.formatCompact(maxStorageBytes) + " has been reached");
+        long shortageBytes = confirmedStorageTotal.bytes() + pendingBytes - maxStorageBytes;
+        if (shortageBytes > 0) {
+            throw StorageLimitExceededException.totalLimit("The storage limit of "
+                + ByteFormatUtil.formatCompact(maxStorageBytes) + " has been reached", shortageBytes);
         }
     }
 

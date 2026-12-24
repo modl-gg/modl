@@ -73,7 +73,7 @@ public class LiveSpeechTranscriber {
     private Optional<LiveTranscription> transcribe(TranscriptionConnection connection, LiveSpeech speech, List<TimeSpan> spans,
                                                    List<SpeechRequest> requests, UsageGuard.Admitted admitted) {
         TranscriptionProviderDefinition provider = connection.provider();
-        List<String> hints = hintSource.hints(List.of(speech.speakerName()), speech.serverName());
+        List<String> hints = hintSource.hints(connection, List.of(speech.speakerName()), speech.serverName());
         List<Segment> segments = new ArrayList<>();
         String language = null;
         long billedSeconds = 0;

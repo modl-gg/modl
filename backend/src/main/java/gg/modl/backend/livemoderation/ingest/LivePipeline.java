@@ -132,6 +132,9 @@ public class LivePipeline {
     }
 
     private void followMode(LiveModerationSettings settings) {
+        if (!settings.chatMode().ingests()) {
+            window.clear();
+        }
         boolean opens = settings.chatMode().opensEpisodes();
         if (opens == episodesOpen) {
             return;

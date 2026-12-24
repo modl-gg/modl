@@ -37,7 +37,14 @@ public interface ShareableMedia {
     record ShareSubject(String mediaId, String description) {
     }
 
-    record PublicFile(String storageKey, boolean written) {
+    record PublicFile(String storageKey, boolean written, @Nullable String replacedKey) {
+        public static PublicFile existing(String storageKey) {
+            return new PublicFile(storageKey, false, null);
+        }
+
+        public static PublicFile written(String storageKey, @Nullable String replacedKey) {
+            return new PublicFile(storageKey, true, replacedKey);
+        }
     }
 
     enum PublicFileState {

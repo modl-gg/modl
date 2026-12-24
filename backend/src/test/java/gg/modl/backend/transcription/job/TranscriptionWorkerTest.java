@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
@@ -34,7 +33,6 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InOrder;
 
 class TranscriptionWorkerTest {
     private static final Instant NOW = Instant.parse("2026-06-15T14:00:00Z");
@@ -63,23 +61,18 @@ class TranscriptionWorkerTest {
     }
 
     @Test
-    void reportJobsAreClaimedBeforeLiveJobs() {
-        when(jobs.findClaimable(TranscriptionLane.REPORT, NOW, 1)).thenReturn(List.of(job("report", TranscriptionLane.REPORT, 0)));
-        when(jobs.findClaimable(TranscriptionLane.LIVE, NOW, 1)).thenReturn(List.of(job("live", TranscriptionLane.LIVE, 0)));
+    void aQueuedJobIsClaimedAndRun() {
+        when(jobs.findClaimable(TranscriptionLane.REPORT, NOW, 1)).thenReturn(List.of(job("report", 0)));
 
         worker.dispatch();
 
-        InOrder order = inOrder(jobs);
-        order.verify(jobs).findClaimable(TranscriptionLane.REPORT, NOW, 1);
-        order.verify(jobs).findClaimable(TranscriptionLane.LIVE, NOW, 1);
         verify(runner, timeout(WAIT_MS)).run(argThat(job -> "report".equals(job.id()) && job.attempts() == 1
             && job.status() == TranscriptionJobStatus.RUNNING));
-        verify(runner, timeout(WAIT_MS)).run(argThat(job -> "live".equals(job.id())));
     }
 
     @Test
     void aJobWithoutAttemptsLeftIsSettledByTheRunnerAndNeverClaimed() {
-        TranscriptionJob spent = job("spent", TranscriptionLane.REPORT, TranscriptionJob.MAX_ATTEMPTS);
+        TranscriptionJob spent = job("spent", TranscriptionJob.MAX_ATTEMPTS);
         when(jobs.findClaimable(TranscriptionLane.REPORT, NOW, 1)).thenReturn(List.of(spent));
 
         worker.dispatch();
@@ -95,30 +88,30 @@ class TranscriptionWorkerTest {
         CountDownLatch busy = new CountDownLatch(TranscriptionWorker.MAX_THREADS);
         when(usage.budget(TranscriptionLane.REPORT)).thenReturn(new UsageBudget(TranscriptionWorker.MAX_THREADS, List.of()));
         when(jobs.findClaimable(TranscriptionLane.REPORT, NOW, TranscriptionWorker.MAX_THREADS)).thenReturn(IntStream
-            .range(0, TranscriptionWorker.MAX_THREADS).mapToObj(index -> job("report-" + index, TranscriptionLane.REPORT, 0)).toList());
-        when(jobs.findClaimable(TranscriptionLane.LIVE, NOW, 1)).thenReturn(List.of(job("live", TranscriptionLane.LIVE, 0)));
+            .rangeClosed(0, TranscriptionWorker.MAX_THREADS).mapToObj(index -> job("report-" + index, 0)).toList());
+        String waiting = "report-" + TranscriptionWorker.MAX_THREADS;
         doAnswer(call -> {
             busy.countDown();
             release.await();
             return null;
-        }).when(runner).run(argThat(job -> job.lane() == TranscriptionLane.REPORT));
+        }).when(runner).run(any());
         try {
             worker.dispatch();
 
             busy.await();
-            verify(jobs).retryLater(eq("live"), eq(1), eq(false), eq("BUSY"), eq(0L), eq(NOW), eq(NOW));
-            verify(runner, never()).run(argThat(job -> "live".equals(job.id())));
+            verify(jobs).retryLater(eq(waiting), eq(1), eq(false), eq("BUSY"), eq(0L), eq(NOW), eq(NOW));
+            verify(runner, never()).run(argThat(job -> waiting.equals(job.id())));
         } finally {
             release.countDown();
         }
     }
 
-    private static TranscriptionJob job(String id, TranscriptionLane lane, int attempts) {
+    private static TranscriptionJob job(String id, int attempts) {
         return TranscriptionJob.builder()
             .id(id)
             .clipId("clip")
             .trackIndex(0)
-            .lane(lane)
+            .lane(TranscriptionLane.REPORT)
             .status(TranscriptionJobStatus.QUEUED)
             .attempts(attempts)
             .requestedBy(TranscriptionRequester.REPORT)

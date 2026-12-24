@@ -1,5 +1,6 @@
 package gg.modl.backend.livemoderation.episode;
 
+import gg.modl.backend.livemoderation.RecentlyUsed;
 import gg.modl.backend.livemoderation.settings.LiveRaidPolicy;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,13 +20,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class RaidDetector {
     static final Duration RAID_HOLD = Duration.ofMinutes(10);
+    static final int MAX_SERVERS = 256;
     static final int MAX_TRACKED = 10_000;
     static final int MAX_RAID_LINES = 64;
     static final int MAX_RAID_PLAYERS = 10_000;
 
-    private final Map<String, Deque<Mark>> flagged = new HashMap<>();
+    private final Map<String, Deque<Mark>> flagged = RecentlyUsed.atMost(MAX_SERVERS);
     private final Map<String, Deque<Mark>> repeats = new HashMap<>();
-    private final Map<String, Raid> raids = new HashMap<>();
+    private final Map<String, Raid> raids = RecentlyUsed.atMost(MAX_SERVERS);
 
     public static String normalized(String text) {
         return text.strip().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");

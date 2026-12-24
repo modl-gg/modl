@@ -38,7 +38,6 @@ public class WatchService {
     public static final int MAX_ADDS_PER_STAFF_PER_DAY = 20;
     public static final int MAX_WATCHED = 512;
     static final Duration QUOTA_RETENTION = Duration.ofDays(1);
-    static final int MAX_LISTED = 500;
     static final String CONSOLE = "Console";
 
     private final LiveWatchRepository watches;
@@ -63,7 +62,7 @@ public class WatchService {
     public List<WatchEntry> list() {
         Instant now = clock.instant();
         return unitOfWork.read(() -> {
-            List<LiveWatchRow> rows = watches.findActive(now, MAX_LISTED);
+            List<LiveWatchRow> rows = watches.findActive(now, MAX_WATCHED);
             Map<String, Player> byId = players.findByIds(rows.stream().map(LiveWatchRow::playerId).toList(), PlayerParts.USERNAMES)
                 .stream()
                 .collect(Collectors.toMap(Player::getId, Function.identity()));

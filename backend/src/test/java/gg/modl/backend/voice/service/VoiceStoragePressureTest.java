@@ -70,7 +70,6 @@ class VoiceStoragePressureTest {
         limits = mock(StorageLimitPolicy.class);
         when(limits.uploadDeadline()).thenReturn(NOW.plusSeconds(900));
         uploadLimits = mock(UploadLimits.class);
-        when(uploadLimits.limitsTotalStorage()).thenReturn(true);
         when(uploadLimits.maxStorageBytes()).thenReturn(10_000L);
         clips = mock(VoiceClipRepository.class);
         deletion = mock(MediaDeletionService.class);
@@ -80,7 +79,7 @@ class VoiceStoragePressureTest {
 
     @Test
     void aFullLimitRemovesTheOldestUnheldClipsUntilTheUploadFits() {
-        storageFullOnce();
+        storageFullOnce(700);
         when(clips.findOldestComplete(isNull(), eq(VoiceStoragePressure.PAGE_SIZE)))
             .thenReturn(List.of(clip("oldest", 400), clip("held", 400), clip("next", 400), clip("newest", 400)));
         when(deletion.heldAmong(server, MediaKind.VOICE, List.of("oldest", "held", "next", "newest"))).thenReturn(Set.of("held"));
@@ -92,6 +91,29 @@ class VoiceStoragePressureTest {
         verify(deletion).deleteUnheld(server, MediaKind.VOICE, List.of("oldest", "next"));
         verify(limits, times(2)).reserve(eq(KEY), eq(700L), any());
         verify(notice).publish(anyString(), any(), any());
+    }
+
+    @Test
+    void aShortageLargerThanTheUploadIsClearedCompletely() {
+        storageFullOnce(1_000);
+        when(clips.findOldestComplete(isNull(), eq(VoiceStoragePressure.PAGE_SIZE)))
+            .thenReturn(List.of(clip("a", 400), clip("b", 400), clip("c", 400), clip("d", 400)));
+        when(deletion.deleteUnheld(server, MediaKind.VOICE, List.of("a", "b", "c"))).thenReturn(3L);
+
+        pressure.reserve(server, KEY, 100);
+
+        verify(deletion).deleteUnheld(server, MediaKind.VOICE, List.of("a", "b", "c"));
+    }
+
+    @Test
+    void nothingIsRemovedWhenTheClipsCannotCoverTheShortage() {
+        doThrow(StorageLimitExceededException.totalLimit("full", 1_000_000)).when(limits).reserve(anyString(), anyLong(), any());
+        when(clips.findOldestComplete(isNull(), eq(VoiceStoragePressure.PAGE_SIZE))).thenReturn(List.of(clip("a", 400), clip("b", 400)));
+
+        assertThatThrownBy(() -> pressure.reserve(server, KEY, 100)).isInstanceOf(StorageLimitExceededException.class);
+
+        verify(deletion, never()).deleteUnheld(any(), any(), anyList());
+        verifyNoInteractions(notice);
     }
 
     @Test
@@ -112,19 +134,18 @@ class VoiceStoragePressureTest {
 
     @Test
     void nothingIsRemovedWhenOnlyHeldClipsRemain() {
-        doThrow(new StorageLimitExceededException("full")).when(limits).reserve(anyString(), anyLong(), any());
+        doThrow(StorageLimitExceededException.totalLimit("full", 100)).when(limits).reserve(anyString(), anyLong(), any());
         when(clips.findOldestComplete(isNull(), eq(VoiceStoragePressure.PAGE_SIZE))).thenReturn(List.of(clip("held", 400)));
         when(deletion.heldAmong(server, MediaKind.VOICE, List.of("held"))).thenReturn(Set.of("held"));
 
         assertThatThrownBy(() -> pressure.reserve(server, KEY, 100)).isInstanceOf(StorageLimitExceededException.class);
 
-        verify(deletion).deleteUnheld(server, MediaKind.VOICE, List.of());
+        verify(deletion, never()).deleteUnheld(any(), any(), anyList());
         verifyNoInteractions(notice);
     }
 
     @Test
-    void aLowDiskRefusalWithoutAStorageLimitRemovesNothing() {
-        when(uploadLimits.limitsTotalStorage()).thenReturn(false);
+    void aLowDiskRefusalRemovesNothing() {
         doThrow(new StorageLimitExceededException("low disk")).when(limits).reserve(anyString(), anyLong(), any());
 
         assertThatThrownBy(() -> pressure.reserve(server, KEY, 100)).isInstanceOf(StorageLimitExceededException.class);
@@ -154,8 +175,8 @@ class VoiceStoragePressureTest {
         verify(clips, never()).insert(any());
     }
 
-    private void storageFullOnce() {
-        doThrow(new StorageLimitExceededException("full")).doNothing().when(limits).reserve(eq(KEY), anyLong(), any());
+    private void storageFullOnce(long shortageBytes) {
+        doThrow(StorageLimitExceededException.totalLimit("full", shortageBytes)).doNothing().when(limits).reserve(eq(KEY), anyLong(), any());
     }
 
     private static VoiceChatSettings evidenceOn() {

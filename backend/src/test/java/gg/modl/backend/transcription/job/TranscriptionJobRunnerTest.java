@@ -107,7 +107,7 @@ class TranscriptionJobRunnerTest {
         when(clips.lockById("clip")).thenReturn(Optional.of(clip()));
         when(jobs.findById("job")).thenReturn(Optional.of(job(0, false)));
         when(storage.read(KEY)).thenAnswer(call -> new ByteArrayInputStream(archive));
-        when(hints.hints(any(), anyString())).thenReturn(List.of("Speaker0", "Speaker1", "survival"));
+        when(hints.hints(any(), any(), anyString())).thenReturn(List.of("Speaker0", "Speaker1", "survival"));
         when(jobs.renew(anyString(), anyInt(), any(), any())).thenReturn(true);
         when(jobs.finish(anyString(), anyInt(), any(), any())).thenReturn(true);
         when(jobs.retryLater(anyString(), anyInt(), anyBoolean(), anyString(), anyLong(), any(), any())).thenReturn(true);
@@ -322,6 +322,20 @@ class TranscriptionJobRunnerTest {
         assertThat(server.requests()).isEmpty();
         verify(pause).paused(TranscriptionPauseNotice.BUDGET);
         verify(jobs).retryLater(eq("job"), eq(1), eq(false), anyString(), eq(0L), eq(NOW.plusSeconds(600)), eq(NOW));
+    }
+
+    @Test
+    void aTrackLongerThanTheWholeLimitIsSkippedInsteadOfWaitingForever() {
+        when(usage.exceedsLimits(TranscriptionLane.REPORT, connection.provider(), List.of(TARGET_SPEECH_MS))).thenReturn(true);
+
+        runner.run(job(0, false));
+
+        assertThat(server.requests()).isEmpty();
+        verify(usage, never()).admit(any(), any(), anyList());
+        ArgumentCaptor<Settlement> settlement = ArgumentCaptor.forClass(Settlement.class);
+        verify(jobs).finish(eq("job"), eq(1), settlement.capture(), eq(NOW));
+        assertThat(settlement.getValue().status()).isEqualTo(TranscriptionJobStatus.SKIPPED);
+        assertThat(settlement.getValue().errorCode()).isEqualTo(TranscriptionJobRunner.USAGE_LIMIT);
     }
 
     @Test

@@ -78,6 +78,24 @@ class ServerChatWindowTest {
             .hasSize(ServerChatWindow.LINES_PER_SERVER);
     }
 
+    @Test
+    void aNewServerReplacesTheOneThatWasQuietTheLongest() {
+        say("p1", "Steve", "hello");
+        for (int server = 0; server < ServerChatWindow.MAX_SERVERS; server++) {
+            window.append("server-" + server, new WindowLine(nextId++, "p1", "Steve", "hi", START));
+        }
+
+        assertThat(window.contextFor("lobby", "p1", "Steve", START.plusSeconds(60), 20, CONTEXT)).isEmpty();
+        assertThat(window.contextFor("server-255", "p1", "Steve", START.plusSeconds(60), 20, CONTEXT)).hasSize(1);
+    }
+
+    @Test
+    void evidenceKeepsTheStartOfAnOverlongLine() {
+        WindowLine line = new WindowLine(1, "p1", "Steve", "a".repeat(WindowLine.MAX_EVIDENCE_CODE_POINTS + 10), START);
+
+        assertThat(line.evidenceText()).isEqualTo("a".repeat(WindowLine.MAX_EVIDENCE_CODE_POINTS));
+    }
+
     private void say(String playerId, String name, String text) {
         window.append("lobby", new WindowLine(nextId++, playerId, name, text, START.plusSeconds(nextId)));
     }

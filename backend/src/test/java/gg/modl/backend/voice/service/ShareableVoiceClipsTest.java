@@ -90,7 +90,7 @@ class ShareableVoiceClipsTest {
         stored(SHARED_KEY);
         when(storage.stat(SHARED_KEY)).thenReturn(Optional.of(new StoredObject(SHARED_KEY, 10, VoiceClipService.CONTENT_TYPE, NOW)));
 
-        assertThat(shareable.preparePublicFile(server, subject())).contains(new PublicFile(SHARED_KEY, false));
+        assertThat(shareable.preparePublicFile(server, subject())).contains(PublicFile.existing(SHARED_KEY));
         verify(storage, never()).write(anyString(), any(InputStream.class), anyLong(), anyString());
     }
 
@@ -106,19 +106,30 @@ class ShareableVoiceClipsTest {
 
     @Test
     void aWrittenFileIsAdoptedOnlyWhileNoneIsRecorded() {
-        stored(null);
-        when(clips.setShareStorageKey("clip", SHARED_KEY)).thenReturn(true);
-        assertThat(shareable.adoptPublicFile("clip", new PublicFile(SHARED_KEY, true))).isEqualTo(PublicFileState.IN_PLACE);
+        when(clips.setShareStorageKey("clip", null, SHARED_KEY)).thenReturn(true, false);
 
-        stored("modl_instance/voice/other.modlvoice");
-        assertThat(shareable.adoptPublicFile("clip", new PublicFile(SHARED_KEY, true))).isEqualTo(PublicFileState.SUPERSEDED);
+        assertThat(shareable.adoptPublicFile("clip", PublicFile.written(SHARED_KEY, null))).isEqualTo(PublicFileState.IN_PLACE);
+        assertThat(shareable.adoptPublicFile("clip", PublicFile.written(SHARED_KEY, null))).isEqualTo(PublicFileState.SUPERSEDED);
+    }
+
+    @Test
+    void aRecordedFileThatIsGoneFromStorageIsReplaced() {
+        stored(SHARED_KEY);
+        when(storage.stat(SHARED_KEY)).thenReturn(Optional.empty());
+
+        PublicFile file = shareable.preparePublicFile(server, subject()).orElseThrow();
+
+        assertThat(file.written()).isTrue();
+        assertThat(file.replacedKey()).isEqualTo(SHARED_KEY);
+        when(clips.setShareStorageKey("clip", SHARED_KEY, file.storageKey())).thenReturn(true);
+        assertThat(shareable.adoptPublicFile("clip", file)).isEqualTo(PublicFileState.IN_PLACE);
     }
 
     @Test
     void aReusedFileThatWasReleasedMeanwhileIsMissing() {
         stored(null);
 
-        assertThat(shareable.adoptPublicFile("clip", new PublicFile(SHARED_KEY, false))).isEqualTo(PublicFileState.MISSING);
+        assertThat(shareable.adoptPublicFile("clip", PublicFile.existing(SHARED_KEY))).isEqualTo(PublicFileState.MISSING);
     }
 
     @Test

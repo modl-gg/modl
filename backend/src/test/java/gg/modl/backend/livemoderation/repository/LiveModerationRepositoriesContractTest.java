@@ -7,21 +7,25 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.database.Sequencer;
 import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.livemoderation.ingest.WindowLine;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.ticket.repository.JooqTicketRepository;
 import gg.modl.backend.ticket.repository.TicketSearchFilter;
 import gg.modl.backend.ticket.repository.TicketSortOption;
 import gg.modl.backend.ticket.repository.TicketSummary;
+import gg.modl.backend.support.sql.ExternalDialectTest;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.io.TempDir;
 
 class LiveModerationRepositoriesContractTest {
     private static final Instant NOW = SqlTestDatabase.START;
+    private static final int LONGEST_EVIDENCE_LINES = 120;
 
     @TempDir
     Path dataDirectory;
@@ -108,6 +112,27 @@ class LiveModerationRepositoriesContractTest {
             assertThat(decided.decidedBy()).isEqualTo("staff-1");
             assertThat(decided.punishmentId()).isEqualTo("P1");
             assertThat(repository.findByPunishment("P1")).map(AutomodEpisodeRow::id).contains("e1");
+        }
+    }
+
+    @ExternalDialectTest
+    void theLongestEvidenceOfThreeByteCharactersIsStored(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqAutomodEpisodeRepository repository = new JooqAutomodEpisodeRepository(database.dsl());
+            openTicket(database, repository, "t1", "p1", "1");
+            String longest = "\u6f22".repeat(WindowLine.MAX_EVIDENCE_CODE_POINTS);
+            List<EpisodeEvidence> evidence = IntStream.rangeClosed(1, LONGEST_EVIDENCE_LINES)
+                .mapToObj(line -> EpisodeEvidence.chat(line, longest, NOW, "lobby", true))
+                .toList();
+            AutomodEpisodeRow episode = new AutomodEpisodeRow("e1", "t1", "p1", "1", EpisodeSource.CHAT, NOW, evidence, null,
+                EpisodeDecision.PENDING, null, null, null, "f1");
+
+            database.unitOfWork().write(() -> {
+                repository.insertEpisode(episode);
+                return null;
+            });
+
+            assertThat(repository.findEpisode("e1")).contains(episode);
         }
     }
 

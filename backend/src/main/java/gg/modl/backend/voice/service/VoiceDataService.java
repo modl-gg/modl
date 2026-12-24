@@ -125,7 +125,20 @@ public class VoiceDataService {
                     == Outcome.REWRITTEN);
             }
         }
-        tally.deleted += Math.toIntExact(deletions.delete(server, MediaKind.VOICE, deleted));
+        deleteUnlessPreserved(server, deleted, tally);
+    }
+
+    private void deleteUnlessPreserved(Server server, List<String> clipIds, PurgeTally tally) {
+        if (clipIds.isEmpty()) {
+            return;
+        }
+        OwnClips own = unitOfWork.write(() -> {
+            List<VoiceClip> locked = clips.lockForDeletion(clipIds);
+            List<String> free = locked.stream().filter(clip -> !clip.preserved()).map(VoiceClip::id).toList();
+            return new OwnClips(deletions.delete(server, MediaKind.VOICE, free), locked.size() - free.size());
+        });
+        tally.deleted += Math.toIntExact(own.deleted());
+        tally.preserved += own.preserved();
     }
 
     private static boolean speaks(List<VoiceClipSpeaker> speakers, String uuid) {
@@ -208,6 +221,9 @@ public class VoiceDataService {
 
     private static String trackFile(VoiceClip clip, VoiceClipSpeaker speaker) {
         return clip.id() + "/track-" + speaker.trackIndex() + ".opus";
+    }
+
+    private record OwnClips(long deleted, int preserved) {
     }
 
     private static final class PurgeTally {

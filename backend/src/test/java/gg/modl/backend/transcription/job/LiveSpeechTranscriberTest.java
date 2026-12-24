@@ -52,7 +52,7 @@ class LiveSpeechTranscriberTest {
         server = LocalAiServer.start();
         connection = TranscriptionFixtures.connection("speaches", server, null, "whisper", List.of("en"));
         when(settings.usable()).thenReturn(Optional.of(connection));
-        when(hints.hints(any(), anyString())).thenReturn(List.of("Steve", "lobby"));
+        when(hints.hints(any(), any(), anyString())).thenReturn(List.of("Steve", "lobby"));
         when(usage.admit(any(), any(), anyList())).thenReturn(new UsageGuard.Admission(admitted, null, false, null));
         transcriber = new LiveSpeechTranscriber(settings, usage, TranscriptionFixtures.clients(new AiConnectScopes()),
             new TranscriptionAudioPreparer(decoder), hints);

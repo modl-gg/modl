@@ -29,6 +29,18 @@ class RaidDetectorTest {
     }
 
     @Test
+    void aNewServerIsStillWatchedWhenManyServersWereFlagged() {
+        for (int server = 0; server < RaidDetector.MAX_SERVERS; server++) {
+            detector.flagged("server-" + server, "p1", START, 10, POLICY);
+        }
+        for (int player = 0; player < 4; player++) {
+            detector.flagged("lobby", "p" + player, START, 40, POLICY);
+        }
+
+        assertThat(detector.flagged("lobby", "p4", START, 40, POLICY)).isPresent();
+    }
+
+    @Test
     void theSameFlaggedPlayerCountsOnce() {
         for (int repeat = 0; repeat < 10; repeat++) {
             assertThat(detector.flagged("lobby", "p1", START, 10, POLICY)).isEmpty();

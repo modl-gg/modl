@@ -75,7 +75,7 @@ public class ShareableVoiceClips implements ShareableMedia {
         VoiceClip clip = completed(subject.mediaId()).orElseThrow(VoiceFailures::clipNotFound);
         String existing = clip.shareStorageKey();
         if (existing != null && objectStorage.stat(existing).isPresent()) {
-            return Optional.of(new PublicFile(existing, false));
+            return Optional.of(PublicFile.existing(existing));
         }
         String sourceKey = clip.completedStorageKey().orElseThrow(VoiceFailures::clipNotFound);
         byte[] archive = publicArchive(sourceKey, clip.fileSize());
@@ -93,16 +93,16 @@ public class ShareableVoiceClips implements ShareableMedia {
             objectStorage.delete(publicKey);
             throw VoiceFailures.uploadExpired();
         }
-        return Optional.of(new PublicFile(publicKey, true));
+        return Optional.of(PublicFile.written(publicKey, existing));
     }
 
     @Override
     public PublicFileState adoptPublicFile(String mediaId, PublicFile file) {
-        String current = clips.findById(mediaId).map(VoiceClip::shareStorageKey).orElse(null);
         if (file.written()) {
-            return current == null && clips.setShareStorageKey(mediaId, file.storageKey())
+            return clips.setShareStorageKey(mediaId, file.replacedKey(), file.storageKey())
                 ? PublicFileState.IN_PLACE : PublicFileState.SUPERSEDED;
         }
+        String current = clips.findById(mediaId).map(VoiceClip::shareStorageKey).orElse(null);
         return current == null ? PublicFileState.MISSING : PublicFileState.IN_PLACE;
     }
 

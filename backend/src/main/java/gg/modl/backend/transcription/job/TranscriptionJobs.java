@@ -171,7 +171,7 @@ public class TranscriptionJobs {
     }
 
     public long queued() {
-        return unitOfWork.read(() -> jobs.countUnsettled(TranscriptionLane.REPORT) + jobs.countUnsettled(TranscriptionLane.LIVE));
+        return unitOfWork.read(() -> jobs.countUnsettled(TranscriptionLane.REPORT));
     }
 
     static boolean wantsTranscript(@Nullable Boolean transcribedInFull, boolean fullTrack) {

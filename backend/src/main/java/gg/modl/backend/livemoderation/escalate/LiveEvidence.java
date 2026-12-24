@@ -11,8 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class LiveEvidence {
-    static final int MAX_LINE_CODE_POINTS = 256;
-
     private LiveEvidence() {
     }
 
@@ -29,17 +27,10 @@ public final class LiveEvidence {
     private static EvidenceLine lineOf(String ref, int index, WindowLine line, String speaker) {
         SpokenLine spoken = line.spoken();
         if (spoken == null) {
-            return new ChatLineEvidence(ref, index, line.sentAt().toEpochMilli(), speaker, cut(line.text()));
+            return new ChatLineEvidence(ref, index, line.sentAt().toEpochMilli(), speaker, line.evidenceText());
         }
         long startMs = line.sentAt().toEpochMilli();
         return new VoiceLineEvidence(ref, spoken.keptClipId(), spoken.speakerUuid(), spoken.lineKey(), startMs,
-            startMs + Math.max(0, spoken.endMs() - spoken.startMs()), speaker, cut(line.text()), spoken.trust());
-    }
-
-    private static String cut(String text) {
-        if (text.codePointCount(0, text.length()) <= MAX_LINE_CODE_POINTS) {
-            return text;
-        }
-        return text.substring(0, text.offsetByCodePoints(0, MAX_LINE_CODE_POINTS));
+            startMs + Math.max(0, spoken.endMs() - spoken.startMs()), speaker, line.evidenceText(), spoken.trust());
     }
 }

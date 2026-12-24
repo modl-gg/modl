@@ -60,7 +60,7 @@ public interface VoiceClipRepository {
 
     void lockForShare(String clipId);
 
-    boolean setShareStorageKey(String clipId, String storageKey);
+    boolean setShareStorageKey(String clipId, @Nullable String replacedKey, String storageKey);
 
     Optional<String> clearShareStorageKey(String clipId);
 

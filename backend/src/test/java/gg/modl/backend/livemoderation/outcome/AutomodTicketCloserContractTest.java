@@ -2,7 +2,11 @@ package gg.modl.backend.livemoderation.outcome;
 
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import gg.modl.backend.ai.decision.AiDecision;
 import gg.modl.backend.ai.decision.AiDecisions;
@@ -17,6 +21,7 @@ import gg.modl.backend.livemoderation.repository.EpisodeSource;
 import gg.modl.backend.livemoderation.repository.JooqAutomodEpisodeRepository;
 import gg.modl.backend.livemoderation.repository.JooqLiveOutcomeRepository;
 import gg.modl.backend.livemoderation.repository.OutcomeCounts;
+import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
@@ -42,8 +47,10 @@ class AutomodTicketCloserContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqAutomodEpisodeRepository episodes = new JooqAutomodEpisodeRepository(database.dsl());
             JooqLiveOutcomeRepository outcomes = new JooqLiveOutcomeRepository(database.dsl(), database.unitOfWork());
-            AgreementRecorder agreements = new AgreementRecorder(episodes, outcomes, mock(DemotionWatcher.class),
-                database.unitOfWork(), database.sequencer());
+            IssuerNameResolver issuerNames = mock(IssuerNameResolver.class);
+            when(issuerNames.resolve(eq("staff-alice"), isNull(), any())).thenReturn("Alice");
+            AgreementRecorder agreements = new AgreementRecorder(episodes, outcomes, mock(DemotionWatcher.class), issuerNames,
+                mock(InstanceContext.class), database.unitOfWork(), database.sequencer());
             AutomodClosureDecider decider = new AutomodClosureDecider(episodes, agreements, mock(AiDecisions.class), database.clock());
             AutomodTicketCloser closer = new AutomodTicketCloser(episodes, mock(ReportCloser.class), mock(InstanceContext.class),
                 mock(ScheduledDatabaseJobs.class), database.unitOfWork(), database.clock());
@@ -63,7 +70,9 @@ class AutomodTicketCloserContractTest {
             agreements.suggestionDecided(new AiSuggestionDecided(null, "P-1", AiDecision.PARDONED, "staff-alice", null,
                 database.clock().instant()));
 
-            assertThat(episodes.findEpisode("E-MUTED").orElseThrow().decision()).isEqualTo(EpisodeDecision.DISAGREED);
+            AutomodEpisodeRow decided = episodes.findEpisode("E-MUTED").orElseThrow();
+            assertThat(decided.decision()).isEqualTo(EpisodeDecision.DISAGREED);
+            assertThat(decided.decidedBy()).isEqualTo("Alice");
             assertThat(outcomes.countsByTarget("f1", NOW.minusSeconds(1))).containsEntry("4", new OutcomeCounts(2, 0));
         }
     }

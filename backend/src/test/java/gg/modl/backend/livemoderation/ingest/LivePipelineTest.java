@@ -104,12 +104,12 @@ class LivePipelineTest {
     private final InstanceContext instance = mock(InstanceContext.class);
     private final LiveContextCapture contextCapture = mock(LiveContextCapture.class);
     private final PendingFlags pendingFlags = new PendingFlags();
+    private final ServerChatWindow window = new ServerChatWindow();
     private LivePipeline pipeline;
     private long chatLogId;
 
     @BeforeEach
     void setUp() {
-        ServerChatWindow window = new ServerChatWindow();
         RaidDetector raids = new RaidDetector();
         EpisodeHandler episodes = new EpisodeHandler(window, new FlaggedSpeech(), pendingFlags, raids, ladder, escalator, writer, alerts, calibration, readiness,
             aiSettings, eligibility, punishmentTypes, contextCapture, instance);
@@ -595,6 +595,18 @@ class LivePipelineTest {
         verify(alerts).raid(eq("lobby"), anyInt());
         verify(escalator, times(1)).escalate(any(), any(), any());
         verify(writer, times(1)).record(any(), anyInt());
+    }
+
+    @Test
+    void turningChatModerationOffForgetsTheChat() {
+        use(settings(LiveChatMode.OBSERVE, false, List.of()));
+        pipeline.accept(line("p1", "Alex", "lobby", "hello", List.of()));
+        assertThat(window.contextFor("lobby", "p1", "Alex", clock.instant(), 20, Duration.ofMinutes(2))).hasSize(1);
+
+        use(settings(LiveChatMode.OFF, false, List.of()));
+        pipeline.tick();
+
+        assertThat(window.contextFor("lobby", "p1", "Alex", clock.instant(), 20, Duration.ofMinutes(2))).isEmpty();
     }
 
     @Test

@@ -63,6 +63,7 @@ public class TranscriptionJobRunner {
     static final String AUDIO_INVALID = "AUDIO_INVALID";
     static final String NO_SPEECH = "NO_SPEECH";
     static final String CLIP_LIMIT = "CLIP_LIMIT";
+    static final String USAGE_LIMIT = "USAGE_LIMIT";
     static final String STORAGE_UNAVAILABLE = "STORAGE_UNAVAILABLE";
     static final String NOT_READY = "NOT_READY";
     static final String INTERRUPTED = "INTERRUPTED";
@@ -154,10 +155,14 @@ public class TranscriptionJobRunner {
             skip(job, key.get(), CLIP_LIMIT, connection);
             return;
         }
-        List<String> hints = hintSource.hints(manifest.getTracksList().stream().map(VoiceTrack::getSpeakerName).toList(),
+        List<Long> requestMs = requests.stream().map(SpeechRequest::durationMs).toList();
+        if (usage.exceedsLimits(job.lane(), connection.provider(), requestMs)) {
+            skip(job, key.get(), USAGE_LIMIT, connection);
+            return;
+        }
+        List<String> hints = hintSource.hints(connection, manifest.getTracksList().stream().map(VoiceTrack::getSpeakerName).toList(),
             manifest.getServerName());
-        UsageGuard.Admission admission = usage.admit(job.lane(), connection.provider(),
-            requests.stream().map(SpeechRequest::durationMs).toList());
+        UsageGuard.Admission admission = usage.admit(job.lane(), connection.provider(), requestMs);
         Optional<UsageGuard.Admitted> granted = admission.granted();
         if (granted.isEmpty()) {
             refused(job, admission);

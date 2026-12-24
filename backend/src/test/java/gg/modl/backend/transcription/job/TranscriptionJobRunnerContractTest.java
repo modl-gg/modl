@@ -167,7 +167,7 @@ class TranscriptionJobRunnerContractTest {
         when(usage.admit(any(), any(), anyList())).thenReturn(new UsageGuard.Admission(mock(UsageGuard.Admitted.class), null, false,
             null));
         TranscriptionHintSource hints = mock(TranscriptionHintSource.class);
-        when(hints.hints(any(), anyString())).thenReturn(List.of());
+        when(hints.hints(any(), any(), anyString())).thenReturn(List.of());
         AutomaticTranscription automatic = mock(AutomaticTranscription.class);
         when(automatic.allows(any())).thenReturn(true);
         return new TranscriptionJobRunner(clips, storage, settings, usage, TranscriptionFixtures.clients(new AiConnectScopes()),

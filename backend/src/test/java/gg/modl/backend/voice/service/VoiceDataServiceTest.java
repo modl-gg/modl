@@ -84,6 +84,7 @@ class VoiceDataServiceTest {
         VoiceClip shared = clip("shared", VoiceTestClips.TARGET, null);
         involving(own, kept, shared);
         when(rewriter.rewrite(eq(server), eq(shared), any(), eq(Marks.forgetting(PLAYER)))).thenReturn(Outcome.REWRITTEN);
+        when(clips.lockForDeletion(List.of("own"))).thenReturn(List.of(own));
         when(deletions.delete(server, MediaKind.VOICE, List.of("own"))).thenReturn(1L);
 
         VoiceDataPurge purge = service.purge(server, "owner@example.com", PLAYER, "erasure request");
@@ -92,6 +93,16 @@ class VoiceDataServiceTest {
         verify(rewriter, never()).rewrite(eq(server), eq(kept), any(), any());
         verify(auditor).recordModerationAction(server, "owner@example.com",
             "Purged the voice data of " + PLAYER + " (1 deleted, 1 rewritten, 1 kept, 0 failed, 0 voice log lines and 0 watch entries deleted): erasure request");
+    }
+
+    @Test
+    void aClipThatWasKeptWhileThePurgeRanIsNotDeleted() {
+        VoiceClip own = clip("own", PLAYER, null);
+        involving(own);
+        when(clips.lockForDeletion(List.of("own"))).thenReturn(List.of(clip("own", PLAYER, NOW)));
+
+        assertThat(service.purge(server, "owner@example.com", PLAYER, "erasure")).isEqualTo(new VoiceDataPurge(0, 0, 1, 0, 0, 0));
+        verify(deletions, never()).delete(server, MediaKind.VOICE, List.of("own"));
     }
 
     @Test

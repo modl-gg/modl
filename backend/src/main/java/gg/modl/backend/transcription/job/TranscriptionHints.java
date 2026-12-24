@@ -14,11 +14,9 @@ public final class TranscriptionHints {
     private TranscriptionHints() {
     }
 
-    public static List<String> of(Collection<String> speakerNames, String serverName, Collection<String> hintTerms,
-                                  Predicate<String> ruleTerm) {
+    public static List<String> of(Collection<String> names, Collection<String> hintTerms, Predicate<String> ruleTerm) {
         Map<String, String> hints = new LinkedHashMap<>();
-        List<String> candidates = new ArrayList<>(speakerNames);
-        candidates.add(serverName);
+        List<String> candidates = new ArrayList<>(names);
         candidates.addAll(hintTerms);
         for (String candidate : candidates) {
             String hint = candidate.strip();

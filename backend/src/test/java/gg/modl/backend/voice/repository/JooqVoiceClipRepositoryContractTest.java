@@ -198,13 +198,18 @@ class JooqVoiceClipRepositoryContractTest {
 
             assertThat(database.unitOfWork().write(() -> {
                 clips.lockForShare("c1");
-                return clips.setShareStorageKey("c1", "modl_instance/voice/shared-1.modlvoice");
+                return clips.setShareStorageKey("c1", null, "modl_instance/voice/shared-1.modlvoice");
             })).isTrue();
-            assertThat(database.unitOfWork().write(() -> clips.setShareStorageKey("c1", "modl_instance/voice/shared-x.modlvoice")))
+            assertThat(database.unitOfWork().write(() -> clips.setShareStorageKey("c1", null, "modl_instance/voice/shared-x.modlvoice")))
                 .isFalse();
-            database.unitOfWork().write(() -> clips.setShareStorageKey("c3", "modl_instance/voice/shared-3.modlvoice"));
+            database.unitOfWork().write(() -> clips.setShareStorageKey("c3", null, "modl_instance/voice/shared-3.modlvoice"));
 
             assertThat(clips.findById("c1").orElseThrow().shareStorageKey()).isEqualTo("modl_instance/voice/shared-1.modlvoice");
+            assertThat(database.unitOfWork().write(() -> clips.setShareStorageKey("c3", "modl_instance/voice/other.modlvoice",
+                "modl_instance/voice/shared-4.modlvoice"))).isFalse();
+            assertThat(database.unitOfWork().write(() -> clips.setShareStorageKey("c3", "modl_instance/voice/shared-3.modlvoice",
+                "modl_instance/voice/shared-4.modlvoice"))).isTrue();
+            assertThat(clips.findById("c3").orElseThrow().shareStorageKey()).isEqualTo("modl_instance/voice/shared-4.modlvoice");
             assertThat(clips.findIdsWithShareFile(null, 1)).containsExactly("c1");
             assertThat(clips.findIdsWithShareFile("c1", 10)).containsExactly("c3");
 

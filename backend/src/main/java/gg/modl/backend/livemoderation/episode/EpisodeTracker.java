@@ -1,10 +1,10 @@
 package gg.modl.backend.livemoderation.episode;
 
+import gg.modl.backend.livemoderation.RecentlyUsed;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -14,12 +14,7 @@ public class EpisodeTracker {
     static final Duration DEBOUNCE = Duration.ofSeconds(20);
     static final int MAX_SIGNALS = 20;
 
-    private final Map<String, PlayerEpisodes> players = new LinkedHashMap<>(256, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, PlayerEpisodes> eldest) {
-            return size() > CAPACITY;
-        }
-    };
+    private final Map<String, PlayerEpisodes> players = RecentlyUsed.atMost(CAPACITY);
 
     public synchronized void offer(LiveSignal signal, Instant now) {
         PlayerEpisodes episodes = players.computeIfAbsent(signal.playerId(), ignored -> new PlayerEpisodes());
