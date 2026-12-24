@@ -17,7 +17,7 @@ import { toNum, tsToIso } from '@/lib/proto-ui';
 export const PLAYER_ADDRESS_SETTINGS_PATH = '/v1/panel/settings/player-addresses';
 const PLAYER_ADDRESS_SETTINGS_QUERY_KEY = [PLAYER_ADDRESS_SETTINGS_PATH] as const;
 
-export const KEYED_IP_LOOKUP_PROVIDERS = ['proxycheck', 'vpnapi', 'iphub', 'ipapi_is'] as const;
+export const KEYED_IP_LOOKUP_PROVIDERS = ['proxycheck', 'vpnapi', 'iphub', 'ipapi_is', 'vpndetection'] as const;
 export const KEYLESS_IP_LOOKUP_PROVIDER = 'proxycheck_nokey';
 export const IP_LOOKUP_PROVIDERS = [...KEYED_IP_LOOKUP_PROVIDERS, KEYLESS_IP_LOOKUP_PROVIDER] as const;
 export type KeyedIpLookupProviderId = (typeof KEYED_IP_LOOKUP_PROVIDERS)[number];

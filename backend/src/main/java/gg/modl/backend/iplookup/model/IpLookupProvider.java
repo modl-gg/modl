@@ -9,6 +9,7 @@ public enum IpLookupProvider {
     VPNAPI("vpnapi", KeyUse.REQUIRED),
     IPHUB("iphub", KeyUse.REQUIRED),
     IPAPI_IS("ipapi_is", KeyUse.REQUIRED),
+    VPNDETECTION("vpndetection", KeyUse.REQUIRED),
     PROXYCHECK_KEYLESS("proxycheck_nokey", KeyUse.NONE);
 
     private final String id;
