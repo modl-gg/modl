@@ -28,10 +28,6 @@ public record ReportEvidence(List<EvidenceLine> lines) {
         return lines.stream().filter(line -> line.ref().equals(ref)).findFirst();
     }
 
-    public ReportEvidence withoutVoice() {
-        return new ReportEvidence(lines.stream().filter(line -> !(line instanceof VoiceLineEvidence)).toList());
-    }
-
     public ReportEvidence keeping(Collection<String> refs) {
         Set<String> kept = Set.copyOf(refs);
         return new ReportEvidence(lines.stream().filter(line -> kept.contains(line.ref())).toList());
