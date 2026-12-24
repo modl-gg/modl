@@ -29,7 +29,7 @@ function snapshot(version: number, value: AiModerationConfig = CONFIG): Versione
 function server(stored: VersionedAiModeration): { patches: AiModerationPatches; sent: string[] } {
   const sent: string[] = [];
   let current = stored;
-  const accept = (route: string, base: VersionedAiModeration, merged: AiModerationConfig): Promise<VersionedAiModeration> => {
+  const accept = async (route: string, base: VersionedAiModeration, merged: AiModerationConfig): Promise<VersionedAiModeration> => {
     sent.push(`${route}@${String(base.version)}`);
     if (base.version !== current.version) {
       return Promise.reject(new Error('stale'));
@@ -40,11 +40,11 @@ function server(stored: VersionedAiModeration): { patches: AiModerationPatches; 
   return {
     sent,
     patches: {
-      dataFlow: (base, value) => accept('dataFlow', base, {
+      dataFlow: async (base, value) => accept('dataFlow', base, {
         ...current.value,
         voice: { ...value.voice, allowAutomatedActionsFromVoice: current.value.voice.allowAutomatedActionsFromVoice },
       }),
-      policy: (base, value) => accept('policy', base, {
+      policy: async (base, value) => accept('policy', base, {
         ...value,
         voice: { ...current.value.voice, allowAutomatedActionsFromVoice: value.voice.allowAutomatedActionsFromVoice },
         acknowledgeReportTranscription: false,

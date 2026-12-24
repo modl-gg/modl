@@ -529,7 +529,7 @@ const saveAiModeration = aiModerationSave({ dataFlow: patchAiModerationDataFlow,
 export function useSaveAiModerationSettings() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ base, value }: AiModerationWrite): Promise<VersionedAiModeration> => saveAiModeration(base, value, (saved) => {
+    mutationFn: async ({ base, value }: AiModerationWrite): Promise<VersionedAiModeration> => saveAiModeration(base, value, (saved) => {
       queryClient.setQueryData(AI_MODERATION_QUERY_KEY, saved);
     }),
     onSuccess: (saved) => {

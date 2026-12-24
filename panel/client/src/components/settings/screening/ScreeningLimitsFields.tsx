@@ -23,7 +23,7 @@ export function ScreeningLimitsFields({ settings }: { readonly settings: Version
     fallback: settings.limits,
     valueOf: ({ limits }) => limits,
     isValid: (limits) => LIMIT_FIELDS.every(({ key }) => inRange(limits[key], SCREENING_LIMIT_BOUNDS[key])),
-    save: (limits, base) => update.mutateAsync({ limitsWrite: { expectedVersion: base.limitsVersion, limits } }),
+    save: async (limits, base) => update.mutateAsync({ limitsWrite: { expectedVersion: base.limitsVersion, limits } }),
     describeRejection: (error) => (isConflictError(error)
       ? null
       : t(screeningErrorMessageKey(error, 'settings.screening.limits.saveFailed'))),

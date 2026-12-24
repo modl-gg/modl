@@ -17,7 +17,7 @@ function server(initial: Snapshot) {
   const sent: string[] = [];
   let stored = initial;
   let failure: string | null = null;
-  const accept = (field: keyof Value) => (base: Snapshot, value: Value): Promise<Snapshot> => {
+  const accept = (field: keyof Value) => async (base: Snapshot, value: Value): Promise<Snapshot> => {
     sent.push(`${field}@${String(base.version)}`);
     if (failure === field) return Promise.reject(new Error('unavailable'));
     if (base.version !== stored.version) return Promise.reject(new Error('stale'));

@@ -28,7 +28,7 @@ export const proxyRestartReleasesFreeze = defineScenario({
   name: "proxy-restart-releases-freeze",
   description: "a restart of the proxy alone releases a frozen player on the servers behind it, which kept running, and the restarted proxy can freeze and release them again",
   topologies: ["network", "network-bungee"],
-  coverage: COVERAGE.once,
+  coverage: COVERAGE.oneTopology,
   async run(t: ScenarioContext) {
     const name = t.playerName("FrzP");
 

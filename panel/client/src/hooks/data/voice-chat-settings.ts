@@ -133,7 +133,7 @@ function flowFields(flow: VoiceEvidenceFlow, acknowledgements: readonly Acknowle
   };
 }
 
-function saveVoiceChat({ value, base, acknowledgeEvidence }: VoiceChatWrite): Promise<VersionedVoiceChatSettings | null> {
+async function saveVoiceChat({ value, base, acknowledgeEvidence }: VoiceChatWrite): Promise<VersionedVoiceChatSettings | null> {
   const policy = { expectedVersion: BigInt(base.version), ...policyFields(value.policy) };
   if (!acknowledgeEvidence && sameFlow(value.flow, base.value.flow)) {
     return put(VOICE_CHAT_SETTINGS_PATH, policy);
@@ -158,6 +158,6 @@ export function useVoiceChatSettings({ enabled = true }: QueryGate = {}) {
 }
 
 export function useSaveVoiceChatSettings() {
-  return useVersionedSettingsSave(voiceChatSettingsQuery().queryKey, ({ value }: SettingsWrite<VoiceChatWrite>) => saveVoiceChat(value),
+  return useVersionedSettingsSave(voiceChatSettingsQuery().queryKey, async ({ value }: SettingsWrite<VoiceChatWrite>) => saveVoiceChat(value),
     { cached: (saved) => saved });
 }

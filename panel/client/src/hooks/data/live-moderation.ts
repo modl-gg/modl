@@ -662,7 +662,7 @@ async function putSettings(path: string, init: MessageInitShape<typeof UpdateLiv
   return versionedOf(await protoSend('PUT', path, UpdateLiveModerationSettingsRequestSchema, request, LiveModerationSettingsEnvelopeSchema));
 }
 
-function saveLiveModeration({ base, value }: LiveModerationWrite): Promise<VersionedLiveModeration> {
+async function saveLiveModeration({ base, value }: LiveModerationWrite): Promise<VersionedLiveModeration> {
   const policy = { expectedVersion: BigInt(base.version), ...policyFields(value.policy) };
   if (sameValue(value.dataFlow, base.value.dataFlow)) {
     return putSettings(LIVE_MODERATION_PATH, policy);
@@ -671,7 +671,7 @@ function saveLiveModeration({ base, value }: LiveModerationWrite): Promise<Versi
 }
 
 export function useSaveLiveModeration() {
-  return useVersionedSettingsSave(liveModerationQuery().queryKey, ({ value }: SettingsWrite<LiveModerationWrite>) => saveLiveModeration(value),
+  return useVersionedSettingsSave(liveModerationQuery().queryKey, async ({ value }: SettingsWrite<LiveModerationWrite>) => saveLiveModeration(value),
     { cached: (saved) => saved });
 }
 

@@ -24,7 +24,7 @@ export function useAiModerationDraft() {
     snapshot: query.data,
     fallback: DEFAULT_AI_MODERATION_SETTINGS,
     valueOf: (settings) => settings.value,
-    save: (value, base) => saveSettings.mutateAsync({ base, value }),
+    save: async (value, base) => saveSettings.mutateAsync({ base, value }),
     isValid: (value) => !turnsReportTranscriptionOn(persistedMode, value.voice.reportTranscription) || acknowledged
       || value.acknowledgeReportTranscription,
     describeRejection: (error) => (isAiPunishmentTypeIneligible(error) ? t('settings.tickets.aiPunishmentTypeIneligible') : null),
