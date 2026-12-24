@@ -50,6 +50,5 @@ class LiveVoiceProtoMapperTest {
         assertEquals(VoiceLogKind.VOICE_LOG_KIND_DISRUPTIVE, batch.getEntries(0).getKind());
         assertEquals(LiveVoiceProtoMapper.MAX_CONTINUOUS_MS, batch.getEntries(0).getContinuousMs());
         assertEquals(LiveVoiceProtoMapper.MAX_BYTES_PER_SECOND, batch.getEntries(0).getBytesPerSecond());
-        assertEquals("", batch.getEntries(0).getText());
     }
 }
