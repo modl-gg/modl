@@ -418,8 +418,8 @@ mute:
 
 voice:
   muted_notice: "&cYou are muted in voice chat{for_duration}."
-  processing_notice: "&7Voice chat on this server can be recorded for moderation. Details: {url}"
-  processing_notice_unlinked: "&7Voice chat on this server can be recorded for moderation."
+  processing_notice: "&7Voice chat on this server can be recorded and transcribed for moderation. Details: {url}"
+  processing_notice_unlinked: "&7Voice chat on this server can be recorded and transcribed for moderation."
 
 standing:
   error: "&cFailed to load your standing. Please try again later."

@@ -499,7 +499,7 @@ export const PlayerNotices = {
   muted: /You (?:are|have been) (?:temporarily |permanently )?muted/i,
   warned: /You have received a warning from /,
   voiceMuted: /You are muted in voice chat/,
-  voiceProcessingNotice: /Voice chat on this server can be recorded for moderation\./,
+  voiceProcessingNotice: /Voice chat on this server can be recorded and transcribed for moderation\./,
 } as const;
 
 export const VoiceClipLines = {
