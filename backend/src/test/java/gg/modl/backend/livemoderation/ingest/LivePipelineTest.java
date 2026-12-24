@@ -125,7 +125,7 @@ class LivePipelineTest {
         });
         useShare(0.0);
         when(screening.screen(any())).thenReturn(ScreenOutcome.rulesOnly(false));
-        when(calibration.fingerprint(any())).thenReturn("fingerprint");
+        when(calibration.fingerprint(any(), any())).thenReturn("fingerprint");
         when(instance.instance()).thenReturn(TestServers.server("server", "owner@example.com"));
         when(onlinePlayers.on(anyString())).thenReturn(100);
         when(writer.record(any(), anyInt())).thenReturn(new EpisodeWrite(EpisodeWrite.Result.WRITTEN, "CHAT-1", "E-1", null, true));

@@ -67,20 +67,24 @@ class RealtimeTopicsTest {
 
     @Test
     void aStandaloneCoreAsksOnlyForTheVoiceTopicOfItsOwnPlayers() {
-        StartupResponse response = responseWithInstance("instance-1", Topic.TOPIC_NETWORK_VOICE.name(), Topic.TOPIC_NETWORK_MEMBER_ACTIONS.name(),
+        StartupResponse response = hubResponse(Topic.TOPIC_NETWORK_VOICE.name(), Topic.TOPIC_NETWORK_MEMBER_ACTIONS.name(),
                 Topic.TOPIC_MINECRAFT_PERMISSIONS.name());
 
         assertEquals(Collections.singleton(Topic.TOPIC_NETWORK_VOICE), RealtimeTopics.hostedCaptureTopicsGrantedBy(response));
-        assertTrue(RealtimeTopics.hostedCaptureTopicsGrantedBy(responseWithInstance("instance-1", Topic.TOPIC_MINECRAFT_PERMISSIONS.name())).isEmpty());
+        assertTrue(RealtimeTopics.hostedCaptureTopicsGrantedBy(hubResponse(Topic.TOPIC_MINECRAFT_PERMISSIONS.name())).isEmpty());
     }
 
     @Test
     void bothSidesOfTheModerationStateAskForPages() {
-        StartupResponse response = responseWithInstance("instance-1", Topic.TOPIC_NETWORK_MODERATION_PAGES.name());
+        StartupResponse response = hubResponse(Topic.TOPIC_NETWORK_MODERATION_PAGES.name());
 
         assertEquals(Collections.singleton(Topic.TOPIC_NETWORK_MODERATION_PAGES), RealtimeTopics.coreNetworkTopicsGrantedBy(response));
         assertEquals(Collections.singleton(Topic.TOPIC_NETWORK_MODERATION_PAGES), RealtimeTopics.memberNetworkTopicsGrantedBy(response));
         assertTrue(RealtimeTopics.hostedCaptureTopicsGrantedBy(response).isEmpty());
+    }
+
+    private StartupResponse hubResponse(String... topics) {
+        return new StartupResponse(null, null, "instance-1", true, 1, Arrays.asList(topics), true);
     }
 
     private StartupResponse response(String... topics) {
