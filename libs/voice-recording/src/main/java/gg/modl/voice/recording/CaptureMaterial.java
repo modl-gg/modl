@@ -46,11 +46,14 @@ final class CaptureMaterial {
         }
     }
 
-    Set<UUID> speakers() {
-        Set<UUID> speakers = new HashSet<>();
-        speakers.add(target.uuid());
-        for (CapturedSpeaker other : others) speakers.add(other.uuid());
-        return speakers;
+    Set<UUID> keepOnly(ViewSelection selection) {
+        Set<UUID> kept = new HashSet<>();
+        kept.add(target.uuid());
+        for (CapturedSpeaker other : others) {
+            if (selection.uses(other)) kept.add(other.uuid());
+            else other.release();
+        }
+        return kept;
     }
 
     void release() {

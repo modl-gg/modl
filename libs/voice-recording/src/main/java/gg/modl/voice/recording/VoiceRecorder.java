@@ -396,10 +396,19 @@ public final class VoiceRecorder implements AutoCloseable {
     }
 
     private VoiceCapture compose(CaptureSpec spec, CaptureMaterial material) {
-        if (closed) return VoiceCapture.refused(VoiceCapture.Refusal.STOPPED);
         ViewSelection selection = material.select(spec);
         VoiceCapture.Refusal refusal = selection.refusal();
         if (refusal != null) return VoiceCapture.refused(refusal);
+        while (true) {
+            VoiceCapture capture = compose(spec, selection, material.keepOnly(selection));
+            ViewSelection smaller = selection.withoutQuietestContext();
+            if (capture.getRefusal() != VoiceCapture.Refusal.MEMORY_BUDGET || smaller == null) return capture;
+            selection = smaller;
+        }
+    }
+
+    private VoiceCapture compose(CaptureSpec spec, ViewSelection selection, Set<UUID> held) {
+        if (closed) return VoiceCapture.refused(VoiceCapture.Refusal.STOPPED);
         String clipId = UUID.randomUUID().toString();
         Path file = output.directory().resolve(clipId + VoiceClipFormat.FILE_EXTENSION);
         Path partial = output.directory().resolve(clipId + VoiceClipFormat.FILE_EXTENSION + PARTIAL_EXTENSION);
@@ -408,7 +417,7 @@ public final class VoiceRecorder implements AutoCloseable {
             ClipPlan plan = outcome.plan();
             if (plan == null) return VoiceCapture.refused(outcome.refusal());
             long working = plan.archiveBytes() + COMPOSE_WORKING_BYTES;
-            if (!reserveForCompose(working, material.speakers())) return VoiceCapture.refused(VoiceCapture.Refusal.MEMORY_BUDGET);
+            if (!reserveForCompose(working, held)) return VoiceCapture.refused(VoiceCapture.Refusal.MEMORY_BUDGET);
             try {
                 byte[] archive = plan.write();
                 VoiceClipScan.scan(archive);
@@ -445,10 +454,11 @@ public final class VoiceRecorder implements AutoCloseable {
                 if (pool.pinnedBytes() + share.reservedBytes() + bytes > share.limitBytes()) return false;
                 pool.trim();
                 if (share.reserveWithinLimit(bytes)) return true;
+                outOfRoom();
+                if (shortenAnyone()) continue;
                 Speaker victim = lowest(null, spared, true);
                 if (victim == null) return false;
                 shed(victim);
-                outOfRoom();
             }
             return true;
         }
@@ -486,6 +496,25 @@ public final class VoiceRecorder implements AutoCloseable {
                 }
             }
             return longest != null && longest.giveUpOldest();
+        }
+    }
+
+    private boolean shortenAnyone() {
+        synchronized (admission) {
+            Speaker longest = null;
+            int slabs = 0;
+            for (Speaker candidate : speakers.values()) {
+                SpeakerRing ring = candidate.ring();
+                if (ring == null || !ring.canGiveUpOldest()) continue;
+                if (longest != null && longest.ranksBelow(candidate)) continue;
+                int held = ring.slabCount();
+                if (longest == null || candidate.ranksBelow(longest) || held > slabs) {
+                    longest = candidate;
+                    slabs = held;
+                }
+            }
+            SpeakerRing ring = longest == null ? null : longest.ring();
+            return ring != null && ring.giveUpOldest();
         }
     }
 

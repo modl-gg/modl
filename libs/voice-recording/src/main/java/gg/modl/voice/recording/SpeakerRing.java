@@ -141,15 +141,23 @@ final class SpeakerRing {
 
     synchronized @Nullable RingSnapshot snapshot(long fromMs, long toMs) {
         if (empty()) return null;
-        Slab[] pinned = new Slab[count];
-        int[] ends = new int[count];
-        for (int i = 0; i < count; i++) {
+        int first = 0;
+        while (first < count - 1 && startsAt(first + 1) < fromMs) first++;
+        int end = count;
+        while (end > first + 1 && startsAt(end - 1) >= toMs) end--;
+        Slab[] pinned = new Slab[end - first];
+        int[] ends = new int[end - first];
+        for (int i = first; i < end; i++) {
             int index = (head + i) % slabs.length;
-            pinned[i] = slab(index);
-            ends[i] = used[index];
-            pool.pin(pinned[i]);
+            pinned[i - first] = slab(index);
+            ends[i - first] = used[index];
+            pool.pin(pinned[i - first]);
         }
-        return new RingSnapshot(pool, pinned, headOffset, ends, fromMs, toMs);
+        return new RingSnapshot(pool, pinned, first == 0 ? headOffset : 0, ends, fromMs, toMs);
+    }
+
+    private long startsAt(int position) {
+        return getLong(slab((head + position) % slabs.length).bytes, 0);
     }
 
     static void visitSlab(byte[] bytes, int start, int end, long fromMs, long toMs, RecordVisitor visitor) {

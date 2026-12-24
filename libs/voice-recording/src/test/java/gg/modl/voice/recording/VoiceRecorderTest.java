@@ -644,19 +644,39 @@ class VoiceRecorderTest {
     }
 
     @Test
-    void aCaptureThatNeedsRoomShedsOtherSpeakersButNeverItsOwn() throws Exception {
+    void aCaptureThatNeedsRoomTakesTheOldestSpeechOfOthersAndKeepsEveryoneBuffered() throws Exception {
         EvidenceShare share = TestVoice.share(32L * Slab.BYTES);
-        recorder = TestVoice.recorder(TestVoice.evidence(120), share, directory, clock);
+        recorder = TestVoice.recorder(TestVoice.evidence(300), share, directory, clock);
         long t = TestVoice.START_MS;
-        List<UUID> speakers = speakFor(recorder, 5, t, t + 60_000);
+        List<UUID> speakers = speakFor(recorder, 5, t, t + 90_000);
+        int held = recorder.speaker(speakers.get(0)).ring().slabCount();
 
-        VoiceCapture capture = recorder.capture(TestVoice.spec(speakers.get(0), CaptureView.TARGET_ONLY, t + 60_000, 60).build()).get(10, TimeUnit.SECONDS);
-        recorder.maintain(t + 61_000);
+        VoiceCapture capture = recorder.capture(TestVoice.spec(speakers.get(0), CaptureView.TARGET_ONLY, t + 90_000, 90).build()).get(10, TimeUnit.SECONDS);
 
         assertNotNull(capture.getClip(), String.valueOf(capture.getRefusal()));
-        assertNotNull(recorder.speaker(speakers.get(0)).ring());
-        int buffered = recorder.bufferedSpeakers();
-        assertTrue(buffered > 1 && buffered < 5, "buffered " + buffered);
+        assertEquals(held, recorder.speaker(speakers.get(0)).ring().slabCount());
+        for (UUID speaker : speakers) assertNotNull(recorder.speaker(speaker).ring());
+        assertTrue(share.usedBytes() <= share.limitBytes());
+    }
+
+    @Test
+    void aReportInACrowdStillGetsItsClipWhenTheShareIsFull() throws Exception {
+        EvidenceShare share = TestVoice.share(64L * Slab.BYTES);
+        recorder = TestVoice.recorder(TestVoice.evidence(300), share, directory, clock);
+        long t = TestVoice.START_MS;
+        List<UUID> crowd = speakFor(recorder, 16, t, t + 120_000);
+        for (UUID speaker : crowd) TestVoice.sample(recorder, speaker, t, t + 120_000, REPORTER, TARGET);
+        recorder.noticed(TARGET, "Target");
+        TestVoice.speak(recorder, TARGET, t + 120_000, t + 124_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, TARGET, t + 120_000, t + 124_000, REPORTER);
+        assertTrue(recorder.ranOutOfRoomSince(Long.MIN_VALUE + 1));
+
+        VoiceCapture capture = recorder.capture(TestVoice.spec(TARGET, CaptureView.REPORTER, t + 124_000, 60).reporter(REPORTER).build())
+                .get(10, TimeUnit.SECONDS);
+
+        assertNotNull(capture.getClip(), String.valueOf(capture.getRefusal()));
+        assertEquals(TARGET.toString(), capture.getClip().getManifest().getTracks(0).getSpeakerUuid());
+        assertTrue(capture.getClip().trackCount() < 9, "tracks " + capture.getClip().trackCount());
         assertTrue(share.usedBytes() <= share.limitBytes());
     }
 

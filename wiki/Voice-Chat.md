@@ -85,7 +85,7 @@ While voice evidence is on, the report menu's confirm step shows Attach Voice wh
 | Reuse | A second report of speech an earlier clip already holds, within the clip length, attaches that clip instead of saving a new one, also while the earlier clip is still uploading |
 | Wait for the clip | The ticket is created once the replay and the clip are ready, or after 20 seconds; a clip that arrives later is attached to the ticket when it uploads |
 | Files | Written to `plugins/modl/voice/` (`config/modl/voice/` on mods), owner-only, and deleted after every upload |
-| Memory | The memory budget is shared with replays; together they never take more than a quarter of the server's heap. When voice's share is full, the longest buffers give up their oldest speech to whoever talks next, and the buffers of players who left are the first dropped. A clip that does not fit is refused without dropping anyone it holds |
+| Memory | The memory budget is shared with replays; together they never take more than a quarter of the server's heap. When voice's share is full, the longest buffers give up their oldest speech to whoever talks next, and the buffers of players who left are the first dropped. A clip makes room the same way, never from the speech it saves; when that is not enough it leaves out the quietest other speakers, and is refused only when the reported player and the reporter alone do not fit |
 
 ### Staff captures
 
@@ -103,7 +103,7 @@ All three need `voice.capture` and the player view rule. Captures are limited to
 |---|---|
 | Live transcription | While [live voice moderation](Live-Moderation#live-voice) is on, the speech of the watched players (or everyone, when the owner chose that) is transcribed as they speak, also while voice evidence is off. Speech that is not flagged is never stored |
 | Notice first | A player is buffered only after they were shown the processing notice in chat, once per session, after they connect to voice chat |
-| Exemptions | Players with the server permission `modl.voice.exempt` (Paper and Folia) or Exempt from voice recording (player window, every server) are never buffered. Each server checks within 5 seconds of a join and every 60 seconds; until it knows, it buffers nobody it has not checked |
+| Exemptions | Players with the server permission `modl.voice.exempt` (Paper and Folia) or Exempt from voice recording (player window, every server) are never buffered. Each server checks about a second after a join and every 60 seconds; until it knows, it buffers nobody it has not checked |
 | Live moderation | A clip saved by a live moderation flag holds the flagged player and, when Speakers in staff captures includes them, the players they talk to |
 | Encryption | Plasmo Voice encrypts voice packets; modl decrypts them only when it saves a clip. Without Plasmo Voice's encryption, voice evidence is off on that server |
 
