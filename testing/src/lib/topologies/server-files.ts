@@ -8,7 +8,9 @@ import type { BungeeCordSettingFile, WorldProperties } from "../paper";
 import { writeText } from "../util";
 import type { PluginResources } from "./types";
 
-export const MODL_FOLDER = join("plugins", "modl");
+const PLUGINS_FOLDER = "plugins";
+
+export const MODL_FOLDER = join(PLUGINS_FOLDER, "modl");
 
 export const MODS_FOLDER = "mods";
 
@@ -100,16 +102,22 @@ export function writeServerFeatures(serverDir: string, seed: string, patches: Ya
   patchYamlFile(join(modlDir(serverDir), "server-features.yml"), patches, seed);
 }
 
+export function removeInstalledJars(serverDir: string): void {
+  for (const folder of [join(serverDir, PLUGINS_FOLDER), join(serverDir, MODS_FOLDER)]) {
+    if (!existsSync(folder)) continue;
+    for (const file of readdirSync(folder)) {
+      if (file.endsWith(".jar")) rmSync(join(folder, file), { force: true });
+    }
+  }
+}
+
 async function installJars(folder: string, jars: readonly string[]): Promise<void> {
   mkdirSync(folder, { recursive: true });
-  for (const file of readdirSync(folder)) {
-    if (file.endsWith(".jar")) rmSync(join(folder, file), { force: true });
-  }
   await replaceSharedFiles(folder, jars.map((jar) => [jar, basename(jar)] as const));
 }
 
 export async function installPlugins(serverDir: string, jars: readonly string[]): Promise<void> {
-  await installJars(join(serverDir, "plugins"), jars);
+  await installJars(join(serverDir, PLUGINS_FOLDER), jars);
 }
 
 export async function installMods(serverDir: string, jars: readonly string[]): Promise<void> {
