@@ -46,6 +46,6 @@ Outbound HTTPS:
 | `github.com` (redirects to `release-assets.githubusercontent.com`) | `modl-embedded-<version>.zip`, about 12 MB, on the first start of a server that runs the panel | Yes: put the file in `plugins/modl/server/`, or set a mirror (`embedded.download-url`) |
 | `repo1.maven.org` | Panel libraries, about 100 MB on the first start of a server that runs the panel; plugin libraries on every server | No; copying `plugins/modl/server/` and `plugins/modl/lib/` from a server with the same modl version and platform avoids the downloads. The Docker image and `modl-server.jar` need none. |
 | `api.mojang.com`, `sessionserver.mojang.com` | Player names and skins | No |
-| The IP lookup provider you pick (`proxycheck.io`, `vpnapi.io`, IPHub, or `ipapi.is`) | Country and VPN detection of new player IPs, sent by the panel, never by the plugin | Off until you pick one in setup or Settings > Moderation > Player addresses; the Test button there sends only `1.1.1.1` |
+| The IP lookup provider you pick (`proxycheck.io`, `vpnapi.io`, IPHub, `ipapi.is`, or VPNDetection) | Country and VPN detection of new player IPs, sent by the panel, never by the plugin | Off until you pick one in setup or Settings > Moderation > Player addresses; the Test button there sends only `1.1.1.1` |
 | `api.github.com`, `github.com` | Update checks, twice a day | Panel > Settings > System > Updates, `MODL_UPDATE_CHECK=false`, or `update_checker.enabled: false` in the plugin's `config.yml` |
 | Your SMTP, AI provider, S3, and Discord hosts | Only when configured | |

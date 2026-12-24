@@ -24,6 +24,7 @@ class IpLookupProviderFixturesTest {
         IpLookupProvider.VPNAPI, new VpnapiClient(),
         IpLookupProvider.IPHUB, new IphubClient(),
         IpLookupProvider.IPAPI_IS, new IpapiIsClient(),
+        IpLookupProvider.VPNDETECTION, new VpnDetectionClient(),
         IpLookupProvider.PROXYCHECK_KEYLESS, new KeylessProxycheckClient());
 
     static Stream<Arguments> fixtures() throws IOException {

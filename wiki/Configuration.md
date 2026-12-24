@@ -143,7 +143,7 @@ Settings > Moderation > Player addresses (owner only) sets the IP lookup used fo
 |---|---|
 | No lookups | Player IPs never leave the panel. |
 | proxycheck.io without a key | 100 new addresses a day per server address; then new addresses stay unknown until UTC midnight. |
-| proxycheck.io, vpnapi.io, IPHub, or ipapi.is with a key | The Test button checks a key with `1.1.1.1`; it cannot confirm a proxycheck.io key, which answers unknown keys like keyless queries. |
+| proxycheck.io, vpnapi.io, IPHub, ipapi.is, or VPNDetection with a key | The Test button checks a key with `1.1.1.1`; it cannot confirm a proxycheck.io key, which answers unknown keys like keyless queries. |
 
 The panel sends each address once and refreshes it after 30 days.
 

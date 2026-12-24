@@ -32,6 +32,15 @@ class IpLookupCallTest {
     }
 
     @Test
+    void vpnDetectionSendsTheKeyInAHeaderAndNeverInTheUrl() {
+        IpLookupCall call = new VpnDetectionClient().call("2001:db8::1", keyed(IpLookupProvider.VPNDETECTION, KEY));
+
+        assertThat(call.uri().toString()).isEqualTo("https://api.vpndetection.io/2001:db8::1");
+        assertThat(call.headers()).containsEntry("Authorization", "Bearer " + KEY);
+        assertThat(call.jsonBody()).isNull();
+    }
+
+    @Test
     void keylessProxycheckPutsTheAddressInThePathAndSendsNoKey() {
         IpLookupCall call = new KeylessProxycheckClient()
             .call("203.0.113.7", IpLookupAccess.keyless(IpLookupProvider.PROXYCHECK_KEYLESS));
