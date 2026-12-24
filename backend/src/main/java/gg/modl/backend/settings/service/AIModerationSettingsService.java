@@ -46,9 +46,7 @@ public class AIModerationSettingsService {
         if (!acknowledgements.isEmpty() && (group != SettingsFieldGroup.DATA_FLOW || actorEmail == null)) {
             throw SettingsFailures.fieldOutsideGroup("acknowledgements");
         }
-        AiModerationSettingsChange keyed = change.toBuilder()
-            .aiPunishmentConfigs(AiPunishmentConfigKeys.keyedByOrdinal(change.aiPunishmentConfigs()))
-            .build();
+        AiModerationSettingsChange keyed = keyedByOrdinal(change);
         return documentService.inOneUnit(() -> {
             SettingsWrite<AIModerationSettings> write = support.change(server, expectedVersion, stored -> {
                 AIModerationSettings current = mapToAIModerationSettings(stored);
@@ -63,6 +61,12 @@ public class AIModerationSettingsService {
             }
             return write.after();
         });
+    }
+
+    private static AiModerationSettingsChange keyedByOrdinal(AiModerationSettingsChange change) {
+        Map<String, AIModerationSettings.AIPunishmentConfig> configs = change.aiPunishmentConfigs();
+        return configs == null ? change
+            : change.toBuilder().aiPunishmentConfigs(AiPunishmentConfigKeys.keyedByOrdinal(configs)).build();
     }
 
     public void forgetPunishmentTypes(Server server, Set<Integer> ordinals) {

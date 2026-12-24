@@ -133,4 +133,19 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue);
    */
   gg.modl.proto.modl.v1.ProcessingAcknowledgementInputOrBuilder getAcknowledgementsOrBuilder(
       int index);
+
+  /**
+   * <code>.modl.v1.AIPunishmentConfigsUpdate ai_punishment_configs_update = 9 [json_name = "aiPunishmentConfigsUpdate"];</code>
+   * @return Whether the aiPunishmentConfigsUpdate field is set.
+   */
+  boolean hasAiPunishmentConfigsUpdate();
+  /**
+   * <code>.modl.v1.AIPunishmentConfigsUpdate ai_punishment_configs_update = 9 [json_name = "aiPunishmentConfigsUpdate"];</code>
+   * @return The aiPunishmentConfigsUpdate.
+   */
+  gg.modl.proto.modl.v1.AIPunishmentConfigsUpdate getAiPunishmentConfigsUpdate();
+  /**
+   * <code>.modl.v1.AIPunishmentConfigsUpdate ai_punishment_configs_update = 9 [json_name = "aiPunishmentConfigsUpdate"];</code>
+   */
+  gg.modl.proto.modl.v1.AIPunishmentConfigsUpdateOrBuilder getAiPunishmentConfigsUpdateOrBuilder();
 }

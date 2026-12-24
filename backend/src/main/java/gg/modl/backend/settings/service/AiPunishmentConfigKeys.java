@@ -27,11 +27,8 @@ final class AiPunishmentConfigKeys {
         return String.valueOf(ordinal);
     }
 
-    static Map<String, AIPunishmentConfig> keyedByOrdinal(@Nullable Map<String, AIPunishmentConfig> configs) {
+    static Map<String, AIPunishmentConfig> keyedByOrdinal(Map<String, AIPunishmentConfig> configs) {
         Map<String, AIPunishmentConfig> keyed = new LinkedHashMap<>();
-        if (configs == null) {
-            return keyed;
-        }
         configs.forEach((key, config) -> {
             if (config == null || ordinal(config.getId()).isEmpty() || !config.getId().equals(key)) {
                 throw new ValidationException("Each AI punishment type must be keyed by its own punishment type ordinal", INVALID);

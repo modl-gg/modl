@@ -494,7 +494,7 @@ async function patchAiModerationPolicy(base: VersionedAiModeration, value: AiMod
       expectedVersion: BigInt(base.version),
       enableAiReview: value.enableAIReview,
       enableAutomatedActions: value.enableAutomatedActions,
-      aiPunishmentConfigs: value.aiPunishmentConfigs,
+      aiPunishmentConfigsUpdate: { configs: value.aiPunishmentConfigs },
       allowAutomatedActionsFromVoice: value.voice.allowAutomatedActionsFromVoice,
     }),
     AIModerationSettingsSchema,

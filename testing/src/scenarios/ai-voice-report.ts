@@ -87,7 +87,6 @@ async function setAiLimits(t: ScenarioContext, limits: unknown): Promise<void> {
 async function setModeration(t: ScenarioContext, values: object): Promise<void> {
   const current = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
   await expectOk(t, "PATCH", AiEndpoints.moderation, {
-    aiPunishmentConfigs: jsonField(current, "aiPunishmentConfigs") ?? {},
     ...values,
     expectedVersion: jsonField(current, "version") ?? 0,
   });
@@ -131,8 +130,8 @@ async function connectStubs(t: ScenarioContext, stub: AiStub, aiModel: string, t
   await setModeration(t, {
     enableAIReview: true,
     enableAutomatedActions: true,
-    aiPunishmentConfigs: {
-      [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true },
+    aiPunishmentConfigsUpdate: {
+      configs: { [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true } },
     },
   });
 }
@@ -147,7 +146,7 @@ async function restore(t: ScenarioContext, original: OriginalSettings): Promise<
   await setModeration(t, {
     enableAIReview: jsonField(original.moderation, "enableAIReview") === true,
     enableAutomatedActions: jsonField(original.moderation, "enableAutomatedActions") === true,
-    aiPunishmentConfigs: jsonField(original.moderation, "aiPunishmentConfigs") ?? {},
+    aiPunishmentConfigsUpdate: { configs: jsonField(original.moderation, "aiPunishmentConfigs") ?? {} },
   });
   await setVoiceEvidence(t, original.evidenceEnabled);
 }

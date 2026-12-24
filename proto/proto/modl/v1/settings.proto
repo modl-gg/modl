@@ -179,6 +179,11 @@ message UpdateAIModerationSettingsRequest {
   optional bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];
   optional bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];
   repeated ProcessingAcknowledgementInput acknowledgements = 8 [(buf.validate.field).repeated.max_items = 8];
+  AIPunishmentConfigsUpdate ai_punishment_configs_update = 9 [json_name = "aiPunishmentConfigsUpdate"];
+}
+
+message AIPunishmentConfigsUpdate {
+  map<string, AIPunishmentConfigRequest> configs = 1;
 }
 
 message AIPunishmentConfigRequest {

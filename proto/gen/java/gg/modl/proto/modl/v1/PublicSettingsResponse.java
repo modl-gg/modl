@@ -61,7 +61,7 @@ private static final long serialVersionUID = 0L;
   /**
    * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
    * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-   *     See modl/v1/settings.proto;l=256
+   *     See modl/v1/settings.proto;l=261
    * @return The serverExists.
    */
   @java.lang.Override
@@ -191,7 +191,7 @@ private static final long serialVersionUID = 0L;
   /**
    * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
    * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-   *     See modl/v1/settings.proto;l=263
+   *     See modl/v1/settings.proto;l=268
    * @return Whether the ticketForms field is set.
    */
   @java.lang.Override
@@ -201,7 +201,7 @@ private static final long serialVersionUID = 0L;
   /**
    * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
    * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-   *     See modl/v1/settings.proto;l=263
+   *     See modl/v1/settings.proto;l=268
    * @return The ticketForms.
    */
   @java.lang.Override
@@ -1060,7 +1060,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
      * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-     *     See modl/v1/settings.proto;l=256
+     *     See modl/v1/settings.proto;l=261
      * @return The serverExists.
      */
     @java.lang.Override
@@ -1070,7 +1070,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
      * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-     *     See modl/v1/settings.proto;l=256
+     *     See modl/v1/settings.proto;l=261
      * @param value The serverExists to set.
      * @return This builder for chaining.
      */
@@ -1084,7 +1084,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <code>bool server_exists = 1 [json_name = "serverExists", deprecated = true];</code>
      * @deprecated modl.v1.PublicSettingsResponse.server_exists is deprecated.
-     *     See modl/v1/settings.proto;l=256
+     *     See modl/v1/settings.proto;l=261
      * @return This builder for chaining.
      */
     @java.lang.Deprecated public Builder clearServerExists() {
@@ -1316,7 +1316,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
      * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-     *     See modl/v1/settings.proto;l=263
+     *     See modl/v1/settings.proto;l=268
      * @return Whether the ticketForms field is set.
      */
     @java.lang.Deprecated public boolean hasTicketForms() {
@@ -1325,7 +1325,7 @@ private static final long serialVersionUID = 0L;
     /**
      * <code>.google.protobuf.Struct ticket_forms = 5 [json_name = "ticketForms", deprecated = true];</code>
      * @deprecated modl.v1.PublicSettingsResponse.ticket_forms is deprecated.
-     *     See modl/v1/settings.proto;l=263
+     *     See modl/v1/settings.proto;l=268
      * @return The ticketForms.
      */
     @java.lang.Deprecated public com.google.protobuf.Struct getTicketForms() {
