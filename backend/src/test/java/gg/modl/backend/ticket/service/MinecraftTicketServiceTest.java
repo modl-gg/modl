@@ -144,6 +144,11 @@ class MinecraftTicketServiceTest {
             assertTrue(harness.minecraftService().getMinecraftTicketsByCreator(server, OTHER, 10).isEmpty());
             assertEquals(MinecraftTicketClaimStatus.NOT_FOUND, harness.minecraftService().claimMinecraftTicket(
                 server, created.getId(), new MinecraftClaimTicketRequest(OTHER, "PlayerTwo", null)).status());
+            assertEquals("Anti-cheat", stored.getData().get(Ticket.AUTOMATED_SOURCE));
+            assertNull(harness.minecraftService().publicUrl(stored));
+            assertEquals(MinecraftTicketClaimStatus.NOT_FOUND, harness.minecraftService().claimMinecraftTicket(
+                server, created.getId(), new MinecraftClaimTicketRequest(OTHER, "PlayerTwo", stored.getPublicAccessKey())).status());
+            assertNull(harness.stored(created.getId()).getCreatorUuid());
         }
     }
 

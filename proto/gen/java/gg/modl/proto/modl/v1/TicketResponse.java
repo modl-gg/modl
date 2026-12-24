@@ -948,6 +948,17 @@ private static final long serialVersionUID = 0L;
     return automod_;
   }
 
+  public static final int AUTOMATED_FIELD_NUMBER = 28;
+  private boolean automated_ = false;
+  /**
+   * <code>bool automated = 28 [json_name = "automated"];</code>
+   * @return The automated.
+   */
+  @java.lang.Override
+  public boolean getAutomated() {
+    return automated_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -1042,6 +1053,9 @@ private static final long serialVersionUID = 0L;
     }
     if (automod_ != false) {
       output.writeBool(27, automod_);
+    }
+    if (automated_ != false) {
+      output.writeBool(28, automated_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -1170,6 +1184,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(27, automod_);
     }
+    if (automated_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(28, automated_);
+    }
     return size;
   }
   @java.lang.Override
@@ -1257,6 +1275,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getMediaList())) return false;
     if (getAutomod()
         != other.getAutomod()) return false;
+    if (getAutomated()
+        != other.getAutomated()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -1345,6 +1365,9 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + AUTOMOD_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getAutomod());
+    hash = (37 * hash) + AUTOMATED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getAutomated());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -1553,6 +1576,7 @@ private static final long serialVersionUID = 0L;
       }
       bitField0_ = (bitField0_ & ~0x02000000);
       automod_ = false;
+      automated_ = false;
       return this;
     }
 
@@ -1706,6 +1730,9 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x04000000) != 0)) {
         result.automod_ = automod_;
+      }
+      if (((from_bitField0_ & 0x08000000) != 0)) {
+        result.automated_ = automated_;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1935,6 +1962,9 @@ private static final long serialVersionUID = 0L;
       if (other.getAutomod() != false) {
         setAutomod(other.getAutomod());
       }
+      if (other.getAutomated() != false) {
+        setAutomated(other.getAutomated());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -2132,6 +2162,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x04000000;
               break;
             } // case 216
+            case 224: {
+              automated_ = input.readBool();
+              bitField0_ |= 0x08000000;
+              break;
+            } // case 224
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -4756,6 +4791,38 @@ private static final long serialVersionUID = 0L;
     public Builder clearAutomod() {
       bitField0_ = (bitField0_ & ~0x04000000);
       automod_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean automated_ ;
+    /**
+     * <code>bool automated = 28 [json_name = "automated"];</code>
+     * @return The automated.
+     */
+    @java.lang.Override
+    public boolean getAutomated() {
+      return automated_;
+    }
+    /**
+     * <code>bool automated = 28 [json_name = "automated"];</code>
+     * @param value The automated to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAutomated(boolean value) {
+
+      automated_ = value;
+      bitField0_ |= 0x08000000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool automated = 28 [json_name = "automated"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAutomated() {
+      bitField0_ = (bitField0_ & ~0x08000000);
+      automated_ = false;
       onChanged();
       return this;
     }

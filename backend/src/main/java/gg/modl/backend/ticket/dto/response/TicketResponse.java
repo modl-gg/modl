@@ -36,12 +36,14 @@ public record TicketResponse(
     List<String> assignedTo,
     @Nullable String publicUrl,
     List<TicketMediaView> media,
-    boolean automod
+    boolean automod,
+    boolean automated
 ) {
     public TicketResponse withoutNotes() {
         return new TicketResponse(id, type, category, subject, status, appealWorkflowStatus, creatorName, creatorUuid,
             reportedBy, reportedPlayer, reportedPlayerUuid, date, locked, messages, List.of(), tags, formData, data,
-            chatMessages, aiAnalysis, emailAuthEnabled, hidden, replayUrl, assignedTo, publicUrl, media, automod);
+            chatMessages, aiAnalysis, emailAuthEnabled, hidden, replayUrl, assignedTo, publicUrl, media, automod,
+            automated);
     }
 
     public boolean creatorLinked() {

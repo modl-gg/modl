@@ -89,9 +89,26 @@ class TicketResponseAssemblerTest {
         assertThat(publicUrlOf(ticket, publicLinks, Set.of("CHAT-1"))).isNull();
     }
 
+    @Test
+    void automodTicketsAndTicketsAServerFiledWithoutAPlayerAreAutomated() {
+        TicketPublicLinks publicLinks = mock(TicketPublicLinks.class);
+        Ticket website = Ticket.builder().id("PLAYER-1").type(TicketCategory.PLAYER).created(NOW).build();
+        Ticket anticheat = Ticket.builder().id("PLAYER-2").type(TicketCategory.PLAYER).created(NOW)
+            .data(Map.of(Ticket.AUTOMATED_SOURCE, "Anti-cheat")).build();
+
+        assertThat(responseOf(website, publicLinks, Set.of()).automated()).isFalse();
+        assertThat(responseOf(website, publicLinks, Set.of("PLAYER-1")).automated()).isTrue();
+        assertThat(responseOf(anticheat, publicLinks, Set.of()).automated()).isTrue();
+        assertThat(responseOf(anticheat, publicLinks, Set.of()).automod()).isFalse();
+    }
+
     private static String publicUrlOf(Ticket ticket, TicketPublicLinks publicLinks, Set<String> automodTickets) {
+        return responseOf(ticket, publicLinks, automodTickets).publicUrl();
+    }
+
+    private static TicketResponse responseOf(Ticket ticket, TicketPublicLinks publicLinks, Set<String> automodTickets) {
         TicketResponseAssembler assembler = new TicketResponseAssembler(mock(StaffRepository.class), publicLinks,
             mock(StoredMediaLinks.class), new TicketMediaViews(mock(TicketMediaRepository.class), List.of()), tickets -> automodTickets);
-        return assembler.toTicketResponse(TestServers.server("server", "admin@example.com"), ticket).publicUrl();
+        return assembler.toTicketResponse(TestServers.server("server", "admin@example.com"), ticket);
     }
 }

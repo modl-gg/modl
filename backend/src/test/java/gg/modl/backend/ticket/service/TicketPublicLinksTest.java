@@ -73,6 +73,19 @@ class TicketPublicLinksTest {
     }
 
     @Test
+    void onlyATicketSomeoneCanOpenHasAPublicLink() {
+        server.setPublicUrl("https://panel.example.com");
+        Ticket website = Ticket.builder().id("T-6").publicAccessKey("key").build();
+        Ticket automated = Ticket.builder().id("T-7").publicAccessKey("key")
+            .data(Map.of(Ticket.AUTOMATED_SOURCE, "Anti-cheat")).build();
+
+        assertThat(links.of(website)).startsWith("https://panel.example.com/ticket/T-6");
+        assertThat(links.path(website)).startsWith("/ticket/T-6");
+        assertThat(links.of(automated)).isNull();
+        assertThat(links.path(automated)).isNull();
+    }
+
+    @Test
     void theLinksOfManyTicketsAreReadInOneQueryWithoutLoadingVoiceClipsAndSkipUnusableReplays() {
         server.setPublicUrl("https://panel.example.com");
         Ticket withReplay = Ticket.builder().id("T-1").build();

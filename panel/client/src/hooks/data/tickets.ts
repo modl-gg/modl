@@ -498,6 +498,7 @@ export interface PanelTicket {
   appealPunishmentId: string | undefined;
   appealPlayerUuid: string | undefined;
   automod: boolean;
+  automated: boolean;
 }
 
 const legacyChatLineSchema = z.object({
@@ -627,6 +628,7 @@ function mapPanelTicket(ticket: TicketResponse): PanelTicket {
     appealPunishmentId: nonBlankText(ticket.data, 'punishmentId'),
     appealPlayerUuid: nonBlankText(ticket.data, 'playerUuid'),
     automod: ticket.automod,
+    automated: ticket.automated,
   };
 }
 

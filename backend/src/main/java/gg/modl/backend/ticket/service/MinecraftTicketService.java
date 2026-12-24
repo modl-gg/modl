@@ -128,6 +128,9 @@ public class MinecraftTicketService {
         if (request.createdServer() != null && !request.createdServer().isBlank()) {
             ticketData.put(Ticket.CREATED_SERVER, request.createdServer());
         }
+        if (request.automatedSource() != null) {
+            ticketData.put(Ticket.AUTOMATED_SOURCE, request.automatedSource());
+        }
 
         Ticket ticket = Ticket.builder()
             .type(ticketCategory)
