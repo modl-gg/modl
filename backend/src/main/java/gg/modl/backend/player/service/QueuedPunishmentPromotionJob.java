@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
 public class QueuedPunishmentPromotionJob {
     static final Duration COMMIT_OVERLAP = Duration.ofSeconds(10);
     static final int PAGE_SIZE = 200;
+    static final int FAILURES_IN_A_ROW = 3;
 
     private final PunishmentRepository punishmentRepository;
     private final PunishmentPromotion promotion;
@@ -49,28 +51,63 @@ public class QueuedPunishmentPromotionJob {
 
     long promoteDue(Server server) {
         Instant now = clock.instant();
-        long promoted = everyQueueDue.getAndSet(false)
-            ? promoteEveryQueue(server)
-            : promote(server, punishmentRepository.findOnlinePlayersQueuedBehindExpired(scannedUntil.get().minus(COMMIT_OVERLAP), now));
+        Pass pass = new Pass(server);
+        if (everyQueueDue.getAndSet(false)) {
+            promoteEveryQueue(pass);
+        } else {
+            pass.promote(punishmentRepository.findOnlinePlayersQueuedBehindExpired(scannedUntil.get().minus(COMMIT_OVERLAP), now));
+            pass.finish();
+        }
         scannedUntil.set(now);
-        return promoted;
+        return pass.promoted;
     }
 
-    private long promoteEveryQueue(Server server) {
+    private void promoteEveryQueue(Pass pass) {
         try {
-            return KeysetDrainer.drain(Integer.MAX_VALUE, PAGE_SIZE, punishmentRepository::findOnlinePlayersWithQueued, List::getLast,
-                page -> promote(server, page));
+            KeysetDrainer.drain(Integer.MAX_VALUE, PAGE_SIZE, punishmentRepository::findOnlinePlayersWithQueued, List::getLast,
+                pass::promote);
+            pass.finish();
         } catch (RuntimeException e) {
             everyQueueDue.set(true);
             throw e;
         }
     }
 
-    private long promote(Server server, List<String> playerIds) {
-        long promoted = 0;
-        for (String playerId : playerIds) {
-            promoted += promotion.promote(server, playerId).size();
+    private final class Pass {
+        private final Server server;
+        private long promoted;
+        private int failuresInARow;
+        @Nullable
+        private RuntimeException failure;
+
+        private Pass(Server server) {
+            this.server = server;
         }
-        return promoted;
+
+        private long promote(List<String> playerIds) {
+            long before = promoted;
+            for (String playerId : playerIds) {
+                promote(playerId);
+            }
+            return promoted - before;
+        }
+
+        private void promote(String playerId) {
+            try {
+                promoted += promotion.promote(server, playerId).size();
+                failuresInARow = 0;
+            } catch (RuntimeException e) {
+                failure = e;
+                if (++failuresInARow == FAILURES_IN_A_ROW) {
+                    throw e;
+                }
+            }
+        }
+
+        private void finish() {
+            if (failure != null) {
+                throw failure;
+            }
+        }
     }
 }
