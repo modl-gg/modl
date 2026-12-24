@@ -4,7 +4,6 @@ import gg.modl.backend.livemoderation.episode.EpisodeCandidate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -23,12 +22,7 @@ public class FlaggedSpeech {
     }
 
     synchronized List<WindowLine> linesAround(EpisodeCandidate candidate, int limit) {
-        List<WindowLine> lines = candidate.signals().stream()
-            .map(signal -> signal.line().spoken())
-            .filter(Objects::nonNull)
-            .filter(SpokenLine::kept)
-            .map(SpokenLine::keptClipId)
-            .distinct()
+        List<WindowLine> lines = candidate.keptClipIds().stream()
             .flatMap(clipId -> byClip.getOrDefault(clipId, List.of()).stream())
             .toList();
         return lines.subList(Math.max(0, lines.size() - limit), lines.size());

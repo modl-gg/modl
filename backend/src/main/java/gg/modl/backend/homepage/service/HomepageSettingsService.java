@@ -19,6 +19,7 @@ import gg.modl.backend.settings.service.VersionedSettings;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -63,11 +64,11 @@ public class HomepageSettingsService implements KnowledgebaseCategoryDeletionLis
     }
 
     public VersionedSettings<HomepageLayout> change(Server server, String actorEmail, long expectedVersion,
-                                                      HomepageLayoutEdit requested, List<HomepageCardEdit> cards) {
+                                                      HomepageLayoutEdit requested, @Nullable List<HomepageCardEdit> cards) {
         HomepageLayoutEdit validated = HomepageSettingsValues.validated(requested);
-        List<HomepageCardEdit> validCards = HomepageCardValues.validated(cards);
+        @Nullable List<HomepageCardEdit> validCards = cards == null ? null : HomepageCardValues.validated(cards);
         return unitOfWork.write(() -> {
-            boolean cardsChanged = cardService.replaceWith(validCards);
+            boolean cardsChanged = validCards != null && cardService.replaceWith(validCards);
             SettingsWrite<HomepageLayout> written = document.changeExpecting(expectedVersion, stored -> validated.over(stored,
                 cardsChanged ? stored.cardsRevision() + 1 : stored.cardsRevision()));
             List<String> changed = new ArrayList<>(CHANGES.between(written.before(), written.after().data()));

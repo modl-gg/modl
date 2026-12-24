@@ -1,7 +1,9 @@
 package gg.modl.backend.livemoderation.voice;
 
 import gg.modl.backend.livemoderation.episode.SignalSource;
+import gg.modl.backend.livemoderation.settings.LiveAlertKind;
 import gg.modl.backend.screening.settings.ScreeningKind;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 record SpokenFlag(
@@ -13,4 +15,7 @@ record SpokenFlag(
     double score,
     int severity
 ) {
+    Set<LiveAlertKind> alertKinds() {
+        return LiveAlertKind.of(outcomeTarget, category);
+    }
 }

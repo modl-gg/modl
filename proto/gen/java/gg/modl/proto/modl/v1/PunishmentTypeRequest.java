@@ -58,7 +58,15 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object name_ = "";
   /**
-   * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
+   * <code>optional string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
+   * @return Whether the name field is set.
+   */
+  @java.lang.Override
+  public boolean hasName() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>optional string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
    * @return The name.
    */
   @java.lang.Override
@@ -75,7 +83,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
+   * <code>optional string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
    * @return The bytes for name.
    */
   @java.lang.Override
@@ -97,7 +105,15 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object category_ = "";
   /**
-   * <code>string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
+   * <code>optional string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
+   * @return Whether the category field is set.
+   */
+  @java.lang.Override
+  public boolean hasCategory() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>optional string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
    * @return The category.
    */
   @java.lang.Override
@@ -114,7 +130,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
+   * <code>optional string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
    * @return The bytes for category.
    */
   @java.lang.Override
@@ -140,7 +156,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasDurations() {
-    return ((bitField0_ & 0x00000001) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.modl.v1.PunishmentDurations durations = 3 [json_name = "durations"];</code>
@@ -166,7 +182,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasSingleSeverityDurations() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.modl.v1.OffenseLevelDurations single_severity_durations = 4 [json_name = "singleSeverityDurations"];</code>
@@ -192,7 +208,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasSingleSeverityPoints() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>optional int32 single_severity_points = 5 [json_name = "singleSeverityPoints"];</code>
@@ -211,7 +227,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasPoints() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <code>.modl.v1.PunishmentPoints points = 6 [json_name = "points"];</code>
@@ -237,7 +253,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasCustomPoints() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000040) != 0);
   }
   /**
    * <code>optional int32 custom_points = 7 [json_name = "customPoints"];</code>
@@ -252,7 +268,15 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object staffDescription_ = "";
   /**
-   * <code>string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
+   * <code>optional string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
+   * @return Whether the staffDescription field is set.
+   */
+  @java.lang.Override
+  public boolean hasStaffDescription() {
+    return ((bitField0_ & 0x00000080) != 0);
+  }
+  /**
+   * <code>optional string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
    * @return The staffDescription.
    */
   @java.lang.Override
@@ -269,7 +293,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
+   * <code>optional string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
    * @return The bytes for staffDescription.
    */
   @java.lang.Override
@@ -291,7 +315,15 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object playerDescription_ = "";
   /**
-   * <code>string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
+   * <code>optional string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
+   * @return Whether the playerDescription field is set.
+   */
+  @java.lang.Override
+  public boolean hasPlayerDescription() {
+    return ((bitField0_ & 0x00000100) != 0);
+  }
+  /**
+   * <code>optional string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
    * @return The playerDescription.
    */
   @java.lang.Override
@@ -308,7 +340,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
+   * <code>optional string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
    * @return The bytes for playerDescription.
    */
   @java.lang.Override
@@ -334,7 +366,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasSingleSeverityPunishment() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000200) != 0);
   }
   /**
    * <code>optional bool single_severity_punishment = 10 [json_name = "singleSeverityPunishment"];</code>
@@ -353,7 +385,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasCanBeAltBlocking() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000400) != 0);
   }
   /**
    * <code>optional bool can_be_alt_blocking = 11 [json_name = "canBeAltBlocking"];</code>
@@ -372,7 +404,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasCanBeStatWiping() {
-    return ((bitField0_ & 0x00000080) != 0);
+    return ((bitField0_ & 0x00000800) != 0);
   }
   /**
    * <code>optional bool can_be_stat_wiping = 12 [json_name = "canBeStatWiping"];</code>
@@ -391,7 +423,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasAppealable() {
-    return ((bitField0_ & 0x00000100) != 0);
+    return ((bitField0_ & 0x00001000) != 0);
   }
   /**
    * <code>optional bool appealable = 13 [json_name = "appealable"];</code>
@@ -410,7 +442,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasAppealForm() {
-    return ((bitField0_ & 0x00000200) != 0);
+    return ((bitField0_ & 0x00002000) != 0);
   }
   /**
    * <code>.modl.v1.AppealForm appeal_form = 14 [json_name = "appealForm"];</code>
@@ -436,7 +468,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasPermanentUntilSkinChange() {
-    return ((bitField0_ & 0x00000400) != 0);
+    return ((bitField0_ & 0x00004000) != 0);
   }
   /**
    * <code>optional bool permanent_until_skin_change = 15 [json_name = "permanentUntilSkinChange"];</code>
@@ -455,7 +487,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasPermanentUntilUsernameChange() {
-    return ((bitField0_ & 0x00000800) != 0);
+    return ((bitField0_ & 0x00008000) != 0);
   }
   /**
    * <code>optional bool permanent_until_username_change = 16 [json_name = "permanentUntilUsernameChange"];</code>
@@ -473,7 +505,7 @@ private static final long serialVersionUID = 0L;
    * @return Whether the voiceScope field is set.
    */
   @java.lang.Override public boolean hasVoiceScope() {
-    return ((bitField0_ & 0x00001000) != 0);
+    return ((bitField0_ & 0x00010000) != 0);
   }
   /**
    * <code>optional .modl.v1.VoiceScope voice_scope = 17 [json_name = "voiceScope", (.buf.validate.field) = { ... }</code>
@@ -505,122 +537,122 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(name_)) {
+    if (((bitField0_ & 0x00000001) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, name_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(category_)) {
+    if (((bitField0_ & 0x00000002) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 2, category_);
     }
-    if (((bitField0_ & 0x00000001) != 0)) {
+    if (((bitField0_ & 0x00000004) != 0)) {
       output.writeMessage(3, getDurations());
     }
-    if (((bitField0_ & 0x00000002) != 0)) {
+    if (((bitField0_ & 0x00000008) != 0)) {
       output.writeMessage(4, getSingleSeverityDurations());
     }
-    if (((bitField0_ & 0x00000004) != 0)) {
+    if (((bitField0_ & 0x00000010) != 0)) {
       output.writeInt32(5, singleSeverityPoints_);
     }
-    if (((bitField0_ & 0x00000008) != 0)) {
+    if (((bitField0_ & 0x00000020) != 0)) {
       output.writeMessage(6, getPoints());
     }
-    if (((bitField0_ & 0x00000010) != 0)) {
+    if (((bitField0_ & 0x00000040) != 0)) {
       output.writeInt32(7, customPoints_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(staffDescription_)) {
+    if (((bitField0_ & 0x00000080) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 8, staffDescription_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(playerDescription_)) {
+    if (((bitField0_ & 0x00000100) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 9, playerDescription_);
     }
-    if (((bitField0_ & 0x00000020) != 0)) {
+    if (((bitField0_ & 0x00000200) != 0)) {
       output.writeBool(10, singleSeverityPunishment_);
     }
-    if (((bitField0_ & 0x00000040) != 0)) {
+    if (((bitField0_ & 0x00000400) != 0)) {
       output.writeBool(11, canBeAltBlocking_);
     }
-    if (((bitField0_ & 0x00000080) != 0)) {
+    if (((bitField0_ & 0x00000800) != 0)) {
       output.writeBool(12, canBeStatWiping_);
     }
-    if (((bitField0_ & 0x00000100) != 0)) {
+    if (((bitField0_ & 0x00001000) != 0)) {
       output.writeBool(13, appealable_);
     }
-    if (((bitField0_ & 0x00000200) != 0)) {
+    if (((bitField0_ & 0x00002000) != 0)) {
       output.writeMessage(14, getAppealForm());
     }
-    if (((bitField0_ & 0x00000400) != 0)) {
+    if (((bitField0_ & 0x00004000) != 0)) {
       output.writeBool(15, permanentUntilSkinChange_);
     }
-    if (((bitField0_ & 0x00000800) != 0)) {
+    if (((bitField0_ & 0x00008000) != 0)) {
       output.writeBool(16, permanentUntilUsernameChange_);
     }
-    if (((bitField0_ & 0x00001000) != 0)) {
+    if (((bitField0_ & 0x00010000) != 0)) {
       output.writeEnum(17, voiceScope_);
     }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
     int size = 0;
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(name_)) {
+    if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(1, name_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(category_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(2, category_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(3, getDurations());
-    }
     if (((bitField0_ & 0x00000002) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(4, getSingleSeverityDurations());
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(2, category_);
     }
     if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.CodedOutputStream
-        .computeInt32Size(5, singleSeverityPoints_);
+        .computeMessageSize(3, getDurations());
     }
     if (((bitField0_ & 0x00000008) != 0)) {
       size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(6, getPoints());
+        .computeMessageSize(4, getSingleSeverityDurations());
     }
     if (((bitField0_ & 0x00000010) != 0)) {
       size += com.google.protobuf.CodedOutputStream
-        .computeInt32Size(7, customPoints_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(staffDescription_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(8, staffDescription_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(playerDescription_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(9, playerDescription_);
+        .computeInt32Size(5, singleSeverityPoints_);
     }
     if (((bitField0_ & 0x00000020) != 0)) {
       size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(10, singleSeverityPunishment_);
+        .computeMessageSize(6, getPoints());
     }
     if (((bitField0_ & 0x00000040) != 0)) {
       size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(11, canBeAltBlocking_);
+        .computeInt32Size(7, customPoints_);
     }
     if (((bitField0_ & 0x00000080) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(12, canBeStatWiping_);
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(8, staffDescription_);
     }
     if (((bitField0_ & 0x00000100) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(13, appealable_);
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(9, playerDescription_);
     }
     if (((bitField0_ & 0x00000200) != 0)) {
       size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(14, getAppealForm());
+        .computeBoolSize(10, singleSeverityPunishment_);
     }
     if (((bitField0_ & 0x00000400) != 0)) {
       size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(15, permanentUntilSkinChange_);
+        .computeBoolSize(11, canBeAltBlocking_);
     }
     if (((bitField0_ & 0x00000800) != 0)) {
       size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(16, permanentUntilUsernameChange_);
+        .computeBoolSize(12, canBeStatWiping_);
     }
     if (((bitField0_ & 0x00001000) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(13, appealable_);
+    }
+    if (((bitField0_ & 0x00002000) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(14, getAppealForm());
+    }
+    if (((bitField0_ & 0x00004000) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(15, permanentUntilSkinChange_);
+    }
+    if (((bitField0_ & 0x00008000) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(16, permanentUntilUsernameChange_);
+    }
+    if (((bitField0_ & 0x00010000) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(17, voiceScope_);
     }
@@ -648,10 +680,16 @@ private static final long serialVersionUID = 0L;
     }
     gg.modl.proto.modl.v1.PunishmentTypeRequest other = (gg.modl.proto.modl.v1.PunishmentTypeRequest) obj;
 
-    if (!getName()
-        .equals(other.getName())) return false;
-    if (!getCategory()
-        .equals(other.getCategory())) return false;
+    if (hasName() != other.hasName()) return false;
+    if (hasName()) {
+      if (!getName()
+          .equals(other.getName())) return false;
+    }
+    if (hasCategory() != other.hasCategory()) return false;
+    if (hasCategory()) {
+      if (!getCategory()
+          .equals(other.getCategory())) return false;
+    }
     if (hasDurations() != other.hasDurations()) return false;
     if (hasDurations()) {
       if (!getDurations()
@@ -677,10 +715,16 @@ private static final long serialVersionUID = 0L;
       if (getCustomPoints()
           != other.getCustomPoints()) return false;
     }
-    if (!getStaffDescription()
-        .equals(other.getStaffDescription())) return false;
-    if (!getPlayerDescription()
-        .equals(other.getPlayerDescription())) return false;
+    if (hasStaffDescription() != other.hasStaffDescription()) return false;
+    if (hasStaffDescription()) {
+      if (!getStaffDescription()
+          .equals(other.getStaffDescription())) return false;
+    }
+    if (hasPlayerDescription() != other.hasPlayerDescription()) return false;
+    if (hasPlayerDescription()) {
+      if (!getPlayerDescription()
+          .equals(other.getPlayerDescription())) return false;
+    }
     if (hasSingleSeverityPunishment() != other.hasSingleSeverityPunishment()) return false;
     if (hasSingleSeverityPunishment()) {
       if (getSingleSeverityPunishment()
@@ -731,10 +775,14 @@ private static final long serialVersionUID = 0L;
     }
     int hash = 41;
     hash = (19 * hash) + getDescriptor().hashCode();
-    hash = (37 * hash) + NAME_FIELD_NUMBER;
-    hash = (53 * hash) + getName().hashCode();
-    hash = (37 * hash) + CATEGORY_FIELD_NUMBER;
-    hash = (53 * hash) + getCategory().hashCode();
+    if (hasName()) {
+      hash = (37 * hash) + NAME_FIELD_NUMBER;
+      hash = (53 * hash) + getName().hashCode();
+    }
+    if (hasCategory()) {
+      hash = (37 * hash) + CATEGORY_FIELD_NUMBER;
+      hash = (53 * hash) + getCategory().hashCode();
+    }
     if (hasDurations()) {
       hash = (37 * hash) + DURATIONS_FIELD_NUMBER;
       hash = (53 * hash) + getDurations().hashCode();
@@ -755,10 +803,14 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + CUSTOM_POINTS_FIELD_NUMBER;
       hash = (53 * hash) + getCustomPoints();
     }
-    hash = (37 * hash) + STAFF_DESCRIPTION_FIELD_NUMBER;
-    hash = (53 * hash) + getStaffDescription().hashCode();
-    hash = (37 * hash) + PLAYER_DESCRIPTION_FIELD_NUMBER;
-    hash = (53 * hash) + getPlayerDescription().hashCode();
+    if (hasStaffDescription()) {
+      hash = (37 * hash) + STAFF_DESCRIPTION_FIELD_NUMBER;
+      hash = (53 * hash) + getStaffDescription().hashCode();
+    }
+    if (hasPlayerDescription()) {
+      hash = (37 * hash) + PLAYER_DESCRIPTION_FIELD_NUMBER;
+      hash = (53 * hash) + getPlayerDescription().hashCode();
+    }
     if (hasSingleSeverityPunishment()) {
       hash = (37 * hash) + SINGLE_SEVERITY_PUNISHMENT_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
@@ -1003,78 +1055,82 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartial0(gg.modl.proto.modl.v1.PunishmentTypeRequest result) {
       int from_bitField0_ = bitField0_;
+      int to_bitField0_ = 0;
       if (((from_bitField0_ & 0x00000001) != 0)) {
         result.name_ = name_;
+        to_bitField0_ |= 0x00000001;
       }
       if (((from_bitField0_ & 0x00000002) != 0)) {
         result.category_ = category_;
+        to_bitField0_ |= 0x00000002;
       }
-      int to_bitField0_ = 0;
       if (((from_bitField0_ & 0x00000004) != 0)) {
         result.durations_ = durationsBuilder_ == null
             ? durations_
             : durationsBuilder_.build();
-        to_bitField0_ |= 0x00000001;
+        to_bitField0_ |= 0x00000004;
       }
       if (((from_bitField0_ & 0x00000008) != 0)) {
         result.singleSeverityDurations_ = singleSeverityDurationsBuilder_ == null
             ? singleSeverityDurations_
             : singleSeverityDurationsBuilder_.build();
-        to_bitField0_ |= 0x00000002;
+        to_bitField0_ |= 0x00000008;
       }
       if (((from_bitField0_ & 0x00000010) != 0)) {
         result.singleSeverityPoints_ = singleSeverityPoints_;
-        to_bitField0_ |= 0x00000004;
+        to_bitField0_ |= 0x00000010;
       }
       if (((from_bitField0_ & 0x00000020) != 0)) {
         result.points_ = pointsBuilder_ == null
             ? points_
             : pointsBuilder_.build();
-        to_bitField0_ |= 0x00000008;
+        to_bitField0_ |= 0x00000020;
       }
       if (((from_bitField0_ & 0x00000040) != 0)) {
         result.customPoints_ = customPoints_;
-        to_bitField0_ |= 0x00000010;
+        to_bitField0_ |= 0x00000040;
       }
       if (((from_bitField0_ & 0x00000080) != 0)) {
         result.staffDescription_ = staffDescription_;
+        to_bitField0_ |= 0x00000080;
       }
       if (((from_bitField0_ & 0x00000100) != 0)) {
         result.playerDescription_ = playerDescription_;
+        to_bitField0_ |= 0x00000100;
       }
       if (((from_bitField0_ & 0x00000200) != 0)) {
         result.singleSeverityPunishment_ = singleSeverityPunishment_;
-        to_bitField0_ |= 0x00000020;
+        to_bitField0_ |= 0x00000200;
       }
       if (((from_bitField0_ & 0x00000400) != 0)) {
         result.canBeAltBlocking_ = canBeAltBlocking_;
-        to_bitField0_ |= 0x00000040;
+        to_bitField0_ |= 0x00000400;
       }
       if (((from_bitField0_ & 0x00000800) != 0)) {
         result.canBeStatWiping_ = canBeStatWiping_;
-        to_bitField0_ |= 0x00000080;
+        to_bitField0_ |= 0x00000800;
       }
       if (((from_bitField0_ & 0x00001000) != 0)) {
         result.appealable_ = appealable_;
-        to_bitField0_ |= 0x00000100;
+        to_bitField0_ |= 0x00001000;
       }
       if (((from_bitField0_ & 0x00002000) != 0)) {
         result.appealForm_ = appealFormBuilder_ == null
             ? appealForm_
             : appealFormBuilder_.build();
-        to_bitField0_ |= 0x00000200;
+        to_bitField0_ |= 0x00002000;
       }
       if (((from_bitField0_ & 0x00004000) != 0)) {
         result.permanentUntilSkinChange_ = permanentUntilSkinChange_;
-        to_bitField0_ |= 0x00000400;
+        to_bitField0_ |= 0x00004000;
       }
       if (((from_bitField0_ & 0x00008000) != 0)) {
         result.permanentUntilUsernameChange_ = permanentUntilUsernameChange_;
-        to_bitField0_ |= 0x00000800;
+        to_bitField0_ |= 0x00008000;
       }
       if (((from_bitField0_ & 0x00010000) != 0)) {
         result.voiceScope_ = voiceScope_;
-        to_bitField0_ |= 0x00001000;
+        to_bitField0_ |= 0x00010000;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1091,12 +1147,12 @@ private static final long serialVersionUID = 0L;
 
     public Builder mergeFrom(gg.modl.proto.modl.v1.PunishmentTypeRequest other) {
       if (other == gg.modl.proto.modl.v1.PunishmentTypeRequest.getDefaultInstance()) return this;
-      if (!other.getName().isEmpty()) {
+      if (other.hasName()) {
         name_ = other.name_;
         bitField0_ |= 0x00000001;
         onChanged();
       }
-      if (!other.getCategory().isEmpty()) {
+      if (other.hasCategory()) {
         category_ = other.category_;
         bitField0_ |= 0x00000002;
         onChanged();
@@ -1116,12 +1172,12 @@ private static final long serialVersionUID = 0L;
       if (other.hasCustomPoints()) {
         setCustomPoints(other.getCustomPoints());
       }
-      if (!other.getStaffDescription().isEmpty()) {
+      if (other.hasStaffDescription()) {
         staffDescription_ = other.staffDescription_;
         bitField0_ |= 0x00000080;
         onChanged();
       }
-      if (!other.getPlayerDescription().isEmpty()) {
+      if (other.hasPlayerDescription()) {
         playerDescription_ = other.playerDescription_;
         bitField0_ |= 0x00000100;
         onChanged();
@@ -1286,7 +1342,14 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object name_ = "";
     /**
-     * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
+     * <code>optional string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
+     * @return Whether the name field is set.
+     */
+    public boolean hasName() {
+      return ((bitField0_ & 0x00000001) != 0);
+    }
+    /**
+     * <code>optional string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
      * @return The name.
      */
     public java.lang.String getName() {
@@ -1302,7 +1365,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
+     * <code>optional string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
      * @return The bytes for name.
      */
     public com.google.protobuf.ByteString
@@ -1319,7 +1382,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
+     * <code>optional string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
      * @param value The name to set.
      * @return This builder for chaining.
      */
@@ -1332,7 +1395,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
+     * <code>optional string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearName() {
@@ -1342,7 +1405,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
+     * <code>optional string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
      * @param value The bytes for name to set.
      * @return This builder for chaining.
      */
@@ -1358,7 +1421,14 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object category_ = "";
     /**
-     * <code>string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
+     * <code>optional string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
+     * @return Whether the category field is set.
+     */
+    public boolean hasCategory() {
+      return ((bitField0_ & 0x00000002) != 0);
+    }
+    /**
+     * <code>optional string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
      * @return The category.
      */
     public java.lang.String getCategory() {
@@ -1374,7 +1444,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
+     * <code>optional string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
      * @return The bytes for category.
      */
     public com.google.protobuf.ByteString
@@ -1391,7 +1461,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
+     * <code>optional string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
      * @param value The category to set.
      * @return This builder for chaining.
      */
@@ -1404,7 +1474,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
+     * <code>optional string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearCategory() {
@@ -1414,7 +1484,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
+     * <code>optional string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
      * @param value The bytes for category to set.
      * @return This builder for chaining.
      */
@@ -1867,7 +1937,14 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object staffDescription_ = "";
     /**
-     * <code>string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
+     * <code>optional string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
+     * @return Whether the staffDescription field is set.
+     */
+    public boolean hasStaffDescription() {
+      return ((bitField0_ & 0x00000080) != 0);
+    }
+    /**
+     * <code>optional string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
      * @return The staffDescription.
      */
     public java.lang.String getStaffDescription() {
@@ -1883,7 +1960,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
+     * <code>optional string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
      * @return The bytes for staffDescription.
      */
     public com.google.protobuf.ByteString
@@ -1900,7 +1977,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
+     * <code>optional string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
      * @param value The staffDescription to set.
      * @return This builder for chaining.
      */
@@ -1913,7 +1990,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
+     * <code>optional string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearStaffDescription() {
@@ -1923,7 +2000,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
+     * <code>optional string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
      * @param value The bytes for staffDescription to set.
      * @return This builder for chaining.
      */
@@ -1939,7 +2016,14 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object playerDescription_ = "";
     /**
-     * <code>string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
+     * <code>optional string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
+     * @return Whether the playerDescription field is set.
+     */
+    public boolean hasPlayerDescription() {
+      return ((bitField0_ & 0x00000100) != 0);
+    }
+    /**
+     * <code>optional string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
      * @return The playerDescription.
      */
     public java.lang.String getPlayerDescription() {
@@ -1955,7 +2039,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
+     * <code>optional string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
      * @return The bytes for playerDescription.
      */
     public com.google.protobuf.ByteString
@@ -1972,7 +2056,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
+     * <code>optional string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
      * @param value The playerDescription to set.
      * @return This builder for chaining.
      */
@@ -1985,7 +2069,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
+     * <code>optional string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearPlayerDescription() {
@@ -1995,7 +2079,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
+     * <code>optional string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
      * @param value The bytes for playerDescription to set.
      * @return This builder for chaining.
      */

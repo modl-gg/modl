@@ -121,11 +121,11 @@ message PatchTicketLabelSettingsRequest {
 }
 
 message PunishmentTypeRequest {
-  string name = 1 [(buf.validate.field).string = {
+  optional string name = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
-  string category = 2 [(buf.validate.field).string = {
+  optional string category = 2 [(buf.validate.field).string = {
     in: [
       "Social",
       "Gameplay",
@@ -137,11 +137,11 @@ message PunishmentTypeRequest {
   optional int32 single_severity_points = 5 [json_name = "singleSeverityPoints"];
   PunishmentPoints points = 6;
   optional int32 custom_points = 7 [json_name = "customPoints"];
-  string staff_description = 8 [
+  optional string staff_description = 8 [
     json_name = "staffDescription",
     (buf.validate.field).string.max_len = 2000
   ];
-  string player_description = 9 [
+  optional string player_description = 9 [
     json_name = "playerDescription",
     (buf.validate.field).string.max_len = 2000
   ];
@@ -905,6 +905,11 @@ message UpdateHomepageSettingsRequest {
     (buf.validate.field).int64.gte = 0
   ];
   HomepageSettings settings = 2 [(buf.validate.field).required = true];
+  HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];
+}
+
+message HomepageCardsUpdate {
+  repeated HomepageCardDraft cards = 1 [(buf.validate.field).repeated.max_items = 50];
 }
 
 message PublicHomepageResponse {

@@ -1,5 +1,6 @@
 package gg.modl.backend.livemoderation.outcome;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -17,6 +18,7 @@ import gg.modl.backend.support.MutableClock;
 import gg.modl.proto.modl.v1.SyncStaffNotification;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -58,6 +60,21 @@ class LiveAlertsTest {
         alerts.priority(LiveAlertKind.SELF_HARM, "player-2", "Sam", "lobby", null);
 
         verify(staffNotices, times(3)).livePriorityAlert(anyString(), anyString(), anyString(), any());
+    }
+
+    @Test
+    void anEnabledAlertIsOwedUntilItWasSentInTheLastHour() {
+        Set<LiveAlertKind> both = Set.of(LiveAlertKind.SELF_HARM, LiveAlertKind.THREATS);
+        assertThat(alerts.owed(both, "player-1")).isEqualTo(both);
+
+        alerts.priority(LiveAlertKind.SELF_HARM, "player-1", "Alex", "lobby", null);
+
+        assertThat(alerts.owed(both, "player-1")).containsExactly(LiveAlertKind.THREATS);
+        assertThat(alerts.owed(Set.of(LiveAlertKind.SELF_HARM), "player-1")).isEmpty();
+        assertThat(alerts.owed(both, "player-2")).isEqualTo(both);
+
+        clock.advance(LiveAlerts.PRIORITY_INTERVAL);
+        assertThat(alerts.owed(both, "player-1")).isEqualTo(both);
     }
 
     @Test

@@ -199,6 +199,23 @@ class HomepageSettingsServiceTest {
             .isInstanceOf(StaleClientVersionException.class);
     }
 
+    @Test
+    void aSaveWithoutCardsKeepsThemAndAnEmptyListReplacesThem() {
+        when(cards.replaceWith(List.of())).thenReturn(true);
+        HomepageLayoutEdit edited = new HomepageLayoutEdit(null, "Since 2012", "", false, List.of());
+
+        VersionedSettings<HomepageLayout> kept = service.change(kit.server(), OWNER, 0, edited, null);
+
+        verifyNoInteractions(cards);
+        assertThat(kept.data().cardsRevision()).isZero();
+        assertThat(audits.entries()).containsExactly(new CommittedAudits.Entry(OWNER, "Changed the homepage: tagline"));
+
+        VersionedSettings<HomepageLayout> cleared = service.change(kit.server(), OWNER, 1, edited, List.of());
+
+        verify(cards, atLeastOnce()).replaceWith(List.of());
+        assertThat(cleared.data().cardsRevision()).isEqualTo(1);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"", "javascript:alert(1)", "//evil.example"})
     void aLinkCardNeedsASafeAddress(String url) {

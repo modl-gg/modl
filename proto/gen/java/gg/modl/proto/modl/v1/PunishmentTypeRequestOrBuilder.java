@@ -11,24 +11,34 @@ public interface PunishmentTypeRequestOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
+   * <code>optional string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
+   * @return Whether the name field is set.
+   */
+  boolean hasName();
+  /**
+   * <code>optional string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
    * @return The name.
    */
   java.lang.String getName();
   /**
-   * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
+   * <code>optional string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
    * @return The bytes for name.
    */
   com.google.protobuf.ByteString
       getNameBytes();
 
   /**
-   * <code>string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
+   * <code>optional string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
+   * @return Whether the category field is set.
+   */
+  boolean hasCategory();
+  /**
+   * <code>optional string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
    * @return The category.
    */
   java.lang.String getCategory();
   /**
-   * <code>string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
+   * <code>optional string category = 2 [json_name = "category", (.buf.validate.field) = { ... }</code>
    * @return The bytes for category.
    */
   com.google.protobuf.ByteString
@@ -102,24 +112,34 @@ public interface PunishmentTypeRequestOrBuilder extends
   int getCustomPoints();
 
   /**
-   * <code>string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
+   * <code>optional string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
+   * @return Whether the staffDescription field is set.
+   */
+  boolean hasStaffDescription();
+  /**
+   * <code>optional string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
    * @return The staffDescription.
    */
   java.lang.String getStaffDescription();
   /**
-   * <code>string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
+   * <code>optional string staff_description = 8 [json_name = "staffDescription", (.buf.validate.field) = { ... }</code>
    * @return The bytes for staffDescription.
    */
   com.google.protobuf.ByteString
       getStaffDescriptionBytes();
 
   /**
-   * <code>string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
+   * <code>optional string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
+   * @return Whether the playerDescription field is set.
+   */
+  boolean hasPlayerDescription();
+  /**
+   * <code>optional string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
    * @return The playerDescription.
    */
   java.lang.String getPlayerDescription();
   /**
-   * <code>string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
+   * <code>optional string player_description = 9 [json_name = "playerDescription", (.buf.validate.field) = { ... }</code>
    * @return The bytes for playerDescription.
    */
   com.google.protobuf.ByteString

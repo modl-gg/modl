@@ -542,8 +542,12 @@ async function expectFitsPhone(page: Page, where: string): Promise<void> {
 
 async function editHomepageSettings(context: FlowContext, edit: (data: Record<string, unknown>) => Record<string, unknown>): Promise<void> {
   const current = await context.api("/v1/panel/settings/homepage");
-  const settings = edit(JSON_OBJECT.parse(jsonField(current.json, "data")));
-  const saved = await context.api("/v1/panel/settings/homepage", "PUT", { expectedVersion: jsonField(jsonField(current.json, "_meta"), "version") ?? 0, settings });
+  const { cards = [], ...settings } = edit(JSON_OBJECT.parse(jsonField(current.json, "data")));
+  const saved = await context.api("/v1/panel/settings/homepage", "PUT", {
+    expectedVersion: jsonField(jsonField(current.json, "_meta"), "version") ?? 0,
+    settings,
+    cardsUpdate: { cards },
+  });
   expect(saved.status === HttpStatus.ok, `the homepage settings answered ${String(saved.status)}: ${saved.text.slice(0, 200)}`);
 }
 

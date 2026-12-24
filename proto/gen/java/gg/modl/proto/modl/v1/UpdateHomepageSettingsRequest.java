@@ -86,6 +86,32 @@ private static final long serialVersionUID = 0L;
     return settings_ == null ? gg.modl.proto.modl.v1.HomepageSettings.getDefaultInstance() : settings_;
   }
 
+  public static final int CARDS_UPDATE_FIELD_NUMBER = 3;
+  private gg.modl.proto.modl.v1.HomepageCardsUpdate cardsUpdate_;
+  /**
+   * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+   * @return Whether the cardsUpdate field is set.
+   */
+  @java.lang.Override
+  public boolean hasCardsUpdate() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+   * @return The cardsUpdate.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.HomepageCardsUpdate getCardsUpdate() {
+    return cardsUpdate_ == null ? gg.modl.proto.modl.v1.HomepageCardsUpdate.getDefaultInstance() : cardsUpdate_;
+  }
+  /**
+   * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.HomepageCardsUpdateOrBuilder getCardsUpdateOrBuilder() {
+    return cardsUpdate_ == null ? gg.modl.proto.modl.v1.HomepageCardsUpdate.getDefaultInstance() : cardsUpdate_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -106,6 +132,9 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       output.writeMessage(2, getSettings());
     }
+    if (((bitField0_ & 0x00000002) != 0)) {
+      output.writeMessage(3, getCardsUpdate());
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -117,6 +146,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(2, getSettings());
+    }
+    if (((bitField0_ & 0x00000002) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(3, getCardsUpdate());
     }
     return size;
   }
@@ -149,6 +182,11 @@ private static final long serialVersionUID = 0L;
       if (!getSettings()
           .equals(other.getSettings())) return false;
     }
+    if (hasCardsUpdate() != other.hasCardsUpdate()) return false;
+    if (hasCardsUpdate()) {
+      if (!getCardsUpdate()
+          .equals(other.getCardsUpdate())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -166,6 +204,10 @@ private static final long serialVersionUID = 0L;
     if (hasSettings()) {
       hash = (37 * hash) + SETTINGS_FIELD_NUMBER;
       hash = (53 * hash) + getSettings().hashCode();
+    }
+    if (hasCardsUpdate()) {
+      hash = (37 * hash) + CARDS_UPDATE_FIELD_NUMBER;
+      hash = (53 * hash) + getCardsUpdate().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -298,6 +340,7 @@ private static final long serialVersionUID = 0L;
       if (com.google.protobuf.GeneratedMessage
               .alwaysUseFieldBuilders) {
         internalGetSettingsFieldBuilder();
+        internalGetCardsUpdateFieldBuilder();
       }
     }
     @java.lang.Override
@@ -309,6 +352,11 @@ private static final long serialVersionUID = 0L;
       if (settingsBuilder_ != null) {
         settingsBuilder_.dispose();
         settingsBuilder_ = null;
+      }
+      cardsUpdate_ = null;
+      if (cardsUpdateBuilder_ != null) {
+        cardsUpdateBuilder_.dispose();
+        cardsUpdateBuilder_ = null;
       }
       return this;
     }
@@ -353,6 +401,12 @@ private static final long serialVersionUID = 0L;
             : settingsBuilder_.build();
         to_bitField0_ |= 0x00000001;
       }
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.cardsUpdate_ = cardsUpdateBuilder_ == null
+            ? cardsUpdate_
+            : cardsUpdateBuilder_.build();
+        to_bitField0_ |= 0x00000002;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -373,6 +427,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasSettings()) {
         mergeSettings(other.getSettings());
+      }
+      if (other.hasCardsUpdate()) {
+        mergeCardsUpdate(other.getCardsUpdate());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -410,6 +467,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 18
+            case 26: {
+              input.readMessage(
+                  internalGetCardsUpdateFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 26
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -576,6 +640,125 @@ private static final long serialVersionUID = 0L;
         settings_ = null;
       }
       return settingsBuilder_;
+    }
+
+    private gg.modl.proto.modl.v1.HomepageCardsUpdate cardsUpdate_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.HomepageCardsUpdate, gg.modl.proto.modl.v1.HomepageCardsUpdate.Builder, gg.modl.proto.modl.v1.HomepageCardsUpdateOrBuilder> cardsUpdateBuilder_;
+    /**
+     * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+     * @return Whether the cardsUpdate field is set.
+     */
+    public boolean hasCardsUpdate() {
+      return ((bitField0_ & 0x00000004) != 0);
+    }
+    /**
+     * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+     * @return The cardsUpdate.
+     */
+    public gg.modl.proto.modl.v1.HomepageCardsUpdate getCardsUpdate() {
+      if (cardsUpdateBuilder_ == null) {
+        return cardsUpdate_ == null ? gg.modl.proto.modl.v1.HomepageCardsUpdate.getDefaultInstance() : cardsUpdate_;
+      } else {
+        return cardsUpdateBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+     */
+    public Builder setCardsUpdate(gg.modl.proto.modl.v1.HomepageCardsUpdate value) {
+      if (cardsUpdateBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        cardsUpdate_ = value;
+      } else {
+        cardsUpdateBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+     */
+    public Builder setCardsUpdate(
+        gg.modl.proto.modl.v1.HomepageCardsUpdate.Builder builderForValue) {
+      if (cardsUpdateBuilder_ == null) {
+        cardsUpdate_ = builderForValue.build();
+      } else {
+        cardsUpdateBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+     */
+    public Builder mergeCardsUpdate(gg.modl.proto.modl.v1.HomepageCardsUpdate value) {
+      if (cardsUpdateBuilder_ == null) {
+        if (((bitField0_ & 0x00000004) != 0) &&
+          cardsUpdate_ != null &&
+          cardsUpdate_ != gg.modl.proto.modl.v1.HomepageCardsUpdate.getDefaultInstance()) {
+          getCardsUpdateBuilder().mergeFrom(value);
+        } else {
+          cardsUpdate_ = value;
+        }
+      } else {
+        cardsUpdateBuilder_.mergeFrom(value);
+      }
+      if (cardsUpdate_ != null) {
+        bitField0_ |= 0x00000004;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+     */
+    public Builder clearCardsUpdate() {
+      bitField0_ = (bitField0_ & ~0x00000004);
+      cardsUpdate_ = null;
+      if (cardsUpdateBuilder_ != null) {
+        cardsUpdateBuilder_.dispose();
+        cardsUpdateBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+     */
+    public gg.modl.proto.modl.v1.HomepageCardsUpdate.Builder getCardsUpdateBuilder() {
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return internalGetCardsUpdateFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+     */
+    public gg.modl.proto.modl.v1.HomepageCardsUpdateOrBuilder getCardsUpdateOrBuilder() {
+      if (cardsUpdateBuilder_ != null) {
+        return cardsUpdateBuilder_.getMessageOrBuilder();
+      } else {
+        return cardsUpdate_ == null ?
+            gg.modl.proto.modl.v1.HomepageCardsUpdate.getDefaultInstance() : cardsUpdate_;
+      }
+    }
+    /**
+     * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.HomepageCardsUpdate, gg.modl.proto.modl.v1.HomepageCardsUpdate.Builder, gg.modl.proto.modl.v1.HomepageCardsUpdateOrBuilder> 
+        internalGetCardsUpdateFieldBuilder() {
+      if (cardsUpdateBuilder_ == null) {
+        cardsUpdateBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.HomepageCardsUpdate, gg.modl.proto.modl.v1.HomepageCardsUpdate.Builder, gg.modl.proto.modl.v1.HomepageCardsUpdateOrBuilder>(
+                getCardsUpdate(),
+                getParentForChildren(),
+                isClean());
+        cardsUpdate_ = null;
+      }
+      return cardsUpdateBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.UpdateHomepageSettingsRequest)

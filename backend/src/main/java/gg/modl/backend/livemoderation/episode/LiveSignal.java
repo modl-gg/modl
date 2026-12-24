@@ -1,8 +1,10 @@
 package gg.modl.backend.livemoderation.episode;
 
 import gg.modl.backend.livemoderation.ingest.WindowLine;
+import gg.modl.backend.livemoderation.settings.LiveAlertKind;
 import gg.modl.backend.screening.settings.ScreeningKind;
 import java.util.Locale;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 public record LiveSignal(
@@ -18,6 +20,10 @@ public record LiveSignal(
     int severity,
     WindowLine line
 ) {
+    public Set<LiveAlertKind> alertKinds() {
+        return LiveAlertKind.of(outcomeTarget, category);
+    }
+
     public String target() {
         if (outcomeTarget != null) {
             return outcomeTarget;

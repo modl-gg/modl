@@ -34,10 +34,10 @@ import gg.modl.backend.settings.service.PunishmentTypeService;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -85,6 +85,16 @@ public class EpisodeHandler {
             return Optional.empty();
         }
         Set<LiveAlertKind> matched = matchedAlerts(settings, candidate);
+        try {
+            return route(settings, candidate, matched, now);
+        } catch (RuntimeException failed) {
+            alert(matched, candidate, Optional.empty());
+            throw failed;
+        }
+    }
+
+    private Optional<PendingEscalation> route(LiveModerationSettings settings, EpisodeCandidate candidate, Set<LiveAlertKind> matched,
+                                              Instant now) {
         if (!candidate.quotable() || collapsedIntoRaid(candidate, matched, now)) {
             countStrongest(candidate);
             alert(matched, candidate, Optional.empty());
@@ -135,7 +145,12 @@ public class EpisodeHandler {
     }
 
     void conclude(PendingEscalation pending, Optional<LiveVerdict> verdict) {
-        alert(pending.alerts(), pending.candidate(), outcomeOf(pending, verdict));
+        Optional<String> ticketId = Optional.empty();
+        try {
+            ticketId = outcomeOf(pending, verdict);
+        } finally {
+            alert(pending.alerts(), pending.candidate(), ticketId);
+        }
     }
 
     private Optional<String> outcomeOf(PendingEscalation pending, Optional<LiveVerdict> verdict) {
@@ -208,13 +223,7 @@ public class EpisodeHandler {
     }
 
     private static Set<LiveAlertKind> matchedAlerts(LiveModerationSettings settings, EpisodeCandidate candidate) {
-        Set<LiveAlertKind> matched = EnumSet.noneOf(LiveAlertKind.class);
-        for (LiveAlertKind kind : settings.outcomes().alerts()) {
-            if (candidate.signals().stream().anyMatch(signal -> alertMatches(kind, signal))) {
-                matched.add(kind);
-            }
-        }
-        return matched;
+        return settings.outcomes().alerts().stream().filter(candidate.alertKinds()::contains).collect(Collectors.toUnmodifiableSet());
     }
 
     private static Optional<String> directTarget(LiveModerationSettings settings, EpisodeCandidate candidate) {
@@ -246,19 +255,5 @@ public class EpisodeHandler {
         }
         return EpisodeEvidence.voice(new EpisodeEvidence.SpokenQuote(spoken.keptClipId(), spoken.speakerUuid(), spoken.lineKey()),
             line.sentAt(), serverName, bySubject);
-    }
-
-    private static boolean alertMatches(LiveAlertKind kind, LiveSignal signal) {
-        if (LiveAlertKind.ofTarget(signal.outcomeTarget()).filter(kind::equals).isPresent()) {
-            return true;
-        }
-        String category = signal.category();
-        if (category == null) {
-            return false;
-        }
-        return switch (kind) {
-            case SELF_HARM -> category.startsWith("self-harm");
-            case THREATS -> category.endsWith("/threatening") || "violence".equals(category);
-        };
     }
 }

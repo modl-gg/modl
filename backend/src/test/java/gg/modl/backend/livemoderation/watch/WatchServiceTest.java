@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.instance.repository.InstanceRepository;
 import gg.modl.backend.livemoderation.LiveModerationFailures;
 import gg.modl.backend.livemoderation.repository.LiveWatchRepository;
 import gg.modl.backend.livemoderation.repository.LiveWatchRow;
@@ -38,12 +40,14 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 class WatchServiceTest {
     private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
     private static final UUID STEVE = UUID.fromString("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
     private static final PunishmentIssuer ALICE = PunishmentIssuer.staff("Alice", "staff-alice");
 
+    private final InstanceRepository instance = mock(InstanceRepository.class);
     private final LiveWatchRepository watches = mock(LiveWatchRepository.class);
     private final PlayerRepository players = mock(PlayerRepository.class);
     private final MinecraftIssuerAuthorizer authorizer = mock(MinecraftIssuerAuthorizer.class);
@@ -55,7 +59,7 @@ class WatchServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new WatchService(watches, players, authorizer, names, audit, new ImmediateUnitOfWork(), clock);
+        service = new WatchService(instance, watches, players, authorizer, names, audit, new ImmediateUnitOfWork(), clock);
         Player steve = Player.builder()
             .id("p1")
             .minecraftUuid(STEVE)
@@ -101,6 +105,17 @@ class WatchServiceTest {
             .isInstanceOf(ConflictException.class)
             .extracting("machineCode").isEqualTo(LiveModerationFailures.LIVE_WATCH_LIMIT);
         verify(watches).put(any());
+    }
+
+    @Test
+    void anAddLocksTheInstanceRowBeforeItCounts() {
+        service.addFromPanel(server, ALICE, STEVE.toString(), new WatchRequest(1, "reason"));
+
+        InOrder order = inOrder(instance, watches);
+        order.verify(instance).lockForUpdate();
+        order.verify(watches).countActive(NOW);
+        order.verify(watches).countAddsSince(eq("staff-alice"), any());
+        order.verify(watches).put(any());
     }
 
     @Test

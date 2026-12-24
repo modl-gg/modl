@@ -1,6 +1,8 @@
 package gg.modl.backend.livemoderation.settings;
 
-import java.util.Optional;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 public enum LiveAlertKind {
@@ -17,12 +19,16 @@ public enum LiveAlertKind {
         return outcomeTarget;
     }
 
-    public static Optional<LiveAlertKind> ofTarget(@Nullable String target) {
-        for (LiveAlertKind kind : values()) {
-            if (kind.outcomeTarget.equals(target)) {
-                return Optional.of(kind);
-            }
-        }
-        return Optional.empty();
+    public boolean covers(String category) {
+        return switch (this) {
+            case SELF_HARM -> category.startsWith("self-harm");
+            case THREATS -> category.endsWith("/threatening") || "violence".equals(category);
+        };
+    }
+
+    public static Set<LiveAlertKind> of(@Nullable String outcomeTarget, @Nullable String category) {
+        return Arrays.stream(values())
+            .filter(kind -> kind.outcomeTarget.equals(outcomeTarget) || (category != null && kind.covers(category)))
+            .collect(Collectors.toUnmodifiableSet());
     }
 }

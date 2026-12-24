@@ -868,10 +868,18 @@ final class PanelSettingsProtoMapper {
 
     static PunishmentType fromPunishmentTypeRequest(gg.modl.proto.modl.v1.PunishmentTypeRequest request) {
         PunishmentType type = new PunishmentType();
-        type.setName(request.getName());
-        type.setCategory(request.getCategory());
-        type.setStaffDescription(request.getStaffDescription());
-        type.setPlayerDescription(request.getPlayerDescription());
+        if (request.hasName()) {
+            type.setName(request.getName());
+        }
+        if (request.hasCategory()) {
+            type.setCategory(request.getCategory());
+        }
+        if (request.hasStaffDescription()) {
+            type.setStaffDescription(request.getStaffDescription());
+        }
+        if (request.hasPlayerDescription()) {
+            type.setPlayerDescription(request.getPlayerDescription());
+        }
         if (request.hasDurations()) {
             type.setDurations(fromPunishmentDurations(request.getDurations()));
         }

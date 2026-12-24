@@ -7,6 +7,7 @@ import gg.modl.backend.database.StorableText;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.instance.InstanceContext;
+import gg.modl.backend.livemoderation.ingest.KeptClips;
 import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.capture.CaptureRequesterKind;
@@ -48,7 +49,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class SegmentPromoter {
+public class SegmentPromoter implements KeptClips {
     static final int CONFIRM_ATTEMPTS = 5;
     static final Duration CONFIRM_RETRY = Duration.ofSeconds(1);
     private static final int TARGET_TRACK = 0;
@@ -70,6 +71,15 @@ public class SegmentPromoter {
         } catch (RuntimeException failed) {
             log.warn("A flagged voice segment could not be kept as a clip", failed);
             return Optional.empty();
+        }
+    }
+
+    @Override
+    public void discard(List<String> clipIds) {
+        try {
+            deletion.deleteUnheld(instance.instance(), MediaKind.VOICE, clipIds);
+        } catch (RuntimeException failed) {
+            log.warn("{} voice clips without an episode could not be removed", clipIds.size(), failed);
         }
     }
 

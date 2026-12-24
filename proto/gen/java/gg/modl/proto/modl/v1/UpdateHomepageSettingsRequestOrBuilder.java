@@ -30,4 +30,19 @@ public interface UpdateHomepageSettingsRequestOrBuilder extends
    * <code>.modl.v1.HomepageSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
    */
   gg.modl.proto.modl.v1.HomepageSettingsOrBuilder getSettingsOrBuilder();
+
+  /**
+   * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+   * @return Whether the cardsUpdate field is set.
+   */
+  boolean hasCardsUpdate();
+  /**
+   * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+   * @return The cardsUpdate.
+   */
+  gg.modl.proto.modl.v1.HomepageCardsUpdate getCardsUpdate();
+  /**
+   * <code>.modl.v1.HomepageCardsUpdate cards_update = 3 [json_name = "cardsUpdate"];</code>
+   */
+  gg.modl.proto.modl.v1.HomepageCardsUpdateOrBuilder getCardsUpdateOrBuilder();
 }

@@ -105,10 +105,10 @@ public class LivePipeline {
         StoredChatLine line = received.line();
         raids.line(line.serverName(), line.playerId(), RaidDetector.normalized(line.text()), !line.blocked() && !flags.isEmpty(),
             received.receivedAt(), settings.raid()).ifPresent(this::raidAlert);
-        for (ResolvedHit hit : flags) {
-            tracker.offer(new LiveSignal(line.playerId(), line.minecraftUuid(), line.username(), line.serverName(), SignalSource.RULES,
-                ScreeningKind.NONE, hit.outcomeTarget(), null, 1.0, hit.severity(), windowLine), now);
-        }
+        tracker.offer(flags.stream()
+            .map(hit -> new LiveSignal(line.playerId(), line.minecraftUuid(), line.username(), line.serverName(), SignalSource.RULES,
+                ScreeningKind.NONE, hit.outcomeTarget(), null, 1.0, hit.severity(), windowLine))
+            .toList(), now);
         if (!flags.isEmpty()) {
             raids.flagged(line.serverName(), line.playerId(), received.receivedAt(), onlinePlayers.on(line.serverName()), settings.raid())
                 .ifPresent(this::raidAlert);
@@ -205,14 +205,17 @@ public class LivePipeline {
             ScreenOutcome outcome = done.outcome();
             for (PendingScreen screen : done.pending()) {
                 StoredChatLine first = screen.first();
-                outcome.of(first.playerId()).strongestOver(settings.screen()).ifPresent(category -> {
-                    int severity = SignalSeverity.ofScreening(settings, outcome.kind(), category.getValue());
-                    WindowLine last = screen.lines().getLast();
-                    tracker.offer(new LiveSignal(first.playerId(), first.minecraftUuid(), first.username(), first.serverName(),
-                        SignalSource.SCREENING, outcome.kind(), null, category.getKey(), category.getValue(), severity, last), now);
+                WindowLine last = screen.lines().getLast();
+                List<LiveSignal> signals = outcome.of(first.playerId()).flagged(settings.screen()).stream()
+                    .map(category -> new LiveSignal(first.playerId(), first.minecraftUuid(), first.username(), first.serverName(),
+                        SignalSource.SCREENING, outcome.kind(), null, category.getKey(), category.getValue(),
+                        SignalSeverity.ofScreening(settings, outcome.kind(), category.getValue()), last))
+                    .toList();
+                if (!signals.isEmpty()) {
+                    tracker.offer(signals, now);
                     raids.flagged(first.serverName(), first.playerId(), screen.lastReceivedAt(),
                         onlinePlayers.on(first.serverName()), settings.raid()).ifPresent(this::raidAlert);
-                });
+                }
             }
         }
     }

@@ -354,7 +354,7 @@ export class InstanceClient {
     const existing = jsonArray(listed.json, "punishmentTypes").find((type) => jsonString(type, "name") === name);
     if (existing !== undefined) {
       const ordinal = Number(jsonField(existing, "ordinal"));
-      if (jsonString(existing, "voiceScope") !== voiceScope) await this.setMuteTypeScope(ordinal, name, voiceScope);
+      if (jsonString(existing, "voiceScope") !== voiceScope) await this.setMuteTypeScope(ordinal, voiceScope);
       return ordinal;
     }
     const created = await this.apiWithCredentials(Endpoints.punishmentTypes, { method: "POST", json: muteTypeBody(name, voiceScope) });
@@ -362,9 +362,9 @@ export class InstanceClient {
     return Number(jsonField(created.json, "ordinal"));
   }
 
-  async setMuteTypeScope(ordinal: number, name: string, voiceScope: string): Promise<void> {
-    const result = await this.apiWithCredentials(Endpoints.punishmentType(ordinal), { method: "PATCH", json: muteTypeBody(name, voiceScope) });
-    if (result.status !== HttpStatus.ok) throw new InstanceError(`changing the mutes of ${name} failed`, result);
+  async setMuteTypeScope(ordinal: number, voiceScope: string): Promise<void> {
+    const result = await this.apiWithCredentials(Endpoints.punishmentType(ordinal), { method: "PATCH", json: { voiceScope } });
+    if (result.status !== HttpStatus.ok) throw new InstanceError(`changing the mutes of punishment type ${String(ordinal)} failed`, result);
   }
 
   private async chooseNoAddressLookups(): Promise<void> {

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -14,6 +15,7 @@ import gg.modl.backend.ai.analysis.VoiceSegmentTrust;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.livemoderation.budget.DegradationLadder;
 import gg.modl.backend.livemoderation.budget.LadderState;
+import gg.modl.backend.livemoderation.episode.EpisodePacing;
 import gg.modl.backend.livemoderation.episode.EpisodeTracker;
 import gg.modl.backend.livemoderation.episode.LiveSignal;
 import gg.modl.backend.livemoderation.episode.PendingFlags;
@@ -45,8 +47,10 @@ import gg.modl.backend.settings.service.AiPunishmentEligibility;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,6 +68,7 @@ class VoiceEpisodeTest {
     private final LiveOutcomeWriter writer = mock(LiveOutcomeWriter.class);
     private final LiveCalibration calibration = mock(LiveCalibration.class);
     private final LiveAlerts alerts = mock(LiveAlerts.class);
+    private final KeptClips clips = mock(KeptClips.class);
     private final LiveContextCapture contextCapture = mock(LiveContextCapture.class);
     private final RaidDetector raids = mock(RaidDetector.class);
     private final FlaggedSpeech flaggedSpeech = new FlaggedSpeech();
@@ -82,7 +87,7 @@ class VoiceEpisodeTest {
         when(instance.instance()).thenReturn(TestServers.server("server", "owner@example.com"));
         dispatcher = new EpisodeDispatcher(new EpisodeHandler(new ServerChatWindow(), flaggedSpeech, pendingFlags, raids, ladder, escalator,
             writer, alerts, calibration, mock(ReadinessCalculator.class), mock(AIModerationSettingsService.class),
-            mock(AiPunishmentEligibility.class), mock(PunishmentTypeService.class), contextCapture, instance), pool, clock);
+            mock(AiPunishmentEligibility.class), mock(PunishmentTypeService.class), contextCapture, instance), pool, alerts, clips, clock);
     }
 
     @Test
@@ -128,8 +133,7 @@ class VoiceEpisodeTest {
     @Test
     void aPriorityAlertIsSentAndTheFlagCountedWhenNoClipWasKept() {
         WindowLine unkept = spoken(null, "key-1", "I want to hurt myself", 0);
-        tracker.offer(new LiveSignal("player-1", SPEAKER, "Steve", "lobby", SignalSource.SCREENING, ScreeningKind.MODERATION_API, null,
-            "self-harm/intent", 0.99, SignalSeverity.SCREENED, unkept), NOW);
+        tracker.offer(List.of(selfHarm(unkept)), NOW);
 
         dispatch(LiveVoiceMode.OBSERVE);
 
@@ -183,6 +187,50 @@ class VoiceEpisodeTest {
         assertThat(quotedKeys()).containsExactly("key-1");
     }
 
+    @Test
+    void anOwedAlertInsideTheCooldownOfASevereEpisodeStillAlertsWithItsTicketAndClip() {
+        finishSevereEpisode();
+        when(alerts.owed(any(), eq("player-1"))).thenReturn(Set.of(LiveAlertKind.SELF_HARM));
+        tracker.offer(List.of(selfHarm(spoken("clip-2", "key-2", "I want to hurt myself", 25))), NOW.plusSeconds(25));
+
+        dispatch(LiveVoiceMode.OBSERVE);
+
+        verify(alerts).priority(LiveAlertKind.SELF_HARM, "player-1", "Steve", "lobby", "PLAYER-1");
+        assertThat(quotedKeys()).containsExactly("key-2");
+        verifyNoInteractions(clips);
+    }
+
+    @Test
+    void theClipOfAFindingTheCooldownHoldsBackIsRemoved() {
+        finishSevereEpisode();
+        tracker.offer(List.of(selfHarm(spoken("clip-2", "key-2", "I want to hurt myself", 25))), NOW.plusSeconds(25));
+
+        dispatch(LiveVoiceMode.OBSERVE);
+
+        verify(clips).discard(List.of("clip-2"));
+        verify(writer, never()).record(any(), anyInt());
+        verify(alerts, never()).priority(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void theClipsOfAbandonedFindingsAreRemoved() {
+        flag("you banana");
+
+        dispatcher.abandon(tracker);
+
+        verify(clips).discard(List.of(CLIP));
+    }
+
+    @Test
+    void aPriorityAlertIsSentWhenTheEpisodeCannotBeRecorded() {
+        when(writer.record(any(), anyInt())).thenThrow(new IllegalStateException("unavailable"));
+        tracker.offer(List.of(selfHarm(spoken(CLIP, "key-1", "I want to hurt myself", 0))), NOW);
+
+        dispatch(LiveVoiceMode.OBSERVE);
+
+        verify(alerts, atLeastOnce()).priority(LiveAlertKind.SELF_HARM, "player-1", "Steve", "lobby", null);
+    }
+
     private List<String> quotedKeys() {
         ArgumentCaptor<EpisodeDraft> draft = ArgumentCaptor.forClass(EpisodeDraft.class);
         verify(writer).record(draft.capture(), anyInt());
@@ -199,8 +247,19 @@ class VoiceEpisodeTest {
     }
 
     private void offer(WindowLine line) {
-        tracker.offer(new LiveSignal("player-1", SPEAKER, "Steve", "lobby", SignalSource.RULES, ScreeningKind.NONE, TARGET, null, 1.0,
-            SignalSeverity.FLAG, line), NOW);
+        tracker.offer(List.of(new LiveSignal("player-1", SPEAKER, "Steve", "lobby", SignalSource.RULES, ScreeningKind.NONE, TARGET, null, 1.0,
+            SignalSeverity.FLAG, line)), NOW);
+    }
+
+    private void finishSevereEpisode() {
+        flag("you banana");
+        tracker.due(NOW.plusSeconds(20), new EpisodePacing(Duration.ZERO, playerId -> Set.of()));
+        tracker.finished("player-1", NOW.plusSeconds(20), LadderState.SEVERE);
+    }
+
+    private static LiveSignal selfHarm(WindowLine line) {
+        return new LiveSignal("player-1", SPEAKER, "Steve", "lobby", SignalSource.SCREENING, ScreeningKind.MODERATION_API, null,
+            "self-harm/intent", 0.99, SignalSeverity.SCREENED, line);
     }
 
     private static WindowLine spoken(@Nullable String clipId, String lineKey, String text, int secondsLater) {

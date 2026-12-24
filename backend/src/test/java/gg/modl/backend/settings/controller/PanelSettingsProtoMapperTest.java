@@ -57,6 +57,19 @@ class PanelSettingsProtoMapperTest {
     }
 
     @Test
+    void aPunishmentTypeRequestTellsAFieldLeftOutFromAnEmptyOne() {
+        PunishmentType leftOut = PanelSettingsProtoMapper.fromPunishmentTypeRequest(PunishmentTypeRequest.getDefaultInstance());
+        PunishmentType emptied = PanelSettingsProtoMapper.fromPunishmentTypeRequest(PunishmentTypeRequest.newBuilder()
+            .setStaffDescription("").setPlayerDescription("").setCanBeAltBlocking(false).build());
+
+        assertThat(leftOut).isEqualTo(new PunishmentType());
+        assertThat(emptied.getStaffDescription()).isEmpty();
+        assertThat(emptied.getPlayerDescription()).isEmpty();
+        assertThat(emptied.getCanBeAltBlocking()).isFalse();
+        assertThat(emptied.getName()).isNull();
+    }
+
+    @Test
     @SuppressWarnings("deprecation")
     void thePublicSettingsCarryTheTicketFormsTypedAndInTheLegacyStruct() {
         TicketFormSettings forms = TicketFormSettings.builder()

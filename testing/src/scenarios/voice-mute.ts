@@ -184,10 +184,10 @@ export const voiceMute = defineScenario({
     });
 
     await t.step("changing the chat-only type to voice only silences the muted speaker and reopens chat without a reconnect", async () => {
-      await t.instance.setMuteTypeScope(types.chat, CHAT_ONLY_TYPE, VoiceScopes.voice);
+      await t.instance.setMuteTypeScope(types.chat, VoiceScopes.voice);
       t.check("the listener no longer hears the speaker", await settlesTo(t, pair, false));
       t.check("the speaker's chat reaches the listener again", await chatSettlesTo(t, pair, true));
-      await t.instance.setMuteTypeScope(types.chat, CHAT_ONLY_TYPE, VoiceScopes.chat);
+      await t.instance.setMuteTypeScope(types.chat, VoiceScopes.chat);
       t.check("changing it back reopens voice", await settlesTo(t, pair, true));
       t.check("changing it back blocks chat again", await chatSettlesTo(t, pair, false));
       await unmute(t, pair);
