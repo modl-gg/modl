@@ -40,6 +40,7 @@ public final class MemberLifecycle {
     private final StatusTimer statusTimer;
     private @Nullable BackendConnections connections;
     private @Nullable BackendConnector connector;
+    private @Nullable BackendConnector startupRefresh;
     private int connectorGeneration;
     private boolean outageReported;
     private volatile @Nullable MemberSession session;
@@ -109,6 +110,17 @@ public final class MemberLifecycle {
         degradedReason = null;
         refreshStatusNotice();
         startConnector(current);
+    }
+
+    public synchronized void refreshStartup() {
+        BackendConnections current = connections;
+        MemberSession refreshed = session;
+        if (stopped || current == null || refreshed == null) return;
+        cancelStartupRefresh();
+        BackendConnector refreshing = new BackendConnector(startupCalls.apply(current), source.rejectedCredentialsRemedy(),
+                logger, startup -> onStartupRefreshed(refreshed, startup), retryDelaysMillis);
+        startupRefresh = refreshing;
+        refreshing.connect();
     }
 
     public synchronized void degrade(String reason) {
@@ -183,6 +195,16 @@ public final class MemberLifecycle {
         listener.onConnected(connected);
     }
 
+    private synchronized void onStartupRefreshed(MemberSession refreshed, StartupResponse startup) {
+        if (!stopped && session == refreshed) listener.onRefreshed(startup);
+    }
+
+    private void cancelStartupRefresh() {
+        BackendConnector running = startupRefresh;
+        if (running != null) running.cancel();
+        startupRefresh = null;
+    }
+
     private void cancelConnector() {
         connectorGeneration++;
         BackendConnector running = connector;
@@ -191,6 +213,7 @@ public final class MemberLifecycle {
     }
 
     private void endSession() {
+        cancelStartupRefresh();
         MemberSession ended = session;
         if (ended == null) return;
         session = null;

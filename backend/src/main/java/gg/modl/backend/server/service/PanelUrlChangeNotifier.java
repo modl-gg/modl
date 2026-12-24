@@ -34,7 +34,7 @@ public class PanelUrlChangeNotifier {
                 .setReason(SyncRequestReason.SYNC_REQUEST_REASON_PANEL_URL_CHANGED))
             .build();
         try {
-            realtimeEventDispatcher.publish(new RealtimeOutboundEvent(server.getId(), Topic.TOPIC_MINECRAFT_PERMISSIONS, envelope));
+            realtimeEventDispatcher.publish(new RealtimeOutboundEvent(server.getId(), Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS, envelope));
         } catch (RuntimeException e) {
             log.warn("Failed to ask minecraft servers to resync after the panel URL changed", e);
         }

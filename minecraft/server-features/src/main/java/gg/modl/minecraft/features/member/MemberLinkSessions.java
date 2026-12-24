@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features.member;
 
+import gg.modl.minecraft.api.http.response.StartupResponse;
 import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.member.MemberSession;
@@ -39,6 +40,11 @@ final class MemberLinkSessions implements MemberSessionListener {
         startReplayUploads.accept(session.getConnections());
         NetworkMemberLink current = link;
         if (current != null) current.connect(session);
+    }
+
+    @Override
+    public void onRefreshed(StartupResponse startup) {
+        panelUrl.update(startup.getPanelUrl());
     }
 
     @Override

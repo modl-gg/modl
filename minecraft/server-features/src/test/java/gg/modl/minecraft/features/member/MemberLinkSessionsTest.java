@@ -50,6 +50,15 @@ class MemberLinkSessionsTest {
         assertEquals("https://panel.example.test/privacy/moderation", linkOf(texts.processingNotice()));
     }
 
+    @Test
+    void aMemberLinksAChangedPanelUrlWithoutANewSession() {
+        sessions.onConnected(session("https://old.example.test"));
+
+        sessions.onRefreshed(startup("https://new.example.test"));
+
+        assertEquals("https://new.example.test/privacy/moderation", linkOf(texts.processingNotice()));
+    }
+
     private static String linkOf(ChatText notice) {
         return notice.runs().stream()
                 .map(TextRun::click)
@@ -62,9 +71,11 @@ class MemberLinkSessionsTest {
     private static MemberSession session(String panelUrl) {
         BackendConnections connections = new BackendConnections(BackendEndpoint.of("http://127.0.0.1:8080", "modl_key"),
                 BackendClientIdentity.newBoot(PlatformType.SPIGOT), new VersionMismatchReports());
-        StartupResponse startup = new StartupResponse(panelUrl, null, "srv-member", false, 1,
-                Collections.<String>emptyList());
-        return MemberSession.of(connections, startup, unusedClient());
+        return MemberSession.of(connections, startup(panelUrl), unusedClient());
+    }
+
+    private static StartupResponse startup(String panelUrl) {
+        return new StartupResponse(panelUrl, null, "srv-member", false, 1, Collections.<String>emptyList());
     }
 
     private static ModlHttpClient unusedClient() {
