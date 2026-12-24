@@ -6,7 +6,7 @@ import type {
   ScreeningLimitsValue,
   ScreeningSettingsState,
 } from '@/hooks/data/screening-settings';
-import { canSave, hasUsableKey, type AiDraft, type AiDraftEdits } from './ai-connection.ts';
+import { canSave, hasUsableKey, normalizedBaseUrl, type AiDraft, type AiDraftEdits } from './ai-connection.ts';
 import { isPrivateHost } from './host-scope.ts';
 import type { WholeNumberRange } from './whole-number.ts';
 
@@ -79,17 +79,26 @@ export function screeningDraftComplete(kind: ScreeningKindId, draft: AiDraft | n
   }
 }
 
-export interface GuardAddress {
+export interface ScreeningAddress {
   kind: ScreeningKindId;
   baseUrl: string;
-  resolvedScope: AiResolvedScopeId | null;
+  testedScope: AiResolvedScopeId | null;
 }
 
-export function guardHostToAcknowledge(state: ScreeningSettingsState, { kind, baseUrl, resolvedScope }: GuardAddress): string | null {
-  const address = baseUrl.trim();
-  if (kind !== 'guardModel' || !URL.canParse(address)) return null;
-  const host = new URL(address).hostname;
-  const local = resolvedScope === null ? isPrivateHost(host) : resolvedScope === 'local';
+function isSavedAddress({ connection }: ScreeningSettingsState, { kind, baseUrl }: ScreeningAddress): boolean {
+  return kind === connection.kind && (kind !== 'guardModel' || normalizedBaseUrl(baseUrl) === normalizedBaseUrl(connection.guardBaseUrl));
+}
+
+export function screeningScope(state: ScreeningSettingsState, address: ScreeningAddress): AiResolvedScopeId | null {
+  return address.testedScope ?? (isSavedAddress(state, address) ? state.connection.resolvedScope : null);
+}
+
+export function guardHostToAcknowledge(state: ScreeningSettingsState, address: ScreeningAddress): string | null {
+  const baseUrl = address.baseUrl.trim();
+  if (address.kind !== 'guardModel' || !URL.canParse(baseUrl)) return null;
+  const host = new URL(baseUrl).hostname;
+  const scope = screeningScope(state, address);
+  const local = scope === null ? !isSavedAddress(state, address) && isPrivateHost(host) : scope === 'local';
   return local || holdsAcknowledgement(state.acknowledgements, state.acknowledgementRequirements, 'publicScreening', host) ? null : host;
 }
 

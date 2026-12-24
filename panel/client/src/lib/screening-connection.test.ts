@@ -9,6 +9,7 @@ import {
   screeningInput,
   screeningKindOf,
   screeningProvider,
+  screeningScope,
   SCREENING_LIMIT_BOUNDS,
 } from './screening-connection.ts';
 import { protoBounds } from '../../../test-support/proto-bounds.ts';
@@ -80,7 +81,7 @@ await test('a guard model outside the network needs its host acknowledged once',
   const saved = state({ kind: 'guardModel', guardBaseUrl: 'https://Guard.example/v1', guardModel: 'guard', resolvedScope: 'public' });
   const requirements = { publicScreening: 2 };
   const pending = { ...saved, acknowledgementRequirements: requirements };
-  const guard = { kind: 'guardModel', baseUrl: 'https://Guard.example/v1', resolvedScope: 'public' } as const;
+  const guard = { kind: 'guardModel', baseUrl: 'https://Guard.example/v1', testedScope: 'public' } as const;
   const held = {
     ...pending,
     acknowledgements: [{ kind: 'publicScreening', textRevision: 2, acknowledgedBy: 'Owner', acknowledgedAt: null, subject: 'guard.example' }],
@@ -89,10 +90,23 @@ await test('a guard model outside the network needs its host acknowledged once',
   assert.equal(guardHostToAcknowledge(pending, guard), 'guard.example');
   assert.equal(guardHostToAcknowledge(held, guard), null);
   assert.equal(guardHostToAcknowledge(held, { ...guard, baseUrl: 'https://other.example/v1' }), 'other.example');
-  assert.equal(guardHostToAcknowledge(pending, { ...guard, resolvedScope: 'local' }), null);
-  assert.equal(guardHostToAcknowledge(pending, { ...guard, baseUrl: 'http://10.0.0.5:8000/v1', resolvedScope: null }), null);
-  assert.equal(guardHostToAcknowledge(pending, { ...guard, resolvedScope: null }), 'guard.example');
+  assert.equal(guardHostToAcknowledge(pending, { ...guard, testedScope: 'local' }), null);
+  assert.equal(guardHostToAcknowledge(pending, { ...guard, baseUrl: 'http://10.0.0.5:8000/v1', testedScope: null }), null);
+  assert.equal(guardHostToAcknowledge(pending, { ...guard, testedScope: null }), 'guard.example');
   assert.equal(guardHostToAcknowledge(pending, { ...guard, kind: 'moderationApi' }), null);
+});
+
+await test('a saved guard whose scope is unknown needs its host acknowledged even when the name looks private', () => {
+  const unresolved = state({ kind: 'guardModel', guardBaseUrl: 'http://guard:8000/v1', guardModel: 'guard', resolvedScope: null });
+  const local = state({ kind: 'guardModel', guardBaseUrl: 'http://guard:8000/v1', guardModel: 'guard', resolvedScope: 'local' });
+  const guard = { kind: 'guardModel', baseUrl: 'http://guard:8000/v1', testedScope: null } as const;
+
+  assert.equal(guardHostToAcknowledge(unresolved, guard), 'guard');
+  assert.equal(guardHostToAcknowledge(unresolved, { ...guard, testedScope: 'local' }), null);
+  assert.equal(guardHostToAcknowledge(unresolved, { ...guard, baseUrl: 'http://other:8000/v1' }), null);
+  assert.equal(guardHostToAcknowledge(local, guard), null);
+  assert.equal(screeningScope(local, guard), 'local');
+  assert.equal(screeningScope(local, { ...guard, baseUrl: 'http://other:8000/v1' }), null);
 });
 
 await test('the limit bounds are the bounds of the save request', () => {

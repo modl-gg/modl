@@ -31,6 +31,7 @@ import {
   screeningInput,
   screeningKindOf,
   screeningProvider,
+  screeningScope,
 } from '@/lib/screening-connection';
 import { AcknowledgementNotice } from '../ai-connection/AcknowledgementNotice';
 import { AiConnectionTestFailure, aiConnectionTestPassed } from '../ai-connection/AiConnectionTestStatus';
@@ -78,8 +79,8 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
   const input = screeningInput(kind, draft, edits);
   const check = useCheckOutcome<ScreeningTestResult>(JSON.stringify([input, draft?.storedKeyApplies]));
   const testResult = check.outcome?.kind === 'result' ? check.outcome.result : null;
-  const resolvedScope = testResult?.resolvedScope ?? (changed ? null : state.connection.resolvedScope);
-  const hostToAcknowledge = guardHostToAcknowledge(state, { kind, baseUrl: draft?.baseUrl ?? '', resolvedScope });
+  const address = { kind, baseUrl: draft?.baseUrl ?? '', testedScope: testResult?.resolvedScope ?? null };
+  const hostToAcknowledge = guardHostToAcknowledge(state, address);
   const needsAcknowledgement = hostToAcknowledge !== null;
   const accepted = needsAcknowledgement && acceptedHost === hostToAcknowledge;
   const write = connectionWrite({ connectionChanged: changed, needsAcknowledgement, accepted, connectionExists: activeKind === 'guardModel' });
@@ -194,7 +195,7 @@ function ScreeningConnectionForm({ state }: { state: ScreeningSettingsState }) {
               }}
             />
           )}
-          {resolvedScope !== 'local' && (
+          {screeningScope(state, address) !== 'local' && (
             <AcknowledgementNotice
               warning={t('settings.screening.publicWarning')}
               needed={needsAcknowledgement}
