@@ -90,7 +90,8 @@ message VoiceTrackSummary {
   string speaker_name = 3 [json_name = "speakerName"];
   VoiceTrackRole role = 4;
   uint32 speech_ms = 5 [json_name = "speechMs"];
-  TranscriptStatus transcript = 6;
+  reserved 6;
+  reserved "transcript";
 }
 
 message VoiceClipProvenance {
@@ -127,6 +128,15 @@ message VoiceClipResponse {
   optional VoiceClipPreservation preserved = 13;
   optional google.protobuf.Timestamp minimized_at = 14 [json_name = "minimizedAt"];
   repeated MediaAccessEntry access = 15;
+  repeated RecordedVoiceClipLabel labels = 16;
+}
+
+message RecordedVoiceClipLabel {
+  uint32 track_index = 1 [json_name = "trackIndex"];
+  VoiceClipVerdict verdict = 2;
+  string notes = 3;
+  string labelled_by = 4 [json_name = "labelledBy"];
+  google.protobuf.Timestamp labelled_at = 5 [json_name = "labelledAt"];
 }
 
 enum VoiceClipVerdict {
@@ -180,10 +190,9 @@ message VoiceDataRequest {
 }
 
 message VoiceDataExportResponse {
-  reserved 2;
-  reserved "clips";
+  reserved 2, 3;
+  reserved "clips", "transcripts";
   string player_uuid = 1 [json_name = "playerUuid"];
-  repeated VoiceTranscriptResponse transcripts = 3;
   string archive_url = 4 [json_name = "archiveUrl"];
   google.protobuf.Timestamp expires_at = 5 [json_name = "expiresAt"];
 }

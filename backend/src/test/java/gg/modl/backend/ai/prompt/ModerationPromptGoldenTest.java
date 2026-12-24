@@ -35,11 +35,11 @@ class ModerationPromptGoldenTest {
     }
 
     private static ReportEvidence evidence() {
-        VoiceSegmentTrust uncertain = new VoiceSegmentTrust(true, false, false, true, null, false);
+        VoiceSegmentTrust uncertain = new VoiceSegmentTrust(true, false, false, true, null, false, false);
         return new ReportEvidence(List.of(
             new ChatLineEvidence("L1", 0, START, "P2", "you are bad at this"),
             new ChatLineEvidence("L2", 1, START + 4_000L, "P1", "shut up \"idiot\""),
-            new VoiceLineEvidence("L3", "clip-1", 0, 2, START + 9_500L, START + 11_000L, "P1", "go away", uncertain)));
+            new VoiceLineEvidence("L3", "clip-1", "speaker-1", "line-2", START + 9_500L, START + 11_000L, "P1", "go away", uncertain)));
     }
 
     private static String withoutNonce(String text) {

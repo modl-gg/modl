@@ -109,4 +109,28 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue);
    * @return The allowAutomatedActionsFromVoice.
    */
   boolean getAllowAutomatedActionsFromVoice();
+
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgementInput acknowledgements = 8 [json_name = "acknowledgements", (.buf.validate.field) = { ... }</code>
+   */
+  java.util.List<gg.modl.proto.modl.v1.ProcessingAcknowledgementInput> 
+      getAcknowledgementsList();
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgementInput acknowledgements = 8 [json_name = "acknowledgements", (.buf.validate.field) = { ... }</code>
+   */
+  gg.modl.proto.modl.v1.ProcessingAcknowledgementInput getAcknowledgements(int index);
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgementInput acknowledgements = 8 [json_name = "acknowledgements", (.buf.validate.field) = { ... }</code>
+   */
+  int getAcknowledgementsCount();
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgementInput acknowledgements = 8 [json_name = "acknowledgements", (.buf.validate.field) = { ... }</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.ProcessingAcknowledgementInputOrBuilder> 
+      getAcknowledgementsOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.ProcessingAcknowledgementInput acknowledgements = 8 [json_name = "acknowledgements", (.buf.validate.field) = { ... }</code>
+   */
+  gg.modl.proto.modl.v1.ProcessingAcknowledgementInputOrBuilder getAcknowledgementsOrBuilder(
+      int index);
 }

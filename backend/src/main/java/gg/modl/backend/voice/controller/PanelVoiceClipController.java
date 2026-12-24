@@ -11,6 +11,8 @@ import gg.modl.backend.media.access.MediaAccessLog;
 import gg.modl.backend.media.controller.MediaFileResponses;
 import gg.modl.backend.media.controller.MediaShareProtoMapper;
 import gg.modl.backend.role.service.PermissionService;
+import gg.modl.backend.voice.service.VoiceClipDetails;
+import gg.modl.backend.voice.service.VoiceClipLabelService;
 import gg.modl.backend.voice.service.VoiceClipService;
 import gg.modl.backend.voice.service.VoiceClipStaffService;
 import gg.modl.backend.voice.service.VoiceShareService;
@@ -20,6 +22,7 @@ import gg.modl.proto.modl.v1.DeleteVoiceClipRequest;
 import gg.modl.proto.modl.v1.MediaAccessResponse;
 import gg.modl.proto.modl.v1.MediaSharesResponse;
 import gg.modl.proto.modl.v1.PreserveVoiceClipRequest;
+import gg.modl.proto.modl.v1.SubmitVoiceClipLabelsRequest;
 import gg.modl.proto.modl.v1.VoiceClipResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -41,11 +44,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class PanelVoiceClipController {
     private final VoiceClipStaffService clips;
     private final VoiceShareService shares;
+    private final VoiceClipLabelService labels;
 
     @GetMapping
     @RequiresPanelPermission(rule = PanelAccessRule.PLAYER_VIEW_WITH_PERMISSION, value = PermissionService.VOICE_LISTEN)
     public VoiceClipResponse clip(@PathVariable String clipId) {
-        return VoiceClipProtoMapper.toResponse(clips.details(clipId));
+        return response(clips.details(clipId));
     }
 
     @GetMapping("/file")
@@ -60,16 +64,25 @@ public class PanelVoiceClipController {
     @RequiresPanelPermission(rule = PanelAccessRule.SUPER_ADMIN)
     public VoiceClipResponse preserve(@PathVariable String clipId, @RequestBody PreserveVoiceClipRequest body,
                                       HttpServletRequest request) {
-        return VoiceClipProtoMapper.toResponse(clips.preserve(RequestUtil.getRequestServer(request),
-            RequestUtil.requireSessionEmail(request), clipId, body.getReason()));
+        return response(clips.preserve(RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request), clipId,
+            body.getReason()));
     }
 
     @DeleteMapping("/preserve")
     @RequiresPanelPermission(rule = PanelAccessRule.SUPER_ADMIN)
     public VoiceClipResponse release(@PathVariable String clipId, @RequestBody PreserveVoiceClipRequest body,
                                      HttpServletRequest request) {
-        return VoiceClipProtoMapper.toResponse(clips.release(RequestUtil.getRequestServer(request),
-            RequestUtil.requireSessionEmail(request), clipId, body.getReason()));
+        return response(clips.release(RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request), clipId,
+            body.getReason()));
+    }
+
+    @PostMapping("/label")
+    @RequiresPanelPermission(rule = PanelAccessRule.PLAYER_VIEW_WITH_PERMISSION, value = PermissionService.VOICE_LISTEN)
+    public VoiceClipResponse label(@PathVariable String clipId, @RequestBody SubmitVoiceClipLabelsRequest body,
+                                   HttpServletRequest request) {
+        labels.submit(RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request), clipId,
+            VoiceClipProtoMapper.labelInputs(body));
+        return response(clips.details(clipId));
     }
 
     @DeleteMapping
@@ -109,5 +122,10 @@ public class PanelVoiceClipController {
     public MediaSharesResponse revokeShare(@PathVariable String clipId, @PathVariable String shareId, HttpServletRequest request) {
         return MediaShareProtoMapper.toList(shares.revoke(RequestUtil.getRequestServer(request),
             RequestUtil.requireSessionEmail(request), clipId, shareId), shares.expiries());
+    }
+
+    private VoiceClipResponse response(VoiceClipDetails details) {
+        String clipId = details.clip().id();
+        return VoiceClipProtoMapper.toResponse(details, labels.labels(clipId));
     }
 }

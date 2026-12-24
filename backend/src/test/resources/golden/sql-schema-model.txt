@@ -731,6 +731,38 @@ table modl_tickets
   index modl_idx_tickets_type_created (type, created_at)
   index modl_idx_tickets_updated (updated_at)
   check (priority in ('low', 'normal', 'high'))
+table modl_transcription_jobs
+  column id VARCHAR(64) String not null
+  column clip_id VARCHAR(64) String not null
+  column track_index INTEGER Integer not null
+  column lane VARCHAR(8) String not null
+  column status VARCHAR(8) String not null
+  column attempts INTEGER Integer not null default 0
+  column lease_expires_at BIGINT Instant null
+  column provider VARCHAR(64) String null
+  column model VARCHAR(200) String null
+  column requested_by VARCHAR(8) String not null
+  column requested_by_id VARCHAR(64) String null
+  column full_track BOOLEAN Boolean not null default FALSE
+  column error_code VARCHAR(64) String null
+  column submitted_ms BIGINT Long not null default 0
+  column created_at BIGINT Instant not null
+  column updated_at BIGINT Instant not null
+  primary key pk_modl_transcription_jobs (id)
+  index modl_idx_transcription_jobs_claim (lane, status, lease_expires_at, id)
+  index modl_idx_transcription_jobs_requester (requested_by_id, created_at, id)
+  index modl_idx_transcription_jobs_settled (status, updated_at, id)
+  unique index modl_uq_transcription_jobs_track (clip_id, track_index)
+  foreign key modl_fk_transcription_jobs_clip (clip_id) references modl_voice_clips (id) on delete CASCADE
+table modl_voice_clip_labels
+  column clip_id VARCHAR(64) String not null
+  column track_index INTEGER Integer not null
+  column verdict VARCHAR(8) String not null
+  column notes VARCHAR(2000) String not null default ''
+  column labelled_by VARCHAR(100) String not null
+  column labelled_at BIGINT Instant not null
+  primary key pk_modl_voice_clip_labels (clip_id, track_index)
+  foreign key modl_fk_voice_clip_labels_clip (clip_id) references modl_voice_clips (id) on delete CASCADE
 table modl_voice_clip_speakers
   column clip_id VARCHAR(64) String not null
   column track_index INTEGER Integer not null
@@ -788,6 +820,20 @@ table modl_voice_logs
   primary key pk_modl_voice_logs (id)
   index modl_idx_voice_logs_player (player_id, started_at, id)
   index modl_idx_voice_logs_started (started_at, id)
+table modl_voice_transcripts
+  column clip_id VARCHAR(64) String not null
+  column track_index INTEGER Integer not null
+  column provider VARCHAR(64) String not null
+  column model VARCHAR(200) String not null
+  column language VARCHAR(16) String null
+  column segment_timestamps BOOLEAN Boolean not null
+  column speech_probability BOOLEAN Boolean not null
+  column model_transcriber BOOLEAN Boolean not null
+  column full_track BOOLEAN Boolean not null default FALSE
+  column segments_json CLOB String not null
+  column created_at BIGINT Instant not null
+  primary key pk_modl_voice_transcripts (clip_id, track_index)
+  foreign key modl_fk_voice_transcripts_clip (clip_id) references modl_voice_clips (id) on delete CASCADE
 table modl_webauthn_challenges
   column id VARCHAR(255) String not null
   column challenge_json CLOB String not null

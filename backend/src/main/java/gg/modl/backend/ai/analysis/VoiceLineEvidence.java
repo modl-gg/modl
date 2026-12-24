@@ -5,8 +5,8 @@ import gg.modl.backend.ai.data.AnalysisQuote;
 public record VoiceLineEvidence(
     String ref,
     String clipId,
-    int trackIndex,
-    int segmentIndex,
+    String speakerUuid,
+    String lineKey,
     long startMs,
     long endMs,
     String speakerHandle,
@@ -25,7 +25,7 @@ public record VoiceLineEvidence(
 
     @Override
     public AnalysisQuote quote(String quotedText) {
-        return new AnalysisQuote.VoiceQuote(clipId, trackIndex, segmentIndex);
+        return new AnalysisQuote.VoiceQuote(clipId, speakerUuid, lineKey);
     }
 
     @Override

@@ -44,8 +44,10 @@ import gg.modl.proto.modl.v1.SubscriptionUpdatesResponse;
 import gg.modl.proto.modl.v1.TicketChatMessage;
 import gg.modl.proto.modl.v1.TicketCountsResponse;
 import gg.modl.proto.modl.v1.TicketMedia;
+import gg.modl.proto.modl.v1.TicketMediaList;
 import gg.modl.proto.modl.v1.TicketSubscriptionsResponse;
 import gg.modl.proto.modl.v1.TicketTagsResponse;
+import gg.modl.proto.modl.v1.TicketsMediaResponse;
 import gg.modl.proto.modl.v1.VoiceEvidenceQuote;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +95,14 @@ public final class PanelTicketProtoMapper {
             builder.setAiAnalysis(toAiAnalysis(ticket.aiAnalysis()));
         }
         return builder.build();
+    }
+
+    static TicketsMediaResponse toTicketsMedia(Map<String, List<TicketMediaView>> byTicket) {
+        TicketsMediaResponse.Builder response = TicketsMediaResponse.newBuilder();
+        byTicket.forEach((ticketId, media) -> response.putByTicket(ticketId, TicketMediaList.newBuilder()
+            .addAllMedia(media.stream().map(PanelTicketProtoMapper::toTicketMedia).toList())
+            .build()));
+        return response.build();
     }
 
     private static TicketMedia toTicketMedia(TicketMediaView media) {
@@ -427,8 +437,8 @@ public final class PanelTicketProtoMapper {
             case AnalysisQuote.VoiceQuote voice -> AiEvidenceQuote.newBuilder()
                 .setVoice(VoiceEvidenceQuote.newBuilder()
                     .setClipId(voice.clipId())
-                    .setTrackIndex(voice.trackIndex())
-                    .setSegmentIndex(voice.segmentIndex()))
+                    .setSpeakerUuid(voice.speakerUuid())
+                    .setLineKey(voice.lineKey()))
                 .build();
         };
     }

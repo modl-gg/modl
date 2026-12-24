@@ -60,7 +60,7 @@ class HeldClipMinimizerTest {
         deletions = mock(StorageDeletionService.class);
         when(clips.swapArchive(any())).thenReturn(true);
         VoiceClipRewriter rewriter = new VoiceClipRewriter(clips, storage, mock(StorageLimitPolicy.class), metadata, deletions,
-            new ImmediateUnitOfWork());
+            new ImmediateUnitOfWork(), List.of());
         minimizer = new HeldClipMinimizer(rewriter, new MutableClock(NOW));
     }
 

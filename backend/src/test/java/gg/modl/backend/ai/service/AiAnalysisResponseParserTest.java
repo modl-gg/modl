@@ -9,6 +9,7 @@ import gg.modl.backend.ai.analysis.VoiceLineEvidence;
 import gg.modl.backend.ai.analysis.VoiceSegmentTrust;
 import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.ai.data.AnalysisQuote;
+import gg.modl.backend.ai.data.StoredAnalysis;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -16,15 +17,16 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.json.JsonMapper;
 
 class AiAnalysisResponseParserTest {
     private static final Instant NOW = Instant.parse("2026-11-22T12:00:00Z");
     private static final List<String> ALLOWED = List.of("6", "7");
-    private static final VoiceSegmentTrust TRUSTED_VOICE = new VoiceSegmentTrust(true, true, true, false, 0.1, false);
+    private static final VoiceSegmentTrust TRUSTED_VOICE = new VoiceSegmentTrust(true, true, true, false, 0.1, false, false);
     private static final ReportEvidence EVIDENCE = new ReportEvidence(List.of(
         new ChatLineEvidence("L1", 0, 0L, "P2", "hello there"),
         new ChatLineEvidence("L2", 2, 0L, "P1", "You are ALL useless  trash"),
-        new VoiceLineEvidence("L3", "clip-1", 1, 4, 0L, 900L, "P1", "go away loser", TRUSTED_VOICE)));
+        new VoiceLineEvidence("L3", "clip-1", "speaker-1", "line-4", 0L, 900L, "P1", "go away loser", TRUSTED_VOICE)));
     private final AiAnalysisResponseParser parser = new AiAnalysisResponseParser();
 
     @Test
@@ -106,15 +108,6 @@ class AiAnalysisResponseParserTest {
     }
 
     @Test
-    void theRawResponseIsTheCleanedJsonAndIsCapped() {
-        AIAnalysisResult result = parse("```\n" + answer("\"" + "b".repeat(400) + "\"", "0.9", "\"6\"", "\"severe\"") + "\n```")
-            .orElseThrow();
-
-        assertThat(result.getRawResponse()).startsWith("{\"analysis\"").doesNotContain("```");
-        assertThat(result.getRawResponse().length()).isLessThanOrEqualTo(AiAnalysisResponseParser.MAX_RAW_RESPONSE);
-    }
-
-    @Test
     void aQuoteOfAnEvidenceLineIsKeptAsAReferenceWithItsText() {
         ModerationVerdict verdict = verdict(quoted("{\"ref\":\"L2\",\"text\":\"useless trash\"}")).orElseThrow();
 
@@ -178,9 +171,30 @@ class AiAnalysisResponseParserTest {
     void aVoiceQuoteIsStoredAsAReferenceOnly() {
         ModerationVerdict verdict = verdict(quoted("{\"ref\":\"L3\",\"text\":\"go away loser\"}")).orElseThrow();
 
-        assertThat(verdict.result().getQuotes()).containsExactly(new AnalysisQuote.VoiceQuote("clip-1", 1, 4));
+        assertThat(verdict.result().getQuotes()).containsExactly(new AnalysisQuote.VoiceQuote("clip-1", "speaker-1", "line-4"));
         assertThat(verdict.quotesActionGradeSubjectVoice()).isTrue();
         assertThat(verdict.quotesSubjectChat()).isFalse();
+    }
+
+    @Test
+    void theStoredAnalysisNeverHoldsTheWordsOfAVoiceLine() {
+        AIAnalysisResult result = verdict(quoted(
+            "{\"ref\":\"L3\",\"text\":\"go away loser\"}",
+            "{\"ref\":\"L2\",\"text\":\"useless trash\"}")).orElseThrow().result();
+
+        String stored = JsonMapper.shared().writeValueAsString(StoredAnalysis.of(result));
+
+        assertThat(result.getRawResponse()).isNull();
+        assertThat(stored).contains("line-4", "useless trash").doesNotContain("go away loser", "loser");
+    }
+
+    @Test
+    void anAnalysisStoredWithTheModelAnswerIsStillReadable() {
+        AIAnalysisResult old = parse(answer("\"Spam.\"", "0.9", "\"6\"", "\"severe\"")).orElseThrow().toBuilder()
+            .rawResponse("{\"analysis\":\"Spam.\"}").build();
+        String stored = JsonMapper.shared().writeValueAsString(StoredAnalysis.of(old));
+
+        assertThat(JsonMapper.shared().readValue(stored, StoredAnalysis.class).toResult()).isEqualTo(old);
     }
 
     @Test

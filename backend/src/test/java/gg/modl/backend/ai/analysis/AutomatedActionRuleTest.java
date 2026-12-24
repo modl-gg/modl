@@ -13,7 +13,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class AutomatedActionRuleTest {
-    private static final VoiceSegmentTrust ACTION_GRADE = new VoiceSegmentTrust(true, true, true, false, 0.1, false);
+    private static final VoiceSegmentTrust ACTION_GRADE = new VoiceSegmentTrust(true, true, true, false, 0.1, false, false);
     private static final ChatLineEvidence SUBJECT_CHAT = new ChatLineEvidence("L1", 0, 0L, SpeakerHandles.SUBJECT, "bad chat");
     private static final ChatLineEvidence OTHER_CHAT = new ChatLineEvidence("L2", 1, 0L, "P2", "bad chat too");
 
@@ -75,6 +75,7 @@ class AutomatedActionRuleTest {
             !"probability".equals(condition),
             "model".equals(condition),
             noSpeech(condition),
+            false,
             "hints".equals(condition));
     }
 
@@ -88,7 +89,7 @@ class AutomatedActionRuleTest {
     }
 
     private static VoiceLineEvidence voice(String speaker, VoiceSegmentTrust trust) {
-        return new VoiceLineEvidence("L9", "clip", 0, 2, 0L, 1_000L, speaker, "spoken words", trust);
+        return new VoiceLineEvidence("L9", "clip", "speaker", "line-2", 0L, 1_000L, speaker, "spoken words", trust);
     }
 
     private static ModerationVerdict verdict(double confidence, List<EvidenceLine> quoted, EvidenceLine... lines) {

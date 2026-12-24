@@ -36,6 +36,7 @@ private static final long serialVersionUID = 0L;
     status_ = 0;
     tracks_ = java.util.Collections.emptyList();
     access_ = java.util.Collections.emptyList();
+    labels_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -489,6 +490,47 @@ private static final long serialVersionUID = 0L;
     return access_.get(index);
   }
 
+  public static final int LABELS_FIELD_NUMBER = 16;
+  @SuppressWarnings("serial")
+  private java.util.List<gg.modl.proto.modl.v1.RecordedVoiceClipLabel> labels_;
+  /**
+   * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<gg.modl.proto.modl.v1.RecordedVoiceClipLabel> getLabelsList() {
+    return labels_;
+  }
+  /**
+   * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<? extends gg.modl.proto.modl.v1.RecordedVoiceClipLabelOrBuilder> 
+      getLabelsOrBuilderList() {
+    return labels_;
+  }
+  /**
+   * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+   */
+  @java.lang.Override
+  public int getLabelsCount() {
+    return labels_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.RecordedVoiceClipLabel getLabels(int index) {
+    return labels_.get(index);
+  }
+  /**
+   * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.RecordedVoiceClipLabelOrBuilder getLabelsOrBuilder(
+      int index) {
+    return labels_.get(index);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -547,6 +589,9 @@ private static final long serialVersionUID = 0L;
     }
     for (int i = 0; i < access_.size(); i++) {
       output.writeMessage(15, access_.get(i));
+    }
+    for (int i = 0; i < labels_.size(); i++) {
+      output.writeMessage(16, labels_.get(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -617,6 +662,15 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
+
+        {
+          final int count = labels_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(labels_.get(i));
+          }
+          size += 2 * count;
+        }
     return size;
   }
   @java.lang.Override
@@ -682,6 +736,8 @@ private static final long serialVersionUID = 0L;
     }
     if (!getAccessList()
         .equals(other.getAccessList())) return false;
+    if (!getLabelsList()
+        .equals(other.getLabelsList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -735,6 +791,10 @@ private static final long serialVersionUID = 0L;
     if (getAccessCount() > 0) {
       hash = (37 * hash) + ACCESS_FIELD_NUMBER;
       hash = (53 * hash) + getAccessList().hashCode();
+    }
+    if (getLabelsCount() > 0) {
+      hash = (37 * hash) + LABELS_FIELD_NUMBER;
+      hash = (53 * hash) + getLabelsList().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -872,6 +932,7 @@ private static final long serialVersionUID = 0L;
         internalGetPreservedFieldBuilder();
         internalGetMinimizedAtFieldBuilder();
         internalGetAccessFieldBuilder();
+        internalGetLabelsFieldBuilder();
       }
     }
     @java.lang.Override
@@ -921,6 +982,13 @@ private static final long serialVersionUID = 0L;
         accessBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00004000);
+      if (labelsBuilder_ == null) {
+        labels_ = java.util.Collections.emptyList();
+      } else {
+        labels_ = null;
+        labelsBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00008000);
       return this;
     }
 
@@ -971,6 +1039,15 @@ private static final long serialVersionUID = 0L;
         result.access_ = access_;
       } else {
         result.access_ = accessBuilder_.build();
+      }
+      if (labelsBuilder_ == null) {
+        if (((bitField0_ & 0x00008000) != 0)) {
+          labels_ = java.util.Collections.unmodifiableList(labels_);
+          bitField0_ = (bitField0_ & ~0x00008000);
+        }
+        result.labels_ = labels_;
+      } else {
+        result.labels_ = labelsBuilder_.build();
       }
     }
 
@@ -1144,6 +1221,32 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
+      if (labelsBuilder_ == null) {
+        if (!other.labels_.isEmpty()) {
+          if (labels_.isEmpty()) {
+            labels_ = other.labels_;
+            bitField0_ = (bitField0_ & ~0x00008000);
+          } else {
+            ensureLabelsIsMutable();
+            labels_.addAll(other.labels_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.labels_.isEmpty()) {
+          if (labelsBuilder_.isEmpty()) {
+            labelsBuilder_.dispose();
+            labelsBuilder_ = null;
+            labels_ = other.labels_;
+            bitField0_ = (bitField0_ & ~0x00008000);
+            labelsBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetLabelsFieldBuilder() : null;
+          } else {
+            labelsBuilder_.addAllMessages(other.labels_);
+          }
+        }
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1267,6 +1370,19 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 122
+            case 130: {
+              gg.modl.proto.modl.v1.RecordedVoiceClipLabel m =
+                  input.readMessage(
+                      gg.modl.proto.modl.v1.RecordedVoiceClipLabel.parser(),
+                      extensionRegistry);
+              if (labelsBuilder_ == null) {
+                ensureLabelsIsMutable();
+                labels_.add(m);
+              } else {
+                labelsBuilder_.addMessage(m);
+              }
+              break;
+            } // case 130
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2734,6 +2850,240 @@ private static final long serialVersionUID = 0L;
         access_ = null;
       }
       return accessBuilder_;
+    }
+
+    private java.util.List<gg.modl.proto.modl.v1.RecordedVoiceClipLabel> labels_ =
+      java.util.Collections.emptyList();
+    private void ensureLabelsIsMutable() {
+      if (!((bitField0_ & 0x00008000) != 0)) {
+        labels_ = new java.util.ArrayList<gg.modl.proto.modl.v1.RecordedVoiceClipLabel>(labels_);
+        bitField0_ |= 0x00008000;
+       }
+    }
+
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.RecordedVoiceClipLabel, gg.modl.proto.modl.v1.RecordedVoiceClipLabel.Builder, gg.modl.proto.modl.v1.RecordedVoiceClipLabelOrBuilder> labelsBuilder_;
+
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.RecordedVoiceClipLabel> getLabelsList() {
+      if (labelsBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(labels_);
+      } else {
+        return labelsBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public int getLabelsCount() {
+      if (labelsBuilder_ == null) {
+        return labels_.size();
+      } else {
+        return labelsBuilder_.getCount();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public gg.modl.proto.modl.v1.RecordedVoiceClipLabel getLabels(int index) {
+      if (labelsBuilder_ == null) {
+        return labels_.get(index);
+      } else {
+        return labelsBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public Builder setLabels(
+        int index, gg.modl.proto.modl.v1.RecordedVoiceClipLabel value) {
+      if (labelsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureLabelsIsMutable();
+        labels_.set(index, value);
+        onChanged();
+      } else {
+        labelsBuilder_.setMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public Builder setLabels(
+        int index, gg.modl.proto.modl.v1.RecordedVoiceClipLabel.Builder builderForValue) {
+      if (labelsBuilder_ == null) {
+        ensureLabelsIsMutable();
+        labels_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        labelsBuilder_.setMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public Builder addLabels(gg.modl.proto.modl.v1.RecordedVoiceClipLabel value) {
+      if (labelsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureLabelsIsMutable();
+        labels_.add(value);
+        onChanged();
+      } else {
+        labelsBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public Builder addLabels(
+        int index, gg.modl.proto.modl.v1.RecordedVoiceClipLabel value) {
+      if (labelsBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureLabelsIsMutable();
+        labels_.add(index, value);
+        onChanged();
+      } else {
+        labelsBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public Builder addLabels(
+        gg.modl.proto.modl.v1.RecordedVoiceClipLabel.Builder builderForValue) {
+      if (labelsBuilder_ == null) {
+        ensureLabelsIsMutable();
+        labels_.add(builderForValue.build());
+        onChanged();
+      } else {
+        labelsBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public Builder addLabels(
+        int index, gg.modl.proto.modl.v1.RecordedVoiceClipLabel.Builder builderForValue) {
+      if (labelsBuilder_ == null) {
+        ensureLabelsIsMutable();
+        labels_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        labelsBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public Builder addAllLabels(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.RecordedVoiceClipLabel> values) {
+      if (labelsBuilder_ == null) {
+        ensureLabelsIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, labels_);
+        onChanged();
+      } else {
+        labelsBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public Builder clearLabels() {
+      if (labelsBuilder_ == null) {
+        labels_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00008000);
+        onChanged();
+      } else {
+        labelsBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public Builder removeLabels(int index) {
+      if (labelsBuilder_ == null) {
+        ensureLabelsIsMutable();
+        labels_.remove(index);
+        onChanged();
+      } else {
+        labelsBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public gg.modl.proto.modl.v1.RecordedVoiceClipLabel.Builder getLabelsBuilder(
+        int index) {
+      return internalGetLabelsFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public gg.modl.proto.modl.v1.RecordedVoiceClipLabelOrBuilder getLabelsOrBuilder(
+        int index) {
+      if (labelsBuilder_ == null) {
+        return labels_.get(index);  } else {
+        return labelsBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public java.util.List<? extends gg.modl.proto.modl.v1.RecordedVoiceClipLabelOrBuilder> 
+         getLabelsOrBuilderList() {
+      if (labelsBuilder_ != null) {
+        return labelsBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(labels_);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public gg.modl.proto.modl.v1.RecordedVoiceClipLabel.Builder addLabelsBuilder() {
+      return internalGetLabelsFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.RecordedVoiceClipLabel.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public gg.modl.proto.modl.v1.RecordedVoiceClipLabel.Builder addLabelsBuilder(
+        int index) {
+      return internalGetLabelsFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.RecordedVoiceClipLabel.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.RecordedVoiceClipLabel labels = 16 [json_name = "labels"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.RecordedVoiceClipLabel.Builder> 
+         getLabelsBuilderList() {
+      return internalGetLabelsFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.RecordedVoiceClipLabel, gg.modl.proto.modl.v1.RecordedVoiceClipLabel.Builder, gg.modl.proto.modl.v1.RecordedVoiceClipLabelOrBuilder> 
+        internalGetLabelsFieldBuilder() {
+      if (labelsBuilder_ == null) {
+        labelsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.RecordedVoiceClipLabel, gg.modl.proto.modl.v1.RecordedVoiceClipLabel.Builder, gg.modl.proto.modl.v1.RecordedVoiceClipLabelOrBuilder>(
+                labels_,
+                ((bitField0_ & 0x00008000) != 0),
+                getParentForChildren(),
+                isClean());
+        labels_ = null;
+      }
+      return labelsBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.VoiceClipResponse)

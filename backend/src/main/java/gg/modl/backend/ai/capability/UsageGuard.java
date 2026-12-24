@@ -119,7 +119,7 @@ public final class UsageGuard<L extends Enum<L>> {
         private final String pool;
         private final CapabilityLane.Pass pass;
         @Nullable
-        private final UsageUnit charge;
+        private UsageUnit refundable;
         private final Instant chargedAt;
         private boolean settled;
 
@@ -129,13 +129,25 @@ public final class UsageGuard<L extends Enum<L>> {
             this.clock = clock;
             this.pool = pool;
             this.pass = pass;
-            this.charge = charge;
+            this.refundable = charge;
             this.chargedAt = chargedAt;
+        }
+
+        public synchronized void spent(UsageUnit part) {
+            if (refundable != null) {
+                refundable = refundable.less(part);
+            }
         }
 
         public void succeeded() {
             if (settle()) {
                 pass.succeeded(clock.instant());
+            }
+        }
+
+        public void released() {
+            if (settle()) {
+                refund();
             }
         }
 
@@ -159,9 +171,15 @@ public final class UsageGuard<L extends Enum<L>> {
         }
 
         private void refund() {
-            if (charge != null) {
-                ledger.refund(pool, charge, chargedAt);
+            UsageUnit remaining = remaining();
+            if (remaining != null && !remaining.none()) {
+                ledger.refund(pool, remaining, chargedAt);
             }
+        }
+
+        @Nullable
+        private synchronized UsageUnit remaining() {
+            return refundable;
         }
 
         private synchronized boolean settle() {

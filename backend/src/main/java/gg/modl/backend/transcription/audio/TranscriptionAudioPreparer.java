@@ -31,7 +31,7 @@ public class TranscriptionAudioPreparer {
         return fitting(provider, new TranscriptionAudio(TranscriptionAudio.OGG, name + ".ogg", BinaryContent.of(oggOpus), durationMs));
     }
 
-    static long wavSeconds(TranscriptionProviderDefinition provider) {
+    public static long wavSeconds(TranscriptionProviderDefinition provider) {
         return Math.min(provider.limits().maxRequestSeconds(), WavWriter.secondsFitting(provider.limits().maxRequestBytes()));
     }
 

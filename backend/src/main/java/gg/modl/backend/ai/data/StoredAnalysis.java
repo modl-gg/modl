@@ -9,14 +9,16 @@ public record StoredAnalysis(
     String analysis,
     @Nullable StoredAction suggestedAction,
     Instant createdAt,
-    String rawResponse,
+    @Nullable String rawResponse,
     @Nullable Double confidence,
     boolean wasAppliedAutomatically,
     @Nullable String appliedBy,
     boolean dismissed,
     @Nullable List<StoredQuote> quotes,
     boolean unverified,
-    @Nullable String punishmentId
+    @Nullable String punishmentId,
+    @Nullable List<String> transcribedTracks,
+    boolean revised
 ) {
     public static StoredAnalysis of(AIAnalysisResult result) {
         AIAnalysisResult.SuggestedAction action = result.getSuggestedAction();
@@ -31,7 +33,9 @@ public record StoredAnalysis(
             result.isDismissed(),
             result.getQuotes().stream().map(StoredQuote::of).toList(),
             result.isUnverified(),
-            result.getPunishmentId());
+            result.getPunishmentId(),
+            result.getTranscribedTracks(),
+            result.isRevised());
     }
 
     public AIAnalysisResult toResult() {
@@ -49,6 +53,8 @@ public record StoredAnalysis(
             .quotes(quotes == null ? List.of() : quotes.stream().map(StoredQuote::toQuote).flatMap(Optional::stream).toList())
             .unverified(unverified)
             .punishmentId(punishmentId)
+            .transcribedTracks(transcribedTracks)
+            .revised(revised)
             .build();
     }
 
@@ -60,8 +66,8 @@ public record StoredAnalysis(
         @Nullable Integer lineIndex,
         @Nullable String text,
         @Nullable String clipId,
-        @Nullable Integer trackIndex,
-        @Nullable Integer segmentIndex
+        @Nullable String speakerUuid,
+        @Nullable String lineKey
     ) {
         private static final String CHAT = "chat";
         private static final String VOICE = "voice";
@@ -70,7 +76,7 @@ public record StoredAnalysis(
             return switch (quote) {
                 case AnalysisQuote.ChatQuote chat -> new StoredQuote(CHAT, chat.lineIndex(), chat.text(), null, null, null);
                 case AnalysisQuote.VoiceQuote voice ->
-                    new StoredQuote(VOICE, null, null, voice.clipId(), voice.trackIndex(), voice.segmentIndex());
+                    new StoredQuote(VOICE, null, null, voice.clipId(), voice.speakerUuid(), voice.lineKey());
             };
         }
 
@@ -78,8 +84,8 @@ public record StoredAnalysis(
             if (CHAT.equals(source) && lineIndex != null && text != null) {
                 return Optional.of(new AnalysisQuote.ChatQuote(lineIndex, text));
             }
-            if (VOICE.equals(source) && clipId != null && trackIndex != null && segmentIndex != null) {
-                return Optional.of(new AnalysisQuote.VoiceQuote(clipId, trackIndex, segmentIndex));
+            if (VOICE.equals(source) && clipId != null && speakerUuid != null && lineKey != null) {
+                return Optional.of(new AnalysisQuote.VoiceQuote(clipId, speakerUuid, lineKey));
             }
             return Optional.empty();
         }

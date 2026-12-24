@@ -3,6 +3,7 @@ package gg.modl.backend.voice.controller;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.media.controller.MediaFileResponses;
+import gg.modl.backend.transcription.transcript.ClipTranscripts;
 import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.service.VoiceClipService;
 import gg.modl.backend.voice.service.VoiceShareService;
@@ -22,11 +23,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class PublicSharedVoiceController {
     private final VoiceShareService shares;
     private final ClientIpResolver clientIpResolver;
+    private final ClipTranscripts transcripts;
 
     @GetMapping
     public SharedVoiceClipResponse shared(@PathVariable String token, HttpServletRequest request) {
         return shares.open(token, clientIpResolver.resolveNetwork(request))
-            .map(VoiceClipProtoMapper::toShared)
+            .map(shared -> VoiceClipProtoMapper.toShared(shared, transcripts.sharedTargetTranscript(shared.clip().id())))
             .orElseThrow(VoiceFailures::shareNotFound);
     }
 

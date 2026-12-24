@@ -70,7 +70,7 @@ class VoiceDataServiceTest {
         storage = mock(ObjectStorage.class);
         auditor = mock(PanelActionAuditor.class);
         service = new VoiceDataService(clips, new VoiceDataExports(), deletions, rewriter, storage, auditor, JsonMapper.builder().build(),
-            new ImmediateUnitOfWork(), new MutableClock(NOW));
+            clipIds -> Map.of(), new ImmediateUnitOfWork(), new MutableClock(NOW));
     }
 
     @Test

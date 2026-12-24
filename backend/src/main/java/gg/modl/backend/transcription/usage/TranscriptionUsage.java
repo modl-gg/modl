@@ -34,10 +34,14 @@ public class TranscriptionUsage implements TranscriptionSettingsListener {
         this.store = store;
     }
 
-    public UsageGuard.Admission admit(TranscriptionLane lane, TranscriptionProviderDefinition provider,
-                                                         long submittedMs) {
-        return guard.admit(lane, budget(lane), new UsageUnit.AudioSeconds(billedSeconds(submittedMs,
-            provider.limits().minimumBilledSeconds())));
+    public UsageGuard.Admission admit(TranscriptionLane lane, TranscriptionProviderDefinition provider, List<Long> requestMs) {
+        return guard.admit(lane, budget(lane), new UsageUnit.AudioSeconds(requestMs.stream()
+            .mapToLong(submittedMs -> requestCharge(provider, submittedMs).seconds())
+            .sum()));
+    }
+
+    public static UsageUnit.AudioSeconds requestCharge(TranscriptionProviderDefinition provider, long submittedMs) {
+        return new UsageUnit.AudioSeconds(billedSeconds(submittedMs, provider.limits().minimumBilledSeconds()));
     }
 
     public CapabilityLane.LaneView view(TranscriptionLane lane) {

@@ -226,7 +226,7 @@ class SettingsVersioningContractTest {
     void anAiModerationSaveWithAnOldVersionIsRefused(DialectTarget target) {
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
             AIModerationSettingsService service = new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class),
-                mock(PanelActionAuditor.class));
+                mock(PanelActionAuditor.class), ReadyVoiceReports.INSTANCE);
             AiModerationSettingsChange enabled = AiModerationSettingsChange.builder().enableAIReview(true).build();
             service.update(kit.server(), "owner@example.com", 0, SettingsFieldGroup.POLICY, enabled);
 
@@ -297,7 +297,7 @@ class SettingsVersioningContractTest {
             kit.store(type, unreadable);
             long version = kit.version(type);
             AIModerationSettingsService service = new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class),
-                mock(PanelActionAuditor.class));
+                mock(PanelActionAuditor.class), ReadyVoiceReports.INSTANCE);
 
             assertThatThrownBy(() -> service.update(kit.server(), "owner@example.com", version, SettingsFieldGroup.POLICY,
                 AiModerationSettingsChange.builder().build()))

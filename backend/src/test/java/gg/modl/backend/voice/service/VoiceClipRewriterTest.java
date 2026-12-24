@@ -66,7 +66,7 @@ class VoiceClipRewriterTest {
         when(metadata.confirmUpload(any(), anyString(), anyLong(), anyString())).thenReturn(UploadConfirmation.RECORDED);
         deletions = mock(StorageDeletionService.class);
         when(clips.swapArchive(any())).thenReturn(true);
-        rewriter = new VoiceClipRewriter(clips, storage, limits, metadata, deletions, new ImmediateUnitOfWork());
+        rewriter = new VoiceClipRewriter(clips, storage, limits, metadata, deletions, new ImmediateUnitOfWork(), List.of());
     }
 
     @Test

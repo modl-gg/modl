@@ -624,7 +624,20 @@
       "editLabel": "ラベルを編集",
       "deleteCategoryTitle": "カテゴリを削除",
       "deleteCategoryConfirm": "本当にカテゴリ「{{name}}」とそのクイック返信を削除しますか？",
-      "punishmentTypeOption": "{{name}}（{{category}}）"
+      "punishmentTypeOption": "{{name}}（{{category}}）",
+      "voice": {
+        "title": "ボイス通報",
+        "mode": {
+          "label": "通報のボイスクリップを文字起こし",
+          "off": "オフ",
+          "onOpen": "スタッフが通報を開いたとき",
+          "auto": "通報が届いたとき"
+        },
+        "warning": "通報に添付されたボイスクリップは文字起こしプロバイダーに送信され、その文字起こしはクリップと一緒に保存されます。有効にする前に、ルールやプライバシーポリシーなどでプレイヤーに知らせてください。",
+        "acknowledge": "通報されたボイスチャットが文字起こしされることをプレイヤーに伝えています",
+        "analyze": "ボイスの文字起こしを分析",
+        "automatedActions": "ボイスからの自動処分を許可"
+      }
     },
     "webhook": {
       "loadFailed": "ウェブフックの設定を読み込めませんでした。",
@@ -1186,7 +1199,9 @@
         },
         "transcription": {
           "provider": "プロバイダー",
-          "budget": "今日使用した通報の分数"
+          "budget": "今日使用した通報の分数",
+          "queue": "文字起こし待ちのトラック",
+          "coverage": "過去7日間に文字起こしされたトラック"
         },
         "voice": {
           "plugins": "ボイスチャットプラグイン",
@@ -1820,7 +1835,9 @@
         "typeIneligible": "提案された処罰タイプはAIの提案で有効になっていません。",
         "playerInvalid": "報告されたプレイヤーが無効です。",
         "notAwaitingConfirmation": "この処罰はすでに確定済みか、終了しています。"
-      }
+      },
+      "voiceQuoteRemoved": "引用されたボイスの行は利用できなくなりました。",
+      "voiceQuoteLoadFailed": "引用されたボイスの行を読み込めませんでした。"
     },
     "appeal": {
       "attachedReports": "添付された通報",
@@ -2785,7 +2802,8 @@
       "limit": "監視できるプレイヤー数の1日の上限に達しました。",
       "full": "監視リストがいっぱいです。",
       "until": "{{time}}まで監視"
-    }
+    },
+    "voiceClips": "ボイスクリップ"
   },
   "punishment": {
     "applied": "処罰が適用されました",
@@ -3468,6 +3486,33 @@
       "unexempt": "除外を終了",
       "purged": "削除: {{deleted}}。書き換え: {{rewritten}}。保持: {{preserved}}。",
       "purgedPartly": "削除: {{deleted}}。書き換え: {{rewritten}}。保持: {{preserved}}。失敗: {{failed}}。"
+    },
+    "transcript": {
+      "title": "文字起こし"
+    },
+    "labels": {
+      "title": "ラベル",
+      "verdict": "{{name}} の判定",
+      "notes": "メモ",
+      "notesFor": "{{name}} のメモ",
+      "save": "ラベルを保存",
+      "saved": "ラベルを保存しました。",
+      "saveFailed": "ラベルを保存できませんでした。",
+      "verdicts": {
+        "abusive": "問題あり",
+        "clean": "問題なし",
+        "unsure": "不明"
+      }
+    },
+    "transcribe": {
+      "title": "文字起こし",
+      "target": "通報されたプレイヤー",
+      "allTracks": "すべてのトラック",
+      "failure": {
+        "limit": "1時間あたりの文字起こし上限に達しました。",
+        "notConfigured": "文字起こしが設定されていません。",
+        "notReady": "このボイスクリップはまだ準備できていません。"
+      }
     }
   },
   "privacy": {

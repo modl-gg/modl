@@ -6,6 +6,10 @@ import { keyByContent } from '@/components/ui/stable-keys';
 import { formatDateWithTime } from '@/utils/date-utils';
 import { modificationRecordLabel } from '@/lib/punishment-modification-labels';
 import { ticketRoutePath } from '@/components/tickets/ticket-view';
+import { useOpenVoiceClip } from '@/components/voice/use-voice-dialog';
+import { formatClipTime } from '@/components/voice/voice-lanes';
+import { useTicketsMedia } from '@/hooks/data/tickets';
+import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { isRecordedPunishment, toEvidenceEntry, type PunishmentHistoryEntry, type PunishmentModificationRecord } from '../player-profile';
 import { formatPunishmentDuration } from '../punishment-timeline';
 import { LinkedBansList } from '../LinkedBansList';
@@ -52,6 +56,34 @@ function AttachedTickets({ ticketIds }: { readonly ticketIds: readonly string[] 
   );
 }
 
+function AttachedVoiceClips({ ticketIds }: { readonly ticketIds: readonly string[] }) {
+  const { t } = useTranslation();
+  const { hasPermission } = usePermissions();
+  const openVoiceClip = useOpenVoiceClip();
+  const allowed = hasPermission(PERMISSIONS.VOICE_LISTEN) && hasPermission(PERMISSIONS.TICKET_VIEW_ALL);
+  const media = useTicketsMedia(ticketIds, { enabled: allowed });
+  const clips = [...new Map((media.data ?? [])
+    .filter((entry) => entry.kind === 'voice' && entry.status === 'complete')
+    .map((entry) => [entry.id, entry] as const)).values()];
+  if (!allowed || clips.length === 0) return null;
+  return (
+    <div data-punishment-voice>
+      <p className="text-xs font-medium text-muted-foreground mb-1">{t('player.voiceClips')}</p>
+      <ul className="space-y-1">
+        {clips.map((clip) => (
+          <li key={clip.id} className="flex items-center gap-3 text-sm">
+            <span className="min-w-0 flex-1 truncate">{formatDateWithTime(clip.capturedAt)}</span>
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatClipTime(clip.durationMs)}</span>
+            <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => { openVoiceClip(clip.id); }}>
+              {t('ticket.voice.listen')}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function ModificationItem({ modification }: { readonly modification: PunishmentModificationRecord }) {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
@@ -93,6 +125,7 @@ export function PunishmentHistoryDetails({ entry, onOpenPlayer }: PunishmentHist
       <EvidenceList evidence={punishment.evidence.map(toEvidenceEntry)} />
       <StaffNotes entry={entry} />
       <AttachedTickets ticketIds={punishment.attachedTicketIds} />
+      <AttachedVoiceClips ticketIds={punishment.attachedTicketIds} />
       {punishment.altBlocking === true && isRecordedPunishment(entry) && (
         <LinkedBansList punishmentId={punishment.id} onOpenPlayer={onOpenPlayer} />
       )}

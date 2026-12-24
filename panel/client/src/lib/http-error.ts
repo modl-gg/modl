@@ -48,6 +48,10 @@ export function isConflictError(error: unknown): boolean {
   return statusOf(error) === 409;
 }
 
+export function isForbiddenError(error: unknown): boolean {
+  return statusOf(error) === 403;
+}
+
 export function parseRetryAfterSeconds(header: string | null): number | null {
   const value = header?.trim() ?? '';
   return DELTA_SECONDS.test(value) ? Number(value) : null;

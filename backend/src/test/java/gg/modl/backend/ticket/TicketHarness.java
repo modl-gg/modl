@@ -148,7 +148,7 @@ public record TicketHarness(
 
     public TicketEvidenceService evidence(List<AttachableMedia> media) {
         return new TicketEvidenceService(tickets, new JooqTicketMediaRepository(database.dsl(), database.insertIfAbsent()),
-            new MediaAttachRule(media), database.unitOfWork(), database.clock());
+            new MediaAttachRule(media), database.unitOfWork(), database.clock(), event -> { });
     }
 
     public TicketInserter inserter() {

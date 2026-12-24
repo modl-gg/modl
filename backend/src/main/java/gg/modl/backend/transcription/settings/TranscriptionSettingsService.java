@@ -161,6 +161,15 @@ public class TranscriptionSettingsService {
         return view();
     }
 
+    public void acknowledge(String actorEmail, List<AcknowledgementInput> inputs) {
+        if (inputs.isEmpty()) {
+            return;
+        }
+        String acknowledgedBy = acknowledger(actorEmail, inputs);
+        Instant now = clock.instant();
+        mutate(actorEmail, current -> acknowledged(current, inputs, acknowledgedBy, now), change -> change.describeSettings(null));
+    }
+
     public TranscriptionConnection draft(TranscriptionDraft draft, boolean requireModel) {
         TranscriptionProviderDefinition provider = endpoints.provider(draft.provider());
         return TranscriptionConnectionResolver.connectionOf(endpoints.draft(provider, store.current().connection(provider.id()),

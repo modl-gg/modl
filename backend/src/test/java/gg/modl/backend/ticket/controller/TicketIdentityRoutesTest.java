@@ -63,6 +63,8 @@ import gg.modl.backend.ticket.service.PublicRecordVerificationService;
 import gg.modl.backend.ticket.service.TicketAccessKeys;
 import gg.modl.backend.ticket.service.TicketNoteVisibility;
 import gg.modl.backend.ticket.service.TicketSearchService;
+import gg.modl.backend.ticket.service.TicketMediaQuery;
+import gg.modl.backend.transcription.job.ReportTranscriptionTrigger;
 import gg.modl.proto.modl.v1.DismissReportRequest;
 import gg.modl.proto.modl.v1.MinecraftCreateTicketRequest;
 import java.nio.file.Path;
@@ -303,7 +305,8 @@ class TicketIdentityRoutesTest {
 
         return MockMvcBuilders.standaloneSetup(
                 new PanelTicketController(harness.ticketService(), new TicketSearchService(harness.tickets()),
-                    harness.replyService(), harness.subscriptions(), realtime, identities, showingNotes(), analysis),
+                    harness.replyService(), harness.subscriptions(), realtime, identities, showingNotes(), analysis,
+                    mock(ReportTranscriptionTrigger.class), mock(TicketMediaQuery.class)),
                 new PanelAppealController(appeals, showingNotes()),
                 new PublicTicketController(harness.ticketService(), harness.replyService(), access, verification, realtime,
                     new ClientIpResolver()),

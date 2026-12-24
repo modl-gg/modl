@@ -220,6 +220,33 @@ export const LiveModerationMessages = {
   rulesFetchFailed: /Could not load the live moderation chat rules from the panel; modl keeps retrying\./,
 } as const;
 
+export const VoiceReportEndpoints = {
+  minecraftTickets: "/v1/minecraft/tickets",
+  transcriptionSettings: "/v1/panel/settings/transcription",
+  transcriptionConnection: (provider: string) => `/v1/panel/settings/transcription/connections/${encodeURIComponent(provider)}`,
+  transcriptionTest: "/v1/panel/settings/transcription/test",
+  voiceChatSettings: "/v1/panel/settings/voice-chat",
+  voiceChatDataFlow: "/v1/panel/settings/voice-chat/data-flow",
+  aiModerationDataFlow: "/v1/panel/settings/ai-moderation/data-flow",
+  transcript: (clipId: string) => `/v1/panel/voice-clips/${encodeURIComponent(clipId)}/transcript`,
+  transcribe: (clipId: string) => `/v1/panel/voice-clips/${encodeURIComponent(clipId)}/transcribe`,
+} as const;
+
+export const ReportTranscriptionModes = {
+  off: "REPORT_TRANSCRIPTION_MODE_OFF",
+  onOpen: "REPORT_TRANSCRIPTION_MODE_ON_OPEN",
+  auto: "REPORT_TRANSCRIPTION_MODE_AUTO",
+} as const;
+
+export const TranscriptStatuses = {
+  notRequested: "TRANSCRIPT_STATUS_NOT_REQUESTED",
+  done: "TRANSCRIPT_STATUS_DONE",
+} as const;
+
+export const TranscriptionMessages = {
+  paused: /Transcription is paused: (?:no transcription provider is ready|the report transcription budget is used up|the transcription provider keeps failing|the transcription provider refused the connection)\. Reports keep their audio and wait for transcription\./,
+} as const;
+
 export const ImportMessages = {
   localConsoleOnly: /Run this command in this server's own console\./,
   liteBansMissing: /LiteBans is not running on this server\. Install and enable it here/,
@@ -762,7 +789,7 @@ export function isSetupPhase(value: string): value is SetupPhase {
 
 export const SetupHosts = { plugin: "SETUP_HOST_PLUGIN", standalone: "SETUP_HOST_STANDALONE" } as const;
 
-export const SettingsErrors = { serverNameManaged: "SERVER_NAME_MANAGED_BY_CONFIG" } as const;
+export const SettingsErrors = { serverNameManaged: "SERVER_NAME_MANAGED_BY_CONFIG", acknowledgementRequired: "ACKNOWLEDGEMENT_REQUIRED" } as const;
 
 export const AuthErrors = { unauthenticated: "UNAUTHENTICATED" } as const;
 

@@ -10,18 +10,22 @@ import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.request.BulkTicketUpdateRequest;
 import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
 import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
 import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
+import gg.modl.backend.ticket.service.TicketMediaQuery;
 import gg.modl.backend.ticket.service.TicketNoteVisibility;
 import gg.modl.backend.ticket.service.TicketReplyService;
 import gg.modl.backend.ticket.service.TicketSearchService;
 import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.ticket.service.TicketSubscriptionService;
+import gg.modl.backend.transcription.job.ReportTranscriptionTrigger;
 import gg.modl.proto.modl.v1.AISuggestionActionResponse;
+import gg.modl.proto.modl.v1.TicketsMediaResponse;
 import gg.modl.proto.modl.v1.AddNoteRequest;
 import gg.modl.proto.modl.v1.AddReplyRequest;
 import gg.modl.proto.modl.v1.AddTagRequest;
@@ -66,6 +70,8 @@ public class PanelTicketController {
     private final IssuerNameResolver issuerNameResolver;
     private final TicketNoteVisibility noteVisibility;
     private final AITicketAnalysisService aiTicketAnalysisService;
+    private final ReportTranscriptionTrigger reportTranscription;
+    private final TicketMediaQuery ticketMedia;
 
     @GetMapping
     public ResponseEntity<gg.modl.proto.modl.v1.PaginatedTicketsResponse> searchTickets(
@@ -124,6 +130,11 @@ public class PanelTicketController {
             updatedCount, "Successfully updated " + updatedCount + " tickets"));
     }
 
+    @GetMapping("/media")
+    public TicketsMediaResponse ticketsMedia(@RequestParam(name = "ids", defaultValue = "") List<String> ids) {
+        return PanelTicketProtoMapper.toTicketsMedia(ticketMedia.of(ids));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<gg.modl.proto.modl.v1.TicketResponse> getTicket(
         @PathVariable String id,
@@ -132,10 +143,12 @@ public class PanelTicketController {
         Server server = RequestUtil.getRequestServer(request);
         String staffEmail = RequestUtil.requireSessionEmail(request);
 
-        TicketResponse ticket = ticketService.getTicketById(server, id);
+        Ticket stored = ticketService.requireTicket(id);
+        TicketResponse ticket = ticketService.toResponse(server, stored);
         if (!staffEmail.isBlank()) {
             subscriptionService.markTicketAsRead(server, id, staffEmail);
         }
+        reportTranscription.reportOpened(server, staffEmail, stored, ticket.media());
 
         return ResponseEntity.ok(PanelTicketProtoMapper.toTicketResponse(noteVisibility.visibleTo(server, staffEmail, ticket)));
     }

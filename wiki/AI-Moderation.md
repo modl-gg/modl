@@ -1,6 +1,6 @@
 # AI Moderation
 
-An AI model can review chat reports (`/chatreport`) and suggest or apply a punishment. Only reported chat is sent to the provider, with players named by handles instead of usernames, unless [Live Moderation](Live-Moderation) escalation is on, which also sends recent chat around a flagged line. Each ticket is analysed once, never when closed.
+An AI model can review reports and suggest or apply a punishment. Only the report's evidence is sent to the provider, with players named by handles instead of usernames: the reported chat of chat reports (`/chatreport`) and, with [voice reports](#voice-reports) on, the transcripts of the report's voice clips. [Live Moderation](Live-Moderation) escalation also sends recent chat around a flagged line. Each ticket is analysed once, and once more when late transcripts arrive while the verdict is still undecided; a closed ticket is never analysed.
 
 ## Connect a provider
 
@@ -72,3 +72,28 @@ An automated punishment is enforced at once but adds no offender points until a 
 Confirm stays available after the punishment expires, so its points can still count. Pardoning or rolling back an automated punishment ends it without points. Applying a suggestion by hand counts as staff confirmation.
 
 Automated punishments issued before 3.0.0 also count no points until they are confirmed: confirm them from the player's history.
+
+## Voice reports
+
+The owner sets these under Voice reports on the same page. They need a [transcription provider](Transcription) and [voice evidence](Voice-Chat).
+
+| Setting (default) | Choices |
+|---|---|
+| Transcribe report voice clips (Off) | Off; When staff open the report (the first staff member who may view players and has `voice.listen` starts the transcription by opening it); When the report arrives |
+| Analyze voice transcripts (off) | on or off; needs AI review and a connected AI provider |
+| Allow automated actions from voice (off) | on or off; offered only with a provider that reports segment timestamps and speech probability and is not a language model |
+
+Turning transcription on needs the owner to confirm the warning that report voice clips are sent to the transcription provider.
+
+| Report | When it is analysed |
+|---|---|
+| Chat report without voice | at once, as before |
+| Voice only | once the voice clips are transcribed |
+| Chat and voice | once the voice clips are transcribed, or 10 minutes after the report with what is ready by then; analysed once more when later transcripts arrive while the verdict is undecided |
+
+Voice quotes appear under the verdict with the speaker and the time; clicking one opens the clip at that line. A quote whose clip was deleted shows as removed. A voice verdict is applied on its own only when every condition holds; otherwise it stays a suggestion:
+
+- automated actions and Allow automated actions from voice are on, and the confidence is 0.85 or higher
+- the clip was uploaded with a full-trust server key (a proxy or standalone server)
+- the provider reports segment timestamps and speech probability and is not a language model
+- at least one quote is the reported player's own speech, with a no-speech probability below 0.5, and is not mostly vocabulary terms

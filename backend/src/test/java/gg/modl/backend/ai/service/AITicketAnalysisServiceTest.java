@@ -18,10 +18,39 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.ai.analysis.AnalysisRound;
+import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.media.MediaStatus;
+import gg.modl.backend.media.capture.CaptureRequesterKind;
+import gg.modl.backend.media.upload.MediaUploadClaim;
+import gg.modl.backend.media.upload.UploadedFile;
+import gg.modl.backend.serverkey.ServerKeyScope;
+import gg.modl.backend.ticket.data.TicketMedia;
+import gg.modl.backend.ticket.repository.JooqTicketMediaRepository;
+import gg.modl.backend.transcription.job.JooqTranscriptionJobRepository;
+import gg.modl.backend.transcription.job.TranscriptionJobRepository;
+import gg.modl.backend.transcription.job.TranscriptionJobStatus;
+import gg.modl.backend.transcription.job.TranscriptionJobs;
+import gg.modl.backend.transcription.job.TranscriptionRequester;
+import gg.modl.backend.transcription.transcript.ClipTranscripts;
+import gg.modl.backend.transcription.transcript.JooqVoiceTranscriptRepository;
+import gg.modl.backend.transcription.transcript.TranscriptLine;
+import gg.modl.backend.transcription.transcript.VoiceTranscript;
+import gg.modl.backend.transcription.usage.TranscriptionLane;
+import gg.modl.backend.voice.data.ValidatedVoiceClip;
+import gg.modl.backend.voice.data.VoiceClip;
+import gg.modl.backend.voice.data.VoiceClipReason;
+import gg.modl.backend.voice.data.VoiceClipSpeaker;
+import gg.modl.backend.voice.data.VoicePluginName;
+import gg.modl.backend.voice.data.VoiceSpeakerRole;
+import gg.modl.backend.voice.repository.JooqVoiceClipRepository;
+import gg.modl.backend.voice.service.VoicePlayerNames;
+import java.time.Instant;
 import gg.modl.backend.ai.analysis.EvidenceLine;
 import gg.modl.backend.ai.analysis.ModerationVerdict;
 import gg.modl.backend.ai.analysis.ReportEvidence;
 import gg.modl.backend.ai.analysis.ReportEvidenceAssembler;
+import gg.modl.backend.ai.analysis.ReportVoiceLoader;
 import gg.modl.backend.ai.capability.CapabilityEnvironment;
 import gg.modl.backend.ai.capability.UsageLedger;
 import gg.modl.backend.ai.capability.UsageLedgerDocument;
@@ -87,6 +116,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -108,6 +138,12 @@ class AITicketAnalysisServiceTest {
     private static final int TARGETING = 8;
     private static final Duration PAUSE_OVER = Duration.ofMinutes(16);
     private static final String PUNISHMENT_ID = "P-AI-1";
+    private static final String VOICE_REPORT = "PLAYER-100002";
+    private static final String REPORTER = "33333333-4444-4555-8666-777777777777";
+    private static final String CLIP = "clip-1";
+    private static final String OTHER_CLIP = "clip-2";
+    private static final String CLIP_JOB = "clip-1-job";
+    private static final String SUBJECT_LINE = "you are all trash";
 
     private final Server server = TestServers.server("server", "admin@example.com");
     private static final AiConnection CONNECTION = new AiConnection(new AiProviderCatalog().find("openai").orElseThrow(),
@@ -478,12 +514,13 @@ class AITicketAnalysisServiceTest {
                 bothAnswered.await(WAIT_SECONDS, TimeUnit.SECONDS);
                 return completed(response("0.99"));
             });
-            AITicketAnalysisService service = service(harness);
+            AITicketAnalysisService one = service(harness);
+            AITicketAnalysisService other = service(harness);
 
             ExecutorService threads = Executors.newFixedThreadPool(2);
             try {
-                Future<?> first = threads.submit(() -> service.analyzeTicketAsync(server, REPORT));
-                Future<?> second = threads.submit(() -> service.analyzeTicketAsync(server, REPORT));
+                Future<?> first = threads.submit(() -> one.analyzeTicketAsync(server, REPORT));
+                Future<?> second = threads.submit(() -> other.analyzeTicketAsync(server, REPORT));
                 first.get(WAIT_SECONDS, TimeUnit.SECONDS);
                 second.get(WAIT_SECONDS, TimeUnit.SECONDS);
             } finally {
@@ -494,6 +531,35 @@ class AITicketAnalysisServiceTest {
             Ticket stored = harness.stored(REPORT);
             assertEquals(1, stored.getReplies().size());
             assertTrue(stored.getAiAnalysis().isWasAppliedAutomatically());
+        }
+    }
+
+    @SqlContractTest
+    void aRequestWhileTheTicketIsBeingAnalysedRunsOnceAfterwardsWithoutAskingAgain(DialectTarget target) throws Exception {
+        try (TicketHarness harness = chatReport(target, null)) {
+            enable();
+            CountDownLatch asked = new CountDownLatch(1);
+            CountDownLatch release = new CountDownLatch(1);
+            when(completer.complete(any(), any(), any(), any())).thenAnswer(invocation -> {
+                asked.countDown();
+                release.await(WAIT_SECONDS, TimeUnit.SECONDS);
+                return completed(response("0.99"));
+            });
+            AITicketAnalysisService service = service(harness);
+
+            ExecutorService threads = Executors.newFixedThreadPool(1);
+            try {
+                Future<?> running = threads.submit(() -> service.analyzeTicketAsync(server, REPORT));
+                assertTrue(asked.await(WAIT_SECONDS, TimeUnit.SECONDS));
+                service.analyzeTicketAsync(server, REPORT);
+                release.countDown();
+                running.get(WAIT_SECONDS, TimeUnit.SECONDS);
+            } finally {
+                threads.shutdownNow();
+            }
+
+            verify(completer, times(1)).complete(any(), any(), any(), any());
+            verify(lifecycle, times(1)).createAiPunishment(any(), any(), any());
         }
     }
 
@@ -800,6 +866,336 @@ class AITicketAnalysisServiceTest {
         }
     }
 
+    @SqlContractTest
+    void aVoiceOnlyReportStoresNothingWhileItsTranscriptIsQueued(DialectTarget target) {
+        try (TicketHarness harness = report(target, VOICE_REPORT, TicketCategory.PLAYER)) {
+            VoiceFixture voice = voiceClip(harness, VOICE_REPORT);
+            enableVoice(false);
+            answerWith(voiceResponse("0.10", "V1", SUBJECT_LINE));
+
+            service(harness).analyzeTicketAsync(server, VOICE_REPORT);
+
+            assertNull(harness.stored(VOICE_REPORT).getAiAnalysis());
+            verify(completer, never()).complete(any(), any(), any(), any());
+
+            voice.transcribe(SUBJECT_LINE, 0.1);
+            service(harness).analyzeTicketAsync(server, VOICE_REPORT);
+
+            AIAnalysisResult stored = harness.stored(VOICE_REPORT).getAiAnalysis();
+            assertNotNull(stored);
+            assertFalse(stored.isRevised());
+            assertEquals(List.of(CLIP + "/" + REPORTED), stored.getTranscribedTracks());
+            verify(completer, times(1)).complete(any(), argThat(request -> request.user().contains(SUBJECT_LINE)), any(), any());
+        }
+    }
+
+    @SqlContractTest
+    void aVoiceOnlyReportIsAnalysedOnceItsOtherClipFailsToUpload(DialectTarget target) {
+        try (TicketHarness harness = report(target, VOICE_REPORT, TicketCategory.PLAYER)) {
+            VoiceFixture voice = voiceClip(harness, VOICE_REPORT);
+            voice.startUpload(OTHER_CLIP);
+            voice.attach(OTHER_CLIP, VOICE_REPORT);
+            voice.transcribe(SUBJECT_LINE, 0.1);
+            enableVoice(false);
+            answerWith(voiceResponse("0.10", "V1", SUBJECT_LINE));
+
+            service(harness).analyzeTicketAsync(server, VOICE_REPORT);
+            assertNull(harness.stored(VOICE_REPORT).getAiAnalysis());
+
+            voice.failUpload(OTHER_CLIP);
+            service(harness).analyzeTicketAsync(server, VOICE_REPORT);
+
+            assertEquals(List.of(CLIP + "/" + REPORTED), harness.stored(VOICE_REPORT).getAiAnalysis().getTranscribedTracks());
+        }
+    }
+
+    @SqlContractTest
+    void aMixedReportRunsOnChatAfterTheVoiceWaitAndIsRevisedOnceWhenTheTranscriptArrives(DialectTarget target) {
+        try (TicketHarness harness = report(target, REPORT, TicketCategory.CHAT)) {
+            VoiceFixture voice = voiceClip(harness, REPORT);
+            enableVoice(false);
+            answerWith(response("0.10"));
+            AITicketAnalysisService service = service(harness);
+
+            service.analyzeTicketAsync(server, REPORT);
+            assertNull(harness.stored(REPORT).getAiAnalysis());
+
+            harness.database().clock().advance(AnalysisRound.VOICE_WAIT.plusMinutes(1));
+            service.analyzeTicketAsync(server, REPORT);
+            AIAnalysisResult first = harness.stored(REPORT).getAiAnalysis();
+            assertNotNull(first);
+            assertFalse(first.isRevised());
+            assertEquals(List.of(), first.getTranscribedTracks());
+
+            voice.transcribe(SUBJECT_LINE, 0.1);
+            service.analyzeTicketAsync(server, REPORT);
+            AIAnalysisResult revision = harness.stored(REPORT).getAiAnalysis();
+            assertTrue(revision.isRevised());
+            assertEquals(List.of(CLIP + "/" + REPORTED), revision.getTranscribedTracks());
+
+            service.analyzeTicketAsync(server, REPORT);
+            verify(completer, times(2)).complete(any(), any(), any(), any());
+            verify(completer, times(1)).complete(any(), argThat(request -> request.user().contains(SUBJECT_LINE)), any(), any());
+        }
+    }
+
+    @SqlContractTest
+    void aDismissedSuggestionIsNeverRevised(DialectTarget target) {
+        assertNoRevisionAfter(target, (harness, service) -> service.dismissAISuggestion(server, REPORT, ACTOR));
+    }
+
+    @SqlContractTest
+    void anAppliedSuggestionIsNeverRevised(DialectTarget target) {
+        assertNoRevisionAfter(target, (harness, service) -> service.applyAISuggestion(server, REPORT, ACTOR));
+    }
+
+    @SqlContractTest
+    void aClosedReportIsNeverRevised(DialectTarget target) {
+        assertNoRevisionAfter(target, (harness, service) -> staffClosesTheReport(harness));
+    }
+
+    @SqlContractTest
+    void aRevisionIsDroppedWhenStaffCloseTheReportDuringTheModelCall(DialectTarget target) {
+        try (TicketHarness harness = report(target, REPORT, TicketCategory.CHAT)) {
+            VoiceFixture voice = voiceClip(harness, REPORT);
+            enableVoice(true);
+            AITicketAnalysisService service = service(harness);
+            AIAnalysisResult first = firstAnalysisOnChat(harness, service);
+
+            voice.transcribe(SUBJECT_LINE, 0.1);
+            answerAfter(() -> staffClosesTheReport(harness), voiceResponse("0.95", "V1", SUBJECT_LINE));
+            service.analyzeTicketAsync(server, REPORT);
+
+            Ticket stored = harness.stored(REPORT);
+            assertEquals(TicketStatus.CLOSED, stored.getStatus());
+            assertEquals(first.getCreatedAt(), stored.getAiAnalysis().getCreatedAt());
+            assertFalse(stored.getAiAnalysis().isRevised());
+            verify(lifecycle, never()).createAiPunishment(any(), any(), any());
+        }
+    }
+
+    @SqlContractTest
+    void aRevisionReplacesOnlyTheUndecidedAnalysisItWasBasedOn(DialectTarget target) {
+        try (TicketHarness harness = chatReport(target, suggestion())) {
+            enable();
+            AIAnalysisResult revision = suggestion().toBuilder().analysis("revised").revised(true).build();
+            AiAnalysisWriter writer = writer(harness);
+
+            writer.record(server, REPORT, verdict(revision));
+            writer.record(server, REPORT, verdict(revision), NOW.minusSeconds(1));
+            assertEquals("violation", harness.stored(REPORT).getAiAnalysis().getAnalysis());
+
+            writer.record(server, REPORT, verdict(revision), NOW);
+            assertEquals("revised", harness.stored(REPORT).getAiAnalysis().getAnalysis());
+
+            writer.record(server, REPORT, verdict(revision.toBuilder().analysis("third").build()), NOW);
+            assertEquals("revised", harness.stored(REPORT).getAiAnalysis().getAnalysis());
+        }
+    }
+
+    @SqlContractTest
+    void aRevisionIsRefusedOnAClosedReport(DialectTarget target) {
+        try (TicketHarness harness = chatReport(target, suggestion())) {
+            enable();
+            staffClosesTheReport(harness);
+
+            writer(harness).record(server, REPORT, verdict(suggestion().toBuilder().analysis("revised").revised(true).build()), NOW);
+
+            assertEquals("violation", harness.stored(REPORT).getAiAnalysis().getAnalysis());
+        }
+    }
+
+    @SqlContractTest
+    void aRevisionQuotingATrustedLineOfTheReportedPlayerIsActedOnWhenVoiceActionsAreAllowed(DialectTarget target) {
+        try (TicketHarness harness = report(target, REPORT, TicketCategory.CHAT)) {
+            AIAnalysisResult revision = reviseWithVoice(harness, true, 0.1, voiceResponse("0.95", "V1", SUBJECT_LINE));
+
+            assertTrue(revision.isRevised());
+            assertTrue(revision.isWasAppliedAutomatically());
+            assertEquals(TicketStatus.CLOSED, harness.stored(REPORT).getStatus());
+            verify(lifecycle, times(1)).createAiPunishment(any(), any(), any());
+        }
+    }
+
+    @SqlContractTest
+    void aRevisionIsOnlySuggestedWhileVoiceActionsAreNotAllowed(DialectTarget target) {
+        try (TicketHarness harness = report(target, REPORT, TicketCategory.CHAT)) {
+            AIAnalysisResult revision = reviseWithVoice(harness, false, 0.1, voiceResponse("0.95", "V1", SUBJECT_LINE));
+
+            assertOnlySuggestedRevision(harness, revision);
+        }
+    }
+
+    @SqlContractTest
+    void aRevisionQuotingALineThatIsProbablyNotSpeechIsOnlySuggested(DialectTarget target) {
+        try (TicketHarness harness = report(target, REPORT, TicketCategory.CHAT)) {
+            AIAnalysisResult revision = reviseWithVoice(harness, true, 0.7, voiceResponse("0.95", "V1", SUBJECT_LINE));
+
+            assertOnlySuggestedRevision(harness, revision);
+        }
+    }
+
+    @SqlContractTest
+    void aRevisionQuotingOnlyTheChatOfAReportWithVoiceIsOnlySuggested(DialectTarget target) {
+        try (TicketHarness harness = report(target, REPORT, TicketCategory.CHAT)) {
+            AIAnalysisResult revision = reviseWithVoice(harness, true, 0.1, response("0.95"));
+
+            assertOnlySuggestedRevision(harness, revision);
+        }
+    }
+
+    private void assertNoRevisionAfter(DialectTarget target, Decision decision) {
+        try (TicketHarness harness = report(target, REPORT, TicketCategory.CHAT)) {
+            VoiceFixture voice = voiceClip(harness, REPORT);
+            enableVoice(false);
+            AITicketAnalysisService service = service(harness);
+            firstAnalysisOnChat(harness, service);
+
+            decision.take(harness, service);
+            voice.transcribe(SUBJECT_LINE, 0.1);
+            service.analyzeTicketAsync(server, REPORT);
+
+            assertFalse(harness.stored(REPORT).getAiAnalysis().isRevised());
+            verify(completer, times(1)).complete(any(), any(), any(), any());
+        }
+    }
+
+    @FunctionalInterface
+    private interface Decision {
+        void take(TicketHarness harness, AITicketAnalysisService service);
+    }
+
+    private AIAnalysisResult firstAnalysisOnChat(TicketHarness harness, AITicketAnalysisService service) {
+        answerWith(response("0.10"));
+        harness.database().clock().advance(AnalysisRound.VOICE_WAIT.plusMinutes(1));
+        service.analyzeTicketAsync(server, REPORT);
+        AIAnalysisResult first = harness.stored(REPORT).getAiAnalysis();
+        assertNotNull(first);
+        return first;
+    }
+
+    private AIAnalysisResult reviseWithVoice(TicketHarness harness, boolean voiceActions, double noSpeech, String answer) {
+        VoiceFixture voice = voiceClip(harness, REPORT);
+        enableVoice(voiceActions);
+        AITicketAnalysisService service = service(harness);
+        firstAnalysisOnChat(harness, service);
+        voice.transcribe(SUBJECT_LINE, noSpeech);
+        answerWith(answer);
+        service.analyzeTicketAsync(server, REPORT);
+        return harness.stored(REPORT).getAiAnalysis();
+    }
+
+    private void assertOnlySuggestedRevision(TicketHarness harness, AIAnalysisResult revision) {
+        assertTrue(revision.isRevised());
+        assertNotNull(revision.getSuggestedAction());
+        assertFalse(revision.isWasAppliedAutomatically());
+        assertEquals(TicketStatus.OPEN, harness.stored(REPORT).getStatus());
+        verify(lifecycle, never()).createAiPunishment(any(), any(), any());
+    }
+
+    private TicketHarness report(DialectTarget target, String ticketId, TicketCategory category) {
+        TicketHarness harness = TicketHarness.start(target, dataDirectory.resolve(UUID.randomUUID().toString()));
+        harness.insert(TicketHarness.ticket(ticketId)
+            .type(category)
+            .reportedPlayer("Player")
+            .reportedPlayerUuid(REPORTED)
+            .creatorUuid(REPORTER)
+            .chatMessages(category == TicketCategory.CHAT ? List.of(new Ticket.ChatMessage("bad chat", NOW, "Player")) : List.of()));
+        when(harness.staff().findByEmail(ACTOR))
+            .thenReturn(Optional.of(Staff.builder().id("staff-1").username("Moderator").email(ACTOR).build()));
+        return harness;
+    }
+
+    private static VoiceFixture voiceClip(TicketHarness harness, String ticketId) {
+        VoiceFixture voice = new VoiceFixture(harness);
+        voice.completeClip();
+        voice.attachTo(ticketId);
+        voice.queue();
+        return voice;
+    }
+
+    private void enableVoice(boolean voiceActions) {
+        when(settingsService.getAIModerationSettings(server)).thenReturn(settings(true, true).toBuilder()
+            .analyzeVoiceReports(true)
+            .allowAutomatedActionsFromVoice(voiceActions)
+            .build());
+    }
+
+    private static String voiceResponse(String confidence, String ref, String quote) {
+        return "{\"analysis\":\"violation\",\"confidence\":" + confidence + ",\"punishmentTypeId\":\"" + CHAT_ABUSE
+            + "\",\"severity\":\"severe\",\"quotes\":[{\"ref\":\"" + ref + "\",\"text\":\"" + quote + "\"}]}";
+    }
+
+    private record VoiceFixture(TicketHarness harness, JooqVoiceClipRepository clips, JooqTicketMediaRepository media,
+                                JooqTranscriptionJobRepository jobs, JooqVoiceTranscriptRepository transcripts) {
+        private VoiceFixture(TicketHarness harness) {
+            this(harness,
+                new JooqVoiceClipRepository(harness.database().dsl(), harness.database().dialect(), harness.database().childRows()),
+                new JooqTicketMediaRepository(harness.database().dsl(), harness.database().insertIfAbsent()),
+                new JooqTranscriptionJobRepository(harness.database().dsl(), harness.database().insertIfAbsent()),
+                new JooqVoiceTranscriptRepository(harness.database().dsl(), harness.database().upserts(), harness.database().jsonColumns()));
+        }
+
+        private void startUpload(String clipId) {
+            harness.database().unitOfWork().write(() -> clips.insert(VoiceClip.builder()
+                .id(clipId)
+                .targetUuid(REPORTED)
+                .serverName("survival")
+                .storageKey("modl_instance/voice/" + clipId + ".modlvoice")
+                .status(MediaStatus.PENDING)
+                .uploaderScope(ServerKeyScope.FULL)
+                .reason(VoiceClipReason.REPORT)
+                .requesterKind(CaptureRequesterKind.CORE)
+                .voicePlugin(VoicePluginName.SIMPLE_VOICE_CHAT)
+                .createdAt(NOW)
+                .build()));
+        }
+
+        private void failUpload(String clipId) {
+            MediaUploadClaim claim = new MediaUploadClaim(clipId, NOW.plusSeconds(120));
+            harness.database().unitOfWork().write(() -> {
+                clips.claimUpload(claim, NOW);
+                clips.failUpload(claim);
+            });
+        }
+
+        private void completeClip() {
+            startUpload(CLIP);
+            MediaUploadClaim claim = new MediaUploadClaim(CLIP, NOW.plusSeconds(120));
+            harness.database().unitOfWork().write(() -> {
+                clips.claimUpload(claim, NOW);
+                clips.completeUpload(claim, new UploadedFile("modl_instance/voice/" + CLIP + ".modlvoice", 900),
+                    new ValidatedVoiceClip("a".repeat(64), 2_000, 1, List.of(
+                        new VoiceClipSpeaker(0, REPORTED, VoiceSpeakerRole.TARGET, 1_500),
+                        new VoiceClipSpeaker(1, REPORTER, VoiceSpeakerRole.REPORTER, 400)), null));
+            });
+        }
+
+        private void attachTo(String ticketId) {
+            attach(CLIP, ticketId);
+        }
+
+        private void attach(String clipId, String ticketId) {
+            harness.database().unitOfWork().write(() -> media.attach(new TicketMedia(ticketId, MediaKind.VOICE, clipId, NOW)));
+        }
+
+        private void queue() {
+            harness.database().unitOfWork().write(() -> jobs.enqueue(TranscriptionJobs.queued(CLIP_JOB, CLIP, 0, TranscriptionLane.REPORT,
+                TranscriptionRequester.REPORT, REPORTER, false, NOW)));
+        }
+
+        private void transcribe(String text, double noSpeech) {
+            Instant now = harness.database().clock().instant();
+            harness.database().unitOfWork().write(() -> {
+                jobs.claim(jobs.findById(CLIP_JOB).orElseThrow(), now.plusSeconds(300), now);
+                transcripts.save(new VoiceTranscript(CLIP, 0, "speaches", "whisper", "en", true, true, false, false,
+                    List.of(new TranscriptLine(0, 200, 1_400, text, noSpeech, false, false)), now));
+                jobs.finish(CLIP_JOB, 1, new TranscriptionJobRepository.Settlement(TranscriptionJobStatus.DONE, "speaches", "whisper", null,
+                    1_500), now);
+            });
+        }
+    }
+
     private void staffClosesTheReport(TicketHarness harness) {
         harness.reportCloser().closeForAction(server, REPORT,
             TicketHarness.reply(STAFF_CLOSE_REPLY).name("Staff").type("staff").staff(true).build());
@@ -938,9 +1334,15 @@ class AITicketAnalysisServiceTest {
         Clock clock = harness.database().clock();
         AiUsageGuard guard = new AiUsageGuard(runtime, new AiReporterLimiter(), clock);
         return new AITicketAnalysisService(connections, completer, guard, runtime, new ReportAnalysisPriority(), settingsService, new AiPunishmentEligibility(types),
-            new ReportEvidenceAssembler(), new ModerationPromptBuilder(), new AiAnalysisResponseParser(), writer(harness),
+            new ReportEvidenceAssembler(), voiceLoader(harness), new ModerationPromptBuilder(), new AiAnalysisResponseParser(), writer(harness),
             harness.tickets(), punishments, lifecycle, modificationAuthorizer, decisions, new IssuerNameResolver(harness.staff()),
             changeAuthorizer, harness.database().unitOfWork(), clock);
+    }
+
+    private ReportVoiceLoader voiceLoader(TicketHarness harness) {
+        VoiceFixture voice = new VoiceFixture(harness);
+        return new ReportVoiceLoader(voice.media(), voice.clips(), new ClipTranscripts(voice.transcripts(), voice.jobs(), voice.clips(),
+            harness.database().unitOfWork()), new VoicePlayerNames(players), harness.database().unitOfWork());
     }
 
     private static void assertRefused(String machineCode, Executable action) {

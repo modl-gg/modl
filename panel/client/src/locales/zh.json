@@ -624,7 +624,20 @@
       "editLabel": "编辑标签",
       "deleteCategoryTitle": "删除分类",
       "deleteCategoryConfirm": "您确定要删除分类“{{name}}”及其快速回复吗？",
-      "punishmentTypeOption": "{{name}}（{{category}}）"
+      "punishmentTypeOption": "{{name}}（{{category}}）",
+      "voice": {
+        "title": "语音举报",
+        "mode": {
+          "label": "转写举报的语音片段",
+          "off": "关闭",
+          "onOpen": "工作人员打开举报时",
+          "auto": "收到举报时"
+        },
+        "warning": "举报附带的语音片段会发送给你的转写服务商，转写文本会与片段一起保存。开启前请告知玩家，例如写在规则或隐私政策中。",
+        "acknowledge": "我的玩家已被告知举报的语音聊天会被转写",
+        "analyze": "分析语音转写",
+        "automatedActions": "允许根据语音自动处罚"
+      }
     },
     "webhook": {
       "loadFailed": "无法加载 Webhook 设置。",
@@ -1186,7 +1199,9 @@
         },
         "transcription": {
           "provider": "提供商",
-          "budget": "今日已用举报分钟数"
+          "budget": "今日已用举报分钟数",
+          "queue": "等待转写的音轨",
+          "coverage": "过去 7 天转写的音轨"
         },
         "voice": {
           "plugins": "语音聊天插件",
@@ -1820,7 +1835,9 @@
         "typeIneligible": "建议的处罚类型未启用 AI 建议。",
         "playerInvalid": "被举报的玩家无效。",
         "notAwaitingConfirmation": "此处罚已确认或已结束。"
-      }
+      },
+      "voiceQuoteRemoved": "被引用的语音内容已不可用。",
+      "voiceQuoteLoadFailed": "无法加载被引用的语音内容。"
     },
     "appeal": {
       "attachedReports": "附加的举报",
@@ -2785,7 +2802,8 @@
       "limit": "已达到每日关注玩家上限。",
       "full": "观察名单已满。",
       "until": "关注至 {{time}}"
-    }
+    },
+    "voiceClips": "语音片段"
   },
   "punishment": {
     "applied": "已应用处罚",
@@ -3468,6 +3486,33 @@
       "unexempt": "结束豁免",
       "purged": "已删除：{{deleted}}。已重写：{{rewritten}}。已保留：{{preserved}}。",
       "purgedPartly": "已删除：{{deleted}}。已重写：{{rewritten}}。已保留：{{preserved}}。失败：{{failed}}。"
+    },
+    "transcript": {
+      "title": "转写文本"
+    },
+    "labels": {
+      "title": "标签",
+      "verdict": "{{name}} 的判定",
+      "notes": "备注",
+      "notesFor": "{{name}} 的备注",
+      "save": "保存标签",
+      "saved": "标签已保存。",
+      "saveFailed": "无法保存标签。",
+      "verdicts": {
+        "abusive": "违规",
+        "clean": "正常",
+        "unsure": "不确定"
+      }
+    },
+    "transcribe": {
+      "title": "转写",
+      "target": "被举报的玩家",
+      "allTracks": "所有音轨",
+      "failure": {
+        "limit": "你已达到每小时的转写上限。",
+        "notConfigured": "尚未设置转写。",
+        "notReady": "此语音片段尚未就绪。"
+      }
     }
   },
   "privacy": {

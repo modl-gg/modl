@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Headphones, Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -67,13 +67,19 @@ function drawLanes(canvas: HTMLCanvasElement, lanes: readonly VoiceLane[], durat
 const RATES = ['0.5', '0.75', '1', '1.25', '1.5', '2'] as const;
 type Rate = (typeof RATES)[number];
 
+export interface VoiceClipControls {
+  readonly seek: (timeMs: number) => void;
+}
+
 interface VoiceClipPlayerProps {
   readonly archive: VoiceArchive;
   readonly durationMs: number;
   readonly speakerNames: ReadonlyMap<number, string>;
+  readonly startMs?: number | undefined;
+  readonly controls?: Ref<VoiceClipControls> | undefined;
 }
 
-export function VoiceClipPlayer({ archive, durationMs, speakerNames }: VoiceClipPlayerProps) {
+export function VoiceClipPlayer({ archive, durationMs, speakerNames, startMs, controls }: VoiceClipPlayerProps) {
   const { t } = useTranslation();
   const lanes = useMemo(() => voiceLanes(archive, speakerNames), [archive, speakerNames]);
   const playbackRef = useRef<VoicePlayback | null>(null);
@@ -98,11 +104,15 @@ export function VoiceClipPlayer({ archive, durationMs, speakerNames }: VoiceClip
   useEffect(() => {
     const created = new VoicePlayback(archive.tracks, durationMs);
     playbackRef.current = created;
+    if (startMs !== undefined) {
+      created.seek(startMs);
+      showPosition(created.timeMs());
+    }
     return () => {
       created.dispose();
       if (playbackRef.current === created) playbackRef.current = null;
     };
-  }, [archive, durationMs]);
+  }, [archive, durationMs, showPosition, startMs]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -133,12 +143,14 @@ export function VoiceClipPlayer({ archive, durationMs, speakerNames }: VoiceClip
     return () => { cancelAnimationFrame(frame); };
   }, [playing, showPosition]);
 
-  const seek = (timeMs: number) => {
+  const seek = useCallback((timeMs: number) => {
     const playback = playbackRef.current;
     if (playback === null) return;
     playback.seek(timeMs);
     showPosition(playback.timeMs());
-  };
+  }, [showPosition]);
+
+  useImperativeHandle(controls, () => ({ seek }), [seek]);
 
   const toggle = () => {
     const playback = playbackRef.current;

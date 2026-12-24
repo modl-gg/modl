@@ -18,18 +18,22 @@ import gg.modl.backend.voice.repository.VoiceClipRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 @Service
 public class VoiceClipConfirmationService {
     private final VoiceClipRepository clips;
     private final ClaimedUploadConfirmer<VoiceClip, ValidatedVoiceClip> confirmer;
+    private final ApplicationEventPublisher events;
 
     public VoiceClipConfirmationService(VoiceClipRepository clips, ObjectStorage objectStorage, StorageLimitPolicy storageLimitPolicy,
                                         StorageMetadataService storageMetadataService,
                                         StorageDeletionService storageDeletionService, VoiceClipFileValidator validator,
-                                        MediaValidationGate validationGate, UnitOfWork unitOfWork, Clock clock) {
+                                        MediaValidationGate validationGate, UnitOfWork unitOfWork, Clock clock,
+                                        ApplicationEventPublisher events) {
         this.clips = clips;
+        this.events = events;
         this.confirmer = ClaimedUploadConfirmer.<VoiceClip, ValidatedVoiceClip>builder()
             .label("Voice clip")
             .contentType(VoiceClipService.CONTENT_TYPE)
@@ -50,7 +54,11 @@ public class VoiceClipConfirmationService {
         if (clip.isEmpty() || !uploadedBy(clip.get(), uploaderKeyId)) {
             return MediaConfirmation.NOT_FOUND;
         }
-        return confirmer.confirm(server, clipId);
+        MediaConfirmation confirmation = confirmer.confirm(server, clipId);
+        if (confirmation.settled()) {
+            events.publishEvent(new VoiceClipSettled(clipId));
+        }
+        return confirmation;
     }
 
     private static boolean uploadedBy(VoiceClip clip, Optional<String> uploaderKeyId) {

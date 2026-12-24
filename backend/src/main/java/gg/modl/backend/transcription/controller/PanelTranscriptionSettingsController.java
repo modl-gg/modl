@@ -11,6 +11,7 @@ import gg.modl.backend.transcription.probe.TranscriptionProbeService;
 import gg.modl.backend.transcription.provider.TranscriptionConnection;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsView;
+import gg.modl.backend.transcription.job.TranscriptionJobs;
 import gg.modl.backend.transcription.usage.TranscriptionUsage;
 import gg.modl.proto.modl.v1.AiModelsResponse;
 import gg.modl.proto.modl.v1.ListAiModelsRequest;
@@ -39,6 +40,7 @@ public class PanelTranscriptionSettingsController {
     private final OpenAiModelListing modelListing;
     private final TranscriptionProbeService probeService;
     private final TranscriptionUsage usage;
+    private final TranscriptionJobs jobs;
 
     @GetMapping
     public TranscriptionSettingsResponse getSettings() {
@@ -81,6 +83,6 @@ public class PanelTranscriptionSettingsController {
     }
 
     private TranscriptionSettingsResponse toResponse(TranscriptionSettingsView view) {
-        return TranscriptionSettingsProtoMapper.toResponse(view, usage.snapshot());
+        return TranscriptionSettingsProtoMapper.toResponse(view, usage.snapshot(), jobs.queued());
     }
 }

@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { queryOptions, useQuery, useMutation, useQueryClient, type DataTag, type QueryKey } from '@tanstack/react-query';
 import { create, type Message, type MessageInitShape } from '@bufbuild/protobuf';
 import type { GenMessage } from '@bufbuild/protobuf/codegenv2';
@@ -34,6 +34,7 @@ import {
   UpdateWebhookSettingsRequestSchema,
   UploadIconResponseSchema,
   WebhookTestResponseSchema,
+  ReportTranscriptionMode,
   type AIModerationSettings,
   type CategoryThresholds,
   type GeneralSettingsEnvelope,
@@ -52,11 +53,20 @@ import {
 import type { TicketFormSettings } from '@/types/forms';
 import { toTicketFormsDocument, type TicketFormsDocument } from '@/hooks/data/ticket-forms';
 import type { QuickResponseAction, QuickResponseCategory, QuickResponsesConfiguration } from '@/types/quickResponses';
+import { saveAiModeration } from '@/lib/ai-moderation-save';
 import { ApiHttpError, apiErrorCode, isConflictError, serverErrorMessage } from '@/lib/http-error';
 import { protoFetch, protoSend, ProtoHttpError } from '@/lib/proto-fetch';
 import { definedFields, optionalField } from '@/lib/defined-fields';
 import { tsToDate, toNum } from '@/lib/proto-ui';
 import { PUBLIC_SETTINGS_QUERY_KEY } from '@/lib/public-queries';
+import {
+  acknowledgementInputs,
+  acknowledgementRequest,
+  holdsAcknowledgement,
+  toAcknowledgements,
+  toRequirements,
+  type AcknowledgementRequirements,
+} from './acknowledgements';
 import type { QueryGate } from './query-gate';
 import { PANEL_TICKETS_QUERY_ROOT } from './ticket-query-keys';
 
@@ -375,6 +385,7 @@ export function usePatchTicketLabels() {
 }
 
 const AI_MODERATION_PATH = '/v1/panel/settings/ai-moderation';
+const AI_MODERATION_DATA_FLOW_PATH = `${AI_MODERATION_PATH}/data-flow`;
 const AI_MODERATION_QUERY_KEY = [AI_MODERATION_PATH] as const;
 
 export interface AiPunishmentConfig {
@@ -384,11 +395,52 @@ export interface AiPunishmentConfig {
   enabled: boolean;
 }
 
+export type ReportTranscriptionModeId = 'off' | 'onOpen' | 'auto';
+
+export const REPORT_TRANSCRIPTION_MODES: readonly ReportTranscriptionModeId[] = ['off', 'onOpen', 'auto'];
+
+export function turnsReportTranscriptionOn(persistedMode: ReportTranscriptionModeId, nextMode: ReportTranscriptionModeId): boolean {
+  return nextMode !== 'off' && nextMode !== persistedMode;
+}
+
+export interface AiVoiceReportsConfig {
+  reportTranscription: ReportTranscriptionModeId;
+  analyzeVoiceReports: boolean;
+  allowAutomatedActionsFromVoice: boolean;
+}
+
 export interface AiModerationConfig {
   enableAIReview: boolean;
   enableAutomatedActions: boolean;
   aiPunishmentConfigs: Record<string, AiPunishmentConfig>;
+  voice: AiVoiceReportsConfig;
+  acknowledgeReportTranscription: boolean;
 }
+
+export interface AiVoiceReadiness {
+  transcriptionReady: boolean;
+  voiceAnalysisReady: boolean;
+  voiceActionsSupported: boolean;
+  reportTranscriptionAcknowledged: boolean;
+  acknowledgementRequirements: AcknowledgementRequirements;
+}
+
+export interface VersionedAiModeration extends VersionedSettings<AiModerationConfig> {
+  readiness: AiVoiceReadiness;
+}
+
+const TRANSCRIPTION_MODES: Readonly<Record<ReportTranscriptionMode, ReportTranscriptionModeId>> = {
+  [ReportTranscriptionMode.UNSPECIFIED]: 'off',
+  [ReportTranscriptionMode.OFF]: 'off',
+  [ReportTranscriptionMode.ON_OPEN]: 'onOpen',
+  [ReportTranscriptionMode.AUTO]: 'auto',
+};
+
+const WIRE_TRANSCRIPTION_MODES: Readonly<Record<ReportTranscriptionModeId, ReportTranscriptionMode>> = {
+  off: ReportTranscriptionMode.OFF,
+  onOpen: ReportTranscriptionMode.ON_OPEN,
+  auto: ReportTranscriptionMode.AUTO,
+};
 
 function toAiModerationConfig(settings: AIModerationSettings): AiModerationConfig {
   return {
@@ -398,11 +450,29 @@ function toAiModerationConfig(settings: AIModerationSettings): AiModerationConfi
       key,
       { id: config.id, name: config.name, aiDescription: config.aiDescription, enabled: config.enabled },
     ])),
+    voice: {
+      reportTranscription: TRANSCRIPTION_MODES[settings.reportTranscription],
+      analyzeVoiceReports: settings.analyzeVoiceReports,
+      allowAutomatedActionsFromVoice: settings.allowAutomatedActionsFromVoice,
+    },
+    acknowledgeReportTranscription: false,
   };
 }
 
-function toVersionedAiModeration(settings: AIModerationSettings): VersionedSettings<AiModerationConfig> {
-  return { value: toAiModerationConfig(settings), version: toNum(settings.version) };
+function toVersionedAiModeration(settings: AIModerationSettings): VersionedAiModeration {
+  const acknowledgementRequirements = toRequirements(settings.acknowledgementRequirements);
+  return {
+    value: toAiModerationConfig(settings),
+    version: toNum(settings.version),
+    readiness: {
+      transcriptionReady: settings.transcriptionReady,
+      voiceAnalysisReady: settings.voiceAnalysisReady,
+      voiceActionsSupported: settings.voiceActionsSupported,
+      reportTranscriptionAcknowledged: holdsAcknowledgement(toAcknowledgements(settings.acknowledgements), acknowledgementRequirements,
+        'reportTranscription', null),
+      acknowledgementRequirements,
+    },
+  };
 }
 
 export function useAiModerationSettings({ enabled = true }: QueryGate = {}) {
@@ -415,24 +485,63 @@ export function useAiModerationSettings({ enabled = true }: QueryGate = {}) {
   });
 }
 
+async function patchAiModerationPolicy(base: VersionedAiModeration, value: AiModerationConfig): Promise<VersionedAiModeration> {
+  return toVersionedAiModeration(await protoSend(
+    'PATCH',
+    AI_MODERATION_PATH,
+    UpdateAIModerationSettingsRequestSchema,
+    create(UpdateAIModerationSettingsRequestSchema, {
+      expectedVersion: BigInt(base.version),
+      enableAiReview: value.enableAIReview,
+      enableAutomatedActions: value.enableAutomatedActions,
+      aiPunishmentConfigs: value.aiPunishmentConfigs,
+      allowAutomatedActionsFromVoice: value.voice.allowAutomatedActionsFromVoice,
+    }),
+    AIModerationSettingsSchema,
+  ));
+}
+
+async function patchAiModerationDataFlow(base: VersionedAiModeration, value: AiModerationConfig): Promise<VersionedAiModeration> {
+  const acknowledgements = value.acknowledgeReportTranscription
+    ? acknowledgementInputs([acknowledgementRequest(base.readiness.acknowledgementRequirements, 'reportTranscription')])
+    : [];
+  return toVersionedAiModeration(await protoSend(
+    'PATCH',
+    AI_MODERATION_DATA_FLOW_PATH,
+    UpdateAIModerationSettingsRequestSchema,
+    create(UpdateAIModerationSettingsRequestSchema, {
+      expectedVersion: BigInt(base.version),
+      reportTranscription: WIRE_TRANSCRIPTION_MODES[value.voice.reportTranscription],
+      analyzeVoiceReports: value.voice.analyzeVoiceReports,
+      acknowledgements,
+    }),
+    AIModerationSettingsSchema,
+  ));
+}
+
+export interface AiModerationWrite {
+  base: VersionedAiModeration;
+  value: AiModerationConfig;
+}
+
 export function useSaveAiModerationSettings() {
   const queryClient = useQueryClient();
+  const dataFlowSavedRef = useRef<{ base: VersionedAiModeration; saved: VersionedAiModeration } | null>(null);
   return useMutation({
-    mutationFn: async ({ expectedVersion, value }: SettingsWrite<AiModerationConfig>): Promise<SettingsSaveResult<AiModerationConfig>> => ({
-      saved: toVersionedAiModeration(await protoSend(
-        'PATCH',
-        AI_MODERATION_PATH,
-        UpdateAIModerationSettingsRequestSchema,
-        create(UpdateAIModerationSettingsRequestSchema, {
-          expectedVersion: BigInt(expectedVersion),
-          enableAiReview: value.enableAIReview,
-          enableAutomatedActions: value.enableAutomatedActions,
-          aiPunishmentConfigs: value.aiPunishmentConfigs,
-        }),
-        AIModerationSettingsSchema,
-      )),
-    }),
-    onSuccess: ({ saved }) => queryClient.setQueryData(AI_MODERATION_QUERY_KEY, saved),
+    mutationFn: ({ base, value }: AiModerationWrite): Promise<VersionedAiModeration> => {
+      const earlier = dataFlowSavedRef.current;
+      return saveAiModeration(earlier?.base === base ? earlier.saved : base, value, {
+        dataFlow: async (from, next) => {
+          const saved = await patchAiModerationDataFlow(from, next);
+          dataFlowSavedRef.current = { base, saved };
+          return saved;
+        },
+        policy: patchAiModerationPolicy,
+      });
+    },
+    onSuccess: (saved) => {
+      queryClient.setQueryData(AI_MODERATION_QUERY_KEY, saved);
+    },
     onError: async (error) => {
       if (isStaleOrForbiddenWrite(error)) {
         await queryClient.invalidateQueries({ queryKey: AI_MODERATION_QUERY_KEY });

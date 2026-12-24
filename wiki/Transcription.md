@@ -74,6 +74,25 @@ Each clip modl transcribes is sent to the connected provider, together with the 
 - Languages: up to 4 codes such as `en` or `de`. With one code, providers that take a language get it; otherwise the language is detected.
 - Vocabulary: up to 100 names and terms (32 characters each), one per line. modl adds them to the provider's prompt or keyword list where the provider supports one: OpenAI, Groq, Deepgram, Speaches, whisper.cpp, vLLM, and LocalAI. Mistral, Gemini, Ollama, and Custom ignore the list.
 
+## Reports
+
+| What | Rule |
+|---|---|
+| When | set by Transcribe report voice clips in [AI Moderation](AI-Moderation#voice-reports): when staff open the report, or when it arrives |
+| Per reporter | at most the automatic transcriptions per reporter per hour (default 5) in both modes; clips past it wait for a later open or report change |
+| Order | the reported player's track first; other speakers only within 5 seconds of the reported player's speech, and only when that track produced text |
+| What is sent | only the speech of a track, joined with short silences; timestamps are mapped back onto the clip |
+| Dropped lines | no-speech probability 0.6 or higher, known filler such as "thanks for watching", text far outside the track's speech, mostly vocabulary terms, or a language outside the list with low confidence |
+| Faint lines | low confidence, a provider without speech probability, or a language model |
+| Retries | up to 3 attempts; a restart resumes queued and running jobs |
+| Turned off | with Transcribe report voice clips set to Off, waiting automatic transcriptions are skipped and nothing more is sent for them; after it is turned on again, a skipped clip is queued at the next open or report change. Staff can still use Transcribe |
+| Manual | Transcribe on a voice clip (player view rule, `voice.listen`, and `ticket.reply.all`): the reported player's track by default, or all tracks |
+| Retention | transcripts and transcription jobs are kept with their clip and deleted with it |
+
+The voice clip window lists the transcript as one timeline (time, speaker, text); clicking a line plays from there. A shared clip shows the reported player's transcript. Voice data exports include each track's transcript.
+
+When no provider is ready, the budget is used up, or the provider keeps failing or refuses the connection, transcription pauses with one console line, and reports wait with their audio until it resumes.
+
 ## Limits and billing
 
 Usage is counted in submitted audio minutes, rounded up to the provider's minimum per request. The charge is taken before the request and returned when it fails; the counters survive a restart. Report and live transcription have separate limits, set on the same page.
@@ -83,7 +102,7 @@ Usage is counted in submitted audio minutes, rounded up to the provider's minimu
 | 60 report audio minutes per hour | 1 to 6,000 |
 | 600 report audio minutes per day | 1 to 100,000 |
 | 1 report transcription at a time | 1 to 8 |
-| 10 minutes longest clip | 1 to 60 |
+| 10 audio minutes sent per clip, re-runs included | 1 to 60 |
 | 5 automatic transcriptions per reporter per hour | 1 to 1,000 |
 | 10 manual transcriptions per staff member per hour | 1 to 1,000 |
 | 30 live audio minutes per hour | 1 to 6,000 |

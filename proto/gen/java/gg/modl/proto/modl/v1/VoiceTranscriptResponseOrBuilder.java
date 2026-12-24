@@ -69,4 +69,10 @@ public interface VoiceTranscriptResponseOrBuilder extends
    */
   gg.modl.proto.modl.v1.VoiceTranscriptSegmentOrBuilder getSegmentsOrBuilder(
       int index);
+
+  /**
+   * <code>bool transcription_available = 4 [json_name = "transcriptionAvailable"];</code>
+   * @return The transcriptionAvailable.
+   */
+  boolean getTranscriptionAvailable();
 }

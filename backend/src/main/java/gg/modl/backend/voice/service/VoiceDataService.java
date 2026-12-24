@@ -50,6 +50,7 @@ public class VoiceDataService {
     private final ObjectStorage objectStorage;
     private final PanelActionAuditor auditor;
     private final JsonMapper jsonMapper;
+    private final TrackTranscriptExport transcripts;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -124,13 +125,16 @@ public class VoiceDataService {
     }
 
     private void writePage(ZipOutputStream zip, String playerUuid, List<VoiceClip> page, List<IndexedClip> index) {
-        Map<String, List<VoiceClipSpeaker>> speakers = clips.speakersOf(page.stream().map(VoiceClip::id).toList());
+        List<String> clipIds = page.stream().map(VoiceClip::id).toList();
+        Map<String, List<VoiceClipSpeaker>> speakers = clips.speakersOf(clipIds);
+        Map<TrackTranscriptExport.TrackKey, TrackTranscriptExport.ExportedTranscript> pageTranscripts = transcripts.transcripts(clipIds);
         for (VoiceClip clip : page) {
             List<VoiceClipSpeaker> own = speakers.getOrDefault(clip.id(), List.of()).stream()
                 .filter(speaker -> speaker.speakerUuid().equals(playerUuid))
                 .toList();
             boolean written = !own.isEmpty() && archiveOf(clip).map(archive -> writeTracks(zip, clip, own, archive)).orElse(false);
-            index.add(IndexedClip.of(clip, playerUuid, own, written));
+            List<String> transcriptFiles = writeTranscripts(zip, clip, own, pageTranscripts);
+            index.add(IndexedClip.of(clip, playerUuid, own, written, transcriptFiles));
         }
     }
 
@@ -169,6 +173,27 @@ public class VoiceDataService {
         return true;
     }
 
+    private List<String> writeTranscripts(ZipOutputStream zip, VoiceClip clip, List<VoiceClipSpeaker> own,
+                                          Map<TrackTranscriptExport.TrackKey, TrackTranscriptExport.ExportedTranscript> pageTranscripts) {
+        List<String> files = new ArrayList<>();
+        try {
+            for (VoiceClipSpeaker speaker : own) {
+                TrackTranscriptExport.ExportedTranscript transcript =
+                    pageTranscripts.get(new TrackTranscriptExport.TrackKey(clip.id(), speaker.trackIndex()));
+                if (transcript != null) {
+                    String file = clip.id() + "/track-" + speaker.trackIndex() + ".transcript.json";
+                    zip.putNextEntry(new ZipEntry(file));
+                    zip.write(jsonMapper.writeValueAsBytes(transcript));
+                    zip.closeEntry();
+                    files.add(file);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return files;
+    }
+
     private static String trackFile(VoiceClip clip, VoiceClipSpeaker speaker) {
         return clip.id() + "/track-" + speaker.trackIndex() + ".opus";
     }
@@ -193,11 +218,14 @@ public class VoiceDataService {
 
     record IndexedClip(String clipId, String createdAt, String server, String reason, boolean preserved, boolean requested,
                        List<String> roles, List<String> files, boolean readable) {
-        static IndexedClip of(VoiceClip clip, String playerUuid, List<VoiceClipSpeaker> own, boolean written) {
+        static IndexedClip of(VoiceClip clip, String playerUuid, List<VoiceClipSpeaker> own, boolean written,
+                              List<String> transcriptFiles) {
+            List<String> files = new ArrayList<>(written ? own.stream().map(speaker -> trackFile(clip, speaker)).toList() : List.of());
+            files.addAll(transcriptFiles);
             return new IndexedClip(clip.id(), clip.createdAt().toString(), clip.serverName(),
                 clip.reason().name().toLowerCase(Locale.ROOT), clip.preserved(), requestedBy(clip, playerUuid),
                 own.stream().map(speaker -> speaker.role().name().toLowerCase(Locale.ROOT)).toList(),
-                written ? own.stream().map(speaker -> trackFile(clip, speaker)).toList() : List.of(),
+                files,
                 written || own.isEmpty());
         }
 

@@ -5,31 +5,41 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestam
 import gg.modl.backend.media.capture.CaptureRequesterKind;
 import gg.modl.backend.media.controller.MediaShareProtoMapper;
 import gg.modl.backend.serverkey.ServerKeyScope;
+import gg.modl.backend.transcription.controller.VoiceTranscriptProtoMapper;
+import gg.modl.backend.transcription.transcript.VoiceTranscript;
+import gg.modl.backend.voice.VoiceFailures;
 import gg.modl.backend.voice.data.VoiceClip;
+import gg.modl.backend.voice.data.VoiceClipLabel;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
+import gg.modl.backend.voice.data.VoiceLabelVerdict;
 import gg.modl.backend.voice.service.VoiceClipDetails;
+import gg.modl.backend.voice.service.VoiceClipLabelService;
 import gg.modl.backend.voice.service.VoiceDataService.VoiceDataExport;
 import gg.modl.backend.voice.service.VoiceDataService.VoiceDataPurge;
 import gg.modl.backend.voice.service.VoiceShareService.SharedVoiceClip;
+import gg.modl.proto.modl.v1.RecordedVoiceClipLabel;
 import gg.modl.proto.modl.v1.SharedVoiceClipResponse;
-import gg.modl.proto.modl.v1.TranscriptStatus;
+import gg.modl.proto.modl.v1.SubmitVoiceClipLabelsRequest;
 import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceCaptureRequesterKind;
 import gg.modl.proto.modl.v1.VoiceClipPreservation;
 import gg.modl.proto.modl.v1.VoiceClipProvenance;
 import gg.modl.proto.modl.v1.VoiceClipResponse;
+import gg.modl.proto.modl.v1.VoiceClipVerdict;
 import gg.modl.proto.modl.v1.VoiceDataExportResponse;
 import gg.modl.proto.modl.v1.VoiceDataPurgeResponse;
 import gg.modl.proto.modl.v1.VoicePlugin;
 import gg.modl.proto.modl.v1.VoicePluginKind;
 import gg.modl.proto.modl.v1.VoiceTrackRole;
 import gg.modl.proto.modl.v1.VoiceTrackSummary;
+import java.util.List;
+import java.util.Optional;
 
 final class VoiceClipProtoMapper {
     private VoiceClipProtoMapper() {
     }
 
-    static VoiceClipResponse toResponse(VoiceClipDetails details) {
+    static VoiceClipResponse toResponse(VoiceClipDetails details, List<VoiceClipLabel> labels) {
         VoiceClip clip = details.clip();
         VoiceClipResponse.Builder response = VoiceClipResponse.newBuilder()
             .setClipId(clip.id())
@@ -44,6 +54,7 @@ final class VoiceClipProtoMapper {
             .setStatus(MediaShareProtoMapper.toProto(clip.status()))
             .setProvenance(provenanceOf(details));
         details.speakers().forEach(speaker -> response.addTracks(trackOf(speaker, details)));
+        labels.forEach(label -> response.addLabels(labelOf(label)));
         if (clip.preservedAt() != null) {
             response.setPreserved(VoiceClipPreservation.newBuilder()
                 .setPreservedBy(clip.preservedBy() == null ? "" : clip.preservedBy())
@@ -57,9 +68,10 @@ final class VoiceClipProtoMapper {
         return response.build();
     }
 
-    static SharedVoiceClipResponse toShared(SharedVoiceClip shared) {
+    static SharedVoiceClipResponse toShared(SharedVoiceClip shared, Optional<VoiceTranscript> targetTranscript) {
         VoiceClip clip = shared.clip();
         return SharedVoiceClipResponse.newBuilder()
+            .addAllTranscript(targetTranscript.map(VoiceTranscriptProtoMapper::segments).orElse(List.of()))
             .setTargetName(shared.targetName())
             .setServerName(clip.serverName())
             .setCreatedAt(toTimestamp(clip.createdAt()))
@@ -86,6 +98,35 @@ final class VoiceClipProtoMapper {
             .build();
     }
 
+    static VoiceClipVerdict verdictOf(VoiceLabelVerdict verdict) {
+        return switch (verdict) {
+            case ABUSIVE -> VoiceClipVerdict.VOICE_CLIP_VERDICT_ABUSIVE;
+            case CLEAN -> VoiceClipVerdict.VOICE_CLIP_VERDICT_CLEAN;
+            case UNSURE -> VoiceClipVerdict.VOICE_CLIP_VERDICT_UNSURE;
+        };
+    }
+
+    static List<VoiceClipLabelService.LabelInput> labelInputs(SubmitVoiceClipLabelsRequest request) {
+        return request.getLabelsList().stream()
+            .map(label -> new VoiceClipLabelService.LabelInput(label.getTrackIndex(), switch (label.getVerdict()) {
+                case VOICE_CLIP_VERDICT_ABUSIVE -> VoiceLabelVerdict.ABUSIVE;
+                case VOICE_CLIP_VERDICT_CLEAN -> VoiceLabelVerdict.CLEAN;
+                case VOICE_CLIP_VERDICT_UNSURE -> VoiceLabelVerdict.UNSURE;
+                case VOICE_CLIP_VERDICT_UNSPECIFIED, UNRECOGNIZED -> throw VoiceFailures.labelInvalid();
+            }, label.getNotes()))
+            .toList();
+    }
+
+    private static RecordedVoiceClipLabel labelOf(VoiceClipLabel label) {
+        return RecordedVoiceClipLabel.newBuilder()
+            .setTrackIndex(label.trackIndex())
+            .setVerdict(verdictOf(label.verdict()))
+            .setNotes(label.notes())
+            .setLabelledBy(label.labelledBy())
+            .setLabelledAt(toTimestamp(label.labelledAt()))
+            .build();
+    }
+
     private static VoiceTrackSummary trackOf(VoiceClipSpeaker speaker, VoiceClipDetails details) {
         return VoiceTrackSummary.newBuilder()
             .setIndex(speaker.trackIndex())
@@ -97,7 +138,6 @@ final class VoiceClipProtoMapper {
                 case CONTEXT -> VoiceTrackRole.VOICE_TRACK_ROLE_CONTEXT;
             })
             .setSpeechMs(speaker.speechMs())
-            .setTranscript(TranscriptStatus.TRANSCRIPT_STATUS_NOT_REQUESTED)
             .build();
     }
 

@@ -244,6 +244,7 @@ message VoiceTranscriptSegment {
   string text = 5;
   bool low_confidence = 6 [json_name = "lowConfidence"];
   bool model_transcript = 7 [json_name = "modelTranscript"];
+  string line_key = 8 [json_name = "lineKey"];
 }
 
 message VoiceTranscriptTrack {
@@ -253,12 +254,14 @@ message VoiceTranscriptTrack {
   string model = 4;
   optional string language = 5;
   google.protobuf.Timestamp transcribed_at = 6 [json_name = "transcribedAt"];
+  bool full_track = 7 [json_name = "fullTrack"];
 }
 
 message VoiceTranscriptResponse {
   string clip_id = 1 [json_name = "clipId"];
   repeated VoiceTranscriptTrack tracks = 2;
   repeated VoiceTranscriptSegment segments = 3;
+  bool transcription_available = 4 [json_name = "transcriptionAvailable"];
 }
 
 message TranscribeVoiceClipRequest {

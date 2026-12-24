@@ -6,6 +6,7 @@ import gg.modl.backend.status.StatusContributor;
 import gg.modl.backend.status.StatusFact;
 import gg.modl.backend.status.StatusItem;
 import gg.modl.backend.status.StatusSection;
+import gg.modl.backend.transcription.job.TranscriptionJobs;
 import gg.modl.backend.transcription.settings.TranscriptionConnectionState;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
 import gg.modl.backend.transcription.settings.TranscriptionUsageLimits;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
 public class TranscriptionStatusFacts implements StatusContributor {
     private final TranscriptionSettingsService settings;
     private final TranscriptionUsage usage;
+    private final TranscriptionJobs jobs;
 
     @Override
     public StatusSection section() {
@@ -27,7 +29,7 @@ public class TranscriptionStatusFacts implements StatusContributor {
 
     @Override
     public List<StatusFact> facts() {
-        return List.of(provider(), budget());
+        return List.of(provider(), budget(), queue(), coverage());
     }
 
     private StatusFact provider() {
@@ -51,6 +53,17 @@ public class TranscriptionStatusFacts implements StatusContributor {
         String value = usedMinutes + " of " + limits.minutesPerDay() + " minutes";
         return usedMinutes >= limits.minutesPerDay() ? StatusItem.TRANSCRIPTION_BUDGET.warning(value)
             : StatusItem.TRANSCRIPTION_BUDGET.ok(value);
+    }
+
+    private StatusFact queue() {
+        return StatusItem.TRANSCRIPTION_QUEUE.ok(String.valueOf(jobs.queued()));
+    }
+
+    private StatusFact coverage() {
+        TranscriptionJobs.Coverage coverage = jobs.coverage();
+        String value = coverage.done() + " done, " + coverage.failed() + " failed, " + coverage.skipped() + " skipped";
+        return coverage.failed() > coverage.done() ? StatusItem.TRANSCRIPTION_COVERAGE.warning(value)
+            : StatusItem.TRANSCRIPTION_COVERAGE.ok(value);
     }
 
     private static String readiness(Readiness readiness) {

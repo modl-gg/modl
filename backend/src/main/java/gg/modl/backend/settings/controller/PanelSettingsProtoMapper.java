@@ -7,6 +7,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toStruct;
 import static gg.modl.backend.settings.controller.SettingsMetaMapper.toSettingsMeta;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.AppealForm;
 import gg.modl.backend.settings.data.AppealFormField;
@@ -29,6 +30,7 @@ import gg.modl.backend.settings.data.WebhookSettings;
 import gg.modl.backend.settings.data.WebhookSettingsChange;
 import gg.modl.backend.settings.service.AiModerationSettingsChange;
 import gg.modl.backend.settings.service.VersionedSettings;
+import gg.modl.backend.settings.service.VoiceReportReadiness;
 import gg.modl.backend.webhook.WebhookDeliveryFailure;
 import gg.modl.proto.modl.v1.ApiKeyExistsResponse;
 import gg.modl.proto.modl.v1.ApiKeyGenerateResponse;
@@ -42,10 +44,12 @@ import gg.modl.proto.modl.v1.ReplayRetentionSettingsEnvelope;
 import gg.modl.proto.modl.v1.TicketFormSettingsEnvelope;
 import gg.modl.proto.modl.v1.TicketLabelSettingsEnvelope;
 import gg.modl.proto.modl.v1.WebhookTestResponse;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
@@ -297,11 +301,17 @@ final class PanelSettingsProtoMapper {
         return builder.build();
     }
 
-    static gg.modl.proto.modl.v1.AIModerationSettings toAIModerationSettings(VersionedSettings<AIModerationSettings> state) {
+    static gg.modl.proto.modl.v1.AIModerationSettings toAIModerationSettings(VersionedSettings<AIModerationSettings> state,
+                                                                         VoiceReportReadiness voice) {
         AIModerationSettings settings = state.data();
         gg.modl.proto.modl.v1.AIModerationSettings.Builder builder =
             gg.modl.proto.modl.v1.AIModerationSettings.newBuilder()
                 .setVersion(state.version())
+                .setTranscriptionReady(voice.transcriptionReady())
+                .setVoiceAnalysisReady(voice.analysisReady())
+                .setVoiceActionsSupported(voice.voiceActionsSupported())
+                .addAllAcknowledgements(AcknowledgementProtoMapper.toProto(voice.acknowledgements()))
+                .addAllAcknowledgementRequirements(AcknowledgementProtoMapper.requirements(VOICE_REPORT_ACKNOWLEDGEMENTS))
                 .setEnableAiReview(settings.isEnableAIReview())
                 .setEnableAutomatedActions(settings.isEnableAutomatedActions())
                 .setReportTranscription(toReportTranscription(settings.getReportTranscription()))
@@ -313,6 +323,8 @@ final class PanelSettingsProtoMapper {
         }
         return builder.build();
     }
+
+    private static final Set<AcknowledgementKind> VOICE_REPORT_ACKNOWLEDGEMENTS = EnumSet.of(AcknowledgementKind.REPORT_TRANSCRIPTION);
 
     private static gg.modl.proto.modl.v1.ReportTranscriptionMode toReportTranscription(ReportTranscriptionMode mode) {
         return switch (mode) {

@@ -23,14 +23,26 @@ public interface VoiceEvidenceQuoteOrBuilder extends
       getClipIdBytes();
 
   /**
-   * <code>uint32 track_index = 2 [json_name = "trackIndex"];</code>
-   * @return The trackIndex.
+   * <code>string speaker_uuid = 4 [json_name = "speakerUuid"];</code>
+   * @return The speakerUuid.
    */
-  int getTrackIndex();
+  java.lang.String getSpeakerUuid();
+  /**
+   * <code>string speaker_uuid = 4 [json_name = "speakerUuid"];</code>
+   * @return The bytes for speakerUuid.
+   */
+  com.google.protobuf.ByteString
+      getSpeakerUuidBytes();
 
   /**
-   * <code>uint32 segment_index = 3 [json_name = "segmentIndex"];</code>
-   * @return The segmentIndex.
+   * <code>string line_key = 5 [json_name = "lineKey"];</code>
+   * @return The lineKey.
    */
-  int getSegmentIndex();
+  java.lang.String getLineKey();
+  /**
+   * <code>string line_key = 5 [json_name = "lineKey"];</code>
+   * @return The bytes for lineKey.
+   */
+  com.google.protobuf.ByteString
+      getLineKeyBytes();
 }

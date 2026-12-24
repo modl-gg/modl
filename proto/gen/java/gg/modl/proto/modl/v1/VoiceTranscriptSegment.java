@@ -29,6 +29,7 @@ private static final long serialVersionUID = 0L;
   }
   private VoiceTranscriptSegment() {
     text_ = "";
+    lineKey_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -154,6 +155,45 @@ private static final long serialVersionUID = 0L;
     return modelTranscript_;
   }
 
+  public static final int LINE_KEY_FIELD_NUMBER = 8;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object lineKey_ = "";
+  /**
+   * <code>string line_key = 8 [json_name = "lineKey"];</code>
+   * @return The lineKey.
+   */
+  @java.lang.Override
+  public java.lang.String getLineKey() {
+    java.lang.Object ref = lineKey_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      lineKey_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string line_key = 8 [json_name = "lineKey"];</code>
+   * @return The bytes for lineKey.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getLineKeyBytes() {
+    java.lang.Object ref = lineKey_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      lineKey_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -189,6 +229,9 @@ private static final long serialVersionUID = 0L;
     if (modelTranscript_ != false) {
       output.writeBool(7, modelTranscript_);
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(lineKey_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 8, lineKey_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -219,6 +262,9 @@ private static final long serialVersionUID = 0L;
     if (modelTranscript_ != false) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(7, modelTranscript_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(lineKey_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(8, lineKey_);
     }
     return size;
   }
@@ -258,6 +304,8 @@ private static final long serialVersionUID = 0L;
         != other.getLowConfidence()) return false;
     if (getModelTranscript()
         != other.getModelTranscript()) return false;
+    if (!getLineKey()
+        .equals(other.getLineKey())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -285,6 +333,8 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + MODEL_TRANSCRIPT_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getModelTranscript());
+    hash = (37 * hash) + LINE_KEY_FIELD_NUMBER;
+    hash = (53 * hash) + getLineKey().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -423,6 +473,7 @@ private static final long serialVersionUID = 0L;
       text_ = "";
       lowConfidence_ = false;
       modelTranscript_ = false;
+      lineKey_ = "";
       return this;
     }
 
@@ -477,6 +528,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000040) != 0)) {
         result.modelTranscript_ = modelTranscript_;
       }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.lineKey_ = lineKey_;
+      }
     }
 
     @java.lang.Override
@@ -513,6 +567,11 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getModelTranscript() != false) {
         setModelTranscript(other.getModelTranscript());
+      }
+      if (!other.getLineKey().isEmpty()) {
+        lineKey_ = other.lineKey_;
+        bitField0_ |= 0x00000080;
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -573,6 +632,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000040;
               break;
             } // case 56
+            case 66: {
+              lineKey_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 66
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -850,6 +914,78 @@ private static final long serialVersionUID = 0L;
     public Builder clearModelTranscript() {
       bitField0_ = (bitField0_ & ~0x00000040);
       modelTranscript_ = false;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object lineKey_ = "";
+    /**
+     * <code>string line_key = 8 [json_name = "lineKey"];</code>
+     * @return The lineKey.
+     */
+    public java.lang.String getLineKey() {
+      java.lang.Object ref = lineKey_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        lineKey_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string line_key = 8 [json_name = "lineKey"];</code>
+     * @return The bytes for lineKey.
+     */
+    public com.google.protobuf.ByteString
+        getLineKeyBytes() {
+      java.lang.Object ref = lineKey_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        lineKey_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string line_key = 8 [json_name = "lineKey"];</code>
+     * @param value The lineKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setLineKey(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      lineKey_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string line_key = 8 [json_name = "lineKey"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearLineKey() {
+      lineKey_ = getDefaultInstance().getLineKey();
+      bitField0_ = (bitField0_ & ~0x00000080);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string line_key = 8 [json_name = "lineKey"];</code>
+     * @param value The bytes for lineKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setLineKeyBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      lineKey_ = value;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }

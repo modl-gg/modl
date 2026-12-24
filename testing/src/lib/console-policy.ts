@@ -11,6 +11,7 @@ import {
   LiveModerationMessages,
   ProxyCommandMessages,
   StartupFailurePatterns,
+  TranscriptionMessages,
   UpdateMessages,
 } from "./contract";
 import { entryText, type ConsoleEntry } from "./log-entries";
@@ -164,6 +165,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   { id: "database-durability", pattern: ConsolePatterns.databaseDurability },
   { id: "database-move", pattern: new RegExp(Object.values(DatabaseMoveMessages).map((pattern) => pattern.source).join("|")) },
   { id: "live-moderation", pattern: new RegExp(Object.values(LiveModerationMessages).map((pattern) => pattern.source).join("|")) },
+  { id: "transcription-paused", pattern: TranscriptionMessages.paused },
   { id: "restore-uploads-pending", pattern: ConsolePatterns.restoreUploadsPending },
   { id: "database-not-incremental", pattern: ConsolePatterns.databaseNotIncremental },
   { id: "settings-unreadable", pattern: ConsolePatterns.settingsUnreadable },

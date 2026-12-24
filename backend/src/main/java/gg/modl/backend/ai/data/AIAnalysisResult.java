@@ -12,6 +12,7 @@ public class AIAnalysisResult {
     @Nullable
     SuggestedAction suggestedAction;
     Instant createdAt;
+    @Nullable
     String rawResponse;
     @Nullable
     Double confidence;
@@ -23,12 +24,14 @@ public class AIAnalysisResult {
     boolean unverified;
     @Nullable
     String punishmentId;
+    List<String> transcribedTracks;
+    boolean revised;
 
     @Builder(toBuilder = true)
-    private AIAnalysisResult(String analysis, @Nullable SuggestedAction suggestedAction, Instant createdAt, String rawResponse,
-                             @Nullable Double confidence, boolean wasAppliedAutomatically, @Nullable String appliedBy,
-                             boolean dismissed, @Nullable List<AnalysisQuote> quotes, boolean unverified,
-                             @Nullable String punishmentId) {
+    private AIAnalysisResult(String analysis, @Nullable SuggestedAction suggestedAction, Instant createdAt,
+                             @Nullable String rawResponse, @Nullable Double confidence, boolean wasAppliedAutomatically,
+                             @Nullable String appliedBy, boolean dismissed, @Nullable List<AnalysisQuote> quotes, boolean unverified,
+                             @Nullable String punishmentId, @Nullable List<String> transcribedTracks, boolean revised) {
         this.analysis = analysis;
         this.suggestedAction = suggestedAction;
         this.createdAt = createdAt;
@@ -40,6 +43,12 @@ public class AIAnalysisResult {
         this.quotes = quotes == null ? List.of() : List.copyOf(quotes);
         this.unverified = unverified;
         this.punishmentId = punishmentId;
+        this.transcribedTracks = transcribedTracks == null ? List.of() : List.copyOf(transcribedTracks);
+        this.revised = revised;
+    }
+
+    public boolean mayBeRevised() {
+        return !revised && !isHandled() && punishmentId == null;
     }
 
     public boolean hasViolation() {

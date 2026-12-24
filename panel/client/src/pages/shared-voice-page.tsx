@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'wouter';
 import { BrandLogo } from '@/components/brand/BrandLogo';
@@ -6,7 +6,8 @@ import { SourceCodeLink } from '@/components/layout/SourceCodeLink';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { ArchiveSpinner, parseArchive } from '@/components/voice/VoiceClipSurface';
-import { VoiceClipPlayer } from '@/components/voice/VoiceClipPlayer';
+import { VoiceClipPlayer, type VoiceClipControls } from '@/components/voice/VoiceClipPlayer';
+import { VoiceTranscriptList } from '@/components/voice/VoiceTranscriptList';
 import { useSharedVoiceClip, useSharedVoiceClipArchive, type SharedVoiceClip } from '@/hooks/data/voice-clips';
 import { formatDateWithTime } from '@/utils/date-utils';
 
@@ -15,6 +16,7 @@ function SharedPlayer({ clip }: { readonly clip: SharedVoiceClip }) {
   const file = useSharedVoiceClipArchive(clip.fileUrl);
   const parsed = useMemo(() => parseArchive(file.data), [file.data]);
   const speakerNames = useMemo(() => new Map([[0, clip.targetName]]), [clip.targetName]);
+  const controlsRef = useRef<VoiceClipControls>(null);
   if (file.isPending) return <ArchiveSpinner />;
   if (file.isError) {
     return (
@@ -25,7 +27,12 @@ function SharedPlayer({ clip }: { readonly clip: SharedVoiceClip }) {
     );
   }
   if (parsed === null || 'failed' in parsed) return <Notice variant="error">{t('voiceClip.failure.unreadable')}</Notice>;
-  return <VoiceClipPlayer archive={parsed.archive} durationMs={parsed.archive.manifest.durationMs} speakerNames={speakerNames} />;
+  return (
+    <div className="space-y-5">
+      <VoiceClipPlayer archive={parsed.archive} durationMs={parsed.archive.manifest.durationMs} speakerNames={speakerNames} controls={controlsRef} />
+      <VoiceTranscriptList lines={clip.transcript} speakerNames={speakerNames} targetTrack={0} onSeek={(timeMs) => { controlsRef.current?.seek(timeMs); }} />
+    </div>
+  );
 }
 
 export default function SharedVoicePage() {

@@ -495,7 +495,7 @@ public class TicketService {
         return form != null && form.isRequireEmailAuth();
     }
 
-    private Ticket requireTicket(String ticketId) {
+    public Ticket requireTicket(String ticketId) {
         return ticketRepository.findById(ticketId).orElseThrow(() -> new ResourceNotFoundException(NOT_FOUND_MESSAGE));
     }
 

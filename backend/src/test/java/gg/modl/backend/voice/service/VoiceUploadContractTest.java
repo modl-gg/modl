@@ -94,6 +94,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -150,6 +151,7 @@ class VoiceUploadContractTest {
             assertThat(fixture.objects()).doesNotContain(storageKey);
             assertThat(fixture.reservations()).isEmpty();
             assertThat(fixture.fileRecords()).isEmpty();
+            assertThat(fixture.events()).containsExactly(new VoiceClipSettled(clipId));
             assertThat(fixture.confirm(clipId, PROXY)).isEqualTo(MediaConfirmation.ALREADY_FAILED);
         }
     }
@@ -182,9 +184,11 @@ class VoiceUploadContractTest {
                 .isInstanceOf(ServiceUnavailableException.class)
                 .hasFieldOrPropertyWithValue("machineCode", VoiceFailures.VOICE_VALIDATION_UNAVAILABLE);
 
+            assertThat(fixture.events()).isEmpty();
             first.get().close();
             second.get().close();
             assertThat(fixture.confirm(clipId, PROXY)).isEqualTo(MediaConfirmation.CONFIRMED);
+            assertThat(fixture.events()).containsExactly(new VoiceClipSettled(clipId));
         }
     }
 
@@ -412,7 +416,8 @@ class VoiceUploadContractTest {
         AtomicReference<Runnable> afterValidation,
         VoiceClipService uploads,
         VoiceClipConfirmationService confirmations,
-        MinecraftVoiceClipController controller
+        MinecraftVoiceClipController controller,
+        List<Object> events
     ) implements AutoCloseable {
         static final Instant TAKEN_OVER_LEASE = SqlTestDatabase.START.plus(Duration.ofHours(1));
 
@@ -457,10 +462,11 @@ class VoiceUploadContractTest {
                     return check;
                 }
             };
+            List<Object> events = new ArrayList<>();
             VoiceClipConfirmationService confirmations = new VoiceClipConfirmationService(clips, storage, limits, metadata, deletions,
-                validator, gate, database.unitOfWork(), database.clock());
+                validator, gate, database.unitOfWork(), database.clock(), events::add);
             return new Fixture(tickets, clips, exemptionRepository, storage, reservations, total, gate, afterValidation, uploads,
-                confirmations, new MinecraftVoiceClipController(uploads, confirmations));
+                confirmations, new MinecraftVoiceClipController(uploads, confirmations), events);
         }
 
         List<String> objects() {

@@ -12,8 +12,10 @@ import gg.modl.backend.database.InsertIfAbsent;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.TicketMediaRecord;
 import gg.modl.backend.media.MediaKind;
+import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketMedia;
 import gg.modl.backend.ticket.data.TicketStatus;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -85,6 +87,23 @@ public class JooqTicketMediaRepository implements TicketMediaRepository {
             .and(TICKET_MEDIA.MEDIA_ID.in(chunk))
             .and(TICKETS.STATUS.ne(TicketStatus.CLOSED.getId()))
             .fetch(TICKET_MEDIA.MEDIA_ID)));
+    }
+
+    @Override
+    public List<OpenReport> findOpenChatReportsWithoutAnalysis(MediaKind kind, OpenReport after, Instant createdBefore, int limit) {
+        return dsl.selectDistinct(TICKETS.CREATED_AT, TICKETS.ID)
+            .from(TICKETS)
+            .join(TICKET_MEDIA).on(TICKET_MEDIA.TICKET_ID.eq(TICKETS.ID))
+            .where(TICKET_MEDIA.MEDIA_KIND.eq(kind.id()))
+            .and(TICKETS.TYPE.eq(TicketCategory.CHAT.getId()))
+            .and(TICKETS.STATUS.ne(TicketStatus.CLOSED.getId()))
+            .and(TICKETS.AI_ANALYSIS_JSON.isNull())
+            .and(TICKETS.CREATED_AT.gt(after.createdAt())
+                .or(TICKETS.CREATED_AT.eq(after.createdAt()).and(TICKETS.ID.gt(after.id()))))
+            .and(TICKETS.CREATED_AT.lt(createdBefore))
+            .orderBy(TICKETS.CREATED_AT, TICKETS.ID)
+            .limit(limit)
+            .fetch(record -> new OpenReport(record.value1(), record.value2()));
     }
 
     @Override

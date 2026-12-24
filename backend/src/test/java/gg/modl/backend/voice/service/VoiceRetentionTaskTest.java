@@ -75,7 +75,7 @@ class VoiceRetentionTaskTest {
         StorageLimitPolicy limits = mock(StorageLimitPolicy.class);
         doThrow(new StorageLimitExceededException("full")).when(limits).reserve(anyString(), anyLong(), any());
         HeldClipMinimizer realMinimizer = new HeldClipMinimizer(new VoiceClipRewriter(clips, storage, limits,
-            mock(StorageMetadataService.class), mock(StorageDeletionService.class), new ImmediateUnitOfWork()), new MutableClock(NOW));
+            mock(StorageMetadataService.class), mock(StorageDeletionService.class), new ImmediateUnitOfWork(), List.of()), new MutableClock(NOW));
         List<VoiceClip> held = IntStream.range(0, VoiceRetentionTask.PAGE_SIZE)
             .mapToObj(index -> clip("held-" + index, MediaStatus.COMPLETE).toBuilder().fileSize(archive.length).trackCount(2).build())
             .toList();

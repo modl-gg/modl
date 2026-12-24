@@ -156,6 +156,9 @@ The `setup-*` scenarios need a fresh instance in a given setup phase (`setup-wiz
 | `totp-login` | standalone, network, remote | the owner enrols an authenticator; a replayed code is refused, a password sign-in is challenged, codes and recovery codes complete it once |
 | `second-factor-required` | standalone, remote | the owner cannot require 2FA without one; once required, the last factor cannot be removed |
 | `ai-chat-report` | standalone | chat reports reach a stub AI provider through the panel's connection: verdicts, negotiation, failures, limits, SSRF rules and configuration-managed fields (sets `embedded.ai` in `connection.yml` and restores it, restarting the server twice, which disconnects every bot) |
+| `ai-voice-report-api` | standalone | a voice-only report filed with the instance key is transcribed by the AI stub, analysed only after its transcript exists, charged by submitted seconds, and applied only while automated voice actions are on |
+| `ai-voice-report-on-open` | standalone | with transcription on open, a voice report stays untranscribed until a staff session opens it, then is transcribed and analysed |
+| `transcription-real` | standalone | a Speaches sidecar with faster-whisper tiny.en answers the transcription connection test with the probe phrase (downloads the model from Hugging Face) |
 | `advancedban-import` | standalone, network, network-bungee, remote | the real AdvancedBan 2.3.0: punishments made with its commands on its HSQLDB arrive in modl after it is removed |
 | `libertybans-import` | standalone, network, network-bungee, remote | the real LibertyBans 1.1.4: punishments made with its commands arrive in modl, read through its own connection while it runs |
 | `banmanager-import` | standalone, network, network-bungee, remote | the real BanManager 7.11.0: punishments made with its commands on its H2 database arrive in modl, read through its own connection |

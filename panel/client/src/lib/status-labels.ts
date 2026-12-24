@@ -26,6 +26,8 @@ export const STATUS_ITEM_KEYS = [
   'email.delivery',
   'transcription.provider',
   'transcription.budget',
+  'transcription.queue',
+  'transcription.coverage',
   'voice.plugins',
   'voice.evidence',
   'updates.checks',

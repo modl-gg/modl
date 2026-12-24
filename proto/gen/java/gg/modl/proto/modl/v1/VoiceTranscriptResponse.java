@@ -172,6 +172,17 @@ private static final long serialVersionUID = 0L;
     return segments_.get(index);
   }
 
+  public static final int TRANSCRIPTION_AVAILABLE_FIELD_NUMBER = 4;
+  private boolean transcriptionAvailable_ = false;
+  /**
+   * <code>bool transcription_available = 4 [json_name = "transcriptionAvailable"];</code>
+   * @return The transcriptionAvailable.
+   */
+  @java.lang.Override
+  public boolean getTranscriptionAvailable() {
+    return transcriptionAvailable_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -194,6 +205,9 @@ private static final long serialVersionUID = 0L;
     }
     for (int i = 0; i < segments_.size(); i++) {
       output.writeMessage(3, segments_.get(i));
+    }
+    if (transcriptionAvailable_ != false) {
+      output.writeBool(4, transcriptionAvailable_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -220,6 +234,10 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
+    if (transcriptionAvailable_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(4, transcriptionAvailable_);
+    }
     return size;
   }
   @java.lang.Override
@@ -250,6 +268,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getTracksList())) return false;
     if (!getSegmentsList()
         .equals(other.getSegmentsList())) return false;
+    if (getTranscriptionAvailable()
+        != other.getTranscriptionAvailable()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -271,6 +291,9 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + SEGMENTS_FIELD_NUMBER;
       hash = (53 * hash) + getSegmentsList().hashCode();
     }
+    hash = (37 * hash) + TRANSCRIPTION_AVAILABLE_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getTranscriptionAvailable());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -417,6 +440,7 @@ private static final long serialVersionUID = 0L;
         segmentsBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000004);
+      transcriptionAvailable_ = false;
       return this;
     }
 
@@ -474,6 +498,9 @@ private static final long serialVersionUID = 0L;
       int from_bitField0_ = bitField0_;
       if (((from_bitField0_ & 0x00000001) != 0)) {
         result.clipId_ = clipId_;
+      }
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.transcriptionAvailable_ = transcriptionAvailable_;
       }
     }
 
@@ -546,6 +573,9 @@ private static final long serialVersionUID = 0L;
           }
         }
       }
+      if (other.getTranscriptionAvailable() != false) {
+        setTranscriptionAvailable(other.getTranscriptionAvailable());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -601,6 +631,11 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 26
+            case 32: {
+              transcriptionAvailable_ = input.readBool();
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 32
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1156,6 +1191,38 @@ private static final long serialVersionUID = 0L;
         segments_ = null;
       }
       return segmentsBuilder_;
+    }
+
+    private boolean transcriptionAvailable_ ;
+    /**
+     * <code>bool transcription_available = 4 [json_name = "transcriptionAvailable"];</code>
+     * @return The transcriptionAvailable.
+     */
+    @java.lang.Override
+    public boolean getTranscriptionAvailable() {
+      return transcriptionAvailable_;
+    }
+    /**
+     * <code>bool transcription_available = 4 [json_name = "transcriptionAvailable"];</code>
+     * @param value The transcriptionAvailable to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTranscriptionAvailable(boolean value) {
+
+      transcriptionAvailable_ = value;
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool transcription_available = 4 [json_name = "transcriptionAvailable"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTranscriptionAvailable() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      transcriptionAvailable_ = false;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.VoiceTranscriptResponse)
