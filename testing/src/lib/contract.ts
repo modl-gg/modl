@@ -225,8 +225,6 @@ export const VoiceReportEndpoints = {
   transcriptionSettings: "/v1/panel/settings/transcription",
   transcriptionConnection: (provider: string) => `/v1/panel/settings/transcription/connections/${encodeURIComponent(provider)}`,
   transcriptionTest: "/v1/panel/settings/transcription/test",
-  voiceChatSettings: "/v1/panel/settings/voice-chat",
-  voiceChatDataFlow: "/v1/panel/settings/voice-chat/data-flow",
   aiModerationDataFlow: "/v1/panel/settings/ai-moderation/data-flow",
   transcript: (clipId: string) => `/v1/panel/voice-clips/${encodeURIComponent(clipId)}/transcript`,
   transcribe: (clipId: string) => `/v1/panel/voice-clips/${encodeURIComponent(clipId)}/transcribe`,

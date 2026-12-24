@@ -1,6 +1,6 @@
 import { AiEndpoints } from "../lib/ai-contract";
 import { AiStub, type StubRequest } from "../lib/ai-stub";
-import { Endpoints, ReportTranscriptionModes, SettingsErrors, TranscriptStatuses, VoiceReportEndpoints } from "../lib/contract";
+import { Endpoints, ReportTranscriptionModes, SettingsErrors, TranscriptStatuses, VOICE_EVIDENCE_ACKNOWLEDGEMENT, VoiceReportEndpoints } from "../lib/contract";
 import { execInContainer, removeSidecar, startSidecar } from "../lib/docker";
 import { HttpStatus, apiErrorCode, jsonArray, jsonField, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
 import { decodeVoiceClipUpload, encodeVoiceClipUpload, encodeVoiceEvidence } from "../lib/minecraft-api";
@@ -22,9 +22,7 @@ const QUIET_MS = 20_000;
 const POLL_MS = 1000;
 const DEFAULT_RETRY_AFTER_SECONDS = 5;
 const CLIP_LEAD_MS = 30_000;
-const VOICE_EVIDENCE_KIND = "PROCESSING_ACKNOWLEDGEMENT_KIND_VOICE_EVIDENCE";
-const REPORT_TRANSCRIPTION_KIND = "PROCESSING_ACKNOWLEDGEMENT_KIND_REPORT_TRANSCRIPTION";
-const ACKNOWLEDGEMENT_REVISION = 1;
+const REPORT_TRANSCRIPTION_ACKNOWLEDGEMENT = { kind: "PROCESSING_ACKNOWLEDGEMENT_KIND_REPORT_TRANSCRIPTION", textRevision: 1 } as const;
 const ROOMY_AI_LIMITS = { callsPerHour: 1000, callsPerDay: 10_000, reportsPerReporterPerHour: 50, concurrentCalls: 2, maxOutputTokens: 4096 };
 
 const SPEACHES_IMAGE = "ghcr.io/speaches-ai/speaches:0.8.3-cpu@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8";
@@ -70,7 +68,7 @@ async function readOriginal(t: ScenarioContext): Promise<OriginalSettings> {
   const ai = (await expectOk(t, "GET", AiEndpoints.settings)).json;
   const moderation = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
   const transcription = (await expectOk(t, "GET", VoiceReportEndpoints.transcriptionSettings)).json;
-  const voice = (await expectOk(t, "GET", VoiceReportEndpoints.voiceChatSettings)).json;
+  const voice = (await expectOk(t, "GET", Endpoints.voiceChatSettings)).json;
   t.require(!jsonArray(ai, "connections").some((connection) => jsonString(connection, "provider") === AI_PROVIDER),
     "this scenario needs an instance without a custom AI connection");
   return {
@@ -88,8 +86,12 @@ async function setAiLimits(t: ScenarioContext, limits: unknown): Promise<void> {
 }
 
 async function setModeration(t: ScenarioContext, values: object): Promise<void> {
-  const expectedVersion = await versionOf(t, AiEndpoints.moderation, (json) => jsonField(json, "version"));
-  await expectOk(t, "PATCH", AiEndpoints.moderation, { ...values, expectedVersion });
+  const current = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
+  await expectOk(t, "PATCH", AiEndpoints.moderation, {
+    aiPunishmentConfigs: jsonField(current, "aiPunishmentConfigs") ?? {},
+    ...values,
+    expectedVersion: jsonField(current, "version") ?? 0,
+  });
 }
 
 interface VoiceReportChoices {
@@ -103,17 +105,17 @@ async function setVoiceReports(t: ScenarioContext, mode: string, choices: VoiceR
     expectedVersion,
     reportTranscription: mode,
     analyzeVoiceReports: choices.analyzeVoiceReports,
-    acknowledgements: mode === ReportTranscriptionModes.off ? [] : [{ kind: REPORT_TRANSCRIPTION_KIND, textRevision: ACKNOWLEDGEMENT_REVISION }],
+    acknowledgements: mode === ReportTranscriptionModes.off ? [] : [REPORT_TRANSCRIPTION_ACKNOWLEDGEMENT],
   });
   await setModeration(t, { allowAutomatedActionsFromVoice: choices.allowAutomatedActionsFromVoice });
 }
 
 async function setVoiceEvidence(t: ScenarioContext, enabled: boolean): Promise<void> {
-  const expectedVersion = await versionOf(t, VoiceReportEndpoints.voiceChatSettings, (json) => jsonField(jsonField(json, "_meta"), "version"));
-  await expectOk(t, "PUT", VoiceReportEndpoints.voiceChatDataFlow, {
+  const expectedVersion = await versionOf(t, Endpoints.voiceChatSettings, (json) => jsonField(jsonField(json, "_meta"), "version"));
+  await expectOk(t, "PUT", Endpoints.voiceChatDataFlow, {
     expectedVersion,
     evidenceEnabled: enabled,
-    acknowledgements: enabled ? [{ kind: VOICE_EVIDENCE_KIND, textRevision: ACKNOWLEDGEMENT_REVISION }] : [],
+    acknowledgements: enabled ? [VOICE_EVIDENCE_ACKNOWLEDGEMENT] : [],
   });
 }
 
