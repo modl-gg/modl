@@ -120,7 +120,7 @@ public class VoiceClipRewriter {
 
     private boolean store(VoiceClip clip, String rewrittenKey, byte[] archive) {
         try {
-            storageLimitPolicy.reserve(rewrittenKey, archive.length, storageLimitPolicy.uploadDeadline());
+            storageLimitPolicy.reserveRewrite(rewrittenKey, archive.length, clip.fileSize(), storageLimitPolicy.uploadDeadline());
         } catch (RuntimeException e) {
             log.warn("Voice clip {} could not be rewritten: {}", clip.id(), e.toString());
             return false;

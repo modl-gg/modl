@@ -68,12 +68,12 @@ class VoiceRetentionTaskTest {
     }
 
     @Test
-    void aHeldClipThatCannotBeReducedWhileStorageIsFullDoesNotStopRetention() {
+    void aHeldClipThatCannotBeReducedDoesNotStopRetention() {
         byte[] archive = VoiceTestClips.twoSpeakers();
         ObjectStorage storage = mock(ObjectStorage.class);
         when(storage.read(anyString())).thenAnswer(call -> new ByteArrayInputStream(archive));
         StorageLimitPolicy limits = mock(StorageLimitPolicy.class);
-        doThrow(new StorageLimitExceededException("full")).when(limits).reserve(anyString(), anyLong(), any());
+        doThrow(new StorageLimitExceededException("low disk space")).when(limits).reserveRewrite(anyString(), anyLong(), anyLong(), any());
         HeldClipMinimizer realMinimizer = new HeldClipMinimizer(new VoiceClipRewriter(clips, storage, limits,
             mock(StorageMetadataService.class), mock(StorageDeletionService.class), new ImmediateUnitOfWork(), List.of()), new MutableClock(NOW));
         List<VoiceClip> held = IntStream.range(0, VoiceRetentionTask.PAGE_SIZE)
