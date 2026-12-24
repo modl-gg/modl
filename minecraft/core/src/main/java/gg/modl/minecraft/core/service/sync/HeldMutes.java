@@ -4,7 +4,6 @@ import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.mute.MuteLedger;
-import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -30,14 +29,5 @@ final class HeldMutes {
     MuteLedger.Snapshot heldBy(UUID uuid) {
         MuteLedger.Snapshot snapshot = held.get(uuid);
         return snapshot == null ? MuteLedger.Snapshot.NONE : snapshot;
-    }
-
-    static @Nullable UUID uuidOf(@Nullable String value) {
-        if (value == null) return null;
-        try {
-            return UUID.fromString(value);
-        } catch (IllegalArgumentException malformed) {
-            return null;
-        }
     }
 }

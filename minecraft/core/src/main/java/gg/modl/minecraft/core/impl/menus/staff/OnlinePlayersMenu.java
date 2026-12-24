@@ -29,6 +29,7 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.Placeholders;
+import gg.modl.minecraft.core.util.Uuids;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -119,12 +120,8 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
             long snapshotTime = System.currentTimeMillis();
             onlinePlayers.clear();
             for (OnlinePlayersResponse.OnlinePlayer player : players) {
-                UUID uuid;
-                try {
-                    uuid = UUID.fromString(player.getUuid());
-                } catch (IllegalArgumentException malformed) {
-                    continue;
-                }
+                UUID uuid = Uuids.parse(player.getUuid());
+                if (uuid == null) continue;
 
                 long sessionStart = player.getJoinedAt() != null ? player.getJoinedAt().toEpochMilli() : System.currentTimeMillis();
                 long totalPlaytime = player.getTotalPlaytimeMs() != null ? player.getTotalPlaytimeMs() : 0;

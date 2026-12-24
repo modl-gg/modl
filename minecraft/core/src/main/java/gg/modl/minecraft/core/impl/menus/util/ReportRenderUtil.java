@@ -12,6 +12,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.StringUtil;
+import gg.modl.minecraft.core.util.Uuids;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
@@ -173,11 +174,7 @@ public final class ReportRenderUtil {
     }
 
     public static @Nullable UUID parseReportedPlayerUuid(ReportsResponse.Report report) {
-        try {
-            return UUID.fromString(report.getReportedPlayerUuid());
-        } catch (IllegalArgumentException malformed) {
-            return null;
-        }
+        return Uuids.parse(report.getReportedPlayerUuid());
     }
 
     public static List<String> processContent(String content) {
