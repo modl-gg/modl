@@ -1281,6 +1281,9 @@ help:
     voiceclip_attach:
       usage: "voiceclip attach <ticket> <spieler> <grund>"
       description: "Speichert die letzte Sprache in einem Ticket"
+    watchplayer:
+      usage: "watchplayer <spieler> <stunden> <grund>"
+      description: "Beobachtet einen Spieler im Sprachchat"
     modl_reload:
       usage: "modl reload"
       description: "Konfiguration neu laden"

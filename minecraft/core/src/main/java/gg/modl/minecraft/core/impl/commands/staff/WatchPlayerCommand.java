@@ -26,7 +26,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 @Command(WatchPlayerCommand.ALIAS_KEY)
 public class WatchPlayerCommand {
     public static final String ALIAS_KEY = "watchplayer";
-    static final int MIN_HOURS = 1, MAX_HOURS = 72, MAX_REASON_LENGTH = 200;
+    public static final int MIN_HOURS = 1, MAX_HOURS = 72, MAX_REASON_LENGTH = 200;
 
     private final HttpClientHolder httpClientHolder;
     private final Platform platform;
@@ -39,12 +39,16 @@ public class WatchPlayerCommand {
     public void watch(CommandActor actor, AuthorizedStaff issuer, @Named("target") PlayerName target, @Named("hours") int hours,
                       @Optional @ConsumeRemaining @Nullable String reason) {
         String trimmed = reason == null ? "" : reason.trim();
-        if (hours < MIN_HOURS || hours > MAX_HOURS || trimmed.isEmpty() || trimmed.length() > MAX_REASON_LENGTH) {
+        if (hours < MIN_HOURS || hours > MAX_HOURS || trimmed.isEmpty() || !withinReasonLimit(trimmed)) {
             ChatTextActor.reply(actor, localeManager.text("watch.usage",
                     mapOf("command", commandName, "min", String.valueOf(MIN_HOURS), "max", String.valueOf(MAX_HOURS))));
             return;
         }
         targets.withAccount(actor, target, account -> addWatch(actor, issuer, account, hours, trimmed));
+    }
+
+    static boolean withinReasonLimit(String reason) {
+        return reason.codePointCount(0, reason.length()) <= MAX_REASON_LENGTH;
     }
 
     private void addWatch(CommandActor actor, AuthorizedStaff issuer, Account account, int hours, String reason) {

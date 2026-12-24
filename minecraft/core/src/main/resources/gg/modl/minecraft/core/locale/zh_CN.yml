@@ -1226,6 +1226,9 @@ help:
     voiceclip_attach:
       usage: "voiceclip attach <工单> <玩家> <原因>"
       description: "将最近的语音保存到工单"
+    watchplayer:
+      usage: "watchplayer <玩家> <小时> <原因>"
+      description: "在语音聊天中观察玩家"
     modl_reload:
       usage: "modl reload"
       description: "重载配置"

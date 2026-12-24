@@ -1227,6 +1227,9 @@ help:
     voiceclip_attach:
       usage: "voiceclip attach <チケット> <プレイヤー> <理由>"
       description: "直近のボイスをチケットに記録"
+    watchplayer:
+      usage: "watchplayer <プレイヤー> <時間> <理由>"
+      description: "ボイスチャットでプレイヤーを監視"
     modl_reload:
       usage: "modl reload"
       description: "設定を再読み込みする"

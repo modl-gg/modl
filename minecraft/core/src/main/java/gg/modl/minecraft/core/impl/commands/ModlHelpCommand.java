@@ -107,6 +107,10 @@ public class ModlHelpCommand {
                 addEntry(entries, "staff_commands.voiceclip_attach");
             }
 
+            if (visibleWith(origin, Permissions.VOICE_WATCH)) {
+                addEntry(entries, "staff_commands.watchplayer");
+            }
+
             if (isAdmin || isConsole) {
                 addEntry(entries, "staff_commands.modl_reload");
             }

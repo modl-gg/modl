@@ -1226,6 +1226,9 @@ help:
     voiceclip_attach:
       usage: "voiceclip attach <टिकट> <खिलाड़ी> <कारण>"
       description: "हाल की आवाज़ को किसी टिकट में कैप्चर करें"
+    watchplayer:
+      usage: "watchplayer <खिलाड़ी> <घंटे> <कारण>"
+      description: "वॉइस चैट में खिलाड़ी पर नज़र रखें"
     modl_reload:
       usage: "modl reload"
       description: "कॉन्फ़िगरेशन रीलोड करें"

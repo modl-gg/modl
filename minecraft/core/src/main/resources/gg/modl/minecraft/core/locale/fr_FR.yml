@@ -1227,6 +1227,9 @@ help:
     voiceclip_attach:
       usage: "voiceclip attach <ticket> <joueur> <raison>"
       description: "Capture la voix récente dans un ticket"
+    watchplayer:
+      usage: "watchplayer <joueur> <heures> <raison>"
+      description: "Surveille un joueur dans le chat vocal"
     modl_reload:
       usage: "modl reload"
       description: "Recharger la configuration"

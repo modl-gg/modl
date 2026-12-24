@@ -1313,6 +1313,9 @@ help:
     voiceclip_attach:
       usage: "voiceclip attach <ticket> <speler> <reden>"
       description: "Legt recente spraak vast in een ticket"
+    watchplayer:
+      usage: "watchplayer <speler> <uren> <reden>"
+      description: "Houdt een speler in de gaten in de voicechat"
     modl_reload:
       usage: "modl reload"
       description: "Herlaad configuratie"

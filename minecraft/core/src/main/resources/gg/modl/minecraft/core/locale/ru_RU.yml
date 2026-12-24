@@ -1226,6 +1226,9 @@ help:
     voiceclip_attach:
       usage: "voiceclip attach <тикет> <игрок> <причина>"
       description: "Сохраняет недавний голос в тикет"
+    watchplayer:
+      usage: "watchplayer <игрок> <часы> <причина>"
+      description: "Наблюдение за игроком в голосовом чате"
     modl_reload:
       usage: "modl reload"
       description: "Перезагрузить конфигурацию"

@@ -1280,6 +1280,9 @@ help:
     voiceclip_attach:
       usage: "voiceclip attach <ticket> <jugador> <motivo>"
       description: "Captura la voz reciente en un ticket"
+    watchplayer:
+      usage: "watchplayer <jugador> <horas> <motivo>"
+      description: "Pone a un jugador en observación en el chat de voz"
     modl_reload:
       usage: "modl reload"
       description: "Recargar configuración"
