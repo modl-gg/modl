@@ -1564,7 +1564,8 @@
       "errors": {
         "notReady": "Deze uitkomst heeft de overeenstemming die nodig is om te handelen nog niet bereikt.",
         "limitsInvalid": "Een limiet valt buiten het bereik.",
-        "rulesInvalid": "Een chatregel is ongeldig."
+        "rulesInvalid": "Een chatregel is ongeldig.",
+        "transcriptionNotLocal": "Om iedereen te transcriberen is een transcriptieaanbieder op een lokaal of privéadres nodig."
       },
       "mode": {
         "title": "Modus",

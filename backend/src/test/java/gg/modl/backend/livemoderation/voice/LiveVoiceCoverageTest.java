@@ -41,7 +41,7 @@ class LiveVoiceCoverageTest {
     }
 
     @Test
-    void aBacklogOfMoreThanOneSegmentFallsBackToWatchedPlayersUntilItIsGone() {
+    void aBacklogFallsBackToWatchedPlayersUntilTranscriptionKeptUpForFiveMinutes() {
         when(readiness.everyoneAllowed()).thenReturn(true);
         queue.offer(LiveVoiceFixtures.segment(ServerKeyScope.FULL, clock.instant()));
         clock.advance(LiveVoiceCoverage.BACKLOG_LIMIT);
@@ -55,7 +55,33 @@ class LiveVoiceCoverageTest {
         assertThat(coverage.refresh(EVERYONE)).isEqualTo(LiveVoiceScope.WATCHED);
 
         queue.clear();
+        assertThat(coverage.refresh(EVERYONE)).isEqualTo(LiveVoiceScope.WATCHED);
+
+        clock.advance(LiveVoiceCoverage.RECOVERY);
         assertThat(coverage.refresh(EVERYONE)).isEqualTo(LiveVoiceScope.EVERYONE);
         verify(notices).voiceBehind();
+    }
+
+    @Test
+    void aQueueThatAlwaysHoldsAFreshSegmentStillCountsAsKeepingUp() {
+        when(readiness.everyoneAllowed()).thenReturn(true);
+        queue.offer(LiveVoiceFixtures.segment(ServerKeyScope.FULL, clock.instant()));
+        clock.advance(LiveVoiceCoverage.BACKLOG_LIMIT.plusSeconds(1));
+        assertThat(coverage.refresh(EVERYONE)).isEqualTo(LiveVoiceScope.WATCHED);
+
+        Duration sample = Duration.ofMinutes(1);
+        for (Duration kept = sample; kept.compareTo(LiveVoiceCoverage.RECOVERY) < 0; kept = kept.plus(sample)) {
+            clock.advance(sample);
+            holdOnlyAFreshSegment();
+            assertThat(coverage.refresh(EVERYONE)).isEqualTo(LiveVoiceScope.WATCHED);
+        }
+        clock.advance(sample);
+        holdOnlyAFreshSegment();
+        assertThat(coverage.refresh(EVERYONE)).isEqualTo(LiveVoiceScope.EVERYONE);
+    }
+
+    private void holdOnlyAFreshSegment() {
+        queue.clear();
+        queue.offer(LiveVoiceFixtures.segment(ServerKeyScope.FULL, clock.instant()));
     }
 }

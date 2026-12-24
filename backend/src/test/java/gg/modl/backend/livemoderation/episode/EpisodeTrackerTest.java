@@ -53,6 +53,21 @@ class EpisodeTrackerTest {
     }
 
     @Test
+    void anEpisodeMayOpenUnlessTheCooldownOutlastsTheDebounce() {
+        assertThat(tracker.mayOpenEpisode("p1", 1, START, COOLDOWN)).isTrue();
+        tracker.offer(signal("p1", 2), START);
+        tracker.due(START.plus(EpisodeTracker.DEBOUNCE), COOLDOWN);
+        tracker.finished("p1", START, 2);
+
+        assertThat(tracker.mayOpenEpisode("p1", 2, START.plusSeconds(60), COOLDOWN)).isFalse();
+        assertThat(tracker.mayOpenEpisode("p1", 3, START.plusSeconds(60), COOLDOWN)).isTrue();
+        assertThat(tracker.mayOpenEpisode("p1", 2, START.plus(COOLDOWN).minus(EpisodeTracker.DEBOUNCE), COOLDOWN)).isTrue();
+
+        tracker.offer(signal("p1", 3), START.plusSeconds(60));
+        assertThat(tracker.mayOpenEpisode("p1", 1, START.plusSeconds(61), COOLDOWN)).isTrue();
+    }
+
+    @Test
     void recentlyFlaggedListsPlayersEscalatedSinceTheGivenTime() {
         tracker.offer(signal("p1", 1), START);
         tracker.offer(signal("p2", 1), START);

@@ -65,8 +65,11 @@ public class NetworkWatchLists {
         if (placement.isPresent()) {
             return registry.memberNamed(placement.get());
         }
-        return hostedPlayers.coreHosting(playerUuid, registry.cores().stream().map(NetworkSession::connectionId).toList())
-            .flatMap(registry::get);
+        List<String> listening = registry.cores().stream()
+            .filter(NetworkSession::hearsItsOwnPlayers)
+            .map(NetworkSession::connectionId)
+            .toList();
+        return hostedPlayers.coreHosting(playerUuid, listening).flatMap(registry::get);
     }
 
     private void send(NetworkSession session, WatchList list) {

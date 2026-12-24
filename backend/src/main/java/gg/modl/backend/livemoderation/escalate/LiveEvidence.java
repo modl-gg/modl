@@ -32,7 +32,7 @@ public final class LiveEvidence {
             return new ChatLineEvidence(ref, index, line.sentAt().toEpochMilli(), speaker, cut(line.text()));
         }
         long startMs = line.sentAt().toEpochMilli();
-        return new VoiceLineEvidence(ref, spoken.clipId(), spoken.speakerUuid(), spoken.lineKey(), startMs,
+        return new VoiceLineEvidence(ref, spoken.keptClipId(), spoken.speakerUuid(), spoken.lineKey(), startMs,
             startMs + Math.max(0, spoken.endMs() - spoken.startMs()), speaker, cut(line.text()), spoken.trust());
     }
 

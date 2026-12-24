@@ -19,10 +19,6 @@ public record LiveSignal(
     WindowLine line
 ) {
     public String target() {
-        return targetOf(outcomeTarget, category, source);
-    }
-
-    public static String targetOf(@Nullable String outcomeTarget, @Nullable String category, SignalSource source) {
         if (outcomeTarget != null) {
             return outcomeTarget;
         }

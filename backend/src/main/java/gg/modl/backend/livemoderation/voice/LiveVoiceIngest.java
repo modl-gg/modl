@@ -38,6 +38,7 @@ public class LiveVoiceIngest {
     private final ThreadPoolExecutor workers = new ThreadPoolExecutor(0, MAX_WORKERS, 60, TimeUnit.SECONDS, new SynchronousQueue<>(),
         Thread.ofPlatform().daemon().name(WORKER_NAME).factory(), new ThreadPoolExecutor.AbortPolicy());
     private volatile @Nullable Thread dispatcher;
+    private int workerLimit;
 
     public LiveVoiceIngest(LiveModerationSettingsStore settings, LiveVoicePipeline pipeline, SegmentQueue queue, TranscriptionUsage usage,
                            LiveStats stats) {
@@ -88,7 +89,7 @@ public class LiveVoiceIngest {
     }
 
     private boolean hasFreeWorker() {
-        return inFlight.get() < Math.min(MAX_WORKERS, usage.budget(TranscriptionLane.LIVE).concurrency());
+        return inFlight.get() < workerLimit;
     }
 
     private void start(LiveSegment segment) {
@@ -118,6 +119,7 @@ public class LiveVoiceIngest {
 
     private void tick() {
         try {
+            workerLimit = Math.min(MAX_WORKERS, usage.budget(TranscriptionLane.LIVE).concurrency());
             if (!settings.current().voiceMode().processes()) {
                 queue.clear();
             }

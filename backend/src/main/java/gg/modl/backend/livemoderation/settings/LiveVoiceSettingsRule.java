@@ -1,5 +1,6 @@
 package gg.modl.backend.livemoderation.settings;
 
+import gg.modl.backend.livemoderation.LiveModerationFailures;
 import gg.modl.backend.settings.SettingsFailures;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
 import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
@@ -14,11 +15,25 @@ final class LiveVoiceSettingsRule {
         return next.voiceMode().processes() && !current.voiceMode().processes();
     }
 
+    static boolean startsHearingEveryone(LiveModerationSettings current, LiveModerationSettings next) {
+        return hearsEveryone(next) && !hearsEveryone(current);
+    }
+
     static void requireReady(LiveModerationSettings current, LiveModerationSettings next, LiveVoiceReadiness readiness,
-                             List<AcknowledgementInput> offered) {
-        if (!turnsOn(current, next)) {
-            return;
+                             boolean everyoneAllowed, List<AcknowledgementInput> offered) {
+        if (turnsOn(current, next)) {
+            requireProviderAndAcknowledgement(readiness, offered);
         }
+        if (startsHearingEveryone(current, next) && !everyoneAllowed) {
+            throw LiveModerationFailures.voiceNotLocal();
+        }
+    }
+
+    private static boolean hearsEveryone(LiveModerationSettings settings) {
+        return settings.voiceMode().processes() && settings.voice().scope() == LiveVoiceScope.EVERYONE;
+    }
+
+    private static void requireProviderAndAcknowledgement(LiveVoiceReadiness readiness, List<AcknowledgementInput> offered) {
         if (!readiness.transcriptionReady()) {
             throw TranscriptionFailures.notConfigured();
         }

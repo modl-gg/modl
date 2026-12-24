@@ -6,6 +6,7 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 public final class LiveModerationFailures {
     public static final String LIVE_RULE_INVALID = "LIVE_RULE_INVALID";
     public static final String LIVE_VOICE_OFF = "LIVE_VOICE_OFF";
+    public static final String LIVE_VOICE_NOT_LOCAL = "LIVE_VOICE_NOT_LOCAL";
     public static final String LIVE_OUTCOME_NOT_READY = "LIVE_OUTCOME_NOT_READY";
     public static final String LIVE_LIMITS_INVALID = "LIVE_LIMITS_INVALID";
     public static final String LIVE_WATCH_LIMIT = "LIVE_WATCH_LIMIT";
@@ -24,6 +25,11 @@ public final class LiveModerationFailures {
 
     public static ValidationException limitsInvalid(String problem) {
         return new ValidationException(problem, LIVE_LIMITS_INVALID);
+    }
+
+    public static ValidationException voiceNotLocal() {
+        return new ValidationException("Live voice moderation of everyone needs a transcription provider on a local or private address",
+            LIVE_VOICE_NOT_LOCAL);
     }
 
     public static ConflictException watchLimit() {

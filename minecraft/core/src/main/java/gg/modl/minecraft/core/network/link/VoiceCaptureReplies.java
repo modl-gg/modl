@@ -16,12 +16,20 @@ final class VoiceCaptureReplies {
 
     static void answer(VoiceCaptureHandler handler, VoiceCaptureRequest request, RealtimeConnection connection, PluginLogger logger) {
         Futures.whenComplete(handler.capture(request), (result, failure) -> {
-            if (!connection.accepts(Topic.TOPIC_NETWORK_VOICE)) return;
-            VoiceCaptureResult answer = failure != null || result == null
-                    ? VoiceCaptureResult.newBuilder().setRequestId(request.getRequestId())
-                            .setOutcome(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_FAILED).build()
-                    : result;
-            connection.send(RealtimeEnvelope.newBuilder().setVoiceCaptureResult(answer).build());
+            if (failure != null || result == null) {
+                refuse(request, VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_FAILED, connection);
+            } else {
+                send(result, connection);
+            }
         }, logger);
+    }
+
+    static void refuse(VoiceCaptureRequest request, VoiceCaptureOutcome outcome, RealtimeConnection connection) {
+        send(VoiceCaptureResult.newBuilder().setRequestId(request.getRequestId()).setOutcome(outcome).build(), connection);
+    }
+
+    private static void send(VoiceCaptureResult result, RealtimeConnection connection) {
+        if (!connection.accepts(Topic.TOPIC_NETWORK_VOICE)) return;
+        connection.send(RealtimeEnvelope.newBuilder().setVoiceCaptureResult(result).build());
     }
 }

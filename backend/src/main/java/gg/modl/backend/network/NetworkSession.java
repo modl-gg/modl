@@ -65,6 +65,10 @@ public final class NetworkSession {
         return principal.isNetworkCore();
     }
 
+    boolean hearsItsOwnPlayers() {
+        return isCore() && subscribedTo(Topic.TOPIC_NETWORK_VOICE) && !subscribedTo(Topic.TOPIC_NETWORK_MEMBER_ACTIONS);
+    }
+
     public boolean holdsFullCredential() {
         return principal.holdsFullCredential();
     }

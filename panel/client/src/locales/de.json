@@ -1564,7 +1564,8 @@
       "errors": {
         "notReady": "Dieses Ergebnis hat die zum Handeln nötige Übereinstimmung noch nicht erreicht.",
         "limitsInvalid": "Ein Limit liegt außerhalb des Bereichs.",
-        "rulesInvalid": "Eine Chatregel ist ungültig."
+        "rulesInvalid": "Eine Chatregel ist ungültig.",
+        "transcriptionNotLocal": "Um alle zu transkribieren, ist ein Transkriptionsanbieter unter einer lokalen oder privaten Adresse nötig."
       },
       "mode": {
         "title": "Modus",

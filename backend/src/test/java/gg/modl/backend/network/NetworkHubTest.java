@@ -16,46 +16,47 @@ import gg.modl.backend.serverkey.service.ServerKeyCache;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.voice.settings.VoiceChatSettings;
-import gg.modl.voice.format.VoiceCaptureLimits;
 import gg.modl.proto.fixtures.NetworkEnvelopeFixtures;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.FrozenPlayer;
 import gg.modl.proto.modl.v1.HostedPlayersEvent;
+import gg.modl.proto.modl.v1.LiveWatchListEvent;
 import gg.modl.proto.modl.v1.MemberActionKind;
 import gg.modl.proto.modl.v1.MemberActionRequest;
 import gg.modl.proto.modl.v1.MemberActionResult;
 import gg.modl.proto.modl.v1.MemberActionStatus;
 import gg.modl.proto.modl.v1.ModerationStateEvent;
-import gg.modl.proto.modl.v1.ProxiedServer;
 import gg.modl.proto.modl.v1.PlayerPlacement;
+import gg.modl.proto.modl.v1.ProxiedServer;
 import gg.modl.proto.modl.v1.ProxyServersEvent;
-import gg.modl.proto.modl.v1.RealtimeEnvelope;
+import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
+import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ReplayCaptureOutcome;
 import gg.modl.proto.modl.v1.ReplayCaptureRequest;
-import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.ReplayCaptureResult;
 import gg.modl.proto.modl.v1.ReplayRequestAction;
 import gg.modl.proto.modl.v1.ReplaySettings;
-import gg.modl.proto.modl.v1.VoiceSettings;
 import gg.modl.proto.modl.v1.ServerFeatureStatus;
 import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.StatWipePushEvent;
 import gg.modl.proto.modl.v1.SyncPendingStatWipe;
 import gg.modl.proto.modl.v1.Topic;
-import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
-import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceBufferRank;
 import gg.modl.proto.modl.v1.VoiceBufferRankRequest;
+import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
+import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceCaptureRequest;
 import gg.modl.proto.modl.v1.VoiceCaptureRequesterKind;
 import gg.modl.proto.modl.v1.VoiceCaptureResult;
 import gg.modl.proto.modl.v1.VoiceCaptureView;
 import gg.modl.proto.modl.v1.VoiceFeatureStatus;
 import gg.modl.proto.modl.v1.VoiceMuteEntry;
+import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
 import gg.modl.proto.modl.v1.VoiceOfferAnswer;
 import gg.modl.proto.modl.v1.VoiceOfferQuery;
-import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
+import gg.modl.proto.modl.v1.VoiceSettings;
+import gg.modl.voice.format.VoiceCaptureLimits;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -65,7 +66,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.socket.WebSocketSession;
-import gg.modl.proto.modl.v1.LiveWatchListEvent;
 
 class NetworkHubTest {
     private static final String STAFF = "0f8fad5b-d9cb-469f-a165-70867728950e";
@@ -1071,8 +1071,8 @@ class NetworkHubTest {
 
     @Test
     void aBackendVoiceCaptureOfAPlayerOnAStandaloneServerGoesToItsCoreWhichAloneMayAnswerIt() {
-        RealtimeConnectionState paper = voiceCore("paper-instance");
-        RealtimeConnectionState other = voiceCore("other-instance");
+        RealtimeConnectionState paper = standaloneCore("paper-instance");
+        RealtimeConnectionState other = standaloneCore("other-instance");
         hub.accept(paper, hosted(TARGET));
         outbound.sent.clear();
 
@@ -1084,20 +1084,31 @@ class NetworkHubTest {
         RealtimeEnvelope answer = RealtimeEnvelope.newBuilder().setVoiceCaptureResult(VoiceCaptureResult.newBuilder()
             .setRequestId(requestId).setOutcome(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NOT_BUFFERED)).build();
         hub.accept(other, answer);
-        assertThat(captures.claim(MediaKind.VOICE, requestId, "Proxy", TARGET)).isPresent();
+        assertThat(captures.claim(MediaKind.VOICE, requestId, "Paper", TARGET)).isPresent();
         assertThat(hub.accept(paper, answer)).isEqualTo(NetworkHub.Disposition.HANDLED);
-        assertThat(captures.claim(MediaKind.VOICE, requestId, "Proxy", TARGET)).isEmpty();
+        assertThat(captures.claim(MediaKind.VOICE, requestId, "Paper", TARGET)).isEmpty();
     }
 
     @Test
     void aBackendVoiceCaptureEndsWhenTheCoreHostingThePlayerLeaves() {
-        RealtimeConnectionState paper = voiceCore("paper-instance");
+        RealtimeConnectionState paper = standaloneCore("paper-instance");
         hub.accept(paper, hosted(TARGET));
         String requestId = hub.requestBackendVoiceCapture(new BackendVoiceCapture(TARGET, "ticket-9", clock.instant(), true)).orElseThrow();
 
         hub.onClosed(new RealtimeConnectionClosedEvent(paper));
 
-        assertThat(captures.claim(MediaKind.VOICE, requestId, "Proxy", TARGET)).isEmpty();
+        assertThat(captures.claim(MediaKind.VOICE, requestId, "Paper", TARGET)).isEmpty();
+    }
+
+    @Test
+    void aPlayerWhoseServerIsUnknownIsNotHeardThroughTheirProxy() {
+        RealtimeConnectionState proxy = voiceCore("proxy-instance");
+        hub.accept(proxy, hosted(TARGET));
+        outbound.sent.clear();
+
+        assertThat(watchLists.hosts(TARGET)).isFalse();
+        assertThat(hub.requestBackendVoiceCapture(new BackendVoiceCapture(TARGET, "ticket-9", clock.instant(), true))).isEmpty();
+        assertThat(sentTo(proxy)).doesNotContain(PayloadCase.VOICE_CAPTURE_REQUEST);
     }
 
     @Test
@@ -1448,6 +1459,11 @@ class NetworkHubTest {
     private RealtimeConnectionState voiceCore(String instanceId) {
         return join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), instanceId, "Proxy"),
             Topic.TOPIC_NETWORK_MEMBER_ACTIONS, Topic.TOPIC_NETWORK_VOICE);
+    }
+
+    private RealtimeConnectionState standaloneCore(String instanceId) {
+        return join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), instanceId, "Paper"),
+            Topic.TOPIC_NETWORK_VOICE);
     }
 
     private RealtimeConnectionState voiceMember(String keyId, String name) {

@@ -85,7 +85,7 @@ public class EpisodeHandler {
             return Optional.empty();
         }
         Set<LiveAlertKind> matched = matchedAlerts(settings, candidate);
-        if (collapsedIntoRaid(candidate, matched, now)) {
+        if (!candidate.quotable() || collapsedIntoRaid(candidate, matched, now)) {
             countStrongest(candidate);
             alert(matched, candidate, Optional.empty());
             return Optional.empty();
@@ -244,7 +244,7 @@ public class EpisodeHandler {
         if (spoken == null) {
             return EpisodeEvidence.chat(line.chatLogId(), line.text(), line.sentAt(), serverName, bySubject);
         }
-        return EpisodeEvidence.voice(new EpisodeEvidence.SpokenQuote(spoken.clipId(), spoken.speakerUuid(), spoken.lineKey()),
+        return EpisodeEvidence.voice(new EpisodeEvidence.SpokenQuote(spoken.keptClipId(), spoken.speakerUuid(), spoken.lineKey()),
             line.sentAt(), serverName, bySubject);
     }
 

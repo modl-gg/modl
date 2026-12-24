@@ -1565,7 +1565,8 @@
       "errors": {
         "notReady": "Este resultado ainda não atingiu a concordância necessária para agir.",
         "limitsInvalid": "Um limite está fora do intervalo.",
-        "rulesInvalid": "Uma regra de chat não é válida."
+        "rulesInvalid": "Uma regra de chat não é válida.",
+        "transcriptionNotLocal": "Para transcrever todos, é preciso um provedor de transcrição em um endereço local ou privado."
       },
       "mode": {
         "title": "Modo",

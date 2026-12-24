@@ -8,6 +8,7 @@ import gg.modl.minecraft.core.realtime.TerminationReason;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Scheduling;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
+import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureRequest;
 import org.jspecify.annotations.Nullable;
 
@@ -57,7 +58,11 @@ public final class StandaloneCoreLink implements ConnectionListener {
 
     private void onCaptureRequest(VoiceCaptureRequest request) {
         VoiceCaptureHandler handler = captures;
-        if (handler != null) VoiceCaptureReplies.answer(handler, request, connection, logger);
+        if (handler != null) {
+            VoiceCaptureReplies.answer(handler, request, connection, logger);
+        } else {
+            VoiceCaptureReplies.refuse(request, VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_DISABLED, connection);
+        }
     }
 
     private Map<UUID, String> onlinePlayers() {

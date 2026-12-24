@@ -26,7 +26,8 @@ public class FlaggedSpeech {
         List<WindowLine> lines = candidate.signals().stream()
             .map(signal -> signal.line().spoken())
             .filter(Objects::nonNull)
-            .map(SpokenLine::clipId)
+            .filter(SpokenLine::kept)
+            .map(SpokenLine::keptClipId)
             .distinct()
             .flatMap(clipId -> byClip.getOrDefault(clipId, List.of()).stream())
             .toList();

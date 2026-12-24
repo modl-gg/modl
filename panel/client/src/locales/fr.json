@@ -1565,7 +1565,8 @@
       "errors": {
         "notReady": "Ce résultat n’a pas encore atteint l’accord nécessaire pour agir.",
         "limitsInvalid": "Une limite est hors plage.",
-        "rulesInvalid": "Une règle de chat n’est pas valide."
+        "rulesInvalid": "Une règle de chat n’est pas valide.",
+        "transcriptionNotLocal": "Transcrire tout le monde nécessite un fournisseur de transcription à une adresse locale ou privée."
       },
       "mode": {
         "title": "Mode",

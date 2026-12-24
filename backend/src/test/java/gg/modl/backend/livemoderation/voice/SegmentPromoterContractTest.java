@@ -2,16 +2,21 @@ package gg.modl.backend.livemoderation.voice;
 
 import static gg.modl.backend.livemoderation.voice.LiveVoiceFixtures.SPEAKER;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.instance.InstanceContext;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.capture.CaptureRequesterKind;
 import gg.modl.backend.media.deletion.MediaDeletionService;
@@ -94,8 +99,31 @@ class SegmentPromoterContractTest {
         }
     }
 
+    @SqlContractTest
+    void aSegmentWhoseFileCannotBeWrittenIsNotKept(DialectTarget target) {
+        try (Fixture fixture = Fixture.start(target, dataDirectory, 0)) {
+            doThrow(new IllegalStateException("unwritable")).when(fixture.storage).write(anyString(), any(), anyLong(), anyString());
+
+            assertThat(fixture.promoter.promote(LiveVoiceFixtures.segment(), STEVE, LiveVoiceFixtures.transcript("you banana"))).isEmpty();
+
+            assertThat(fixture.objects()).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void aClipWhoseTranscriptCannotBeSavedIsRemoved(DialectTarget target) {
+        try (Fixture fixture = Fixture.start(target, dataDirectory, 0)) {
+            doThrow(new IllegalStateException("unavailable")).when(fixture.transcripts).save(any());
+
+            assertThat(fixture.promoter.promote(LiveVoiceFixtures.segment(), STEVE, LiveVoiceFixtures.transcript("you banana"))).isEmpty();
+
+            String clipId = fixture.clips.findOldestComplete(null, 1).getFirst().id();
+            verify(fixture.deletion).delete(SERVER, MediaKind.VOICE, List.of(clipId));
+        }
+    }
+
     private record Fixture(SqlTestDatabase database, ObjectStorage storage, JooqVoiceClipRepository clips,
-                           JooqVoiceTranscriptRepository transcripts, SegmentPromoter promoter) implements AutoCloseable {
+                           JooqVoiceTranscriptRepository transcripts, MediaDeletionService deletion, SegmentPromoter promoter) implements AutoCloseable {
         static Fixture start(DialectTarget target, Path dataDirectory, long maxStorageBytes) {
             SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory.resolve("database"));
             ObjectStorage storage = spy(new LocalObjectStorage(dataDirectory.resolve("storage"), new UploadSigner(() -> "signing-key"),
@@ -123,14 +151,15 @@ class SegmentPromoterContractTest {
             VoiceClipConfirmationService confirmations = new VoiceClipConfirmationService(clips, storage, limits, metadata, deletions,
                 new VoiceClipFileValidator(names, exemptions, voiceChat), new MediaValidationGate(), database.unitOfWork(), database.clock(),
                 event -> { });
-            VoiceStoragePressure pressure = new VoiceStoragePressure(limits, uploadLimits, total, clips, mock(MediaDeletionService.class),
+            MediaDeletionService deletion = mock(MediaDeletionService.class);
+            VoiceStoragePressure pressure = new VoiceStoragePressure(limits, uploadLimits, total, clips, deletion,
                 mock(OperatorNotice.class), database.clock());
             InstanceContext instance = mock(InstanceContext.class);
             when(instance.instance()).thenReturn(SERVER);
-            JooqVoiceTranscriptRepository transcripts = new JooqVoiceTranscriptRepository(database.dsl(), database.upserts(),
-                database.jsonColumns());
-            return new Fixture(database, storage, clips, transcripts, new SegmentPromoter(clips, transcripts, pressure, limits, storage,
-                confirmations, instance, database.unitOfWork(), database.clock()));
+            JooqVoiceTranscriptRepository transcripts = spy(new JooqVoiceTranscriptRepository(database.dsl(), database.upserts(),
+                database.jsonColumns()));
+            return new Fixture(database, storage, clips, transcripts, deletion, new SegmentPromoter(clips, transcripts, pressure, limits, storage,
+                confirmations, deletion, instance, database.unitOfWork(), database.clock()));
         }
 
         List<@Nullable String> objects() {

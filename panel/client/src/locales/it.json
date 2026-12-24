@@ -1565,7 +1565,8 @@
       "errors": {
         "notReady": "Questo esito non ha ancora raggiunto l’accordo necessario per agire.",
         "limitsInvalid": "Un limite è fuori intervallo.",
-        "rulesInvalid": "Una regola della chat non è valida."
+        "rulesInvalid": "Una regola della chat non è valida.",
+        "transcriptionNotLocal": "Per trascrivere tutti serve un provider di trascrizione su un indirizzo locale o privato."
       },
       "mode": {
         "title": "Modalità",

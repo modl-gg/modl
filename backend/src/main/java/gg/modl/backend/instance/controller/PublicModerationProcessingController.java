@@ -4,13 +4,13 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.instance.ModerationProcessingFacts.Facts;
 import gg.modl.backend.instance.ModerationProcessingFacts;
+import gg.modl.backend.livemoderation.settings.LiveModerationProtos;
 import gg.modl.backend.voice.settings.VoiceSettingsProtos;
 import gg.modl.proto.modl.v1.ModerationProcessingResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
-import gg.modl.backend.livemoderation.settings.LiveModerationProtos;
 
 @RestController
 @RequiredArgsConstructor

@@ -28,6 +28,7 @@ import gg.modl.backend.livemoderation.outcome.LiveOutcomeWriter;
 import gg.modl.backend.livemoderation.outcome.ReadinessCalculator;
 import gg.modl.backend.livemoderation.repository.EpisodeEvidence;
 import gg.modl.backend.livemoderation.repository.EpisodeSource;
+import gg.modl.backend.livemoderation.settings.LiveAlertKind;
 import gg.modl.backend.livemoderation.settings.LiveChatMode;
 import gg.modl.backend.livemoderation.settings.LiveEscalationPolicy;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
@@ -35,6 +36,7 @@ import gg.modl.backend.livemoderation.settings.LiveOutcomePolicy;
 import gg.modl.backend.livemoderation.settings.LiveRaidPolicy;
 import gg.modl.backend.livemoderation.settings.LiveRuleDocument;
 import gg.modl.backend.livemoderation.settings.LiveScreenPolicy;
+import gg.modl.backend.livemoderation.settings.LiveUsageLimits;
 import gg.modl.backend.livemoderation.settings.LiveVoiceMode;
 import gg.modl.backend.livemoderation.settings.LiveVoicePolicy;
 import gg.modl.backend.screening.settings.ScreeningKind;
@@ -45,6 +47,7 @@ import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -60,6 +63,7 @@ class VoiceEpisodeTest {
     private final LiveEscalator escalator = mock(LiveEscalator.class);
     private final LiveOutcomeWriter writer = mock(LiveOutcomeWriter.class);
     private final LiveCalibration calibration = mock(LiveCalibration.class);
+    private final LiveAlerts alerts = mock(LiveAlerts.class);
     private final LiveContextCapture contextCapture = mock(LiveContextCapture.class);
     private final RaidDetector raids = mock(RaidDetector.class);
     private final FlaggedSpeech flaggedSpeech = new FlaggedSpeech();
@@ -77,7 +81,7 @@ class VoiceEpisodeTest {
         InstanceContext instance = mock(InstanceContext.class);
         when(instance.instance()).thenReturn(TestServers.server("server", "owner@example.com"));
         dispatcher = new EpisodeDispatcher(new EpisodeHandler(new ServerChatWindow(), flaggedSpeech, pendingFlags, raids, ladder, escalator,
-            writer, mock(LiveAlerts.class), calibration, mock(ReadinessCalculator.class), mock(AIModerationSettingsService.class),
+            writer, alerts, calibration, mock(ReadinessCalculator.class), mock(AIModerationSettingsService.class),
             mock(AiPunishmentEligibility.class), mock(PunishmentTypeService.class), contextCapture, instance), pool, clock);
     }
 
@@ -121,18 +125,98 @@ class VoiceEpisodeTest {
         verifyNoInteractions(contextCapture);
     }
 
+    @Test
+    void aPriorityAlertIsSentAndTheFlagCountedWhenNoClipWasKept() {
+        WindowLine unkept = spoken(null, "key-1", "I want to hurt myself", 0);
+        tracker.offer(new LiveSignal("player-1", SPEAKER, "Steve", "lobby", SignalSource.SCREENING, ScreeningKind.MODERATION_API, null,
+            "self-harm/intent", 0.99, SignalSeverity.SCREENED, unkept), NOW);
+
+        dispatch(LiveVoiceMode.OBSERVE);
+
+        verify(alerts).priority(LiveAlertKind.SELF_HARM, "player-1", "Steve", "lobby", null);
+        assertThat(pendingFlags.of("self-harm/intent")).isEqualTo(1);
+        verify(writer, never()).record(any(), anyInt());
+        verifyNoInteractions(contextCapture);
+    }
+
+    @Test
+    void anEpisodeQuotesOnlyTheLinesWhoseClipWasKept() {
+        offer(spoken(null, "key-0", "first banana", 0));
+        offer(spoken(CLIP, "key-1", "second banana", 5));
+
+        dispatch(LiveVoiceMode.OBSERVE);
+
+        assertThat(quotedKeys()).containsExactly("key-1");
+    }
+
+    @Test
+    void aFlaggedLineIsQuotedEvenWhenTheContextHoldsOnlyALaterLine() {
+        WindowLine flagged = spoken(CLIP, "key-1", "you banana", 0);
+        flaggedSpeech.remember(CLIP, List.of(flagged, spoken(CLIP, "key-2", "anyway let's go", 1)));
+        offer(flagged);
+
+        dispatch(LiveVoiceMode.OBSERVE, 1);
+
+        assertThat(quotedKeys()).containsExactly("key-1", "key-2");
+    }
+
+    @Test
+    void everyFlaggedClipIsQuotedWhenThereAreMoreThanTheContextHolds() {
+        WindowLine first = spoken(CLIP, "key-1", "you banana", 0);
+        WindowLine second = spoken("clip-2", "key-2", "another banana", 5);
+        flaggedSpeech.remember(CLIP, List.of(first));
+        flaggedSpeech.remember("clip-2", List.of(second));
+        offer(first);
+        offer(second);
+
+        dispatch(LiveVoiceMode.OBSERVE, 1);
+
+        assertThat(quotedKeys()).containsExactly("key-1", "key-2");
+    }
+
+    @Test
+    void aFlaggedLineIsQuotedAfterItsClipLeftTheRememberedSpeech() {
+        offer(spoken(CLIP, "key-1", "you banana", 0));
+
+        dispatch(LiveVoiceMode.OBSERVE);
+
+        assertThat(quotedKeys()).containsExactly("key-1");
+    }
+
+    private List<String> quotedKeys() {
+        ArgumentCaptor<EpisodeDraft> draft = ArgumentCaptor.forClass(EpisodeDraft.class);
+        verify(writer).record(draft.capture(), anyInt());
+        return draft.getValue().evidence().stream()
+            .map(EpisodeEvidence::spoken)
+            .map(EpisodeEvidence.SpokenQuote::lineKey)
+            .toList();
+    }
+
     private void flag(String text) {
-        SpokenLine spoken = new SpokenLine(CLIP, SPEAKER, "key-1", 200, 700,
-            new VoiceSegmentTrust(true, true, true, false, 0.05, false, false));
-        WindowLine line = WindowLine.spoken("player-1", "Steve", text, NOW, spoken);
+        WindowLine line = spoken(CLIP, "key-1", text, 0);
         flaggedSpeech.remember(CLIP, List.of(line));
+        offer(line);
+    }
+
+    private void offer(WindowLine line) {
         tracker.offer(new LiveSignal("player-1", SPEAKER, "Steve", "lobby", SignalSource.RULES, ScreeningKind.NONE, TARGET, null, 1.0,
             SignalSeverity.FLAG, line), NOW);
     }
 
+    private static WindowLine spoken(@Nullable String clipId, String lineKey, String text, int secondsLater) {
+        return WindowLine.spoken("player-1", "Steve", text, NOW.plusSeconds(secondsLater), new SpokenLine(clipId, SPEAKER, lineKey, 200, 700,
+            new VoiceSegmentTrust(true, true, true, false, 0.05, false, false)));
+    }
+
     private void dispatch(LiveVoiceMode mode) {
+        dispatch(mode, LiveEscalationPolicy.DEFAULTS.contextLines());
+    }
+
+    private void dispatch(LiveVoiceMode mode, int contextLines) {
+        LiveEscalationPolicy escalation = new LiveEscalationPolicy(false, LiveUsageLimits.DEFAULTS, contextLines,
+            LiveEscalationPolicy.DEFAULTS.contextSeconds());
         dispatcher.dispatchDue(tracker, new LiveModerationSettings(LiveChatMode.OFF, mode, 1L, LiveRuleDocument.DEFAULTS,
-            LiveScreenPolicy.DEFAULTS, LiveEscalationPolicy.DEFAULTS, LiveOutcomePolicy.DEFAULTS, LiveRaidPolicy.DEFAULTS,
+            LiveScreenPolicy.DEFAULTS, escalation, LiveOutcomePolicy.DEFAULTS, LiveRaidPolicy.DEFAULTS,
             LiveVoicePolicy.DEFAULTS), NOW.plusSeconds(60));
     }
 }

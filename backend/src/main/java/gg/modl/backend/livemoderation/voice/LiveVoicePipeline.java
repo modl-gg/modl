@@ -5,7 +5,6 @@ import gg.modl.backend.livemoderation.LiveStats;
 import gg.modl.backend.livemoderation.episode.EpisodeTracker;
 import gg.modl.backend.livemoderation.episode.EpisodeTrackers;
 import gg.modl.backend.livemoderation.episode.LiveSignal;
-import gg.modl.backend.livemoderation.episode.PendingFlags;
 import gg.modl.backend.livemoderation.ingest.EpisodeDispatcher;
 import gg.modl.backend.livemoderation.ingest.FlaggedSpeech;
 import gg.modl.backend.livemoderation.ingest.SpokenLine;
@@ -20,8 +19,10 @@ import gg.modl.backend.transcription.job.SpeechTranscript;
 import gg.modl.backend.transcription.transcript.TranscriptLine;
 import gg.modl.backend.voice.service.VoiceExemptionService;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
@@ -37,7 +38,6 @@ public class LiveVoicePipeline {
     private final SpeechContext context;
     private final VoiceLogs logs;
     private final FlaggedSpeech flaggedSpeech;
-    private final PendingFlags pendingFlags;
     private final EpisodeTracker tracker;
     private final EpisodeDispatcher dispatcher;
     private final LiveStats stats;
@@ -46,7 +46,7 @@ public class LiveVoicePipeline {
 
     public LiveVoicePipeline(LiveModerationSettingsStore settingsStore, WatchedSpeakers speakers, VoiceExemptionService exemptions,
                              SpeakerDirectory directory, LiveSpeechTranscriber transcriber, SpeechScreen screen, SegmentPromoter promoter,
-                             SpeechContext context, VoiceLogs logs, FlaggedSpeech flaggedSpeech, PendingFlags pendingFlags,
+                             SpeechContext context, VoiceLogs logs, FlaggedSpeech flaggedSpeech,
                              @Qualifier(EpisodeTrackers.VOICE) EpisodeTracker tracker, EpisodeDispatcher dispatcher, LiveStats stats,
                              Clock clock) {
         this.settingsStore = settingsStore;
@@ -59,7 +59,6 @@ public class LiveVoicePipeline {
         this.context = context;
         this.logs = logs;
         this.flaggedSpeech = flaggedSpeech;
-        this.pendingFlags = pendingFlags;
         this.tracker = tracker;
         this.dispatcher = dispatcher;
         this.stats = stats;
@@ -114,21 +113,29 @@ public class LiveVoicePipeline {
         if (!settings.voiceMode().opensEpisodes()) {
             return;
         }
-        Optional<String> clipId = flags.isEmpty() ? Optional.empty() : promoter.promote(segment, speaker, transcript);
-        clipId.ifPresent(kept -> offer(segment, speaker, transcript, flags, kept));
-        if (clipId.isEmpty()) {
-            flags.stream().map(SpokenFlag::target).distinct().forEach(pendingFlags::count);
+        String clipId = needsClip(settings, speaker, flags) ? promoter.promote(segment, speaker, transcript).orElse(null) : null;
+        if (!flags.isEmpty()) {
+            offer(segment, speaker, transcript, flags, clipId);
         }
         logs.spoken(speaker, context.toLog(segment.speakerUuid(), new VoiceLogs.HeardSegment(segment.serverName(), segment.startedAt(),
-            transcript.lines(), clipId.orElse(null)), !flags.isEmpty()));
+            transcript.lines(), clipId), !flags.isEmpty()));
     }
 
-    private void offer(LiveSegment segment, Speaker speaker, SpeechTranscript transcript, List<SpokenFlag> flags, String clipId) {
+    private boolean needsClip(LiveModerationSettings settings, Speaker speaker, List<SpokenFlag> flags) {
+        Duration cooldown = Duration.ofSeconds(settings.escalation().limits().playerCooldownSeconds());
+        return flags.stream().mapToInt(SpokenFlag::severity).max().stream()
+            .anyMatch(severity -> tracker.mayOpenEpisode(speaker.playerId(), severity, clock.instant(), cooldown));
+    }
+
+    private void offer(LiveSegment segment, Speaker speaker, SpeechTranscript transcript, List<SpokenFlag> flags,
+                       @Nullable String clipId) {
         List<WindowLine> lines = transcript.lines().stream()
             .map(line -> WindowLine.spoken(speaker.playerId(), speaker.username(), line.text(), segment.startedAt().plusMillis(line.startMs()),
                 new SpokenLine(clipId, segment.speakerUuid(), line.key(), line.startMs(), line.endMs(), trust(segment, transcript, line))))
             .toList();
-        flaggedSpeech.remember(clipId, lines);
+        if (clipId != null) {
+            flaggedSpeech.remember(clipId, lines);
+        }
         for (SpokenFlag flag : flags) {
             tracker.offer(new LiveSignal(speaker.playerId(), speaker.minecraftUuid(), speaker.username(), segment.serverName(), flag.source(),
                 flag.screenedBy(), flag.outcomeTarget(), flag.category(), flag.score(), flag.severity(), lines.get(flag.lineIndex())),

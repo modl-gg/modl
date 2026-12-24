@@ -3,6 +3,7 @@ package gg.modl.backend.livemoderation.voice;
 import static gg.modl.backend.livemoderation.voice.LiveVoiceFixtures.SPEAKER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -14,7 +15,6 @@ import gg.modl.backend.livemoderation.LiveStats;
 import gg.modl.backend.livemoderation.episode.EpisodeCandidate;
 import gg.modl.backend.livemoderation.episode.EpisodeTracker;
 import gg.modl.backend.livemoderation.episode.LiveSignal;
-import gg.modl.backend.livemoderation.episode.PendingFlags;
 import gg.modl.backend.livemoderation.ingest.EpisodeDispatcher;
 import gg.modl.backend.livemoderation.ingest.FlaggedSpeech;
 import gg.modl.backend.livemoderation.ingest.SpokenLine;
@@ -52,12 +52,11 @@ class LiveVoicePipelineTest {
     private final LiveScreening screening = mock(LiveScreening.class);
     private final SegmentPromoter promoter = mock(SegmentPromoter.class);
     private final VoiceLogs logs = mock(VoiceLogs.class);
-    private final PendingFlags pendingFlags = new PendingFlags();
     private final EpisodeTracker tracker = new EpisodeTracker();
     private final EpisodeDispatcher dispatcher = mock(EpisodeDispatcher.class);
     private final LiveStats stats = new LiveStats(clock);
     private final LiveVoicePipeline pipeline = new LiveVoicePipeline(store, speakers, exemptions, directory, transcriber,
-        new SpeechScreen(new LiveRuleCompiler(), screening, clock), promoter, new SpeechContext(), logs, new FlaggedSpeech(), pendingFlags,
+        new SpeechScreen(new LiveRuleCompiler(), screening, clock), promoter, new SpeechContext(), logs, new FlaggedSpeech(),
         tracker, dispatcher, stats, clock);
 
     @BeforeEach
@@ -114,14 +113,30 @@ class LiveVoicePipelineTest {
     }
 
     @Test
-    void aFlagWhoseClipCouldNotBeKeptIsCountedInsteadOfOpeningAnEpisode() {
+    void aFlagWhoseClipCouldNotBeKeptStillReachesTheTrackerAndTheVoiceLog() {
         when(promoter.promote(any(), any(), any())).thenReturn(Optional.empty());
         hears("you banana");
 
         pipeline.process(LiveVoiceFixtures.segment());
 
-        assertThat(pendingFlags.of("4")).isEqualTo(1);
-        assertThat(tracker.due(LiveVoiceFixtures.NOW.plusSeconds(60), Duration.ZERO)).isEmpty();
+        SpokenLine spoken = dueSignal().line().spoken();
+        assertThat(spoken).isNotNull();
+        assertThat(spoken.kept()).isFalse();
+        verify(logs).spoken(eq(STEVE), argThat(heard -> heard.size() == 1 && heard.getFirst().clipId() == null));
+    }
+
+    @Test
+    void aFlagDuringThePlayersCooldownIsLoggedWithoutAClip() {
+        hears("you banana");
+        pipeline.process(LiveVoiceFixtures.segment());
+        LiveSignal first = dueSignal();
+        tracker.finished(STEVE.playerId(), LiveVoiceFixtures.NOW, first.severity());
+
+        pipeline.process(LiveVoiceFixtures.segment());
+
+        verify(promoter).promote(any(), any(), any());
+        verify(logs).spoken(eq(STEVE), argThat(heard -> heard.size() == 1 && heard.getFirst().clipId() == null));
+        assertThat(stats.lastHour(LiveStats.Counter.FLAGS)).isEqualTo(2);
     }
 
     @Test

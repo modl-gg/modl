@@ -13,4 +13,8 @@ public record WindowLine(long chatLogId, String playerId, String username, Strin
     public static WindowLine spoken(String playerId, String username, String text, Instant spokenAt, SpokenLine spoken) {
         return new WindowLine(NO_CHAT_LOG, playerId, username, text, spokenAt, spoken);
     }
+
+    public boolean quotable() {
+        return spoken == null || spoken.kept();
+    }
 }

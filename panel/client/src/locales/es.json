@@ -1565,7 +1565,8 @@
       "errors": {
         "notReady": "Este resultado aún no alcanza el acuerdo necesario para actuar.",
         "limitsInvalid": "Un límite está fuera de rango.",
-        "rulesInvalid": "Una regla de chat no es válida."
+        "rulesInvalid": "Una regla de chat no es válida.",
+        "transcriptionNotLocal": "Para transcribir a todos hace falta un proveedor de transcripción en una dirección local o privada."
       },
       "mode": {
         "title": "Modo",

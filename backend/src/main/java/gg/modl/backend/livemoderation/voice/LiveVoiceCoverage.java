@@ -8,7 +8,6 @@ import gg.modl.backend.livemoderation.settings.LiveVoiceScope;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -23,7 +22,7 @@ public class LiveVoiceCoverage {
     private final SegmentQueue queue;
     private final LiveModerationNotices notices;
     private final Clock clock;
-    private @Nullable Instant behindSince;
+    private @Nullable Instant watchedOnlyUntil;
     private volatile LiveVoiceScope effective = LiveVoiceScope.WATCHED;
 
     public LiveVoiceScope effective() {
@@ -38,20 +37,22 @@ public class LiveVoiceCoverage {
     }
 
     private LiveVoiceScope everyoneUnlessBehind(Instant now) {
-        Optional<Instant> oldest = queue.oldestReceivedAt();
-        Instant since = behindSince;
-        if (since == null) {
-            if (oldest.isEmpty() || !oldest.get().plus(BACKLOG_LIMIT).isBefore(now)) {
-                return LiveVoiceScope.EVERYONE;
+        Instant until = watchedOnlyUntil;
+        if (isBehind(now)) {
+            if (until == null) {
+                notices.voiceBehind();
             }
-            behindSince = now;
-            notices.voiceBehind();
+            watchedOnlyUntil = now.plus(RECOVERY);
             return LiveVoiceScope.WATCHED;
         }
-        if (oldest.isPresent() || since.plus(RECOVERY).isAfter(now)) {
+        if (until != null && until.isAfter(now)) {
             return LiveVoiceScope.WATCHED;
         }
-        behindSince = null;
+        watchedOnlyUntil = null;
         return LiveVoiceScope.EVERYONE;
+    }
+
+    private boolean isBehind(Instant now) {
+        return queue.oldestReceivedAt().filter(oldest -> oldest.plus(BACKLOG_LIMIT).isBefore(now)).isPresent();
     }
 }

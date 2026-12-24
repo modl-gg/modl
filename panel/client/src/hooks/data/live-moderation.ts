@@ -678,13 +678,20 @@ export function useSaveLiveModeration() {
   }, { cached: (saved) => saved });
 }
 
-export type LiveSaveFailureId = 'notReady' | 'limitsInvalid' | 'rulesInvalid' | 'transcriptionMissing' | 'acknowledgementRequired';
+export type LiveSaveFailureId =
+  | 'notReady'
+  | 'limitsInvalid'
+  | 'rulesInvalid'
+  | 'transcriptionMissing'
+  | 'transcriptionNotLocal'
+  | 'acknowledgementRequired';
 
 const LIVE_SAVE_FAILURES: Readonly<Record<string, LiveSaveFailureId>> = {
   LIVE_OUTCOME_NOT_READY: 'notReady',
   LIVE_LIMITS_INVALID: 'limitsInvalid',
   LIVE_RULE_INVALID: 'rulesInvalid',
   TRANSCRIPTION_NOT_CONFIGURED: 'transcriptionMissing',
+  LIVE_VOICE_NOT_LOCAL: 'transcriptionNotLocal',
   ACKNOWLEDGEMENT_REQUIRED: 'acknowledgementRequired',
 };
 

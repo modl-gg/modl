@@ -1564,7 +1564,8 @@
       "errors": {
         "notReady": "This outcome has not reached the agreement needed to act.",
         "limitsInvalid": "A limit is out of range.",
-        "rulesInvalid": "A chat rule is not valid."
+        "rulesInvalid": "A chat rule is not valid.",
+        "transcriptionNotLocal": "Transcribing everyone needs a transcription provider on a local or private address."
       },
       "mode": {
         "title": "Mode",

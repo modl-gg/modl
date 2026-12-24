@@ -30,6 +30,7 @@ const SAVE_FAILURE_KEYS = {
   limitsInvalid: 'settings.live.errors.limitsInvalid',
   rulesInvalid: 'settings.live.errors.rulesInvalid',
   transcriptionMissing: 'settings.transcription.readiness.notConfigured',
+  transcriptionNotLocal: 'settings.live.errors.transcriptionNotLocal',
   acknowledgementRequired: 'settings.transcription.error.acknowledgementRequired',
 } as const;
 

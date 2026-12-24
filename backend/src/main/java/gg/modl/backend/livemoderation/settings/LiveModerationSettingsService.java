@@ -11,17 +11,21 @@ import gg.modl.backend.livemoderation.screen.LiveScreeningChanged;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.network.FeatureSettingsChanged;
 import gg.modl.backend.network.FeatureSettingsContributor;
+import gg.modl.backend.screening.settings.ScreeningCatalog;
+import gg.modl.backend.screening.settings.ScreeningKind;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.SettingsFailures;
+import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
+import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
 import gg.modl.backend.settings.data.SettingsFieldGroup;
 import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
+import gg.modl.backend.voice.settings.LiveVoiceActivityChanged;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.LiveSettingsSummary;
-import gg.modl.backend.screening.settings.ScreeningCatalog;
-import gg.modl.backend.screening.settings.ScreeningKind;
 import java.time.Clock;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
@@ -29,10 +33,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
-import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
-import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
-import gg.modl.backend.voice.settings.LiveVoiceActivityChanged;
-import java.util.List;
 
 @Service
 @Slf4j
@@ -99,11 +99,6 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
     }
 
     public VersionedSettings<LiveModerationSettings> update(Server server, @Nullable String actorEmail, SettingsFieldGroup group,
-                                                            long expectedVersion, LiveModerationSettingsChange change) {
-        return update(server, actorEmail, group, expectedVersion, change, List.of());
-    }
-
-    public VersionedSettings<LiveModerationSettings> update(Server server, @Nullable String actorEmail, SettingsFieldGroup group,
                                                             long expectedVersion, LiveModerationSettingsChange change,
                                                             List<AcknowledgementInput> acknowledgements) {
         requireInGroup(group, change);
@@ -112,12 +107,14 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
         }
         requireValid(change);
         long now = clock.millis();
-        LiveModerationSettings predicted = change.appliedTo(store.current(), now);
-        Set<String> checked = requireReady(store.current(), predicted);
+        LiveModerationSettings known = store.current();
+        LiveModerationSettings predicted = change.appliedTo(known, now);
+        Set<String> checked = requireReady(known, predicted);
+        boolean everyoneAllowed = LiveVoiceSettingsRule.startsHearingEveryone(known, predicted) && liveVoice.everyoneAllowed();
         VersionedSettings<LiveModerationSettings> saved = store.updateExpecting(expectedVersion,
             current -> {
                 LiveModerationSettings next = requireSameActTargets(change.appliedTo(current, now), current, checked);
-                LiveVoiceSettingsRule.requireReady(current, next, liveVoice, acknowledgements);
+                LiveVoiceSettingsRule.requireReady(current, next, liveVoice, everyoneAllowed, acknowledgements);
                 return next;
             },
             write -> {
@@ -231,10 +228,6 @@ public class LiveModerationSettingsService implements FeatureSettingsContributor
         LiveEscalationPolicy escalation = change.escalation();
         if (escalation != null && !escalation.limits().withinBounds()) {
             throw LiveModerationFailures.limitsInvalid("The live escalation limits are out of bounds");
-        }
-        LiveVoicePolicy voice = change.voice();
-        if (voice != null && voice.scope() == LiveVoiceScope.EVERYONE && !liveVoice.everyoneAllowed()) {
-            throw LiveModerationFailures.limitsInvalid("Live voice moderation of everyone needs a local transcription provider");
         }
         LiveOutcomePolicy outcomes = change.outcomes();
         if (outcomes != null) {

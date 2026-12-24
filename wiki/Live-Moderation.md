@@ -97,7 +97,7 @@ Live voice needs a [transcription provider](Transcription) and a supported voice
 
 1. The server where the player talks buffers their speech and sends it in segments of 10 to 30 seconds. Only players who were shown the processing notice and are not exempt or muted are heard.
 2. The panel transcribes each segment and checks the text with the term lists and patterns of [Chat rules](#chat-rules) (Block, Warn, and Flag all count as a flag) and, when it is connected, with the screening service.
-3. In Observe, a flagged segment is kept as a voice clip and becomes an episode on an automod ticket of type player. Every other segment is dropped after the check and is never written to disk or storage.
+3. In Observe, a flagged segment is kept as a voice clip and becomes an episode on an automod ticket of type player. A flagged segment that comes within the [seconds between escalations](#screening-and-escalation) of the player's last finding and is no more severe is only written to the voice log, without a clip. When a clip cannot be saved, for example because the storage is full, the flag is counted instead and self-harm and threat alerts are still sent. Every other segment is dropped after the check and is never written to disk or storage.
 
 | Players | Who is transcribed |
 |---|---|
@@ -109,7 +109,7 @@ Live voice needs a [transcription provider](Transcription) and a supported voice
 | Players on the watch list (on) | the [watch list](#watch-list) |
 | Players with live text flags (on) | players with a live chat finding in the last hour |
 | Players with repeated reports (on) | players reported by at least 2 players in the last 24 hours |
-| Recently muted players (on) | players who are muted, or whose mute ended in the last 7 days |
+| Recently muted players (on) | players whose mute ended in the last 7 days |
 | New accounts (off) | players first seen in the last hour |
 
 Changes reach the servers within 10 seconds. Live transcription has its own limits (30 audio minutes per hour, 300 per day, and 1 at a time by default, [Transcription](Transcription#limits-and-billing)); past them, segments are dropped and counted. The page shows the share of the received speech that was transcribed, the segments dropped in the last hour, and the transcribed minutes a day at the current use.

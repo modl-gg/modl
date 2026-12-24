@@ -127,14 +127,30 @@ class BackendServicesFeatureSettingsTest {
         services.answerVoiceCapturesWith(new FakeCaptures(captured));
 
         assertTrue(hub.next(PayloadCase.HOSTED_PLAYERS).getHostedPlayers().getSnapshotComplete());
-        hub.send(RealtimeEnvelope.newBuilder().setProtocolVersion(1)
-                .setVoiceCaptureRequest(VoiceCaptureRequest.newBuilder().setRequestId("request-1").setTargetUuid(SPEAKER.toString()))
-                .build());
+        requestCapture();
 
         VoiceCaptureResult result = hub.next(PayloadCase.VOICE_CAPTURE_RESULT).getVoiceCaptureResult();
         assertEquals("request-1", result.getRequestId());
         assertEquals(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NOT_BUFFERED, result.getOutcome());
         assertEquals(SPEAKER.toString(), captured.get(0).getTargetUuid());
+    }
+
+    @Test
+    void aStandaloneCoreRefusesThePanelsVoiceCapturesWhileNothingAnswersThem() throws InterruptedException {
+        connectTheProxy();
+        hub.next(PayloadCase.HOSTED_PLAYERS);
+
+        requestCapture();
+
+        VoiceCaptureResult result = hub.next(PayloadCase.VOICE_CAPTURE_RESULT).getVoiceCaptureResult();
+        assertEquals("request-1", result.getRequestId());
+        assertEquals(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_DISABLED, result.getOutcome());
+    }
+
+    private void requestCapture() {
+        hub.send(RealtimeEnvelope.newBuilder().setProtocolVersion(1)
+                .setVoiceCaptureRequest(VoiceCaptureRequest.newBuilder().setRequestId("request-1").setTargetUuid(SPEAKER.toString()))
+                .build());
     }
 
     private void connectTheProxy() {

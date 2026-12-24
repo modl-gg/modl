@@ -32,6 +32,16 @@ public class EpisodeTracker {
         }
     }
 
+    public synchronized boolean mayOpenEpisode(String playerId, int severity, Instant now, Duration cooldown) {
+        PlayerEpisodes episodes = players.get(playerId);
+        if (episodes == null) {
+            return true;
+        }
+        Instant firstSignalAt = episodes.firstSignalAt != null ? episodes.firstSignalAt : now;
+        int strongest = episodes.pending.stream().mapToInt(LiveSignal::severity).reduce(severity, Math::max);
+        return !episodes.coolsDown(strongest, firstSignalAt.plus(DEBOUNCE), cooldown);
+    }
+
     public synchronized List<EpisodeCandidate> due(Instant now, Duration cooldown) {
         List<EpisodeCandidate> due = new ArrayList<>();
         Iterator<Map.Entry<String, PlayerEpisodes>> entries = players.entrySet().iterator();
@@ -44,10 +54,9 @@ public class EpisodeTracker {
             LiveSignal first = episodes.pending.getFirst();
             EpisodeCandidate candidate = new EpisodeCandidate(first.playerId(), first.minecraftUuid(), first.username(),
                 first.serverName(), episodes.pending);
-            boolean coolingDown = episodes.lastEscalatedAt != null && episodes.lastEscalatedAt.plus(cooldown).isAfter(now);
             episodes.pending = new ArrayList<>();
             episodes.firstSignalAt = null;
-            if (coolingDown && candidate.severity() <= episodes.lastSeverity) {
+            if (episodes.coolsDown(candidate.severity(), now, cooldown)) {
                 continue;
             }
             episodes.inFlight = true;
@@ -91,5 +100,9 @@ public class EpisodeTracker {
         private boolean inFlight;
         private @Nullable Instant lastEscalatedAt;
         private int lastSeverity;
+
+        private boolean coolsDown(int severity, Instant at, Duration cooldown) {
+            return lastEscalatedAt != null && lastEscalatedAt.plus(cooldown).isAfter(at) && severity <= lastSeverity;
+        }
     }
 }

@@ -1564,7 +1564,8 @@
       "errors": {
         "notReady": "この結果は、対処に必要な一致率にまだ達していません。",
         "limitsInvalid": "上限値が範囲外です。",
-        "rulesInvalid": "チャットルールが無効です。"
+        "rulesInvalid": "チャットルールが無効です。",
+        "transcriptionNotLocal": "全員を文字起こしするには、ローカルまたはプライベートアドレスの文字起こしプロバイダーが必要です。"
       },
       "mode": {
         "title": "モード",

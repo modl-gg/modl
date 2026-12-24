@@ -1564,7 +1564,8 @@
       "errors": {
         "notReady": "该结果尚未达到执行操作所需的一致率。",
         "limitsInvalid": "某项限额超出范围。",
-        "rulesInvalid": "某条聊天规则无效。"
+        "rulesInvalid": "某条聊天规则无效。",
+        "transcriptionNotLocal": "要转录所有人，需要使用本地或私有地址上的转录提供商。"
       },
       "mode": {
         "title": "模式",

@@ -7,8 +7,10 @@ import gg.modl.backend.database.StorableText;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.instance.InstanceContext;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.media.MediaStatus;
 import gg.modl.backend.media.capture.CaptureRequesterKind;
+import gg.modl.backend.media.deletion.MediaDeletionService;
 import gg.modl.backend.media.upload.MediaConfirmation;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
@@ -57,11 +59,21 @@ public class SegmentPromoter {
     private final StorageLimitPolicy storageLimits;
     private final ObjectStorage storage;
     private final VoiceClipConfirmationService confirmations;
+    private final MediaDeletionService deletion;
     private final InstanceContext instance;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
     Optional<String> promote(LiveSegment segment, Speaker speaker, SpeechTranscript transcript) {
+        try {
+            return keep(segment, speaker, transcript);
+        } catch (RuntimeException failed) {
+            log.warn("A flagged voice segment could not be kept as a clip", failed);
+            return Optional.empty();
+        }
+    }
+
+    private Optional<String> keep(LiveSegment segment, Speaker speaker, SpeechTranscript transcript) {
         RewrittenArchive archive;
         try {
             archive = VoiceArchives.ofTrack(manifest(segment, speaker), segment.oggOpus().toByteArray());
@@ -90,8 +102,25 @@ public class SegmentPromoter {
             log.info("A flagged voice segment was not kept as a clip: {}", confirmation);
             return Optional.empty();
         }
-        unitOfWork.write(() -> transcripts.save(transcript.onClip(clip.id(), TARGET_TRACK, true, clock.instant())));
+        saveTranscript(server, clip.id(), transcript);
         return Optional.of(clip.id());
+    }
+
+    private void saveTranscript(Server server, String clipId, SpeechTranscript transcript) {
+        try {
+            unitOfWork.write(() -> transcripts.save(transcript.onClip(clipId, TARGET_TRACK, true, clock.instant())));
+        } catch (RuntimeException failed) {
+            removeClip(server, clipId, failed);
+            throw failed;
+        }
+    }
+
+    private void removeClip(Server server, String clipId, RuntimeException cause) {
+        try {
+            deletion.delete(server, MediaKind.VOICE, List.of(clipId));
+        } catch (RuntimeException notRemoved) {
+            cause.addSuppressed(notRemoved);
+        }
     }
 
     private MediaConfirmation confirm(Server server, String clipId, Optional<String> uploaderKeyId) {
