@@ -2,6 +2,7 @@ package gg.modl.backend.livemoderation.settings;
 
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
+import gg.modl.backend.livemoderation.repository.EpisodeSource;
 
 public record LiveModerationSettings(
     LiveChatMode chatMode,
@@ -27,6 +28,13 @@ public record LiveModerationSettings(
         outcomes = Objects.requireNonNullElse(outcomes, LiveOutcomePolicy.DEFAULTS);
         raid = Objects.requireNonNullElse(raid, LiveRaidPolicy.DEFAULTS);
         voice = Objects.requireNonNullElse(voice, LiveVoicePolicy.DEFAULTS);
+    }
+
+    public boolean opensEpisodes(EpisodeSource source) {
+        return switch (source) {
+            case CHAT -> chatMode.opensEpisodes();
+            case VOICE -> voiceMode.opensEpisodes();
+        };
     }
 
     public LiveModerationSettings withOutcomes(LiveOutcomePolicy changed) {

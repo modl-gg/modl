@@ -33,6 +33,7 @@ public class VoiceChatSettingsService implements FeatureSettingsContributor, Voi
     private final PanelActionAuditor auditor;
     private final AuditActors auditActors;
     private final MuteRuleChangePublisher muteRuleChanges;
+    private final LiveVoiceActivity liveVoice;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
@@ -58,12 +59,17 @@ public class VoiceChatSettingsService implements FeatureSettingsContributor, Voi
 
     @Override
     public void contribute(FeatureSettingsEvent.Builder settings) {
-        settings.setVoice(VoiceSettingsProtos.toServers(store.versioned()));
+        settings.setVoice(VoiceSettingsProtos.toServers(store.versioned(), liveVoice.active()));
     }
 
     @Override
     public boolean voiceMutesEnforced() {
         return store.versioned().data().voiceMutes().enforced();
+    }
+
+    @EventListener(LiveVoiceActivityChanged.class)
+    public void liveVoiceActivityChanged() {
+        events.publishEvent(new FeatureSettingsChanged(featureSettings(store.versioned())));
     }
 
     @EventListener(InstanceCommittedEvent.class)
@@ -84,8 +90,8 @@ public class VoiceChatSettingsService implements FeatureSettingsContributor, Voi
         }
     }
 
-    private static FeatureSettingsEvent featureSettings(VersionedSettings<VoiceChatSettings> saved) {
-        return FeatureSettingsEvent.newBuilder().setVoice(VoiceSettingsProtos.toServers(saved)).build();
+    private FeatureSettingsEvent featureSettings(VersionedSettings<VoiceChatSettings> saved) {
+        return FeatureSettingsEvent.newBuilder().setVoice(VoiceSettingsProtos.toServers(saved, liveVoice.active())).build();
     }
 
     private static void requireInGroup(SettingsFieldGroup group, VoiceChatSettingsChange change) {

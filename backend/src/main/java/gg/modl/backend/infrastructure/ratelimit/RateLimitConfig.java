@@ -59,6 +59,7 @@ public class RateLimitConfig {
     private static final Map<String, RateLimitTier> EXACT_PATH_RULES = Map.ofEntries(
         Map.entry(RESTMappingV3.PREFIX_MINECRAFT + "/players/login-check", RateLimitTier.MINECRAFT_LOGIN),
         Map.entry(RESTMappingV3.PREFIX_MINECRAFT + "/players/join", RateLimitTier.MINECRAFT_LOGIN),
+        Map.entry(RESTMappingV3.MINECRAFT_VOICE_SEGMENTS, RateLimitTier.LIVE_SEGMENT),
         Map.entry(RESTMappingV1.PUBLIC_SETUP + "/claim", RateLimitTier.SETUP_CLAIM),
         Map.entry(RESTMappingV1.PUBLIC_SETUP + "/sign-in", RateLimitTier.SETUP_CLAIM),
         Map.entry(RESTMappingV1.PANEL_SETUP + "/public-url/check", RateLimitTier.PANEL_HEAVY),
@@ -255,6 +256,7 @@ public class RateLimitConfig {
         MINECRAFT_LOGIN(20000, Duration.ofMinutes(1), RateLimitScope.CREDENTIAL),
         MINECRAFT_STANDARD(6000, Duration.ofMinutes(1), RateLimitScope.CREDENTIAL),
         MINECRAFT_PANEL_LINK(300, Duration.ofMinutes(1), RateLimitScope.CREDENTIAL),
+        LIVE_SEGMENT(120, Duration.ofMinutes(1), RateLimitScope.CREDENTIAL),
         MINECRAFT_CLIENT_CEILING(30000, Duration.ofMinutes(1)),
         MINECRAFT_FAILED_CREDENTIAL(1000, Duration.ofMinutes(1)),
         PANEL_STANDARD(300, Duration.ofMinutes(1), RateLimitScope.ACCOUNT),

@@ -8,9 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
-import org.springframework.stereotype.Component;
 
-@Component
 public class EpisodeTracker {
     static final int CAPACITY = 10_000;
     static final Duration DEBOUNCE = Duration.ofSeconds(20);
@@ -25,6 +23,7 @@ public class EpisodeTracker {
 
     public synchronized void offer(LiveSignal signal, Instant now) {
         PlayerEpisodes episodes = players.computeIfAbsent(signal.playerId(), ignored -> new PlayerEpisodes());
+        episodes.minecraftUuid = signal.minecraftUuid();
         if (episodes.pending.isEmpty()) {
             episodes.firstSignalAt = now;
         }
@@ -66,13 +65,16 @@ public class EpisodeTracker {
         }
     }
 
-    public synchronized List<String> recentlyFlagged(Instant since, int limit) {
+    public synchronized List<String> recentlyFlaggedUuids(Instant since, int limit) {
         List<String> flagged = new ArrayList<>();
         List<Map.Entry<String, PlayerEpisodes>> newestFirst = new ArrayList<>(players.entrySet());
         for (int index = newestFirst.size() - 1; index >= 0 && flagged.size() < limit; index--) {
             Instant at = newestFirst.get(index).getValue().lastEscalatedAt;
             if (at != null && !at.isBefore(since)) {
-                flagged.add(newestFirst.get(index).getKey());
+                String uuid = newestFirst.get(index).getValue().minecraftUuid;
+                if (uuid != null) {
+                    flagged.add(uuid);
+                }
             }
         }
         return flagged;
@@ -83,6 +85,7 @@ public class EpisodeTracker {
     }
 
     private static final class PlayerEpisodes {
+        private @Nullable String minecraftUuid;
         private List<LiveSignal> pending = new ArrayList<>();
         private @Nullable Instant firstSignalAt;
         private boolean inFlight;

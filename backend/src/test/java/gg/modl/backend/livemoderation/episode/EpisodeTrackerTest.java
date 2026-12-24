@@ -60,7 +60,7 @@ class EpisodeTrackerTest {
         tracker.finished("p1", START.plusSeconds(20), 1);
         tracker.finished("p2", START.plusSeconds(200), 1);
 
-        assertThat(tracker.recentlyFlagged(START.plusSeconds(100), 10)).containsExactly("p2");
+        assertThat(tracker.recentlyFlaggedUuids(START.plusSeconds(100), 10)).containsExactly("uuid-p2");
     }
 
     private static LiveSignal signal(String playerId, int severity) {

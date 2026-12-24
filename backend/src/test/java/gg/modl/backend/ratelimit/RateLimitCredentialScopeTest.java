@@ -27,6 +27,7 @@ class RateLimitCredentialScopeTest {
         assertTrue(RateLimitTier.MINECRAFT_LOGIN.isCredentialScoped());
         assertTrue(RateLimitTier.MINECRAFT_STANDARD.isCredentialScoped());
         assertTrue(RateLimitTier.MINECRAFT_PANEL_LINK.isCredentialScoped());
+        assertTrue(RateLimitTier.LIVE_SEGMENT.isCredentialScoped());
         assertFalse(RateLimitTier.MINECRAFT_STANDARD.isAccountScoped());
     }
 

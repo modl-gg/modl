@@ -126,6 +126,9 @@ import org.mockito.stubbing.Answer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 class AITicketAnalysisServiceTest {
     private static final String REPORT = "CHAT-100001";
@@ -161,6 +164,7 @@ class AITicketAnalysisServiceTest {
     private final PunishmentRepository punishments = mock(PunishmentRepository.class);
     private final PunishmentModificationAuthorizer modificationAuthorizer = mock(PunishmentModificationAuthorizer.class);
     private final AiDecisions decisions = mock(AiDecisions.class);
+    private final Set<String> automodTicketIds = new HashSet<>();
 
     @TempDir
     Path dataDirectory;
@@ -209,6 +213,20 @@ class AITicketAnalysisServiceTest {
 
             verify(completer).complete(any(), argThat(request -> request.system().contains("(Chat Abuse)")
                 && !request.system().contains("(Manual Ban)")), any(), any());
+        }
+    }
+
+    @SqlContractTest
+    void anAutomodTicketIsNeverAnalysedAgainAsAReport(DialectTarget target) {
+        try (TicketHarness harness = chatReport(target, null)) {
+            enable();
+            answerWith(response("0.99", CHAT_ABUSE));
+            automodTicketIds.add(REPORT);
+
+            service(harness).analyzeTicketAsync(server, REPORT);
+
+            verify(completer, never()).complete(any(), any(), any(), any());
+            assertNeverActedOn(harness);
         }
     }
 
@@ -1335,7 +1353,8 @@ class AITicketAnalysisServiceTest {
         AiUsageGuard guard = new AiUsageGuard(runtime, new AiReporterLimiter(), clock);
         return new AITicketAnalysisService(connections, completer, guard, runtime, new ReportAnalysisPriority(), settingsService, new AiPunishmentEligibility(types),
             new ReportEvidenceAssembler(), voiceLoader(harness), new ModerationPromptBuilder(), new AiAnalysisResponseParser(), writer(harness),
-            harness.tickets(), punishments, lifecycle, modificationAuthorizer, decisions, new IssuerNameResolver(harness.staff()),
+            harness.tickets(), found -> found.stream().map(Ticket::getId).filter(automodTicketIds::contains).collect(Collectors.toSet()),
+            punishments, lifecycle, modificationAuthorizer, decisions, new IssuerNameResolver(harness.staff()),
             changeAuthorizer, harness.database().unitOfWork(), clock);
     }
 

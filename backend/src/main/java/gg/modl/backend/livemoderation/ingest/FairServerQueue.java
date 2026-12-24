@@ -9,28 +9,40 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.Comparator;
+import java.util.Objects;
+import java.util.function.ToLongFunction;
 
 public final class FairServerQueue<T> {
-    private final int capacity;
+    private final long capacity;
+    private final ToLongFunction<T> weigher;
     private final Map<String, Deque<T>> queues = new LinkedHashMap<>();
     private final ReentrantLock lock = new ReentrantLock();
     private final Condition nonEmpty = lock.newCondition();
     private int size;
+    private long weight;
     private long dropped;
 
     public FairServerQueue(int capacity) {
+        this(capacity, item -> 1L);
+    }
+
+    public FairServerQueue(long capacity, ToLongFunction<T> weigher) {
         this.capacity = Math.max(1, capacity);
+        this.weigher = weigher;
     }
 
     public boolean offer(String server, T item) {
+        long added = weigher.applyAsLong(item);
         lock.lock();
         try {
-            if (size >= capacity) {
+            if (weight + added > capacity) {
                 dropped++;
                 return false;
             }
             queues.computeIfAbsent(server, ignored -> new ArrayDeque<>()).addLast(item);
             size++;
+            weight += added;
             nonEmpty.signal();
             return true;
         } finally {
@@ -63,7 +75,25 @@ public final class FairServerQueue<T> {
         }
     }
 
-    public int capacity() {
+    public long weight() {
+        lock.lock();
+        try {
+            return weight;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    public Optional<T> first(Comparator<T> order) {
+        lock.lock();
+        try {
+            return queues.values().stream().map(Deque::peekFirst).filter(Objects::nonNull).min(order);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    public long capacity() {
         return capacity;
     }
 
@@ -83,6 +113,7 @@ public final class FairServerQueue<T> {
         try {
             queues.clear();
             size = 0;
+            weight = 0;
         } finally {
             lock.unlock();
         }
@@ -100,6 +131,7 @@ public final class FairServerQueue<T> {
         if (item == null) {
             throw new IllegalStateException("A server queue in the rotation was empty");
         }
+        weight -= weigher.applyAsLong(item);
         return item;
     }
 }

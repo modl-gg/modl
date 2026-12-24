@@ -12,6 +12,7 @@ import gg.modl.backend.screening.settings.ScreeningSettingsService;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
+import gg.modl.backend.livemoderation.repository.EpisodeSource;
 
 @Component
 public class LiveCalibration {
@@ -32,6 +33,13 @@ public class LiveCalibration {
         String thresholds = effectiveThresholds(screen.map(ScreeningConnection::kind).orElse(ScreeningKind.NONE), settings.screen());
         return CapabilityDigest.of(screenPart, liveModel.fingerprint(), thresholds, Integer.toString(settings.screen().windowSeconds()),
             rules.compiled(settings.rules()).revision());
+    }
+
+    public String fingerprint(LiveModerationSettings settings, EpisodeSource source) {
+        return switch (source) {
+            case CHAT -> fingerprint(settings);
+            case VOICE -> CapabilityDigest.of(EpisodeSource.VOICE.name(), fingerprint(settings));
+        };
     }
 
     static String effectiveThresholds(ScreeningKind kind, LiveScreenPolicy screen) {

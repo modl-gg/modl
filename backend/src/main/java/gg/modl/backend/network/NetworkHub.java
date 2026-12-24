@@ -98,6 +98,7 @@ public class NetworkHub {
     private final ServerKeyCache serverKeys;
     private final FeatureSettingsSource featureSettings;
     private final NetworkVoiceRoster voiceRoster;
+    private final NetworkWatchLists watchLists;
     private final PendingRoutes voiceOffers;
     private final PendingRoutes voiceBufferQueries;
     private final Clock clock;
@@ -109,7 +110,7 @@ public class NetworkHub {
                       HostedPlayerIndex hostedPlayers, PendingMemberActions pendingActions,
                       CaptureRequests captures, StatWipeDeliveries statWipeDeliveries,
                       ServerKeyCache serverKeys, FeatureSettingsSource featureSettings, NetworkVoiceRoster voiceRoster,
-                      Clock clock) {
+                      NetworkWatchLists watchLists, Clock clock) {
         this.registry = registry;
         this.outbound = outbound;
         this.moderationStates = moderationStates;
@@ -120,6 +121,7 @@ public class NetworkHub {
         this.serverKeys = serverKeys;
         this.featureSettings = featureSettings;
         this.voiceRoster = voiceRoster;
+        this.watchLists = watchLists;
         this.voiceOffers = new PendingRoutes(clock, NetworkLimits.VOICE_OFFER_DEADLINE, NetworkLimits.PENDING_VOICE_OFFERS_PER_CORE);
         this.voiceBufferQueries = new PendingRoutes(clock, NetworkLimits.VOICE_OFFER_DEADLINE, NetworkLimits.PENDING_VOICE_OFFERS_PER_CORE);
         this.clock = clock;
@@ -153,6 +155,10 @@ public class NetworkHub {
         registry.get(state.getConnectionId()).ifPresent(session -> {
             session.welcome();
             publishFeatureSettings(currentFeatureSettings(), () -> List.of(session));
+            registry.whileRegistered(session.connectionId(), () -> {
+                watchLists.welcomed(session);
+                return true;
+            });
             if (session.isCore()) {
                 registry.whileRegistered(session.connectionId(),
                         () -> moderationStates.coreJoined(session.instanceId(), session.coreIdentity(), session.connectionId()))
@@ -197,7 +203,7 @@ public class NetworkHub {
             case FEATURE_STATUS -> acceptFeatureStatus(from, envelope.getFeatureStatus());
             case VOICE_MUTE_ROSTER -> fromCore(from, () -> acceptVoiceRoster(from, envelope.getVoiceMuteRoster()));
             case VOICE_CAPTURE_REQUEST -> fromCore(from, () -> acceptVoiceCaptureRequest(from, envelope.getVoiceCaptureRequest()));
-            case VOICE_CAPTURE_RESULT -> fromMember(from, () -> acceptVoiceCaptureResult(from, envelope.getVoiceCaptureResult()));
+            case VOICE_CAPTURE_RESULT -> fromCaptureHost(from, () -> acceptVoiceCaptureResult(from, envelope.getVoiceCaptureResult()));
             case VOICE_OFFER_QUERY -> fromCore(from, () -> acceptVoiceOfferQuery(from, envelope.getVoiceOfferQuery()));
             case VOICE_OFFER_ANSWER -> fromMember(from, () -> acceptVoiceOfferAnswer(from, envelope.getVoiceOfferAnswer()));
             case VOICE_BUFFER_RANK -> fromCore(from, () -> acceptVoiceBufferRank(from, envelope.getVoiceBufferRank()));
@@ -289,6 +295,10 @@ public class NetworkHub {
         }
         handler.run();
         return Disposition.HANDLED;
+    }
+
+    private Disposition fromCaptureHost(NetworkSession from, Runnable handler) {
+        return from.isMember() ? fromMember(from, handler) : fromCore(from, handler);
     }
 
     private void acceptModeration(NetworkSession core, ModerationStateEvent submitted) {
@@ -431,20 +441,21 @@ public class NetworkHub {
     }
 
     public Optional<String> requestBackendVoiceCapture(BackendVoiceCapture capture) {
-        Optional<NetworkSession> member = voiceRoster.placementOf(capture.targetUuid()).flatMap(this::voiceMemberNamed);
-        if (member.isEmpty()) {
+        Optional<NetworkSession> host = watchLists.hostOf(capture.targetUuid())
+            .filter(candidate -> candidate.subscribedTo(Topic.TOPIC_NETWORK_VOICE));
+        if (host.isEmpty()) {
             return Optional.empty();
         }
         String requestId = UUID.randomUUID().toString();
-        if (!captures.track(CaptureRequests.Request.fromBackend(requestId, member.get(), capture.targetUuid(), capture.ticketId()))) {
+        if (!captures.track(CaptureRequests.Request.fromBackend(requestId, host.get(), capture.targetUuid(), capture.ticketId()))) {
             return Optional.empty();
         }
-        VoiceCaptureRequest request = capture.toRequest(requestId, member.get().name());
+        VoiceCaptureRequest request = capture.toRequest(requestId, host.get().name());
         if (!isValid(request)) {
-            captures.complete(requestId, member.get().connectionId(), MediaKind.VOICE);
+            captures.complete(requestId, host.get().connectionId(), MediaKind.VOICE);
             return Optional.empty();
         }
-        outbound.send(member.get(), RealtimeEnvelope.newBuilder().setVoiceCaptureRequest(request).build());
+        outbound.send(host.get(), RealtimeEnvelope.newBuilder().setVoiceCaptureRequest(request).build());
         return Optional.of(requestId);
     }
 
@@ -701,11 +712,13 @@ public class NetworkHub {
     }
 
     private void forgetSession(NetworkSession session) {
+        watchLists.closed(session.connectionId());
         if (session.isCore()) {
             moderationStates.coreClosed(session.connectionId());
             hostedPlayers.forget(session.connectionId());
             voiceRoster.coreClosed(session.connectionId());
             captures.coreClosed(session.connectionId());
+            captures.hostClosed(session.connectionId());
             voiceOffers.requesterClosed(session.connectionId());
             voiceBufferQueries.requesterClosed(session.connectionId());
             for (PendingMemberActions.Pending orphaned : pendingActions.coreClosed(session.connectionId())) {
@@ -718,7 +731,7 @@ public class NetworkHub {
         voiceRoster.memberClosed(session.connectionId());
         voiceOffers.responderClosed(session.connectionId()).forEach(this::answerNotHeard);
         voiceBufferQueries.responderClosed(session.connectionId()).forEach(this::answerNotBuffered);
-        for (CaptureRequests.Pending orphaned : captures.memberClosed(session.connectionId())) {
+        for (CaptureRequests.Pending orphaned : captures.hostClosed(session.connectionId())) {
             answerUnfinished(orphaned, ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_MEMBER_DISCONNECTED,
                 VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NO_SERVER_CONNECTED);
         }

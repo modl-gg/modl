@@ -12,6 +12,7 @@ import gg.modl.backend.database.jooq.tables.records.LiveWatchRecord;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Repository;
@@ -57,6 +58,16 @@ public class JooqLiveWatchRepository implements LiveWatchRepository {
     }
 
     @Override
+    public Optional<LiveWatchRow> find(String playerId) {
+        if (!TextLimits.canMatch(LIVE_WATCH.PLAYER_ID, playerId)) {
+            return Optional.empty();
+        }
+        return dsl.selectFrom(LIVE_WATCH)
+            .where(ColumnLookups.matches(LIVE_WATCH.PLAYER_ID, playerId))
+            .fetchOptional(JooqLiveWatchRepository::toRow);
+    }
+
+    @Override
     public int countActive(Instant now) {
         return dsl.fetchCount(LIVE_WATCH, LIVE_WATCH.EXPIRES_AT.gt(now));
     }
@@ -67,8 +78,7 @@ public class JooqLiveWatchRepository implements LiveWatchRepository {
             .where(LIVE_WATCH.EXPIRES_AT.gt(now))
             .orderBy(LIVE_WATCH.EXPIRES_AT, LIVE_WATCH.PLAYER_ID)
             .limit(limit)
-            .fetch(row -> new LiveWatchRow(row.getPlayerId(), row.getMinecraftUuid(), row.getReason(), row.getAddedBy(),
-                row.getAddedAt(), row.getExpiresAt()));
+            .fetch(JooqLiveWatchRepository::toRow);
     }
 
     @Override
@@ -89,5 +99,10 @@ public class JooqLiveWatchRepository implements LiveWatchRepository {
             .set(LIVE_WATCH_ADDS.ADDED_AT, at)
             .set(LIVE_WATCH_ADDS.EXPIRES_AT, expiresAt)
             .execute();
+    }
+
+    private static LiveWatchRow toRow(LiveWatchRecord row) {
+        return new LiveWatchRow(row.getPlayerId(), row.getMinecraftUuid(), row.getReason(), row.getAddedBy(), row.getAddedAt(),
+            row.getExpiresAt());
     }
 }

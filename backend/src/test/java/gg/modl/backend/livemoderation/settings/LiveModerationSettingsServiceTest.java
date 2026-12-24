@@ -35,16 +35,25 @@ import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
+import gg.modl.backend.settings.SettingsFailures;
+import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
+import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
+import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgement;
+import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
+import gg.modl.backend.transcription.TranscriptionFailures;
+import gg.modl.backend.voice.settings.LiveVoiceActivityChanged;
 
 class LiveModerationSettingsServiceTest {
     private static final String TARGET = "4";
     private static final String FINGERPRINT = "fingerprint";
+    private static final AcknowledgementInput ACCEPTED = new AcknowledgementInput(AcknowledgementKind.LIVE_TRANSCRIPTION, 1);
 
     private final LiveModerationSettingsStore store = mock(LiveModerationSettingsStore.class);
     private final LiveCalibration calibration = mock(LiveCalibration.class);
     private final ReadinessCalculator readiness = mock(ReadinessCalculator.class);
     private final LiveScreening screening = mock(LiveScreening.class);
     private final LiveModelConnection liveModel = mock(LiveModelConnection.class);
+    private final LiveVoiceReadiness liveVoice = mock(LiveVoiceReadiness.class);
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final Server server = TestServers.server("server", "owner@example.com");
@@ -53,10 +62,11 @@ class LiveModerationSettingsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new LiveModerationSettingsService(store, new LiveRuleCompiler(), calibration, readiness, screening, liveModel, auditor,
-            events, new MutableClock(Instant.parse("2026-12-01T12:00:00Z")));
+        service = new LiveModerationSettingsService(store, new LiveRuleCompiler(), calibration, readiness, screening, liveModel, liveVoice,
+            auditor, events, new MutableClock(Instant.parse("2026-12-01T12:00:00Z")));
         when(calibration.fingerprint(any())).thenReturn(FINGERPRINT);
         when(liveModel.ready()).thenReturn(Optional.empty());
+        when(liveVoice.acknowledgements()).thenReturn(ProcessingAcknowledgements.NONE);
         when(store.current()).thenAnswer(invocation -> stored);
         when(store.versioned()).thenAnswer(invocation -> new VersionedSettings<>(stored, 1, null));
         when(store.updateExpecting(anyLong(), any(), any())).thenAnswer(invocation -> {
@@ -122,6 +132,64 @@ class LiveModerationSettingsServiceTest {
 
         when(screening.sendsToPublicProvider()).thenReturn(false);
         assertThat(service.screeningNotice(stored)).isFalse();
+    }
+
+    @Test
+    void liveVoiceNeedsATranscriptionProviderAndItsAcknowledgement() {
+        assertRefused(voiceMode(LiveVoiceMode.MEASURE), List.of(ACCEPTED), TranscriptionFailures.TRANSCRIPTION_NOT_CONFIGURED);
+        when(liveVoice.transcriptionReady()).thenReturn(true);
+        assertRefused(voiceMode(LiveVoiceMode.MEASURE), List.of(), SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
+        assertThat(stored.voiceMode()).isEqualTo(LiveVoiceMode.OFF);
+
+        service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, voiceMode(LiveVoiceMode.MEASURE), List.of(ACCEPTED));
+
+        assertThat(stored.voiceMode()).isEqualTo(LiveVoiceMode.MEASURE);
+        verify(liveVoice).acknowledge("owner@example.com", List.of(ACCEPTED));
+        verify(events).publishEvent(any(LiveVoiceActivityChanged.class));
+    }
+
+    @Test
+    void anAcknowledgementAlreadyGivenIsNotAskedForAgain() {
+        when(liveVoice.transcriptionReady()).thenReturn(true);
+        when(liveVoice.acknowledgements()).thenReturn(new ProcessingAcknowledgements(List.of(
+            new ProcessingAcknowledgement(AcknowledgementKind.LIVE_TRANSCRIPTION, 1, "Owner", 1L, null))));
+
+        service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, voiceMode(LiveVoiceMode.OBSERVE));
+
+        assertThat(stored.voiceMode()).isEqualTo(LiveVoiceMode.OBSERVE);
+    }
+
+    @Test
+    void turningLiveVoiceOffNeedsNoProvider() {
+        stored = voiceMode(LiveVoiceMode.OBSERVE).appliedTo(stored, 1L);
+
+        service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, voiceMode(LiveVoiceMode.OFF));
+
+        assertThat(stored.voiceMode()).isEqualTo(LiveVoiceMode.OFF);
+        verify(events).publishEvent(any(LiveVoiceActivityChanged.class));
+    }
+
+    @Test
+    void everyoneMayBeHeardOnlyByALocalTranscriptionProvider() {
+        LiveModerationSettingsChange everyone = LiveModerationSettingsChange.builder()
+            .voice(new LiveVoicePolicy(LiveVoiceScope.EVERYONE, LiveVoicePolicy.WatchedCriteria.DEFAULTS)).build();
+        assertThatThrownBy(() -> service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, everyone))
+            .isInstanceOfSatisfying(BaseApplicationException.class,
+                failure -> assertThat(failure.getMachineCode()).isEqualTo(LiveModerationFailures.LIVE_LIMITS_INVALID));
+
+        when(liveVoice.everyoneAllowed()).thenReturn(true);
+        service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, everyone);
+
+        assertThat(stored.voice().scope()).isEqualTo(LiveVoiceScope.EVERYONE);
+    }
+
+    private void assertRefused(LiveModerationSettingsChange change, List<AcknowledgementInput> acknowledgements, String code) {
+        assertThatThrownBy(() -> service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, change, acknowledgements))
+            .isInstanceOfSatisfying(BaseApplicationException.class, failure -> assertThat(failure.getMachineCode()).isEqualTo(code));
+    }
+
+    private static LiveModerationSettingsChange voiceMode(LiveVoiceMode mode) {
+        return LiveModerationSettingsChange.builder().voiceMode(mode).build();
     }
 
     private static LiveModerationSettingsChange acting() {

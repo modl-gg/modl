@@ -76,9 +76,12 @@ class NetworkHubOverloadTest {
         RealtimeSessionOperations operations = new RealtimeSessionOperations(connections, cleanup, metrics,
             new RealtimeOutboundExecutor(workers));
         NetworkOutbound outbound = new NetworkOutbound(new RealtimeCodec(properties, clock), operations);
-        hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
+        HostedPlayerIndex hostedPlayers = new HostedPlayerIndex();
+        NetworkVoiceRoster voiceRoster = new NetworkVoiceRoster(registry, outbound, clock);
+        hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), hostedPlayers,
             new PendingMemberActions(clock), new CaptureRequests(clock), new StatWipeDeliveries(clock), serverKeys,
-            FeatureSettingsEvent::getDefaultInstance, new NetworkVoiceRoster(registry, outbound, clock), clock);
+            FeatureSettingsEvent::getDefaultInstance, voiceRoster,
+            new NetworkWatchLists(registry, outbound, voiceRoster, hostedPlayers), clock);
     }
 
     @Test

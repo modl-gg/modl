@@ -74,7 +74,7 @@ public class LiveEscalator {
         }
         List<Optional<LiveVerdict>> none = Collections.nCopies(episodes.size(), Optional.empty());
         Optional<AiConnection> ready = connection.ready();
-        if (ready.isEmpty() || offered.isEmpty() || episodes.isEmpty() || episodes.stream().noneMatch(ReportEvidence::hasChat)) {
+        if (ready.isEmpty() || offered.isEmpty() || episodes.isEmpty() || episodes.stream().allMatch(episode -> episode.lines().isEmpty())) {
             return none;
         }
         if (!reportsYielded()) {

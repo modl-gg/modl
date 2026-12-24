@@ -27,6 +27,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import gg.modl.backend.voice.data.VoicePluginName;
+import gg.modl.proto.modl.v1.VoicePluginKind;
 
 public final class VoiceArchives {
     private static final int NOT_KEPT = -1;
@@ -67,6 +69,18 @@ public final class VoiceArchives {
             case VOICE_CAPTURE_REASON_REPORT -> Optional.of(VoiceClipReason.REPORT);
             case VOICE_CAPTURE_REASON_UNSPECIFIED, UNRECOGNIZED -> Optional.empty();
         };
+    }
+
+    public static Optional<VoicePluginName> pluginOf(VoicePluginKind kind) {
+        return switch (kind) {
+            case VOICE_PLUGIN_KIND_PLASMO_VOICE -> Optional.of(VoicePluginName.PLASMO_VOICE);
+            case VOICE_PLUGIN_KIND_SIMPLE_VOICE_CHAT -> Optional.of(VoicePluginName.SIMPLE_VOICE_CHAT);
+            case VOICE_PLUGIN_KIND_UNSPECIFIED, UNRECOGNIZED -> Optional.empty();
+        };
+    }
+
+    public static RewrittenArchive ofTrack(VoiceClipManifest manifest, byte[] track) throws IOException {
+        return write(manifest, List.of(track));
     }
 
     public static RewrittenArchive targetOnly(byte[] archive) throws IOException {

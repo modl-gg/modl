@@ -10,9 +10,7 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.transcription.audio.AudioDecodeException;
 import gg.modl.backend.transcription.audio.AudioFormatException;
-import gg.modl.backend.transcription.audio.SpeechOnlyRequestBuilder;
 import gg.modl.backend.transcription.audio.SpeechRequest;
-import gg.modl.backend.transcription.audio.SpeechSpans;
 import gg.modl.backend.transcription.audio.TranscriptionAudioPreparer;
 import gg.modl.backend.transcription.protocol.TranscriptSegments;
 import gg.modl.backend.transcription.protocol.TranscriptSegments.Segment;
@@ -21,7 +19,6 @@ import gg.modl.backend.transcription.protocol.TranscriptionClients;
 import gg.modl.backend.transcription.protocol.TranscriptionRequest;
 import gg.modl.backend.transcription.protocol.TranscriptionTimeouts;
 import gg.modl.backend.transcription.provider.TranscriptionConnection;
-import gg.modl.backend.transcription.provider.TranscriptionInput;
 import gg.modl.backend.transcription.provider.TranscriptionProviderDefinition;
 import gg.modl.backend.transcription.settings.TranscriptionSettingsService;
 import gg.modl.backend.transcription.transcript.TranscriptLine;
@@ -35,10 +32,8 @@ import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.proto.modl.v1.VoiceTrack;
 import gg.modl.proto.modl.v1.VoiceTrackRole;
 import gg.modl.voice.format.ArchiveEntry;
-import gg.modl.voice.format.OffsetTable;
 import gg.modl.voice.format.ScannedVoiceClip;
 import gg.modl.voice.format.TimeSpan;
-import gg.modl.voice.format.VoiceClipFormat;
 import gg.modl.voice.format.VoiceFormatException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -141,7 +136,9 @@ public class TranscriptionJobRunner {
         }
         List<SpeechRequest> requests;
         try {
-            requests = requests(connection.provider(), scanned, manifest, job.trackIndex(), spans);
+            ArchiveEntry entry = scanned.scan().track(job.trackIndex());
+            requests = SpeechTranscripts.requests(connection.provider(), scanned.data(), entry.dataOffset(), entry.size(),
+                manifest.getVoicePlugin().getKind(), spans);
         } catch (AudioFormatException e) {
             skip(job, key.get(), AUDIO_INVALID, connection);
             return;
@@ -196,7 +193,7 @@ public class TranscriptionJobRunner {
                     .transcribe(connection, new TranscriptionRequest(audio, hints), AiDeadline.after(TranscriptionTimeouts.RESPONSE));
                 admitted.spent(TranscriptionUsage.requestCharge(provider, request.durationMs()));
                 sentMs += request.durationMs();
-                segments.addAll(onClipTimeline(result, request.offsets()));
+                segments.addAll(SpeechTranscripts.onClipTimeline(result, request.offsets()));
                 language = language == null ? result.language() : language;
             }
         } catch (AiCallFailedException e) {
@@ -206,13 +203,10 @@ public class TranscriptionJobRunner {
             decodeFailed(job, scanned.key(), admitted, e.kind(), connection, sentMs);
             return;
         }
-        List<TranscriptLine> lines = SegmentFilter.filter(segments, new SegmentFilter.Context(spans, SpeechSpans.totalMs(spans),
-            HintTokens.of(hints), connection.languages(), language, provider.capabilities()));
         boolean target = track.getRole() == VoiceTrackRole.VOICE_TRACK_ROLE_TARGET;
-        VoiceTranscript transcript = new VoiceTranscript(job.clipId(), job.trackIndex(), provider.id(), modelOf(connection),
-            language == null || language.isBlank() ? null : SegmentFilter.primary(language),
-            provider.capabilities().segmentTimestamps(), provider.capabilities().speechProbability(),
-            provider.capabilities().modelTranscriber(), target || job.fullTrack(), lines, clock.instant());
+        SpeechTranscript transcribed = SpeechTranscripts.of(connection, segments, spans, hints, language);
+        List<TranscriptLine> lines = transcribed.lines();
+        VoiceTranscript transcript = transcribed.onClip(job.clipId(), job.trackIndex(), target || job.fullTrack(), clock.instant());
         List<TranscriptionJob> followUps = target ? contextJobs(job, scanned.scan().manifest(), lines) : List.of();
         boolean recorded = record(job, scanned.key(), transcript, connection, submittedMs, followUps);
         if (recorded) {
@@ -253,11 +247,6 @@ public class TranscriptionJobRunner {
         return finished;
     }
 
-    private static String modelOf(TranscriptionConnection connection) {
-        String model = connection.model();
-        return model == null ? "" : model;
-    }
-
     private List<TranscriptionJob> contextJobs(TranscriptionJob job, VoiceClipManifest manifest, List<TranscriptLine> lines) {
         if (job.fullTrack() || lines.isEmpty()) {
             return List.of();
@@ -283,30 +272,6 @@ public class TranscriptionJobRunner {
             .flatMap(transcript -> transcript.lines().stream())
             .toList();
         return TrackWindows.nearTargetSpeech(track, targetLines, Integer.toUnsignedLong(manifest.getDurationMs()));
-    }
-
-    private static List<SpeechRequest> requests(TranscriptionProviderDefinition provider, ScannedArchive scanned,
-                                                VoiceClipManifest manifest, int trackIndex, List<TimeSpan> spans)
-        throws AudioFormatException {
-        long maxRequestMs = provider.input() == TranscriptionInput.WAV_ONLY
-            ? TranscriptionAudioPreparer.wavSeconds(provider) * 1000L
-            : provider.limits().maxRequestSeconds() * 1000L;
-        if (maxRequestMs <= 0) {
-            throw new AudioFormatException("the provider accepts no audio");
-        }
-        ArchiveEntry entry = scanned.scan().track(trackIndex);
-        return SpeechOnlyRequestBuilder.build(scanned.data(), entry.dataOffset(), entry.size(),
-            VoiceClipFormat.maxPacketBytes(manifest.getVoicePlugin().getKind()), spans, maxRequestMs, provider.limits().maxRequestBytes());
-    }
-
-    private static List<Segment> onClipTimeline(TranscriptSegments result, OffsetTable offsets) {
-        List<Segment> mapped = new ArrayList<>(result.segments().size());
-        for (Segment segment : result.segments()) {
-            long start = offsets.toClipMs(segment.startMs());
-            long end = Math.max(start, offsets.toClipMs(segment.endMs()));
-            mapped.add(new Segment(start, end, segment.text(), segment.scores()));
-        }
-        return mapped;
     }
 
     private Optional<ScannedArchive> read(TranscriptionJob job, VoiceClip clip, String key) {

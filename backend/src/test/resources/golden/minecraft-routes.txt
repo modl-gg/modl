@@ -73,7 +73,9 @@ POST /v3/minecraft/tickets/{id}/claim
 POST /v3/minecraft/tickets/{ticketId}/evidence
 POST /v3/minecraft/voice-clips/upload
 POST /v3/minecraft/voice-clips/{clipId}/confirm
+POST /v3/minecraft/voice/activity
 POST /v3/minecraft/voice/exemptions
+POST /v3/minecraft/voice/segments
 PUT /v1/minecraft/migration/jobs/{jobId}/file
 PUT /v3/minecraft/roles/{id}/permissions
 PUT /v3/minecraft/staff/{id}/role

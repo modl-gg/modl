@@ -87,6 +87,13 @@ class RateLimitConfigTest {
     }
 
     @Test
+    void liveVoiceSegmentsHaveTheirOwnTierPerCredential() {
+        assertEquals(RateLimitConfig.RateLimitTier.LIVE_SEGMENT, tierFor("/v3/minecraft/voice/segments", "POST"));
+        assertEquals(RateLimitConfig.RateLimitTier.MINECRAFT_STANDARD, tierFor("/v3/minecraft/voice/activity", "POST"));
+        assertEquals(120, RateLimitConfig.RateLimitTier.LIVE_SEGMENT.getCapacity());
+    }
+
+    @Test
     void v3MinecraftLoginCheckAndJoinUseLoginTier() {
         assertEquals(
             RateLimitConfig.RateLimitTier.MINECRAFT_LOGIN,

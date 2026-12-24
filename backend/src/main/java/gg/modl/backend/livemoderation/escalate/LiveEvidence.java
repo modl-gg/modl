@@ -7,6 +7,8 @@ import gg.modl.backend.ai.analysis.SpeakerHandles;
 import gg.modl.backend.livemoderation.ingest.WindowLine;
 import java.util.ArrayList;
 import java.util.List;
+import gg.modl.backend.ai.analysis.VoiceLineEvidence;
+import gg.modl.backend.livemoderation.ingest.SpokenLine;
 
 public final class LiveEvidence {
     static final int MAX_LINE_CODE_POINTS = 256;
@@ -19,10 +21,19 @@ public final class LiveEvidence {
         List<EvidenceLine> evidence = new ArrayList<>(lines.size());
         for (int index = 0; index < lines.size(); index++) {
             WindowLine line = lines.get(index);
-            evidence.add(new ChatLineEvidence("L" + (index + 1), index, line.sentAt().toEpochMilli(), handles.handleOf(line.username()),
-                cut(line.text())));
+            evidence.add(lineOf("L" + (index + 1), index, line, handles.handleOf(line.username())));
         }
         return new ReportEvidence(evidence);
+    }
+
+    private static EvidenceLine lineOf(String ref, int index, WindowLine line, String speaker) {
+        SpokenLine spoken = line.spoken();
+        if (spoken == null) {
+            return new ChatLineEvidence(ref, index, line.sentAt().toEpochMilli(), speaker, cut(line.text()));
+        }
+        long startMs = line.sentAt().toEpochMilli();
+        return new VoiceLineEvidence(ref, spoken.clipId(), spoken.speakerUuid(), spoken.lineKey(), startMs,
+            startMs + Math.max(0, spoken.endMs() - spoken.startMs()), speaker, cut(line.text()), spoken.trust());
     }
 
     private static String cut(String text) {

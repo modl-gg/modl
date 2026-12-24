@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import gg.modl.backend.settings.controller.AcknowledgementProtoMapper;
 
 @RestController
 @RequestMapping(RESTMappingV1.PANEL_SETTINGS_LIVE_MODERATION)
@@ -81,11 +82,14 @@ public class PanelLiveModerationController {
     private LiveModerationSettingsEnvelope update(SettingsFieldGroup group, UpdateLiveModerationSettingsRequest body,
                                                   HttpServletRequest request) {
         return envelope(settingsService.update(RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request), group,
-            body.getExpectedVersion(), LiveModerationProtoMapper.fromProto(body)));
+            body.getExpectedVersion(), LiveModerationProtoMapper.fromProto(body),
+            AcknowledgementProtoMapper.toInputs(body.getAcknowledgementsList())));
     }
 
     private LiveModerationSettingsEnvelope envelope(VersionedSettings<LiveModerationSettings> versioned) {
         return LiveModerationProtoMapper.toEnvelope(versioned, settingsService.rulesRevision(versioned.data()),
-            settingsService.fingerprint(versioned.data()), settingsService.screeningKind(), settingsService.escalationReady());
+            settingsService.fingerprint(versioned.data()), settingsService.screeningKind(), settingsService.escalationReady(),
+            new LiveModerationProtoMapper.VoiceReadiness(settingsService.voiceTranscriptionReady(), settingsService.voiceEveryoneAllowed(),
+                settingsService.acknowledgements()));
     }
 }

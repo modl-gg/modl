@@ -67,9 +67,14 @@ final class LiveModerationReportMapper {
             .setScreenedShare(health.screenedShare())
             .setDroppedLinesLastHour(health.droppedLinesLastHour())
             .setLadder(toProto(health.ladder()))
-            .addLanes(toProto(health.escalationLane(), now))
+            .addLanes(toProto(LiveLane.LIVE_LANE_LIVE_ESCALATION, health.escalationLane(), now))
+            .addLanes(toProto(LiveLane.LIVE_LANE_LIVE_TRANSCRIPTION, health.voice().transcriptionLane(), now))
             .setAutomodTicketsToday(health.automodTicketsToday())
             .setChatLoggingAvailable(health.chatLoggingAvailable())
+            .setTranscribedShare(health.voice().transcribedShare())
+            .setDroppedSegmentsLastHour(health.voice().droppedSegmentsLastHour())
+            .setDisruptiveMicrophonesLastHour(health.voice().disruptiveMicrophonesLastHour())
+            .setVoiceWatchedOnly(health.voice().watchedOnly())
             .build();
     }
 
@@ -79,6 +84,7 @@ final class LiveModerationReportMapper {
             .setScreeningLinesPerDay(projection.screeningLinesPerDay())
             .setScreeningTokensPerDay(projection.screeningTokensPerDay())
             .setEscalationTokensPerDay(projection.escalationTokensPerDay())
+            .setTranscriptionMinutesPerDay(projection.transcriptionMinutesPerDay())
             .setMeasuredDays(projection.measuredDays());
         Double cost = projection.costPerDay();
         if (cost != null) {
@@ -87,11 +93,11 @@ final class LiveModerationReportMapper {
         return response.build();
     }
 
-    private static LiveLaneHealth toProto(CapabilityLane.LaneView lane, Instant now) {
+    private static LiveLaneHealth toProto(LiveLane kind, CapabilityLane.LaneView lane, Instant now) {
         Instant pausedUntil = lane.pausedUntil();
         boolean paused = pausedUntil != null && pausedUntil.isAfter(now);
         LiveLaneHealth.Builder health = LiveLaneHealth.newBuilder()
-            .setLane(LiveLane.LIVE_LANE_LIVE_ESCALATION)
+            .setLane(kind)
             .setBreaker(paused ? LiveBreakerState.LIVE_BREAKER_STATE_OPEN : LiveBreakerState.LIVE_BREAKER_STATE_CLOSED)
             .setConcurrency(lane.concurrencyLimit());
         if (paused) {

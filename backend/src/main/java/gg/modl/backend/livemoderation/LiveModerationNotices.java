@@ -20,6 +20,7 @@ public class LiveModerationNotices {
     static final String SCREENING_LIMITED = "Live moderation screening is at its daily limit until {}. Only rules apply.";
     static final String TICKET_LIMIT = "Live moderation reached its daily automod ticket limit ({}).";
     static final String DEMOTED = "Live moderation demoted {} to flag: {}.";
+    static final String VOICE_BEHIND = "Live voice moderation fell back to watched players: transcription is behind.";
     static final String LOW_AGREEMENT = "agreement fell below 90%";
     static final String TOO_FEW_DECIDED = "fewer than 50 episodes were decided in the last 30 days";
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT);
@@ -60,6 +61,10 @@ public class LiveModerationNotices {
 
     public void ticketLimit(int limit) {
         once("tickets:" + LocalDate.now(clock), TICKET_LIMIT, limit);
+    }
+
+    public void voiceBehind() {
+        once("voice:" + LocalDate.now(clock), VOICE_BEHIND);
     }
 
     public void demoted(String outcome, String reason) {

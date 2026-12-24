@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import java.util.Comparator;
 
 class FairServerQueueTest {
     @Test
@@ -36,6 +37,23 @@ class FairServerQueueTest {
         assertThat(queue.size()).isEqualTo(2);
         assertThat(queue.takeDropped()).isEqualTo(1);
         assertThat(queue.takeDropped()).isZero();
+    }
+
+    @Test
+    void aWeighedQueueIsBoundedByTheWeightOfItsItems() throws InterruptedException {
+        FairServerQueue<String> queue = new FairServerQueue<>(5L, String::length);
+
+        assertThat(queue.offer("a", "abc")).isTrue();
+        assertThat(queue.offer("b", "abc")).isFalse();
+        assertThat(queue.offer("b", "ab")).isTrue();
+        assertThat(queue.weight()).isEqualTo(5);
+
+        assertThat(queue.poll(0, TimeUnit.MILLISECONDS)).contains("abc");
+        assertThat(queue.weight()).isEqualTo(2);
+        assertThat(queue.first(Comparator.naturalOrder())).contains("ab");
+        queue.clear();
+        assertThat(queue.weight()).isZero();
+        assertThat(queue.first(Comparator.naturalOrder())).isEmpty();
     }
 
     @Test

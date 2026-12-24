@@ -60,6 +60,7 @@ class VoiceDataServiceTest {
     private VoiceClipRewriter rewriter;
     private ObjectStorage storage;
     private PanelActionAuditor auditor;
+    private LiveVoiceRecords liveRecords;
     private VoiceDataService service;
 
     @BeforeEach
@@ -69,8 +70,11 @@ class VoiceDataServiceTest {
         rewriter = mock(VoiceClipRewriter.class);
         storage = mock(ObjectStorage.class);
         auditor = mock(PanelActionAuditor.class);
+        liveRecords = mock(LiveVoiceRecords.class);
+        when(liveRecords.export(PLAYER)).thenReturn(LiveVoiceRecords.Exported.NOTHING);
+        when(liveRecords.purge(PLAYER)).thenReturn(LiveVoiceRecords.Purged.NOTHING);
         service = new VoiceDataService(clips, new VoiceDataExports(), deletions, rewriter, storage, auditor, JsonMapper.builder().build(),
-            clipIds -> Map.of(), new ImmediateUnitOfWork(), new MutableClock(NOW));
+            clipIds -> Map.of(), liveRecords, new ImmediateUnitOfWork(), new MutableClock(NOW));
     }
 
     @Test
@@ -84,10 +88,10 @@ class VoiceDataServiceTest {
 
         VoiceDataPurge purge = service.purge(server, "owner@example.com", PLAYER, "erasure request");
 
-        assertThat(purge).isEqualTo(new VoiceDataPurge(1, 1, 1, 0));
+        assertThat(purge).isEqualTo(new VoiceDataPurge(1, 1, 1, 0, 0, 0));
         verify(rewriter, never()).rewrite(eq(server), eq(kept), any(), any());
         verify(auditor).recordModerationAction(server, "owner@example.com",
-            "Purged the voice data of " + PLAYER + " (1 deleted, 1 rewritten, 1 kept, 0 failed): erasure request");
+            "Purged the voice data of " + PLAYER + " (1 deleted, 1 rewritten, 1 kept, 0 failed, 0 voice log lines and 0 watch entries deleted): erasure request");
     }
 
     @Test
@@ -121,8 +125,22 @@ class VoiceDataServiceTest {
             new VoiceClipSpeaker(0, VoiceTestClips.TARGET, VoiceSpeakerRole.TARGET, 500))));
         when(clips.forgetRequester("requested", PLAYER)).thenReturn(true);
 
-        assertThat(service.purge(server, "owner@example.com", PLAYER, "erasure")).isEqualTo(new VoiceDataPurge(0, 1, 0, 0));
+        assertThat(service.purge(server, "owner@example.com", PLAYER, "erasure")).isEqualTo(new VoiceDataPurge(0, 1, 0, 0, 0, 0));
         verify(rewriter, never()).rewrite(any(), any(), any(), any());
+    }
+
+    @Test
+    void theLiveVoiceRecordsOfThePlayerArePurgedAndExportedWithTheClips() throws IOException {
+        involving();
+        when(liveRecords.purge(PLAYER)).thenReturn(new LiveVoiceRecords.Purged(3, 1));
+        when(liveRecords.export(PLAYER)).thenReturn(new LiveVoiceRecords.Exported(List.of(new LiveVoiceRecords.LogEntry("transcript",
+            "survival", NOW.toString(), NOW.toString(), "hello", null)), List.of()));
+
+        assertThat(service.purge(server, "owner@example.com", PLAYER, "erasure")).isEqualTo(new VoiceDataPurge(0, 0, 0, 0, 3, 1));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        service.writeArchive(PLAYER, out);
+
+        assertThat(entries(out.toByteArray())).containsExactly(VoiceDataService.LIVE_FILE, VoiceDataService.INDEX_FILE);
     }
 
     @Test

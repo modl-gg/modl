@@ -46,10 +46,10 @@ public class CaptureRequests implements CaptureGrants {
         return true;
     }
 
-    synchronized Optional<Pending> complete(String requestId, String memberConnectionId, MediaKind kind) {
+    synchronized Optional<Pending> complete(String requestId, String hostConnectionId, MediaKind kind) {
         Pending pending = byRequestId.get(requestId);
         if (pending == null || pending.request().kind() != kind
-            || !pending.request().memberConnectionId().equals(memberConnectionId)) {
+            || !pending.request().hostConnectionId().equals(hostConnectionId)) {
             return Optional.empty();
         }
         byRequestId.remove(requestId);
@@ -57,8 +57,8 @@ public class CaptureRequests implements CaptureGrants {
         return Optional.of(pending);
     }
 
-    synchronized List<Pending> memberClosed(String memberConnectionId) {
-        return removeWhere(pending -> pending.request().memberConnectionId().equals(memberConnectionId));
+    synchronized List<Pending> hostClosed(String hostConnectionId) {
+        return removeWhere(pending -> pending.request().hostConnectionId().equals(hostConnectionId));
     }
 
     synchronized void coreClosed(String coreConnectionId) {
@@ -154,7 +154,7 @@ public class CaptureRequests implements CaptureGrants {
         countByOwner.computeIfPresent(pending.request().ownerKind(), (owner, count) -> count > 1 ? count - 1 : null);
     }
 
-    record Request(MediaKind kind, String requestId, @Nullable String coreConnectionId, String memberConnectionId,
+    record Request(MediaKind kind, String requestId, @Nullable String coreConnectionId, String hostConnectionId,
                    String serverName, String targetUuid, CaptureRequesterKind requesterKind, @Nullable String requesterId,
                    @Nullable String ticketId) {
         static Request fromCore(MediaKind kind, String requestId, NetworkSession core, NetworkSession member, String targetUuid) {
@@ -162,8 +162,8 @@ public class CaptureRequests implements CaptureGrants {
                 CaptureRequesterKind.CORE, core.instanceId(), null);
         }
 
-        static Request fromBackend(String requestId, NetworkSession member, String targetUuid, @Nullable String ticketId) {
-            return new Request(MediaKind.VOICE, requestId, null, member.connectionId(), member.name(), targetUuid,
+        static Request fromBackend(String requestId, NetworkSession host, String targetUuid, @Nullable String ticketId) {
+            return new Request(MediaKind.VOICE, requestId, null, host.connectionId(), host.name(), targetUuid,
                 CaptureRequesterKind.BACKEND, null, ticketId);
         }
 

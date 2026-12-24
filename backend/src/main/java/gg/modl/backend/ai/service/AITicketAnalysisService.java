@@ -58,6 +58,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import gg.modl.backend.ticket.service.AutomodTicketIndex;
 
 @Service
 @RequiredArgsConstructor
@@ -85,6 +86,7 @@ public class AITicketAnalysisService {
     private final AiAnalysisResponseParser responseParser;
     private final AiAnalysisWriter writer;
     private final TicketRepository ticketRepository;
+    private final AutomodTicketIndex automodTickets;
     private final PunishmentRepository punishmentRepository;
     private final PunishmentLifecycleService punishmentLifecycleService;
     private final PunishmentModificationAuthorizer modificationAuthorizer;
@@ -197,7 +199,8 @@ public class AITicketAnalysisService {
         if (offered.isEmpty()) {
             return Optional.empty();
         }
-        Optional<Ticket> found = unitOfWork.read(() -> ticketRepository.findById(ticketId))
+        Optional<Ticket> found = unitOfWork.read(() -> ticketRepository.findById(ticketId)
+                .filter(ticket -> automodTickets.automodAmong(List.of(ticket)).isEmpty()))
             .filter(ticket -> ticket.getType() != null && ticket.getType().isReport() && !ticket.isClosed());
         if (found.isEmpty()) {
             return Optional.empty();

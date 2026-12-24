@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import gg.modl.backend.livemoderation.settings.LiveModerationProtos;
 
 @RestController
 @RequiredArgsConstructor
@@ -21,6 +22,7 @@ public class PublicModerationProcessingController {
         Facts current = facts.of(RequestUtil.getRequestServer(request));
         ModerationProcessingResponse.Builder response = ModerationProcessingResponse.newBuilder()
             .setVoiceEvidence(current.voiceEvidence())
+            .setLiveVoiceMode(LiveModerationProtos.toProto(current.liveVoiceMode()))
             .setVoiceWindowSeconds(current.voiceWindowSeconds())
             .setVoiceClipSeconds(current.voiceClipSeconds())
             .setVoiceClipDays(current.voiceClipDays())

@@ -11,10 +11,12 @@ import java.util.Objects;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import gg.modl.backend.livemoderation.repository.EpisodeSource;
+import java.util.EnumSet;
 
 @Component
 public class AutomodTickets implements AutomodTicketIndex {
-    static final TicketCategory CATEGORY = TicketCategory.CHAT;
+    private static final Set<TicketCategory> CATEGORIES = EnumSet.of(TicketCategory.CHAT, TicketCategory.PLAYER);
     static final String CREATOR = AiAnalysisWriter.AI_MODERATOR;
 
     private final AutomodEpisodeRepository episodes;
@@ -23,8 +25,15 @@ public class AutomodTickets implements AutomodTicketIndex {
         this.episodes = episodes;
     }
 
+    static TicketCategory categoryOf(EpisodeSource source) {
+        return switch (source) {
+            case CHAT -> TicketCategory.CHAT;
+            case VOICE -> TicketCategory.PLAYER;
+        };
+    }
+
     public static boolean mayBe(@Nullable TicketCategory type, @Nullable String creatorName) {
-        return type == CATEGORY && CREATOR.equals(creatorName);
+        return type != null && CATEGORIES.contains(type) && CREATOR.equals(creatorName);
     }
 
     @Override

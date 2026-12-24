@@ -102,6 +102,7 @@ class LivePipelineTest {
     private final PunishmentTypeService punishmentTypes = mock(PunishmentTypeService.class);
     private final OnlinePlayerCount onlinePlayers = mock(OnlinePlayerCount.class);
     private final InstanceContext instance = mock(InstanceContext.class);
+    private final LiveContextCapture contextCapture = mock(LiveContextCapture.class);
     private final PendingFlags pendingFlags = new PendingFlags();
     private LivePipeline pipeline;
     private long chatLogId;
@@ -110,10 +111,10 @@ class LivePipelineTest {
     void setUp() {
         ServerChatWindow window = new ServerChatWindow();
         RaidDetector raids = new RaidDetector();
-        EpisodeHandler episodes = new EpisodeHandler(window, pendingFlags, raids, ladder, escalator, writer, alerts, calibration, readiness,
-            aiSettings, eligibility, punishmentTypes, instance);
-        pipeline = new LivePipeline(store, new LiveRuleCompiler(), window, screening, new EpisodeTracker(), raids, episodes, pool, screeningPool, alerts,
-            onlinePlayers, new LiveStats(clock), clock);
+        EpisodeHandler episodes = new EpisodeHandler(window, new FlaggedSpeech(), pendingFlags, raids, ladder, escalator, writer, alerts, calibration, readiness,
+            aiSettings, eligibility, punishmentTypes, contextCapture, instance);
+        pipeline = new LivePipeline(store, new LiveRuleCompiler(), window, screening, new EpisodeTracker(), raids,
+            new EpisodeDispatcher(episodes, pool, clock), screeningPool, alerts, onlinePlayers, new LiveStats(clock), clock);
         when(pool.submit(anyInt(), any())).thenAnswer(call -> {
             call.<Runnable>getArgument(1).run();
             return true;

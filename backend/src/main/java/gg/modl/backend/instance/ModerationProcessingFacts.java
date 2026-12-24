@@ -14,6 +14,8 @@ import gg.modl.backend.voice.settings.VoiceContextSpeakers;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
+import gg.modl.backend.livemoderation.settings.LiveVoiceMode;
 
 @Service
 @RequiredArgsConstructor
@@ -23,14 +25,16 @@ public class ModerationProcessingFacts {
     private final TranscriptionSettingsService transcription;
     private final AiConnections aiConnections;
     private final AIModerationSettingsService aiModeration;
+    private final LiveModerationSettingsStore liveModeration;
 
     public Facts of(Server server) {
         VoiceChatSettings voice = voiceChat.view().data();
         DataRetentionSettings retention = dataRetention.getDataRetentionSettings(server);
-        String transcriptionProvider = voice.processingActive()
+        LiveVoiceMode liveVoice = liveModeration.current().voiceMode();
+        String transcriptionProvider = voice.evidenceEnabled() || liveVoice.processes()
             ? transcription.usable().map(connection -> connection.provider().displayName()).orElse(null)
             : null;
-        return new Facts(voice.processingActive(), voice.windowSeconds(), voice.clipSeconds(), retention.getVoiceClipDays(),
+        return new Facts(voice.evidenceEnabled(), liveVoice, voice.windowSeconds(), voice.clipSeconds(), retention.getVoiceClipDays(),
             retention.getVoiceLogDays(), retention.getChatLogDays(), voice.contextSpeakerLimit(VoiceClipReason.REPORT),
             voice.contextSpeakerLimit(VoiceClipReason.STAFF) > 0 ? VoiceContextSpeakers.TARGET_AND_CONVERSATION : VoiceContextSpeakers.TARGET_ONLY,
             voice.privacyContact(), transcriptionProvider, analysisProvider(server));
@@ -46,6 +50,7 @@ public class ModerationProcessingFacts {
 
     public record Facts(
         boolean voiceEvidence,
+        LiveVoiceMode liveVoiceMode,
         int voiceWindowSeconds,
         int voiceClipSeconds,
         int voiceClipDays,

@@ -28,6 +28,7 @@ public enum StatusItem {
     TRANSCRIPTION_COVERAGE("transcription.coverage", StatusSection.TRANSCRIPTION, "Tracks transcribed in the last 7 days"),
     VOICE_PLUGINS("voice.plugins", StatusSection.VOICE, "Voice chat plugins"),
     VOICE_EVIDENCE("voice.evidence", StatusSection.VOICE, "Voice evidence"),
+    VOICE_LIVE("voice.live", StatusSection.VOICE, "Live voice moderation"),
     UPDATE_CHECKS("updates.checks", StatusSection.UPDATES, "Update checks"),
     UPDATE_AVAILABLE("updates.available", StatusSection.UPDATES, "Available update"),
     UPDATE_LAST_FAILURE("updates.lastFailure", StatusSection.UPDATES, "Last failed update");
