@@ -25,7 +25,7 @@ import java.util.function.Supplier;
 public final class VoiceExemptions {
     public static final String PERMISSION = "modl.voice.exempt";
     static final long POLL_SECONDS = 60L;
-    static final long PENDING_CHECK_SECONDS = 5L;
+    static final long PENDING_CHECK_SECONDS = 1L;
 
     private final FeatureScheduler scheduler;
     private final FeaturePlayerProvider players;
