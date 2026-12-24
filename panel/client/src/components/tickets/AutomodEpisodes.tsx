@@ -2,15 +2,19 @@ import { useTranslation } from 'react-i18next';
 import type { PunishmentType } from '@proto/modl/v1/settings_pb.ts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 import {
   useAutomodEpisodes,
   useDecideAutomodEpisode,
   type AutomodDecisionId,
   type AutomodEpisodeValue,
+  type AutomodEvidenceValue,
 } from '@/hooks/data/live-moderation';
 import { describeError } from '@/lib/http-error';
+import { canListenToVoice } from '@/lib/permissions';
 import { formatDateWithTime, formatTime } from '@/utils/date-utils';
+import { VoiceQuoteLine } from './VoiceQuoteLine';
 
 const DECISION_LABELS: Record<AutomodDecisionId, string | null> = {
   pending: null,
@@ -32,6 +36,18 @@ interface EpisodeProps {
   closed: boolean;
 }
 
+function EvidenceLine({ line }: { line: AutomodEvidenceValue }) {
+  const { t } = useTranslation();
+  const { userPermissions } = usePermissions();
+  if (line.voice !== null && canListenToVoice(userPermissions)) return <VoiceQuoteLine quote={line.voice} />;
+  return (
+    <p className={line.bySubject ? 'wrap-anywhere font-semibold' : 'wrap-anywhere text-muted-foreground'}>
+      {line.sentAt !== null && <span className="mr-2 text-muted-foreground">{formatTime(new Date(line.sentAt))}</span>}
+      {line.voice === null ? line.text : t('ticket.automod.voiceSegment')}
+    </p>
+  );
+}
+
 function Episode({ ticketId, episode, targetName, actionable, closed }: EpisodeProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -51,12 +67,7 @@ function Episode({ ticketId, episode, targetName, actionable, closed }: EpisodeP
         {episode.openedAt !== null && <p className="text-xs text-muted-foreground">{formatDateWithTime(new Date(episode.openedAt))}</p>}
       </div>
       <div className="space-y-0.5 rounded-lg bg-muted/50 p-3 font-mono text-sm">
-        {episode.evidence.map((line) => (
-          <p key={line.key} className={line.bySubject ? 'wrap-anywhere font-semibold' : 'wrap-anywhere text-muted-foreground'}>
-            {line.sentAt !== null && <span className="mr-2 text-muted-foreground">{formatTime(new Date(line.sentAt))}</span>}
-            {line.voice ? t('ticket.automod.voiceSegment') : line.text}
-          </p>
-        ))}
+        {episode.evidence.map((line) => <EvidenceLine key={line.key} line={line} />)}
       </div>
       {episode.analysis !== null && episode.analysis !== '' && <p className="text-sm text-muted-foreground">{episode.analysis}</p>}
       {decision !== null && (

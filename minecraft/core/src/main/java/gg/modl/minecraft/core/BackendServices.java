@@ -9,7 +9,9 @@ import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
 import gg.modl.minecraft.core.login.InvalidNameNotice;
 import gg.modl.minecraft.core.login.LoginCheck;
 import gg.modl.minecraft.core.login.LoginMessages;
+import gg.modl.minecraft.core.network.VoiceCaptureHandler;
 import gg.modl.minecraft.core.network.link.NetworkCoreLink;
+import gg.modl.minecraft.core.network.link.StandaloneCoreLink;
 import gg.modl.minecraft.core.realtime.RealtimeConnection;
 import gg.modl.minecraft.core.realtime.RealtimeEndNotice;
 import gg.modl.minecraft.core.realtime.RealtimeTopics;
@@ -45,6 +47,8 @@ public final class BackendServices {
     private final @Nullable RealtimeConnection realtimeConnection;
     @Getter(AccessLevel.NONE)
     private final @Nullable NetworkCoreLink networkCoreLink;
+    @Getter(AccessLevel.NONE)
+    private final @Nullable StandaloneCoreLink standaloneCoreLink;
     @Getter(AccessLevel.NONE)
     private final TeardownStack teardown;
     @Getter(AccessLevel.NONE)
@@ -104,7 +108,7 @@ public final class BackendServices {
         Set<Topic> syncTopics = grantedSyncTopics(session.getStartup());
         Set<Topic> networkTopics = platform.hostsNetworkMembers()
                 ? RealtimeTopics.coreNetworkTopicsGrantedBy(session.getStartup())
-                : Collections.<Topic>emptySet();
+                : RealtimeTopics.hostedCaptureTopicsGrantedBy(session.getStartup());
         Set<Topic> featureTopics = RealtimeTopics.featureTopicsGrantedBy(session.getStartup());
         this.featureSettings = new FeatureSettingsChannel(logger, core.getChatCommandLogService()::logsChat);
         this.realtimeConnection = createRealtimeConnection(httpManager, session.getStartup(), syncTopics,
@@ -121,7 +125,7 @@ public final class BackendServices {
         teardown.push("stop treating version refusals as answers",
                 session.getConnections().onVersionRefused(linkWatch::refused));
         teardown.push("silence the backend link notices", linkWatch::stop);
-        this.networkCoreLink = realtimeConnection != null && !networkTopics.isEmpty()
+        this.networkCoreLink = realtimeConnection != null && platform.hostsNetworkMembers() && !networkTopics.isEmpty()
                 ? NetworkCoreLink.builder()
                         .connection(realtimeConnection)
                         .executor(core.getMemberActionExecutor())
@@ -136,6 +140,10 @@ public final class BackendServices {
                 : null;
 
         core.loadServerState(syncService);
+
+        this.standaloneCoreLink = realtimeConnection != null && !platform.hostsNetworkMembers() && !networkTopics.isEmpty()
+                ? new StandaloneCoreLink(realtimeConnection, platform, logger)
+                : null;
 
         LiveRulesFetcher liveRules = new LiveRulesFetcher(httpManager.getLiveModerationClient(), core.getLiveChatRules(), logger);
         teardown.push("stop applying the live chat rules", featureSettings.onLiveSettings(liveRules::apply));
@@ -196,8 +204,15 @@ public final class BackendServices {
         syncService.start();
         NetworkCoreLink link = networkCoreLink;
         if (link != null) onShutdown("stop the network link", link.install(syncService, core.getPluginServices()));
+        StandaloneCoreLink standalone = standaloneCoreLink;
+        if (standalone != null) onShutdown("stop the standalone link", standalone.install());
         startRealtimeConnection();
         playerSessionService.adoptConnectedPlayers();
+    }
+
+    public void answerVoiceCapturesWith(VoiceCaptureHandler handler) {
+        StandaloneCoreLink standalone = standaloneCoreLink;
+        if (standalone != null) onShutdown("stop answering the panel's voice captures", standalone.answerCapturesWith(handler));
     }
 
     void shutdown() {

@@ -1564,7 +1564,8 @@
       "errors": {
         "notReady": "Deze uitkomst heeft de overeenstemming die nodig is om te handelen nog niet bereikt.",
         "limitsInvalid": "Een limiet valt buiten het bereik.",
-        "rulesInvalid": "Een chatregel is ongeldig."
+        "rulesInvalid": "Een chatregel is ongeldig.",
+        "transcriptionNotLocal": "Om iedereen te transcriberen is een transcriptieaanbieder op een lokaal of privéadres nodig."
       },
       "mode": {
         "title": "Modus",
@@ -1588,7 +1589,16 @@
         "tickets_other": "{{count}} automod-tickets vandaag.",
         "projection": "Ongeveer {{escalations}} escalaties en {{lines}} gecontroleerde regels per dag.",
         "tokens": "Ongeveer {{screening}} controletokens en {{escalation}} escalatietokens per dag.",
-        "cost": "Ongeveer {{cost}} per dag tegen de ingevoerde prijzen."
+        "cost": "Ongeveer {{cost}} per dag tegen de ingevoerde prijzen.",
+        "transcriptionPaused": "Live transcriptie is na providerfouten gepauzeerd tot {{time}}.",
+        "voiceWatchedOnly": "Alleen gevolgde spelers worden getranscribeerd: de transcriptie loopt achter.",
+        "transcribed": "{{share}} van de spraak uit het afgelopen uur is getranscribeerd.",
+        "droppedSegments_one": "{{count}} spraakfragment in het afgelopen uur overgeslagen.",
+        "droppedSegments_other": "{{count}} spraakfragmenten in het afgelopen uur overgeslagen.",
+        "microphones_one": "{{count}} open microfoon geteld in het afgelopen uur.",
+        "microphones_other": "{{count}} open microfoons geteld in het afgelopen uur.",
+        "minutes_one": "Ongeveer {{count}} getranscribeerde minuut per dag.",
+        "minutes_other": "Ongeveer {{count}} getranscribeerde minuten per dag."
       },
       "rules": {
         "termLists": "Termenlijsten",
@@ -1695,7 +1705,9 @@
         "liveTextFlags": "Spelers met live tekstmarkeringen",
         "repeatedReports": "Spelers met herhaalde meldingen",
         "recentMutes": "Recent gemute spelers",
-        "newAccounts": "Nieuwe accounts"
+        "newAccounts": "Nieuwe accounts",
+        "warning": "Terwijl spelers praten, wordt hun spraakchat naar je transcriptieprovider gestuurd. Gemarkeerde momenten worden als clip opgeslagen, en hun tekst wordt in het spraaklogboek bewaard. Laat het je spelers weten, bijvoorbeeld in je regels of privacybeleid, voordat je dit inschakelt.",
+        "acknowledge": "Mijn spelers weten dat spraakchat live wordt getranscribeerd"
       },
       "watch": {
         "title": "Gevolgde spelers",
@@ -2688,7 +2700,8 @@
       "punish": "Bestraffen",
       "addresses": "Adressen",
       "label": "Onderdeel",
-      "voice": "Spraak"
+      "voice": "Spraak",
+      "voiceLogs": "Spraaklogboek"
     },
     "unstarted": "Niet gestart",
     "noEvidence": "Geen bewijs toegevoegd",
@@ -2803,7 +2816,13 @@
       "full": "De volglijst is vol.",
       "until": "Gevolgd tot {{time}}"
     },
-    "voiceClips": "Spraakclips"
+    "voiceClips": "Spraakclips",
+    "voiceLogs": {
+      "none": "Geen vermeldingen in het spraaklogboek.",
+      "loadFailed": "Het spraaklogboek kon niet worden geladen.",
+      "openMicrophone_one": "Microfoon {{count}} minuut open",
+      "openMicrophone_other": "Microfoon {{count}} minuten open"
+    }
   },
   "punishment": {
     "applied": "Straf toegepast",
@@ -3541,7 +3560,10 @@
       "kept": "Een clip die een beheerder bewaart, wordt opgeslagen tot hij wordt vrijgegeven, en een gedeelde clip tot de link verloopt of wordt ingetrokken.",
       "logRetention_one": "Spraakactiviteitslogs worden {{count}} dag bewaard.",
       "logRetention_other": "Spraakactiviteitslogs worden {{count}} dagen bewaard.",
-      "transcription": "Opgeslagen clips worden voor transcriptie naar {{provider}} gestuurd."
+      "transcription": "Opgeslagen clips worden voor transcriptie naar {{provider}} gestuurd.",
+      "liveFlag": "Spraakchat kan worden getranscribeerd terwijl spelers praten. Alleen momenten die zijn gemarkeerd omdat ze de regels overtreden, worden opgeslagen, als clip en als tekst.",
+      "liveMeasure": "Spraakchat kan worden getranscribeerd terwijl spelers praten, om overtredingen van de regels te tellen. Het geluid en de tekst worden niet opgeslagen.",
+      "liveTranscription": "Live spraakchat wordt voor transcriptie naar {{provider}} gestuurd."
     },
     "contact": {
       "title": "Privacycontact"

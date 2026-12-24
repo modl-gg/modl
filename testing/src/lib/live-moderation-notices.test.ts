@@ -9,6 +9,7 @@ const BACKEND = join(REPO_ROOT, "backend/src/main/java/gg/modl/backend/livemoder
 const NOTICES = join(BACKEND, "LiveModerationNotices.java");
 const LADDER = join(BACKEND, "budget/DegradationLadder.java");
 const FETCHER = join(REPO_ROOT, "minecraft/core/src/main/java/gg/modl/minecraft/core/chat/live/LiveRulesFetcher.java");
+const FEATURE_SETTINGS = join(REPO_ROOT, "minecraft/core/src/main/java/gg/modl/minecraft/core/feature/FeatureSettingsChannel.java");
 const SAMPLE_TIME = "2026-12-24 00:00";
 
 function constant(path: string, name: string): string {
@@ -38,6 +39,8 @@ const rendered: readonly (readonly [keyof typeof LiveModerationMessages, string]
   ["ticketLimit", filled(constant(NOTICES, "TICKET_LIMIT"), ["50"])],
   ["demoted", filled(constant(NOTICES, "DEMOTED"), ["Chat Abuse", constant(NOTICES, "LOW_AGREEMENT")])],
   ["demoted", filled(constant(NOTICES, "DEMOTED"), ["Chat Abuse", constant(NOTICES, "TOO_FEW_DECIDED")])],
+  ["voiceBehind", constant(NOTICES, "VOICE_BEHIND")],
+  ["settingsFailed", constant(FEATURE_SETTINGS, "LIVE_SETTINGS_FAILED")],
   ["rulesFetchFailed", constant(FETCHER, "FETCH_FAILED")],
 ];
 

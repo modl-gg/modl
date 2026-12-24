@@ -80,4 +80,16 @@ public interface LiveModerationHealthResponseOrBuilder extends
    * @return The chatLoggingAvailable.
    */
   boolean getChatLoggingAvailable();
+
+  /**
+   * <code>bool voice_watched_only = 9 [json_name = "voiceWatchedOnly"];</code>
+   * @return The voiceWatchedOnly.
+   */
+  boolean getVoiceWatchedOnly();
+
+  /**
+   * <code>int64 disruptive_microphones_last_hour = 10 [json_name = "disruptiveMicrophonesLastHour"];</code>
+   * @return The disruptiveMicrophonesLastHour.
+   */
+  long getDisruptiveMicrophonesLastHour();
 }

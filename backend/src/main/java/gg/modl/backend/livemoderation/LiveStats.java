@@ -86,7 +86,12 @@ public class LiveStats {
         ESCALATION_INPUT_TOKENS,
         ESCALATION_OUTPUT_TOKENS,
         DROPPED_LINES,
-        FLAGS
+        FLAGS,
+        VOICE_SPEECH_MS,
+        VOICE_TRANSCRIBED_MS,
+        VOICE_BILLED_SECONDS,
+        DROPPED_SEGMENTS,
+        DISRUPTIVE_MICROPHONES
     }
 
     public record Window(long total, int hours) {

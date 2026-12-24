@@ -14,6 +14,7 @@ import { PreviousNamesTab } from './PreviousNamesTab';
 import { AddressesTab } from './AddressesTab';
 import { PlayerPunishTab } from './PlayerPunishTab';
 import { PlayerVoiceDataTab } from './PlayerVoiceDataTab';
+import { PlayerVoiceLogTab } from './PlayerVoiceLogTab';
 import { DEFAULT_PROFILE_TAB, profileTabOf, visibleProfileTabs, type ProfileTab, type ProfileTabDefinition } from './profile-tabs';
 
 export type ProfileTabSelector = 'list' | 'select';
@@ -117,6 +118,11 @@ export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, o
       <ProfileTabContent value="addresses">
         <AddressesTab addresses={profile.addresses} />
       </ProfileTabContent>
+      {access.voiceLogs && (
+        <ProfileTabContent value="voicelogs">
+          <PlayerVoiceLogTab playerId={playerId} />
+        </ProfileTabContent>
+      )}
       {access.voiceData && (
         <ProfileTabContent value="voice">
           <PlayerVoiceDataTab playerId={playerId} playerName={profile.username} />

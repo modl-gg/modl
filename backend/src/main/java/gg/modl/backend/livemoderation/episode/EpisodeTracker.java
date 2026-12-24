@@ -8,9 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
-import org.springframework.stereotype.Component;
 
-@Component
 public class EpisodeTracker {
     static final int CAPACITY = 10_000;
     static final Duration DEBOUNCE = Duration.ofSeconds(20);
@@ -25,12 +23,23 @@ public class EpisodeTracker {
 
     public synchronized void offer(LiveSignal signal, Instant now) {
         PlayerEpisodes episodes = players.computeIfAbsent(signal.playerId(), ignored -> new PlayerEpisodes());
+        episodes.minecraftUuid = signal.minecraftUuid();
         if (episodes.pending.isEmpty()) {
             episodes.firstSignalAt = now;
         }
         if (episodes.pending.size() < MAX_SIGNALS) {
             episodes.pending.add(signal);
         }
+    }
+
+    public synchronized boolean mayOpenEpisode(String playerId, int severity, Instant now, Duration cooldown) {
+        PlayerEpisodes episodes = players.get(playerId);
+        if (episodes == null) {
+            return true;
+        }
+        Instant firstSignalAt = episodes.firstSignalAt != null ? episodes.firstSignalAt : now;
+        int strongest = episodes.pending.stream().mapToInt(LiveSignal::severity).reduce(severity, Math::max);
+        return !episodes.coolsDown(strongest, firstSignalAt.plus(DEBOUNCE), cooldown);
     }
 
     public synchronized List<EpisodeCandidate> due(Instant now, Duration cooldown) {
@@ -45,10 +54,9 @@ public class EpisodeTracker {
             LiveSignal first = episodes.pending.getFirst();
             EpisodeCandidate candidate = new EpisodeCandidate(first.playerId(), first.minecraftUuid(), first.username(),
                 first.serverName(), episodes.pending);
-            boolean coolingDown = episodes.lastEscalatedAt != null && episodes.lastEscalatedAt.plus(cooldown).isAfter(now);
             episodes.pending = new ArrayList<>();
             episodes.firstSignalAt = null;
-            if (coolingDown && candidate.severity() <= episodes.lastSeverity) {
+            if (episodes.coolsDown(candidate.severity(), now, cooldown)) {
                 continue;
             }
             episodes.inFlight = true;
@@ -66,13 +74,16 @@ public class EpisodeTracker {
         }
     }
 
-    public synchronized List<String> recentlyFlagged(Instant since, int limit) {
+    public synchronized List<String> recentlyFlaggedUuids(Instant since, int limit) {
         List<String> flagged = new ArrayList<>();
         List<Map.Entry<String, PlayerEpisodes>> newestFirst = new ArrayList<>(players.entrySet());
         for (int index = newestFirst.size() - 1; index >= 0 && flagged.size() < limit; index--) {
             Instant at = newestFirst.get(index).getValue().lastEscalatedAt;
             if (at != null && !at.isBefore(since)) {
-                flagged.add(newestFirst.get(index).getKey());
+                String uuid = newestFirst.get(index).getValue().minecraftUuid;
+                if (uuid != null) {
+                    flagged.add(uuid);
+                }
             }
         }
         return flagged;
@@ -83,10 +94,15 @@ public class EpisodeTracker {
     }
 
     private static final class PlayerEpisodes {
+        private @Nullable String minecraftUuid;
         private List<LiveSignal> pending = new ArrayList<>();
         private @Nullable Instant firstSignalAt;
         private boolean inFlight;
         private @Nullable Instant lastEscalatedAt;
         private int lastSeverity;
+
+        private boolean coolsDown(int severity, Instant at, Duration cooldown) {
+            return lastEscalatedAt != null && lastEscalatedAt.plus(cooldown).isAfter(at) && severity <= lastSeverity;
+        }
     }
 }

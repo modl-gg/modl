@@ -10,6 +10,7 @@ import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketMedia;
 import gg.modl.backend.ticket.dto.response.TicketMediaView;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.service.AutomodTicketIndex;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -22,10 +23,12 @@ public class ReportTranscriptionTrigger {
     private final TicketMediaRepository ticketMedia;
     private final TranscriptionJobs jobs;
     private final DeferredReportTranscription deferred;
+    private final AutomodTicketIndex automodTickets;
     private final UnitOfWork unitOfWork;
 
     public void reportChanged(Server server, Ticket ticket) {
-        if (transcribable(ticket) && moderationSettings.getAIModerationSettings(server).getReportTranscription() == ReportTranscriptionMode.AUTO) {
+        if (transcribable(ticket) && moderationSettings.getAIModerationSettings(server).getReportTranscription() == ReportTranscriptionMode.AUTO
+            && !automod(ticket)) {
             List<String> clipIds = unitOfWork.read(() -> ticketMedia.listByTicket(ticket.getId())).stream()
                 .filter(media -> media.kind() == MediaKind.VOICE)
                 .map(TicketMedia::mediaId)
@@ -47,9 +50,13 @@ public class ReportTranscriptionTrigger {
             return;
         }
         ReportTranscriptionMode mode = moderationSettings.getAIModerationSettings(server).getReportTranscription();
-        if (mode != ReportTranscriptionMode.OFF) {
+        if (mode != ReportTranscriptionMode.OFF && !automod(ticket)) {
             deferred.opened(server, staffEmail, ticket.getCreatorUuid(), clipIds, mode);
         }
+    }
+
+    private boolean automod(Ticket ticket) {
+        return unitOfWork.read(() -> !automodTickets.automodAmong(List.of(ticket)).isEmpty());
     }
 
     private static boolean transcribable(Ticket ticket) {

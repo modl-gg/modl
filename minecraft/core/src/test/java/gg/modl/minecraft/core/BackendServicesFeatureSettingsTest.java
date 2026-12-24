@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.boot.TestBackendSessions;
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
+import gg.modl.minecraft.core.network.VoiceCaptureHandler;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.voice.ProxyVoice;
@@ -12,12 +13,19 @@ import gg.modl.minecraft.core.voice.VoiceCapability;
 import gg.modl.minecraft.core.voice.VoiceHost;
 import gg.modl.minecraft.core.voice.VoiceIntegration;
 import gg.modl.minecraft.core.voice.VoicePluginType;
+import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
 import gg.modl.proto.modl.v1.ServerFeatureStatus;
 import gg.modl.proto.modl.v1.ServerHello;
 import gg.modl.proto.modl.v1.Topic;
+import gg.modl.proto.modl.v1.VoiceBufferQuery;
+import gg.modl.proto.modl.v1.VoiceBufferRankRequest;
+import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
+import gg.modl.proto.modl.v1.VoiceCaptureRequest;
+import gg.modl.proto.modl.v1.VoiceCaptureResult;
+import gg.modl.proto.modl.v1.VoiceOfferQuery;
 import gg.modl.proto.modl.v1.VoicePluginKind;
 import gg.modl.proto.modl.v1.VoiceSettings;
 import org.java_websocket.WebSocket;
@@ -35,10 +43,13 @@ import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -107,6 +118,41 @@ class BackendServicesFeatureSettingsTest {
         assertTrue(waitForNoticeTo(SPEAKER), "the voice settings never reached the proxy's voice integration");
     }
 
+    @Test
+    void aStandaloneCoreReportsItsPlayersAndAnswersThePanelsVoiceCaptures() throws InterruptedException {
+        connectTheProxy();
+        List<VoiceCaptureRequest> captured = new CopyOnWriteArrayList<>();
+        BackendServices services = backend;
+        assertNotNull(services);
+        services.answerVoiceCapturesWith(new FakeCaptures(captured));
+
+        assertTrue(hub.next(PayloadCase.HOSTED_PLAYERS).getHostedPlayers().getSnapshotComplete());
+        requestCapture();
+
+        VoiceCaptureResult result = hub.next(PayloadCase.VOICE_CAPTURE_RESULT).getVoiceCaptureResult();
+        assertEquals("request-1", result.getRequestId());
+        assertEquals(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NOT_BUFFERED, result.getOutcome());
+        assertEquals(SPEAKER.toString(), captured.get(0).getTargetUuid());
+    }
+
+    @Test
+    void aStandaloneCoreRefusesThePanelsVoiceCapturesWhileNothingAnswersThem() throws InterruptedException {
+        connectTheProxy();
+        hub.next(PayloadCase.HOSTED_PLAYERS);
+
+        requestCapture();
+
+        VoiceCaptureResult result = hub.next(PayloadCase.VOICE_CAPTURE_RESULT).getVoiceCaptureResult();
+        assertEquals("request-1", result.getRequestId());
+        assertEquals(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_DISABLED, result.getOutcome());
+    }
+
+    private void requestCapture() {
+        hub.send(RealtimeEnvelope.newBuilder().setProtocolVersion(1)
+                .setVoiceCaptureRequest(VoiceCaptureRequest.newBuilder().setRequestId("request-1").setTargetUuid(SPEAKER.toString()))
+                .build());
+    }
+
     private void connectTheProxy() {
         PluginLoader prepared = PluginLoader.create(proxy, dataDirectory, new ChatMessageCache(),
                 () -> CoreState.RUNNING, new LoadedDriverLibraries(), false, false);
@@ -127,6 +173,35 @@ class BackendServicesFeatureSettingsTest {
             TimeUnit.MILLISECONDS.sleep(20);
         }
         return false;
+    }
+
+    private static final class FakeCaptures implements VoiceCaptureHandler {
+        private final List<VoiceCaptureRequest> captured;
+
+        private FakeCaptures(List<VoiceCaptureRequest> captured) {
+            this.captured = captured;
+        }
+
+        @Override
+        public CompletableFuture<VoiceCaptureResult> capture(VoiceCaptureRequest request) {
+            captured.add(request);
+            return CompletableFuture.completedFuture(VoiceCaptureResult.newBuilder().setRequestId(request.getRequestId())
+                    .setOutcome(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NOT_BUFFERED).build());
+        }
+
+        @Override
+        public boolean offers(VoiceOfferQuery query) {
+            return false;
+        }
+
+        @Override
+        public VoiceBufferState bufferState(VoiceBufferQuery query) {
+            return VoiceBufferState.OFF;
+        }
+
+        @Override
+        public void raiseBuffering(VoiceBufferRankRequest request) {
+        }
     }
 
     private static final class FakePlasmoVoice implements VoiceIntegration {
@@ -214,7 +289,8 @@ class BackendServicesFeatureSettingsTest {
             core.set(socket);
             socket.send(RealtimeEnvelope.newBuilder().setProtocolVersion(1)
                     .setServerHello(ServerHello.newBuilder().setProtocolVersion(1).setConnectionId("proxy")
-                            .addAcceptedTopics(Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS))
+                            .addAcceptedTopics(Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS)
+                            .addAcceptedTopics(Topic.TOPIC_NETWORK_VOICE))
                     .build().toByteArray());
         }
 

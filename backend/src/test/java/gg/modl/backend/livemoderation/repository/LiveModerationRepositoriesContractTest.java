@@ -240,6 +240,6 @@ class LiveModerationRepositoriesContractTest {
 
     private static AutomodEpisodeRow episode(String id, String ticketId, Instant openedAt) {
         return new AutomodEpisodeRow(id, ticketId, "p1", "1", EpisodeSource.CHAT, openedAt,
-            List.of(new EpisodeEvidence(7, "line", openedAt, "lobby", true)), null, EpisodeDecision.PENDING, null, null, null, "f1");
+            List.of(EpisodeEvidence.chat(7, "line", openedAt, "lobby", true)), null, EpisodeDecision.PENDING, null, null, null, "f1");
     }
 }

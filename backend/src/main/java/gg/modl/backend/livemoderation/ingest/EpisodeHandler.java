@@ -36,7 +36,6 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -45,6 +44,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class EpisodeHandler {
     private final ServerChatWindow window;
+    private final FlaggedSpeech flaggedSpeech;
     private final PendingFlags pendingFlags;
     private final RaidDetector raids;
     private final DegradationLadder ladder;
@@ -56,13 +56,15 @@ public class EpisodeHandler {
     private final AIModerationSettingsService aiSettings;
     private final AiPunishmentEligibility eligibility;
     private final PunishmentTypeService punishmentTypes;
+    private final LiveContextCapture contextCapture;
     private final InstanceContext instanceContext;
 
-    public EpisodeHandler(ServerChatWindow window, PendingFlags pendingFlags, RaidDetector raids, DegradationLadder ladder,
-                          LiveEscalator escalator, LiveOutcomeWriter writer, LiveAlerts alerts, LiveCalibration calibration,
+    public EpisodeHandler(ServerChatWindow window, FlaggedSpeech flaggedSpeech, PendingFlags pendingFlags, RaidDetector raids,
+                          DegradationLadder ladder, LiveEscalator escalator, LiveOutcomeWriter writer, LiveAlerts alerts, LiveCalibration calibration,
                           ReadinessCalculator readiness, AIModerationSettingsService aiSettings, AiPunishmentEligibility eligibility,
-                          PunishmentTypeService punishmentTypes, InstanceContext instanceContext) {
+                          PunishmentTypeService punishmentTypes, LiveContextCapture contextCapture, InstanceContext instanceContext) {
         this.window = window;
+        this.flaggedSpeech = flaggedSpeech;
         this.pendingFlags = pendingFlags;
         this.raids = raids;
         this.ladder = ladder;
@@ -74,35 +76,55 @@ public class EpisodeHandler {
         this.aiSettings = aiSettings;
         this.eligibility = eligibility;
         this.punishmentTypes = punishmentTypes;
+        this.contextCapture = contextCapture;
         this.instanceContext = instanceContext;
     }
 
     Optional<PendingEscalation> route(LiveModerationSettings settings, EpisodeCandidate candidate, Instant now) {
-        if (!settings.chatMode().opensEpisodes()) {
+        if (!settings.opensEpisodes(candidate.source())) {
             return Optional.empty();
         }
         Set<LiveAlertKind> matched = matchedAlerts(settings, candidate);
-        boolean exempt = candidate.severity() >= LadderState.SEVERE || !matched.isEmpty();
-        List<String> lines = candidate.signals().stream().map(signal -> RaidDetector.normalized(signal.line().text())).distinct().toList();
-        if (raids.collapse(candidate.serverName(), candidate.playerId(), lines, exempt, now) == RaidDetector.Collapse.COLLAPSED) {
+        if (!candidate.quotable() || collapsedIntoRaid(candidate, matched, now)) {
             countStrongest(candidate);
             alert(matched, candidate, Optional.empty());
             return Optional.empty();
         }
         LadderState state = ladder.current(settings.escalation().limits());
         if (!state.tickets()) {
-            directTarget(settings, candidate).or(() -> candidate.strongest().map(EpisodeHandler::targetOf)).ifPresent(pendingFlags::count);
+            directTarget(settings, candidate).or(() -> candidate.strongest().map(LiveSignal::target)).ifPresent(pendingFlags::count);
             alert(matched, candidate, Optional.empty());
             return Optional.empty();
         }
-        List<WindowLine> context = window.contextFor(candidate.serverName(), candidate.playerId(), candidate.username(), now,
-            settings.escalation().contextLines(), Duration.ofSeconds(settings.escalation().contextSeconds()));
-        PendingEscalation pending = new PendingEscalation(settings, candidate, context, matched, calibration.fingerprint(settings));
+        PendingEscalation pending = new PendingEscalation(settings, candidate, contextOf(settings, candidate, now), matched,
+            calibration.fingerprint(settings, candidate.source()));
         if (settings.escalation().enabled() && state.escalates(candidate.severity()) && escalator.available()) {
             return Optional.of(pending);
         }
         conclude(pending, Optional.empty());
         return Optional.empty();
+    }
+
+    private boolean collapsedIntoRaid(EpisodeCandidate candidate, Set<LiveAlertKind> matched, Instant now) {
+        return switch (candidate.source()) {
+            case CHAT -> {
+                boolean exempt = candidate.severity() >= LadderState.SEVERE || !matched.isEmpty();
+                List<String> lines = candidate.signals().stream()
+                    .map(signal -> RaidDetector.normalized(signal.line().text()))
+                    .distinct()
+                    .toList();
+                yield raids.collapse(candidate.serverName(), candidate.playerId(), lines, exempt, now) == RaidDetector.Collapse.COLLAPSED;
+            }
+            case VOICE -> false;
+        };
+    }
+
+    private List<WindowLine> contextOf(LiveModerationSettings settings, EpisodeCandidate candidate, Instant now) {
+        return switch (candidate.source()) {
+            case CHAT -> window.contextFor(candidate.serverName(), candidate.playerId(), candidate.username(), now,
+                settings.escalation().contextLines(), Duration.ofSeconds(settings.escalation().contextSeconds()));
+            case VOICE -> flaggedSpeech.linesAround(candidate, settings.escalation().contextLines());
+        };
     }
 
     List<Optional<LiveVerdict>> escalate(List<PendingEscalation> batch) {
@@ -136,15 +158,22 @@ public class EpisodeHandler {
                                     EpisodeDraft.@Nullable AutomatedMute act) {
         EpisodeCandidate candidate = pending.candidate();
         EpisodeWrite written = writer.record(new EpisodeDraft(candidate.playerId(), candidate.minecraftUuid(), candidate.username(),
-            target, EpisodeSource.CHAT, evidenceOf(pending), verdict, pending.fingerprint(), act),
+            target, candidate.source(), evidenceOf(pending), verdict, pending.fingerprint(), act),
             pending.settings().outcomes().automodTicketsPerDay());
         if (written.result() == EpisodeWrite.Result.TICKET_LIMIT) {
             pendingFlags.count(target);
+        }
+        String ticketId = written.ticketId();
+        if (ticketId != null && candidate.source() == EpisodeSource.VOICE) {
+            contextCapture.request(candidate.minecraftUuid(), ticketId);
         }
         return Optional.ofNullable(written.ticketId());
     }
 
     private EpisodeDraft.@Nullable AutomatedMute automatedMute(PendingEscalation pending, LiveVerdict verdict, String target) {
+        if (pending.candidate().source() != EpisodeSource.CHAT) {
+            return null;
+        }
         LiveModerationSettings settings = pending.settings();
         AIAnalysisResult result = verdict.verdict().result();
         AIAnalysisResult.SuggestedAction suggestion = result.getSuggestedAction();
@@ -169,7 +198,7 @@ public class EpisodeHandler {
     }
 
     private void countStrongest(EpisodeCandidate candidate) {
-        candidate.strongest().map(EpisodeHandler::targetOf).ifPresent(pendingFlags::count);
+        candidate.strongest().map(LiveSignal::target).ifPresent(pendingFlags::count);
     }
 
     private void alert(Set<LiveAlertKind> matched, EpisodeCandidate candidate, Optional<String> ticketId) {
@@ -206,16 +235,17 @@ public class EpisodeHandler {
     private static List<EpisodeEvidence> evidenceOf(PendingEscalation pending) {
         EpisodeCandidate candidate = pending.candidate();
         return pending.lines().stream()
-            .map(line -> new EpisodeEvidence(line.chatLogId(), line.text(), line.sentAt(), candidate.serverName(),
-                line.playerId().equals(candidate.playerId())))
+            .map(line -> evidenceOf(line, candidate.serverName(), line.playerId().equals(candidate.playerId())))
             .toList();
     }
 
-    private static String targetOf(LiveSignal signal) {
-        if (signal.outcomeTarget() != null) {
-            return signal.outcomeTarget();
+    private static EpisodeEvidence evidenceOf(WindowLine line, String serverName, boolean bySubject) {
+        SpokenLine spoken = line.spoken();
+        if (spoken == null) {
+            return EpisodeEvidence.chat(line.chatLogId(), line.text(), line.sentAt(), serverName, bySubject);
         }
-        return signal.category() != null ? signal.category() : signal.source().name().toLowerCase(Locale.ROOT);
+        return EpisodeEvidence.voice(new EpisodeEvidence.SpokenQuote(spoken.keptClipId(), spoken.speakerUuid(), spoken.lineKey()),
+            line.sentAt(), serverName, bySubject);
     }
 
     private static boolean alertMatches(LiveAlertKind kind, LiveSignal signal) {

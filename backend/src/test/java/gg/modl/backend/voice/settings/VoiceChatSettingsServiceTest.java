@@ -42,9 +42,10 @@ class VoiceChatSettingsServiceTest {
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final AuditActors auditActors = mock(AuditActors.class);
     private final MuteRuleChangePublisher muteRuleChanges = mock(MuteRuleChangePublisher.class);
+    private final LiveVoiceActivity liveVoice = mock(LiveVoiceActivity.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final VoiceChatSettingsService service = new VoiceChatSettingsService(store, auditor, auditActors,
-        muteRuleChanges, events, new MutableClock(NOW));
+        muteRuleChanges, liveVoice, events, new MutableClock(NOW));
     private VoiceChatSettings stored = VoiceChatSettings.DEFAULTS;
 
     @BeforeEach
@@ -75,6 +76,21 @@ class VoiceChatSettingsServiceTest {
         FeatureSettingsEvent event = published.getValue().settings();
         assertThat(event.hasReplays()).isFalse();
         assertThat(event.getVoice().getVersion()).isEqualTo(1);
+    }
+
+    @Test
+    void liveVoiceModerationKeepsVoiceProcessingActiveWithoutEvidence() {
+        FeatureSettingsEvent.Builder off = FeatureSettingsEvent.newBuilder();
+        service.contribute(off);
+        assertThat(off.getVoice().getProcessingActive()).isFalse();
+        when(liveVoice.active()).thenReturn(true);
+
+        service.liveVoiceActivityChanged();
+
+        ArgumentCaptor<FeatureSettingsChanged> published = ArgumentCaptor.forClass(FeatureSettingsChanged.class);
+        verify(events).publishEvent(published.capture());
+        assertThat(published.getValue().settings().getVoice().getProcessingActive()).isTrue();
+        assertThat(published.getValue().settings().getVoice().getEvidenceEnabled()).isFalse();
     }
 
     @Test
@@ -118,7 +134,6 @@ class VoiceChatSettingsServiceTest {
                 .evidenceAcknowledgementRevision(VoiceEvidenceAcknowledgement.CURRENT_TEXT_REVISION).build());
 
         assertThat(saved.data().evidenceEnabled()).isTrue();
-        assertThat(saved.data().processingActive()).isTrue();
         assertThat(saved.data().evidenceChoiceMadeAt()).isEqualTo(NOW.toEpochMilli());
         assertThat(saved.data().evidenceAcknowledgement())
             .isEqualTo(new VoiceEvidenceAcknowledgement(VoiceEvidenceAcknowledgement.CURRENT_TEXT_REVISION, "Owner",

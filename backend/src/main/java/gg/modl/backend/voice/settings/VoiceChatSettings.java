@@ -53,10 +53,6 @@ public record VoiceChatSettings(
         return contextSpeakers != VoiceContextSpeakers.TARGET_ONLY;
     }
 
-    public boolean processingActive() {
-        return evidenceEnabled;
-    }
-
     public boolean evidenceAcknowledged() {
         return evidenceAcknowledgement != null && evidenceAcknowledgement.current();
     }

@@ -1,6 +1,7 @@
 package gg.modl.backend.log.repository;
 
 import gg.modl.backend.database.ColumnLookups;
+import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.retention.repository.SequencerIdRetention;
 import java.time.Instant;
@@ -53,6 +54,24 @@ final class PlayerLogTable<R extends TableRecord<R>, T> {
             .orderBy(sentAt.desc(), id.desc())
             .limit(limit)
             .fetch(toRow::apply);
+    }
+
+    List<T> findByPlayerAfter(String player, long afterId, int limit) {
+        return dsl.selectFrom(id.getTable())
+            .where(ColumnLookups.matches(playerId, player).and(id.gt(afterId)))
+            .orderBy(id)
+            .limit(limit)
+            .fetch(toRow::apply);
+    }
+
+    int deleteByPlayer(String player, int limit) {
+        UnitFrame.requireWrite();
+        List<Long> ids = dsl.select(id).from(id.getTable())
+            .where(ColumnLookups.matches(playerId, player))
+            .orderBy(id)
+            .limit(limit)
+            .fetch(id);
+        return ids.isEmpty() ? 0 : dsl.deleteFrom(id.getTable()).where(id.in(ids)).execute();
     }
 
     long deleteOldestBatch(Instant createdBefore, int batchSize) {

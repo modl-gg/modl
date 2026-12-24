@@ -10,6 +10,7 @@ import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettingsService;
 import gg.modl.backend.livemoderation.settings.LiveRulesProtos;
 import gg.modl.backend.role.service.PermissionService;
+import gg.modl.backend.settings.controller.AcknowledgementProtoMapper;
 import gg.modl.backend.settings.data.SettingsFieldGroup;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.proto.modl.v1.LiveModerationHealthResponse;
@@ -81,11 +82,14 @@ public class PanelLiveModerationController {
     private LiveModerationSettingsEnvelope update(SettingsFieldGroup group, UpdateLiveModerationSettingsRequest body,
                                                   HttpServletRequest request) {
         return envelope(settingsService.update(RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request), group,
-            body.getExpectedVersion(), LiveModerationProtoMapper.fromProto(body)));
+            body.getExpectedVersion(), LiveModerationProtoMapper.fromProto(body),
+            AcknowledgementProtoMapper.toInputs(body.getAcknowledgementsList())));
     }
 
     private LiveModerationSettingsEnvelope envelope(VersionedSettings<LiveModerationSettings> versioned) {
         return LiveModerationProtoMapper.toEnvelope(versioned, settingsService.rulesRevision(versioned.data()),
-            settingsService.fingerprint(versioned.data()), settingsService.screeningKind(), settingsService.escalationReady());
+            settingsService.fingerprint(versioned.data()), settingsService.screeningKind(), settingsService.escalationReady(),
+            new LiveModerationProtoMapper.VoiceReadiness(settingsService.voiceTranscriptionReady(), settingsService.voiceEveryoneAllowed(),
+                settingsService.acknowledgements()));
     }
 }

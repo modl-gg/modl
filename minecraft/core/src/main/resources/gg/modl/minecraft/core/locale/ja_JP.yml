@@ -418,8 +418,8 @@ mute:
 
 voice:
   muted_notice: "&cあなたはボイスチャットでミュートされています{for_duration}。"
-  processing_notice: "&7このサーバーのボイスチャットはモデレーションのために録音されることがあります。詳細: {url}"
-  processing_notice_unlinked: "&7このサーバーのボイスチャットはモデレーションのために録音されることがあります。"
+  processing_notice: "&7このサーバーのボイスチャットはモデレーションのために録音され、文字起こしされることがあります。詳細: {url}"
+  processing_notice_unlinked: "&7このサーバーのボイスチャットはモデレーションのために録音され、文字起こしされることがあります。"
 
 standing:
   error: "&c素行状況の読み込みに失敗しました。後ほど再度お試しください。"

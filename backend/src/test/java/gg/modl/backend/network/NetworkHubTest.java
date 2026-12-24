@@ -16,46 +16,47 @@ import gg.modl.backend.serverkey.service.ServerKeyCache;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.voice.settings.VoiceChatSettings;
-import gg.modl.voice.format.VoiceCaptureLimits;
 import gg.modl.proto.fixtures.NetworkEnvelopeFixtures;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.FrozenPlayer;
 import gg.modl.proto.modl.v1.HostedPlayersEvent;
+import gg.modl.proto.modl.v1.LiveWatchListEvent;
 import gg.modl.proto.modl.v1.MemberActionKind;
 import gg.modl.proto.modl.v1.MemberActionRequest;
 import gg.modl.proto.modl.v1.MemberActionResult;
 import gg.modl.proto.modl.v1.MemberActionStatus;
 import gg.modl.proto.modl.v1.ModerationStateEvent;
-import gg.modl.proto.modl.v1.ProxiedServer;
 import gg.modl.proto.modl.v1.PlayerPlacement;
+import gg.modl.proto.modl.v1.ProxiedServer;
 import gg.modl.proto.modl.v1.ProxyServersEvent;
-import gg.modl.proto.modl.v1.RealtimeEnvelope;
+import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
+import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ReplayCaptureOutcome;
 import gg.modl.proto.modl.v1.ReplayCaptureRequest;
-import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.ReplayCaptureResult;
 import gg.modl.proto.modl.v1.ReplayRequestAction;
 import gg.modl.proto.modl.v1.ReplaySettings;
-import gg.modl.proto.modl.v1.VoiceSettings;
 import gg.modl.proto.modl.v1.ServerFeatureStatus;
 import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.StatWipePushEvent;
 import gg.modl.proto.modl.v1.SyncPendingStatWipe;
 import gg.modl.proto.modl.v1.Topic;
-import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
-import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceBufferRank;
 import gg.modl.proto.modl.v1.VoiceBufferRankRequest;
+import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
+import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceCaptureRequest;
 import gg.modl.proto.modl.v1.VoiceCaptureRequesterKind;
 import gg.modl.proto.modl.v1.VoiceCaptureResult;
 import gg.modl.proto.modl.v1.VoiceCaptureView;
 import gg.modl.proto.modl.v1.VoiceFeatureStatus;
 import gg.modl.proto.modl.v1.VoiceMuteEntry;
+import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
 import gg.modl.proto.modl.v1.VoiceOfferAnswer;
 import gg.modl.proto.modl.v1.VoiceOfferQuery;
-import gg.modl.proto.modl.v1.VoiceMuteRosterEvent;
+import gg.modl.proto.modl.v1.VoiceSettings;
+import gg.modl.voice.format.VoiceCaptureLimits;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -76,13 +77,12 @@ class NetworkHubTest {
     private final NetworkSessionRegistry registry = new NetworkSessionRegistry();
     private final StatWipeDeliveries statWipeDeliveries = new StatWipeDeliveries(clock);
     private final CaptureRequests captures = new CaptureRequests(clock);
+    private NetworkWatchLists watchLists;
     private NetworkHub hub;
 
     @BeforeEach
     void setUp() {
-        hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), captures, statWipeDeliveries, serverKeys,
-            FeatureSettingsEvent::getDefaultInstance, new NetworkVoiceRoster(registry, outbound, clock), clock);
+        hub = hubOver(registry, captures, FeatureSettingsEvent::getDefaultInstance);
         when(serverKeys.findById("lobby-key")).thenReturn(Optional.of(key(false)));
     }
 
@@ -692,11 +692,9 @@ class NetworkHubTest {
 
     @Test
     void aServerIsWelcomedEvenWhenTheFeatureSettingsCannotBeRead() {
-        hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new CaptureRequests(clock), statWipeDeliveries, serverKeys,
-            () -> {
-                throw new IllegalStateException("settings unavailable");
-            }, new NetworkVoiceRoster(registry, outbound, clock), clock);
+        hub = hubOver(registry, new CaptureRequests(clock), () -> {
+            throw new IllegalStateException("settings unavailable");
+        });
 
         RealtimeConnectionState core = join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "paper", "Paper"),
             Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS, Topic.TOPIC_NETWORK_ROSTER);
@@ -708,11 +706,9 @@ class NetworkHubTest {
 
     @Test
     void aServerWhoseSettingsReadFailsGetsTheLastKnownOnes() {
-        hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new CaptureRequests(clock), statWipeDeliveries, serverKeys,
-            () -> {
-                throw new IllegalStateException("settings unavailable");
-            }, new NetworkVoiceRoster(registry, outbound, clock), clock);
+        hub = hubOver(registry, new CaptureRequests(clock), () -> {
+            throw new IllegalStateException("settings unavailable");
+        });
         hub.onFeatureSettingsChanged(new FeatureSettingsChanged(replaySettingsAt(7)));
 
         RealtimeConnectionState core = join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "paper", "Paper"),
@@ -869,9 +865,15 @@ class NetworkHubTest {
     }
 
     private NetworkHub hubOver(NetworkSessionRegistry sessions) {
-        return new NetworkHub(sessions, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new CaptureRequests(clock), statWipeDeliveries, serverKeys,
-            FeatureSettingsEvent::getDefaultInstance, new NetworkVoiceRoster(sessions, outbound, clock), clock);
+        return hubOver(sessions, new CaptureRequests(clock), FeatureSettingsEvent::getDefaultInstance);
+    }
+
+    private NetworkHub hubOver(NetworkSessionRegistry sessions, CaptureRequests captureRequests, FeatureSettingsSource featureSettings) {
+        HostedPlayerIndex hostedPlayers = new HostedPlayerIndex();
+        NetworkVoiceRoster voiceRoster = new NetworkVoiceRoster(sessions, outbound, clock);
+        watchLists = new NetworkWatchLists(sessions, outbound, voiceRoster, hostedPlayers);
+        return new NetworkHub(sessions, outbound, new ModerationStateCache(clock), hostedPlayers, new PendingMemberActions(clock),
+            captureRequests, statWipeDeliveries, serverKeys, featureSettings, voiceRoster, watchLists, clock);
     }
 
     private static final class ClosingOnLookup extends NetworkSessionRegistry {
@@ -916,14 +918,12 @@ class NetworkHubTest {
         FeatureSettingsEvent composed = FeatureSettingsEvent.newBuilder()
             .setVoice(VoiceSettings.newBuilder().setVersion(6).setProcessingActive(true)).build();
         AtomicBoolean readable = new AtomicBoolean();
-        hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new CaptureRequests(clock), statWipeDeliveries, serverKeys,
-            () -> {
-                if (!readable.get()) {
-                    throw new IllegalStateException("settings unavailable");
-                }
-                return composed;
-            }, new NetworkVoiceRoster(registry, outbound, clock), clock);
+        hub = hubOver(registry, new CaptureRequests(clock), () -> {
+            if (!readable.get()) {
+                throw new IllegalStateException("settings unavailable");
+            }
+            return composed;
+        });
         RealtimeConnectionState core = join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "paper", "Paper"),
             Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS);
         readable.set(true);
@@ -1067,6 +1067,100 @@ class NetworkHubTest {
 
         assertThat(only(lobby, PayloadCase.VOICE_CAPTURE_REQUEST).getVoiceCaptureRequest().getView())
             .isEqualTo(VoiceCaptureView.VOICE_CAPTURE_VIEW_CONVERSATION);
+    }
+
+    @Test
+    void aBackendVoiceCaptureOfAPlayerOnAStandaloneServerGoesToItsCoreWhichAloneMayAnswerIt() {
+        RealtimeConnectionState paper = standaloneCore("paper-instance");
+        RealtimeConnectionState other = standaloneCore("other-instance");
+        hub.accept(paper, hosted(TARGET));
+        outbound.sent.clear();
+
+        String requestId = hub.requestBackendVoiceCapture(new BackendVoiceCapture(TARGET, "ticket-9", clock.instant(), true)).orElseThrow();
+
+        VoiceCaptureRequest routed = only(paper, PayloadCase.VOICE_CAPTURE_REQUEST).getVoiceCaptureRequest();
+        assertThat(routed.getTicketId()).isEqualTo("ticket-9");
+        assertThat(sentTo(other)).doesNotContain(PayloadCase.VOICE_CAPTURE_REQUEST);
+        RealtimeEnvelope answer = RealtimeEnvelope.newBuilder().setVoiceCaptureResult(VoiceCaptureResult.newBuilder()
+            .setRequestId(requestId).setOutcome(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_NOT_BUFFERED)).build();
+        hub.accept(other, answer);
+        assertThat(captures.claim(MediaKind.VOICE, requestId, "Paper", TARGET)).isPresent();
+        assertThat(hub.accept(paper, answer)).isEqualTo(NetworkHub.Disposition.HANDLED);
+        assertThat(captures.claim(MediaKind.VOICE, requestId, "Paper", TARGET)).isEmpty();
+    }
+
+    @Test
+    void aBackendVoiceCaptureEndsWhenTheCoreHostingThePlayerLeaves() {
+        RealtimeConnectionState paper = standaloneCore("paper-instance");
+        hub.accept(paper, hosted(TARGET));
+        String requestId = hub.requestBackendVoiceCapture(new BackendVoiceCapture(TARGET, "ticket-9", clock.instant(), true)).orElseThrow();
+
+        hub.onClosed(new RealtimeConnectionClosedEvent(paper));
+
+        assertThat(captures.claim(MediaKind.VOICE, requestId, "Paper", TARGET)).isEmpty();
+    }
+
+    @Test
+    void aPlayerWhoseServerIsUnknownIsNotHeardThroughTheirProxy() {
+        RealtimeConnectionState proxy = voiceCore("proxy-instance");
+        hub.accept(proxy, hosted(TARGET));
+        outbound.sent.clear();
+
+        assertThat(watchLists.hosts(TARGET)).isFalse();
+        assertThat(hub.requestBackendVoiceCapture(new BackendVoiceCapture(TARGET, "ticket-9", clock.instant(), true))).isEmpty();
+        assertThat(sentTo(proxy)).doesNotContain(PayloadCase.VOICE_CAPTURE_REQUEST);
+    }
+
+    @Test
+    void aWatchedPlayerIsNamedOnlyToTheServerTheyArePlacedOn() {
+        RealtimeConnectionState core = settingsServer(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "proxy");
+        RealtimeConnectionState lobby = settingsMember("lobby");
+        RealtimeConnectionState survival = settingsMember("survival");
+        hub.accept(core, placements(placement(TARGET, "lobby")));
+        outbound.sent.clear();
+
+        watchLists.publish(List.of(TARGET, STAFF), false);
+
+        assertThat(watchLists.hosts(TARGET)).isTrue();
+        assertThat(watchLists.hosts(STAFF)).isFalse();
+        LiveWatchListEvent sent = only(lobby, PayloadCase.LIVE_WATCH_LIST).getLiveWatchList();
+        assertThat(sent.getWatchedUuidsList()).containsExactly(TARGET);
+        assertThat(sent.getEveryone()).isFalse();
+        assertThat(sentTo(survival)).doesNotContain(PayloadCase.LIVE_WATCH_LIST);
+        assertThat(sentTo(core)).doesNotContain(PayloadCase.LIVE_WATCH_LIST);
+    }
+
+    @Test
+    void aWatchListIsSentAgainOnlyWhenItChangesAndFollowsThePlayer() {
+        RealtimeConnectionState core = settingsServer(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "proxy");
+        RealtimeConnectionState lobby = settingsMember("lobby");
+        RealtimeConnectionState survival = settingsMember("survival");
+        hub.accept(core, placements(placement(TARGET, "lobby")));
+        watchLists.publish(List.of(TARGET), false);
+        long first = only(lobby, PayloadCase.LIVE_WATCH_LIST).getLiveWatchList().getRevision();
+        outbound.sent.clear();
+
+        watchLists.publish(List.of(TARGET), false);
+        assertThat(sentTo(lobby)).doesNotContain(PayloadCase.LIVE_WATCH_LIST);
+
+        hub.accept(core, placements(placement(TARGET, "survival")));
+        watchLists.publish(List.of(TARGET), false);
+
+        LiveWatchListEvent emptied = only(lobby, PayloadCase.LIVE_WATCH_LIST).getLiveWatchList();
+        assertThat(emptied.getWatchedUuidsList()).isEmpty();
+        assertThat(emptied.getRevision()).isGreaterThan(first);
+        assertThat(only(survival, PayloadCase.LIVE_WATCH_LIST).getLiveWatchList().getWatchedUuidsList()).containsExactly(TARGET);
+    }
+
+    @Test
+    void aServerThatConnectsWhileEveryoneIsHeardIsToldAtItsWelcome() {
+        watchLists.publish(List.of(TARGET), true);
+
+        RealtimeConnectionState lobby = settingsMember("lobby");
+
+        LiveWatchListEvent sent = only(lobby, PayloadCase.LIVE_WATCH_LIST).getLiveWatchList();
+        assertThat(sent.getEveryone()).isTrue();
+        assertThat(sent.getWatchedUuidsList()).isEmpty();
     }
 
     @Test
@@ -1367,11 +1461,32 @@ class NetworkHubTest {
             Topic.TOPIC_NETWORK_MEMBER_ACTIONS, Topic.TOPIC_NETWORK_VOICE);
     }
 
+    private RealtimeConnectionState standaloneCore(String instanceId) {
+        return join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), instanceId, "Paper"),
+            Topic.TOPIC_NETWORK_VOICE);
+    }
+
     private RealtimeConnectionState voiceMember(String keyId, String name) {
         when(serverKeys.findById(keyId)).thenReturn(Optional.of(new ServerKey(keyId, name, ServerKeyScope.BEHIND_PROXY, false,
             "l".repeat(64), "abcdefgh", null, Instant.EPOCH, null)));
         return join(principal(ServerRole.SERVER_ROLE_MEMBER, new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, keyId, name),
             name + "-instance", name), Topic.TOPIC_NETWORK_MODERATION, Topic.TOPIC_NETWORK_VOICE);
+    }
+
+    private RealtimeConnectionState settingsMember(String name) {
+        String keyId = name + "-key";
+        when(serverKeys.findById(keyId)).thenReturn(Optional.of(new ServerKey(keyId, name, ServerKeyScope.BEHIND_PROXY, false,
+            "l".repeat(64), "abcdefgh", null, Instant.EPOCH, null)));
+        return settingsServer(ServerRole.SERVER_ROLE_MEMBER, new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, keyId, name), name);
+    }
+
+    private RealtimeConnectionState settingsServer(ServerRole role, MinecraftCredential credential, String name) {
+        return join(principal(role, credential, name + "-instance", name), Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS);
+    }
+
+    private static RealtimeEnvelope hosted(String uuid) {
+        return RealtimeEnvelope.newBuilder().setHostedPlayers(HostedPlayersEvent.newBuilder()
+            .setReplace(true).setSnapshotComplete(true).addJoinedUuids(uuid).setOnlineCount(1)).build();
     }
 
     private static PlayerPlacement placement(String uuid, String server) {

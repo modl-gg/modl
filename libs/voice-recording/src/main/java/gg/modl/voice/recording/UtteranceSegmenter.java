@@ -18,18 +18,28 @@ public final class UtteranceSegmenter {
     public static final long MIN_SEGMENT_MS = 10_000L;
     public static final long MAX_SEGMENT_MS = 30_000L;
     public static final long PAUSE_MS = 1_500L;
+    static final long EVICTION_MARGIN_MS = 5_000L;
 
     private final VoiceRecorder recorder;
     private final Map<UUID, Long> sentUntil = new HashMap<>();
+    private long shortestMs = MIN_SEGMENT_MS;
+    private long longestMs = MAX_SEGMENT_MS;
     private long rejected;
 
     UtteranceSegmenter(VoiceRecorder recorder) {
         this.recorder = recorder;
     }
 
+    public synchronized void lengths(long minMs, long maxMs) {
+        longestMs = Math.max(1L, Math.min(MAX_SEGMENT_MS, maxMs));
+        shortestMs = Math.max(1L, Math.min(longestMs, minMs));
+    }
+
     public synchronized List<VoiceSegment> poll(long nowMs) {
         List<VoiceSegment> segments = new ArrayList<>();
-        long windowStart = nowMs - recorder.policy().windowMs();
+        long windowMs = recorder.policy().windowMs();
+        long windowStart = nowMs - windowMs;
+        long longest = Math.min(longestMs, windowMs - EVICTION_MARGIN_MS);
         sentUntil.keySet().retainAll(recorder.watchedSpeakers());
         for (UUID uuid : recorder.watchedSpeakers()) {
             Speaker speaker = recorder.speaker(uuid);
@@ -44,9 +54,9 @@ public final class UtteranceSegmenter {
             long start = speech.get(0).startMs();
             long lastEnd = speech.get(speech.size() - 1).endMs();
             long end;
-            if (nowMs - start >= MAX_SEGMENT_MS) {
-                end = start + MAX_SEGMENT_MS;
-            } else if (nowMs - start >= MIN_SEGMENT_MS && nowMs - lastEnd >= PAUSE_MS) {
+            if (nowMs - start >= longest) {
+                end = start + longest;
+            } else if (nowMs - start >= shortestMs && nowMs - lastEnd >= PAUSE_MS) {
                 end = lastEnd;
             } else {
                 continue;

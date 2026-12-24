@@ -2,6 +2,8 @@ package gg.modl.minecraft.features.voice.evidence;
 
 import gg.modl.minecraft.api.http.VoiceApi;
 import gg.modl.minecraft.api.http.request.ActionIssuer;
+import gg.modl.minecraft.api.http.request.DisruptiveMicrophone;
+import gg.modl.minecraft.api.http.request.VoiceSegmentData;
 import gg.modl.minecraft.api.http.response.VoiceExemptionStatus;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.voice.format.VoiceCaptureLimits;
@@ -156,6 +158,16 @@ class VoiceExemptionsTest {
             @Override
             public CompletableFuture<Void> authorizeVoiceCapture(String minecraftUuid, String reason,
                                                                  @Nullable String ticketId, ActionIssuer issuer) {
+                return CompletableFuture.completedFuture(null);
+            }
+
+            @Override
+            public CompletableFuture<Void> uploadVoiceSegment(VoiceSegmentData segment) {
+                return CompletableFuture.completedFuture(null);
+            }
+
+            @Override
+            public CompletableFuture<Void> reportDisruptiveMicrophones(List<DisruptiveMicrophone> microphones) {
                 return CompletableFuture.completedFuture(null);
             }
         };

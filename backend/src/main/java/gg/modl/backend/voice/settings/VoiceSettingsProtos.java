@@ -8,7 +8,7 @@ public final class VoiceSettingsProtos {
     private VoiceSettingsProtos() {
     }
 
-    public static VoiceSettings toServers(VersionedSettings<VoiceChatSettings> versioned) {
+    public static VoiceSettings toServers(VersionedSettings<VoiceChatSettings> versioned, boolean liveVoiceActive) {
         VoiceChatSettings settings = versioned.data();
         return VoiceSettings.newBuilder()
             .setVersion(versioned.version())
@@ -19,7 +19,7 @@ public final class VoiceSettingsProtos {
             .setClipSeconds(settings.clipSeconds())
             .setContextSpeakers(toProto(settings.contextSpeakers()))
             .setMaxContextSpeakers(settings.maxContextSpeakers())
-            .setProcessingActive(settings.processingActive())
+            .setProcessingActive(settings.evidenceEnabled() || liveVoiceActive)
             .build();
     }
 

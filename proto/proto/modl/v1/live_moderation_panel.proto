@@ -239,6 +239,9 @@ message LiveModerationSettingsEnvelope {
   bool escalation_ready = 8 [json_name = "escalationReady"];
   LiveOutcomeDefaults outcome_defaults = 9 [json_name = "outcomeDefaults"];
   LiveHeuristicLimits heuristic_limits = 10 [json_name = "heuristicLimits"];
+  bool voice_transcription_ready = 11 [json_name = "voiceTranscriptionReady"];
+  bool voice_everyone_allowed = 12 [json_name = "voiceEveryoneAllowed"];
+  repeated AcknowledgementRequirement acknowledgement_requirements = 13 [json_name = "acknowledgementRequirements"];
 }
 
 message LiveBounds {
@@ -376,6 +379,8 @@ message LiveModerationHealthResponse {
   repeated LiveLaneHealth lanes = 6;
   int32 automod_tickets_today = 7 [json_name = "automodTicketsToday"];
   bool chat_logging_available = 8 [json_name = "chatLoggingAvailable"];
+  bool voice_watched_only = 9 [json_name = "voiceWatchedOnly"];
+  int64 disruptive_microphones_last_hour = 10 [json_name = "disruptiveMicrophonesLastHour"];
 }
 
 message LiveModerationProjectionResponse {
@@ -398,6 +403,20 @@ message LiveWatchEntry {
 
 message LiveWatchListResponse {
   repeated LiveWatchEntry entries = 1;
+}
+
+message PlayerVoiceLog {
+  string id = 1;
+  VoiceLogKind kind = 2;
+  string server_name = 3 [json_name = "serverName"];
+  google.protobuf.Timestamp started_at = 4 [json_name = "startedAt"];
+  google.protobuf.Timestamp ended_at = 5 [json_name = "endedAt"];
+  optional string text = 6;
+  optional string clip_id = 7 [json_name = "clipId"];
+}
+
+message PlayerVoiceLogsResponse {
+  repeated PlayerVoiceLog entries = 1;
 }
 
 message ModerationProcessingResponse {

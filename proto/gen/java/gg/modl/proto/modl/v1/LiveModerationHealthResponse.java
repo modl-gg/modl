@@ -175,6 +175,28 @@ private static final long serialVersionUID = 0L;
     return chatLoggingAvailable_;
   }
 
+  public static final int VOICE_WATCHED_ONLY_FIELD_NUMBER = 9;
+  private boolean voiceWatchedOnly_ = false;
+  /**
+   * <code>bool voice_watched_only = 9 [json_name = "voiceWatchedOnly"];</code>
+   * @return The voiceWatchedOnly.
+   */
+  @java.lang.Override
+  public boolean getVoiceWatchedOnly() {
+    return voiceWatchedOnly_;
+  }
+
+  public static final int DISRUPTIVE_MICROPHONES_LAST_HOUR_FIELD_NUMBER = 10;
+  private long disruptiveMicrophonesLastHour_ = 0L;
+  /**
+   * <code>int64 disruptive_microphones_last_hour = 10 [json_name = "disruptiveMicrophonesLastHour"];</code>
+   * @return The disruptiveMicrophonesLastHour.
+   */
+  @java.lang.Override
+  public long getDisruptiveMicrophonesLastHour() {
+    return disruptiveMicrophonesLastHour_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -212,6 +234,12 @@ private static final long serialVersionUID = 0L;
     }
     if (chatLoggingAvailable_ != false) {
       output.writeBool(8, chatLoggingAvailable_);
+    }
+    if (voiceWatchedOnly_ != false) {
+      output.writeBool(9, voiceWatchedOnly_);
+    }
+    if (disruptiveMicrophonesLastHour_ != 0L) {
+      output.writeInt64(10, disruptiveMicrophonesLastHour_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -254,6 +282,14 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(8, chatLoggingAvailable_);
     }
+    if (voiceWatchedOnly_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(9, voiceWatchedOnly_);
+    }
+    if (disruptiveMicrophonesLastHour_ != 0L) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt64Size(10, disruptiveMicrophonesLastHour_);
+    }
     return size;
   }
   @java.lang.Override
@@ -295,6 +331,10 @@ private static final long serialVersionUID = 0L;
         != other.getAutomodTicketsToday()) return false;
     if (getChatLoggingAvailable()
         != other.getChatLoggingAvailable()) return false;
+    if (getVoiceWatchedOnly()
+        != other.getVoiceWatchedOnly()) return false;
+    if (getDisruptiveMicrophonesLastHour()
+        != other.getDisruptiveMicrophonesLastHour()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -329,6 +369,12 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + CHAT_LOGGING_AVAILABLE_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getChatLoggingAvailable());
+    hash = (37 * hash) + VOICE_WATCHED_ONLY_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getVoiceWatchedOnly());
+    hash = (37 * hash) + DISRUPTIVE_MICROPHONES_LAST_HOUR_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+        getDisruptiveMicrophonesLastHour());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -474,6 +520,8 @@ private static final long serialVersionUID = 0L;
       bitField0_ = (bitField0_ & ~0x00000020);
       automodTicketsToday_ = 0;
       chatLoggingAvailable_ = false;
+      voiceWatchedOnly_ = false;
+      disruptiveMicrophonesLastHour_ = 0L;
       return this;
     }
 
@@ -541,6 +589,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000080) != 0)) {
         result.chatLoggingAvailable_ = chatLoggingAvailable_;
       }
+      if (((from_bitField0_ & 0x00000100) != 0)) {
+        result.voiceWatchedOnly_ = voiceWatchedOnly_;
+      }
+      if (((from_bitField0_ & 0x00000200) != 0)) {
+        result.disruptiveMicrophonesLastHour_ = disruptiveMicrophonesLastHour_;
+      }
     }
 
     @java.lang.Override
@@ -601,6 +655,12 @@ private static final long serialVersionUID = 0L;
       }
       if (other.getChatLoggingAvailable() != false) {
         setChatLoggingAvailable(other.getChatLoggingAvailable());
+      }
+      if (other.getVoiceWatchedOnly() != false) {
+        setVoiceWatchedOnly(other.getVoiceWatchedOnly());
+      }
+      if (other.getDisruptiveMicrophonesLastHour() != 0L) {
+        setDisruptiveMicrophonesLastHour(other.getDisruptiveMicrophonesLastHour());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -674,6 +734,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000080;
               break;
             } // case 64
+            case 72: {
+              voiceWatchedOnly_ = input.readBool();
+              bitField0_ |= 0x00000100;
+              break;
+            } // case 72
+            case 80: {
+              disruptiveMicrophonesLastHour_ = input.readInt64();
+              bitField0_ |= 0x00000200;
+              break;
+            } // case 80
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1165,6 +1235,70 @@ private static final long serialVersionUID = 0L;
     public Builder clearChatLoggingAvailable() {
       bitField0_ = (bitField0_ & ~0x00000080);
       chatLoggingAvailable_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean voiceWatchedOnly_ ;
+    /**
+     * <code>bool voice_watched_only = 9 [json_name = "voiceWatchedOnly"];</code>
+     * @return The voiceWatchedOnly.
+     */
+    @java.lang.Override
+    public boolean getVoiceWatchedOnly() {
+      return voiceWatchedOnly_;
+    }
+    /**
+     * <code>bool voice_watched_only = 9 [json_name = "voiceWatchedOnly"];</code>
+     * @param value The voiceWatchedOnly to set.
+     * @return This builder for chaining.
+     */
+    public Builder setVoiceWatchedOnly(boolean value) {
+
+      voiceWatchedOnly_ = value;
+      bitField0_ |= 0x00000100;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool voice_watched_only = 9 [json_name = "voiceWatchedOnly"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearVoiceWatchedOnly() {
+      bitField0_ = (bitField0_ & ~0x00000100);
+      voiceWatchedOnly_ = false;
+      onChanged();
+      return this;
+    }
+
+    private long disruptiveMicrophonesLastHour_ ;
+    /**
+     * <code>int64 disruptive_microphones_last_hour = 10 [json_name = "disruptiveMicrophonesLastHour"];</code>
+     * @return The disruptiveMicrophonesLastHour.
+     */
+    @java.lang.Override
+    public long getDisruptiveMicrophonesLastHour() {
+      return disruptiveMicrophonesLastHour_;
+    }
+    /**
+     * <code>int64 disruptive_microphones_last_hour = 10 [json_name = "disruptiveMicrophonesLastHour"];</code>
+     * @param value The disruptiveMicrophonesLastHour to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDisruptiveMicrophonesLastHour(long value) {
+
+      disruptiveMicrophonesLastHour_ = value;
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>int64 disruptive_microphones_last_hour = 10 [json_name = "disruptiveMicrophonesLastHour"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDisruptiveMicrophonesLastHour() {
+      bitField0_ = (bitField0_ & ~0x00000200);
+      disruptiveMicrophonesLastHour_ = 0L;
       onChanged();
       return this;
     }

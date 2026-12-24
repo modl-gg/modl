@@ -15,9 +15,6 @@ import gg.modl.minecraft.core.network.MemberStatWipes;
 import gg.modl.minecraft.core.network.ModerationSnapshotListener;
 import gg.modl.minecraft.core.network.ReplayCaptureHandler;
 import gg.modl.minecraft.core.network.VoiceCaptureHandler;
-import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
-import gg.modl.proto.modl.v1.VoiceCaptureRequest;
-import gg.modl.proto.modl.v1.VoiceCaptureResult;
 import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.proto.modl.v1.VoiceBufferAnswer;
 import gg.modl.proto.modl.v1.VoiceBufferQuery;
@@ -143,7 +140,7 @@ public final class NetworkMemberLink implements MemberActionSender {
         VoiceCaptureHandler voiceHandler = voiceCaptures;
         if (voiceHandler != null) {
             connection.register(PayloadCase.VOICE_CAPTURE_REQUEST,
-                    envelope -> onVoiceRequest(voiceHandler, envelope.getVoiceCaptureRequest(), connection));
+                    envelope -> VoiceCaptureReplies.answer(voiceHandler, envelope.getVoiceCaptureRequest(), connection, logger));
             connection.register(PayloadCase.VOICE_OFFER_QUERY,
                     envelope -> onVoiceOffer(voiceHandler, envelope.getVoiceOfferQuery(), connection));
             connection.register(PayloadCase.VOICE_BUFFER_QUERY,
@@ -233,17 +230,6 @@ public final class NetworkMemberLink implements MemberActionSender {
             default:
                 return ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_ERROR;
         }
-    }
-
-    void onVoiceRequest(VoiceCaptureHandler handler, VoiceCaptureRequest request, RealtimeConnection connection) {
-        Futures.whenComplete(handler.capture(request), (result, failure) -> {
-            if (!connection.accepts(Topic.TOPIC_NETWORK_VOICE)) return;
-            VoiceCaptureResult answer = failure != null || result == null
-                    ? VoiceCaptureResult.newBuilder().setRequestId(request.getRequestId())
-                            .setOutcome(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_FAILED).build()
-                    : result;
-            connection.send(RealtimeEnvelope.newBuilder().setVoiceCaptureResult(answer).build());
-        }, logger);
     }
 
     void onVoiceOffer(VoiceCaptureHandler handler, VoiceOfferQuery query, RealtimeConnection connection) {

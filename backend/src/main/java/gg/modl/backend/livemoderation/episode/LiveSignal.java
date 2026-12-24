@@ -2,6 +2,7 @@ package gg.modl.backend.livemoderation.episode;
 
 import gg.modl.backend.livemoderation.ingest.WindowLine;
 import gg.modl.backend.screening.settings.ScreeningKind;
+import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
 public record LiveSignal(
@@ -17,4 +18,10 @@ public record LiveSignal(
     int severity,
     WindowLine line
 ) {
+    public String target() {
+        if (outcomeTarget != null) {
+            return outcomeTarget;
+        }
+        return category != null ? category : source.name().toLowerCase(Locale.ROOT);
+    }
 }

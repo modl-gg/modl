@@ -54,7 +54,7 @@ public class VoiceClipService {
     private final Clock clock;
 
     public VoiceClipUploadTarget initUpload(Server server, MinecraftCredential credential, VoiceClipUpload upload) {
-        if (!voiceChat.versioned().data().processingActive()) {
+        if (!voiceChat.versioned().data().evidenceEnabled()) {
             throw VoiceFailures.evidenceDisabled();
         }
         long maxFileSize = storageLimitPolicy.maxUploadBytes(MediaCategory.VOICE);

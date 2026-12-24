@@ -5,6 +5,7 @@ import {
   type LiveHeuristicValue,
   type LiveModerationValue,
   type LiveRulesValue,
+  type LiveVoiceModeId,
 } from '@/hooks/data/live-moderation';
 
 export interface LiveRange {
@@ -128,6 +129,10 @@ export function isValidLiveDraft(value: LiveModerationValue, heuristicLimits: Li
     && inRange(raid.repeatMinCharacters, LIVE_RANGES.repeatMinCharacters)
     && inRange(raid.repeatPlayers, LIVE_RANGES.repeatPlayers)
     && inRange(raid.repeatWindowSeconds, LIVE_RANGES.repeatWindowSeconds);
+}
+
+export function needsVoiceAcknowledgement(saved: LiveVoiceModeId, chosen: LiveVoiceModeId, acknowledged: boolean): boolean {
+  return saved === 'off' && chosen !== 'off' && !acknowledged;
 }
 
 export function normalizedRules(rules: LiveRulesValue): LiveRulesValue {

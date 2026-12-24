@@ -15,6 +15,12 @@ import gg.modl.backend.livemoderation.settings.LiveRulesProtos;
 import gg.modl.backend.livemoderation.settings.LiveScreenPolicy;
 import gg.modl.backend.livemoderation.settings.LiveUsageLimits;
 import gg.modl.backend.livemoderation.settings.LiveVoicePolicy;
+import gg.modl.backend.screening.controller.ScreeningKindProtos;
+import gg.modl.backend.screening.settings.ScreeningCatalog;
+import gg.modl.backend.screening.settings.ScreeningKind;
+import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
+import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
+import gg.modl.backend.settings.controller.AcknowledgementProtoMapper;
 import gg.modl.backend.settings.controller.SettingsMetaMapper;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.chat.rules.Heuristic;
@@ -29,9 +35,6 @@ import gg.modl.proto.modl.v1.LiveOutcomeRule;
 import gg.modl.proto.modl.v1.LiveOutcomeSettings;
 import gg.modl.proto.modl.v1.LiveRaidSettings;
 import gg.modl.proto.modl.v1.LiveScreenSettings;
-import gg.modl.backend.screening.controller.ScreeningKindProtos;
-import gg.modl.backend.screening.settings.ScreeningCatalog;
-import gg.modl.backend.screening.settings.ScreeningKind;
 import gg.modl.proto.modl.v1.LiveScreenThreshold;
 import gg.modl.proto.modl.v1.LiveVoiceSettings;
 import gg.modl.proto.modl.v1.LiveWatchedCriteria;
@@ -85,7 +88,8 @@ final class LiveModerationProtoMapper {
     }
 
     static LiveModerationSettingsEnvelope toEnvelope(VersionedSettings<LiveModerationSettings> versioned, String rulesRevision,
-                                                     String fingerprint, ScreeningKind screeningKind, boolean escalationReady) {
+                                                     String fingerprint, ScreeningKind screeningKind, boolean escalationReady,
+                                                     VoiceReadiness voice) {
         LiveModerationSettings settings = versioned.data();
         LiveModerationSettingsEnvelope.Builder envelope = LiveModerationSettingsEnvelope.newBuilder()
             .setData(gg.modl.proto.modl.v1.LiveModerationSettings.newBuilder()
@@ -105,7 +109,11 @@ final class LiveModerationProtoMapper {
             .setOutcomeDefaults(LiveOutcomeDefaults.newBuilder()
                 .setMuteMinutes(LiveOutcomePolicy.OutcomeRule.DEFAULT_MINUTES)
                 .setTicketWithoutEscalation(LiveOutcomePolicy.DEFAULT_TICKET_WITHOUT_ESCALATION))
-            .setHeuristicLimits(HEURISTIC_LIMITS);
+            .setHeuristicLimits(HEURISTIC_LIMITS)
+            .setVoiceTranscriptionReady(voice.transcriptionReady())
+            .setVoiceEveryoneAllowed(voice.everyoneAllowed())
+            .addAllAcknowledgements(AcknowledgementProtoMapper.toProto(voice.acknowledgements()))
+            .addAllAcknowledgementRequirements(AcknowledgementProtoMapper.requirements(Set.of(AcknowledgementKind.LIVE_TRANSCRIPTION)));
         Long chosen = settings.choiceMadeAt();
         if (chosen != null) {
             envelope.setChoiceMadeAt(toTimestamp(Instant.ofEpochMilli(chosen)));
@@ -276,5 +284,8 @@ final class LiveModerationProtoMapper {
         return new LiveVoicePolicy(LiveModerationProtos.fromProto(voice.getScope()), new LiveVoicePolicy.WatchedCriteria(
             watched.getStaffList(), watched.getLiveTextFlags(), watched.getRepeatedReports(), watched.getRecentMutes(),
             watched.getNewAccounts()));
+    }
+
+    record VoiceReadiness(boolean transcriptionReady, boolean everyoneAllowed, ProcessingAcknowledgements acknowledgements) {
     }
 }

@@ -4,6 +4,7 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.instance.ModerationProcessingFacts.Facts;
 import gg.modl.backend.instance.ModerationProcessingFacts;
+import gg.modl.backend.livemoderation.settings.LiveModerationProtos;
 import gg.modl.backend.voice.settings.VoiceSettingsProtos;
 import gg.modl.proto.modl.v1.ModerationProcessingResponse;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +22,7 @@ public class PublicModerationProcessingController {
         Facts current = facts.of(RequestUtil.getRequestServer(request));
         ModerationProcessingResponse.Builder response = ModerationProcessingResponse.newBuilder()
             .setVoiceEvidence(current.voiceEvidence())
+            .setLiveVoiceMode(LiveModerationProtos.toProto(current.liveVoiceMode()))
             .setVoiceWindowSeconds(current.voiceWindowSeconds())
             .setVoiceClipSeconds(current.voiceClipSeconds())
             .setVoiceClipDays(current.voiceClipDays())

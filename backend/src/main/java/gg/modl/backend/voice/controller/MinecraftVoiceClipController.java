@@ -94,10 +94,6 @@ public class MinecraftVoiceClipController {
     }
 
     static VoicePluginName pluginOf(VoicePluginKind kind) {
-        return switch (kind) {
-            case VOICE_PLUGIN_KIND_PLASMO_VOICE -> VoicePluginName.PLASMO_VOICE;
-            case VOICE_PLUGIN_KIND_SIMPLE_VOICE_CHAT -> VoicePluginName.SIMPLE_VOICE_CHAT;
-            case VOICE_PLUGIN_KIND_UNSPECIFIED, UNRECOGNIZED -> throw new ValidationException("The voice plugin is not known");
-        };
+        return VoiceArchives.pluginOf(kind).orElseThrow(() -> new ValidationException("The voice plugin is not known"));
     }
 }

@@ -1,0 +1,98 @@
+package gg.modl.backend.livemoderation.ingest;
+
+import gg.modl.backend.livemoderation.episode.EpisodeCandidate;
+import gg.modl.backend.livemoderation.episode.EpisodeTracker;
+import gg.modl.backend.livemoderation.episode.LiveSignal;
+import gg.modl.backend.livemoderation.escalate.LiveEscalator;
+import gg.modl.backend.livemoderation.escalate.LiveVerdict;
+import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+@Component
+@Slf4j
+public class EpisodeDispatcher {
+    private static final Comparator<EpisodeCandidate> STRONGEST_FIRST = Comparator
+        .comparingInt(EpisodeCandidate::severity)
+        .thenComparingDouble(candidate -> candidate.strongest().map(LiveSignal::score).orElse(0.0))
+        .reversed();
+
+    private final EpisodeHandler episodes;
+    private final LiveEscalationPool escalations;
+    private final Clock clock;
+
+    public EpisodeDispatcher(EpisodeHandler episodes, LiveEscalationPool escalations, Clock clock) {
+        this.episodes = episodes;
+        this.escalations = escalations;
+        this.clock = clock;
+    }
+
+    public void dispatchDue(EpisodeTracker tracker, LiveModerationSettings settings, Instant now) {
+        Duration cooldown = Duration.ofSeconds(settings.escalation().limits().playerCooldownSeconds());
+        List<EpisodeCandidate> due = new ArrayList<>(tracker.due(now, cooldown));
+        due.sort(STRONGEST_FIRST);
+        Map<String, List<PendingEscalation>> byServer = new LinkedHashMap<>();
+        for (EpisodeCandidate candidate : due) {
+            try {
+                Optional<PendingEscalation> pending = episodes.route(settings, candidate, now);
+                if (pending.isPresent()) {
+                    byServer.computeIfAbsent(candidate.serverName(), ignored -> new ArrayList<>()).add(pending.get());
+                    continue;
+                }
+            } catch (RuntimeException failed) {
+                log.warn("Live moderation could not record an episode for player {}", candidate.playerId(), failed);
+            }
+            finished(tracker, candidate);
+        }
+        byServer.values().forEach(window -> dispatch(tracker, window));
+    }
+
+    private void dispatch(EpisodeTracker tracker, List<PendingEscalation> serverWindow) {
+        for (int from = 0; from < serverWindow.size(); from += LiveEscalator.MAX_EPISODES_PER_CALL) {
+            List<PendingEscalation> batch = List.copyOf(
+                serverWindow.subList(from, Math.min(serverWindow.size(), from + LiveEscalator.MAX_EPISODES_PER_CALL)));
+            int concurrent = batch.getFirst().settings().escalation().limits().concurrentCalls();
+            if (!escalations.submit(concurrent, () -> escalate(tracker, batch))) {
+                concludeAll(tracker, batch, Collections.nCopies(batch.size(), Optional.empty()));
+            }
+        }
+    }
+
+    private void escalate(EpisodeTracker tracker, List<PendingEscalation> batch) {
+        List<Optional<LiveVerdict>> verdicts;
+        try {
+            verdicts = episodes.escalate(batch);
+        } catch (RuntimeException failed) {
+            log.warn("Live moderation could not escalate {} episodes", batch.size(), failed);
+            verdicts = Collections.nCopies(batch.size(), Optional.empty());
+        }
+        concludeAll(tracker, batch, verdicts);
+    }
+
+    private void concludeAll(EpisodeTracker tracker, List<PendingEscalation> batch, List<Optional<LiveVerdict>> verdicts) {
+        for (int index = 0; index < batch.size(); index++) {
+            PendingEscalation pending = batch.get(index);
+            try {
+                episodes.conclude(pending, verdicts.get(index));
+            } catch (RuntimeException failed) {
+                log.warn("Live moderation could not record an episode for player {}", pending.candidate().playerId(), failed);
+            } finally {
+                finished(tracker, pending.candidate());
+            }
+        }
+    }
+
+    private void finished(EpisodeTracker tracker, EpisodeCandidate candidate) {
+        tracker.finished(candidate.playerId(), clock.instant(), candidate.severity());
+    }
+}

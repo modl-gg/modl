@@ -3,6 +3,10 @@ import { containerLogs, removeSidecar, startSidecar } from "./docker";
 import { CONTAINER_ASSETS_DIR } from "./paths";
 import { randomSecret, sleep } from "./util";
 
+export const TRANSCRIPTION_ROUTE = "/v1/audio/transcriptions";
+export const PROBE_TRANSCRIPTION_MODEL = "stub-whisper-probe";
+export const PROBE_TRANSCRIPT = "modl voice test banana seven";
+
 const IMAGE = "node:24-alpine";
 const ALIAS = "ai-stub";
 const PORT = 8089;
@@ -70,6 +74,10 @@ export class AiStub {
 
   async requests(): Promise<StubRequest[]> {
     return (await containerLogs(this.container)).split("\n").flatMap(parseRequest);
+  }
+
+  async transcriptions(): Promise<StubRequest[]> {
+    return (await this.requests()).filter((request) => request.path === TRANSCRIPTION_ROUTE);
   }
 
   private async awaitReady(): Promise<void> {

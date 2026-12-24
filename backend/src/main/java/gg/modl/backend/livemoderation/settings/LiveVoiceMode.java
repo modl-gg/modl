@@ -8,4 +8,8 @@ public enum LiveVoiceMode {
     public boolean processes() {
         return this != OFF;
     }
+
+    public boolean opensEpisodes() {
+        return this == OBSERVE;
+    }
 }

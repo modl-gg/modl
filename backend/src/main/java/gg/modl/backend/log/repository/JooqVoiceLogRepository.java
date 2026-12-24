@@ -30,6 +30,16 @@ public class JooqVoiceLogRepository implements VoiceLogRepository {
     }
 
     @Override
+    public List<VoiceLogRow> findByPlayerAfter(String playerId, long afterId, int limit) {
+        return table.findByPlayerAfter(playerId, afterId, limit);
+    }
+
+    @Override
+    public int deleteByPlayer(String playerId, int limit) {
+        return table.deleteByPlayer(playerId, limit);
+    }
+
+    @Override
     public long deleteOldestBatch(Instant createdBefore, int batchSize) {
         return table.deleteOldestBatch(createdBefore, batchSize);
     }

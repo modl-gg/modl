@@ -25,8 +25,10 @@ import gg.modl.backend.ticket.data.TicketMedia;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.dto.response.TicketMediaView;
 import gg.modl.backend.ticket.repository.TicketMediaRepository;
+import gg.modl.backend.ticket.service.AutomodTicketIndex;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -43,8 +45,9 @@ class ReportTranscriptionTriggerTest {
     private final PermissionService permissions = mock(PermissionService.class);
     private final DeferredReportTranscription deferred = spy(new DeferredReportTranscription(jobs, roles, permissions,
         mock(ScheduledDatabaseJobs.class)));
+    private final AutomodTicketIndex automodTickets = mock(AutomodTicketIndex.class);
     private final ReportTranscriptionTrigger trigger = new ReportTranscriptionTrigger(moderation, media, jobs, deferred,
-        new ImmediateUnitOfWork());
+        automodTickets, new ImmediateUnitOfWork());
     private static final List<TicketMediaView> MEDIA = List.of(view(MediaKind.VOICE, "clip"), view(MediaKind.REPLAY, "replay"));
 
     @BeforeEach
@@ -81,6 +84,19 @@ class ReportTranscriptionTriggerTest {
         trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), MEDIA);
         verify(deferred).opened(SERVER, STAFF, REPORTER, List.of("clip"), ReportTranscriptionMode.ON_OPEN);
         verify(jobs).requestAutomatic(List.of("clip"), TranscriptionRequester.ON_OPEN, REPORTER);
+    }
+
+    @Test
+    void automodTicketsNeverUseTheReportBudget() {
+        when(automodTickets.automodAmong(any())).thenReturn(Set.of("ticket"));
+
+        mode(ReportTranscriptionMode.AUTO);
+        trigger.reportChanged(SERVER, ticket(TicketStatus.OPEN));
+        mode(ReportTranscriptionMode.ON_OPEN);
+        trigger.reportOpened(SERVER, STAFF, ticket(TicketStatus.OPEN), MEDIA);
+
+        verify(jobs, never()).requestAutomatic(any(), any(), any());
+        verify(deferred, never()).opened(any(), any(), any(), any(), any());
     }
 
     @Test

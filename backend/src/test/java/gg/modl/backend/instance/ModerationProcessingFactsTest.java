@@ -11,6 +11,9 @@ import gg.modl.backend.ai.model.AiConnectionState;
 import gg.modl.backend.ai.model.AiConnections;
 import gg.modl.backend.ai.model.AiUsageLimits;
 import gg.modl.backend.ai.provider.AiProviderCatalog;
+import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
+import gg.modl.backend.livemoderation.settings.LiveModerationSettingsStore;
+import gg.modl.backend.livemoderation.settings.LiveVoiceMode;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.DataRetentionSettings;
@@ -42,6 +45,7 @@ class ModerationProcessingFactsTest {
     private final TranscriptionSettingsService transcription = mock(TranscriptionSettingsService.class);
     private final AiConnections aiConnections = mock(AiConnections.class);
     private final AIModerationSettingsService aiModeration = mock(AIModerationSettingsService.class);
+    private final LiveModerationSettingsStore liveModeration = mock(LiveModerationSettingsStore.class);
     private ModerationProcessingFacts facts;
 
     @BeforeEach
@@ -49,7 +53,8 @@ class ModerationProcessingFactsTest {
         DataRetentionSettingsService retention = mock(DataRetentionSettingsService.class);
         when(retention.getDataRetentionSettings(any())).thenReturn(DataRetentionSettings.builder().build());
         when(transcription.usable()).thenReturn(Optional.of(TRANSCRIPTION));
-        facts = new ModerationProcessingFacts(voiceChat, retention, transcription, aiConnections, aiModeration);
+        when(liveModeration.current()).thenReturn(LiveModerationSettings.DEFAULTS);
+        facts = new ModerationProcessingFacts(voiceChat, retention, transcription, aiConnections, aiModeration, liveModeration);
     }
 
     @Test
@@ -70,6 +75,21 @@ class ModerationProcessingFactsTest {
         aiReview(true, AiConnectionState.Readiness.READY);
 
         assertThat(facts.of(server).transcriptionProvider()).isNull();
+    }
+
+    @Test
+    void liveVoiceNamesTheTranscriptionProviderWithoutVoiceEvidence() {
+        voiceEvidence(false);
+        aiReview(false, AiConnectionState.Readiness.READY);
+        LiveModerationSettings defaults = LiveModerationSettings.DEFAULTS;
+        when(liveModeration.current()).thenReturn(new LiveModerationSettings(defaults.chatMode(), LiveVoiceMode.OBSERVE, 1L,
+            defaults.rules(), defaults.screen(), defaults.escalation(), defaults.outcomes(), defaults.raid(), defaults.voice()));
+
+        ModerationProcessingFacts.Facts current = facts.of(server);
+
+        assertThat(current.voiceEvidence()).isFalse();
+        assertThat(current.liveVoiceMode()).isEqualTo(LiveVoiceMode.OBSERVE);
+        assertThat(current.transcriptionProvider()).isEqualTo("Deepgram");
     }
 
     @Test

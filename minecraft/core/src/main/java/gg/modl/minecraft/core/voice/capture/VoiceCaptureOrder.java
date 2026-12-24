@@ -17,6 +17,7 @@ public class VoiceCaptureOrder {
     @NonNull VoiceCaptureReason reason;
     @NonNull VoiceCaptureView view;
     @Nullable UUID reporter;
+    @Nullable String serverName;
     long untilMs;
 
     public static VoiceCaptureOrder report(UUID reporter, UUID target, String targetName, long nowMs) {

@@ -100,6 +100,7 @@ All three need `voice.capture` and the player view rule. Captures are limited to
 
 | Rule | Meaning |
 |---|---|
+| Live transcription | While [live voice moderation](Live-Moderation#live-voice) is on, the speech of the watched players (or everyone, when the owner chose that) is transcribed as they speak, also while voice evidence is off. Speech that is not flagged is never stored |
 | Notice first | A player is buffered only after they were shown the processing notice in chat, once per session, after they connect to voice chat |
 | Exemptions | Players with the server permission `modl.voice.exempt` (Paper and Folia) or Exempt from voice recording (player window, every server) are never buffered. Each server checks within 5 seconds of a join and every 60 seconds; until it knows, it buffers nobody it has not checked |
 | Live moderation | A clip saved by a live moderation flag holds the flagged player and, when Speakers in staff captures includes them, the players they talk to |
@@ -134,8 +135,8 @@ In the player window, the Voice tab is owner only and every action takes a reaso
 
 | Action | Result |
 |---|---|
-| Export voice data | A ZIP of the player's own tracks from every clip, with `index.json` listing each clip, the clips the player reported, and any that could not be read, valid for 10 minutes. |
-| Delete voice data | Deletes the clips of the player, removes the player's track and name from other clips, keeps kept clips, and reports clips it could not rewrite. |
+| Export voice data | A ZIP of the player's own tracks from every clip, with `index.json` listing each clip, the clips the player reported, any that could not be read, the voice log entries, and the watch list entry, valid for 10 minutes. |
+| Delete voice data | Deletes the clips of the player, removes the player's track and name from other clips, keeps kept clips, reports clips it could not rewrite, and deletes the player's voice log and watch list entry. |
 | Exempt from voice recording | The player's voice is no longer buffered. The server refuses new clips of the player with `VOICE_TARGET_EXEMPT` and removes the player's track from new clips of others. |
 
 ## Retention

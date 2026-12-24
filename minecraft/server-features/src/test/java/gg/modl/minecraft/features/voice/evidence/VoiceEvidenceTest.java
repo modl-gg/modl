@@ -20,8 +20,11 @@ import gg.modl.proto.modl.v1.VoiceContextPolicy;
 import gg.modl.proto.modl.v1.VoicePlugin;
 import gg.modl.proto.modl.v1.VoicePluginKind;
 import gg.modl.proto.modl.v1.VoiceSettings;
-import gg.modl.voice.recording.CaptureView;
 import gg.modl.voice.format.VoicePacketFlags;
+import gg.modl.voice.recording.CaptureView;
+import gg.modl.voice.recording.DisruptiveEpisode;
+import gg.modl.voice.recording.MicActivityMeter;
+import gg.modl.voice.recording.VoiceSegment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,7 +33,9 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -52,6 +57,8 @@ class VoiceEvidenceTest {
     private static final UUID TARGET = new UUID(0L, 1L);
     private static final UUID REPORTER = new UUID(0L, 2L);
     private static final UUID BYSTANDER = new UUID(0L, 3L);
+    private static final UUID UNNOTICED = new UUID(0L, 4L);
+    private static final UUID EXEMPT = new UUID(0L, 5L);
     private static final VoicePlugin PLUGIN = VoicePlugin.newBuilder()
             .setKind(VoicePluginKind.VOICE_PLUGIN_KIND_SIMPLE_VOICE_CHAT).setVersion("2.6.27").build();
 
@@ -68,6 +75,7 @@ class VoiceEvidenceTest {
     private VoiceProcessingNotice notice;
     private VoiceEvidence evidence;
     private final Set<UUID> staffTargets = ConcurrentHashMap.newKeySet();
+    private final MicActivityMeter meter = new MicActivityMeter();
 
     @BeforeEach
     void start() {
@@ -86,6 +94,7 @@ class VoiceEvidenceTest {
                 .minecraftVersion("1.21.11")
                 .voicePlugin(() -> capturingPlugin)
                 .decryptor(() -> null)
+                .meter(meter)
                 .logger(PluginLogger.fromJul(Logger.getLogger("modl-test")))
                 .clock(clock::get)
                 .build();
@@ -343,6 +352,117 @@ class VoiceEvidenceTest {
     }
 
     @Test
+    void aWatchedPlayerIsBufferedWithoutBufferingEveryone() {
+        buffering(false);
+        known(TARGET, REPORTER, BYSTANDER);
+        speak(TARGET, 0, 1_000, REPORTER);
+
+        evidence.watch(Collections.singleton(TARGET), false);
+        speak(TARGET, 1_000, 2_000, REPORTER);
+        speak(BYSTANDER, 1_000, 2_000, REPORTER);
+
+        assertEquals(VoiceBufferState.BUFFERED, evidence.bufferState(TARGET));
+        assertEquals(VoiceBufferState.NOT_BUFFERED, evidence.bufferState(BYSTANDER));
+    }
+
+    @Test
+    void withEvidenceOffOnlyWatchedNoticedPlayersWithoutAnExemptionGiveSegments() throws Exception {
+        evidenceOff();
+        evidence.listenLive(true);
+        evidence.watch(new HashSet<>(Arrays.asList(TARGET, REPORTER, UNNOTICED)), false);
+        known(TARGET, BYSTANDER);
+        noticed(REPORTER);
+        evidence.exempt(REPORTER, true);
+        evidence.playerJoined(UNNOTICED);
+        evidence.exempt(UNNOTICED, false);
+
+        for (UUID speaker : new UUID[]{TARGET, REPORTER, BYSTANDER, UNNOTICED}) speak(speaker, 0, 11_000);
+        clock.set(START_MS + 13_000);
+        List<VoiceSegment> segments = evidence.segments();
+
+        assertEquals(1, segments.size());
+        assertEquals(TARGET, segments.get(0).speaker());
+        assertEquals(START_MS, segments.get(0).startedAtMs());
+        for (VoiceSegment segment : segments) segment.close();
+        assertTrue(evidence.liveActive());
+        assertFalse(evidence.active());
+        assertEquals(VoiceBufferState.OFF, evidence.bufferState(TARGET));
+        assertEquals(VoiceCaptureOutcome.VOICE_CAPTURE_OUTCOME_DISABLED, report().get(10, TimeUnit.SECONDS).getOutcome());
+        assertTrue(uploads.isEmpty());
+    }
+
+    @Test
+    void watchingEveryoneGivesSegmentsOfEveryAdmittedSpeaker() {
+        evidenceOff();
+        evidence.listenLive(true);
+        known(TARGET, BYSTANDER);
+        speak(TARGET, 0, 20);
+        speak(BYSTANDER, 0, 20);
+        evidence.watch(Collections.<UUID>emptySet(), true);
+
+        speak(TARGET, 1_000, 12_000);
+        speak(BYSTANDER, 1_000, 12_000);
+        clock.set(START_MS + 14_000);
+        List<VoiceSegment> segments = evidence.segments();
+
+        Set<UUID> speakers = new HashSet<>();
+        for (VoiceSegment segment : segments) {
+            speakers.add(segment.speaker());
+            segment.close();
+        }
+        assertEquals(new HashSet<>(Arrays.asList(TARGET, BYSTANDER)), speakers);
+    }
+
+    @Test
+    void nothingIsListenedToWhileLiveVoiceAndEvidenceAreOff() {
+        evidenceOff();
+        evidence.watch(Collections.singleton(TARGET), false);
+        known(TARGET);
+        speak(TARGET, 0, 70_000);
+
+        assertTrue(evidence.segments().isEmpty());
+        assertTrue(meter.drain(clock.get()).isEmpty());
+        assertEquals(0, evidence.memoryShareMb());
+    }
+
+    @Test
+    void theMeterCountsAnOpenMicrophoneButNeitherSpeechNorMutedOrExemptPlayers() {
+        evidenceOff();
+        evidence.listenLive(true);
+        known(TARGET, REPORTER, BYSTANDER);
+        noticed(EXEMPT);
+        evidence.playerJoined(EXEMPT);
+        evidence.exempt(EXEMPT, true);
+        for (long at = 0; at < 70_000; at += 20) {
+            clock.set(START_MS + at);
+            evidence.onPacket(TARGET, packet((int) (at / 20)), VoicePacketFlags.NONE);
+            if ((at / 5_000) % 2 == 0) evidence.onPacket(REPORTER, packet((int) (at / 20)), VoicePacketFlags.NONE);
+            evidence.onPacket(BYSTANDER, packet((int) (at / 20)), VoicePacketFlags.MUTED);
+            evidence.onPacket(EXEMPT, packet((int) (at / 20)), VoicePacketFlags.NONE);
+        }
+
+        List<DisruptiveEpisode> episodes = meter.drain(clock.get());
+
+        assertEquals(1, episodes.size());
+        assertEquals(TARGET, episodes.get(0).getSpeaker());
+    }
+
+    @Test
+    void aCaptureNamedByThePanelIsUploadedForThatServer() throws Exception {
+        known(TARGET, REPORTER);
+        speak(TARGET, 0, 5_000, REPORTER);
+        VoiceCaptureOrder order = VoiceCaptureOrder.builder().target(TARGET).targetName("Target")
+                .reason(VoiceCaptureReason.VOICE_CAPTURE_REASON_LIVE_FLAG).view(VoiceCaptureView.VOICE_CAPTURE_VIEW_CONVERSATION)
+                .untilMs(clock.get()).serverName("Survival").build();
+
+        evidence.capture(order, "request-1").get(10, TimeUnit.SECONDS);
+
+        assertEquals(1, uploads.size());
+        assertEquals("Survival", uploads.get(0).getServerName());
+        assertEquals("request-1", uploads.get(0).getCaptureRequestId());
+    }
+
+    @Test
     void settingsMissingTheirLimitsAreTreatedAsNotReceived() throws Exception {
         evidence.apply(VoiceSettings.newBuilder().setEvidenceEnabled(true).setBufferEveryone(true).build());
 
@@ -396,6 +516,10 @@ class VoiceEvidenceTest {
         evidence.apply(VoiceSettings.newBuilder().setEvidenceEnabled(true).setBufferEveryone(everyone)
                 .setWindowSeconds(120).setClipSeconds(60).setMemoryShareMb(16).setMaxContextSpeakers(4)
                 .setContextSpeakers(VoiceContextPolicy.VOICE_CONTEXT_POLICY_TARGET_AND_CONVERSATION).build());
+    }
+
+    private void evidenceOff() {
+        evidence.apply(VoiceSettings.newBuilder().setEvidenceEnabled(false).setMemoryShareMb(16).build());
     }
 
     private void awaitUploads(int count) throws InterruptedException {

@@ -18,6 +18,7 @@ import gg.modl.proto.modl.v1.AutomodEpisodeDecision;
 import gg.modl.proto.modl.v1.AutomodEpisodeSource;
 import gg.modl.proto.modl.v1.AutomodEpisodesResponse;
 import gg.modl.proto.modl.v1.AutomodEvidence;
+import gg.modl.proto.modl.v1.VoiceEvidenceQuote;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -58,6 +59,22 @@ public class PanelAutomodEpisodesController {
         return response.build();
     }
 
+    private static AutomodEvidence toProto(EpisodeEvidence line) {
+        EpisodeEvidence.SpokenQuote spoken = line.spoken();
+        if (spoken != null) {
+            return AutomodEvidence.newBuilder().setVoice(VoiceEvidenceQuote.newBuilder()
+                .setClipId(spoken.clipId())
+                .setSpeakerUuid(spoken.speakerUuid())
+                .setLineKey(spoken.lineKey())).build();
+        }
+        return AutomodEvidence.newBuilder().setChat(AutomodChatEvidence.newBuilder()
+            .setChatLogId(Long.toString(line.chatLogId()))
+            .setText(line.text())
+            .setSentAt(toTimestamp(line.sentAt()))
+            .setServerName(line.serverName())
+            .setBySubject(line.bySubject())).build();
+    }
+
     private static AutomodEpisode toProto(AutomodEpisodeRow episode) {
         AutomodEpisode.Builder proto = AutomodEpisode.newBuilder()
             .setId(episode.id())
@@ -74,12 +91,7 @@ public class PanelAutomodEpisodesController {
                 case UNREVIEWED -> AutomodEpisodeDecision.AUTOMOD_EPISODE_DECISION_UNREVIEWED;
             });
         for (EpisodeEvidence line : episode.evidence()) {
-            proto.addEvidence(AutomodEvidence.newBuilder().setChat(AutomodChatEvidence.newBuilder()
-                .setChatLogId(Long.toString(line.chatLogId()))
-                .setText(line.text())
-                .setSentAt(toTimestamp(line.sentAt()))
-                .setServerName(line.serverName())
-                .setBySubject(line.bySubject())));
+            proto.addEvidence(toProto(line));
         }
         AIAnalysisResult verdict = episode.verdict();
         if (verdict != null) {

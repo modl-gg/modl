@@ -28,6 +28,6 @@ record PendingEscalation(LiveModerationSettings settings, EpisodeCandidate candi
     List<WindowLine> lines() {
         Set<WindowLine> lines = new LinkedHashSet<>(context);
         candidate.signals().stream().map(LiveSignal::line).forEach(lines::add);
-        return lines.stream().sorted(IN_ORDER).toList();
+        return lines.stream().filter(WindowLine::quotable).sorted(IN_ORDER).toList();
     }
 }

@@ -153,6 +153,7 @@ final class ModdedModl implements ServerEvents {
         PluginServices services = PluginServices.get();
         services.setVoiceCaptureService(features.voiceCaptureService());
         backend.onShutdown("forget the voice capture service", () -> services.setVoiceCaptureService(null));
+        backend.answerVoiceCapturesWith(features.hostedVoiceCaptures());
         LocalModerationSink moderationSink = LocalModerationSink.attach(features.getModerationReconciler(),
                 loader.getModerationPublisher());
         backend.onShutdown("stop feeding the moderation state to the server features", moderationSink::detach);

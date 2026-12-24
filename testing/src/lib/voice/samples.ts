@@ -33,16 +33,23 @@ export function splitLengthPrefixed(bytes: Buffer): Buffer[] {
   return packets;
 }
 
+function verifiedSample(file: string): Buffer {
+  const bytes = readFileSync(join(SAMPLE_DIR, file));
+  const actual = createHash("sha256").update(bytes).digest("hex");
+  if (actual !== expectedChecksum(file)) throw new Error(`${file} does not match its ${CHECKSUMS} entry; run npm run fixture:voice`);
+  return bytes;
+}
+
+export function oggSample(name: VoiceSampleName): Buffer {
+  return verifiedSample(`${name}.opus`);
+}
+
 const loaded = new Map<VoiceSampleName, readonly Buffer[]>();
 
 export function opusSample(name: VoiceSampleName): readonly Buffer[] {
   const cached = loaded.get(name);
   if (cached !== undefined) return cached;
-  const file = `${name}.packets`;
-  const bytes = readFileSync(join(SAMPLE_DIR, file));
-  const actual = createHash("sha256").update(bytes).digest("hex");
-  if (actual !== expectedChecksum(file)) throw new Error(`${file} does not match its ${CHECKSUMS} entry; run npm run fixture:voice`);
-  const packets = splitLengthPrefixed(bytes);
+  const packets = splitLengthPrefixed(verifiedSample(`${name}.packets`));
   loaded.set(name, packets);
   return packets;
 }

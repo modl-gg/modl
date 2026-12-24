@@ -121,6 +121,7 @@ class PanelAuthorizationMatrixTest {
         Row.superAdminOnly("POST", "/v1/panel/players/uuid1/voice-data/export"),
         Row.superAdminOnly("GET", "/v1/panel/players/uuid1/voice-data/export/token"),
         Row.superAdminOnly("POST", "/v1/panel/players/uuid1/voice-data/purge"),
+        Row.playerViewWith("GET", "/v1/panel/players/uuid1/voice-logs", "staff.voicelogs"),
         Row.superAdminOnly("GET", "/v1/panel/players/uuid1/voice-exempt"),
         Row.superAdminOnly("PUT", "/v1/panel/players/uuid1/voice-exempt"),
         Row.permission("POST", "/v1/panel/players/uuid1/notes", "player.note"),

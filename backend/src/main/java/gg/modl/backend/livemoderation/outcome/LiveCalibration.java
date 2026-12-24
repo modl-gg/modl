@@ -2,6 +2,7 @@ package gg.modl.backend.livemoderation.outcome;
 
 import gg.modl.backend.ai.capability.CapabilityDigest;
 import gg.modl.backend.livemoderation.escalate.LiveModelConnection;
+import gg.modl.backend.livemoderation.repository.EpisodeSource;
 import gg.modl.backend.livemoderation.rules.LiveRuleCompiler;
 import gg.modl.backend.livemoderation.settings.LiveModerationSettings;
 import gg.modl.backend.livemoderation.settings.LiveScreenPolicy;
@@ -32,6 +33,13 @@ public class LiveCalibration {
         String thresholds = effectiveThresholds(screen.map(ScreeningConnection::kind).orElse(ScreeningKind.NONE), settings.screen());
         return CapabilityDigest.of(screenPart, liveModel.fingerprint(), thresholds, Integer.toString(settings.screen().windowSeconds()),
             rules.compiled(settings.rules()).revision());
+    }
+
+    public String fingerprint(LiveModerationSettings settings, EpisodeSource source) {
+        return switch (source) {
+            case CHAT -> fingerprint(settings);
+            case VOICE -> CapabilityDigest.of(EpisodeSource.VOICE.name(), fingerprint(settings));
+        };
     }
 
     static String effectiveThresholds(ScreeningKind kind, LiveScreenPolicy screen) {

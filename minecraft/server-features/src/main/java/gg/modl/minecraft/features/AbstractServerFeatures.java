@@ -48,6 +48,8 @@ import gg.modl.evidence.budget.EvidenceKind;
 import gg.modl.evidence.budget.EvidenceMemoryBudget;
 import gg.modl.minecraft.features.voice.VoiceMuteRosterReconciler;
 import gg.modl.minecraft.features.voice.VoicePlatform;
+import gg.modl.proto.modl.v1.LiveSettingsSummary;
+import gg.modl.proto.modl.v1.LiveWatchListEvent;
 import gg.modl.proto.modl.v1.VoiceSettings;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
@@ -210,9 +212,26 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
 
     @Override
     public final void applyVoiceSettings(VoiceSettings next) {
+        applyToModules(module -> module.applyVoice(next));
+    }
+
+    @Override
+    public final void applyLiveSettings(LiveSettingsSummary next) {
+        applyToModules(module -> module.applyLive(next));
+    }
+
+    @Override
+    public final void applyWatchList(LiveWatchListEvent next) {
         context.getScheduler().runOnMainThread(() -> {
             if (started == null) return;
-            for (ServerFeatureModule module : modules) module.applyVoice(next);
+            for (ServerFeatureModule module : modules) module.applyWatchList(next);
+        });
+    }
+
+    private void applyToModules(Consumer<ServerFeatureModule> change) {
+        context.getScheduler().runOnMainThread(() -> {
+            if (started == null) return;
+            for (ServerFeatureModule module : modules) change.accept(module);
             featureStatusChanged();
         });
     }
@@ -310,7 +329,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         return new MemberReplayCapture(context.getPlayerProvider(), this::getReplayService, pluginLogger);
     }
 
-    public VoiceCaptureHandler memberVoiceCaptures() {
+    public VoiceCaptureHandler hostedVoiceCaptures() {
         return new MemberVoiceCapture(voiceCaptures::current, pluginLogger, System::currentTimeMillis);
     }
 

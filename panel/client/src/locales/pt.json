@@ -1565,7 +1565,8 @@
       "errors": {
         "notReady": "Este resultado ainda não atingiu a concordância necessária para agir.",
         "limitsInvalid": "Um limite está fora do intervalo.",
-        "rulesInvalid": "Uma regra de chat não é válida."
+        "rulesInvalid": "Uma regra de chat não é válida.",
+        "transcriptionNotLocal": "Para transcrever todos, é preciso um provedor de transcrição em um endereço local ou privado."
       },
       "mode": {
         "title": "Modo",
@@ -1589,7 +1590,16 @@
         "tickets_other": "{{count}} tickets de automoderação hoje.",
         "projection": "Cerca de {{escalations}} escaladas e {{lines}} linhas analisadas por dia.",
         "tokens": "Cerca de {{screening}} tokens de análise e {{escalation}} tokens de escalada por dia.",
-        "cost": "Cerca de {{cost}} por dia com os preços informados."
+        "cost": "Cerca de {{cost}} por dia com os preços informados.",
+        "transcriptionPaused": "A transcrição ao vivo está pausada por falhas do provedor até {{time}}.",
+        "voiceWatchedOnly": "Apenas jogadores observados são transcritos: a transcrição está atrasada.",
+        "transcribed": "{{share}} da fala recebida na última hora foi transcrita.",
+        "droppedSegments_one": "{{count}} trecho de voz descartado na última hora.",
+        "droppedSegments_other": "{{count}} trechos de voz descartados na última hora.",
+        "microphones_one": "{{count}} microfone aberto contado na última hora.",
+        "microphones_other": "{{count}} microfones abertos contados na última hora.",
+        "minutes_one": "Cerca de {{count}} minuto transcrito por dia.",
+        "minutes_other": "Cerca de {{count}} minutos transcritos por dia."
       },
       "rules": {
         "termLists": "Listas de termos",
@@ -1696,7 +1706,9 @@
         "liveTextFlags": "Jogadores com sinalizações de texto ao vivo",
         "repeatedReports": "Jogadores com denúncias repetidas",
         "recentMutes": "Jogadores silenciados recentemente",
-        "newAccounts": "Contas novas"
+        "newAccounts": "Contas novas",
+        "warning": "Enquanto os jogadores falam, o chat de voz deles é enviado ao seu provedor de transcrição. Os momentos sinalizados são salvos como clipes, e o texto fica guardado no registro de voz. Avise seus jogadores, por exemplo nas regras ou na política de privacidade, antes de ativar.",
+        "acknowledge": "Meus jogadores sabem que o chat de voz é transcrito ao vivo"
       },
       "watch": {
         "title": "Jogadores observados",
@@ -2696,7 +2708,8 @@
       "punish": "Punir",
       "addresses": "Endereços",
       "label": "Seção",
-      "voice": "Voz"
+      "voice": "Voz",
+      "voiceLogs": "Registro de voz"
     },
     "unstarted": "Não iniciado",
     "noEvidence": "Nenhuma prova adicionada",
@@ -2811,7 +2824,13 @@
       "full": "A lista de observação está cheia.",
       "until": "Observado até {{time}}"
     },
-    "voiceClips": "Clipes de voz"
+    "voiceClips": "Clipes de voz",
+    "voiceLogs": {
+      "none": "Nenhuma entrada no registro de voz.",
+      "loadFailed": "Não foi possível carregar o registro de voz.",
+      "openMicrophone_one": "Microfone aberto por {{count}} minuto",
+      "openMicrophone_other": "Microfone aberto por {{count}} minutos"
+    }
   },
   "punishment": {
     "applied": "Punição aplicada",
@@ -3549,7 +3568,10 @@
       "kept": "Um clipe mantido por um administrador fica armazenado até ser liberado, e um clipe compartilhado até o link expirar ou ser revogado.",
       "logRetention_one": "Os registros de atividade de voz são mantidos por {{count}} dia.",
       "logRetention_other": "Os registros de atividade de voz são mantidos por {{count}} dias.",
-      "transcription": "Os clipes salvos são enviados para {{provider}} para transcrição."
+      "transcription": "Os clipes salvos são enviados para {{provider}} para transcrição.",
+      "liveFlag": "O chat de voz pode ser transcrito enquanto os jogadores falam. Só os momentos sinalizados por violar as regras são salvos, como clipe e como texto.",
+      "liveMeasure": "O chat de voz pode ser transcrito enquanto os jogadores falam, para contar violações das regras. O áudio e o texto não são salvos.",
+      "liveTranscription": "O chat de voz ao vivo é enviado para {{provider}} para transcrição."
     },
     "contact": {
       "title": "Contato de privacidade"

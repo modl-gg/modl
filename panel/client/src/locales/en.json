@@ -1564,7 +1564,8 @@
       "errors": {
         "notReady": "This outcome has not reached the agreement needed to act.",
         "limitsInvalid": "A limit is out of range.",
-        "rulesInvalid": "A chat rule is not valid."
+        "rulesInvalid": "A chat rule is not valid.",
+        "transcriptionNotLocal": "Transcribing everyone needs a transcription provider on a local or private address."
       },
       "mode": {
         "title": "Mode",
@@ -1588,7 +1589,16 @@
         "tickets_other": "{{count}} automod tickets today.",
         "projection": "About {{escalations}} escalations and {{lines}} screened lines a day.",
         "tokens": "About {{screening}} screening tokens and {{escalation}} escalation tokens a day.",
-        "cost": "About {{cost}} a day at the entered prices."
+        "cost": "About {{cost}} a day at the entered prices.",
+        "transcriptionPaused": "Live transcription is paused after provider failures until {{time}}.",
+        "voiceWatchedOnly": "Only watched players are transcribed: transcription is behind.",
+        "transcribed": "{{share}} of the speech received in the last hour was transcribed.",
+        "droppedSegments_one": "{{count}} voice segment dropped in the last hour.",
+        "droppedSegments_other": "{{count}} voice segments dropped in the last hour.",
+        "microphones_one": "{{count}} open microphone counted in the last hour.",
+        "microphones_other": "{{count}} open microphones counted in the last hour.",
+        "minutes_one": "About {{count}} transcribed minute a day.",
+        "minutes_other": "About {{count}} transcribed minutes a day."
       },
       "rules": {
         "termLists": "Term lists",
@@ -1695,7 +1705,9 @@
         "liveTextFlags": "Players with live text flags",
         "repeatedReports": "Players with repeated reports",
         "recentMutes": "Recently muted players",
-        "newAccounts": "New accounts"
+        "newAccounts": "New accounts",
+        "warning": "While players speak, their voice chat is sent to your transcription provider. Flagged moments are saved as clips, and their text is kept in the voice log. Tell your players, for example in your rules or privacy policy, before you turn this on.",
+        "acknowledge": "My players are told that voice chat is transcribed live"
       },
       "watch": {
         "title": "Watched players",
@@ -2688,7 +2700,8 @@
       "punish": "Punish",
       "addresses": "Addresses",
       "label": "Section",
-      "voice": "Voice"
+      "voice": "Voice",
+      "voiceLogs": "Voice log"
     },
     "unstarted": "Not started",
     "noEvidence": "No evidence added",
@@ -2803,7 +2816,13 @@
       "full": "The watch list is full.",
       "until": "Watched until {{time}}"
     },
-    "voiceClips": "Voice clips"
+    "voiceClips": "Voice clips",
+    "voiceLogs": {
+      "none": "No voice log entries.",
+      "loadFailed": "The voice log could not be loaded.",
+      "openMicrophone_one": "Open microphone for {{count}} minute",
+      "openMicrophone_other": "Open microphone for {{count}} minutes"
+    }
   },
   "punishment": {
     "applied": "Punishment applied",
@@ -3541,7 +3560,10 @@
       "kept": "A clip kept by an administrator is stored until it is released, and a shared clip until its link expires or is revoked.",
       "logRetention_one": "Voice activity logs are kept for {{count}} day.",
       "logRetention_other": "Voice activity logs are kept for {{count}} days.",
-      "transcription": "Saved clips are sent to {{provider}} for transcription."
+      "transcription": "Saved clips are sent to {{provider}} for transcription.",
+      "liveFlag": "Voice chat can be transcribed while players speak. Only moments flagged for breaking the rules are saved, as a clip and as text.",
+      "liveMeasure": "Voice chat can be transcribed while players speak, to count rule violations. The audio and the text are not saved.",
+      "liveTranscription": "Live voice chat is sent to {{provider}} for transcription."
     },
     "contact": {
       "title": "Privacy contact"

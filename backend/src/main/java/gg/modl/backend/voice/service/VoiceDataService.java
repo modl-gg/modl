@@ -41,6 +41,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class VoiceDataService {
     static final int PAGE_SIZE = 200;
     static final String INDEX_FILE = "index.json";
+    static final String LIVE_FILE = "live-voice.json";
     private static final int UNTIL_EXHAUSTED = Integer.MAX_VALUE;
 
     private final VoiceClipRepository clips;
@@ -51,6 +52,7 @@ public class VoiceDataService {
     private final PanelActionAuditor auditor;
     private final JsonMapper jsonMapper;
     private final TrackTranscriptExport transcripts;
+    private final LiveVoiceRecords liveRecords;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -69,9 +71,11 @@ public class VoiceDataService {
         List<IndexedClip> index = new ArrayList<>();
         try (ZipOutputStream zip = new ZipOutputStream(out)) {
             forEachInvolvedPage(playerUuid, page -> writePage(zip, playerUuid, page, index));
-            zip.putNextEntry(new ZipEntry(INDEX_FILE));
-            zip.write(jsonMapper.writeValueAsBytes(new ExportIndex(playerUuid, index)));
-            zip.closeEntry();
+            LiveVoiceRecords.Exported live = liveRecords.export(playerUuid);
+            if (!live.isEmpty()) {
+                writeJson(zip, LIVE_FILE, live);
+            }
+            writeJson(zip, INDEX_FILE, new ExportIndex(playerUuid, index));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -80,16 +84,20 @@ public class VoiceDataService {
     public VoiceDataPurge purge(Server server, @Nullable String actorEmail, String playerUuid, String reason) {
         String uuid = UuidUtils.normalize(playerUuid);
         PurgeTally tally = new PurgeTally();
+        LiveVoiceRecords.Purged live = LiveVoiceRecords.Purged.NOTHING;
         boolean finished = false;
         try {
+            live = liveRecords.purge(uuid);
             forEachInvolvedPage(uuid, page -> purgePage(server, uuid, page, tally));
             finished = true;
         } finally {
             auditor.recordModerationAction(server, actorEmail, (finished ? "Purged" : "Partly purged") + " the voice data of " + uuid
                 + " (" + tally.deleted + " deleted, " + tally.rewritten + " rewritten, " + tally.preserved + " kept, "
-                + tally.failed + " failed): " + reason);
+                + tally.failed + " failed, " + live.voiceLogs() + " voice log lines and " + live.watchEntries()
+                + " watch entries deleted): " + reason);
         }
-        return new VoiceDataPurge(tally.deleted, tally.rewritten, tally.preserved, tally.failed);
+        return new VoiceDataPurge(tally.deleted, tally.rewritten, tally.preserved, tally.failed, live.voiceLogs(),
+            live.watchEntries());
     }
 
     private void forEachInvolvedPage(String playerUuid, Consumer<List<VoiceClip>> handler) {
@@ -182,9 +190,7 @@ public class VoiceDataService {
                     pageTranscripts.get(new TrackTranscriptExport.TrackKey(clip.id(), speaker.trackIndex()));
                 if (transcript != null) {
                     String file = clip.id() + "/track-" + speaker.trackIndex() + ".transcript.json";
-                    zip.putNextEntry(new ZipEntry(file));
-                    zip.write(jsonMapper.writeValueAsBytes(transcript));
-                    zip.closeEntry();
+                    writeJson(zip, file, transcript);
                     files.add(file);
                 }
             }
@@ -192,6 +198,12 @@ public class VoiceDataService {
             throw new UncheckedIOException(e);
         }
         return files;
+    }
+
+    private void writeJson(ZipOutputStream zip, String file, Object content) throws IOException {
+        zip.putNextEntry(new ZipEntry(file));
+        zip.write(jsonMapper.writeValueAsBytes(content));
+        zip.closeEntry();
     }
 
     private static String trackFile(VoiceClip clip, VoiceClipSpeaker speaker) {
@@ -237,6 +249,7 @@ public class VoiceDataService {
     public record VoiceDataExport(String playerUuid, String token, Instant expiresAt) {
     }
 
-    public record VoiceDataPurge(int deletedClips, int rewrittenClips, int preservedClips, int failedClips) {
+    public record VoiceDataPurge(int deletedClips, int rewrittenClips, int preservedClips, int failedClips, int deletedVoiceLogs,
+                                 int deletedWatchEntries) {
     }
 }

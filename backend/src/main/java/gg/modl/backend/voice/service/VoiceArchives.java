@@ -4,12 +4,14 @@ import gg.modl.backend.infrastructure.util.DigestUtils;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.voice.data.VoiceClipReason;
 import gg.modl.backend.voice.data.VoiceClipSpeaker;
+import gg.modl.backend.voice.data.VoicePluginName;
 import gg.modl.backend.voice.data.VoiceSpeakerRole;
 import gg.modl.proto.modl.v1.MutedAttempt;
 import gg.modl.proto.modl.v1.VoiceAudience;
 import gg.modl.proto.modl.v1.VoiceCaptureReason;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.proto.modl.v1.VoicePlugin;
+import gg.modl.proto.modl.v1.VoicePluginKind;
 import gg.modl.proto.modl.v1.VoiceSpan;
 import gg.modl.proto.modl.v1.VoiceTrack;
 import gg.modl.voice.format.ArchiveEntry;
@@ -67,6 +69,18 @@ public final class VoiceArchives {
             case VOICE_CAPTURE_REASON_REPORT -> Optional.of(VoiceClipReason.REPORT);
             case VOICE_CAPTURE_REASON_UNSPECIFIED, UNRECOGNIZED -> Optional.empty();
         };
+    }
+
+    public static Optional<VoicePluginName> pluginOf(VoicePluginKind kind) {
+        return switch (kind) {
+            case VOICE_PLUGIN_KIND_PLASMO_VOICE -> Optional.of(VoicePluginName.PLASMO_VOICE);
+            case VOICE_PLUGIN_KIND_SIMPLE_VOICE_CHAT -> Optional.of(VoicePluginName.SIMPLE_VOICE_CHAT);
+            case VOICE_PLUGIN_KIND_UNSPECIFIED, UNRECOGNIZED -> Optional.empty();
+        };
+    }
+
+    public static RewrittenArchive ofTrack(VoiceClipManifest manifest, byte[] track) throws IOException {
+        return write(manifest, List.of(track));
     }
 
     public static RewrittenArchive targetOnly(byte[] archive) throws IOException {

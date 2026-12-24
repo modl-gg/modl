@@ -22,11 +22,18 @@ import gg.modl.backend.livemoderation.screen.LiveScreening;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.network.FeatureSettingsChanged;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.SettingsFailures;
+import gg.modl.backend.settings.acknowledgement.AcknowledgementInput;
+import gg.modl.backend.settings.acknowledgement.AcknowledgementKind;
+import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgement;
+import gg.modl.backend.settings.acknowledgement.ProcessingAcknowledgements;
 import gg.modl.backend.settings.data.SettingsFieldGroup;
 import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.transcription.TranscriptionFailures;
+import gg.modl.backend.voice.settings.LiveVoiceActivityChanged;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -39,12 +46,16 @@ import org.springframework.context.ApplicationEventPublisher;
 class LiveModerationSettingsServiceTest {
     private static final String TARGET = "4";
     private static final String FINGERPRINT = "fingerprint";
+    private static final AcknowledgementInput ACCEPTED = new AcknowledgementInput(AcknowledgementKind.LIVE_TRANSCRIPTION, 1);
+    private static final LiveModerationSettingsChange EVERYONE = LiveModerationSettingsChange.builder()
+        .voice(new LiveVoicePolicy(LiveVoiceScope.EVERYONE, LiveVoicePolicy.WatchedCriteria.DEFAULTS)).build();
 
     private final LiveModerationSettingsStore store = mock(LiveModerationSettingsStore.class);
     private final LiveCalibration calibration = mock(LiveCalibration.class);
     private final ReadinessCalculator readiness = mock(ReadinessCalculator.class);
     private final LiveScreening screening = mock(LiveScreening.class);
     private final LiveModelConnection liveModel = mock(LiveModelConnection.class);
+    private final LiveVoiceReadiness liveVoice = mock(LiveVoiceReadiness.class);
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final Server server = TestServers.server("server", "owner@example.com");
@@ -53,10 +64,11 @@ class LiveModerationSettingsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new LiveModerationSettingsService(store, new LiveRuleCompiler(), calibration, readiness, screening, liveModel, auditor,
-            events, new MutableClock(Instant.parse("2026-12-01T12:00:00Z")));
+        service = new LiveModerationSettingsService(store, new LiveRuleCompiler(), calibration, readiness, screening, liveModel, liveVoice,
+            auditor, events, new MutableClock(Instant.parse("2026-12-01T12:00:00Z")));
         when(calibration.fingerprint(any())).thenReturn(FINGERPRINT);
         when(liveModel.ready()).thenReturn(Optional.empty());
+        when(liveVoice.acknowledgements()).thenReturn(ProcessingAcknowledgements.NONE);
         when(store.current()).thenAnswer(invocation -> stored);
         when(store.versioned()).thenAnswer(invocation -> new VersionedSettings<>(stored, 1, null));
         when(store.updateExpecting(anyLong(), any(), any())).thenAnswer(invocation -> {
@@ -74,7 +86,7 @@ class LiveModerationSettingsServiceTest {
     void anOutcomeCannotActBeforeItsAgreementIsProven() {
         when(readiness.of(TARGET, FINGERPRINT)).thenReturn(Readiness.of(TARGET, 49, 49));
 
-        assertThatThrownBy(() -> service.update(server, "owner@example.com", SettingsFieldGroup.POLICY, 1, acting()))
+        assertThatThrownBy(() -> service.update(server, "owner@example.com", SettingsFieldGroup.POLICY, 1, acting(), List.of()))
             .isInstanceOfSatisfying(BaseApplicationException.class,
                 failure -> assertThat(failure.getMachineCode()).isEqualTo(LiveModerationFailures.LIVE_OUTCOME_NOT_READY));
         verify(store, never()).updateExpecting(anyLong(), any(), any());
@@ -84,7 +96,8 @@ class LiveModerationSettingsServiceTest {
     void aReadyOutcomeMayActAndTheChangeIsAuditedAndPushedToServers() {
         when(readiness.of(TARGET, FINGERPRINT)).thenReturn(Readiness.of(TARGET, 60, 60));
 
-        VersionedSettings<LiveModerationSettings> saved = service.update(server, "owner@example.com", SettingsFieldGroup.POLICY, 1, acting());
+        VersionedSettings<LiveModerationSettings> saved = service.update(server, "owner@example.com", SettingsFieldGroup.POLICY, 1,
+            acting(), List.of());
 
         assertThat(saved.data().outcomes().acts(TARGET)).isTrue();
         verify(auditor).recordStaffAction(eq(server), eq("owner@example.com"), anyString());
@@ -97,7 +110,7 @@ class LiveModerationSettingsServiceTest {
             LiveOutcomePolicy.DEFAULTS.alerts(), LiveOutcomePolicy.DEFAULTS.automodTicketsPerDay(),
             LiveOutcomePolicy.DEFAULTS.ticketWithoutEscalation(), false);
 
-        assertThatThrownBy(() -> service.update(server, null, SettingsFieldGroup.POLICY, 1, policy(outcomes)))
+        assertThatThrownBy(() -> service.update(server, null, SettingsFieldGroup.POLICY, 1, policy(outcomes), List.of()))
             .isInstanceOfSatisfying(BaseApplicationException.class,
                 failure -> assertThat(failure.getMachineCode()).isEqualTo(LiveModerationFailures.LIVE_LIMITS_INVALID));
     }
@@ -106,9 +119,10 @@ class LiveModerationSettingsServiceTest {
     void theDataFlowFieldsCannotBeChangedThroughThePolicyGroup() {
         LiveModerationSettingsChange mode = new LiveModerationSettingsChange(LiveChatMode.MEASURE, null, null, null, null, null, null, null);
 
-        assertThatThrownBy(() -> service.update(server, null, SettingsFieldGroup.POLICY, 1, mode))
+        assertThatThrownBy(() -> service.update(server, null, SettingsFieldGroup.POLICY, 1, mode, List.of()))
             .isInstanceOf(BaseApplicationException.class);
-        assertThat(service.update(server, null, SettingsFieldGroup.DATA_FLOW, 1, mode).data().chatMode()).isEqualTo(LiveChatMode.MEASURE);
+        assertThat(service.update(server, null, SettingsFieldGroup.DATA_FLOW, 1, mode, List.of()).data().chatMode())
+            .isEqualTo(LiveChatMode.MEASURE);
     }
 
     @Test
@@ -117,11 +131,93 @@ class LiveModerationSettingsServiceTest {
 
         assertThat(service.screeningNotice(LiveModerationSettings.DEFAULTS)).isFalse();
         service.update(server, null, SettingsFieldGroup.DATA_FLOW, 1,
-            new LiveModerationSettingsChange(LiveChatMode.OBSERVE, null, null, null, null, null, null, null));
+            new LiveModerationSettingsChange(LiveChatMode.OBSERVE, null, null, null, null, null, null, null), List.of());
         assertThat(service.screeningNotice(stored)).isTrue();
 
         when(screening.sendsToPublicProvider()).thenReturn(false);
         assertThat(service.screeningNotice(stored)).isFalse();
+    }
+
+    @Test
+    void liveVoiceNeedsATranscriptionProviderAndItsAcknowledgement() {
+        assertRefused(voiceMode(LiveVoiceMode.MEASURE), List.of(ACCEPTED), TranscriptionFailures.TRANSCRIPTION_NOT_CONFIGURED);
+        when(liveVoice.transcriptionReady()).thenReturn(true);
+        assertRefused(voiceMode(LiveVoiceMode.MEASURE), List.of(), SettingsFailures.ACKNOWLEDGEMENT_REQUIRED);
+        assertThat(stored.voiceMode()).isEqualTo(LiveVoiceMode.OFF);
+
+        service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, voiceMode(LiveVoiceMode.MEASURE), List.of(ACCEPTED));
+
+        assertThat(stored.voiceMode()).isEqualTo(LiveVoiceMode.MEASURE);
+        verify(liveVoice).acknowledge("owner@example.com", List.of(ACCEPTED));
+        verify(events).publishEvent(any(LiveVoiceActivityChanged.class));
+    }
+
+    @Test
+    void anAcknowledgementAlreadyGivenIsNotAskedForAgain() {
+        when(liveVoice.transcriptionReady()).thenReturn(true);
+        when(liveVoice.acknowledgements()).thenReturn(new ProcessingAcknowledgements(List.of(
+            new ProcessingAcknowledgement(AcknowledgementKind.LIVE_TRANSCRIPTION, 1, "Owner", 1L, null))));
+
+        service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, voiceMode(LiveVoiceMode.OBSERVE), List.of());
+
+        assertThat(stored.voiceMode()).isEqualTo(LiveVoiceMode.OBSERVE);
+    }
+
+    @Test
+    void turningLiveVoiceOffNeedsNoProvider() {
+        stored = voiceMode(LiveVoiceMode.OBSERVE).appliedTo(stored, 1L);
+
+        service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, voiceMode(LiveVoiceMode.OFF), List.of());
+
+        assertThat(stored.voiceMode()).isEqualTo(LiveVoiceMode.OFF);
+        verify(events).publishEvent(any(LiveVoiceActivityChanged.class));
+    }
+
+    @Test
+    void everyoneMayBeHeardOnlyByALocalTranscriptionProvider() {
+        stored = voiceMode(LiveVoiceMode.OBSERVE).appliedTo(stored, 1L);
+        assertRefused(EVERYONE, List.of(), LiveModerationFailures.LIVE_VOICE_NOT_LOCAL);
+        assertThat(stored.voice().scope()).isEqualTo(LiveVoiceScope.WATCHED);
+
+        when(liveVoice.everyoneAllowed()).thenReturn(true);
+        service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, EVERYONE, List.of());
+
+        assertThat(stored.voice().scope()).isEqualTo(LiveVoiceScope.EVERYONE);
+    }
+
+    @Test
+    void turningVoiceOnForEveryoneNeedsALocalTranscriptionProvider() {
+        when(liveVoice.transcriptionReady()).thenReturn(true);
+        stored = EVERYONE.appliedTo(stored, 1L);
+
+        assertRefused(voiceMode(LiveVoiceMode.OBSERVE), List.of(ACCEPTED), LiveModerationFailures.LIVE_VOICE_NOT_LOCAL);
+        assertThat(stored.voiceMode()).isEqualTo(LiveVoiceMode.OFF);
+    }
+
+    @Test
+    void aStoredEveryoneWithoutALocalProviderBlocksNeitherTurningVoiceOffNorAChatModeChange() {
+        stored = dataFlow(LiveChatMode.OFF, LiveVoiceMode.OBSERVE).appliedTo(stored, 1L);
+
+        service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, dataFlow(LiveChatMode.MEASURE, LiveVoiceMode.OBSERVE),
+            List.of());
+        assertThat(stored.chatMode()).isEqualTo(LiveChatMode.MEASURE);
+
+        service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, dataFlow(LiveChatMode.MEASURE, LiveVoiceMode.OFF),
+            List.of());
+        assertThat(stored.voiceMode()).isEqualTo(LiveVoiceMode.OFF);
+    }
+
+    private void assertRefused(LiveModerationSettingsChange change, List<AcknowledgementInput> acknowledgements, String code) {
+        assertThatThrownBy(() -> service.update(server, "owner@example.com", SettingsFieldGroup.DATA_FLOW, 1, change, acknowledgements))
+            .isInstanceOfSatisfying(BaseApplicationException.class, failure -> assertThat(failure.getMachineCode()).isEqualTo(code));
+    }
+
+    private static LiveModerationSettingsChange dataFlow(LiveChatMode chat, LiveVoiceMode voice) {
+        return LiveModerationSettingsChange.builder().chatMode(chat).voiceMode(voice).voice(EVERYONE.voice()).build();
+    }
+
+    private static LiveModerationSettingsChange voiceMode(LiveVoiceMode mode) {
+        return LiveModerationSettingsChange.builder().voiceMode(mode).build();
     }
 
     private static LiveModerationSettingsChange acting() {

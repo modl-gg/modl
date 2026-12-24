@@ -19,6 +19,10 @@ public enum VoiceLogKind
    * <code>VOICE_LOG_KIND_DISRUPTIVE = 1;</code>
    */
   VOICE_LOG_KIND_DISRUPTIVE(1),
+  /**
+   * <code>VOICE_LOG_KIND_TRANSCRIPT = 2;</code>
+   */
+  VOICE_LOG_KIND_TRANSCRIPT(2),
   UNRECOGNIZED(-1),
   ;
 
@@ -39,6 +43,10 @@ public enum VoiceLogKind
    * <code>VOICE_LOG_KIND_DISRUPTIVE = 1;</code>
    */
   public static final int VOICE_LOG_KIND_DISRUPTIVE_VALUE = 1;
+  /**
+   * <code>VOICE_LOG_KIND_TRANSCRIPT = 2;</code>
+   */
+  public static final int VOICE_LOG_KIND_TRANSCRIPT_VALUE = 2;
 
 
   public final int getNumber() {
@@ -67,6 +75,7 @@ public enum VoiceLogKind
     switch (value) {
       case 0: return VOICE_LOG_KIND_UNSPECIFIED;
       case 1: return VOICE_LOG_KIND_DISRUPTIVE;
+      case 2: return VOICE_LOG_KIND_TRANSCRIPT;
       default: return null;
     }
   }

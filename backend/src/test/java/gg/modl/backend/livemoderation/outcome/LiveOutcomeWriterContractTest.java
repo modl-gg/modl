@@ -8,15 +8,18 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.times;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.livemoderation.LiveModerationNotices;
 import gg.modl.backend.livemoderation.repository.AutomodEpisodeRow;
+import gg.modl.backend.livemoderation.repository.EpisodeEvidence;
 import gg.modl.backend.livemoderation.repository.EpisodeSource;
 import gg.modl.backend.livemoderation.repository.JooqAutomodEpisodeRepository;
-import gg.modl.backend.player.repository.JooqPlayerPunishmentLock;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
+import gg.modl.backend.player.repository.JooqPlayerPunishmentLock;
 import gg.modl.backend.player.service.PunishmentDurationCap;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
 import gg.modl.backend.support.TestServers;
@@ -24,9 +27,13 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.ticket.TicketHarness;
+import gg.modl.backend.ticket.data.TicketCategory;
+import gg.modl.backend.ticket.service.TicketEvidenceService.MediaRef;
+import gg.modl.backend.ticket.service.TicketEvidenceService;
 import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -40,6 +47,7 @@ class LiveOutcomeWriterContractTest {
     @TempDir
     Path dataDirectory;
 
+    private final TicketEvidenceService ticketEvidence = mock(TicketEvidenceService.class);
     private final PunishmentLifecycleService punishments = mock(PunishmentLifecycleService.class);
     private final LiveModerationNotices notices = mock(LiveModerationNotices.class);
 
@@ -134,6 +142,29 @@ class LiveOutcomeWriterContractTest {
         }
     }
 
+    @SqlContractTest
+    void aSpokenEpisodeOpensAPlayerTicketQuotesByReferenceAndAttachesEachClipOnce(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            JooqAutomodEpisodeRepository episodes = episodes(harness);
+            Instant spokenAt = harness.database().clock().instant();
+            List<EpisodeEvidence> evidence = List.of(
+                EpisodeEvidence.voice(new EpisodeEvidence.SpokenQuote("clip-1", UUID_ALEX, "line-1"), spokenAt, "lobby", true),
+                EpisodeEvidence.voice(new EpisodeEvidence.SpokenQuote("clip-1", UUID_ALEX, "line-2"), spokenAt, "lobby", true));
+
+            EpisodeWrite written = writer(harness, episodes).record(new EpisodeDraft("p1", UUID_ALEX, "Alex", "4", EpisodeSource.VOICE,
+                evidence, null, "fingerprint", null), 50);
+
+            String ticketId = written.ticketId();
+            assertThat(ticketId).startsWith(TicketCategory.PLAYER.getTicketPrefix());
+            assertThat(episodes.findByTicket(ticketId)).singleElement().satisfies(episode -> {
+                assertThat(episode.source()).isEqualTo(EpisodeSource.VOICE);
+                assertThat(episode.evidence()).containsExactlyElementsOf(evidence);
+                assertThat(episode.evidence()).allSatisfy(line -> assertThat(line.text()).isEmpty());
+            });
+            verify(ticketEvidence, times(1)).linkRequestedCapture(ticketId, new MediaRef(MediaKind.VOICE, "clip-1"));
+        }
+    }
+
     private static JooqAutomodEpisodeRepository episodes(TicketHarness harness) {
         return new JooqAutomodEpisodeRepository(harness.database().dsl());
     }
@@ -141,8 +172,8 @@ class LiveOutcomeWriterContractTest {
     private LiveOutcomeWriter writer(TicketHarness harness, JooqAutomodEpisodeRepository episodes) {
         InstanceContext instance = mock(InstanceContext.class);
         when(instance.instance()).thenReturn(TestServers.server("server", "owner@example.com"));
-        return new LiveOutcomeWriter(episodes, harness.inserter(), punishments, new JooqPlayerPunishmentLock(harness.database().childRows()),
-            mock(TicketPanelInvalidation.class), instance, mock(AutomodDigest.class), notices, harness.database().unitOfWork(),
+        return new LiveOutcomeWriter(episodes, harness.inserter(), ticketEvidence, punishments,
+            new JooqPlayerPunishmentLock(harness.database().childRows()), mock(TicketPanelInvalidation.class), instance, mock(AutomodDigest.class), notices, harness.database().unitOfWork(),
             harness.database().clock());
     }
 

@@ -55,7 +55,7 @@ public final class MemberMode {
             NetworkMemberLink link = NetworkMemberLink.builder()
                     .moderation(features.getModerationReconciler())
                     .captures(features.memberReplayCaptures())
-                    .voiceCaptures(features.memberVoiceCaptures())
+                    .voiceCaptures(features.hostedVoiceCaptures())
                     .statWipes(features.memberStatWipes(connection::httpClient, featuresConfig::getServerName))
                     .featureSettings(featureSettings)
                     .voice(features.memberVoice())

@@ -26,22 +26,23 @@ import gg.modl.backend.ai.usage.ReportAnalysisPriority;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
-import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
 import gg.modl.backend.player.service.PunishmentModificationAuthorizer;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
+import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.service.AIModerationSettingsService;
 import gg.modl.backend.settings.service.AiPunishmentEligibility;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.repository.TicketHeaderPatch;
 import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.AutomodTicketIndex;
 import gg.modl.backend.ticket.service.TicketChange;
 import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
 import java.time.Clock;
@@ -85,6 +86,7 @@ public class AITicketAnalysisService {
     private final AiAnalysisResponseParser responseParser;
     private final AiAnalysisWriter writer;
     private final TicketRepository ticketRepository;
+    private final AutomodTicketIndex automodTickets;
     private final PunishmentRepository punishmentRepository;
     private final PunishmentLifecycleService punishmentLifecycleService;
     private final PunishmentModificationAuthorizer modificationAuthorizer;
@@ -197,7 +199,8 @@ public class AITicketAnalysisService {
         if (offered.isEmpty()) {
             return Optional.empty();
         }
-        Optional<Ticket> found = unitOfWork.read(() -> ticketRepository.findById(ticketId))
+        Optional<Ticket> found = unitOfWork.read(() -> ticketRepository.findById(ticketId)
+                .filter(ticket -> automodTickets.automodAmong(List.of(ticket)).isEmpty()))
             .filter(ticket -> ticket.getType() != null && ticket.getType().isReport() && !ticket.isClosed());
         if (found.isEmpty()) {
             return Optional.empty();

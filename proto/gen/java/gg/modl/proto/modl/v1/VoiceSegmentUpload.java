@@ -32,6 +32,7 @@ private static final long serialVersionUID = 0L;
     serverName_ = "";
     oggOpus_ = com.google.protobuf.ByteString.EMPTY;
     spans_ = java.util.Collections.emptyList();
+    mcVersion_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -52,6 +53,7 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.VoiceSegmentUpload.class, gg.modl.proto.modl.v1.VoiceSegmentUpload.Builder.class);
   }
 
+  private int bitField0_;
   public static final int SPEAKER_UUID_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private volatile java.lang.Object speakerUuid_ = "";
@@ -204,6 +206,71 @@ private static final long serialVersionUID = 0L;
     return spans_.get(index);
   }
 
+  public static final int VOICE_PLUGIN_FIELD_NUMBER = 7;
+  private gg.modl.proto.modl.v1.VoicePlugin voicePlugin_;
+  /**
+   * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+   * @return Whether the voicePlugin field is set.
+   */
+  @java.lang.Override
+  public boolean hasVoicePlugin() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+   * @return The voicePlugin.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.VoicePlugin getVoicePlugin() {
+    return voicePlugin_ == null ? gg.modl.proto.modl.v1.VoicePlugin.getDefaultInstance() : voicePlugin_;
+  }
+  /**
+   * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.VoicePluginOrBuilder getVoicePluginOrBuilder() {
+    return voicePlugin_ == null ? gg.modl.proto.modl.v1.VoicePlugin.getDefaultInstance() : voicePlugin_;
+  }
+
+  public static final int MC_VERSION_FIELD_NUMBER = 8;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object mcVersion_ = "";
+  /**
+   * <code>string mc_version = 8 [json_name = "mcVersion", (.buf.validate.field) = { ... }</code>
+   * @return The mcVersion.
+   */
+  @java.lang.Override
+  public java.lang.String getMcVersion() {
+    java.lang.Object ref = mcVersion_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      mcVersion_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string mc_version = 8 [json_name = "mcVersion", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for mcVersion.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getMcVersionBytes() {
+    java.lang.Object ref = mcVersion_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      mcVersion_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -236,6 +303,12 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < spans_.size(); i++) {
       output.writeMessage(6, spans_.get(i));
     }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeMessage(7, getVoicePlugin());
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(mcVersion_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 8, mcVersion_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -267,6 +340,13 @@ private static final long serialVersionUID = 0L;
           }
           size += 1 * count;
         }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(7, getVoicePlugin());
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(mcVersion_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(8, mcVersion_);
+    }
     return size;
   }
   @java.lang.Override
@@ -303,6 +383,13 @@ private static final long serialVersionUID = 0L;
         .equals(other.getOggOpus())) return false;
     if (!getSpansList()
         .equals(other.getSpansList())) return false;
+    if (hasVoicePlugin() != other.hasVoicePlugin()) return false;
+    if (hasVoicePlugin()) {
+      if (!getVoicePlugin()
+          .equals(other.getVoicePlugin())) return false;
+    }
+    if (!getMcVersion()
+        .equals(other.getMcVersion())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -329,6 +416,12 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + SPANS_FIELD_NUMBER;
       hash = (53 * hash) + getSpansList().hashCode();
     }
+    if (hasVoicePlugin()) {
+      hash = (37 * hash) + VOICE_PLUGIN_FIELD_NUMBER;
+      hash = (53 * hash) + getVoicePlugin().hashCode();
+    }
+    hash = (37 * hash) + MC_VERSION_FIELD_NUMBER;
+    hash = (53 * hash) + getMcVersion().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -448,13 +541,20 @@ private static final long serialVersionUID = 0L;
 
     // Construct using gg.modl.proto.modl.v1.VoiceSegmentUpload.newBuilder()
     private Builder() {
-
+      maybeForceBuilderInitialization();
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessage.BuilderParent parent) {
       super(parent);
-
+      maybeForceBuilderInitialization();
+    }
+    private void maybeForceBuilderInitialization() {
+      if (com.google.protobuf.GeneratedMessage
+              .alwaysUseFieldBuilders) {
+        internalGetSpansFieldBuilder();
+        internalGetVoicePluginFieldBuilder();
+      }
     }
     @java.lang.Override
     public Builder clear() {
@@ -472,6 +572,12 @@ private static final long serialVersionUID = 0L;
         spansBuilder_.clear();
       }
       bitField0_ = (bitField0_ & ~0x00000020);
+      voicePlugin_ = null;
+      if (voicePluginBuilder_ != null) {
+        voicePluginBuilder_.dispose();
+        voicePluginBuilder_ = null;
+      }
+      mcVersion_ = "";
       return this;
     }
 
@@ -533,6 +639,17 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000010) != 0)) {
         result.oggOpus_ = oggOpus_;
       }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.voicePlugin_ = voicePluginBuilder_ == null
+            ? voicePlugin_
+            : voicePluginBuilder_.build();
+        to_bitField0_ |= 0x00000001;
+      }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.mcVersion_ = mcVersion_;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -591,6 +708,14 @@ private static final long serialVersionUID = 0L;
             spansBuilder_.addAllMessages(other.spans_);
           }
         }
+      }
+      if (other.hasVoicePlugin()) {
+        mergeVoicePlugin(other.getVoicePlugin());
+      }
+      if (!other.getMcVersion().isEmpty()) {
+        mcVersion_ = other.mcVersion_;
+        bitField0_ |= 0x00000080;
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -654,6 +779,18 @@ private static final long serialVersionUID = 0L;
               }
               break;
             } // case 50
+            case 58: {
+              input.readMessage(
+                  internalGetVoicePluginFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 58
+            case 66: {
+              mcVersion_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 66
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1143,6 +1280,197 @@ private static final long serialVersionUID = 0L;
         spans_ = null;
       }
       return spansBuilder_;
+    }
+
+    private gg.modl.proto.modl.v1.VoicePlugin voicePlugin_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.VoicePlugin, gg.modl.proto.modl.v1.VoicePlugin.Builder, gg.modl.proto.modl.v1.VoicePluginOrBuilder> voicePluginBuilder_;
+    /**
+     * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+     * @return Whether the voicePlugin field is set.
+     */
+    public boolean hasVoicePlugin() {
+      return ((bitField0_ & 0x00000040) != 0);
+    }
+    /**
+     * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+     * @return The voicePlugin.
+     */
+    public gg.modl.proto.modl.v1.VoicePlugin getVoicePlugin() {
+      if (voicePluginBuilder_ == null) {
+        return voicePlugin_ == null ? gg.modl.proto.modl.v1.VoicePlugin.getDefaultInstance() : voicePlugin_;
+      } else {
+        return voicePluginBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder setVoicePlugin(gg.modl.proto.modl.v1.VoicePlugin value) {
+      if (voicePluginBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        voicePlugin_ = value;
+      } else {
+        voicePluginBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder setVoicePlugin(
+        gg.modl.proto.modl.v1.VoicePlugin.Builder builderForValue) {
+      if (voicePluginBuilder_ == null) {
+        voicePlugin_ = builderForValue.build();
+      } else {
+        voicePluginBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder mergeVoicePlugin(gg.modl.proto.modl.v1.VoicePlugin value) {
+      if (voicePluginBuilder_ == null) {
+        if (((bitField0_ & 0x00000040) != 0) &&
+          voicePlugin_ != null &&
+          voicePlugin_ != gg.modl.proto.modl.v1.VoicePlugin.getDefaultInstance()) {
+          getVoicePluginBuilder().mergeFrom(value);
+        } else {
+          voicePlugin_ = value;
+        }
+      } else {
+        voicePluginBuilder_.mergeFrom(value);
+      }
+      if (voicePlugin_ != null) {
+        bitField0_ |= 0x00000040;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+     */
+    public Builder clearVoicePlugin() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      voicePlugin_ = null;
+      if (voicePluginBuilder_ != null) {
+        voicePluginBuilder_.dispose();
+        voicePluginBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+     */
+    public gg.modl.proto.modl.v1.VoicePlugin.Builder getVoicePluginBuilder() {
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return internalGetVoicePluginFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+     */
+    public gg.modl.proto.modl.v1.VoicePluginOrBuilder getVoicePluginOrBuilder() {
+      if (voicePluginBuilder_ != null) {
+        return voicePluginBuilder_.getMessageOrBuilder();
+      } else {
+        return voicePlugin_ == null ?
+            gg.modl.proto.modl.v1.VoicePlugin.getDefaultInstance() : voicePlugin_;
+      }
+    }
+    /**
+     * <code>.modl.v1.VoicePlugin voice_plugin = 7 [json_name = "voicePlugin", (.buf.validate.field) = { ... }</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.VoicePlugin, gg.modl.proto.modl.v1.VoicePlugin.Builder, gg.modl.proto.modl.v1.VoicePluginOrBuilder> 
+        internalGetVoicePluginFieldBuilder() {
+      if (voicePluginBuilder_ == null) {
+        voicePluginBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.VoicePlugin, gg.modl.proto.modl.v1.VoicePlugin.Builder, gg.modl.proto.modl.v1.VoicePluginOrBuilder>(
+                getVoicePlugin(),
+                getParentForChildren(),
+                isClean());
+        voicePlugin_ = null;
+      }
+      return voicePluginBuilder_;
+    }
+
+    private java.lang.Object mcVersion_ = "";
+    /**
+     * <code>string mc_version = 8 [json_name = "mcVersion", (.buf.validate.field) = { ... }</code>
+     * @return The mcVersion.
+     */
+    public java.lang.String getMcVersion() {
+      java.lang.Object ref = mcVersion_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        mcVersion_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string mc_version = 8 [json_name = "mcVersion", (.buf.validate.field) = { ... }</code>
+     * @return The bytes for mcVersion.
+     */
+    public com.google.protobuf.ByteString
+        getMcVersionBytes() {
+      java.lang.Object ref = mcVersion_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        mcVersion_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string mc_version = 8 [json_name = "mcVersion", (.buf.validate.field) = { ... }</code>
+     * @param value The mcVersion to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMcVersion(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      mcVersion_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string mc_version = 8 [json_name = "mcVersion", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMcVersion() {
+      mcVersion_ = getDefaultInstance().getMcVersion();
+      bitField0_ = (bitField0_ & ~0x00000080);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string mc_version = 8 [json_name = "mcVersion", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes for mcVersion to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMcVersionBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      mcVersion_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.VoiceSegmentUpload)

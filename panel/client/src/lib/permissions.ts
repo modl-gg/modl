@@ -91,10 +91,20 @@ export interface PlayerProfileAccess {
   readonly tickets: boolean;
   readonly punish: boolean;
   readonly voiceData: boolean;
+  readonly voiceLogs: boolean;
 }
 
 export function playerProfileAccess(granted: readonly string[], canApplyAnyPunishmentType: boolean, superAdmin: boolean): PlayerProfileAccess {
-  return { tickets: granted.includes(PERMISSIONS.TICKET_VIEW_ALL), punish: canApplyAnyPunishmentType, voiceData: superAdmin };
+  return {
+    tickets: granted.includes(PERMISSIONS.TICKET_VIEW_ALL),
+    punish: canApplyAnyPunishmentType,
+    voiceData: superAdmin,
+    voiceLogs: granted.includes(PERMISSIONS.STAFF_VOICELOGS) && canViewPlayers(granted),
+  };
+}
+
+export function canListenToVoice(granted: readonly string[]): boolean {
+  return granted.includes(PERMISSIONS.VOICE_LISTEN) && canViewPlayers(granted);
 }
 
 export interface TicketNoteAccess {

@@ -11,6 +11,8 @@ import gg.modl.backend.livemoderation.repository.AutomodEpisodeRepository;
 import gg.modl.backend.livemoderation.repository.AutomodEpisodeRow;
 import gg.modl.backend.livemoderation.repository.AutomodTicketRow;
 import gg.modl.backend.livemoderation.repository.EpisodeDecision;
+import gg.modl.backend.livemoderation.repository.EpisodeEvidence;
+import gg.modl.backend.media.MediaKind;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.repository.PlayerPunishmentLock;
 import gg.modl.backend.player.service.PunishmentDurationCap;
@@ -20,6 +22,8 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketPriority;
 import gg.modl.backend.ticket.data.TicketStatus;
+import gg.modl.backend.ticket.service.TicketEvidenceService;
+import gg.modl.backend.ticket.service.TicketEvidenceService.MediaRef;
 import gg.modl.backend.ticket.service.TicketInserter;
 import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.time.Clock;
@@ -27,6 +31,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -39,6 +44,7 @@ public class LiveOutcomeWriter {
 
     private final AutomodEpisodeRepository episodes;
     private final TicketInserter ticketInserter;
+    private final TicketEvidenceService ticketEvidence;
     private final PunishmentLifecycleService punishments;
     private final PlayerPunishmentLock playerLock;
     private final TicketPanelInvalidation panelInvalidation;
@@ -48,11 +54,12 @@ public class LiveOutcomeWriter {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public LiveOutcomeWriter(AutomodEpisodeRepository episodes, TicketInserter ticketInserter, PunishmentLifecycleService punishments,
-                             PlayerPunishmentLock playerLock, TicketPanelInvalidation panelInvalidation, InstanceContext instanceContext,
+    public LiveOutcomeWriter(AutomodEpisodeRepository episodes, TicketInserter ticketInserter, TicketEvidenceService ticketEvidence,
+                             PunishmentLifecycleService punishments, PlayerPunishmentLock playerLock, TicketPanelInvalidation panelInvalidation, InstanceContext instanceContext,
                              AutomodDigest digest, LiveModerationNotices notices, UnitOfWork unitOfWork, Clock clock) {
         this.episodes = episodes;
         this.ticketInserter = ticketInserter;
+        this.ticketEvidence = ticketEvidence;
         this.punishments = punishments;
         this.playerLock = playerLock;
         this.panelInvalidation = panelInvalidation;
@@ -92,7 +99,7 @@ public class LiveOutcomeWriter {
             if (episodes.countTicketsOpenedSince(UsageWindowEnds.startOfDay(now)) >= ticketsPerDay) {
                 return EpisodeWrite.refused(EpisodeWrite.Result.TICKET_LIMIT);
             }
-            Ticket ticket = ticketInserter.insertNew(server, AutomodTickets.CATEGORY.getTicketPrefix(), automodTicket(draft, now));
+            Ticket ticket = ticketInserter.insertNew(server, AutomodTickets.categoryOf(draft.source()).getTicketPrefix(), automodTicket(draft, now));
             ticketId = ticket.getId();
             episodes.insertTicket(new AutomodTicketRow(ticketId, draft.playerId(), draft.outcomeTarget(), now, now, 0, 0));
             created = true;
@@ -106,10 +113,20 @@ public class LiveOutcomeWriter {
         String episodeId = EntityIds.next();
         episodes.insertEpisode(new AutomodEpisodeRow(episodeId, ticketId, draft.playerId(), draft.outcomeTarget(), draft.source(), now,
             draft.evidence(), draft.verdict(), EpisodeDecision.PENDING, null, null, punishmentId, draft.fingerprint()));
+        attachSpokenEvidence(ticketId, draft);
         panelInvalidation.afterCommit(server, ticketId);
         String target = draft.outcomeTarget();
         unitOfWork.afterCommit(() -> digest.episodeRecorded(target));
         return new EpisodeWrite(EpisodeWrite.Result.WRITTEN, ticketId, episodeId, punishmentId, created);
+    }
+
+    private void attachSpokenEvidence(String ticketId, EpisodeDraft draft) {
+        draft.evidence().stream()
+            .map(EpisodeEvidence::spoken)
+            .filter(Objects::nonNull)
+            .map(EpisodeEvidence.SpokenQuote::clipId)
+            .distinct()
+            .forEach(clipId -> ticketEvidence.linkRequestedCapture(ticketId, new MediaRef(MediaKind.VOICE, clipId)));
     }
 
     private String mute(Server server, EpisodeDraft draft, String ticketId) {
@@ -125,7 +142,7 @@ public class LiveOutcomeWriter {
 
     private static Ticket automodTicket(EpisodeDraft draft, Instant now) {
         return Ticket.builder()
-            .type(AutomodTickets.CATEGORY)
+            .type(AutomodTickets.categoryOf(draft.source()))
             .subject(SUBJECT_PREFIX + draft.username())
             .status(TicketStatus.OPEN)
             .creatorName(AutomodTickets.CREATOR)

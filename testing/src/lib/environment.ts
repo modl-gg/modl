@@ -14,7 +14,7 @@ import {
   SetupCodeFiles,
   stopCommand,
 } from "./contract";
-import { compose, containerLogs, containerState, killContainer, readContainerFile, startContainer, stopContainer } from "./docker";
+import { compose, containerLogs, containerState, execInContainer, killContainer, readContainerFile, startContainer, stopContainer } from "./docker";
 import { InstanceClient } from "./instance";
 import { lineOf } from "./lines";
 import type { Logger } from "./log";
@@ -129,6 +129,14 @@ export class Environment {
       this.logger,
     );
     return this.instanceClient;
+  }
+
+  async storedObjects(folder: string): Promise<string[]> {
+    const dataDirectory = this.noticeHostIsBackend() ? DataDirectories.standalone : this.noticeModlPath(PLUGIN_DATA_FOLDER_NAME);
+    const root = posix.resolve(CONTAINER_DATA_DIR, dataDirectory, "storage", "modl_instance", folder);
+    const listed = await execInContainer(this.server(this.state.instance.noticeServer).container,
+      ["sh", "-c", 'if [ -d "$1" ]; then find "$1" -type f; fi', "sh", root]);
+    return listed.stdout.split("\n").filter((line) => line !== "").sort();
   }
 
   save(): void {

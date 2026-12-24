@@ -95,6 +95,8 @@ final class VoiceClipProtoMapper {
             .setRewrittenClips(purge.rewrittenClips())
             .setPreservedClips(purge.preservedClips())
             .setFailedClips(purge.failedClips())
+            .setDeletedVoiceLogs(purge.deletedVoiceLogs())
+            .setDeletedWatchEntries(purge.deletedWatchEntries())
             .build();
     }
 

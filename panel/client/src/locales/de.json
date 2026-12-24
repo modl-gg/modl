@@ -1564,7 +1564,8 @@
       "errors": {
         "notReady": "Dieses Ergebnis hat die zum Handeln nötige Übereinstimmung noch nicht erreicht.",
         "limitsInvalid": "Ein Limit liegt außerhalb des Bereichs.",
-        "rulesInvalid": "Eine Chatregel ist ungültig."
+        "rulesInvalid": "Eine Chatregel ist ungültig.",
+        "transcriptionNotLocal": "Um alle zu transkribieren, ist ein Transkriptionsanbieter unter einer lokalen oder privaten Adresse nötig."
       },
       "mode": {
         "title": "Modus",
@@ -1588,7 +1589,16 @@
         "tickets_other": "{{count}} Automod-Tickets heute.",
         "projection": "Etwa {{escalations}} Eskalationen und {{lines}} geprüfte Zeilen pro Tag.",
         "tokens": "Etwa {{screening}} Prüf-Token und {{escalation}} Eskalations-Token pro Tag.",
-        "cost": "Etwa {{cost}} pro Tag zu den eingegebenen Preisen."
+        "cost": "Etwa {{cost}} pro Tag zu den eingegebenen Preisen.",
+        "transcriptionPaused": "Die Live-Transkription ist nach Anbieterfehlern bis {{time}} pausiert.",
+        "voiceWatchedOnly": "Nur beobachtete Spieler werden transkribiert: Die Transkription ist im Rückstand.",
+        "transcribed": "{{share}} der in der letzten Stunde empfangenen Sprache wurde transkribiert.",
+        "droppedSegments_one": "{{count}} Sprachabschnitt in der letzten Stunde verworfen.",
+        "droppedSegments_other": "{{count}} Sprachabschnitte in der letzten Stunde verworfen.",
+        "microphones_one": "{{count}} offenes Mikrofon in der letzten Stunde gezählt.",
+        "microphones_other": "{{count}} offene Mikrofone in der letzten Stunde gezählt.",
+        "minutes_one": "Etwa {{count}} transkribierte Minute pro Tag.",
+        "minutes_other": "Etwa {{count}} transkribierte Minuten pro Tag."
       },
       "rules": {
         "termLists": "Begriffslisten",
@@ -1695,7 +1705,9 @@
         "liveTextFlags": "Spieler mit Live-Textmarkierungen",
         "repeatedReports": "Spieler mit wiederholten Meldungen",
         "recentMutes": "Kürzlich stummgeschaltete Spieler",
-        "newAccounts": "Neue Konten"
+        "newAccounts": "Neue Konten",
+        "warning": "Während Spieler sprechen, wird ihr Sprachchat an deinen Transkriptionsanbieter gesendet. Markierte Momente werden als Clips gespeichert, und ihr Text wird im Sprachprotokoll aufbewahrt. Informiere deine Spieler, zum Beispiel in deinen Regeln oder deiner Datenschutzerklärung, bevor du dies einschaltest.",
+        "acknowledge": "Meine Spieler wissen, dass der Sprachchat live transkribiert wird"
       },
       "watch": {
         "title": "Beobachtete Spieler",
@@ -2688,7 +2700,8 @@
       "punish": "Bestrafen",
       "addresses": "Adressen",
       "label": "Bereich",
-      "voice": "Sprache"
+      "voice": "Sprache",
+      "voiceLogs": "Sprachprotokoll"
     },
     "unstarted": "Nicht gestartet",
     "noEvidence": "Keine Beweise hinzugefügt",
@@ -2803,7 +2816,13 @@
       "full": "Die Beobachtungsliste ist voll.",
       "until": "Beobachtet bis {{time}}"
     },
-    "voiceClips": "Sprachclips"
+    "voiceClips": "Sprachclips",
+    "voiceLogs": {
+      "none": "Keine Einträge im Sprachprotokoll.",
+      "loadFailed": "Das Sprachprotokoll konnte nicht geladen werden.",
+      "openMicrophone_one": "Offenes Mikrofon für {{count}} Minute",
+      "openMicrophone_other": "Offenes Mikrofon für {{count}} Minuten"
+    }
   },
   "punishment": {
     "applied": "Strafe angewendet",
@@ -3541,7 +3560,10 @@
       "kept": "Ein von einem Administrator behaltener Clip wird gespeichert, bis er freigegeben wird, und ein geteilter Clip, bis sein Link abläuft oder widerrufen wird.",
       "logRetention_one": "Sprachaktivitätsprotokolle werden {{count}} Tag aufbewahrt.",
       "logRetention_other": "Sprachaktivitätsprotokolle werden {{count}} Tage aufbewahrt.",
-      "transcription": "Gespeicherte Clips werden zur Transkription an {{provider}} gesendet."
+      "transcription": "Gespeicherte Clips werden zur Transkription an {{provider}} gesendet.",
+      "liveFlag": "Der Sprachchat kann transkribiert werden, während Spieler sprechen. Nur Momente, die wegen Regelverstößen markiert wurden, werden als Clip und als Text gespeichert.",
+      "liveMeasure": "Der Sprachchat kann transkribiert werden, während Spieler sprechen, um Regelverstöße zu zählen. Ton und Text werden nicht gespeichert.",
+      "liveTranscription": "Live-Sprachchat wird zur Transkription an {{provider}} gesendet."
     },
     "contact": {
       "title": "Datenschutzkontakt"

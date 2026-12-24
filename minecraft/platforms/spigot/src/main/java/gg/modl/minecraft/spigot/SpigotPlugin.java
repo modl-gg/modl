@@ -197,6 +197,7 @@ public class SpigotPlugin extends JavaPlugin {
         }
         services.setVoiceCaptureService(features.voiceCaptureService());
         backend.onShutdown("forget the voice capture service", () -> services.setVoiceCaptureService(null));
+        backend.answerVoiceCapturesWith(features.hostedVoiceCaptures());
         backend.getFeatureSettings().bind(features);
         backend.onShutdown("stop applying the panel's replay settings", backend.getFeatureSettings()::unbind);
 
