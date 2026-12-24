@@ -7,6 +7,7 @@ import { HARNESS_ROOT, REPO_ROOT } from "../lib/paths";
 import { portInUse } from "../lib/ports";
 import { errorMessage, removePath } from "../lib/util";
 import { SHOTS_OWNER_EMAIL, ShotsBackend } from "../shots/backend";
+import { AUTOMOD_DELAY_MS } from "../shots/automod";
 import { historyStartBefore, playHistory } from "../shots/dataset";
 import { HISTORY_DAYS, planDataset, realClock, seedPlayers, type MinecraftTarget } from "./dataset";
 
@@ -84,7 +85,7 @@ async function installHistory(flags: SeedFlags): Promise<void> {
 async function seedHistory(flags: SeedFlags): Promise<void> {
   await requireDevBackendStopped();
   requireReplaceable(flags);
-  const end = Date.now();
+  const end = Date.now() - AUTOMOD_DELAY_MS;
   log.info(`playing ${String(HISTORY_DAYS)} days of history for ${String(seedPlayers().length)} players on a panel with a faked clock (a few minutes; needs Docker and ./gradlew dist)`);
   const backend = await ShotsBackend.open(log);
   try {

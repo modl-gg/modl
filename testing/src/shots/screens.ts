@@ -7,6 +7,7 @@ export interface ScreenContext {
   reportTicketId: string | null;
   publicTicketPath: string | null;
   voiceClipId: string | null;
+  automodTicketId: string | null;
 }
 
 export interface Screen {
@@ -32,7 +33,7 @@ export const SETTINGS_PAGES = [
   "profile", "security",
   "panel", "minecraft-servers", "email", "webhooks",
   "members", "roles", "sign-in",
-  "punishment-types", "escalation", "player-addresses", "replays", "transcription", "voice-chat",
+  "punishment-types", "escalation", "player-addresses", "replays", "transcription", "voice-chat", "live-moderation",
   "forms", "labels", "quick-replies", "ai-moderation",
   "homepage", "knowledgebase", "theme", "custom-css",
   "storage", "database", "data-retention", "updates", "status",
@@ -55,6 +56,11 @@ export const PANEL_SCREENS: readonly Screen[] = [
     path: (context) => (context.reportTicketId === null || context.voiceClipId === null
       ? null
       : `/panel/tickets/${encodeURIComponent(context.reportTicketId)}?voice=${encodeURIComponent(context.voiceClipId)}`),
+  },
+  {
+    id: "ticket-automod",
+    access: "owner",
+    path: (context) => (context.automodTicketId === null ? null : `/panel/tickets/${encodeURIComponent(context.automodTicketId)}`),
   },
   fixed("audit", "owner", "/panel/audit"),
   ...SETTINGS_PAGES.map((page) => fixed(`settings-${page}`, "owner", `/panel/settings/${page}`)),

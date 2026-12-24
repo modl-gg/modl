@@ -5,6 +5,7 @@ import { AttachTicketEvidenceRequestSchema } from "@proto/modl/v1/ticket_pb";
 import { VoiceClipUploadRequestSchema, VoiceClipUploadResponseSchema, VoicePluginKind } from "@proto/modl/v1/voice_pb";
 import type { VoiceClipFixture } from "./voice-clip-fixture";
 import {
+  ChatLogBatchRequestSchema,
   PlayerDisconnectRequestSchema,
   PlayerJoinResponseSchema,
   PlayerLoginRequestSchema,
@@ -38,6 +39,28 @@ export function encodeDisconnect(uuid: string, sessionStartedAt: bigint | undefi
 
 export function decodeJoin(body: Uint8Array): PlayerJoinResponse {
   return fromBinary(PlayerJoinResponseSchema, body);
+}
+
+export interface ChatLogLine {
+  uuid: string;
+  name: string;
+  message: string;
+  serverName: string;
+  timestamp: number;
+  ruleHits: readonly string[];
+}
+
+export function encodeChatLog(lines: readonly ChatLogLine[]): Uint8Array {
+  return toBinary(ChatLogBatchRequestSchema, create(ChatLogBatchRequestSchema, {
+    entries: lines.map((line) => ({
+      uuid: line.uuid,
+      username: line.name,
+      message: line.message,
+      server: line.serverName,
+      timestamp: BigInt(line.timestamp),
+      ruleHits: [...line.ruleHits],
+    })),
+  }));
 }
 
 export interface VoiceClipUploadTarget {

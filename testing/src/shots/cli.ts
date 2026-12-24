@@ -5,6 +5,8 @@ import { REPORTS_DIR } from "../lib/paths";
 import { runFlows } from "./flows";
 import { recordReplayAnimations } from "./replay-gif";
 import { jsonString, type HttpResult } from "../lib/http";
+import { AUTOMOD_SUBJECT } from "../lib/live-contract";
+import { APPLIED_SUSPECT } from "./automod";
 import { findInJson } from "./json";
 import { createLogger, type Logger } from "../lib/log";
 import { errorMessage } from "../lib/util";
@@ -74,13 +76,14 @@ async function screenContext(backend: ShotsBackend): Promise<ScreenContext> {
   const tickets = await panelGet(backend, "/v1/panel/tickets?limit=50");
   const report = findInJson(tickets.json, (candidate) => (jsonString(candidate, "subject") ?? "").includes(EXAMPLE_PLAYER.name));
   const appeal = findInJson(tickets.json, (candidate) => (jsonString(candidate, "type") ?? "").toLowerCase().includes("appeal"));
+  const automod = findInJson(tickets.json, (candidate) => jsonString(candidate, "subject") === AUTOMOD_SUBJECT(APPLIED_SUSPECT.name));
   const reportTicketId = jsonString(report, "id");
   const appealId = jsonString(appeal, "id");
   const publicSource = appealId ?? reportTicketId;
   const publicTicketPath = publicSource === null ? null : publicPathOf(await panelGet(backend, `/v1/panel/tickets/${encodeURIComponent(publicSource)}`));
   const reportTicket = reportTicketId === null ? null : await panelGet(backend, `/v1/panel/tickets/${encodeURIComponent(reportTicketId)}`);
   const voiceMedia = reportTicket === null ? null : findInJson(reportTicket.json, (candidate) => jsonString(candidate, "kind") === "MEDIA_KIND_VOICE");
-  return { reportTicketId, publicTicketPath, voiceClipId: jsonString(voiceMedia, "id") };
+  return { reportTicketId, publicTicketPath, voiceClipId: jsonString(voiceMedia, "id"), automodTicketId: jsonString(automod, "id") };
 }
 
 function wantsSetup(flags: RunFlags): boolean {

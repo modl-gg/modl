@@ -5,11 +5,13 @@ import { z } from "zod";
 import { AiEndpoints } from "../lib/ai-contract";
 import { AiStub } from "../lib/ai-stub";
 import { Endpoints, LOGIN_CODE_LINE, loginCodeIn } from "../lib/contract";
-import { HttpStatus, jsonField, jsonObject, jsonString, type HttpMethod, type HttpResult, type SessionCredentials } from "../lib/http";
+import { HttpStatus, jsonArray, jsonField, jsonObject, jsonString, type HttpMethod, type HttpResult, type SessionCredentials } from "../lib/http";
+import { AUTOMOD_SUBJECT, AutomodDecisions, LiveEndpoints } from "../lib/live-contract";
 import type { Logger } from "../lib/log";
 import { REPO_ROOT } from "../lib/paths";
 import { errorMessage, writeJson, writeText } from "../lib/util";
 import { EXAMPLE_PLAYER, seedPlayers } from "../seed/dataset";
+import { APPLIED_SUSPECT, DISMISSED_SUSPECT, type AutomodSuspect } from "./automod";
 import type { ShotsBackend } from "./backend";
 import { MOBILE, ShotBrowser } from "./capture";
 import { findInJson } from "./json";
@@ -966,6 +968,7 @@ const SETTINGS_EDITS: readonly SettingsEdit[] = [
   { page: "player-addresses", role: "spinbutton", label: "settings.playerAddresses.sharedLimitLabel", value: "12" },
   { page: "replays", role: "switch", label: "settings.replays.enabled" },
   { page: "voice-chat", role: "switch", label: "voice.mutes.enforce" },
+  { page: "live-moderation", role: "spinbutton", label: "settings.live.outcomes.ticketsPerDay", value: "40" },
   { page: "forms", role: "switch", label: "settings.tickets.requireEmailForCreation" },
   { page: "labels", role: "dialog", open: "settings.tickets.editLabel", label: "settings.tickets.name", value: "Flow label", saveBar: true },
   { page: "quick-replies", role: "dialog", open: "settings.tickets.editCategory", label: "settings.tickets.categoryName", value: "Flow category", saveBar: true },
@@ -1174,7 +1177,32 @@ const CONFIRM_AUTOMATED_MUTE: Flow = {
   },
 };
 
-export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, VOICE_EVIDENCE, VOICE_LABEL, VOICE_SHARE, REPLAY_SHARE, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, TRANSCRIPTION_TRAINING_PROVIDER, VOICE_REPORTS_SETTINGS, VOICE_TRANSCRIBE_ACTION, ...SETTINGS_EDITS.map(settingsFlow)];
+async function decideAutomodEpisode(context: FlowContext, player: AutomodSuspect, button: string, decision: string, label: string): Promise<unknown> {
+  const ticketId = await context.ticketIdWithSubject(AUTOMOD_SUBJECT(player.name));
+  const page = await context.page(true);
+  await context.open(page, `/panel/tickets/${encodeURIComponent(ticketId)}`);
+  const episode = page.getByTestId("automod-episode").first();
+  await visible(episode.getByText(player.line));
+  await episode.getByRole("button", { name: context.t(button), exact: true }).click();
+  const recorded = async () => jsonArray((await context.api(LiveEndpoints.episodes(ticketId))).json, "episodes")[0];
+  await eventually(async () => jsonString(await recorded(), "decision") === decision, `the episode of ${player.name} was not decided`);
+  await visible(episode.getByText(context.t(label)));
+  await episode.getByRole("button", { name: context.t(button), exact: true }).waitFor({ state: "detached" });
+  return recorded();
+}
+
+const DECIDE_AUTOMOD_EPISODES: Flow = {
+  name: "apply one automod episode and dismiss another",
+  async run(context) {
+    const applied = await decideAutomodEpisode(context, APPLIED_SUSPECT, "ticket.automod.apply", AutomodDecisions.agreed, "ticket.automod.agreed");
+    const punishmentId = jsonString(applied, "punishmentId");
+    expect(punishmentId !== null && (await context.playerText(APPLIED_SUSPECT.uuid)).includes(punishmentId), "the applied episode punished nobody");
+    const dismissed = await decideAutomodEpisode(context, DISMISSED_SUSPECT, "ticket.automod.dismiss", AutomodDecisions.disagreed, "ticket.automod.disagreed");
+    expect(jsonString(dismissed, "punishmentId") === null, "the dismissed episode names a punishment");
+  },
+};
+
+export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, VOICE_EVIDENCE, VOICE_LABEL, VOICE_SHARE, REPLAY_SHARE, ACCEPT_REPORT, APPLY_AI_SUGGESTION, CONFIRM_AUTOMATED_MUTE, DECIDE_AUTOMOD_EPISODES, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, HOMEPAGE_OFF, KEYBOARD_FOCUS, TRANSCRIPTION_TRAINING_PROVIDER, VOICE_REPORTS_SETTINGS, VOICE_TRANSCRIBE_ACTION, ...SETTINGS_EDITS.map(settingsFlow)];
 
 export interface FlowResult {
   name: string;

@@ -8,13 +8,14 @@ import { REPO_ROOT, SOURCE_DIR } from "../lib/paths";
 import { productVersion } from "../lib/product";
 import { readJson, removePath, writeJson } from "../lib/util";
 import { DAY_MS, HISTORY_DAYS, planDataset, type MinecraftTarget, type PanelTarget, type SeedClock } from "../seed/dataset";
+import { AUTOMOD_DELAY_MS, seedAutomodTickets } from "./automod";
 import type { ShotsBackend } from "./backend";
 import { SHOTS_DATASETS } from "./paths";
 
 export const VIRTUAL_NOW = Date.parse("2026-06-15T14:00:00.000Z");
 const SEED_END = VIRTUAL_NOW - 10 * 60_000;
 const BOOT_LEAD_MS = 2 * 60_000;
-const DATASET_SOURCES = ["seed/dataset.ts", "shots/dataset.ts", "lib/instance.ts", "lib/setup-choices.ts", "lib/voice-clip-fixture.ts"]
+const DATASET_SOURCES = ["seed/dataset.ts", "shots/automod.ts", "shots/dataset.ts", "lib/instance.ts", "lib/setup-choices.ts", "lib/voice-clip-fixture.ts"]
   .map((file) => join(SOURCE_DIR, file));
 const PRODUCT_SOURCES = [
   "backend/src/main/java/gg/modl/backend/server/service/ServerProvisioningService.java",
@@ -145,6 +146,7 @@ export async function playHistory(backend: ShotsBackend, period: HistoryPeriod):
   await backend.withRateLimitRetry(async () => instance.revealApiKey());
   const targets = new StrictTargets(backend);
   await planDataset({ minecraft: targets, panel: targets, end: period.end }).play(fakeClock(backend));
+  await seedAutomodTickets(backend, period.end + AUTOMOD_DELAY_MS);
   await backend.withRateLimitRetry(async () => instance.ensureOwnerSession());
   const credentials = instance.http.credentials();
   const apiKey = instance.apiKey;

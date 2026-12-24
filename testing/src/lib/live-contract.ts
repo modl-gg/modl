@@ -11,6 +11,7 @@ export const LiveEndpoints = {
     `/v1/panel/tickets/${encodeURIComponent(ticketId)}/automod-episodes/${encodeURIComponent(episodeId)}/${decision}`,
   playerTickets: (uuid: string) => `/v1/panel/tickets/player/${encodeURIComponent(uuid)}`,
   watch: (uuid: string) => `/v1/panel/live-moderation/watch/${encodeURIComponent(uuid)}`,
+  chatLog: "/v3/minecraft/players/chat-log",
   chatLogs: (uuid: string) => `/v1/minecraft/players/${encodeURIComponent(uuid)}/chat-logs?limit=50`,
 } as const;
 
@@ -61,6 +62,7 @@ export const LiveLadderStates = {
 export const AutomodDecisions = {
   pending: "AUTOMOD_EPISODE_DECISION_PENDING",
   agreed: "AUTOMOD_EPISODE_DECISION_AGREED",
+  disagreed: "AUTOMOD_EPISODE_DECISION_DISAGREED",
 } as const;
 
 export const LiveErrors = {
