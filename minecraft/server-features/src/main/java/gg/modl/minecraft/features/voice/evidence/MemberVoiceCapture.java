@@ -50,6 +50,7 @@ public final class MemberVoiceCapture implements VoiceCaptureHandler {
                 .reason(request.getReason())
                 .view(request.getView())
                 .reporter(reporter)
+                .serverName(request.getExpectedServer().isEmpty() ? null : request.getExpectedServer())
                 .untilMs(request.hasUntilMs() ? request.getUntilMs() : clock.getAsLong())
                 .build();
         CompletableFuture<VoiceCaptureResult> result = new CompletableFuture<>();

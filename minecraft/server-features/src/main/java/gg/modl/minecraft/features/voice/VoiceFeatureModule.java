@@ -4,6 +4,8 @@ import gg.modl.minecraft.core.voice.VoiceRuntime;
 import gg.modl.minecraft.features.FeatureStatusReport;
 import gg.modl.minecraft.features.ServerFeatureModule;
 import gg.modl.minecraft.features.voice.evidence.VoiceEvidenceHost;
+import gg.modl.proto.modl.v1.LiveSettingsSummary;
+import gg.modl.proto.modl.v1.LiveWatchListEvent;
 import gg.modl.proto.modl.v1.VoiceSettings;
 
 import java.util.UUID;
@@ -41,6 +43,16 @@ public final class VoiceFeatureModule implements ServerFeatureModule {
     public void applyVoice(VoiceSettings settings) {
         evidence.apply(settings);
         runtime.applySettings(settings);
+    }
+
+    @Override
+    public void applyLive(LiveSettingsSummary settings) {
+        evidence.applyLive(settings);
+    }
+
+    @Override
+    public void applyWatchList(LiveWatchListEvent watchList) {
+        evidence.applyWatchList(watchList);
     }
 
     @Override

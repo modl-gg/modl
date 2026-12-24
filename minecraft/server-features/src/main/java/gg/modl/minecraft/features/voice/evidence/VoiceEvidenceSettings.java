@@ -8,6 +8,7 @@ import lombok.Value;
 @Value
 final class VoiceEvidenceSettings {
     static final long MEBIBYTE = 1024L * 1024L;
+    static final int LIVE_WINDOW_SECONDS = 60;
     static final VoiceEvidenceSettings OFF = new VoiceEvidenceSettings(false, false, VoicePolicy.MIN_WINDOW_SECONDS, 0L,
             0, false, 0);
 
@@ -26,6 +27,11 @@ final class VoiceEvidenceSettings {
                 settings.getMemoryShareMb() * MEBIBYTE, Math.min(settings.getClipSeconds(), window),
                 settings.getContextSpeakers() == VoiceContextPolicy.VOICE_CONTEXT_POLICY_TARGET_AND_CONVERSATION,
                 settings.getMaxContextSpeakers());
+    }
+
+    static VoiceEvidenceSettings liveOnly(VoiceSettings settings) {
+        if (settings.getMemoryShareMb() <= 0) return OFF;
+        return new VoiceEvidenceSettings(false, false, LIVE_WINDOW_SECONDS, settings.getMemoryShareMb() * MEBIBYTE, 0, false, 0);
     }
 
     private static boolean complete(VoiceSettings settings) {

@@ -18,6 +18,7 @@ import gg.modl.minecraft.api.http.request.ClaimTicketRequest;
 import gg.modl.minecraft.api.http.request.CommandLogBatchRequest;
 import gg.modl.minecraft.api.http.request.CreatePlayerNoteRequest;
 import gg.modl.minecraft.api.http.request.CreateTicketRequest;
+import gg.modl.minecraft.api.http.request.DisruptiveMicrophone;
 import gg.modl.minecraft.api.http.request.EndImportJobRequest;
 import gg.modl.minecraft.api.http.request.ExportProgressRequest;
 import gg.modl.minecraft.api.http.request.ModifyPunishmentTicketsRequest;
@@ -38,6 +39,7 @@ import gg.modl.minecraft.api.http.request.RolePermissionChange;
 import gg.modl.minecraft.api.http.request.StatWipeAcknowledgeRequest;
 import gg.modl.minecraft.api.http.request.SyncRequest;
 import gg.modl.minecraft.api.http.request.TogglePunishmentOptionRequest;
+import gg.modl.minecraft.api.http.request.VoiceSegmentData;
 import gg.modl.minecraft.api.http.response.ChatLogsResponse;
 import gg.modl.minecraft.api.http.response.ClaimTicketResponse;
 import gg.modl.minecraft.api.http.response.CommandLogsResponse;
@@ -75,6 +77,7 @@ import gg.modl.minecraft.api.http.response.StatusReportResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.api.http.response.TicketsResponse;
 import gg.modl.minecraft.core.connection.BackendConnections;
+import gg.modl.minecraft.core.impl.http.proto.LiveVoiceProtoMapper;
 import gg.modl.minecraft.core.impl.http.proto.PlayerProtoMapper;
 import gg.modl.minecraft.core.impl.http.proto.PunishmentProtoMapper;
 import gg.modl.minecraft.core.impl.http.proto.StaffRoleProtoMapper;
@@ -403,6 +406,16 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
         if (ticketId != null) body.setTicketId(ticketId);
         issuer.writeTo(body::setIssuerId, body::setConsole);
         return postVoid("/minecraft/players/" + RequestPaths.segment(minecraftUuid) + "/voice-capture", body.build().toByteArray());
+    }
+
+    @Override
+    public CompletableFuture<Void> uploadVoiceSegment(VoiceSegmentData segment) {
+        return postVoid("/minecraft/voice/segments", LiveVoiceProtoMapper.toProto(segment).toByteArray());
+    }
+
+    @Override
+    public CompletableFuture<Void> reportDisruptiveMicrophones(List<DisruptiveMicrophone> microphones) {
+        return postVoid("/minecraft/voice/activity", LiveVoiceProtoMapper.toProto(microphones).toByteArray());
     }
 
     private static VoiceExemptionStatus exemptionStatus(VoiceExemptionAnswer answer) {

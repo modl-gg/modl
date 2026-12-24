@@ -2,6 +2,8 @@ package gg.modl.minecraft.core.support;
 
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.VoiceExemptionStatus;
+import gg.modl.minecraft.api.http.request.DisruptiveMicrophone;
+import gg.modl.minecraft.api.http.request.VoiceSegmentData;
 import gg.modl.minecraft.api.http.request.ActionIssuer;
 import gg.modl.minecraft.api.http.request.AddPunishmentEvidenceRequest;
 import gg.modl.minecraft.api.http.request.AddPunishmentNoteRequest;
@@ -349,6 +351,16 @@ public class FakeModlHttpClient implements ModlHttpClient {
     public CompletableFuture<Void> authorizeVoiceCapture(String minecraftUuid, String reason, @Nullable String ticketId,
                                                          ActionIssuer issuer) {
         throw notStubbed("authorizeVoiceCapture");
+    }
+
+    @Override
+    public CompletableFuture<Void> uploadVoiceSegment(VoiceSegmentData segment) {
+        throw notStubbed("uploadVoiceSegment");
+    }
+
+    @Override
+    public CompletableFuture<Void> reportDisruptiveMicrophones(List<DisruptiveMicrophone> microphones) {
+        throw notStubbed("reportDisruptiveMicrophones");
     }
 
     @Override

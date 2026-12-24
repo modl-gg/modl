@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.LiveSettingsSummary;
+import gg.modl.proto.modl.v1.LiveWatchListEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.minecraft.core.voice.VoiceStatus;
 import gg.modl.proto.modl.v1.ReplaySettings;
@@ -224,6 +225,34 @@ class FeatureSettingsChannelTest {
     }
 
     @Test
+    void liveSettingsAndTheWatchListReachTheFeaturesAndAreReplayedOnBind() {
+        FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
+        channel.receive(liveOnly(4));
+        channel.receive(watchList(2, "8f0c4c9e-5b6a-4a51-9a3f-1d2e3c4b5a69"));
+        RecordingTarget target = new RecordingTarget();
+
+        channel.bind(target);
+        channel.receive(watchList(1));
+        channel.receive(watchList(3));
+
+        assertEquals(1, target.live.size());
+        assertEquals(4L, target.live.get(0).getVersion());
+        assertEquals(Arrays.asList(2L, 3L), target.watchRevisions());
+        assertEquals(1, target.watchLists.get(0).getWatchedUuidsCount());
+    }
+
+    @Test
+    void featuresBoundWithoutAWatchListWatchNobody() {
+        FeatureSettingsChannel channel = new FeatureSettingsChannel(LOGGER);
+        RecordingTarget target = new RecordingTarget();
+
+        channel.bind(target);
+
+        assertEquals(Collections.singletonList(LiveWatchListEvent.getDefaultInstance()), target.watchLists);
+        assertTrue(target.live.isEmpty());
+    }
+
+    @Test
     void theStatusReportsWhetherChatIsLogged() {
         assertTrue(FeatureStatus.WITHOUT_SERVER_FEATURES.withChatLogging(true).toProto().getChatLoggingEnabled());
         assertFalse(FeatureStatus.WITHOUT_SERVER_FEATURES.withChatLogging(false).toProto().getChatLoggingEnabled());
@@ -234,6 +263,11 @@ class FeatureSettingsChannelTest {
     private static RealtimeEnvelope liveOnly(long version) {
         return RealtimeEnvelope.newBuilder().setFeatureSettings(FeatureSettingsEvent.newBuilder()
                 .setLive(LiveSettingsSummary.newBuilder().setVersion(version).setSegmentMinSeconds(1).setSegmentMaxSeconds(1))).build();
+    }
+
+    private static RealtimeEnvelope watchList(long revision, String... watched) {
+        return RealtimeEnvelope.newBuilder().setLiveWatchList(LiveWatchListEvent.newBuilder().setRevision(revision)
+                .addAllWatchedUuids(Arrays.asList(watched))).build();
     }
 
     private static RealtimeEnvelope voiceOnly(VoiceSettings voice) {
@@ -252,6 +286,8 @@ class FeatureSettingsChannelTest {
     private static class RecordingTarget implements FeatureSettingsTarget {
         private final List<FeatureSettings> applied = new ArrayList<>();
         private final List<VoiceSettings> voice = new ArrayList<>();
+        private final List<LiveSettingsSummary> live = new ArrayList<>();
+        private final List<LiveWatchListEvent> watchLists = new ArrayList<>();
 
         @Override
         public void applyFeatureSettings(FeatureSettings settings) {
@@ -261,6 +297,22 @@ class FeatureSettingsChannelTest {
         @Override
         public void applyVoiceSettings(VoiceSettings settings) {
             voice.add(settings);
+        }
+
+        @Override
+        public void applyLiveSettings(LiveSettingsSummary settings) {
+            live.add(settings);
+        }
+
+        @Override
+        public void applyWatchList(LiveWatchListEvent watchList) {
+            watchLists.add(watchList);
+        }
+
+        private List<Long> watchRevisions() {
+            List<Long> revisions = new ArrayList<>();
+            for (LiveWatchListEvent watchList : watchLists) revisions.add(watchList.getRevision());
+            return revisions;
         }
 
         private List<Long> voiceVersions() {

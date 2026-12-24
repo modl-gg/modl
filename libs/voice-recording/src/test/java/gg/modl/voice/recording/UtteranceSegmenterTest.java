@@ -77,6 +77,44 @@ class UtteranceSegmenterTest {
     }
 
     @Test
+    void continuousSpeechIsCutBeforeAShortWindowEvictsIt() throws Exception {
+        VoiceRecorder recorder = TestVoice.recorder(TestVoice.evidence(30), TestVoice.share(32 * TestVoice.MIB), directory, new AtomicLong());
+        recorder.noticed(WATCHED, "Watched");
+        recorder.watched(Collections.singleton(WATCHED));
+        UtteranceSegmenter segmenter = recorder.segmenter();
+        long t = TestVoice.START_MS;
+        TestVoice.speak(recorder, WATCHED, t, t + 25_000, VoicePacketFlags.NONE);
+
+        List<VoiceSegment> segments = segmenter.poll(t + 25_000);
+
+        assertEquals(1, segments.size());
+        assertEquals(t, segments.get(0).startedAtMs());
+        assertEquals(25_000, segments.get(0).durationMs());
+        recorder.close();
+    }
+
+    @Test
+    void theConfiguredLengthsDecideWhenAnUtteranceIsLongEnoughAndWhereItIsCut() throws Exception {
+        VoiceRecorder recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, new AtomicLong());
+        recorder.noticed(WATCHED, "Watched");
+        recorder.watched(Collections.singleton(WATCHED));
+        UtteranceSegmenter segmenter = recorder.segmenter();
+        segmenter.lengths(5_000, 15_000);
+        long t = TestVoice.START_MS;
+        TestVoice.speak(recorder, WATCHED, t, t + 20_000, VoicePacketFlags.NONE);
+
+        List<VoiceSegment> cut = segmenter.poll(t + 20_000);
+        List<VoiceSegment> rest = segmenter.poll(t + 22_000);
+
+        assertEquals(1, cut.size());
+        assertEquals(15_000, cut.get(0).durationMs());
+        assertEquals(1, rest.size());
+        assertEquals(t + 15_000, rest.get(0).startedAtMs());
+        assertEquals(5_000, rest.get(0).durationMs());
+        recorder.close();
+    }
+
+    @Test
     void aSpeakerWhoSwitchesBetweenMonoAndStereoGetsOneSegmentPerChannelCount() throws Exception {
         VoiceRecorder recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, new AtomicLong());
         recorder.noticed(WATCHED, "Watched");

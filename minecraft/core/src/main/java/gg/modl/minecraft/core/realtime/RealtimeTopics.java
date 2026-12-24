@@ -27,6 +27,9 @@ public final class RealtimeTopics {
         Topic.TOPIC_NETWORK_REPLAY_CAPTURE,
         Topic.TOPIC_NETWORK_VOICE));
 
+    private static final Set<Topic> HOSTED_CAPTURE_TOPICS = Collections.unmodifiableSet(EnumSet.of(
+        Topic.TOPIC_NETWORK_VOICE));
+
     private static final Set<Topic> FEATURE_TOPICS = Collections.unmodifiableSet(EnumSet.of(
         Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS));
 
@@ -44,6 +47,10 @@ public final class RealtimeTopics {
 
     public static Set<Topic> memberNetworkTopicsGrantedBy(StartupResponse startup) {
         return networkTopicsGrantedBy(startup, MEMBER_NETWORK_TOPICS);
+    }
+
+    public static Set<Topic> hostedCaptureTopicsGrantedBy(StartupResponse startup) {
+        return networkTopicsGrantedBy(startup, HOSTED_CAPTURE_TOPICS);
     }
 
     public static Set<Topic> featureTopicsGrantedBy(StartupResponse startup) {

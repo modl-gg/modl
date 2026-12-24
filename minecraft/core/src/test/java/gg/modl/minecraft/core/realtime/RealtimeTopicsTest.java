@@ -65,6 +65,15 @@ class RealtimeTopicsTest {
         assertTrue(RealtimeTopics.syncTopicsGrantedBy(response).isEmpty());
     }
 
+    @Test
+    void aStandaloneCoreAsksOnlyForTheVoiceTopicOfItsOwnPlayers() {
+        StartupResponse response = response(Topic.TOPIC_NETWORK_VOICE.name(), Topic.TOPIC_NETWORK_MEMBER_ACTIONS.name(),
+                Topic.TOPIC_MINECRAFT_PERMISSIONS.name());
+
+        assertEquals(Collections.singleton(Topic.TOPIC_NETWORK_VOICE), RealtimeTopics.hostedCaptureTopicsGrantedBy(response));
+        assertTrue(RealtimeTopics.hostedCaptureTopicsGrantedBy(response(Topic.TOPIC_MINECRAFT_PERMISSIONS.name())).isEmpty());
+    }
+
     private StartupResponse response(String... topics) {
         return responseWithInstance(null, topics);
     }

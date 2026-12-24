@@ -12,7 +12,13 @@ import gg.modl.minecraft.features.FeaturePlayerProvider;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.FeatureTask;
 import gg.modl.minecraft.features.media.LocalMediaFiles;
+import gg.modl.minecraft.features.voice.live.DisruptiveMicrophoneReports;
+import gg.modl.minecraft.features.voice.live.LiveSegmentUploader;
+import gg.modl.minecraft.features.voice.live.LiveVoice;
+import gg.modl.proto.modl.v1.LiveSettingsSummary;
+import gg.modl.proto.modl.v1.LiveWatchListEvent;
 import gg.modl.proto.modl.v1.VoiceSettings;
+import gg.modl.voice.recording.MicActivityMeter;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
@@ -74,6 +80,7 @@ public final class VoiceEvidenceHost {
 
     public synchronized void start(Runnable statusChanged) {
         if (running != null) return;
+        MicActivityMeter meter = new MicActivityMeter();
         VoiceEvidence evidence = VoiceEvidence.builder()
                 .notice(runtime.processingNotice())
                 .names(names::get)
@@ -85,6 +92,7 @@ public final class VoiceEvidenceHost {
                 .minecraftVersion(minecraftVersion)
                 .voicePlugin(this::capturingPlugin)
                 .decryptor(runtime::packetDecryptor)
+                .meter(meter)
                 .logger(logger)
                 .clock(System::currentTimeMillis)
                 .build();
@@ -92,8 +100,12 @@ public final class VoiceEvidenceHost {
         evidence.open();
         FeatureTask sweep = scheduler.runTimerAsync(evidence::sweepFiles, LocalMediaFiles.SWEEP_DELAY_SECONDS,
                 LocalMediaFiles.SWEEP_PERIOD_SECONDS, TimeUnit.SECONDS);
-        Running started = new Running(evidence, exemptions, sweep, statusChanged);
+        LiveVoice live = new LiveVoice(evidence, meter,
+                new LiveSegmentUploader(backend, serverName, minecraftVersion, this::capturingPlugin, logger),
+                new DisruptiveMicrophoneReports(backend, serverName, logger), System::currentTimeMillis);
+        Running started = new Running(evidence, exemptions, live, sweep, statusChanged);
         started.shedCheck = scheduler.runTimerAsync(() -> checkShed(started), SHED_CHECK_SECONDS, SHED_CHECK_SECONDS, TimeUnit.SECONDS);
+        started.liveTick = scheduler.runTimerAsync(() -> tickLive(live), LiveVoice.TICK_SECONDS, LiveVoice.TICK_SECONDS, TimeUnit.SECONDS);
         running = started;
         runtime.useEvidence(evidence);
         service.use(evidence);
@@ -118,6 +130,9 @@ public final class VoiceEvidenceHost {
         scheduler.cancelTask(stopping.sweep);
         FeatureTask shedCheck = stopping.shedCheck;
         if (shedCheck != null) scheduler.cancelTask(shedCheck);
+        FeatureTask liveTick = stopping.liveTick;
+        if (liveTick != null) scheduler.cancelTask(liveTick);
+        stopping.live.stop();
         stopping.evidence.close();
         names.clear();
     }
@@ -125,6 +140,24 @@ public final class VoiceEvidenceHost {
     public void apply(VoiceSettings settings) {
         Running current = running;
         if (current != null) current.evidence.apply(settings);
+    }
+
+    public void applyLive(LiveSettingsSummary settings) {
+        Running current = running;
+        if (current != null) current.live.apply(settings);
+    }
+
+    public void applyWatchList(LiveWatchListEvent watchList) {
+        Running current = running;
+        if (current != null) current.live.apply(watchList);
+    }
+
+    private void tickLive(LiveVoice live) {
+        try {
+            live.tick();
+        } catch (RuntimeException failure) {
+            logger.debug("[live] Could not send live voice: " + failure);
+        }
     }
 
     public void voicePluginChanged() {
@@ -149,7 +182,8 @@ public final class VoiceEvidenceHost {
     public VoiceStatus describe(VoiceStatus status) {
         Running current = running;
         return current == null ? status
-                : status.withEvidence(current.evidence.active(), current.evidence.memoryShareMb(), current.shed);
+                : status.withBuffers(current.evidence.active(), current.evidence.liveActive(), current.evidence.memoryShareMb(),
+                        current.shed);
     }
 
     private void rememberOnlineNames() {
@@ -183,14 +217,18 @@ public final class VoiceEvidenceHost {
     private static final class Running {
         private final VoiceEvidence evidence;
         private final VoiceExemptions exemptions;
+        private final LiveVoice live;
         private final FeatureTask sweep;
         private final Runnable statusChanged;
         private volatile @Nullable FeatureTask shedCheck;
+        private volatile @Nullable FeatureTask liveTick;
         private volatile boolean shed;
 
-        private Running(VoiceEvidence evidence, VoiceExemptions exemptions, FeatureTask sweep, Runnable statusChanged) {
+        private Running(VoiceEvidence evidence, VoiceExemptions exemptions, LiveVoice live, FeatureTask sweep,
+                        Runnable statusChanged) {
             this.evidence = evidence;
             this.exemptions = exemptions;
+            this.live = live;
             this.sweep = sweep;
             this.statusChanged = statusChanged;
         }

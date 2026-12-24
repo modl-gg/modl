@@ -10,6 +10,7 @@ import gg.modl.minecraft.core.voice.capture.VoiceBufferState;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureOrder;
 import gg.modl.minecraft.core.voice.capture.VoiceClipOutcome;
 import gg.modl.minecraft.features.media.LocalMediaFiles;
+import gg.modl.minecraft.features.voice.live.LiveSpeechSource;
 import gg.modl.proto.modl.v1.VoiceBufferRank;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureReason;
@@ -18,13 +19,16 @@ import gg.modl.proto.modl.v1.VoiceClipUploadRequest;
 import gg.modl.proto.modl.v1.VoicePlugin;
 import gg.modl.proto.modl.v1.VoiceSettings;
 import gg.modl.voice.format.TimeSpan;
+import gg.modl.voice.format.VoicePacketFlags;
 import gg.modl.voice.recording.BufferRank;
 import gg.modl.voice.recording.CaptureSpec;
 import gg.modl.voice.recording.CaptureView;
 import gg.modl.voice.recording.CapturedVoiceClip;
+import gg.modl.voice.recording.MicActivityMeter;
 import gg.modl.voice.recording.VoiceCapture;
 import gg.modl.voice.recording.VoiceOutput;
 import gg.modl.voice.recording.VoiceRecorder;
+import gg.modl.voice.recording.VoiceSegment;
 import lombok.Builder;
 import lombok.Value;
 import lombok.With;
@@ -35,6 +39,7 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +52,7 @@ import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.ExemptionTarget {
+public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.ExemptionTarget, LiveSpeechSource {
     private static final long MILLIS = 1000L;
     static final long SHED_NOTICE_MILLIS = 60_000L;
 
@@ -60,6 +65,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     private final Supplier<String> serverName;
     private final String minecraftVersion;
     private final Supplier<@Nullable VoicePlugin> voicePlugin;
+    private final MicActivityMeter meter;
     private final PluginLogger logger;
     private final LongSupplier clock;
     private final RecentVoiceClips recentClips = new RecentVoiceClips();
@@ -67,6 +73,8 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     private final VoiceRecorder recorder;
     private final Object switching = new Object();
     private volatile CaptureState state = CaptureState.OFF;
+    private volatile Set<UUID> watched = Collections.emptySet();
+    private volatile boolean everyoneWatched;
     private boolean closed;
 
     @Builder
@@ -74,7 +82,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
                           EvidenceShare share,
                           LocalMediaFiles files, VoiceClipSender sender, Supplier<String> serverName, String minecraftVersion,
                           Supplier<@Nullable VoicePlugin> voicePlugin, Supplier<@Nullable VoicePacketDecryptor> decryptor,
-                          PluginLogger logger, LongSupplier clock) {
+                          MicActivityMeter meter, PluginLogger logger, LongSupplier clock) {
         this.notice = notice;
         this.names = names;
         this.staffTargeted = staffTargeted;
@@ -84,6 +92,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         this.serverName = serverName;
         this.minecraftVersion = minecraftVersion;
         this.voicePlugin = voicePlugin;
+        this.meter = meter;
         this.logger = logger;
         this.clock = clock;
         share.request(0L);
@@ -111,19 +120,60 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
 
     public void apply(VoiceSettings next) {
         synchronized (switching) {
-            switchTo(VoiceEvidenceSettings.of(next));
+            switchTo(state.withConfigured(VoiceEvidenceSettings.of(next)).withLiveOnly(VoiceEvidenceSettings.liveOnly(next)));
         }
+    }
+
+    @Override
+    public void listenLive(boolean live) {
+        synchronized (switching) {
+            switchTo(state.withLive(live));
+        }
+    }
+
+    @Override
+    public void segmentLengths(long minMs, long maxMs) {
+        recorder.segmenter().lengths(minMs, maxMs);
+    }
+
+    @Override
+    public void watch(Set<UUID> players, boolean everyone) {
+        Set<UUID> previous = watched;
+        watched = Collections.unmodifiableSet(new HashSet<>(players));
+        everyoneWatched = everyone;
+        shareWatched();
+        Set<UUID> changed = new HashSet<>(previous);
+        changed.addAll(players);
+        for (UUID player : changed) {
+            if (previous.contains(player) != players.contains(player)) rerank(player);
+        }
+    }
+
+    private void shareWatched() {
+        recorder.watched(everyoneWatched ? admittedSpeakers() : watched);
+    }
+
+    @Override
+    public List<VoiceSegment> segments() {
+        if (!liveActive()) return Collections.emptyList();
+        if (everyoneWatched) shareWatched();
+        return recorder.segmenter().poll(clock.getAsLong());
+    }
+
+    @Override
+    public boolean liveActive() {
+        return state.isLiveActive();
     }
 
     public void voicePluginChanged() {
         synchronized (switching) {
-            switchTo(state.getConfigured());
+            switchTo(state);
         }
     }
 
-    private void switchTo(VoiceEvidenceSettings configured) {
+    private void switchTo(CaptureState changed) {
         if (closed) return;
-        CaptureState next = new CaptureState(configured, voicePlugin.get());
+        CaptureState next = changed.withPlugin(voicePlugin.get());
         VoiceEvidenceSettings effective = next.effective();
         state = next;
         share.request(effective.getMemoryShareBytes());
@@ -149,8 +199,13 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
 
     @Override
     public void onPacket(UUID speaker, byte[] data, int flags) {
-        if (!active() || !admit(speaker)) return;
-        recorder.onPacket(speaker, data, 0, data.length, flags, clock.getAsLong());
+        CaptureState current = state;
+        if (!current.isListening() || !admit(speaker)) return;
+        long now = clock.getAsLong();
+        recorder.onPacket(speaker, data, 0, data.length, flags, now);
+        if (current.isLiveActive() && !VoicePacketFlags.has(flags, VoicePacketFlags.MUTED) && !recorder.isExempt(speaker)) {
+            meter.onPacket(speaker, data.length, now);
+        }
     }
 
     @Override
@@ -184,6 +239,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
 
     private void endPresence(UUID player, @Nullable Presence presence) {
         recorder.exempt(player, false);
+        meter.forget(player);
         if (presence != null && presence.isAdmitted()) recorder.departed(player, clock.getAsLong());
     }
 
@@ -191,6 +247,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     public void exempt(UUID player, boolean value) {
         present.computeIfPresent(player, (decided, presence) -> {
             recorder.exempt(decided, value);
+            if (value) meter.forget(decided);
             return presence.withExemptionKnown(true);
         });
     }
@@ -205,6 +262,10 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     }
 
     public void staffTargetChanged(UUID player) {
+        rerank(player);
+    }
+
+    private void rerank(UUID player) {
         present.computeIfPresent(player, (changed, presence) -> {
             recorder.rank(changed, rankOf(changed, presence));
             return presence;
@@ -219,12 +280,13 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     }
 
     public boolean bufferShed() {
-        return active() && recorder.ranOutOfRoomSince(clock.getAsLong() - SHED_NOTICE_MILLIS);
+        return state.isListening() && recorder.ranOutOfRoomSince(clock.getAsLong() - SHED_NOTICE_MILLIS);
     }
 
     private BufferRank rankOf(UUID player, Presence presence) {
         if (staffTargeted.test(player)) return BufferRank.STAFF;
-        return presence.isReported() ? BufferRank.REPORTED : BufferRank.EVERYONE;
+        if (presence.isReported()) return BufferRank.REPORTED;
+        return watched.contains(player) ? BufferRank.FLAGGED : BufferRank.EVERYONE;
     }
 
     public boolean offersCapture(UUID reporter, UUID target) {
@@ -258,6 +320,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
                 if (!heard.isEmpty()) tracked = recentClips.track(order.getTarget(), heard, clock.getAsLong(), outcome);
             }
         }
+        String namedServer = order.getServerName();
         CaptureSpec spec = CaptureSpec.builder()
                 .target(order.getTarget())
                 .view(view)
@@ -265,7 +328,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
                 .seconds(current.getClipSeconds())
                 .untilMs(untilMs)
                 .reason(order.getReason())
-                .serverName(serverName.get())
+                .serverName(namedServer == null ? serverName.get() : namedServer)
                 .mcVersion(minecraftVersion)
                 .voicePlugin(plugin)
                 .maxContextSpeakers(view == CaptureView.TARGET_ONLY ? 0 : current.getMaxContextSpeakers())
@@ -390,18 +453,30 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
     }
 
     @Value
+    @With
     private static class CaptureState {
-        static final CaptureState OFF = new CaptureState(VoiceEvidenceSettings.OFF, null);
+        static final CaptureState OFF = new CaptureState(VoiceEvidenceSettings.OFF, VoiceEvidenceSettings.OFF, false, null);
 
         VoiceEvidenceSettings configured;
+        VoiceEvidenceSettings liveOnly;
+        boolean live;
         @Nullable VoicePlugin plugin;
 
         boolean isCapturing() {
             return plugin != null && configured.isEvidenceEnabled();
         }
 
+        boolean isLiveActive() {
+            return plugin != null && live;
+        }
+
+        boolean isListening() {
+            return isCapturing() || isLiveActive();
+        }
+
         VoiceEvidenceSettings effective() {
-            return plugin == null ? VoiceEvidenceSettings.OFF : configured;
+            if (plugin == null) return VoiceEvidenceSettings.OFF;
+            return live && !configured.isEvidenceEnabled() ? liveOnly : configured;
         }
     }
 

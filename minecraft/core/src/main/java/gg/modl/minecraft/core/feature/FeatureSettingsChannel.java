@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.realtime.TerminationReason;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.LiveSettingsSummary;
+import gg.modl.proto.modl.v1.LiveWatchListEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
 import gg.modl.proto.modl.v1.VoiceSettings;
@@ -30,6 +31,7 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
     private final List<Consumer<LiveSettingsSummary>> liveListeners = new CopyOnWriteArrayList<>();
     private @Nullable LiveSettingsSummary receivedLive;
     private long receivedLiveVersion = Long.MIN_VALUE;
+    private LiveWatchListEvent watchList = LiveWatchListEvent.getDefaultInstance();
 
     public FeatureSettingsChannel(PluginLogger logger) {
         this.logger = logger;
@@ -46,6 +48,7 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         reported = null;
         forgetVersions();
         attached.register(PayloadCase.FEATURE_SETTINGS, this);
+        attached.register(PayloadCase.LIVE_WATCH_LIST, this);
         attached.addListener(new Reconnects(attached));
     }
 
@@ -56,6 +59,9 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         if (known != null) bound.applyFeatureSettings(known);
         VoiceSettings knownVoice = receivedVoice;
         if (knownVoice != null) bound.applyVoiceSettings(knownVoice);
+        LiveSettingsSummary knownLive = receivedLive;
+        if (knownLive != null) bound.applyLiveSettings(knownLive);
+        bound.applyWatchList(watchList);
         report();
     }
 
@@ -84,9 +90,16 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
 
     @Override
     public void receive(RealtimeEnvelope envelope) {
-        FeatureSettingsEvent event = envelope.getFeatureSettings();
+        if (envelope.getPayloadCase() == PayloadCase.LIVE_WATCH_LIST) receiveWatchList(envelope.getLiveWatchList());
+        else receiveSettings(envelope.getFeatureSettings());
+    }
+
+    private void receiveSettings(FeatureSettingsEvent event) {
         LiveSettingsSummary live = receiveLive(event);
-        if (live != null) notifyLive(live);
+        if (live != null) {
+            notifyLive(live);
+            applyLive(bound -> bound.applyLiveSettings(live));
+        }
         VoiceSettings voice = receiveSections(event);
         if (voice == null) return;
         FeatureSettingsTarget current = target;
@@ -95,6 +108,24 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
             current.applyVoiceSettings(voice);
         } catch (RuntimeException failure) {
             logger.warning("[voice] Could not apply the voice settings from the panel: " + failure.getMessage());
+        }
+    }
+
+    private void receiveWatchList(LiveWatchListEvent next) {
+        synchronized (this) {
+            if (Long.compareUnsigned(next.getRevision(), watchList.getRevision()) < 0) return;
+            watchList = next;
+        }
+        applyLive(bound -> bound.applyWatchList(next));
+    }
+
+    private void applyLive(Consumer<FeatureSettingsTarget> change) {
+        FeatureSettingsTarget current = target;
+        if (current == null) return;
+        try {
+            change.accept(current);
+        } catch (RuntimeException failure) {
+            logger.warning("[live] Could not apply the live voice moderation settings from the panel: " + failure.getMessage());
         }
     }
 
@@ -161,11 +192,15 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         }
     }
 
-    private synchronized void connected(RealtimeConnection which) {
-        if (which != connection) return;
-        reported = null;
-        forgetVersions();
-        report();
+    private void connected(RealtimeConnection which) {
+        synchronized (this) {
+            if (which != connection) return;
+            reported = null;
+            forgetVersions();
+            watchList = LiveWatchListEvent.getDefaultInstance();
+            report();
+        }
+        applyLive(bound -> bound.applyWatchList(LiveWatchListEvent.getDefaultInstance()));
     }
 
     private final class Reconnects implements ConnectionListener {
