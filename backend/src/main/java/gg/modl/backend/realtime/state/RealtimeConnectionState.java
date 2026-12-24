@@ -10,6 +10,8 @@ import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import org.springframework.web.socket.CloseStatus;
 
 public class RealtimeConnectionState {
     private final String connectionId = UUID.randomUUID().toString();
@@ -19,6 +21,7 @@ public class RealtimeConnectionState {
     private final RealtimeOutbox outbox;
     private final RealtimeFrameAssembler inboundFrames = new RealtimeFrameAssembler();
     private final AtomicLong outboundHeartbeatSequence = new AtomicLong();
+    private final AtomicReference<@Nullable CloseStatus> closeDecision = new AtomicReference<>();
     private volatile Instant lastHeartbeat;
     private volatile @Nullable RealtimePrincipal principal;
     private volatile boolean closing;
@@ -53,6 +56,15 @@ public class RealtimeConnectionState {
 
     public void markClosing() {
         closing = true;
+    }
+
+    public boolean decideClose(CloseStatus status) {
+        return closeDecision.compareAndSet(null, status);
+    }
+
+    public CloseStatus decidedClose(CloseStatus fallback) {
+        CloseStatus decided = closeDecision.get();
+        return decided != null ? decided : fallback;
     }
 
     public void markTerminal() {

@@ -55,7 +55,7 @@ class InProcessRealtimeEventDispatcherTest {
             registry,
             codec,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             new RealtimeTopicPayloadValidator(),
             inlineExecutor()
         );
@@ -95,7 +95,7 @@ class InProcessRealtimeEventDispatcherTest {
             registry,
             codec,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             new RealtimeTopicPayloadValidator(),
             inlineExecutor()
         );
@@ -129,7 +129,7 @@ class InProcessRealtimeEventDispatcherTest {
             registry,
             codec,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             new RealtimeTopicPayloadValidator(),
             inlineExecutor()
         );
@@ -170,7 +170,7 @@ class InProcessRealtimeEventDispatcherTest {
             registry,
             codec,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             new RealtimeTopicPayloadValidator(),
             inlineExecutor()
         );
@@ -216,7 +216,7 @@ class InProcessRealtimeEventDispatcherTest {
             registry,
             codec,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             new RealtimeTopicPayloadValidator(),
             inlineExecutor()
         );
@@ -248,7 +248,7 @@ class InProcessRealtimeEventDispatcherTest {
             registry,
             codec,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             new RealtimeTopicPayloadValidator(),
             inlineExecutor()
         );
@@ -278,7 +278,7 @@ class InProcessRealtimeEventDispatcherTest {
             registry,
             new RealtimeCodec(properties, Clock.systemUTC()),
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             new RealtimeTopicPayloadValidator(),
             fullExecutor()
         );

@@ -57,7 +57,7 @@ class RealtimeWebSocketHandlerCleanupTest {
             rateLimiter,
             cleanup,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             new RealtimeUnauthenticatedConnectionLimiter(properties),
             new PluginInboundBudget(Clock.systemUTC()),
             mock(NetworkHub.class)
@@ -96,7 +96,7 @@ class RealtimeWebSocketHandlerCleanupTest {
             rateLimiter,
             cleanup,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             new RealtimeUnauthenticatedConnectionLimiter(properties),
             new PluginInboundBudget(Clock.systemUTC()),
             mock(NetworkHub.class)
@@ -134,7 +134,7 @@ class RealtimeWebSocketHandlerCleanupTest {
             rateLimiter,
             cleanup,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             new RealtimeUnauthenticatedConnectionLimiter(properties),
             new PluginInboundBudget(Clock.systemUTC()),
             mock(NetworkHub.class)
@@ -165,7 +165,7 @@ class RealtimeWebSocketHandlerCleanupTest {
         RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
         RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
         RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        RealtimeSessionOperations sessionOperations = new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run));
+        RealtimeSessionOperations sessionOperations = new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run));
         WebSocketSession session = session("close-throws-open");
         doThrow(new java.io.IOException("stalled close")).when(session).close(CloseStatus.SERVER_ERROR);
         RealtimeConnectionState state = registry.register(session);
@@ -188,7 +188,7 @@ class RealtimeWebSocketHandlerCleanupTest {
         RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
         RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
         RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
-        RealtimeSessionOperations sessionOperations = new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run));
+        RealtimeSessionOperations sessionOperations = new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run));
         WebSocketSession session = session("close-throws-closed");
         when(session.isOpen()).thenReturn(true, false);
         doThrow(new java.io.IOException("stalled close")).when(session).close(CloseStatus.SERVER_ERROR);
@@ -221,7 +221,7 @@ class RealtimeWebSocketHandlerCleanupTest {
             rateLimiter,
             cleanup,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             new RealtimeUnauthenticatedConnectionLimiter(properties),
             new PluginInboundBudget(Clock.systemUTC()),
             mock(NetworkHub.class)
@@ -258,7 +258,7 @@ class RealtimeWebSocketHandlerCleanupTest {
             rateLimiter,
             cleanup,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             connectionLimiter,
             new PluginInboundBudget(Clock.systemUTC()),
             mock(NetworkHub.class)

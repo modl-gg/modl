@@ -198,7 +198,7 @@ class RealtimeServerHeartbeatEmitterTest {
         ExecutorService deliveryExecutor = Executors.newVirtualThreadPerTaskExecutor();
         RealtimeServerHeartbeatEmitter emitter = new RealtimeServerHeartbeatEmitter(
             properties, registry, new RealtimeCodec(properties, Clock.systemUTC()),
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)), deliveryExecutor);
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)), deliveryExecutor);
 
         Thread sweep = new Thread(emitter::emitHeartbeats, "heartbeat-sweep");
         sweep.setDaemon(true);
@@ -235,7 +235,7 @@ class RealtimeServerHeartbeatEmitterTest {
                 properties,
                 registry,
                 new RealtimeCodec(properties, Clock.systemUTC()),
-                new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+                new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
                 runInline ? Runnable::run : deferred::add
             );
         }

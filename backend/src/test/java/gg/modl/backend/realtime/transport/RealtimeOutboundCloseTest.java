@@ -56,7 +56,7 @@ class RealtimeOutboundCloseTest {
     @Test
     void theBoundedOutboundPoolQueuesWorkWhileEveryWorkerIsBusyAndRejectsOnlyAFullQueue() throws Exception {
         ExecutorService workers = RealtimeOutboundExecutor.boundedWorkers(1, 1);
-        RealtimeOutboundExecutor executor = new RealtimeOutboundExecutor(workers);
+        RealtimeOutboundExecutor executor = new RealtimeOutboundExecutor(workers, Runnable::run);
         CountDownLatch release = new CountDownLatch(1);
         CountDownLatch started = new CountDownLatch(1);
         try {
@@ -78,7 +78,7 @@ class RealtimeOutboundCloseTest {
     void aBurstOfDrainsLargerThanTheWorkerCountIsQueuedInsteadOfRejected() throws Exception {
         int drains = 50;
         ExecutorService workers = RealtimeOutboundExecutor.boundedWorkers(2, 100);
-        RealtimeOutboundExecutor executor = new RealtimeOutboundExecutor(workers);
+        RealtimeOutboundExecutor executor = new RealtimeOutboundExecutor(workers, Runnable::run);
         CountDownLatch release = new CountDownLatch(1);
         CountDownLatch finished = new CountDownLatch(drains);
         try {
@@ -97,17 +97,23 @@ class RealtimeOutboundCloseTest {
     }
 
     @Test
-    void aConnectionThatFindsNoFreeOutboundWorkerIsClosedAsOverloaded() throws Exception {
+    void aConnectionThatFindsNoFreeOutboundWorkerIsClosedAsOverloadedOnceOffTheCallerThread() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
         RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+        List<Runnable> closes = new ArrayList<>();
         RealtimeSessionOperations operations = operations(registry, properties, new RealtimeOutboundExecutor(task -> {
             throw new RejectedExecutionException("saturated");
-        }));
+        }, closes::add));
         WebSocketSession session = session("overloaded");
         RealtimeConnectionState state = registry.register(session);
 
         assertFalse(operations.deliver(session, state, message()));
+        assertFalse(operations.deliver(session, state, message()));
 
+        verify(session, never()).close(any(CloseStatus.class));
+        assertTrue(state.isClosing());
+        assertEquals(1, closes.size());
+        closes.getFirst().run();
         verify(session).close(RealtimeSessionOperations.OVERLOADED);
         assertEquals(RealtimeCloseCode.REALTIME_CLOSE_CODE_OVERLOADED.getNumber(), RealtimeSessionOperations.OVERLOADED.getCode());
     }
@@ -118,7 +124,7 @@ class RealtimeOutboundCloseTest {
         properties.setOutboxMaxMessages(1);
         RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
         List<Runnable> scheduled = new ArrayList<>();
-        RealtimeSessionOperations operations = operations(registry, properties, new RealtimeOutboundExecutor(scheduled::add));
+        RealtimeSessionOperations operations = operations(registry, properties, new RealtimeOutboundExecutor(scheduled::add, scheduled::add));
         WebSocketSession session = session("full-outbox");
         RealtimeConnectionState state = registry.register(session);
         CloseStatus requested = RealtimeCloseStatuses.of(RealtimeCloseCode.REALTIME_CLOSE_CODE_PROTOCOL_VIOLATION, "bad frame");
@@ -131,6 +137,23 @@ class RealtimeOutboundCloseTest {
             task.run();
         }
         verify(session, times(1)).close(any(CloseStatus.class));
+        verify(session).close(RealtimeSessionOperations.SLOW_CONSUMER);
+    }
+
+    @Test
+    void theFirstDecidedCloseCodeIsKeptWhenAnotherCloseRunsBeforeIt() throws Exception {
+        RealtimeProperties properties = new RealtimeProperties();
+        properties.setOutboxMaxMessages(1);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+        List<Runnable> scheduled = new ArrayList<>();
+        RealtimeSessionOperations operations = operations(registry, properties, new RealtimeOutboundExecutor(scheduled::add, scheduled::add));
+        WebSocketSession session = session("full-then-timed-out");
+        RealtimeConnectionState state = registry.register(session);
+
+        assertTrue(operations.deliver(session, state, message()));
+        assertFalse(operations.deliver(session, state, message()));
+        operations.requestClose(session, state, RealtimeSessionOperations.OVERLOADED, "later");
+
         verify(session).close(RealtimeSessionOperations.SLOW_CONSUMER);
     }
 

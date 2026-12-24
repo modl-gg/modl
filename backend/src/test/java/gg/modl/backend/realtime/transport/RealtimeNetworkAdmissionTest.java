@@ -64,7 +64,7 @@ class RealtimeNetworkAdmissionTest {
             event -> { });
         handler = new RealtimeWebSocketHandler(properties, new RealtimeCodec(properties, Clock.systemUTC()), authenticator, topicAuthorizer, registry,
             rateLimiter, cleanup, metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             new RealtimeUnauthenticatedConnectionLimiter(properties), new PluginInboundBudget(Clock.systemUTC()), hub);
         when(authenticator.authenticate(any(), any(), any())).thenReturn(member);
         when(topicAuthorizer.canSubscribe(any(), any())).thenReturn(true);
