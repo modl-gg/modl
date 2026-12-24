@@ -37,7 +37,7 @@ class VoiceIntegrationRegistryTest {
     @Test
     void aPluginModlCannotDriveIsNamedWithTheReasonAndNotRetriedForTheSameVersion() {
         FakeIntegration plasmo = new FakeIntegration(VoicePluginType.PLASMO_VOICE, "2.1.17", EnumSet.noneOf(VoiceCapability.class));
-        plasmo.refusal = new VoiceIntegrationUnsupported("its addon did not load");
+        plasmo.refusal = new IllegalStateException("its addon did not load");
         VoiceIntegrationRegistry registry = new VoiceIntegrationRegistry(Collections.<VoiceIntegration>singletonList(plasmo), logger);
 
         registry.enable(host);
