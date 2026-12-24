@@ -151,6 +151,7 @@ export const voiceEvidence = defineScenario({
         await speakTo(t, target, reporter);
         t.check("the second reporter heard the target too", second.voice.heardFrom(target.voice.uuid, 0).length > 0);
       });
+      await t.step("the reporter answers", async () => speakTo(t, reporter, target));
 
       const first = await t.step("the report attaches a clip with the reporter's view", async () => {
         const outcome = await reportThroughMenus(t, reporter.bot, target.bot.username, true);

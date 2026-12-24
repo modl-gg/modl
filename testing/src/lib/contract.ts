@@ -242,6 +242,8 @@ export const ReportTranscriptionModes = {
 
 export const TranscriptStatuses = {
   notRequested: "TRANSCRIPT_STATUS_NOT_REQUESTED",
+  queued: "TRANSCRIPT_STATUS_QUEUED",
+  running: "TRANSCRIPT_STATUS_RUNNING",
   done: "TRANSCRIPT_STATUS_DONE",
 } as const;
 

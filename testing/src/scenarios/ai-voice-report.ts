@@ -170,11 +170,18 @@ function segmentsOf(transcript: unknown): unknown[] {
   return jsonArray(transcript, "segments");
 }
 
+function transcriptionUnderWay(transcript: unknown): boolean {
+  return jsonArray(transcript, "tracks").some((track) => {
+    const status = jsonString(track, "status");
+    return status === TranscriptStatuses.queued || status === TranscriptStatuses.running;
+  });
+}
+
 async function awaitTranscript(t: ScenarioContext, report: FiledVoiceReport): Promise<unknown> {
   const deadline = Date.now() + ANALYSIS_TIMEOUT_MS;
   while (Date.now() < deadline) {
     const transcript = await transcriptOf(t, report);
-    if (segmentsOf(transcript).length > 0) return transcript;
+    if (segmentsOf(transcript).length > 0 && !transcriptionUnderWay(transcript)) return transcript;
     await sleep(POLL_MS);
   }
   return t.fail(`clip ${report.clipId} was never transcribed`);
