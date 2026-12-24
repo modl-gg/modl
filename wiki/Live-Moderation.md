@@ -25,7 +25,7 @@ Chat logging must be on (`logging.chat` in `config.yml`); the chat modes other t
 
 ## Chat rules
 
-Rules run on the server that runs the core (the proxy on a network) before the message is delivered, for every player except linked staff. They also cover private messages sent with the commands of `live_moderation.private_message_commands` in `config.yml` ([Plugin Files](Plugin-Files#configyml)), replies such as `/r` included; private messages are never sent to screening.
+Rules run on the server that runs the core (the proxy on a network) before the message is delivered, for every player except linked staff. They also cover private messages sent with the commands of `live_moderation.private_message_commands` in `config.yml` ([Plugin Files](Plugin-Files#configyml)), replies such as `/r` included; private messages are never sent to screening, a Flag on one is not counted, and their text is shown as `[REDACTED]` in command logs.
 
 | Action | Player sees |
 |---|---|
@@ -59,6 +59,14 @@ Matching ignores case, accents, and common letter swaps (`h3ll0` matches `hello`
 | Screening | each logged chat line, with no player names, in batches the provider accepts | the screening connection on the same page (owner only): a moderation API or a guard model; thresholds per category of the connected kind (default 80%) and the window (10 seconds, 5 to 30) |
 | Escalation | the flagged line and the server's recent chat (20 lines, 120 seconds by default), players named by handles | the AI connection of [AI Moderation](AI-Moderation); off by default |
 
+A guard model outside your own network needs the box I understand, which confirms that chat is sent to it; screening stays off until the owner has confirmed it.
+
+| Screening limit (default) | Range |
+|---|---|
+| 500,000 chat lines per day | 1 to 100,000,000 |
+| 5,000,000 tokens per day | 1 to 1,000,000,000 |
+| 2 requests at a time | 1 to 16 |
+
 | Escalation limit (default) | Range |
 |---|---|
 | 200 calls per hour | 1 to 100,000 |
@@ -80,7 +88,7 @@ Each AI punishment type of [AI Moderation](AI-Moderation) gets a row: Flag (a ti
 
 ## Automod tickets
 
-Each player has one open automod ticket per outcome, a chat ticket (a player ticket for voice findings) named `Automod: <player>`; it closes after 14 days without a new finding. Every finding is an episode on it, with the chat lines or the quoted speech, the model's reason, and the suggested outcome. Clicking quoted speech opens its clip. Staff with `ticket.close.all` and the type's `punishment.apply.<ordinal>` Apply an episode, which issues the punishment; Dismiss needs `ticket.reply.all`. Apply is offered only on an episode the model suggested a punishment for. On an episode that already muted, Apply confirms the mute (`punishment.modify`) and Dismiss pardons it (`punishment.modify.pardon`); after the ticket closes, confirming or pardoning that mute from the punishment still decides the episode. Applying counts as agreed, dismissing as disagreed, and so does closing the ticket with episodes left undecided. An episode left alone until its ticket closes after 14 days is not reviewed and does not count, except one that muted, which waits for its confirm or pardon. A ticket holds up to 50 episodes; later ones are counted on the ticket. No in-game report alert is sent for automod tickets.
+Each player has one open automod ticket per outcome, a chat ticket (a player ticket for voice findings) named `Automod: <player>`; it closes after 14 days without a new finding. Every finding is an episode on it, with the chat lines or the quoted speech, the model's reason, and the suggested outcome. Clicking quoted speech opens its clip. Staff with `ticket.close.all` and the type's `punishment.apply.<ordinal>` Apply an episode, which issues the punishment; Dismiss needs `ticket.reply.all`. Apply is offered only on an episode the model suggested a punishment for. On an episode that already muted, Apply confirms the mute (`ticket.close.all` and `punishment.modify`) and Dismiss pardons it (`punishment.modify.pardon`); after the ticket closes, confirming or pardoning that mute from the punishment still decides the episode. Applying counts as agreed, dismissing as disagreed, and so does closing the ticket with episodes left undecided. An episode left alone until its ticket closes after 14 days is not reviewed and does not count, except one that muted, which waits for its confirm or pardon. A ticket holds up to 50 episodes; later ones are counted on the ticket. No in-game report alert is sent for automod tickets.
 
 ## Raids
 
@@ -126,7 +134,7 @@ Staff with `voice.watch` add a player for 1 to 72 hours with a reason: `/watchpl
 
 ## Privacy
 
-- With screening on, chat lines are sent to the screening service, and escalations send recent chat to the AI provider; that provider's terms apply. Players of a server screened by a service outside your own network see `live.screening_notice` once per session.
+- With screening on, chat lines are sent to the screening service, and escalations send recent chat to the AI provider; that provider's terms apply. Players of a server screened by a service outside your own network see `live.screening_notice` once per session: when they join, or when screening is turned on while they are online.
 - With live voice on, the speech of the transcribed players is sent to the transcription provider, and its text to the screening service and, when flagged, to the AI provider. Players are told in chat once per session before anything is heard, and the public page Moderation data (`/privacy/moderation`) says so.
 - Staff chat and private messages are never screened. Chat rules do not apply to linked staff.
 - Findings are kept with the automod ticket; outcome counts are kept for 365 days.

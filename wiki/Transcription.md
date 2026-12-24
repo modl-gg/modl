@@ -56,7 +56,7 @@ From Docker, reach a server on the host at `host.docker.internal`.
 
 ## Privacy
 
-Each clip modl transcribes is sent to the connected provider, together with the vocabulary list. modl never stores the audio it sends; what the provider keeps, and whether it trains on the audio, follows the provider's own terms. A local server keeps the audio on your own machines.
+Each clip modl transcribes is sent to the connected provider, together with the vocabulary list. A provider on your own network also gets the names of the speakers and of the server, which help it spell them; no other provider does. modl never stores the audio it sends; what the provider keeps, and whether it trains on the audio, follows the provider's own terms. A local server keeps the audio on your own machines.
 
 | Provider | Data terms |
 |---|---|
