@@ -155,7 +155,6 @@ function toHomepageSettingsInit(settings: HomepageSettings): MessageInitShape<ty
     serverAddress: settings.serverAddress,
     showPlayerCount: settings.showPlayerCount,
     footerLinks: settings.footerLinks.map((link) => ({ label: link.label, url: link.url, kind: wireKindOf(link.kind) })),
-    cards: settings.cards.map(toCardDraftInit),
   };
 }
 
@@ -175,7 +174,11 @@ export function useSaveHomepageSettings() {
   return useMutation({
     mutationFn: async ({ expectedVersion, value }: SettingsWrite<HomepageSettings>): Promise<VersionedSettings<HomepageSettings>> => {
       const envelope = await protoSend('PUT', PANEL_HOMEPAGE_SETTINGS_PATH, UpdateHomepageSettingsRequestSchema,
-        create(UpdateHomepageSettingsRequestSchema, { expectedVersion: BigInt(expectedVersion), settings: toHomepageSettingsInit(value) }),
+        create(UpdateHomepageSettingsRequestSchema, {
+          expectedVersion: BigInt(expectedVersion),
+          settings: toHomepageSettingsInit(value),
+          cardsUpdate: { cards: value.cards.map(toCardDraftInit) },
+        }),
         HomepageSettingsEnvelopeSchema);
       return { value: toHomepageSettings(envelope.data), version: toNum(envelope.meta?.version ?? 0n) };
     },

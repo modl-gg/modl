@@ -21,7 +21,9 @@ import gg.modl.proto.modl.v1.HomepageFooterLinkKind;
 import gg.modl.proto.modl.v1.HomepageSettings;
 import gg.modl.proto.modl.v1.HomepageSettingsEnvelope;
 import gg.modl.proto.modl.v1.PublicHomepageResponse;
+import gg.modl.proto.modl.v1.UpdateHomepageSettingsRequest;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 final class HomepageSettingsProtoMapper {
     private HomepageSettingsProtoMapper() {
@@ -36,8 +38,16 @@ final class HomepageSettingsProtoMapper {
             .build();
     }
 
-    static List<HomepageCardEdit> cardsOf(HomepageSettings settings) {
-        return settings.getCardsList().stream().map(HomepageSettingsProtoMapper::fromProto).toList();
+    static @Nullable List<HomepageCardEdit> cardsOf(UpdateHomepageSettingsRequest request) {
+        if (request.hasCardsUpdate()) {
+            return editsOf(request.getCardsUpdate().getCardsList());
+        }
+        List<HomepageCardDraft> sentWithSettings = request.getSettings().getCardsList();
+        return sentWithSettings.isEmpty() ? null : editsOf(sentWithSettings);
+    }
+
+    private static List<HomepageCardEdit> editsOf(List<HomepageCardDraft> drafts) {
+        return drafts.stream().map(HomepageSettingsProtoMapper::fromProto).toList();
     }
 
     private static HomepageCardDraft toProto(EnrichedCard enriched) {

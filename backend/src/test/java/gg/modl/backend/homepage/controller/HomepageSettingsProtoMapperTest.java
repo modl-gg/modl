@@ -11,10 +11,12 @@ import gg.modl.backend.homepage.data.PublishedHomepage;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.proto.modl.v1.HomepageCardActionType;
 import gg.modl.proto.modl.v1.HomepageCardDraft;
+import gg.modl.proto.modl.v1.HomepageCardsUpdate;
 import gg.modl.proto.modl.v1.HomepageFooterLinkKind;
 import gg.modl.proto.modl.v1.HomepageSettings;
 import gg.modl.proto.modl.v1.HomepageSettingsEnvelope;
 import gg.modl.proto.modl.v1.PublicHomepageResponse;
+import gg.modl.proto.modl.v1.UpdateHomepageSettingsRequest;
 import java.util.List;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
@@ -76,15 +78,40 @@ class HomepageSettingsProtoMapperTest {
 
     @Test
     void cardDraftsKeepTheirIdsAndMapTheActionType() {
-        HomepageSettings wire = HomepageSettings.newBuilder()
+        HomepageCardsUpdate update = HomepageCardsUpdate.newBuilder()
             .addCards(HomepageCardDraft.newBuilder().setId("c1").setTitle("Rules")
                 .setActionType(HomepageCardActionType.HOMEPAGE_CARD_ACTION_TYPE_CATEGORY).setCategoryId("k1").setEnabled(true))
             .addCards(HomepageCardDraft.newBuilder().setTitle("Store").setActionUrl("https://store.example.net")
                 .setActionType(HomepageCardActionType.HOMEPAGE_CARD_ACTION_TYPE_LINK))
             .build();
 
-        assertThat(HomepageSettingsProtoMapper.cardsOf(wire)).containsExactly(
-            new HomepageCardEdit("c1", "Rules", "", "", HomepageCardAction.CATEGORY, "", "k1", true),
-            new HomepageCardEdit(null, "Store", "", "", HomepageCardAction.LINK, "https://store.example.net", "", false));
+        assertThat(HomepageSettingsProtoMapper.cardsOf(UpdateHomepageSettingsRequest.newBuilder().setCardsUpdate(update).build()))
+            .containsExactly(
+                new HomepageCardEdit("c1", "Rules", "", "", HomepageCardAction.CATEGORY, "", "k1", true),
+                new HomepageCardEdit(null, "Store", "", "", HomepageCardAction.LINK, "https://store.example.net", "", false));
+    }
+
+    @Test
+    void anUpdateWithoutCardsLeavesThemAndAnEmptyUpdateClearsThem() {
+        UpdateHomepageSettingsRequest withoutCards = UpdateHomepageSettingsRequest.newBuilder()
+            .setSettings(HomepageSettings.newBuilder().setTagline("Since 2012")).build();
+        UpdateHomepageSettingsRequest clearing = withoutCards.toBuilder()
+            .setCardsUpdate(HomepageCardsUpdate.getDefaultInstance()).build();
+
+        assertThat(HomepageSettingsProtoMapper.cardsOf(withoutCards)).isNull();
+        assertThat(HomepageSettingsProtoMapper.cardsOf(clearing)).isEmpty();
+    }
+
+    @Test
+    void cardsSentInsideTheSettingsAreUsedOnlyWithoutACardUpdate() {
+        UpdateHomepageSettingsRequest older = UpdateHomepageSettingsRequest.newBuilder()
+            .setSettings(HomepageSettings.newBuilder().addCards(HomepageCardDraft.newBuilder().setTitle("Vote").setActionUrl("/vote")
+                .setActionType(HomepageCardActionType.HOMEPAGE_CARD_ACTION_TYPE_LINK)))
+            .build();
+
+        assertThat(HomepageSettingsProtoMapper.cardsOf(older)).containsExactly(
+            new HomepageCardEdit(null, "Vote", "", "", HomepageCardAction.LINK, "/vote", "", false));
+        assertThat(HomepageSettingsProtoMapper.cardsOf(older.toBuilder()
+            .setCardsUpdate(HomepageCardsUpdate.getDefaultInstance()).build())).isEmpty();
     }
 }
