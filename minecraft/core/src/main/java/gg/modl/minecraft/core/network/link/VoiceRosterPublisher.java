@@ -53,6 +53,10 @@ final class VoiceRosterPublisher {
         publishedRosterRevision = NEVER;
     }
 
+    synchronized void resend() {
+        publishedAt = NEVER;
+    }
+
     synchronized void tick() {
         if (!accepted.getAsBoolean()) return;
         long now = clock.getAsLong();

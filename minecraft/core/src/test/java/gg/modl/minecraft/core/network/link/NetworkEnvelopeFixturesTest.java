@@ -61,7 +61,7 @@ class NetworkEnvelopeFixturesTest {
                 Collections.singletonMap(staff, new StaffSessionState(true, true, target))));
 
         assertArrayEquals(NetworkEnvelopeFixtures.CORE_MODERATION_STATE.bytes(),
-                RealtimeEnvelope.newBuilder().setModerationState(ModerationStateProtos.toProto(snapshot)).build().toByteArray());
+                RealtimeEnvelope.newBuilder().setModerationState(ModerationStateProtos.pages(snapshot).get(0)).build().toByteArray());
         ModerationStateEvent received = NetworkEnvelopeFixtures.MEMBER_MODERATION_STATE.envelope().getModerationState();
         assertEquals(CORE_INSTANCE, received.getSourceInstanceId());
         assertEquals(snapshot, ModerationStateProtos.fromProto(received));

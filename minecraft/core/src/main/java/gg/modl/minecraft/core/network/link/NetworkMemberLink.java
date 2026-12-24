@@ -33,6 +33,7 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.voice.MemberVoiceSink;
 import gg.modl.proto.modl.v1.MemberActionResult;
 import gg.modl.proto.modl.v1.ModerationStateEvent;
+import gg.modl.proto.modl.v1.NetworkResendRequest;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
 import gg.modl.proto.modl.v1.ReplayCaptureOutcome;
@@ -67,6 +68,7 @@ public final class NetworkMemberLink implements MemberActionSender {
     private static final String HUB_SOURCE_PREFIX = "hub:";
 
     private final ModerationSnapshotListener moderation;
+    private final ModerationRounds moderationRounds = new ModerationRounds();
     private final ReplayCaptureHandler captures;
     private final @Nullable VoiceCaptureHandler voiceCaptures;
     private final MemberStatWipes statWipes;
@@ -148,6 +150,7 @@ public final class NetworkMemberLink implements MemberActionSender {
             connection.register(PayloadCase.VOICE_BUFFER_RANK,
                     envelope -> voiceHandler.raiseBuffering(envelope.getVoiceBufferRank()));
         }
+        connection.register(PayloadCase.NETWORK_RESEND, envelope -> created.onResend(envelope.getNetworkResend()));
         featureSettings.attachTo(connection);
         connection.addListener(created);
         current = created;
@@ -160,6 +163,7 @@ public final class NetworkMemberLink implements MemberActionSender {
         if (ended == null) return;
         ended.stop();
         failPending(MemberActionOutcome.NO_CORE);
+        moderationRounds.clear();
         moderation.linkDown();
     }
 
@@ -192,8 +196,12 @@ public final class NetworkMemberLink implements MemberActionSender {
 
     void onModeration(ModerationStateEvent event) {
         String source = HUB_SOURCE_PREFIX + event.getSourceInstanceId();
-        if (event.getRetired()) moderation.retire(source);
-        else moderation.accept(source, ModerationStateProtos.fromProto(event));
+        if (event.getRetired()) {
+            moderationRounds.retire(event.getSourceInstanceId());
+            moderation.retire(source);
+            return;
+        }
+        moderationRounds.accept(event).ifPresent(state -> moderation.accept(source, ModerationStateProtos.fromProto(state)));
     }
 
     void onResult(MemberActionResult result) {
@@ -364,6 +372,10 @@ public final class NetworkMemberLink implements MemberActionSender {
             realtime.stop();
         }
 
+        private void onResend(NetworkResendRequest request) {
+            if (request.getHostedPlayers()) submit(hosted::resend);
+        }
+
         @Override
         public void onConnected(boolean first) {
             if (stopped) return;
@@ -375,6 +387,7 @@ public final class NetworkMemberLink implements MemberActionSender {
         @Override
         public void onDisconnected() {
             if (stopped) return;
+            moderationRounds.clear();
             moderation.linkDown();
             submit(hosted::disconnected);
             failPending(MemberActionOutcome.NO_CORE);

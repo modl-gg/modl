@@ -18,6 +18,7 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Scheduling;
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;
 import gg.modl.proto.modl.v1.MemberActionRequest;
+import gg.modl.proto.modl.v1.NetworkResendRequest;
 import gg.modl.proto.modl.v1.NetworkRosterEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
@@ -49,12 +50,12 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
     private final HostedPlayersReporter hostedPlayers;
     private final ProxyServersReporter proxyServers;
     private final VoiceRosterPublisher voiceRoster;
+    private final ModerationStateSender moderationState;
     private final PluginLogger logger;
     private final BooleanSupplier voiceEvidence;
     private final RecentPlacements placements;
     private volatile @Nullable NetworkReplayService replayService;
     private volatile @Nullable NetworkVoiceCaptureService voiceCaptures;
-    private volatile @Nullable ModerationSnapshot latest;
 
     @Builder
     private NetworkCoreLink(RealtimeConnection connection, MemberActionExecutor executor, ModerationPublisher publisher,
@@ -82,6 +83,8 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
         this.proxyServers = new ProxyServersReporter(platform::proxyBackends, connection::send, logger);
         this.voiceRoster = new VoiceRosterPublisher(voiceMutes, connection::send,
                 () -> connection.accepts(Topic.TOPIC_NETWORK_VOICE), System::currentTimeMillis, logger);
+        this.moderationState = new ModerationStateSender(connection::send,
+                () -> connection.accepts(Topic.TOPIC_NETWORK_MODERATION_PAGES), logger);
     }
 
     public Runnable install(SyncService syncService, PluginServices services) {
@@ -134,20 +137,19 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
             NetworkVoiceCaptureService voice = voiceCaptures;
             if (voice != null) voice.onBufferAnswer(envelope.getVoiceBufferAnswer());
         });
+        connection.register(PayloadCase.NETWORK_RESEND, envelope -> onResend(envelope.getNetworkResend()));
         connection.addListener(this);
         return scheduler::shutdownNow;
     }
 
     @Override
     public void publish(ModerationSnapshot snapshot) {
-        latest = snapshot;
-        sendModeration(snapshot);
+        moderationState.publish(snapshot);
     }
 
     @Override
     public void onConnected(boolean first) {
-        ModerationSnapshot snapshot = latest;
-        if (snapshot != null) sendModeration(snapshot);
+        moderationState.resend();
         submit(hostedPlayers::connected);
         submit(proxyServers::connected);
         submit(voiceRoster::connected);
@@ -189,14 +191,14 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
         serverNames.warnOnceAboutUnknown(roster.memberNames());
     }
 
-    NetworkRoster roster() {
-        return roster;
+    private void onResend(NetworkResendRequest request) {
+        if (request.getHostedPlayers()) submit(hostedPlayers::resend);
+        if (request.getModerationState()) submit(moderationState::resend);
+        if (request.getVoiceMuteRoster()) submit(voiceRoster::resend);
     }
 
-    private void sendModeration(ModerationSnapshot snapshot) {
-        connection.send(RealtimeEnvelope.newBuilder()
-                .setModerationState(ModerationStateProtos.toProto(snapshot))
-                .build());
+    NetworkRoster roster() {
+        return roster;
     }
 
     private Map<UUID, String> onlinePlayers() {

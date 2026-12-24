@@ -113,6 +113,44 @@ class HostedPlayersReporterTest {
     }
 
     @Test
+    void aMoveToAServerTheHubWouldRefuseEndsTheOldPlacement() {
+        UUID player = UUID.randomUUID();
+        online.put(player, "lobby");
+        reporter.connected();
+        sent.clear();
+
+        online.put(player, "bad name");
+        reporter.flush();
+        reporter.flush();
+
+        assertEquals(1, sent.size());
+        assertEquals(player.toString(), sent.get(0).getLeftUuids(0));
+        assertEquals(player.toString(), sent.get(0).getJoinedUuids(0));
+        assertFalse(sent.get(0).getReplace());
+        assertTrue(placements().isEmpty());
+
+        online.put(player, "survival");
+        reporter.flush();
+        assertEquals(placement(player, "survival"), sent.get(1).getPlacements(0));
+    }
+
+    @Test
+    void aLostReportIsAnsweredWithAFreshSnapshot() {
+        UUID player = UUID.randomUUID();
+        online.put(player, "lobby");
+        reporter.connected();
+        drainAll();
+        sent.clear();
+
+        reporter.resend();
+        drainAll();
+
+        assertTrue(sent.get(0).getReplace());
+        assertEquals(placement(player, "lobby"), sent.get(sent.size() - 1).getPlacements(0));
+        assertEquals(1, sent.stream().filter(HostedPlayersEvent::getSnapshotComplete).count());
+    }
+
+    @Test
     void aCompleteSnapshotIsSentAgainAfterTheSnapshotInterval() {
         UUID player = UUID.randomUUID();
         online.put(player, "lobby");

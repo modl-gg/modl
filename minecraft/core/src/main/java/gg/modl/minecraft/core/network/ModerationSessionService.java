@@ -3,7 +3,6 @@ package gg.modl.minecraft.core.network;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,14 +14,14 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.LongSupplier;
 
 public final class ModerationSessionService {
-    public static final int MAX_FROZEN_PLAYERS = 256;
-    public static final int MAX_STAFF_SESSIONS = 256;
+    public static final int MAX_FROZEN_PLAYERS = ModerationPages.MAX_ENTRIES;
+    public static final int MAX_STAFF_SESSIONS = ModerationPages.MAX_ENTRIES;
 
     private final Object lock = new Object();
     private final String epoch;
     private final LongSupplier clock;
-    private final Map<UUID, Freeze> frozen = new HashMap<>();
-    private final Map<UUID, StaffSessionState> sessions = new HashMap<>();
+    private final Map<UUID, Freeze> frozen = new LinkedHashMap<>();
+    private final Map<UUID, StaffSessionState> sessions = new LinkedHashMap<>();
     private final List<Runnable> changeListeners = new CopyOnWriteArrayList<>();
     private long revision;
 
