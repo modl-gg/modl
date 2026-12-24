@@ -19,6 +19,7 @@ import gg.modl.minecraft.core.evidence.EvidenceCaptureCoordinator;
 import gg.modl.minecraft.core.voice.capture.VoiceCaptureLimiter;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
 import gg.modl.minecraft.core.chat.CommandMatcher;
+import gg.modl.minecraft.core.chat.PrivateMessageMatcher;
 import gg.modl.minecraft.core.chat.ConfiguredRedaction;
 import gg.modl.minecraft.core.chat.live.LiveChatRules;
 import gg.modl.minecraft.core.config.ConfigManager;
@@ -621,8 +622,10 @@ public class PluginLoader {
         CredentialCommandRedactor redactor = ConfiguredRedaction.redactor(
                 commandAliases, PluginConfiguration.loadRedactedCommands(config, logger), platform::commandNames);
         chatCommandLogService.setCommandRedactor(redactor);
-        commandInterceptService.setPrivateMessages(PluginConfiguration.loadPrivateMessageCommands(config, logger),
-                platform::commandNames, redactor);
+        PrivateMessageMatcher privateMessages = PrivateMessageMatcher.of(
+                PluginConfiguration.loadPrivateMessageCommands(config, logger), platform::commandNames);
+        chatCommandLogService.setPrivateMessages(privateMessages);
+        commandInterceptService.setPrivateMessages(privateMessages, redactor);
         PluginConfiguration.LoggingConfig logging = PluginConfiguration.loadLoggingConfig(config, logger);
         chatCommandLogService.setPolicy(new ChatCommandLogPolicy(logging.chat, logging.commands,
                 commandMatcher(logging.neverLoggedCommands)));

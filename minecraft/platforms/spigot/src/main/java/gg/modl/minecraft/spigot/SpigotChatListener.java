@@ -39,9 +39,8 @@ final class SpigotChatListener implements Listener {
     public void onCommandPreprocess(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
         CommandInterceptService.CommandResult result = commandInterceptService.check(player.getUniqueId(), event.getMessage());
-        if (result == CommandInterceptService.CommandResult.ALLOWED) return;
-        event.setCancelled(true);
-        chat.send(player, commandInterceptService.getBlockMessage(result, player.getUniqueId()));
+        if (result.blocks()) event.setCancelled(true);
+        if (result.hasNotice()) chat.send(player, commandInterceptService.getNotice(result, player.getUniqueId()));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

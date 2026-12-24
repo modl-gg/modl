@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.service;
 import gg.modl.minecraft.api.http.ChatLogEntry;
 import gg.modl.minecraft.api.http.CommandLogEntry;
 import gg.modl.minecraft.core.HttpClientHolder;
+import gg.modl.minecraft.core.chat.PrivateMessageMatcher;
 import gg.modl.minecraft.core.util.StringUtil;
 import gg.modl.redaction.CredentialCommandRedactor;
 import lombok.Setter;
@@ -21,6 +22,7 @@ public class ChatCommandLogService {
     private final List<ChatLogEntry> chatBuffer = new ArrayList<>();
     private final List<CommandLogEntry> commandBuffer = new ArrayList<>();
     @Setter private volatile CredentialCommandRedactor commandRedactor = CredentialCommandRedactor.builtIn();
+    @Setter private volatile PrivateMessageMatcher privateMessages = PrivateMessageMatcher.NONE;
     private final CopyOnWriteArrayList<Runnable> chatLoggingListeners = new CopyOnWriteArrayList<>();
     private volatile ChatCommandLogPolicy policy = ChatCommandLogPolicy.everything();
 
@@ -54,10 +56,14 @@ public class ChatCommandLogService {
 
     public void addCommand(String uuid, String username, String command, String server) {
         if (StringUtil.isBlank(command) || !policy.logsCommand(command)) return;
-        String redacted = clampToContractLength(commandRedactor.redact(command));
+        String redacted = clampToContractLength(redact(command));
         synchronized (commandBuffer) {
             commandBuffer.add(new CommandLogEntry(uuid, username, redacted, server, System.currentTimeMillis()));
         }
+    }
+
+    private String redact(String command) {
+        return privateMessages.withoutText(commandRedactor.redact(command));
     }
 
     private static String clampToContractLength(String content) {
@@ -94,10 +100,9 @@ public class ChatCommandLogService {
     public CompletableFuture<List<CommandLogEntry>> getCommandLogs(HttpClientHolder httpClientHolder, String uuid, int limit) {
         return httpClientHolder.getClient().getCommandLogs(uuid, limit).thenApply(response -> {
             if (response.getEntries() == null) return listOf();
-            CredentialCommandRedactor redactor = commandRedactor;
             return response.getEntries().stream()
                     .map(entry -> new CommandLogEntry(entry.getUuid(), entry.getUsername(),
-                            redactor.redact(entry.getCommand()), entry.getServer(), entry.getTimestamp()))
+                            redact(entry.getCommand()), entry.getServer(), entry.getTimestamp()))
                     .collect(Collectors.toList());
         });
     }

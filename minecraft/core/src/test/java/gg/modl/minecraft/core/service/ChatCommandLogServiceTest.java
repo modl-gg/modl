@@ -5,13 +5,19 @@ import gg.modl.minecraft.api.http.CommandLogEntry;
 import gg.modl.minecraft.api.http.response.CommandLogsResponse;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.chat.CommandMatcher;
+import gg.modl.minecraft.core.chat.PrivateMessageCommands;
+import gg.modl.minecraft.core.chat.PrivateMessageMatcher;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -89,6 +95,27 @@ class ChatCommandLogServiceTest {
         service.addCommand(UUID, "Notch", "/" + repeat('n', 480) + ":login hunter2" + repeat('p', 100), "srv");
 
         assertEquals("/" + repeat('n', 480) + ":login [REDACTED]", service.drainCommandBuffer().get(0).getCommand());
+    }
+
+    @Test
+    void theTextOfPrivateMessagesIsNeverLogged() {
+        ChatCommandLogService service = new ChatCommandLogService();
+        Map<String, Integer> textWords = new LinkedHashMap<>();
+        textWords.put("msg", 2);
+        textWords.put("r", 1);
+        service.setPrivateMessages(PrivateMessageMatcher.of(PrivateMessageCommands.of(textWords),
+                label -> "whisper".equals(label) ? Collections.singleton("msg") : Collections.singleton(label)));
+
+        service.addCommand(UUID, "Notch", "/msg Steve meet me at base", "srv");
+        service.addCommand(UUID, "Notch", "/minecraft:msg  Steve\u2003hi", "srv");
+        service.addCommand(UUID, "Notch", "/whisper Steve hi", "srv");
+        service.addCommand(UUID, "Notch", "/r on my way", "srv");
+        service.addCommand(UUID, "Notch", "/msg Steve", "srv");
+        service.addCommand(UUID, "Notch", "/home base", "srv");
+
+        assertEquals(Arrays.asList("/msg Steve [REDACTED]", "/minecraft:msg  Steve\u2003[REDACTED]", "/whisper Steve [REDACTED]",
+                "/r [REDACTED]", "/msg Steve", "/home base"),
+                service.drainCommandBuffer().stream().map(CommandLogEntry::getCommand).collect(Collectors.toList()));
     }
 
     @Test

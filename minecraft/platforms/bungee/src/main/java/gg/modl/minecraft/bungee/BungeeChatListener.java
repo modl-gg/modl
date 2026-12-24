@@ -65,9 +65,9 @@ public final class BungeeChatListener implements Listener {
     private void gateCommand(ChatEvent event, ProxiedPlayer player) {
         if (event.isCancelled()) return;
         CommandInterceptService.CommandResult result = commandInterceptService.check(player.getUniqueId(), event.getMessage());
-        if (result != CommandInterceptService.CommandResult.ALLOWED) {
+        if (result.hasNotice()) reply(player, commandInterceptService.getNotice(result, player.getUniqueId()));
+        if (result.blocks()) {
             event.setCancelled(true);
-            reply(player, commandInterceptService.getBlockMessage(result, player.getUniqueId()));
             return;
         }
         String commandLine = event.getMessage().substring(COMMAND_PREFIX.length()).trim();

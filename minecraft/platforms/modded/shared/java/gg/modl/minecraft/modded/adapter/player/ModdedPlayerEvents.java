@@ -86,9 +86,10 @@ public final class ModdedPlayerEvents {
         String name = Profiles.name(player.getGameProfile());
         events.commandLog.addCommand(player.getUUID().toString(), name, commandLine, events.serverName.get());
         CommandInterceptService.CommandResult result = events.commandIntercept.check(player.getUUID(), commandLine);
-        if (result == CommandInterceptService.CommandResult.ALLOWED) return true;
-        player.sendSystemMessage(ModdedText.colored(events.commandIntercept.getBlockMessage(result, player.getUUID())));
-        return false;
+        if (result.hasNotice()) {
+            player.sendSystemMessage(ModdedText.colored(events.commandIntercept.getNotice(result, player.getUUID())));
+        }
+        return !result.blocks();
     }
 
     private Optional<ChatSender> senderOf(ServerPlayer player) {

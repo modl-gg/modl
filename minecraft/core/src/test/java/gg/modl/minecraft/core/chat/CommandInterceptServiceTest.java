@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CommandInterceptServiceTest {
     private final UUID player = UUID.randomUUID();
@@ -37,7 +39,8 @@ class CommandInterceptServiceTest {
         textWords.put("login", 2);
         textWords.put("r", 1);
         textWords.put("reply", 1);
-        intercept.setPrivateMessages(PrivateMessageCommands.of(textWords), Collections::singleton, CredentialCommandRedactor.builtIn());
+        intercept.setPrivateMessages(PrivateMessageMatcher.of(PrivateMessageCommands.of(textWords), Collections::singleton),
+                CredentialCommandRedactor.builtIn());
     }
 
     @Test
@@ -90,6 +93,18 @@ class CommandInterceptServiceTest {
         assertEquals(CommandInterceptService.CommandResult.BLOCKED_BY_RULES, intercept.check(player, "/msg Notch you badword"));
         assertEquals(CommandInterceptService.CommandResult.BLOCKED_BY_RULES, intercept.check(player, "/essentials:msg Notch badword"));
         assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/msg Notch hello"));
+    }
+
+    @Test
+    void aPrivateMessageTheRulesWarnAboutIsSentWithANotice() {
+        registry.createProfile(player, PlayerConnection.of(new Object()));
+        liveRules.use("r2", LiveRuleSets.terms("mild", LiveRuleAction.LIVE_RULE_ACTION_WARN, "heck"));
+
+        CommandInterceptService.CommandResult result = intercept.check(player, "/msg Notch heck no");
+
+        assertEquals(CommandInterceptService.CommandResult.WARNED_BY_RULES, result);
+        assertFalse(result.blocks());
+        assertTrue(result.hasNotice());
     }
 
     @Test

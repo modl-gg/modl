@@ -53,10 +53,10 @@ public class ChatListener {
 
         CommandInterceptService.CommandResult result = commandInterceptService.check(
                 player.getUniqueId(), event.getCommand());
-        if (result == CommandInterceptService.CommandResult.ALLOWED) return;
-
-        event.setResult(CommandExecuteEvent.CommandResult.denied());
-        player.sendMessage(VelocityChat.component(commandInterceptService.getBlockMessage(result, player.getUniqueId())));
+        if (result.blocks()) event.setResult(CommandExecuteEvent.CommandResult.denied());
+        if (result.hasNotice()) {
+            player.sendMessage(VelocityChat.component(commandInterceptService.getNotice(result, player.getUniqueId())));
+        }
     }
 
     @SuppressWarnings("deprecation")

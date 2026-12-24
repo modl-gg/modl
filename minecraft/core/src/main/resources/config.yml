@@ -64,7 +64,7 @@ muted_commands:
 
 # Live moderation chat rules from the panel also check private messages sent with these commands, without the slash.
 # Each command maps to the word where its message starts: 2 when the first word is the recipient, 1 for replies.
-# Private messages are checked here only, never uploaded.
+# Private messages are checked here only: their text is never uploaded and is hidden from command logs.
 live_moderation:
   private_message_commands:
     msg: 2
