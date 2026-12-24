@@ -4,6 +4,7 @@ import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.usage.AiCircuitBreaker;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.InstantSource;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
@@ -15,19 +16,22 @@ public final class CapabilityLane {
     private volatile Outcome lastFailure = Outcome.NONE;
 
     public Admission admit(int configuredConcurrency, Instant now) {
-        return admit(configuredConcurrency, Duration.ZERO, now);
+        return admit(configuredConcurrency, Duration.ZERO, () -> now);
     }
 
-    public Admission admit(int configured, Duration queueWait, Instant now) {
+    public Admission admit(int configured, Duration queueWait, InstantSource time) {
         configuredConcurrency = configured;
-        Optional<AiCircuitBreaker.Pass> pass = breaker.admit(now);
-        if (pass.isEmpty()) {
+        if (breaker.refuses(time.instant())) {
             return Admission.refused(AiFailureKind.BUSY, true);
         }
         Optional<AdaptiveConcurrency.Permit> permit = concurrency.acquire(configured, queueWait);
         if (permit.isEmpty()) {
-            breaker.release(pass.get());
             return Admission.refused(AiFailureKind.BUSY, false);
+        }
+        Optional<AiCircuitBreaker.Pass> pass = breaker.admit(time.instant());
+        if (pass.isEmpty()) {
+            permit.get().close();
+            return Admission.refused(AiFailureKind.BUSY, true);
         }
         return new Admission(new Pass(pass.get(), permit.get()), null, false);
     }
@@ -53,6 +57,10 @@ public final class CapabilityLane {
 
     public LaneView view(int configured, Instant now) {
         return new LaneView(lastSuccess.at(), lastFailure.kind(), lastFailure.at(), breaker.pausedUntil(now), concurrency.limit(configured));
+    }
+
+    int waiting() {
+        return concurrency.waiting();
     }
 
     public void reset() {

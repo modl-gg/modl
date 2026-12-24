@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import gg.modl.backend.ai.model.AiFailureKind;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 class CapabilityLaneTest {
@@ -111,6 +113,23 @@ class CapabilityLaneTest {
     }
 
     @Test
+    void aCallQueuedBehindAFailingOneIsRefusedOnceTheLaneIsPaused() throws Exception {
+        CapabilityLane lane = new CapabilityLane();
+        CapabilityLane.Pass running = lane.admit(1, NOW).admitted().orElseThrow();
+        CompletableFuture<CapabilityLane.Admission> queued =
+            CompletableFuture.supplyAsync(() -> lane.admit(1, Duration.ofSeconds(30), () -> NOW));
+        awaitQueued(lane);
+
+        running.failed(AiFailureKind.AUTH, NOW);
+        running.close();
+
+        CapabilityLane.Admission refused = queued.get(10, TimeUnit.SECONDS);
+        assertThat(refused.admitted()).isEmpty();
+        assertThat(refused.paused()).isTrue();
+        assertThat(lane.admit(1, NOW.plus(Duration.ofHours(1))).admitted()).isPresent();
+    }
+
+    @Test
     void lanesAreIndependent() {
         CapabilityLane report = new CapabilityLane();
         CapabilityLane live = new CapabilityLane();
@@ -119,5 +138,13 @@ class CapabilityLaneTest {
         }
 
         assertThat(report.admit(2, NOW).admitted()).isPresent();
+    }
+
+    private static void awaitQueued(CapabilityLane lane) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (lane.waiting() != 1) {
+            assertThat(System.nanoTime()).as("a queued caller").isLessThan(deadline);
+            Thread.sleep(10);
+        }
     }
 }

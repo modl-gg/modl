@@ -22,11 +22,16 @@ public final class AiCircuitBreaker {
         if (pausedUntil == null) {
             return Optional.of(Pass.THROUGH);
         }
-        if (now.isBefore(pausedUntil) || (probeStartedAt != null && now.isBefore(probeStartedAt.plus(PROBE_LIFETIME)))) {
+        if (refuses(now)) {
             return Optional.empty();
         }
         probeStartedAt = now;
         return Optional.of(new Pass(now));
+    }
+
+    public synchronized boolean refuses(Instant now) {
+        return pausedUntil != null
+            && (now.isBefore(pausedUntil) || (probeStartedAt != null && now.isBefore(probeStartedAt.plus(PROBE_LIFETIME))));
     }
 
     public synchronized void release(Pass pass) {

@@ -65,12 +65,12 @@ public final class UsageGuard<L extends Enum<L>> {
     }
 
     private Admission admit(L lane, UsageBudget budget, Optional<UsageUnit> charge) {
-        Instant now = clock.instant();
-        CapabilityLane.Admission laneAdmission = lane(lane).admit(budget.concurrency(), budget.queueWait(), now);
+        CapabilityLane.Admission laneAdmission = lane(lane).admit(budget.concurrency(), budget.queueWait(), clock);
         Optional<CapabilityLane.Pass> pass = laneAdmission.admitted();
         if (pass.isEmpty()) {
             return Admission.refused(laneAdmission.refusal(), laneAdmission.paused(), null);
         }
+        Instant now = clock.instant();
         if (charge.isEmpty()) {
             return new Admission(new Admitted(ledger, clock, lane.name(), pass.get(), null, now), null, false, null);
         }
