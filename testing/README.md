@@ -362,6 +362,8 @@ npm run seed -- --live                  # add the sample data to the running dev
 | `import-plugins` | Migrating-from-Other-Plugins | standalone |
 | `staff-team` | Permissions (Staff team) | standalone |
 | `public-pages` | Customizing-the-Public-Pages | standalone |
+| `voice-mutes` | Voice-Chat (Voice mutes) | standalone with Simple Voice Chat |
+| `voice-evidence` | Voice-Chat (Evidence) | standalone with Simple Voice Chat |
 | `teaser-v3` | none (README) | network |
 
 Each video boots its topology fresh with `--defer-setup` on the `latest` line, claims and sets up the panel through the real UI with Playwright, renders the console and file scenes from the real server logs and plugin folder, films the in-game parts of `report-to-replay` and `link-account` in a real Minecraft client, then tears the topology down (like `scenario --down`, this removes the harness runtime data). It refuses to start while a topology is up. `import-plugins` needs the LiteBans fixture (`npm run fixture:litebans`). Player names in narration, labels, and seeded data are Steve and Alex, apart from the real client's own name.

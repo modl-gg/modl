@@ -1,7 +1,7 @@
 import type { Environment } from "../lib/environment";
 import type { Ffmpeg } from "./ffmpeg";
 import type { Logger } from "../lib/log";
-import type { TopologyName } from "../lib/state";
+import type { TopologyName, VoicePlugin } from "../lib/state";
 import type { StepLabel } from "./labels";
 import type { VideoProfile } from "./studio/profile";
 import type { Segment, SpokenClip } from "./studio/segment";
@@ -31,6 +31,7 @@ interface VideoBase {
   readonly title: string;
   readonly topology: TopologyName;
   readonly realClient?: boolean;
+  readonly voice?: VoicePlugin;
 }
 
 interface TutorialBase extends VideoBase {
