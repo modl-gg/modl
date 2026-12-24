@@ -95,8 +95,8 @@ export async function offerChatAbuse(t: ScenarioContext, moderation: object): Pr
   await expectOk(t, "PATCH", AiEndpoints.moderation, {
     ...moderation,
     expectedVersion: jsonField(current, "version") ?? 0,
-    aiPunishmentConfigs: {
-      [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true },
+    aiPunishmentConfigsUpdate: {
+      configs: { [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true } },
     },
   });
 }

@@ -198,6 +198,11 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   { id: "panel-stop-timeout", pattern: /The built-in panel did not stop within \d+ seconds\./ },
   { id: "unreadable-local-config", pattern: /Ignoring \S+ because it could not be read: |Could not read the locale from config\.yml, using \S+: |Unknown locale \S+, using en_US|locale in config\.yml must be a locale name; using \S+\.|server\.name in config\.yml must be a server name; using .+\./ },
   { id: "command-sources-config", pattern: CommandSourceMessages.configRejected },
+  {
+    id: "private-message-commands-config",
+    pattern:
+      /live_moderation(?: in config\.yml must be a section; private messages keep the default commands|\.private_message_commands(?: in config\.yml must map each command to the word where its message starts; private messages keep the default commands|\..+ in config\.yml must be a word number from \d+ to \d+; it is skipped))\./,
+  },
   { id: "command-block-executor-unreadable", pattern: CommandSourceMessages.executorUnreadable },
   { id: "console-input-unrecognized", pattern: CommandSourceMessages.consoleInputUnrecognized },
   { id: "sign-commands-unrecognized", pattern: CommandSourceMessages.signCommandsUnrecognized },

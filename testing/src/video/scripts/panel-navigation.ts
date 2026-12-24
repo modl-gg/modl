@@ -66,3 +66,8 @@ export async function openSettingsPage(page: Page, hands: Hands, name: string): 
   await hands.click(link);
   await page.getByRole("heading", { name, exact: true }).waitFor({ timeout: NAVIGATION_TIMEOUT_MS });
 }
+
+export async function saveSettings(page: Page, hands: Hands): Promise<void> {
+  await hands.click(page.getByRole("button", { name: "Save", exact: true }));
+  await page.getByRole("status").filter({ hasText: "Saved" }).waitFor({ timeout: NAVIGATION_TIMEOUT_MS });
+}

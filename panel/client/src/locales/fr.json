@@ -431,7 +431,7 @@
         "staffIntercept": "Intercepter et voir tout le chat du réseau",
         "staffChatlogs": "Voir l'historique du chat des joueurs",
         "staffCommandlogs": "Voir l'historique des commandes des joueurs",
-        "voiceListen": "Lire les clips vocaux et leurs transcriptions",
+        "voiceListen": "Écouter les clips vocaux et lire leurs transcriptions",
         "voiceCapture": "Capturer le chat vocal récent d'un joueur",
         "voiceWatch": "Ajouter des joueurs à la liste de surveillance de la modération en direct",
         "voiceShare": "Créer et révoquer des liens publics vers les clips vocaux",
@@ -631,9 +631,9 @@
           "label": "Transcrire les clips vocaux des signalements",
           "off": "Désactivé",
           "onOpen": "Quand le staff ouvre le signalement",
-          "auto": "À l’arrivée du signalement"
+          "auto": "À l'arrivée du signalement"
         },
-        "warning": "Les clips vocaux joints aux signalements sont envoyés à votre fournisseur de transcription, et leurs transcriptions sont conservées avec le clip. Prévenez vos joueurs, par exemple dans vos règles ou votre politique de confidentialité, avant d’activer cette option.",
+        "warning": "Les clips vocaux joints aux signalements sont envoyés à votre fournisseur de transcription, et leurs transcriptions sont conservées avec le clip. Prévenez vos joueurs, par exemple dans vos règles ou votre politique de confidentialité, avant d'activer cette option.",
         "acknowledge": "Mes joueurs savent que le chat vocal signalé est transcrit",
         "analyze": "Analyser les transcriptions vocales",
         "automatedActions": "Autoriser les actions automatiques à partir de la voix"
@@ -1157,7 +1157,8 @@
         "email": "E-mail",
         "updates": "Mises à jour",
         "transcription": "Transcription",
-        "voice": "Chat vocal"
+        "voice": "Chat vocal",
+        "ai": "Modération IA"
       },
       "item": {
         "instance": {
@@ -1183,7 +1184,7 @@
           "used": "Fichiers envoyés",
           "transfer": "Copie des fichiers",
           "diskFree": "Espace disque libre",
-          "voiceClips": "Clips vocaux"
+          "voiceClips": "Clips vocaux supprimés en avance"
         },
         "backups": {
           "latest": "Dernière sauvegarde nocturne",
@@ -1206,7 +1207,11 @@
         },
         "voice": {
           "plugins": "Plugins de chat vocal",
-          "evidence": "Preuves vocales"
+          "evidence": "Preuves vocales",
+          "live": "Modération vocale en direct"
+        },
+        "ai": {
+          "punishmentTypes": "Types de sanctions que l'IA peut proposer"
         }
       }
     },
@@ -1492,7 +1497,7 @@
       "languagesPlaceholder": "en, fr",
       "trainingWarning": "{{provider}} peut utiliser l'audio reçu pour entraîner ses modèles, sauf si votre compte le refuse.",
       "trainingAccept": "Je comprends",
-      "publicWarning": "Les extraits vocaux sont envoyés à {{provider}} pour la transcription.",
+      "publicWarning": "Les clips vocaux sont envoyés à {{provider}} pour la transcription.",
       "heard": "Entendu : {{text}}",
       "saveFailed": "Impossible d'enregistrer la connexion de transcription.",
       "removeFailed": "Impossible de supprimer la connexion de transcription.",
@@ -1522,7 +1527,7 @@
         "minutesPerHour": "Minutes audio par heure",
         "minutesPerDay": "Minutes audio par jour",
         "concurrentJobs": "Transcriptions simultanées",
-        "maxMinutesPerClip": "Extrait le plus long en minutes",
+        "maxMinutesPerClip": "Clip le plus long en minutes",
         "autoPerReporterPerHour": "Transcriptions automatiques par auteur de signalement et par heure",
         "manualPerStaffPerHour": "Transcriptions manuelles par membre de l'équipe et par heure",
         "pricePerAudioMinute": "Prix par minute audio",
@@ -1563,9 +1568,9 @@
       "hours": "heures",
       "percent": "%",
       "errors": {
-        "notReady": "Ce résultat n’a pas encore atteint l’accord nécessaire pour agir.",
+        "notReady": "Ce résultat n'a pas encore atteint l'accord nécessaire pour agir.",
         "limitsInvalid": "Une limite est hors plage.",
-        "rulesInvalid": "Une règle de chat n’est pas valide.",
+        "rulesInvalid": "Une règle de chat n'est pas valide.",
         "transcriptionNotLocal": "Transcrire tout le monde nécessite un fournisseur de transcription à une adresse locale ou privée."
       },
       "mode": {
@@ -1579,23 +1584,23 @@
       },
       "health": {
         "title": "État",
-        "severeOnly": "L’escalade est limitée aux signaux graves.",
-        "reportsOnly": "L’escalade est en pause ; les tickets continuent d’être ouverts.",
-        "paused": "La modération en direct est en pause jusqu’au renouvellement du budget.",
-        "escalationPaused": "L’escalade est en pause après des erreurs du fournisseur jusqu’à {{time}}.",
-        "screened": "{{share}} des lignes analysées au cours de la dernière heure.",
+        "severeOnly": "L'escalade est limitée aux signaux graves.",
+        "reportsOnly": "L'escalade est en pause ; les tickets continuent d'être ouverts.",
+        "paused": "La modération en direct est en pause jusqu'au renouvellement du budget.",
+        "escalationPaused": "L'escalade est en pause après des erreurs du fournisseur jusqu'à {{time}}.",
+        "screened": "{{share}} des lignes filtrées au cours de la dernière heure.",
         "dropped_one": "{{count}} ligne ignorée au cours de la dernière heure.",
         "dropped_other": "{{count}} lignes ignorées au cours de la dernière heure.",
-        "tickets_one": "{{count}} ticket d’automodération aujourd’hui.",
-        "tickets_other": "{{count}} tickets d’automodération aujourd’hui.",
-        "projection": "Environ {{escalations}} escalades et {{lines}} lignes analysées par jour.",
-        "tokens": "Environ {{screening}} jetons d’analyse et {{escalation}} jetons d’escalade par jour.",
+        "tickets_one": "{{count}} ticket d'automodération aujourd'hui.",
+        "tickets_other": "{{count}} tickets d'automodération aujourd'hui.",
+        "projection": "Environ {{escalations}} escalades et {{lines}} lignes filtrées par jour.",
+        "tokens": "Environ {{screening}} jetons de filtrage et {{escalation}} jetons d'escalade par jour.",
         "cost": "Environ {{cost}} par jour aux prix saisis.",
-        "transcriptionPaused": "La transcription en direct est en pause après des erreurs du fournisseur jusqu’à {{time}}.",
+        "transcriptionPaused": "La transcription en direct est en pause après des erreurs du fournisseur jusqu'à {{time}}.",
         "voiceWatchedOnly": "Seuls les joueurs surveillés sont transcrits : la transcription a pris du retard.",
         "transcribed": "{{share}} de la parole reçue au cours de la dernière heure a été transcrite.",
-        "droppedSegments_one": "{{count}} extrait vocal ignoré au cours de la dernière heure.",
-        "droppedSegments_other": "{{count}} extraits vocaux ignorés au cours de la dernière heure.",
+        "droppedSegments_one": "{{count}} segment vocal ignoré au cours de la dernière heure.",
+        "droppedSegments_other": "{{count}} segments vocaux ignorés au cours de la dernière heure.",
         "microphones_one": "{{count}} micro ouvert compté au cours de la dernière heure.",
         "microphones_other": "{{count}} micros ouverts comptés au cours de la dernière heure.",
         "minutes_one": "Environ {{count}} minute transcrite par jour.",
@@ -1644,7 +1649,7 @@
         "hit": "{{rule}} : {{action}}"
       },
       "screen": {
-        "title": "Analyse",
+        "title": "Filtrage",
         "window": "Fenêtre",
         "categories": {
           "harassment": "Harcèlement",
@@ -1654,8 +1659,8 @@
           "illicit": "Illicite",
           "illicitViolent": "Illicite violent",
           "selfHarm": "Automutilation",
-          "selfHarmIntent": "Intention d’automutilation",
-          "selfHarmInstructions": "Instructions d’automutilation",
+          "selfHarmIntent": "Intention d'automutilation",
+          "selfHarmInstructions": "Instructions d'automutilation",
           "sexual": "Sexuel",
           "sexualMinors": "Contenu sexuel impliquant des mineurs",
           "violence": "Violence",
@@ -1681,12 +1686,12 @@
         "agreement": "{{agreed}} sur {{decided}} confirmés",
         "notTicketed_one": "{{count}} signalement sans ticket",
         "notTicketed_other": "{{count}} signalements sans ticket",
-        "alertSelfHarm": "Alerter en cas d’automutilation",
+        "alertSelfHarm": "Alerter en cas d'automutilation",
         "alertThreats": "Alerter en cas de menaces",
-        "ticketsPerDay": "Tickets d’automodération par jour",
+        "ticketsPerDay": "Tickets d'automodération par jour",
         "ticketWithoutEscalation": "Ouvrir des tickets sans escalade",
-        "ticketScore": "Score d’analyse",
-        "webhook": "Envoyer les tickets d’automodération aux webhooks"
+        "ticketScore": "Score de filtrage",
+        "webhook": "Envoyer les tickets d'automodération aux webhooks"
       },
       "raid": {
         "title": "Détection de raids",
@@ -1707,12 +1712,12 @@
         "repeatedReports": "Joueurs souvent signalés",
         "recentMutes": "Joueurs récemment rendus muets",
         "newAccounts": "Nouveaux comptes",
-        "warning": "Pendant que les joueurs parlent, leur chat vocal est envoyé à votre fournisseur de transcription. Les moments signalés sont enregistrés sous forme de clips, et leur texte est conservé dans le journal vocal. Prévenez vos joueurs, par exemple dans vos règles ou votre politique de confidentialité, avant d’activer cette option.",
+        "warning": "Pendant que les joueurs parlent, leur chat vocal est envoyé à votre fournisseur de transcription. Les moments signalés sont enregistrés sous forme de clips, et leur texte est conservé dans le journal vocal. Prévenez vos joueurs, par exemple dans vos règles ou votre politique de confidentialité, avant d'activer cette option.",
         "acknowledge": "Mes joueurs savent que le chat vocal est transcrit en direct"
       },
       "watch": {
         "title": "Joueurs surveillés",
-        "until": "Jusqu’au {{time}}",
+        "until": "Jusqu'au {{time}}",
         "stop": "Arrêter"
       }
     }
@@ -1972,8 +1977,8 @@
       "tracks_other": "{{count}} pistes"
     },
     "automod": {
-      "title_one": "{{count}} épisode d’automodération",
-      "title_other": "{{count}} épisodes d’automodération",
+      "title_one": "{{count}} épisode d'automodération",
+      "title_other": "{{count}} épisodes d'automodération",
       "agreed": "Confirmé",
       "disagreed": "Rejeté",
       "unreviewed": "Non examiné",
@@ -1981,12 +1986,12 @@
       "apply": "Appliquer",
       "confirm": "Confirmer",
       "dismiss": "Ignorer",
-      "decideFailed": "Impossible d’enregistrer la décision.",
-      "dropped_one": "{{count}} épisode ultérieur n’a pas été ajouté.",
-      "dropped_other": "{{count}} épisodes ultérieurs n’ont pas été ajoutés.",
+      "decideFailed": "Impossible d'enregistrer la décision.",
+      "dropped_one": "{{count}} épisode ultérieur n'a pas été ajouté.",
+      "dropped_other": "{{count}} épisodes ultérieurs n'ont pas été ajoutés.",
       "selfHarm": "Automutilation",
       "threats": "Menaces",
-      "voiceSegment": "Extrait vocal"
+      "voiceSegment": "Segment vocal"
     }
   },
   "audit": {
@@ -2822,12 +2827,12 @@
       "failed": "Impossible de surveiller ce joueur.",
       "limit": "Vous avez atteint la limite quotidienne de joueurs surveillés.",
       "full": "La liste de surveillance est pleine.",
-      "until": "Surveillé jusqu’au {{time}}"
+      "until": "Surveillé jusqu'au {{time}}"
     },
     "voiceClips": "Clips vocaux",
     "voiceLogs": {
       "none": "Aucune entrée dans le journal vocal.",
-      "loadFailed": "Le journal vocal n’a pas pu être chargé.",
+      "loadFailed": "Le journal vocal n'a pas pu être chargé.",
       "openMicrophone_one": "Micro ouvert pendant {{count}} minute",
       "openMicrophone_other": "Micro ouvert pendant {{count}} minutes"
     }
@@ -3362,7 +3367,7 @@
     "world": "Monde de la rediffusion"
   },
   "voice": {
-    "loadFailed": "Les paramètres du chat vocal n’ont pas pu être chargés.",
+    "loadFailed": "Les paramètres du chat vocal n'ont pas pu être chargés.",
     "mutes": {
       "title": "Mutes vocaux",
       "enforce": "Appliquer les mutes vocaux"
@@ -3430,7 +3435,7 @@
       "revokeTitle": "Révoquer ce lien ?",
       "revokeDescription": {
         "replay": "Plus personne ne pourra regarder le replay avec ce lien.",
-        "voice": "Plus personne ne peut écouter le clip vocal avec ce lien."
+        "voice": "Plus personne ne pourra écouter le clip vocal avec ce lien."
       },
       "revokeFailed": "Impossible de révoquer le lien.",
       "loadFailed": "Impossible de charger les liens.",
@@ -3468,7 +3473,7 @@
     },
     "provenance": {
       "server": "Serveur",
-      "reason": "Capturé pour",
+      "reason": "Motif de la capture",
       "reasons": {
         "report": "Signalement de joueur",
         "staff": "Demande du staff",
@@ -3537,8 +3542,8 @@
       "allTracks": "Toutes les pistes",
       "failure": {
         "limit": "Vous avez atteint la limite horaire de transcriptions.",
-        "notConfigured": "La transcription n’est pas configurée.",
-        "notReady": "Ce clip vocal n’est pas encore prêt."
+        "notConfigured": "La transcription n'est pas configurée.",
+        "notReady": "Ce clip vocal n'est pas encore prêt."
       }
     }
   },
@@ -3565,7 +3570,7 @@
       },
       "clipRetention_one": "Les clips vocaux sont conservés {{count}} jour, ou plus longtemps tant qu'un signalement ou une sanction en cours en a besoin.",
       "clipRetention_other": "Les clips vocaux sont conservés {{count}} jours, ou plus longtemps tant qu'un signalement ou une sanction en cours en a besoin.",
-      "kept": "Un extrait conservé par un administrateur est stocké jusqu'à ce qu'il soit libéré, et un extrait partagé jusqu'à l'expiration ou la révocation de son lien.",
+      "kept": "Un clip conservé par un administrateur est stocké jusqu'à ce qu'il soit libéré, et un clip partagé jusqu'à l'expiration ou la révocation de son lien.",
       "logRetention_one": "Les journaux d'activité vocale sont conservés {{count}} jour.",
       "logRetention_other": "Les journaux d'activité vocale sont conservés {{count}} jours.",
       "transcription": "Les clips enregistrés sont envoyés à {{provider}} pour être transcrits.",

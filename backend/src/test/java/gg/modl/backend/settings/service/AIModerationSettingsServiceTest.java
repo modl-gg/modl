@@ -217,6 +217,15 @@ class AIModerationSettingsServiceTest {
         assertThat(saved.data().getAiPunishmentConfigs()).containsOnlyKeys("6");
     }
 
+    @Test
+    void aPolicyChangeWithoutTheConfigsKeepsThem() {
+        VersionedSettings<AIModerationSettings> saved = service.update(kit.server(), ACTOR, 1, SettingsFieldGroup.POLICY,
+            AiModerationSettingsChange.builder().enableAutomatedActions(false).build());
+
+        assertThat(saved.data().isEnableAutomatedActions()).isFalse();
+        assertThat(saved.data().getAiPunishmentConfigs()).containsOnlyKeys("6", "7");
+    }
+
     private static final class UnacknowledgedVoiceReports implements VoiceReportReadiness {
         private final List<List<AcknowledgementInput>> recorded = new ArrayList<>();
 

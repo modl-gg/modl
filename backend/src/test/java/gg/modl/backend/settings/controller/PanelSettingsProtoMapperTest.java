@@ -19,10 +19,13 @@ import gg.modl.backend.settings.service.VoiceReportReadiness;
 import gg.modl.backend.webhook.WebhookDeliveryFailure;
 import gg.modl.backend.webhook.WebhookEvent;
 import gg.modl.backend.webhook.WebhookFailureReason;
+import gg.modl.proto.modl.v1.AIPunishmentConfigRequest;
+import gg.modl.proto.modl.v1.AIPunishmentConfigsUpdate;
 import gg.modl.proto.modl.v1.AppealForm;
 import gg.modl.proto.modl.v1.AppealFormField;
 import gg.modl.proto.modl.v1.AppealFormSection;
 import gg.modl.proto.modl.v1.PunishmentTypeRequest;
+import gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest;
 import gg.modl.proto.modl.v1.UpdateWebhookSettingsRequest;
 import java.time.Instant;
 import java.util.List;
@@ -158,5 +161,24 @@ class PanelSettingsProtoMapperTest {
             UpdateWebhookSettingsRequest.newBuilder().setBotName("bot").build()).replacementWebhookUrl()).isNull();
         assertThat(PanelSettingsProtoMapper.fromUpdateWebhookSettingsRequest(
             UpdateWebhookSettingsRequest.newBuilder().setDiscordWebhookUrl("").build()).replacementWebhookUrl()).isEmpty();
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void anAiModerationUpdateReplacesTheConfigsOnlyWhenTheyAreSent() {
+        AIPunishmentConfigRequest config = AIPunishmentConfigRequest.newBuilder().setId("6").setName("Chat Abuse")
+            .setAiDescription("insults").setEnabled(true).build();
+
+        assertThat(PanelSettingsProtoMapper.fromUpdateAIModerationSettingsRequest(
+            UpdateAIModerationSettingsRequest.newBuilder().setEnableAiReview(true).build()).aiPunishmentConfigs()).isNull();
+        assertThat(PanelSettingsProtoMapper.fromUpdateAIModerationSettingsRequest(
+            UpdateAIModerationSettingsRequest.newBuilder().setAiPunishmentConfigsUpdate(AIPunishmentConfigsUpdate.getDefaultInstance())
+                .build()).aiPunishmentConfigs()).isEmpty();
+        assertThat(PanelSettingsProtoMapper.fromUpdateAIModerationSettingsRequest(
+            UpdateAIModerationSettingsRequest.newBuilder().setAiPunishmentConfigsUpdate(
+                AIPunishmentConfigsUpdate.newBuilder().putConfigs("6", config)).build()).aiPunishmentConfigs()).containsOnlyKeys("6");
+        assertThat(PanelSettingsProtoMapper.fromUpdateAIModerationSettingsRequest(
+            UpdateAIModerationSettingsRequest.newBuilder().putAiPunishmentConfigs("6", config).build()).aiPunishmentConfigs())
+            .containsOnlyKeys("6");
     }
 }

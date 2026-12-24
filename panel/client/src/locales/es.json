@@ -384,7 +384,7 @@
         "staffCommandlogs": "Registros de comandos",
         "voiceListen": "Escuchar clips de voz",
         "voiceCapture": "Capturar voz",
-        "voiceWatch": "Vigilar jugadores en directo",
+        "voiceWatch": "Vigilar jugadores en vivo",
         "voiceShare": "Compartir clips de voz",
         "staffVoicelogs": "Ver registros de voz",
         "ticketViewAll": "Ver todos los tickets",
@@ -433,7 +433,7 @@
         "staffCommandlogs": "Ver el historial de comandos de los jugadores",
         "voiceListen": "Reproducir clips de voz y leer sus transcripciones",
         "voiceCapture": "Capturar el chat de voz reciente de un jugador",
-        "voiceWatch": "Añadir jugadores a la lista de vigilancia de la moderación en directo",
+        "voiceWatch": "Añadir jugadores a la lista de vigilancia de la moderación en vivo",
         "voiceShare": "Crear y revocar enlaces públicos a clips de voz",
         "staffVoicelogs": "Ver las transcripciones de voz marcadas y la actividad molesta del micrófono de los jugadores",
         "ticketViewAll": "Ver todos los tickets, sin sus notas internas del staff",
@@ -843,7 +843,7 @@
         "title": "Límites de uso",
         "callsPerHour": "Solicitudes por hora",
         "callsPerDay": "Solicitudes por día",
-        "perReporter": "Análisis por denunciante y hora",
+        "perReporter": "Análisis por autor del reporte y hora",
         "concurrent": "Solicitudes simultáneas",
         "maxOutputTokens": "Límite de tokens de salida",
         "saveFailed": "No se pudieron guardar los límites de IA.",
@@ -1157,7 +1157,8 @@
         "email": "Correo electrónico",
         "updates": "Actualizaciones",
         "transcription": "Transcripción",
-        "voice": "Chat de voz"
+        "voice": "Chat de voz",
+        "ai": "Moderación con IA"
       },
       "item": {
         "instance": {
@@ -1183,7 +1184,7 @@
           "used": "Archivos subidos",
           "transfer": "Copia de archivos",
           "diskFree": "Espacio libre en disco",
-          "voiceClips": "Clips de voz"
+          "voiceClips": "Clips de voz eliminados antes de tiempo"
         },
         "backups": {
           "latest": "Última copia nocturna",
@@ -1206,7 +1207,11 @@
         },
         "voice": {
           "plugins": "Plugins de chat de voz",
-          "evidence": "Pruebas de voz"
+          "evidence": "Pruebas de voz",
+          "live": "Moderación de voz en vivo"
+        },
+        "ai": {
+          "punishmentTypes": "Tipos de sanción que la IA puede sugerir"
         }
       }
     },
@@ -1523,8 +1528,8 @@
         "minutesPerDay": "Minutos de audio por día",
         "concurrentJobs": "Transcripciones simultáneas",
         "maxMinutesPerClip": "Clip más largo en minutos",
-        "autoPerReporterPerHour": "Transcripciones automáticas por denunciante por hora",
-        "manualPerStaffPerHour": "Transcripciones manuales por miembro del equipo por hora",
+        "autoPerReporterPerHour": "Transcripciones automáticas por autor del reporte por hora",
+        "manualPerStaffPerHour": "Transcripciones manuales por miembro del staff por hora",
         "pricePerAudioMinute": "Precio por minuto de audio",
         "priceRange": "Escribe un número de 0 a {{max}} o déjalo vacío.",
         "saveFailed": "No se pudieron guardar los límites de transcripción."
@@ -1582,7 +1587,7 @@
         "severeOnly": "La escalada se limita a señales graves.",
         "reportsOnly": "La escalada está en pausa; se siguen abriendo tickets.",
         "paused": "La moderación en vivo está en pausa hasta que se renueve el presupuesto.",
-        "escalationPaused": "La escalada está en pausa por fallos del proveedor hasta las {{time}}.",
+        "escalationPaused": "La escalada está en pausa por fallos del proveedor hasta {{time}}.",
         "screened": "{{share}} de las líneas revisadas en la última hora.",
         "dropped_one": "{{count}} línea descartada en la última hora.",
         "dropped_other": "{{count}} líneas descartadas en la última hora.",
@@ -1591,7 +1596,7 @@
         "projection": "Unas {{escalations}} escaladas y {{lines}} líneas revisadas al día.",
         "tokens": "Unos {{screening}} tokens de revisión y {{escalation}} tokens de escalada al día.",
         "cost": "Unos {{cost}} al día con los precios introducidos.",
-        "transcriptionPaused": "La transcripción en vivo está en pausa por fallos del proveedor hasta las {{time}}.",
+        "transcriptionPaused": "La transcripción en vivo está en pausa por fallos del proveedor hasta {{time}}.",
         "voiceWatchedOnly": "Solo se transcribe a los jugadores vigilados: la transcripción va con retraso.",
         "transcribed": "Se transcribió el {{share}} de la voz recibida en la última hora.",
         "droppedSegments_one": "{{count}} fragmento de voz descartado en la última hora.",
@@ -3391,14 +3396,14 @@
       "enabled": "Guardar clips de voz con los reportes",
       "warning": "modl guarda los últimos minutos del chat de voz en la memoria del servidor y guarda un clip en este servidor cuando se reporta a un jugador. Informa a tus jugadores, por ejemplo en tus reglas o en tu política de privacidad, antes de activarlo.",
       "acknowledge": "Mis jugadores saben que el chat de voz se graba",
-      "bufferEveryone": "Almacenar a todos los jugadores",
-      "window": "Ventana de almacenamiento",
+      "bufferEveryone": "Mantener en memoria a todos los jugadores",
+      "window": "Ventana de memoria",
       "memoryShare": "Presupuesto de memoria",
       "clipSeconds": "Duración del clip",
       "maxContextSpeakers": "Máximo de otros hablantes por clip",
       "speakers": "hablantes",
       "context": {
-        "title": "Hablantes en capturas del equipo",
+        "title": "Hablantes en capturas del staff",
         "targetOnly": "Solo el jugador capturado",
         "targetAndConversation": "El jugador capturado y los jugadores con los que habla"
       }
@@ -3468,7 +3473,7 @@
     },
     "provenance": {
       "server": "Servidor",
-      "reason": "Capturado por",
+      "reason": "Motivo de la captura",
       "reasons": {
         "report": "Reporte de jugador",
         "staff": "Solicitud del staff",
@@ -3560,8 +3565,8 @@
       "reportView_one": "Un reporte puede guardar la voz del jugador reportado mientras el autor del reporte podía oírla, la voz del propio autor y la voz de hasta {{count}} jugador más que el autor podía oír.",
       "reportView_other": "Un reporte puede guardar la voz del jugador reportado mientras el autor del reporte podía oírla, la voz del propio autor y las voces de hasta {{count}} jugadores más que el autor podía oír.",
       "staffCapture": {
-        "targetOnly": "Una captura iniciada por el equipo guarda solo la voz del jugador capturado.",
-        "contextIncluded": "Una captura iniciada por el equipo también puede guardar las voces de los jugadores que hablan con el jugador capturado."
+        "targetOnly": "Una captura iniciada por el staff guarda solo la voz del jugador capturado.",
+        "contextIncluded": "Una captura iniciada por el staff también puede guardar las voces de los jugadores que hablan con el jugador capturado."
       },
       "clipRetention_one": "Los clips de voz se conservan {{count}} día, o más mientras un reporte o una sanción abiertos los necesiten.",
       "clipRetention_other": "Los clips de voz se conservan {{count}} días, o más mientras un reporte o una sanción abiertos los necesiten.",

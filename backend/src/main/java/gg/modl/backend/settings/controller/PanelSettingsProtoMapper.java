@@ -761,23 +761,37 @@ final class PanelSettingsProtoMapper {
 
     static AiModerationSettingsChange fromUpdateAIModerationSettingsRequest(
         gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest request) {
-        Map<String, AIModerationSettings.AIPunishmentConfig> configs =
-            request.getAiPunishmentConfigsMap().entrySet().stream()
-                .collect(Collectors.toMap(
-                    Map.Entry::getKey,
-                    entry -> fromAIPunishmentConfigRequest(entry.getValue()),
-                    (left, right) -> right,
-                    LinkedHashMap::new
-                ));
         return AiModerationSettingsChange.builder()
             .enableAIReview(request.hasEnableAiReview() ? request.getEnableAiReview() : null)
             .enableAutomatedActions(request.hasEnableAutomatedActions() ? request.getEnableAutomatedActions() : null)
-            .aiPunishmentConfigs(configs)
+            .aiPunishmentConfigs(aiPunishmentConfigsOf(request))
             .allowAutomatedActionsFromVoice(
                 request.hasAllowAutomatedActionsFromVoice() ? request.getAllowAutomatedActionsFromVoice() : null)
             .reportTranscription(reportTranscriptionOf(request))
             .analyzeVoiceReports(request.hasAnalyzeVoiceReports() ? request.getAnalyzeVoiceReports() : null)
             .build();
+    }
+
+    @Nullable
+    @SuppressWarnings("deprecation")
+    private static Map<String, AIModerationSettings.AIPunishmentConfig> aiPunishmentConfigsOf(
+        gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest request) {
+        if (request.hasAiPunishmentConfigsUpdate()) {
+            return fromAIPunishmentConfigRequests(request.getAiPunishmentConfigsUpdate().getConfigsMap());
+        }
+        return request.getAiPunishmentConfigsCount() == 0 ? null
+            : fromAIPunishmentConfigRequests(request.getAiPunishmentConfigsMap());
+    }
+
+    private static Map<String, AIModerationSettings.AIPunishmentConfig> fromAIPunishmentConfigRequests(
+        Map<String, gg.modl.proto.modl.v1.AIPunishmentConfigRequest> requests) {
+        return requests.entrySet().stream()
+            .collect(Collectors.toMap(
+                Map.Entry::getKey,
+                entry -> fromAIPunishmentConfigRequest(entry.getValue()),
+                (left, right) -> right,
+                LinkedHashMap::new
+            ));
     }
 
     private static AIModerationSettings.AIPunishmentConfig fromAIPunishmentConfigRequest(

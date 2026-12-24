@@ -33,13 +33,13 @@ public interface UpdateAIModerationSettingsRequestOrBuilder extends
   boolean getEnableAutomatedActions();
 
   /**
-   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
    */
-  int getAiPunishmentConfigsCount();
+  @java.lang.Deprecated int getAiPunishmentConfigsCount();
   /**
-   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
    */
-  boolean containsAiPunishmentConfigs(
+  @java.lang.Deprecated boolean containsAiPunishmentConfigs(
       java.lang.String key);
   /**
    * Use {@link #getAiPunishmentConfigsMap()} instead.
@@ -48,22 +48,22 @@ public interface UpdateAIModerationSettingsRequestOrBuilder extends
   java.util.Map<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequest>
   getAiPunishmentConfigs();
   /**
-   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
    */
-  java.util.Map<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequest>
+  @java.lang.Deprecated java.util.Map<java.lang.String, gg.modl.proto.modl.v1.AIPunishmentConfigRequest>
   getAiPunishmentConfigsMap();
   /**
-   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
    */
-  /* nullable */
+  @java.lang.Deprecated /* nullable */
 gg.modl.proto.modl.v1.AIPunishmentConfigRequest getAiPunishmentConfigsOrDefault(
       java.lang.String key,
       /* nullable */
 gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue);
   /**
-   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];</code>
+   * <code>map&lt;string, .modl.v1.AIPunishmentConfigRequest&gt; ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs", deprecated = true];</code>
    */
-  gg.modl.proto.modl.v1.AIPunishmentConfigRequest getAiPunishmentConfigsOrThrow(
+  @java.lang.Deprecated gg.modl.proto.modl.v1.AIPunishmentConfigRequest getAiPunishmentConfigsOrThrow(
       java.lang.String key);
 
   /**
@@ -133,4 +133,19 @@ gg.modl.proto.modl.v1.AIPunishmentConfigRequest defaultValue);
    */
   gg.modl.proto.modl.v1.ProcessingAcknowledgementInputOrBuilder getAcknowledgementsOrBuilder(
       int index);
+
+  /**
+   * <code>.modl.v1.AIPunishmentConfigsUpdate ai_punishment_configs_update = 9 [json_name = "aiPunishmentConfigsUpdate"];</code>
+   * @return Whether the aiPunishmentConfigsUpdate field is set.
+   */
+  boolean hasAiPunishmentConfigsUpdate();
+  /**
+   * <code>.modl.v1.AIPunishmentConfigsUpdate ai_punishment_configs_update = 9 [json_name = "aiPunishmentConfigsUpdate"];</code>
+   * @return The aiPunishmentConfigsUpdate.
+   */
+  gg.modl.proto.modl.v1.AIPunishmentConfigsUpdate getAiPunishmentConfigsUpdate();
+  /**
+   * <code>.modl.v1.AIPunishmentConfigsUpdate ai_punishment_configs_update = 9 [json_name = "aiPunishmentConfigsUpdate"];</code>
+   */
+  gg.modl.proto.modl.v1.AIPunishmentConfigsUpdateOrBuilder getAiPunishmentConfigsUpdateOrBuilder();
 }

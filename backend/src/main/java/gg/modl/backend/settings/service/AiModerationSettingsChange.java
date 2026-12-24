@@ -14,12 +14,9 @@ public record AiModerationSettingsChange(
     @Nullable Boolean enableAIReview,
     @Nullable Boolean enableAutomatedActions,
     @Size(max = RequestValidationLimits.AI_PUNISHMENT_CONFIGS_MAX_ENTRIES)
-    Map<String, @Valid AIPunishmentConfig> aiPunishmentConfigs,
+    @Nullable Map<String, @Valid AIPunishmentConfig> aiPunishmentConfigs,
     @Nullable Boolean allowAutomatedActionsFromVoice,
     @Nullable ReportTranscriptionMode reportTranscription,
     @Nullable Boolean analyzeVoiceReports
 ) {
-    public AiModerationSettingsChange {
-        aiPunishmentConfigs = aiPunishmentConfigs == null ? Map.of() : aiPunishmentConfigs;
-    }
 }

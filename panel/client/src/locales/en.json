@@ -1156,7 +1156,8 @@
         "email": "Email",
         "updates": "Updates",
         "transcription": "Transcription",
-        "voice": "Voice chat"
+        "voice": "Voice chat",
+        "ai": "AI moderation"
       },
       "item": {
         "instance": {
@@ -1182,7 +1183,7 @@
           "used": "Uploads",
           "transfer": "File copy",
           "diskFree": "Free disk space",
-          "voiceClips": "Voice clips"
+          "voiceClips": "Voice clips removed early"
         },
         "backups": {
           "latest": "Latest nightly backup",
@@ -1205,7 +1206,11 @@
         },
         "voice": {
           "plugins": "Voice chat plugins",
-          "evidence": "Voice evidence"
+          "evidence": "Voice evidence",
+          "live": "Live voice moderation"
+        },
+        "ai": {
+          "punishmentTypes": "Punishment types AI can suggest"
         }
       }
     },

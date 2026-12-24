@@ -84,8 +84,8 @@ async function enableAutomation(t: ScenarioContext): Promise<void> {
   await setModeration(t, {
     enableAIReview: true,
     enableAutomatedActions: true,
-    aiPunishmentConfigs: {
-      [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true },
+    aiPunishmentConfigsUpdate: {
+      configs: { [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true } },
     },
   });
 }
@@ -97,7 +97,7 @@ async function restoreSettings(t: ScenarioContext, original: OriginalSettings): 
   await setModeration(t, {
     enableAIReview: jsonField(original.moderation, "enableAIReview") === true,
     enableAutomatedActions: jsonField(original.moderation, "enableAutomatedActions") === true,
-    aiPunishmentConfigs: jsonField(original.moderation, "aiPunishmentConfigs") ?? {},
+    aiPunishmentConfigsUpdate: { configs: jsonField(original.moderation, "aiPunishmentConfigs") ?? {} },
   });
 }
 

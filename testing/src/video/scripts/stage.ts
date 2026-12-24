@@ -74,17 +74,26 @@ export function harnessOwner(environment: Environment): WizardOwner {
 
 const FEATURES_TIMEOUT_MS = 60_000;
 
-export async function recordEveryPlayer(environment: Environment, server: string): Promise<void> {
-  await environment.instance.ensureOwnerSession();
-  await environment.instance.updateReplaySettings(RECORD_EVERY_PLAYER);
+async function awaitServerFeature(environment: Environment, server: string, feature: string, ready: (features: unknown) => boolean): Promise<void> {
   const deadline = Date.now() + FEATURES_TIMEOUT_MS;
   while (Date.now() < deadline) {
     const result = await environment.instance.apiWithCredentials(Endpoints.connectedServers);
     const entry = jsonArray(result.json, "servers").find((candidate) => jsonString(candidate, "name")?.toLowerCase() === server.toLowerCase());
-    if (jsonField(jsonField(entry, "features"), "replaysActive") === true) return;
+    if (ready(jsonField(entry, "features"))) return;
     await sleep(1000);
   }
-  throw new Error(`${server} did not report replays active within ${String(FEATURES_TIMEOUT_MS / 1000)} s`);
+  throw new Error(`${server} did not report ${feature} active within ${String(FEATURES_TIMEOUT_MS / 1000)} s`);
+}
+
+export async function recordEveryPlayer(environment: Environment, server: string): Promise<void> {
+  await environment.instance.ensureOwnerSession();
+  await environment.instance.updateReplaySettings(RECORD_EVERY_PLAYER);
+  await awaitServerFeature(environment, server, "replays", (features) => jsonField(features, "replaysActive") === true);
+}
+
+export async function awaitVoiceEvidence(environment: Environment, server: string): Promise<void> {
+  await environment.instance.ensureOwnerSession();
+  await awaitServerFeature(environment, server, "voice evidence", (features) => jsonField(jsonField(features, "voice"), "voiceEvidenceActive") === true);
 }
 
 export async function claimOffCamera(context: StagedContext, browser: PanelBrowser, origin: string, options: ClaimOptions = {}): Promise<void> {

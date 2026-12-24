@@ -22,6 +22,7 @@ public enum StatusItem {
     BACKUP_COUNT("backups.count", StatusSection.BACKUPS, "Nightly backups kept"),
     BACKUP_SCHEDULE("backups.schedule", StatusSection.BACKUPS, "Schedule"),
     EMAIL_DELIVERY("email.delivery", StatusSection.EMAIL, "Delivery"),
+    AI_PUNISHMENT_TYPES("ai.punishmentTypes", StatusSection.AI, "Punishment types AI can suggest"),
     TRANSCRIPTION_PROVIDER("transcription.provider", StatusSection.TRANSCRIPTION, "Provider"),
     TRANSCRIPTION_BUDGET("transcription.budget", StatusSection.TRANSCRIPTION, "Report minutes used today"),
     TRANSCRIPTION_QUEUE("transcription.queue", StatusSection.TRANSCRIPTION, "Tracks waiting for transcription"),

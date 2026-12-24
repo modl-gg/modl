@@ -716,7 +716,7 @@ menus:
     status_permanent: "&7Non scade mai"
     status_unstarted: "&7Punizione non ancora iniziata"
     note_format: "&e{note_date} {note_issuer}&f: {note}"
-    channels: "&7Silenziato {channels}"
+    channels: "&7Mutato {channels}"
 
   recent_item:
     title_active: "&f&l{punishment_type}{details}"

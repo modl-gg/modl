@@ -1078,8 +1078,8 @@ async function withAiModel(context: FlowContext, model: string, automated: boole
     await setAiModeration(context, {
       enableAIReview: true,
       enableAutomatedActions: automated,
-      aiPunishmentConfigs: {
-        [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true },
+      aiPunishmentConfigsUpdate: {
+        configs: { [CHAT_ABUSE]: { id: CHAT_ABUSE, name: "Chat Abuse", aiDescription: "Spamming, profanity or abusive language", enabled: true } },
       },
     });
     await run();
@@ -1087,7 +1087,7 @@ async function withAiModel(context: FlowContext, model: string, automated: boole
     await setAiModeration(context, {
       enableAIReview: jsonField(original, "enableAIReview") === true,
       enableAutomatedActions: jsonField(original, "enableAutomatedActions") === true,
-      aiPunishmentConfigs: jsonField(original, "aiPunishmentConfigs") ?? {},
+      aiPunishmentConfigsUpdate: { configs: jsonField(original, "aiPunishmentConfigs") ?? {} },
     });
     await context.api(AiEndpoints.connection(AI_PROVIDER), "DELETE");
     await context.api(AiEndpoints.settings, "PUT", { activeProvider });

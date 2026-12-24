@@ -5,13 +5,17 @@ import { budgetedContainers } from "./cpu-budget";
 import { network, networkBungee } from "./network";
 import { remote } from "./remote";
 import { standalone } from "./standalone";
-import type { TopologyDefinition } from "./types";
+import type { PortPlan, TopologyDefinition } from "./types";
 import { voiceHostPorts } from "./voice-relay";
 
 export const TOPOLOGIES: Record<TopologyName, TopologyDefinition> = { standalone, network, "network-bungee": networkBungee, remote };
 
+export function serverHostPorts(ports: PortPlan): HostPort[] {
+  return [...tcpPorts([ports.game, ports.rcon, ports.http]), ...voiceHostPorts(ports.voice)];
+}
+
 export function publishedPorts(definition: TopologyDefinition, options: Parameters<TopologyDefinition["servers"]>[0]): HostPort[] {
-  return definition.servers(options).flatMap((spec) => [...tcpPorts([spec.ports.game, spec.ports.rcon, spec.ports.http]), ...voiceHostPorts(spec.ports.voice)]);
+  return definition.servers(options).flatMap((spec) => serverHostPorts(spec.ports));
 }
 
 export function topologyMemoryMegabytes(options: UpOptions): number {

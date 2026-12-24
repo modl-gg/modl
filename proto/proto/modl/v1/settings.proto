@@ -164,7 +164,10 @@ message PunishmentTypeRequest {
 message UpdateAIModerationSettingsRequest {
   optional bool enable_ai_review = 1 [json_name = "enableAIReview"];
   optional bool enable_automated_actions = 2 [json_name = "enableAutomatedActions"];
-  map<string, AIPunishmentConfigRequest> ai_punishment_configs = 3 [json_name = "aiPunishmentConfigs"];
+  map<string, AIPunishmentConfigRequest> ai_punishment_configs = 3 [
+    json_name = "aiPunishmentConfigs",
+    deprecated = true
+  ];
   int64 expected_version = 4 [
     json_name = "expectedVersion",
     (buf.validate.field).int64.gte = 0
@@ -179,6 +182,11 @@ message UpdateAIModerationSettingsRequest {
   optional bool analyze_voice_reports = 6 [json_name = "analyzeVoiceReports"];
   optional bool allow_automated_actions_from_voice = 7 [json_name = "allowAutomatedActionsFromVoice"];
   repeated ProcessingAcknowledgementInput acknowledgements = 8 [(buf.validate.field).repeated.max_items = 8];
+  AIPunishmentConfigsUpdate ai_punishment_configs_update = 9 [json_name = "aiPunishmentConfigsUpdate"];
+}
+
+message AIPunishmentConfigsUpdate {
+  map<string, AIPunishmentConfigRequest> configs = 1;
 }
 
 message AIPunishmentConfigRequest {

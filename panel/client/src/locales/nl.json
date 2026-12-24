@@ -630,7 +630,7 @@
         "mode": {
           "label": "Spraakclips van meldingen transcriberen",
           "off": "Uit",
-          "onOpen": "Wanneer het team de melding opent",
+          "onOpen": "Wanneer de staf de melding opent",
           "auto": "Wanneer de melding binnenkomt"
         },
         "warning": "Spraakclips bij meldingen worden naar je transcriptieprovider gestuurd, en hun transcripten worden bij de clip bewaard. Laat het je spelers weten, bijvoorbeeld in je regels of privacybeleid, voordat je dit inschakelt.",
@@ -1156,7 +1156,8 @@
         "email": "E-mail",
         "updates": "Updates",
         "transcription": "Transcriptie",
-        "voice": "Spraakchat"
+        "voice": "Spraakchat",
+        "ai": "AI-moderatie"
       },
       "item": {
         "instance": {
@@ -1182,7 +1183,7 @@
           "used": "Uploads",
           "transfer": "Bestandskopie",
           "diskFree": "Vrije schijfruimte",
-          "voiceClips": "Spraakclips"
+          "voiceClips": "Voortijdig verwijderde spraakclips"
         },
         "backups": {
           "latest": "Laatste nachtelijke back-up",
@@ -1198,14 +1199,18 @@
           "lastFailure": "Laatste mislukte update"
         },
         "transcription": {
-          "provider": "Aanbieder",
+          "provider": "Provider",
           "budget": "Meldingsminuten vandaag gebruikt",
           "queue": "Sporen die wachten op transcriptie",
           "coverage": "Sporen getranscribeerd in de afgelopen 7 dagen"
         },
         "voice": {
           "plugins": "Spraakchat-plugins",
-          "evidence": "Spraakbewijs"
+          "evidence": "Spraakbewijs",
+          "live": "Live spraakmoderatie"
+        },
+        "ai": {
+          "punishmentTypes": "Straftypen die AI kan voorstellen"
         }
       }
     },
@@ -1491,24 +1496,24 @@
       "languagesPlaceholder": "en, nl",
       "trainingWarning": "{{provider}} kan de ontvangen audio gebruiken om zijn modellen te trainen, tenzij je account zich afmeldt.",
       "trainingAccept": "Ik begrijp het",
-      "publicWarning": "Spraakfragmenten worden voor transcriptie naar {{provider}} gestuurd.",
+      "publicWarning": "Spraakclips worden voor transcriptie naar {{provider}} gestuurd.",
       "heard": "Gehoord: {{text}}",
       "saveFailed": "De transcriptieverbinding kon niet worden opgeslagen.",
       "removeFailed": "De transcriptieverbinding kon niet worden verwijderd.",
       "removeTitle": "Deze transcriptieverbinding verwijderen?",
       "removeConfirm": "De opgeslagen sleutel en het model voor {{provider}} worden verwijderd.",
       "readiness": {
-        "notConfigured": "Er is geen transcriptieaanbieder verbonden.",
-        "keyMissing": "De transcriptieaanbieder heeft een API-sleutel nodig.",
+        "notConfigured": "Er is geen transcriptieprovider verbonden.",
+        "keyMissing": "De transcriptieprovider heeft een API-sleutel nodig.",
         "modelMissing": "Kies een model om de transcriptie in te stellen.",
         "baseUrlInvalid": "Het adres van de transcriptieserver ontbreekt of is niet toegestaan.",
-        "configProviderMissing": "Er staan transcriptie-instellingen in de serverconfiguratie, maar er is geen aanbieder opgegeven.",
-        "configProviderUnknown": "De transcriptieaanbieder in de serverconfiguratie wordt niet ondersteund."
+        "configProviderMissing": "Er staan transcriptie-instellingen in de serverconfiguratie, maar er is geen provider opgegeven.",
+        "configProviderUnknown": "De transcriptieprovider in de serverconfiguratie wordt niet ondersteund."
       },
       "error": {
         "notReady": "Voeg eerst de vereiste sleutel toe en kies een model.",
         "managedByConfig": "Deze instelling wordt beheerd door de serverconfiguratie.",
-        "providerUnknown": "Deze aanbieder wordt niet ondersteund.",
+        "providerUnknown": "Deze provider wordt niet ondersteund.",
         "limitsInvalid": "De limieten vallen buiten de toegestane bereiken.",
         "languageInvalid": "Voer maximaal 4 taalcodes in, zoals en of nl.",
         "hintsInvalid": "Voer maximaal 100 termen in, één per regel, elk maximaal 32 tekens.",
@@ -1521,9 +1526,9 @@
         "minutesPerHour": "Audiominuten per uur",
         "minutesPerDay": "Audiominuten per dag",
         "concurrentJobs": "Gelijktijdige transcripties",
-        "maxMinutesPerClip": "Langste fragment in minuten",
+        "maxMinutesPerClip": "Langste clip in minuten",
         "autoPerReporterPerHour": "Automatische transcripties per melder per uur",
-        "manualPerStaffPerHour": "Handmatige transcripties per teamlid per uur",
+        "manualPerStaffPerHour": "Handmatige transcripties per staflid per uur",
         "pricePerAudioMinute": "Prijs per audiominuut",
         "priceRange": "Voer een getal van 0 tot {{max}} in of laat het leeg.",
         "saveFailed": "De transcriptielimieten konden niet worden opgeslagen."
@@ -1536,7 +1541,7 @@
     },
     "screening": {
       "managed": "Sommige instellingen komen uit de serverconfiguratie (MODL_SCREENING_* of embedded.screening in connection.yml). Wijzig ze daar.",
-      "publicWarning": "Chatregels worden ter controle naar deze aanbieder gestuurd.",
+      "publicWarning": "Chatregels worden ter controle naar deze provider gestuurd.",
       "saveFailed": "De controleverbinding kon niet worden opgeslagen.",
       "removeFailed": "De controleverbinding kon niet worden verwijderd.",
       "removeTitle": "De controleverbinding verwijderen?",
@@ -1565,7 +1570,7 @@
         "notReady": "Deze uitkomst heeft de overeenstemming die nodig is om te handelen nog niet bereikt.",
         "limitsInvalid": "Een limiet valt buiten het bereik.",
         "rulesInvalid": "Een chatregel is ongeldig.",
-        "transcriptionNotLocal": "Om iedereen te transcriberen is een transcriptieaanbieder op een lokaal of privéadres nodig."
+        "transcriptionNotLocal": "Om iedereen te transcriberen is een transcriptieprovider op een lokaal of privéadres nodig."
       },
       "mode": {
         "title": "Modus",
@@ -3390,7 +3395,7 @@
       "maxContextSpeakers": "Maximaal aantal andere sprekers per clip",
       "speakers": "sprekers",
       "context": {
-        "title": "Sprekers in opnames door het team",
+        "title": "Sprekers in opnames door de staf",
         "targetOnly": "Alleen de opgenomen speler",
         "targetAndConversation": "De opgenomen speler en de spelers met wie die praat"
       }
@@ -3460,10 +3465,10 @@
     },
     "provenance": {
       "server": "Server",
-      "reason": "Opgenomen voor",
+      "reason": "Reden van de opname",
       "reasons": {
         "report": "Spelermelding",
-        "staff": "Verzoek van het team",
+        "staff": "Verzoek van de staf",
         "liveFlag": "Markering van live moderatie"
       },
       "requestedBy": "Aangevraagd door",
@@ -3552,8 +3557,8 @@
       "reportView_one": "Een melding kan de stem van de gemelde speler opslaan zolang de melder die kon horen, de eigen stem van de melder en de stem van maximaal {{count}} andere speler die de melder kon horen.",
       "reportView_other": "Een melding kan de stem van de gemelde speler opslaan zolang de melder die kon horen, de eigen stem van de melder en de stemmen van maximaal {{count}} andere spelers die de melder kon horen.",
       "staffCapture": {
-        "targetOnly": "Een opname die het team start, slaat alleen de stem van de opgenomen speler op.",
-        "contextIncluded": "Een opname die het team start, kan ook de stemmen opslaan van spelers die met de opgenomen speler praten."
+        "targetOnly": "Een opname die de staf start, slaat alleen de stem van de opgenomen speler op.",
+        "contextIncluded": "Een opname die de staf start, kan ook de stemmen opslaan van spelers die met de opgenomen speler praten."
       },
       "clipRetention_one": "Spraakclips worden {{count}} dag bewaard, of langer zolang een open melding of straf ze nodig heeft.",
       "clipRetention_other": "Spraakclips worden {{count}} dagen bewaard, of langer zolang een open melding of straf ze nodig heeft.",

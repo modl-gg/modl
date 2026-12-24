@@ -12,7 +12,7 @@ Where each setting lives. A value set in `connection.yml` or an environment vari
 | Email | `embedded.smtp` | `MODL_SMTP_*` | Settings > General > Email |
 | AI | `embedded.ai` | `MODL_AI_*` | Settings > Tickets > AI moderation |
 | Transcription | `embedded.transcription` | `MODL_TRANSCRIPTION_*` | Settings > Moderation > Transcription |
-| Live screening | `embedded.screening` | `MODL_SCREENING_*` | |
+| Live screening | `embedded.screening` | `MODL_SCREENING_*` | Settings > Moderation > Live moderation |
 | Database | `embedded.database` | `MODL_DATABASE_*` | Settings > System > Database |
 | Upload storage, S3, upload limits, backups | | `MODL_STORAGE`, `MODL_S3_*`, `MODL_MAX_*`, `MODL_BACKUP_*` | Settings > System > Storage |
 | IP history, notifications, log, and replay retention | | `MODL_IP_HISTORY_DAYS`, `MODL_NOTIFICATION_EXPIRY_DAYS` | Settings > System > Data retention |

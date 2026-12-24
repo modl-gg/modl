@@ -1444,8 +1444,8 @@ voiceclip:
   error: "&cआवाज़ कैप्चर नहीं हो सकी: {error}"
   ticket_subject: "आवाज़ कैप्चर: {player}"
   state:
-    evidence_off: "&c{player} के लिए आवाज़ साक्ष्य बंद है।"
-    exempt: "&e{player} आवाज़ साक्ष्य से मुक्त है।"
+    evidence_off: "&c{player} के लिए वॉइस सबूत बंद हैं।"
+    exempt: "&e{player} वॉइस सबूत से मुक्त है।"
     not_buffered: "&e{player} की आवाज़ बफ़र नहीं हो रही है।"
     buffered: "&a{player} की आवाज़ बफ़र हो रही है।"
 

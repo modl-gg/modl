@@ -716,7 +716,7 @@ menus:
     status_permanent: "&7Nunca expira"
     status_unstarted: "&7Punição ainda não iniciada"
     note_format: "&e{note_date} {note_issuer}&f: {note}"
-    channels: "&7Silenciado {channels}"
+    channels: "&7Mutado {channels}"
 
   recent_item:
     title_active: "&f&l{punishment_type}{details}"
@@ -1445,8 +1445,8 @@ voiceclip:
   error: "&cNão foi possível capturar a voz: {error}"
   ticket_subject: "Captura de voz: {player}"
   state:
-    evidence_off: "&cA evidência de voz está desativada para {player}."
-    exempt: "&e{player} está isento da evidência de voz."
+    evidence_off: "&cAs provas de voz estão desativadas para {player}."
+    exempt: "&e{player} está isento das provas de voz."
     not_buffered: "&eA voz de {player} não está no buffer."
     buffered: "&aA voz de {player} está no buffer."
 

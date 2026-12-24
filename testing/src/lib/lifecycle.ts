@@ -7,7 +7,7 @@ import { compose, containerState, dockerAvailability, forceRemoveProject, harnes
 import { Environment, secondsSince, type StopReport } from "./environment";
 import { lineOf } from "./lines";
 import type { Logger } from "./log";
-import { busyPorts, hostPortText, tcpPorts, type HostPort } from "./ports";
+import { busyPorts, hostPortText, type HostPort } from "./ports";
 import { activeReleaseDir, HARNESS_LANE, HARNESS_ROOT, MARKS_FILE, RELEASE_MIRROR_DIR, RUNTIME_DIR, serverDataDir, topologyRuntimeDir } from "./paths";
 import { requirePluginJar, requireServerJar } from "./product";
 import { activateBaseRelease, prepareReleaseFixtures } from "./release-fixtures";
@@ -31,10 +31,10 @@ import {
 } from "./state";
 import { containerName, projectName } from "./topologies/compose";
 import { budgetedContainers, containerCpus, helperContainers } from "./topologies/cpu-budget";
-import { publishedPorts, TOPOLOGIES } from "./topologies/index";
+import { publishedPorts, serverHostPorts, TOPOLOGIES } from "./topologies/index";
 import { BOT_GATEWAY_SERVICE, botGatewayVersion, waitForBotGateway } from "./topologies/bot-gateway";
 import { RELEASE_MIRROR_SERVICE, ReleaseMirror } from "./topologies/release-mirror";
-import { runsVoiceRelay, VOICE_RELAY_SERVICE, voiceHostPorts, waitForVoiceRelay } from "./topologies/voice-relay";
+import { runsVoiceRelay, VOICE_RELAY_SERVICE, waitForVoiceRelay } from "./topologies/voice-relay";
 import { loadPluginResources } from "./topologies/server-files";
 import type { BootStep, PrepareContext, TopologyDefinition } from "./topologies/types";
 import { errorMessage, randomSecret, removePath, sleep, writeText } from "./util";
@@ -48,8 +48,8 @@ async function portsNotHeldByThisEnvironment(definition: TopologyDefinition, opt
   const ports = await Promise.all(
     definition.servers(options).map(async (spec) => {
       if (await runs(definition.name, spec.name)) return [];
-      const game = gatewayHoldsEntry && spec.name === definition.roles.entry ? undefined : spec.ports.game;
-      return [...tcpPorts([game, spec.ports.rcon, spec.ports.http]), ...voiceHostPorts(spec.ports.voice)];
+      const held = gatewayHoldsEntry && spec.name === definition.roles.entry ? spec.ports.game : undefined;
+      return serverHostPorts(spec.ports).filter(({ port, protocol }) => protocol !== "tcp" || port !== held);
     }),
   );
   return ports.flat();

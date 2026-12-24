@@ -715,7 +715,7 @@ menus:
     status_permanent: "&7Никогда не истекает"
     status_unstarted: "&7Наказание ещё не началось"
     note_format: "&e{note_date} {note_issuer}&f: {note}"
-    channels: "&7Заглушён {channels}"
+    channels: "&7Мут {channels}"
 
   recent_item:
     title_active: "&f&l{punishment_type}{details}"
@@ -931,7 +931,7 @@ menus:
     voice_mute:
       name: "&6Переключить мут голосового чата"
       name_locked: "&7Переключить мут голосового чата"
-      enable_lore: "&7Замутить голосовой чат для этого мута"
+      enable_lore: "&7Отключить голосовой чат для этого мута"
       disable_lore: "&7Оставить голосовой чат доступным для этого мута"
       enabled: "&aМут голосового чата включён."
       disabled: "&aМут голосового чата выключен."
@@ -1048,7 +1048,7 @@ menus:
     stat_wipe_on: "&aСтатистика будет сброшена"
     stat_wipe_off: "&7Статистика будет сохранена"
     voice_mute: "&6Мут голосового чата: {state}"
-    voice_mute_on: "&aГолосовой чат будет замучен"
+    voice_mute_on: "&aГолосовой чат будет отключён"
     voice_mute_off: "&7Голосовой чат останется доступен"
     reason_prompt: "Введите причину наказания для игрока {player}:"
     reports_resolved: "&aРассмотрено привязанных жалоб: {count}."
@@ -1303,9 +1303,9 @@ staff_notices:
     mute: "&7&o[{issuer}: замутил {player} ({type})]"
     other: "&7&o[{issuer}: наказал {player} ({type})]"
   punishment_pardoned: "&7&o[{issuer}: снял {type} с {player}]"
-  live_alert_self_harm: "&c[Live: {player} на {server}, возможно, рискует причинить себе вред]"
-  live_alert_threat: "&c[Live: {player} на {server} написал возможную угрозу]"
-  live_raid: "&c[Live: возможный чат-рейд на {server}, игроков: {players}]"
+  live_alert_self_harm: "&c[Автомодерация: {player} на {server}, возможно, рискует причинить себе вред]"
+  live_alert_threat: "&c[Автомодерация: {player} на {server} написал возможную угрозу]"
+  live_raid: "&c[Автомодерация: возможный чат-рейд на {server}, игроков: {players}]"
 
 staff_2fa:
   not_verified: "&cВы должны подтвердить свою личность перед использованием команд персонала. Используйте &f/verify"

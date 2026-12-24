@@ -4,7 +4,7 @@ import type { StepLabel } from "../labels";
 import type { CinematicPointer } from "../studio/pointer";
 import type { Segment } from "../studio/segment";
 import type { PanelBrowser } from "../studio/studio";
-import { openRenderedSettings } from "./panel-navigation";
+import { openRenderedSettings, saveSettings } from "./panel-navigation";
 import { claimOffCamera, publishPanel } from "./stage";
 
 const PANEL_ENTRY = { x: 640, y: 400 };
@@ -41,11 +41,6 @@ const SPEECH = {
 async function choose(page: Page, pointer: CinematicPointer, combobox: string, option: string, scope = page.getByRole("dialog")): Promise<void> {
   await pointer.click(scope.getByRole("combobox", { name: combobox }));
   await pointer.click(page.getByRole("option", { name: option, exact: true }));
-}
-
-async function save(page: Page, pointer: CinematicPointer): Promise<void> {
-  await pointer.click(page.getByRole("button", { name: "Save", exact: true }));
-  await page.getByRole("status").filter({ hasText: "Saved" }).waitFor({ timeout: STEP_TIMEOUT_MS });
 }
 
 async function recordHomepage(context: VideoContext, browser: PanelBrowser, origin: string): Promise<Segment> {
@@ -85,7 +80,7 @@ async function recordHomepage(context: VideoContext, browser: PanelBrowser, orig
   await pointer.type(link.getByRole("textbox", { name: "URL" }), CONTENT.link.url);
   await pointer.click(link.getByRole("button", { name: "Add", exact: true }));
   await link.waitFor({ state: "detached", timeout: STEP_TIMEOUT_MS });
-  await save(page, pointer);
+  await saveSettings(page, pointer);
   await take.untilSilent();
   await pointer.settleLabel();
   const segment = await take.stop();
@@ -106,7 +101,7 @@ async function recordTheme(context: VideoContext, browser: PanelBrowser, origin:
   await choose(page, pointer, "Font", CONTENT.font, page.locator("body"));
   await choose(page, pointer, "Corner radius", CONTENT.radius, page.locator("body"));
   await take.untilSilent();
-  await save(page, pointer);
+  await saveSettings(page, pointer);
   await pointer.hold(800);
   await pointer.settleLabel();
   const segment = await take.stop();
@@ -124,7 +119,7 @@ async function recordCss(context: VideoContext, browser: PanelBrowser, origin: s
   await pointer.label(context.text(LABELS.css));
   await take.say(context.speech(SPEECH.css));
   await pointer.type(page.getByRole("textbox", { name: "Custom CSS" }), CONTENT.css);
-  await save(page, pointer);
+  await saveSettings(page, pointer);
   await take.untilSilent();
   await pointer.label(context.text(LABELS.open));
   await take.say(context.speech(SPEECH.open));
