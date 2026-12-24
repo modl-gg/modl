@@ -175,6 +175,11 @@ public final class FeatureSettingsChannel implements RealtimeInbound {
         report();
     }
 
+    public synchronized void resendStatus() {
+        reported = null;
+        report();
+    }
+
     private synchronized void report() {
         FeatureSettingsTarget current = target;
         RealtimeConnection open = connection;

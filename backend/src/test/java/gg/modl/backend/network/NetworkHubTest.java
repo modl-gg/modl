@@ -737,6 +737,19 @@ class NetworkHubTest {
     }
 
     @Test
+    void theLastOfManyQuickFeatureStatusesIsKept() {
+        RealtimeConnectionState member = member("lobby-key", "lobby");
+
+        for (int budget = 1; budget <= 100; budget++) {
+            hub.accept(member, RealtimeEnvelope.newBuilder().setFeatureStatus(ServerFeatureStatus.newBuilder()
+                .setReplaysSupported(true).setReplayMemoryBudgetMb(budget)).build());
+        }
+
+        assertThat(registry.sessions()).singleElement().extracting(LiveNetworkSession::features)
+            .isEqualTo(new FeatureStatus(new FeatureStatus.ServerFeatureFacts(true, false, false, List.of(), 100), null, false));
+    }
+
+    @Test
     void aProxyThatReportsOnlyVoiceHasNoServerFeatureFacts() {
         RealtimeConnectionState core = voiceCore("proxy-instance");
         ServerFeatureStatus status = ServerFeatureStatus.newBuilder().setServerFeaturesAbsent(true)

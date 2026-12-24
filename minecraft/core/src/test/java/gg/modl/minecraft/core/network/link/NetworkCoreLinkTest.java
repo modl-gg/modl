@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.network.link;
 
+import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
 import gg.modl.minecraft.core.network.NetworkAvailability;
 import gg.modl.minecraft.core.network.ProxyBackend;
 import gg.modl.minecraft.core.network.SwitchableNetworkAvailability;
@@ -43,6 +44,7 @@ class NetworkCoreLinkTest {
             .connection(connection)
             .availability(availability)
             .platform(platform)
+            .featureSettings(new FeatureSettingsChannel(logger))
             .voiceMutes(new VoiceMuteRoster(failure -> { }))
             .voiceEvidence(() -> true)
             .voiceWindowMillis(() -> 120_000L)

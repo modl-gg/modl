@@ -365,6 +365,7 @@ public final class NetworkMemberLink implements MemberActionSender {
 
         private void onResend(NetworkResendRequest request) {
             if (request.getHostedPlayers()) submit(hosted::resend);
+            submit(featureSettings::resendStatus);
         }
 
         @Override
