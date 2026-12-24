@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { DurationSetting, OffenseDurations } from '@/hooks/data/punishment-types';
+import type { DurationSetting, OffenseDurations } from './punishment-durations.ts';
 
 import {
   DURATION_VALUE_RANGE,
@@ -8,6 +8,7 @@ import {
   PUNISHMENT_TYPE_NAME_MAX_LENGTH,
   allHaveEnforceableLength,
   hasEnforceableLength,
+  hasLength,
   isValidPunishmentTypeName,
   wholeNumberInputValue,
 } from './punishment-type-limits.ts';
@@ -38,6 +39,11 @@ await test('a mute or ban needs a length of at least one, a permanent kind needs
   assert.equal(hasEnforceableLength({ value: 1, unit: 'seconds', type: 'ban' }), true);
   assert.equal(hasEnforceableLength({ value: 0, unit: 'days', type: 'permanent mute' }), true);
   assert.equal(hasEnforceableLength({ value: 0, unit: 'days', type: 'permanent ban' }), true);
+});
+
+await test('a length without a kind is not enforceable', () => {
+  assert.equal(hasLength({ value: 3, unit: 'days', type: null }), true);
+  assert.equal(hasEnforceableLength({ value: 3, unit: 'days', type: null }), false);
 });
 
 await test('one cleared offense level refuses the whole set of durations', () => {

@@ -4,15 +4,22 @@ import {
   PunishmentTypeRequestSchema,
   PunishmentTypeSchema,
   type AppealForm,
-  type DurationDetail,
-  type OffenseLevelDurations,
-  type PunishmentDurations,
   type PunishmentPoints,
   type PunishmentType,
 } from '@proto/modl/v1/settings_pb.ts';
 import { apiFetch } from '@/lib/api';
 import { optionalField } from '@/lib/defined-fields';
+import { oneOf } from '@/lib/one-of';
 import { protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
+import {
+  toOffenseDurations,
+  toOffenseDurationsInit,
+  toSeverityDurations,
+  toSeverityDurationsInit,
+  type OffenseDurations,
+  type Severity,
+  type SeverityDurations,
+} from '@/lib/punishment-durations';
 import { APPEAL_FORM_FIELD_TYPES, type AppealFormField, type AppealFormSection, type AppealFormSettings } from '@/types/forms';
 import { voiceScopeChoiceOf, voiceScopeOf, type VoiceScopeChoice } from '@/lib/voice-scope';
 import { punishmentTypesQuery } from './punishments';
@@ -20,30 +27,10 @@ import type { QueryGate } from './query-gate';
 
 const PUNISHMENT_TYPES_PATH = '/v1/panel/settings/punishment-types';
 
-export const DURATION_UNITS = ['seconds', 'minutes', 'hours', 'days', 'weeks', 'months'] as const;
-export type DurationUnit = (typeof DURATION_UNITS)[number];
-
-export const DURATION_KINDS = ['mute', 'ban', 'permanent mute', 'permanent ban'] as const;
-export type DurationKind = (typeof DURATION_KINDS)[number];
-
-export const OFFENSE_LEVELS = ['first', 'medium', 'habitual'] as const;
-export type OffenseLevel = (typeof OFFENSE_LEVELS)[number];
-
-export const SEVERITIES = ['low', 'regular', 'severe'] as const;
-export type Severity = (typeof SEVERITIES)[number];
-
 export const PUNISHMENT_CATEGORIES = ['Gameplay', 'Social', 'Administrative'] as const;
 export type PunishmentCategory = (typeof PUNISHMENT_CATEGORIES)[number];
 export type CustomPunishmentCategory = Exclude<PunishmentCategory, 'Administrative'>;
 
-export interface DurationSetting {
-  value: number;
-  unit: DurationUnit;
-  type: DurationKind;
-}
-
-export type OffenseDurations = Record<OffenseLevel, DurationSetting>;
-export type SeverityDurations = Record<Severity, OffenseDurations>;
 export type SeverityPoints = Record<Severity, number>;
 
 export interface PunishmentTypeConfig {
@@ -76,40 +63,8 @@ export interface NewPunishmentType {
   points: SeverityPoints;
 }
 
-function pick<const Options extends readonly string[]>(options: Options, value: string | undefined): Options[number] | undefined {
-  return options.find((option) => option === value);
-}
-
 function optionalText(value: string): string | undefined {
   return value === '' ? undefined : value;
-}
-
-function toDurationSetting(detail: DurationDetail | undefined): DurationSetting {
-  return {
-    value: detail?.value ?? 0,
-    unit: pick(DURATION_UNITS, detail?.unit) ?? 'hours',
-    type: pick(DURATION_KINDS, detail?.type) ?? 'mute',
-  };
-}
-
-function toOffenseDurations(durations: OffenseLevelDurations | undefined): OffenseDurations {
-  return {
-    first: toDurationSetting(durations?.first),
-    medium: toDurationSetting(durations?.medium),
-    habitual: toDurationSetting(durations?.habitual),
-  };
-}
-
-function toOptionalOffenseDurations(durations: OffenseLevelDurations | undefined): OffenseDurations | undefined {
-  return durations === undefined ? undefined : toOffenseDurations(durations);
-}
-
-function toSeverityDurations(durations: PunishmentDurations): SeverityDurations {
-  return {
-    low: toOffenseDurations(durations.low),
-    regular: toOffenseDurations(durations.regular),
-    severe: toOffenseDurations(durations.severe),
-  };
 }
 
 function toSeverityPoints(points: PunishmentPoints): SeverityPoints {
@@ -120,7 +75,7 @@ function toAppealForm(form: AppealForm): AppealFormSettings {
   return {
     fields: form.fields.map((field, index): AppealFormField => ({
       id: field.id,
-      type: pick(APPEAL_FORM_FIELD_TYPES, field.type) ?? 'text',
+      type: oneOf(APPEAL_FORM_FIELD_TYPES, field.type) ?? 'text',
       label: field.label,
       ...optionalField('description', optionalText(field.description)),
       required: field.required ?? false,
@@ -140,7 +95,7 @@ function toAppealForm(form: AppealForm): AppealFormSettings {
 }
 
 function toPunishmentCategory(category: string): PunishmentCategory {
-  return pick(PUNISHMENT_CATEGORIES, category) ?? 'Administrative';
+  return oneOf(PUNISHMENT_CATEGORIES, category) ?? 'Administrative';
 }
 
 function toPunishmentTypeConfig(type: PunishmentType, ordinal: number): PunishmentTypeConfig {
@@ -160,7 +115,10 @@ function toPunishmentTypeConfig(type: PunishmentType, ordinal: number): Punishme
     canBeStatWiping: type.canBeStatWiping ?? false,
     isAppealable: type.appealable ?? true,
     singleSeverityPunishment: type.singleSeverityPunishment ?? false,
-    ...optionalField('singleSeverityDurations', toOptionalOffenseDurations(type.singleSeverityDurations)),
+    ...optionalField(
+      'singleSeverityDurations',
+      type.singleSeverityDurations === undefined ? undefined : toOffenseDurations(type.singleSeverityDurations),
+    ),
     ...optionalField('singleSeverityPoints', type.singleSeverityPoints),
     permanentUntilUsernameChange: type.permanentUntilUsernameChange ?? false,
     permanentUntilSkinChange: type.permanentUntilSkinChange ?? false,
@@ -201,8 +159,8 @@ function toPunishmentTypeRequest(config: PunishmentTypeConfig): PunishmentTypeRe
   return {
     name: config.name,
     category: config.category,
-    durations: config.durations,
-    singleSeverityDurations: config.singleSeverityDurations,
+    durations: config.durations === undefined ? undefined : toSeverityDurationsInit(config.durations),
+    singleSeverityDurations: config.singleSeverityDurations === undefined ? undefined : toOffenseDurationsInit(config.singleSeverityDurations),
     singleSeverityPoints: config.singleSeverityPoints,
     points: config.points,
     customPoints: config.customPoints,
@@ -240,7 +198,7 @@ export function useCreatePunishmentType() {
       'POST',
       PUNISHMENT_TYPES_PATH,
       PunishmentTypeRequestSchema,
-      create(PunishmentTypeRequestSchema, type),
+      create(PunishmentTypeRequestSchema, { ...type, durations: toSeverityDurationsInit(type.durations) }),
       PunishmentTypeSchema,
     ),
     onSuccess: (created) => {

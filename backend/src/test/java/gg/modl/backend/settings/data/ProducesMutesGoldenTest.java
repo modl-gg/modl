@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class ProducesMutesGoldenTest {
@@ -29,11 +30,16 @@ class ProducesMutesGoldenTest {
         if (kinds.equals("-")) {
             return builder.build();
         }
-        DurationDetail[] details = Arrays.stream(kinds.split(",")).map(kind -> new DurationDetail(1, "days", kind))
+        DurationDetail[] details = Arrays.stream(kinds.split(",")).map(ProducesMutesGoldenTest::detail)
             .toArray(DurationDetail[]::new);
         return builder.singleSeverityPunishment(true)
             .singleSeverityDurations(new OffenseLevelDurations(details[0], details[1], details[2]))
             .build();
+    }
+
+    @Nullable
+    private static DurationDetail detail(String kind) {
+        return kind.equals("none") ? null : new DurationDetail(1, "days", kind);
     }
 
     private static List<String> golden() throws IOException {

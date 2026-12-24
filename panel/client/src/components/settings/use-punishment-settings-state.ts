@@ -11,16 +11,14 @@ import {
   usePunishmentTypeConfigs,
   useUpdatePunishmentType,
   type CustomPunishmentCategory,
-  type DurationSetting,
-  type OffenseDurations,
   type PunishmentTypeConfig,
-  type SeverityDurations,
   type SeverityPoints,
 } from '@/hooks/data/punishment-types';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 import { describeError } from '@/lib/http-error';
 import { isCustomPunishmentOrdinal } from '@/lib/manual-punishments';
+import type { DurationSetting, OffenseDurations, SeverityDurations } from '@/lib/punishment-durations';
 import { useVersionedSettingsDraft } from './save/use-settings-draft';
 
 function minutesOfMute(value: number): DurationSetting {
