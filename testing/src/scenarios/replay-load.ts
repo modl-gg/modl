@@ -1,13 +1,11 @@
 import type { TestBot } from "../lib/bots/bot";
 import { RECORD_EVERY_PLAYER } from "../lib/contract";
-import { botDaemonStatus } from "../lib/bots/daemon-client";
-import { runningProjectContainers } from "../lib/docker";
-import { contendedFromOutside, cpuLoadBetween, readCpuCounters, type CpuCounters, type CpuLoad, type ScenarioProcesses } from "../lib/host-cpu";
+import { contendedFromOutside, cpuLoadBetween, oftenContended, readCpuCounters, type CpuCounters, type CpuLoad, type ScenarioProcesses } from "../lib/host-cpu";
 import { liveHeapMegabytes } from "../lib/jvm-heap";
 import { lineOf } from "../lib/lines";
 import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { captureReplayOf } from "./support";
+import { captureReplayOf, scenarioProcesses } from "./support";
 
 const BOTS = 30;
 const LOAD_ROUNDS = 14;
@@ -19,7 +17,6 @@ const LIVE_HEAP_SLACK_MEGABYTES = 48;
 const LIVE_HEAP_BUDGET_MEGABYTES = RECORD_EVERY_PLAYER.memoryBudgetMb * 1.1 + LIVE_HEAP_SLACK_MEGABYTES;
 const TICK_MS = 50;
 const SETTLE_MS = 10_000;
-const CONTENDED_ROUNDS_SHARE = 0.25;
 
 interface RoundTicks {
   busyMs: number | null;
@@ -75,10 +72,6 @@ interface LoadSample {
   lastReport: string;
 }
 
-function contended(sample: LoadSample): boolean {
-  return sample.contendedRounds >= Math.ceil(LOAD_ROUNDS * CONTENDED_ROUNDS_SHARE);
-}
-
 export const replayLoad = defineScenario({
   name: "replay-load",
   description: "30 players travel across terrain generated beforehand, once with replays off and once with every player auto-recorded; the median tick time of the 5-second rounds rises by at most 5 percent of a tick",
@@ -125,7 +118,7 @@ async function measureLoad(t: ScenarioContext, server: string, names: readonly s
       heapDelta <= LIVE_HEAP_BUDGET_MEGABYTES, { off: off.liveHeapMegabytes, on: on.liveHeapMegabytes });
     const budget = before + TICK_MS * MSPT_BUDGET_SHARE_OF_TICK;
     const withinBudget = after <= budget && after < TICK_MS;
-    if (!withinBudget && (contended(off) || contended(on))) {
+    if (!withinBudget && (oftenContended(off.roundCpu) || oftenContended(on.roundCpu))) {
       t.inconclusive(`the median round MSPT with recording (${after.toFixed(2)} ms, budget ${budget.toFixed(2)} ms, off ${before.toFixed(2)} ms) was measured `
         + `while processes outside this scenario kept at least half the host CPUs busy (${String(off.contendedRounds)} off and ${String(on.contendedRounds)} on rounds of ${String(LOAD_ROUNDS)})`);
       return;
@@ -176,7 +169,7 @@ async function runLoad(t: ScenarioContext, server: string, names: readonly strin
     if (lastCounters !== null) roundCpu.push(cpuLoadBetween(lastCounters, counters));
     lastCounters = counters;
   }, async () => {
-    processes = await scenarioProcesses(t, container);
+    processes = await scenarioProcesses(t, server);
     lastCounters = await readCpuCounters(processes);
   });
   const first = names[0];
@@ -198,11 +191,6 @@ async function runLoad(t: ScenarioContext, server: string, names: readonly strin
   };
   t.evidence(label, sample);
   return sample;
-}
-
-async function scenarioProcesses(t: ScenarioContext, core: string): Promise<ScenarioProcesses> {
-  const [containers, daemon] = await Promise.all([runningProjectContainers(t.env.state.project), botDaemonStatus()]);
-  return { core, others: containers.filter((name) => name !== core), botPid: daemon.pid ?? null };
 }
 
 function numbers(text: string): number[] {

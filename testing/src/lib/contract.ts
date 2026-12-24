@@ -675,10 +675,14 @@ export const Endpoints = {
   sharedReplay: (token: string) => `/v1/public/replays/shared/${encodeURIComponent(token)}`,
   sharedReplayFile: (token: string) => `/v1/public/replays/shared/${encodeURIComponent(token)}/file`,
   replaySettings: "/v1/panel/settings/replays",
+  voiceChatSettings: "/v1/panel/settings/voice-chat",
+  voiceChatDataFlow: "/v1/panel/settings/voice-chat/data-flow",
   punishmentTypes: "/v1/panel/settings/punishment-types",
   punishmentType: (ordinal: number) => `/v1/panel/settings/punishment-types/${ordinal}`,
   storageObject: (key: string) => `/v1/storage/objects/${key}`,
 } as const;
+
+export const VOICE_EVIDENCE_ACKNOWLEDGEMENT = { kind: "PROCESSING_ACKNOWLEDGEMENT_KIND_VOICE_EVIDENCE", textRevision: 1 } as const;
 
 export const LOGIN_LINK_URL = /https?:\/\/[^\s"'\\]+\/auth\/link\?token=([A-Za-z0-9._~-]+)/;
 

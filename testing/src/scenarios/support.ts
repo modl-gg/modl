@@ -1,4 +1,5 @@
 import { JoinRefusedError, type TestBot, type WindowSlot } from "../lib/bots/bot";
+import { botDaemonStatus } from "../lib/bots/daemon-client";
 import {
   ConsoleCommands,
   ConsolePatterns,
@@ -9,6 +10,8 @@ import {
   replayCaptured,
   StaffMessages,
 } from "../lib/contract";
+import { runningProjectContainers } from "../lib/docker";
+import type { ScenarioProcesses } from "../lib/host-cpu";
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import type { Profile, SessionOutcome } from "../lib/instance";
 import { isModLine, lineOf } from "../lib/lines";
@@ -38,6 +41,12 @@ export function serverReloads(t: ScenarioContext): boolean {
   if (refusal === null) return true;
   t.note(refusal);
   return false;
+}
+
+export async function scenarioProcesses(t: ScenarioContext, server: string): Promise<ScenarioProcesses> {
+  const core = t.env.server(server).container;
+  const [containers, daemon] = await Promise.all([runningProjectContainers(t.env.state.project), botDaemonStatus()]);
+  return { core, others: containers.filter((name) => name !== core), botPid: daemon.pid ?? null };
 }
 
 export async function ownerSession(t: ScenarioContext): Promise<SessionOutcome> {

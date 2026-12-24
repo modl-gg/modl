@@ -25,6 +25,7 @@ const PRODUCT_SOURCES = [
   "backend/src/main/java/gg/modl/backend/role/service/RoleService.java",
   "backend/src/main/java/gg/modl/backend/role/service/PermissionService.java",
   "backend/src/main/java/gg/modl/backend/knowledgebase/data/StarterArticles.java",
+  "backend/src/main/java/gg/modl/backend/voice/settings/VoiceEvidenceAcknowledgement.java",
   "libs/voice-format/src/test/resources/gg/modl/voice/format/golden-v1.modlvoice",
 ].map((file) => join(REPO_ROOT, file));
 const MIGRATIONS = join(REPO_ROOT, "backend", "src", "main", "resources", "db", "migration", "sqlite");
@@ -91,6 +92,14 @@ class StrictTargets implements MinecraftTarget, PanelTarget {
       this.backend.instance().http.request(url, { method: "PUT", octets: body, headers: { ...headers }, auth: "none" }));
     requireSuccess(result, label);
     return true;
+  }
+
+  async get(path: string, label: string): Promise<unknown> {
+    return this.send(label, async () => this.backend.instance().apiWithCredentials(path));
+  }
+
+  async put(path: string, body: unknown, label: string): Promise<unknown> {
+    return this.send(label, async () => this.backend.instance().apiWithCredentials(path, { method: "PUT", json: body }));
   }
 
   async patch(path: string, body: unknown, label: string): Promise<unknown> {

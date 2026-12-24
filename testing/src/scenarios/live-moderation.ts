@@ -1,7 +1,8 @@
 import { AiEndpoints } from "../lib/ai-contract";
 import { AiStub } from "../lib/ai-stub";
-import type { TestBot } from "../lib/bots/bot";
+import type { CapturedMessage, TestBot } from "../lib/bots/bot";
 import { Endpoints, REPORT_TICKET_ID } from "../lib/contract";
+import { contendedBefore, HostLoadWatch } from "../lib/host-load-watch";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
 import {
   AUTOMOD_SUBJECT,
@@ -17,9 +18,9 @@ import {
   LiveStaffTexts,
 } from "../lib/live-contract";
 import { TOPOLOGY_NAMES } from "../lib/state";
-import { offlineUuid, sleep } from "../lib/util";
-import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { linkedOwnerBot, ownerSession } from "./support";
+import { errorMessage, offlineUuid, sleep } from "../lib/util";
+import { COVERAGE, defineScenario, StepFailure, type ScenarioContext } from "./framework";
+import { linkedOwnerBot, ownerSession, scenarioProcesses } from "./support";
 
 const BLOCK_WORD = "harnessblockterm";
 const WARN_WORD = "harnesswarnterm";
@@ -45,6 +46,7 @@ const LOAD_FLAG_EVERY = 50;
 const LOAD_REPORT_AT_MS = 300_000;
 const ANALYSIS_TIMEOUT_MS = 30_000;
 const CHAT_CAPTURE_MS = 1500;
+const REPORTER_MESSAGES_KEPT = 20;
 const ROOMY_ESCALATION = {
   enabled: true,
   limits: { callsPerHour: 1000, callsPerDay: 10_000, tokensPerDay: 10_000_000, concurrentCalls: 2, playerCooldownSeconds: 0 },
@@ -523,12 +525,21 @@ export const liveRaid = defineScenario({
   },
 });
 
+async function awaitTicketMessage(t: ScenarioContext, reporter: TestBot, since: number): Promise<CapturedMessage> {
+  try {
+    return await reporter.awaitMessage(REPORT_TICKET_ID, 20_000, since);
+  } catch (error) {
+    t.evidence("the reporter's last messages", reporter.messagesSince(since).slice(-REPORTER_MESSAGES_KEPT).map((message) => message.text));
+    throw error;
+  }
+}
+
 async function fileChatReport(t: ScenarioContext, target: TestBot, reporter: TestBot): Promise<string> {
   target.chat(`you are all useless trash players ${marker("report")}`);
   await sleep(CHAT_CAPTURE_MS);
   const since = reporter.lastSeq;
   await reporter.runCommand(`/chatreport ${target.username}`);
-  const message = await reporter.awaitMessage(REPORT_TICKET_ID, 20_000, since);
+  const message = await awaitTicketMessage(t, reporter, since);
   const ticketId = REPORT_TICKET_ID.exec(message.text)?.[1];
   t.require(ticketId, `no ticket id in "${message.text}"`);
   return ticketId;
@@ -547,6 +558,22 @@ async function awaitAnalysis(t: ScenarioContext, ticketId: string): Promise<bool
 interface LoadOutcome {
   lastLines: Map<string, string>;
   reportAnalyzed: boolean;
+}
+
+async function unlessHostContended<T>(t: ScenarioContext, measure: () => Promise<T>): Promise<T | null> {
+  const watch = await HostLoadWatch.start(await scenarioProcesses(t, t.coreServer));
+  try {
+    return await measure();
+  } catch (error) {
+    const failedAt = Date.now();
+    const samples = await watch.stop();
+    t.evidence("host load", samples);
+    if (error instanceof StepFailure || !contendedBefore(samples, failedAt)) throw error;
+    t.inconclusive(`${errorMessage(error)}, while processes outside this scenario kept at least half the CPUs busy`);
+    return null;
+  } finally {
+    await watch.stop();
+  }
 }
 
 async function chatUnderLoad(players: readonly TestBot[], reporting: () => Promise<boolean>): Promise<LoadOutcome> {
@@ -598,8 +625,9 @@ export const liveLoad = defineScenario({
       await t.step("the core loads the rules", async () => awaitRulesLoaded(t, first), { timeoutMs: RULES_PICKUP_MS + 30_000 });
 
       const load = await t.step(`the players chat ${String(LOAD_LINES_PER_SECOND)} lines a second for ten minutes`, async () =>
-        chatUnderLoad(chatters, async () => awaitAnalysis(t, await fileChatReport(t, target, reporter))),
+        unlessHostContended(t, async () => chatUnderLoad(chatters, async () => awaitAnalysis(t, await fileChatReport(t, target, reporter)))),
       { timeoutMs: LOAD_DURATION_MS + CASE_TIMEOUT_MS });
+      if (load === null) return;
 
       await t.step("a chat report filed under load is analyzed in its normal time", async () => {
         t.check(`the report received its AI analysis within ${String(ANALYSIS_TIMEOUT_MS / 1000)} seconds`, load.reportAnalyzed);

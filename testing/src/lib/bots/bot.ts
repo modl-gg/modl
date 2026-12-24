@@ -318,8 +318,13 @@ export class TestBot {
     this.closeWaiters.clear();
   }
 
+  private closedBecause(): string {
+    if (this.kick !== null) return ` (kicked: ${this.kick})`;
+    return this.endReason === null ? "" : ` (disconnected: ${this.endReason})`;
+  }
+
   private require(): Bot {
-    if (!this.bot || !this.online) throw new Error(`bot ${this.username} is not connected`);
+    if (!this.bot || !this.online) throw new Error(`bot ${this.username} is not connected${this.closedBecause()}`);
     return this.bot;
   }
 
