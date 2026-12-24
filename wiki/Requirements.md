@@ -25,6 +25,7 @@ Test targets: Paper 26.4, 1.21.11, and 1.8.8; Folia 26.3 (the newest Folia); Fab
 | At least 2 GB of heap (`-Xmx2G`) | Every server or proxy that runs the panel. modl warns at start when it has less. |
 | [PacketEvents](https://modrinth.com/plugin/packetevents) 2.15.1 or newer | Required on every Paper, Folia, and Spigot server; without it modl stays off and players cannot join. Optional on proxies and Fabric servers, where it enables in-game menus. NeoForge and Forge have no PacketEvents build, so modl answers with text there. |
 | [Fabric API](https://modrinth.com/mod/fabric-api) | Required on Fabric servers. |
+| Simple Voice Chat 2.6 or newer, or Plasmo Voice 2.1 or newer | Only for voice mutes and voice evidence ([Voice Chat](Voice-Chat)). |
 | A local disk for `plugins/modl/data` | The built-in SQLite database does not work reliably on NFS or SMB. |
 | Docker with Compose 2.24 or newer | Only for the Docker setup. |
 | Chrome or Edge 111+, Firefox 128+, Safari 16.4+ | The panel and the public pages. |
@@ -52,4 +53,4 @@ Outbound HTTPS:
 | `api.mojang.com`, `sessionserver.mojang.com` | Player names and skins | No |
 | The IP lookup provider you pick (`proxycheck.io`, `vpnapi.io`, IPHub, or `ipapi.is`) | Country and VPN detection of new player IPs, sent by the panel, never by the plugin | Off until you pick one in setup or Settings > Moderation > Player addresses; the Test button there sends only `1.1.1.1` |
 | `api.github.com`, `github.com` | Update checks, twice a day | Panel > Settings > System > Updates, `MODL_UPDATE_CHECK=false`, or `update_checker.enabled: false` in the plugin's `config.yml` |
-| Your SMTP, AI provider, S3, and Discord hosts | Only when configured | |
+| Your SMTP, AI, transcription, screening, S3, and Discord hosts | Only when configured | |

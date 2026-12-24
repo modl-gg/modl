@@ -20,7 +20,7 @@ Everything under `plugins/modl/` on every platform (`config/modl/` on Fabric, Ne
 | `server/logs/server.log` | panel host | Full panel log, 10 MB, 4 older files | |
 | `data/` | panel host | Database, uploads, backups, updates; the panel modl downloads itself is kept in `data/updates/versions/<version>/` ([Database and Storage](Database-and-Storage)) | |
 | `replays/` | Paper, Folia, Spigot | Replays being written or uploaded, owner-only ([Replays](Replays#recording)) | |
-| `voice/` | Minecraft servers with a voice chat plugin, not proxies | Voice clips being written or uploaded, owner-only, deleted after every upload; leftovers are swept like `replays/` ([Voice Chat](Voice-Chat#reports)) | |
+| `voice/` | Minecraft servers with a voice chat plugin, not proxies | Voice clips being written or uploaded, owner-only, deleted after every upload; leftovers go after 24 hours or above 128 MB ([Voice Chat](Voice-Chat#reports)) | |
 | `staff-custody/`, `staff-mode-returns.txt` | Minecraft servers, not proxies | Inventories and return points saved during staff mode, owner-only. Do not delete them; `.kept` files are copies modl did not restore, left for you to check | |
 
 Servers running the core: standalone servers and proxies (`embedded`, `remote`). A `behind-proxy` server uses `connection.yml`, `server-features.yml`, and `staff_mode.yml`, plus `locale` from a `config.yml` you add and `locale/<locale>.yml` overrides for its own messages (`/modlserver reload` applies them); its commands come from the proxy.

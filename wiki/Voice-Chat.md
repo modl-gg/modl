@@ -56,6 +56,7 @@ Backend servers keep the last list of voice mutes, with each mute's end, until t
 |---|---|
 | `Voice chat integration: <plugin> <version> (mutes)` | modl mutes players in that plugin's voice chat on this server. With `, evidence`, it can also save voice clips there ([Evidence](#evidence)). |
 | `Voice chat integration failed: <plugin> <version> is not supported (<reason>).` | modl cannot drive this version of the plugin. Update modl or the voice chat plugin. Voice mutes are not enforced on this server until then. |
+| `Plasmo Voice encryption is unavailable; voice evidence is off on this server.` | Plasmo Voice offers no encryption to modl. Voice mutes still work; update Plasmo Voice to save clips on this server. |
 
 ## Evidence
 
@@ -106,12 +107,6 @@ All three need `voice.capture` and the player view rule. Captures are limited to
 | Live moderation | A clip saved by a live moderation flag holds the flagged player and, when Speakers in staff captures includes them, the players they talk to |
 | Encryption | Plasmo Voice encrypts voice packets; modl decrypts them only when it saves a clip. Without Plasmo Voice's encryption, voice evidence is off on that server |
 
-### Evidence console lines
-
-| Line | Meaning |
-|---|---|
-| `Plasmo Voice encryption is unavailable; voice evidence is off on this server.` | Plasmo Voice offers no encryption to modl. Voice mutes still work; update Plasmo Voice to save clips on this server. |
-
 ## Listening
 
 Listen on a ticket opens the clip: one lane per speaker on a shared timeline, the reported player first. Clicking a speaker mutes that lane, the headphones next to it play only that speaker, and the speed control plays the clip at 0.5 to 2 times. The clip plays in the browser without decoding, so it needs a browser that plays Ogg Opus. Opening, downloading, or reading a transcript is recorded once per staff member, clip, and kind every 10 minutes and listed under Access.
@@ -148,3 +143,18 @@ Voice clips are being removed early: storage is full (9.8 GB of 10.0 GB).
 ```
 
 Raise the total storage limit (Settings > System > Storage) or shorten the clip period.
+
+## Legal duties
+
+Many Minecraft players are children, and a voice recording is personal data, so check your local law before you turn on evidence, transcription, or live voice. This is a checklist, not legal advice.
+
+| Duty | In modl |
+|---|---|
+| Tell players before you record | The processing notice comes on its own; also put it in your server rules, and set the privacy contact shown on `/privacy/moderation` |
+| Get consent where the law asks for it, such as US states that need every speaker's consent, and a parent's for children (COPPA, GDPR Article 8) | modl collects no consent. Exempt the groups you have none for with `modl.voice.exempt` or Exempt from voice recording |
+| Assess the risk first (GDPR Article 35, the UK Children's Code) | Yours to write; keep Buffer every player off when buffering reported players is enough |
+| Keep voice no longer than needed | [Retention](#retention) |
+| Answer requests to see or delete data | [Player voice data](#player-voice-data) |
+
+- The sound of a clip comes from the player's own client, so a modified client can play a recording or a synthetic voice. Weigh a clip with the rest of the report.
+- A heap dump of a server that buffers voice contains that speech; delete heap dumps you no longer need.

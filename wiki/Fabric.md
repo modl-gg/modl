@@ -47,6 +47,7 @@ BungeeCord forwarding is not supported on Fabric.
 | Feature | On Fabric |
 |---|---|
 | Replays | Not available. The server reports replays as not supported, `/replay` answers `Replay recording is not available on this server.`, and reports offer no replay. |
+| Voice chat | Mutes and clips work as on Paper. modl reads no server permissions here, so `modl.voice.exempt` does nothing: use Exempt from voice recording in the player window ([Voice Chat](Voice-Chat)). |
 | Anticheat integrations | Not available (Grim, Vulcan, Intave, and Polar are Bukkit plugins). |
 | Menus | Need PacketEvents; without it `/standing`, `/report`, and similar commands answer `GUI menus are not available on this server.` and staff use `-p` or the console. |
 | `/reload` | Reloads only data packs. Restart the server to restart modl; `/modl reload` and `/modlserver reload` work as on Paper. |

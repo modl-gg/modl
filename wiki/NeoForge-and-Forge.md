@@ -47,6 +47,7 @@ NeoForge 26.3 and 26.4 cannot run behind a proxy yet: Proxy-Compatible-Forge 1.3
 | Feature | On NeoForge and Forge |
 |---|---|
 | Replays | Not available. The server reports replays as not supported, `/replay` answers `Replay recording is not available on this server.`, and reports offer no replay. |
+| Voice chat | Mutes, staff captures, and live voice work as on Paper; Attach Voice needs the report menu. modl reads no server permissions here, so `modl.voice.exempt` does nothing: use Exempt from voice recording in the player window ([Voice Chat](Voice-Chat)). |
 | Anticheat integrations | Not available (Grim, Vulcan, Intave, and Polar are Bukkit plugins). |
 | Menus | Not available: `/standing`, `/report`, and similar commands answer `GUI menus are not available on this server.` and staff use `-p` or the console. |
 | `/reload` | Reloads only data packs. Restart the server to restart modl; `/modl reload` and `/modlserver reload` work as on Paper. |
