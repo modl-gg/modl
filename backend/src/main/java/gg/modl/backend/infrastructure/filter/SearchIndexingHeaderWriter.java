@@ -11,15 +11,8 @@ final class SearchIndexingHeaderWriter implements HeaderWriter {
     static final String HEADER = "X-Robots-Tag";
     static final String NO_INDEX = "noindex";
 
-    private static final String HOMEPAGE = "/";
-    private static final Set<String> INDEXED_PAGES = Set.of("/knowledgebase", "/appeal", "/submit-ticket", "/privacy/moderation");
+    private static final Set<String> INDEXED_PAGES = Set.of("/", "/knowledgebase", "/appeal", "/submit-ticket", "/privacy/moderation");
     private static final Set<String> INDEXED_SECTIONS = Set.of("/article", "/submit-ticket");
-
-    private final HomepageVisibility homepage;
-
-    SearchIndexingHeaderWriter(HomepageVisibility homepage) {
-        this.homepage = homepage;
-    }
 
     @Override
     public void writeHeaders(HttpServletRequest request, HttpServletResponse response) {
@@ -33,10 +26,7 @@ final class SearchIndexingHeaderWriter implements HeaderWriter {
         return path.indexOf('.', path.lastIndexOf('/') + 1) >= 0;
     }
 
-    private boolean isIndexed(ClassifiedRoute route) {
-        if (HOMEPAGE.equals(route.path())) {
-            return homepage.homepageShown();
-        }
+    private static boolean isIndexed(ClassifiedRoute route) {
         return INDEXED_PAGES.contains(route.path()) || INDEXED_SECTIONS.stream().anyMatch(route::isChildOf);
     }
 }

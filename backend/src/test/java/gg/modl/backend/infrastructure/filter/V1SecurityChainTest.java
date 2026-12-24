@@ -247,11 +247,6 @@ class V1SecurityChainTest {
         }
 
         @Bean
-        HomepageVisibility homepageVisibility() {
-            return () -> true;
-        }
-
-        @Bean
         AuthConfiguration authConfiguration() {
             return new AuthConfiguration();
         }

@@ -5,7 +5,6 @@ import gg.modl.backend.homepage.data.HomepageCardEdit;
 import gg.modl.backend.homepage.data.HomepageLayout;
 import gg.modl.backend.homepage.data.HomepageLayoutEdit;
 import gg.modl.backend.homepage.data.PublishedHomepage;
-import gg.modl.backend.infrastructure.filter.HomepageVisibility;
 import gg.modl.backend.knowledgebase.service.KnowledgebaseCategoryDeletionListener;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.connection.OnlinePlayerCount;
@@ -24,7 +23,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
-public class HomepageSettingsService implements KnowledgebaseCategoryDeletionListener, HomepageVisibility {
+public class HomepageSettingsService implements KnowledgebaseCategoryDeletionListener {
     private static final FieldChanges<HomepageLayout> CHANGES = FieldChanges.<HomepageLayout>summarizedAs("Changed the homepage: ")
         .compare("shown", HomepageLayout::enabled)
         .compare("tagline", HomepageLayout::tagline)
@@ -53,11 +52,6 @@ public class HomepageSettingsService implements KnowledgebaseCategoryDeletionLis
 
     public HomepageLayout current() {
         return document.current();
-    }
-
-    @Override
-    public boolean homepageShown() {
-        return current().enabled();
     }
 
     public PublishedHomepage published() {

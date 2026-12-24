@@ -3,7 +3,6 @@ package gg.modl.backend.infrastructure.filter;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.jspecify.annotations.Nullable;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -17,7 +16,7 @@ class SearchIndexingHeaderWriterTest {
         "/accept-invitation", "/upload-evidence/token", "/article", "/an-unknown-page"
     })
     void aPageThatIsNotPublicStaysOutOfSearchEngines(String path) {
-        assertThat(robots(path, true)).isEqualTo("noindex");
+        assertThat(robots(path)).isEqualTo("noindex");
     }
 
     @ParameterizedTest
@@ -25,25 +24,19 @@ class SearchIndexingHeaderWriterTest {
         "/", "/knowledgebase", "/knowledgebase/", "/article/server-rules", "/appeal", "/submit-ticket", "/submit-ticket/bug", "/privacy/moderation"
     })
     void aPublicPageCanBeIndexed(String path) {
-        assertThat(robots(path, true)).isNull();
+        assertThat(robots(path)).isNull();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"/assets/index-abc123.js", "/favicon.ico", "/v1/public/settings", "/v1/panel/tickets"})
     void filesAndApiAnswersCarryNoIndexingRule(String path) {
-        assertThat(robots(path, true)).isNull();
-    }
-
-    @Test
-    void theRootLeadsToThePanelSignInWhileTheHomepageIsOff() {
-        assertThat(robots("/", false)).isEqualTo("noindex");
-        assertThat(robots("/knowledgebase", false)).isNull();
+        assertThat(robots(path)).isNull();
     }
 
     @Nullable
-    private static String robots(String path, boolean homepageShown) {
+    private static String robots(String path) {
         MockHttpServletResponse response = new MockHttpServletResponse();
-        new SearchIndexingHeaderWriter(() -> homepageShown).writeHeaders(new MockHttpServletRequest("GET", path), response);
+        new SearchIndexingHeaderWriter().writeHeaders(new MockHttpServletRequest("GET", path), response);
         return response.getHeader(SearchIndexingHeaderWriter.HEADER);
     }
 }
