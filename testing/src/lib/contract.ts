@@ -136,6 +136,8 @@ export const ConsolePatterns = {
   anticheatTicketFailed: /\[anticheat\] (?:Failed to create|Error creating) report ticket: /,
   voiceIntegrationAttached: /Voice chat integration: (?:Simple Voice Chat|Plasmo Voice)(?: \S+)? \((?:mutes|evidence)(?:, (?:mutes|evidence))*\)$/m,
   voiceIntegrationFailed: /Voice chat integration failed: (?:Simple Voice Chat|Plasmo Voice)(?: \S+)? is not supported \(.+\)\./,
+  moderationStateClipped:
+    /\[network\] More than \d+ players are frozen or in staff mode; this modl server passes on only the first \d+ of each until it is updated/,
   voiceRuntimeWarnings:
     /\[voice\] (?:More than \d+ online players are voice muted; members enforce the first \d+ until fewer are muted|Could not apply the voice settings from the panel: |Could not detach a voice chat integration: )/,
   voiceClipNotDelivered:

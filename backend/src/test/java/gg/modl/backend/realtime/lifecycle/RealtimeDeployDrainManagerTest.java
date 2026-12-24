@@ -46,7 +46,7 @@ class RealtimeDeployDrainManagerTest {
             registry,
             cleanup,
             new RealtimeCodec(properties, Clock.systemUTC()),
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run))
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run))
         );
         WebSocketSession session = session("deploy-drain", true);
         when(session.isOpen()).thenReturn(true, true, true, false);
@@ -82,7 +82,7 @@ class RealtimeDeployDrainManagerTest {
             registry,
             cleanup,
             new RealtimeCodec(properties, Clock.systemUTC()),
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run))
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run))
         );
         WebSocketSession session = session("deploy-drain-close-throws", true);
         when(session.isOpen()).thenReturn(true, true, true, false);
@@ -109,7 +109,7 @@ class RealtimeDeployDrainManagerTest {
             registry,
             cleanup,
             new RealtimeCodec(properties, Clock.systemUTC()),
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run))
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run))
         );
         WebSocketSession session = session("closed", false);
         RealtimeConnectionState state = registry.register(session);

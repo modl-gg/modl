@@ -45,6 +45,16 @@ class HostedPlayerCountReporterTest {
         assertEquals(Arrays.asList(2, 2), counts());
     }
 
+    @Test
+    void aLostCountIsReportedAgainWhenTheHubAsks() {
+        reporter.connected();
+        reporter.resend();
+        reporter.flush();
+        reporter.flush();
+
+        assertEquals(Arrays.asList(2, 2), counts());
+    }
+
     private List<Integer> counts() {
         List<Integer> counts = new ArrayList<>();
         for (RealtimeEnvelope envelope : sent) counts.add(envelope.getHostedPlayers().getOnlineCount());

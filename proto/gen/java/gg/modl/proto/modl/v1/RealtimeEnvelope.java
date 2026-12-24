@@ -99,6 +99,7 @@ private static final long serialVersionUID = 0L;
     VOICE_BUFFER_RANK(87),
     VOICE_BUFFER_QUERY(88),
     VOICE_BUFFER_ANSWER(89),
+    NETWORK_RESEND(90),
     PAYLOAD_NOT_SET(0);
     private final int value;
     private PayloadCase(int value) {
@@ -152,6 +153,7 @@ private static final long serialVersionUID = 0L;
         case 87: return VOICE_BUFFER_RANK;
         case 88: return VOICE_BUFFER_QUERY;
         case 89: return VOICE_BUFFER_ANSWER;
+        case 90: return NETWORK_RESEND;
         case 0: return PAYLOAD_NOT_SET;
         default: return null;
       }
@@ -1367,6 +1369,37 @@ private static final long serialVersionUID = 0L;
     return gg.modl.proto.modl.v1.VoiceBufferAnswer.getDefaultInstance();
   }
 
+  public static final int NETWORK_RESEND_FIELD_NUMBER = 90;
+  /**
+   * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+   * @return Whether the networkResend field is set.
+   */
+  @java.lang.Override
+  public boolean hasNetworkResend() {
+    return payloadCase_ == 90;
+  }
+  /**
+   * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+   * @return The networkResend.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.NetworkResendRequest getNetworkResend() {
+    if (payloadCase_ == 90) {
+       return (gg.modl.proto.modl.v1.NetworkResendRequest) payload_;
+    }
+    return gg.modl.proto.modl.v1.NetworkResendRequest.getDefaultInstance();
+  }
+  /**
+   * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.NetworkResendRequestOrBuilder getNetworkResendOrBuilder() {
+    if (payloadCase_ == 90) {
+       return (gg.modl.proto.modl.v1.NetworkResendRequest) payload_;
+    }
+    return gg.modl.proto.modl.v1.NetworkResendRequest.getDefaultInstance();
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -1497,6 +1530,9 @@ private static final long serialVersionUID = 0L;
     }
     if (payloadCase_ == 89) {
       output.writeMessage(89, (gg.modl.proto.modl.v1.VoiceBufferAnswer) payload_);
+    }
+    if (payloadCase_ == 90) {
+      output.writeMessage(90, (gg.modl.proto.modl.v1.NetworkResendRequest) payload_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -1660,6 +1696,10 @@ private static final long serialVersionUID = 0L;
     if (payloadCase_ == 89) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(89, (gg.modl.proto.modl.v1.VoiceBufferAnswer) payload_);
+    }
+    if (payloadCase_ == 90) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(90, (gg.modl.proto.modl.v1.NetworkResendRequest) payload_);
     }
     return size;
   }
@@ -1841,6 +1881,10 @@ private static final long serialVersionUID = 0L;
         if (!getVoiceBufferAnswer()
             .equals(other.getVoiceBufferAnswer())) return false;
         break;
+      case 90:
+        if (!getNetworkResend()
+            .equals(other.getNetworkResend())) return false;
+        break;
       case 0:
       default:
     }
@@ -2007,6 +2051,10 @@ private static final long serialVersionUID = 0L;
       case 89:
         hash = (37 * hash) + VOICE_BUFFER_ANSWER_FIELD_NUMBER;
         hash = (53 * hash) + getVoiceBufferAnswer().hashCode();
+        break;
+      case 90:
+        hash = (37 * hash) + NETWORK_RESEND_FIELD_NUMBER;
+        hash = (53 * hash) + getNetworkResend().hashCode();
         break;
       case 0:
       default:
@@ -2271,6 +2319,9 @@ private static final long serialVersionUID = 0L;
       if (voiceBufferAnswerBuilder_ != null) {
         voiceBufferAnswerBuilder_.clear();
       }
+      if (networkResendBuilder_ != null) {
+        networkResendBuilder_.clear();
+      }
       payloadCase_ = 0;
       payload_ = null;
       return this;
@@ -2475,6 +2526,10 @@ private static final long serialVersionUID = 0L;
           voiceBufferAnswerBuilder_ != null) {
         result.payload_ = voiceBufferAnswerBuilder_.build();
       }
+      if (payloadCase_ == 90 &&
+          networkResendBuilder_ != null) {
+        result.payload_ = networkResendBuilder_.build();
+      }
     }
 
     @java.lang.Override
@@ -2643,6 +2698,10 @@ private static final long serialVersionUID = 0L;
         }
         case VOICE_BUFFER_ANSWER: {
           mergeVoiceBufferAnswer(other.getVoiceBufferAnswer());
+          break;
+        }
+        case NETWORK_RESEND: {
+          mergeNetworkResend(other.getNetworkResend());
           break;
         }
         case PAYLOAD_NOT_SET: {
@@ -2942,6 +3001,13 @@ private static final long serialVersionUID = 0L;
               payloadCase_ = 89;
               break;
             } // case 714
+            case 722: {
+              input.readMessage(
+                  internalGetNetworkResendFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              payloadCase_ = 90;
+              break;
+            } // case 722
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -8256,6 +8322,146 @@ private static final long serialVersionUID = 0L;
       payloadCase_ = 89;
       onChanged();
       return voiceBufferAnswerBuilder_;
+    }
+
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.NetworkResendRequest, gg.modl.proto.modl.v1.NetworkResendRequest.Builder, gg.modl.proto.modl.v1.NetworkResendRequestOrBuilder> networkResendBuilder_;
+    /**
+     * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+     * @return Whether the networkResend field is set.
+     */
+    @java.lang.Override
+    public boolean hasNetworkResend() {
+      return payloadCase_ == 90;
+    }
+    /**
+     * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+     * @return The networkResend.
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.NetworkResendRequest getNetworkResend() {
+      if (networkResendBuilder_ == null) {
+        if (payloadCase_ == 90) {
+          return (gg.modl.proto.modl.v1.NetworkResendRequest) payload_;
+        }
+        return gg.modl.proto.modl.v1.NetworkResendRequest.getDefaultInstance();
+      } else {
+        if (payloadCase_ == 90) {
+          return networkResendBuilder_.getMessage();
+        }
+        return gg.modl.proto.modl.v1.NetworkResendRequest.getDefaultInstance();
+      }
+    }
+    /**
+     * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+     */
+    public Builder setNetworkResend(gg.modl.proto.modl.v1.NetworkResendRequest value) {
+      if (networkResendBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        payload_ = value;
+        onChanged();
+      } else {
+        networkResendBuilder_.setMessage(value);
+      }
+      payloadCase_ = 90;
+      return this;
+    }
+    /**
+     * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+     */
+    public Builder setNetworkResend(
+        gg.modl.proto.modl.v1.NetworkResendRequest.Builder builderForValue) {
+      if (networkResendBuilder_ == null) {
+        payload_ = builderForValue.build();
+        onChanged();
+      } else {
+        networkResendBuilder_.setMessage(builderForValue.build());
+      }
+      payloadCase_ = 90;
+      return this;
+    }
+    /**
+     * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+     */
+    public Builder mergeNetworkResend(gg.modl.proto.modl.v1.NetworkResendRequest value) {
+      if (networkResendBuilder_ == null) {
+        if (payloadCase_ == 90 &&
+            payload_ != gg.modl.proto.modl.v1.NetworkResendRequest.getDefaultInstance()) {
+          payload_ = gg.modl.proto.modl.v1.NetworkResendRequest.newBuilder((gg.modl.proto.modl.v1.NetworkResendRequest) payload_)
+              .mergeFrom(value).buildPartial();
+        } else {
+          payload_ = value;
+        }
+        onChanged();
+      } else {
+        if (payloadCase_ == 90) {
+          networkResendBuilder_.mergeFrom(value);
+        } else {
+          networkResendBuilder_.setMessage(value);
+        }
+      }
+      payloadCase_ = 90;
+      return this;
+    }
+    /**
+     * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+     */
+    public Builder clearNetworkResend() {
+      if (networkResendBuilder_ == null) {
+        if (payloadCase_ == 90) {
+          payloadCase_ = 0;
+          payload_ = null;
+          onChanged();
+        }
+      } else {
+        if (payloadCase_ == 90) {
+          payloadCase_ = 0;
+          payload_ = null;
+        }
+        networkResendBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+     */
+    public gg.modl.proto.modl.v1.NetworkResendRequest.Builder getNetworkResendBuilder() {
+      return internalGetNetworkResendFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.NetworkResendRequestOrBuilder getNetworkResendOrBuilder() {
+      if ((payloadCase_ == 90) && (networkResendBuilder_ != null)) {
+        return networkResendBuilder_.getMessageOrBuilder();
+      } else {
+        if (payloadCase_ == 90) {
+          return (gg.modl.proto.modl.v1.NetworkResendRequest) payload_;
+        }
+        return gg.modl.proto.modl.v1.NetworkResendRequest.getDefaultInstance();
+      }
+    }
+    /**
+     * <code>.modl.v1.NetworkResendRequest network_resend = 90 [json_name = "networkResend"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.NetworkResendRequest, gg.modl.proto.modl.v1.NetworkResendRequest.Builder, gg.modl.proto.modl.v1.NetworkResendRequestOrBuilder> 
+        internalGetNetworkResendFieldBuilder() {
+      if (networkResendBuilder_ == null) {
+        if (!(payloadCase_ == 90)) {
+          payload_ = gg.modl.proto.modl.v1.NetworkResendRequest.getDefaultInstance();
+        }
+        networkResendBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.NetworkResendRequest, gg.modl.proto.modl.v1.NetworkResendRequest.Builder, gg.modl.proto.modl.v1.NetworkResendRequestOrBuilder>(
+                (gg.modl.proto.modl.v1.NetworkResendRequest) payload_,
+                getParentForChildren(),
+                isClean());
+        payload_ = null;
+      }
+      payloadCase_ = 90;
+      onChanged();
+      return networkResendBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.RealtimeEnvelope)

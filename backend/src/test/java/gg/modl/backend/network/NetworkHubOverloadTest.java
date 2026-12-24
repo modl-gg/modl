@@ -43,7 +43,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Supplier;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
@@ -57,10 +57,12 @@ class NetworkHubOverloadTest {
     private final RealtimeConnectionRegistry connections = new RealtimeConnectionRegistry(properties, clock);
     private final RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
     private final AtomicBoolean rejecting = new AtomicBoolean();
-    private final CountDownLatch closingInline = new CountDownLatch(1);
-    private final CountDownLatch registryHeld = new CountDownLatch(1);
+    private final CountDownLatch listenerStarted = new CountDownLatch(1);
+    private final CountDownLatch listenerReleased = new CountDownLatch(1);
+    private final CountDownLatch listenerFinished = new CountDownLatch(1);
     private final AtomicBoolean pauseNextClose = new AtomicBoolean();
-    private final PausingRegistry registry = new PausingRegistry();
+    private final AtomicReference<Thread> listenerThread = new AtomicReference<>();
+    private final NetworkSessionRegistry registry = new NetworkSessionRegistry();
     private final ServerKeyCache serverKeys = mock(ServerKeyCache.class);
     private final NetworkHub hub;
 
@@ -74,7 +76,7 @@ class NetworkHubOverloadTest {
         RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(connections,
             new RealtimeMessageRateLimiter(properties, clock), new PluginInboundBudget(clock), metrics, this::closed);
         RealtimeSessionOperations operations = new RealtimeSessionOperations(connections, cleanup, metrics,
-            new RealtimeOutboundExecutor(workers));
+            new RealtimeOutboundExecutor(workers, close -> daemon(close).start()));
         NetworkOutbound outbound = new NetworkOutbound(new RealtimeCodec(properties, clock), operations);
         HostedPlayerIndex hostedPlayers = new HostedPlayerIndex();
         NetworkVoiceRoster voiceRoster = new NetworkVoiceRoster(registry, outbound, clock);
@@ -85,7 +87,7 @@ class NetworkHubOverloadTest {
     }
 
     @Test
-    void aRosterSendThatClosesAMemberInlineNeverBlocksAPlacementUpdate() throws InterruptedException, IOException {
+    void aRosterSendThatClosesAMemberNeverWaitsForTheCloseListeners() throws InterruptedException, IOException {
         RealtimeConnectionState core = join(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "proxy-instance",
             "Proxy");
         when(serverKeys.findById("lobby-key")).thenReturn(Optional.of(new ServerKey("lobby-key", "lobby",
@@ -101,17 +103,22 @@ class NetworkHubOverloadTest {
         pauseNextClose.set(true);
         Thread publisher = daemon(hub::publishVoiceRosters);
         publisher.start();
-        assertThat(closingInline.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
-        registry.pauseNextLock(registryHeld);
+        assertThat(listenerStarted.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
         Thread placements = daemon(() -> hub.accept(core, placements()));
         placements.start();
 
         publisher.join(TimeUnit.SECONDS.toMillis(WAIT_SECONDS));
         placements.join(TimeUnit.SECONDS.toMillis(WAIT_SECONDS));
 
-        assertThat(registryHeld.getCount()).isZero();
         assertThat(publisher.isAlive()).isFalse();
         assertThat(placements.isAlive()).isFalse();
+        assertThat(listenerFinished.getCount()).isOne();
+        assertThat(listenerThread.get()).isNotIn(publisher, placements, Thread.currentThread());
+        assertThat(registry.get(lobby.getConnectionId())).hasValueSatisfying(session -> assertThat(session.isOpen()).isFalse());
+
+        listenerReleased.countDown();
+
+        assertThat(listenerFinished.await(WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
         assertThat(registry.get(lobby.getConnectionId())).isEmpty();
     }
 
@@ -119,11 +126,13 @@ class NetworkHubOverloadTest {
         if (!(event instanceof RealtimeConnectionClosedEvent closed)) {
             return;
         }
+        listenerThread.set(Thread.currentThread());
         if (pauseNextClose.getAndSet(false)) {
-            closingInline.countDown();
-            awaitQuietly(registryHeld);
+            listenerStarted.countDown();
+            awaitQuietly(listenerReleased);
         }
         hub.onClosed(closed);
+        listenerFinished.countDown();
     }
 
     private RealtimeConnectionState join(ServerRole role, MinecraftCredential credential, String instanceId, String name)
@@ -169,22 +178,6 @@ class NetworkHubOverloadTest {
             latch.await(WAIT_SECONDS, TimeUnit.SECONDS);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-        }
-    }
-
-    private static final class PausingRegistry extends NetworkSessionRegistry {
-        private volatile Optional<CountDownLatch> signalOnNextLock = Optional.empty();
-
-        void pauseNextLock(CountDownLatch signal) {
-            signalOnNextLock = Optional.of(signal);
-        }
-
-        @Override
-        synchronized <T> Optional<T> whileRegistered(String connectionId, Supplier<T> action) {
-            Optional<CountDownLatch> signal = signalOnNextLock;
-            signalOnNextLock = Optional.empty();
-            signal.ifPresent(CountDownLatch::countDown);
-            return super.whileRegistered(connectionId, action);
         }
     }
 }

@@ -21,11 +21,13 @@ public final class RealtimeTopics {
         Topic.TOPIC_NETWORK_MEMBER_ACTIONS,
         Topic.TOPIC_NETWORK_REPLAY_CAPTURE,
         Topic.TOPIC_NETWORK_ROSTER,
-        Topic.TOPIC_NETWORK_VOICE));
+        Topic.TOPIC_NETWORK_VOICE,
+        Topic.TOPIC_NETWORK_MODERATION_PAGES));
     private static final Set<Topic> MEMBER_NETWORK_TOPICS = Collections.unmodifiableSet(EnumSet.of(
         Topic.TOPIC_NETWORK_MODERATION,
         Topic.TOPIC_NETWORK_REPLAY_CAPTURE,
-        Topic.TOPIC_NETWORK_VOICE));
+        Topic.TOPIC_NETWORK_VOICE,
+        Topic.TOPIC_NETWORK_MODERATION_PAGES));
 
     private static final Set<Topic> HOSTED_CAPTURE_TOPICS = Collections.unmodifiableSet(EnumSet.of(
         Topic.TOPIC_NETWORK_VOICE));

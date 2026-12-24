@@ -72,7 +72,8 @@ class MinecraftStartupServiceTest {
                 Topic.TOPIC_NETWORK_REPLAY_CAPTURE.name(),
                 Topic.TOPIC_NETWORK_ROSTER.name(),
                 Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS.name(),
-                Topic.TOPIC_NETWORK_VOICE.name()
+                Topic.TOPIC_NETWORK_VOICE.name(),
+                Topic.TOPIC_NETWORK_MODERATION_PAGES.name()
             ),
             (List<?>) response.get("realtimeTopics")
         );
@@ -84,7 +85,8 @@ class MinecraftStartupServiceTest {
 
         assertIterableEquals(
             List.of(Topic.TOPIC_NETWORK_MODERATION.name(), Topic.TOPIC_NETWORK_REPLAY_CAPTURE.name(),
-                Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS.name(), Topic.TOPIC_NETWORK_VOICE.name()),
+                Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS.name(), Topic.TOPIC_NETWORK_VOICE.name(),
+                Topic.TOPIC_NETWORK_MODERATION_PAGES.name()),
             (List<?>) response.get("realtimeTopics"));
     }
 

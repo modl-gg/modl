@@ -21,6 +21,7 @@ import gg.modl.proto.modl.v1.MemberActionStatus;
 import gg.modl.proto.modl.v1.ModerationStateEvent;
 import gg.modl.proto.modl.v1.NetworkMember;
 import gg.modl.proto.modl.v1.NetworkRosterEvent;
+import gg.modl.proto.modl.v1.PlayerPlacement;
 import gg.modl.proto.modl.v1.ProxyServersEvent;
 import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
@@ -80,7 +81,6 @@ public class NetworkHub {
         PayloadCase.VOICE_BUFFER_RANK,
         PayloadCase.VOICE_BUFFER_QUERY,
         PayloadCase.VOICE_BUFFER_ANSWER);
-    private static final String MODERATION_SLOT = "moderation:";
     private static final String FEATURE_SETTINGS_SLOT = "feature-settings";
 
     public enum Admission { ADMITTED, NETWORK_FULL, KEY_REVOKED }
@@ -90,7 +90,7 @@ public class NetworkHub {
     private final Validator validator = ValidatorFactory.newBuilder().build();
     private final NetworkSessionRegistry registry;
     private final NetworkOutbound outbound;
-    private final ModerationStateCache moderationStates;
+    private final ModerationRelay moderation;
     private final HostedPlayerIndex hostedPlayers;
     private final PendingMemberActions pendingActions;
     private final CaptureRequests captures;
@@ -113,7 +113,7 @@ public class NetworkHub {
                       NetworkWatchLists watchLists, Clock clock) {
         this.registry = registry;
         this.outbound = outbound;
-        this.moderationStates = moderationStates;
+        this.moderation = new ModerationRelay(registry, outbound, moderationStates);
         this.hostedPlayers = hostedPlayers;
         this.pendingActions = pendingActions;
         this.captures = captures;
@@ -160,9 +160,7 @@ public class NetworkHub {
                 return true;
             });
             if (session.isCore()) {
-                registry.whileRegistered(session.connectionId(),
-                        () -> moderationStates.coreJoined(session.instanceId(), session.coreIdentity(), session.connectionId()))
-                    .ifPresent(this::retireSources);
+                moderation.coreJoined(session);
                 registry.whileRegistered(session.connectionId(), () -> {
                     voiceRoster.coreJoined(session);
                     return true;
@@ -170,7 +168,7 @@ public class NetworkHub {
                 sendRoster(session, rosterEvent());
                 return;
             }
-            deliverCachedModeration(session);
+            moderation.memberWelcomed(session);
             registry.whileRegistered(session.connectionId(), () -> {
                 voiceRoster.memberWelcomed(session);
                 return true;
@@ -249,7 +247,23 @@ public class NetworkHub {
         }
         voiceOffers.expire().forEach(this::answerNotHeard);
         voiceBufferQueries.expire().forEach(this::answerNotBuffered);
-        retireSources(moderationStates.retireDue());
+        moderation.retireDue();
+    }
+
+    @Scheduled(initialDelayString = "PT1S", fixedDelayString = "PT1S")
+    public void requestLostReports() {
+        Stream.concat(registry.cores().stream(), registry.members().stream()).forEach(session -> session.lostReports().takeDue()
+            .ifPresent(request -> outbound.send(session, RealtimeEnvelope.newBuilder().setNetworkResend(request).build())));
+    }
+
+    public void messageDropped(RealtimeConnectionState state) {
+        registry.get(state.getConnectionId()).ifPresent(session -> {
+            session.lostReports().add(NetworkReport.HOSTED_PLAYERS);
+            if (session.isCore()) {
+                session.lostReports().add(NetworkReport.MODERATION_STATE);
+                session.lostReports().add(NetworkReport.VOICE_MUTE_ROSTER);
+            }
+        });
     }
 
     @Scheduled(initialDelayString = "PT1S", fixedDelayString = "PT1S")
@@ -270,15 +284,6 @@ public class NetworkHub {
         log.warn("Another server connected to the modl network as {}; closed the older connection", older.name());
         outbound.end(older, RealtimeCloseStatuses.of(RealtimeCloseCode.REALTIME_CLOSE_CODE_SESSION_REPLACED,
             "Another server connected as " + older.name()), "session_replaced");
-    }
-
-    private void retireSources(List<String> sources) {
-        for (String retiredSource : sources) {
-            broadcastModeration(retiredSource, ModerationStateEvent.newBuilder()
-                .setSourceInstanceId(retiredSource)
-                .setRetired(true)
-                .build());
-        }
     }
 
     private Disposition fromCore(NetworkSession from, Runnable handler) {
@@ -302,39 +307,17 @@ public class NetworkHub {
     }
 
     private void acceptModeration(NetworkSession core, ModerationStateEvent submitted) {
-        if (!isValid(submitted) || !core.rates().moderationStates().tryAcquire()) {
-            return;
+        if (withinRate(core, core.rates().moderationPages(), NetworkReport.MODERATION_STATE) && isValid(submitted)) {
+            moderation.accept(core, submitted);
         }
-        ModerationStateEvent stamped = submitted.toBuilder()
-            .setSourceInstanceId(core.instanceId())
-            .setRetired(false)
-            .build();
-        boolean stored = registry.whileRegistered(core.connectionId(), () -> {
-            moderationStates.put(core.connectionId(), core.coreIdentity(), stamped);
+    }
+
+    private static boolean withinRate(NetworkSession from, RateBucket rate, NetworkReport report) {
+        if (rate.tryAcquire()) {
             return true;
-        }).isPresent();
-        if (stored) {
-            broadcastModeration(stamped.getSourceInstanceId(), stamped);
         }
-    }
-
-    private void broadcastModeration(String source, ModerationStateEvent state) {
-        byte[] payload = outbound.prepare(RealtimeEnvelope.newBuilder().setModerationState(state).build());
-        for (NetworkSession member : registry.members()) {
-            if (member.subscribedTo(Topic.TOPIC_NETWORK_MODERATION)) {
-                outbound.sendLatest(member, MODERATION_SLOT + source, payload);
-            }
-        }
-    }
-
-    private void deliverCachedModeration(NetworkSession member) {
-        if (!member.subscribedTo(Topic.TOPIC_NETWORK_MODERATION)) {
-            return;
-        }
-        for (ModerationStateEvent state : moderationStates.current()) {
-            outbound.sendLatest(member, MODERATION_SLOT + state.getSourceInstanceId(),
-                outbound.prepare(RealtimeEnvelope.newBuilder().setModerationState(state).build()));
-        }
+        from.lostReports().add(report);
+        return false;
     }
 
     private void acceptMemberAction(NetworkSession member, MemberActionRequest submitted) {
@@ -622,24 +605,41 @@ public class NetworkHub {
         if (from.isMember() && (event.getJoinedUuidsCount() > 0 || event.getLeftUuidsCount() > 0 || event.getPlacementsCount() > 0)) {
             return Disposition.FORBIDDEN;
         }
-        if (!isValid(event) || !from.rates().hostedPlayers().tryAcquire()) {
+        if (!withinRate(from, from.rates().hostedPlayers(), NetworkReport.HOSTED_PLAYERS)) {
             return Disposition.HANDLED;
         }
-        if (from.isCore()) {
-            registry.whileRegistered(from.connectionId(), () -> {
-                hostedPlayers.apply(from.connectionId(), event);
-                voiceRoster.acceptPlacements(from, event);
-                return true;
-            });
-        }
-        if (from.reportOnlinePlayers(event.getOnlineCount()) && from.isMember()) {
-            rosterChanged.set(true);
-        }
+        readable(event).ifPresentOrElse(report -> applyHostedPlayers(from, report),
+            () -> from.lostReports().hostedPlayersUnreadable());
         return Disposition.HANDLED;
     }
 
+    private void applyHostedPlayers(NetworkSession from, HostedPlayersReport report) {
+        if (from.isCore()) {
+            HostedPlayersEvent event = from.lostReports().withoutFalseCompletion(report.event());
+            registry.whileRegistered(from.connectionId(), () -> {
+                hostedPlayers.apply(from.connectionId(), event);
+                voiceRoster.acceptPlacements(from, event, report.unplacedUuids());
+                return true;
+            });
+        }
+        if (from.reportOnlinePlayers(report.event().getOnlineCount()) && from.isMember()) {
+            rosterChanged.set(true);
+        }
+    }
+
+    private Optional<HostedPlayersReport> readable(HostedPlayersEvent submitted) {
+        if (isValid(submitted)) {
+            return Optional.of(new HostedPlayersReport(submitted, List.of()));
+        }
+        List<PlayerPlacement> placeable = submitted.getPlacementsList().stream().filter(this::isValid).toList();
+        HostedPlayersEvent placed = submitted.toBuilder().clearPlacements().addAllPlacements(placeable).build();
+        List<String> unplaced = submitted.getPlacementsList().stream().filter(placement -> !isValid(placement))
+            .map(PlayerPlacement::getMinecraftUuid).toList();
+        return !unplaced.isEmpty() && isValid(placed) ? Optional.of(new HostedPlayersReport(placed, unplaced)) : Optional.empty();
+    }
+
     private void acceptVoiceRoster(NetworkSession core, VoiceMuteRosterEvent page) {
-        if (!isValid(page) || !core.rates().voiceRosterPages().tryAcquire()) {
+        if (!withinRate(core, core.rates().voiceRosterPages(), NetworkReport.VOICE_MUTE_ROSTER) || !isValid(page)) {
             return;
         }
         registry.whileRegistered(core.connectionId(), () -> {
@@ -714,7 +714,7 @@ public class NetworkHub {
     private void forgetSession(NetworkSession session) {
         watchLists.closed(session.connectionId());
         if (session.isCore()) {
-            moderationStates.coreClosed(session.connectionId());
+            moderation.coreClosed(session.connectionId());
             hostedPlayers.forget(session.connectionId());
             voiceRoster.coreClosed(session.connectionId());
             captures.coreClosed(session.connectionId());
@@ -755,6 +755,9 @@ public class NetworkHub {
         if (core.subscribedTo(Topic.TOPIC_NETWORK_ROSTER)) {
             outbound.send(core, RealtimeEnvelope.newBuilder().setNetworkRoster(roster).build());
         }
+    }
+
+    private record HostedPlayersReport(HostedPlayersEvent event, List<String> unplacedUuids) {
     }
 
     private boolean isValid(Message message) {

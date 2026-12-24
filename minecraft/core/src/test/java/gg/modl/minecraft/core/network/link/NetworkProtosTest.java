@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.network.Freeze;
 import gg.modl.minecraft.core.network.MemberAction;
 import gg.modl.minecraft.core.network.MemberActionKind;
 import gg.modl.minecraft.core.network.MemberActionOutcome;
+import gg.modl.minecraft.core.network.ModerationPages;
 import gg.modl.minecraft.core.network.ModerationSnapshot;
 import gg.modl.minecraft.core.network.ModerationState;
 import gg.modl.minecraft.core.network.StaffSessionState;
@@ -13,7 +14,11 @@ import gg.modl.proto.modl.v1.MemberActionStatus;
 import gg.modl.proto.modl.v1.ModerationStateEvent;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,7 +35,34 @@ class NetworkProtosTest {
                 Collections.singletonMap(target, new Freeze(staff, 42L)),
                 Collections.singletonMap(staff, new StaffSessionState(true, true, target))));
 
-        assertEquals(snapshot, ModerationStateProtos.fromProto(ModerationStateProtos.toProto(snapshot)));
+        List<ModerationStateEvent> pages = ModerationStateProtos.pages(snapshot);
+
+        assertEquals(1, pages.size());
+        assertEquals(0, pages.get(0).getPageCount());
+        assertEquals(snapshot, ModerationStateProtos.fromProto(pages.get(0)));
+    }
+
+    @Test
+    void aFullStateFitsTheHighestPageCountAndKeepsItsOrder() {
+        Map<UUID, Freeze> frozen = new LinkedHashMap<>();
+        for (int index = 0; index < ModerationPages.MAX_ENTRIES; index++) frozen.put(UUID.randomUUID(), new Freeze(staff, index));
+
+        List<ModerationStateEvent> pages = ModerationStateProtos.pages(new ModerationSnapshot("epoch", 7,
+                new ModerationState(frozen, Collections.singletonMap(staff, new StaffSessionState(true, false, null)))));
+
+        assertEquals(ModerationPages.MAX_PAGES, pages.size());
+        List<String> sent = new ArrayList<>();
+        for (int page = 0; page < pages.size(); page++) {
+            assertEquals(page, pages.get(page).getPage());
+            assertEquals(ModerationPages.MAX_PAGES, pages.get(page).getPageCount());
+            assertEquals(ModerationPages.PAGE_ENTRIES, pages.get(page).getFrozenCount());
+            assertEquals(page == 0 ? 1 : 0, pages.get(page).getStaffCount());
+            assertEquals(7, pages.get(page).getRevision());
+            for (FrozenPlayer player : pages.get(page).getFrozenList()) sent.add(player.getMinecraftUuid());
+        }
+        List<String> expected = new ArrayList<>();
+        for (UUID player : frozen.keySet()) expected.add(player.toString());
+        assertEquals(expected, sent);
     }
 
     @Test

@@ -30,6 +30,10 @@ final class HostedPlayerCountReporter {
         connected = false;
     }
 
+    synchronized void resend() {
+        reported = NOT_REPORTED;
+    }
+
     synchronized void flush() {
         if (!connected) return;
         int count = onlineCount.getAsInt();

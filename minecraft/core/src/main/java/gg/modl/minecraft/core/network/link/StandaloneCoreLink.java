@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.realtime.RealtimeConnection;
 import gg.modl.minecraft.core.realtime.TerminationReason;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.Scheduling;
+import gg.modl.proto.modl.v1.NetworkResendRequest;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
 import gg.modl.proto.modl.v1.VoiceCaptureOutcome;
 import gg.modl.proto.modl.v1.VoiceCaptureRequest;
@@ -46,6 +47,7 @@ public final class StandaloneCoreLink implements ConnectionListener {
 
     public Runnable install() {
         connection.register(PayloadCase.VOICE_CAPTURE_REQUEST, envelope -> onCaptureRequest(envelope.getVoiceCaptureRequest()));
+        connection.register(PayloadCase.NETWORK_RESEND, envelope -> onResend(envelope.getNetworkResend()));
         connection.addListener(this);
         Scheduling.withFixedDelay(scheduler, hostedPlayers::flush, REPORT_MILLIS, REPORT_MILLIS, TimeUnit.MILLISECONDS, logger);
         return scheduler::shutdownNow;
@@ -54,6 +56,10 @@ public final class StandaloneCoreLink implements ConnectionListener {
     public Runnable answerCapturesWith(VoiceCaptureHandler handler) {
         captures = handler;
         return () -> captures = null;
+    }
+
+    private void onResend(NetworkResendRequest request) {
+        if (request.getHostedPlayers()) submit(hostedPlayers::resend);
     }
 
     private void onCaptureRequest(VoiceCaptureRequest request) {

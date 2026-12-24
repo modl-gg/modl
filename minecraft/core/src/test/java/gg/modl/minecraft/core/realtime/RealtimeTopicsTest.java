@@ -74,6 +74,15 @@ class RealtimeTopicsTest {
         assertTrue(RealtimeTopics.hostedCaptureTopicsGrantedBy(response(Topic.TOPIC_MINECRAFT_PERMISSIONS.name())).isEmpty());
     }
 
+    @Test
+    void bothSidesOfTheModerationStateAskForPages() {
+        StartupResponse response = response(Topic.TOPIC_NETWORK_MODERATION_PAGES.name());
+
+        assertEquals(Collections.singleton(Topic.TOPIC_NETWORK_MODERATION_PAGES), RealtimeTopics.coreNetworkTopicsGrantedBy(response));
+        assertEquals(Collections.singleton(Topic.TOPIC_NETWORK_MODERATION_PAGES), RealtimeTopics.memberNetworkTopicsGrantedBy(response));
+        assertTrue(RealtimeTopics.hostedCaptureTopicsGrantedBy(response).isEmpty());
+    }
+
     private StartupResponse response(String... topics) {
         return responseWithInstance(null, topics);
     }

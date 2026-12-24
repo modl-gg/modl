@@ -58,6 +58,16 @@ class VoiceRosterPublisherTest {
     }
 
     @Test
+    void aLostRosterIsSentAgainWhenTheHubAsks() {
+        publisher.connected();
+        publisher.resend();
+        publisher.tick();
+        publisher.tick();
+
+        assertEquals(2, sent.size());
+    }
+
+    @Test
     void aLargeRosterIsSplitIntoPagesThatShareOneRevision() {
         for (int index = 0; index < VoiceRosterPublisher.PAGE_SIZE + 1; index++) roster.mute(UUID.randomUUID(), VoiceMuteRoster.PERMANENT);
 

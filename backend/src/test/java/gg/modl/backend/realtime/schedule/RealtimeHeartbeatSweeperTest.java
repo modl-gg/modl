@@ -46,7 +46,7 @@ class RealtimeHeartbeatSweeperTest {
             registry,
             new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(clock), metrics, event -> { }),
             metrics,
-            new RealtimeSessionOperations(registry, new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(clock), metrics, event -> { }), metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(clock), metrics, event -> { }), metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             clock
         );
         WebSocketSession session = session("closed", false);
@@ -71,7 +71,7 @@ class RealtimeHeartbeatSweeperTest {
             registry,
             cleanup,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             clock
         );
         WebSocketSession session = session("timeout", true);
@@ -102,7 +102,7 @@ class RealtimeHeartbeatSweeperTest {
             registry,
             cleanup,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             clock
         );
         WebSocketSession session = session("heartbeating", true);
@@ -132,7 +132,7 @@ class RealtimeHeartbeatSweeperTest {
             registry,
             cleanup,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             clock
         );
         WebSocketSession session = session("unauthenticated", true);
@@ -162,7 +162,7 @@ class RealtimeHeartbeatSweeperTest {
             registry,
             cleanup,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             clock
         );
         WebSocketSession session = session("timeout-close-throws", true);
@@ -192,7 +192,7 @@ class RealtimeHeartbeatSweeperTest {
             registry,
             cleanup,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             clock
         );
         WebSocketSession session = session("handshake-close-throws", true);
@@ -220,7 +220,7 @@ class RealtimeHeartbeatSweeperTest {
             registry,
             new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(clock), metrics, event -> { }),
             metrics,
-            new RealtimeSessionOperations(registry, new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(clock), metrics, event -> { }), metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(clock), metrics, event -> { }), metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             clock
         );
         WebSocketSession session = session("fresh", true);
@@ -245,7 +245,7 @@ class RealtimeHeartbeatSweeperTest {
             registry,
             cleanup,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             clock
         );
         WebSocketSession session = session("wedged-open", true);
@@ -274,7 +274,7 @@ class RealtimeHeartbeatSweeperTest {
             registry,
             cleanup,
             metrics,
-            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run, Runnable::run)),
             clock
         );
         WebSocketSession session = session("fresh-terminal", true);

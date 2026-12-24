@@ -64,6 +64,7 @@ message RealtimeEnvelope {
     VoiceBufferRankRequest voice_buffer_rank = 87;
     VoiceBufferQuery voice_buffer_query = 88;
     VoiceBufferAnswer voice_buffer_answer = 89;
+    NetworkResendRequest network_resend = 90;
   }
 }
 
@@ -211,6 +212,12 @@ enum SyncRequestReason {
 // The hub stamps every identity field from the sending session and ignores client values.
 
 message ModerationStateEvent {
+  option (buf.validate.message).cel = {
+    id: "moderation_state.page_in_range"
+    message: "page must be below page_count"
+    expression: "this.page == uint(0) || this.page < this.page_count"
+  };
+
   string source_instance_id = 1 [
     json_name = "sourceInstanceId",
     (buf.validate.field).string.max_len = 64
@@ -220,6 +227,11 @@ message ModerationStateEvent {
   repeated FrozenPlayer frozen = 4 [(buf.validate.field).repeated.max_items = 256];
   repeated StaffSession staff = 5 [(buf.validate.field).repeated.max_items = 256];
   bool retired = 6;
+  uint32 page = 7 [(buf.validate.field).uint32.lt = 16];
+  uint32 page_count = 8 [
+    json_name = "pageCount",
+    (buf.validate.field).uint32.lte = 16
+  ];
 }
 
 message FrozenPlayer {
@@ -414,6 +426,12 @@ message HostedPlayersEvent {
   bool snapshot_complete = 7 [json_name = "snapshotComplete"];
 }
 
+message NetworkResendRequest {
+  bool hosted_players = 1 [json_name = "hostedPlayers"];
+  bool moderation_state = 2 [json_name = "moderationState"];
+  bool voice_mute_roster = 3 [json_name = "voiceMuteRoster"];
+}
+
 message PlayerPlacement {
   string minecraft_uuid = 1 [
     json_name = "minecraftUuid",
@@ -533,4 +551,5 @@ enum Topic {
   TOPIC_NETWORK_ROSTER = 28;
   TOPIC_MINECRAFT_FEATURE_SETTINGS = 29;
   TOPIC_NETWORK_VOICE = 30;
+  TOPIC_NETWORK_MODERATION_PAGES = 31;
 }

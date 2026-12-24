@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.proto.modl.v1.HostedPlayersEvent;
 import gg.modl.proto.modl.v1.PlayerPlacement;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -62,6 +63,10 @@ public final class HostedPlayersReporter {
         queued.clear();
     }
 
+    synchronized void resend() {
+        snapshotNeeded = true;
+    }
+
     private void reportSafely(Runnable report) {
         try {
             report.run();
@@ -110,11 +115,13 @@ public final class HostedPlayersReporter {
         List<String> joined = new ArrayList<>();
         List<String> left = new ArrayList<>();
         List<UUID> departed = new ArrayList<>();
+        List<String> unplaced = new ArrayList<>();
         Map<UUID, String> moved = new HashMap<>();
         for (Map.Entry<UUID, String> player : current.entrySet()) {
             String before = reported.get(player.getKey());
             if (before == null) joined.add(player.getKey().toString());
             if (!player.getValue().equals(before)) moved.put(player.getKey(), player.getValue());
+            if (losesPlacement(before, player.getValue())) unplaced.add(player.getKey().toString());
         }
         for (UUID uuid : reported.keySet()) {
             if (current.containsKey(uuid)) continue;
@@ -129,6 +136,9 @@ public final class HostedPlayersReporter {
             if (index < joinedChunks.size()) event.addAllJoinedUuids(joinedChunks.get(index));
             if (index < leftChunks.size()) event.addAllLeftUuids(leftChunks.get(index));
             queued.add(event);
+        }
+        for (List<String> chunk : chunks(unplaced, CHUNK_SIZE)) {
+            queued.add(event(current.size()).setReplace(false).addAllLeftUuids(chunk).addAllJoinedUuids(chunk));
         }
         queuePlacementChunks(placements(moved), current.size());
         reported = current;
@@ -153,6 +163,10 @@ public final class HostedPlayersReporter {
                 return;
             }
         }
+    }
+
+    private static boolean losesPlacement(@Nullable String before, String now) {
+        return before != null && ServerNames.isKeyName(before) && !ServerNames.isKeyName(now);
     }
 
     private static HostedPlayersEvent.Builder event(int onlineCount) {

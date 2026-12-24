@@ -109,6 +109,18 @@ class NetworkMemberLinkTest {
     }
 
     @Test
+    void aPagedSnapshotReachesTheReconcilerOnceItIsComplete() {
+        ModerationStateEvent.Builder page = ModerationStateEvent.newBuilder().setSourceInstanceId("proxy-1").setEpoch("e")
+                .setRevision(3).setPageCount(2);
+
+        link.onModeration(page.setPage(0).build());
+        assertTrue(events.isEmpty());
+        link.onModeration(page.setPage(1).build());
+
+        assertEquals(Collections.singletonList("accept hub:proxy-1 3"), events);
+    }
+
+    @Test
     void statWipesWithAnInvalidPlayerIdAreSkipped() {
         link.onStatWipes(StatWipePushEvent.newBuilder()
                 .addStatWipes(SyncPendingStatWipe.newBuilder().setMinecraftUuid("bad").setUsername("Steve").setPunishmentId("p1"))

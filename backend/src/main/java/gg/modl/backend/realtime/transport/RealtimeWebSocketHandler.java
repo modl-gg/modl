@@ -234,8 +234,12 @@ public class RealtimeWebSocketHandler extends BinaryWebSocketHandler {
         }
         return switch (pluginBudget.admit(state)) {
             case ADMIT -> true;
-            case DROP_SILENTLY -> false;
+            case DROP_SILENTLY -> {
+                networkHub.messageDropped(state);
+                yield false;
+            }
             case DROP_AND_WARN -> {
+                networkHub.messageDropped(state);
                 metrics.recordReject(state, RealtimeRejectReason.RATE_LIMITED);
                 sessionOperations.deliver(session, state, codec.error(ErrorCode.ERROR_CODE_RATE_LIMITED, RATE_LIMITED_MESSAGE));
                 yield false;

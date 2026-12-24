@@ -217,6 +217,7 @@ function getTopicInvalidationTargets(topic: Topic): readonly InvalidationTarget[
     case Topic.NETWORK_ROSTER:
     case Topic.MINECRAFT_FEATURE_SETTINGS:
     case Topic.NETWORK_VOICE:
+    case Topic.NETWORK_MODERATION_PAGES:
       return [];
   }
 }
@@ -487,6 +488,7 @@ export function useRealtimeInvalidation(): void {
         case 'voiceBufferQuery':
         case 'voiceBufferAnswer':
         case 'voiceBufferRank':
+        case 'networkResend':
         case undefined:
           break;
       }

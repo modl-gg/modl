@@ -234,6 +234,28 @@ private static final long serialVersionUID = 0L;
     return retired_;
   }
 
+  public static final int PAGE_FIELD_NUMBER = 7;
+  private int page_ = 0;
+  /**
+   * <code>uint32 page = 7 [json_name = "page", (.buf.validate.field) = { ... }</code>
+   * @return The page.
+   */
+  @java.lang.Override
+  public int getPage() {
+    return page_;
+  }
+
+  public static final int PAGE_COUNT_FIELD_NUMBER = 8;
+  private int pageCount_ = 0;
+  /**
+   * <code>uint32 page_count = 8 [json_name = "pageCount", (.buf.validate.field) = { ... }</code>
+   * @return The pageCount.
+   */
+  @java.lang.Override
+  public int getPageCount() {
+    return pageCount_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -265,6 +287,12 @@ private static final long serialVersionUID = 0L;
     }
     if (retired_ != false) {
       output.writeBool(6, retired_);
+    }
+    if (page_ != 0) {
+      output.writeUInt32(7, page_);
+    }
+    if (pageCount_ != 0) {
+      output.writeUInt32(8, pageCount_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -302,6 +330,14 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(6, retired_);
     }
+    if (page_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeUInt32Size(7, page_);
+    }
+    if (pageCount_ != 0) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeUInt32Size(8, pageCount_);
+    }
     return size;
   }
   @java.lang.Override
@@ -338,6 +374,10 @@ private static final long serialVersionUID = 0L;
         .equals(other.getStaffList())) return false;
     if (getRetired()
         != other.getRetired()) return false;
+    if (getPage()
+        != other.getPage()) return false;
+    if (getPageCount()
+        != other.getPageCount()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -367,6 +407,10 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + RETIRED_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getRetired());
+    hash = (37 * hash) + PAGE_FIELD_NUMBER;
+    hash = (53 * hash) + getPage();
+    hash = (37 * hash) + PAGE_COUNT_FIELD_NUMBER;
+    hash = (53 * hash) + getPageCount();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -516,6 +560,8 @@ private static final long serialVersionUID = 0L;
       }
       bitField0_ = (bitField0_ & ~0x00000010);
       retired_ = false;
+      page_ = 0;
+      pageCount_ = 0;
       return this;
     }
 
@@ -582,6 +628,12 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x00000020) != 0)) {
         result.retired_ = retired_;
+      }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.page_ = page_;
+      }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.pageCount_ = pageCount_;
       }
     }
 
@@ -665,6 +717,12 @@ private static final long serialVersionUID = 0L;
       if (other.getRetired() != false) {
         setRetired(other.getRetired());
       }
+      if (other.getPage() != 0) {
+        setPage(other.getPage());
+      }
+      if (other.getPageCount() != 0) {
+        setPageCount(other.getPageCount());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -735,6 +793,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000020;
               break;
             } // case 48
+            case 56: {
+              page_ = input.readUInt32();
+              bitField0_ |= 0x00000040;
+              break;
+            } // case 56
+            case 64: {
+              pageCount_ = input.readUInt32();
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 64
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1424,6 +1492,70 @@ private static final long serialVersionUID = 0L;
     public Builder clearRetired() {
       bitField0_ = (bitField0_ & ~0x00000020);
       retired_ = false;
+      onChanged();
+      return this;
+    }
+
+    private int page_ ;
+    /**
+     * <code>uint32 page = 7 [json_name = "page", (.buf.validate.field) = { ... }</code>
+     * @return The page.
+     */
+    @java.lang.Override
+    public int getPage() {
+      return page_;
+    }
+    /**
+     * <code>uint32 page = 7 [json_name = "page", (.buf.validate.field) = { ... }</code>
+     * @param value The page to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPage(int value) {
+
+      page_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>uint32 page = 7 [json_name = "page", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPage() {
+      bitField0_ = (bitField0_ & ~0x00000040);
+      page_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private int pageCount_ ;
+    /**
+     * <code>uint32 page_count = 8 [json_name = "pageCount", (.buf.validate.field) = { ... }</code>
+     * @return The pageCount.
+     */
+    @java.lang.Override
+    public int getPageCount() {
+      return pageCount_;
+    }
+    /**
+     * <code>uint32 page_count = 8 [json_name = "pageCount", (.buf.validate.field) = { ... }</code>
+     * @param value The pageCount to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPageCount(int value) {
+
+      pageCount_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>uint32 page_count = 8 [json_name = "pageCount", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPageCount() {
+      bitField0_ = (bitField0_ & ~0x00000080);
+      pageCount_ = 0;
       onChanged();
       return this;
     }
