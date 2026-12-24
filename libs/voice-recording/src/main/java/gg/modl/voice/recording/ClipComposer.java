@@ -1,6 +1,5 @@
 package gg.modl.voice.recording;
 
-import gg.modl.proto.modl.v1.MutedAttempt;
 import gg.modl.proto.modl.v1.VoiceAudience;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.proto.modl.v1.VoiceSpan;
@@ -85,7 +84,6 @@ final class ClipComposer {
                 .setSampleRate(VoiceClipFormat.SAMPLE_RATE);
         for (int index = 0; index < tracks.size(); index++) manifest.addTracks(trackEntry(tracks.get(index), index, fromMs));
         addAudience(manifest, tracks, fromMs, durationMs);
-        addMutedAttempts(manifest, tracks, fromMs, durationMs);
         return manifest.build();
     }
 
@@ -150,18 +148,6 @@ final class ClipComposer {
             if (track.selected().speaker() == speaker && Intervals.containsInSorted(track.spans(), atMs)) return true;
         }
         return false;
-    }
-
-    private static void addMutedAttempts(VoiceClipManifest.Builder manifest, List<ClipPlan.PlannedTrack> tracks, long fromMs, int durationMs) {
-        if (tracks.isEmpty()) return;
-        List<TimeSpan> attempts = tracks.get(0).selected().speaker().mutedAttempts();
-        int first = Math.max(0, attempts.size() - VoiceLimits.MAX_MUTED_ATTEMPTS);
-        for (TimeSpan attempt : attempts.subList(first, attempts.size())) {
-            long start = Math.max(0, attempt.startMs() - fromMs);
-            long end = Math.min(durationMs, attempt.endMs() - fromMs);
-            if (end <= start) continue;
-            manifest.addMutedAttempts(MutedAttempt.newBuilder().setSpeakerIndex(0).setStartMs((int) start).setDurationMs((int) (end - start)));
-        }
     }
 
     private static <T> List<T> evenly(List<T> items, int limit) {

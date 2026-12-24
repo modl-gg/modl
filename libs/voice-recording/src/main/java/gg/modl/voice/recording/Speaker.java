@@ -10,7 +10,6 @@ final class Speaker {
 
     private final UUID uuid;
     private final AudienceLog audience;
-    private final MutedAttempts muted = new MutedAttempts();
     private volatile String name;
     private volatile BufferRank rank = BufferRank.EVERYONE;
     private volatile long departedAtMs = NOT_DEPARTED;
@@ -78,10 +77,6 @@ final class Speaker {
 
     AudienceLog audience() {
         return audience;
-    }
-
-    MutedAttempts muted() {
-        return muted;
     }
 
     @Nullable SpeakerRing ring() {

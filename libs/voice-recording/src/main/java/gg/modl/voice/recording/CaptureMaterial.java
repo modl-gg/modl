@@ -1,6 +1,5 @@
 package gg.modl.voice.recording;
 
-import gg.modl.voice.format.TimeSpan;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -20,9 +19,9 @@ final class CaptureMaterial {
     }
 
     static CaptureMaterial collect(Speaker target, List<Speaker> candidates, long fromMs, long toMs) {
-        CapturedSpeaker capturedTarget = captured(target, fromMs, toMs, target.muted().between(fromMs, toMs));
+        CapturedSpeaker capturedTarget = captured(target, fromMs, toMs);
         List<CapturedSpeaker> others = new ArrayList<>(candidates.size());
-        for (Speaker candidate : candidates) others.add(captured(candidate, fromMs, toMs, Collections.<TimeSpan>emptyList()));
+        for (Speaker candidate : candidates) others.add(captured(candidate, fromMs, toMs));
         return new CaptureMaterial(capturedTarget, others);
     }
 
@@ -37,7 +36,7 @@ final class CaptureMaterial {
                 List<CapturedSpeaker> rest = new ArrayList<>(others);
                 if (reporter != null) rest.remove(reporter);
                 CapturedSpeaker listener = reporter != null ? reporter
-                        : new CapturedSpeaker(reporterId, "", null, Collections.<AudienceSample>emptyList(), Collections.<TimeSpan>emptyList());
+                        : new CapturedSpeaker(reporterId, "", null, Collections.<AudienceSample>emptyList());
                 return ReporterView.select(target, listener, rest, fromMs, toMs, spec.getMaxContextSpeakers());
             case CONVERSATION:
                 return ConversationView.select(target, others, fromMs, toMs, spec.getMaxContextSpeakers());
@@ -66,10 +65,10 @@ final class CaptureMaterial {
         return null;
     }
 
-    private static CapturedSpeaker captured(Speaker speaker, long fromMs, long toMs, List<TimeSpan> muted) {
+    private static CapturedSpeaker captured(Speaker speaker, long fromMs, long toMs) {
         SpeakerRing ring = speaker.ring();
         RingSnapshot snapshot = ring == null ? null : ring.snapshot(fromMs, toMs);
         return new CapturedSpeaker(speaker.uuid(), speaker.name(), snapshot,
-                speaker.audience().between(fromMs - AudienceIntervals.SAMPLE_VALIDITY_MS, toMs), muted);
+                speaker.audience().between(fromMs - AudienceIntervals.SAMPLE_VALIDITY_MS, toMs));
     }
 }

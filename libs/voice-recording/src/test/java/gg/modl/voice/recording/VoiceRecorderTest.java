@@ -189,24 +189,6 @@ class VoiceRecorderTest {
     }
 
     @Test
-    void mutedSpeakersKeepOnlyTheirAttemptsAndNoAudio() throws Exception {
-        recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
-        long t = TestVoice.START_MS;
-        recorder.noticed(TARGET, "Target");
-        TestVoice.speak(recorder, TARGET, t, t + 1_000, VoicePacketFlags.NONE);
-        TestVoice.speak(recorder, TARGET, t + 2_000, t + 3_000, VoicePacketFlags.MUTED);
-
-        VoiceCapture capture = recorder.capture(TestVoice.spec(TARGET, CaptureView.TARGET_ONLY, t + 5_000, 10).build()).get(10, TimeUnit.SECONDS);
-
-        VoiceClipManifest manifest = capture.getClip().getManifest();
-        assertEquals(1_000, manifest.getTracks(0).getSpeechMs());
-        assertEquals(50, manifest.getTracks(0).getPacketCount());
-        assertEquals(1, manifest.getMutedAttemptsCount());
-        assertEquals(7_000, manifest.getMutedAttempts(0).getStartMs());
-        assertEquals(1_000, manifest.getMutedAttempts(0).getDurationMs());
-    }
-
-    @Test
     void playersWithoutTheNoticeOrWithAnExemptionAreNeverBuffered() throws Exception {
         recorder = TestVoice.recorder(TestVoice.evidence(120), TestVoice.share(32 * TestVoice.MIB), directory, clock);
         long t = TestVoice.START_MS;

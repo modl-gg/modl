@@ -12,16 +12,14 @@ final class CapturedSpeaker {
     private final String name;
     private final @Nullable RingSnapshot snapshot;
     private final List<AudienceSample> audience;
-    private final List<TimeSpan> mutedAttempts;
     private @Nullable List<TimeSpan> speech;
     private List<TimeSpan> whispered = Collections.emptyList();
 
-    CapturedSpeaker(UUID uuid, String name, @Nullable RingSnapshot snapshot, List<AudienceSample> audience, List<TimeSpan> mutedAttempts) {
+    CapturedSpeaker(UUID uuid, String name, @Nullable RingSnapshot snapshot, List<AudienceSample> audience) {
         this.uuid = uuid;
         this.name = name;
         this.snapshot = snapshot;
         this.audience = Collections.unmodifiableList(audience);
-        this.mutedAttempts = Collections.unmodifiableList(mutedAttempts);
     }
 
     UUID uuid() {
@@ -38,10 +36,6 @@ final class CapturedSpeaker {
 
     List<AudienceSample> audience() {
         return audience;
-    }
-
-    List<TimeSpan> mutedAttempts() {
-        return mutedAttempts;
     }
 
     List<TimeSpan> speech() {

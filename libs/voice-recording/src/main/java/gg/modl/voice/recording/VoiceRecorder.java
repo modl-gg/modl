@@ -7,7 +7,6 @@ import gg.modl.voice.format.VoiceClipScan;
 import gg.modl.voice.format.VoiceClipFormat;
 import gg.modl.voice.format.VoiceFormatException;
 import gg.modl.voice.format.VoiceLimits;
-import gg.modl.voice.format.VoicePacketFlags;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -174,10 +173,6 @@ public final class VoiceRecorder implements AutoCloseable {
         if (closed || exempt.contains(speakerId)) return;
         Speaker speaker = speakers.get(speakerId);
         if (speaker == null || speaker.departed() || !wanted(speaker)) return;
-        if (VoicePacketFlags.has(flags, VoicePacketFlags.MUTED)) {
-            speaker.muted().record(nowMs);
-            return;
-        }
         if (length <= 0 || length > VoiceLimits.MAX_PLASMO_PACKET_BYTES) return;
         SpeakerRing ring = speaker.ring();
         if (ring == null) {
@@ -271,7 +266,6 @@ public final class VoiceRecorder implements AutoCloseable {
                 continue;
             }
             speaker.audience().evict(cutoff);
-            speaker.muted().evict(cutoff);
             SpeakerRing ring = speaker.ring();
             if (ring == null) continue;
             if (!wanted(speaker)) {

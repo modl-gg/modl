@@ -426,10 +426,10 @@ class VoiceEvidenceTest {
     }
 
     @Test
-    void theMeterCountsAnOpenMicrophoneButNeitherSpeechNorMutedOrExemptPlayers() {
+    void theMeterCountsAnOpenMicrophoneButNeitherSpeechNorExemptPlayers() {
         evidenceOff();
         evidence.listenLive(true);
-        known(TARGET, REPORTER, BYSTANDER);
+        known(TARGET, REPORTER);
         noticed(EXEMPT);
         evidence.playerJoined(EXEMPT);
         evidence.exempt(EXEMPT, true);
@@ -437,7 +437,6 @@ class VoiceEvidenceTest {
             clock.set(START_MS + at);
             evidence.onPacket(TARGET, packet((int) (at / 20)), VoicePacketFlags.NONE);
             if ((at / 5_000) % 2 == 0) evidence.onPacket(REPORTER, packet((int) (at / 20)), VoicePacketFlags.NONE);
-            evidence.onPacket(BYSTANDER, packet((int) (at / 20)), VoicePacketFlags.MUTED);
             evidence.onPacket(EXEMPT, packet((int) (at / 20)), VoicePacketFlags.NONE);
         }
 

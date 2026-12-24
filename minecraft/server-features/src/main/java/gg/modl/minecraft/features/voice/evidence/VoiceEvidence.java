@@ -19,7 +19,6 @@ import gg.modl.proto.modl.v1.VoiceClipUploadRequest;
 import gg.modl.proto.modl.v1.VoicePlugin;
 import gg.modl.proto.modl.v1.VoiceSettings;
 import gg.modl.voice.format.TimeSpan;
-import gg.modl.voice.format.VoicePacketFlags;
 import gg.modl.voice.recording.BufferRank;
 import gg.modl.voice.recording.CaptureSpec;
 import gg.modl.voice.recording.CaptureView;
@@ -203,9 +202,7 @@ public final class VoiceEvidence implements VoiceEvidenceTap, VoiceExemptions.Ex
         if (!current.isListening() || !admit(speaker)) return;
         long now = clock.getAsLong();
         recorder.onPacket(speaker, data, 0, data.length, flags, now);
-        if (current.isLiveActive() && !VoicePacketFlags.has(flags, VoicePacketFlags.MUTED) && !recorder.isExempt(speaker)) {
-            meter.onPacket(speaker, data.length, now);
-        }
+        if (current.isLiveActive() && !recorder.isExempt(speaker)) meter.onPacket(speaker, data.length, now);
     }
 
     @Override
