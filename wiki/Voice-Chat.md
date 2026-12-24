@@ -85,7 +85,7 @@ While voice evidence is on, the report menu's confirm step shows Attach Voice wh
 | Reuse | A second report of speech an earlier clip already holds, within the clip length, attaches that clip instead of saving a new one, also while the earlier clip is still uploading |
 | Wait for the clip | The ticket is created once the replay and the clip are ready, or after 20 seconds; a clip that arrives later is attached to the ticket when it uploads |
 | Files | Written to `plugins/modl/voice/` (`config/modl/voice/` on mods), owner-only, and deleted after every upload |
-| Memory | The memory budget is shared with replays; together they never take more than a quarter of the server's heap. When voice's share is full, the buffers of players who left are dropped first, and a clip that does not fit is refused without dropping anyone it holds |
+| Memory | The memory budget is shared with replays; together they never take more than a quarter of the server's heap. When voice's share is full, the longest buffers give up their oldest speech to whoever talks next, and the buffers of players who left are the first dropped. A clip that does not fit is refused without dropping anyone it holds |
 
 ### Staff captures
 

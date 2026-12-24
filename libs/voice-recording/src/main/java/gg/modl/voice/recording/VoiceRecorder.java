@@ -182,12 +182,7 @@ public final class VoiceRecorder implements AutoCloseable {
         }
         SpeakerRing.Append appended = ring.append(nowMs, flags, data, offset, length);
         if (appended == SpeakerRing.Append.NO_ROOM && !speaker.backingOff(nowMs)) {
-            if (shedBelow(speaker)) {
-                appended = ring.append(nowMs, flags, data, offset, length);
-            } else {
-                speaker.backOff(nowMs + ADMISSION_BACKOFF_MS);
-                outOfRoom();
-            }
+            appended = appendWhenFull(speaker, ring, data, offset, length, flags, nowMs);
         }
         if (appended == SpeakerRing.Append.APPENDED) speaker.spoke(nowMs);
     }
@@ -465,6 +460,35 @@ public final class VoiceRecorder implements AutoCloseable {
         if (!result.complete(capture) && written != null) discard(written.getFile());
     }
 
+    private SpeakerRing.Append appendWhenFull(Speaker speaker, SpeakerRing ring, byte[] data, int offset, int length, int flags, long nowMs) {
+        outOfRoom();
+        SpeakerRing.Append appended = SpeakerRing.Append.NO_ROOM;
+        while (appended == SpeakerRing.Append.NO_ROOM && shortenLongest(speaker, ring)) {
+            appended = ring.append(nowMs, flags, data, offset, length);
+        }
+        if (appended == SpeakerRing.Append.NO_ROOM) appended = ring.appendOverOldest(nowMs, flags, data, offset, length);
+        if (appended == SpeakerRing.Append.NO_ROOM && shedBelow(speaker)) appended = ring.append(nowMs, flags, data, offset, length);
+        if (appended == SpeakerRing.Append.NO_ROOM) speaker.backOff(nowMs + ADMISSION_BACKOFF_MS);
+        return appended;
+    }
+
+    private boolean shortenLongest(Speaker speaker, SpeakerRing ring) {
+        synchronized (admission) {
+            SpeakerRing longest = null;
+            int slabs = ring.slabCount() + 1;
+            for (Speaker candidate : speakers.values()) {
+                SpeakerRing other = candidate.ring();
+                if (candidate == speaker || other == null || speaker.ranksBelow(candidate)) continue;
+                int held = other.slabCount();
+                if (held > slabs && other.canGiveUpOldest()) {
+                    longest = other;
+                    slabs = held;
+                }
+            }
+            return longest != null && longest.giveUpOldest();
+        }
+    }
+
     private @Nullable SpeakerRing admit(Speaker speaker, long nowMs) {
         synchronized (admission) {
             SpeakerRing existing = speaker.ring();
@@ -496,7 +520,6 @@ public final class VoiceRecorder implements AutoCloseable {
             Speaker victim = lowest(speaker, Collections.<UUID>emptySet(), true);
             if (victim == null) return false;
             shed(victim);
-            outOfRoom();
             return true;
         }
     }

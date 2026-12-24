@@ -20,7 +20,6 @@ final class SpeakerRing {
     private int headOffset;
     private long windowMs;
     private int maxSlabs;
-    private long droppedPackets;
     private boolean released;
 
     SpeakerRing(SlabPool pool, long windowMs) {
@@ -53,17 +52,22 @@ final class SpeakerRing {
     }
 
     synchronized Append append(long nowMs, int flags, byte[] data, int offset, int length) {
+        return append(nowMs, flags, data, offset, length, false);
+    }
+
+    synchronized Append appendOverOldest(long nowMs, int flags, byte[] data, int offset, int length) {
+        return append(nowMs, flags, data, offset, length, true);
+    }
+
+    private Append append(long nowMs, int flags, byte[] data, int offset, int length, boolean overOldest) {
         if (released) return Append.RELEASED;
         evict(nowMs - windowMs);
         int needed = HEADER_BYTES + length;
         if (count == 0 || used[tail()] + needed > Slab.BYTES) {
             if (count == maxSlabs) dropHead();
             Slab slab = pool.acquire();
-            if (slab == null) slab = reuseHead();
-            if (slab == null) {
-                droppedPackets++;
-                return Append.NO_ROOM;
-            }
+            if (slab == null && overOldest) slab = reuseHead();
+            if (slab == null) return Append.NO_ROOM;
             int index = (head + count) % slabs.length;
             slabs[index] = slab;
             used[index] = 0;
@@ -106,16 +110,26 @@ final class SpeakerRing {
         return (long) count * Slab.BYTES;
     }
 
+    synchronized int slabCount() {
+        return count;
+    }
+
+    synchronized boolean canGiveUpOldest() {
+        return count > 1 && !pool.pinned(slab(head));
+    }
+
+    synchronized boolean giveUpOldest() {
+        if (!canGiveUpOldest()) return false;
+        dropHead();
+        return true;
+    }
+
     synchronized long freeableBytes() {
         long freeable = 0;
         for (int i = 0; i < count; i++) {
             if (!pool.pinned(slab((head + i) % slabs.length))) freeable += Slab.BYTES;
         }
         return freeable;
-    }
-
-    synchronized long droppedPackets() {
-        return droppedPackets;
     }
 
     synchronized void visit(long fromMs, long toMs, RecordVisitor visitor) {

@@ -40,7 +40,6 @@ class SpeakerRingTest {
         for (long at = 0; at < 30_000; at += 5) ring.append(at, VoicePacketFlags.NONE, TestVoice.packet((int) at, 1_000), 0, 1_000);
 
         assertEquals((long) SpeakerRing.maxSlabs(30_000) * Slab.BYTES, ring.retainedBytes());
-        assertEquals(0, ring.droppedPackets());
     }
 
     @Test

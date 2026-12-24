@@ -274,6 +274,47 @@ class VoiceRecorderTest {
     }
 
     @Test
+    void aNewSpeakerTakesRoomFromTheLongestBufferOfTheirRankWhenTheShareIsFull() {
+        EvidenceShare share = TestVoice.share(6L * Slab.BYTES);
+        recorder = TestVoice.recorder(TestVoice.evidence(300), share, directory, clock);
+        long t = TestVoice.START_MS;
+        UUID staff = TestVoice.uuid(30);
+        UUID talkative = TestVoice.uuid(31);
+        UUID newcomer = TestVoice.uuid(32);
+        for (UUID uuid : new UUID[] {staff, talkative, newcomer}) recorder.noticed(uuid, TestVoice.name(uuid));
+        recorder.rank(staff, BufferRank.STAFF);
+        TestVoice.speak(recorder, staff, t, t + 50_000, VoicePacketFlags.NONE);
+        TestVoice.speak(recorder, talkative, t, t + 100_000, VoicePacketFlags.NONE);
+        int staffSlabs = recorder.speaker(staff).ring().slabCount();
+
+        TestVoice.speak(recorder, newcomer, t + 100_000, t + 104_000, VoicePacketFlags.NONE);
+        TestVoice.sample(recorder, newcomer, t + 100_000, t + 104_000, REPORTER);
+
+        assertTrue(recorder.offersCapture(REPORTER, newcomer, t + 104_000));
+        assertNotNull(recorder.speaker(talkative).ring());
+        assertEquals(staffSlabs, recorder.speaker(staff).ring().slabCount());
+        assertTrue(recorder.speaker(newcomer).ring().slabCount() > 0);
+    }
+
+    @Test
+    void speakersOfOneRankSettleOnEqualBuffersWhenTheShareIsFull() {
+        EvidenceShare share = TestVoice.share(8L * Slab.BYTES);
+        recorder = TestVoice.recorder(TestVoice.evidence(300), share, directory, clock);
+        long t = TestVoice.START_MS;
+        UUID early = TestVoice.uuid(33);
+        UUID late = TestVoice.uuid(34);
+        recorder.noticed(early, TestVoice.name(early));
+        recorder.noticed(late, TestVoice.name(late));
+        TestVoice.speak(recorder, early, t, t + 140_000, VoicePacketFlags.NONE);
+
+        TestVoice.speak(recorder, late, t + 140_000, t + 280_000, VoicePacketFlags.NONE);
+
+        int difference = recorder.speaker(early).ring().slabCount() - recorder.speaker(late).ring().slabCount();
+        assertTrue(Math.abs(difference) <= 1, "difference " + difference);
+        assertTrue(share.usedBytes() <= share.limitBytes());
+    }
+
+    @Test
     void aLowerLimitShedsTheLowestRanksWhole() {
         EvidenceShare share = TestVoice.share(8L * Slab.BYTES);
         recorder = TestVoice.recorder(TestVoice.evidence(60), share, directory, clock);
