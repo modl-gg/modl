@@ -204,6 +204,14 @@ class V1SecurityChainTest {
         }
     }
 
+    @Test
+    void privatePagesAreKeptOutOfSearchEnginesFromTheFirstResponse() throws Exception {
+        assertEquals("noindex", perform(get("/panel/settings")).getResponse().getHeader("X-Robots-Tag"));
+        assertEquals("noindex", perform(get("/ticket/SUPPORT-100001?key=secret")).getResponse().getHeader("X-Robots-Tag"));
+        assertNull(perform(get("/knowledgebase")).getResponse().getHeader("X-Robots-Tag"));
+        assertNull(perform(get("/v1/public/setup/status")).getResponse().getHeader("X-Robots-Tag"));
+    }
+
     private static MvcResult perform(MockHttpServletRequestBuilder builder) throws Exception {
         RequestBuilder request = builder.requestAttr(RequestAttribute.SERVER, SERVER);
         return mockMvc.perform(request).andReturn();
@@ -236,6 +244,11 @@ class V1SecurityChainTest {
         @Bean
         StorageOrigins storageOrigins() {
             return Set::of;
+        }
+
+        @Bean
+        HomepageVisibility homepageVisibility() {
+            return () -> true;
         }
 
         @Bean

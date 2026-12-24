@@ -32,6 +32,7 @@ public class V1SecurityConfig {
     private final OriginCsrfFilter originCsrfFilter;
     private final AccountRateLimitFilter accountRateLimitFilter;
     private final StorageOrigins storageOrigins;
+    private final HomepageVisibility homepageVisibility;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -44,6 +45,7 @@ public class V1SecurityConfig {
                 .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 .httpStrictTransportSecurity(hsts -> hsts.disable())
                 .addHeaderWriter(new PanelContentSecurityPolicyWriter(storageOrigins))
+                .addHeaderWriter(new SearchIndexingHeaderWriter(homepageVisibility))
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(new DeniedRequestEntryPoint()))
