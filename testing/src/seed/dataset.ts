@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Endpoints, VOICE_EVIDENCE_ACKNOWLEDGEMENT } from "../lib/contract";
+import { Endpoints } from "../lib/contract";
 import { jsonField, jsonString } from "../lib/http";
 import {
   decodeJoin,
@@ -11,6 +11,7 @@ import {
   type PlayerLogin,
 } from "../lib/minecraft-api";
 import { voiceClipFixture } from "../lib/voice-clip-fixture";
+import { voiceEvidenceChange } from "../lib/voice-evidence-settings";
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 24 * HOUR_MS;
@@ -313,15 +314,7 @@ function planExamplePlayer(timeline: SeedTimeline, targets: DatasetTargets, sess
 
 async function enableVoiceEvidence(panel: PanelTarget): Promise<void> {
   const current = await panel.get(Endpoints.voiceChatSettings, "voice chat settings");
-  await panel.put(Endpoints.voiceChatDataFlow, {
-    expectedVersion: String(settingsVersion(current)),
-    evidenceEnabled: true,
-    acknowledgements: [VOICE_EVIDENCE_ACKNOWLEDGEMENT],
-  }, "voice evidence");
-}
-
-function settingsVersion(envelope: unknown): number {
-  return Number(jsonField(jsonField(envelope, "_meta"), "version") ?? 0);
+  await panel.put(Endpoints.voiceChatDataFlow, voiceEvidenceChange(current, true), "voice evidence");
 }
 
 async function attachVoiceEvidence(minecraft: MinecraftTarget, ticketId: string, target: SeedPlayer, reporter: SeedPlayer,

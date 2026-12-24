@@ -24,7 +24,6 @@ import {
   connectStub,
   EPISODE_TIMEOUT_MS,
   episodesOf,
-  expectOk,
   findAutomodTicket,
   LIVE_MODEL,
   liveSettings,
@@ -33,13 +32,12 @@ import {
   readOriginal,
   restore,
   ROOMY_ESCALATION,
-  send,
   setChatMode,
   setPolicy,
   stopStub,
   termList,
 } from "./live-moderation-support";
-import { linkedOwnerBot, scenarioProcesses } from "./support";
+import { expectOk, linkedOwnerBot, scenarioProcesses, send } from "./support";
 
 const BLOCK_WORD = "harnessblockterm";
 const WARN_WORD = "harnesswarnterm";

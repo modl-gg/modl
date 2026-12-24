@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { AiEndpoints, AiErrors, AiFailures, AiOutputModes } from "../lib/ai-contract";
-import { AiStub, type StubRequest } from "../lib/ai-stub";
+import { AI_STUB_PROVIDER, AiStub, type StubRequest } from "../lib/ai-stub";
 import { readYamlValue } from "../lib/config-files";
 import { Endpoints, REPORT_TICKET_ID } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonObject, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
@@ -9,7 +9,7 @@ import { offlineUuid, sleep } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { ownerSession } from "./support";
 
-const PROVIDER = "custom";
+const PROVIDER = AI_STUB_PROVIDER;
 const CASE_TIMEOUT_MS = 180_000;
 const RESTART_TIMEOUT_MS = 420_000;
 const ANALYSIS_TIMEOUT_MS = 30_000;
@@ -67,7 +67,7 @@ function customConnection(settings: unknown): unknown {
 }
 
 async function useModel(t: ScenarioContext, stub: AiStub, model: string): Promise<void> {
-  await expectOk(t, "PUT", AiEndpoints.connection(PROVIDER), { baseUrl: stub.baseUrl, apiKey: stub.key, model, activate: true });
+  await expectOk(t, "PUT", AiEndpoints.connection(PROVIDER), stub.connection({ model }));
 }
 
 async function setLimits(t: ScenarioContext, limits: unknown): Promise<void> {

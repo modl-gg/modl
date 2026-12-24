@@ -12,7 +12,7 @@ import {
 } from "../lib/contract";
 import { runningProjectContainers } from "../lib/docker";
 import type { ScenarioProcesses } from "../lib/host-cpu";
-import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
+import { HttpStatus, jsonArray, jsonField, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
 import type { Profile, SessionOutcome } from "../lib/instance";
 import { isModLine, lineOf } from "../lib/lines";
 import { listProxiedServers, type ListedProxiedServer, type ProxiedServerState } from "../lib/server-keys";
@@ -22,6 +22,22 @@ import { normalizeUuid, offlineUuid, sleep } from "../lib/util";
 import { openingTarget, openingTargetAtOrigin, parseReplay, printable, type ParsedReplay } from "../lib/replay-file";
 import type { UpOptions } from "../lib/state";
 import type { ScenarioContext } from "./framework";
+
+const DEFAULT_RETRY_AFTER_SECONDS = 5;
+
+export async function send(t: ScenarioContext, method: HttpMethod, path: string, json?: unknown): Promise<HttpResult> {
+  const result = await t.instance.api(path, { method, json, timeoutMs: 60_000 });
+  if (result.status !== HttpStatus.tooManyRequests) return result;
+  await sleep((retryAfterSeconds(result) ?? DEFAULT_RETRY_AFTER_SECONDS) * 1000);
+  return t.instance.api(path, { method, json, timeoutMs: 60_000 });
+}
+
+export async function expectOk(t: ScenarioContext, method: HttpMethod, path: string, json?: unknown): Promise<HttpResult> {
+  const result = await send(t, method, path, json);
+  t.require(result.status === HttpStatus.ok || result.status === HttpStatus.noContent,
+    `${method} ${path} returned ${result.status}: ${result.text.slice(0, 400)}`);
+  return result;
+}
 
 export function notOnMods(reason: string): (options: Pick<UpOptions, "line">) => string | null {
   return (options) => (isModLine(lineOf(options)) ? reason : null);

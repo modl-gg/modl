@@ -1,16 +1,16 @@
+import { REPORT_TRANSCRIPTION_ACKNOWLEDGEMENT } from "../lib/acknowledgements";
 import { AiEndpoints } from "../lib/ai-contract";
-import { AiStub, PROBE_TRANSCRIPT, PROBE_TRANSCRIPTION_MODEL, TRANSCRIPTION_ROUTE, type StubRequest } from "../lib/ai-stub";
-import { Endpoints, ReportTranscriptionModes, SettingsErrors, TranscriptStatuses, VOICE_EVIDENCE_ACKNOWLEDGEMENT, VoiceReportEndpoints } from "../lib/contract";
+import { AI_STUB_PROVIDER, AiStub, PROBE_TRANSCRIPT, PROBE_TRANSCRIPTION_MODEL, TRANSCRIPTION_ROUTE, type StubRequest } from "../lib/ai-stub";
+import { Endpoints, ReportTranscriptionModes, SettingsErrors, TranscriptStatuses, VoiceReportEndpoints } from "../lib/contract";
 import { execInContainer, removeSidecar, startSidecar } from "../lib/docker";
-import { HttpStatus, apiErrorCode, jsonArray, jsonField, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
+import { HttpStatus, apiErrorCode, jsonArray, jsonField, jsonString } from "../lib/http";
 import { decodeVoiceClipUpload, encodeVoiceClipUpload, encodeVoiceEvidence } from "../lib/minecraft-api";
 import { offlineUuid, sleep } from "../lib/util";
 import { voiceClipFixture } from "../lib/voice-clip-fixture";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { needsMenus, ownerSession } from "./support";
-import { joinSpeaker, reportThroughMenus, speakTo, ticketVoiceClipIds, voiceFeatureReaches } from "./voice-evidence-support";
+import { expectOk, needsMenus, ownerSession, send } from "./support";
+import { joinSpeaker, reportThroughMenus, saveVoiceEvidence, speakTo, ticketVoiceClipIds, voiceFeatureReaches } from "./voice-evidence-support";
 
-const AI_PROVIDER = "custom";
 const TRANSCRIPTION_PROVIDER = "speaches";
 const STUB_TRANSCRIPTION_MODEL = "stub-whisper";
 const STUB_TRANSCRIPT = "modl transcription test";
@@ -20,9 +20,7 @@ const CASE_TIMEOUT_MS = 240_000;
 const ANALYSIS_TIMEOUT_MS = 120_000;
 const QUIET_MS = 20_000;
 const POLL_MS = 1000;
-const DEFAULT_RETRY_AFTER_SECONDS = 5;
 const CLIP_LEAD_MS = 30_000;
-const REPORT_TRANSCRIPTION_ACKNOWLEDGEMENT = { kind: "PROCESSING_ACKNOWLEDGEMENT_KIND_REPORT_TRANSCRIPTION", textRevision: 1 } as const;
 const ROOMY_AI_LIMITS = { callsPerHour: 1000, callsPerDay: 10_000, reportsPerReporterPerHour: 50, concurrentCalls: 2, maxOutputTokens: 4096 };
 
 const SPEACHES_IMAGE = "ghcr.io/speaches-ai/speaches:0.8.3-cpu@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8";
@@ -46,19 +44,6 @@ interface FiledVoiceReport {
   durationMs: number;
 }
 
-async function send(t: ScenarioContext, method: HttpMethod, path: string, json?: unknown): Promise<HttpResult> {
-  const result = await t.instance.api(path, { method, json, timeoutMs: 60_000 });
-  if (result.status !== HttpStatus.tooManyRequests) return result;
-  await sleep((retryAfterSeconds(result) ?? DEFAULT_RETRY_AFTER_SECONDS) * 1000);
-  return t.instance.api(path, { method, json, timeoutMs: 60_000 });
-}
-
-async function expectOk(t: ScenarioContext, method: HttpMethod, path: string, json?: unknown): Promise<HttpResult> {
-  const result = await send(t, method, path, json);
-  t.require(result.status === HttpStatus.ok, `${method} ${path} returned ${result.status}: ${result.text.slice(0, 400)}`);
-  return result;
-}
-
 async function versionOf(t: ScenarioContext, path: string, field: (json: unknown) => unknown): Promise<unknown> {
   return field((await expectOk(t, "GET", path)).json) ?? 0;
 }
@@ -68,7 +53,7 @@ async function readOriginal(t: ScenarioContext): Promise<OriginalSettings> {
   const moderation = (await expectOk(t, "GET", AiEndpoints.moderation)).json;
   const transcription = (await expectOk(t, "GET", VoiceReportEndpoints.transcriptionSettings)).json;
   const voice = (await expectOk(t, "GET", Endpoints.voiceChatSettings)).json;
-  t.require(!jsonArray(ai, "connections").some((connection) => jsonString(connection, "provider") === AI_PROVIDER),
+  t.require(!jsonArray(ai, "connections").some((connection) => jsonString(connection, "provider") === AI_STUB_PROVIDER),
     "this scenario needs an instance without a custom AI connection");
   return {
     aiActiveProvider: jsonString(ai, "activeProvider") ?? "",
@@ -108,25 +93,11 @@ async function setVoiceReports(t: ScenarioContext, mode: string, choices: VoiceR
   await setModeration(t, { allowAutomatedActionsFromVoice: choices.allowAutomatedActionsFromVoice });
 }
 
-async function setVoiceEvidence(t: ScenarioContext, enabled: boolean): Promise<void> {
-  const expectedVersion = await versionOf(t, Endpoints.voiceChatSettings, (json) => jsonField(jsonField(json, "_meta"), "version"));
-  await expectOk(t, "PUT", Endpoints.voiceChatDataFlow, {
-    expectedVersion,
-    evidenceEnabled: enabled,
-    acknowledgements: enabled ? [VOICE_EVIDENCE_ACKNOWLEDGEMENT] : [],
-  });
-}
-
 async function connectStubs(t: ScenarioContext, stub: AiStub, aiModel: string, transcriptionModel: string): Promise<void> {
   await setAiLimits(t, ROOMY_AI_LIMITS);
-  await expectOk(t, "PUT", AiEndpoints.connection(AI_PROVIDER), { baseUrl: stub.baseUrl, apiKey: stub.key, model: aiModel, activate: true });
-  await expectOk(t, "PUT", VoiceReportEndpoints.transcriptionConnection(TRANSCRIPTION_PROVIDER), {
-    baseUrl: stub.baseUrl,
-    apiKey: stub.key,
-    model: transcriptionModel,
-    activate: true,
-  });
-  await setVoiceEvidence(t, true);
+  await expectOk(t, "PUT", AiEndpoints.connection(AI_STUB_PROVIDER), stub.connection({ model: aiModel }));
+  await expectOk(t, "PUT", VoiceReportEndpoints.transcriptionConnection(TRANSCRIPTION_PROVIDER), stub.connection({ model: transcriptionModel }));
+  await saveVoiceEvidence(t, true);
   await setModeration(t, {
     enableAIReview: true,
     enableAutomatedActions: true,
@@ -140,7 +111,7 @@ async function restore(t: ScenarioContext, original: OriginalSettings): Promise<
   await setVoiceReports(t, ReportTranscriptionModes.off, { analyzeVoiceReports: false, allowAutomatedActionsFromVoice: false });
   await send(t, "DELETE", VoiceReportEndpoints.transcriptionConnection(TRANSCRIPTION_PROVIDER));
   await expectOk(t, "PUT", VoiceReportEndpoints.transcriptionSettings, { activeProvider: original.transcriptionActiveProvider });
-  await send(t, "DELETE", AiEndpoints.connection(AI_PROVIDER));
+  await send(t, "DELETE", AiEndpoints.connection(AI_STUB_PROVIDER));
   await setAiLimits(t, original.aiLimits);
   await expectOk(t, "PUT", AiEndpoints.settings, { activeProvider: original.aiActiveProvider });
   await setModeration(t, {
@@ -148,7 +119,7 @@ async function restore(t: ScenarioContext, original: OriginalSettings): Promise<
     enableAutomatedActions: jsonField(original.moderation, "enableAutomatedActions") === true,
     aiPunishmentConfigsUpdate: { configs: jsonField(original.moderation, "aiPunishmentConfigs") ?? {} },
   });
-  await setVoiceEvidence(t, original.evidenceEnabled);
+  await saveVoiceEvidence(t, original.evidenceEnabled);
 }
 
 async function minecraftProtobuf(t: ScenarioContext, path: string, body: Uint8Array): Promise<Buffer> {
