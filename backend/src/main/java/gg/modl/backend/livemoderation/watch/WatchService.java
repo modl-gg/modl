@@ -7,6 +7,7 @@ import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.instance.repository.InstanceRepository;
 import gg.modl.backend.livemoderation.LiveModerationFailures;
 import gg.modl.backend.livemoderation.repository.LiveWatchRepository;
 import gg.modl.backend.livemoderation.repository.LiveWatchRow;
@@ -40,6 +41,7 @@ public class WatchService {
     static final Duration QUOTA_RETENTION = Duration.ofDays(1);
     static final String CONSOLE = "Console";
 
+    private final InstanceRepository instance;
     private final LiveWatchRepository watches;
     private final PlayerRepository players;
     private final MinecraftIssuerAuthorizer issuerAuthorizer;
@@ -48,8 +50,10 @@ public class WatchService {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public WatchService(LiveWatchRepository watches, PlayerRepository players, MinecraftIssuerAuthorizer issuerAuthorizer,
-                        IssuerNameResolver issuerNames, LogService auditLog, UnitOfWork unitOfWork, Clock clock) {
+    public WatchService(InstanceRepository instance, LiveWatchRepository watches, PlayerRepository players,
+                        MinecraftIssuerAuthorizer issuerAuthorizer, IssuerNameResolver issuerNames, LogService auditLog,
+                        UnitOfWork unitOfWork, Clock clock) {
+        this.instance = instance;
         this.watches = watches;
         this.players = players;
         this.issuerAuthorizer = issuerAuthorizer;
@@ -107,6 +111,7 @@ public class WatchService {
         Instant dayStart = LocalDate.ofInstant(now, clock.getZone()).atStartOfDay(clock.getZone()).toInstant();
         String by = TextLimits.require(LIVE_WATCH.ADDED_BY, addedBy);
         Player player = unitOfWork.write(() -> {
+            instance.lockForUpdate();
             Player found = players.findByMinecraftUuid(minecraftUuid, PlayerParts.USERNAMES)
                 .orElseThrow(() -> new ResourceNotFoundException("Player not found"));
             if (!watches.exists(found.getId(), now) && watches.countActive(now) >= MAX_WATCHED) {
