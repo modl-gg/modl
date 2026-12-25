@@ -1,6 +1,7 @@
 package gg.modl.backend.transcription.job;
 
 import gg.modl.backend.infrastructure.authorization.PanelPrincipalPermissions;
+import gg.modl.backend.infrastructure.authorization.PlayerViewWithPermissionPolicy;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
@@ -15,6 +16,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class DeferredReportTranscription {
+    private static final PlayerViewWithPermissionPolicy LISTENING = new PlayerViewWithPermissionPolicy(PermissionService.VOICE_LISTEN);
+
     private final TranscriptionJobs jobs;
     private final RoleAuthorization roleAuthorization;
     private final PermissionService permissionService;
@@ -43,8 +46,7 @@ public class DeferredReportTranscription {
         if (!performer.identified()) {
             return false;
         }
-        PanelPrincipalPermissions permissions =
-            new PanelPrincipalPermissions(server, performer.roleId(), performer.superAdmin(), permissionService);
-        return permissions.canViewPlayers() && permissions.has(PermissionService.VOICE_LISTEN);
+        return LISTENING.permits(
+            new PanelPrincipalPermissions(server, performer.roleId(), performer.superAdmin(), permissionService));
     }
 }
