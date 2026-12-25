@@ -1,6 +1,5 @@
 import { VoiceScope } from '@proto/modl/v1/common_pb.ts';
 import { MuteChannel } from '@proto/modl/v1/punishment_pb.ts';
-import { MANUAL_PUNISHMENTS } from './manual-punishments.ts';
 
 export const VOICE_SCOPE_CHOICES = ['chat', 'chatAndVoice', 'voice'] as const;
 export type VoiceScopeChoice = (typeof VOICE_SCOPE_CHOICES)[number];
@@ -63,18 +62,4 @@ function channelIdOf(channel: MuteChannel): MuteChannelId | null {
 export function muteChannelIds(channels: readonly MuteChannel[]): MuteChannelId[] {
   const ids = channels.flatMap((channel) => channelIdOf(channel) ?? []);
   return (['chat', 'voice'] as const).filter((id) => ids.includes(id));
-}
-
-export interface MuteProducingType {
-  readonly customizable: boolean;
-  readonly ordinal: number;
-  readonly durationKinds: readonly string[];
-}
-
-const MANUAL_MUTE_ORDINAL = MANUAL_PUNISHMENTS['Manual Mute'].ordinal;
-const MUTE_KINDS: ReadonlySet<string> = new Set(['mute', 'permanent mute']);
-
-export function producesMutes(type: MuteProducingType): boolean {
-  if (!type.customizable) return type.ordinal === MANUAL_MUTE_ORDINAL;
-  return type.durationKinds.some((kind) => MUTE_KINDS.has(kind));
 }

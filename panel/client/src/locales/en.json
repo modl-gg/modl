@@ -1674,6 +1674,9 @@
       "escalation": {
         "title": "Escalation",
         "enabled": "Escalate to the live model",
+        "model": "Live model",
+        "inputPrice": "Price per million input tokens",
+        "outputPrice": "Price per million output tokens",
         "callsPerHour": "Calls per hour",
         "callsPerDay": "Calls per day",
         "tokensPerDay": "Tokens per day",

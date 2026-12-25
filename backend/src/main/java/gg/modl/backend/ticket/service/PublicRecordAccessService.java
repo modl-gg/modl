@@ -67,7 +67,7 @@ public class PublicRecordAccessService {
     }
 
     public AccessResult authorize(Server server, @Nullable Ticket record, @Nullable String presentedToken) {
-        if (record == null || record.isHidden() || isAutomod(record)) {
+        if (record == null || record.isHidden() || record.filedWithoutPlayer() || isAutomod(record)) {
             return AccessResult.notFound();
         }
         if (!requiresEmailVerification(record) && ticketAccessKeys.matches(record, presentedToken)) {

@@ -10,6 +10,7 @@ import gg.modl.backend.ai.capability.EndpointInput;
 import gg.modl.backend.ai.capability.EndpointResolution;
 import gg.modl.backend.ai.capability.EndpointValues;
 import gg.modl.backend.ai.capability.EndpointVerification;
+import gg.modl.backend.ai.capability.RecordedScope;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
 import gg.modl.backend.ai.http.AiResolvedScope;
 import gg.modl.backend.ai.http.AiScopeResolver;
@@ -105,10 +106,10 @@ public class ScreeningSettingsService {
         EndpointInput endpoint = input.endpoint();
         String acknowledgedBy = acknowledger(actorEmail, acknowledgements);
         Instant now = clock.instant();
+        Optional<RecordedScope> scope = effectiveOf(provider, connected(store.current(), provider, endpoint))
+            .flatMap(effective -> scopes.resolve(effective.baseUrl()));
         mutate(actorEmail, current -> {
-            EndpointValues values = endpoints.saved(provider, current.connection(provider.id()), endpoint);
-            ScreeningSettings next = current.withConnection(provider.id(), new StoredScreeningConnection(values.baseUrl(), values.apiKey(),
-                values.model()));
+            ScreeningSettings next = CapabilityScopes.withRecordedScope(connected(current, provider, endpoint), provider.id(), scope);
             if (endpoints.environmentProvider() == null) {
                 next = next.withActiveProvider(provider.id());
             }
@@ -118,7 +119,6 @@ public class ScreeningSettingsService {
             }
             return acknowledged(next, acknowledgements, acknowledgedBy, now);
         }, ScreeningSettingsChange::describeConnection);
-        recordScopeOf(provider);
         return view();
     }
 
@@ -163,9 +163,9 @@ public class ScreeningSettingsService {
             .orElse(current));
     }
 
-    private void recordScopeOf(ScreeningProvider provider) {
-        effectiveOf(provider, store.current())
-            .ifPresent(endpoint -> scopes.recordAfterSave(provider.id(), endpoint.baseUrl(), store::update));
+    private ScreeningSettings connected(ScreeningSettings settings, ScreeningProvider provider, EndpointInput endpoint) {
+        EndpointValues values = endpoints.saved(provider, settings.connection(provider.id()), endpoint);
+        return settings.withConnection(provider.id(), new StoredScreeningConnection(values.baseUrl(), values.apiKey(), values.model()));
     }
 
     public static String screenedHost(URI baseUrl) {
@@ -207,7 +207,8 @@ public class ScreeningSettingsService {
     }
 
     private Optional<String> permittedUse(ScreeningSettings settings) {
-        return resolve(settings).ready().map(endpoint -> endpoint.fingerprint() + ":" + settings.effectiveAcknowledgements()
-            .holds(AcknowledgementKind.PUBLIC_SCREENING, screenedHost(endpoint.baseUrl())));
+        return resolve(settings).ready().map(endpoint -> String.join(":", endpoint.fingerprint(),
+            String.valueOf(settings.effectiveAcknowledgements().holds(AcknowledgementKind.PUBLIC_SCREENING, screenedHost(endpoint.baseUrl()))),
+            settings.scope(endpoint.provider().id()).flatMap(scope -> scope.forUrl(endpoint.baseUrl())).map(AiResolvedScope::name).orElse("")));
     }
 }

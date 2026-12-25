@@ -6,3 +6,5 @@ true	9	ban,permanent mute,ban	true
 true	9	ban,permanent ban,ban	false
 true	12	-	false
 true	14	mute,ban,ban	true
+true	15	ban,none,ban	false
+true	16	none,mute,ban	true

@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ReportRenderUtilTest {
     private static final List<String> LOCALES = Arrays.asList("de_DE", "en_US", "es_ES", "fr_FR", "hi_IN", "it_IT",
@@ -73,6 +74,11 @@ class ReportRenderUtilTest {
     void contentLinesCarryOnlyThePlayerText() {
         assertEquals(Arrays.asList("Reason: Chat Abuse", "", "one two three four five six seven", "eight"),
                 ReportRenderUtil.processContent("**Reason:** Chat Abuse\n\none two three four five six seven eight"));
+    }
+
+    @Test
+    void aReportWithoutAReportedPlayerIdHasNoReportedPlayer() {
+        assertNull(ReportRenderUtil.parseReportedPlayerUuid(report("Chat Report", null)));
     }
 
     private static ReportsResponse.Report report(String subject, @Nullable String content) {

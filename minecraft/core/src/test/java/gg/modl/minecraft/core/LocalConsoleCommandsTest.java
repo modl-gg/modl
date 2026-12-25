@@ -27,6 +27,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
+import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -103,7 +104,7 @@ class LocalConsoleCommandsTest {
     @Test
     void theNetworkConsoleRunsACommandItIsAllowedTo() {
         assertEquals(ModlConsoleCommandResult.RAN, loader.dispatchModlConsoleCommand("modl"));
-        assertTrue(platform.console().messages().contains(loader.getLocaleManager().text("help.version_footer").legacyText()),
+        assertTrue(platform.console().messages().contains(loader.getLocaleManager().text("help.version_footer", mapOf("command", "modl")).legacyText()),
                 repliesOf(platform.console()));
     }
 
@@ -133,7 +134,7 @@ class LocalConsoleCommandsTest {
 
     @Test
     void onlyTheLocalConsoleSeesTheImportInTheHelp() {
-        String usage = loader.getLocaleManager().text("help.staff_commands.modl_import.usage").legacyText();
+        String usage = "/modl import [source]";
         FakeCommandActor console = FakeCommandActor.console();
         FakeCommandActor player = new FakeCommandActor(UUID.randomUUID(), "Player");
 

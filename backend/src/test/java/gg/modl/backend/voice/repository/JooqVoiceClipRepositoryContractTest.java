@@ -25,6 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class JooqVoiceClipRepositoryContractTest {
     private static final Instant NOW = SqlTestDatabase.START;
+    private static final Instant CLIP_START = NOW.minusSeconds(12);
     private static final String TARGET = "00000000-0000-4000-8000-000000000001";
     private static final String REPORTER = "00000000-0000-4000-8000-000000000002";
     private static final String BYSTANDER = "00000000-0000-4000-8000-000000000003";
@@ -55,6 +56,7 @@ class JooqVoiceClipRepositoryContractTest {
             assertThat(stored.storageKey()).isEqualTo(REPLACED_KEY);
             assertThat(stored.trackCount()).isEqualTo(2);
             assertThat(stored.targetName()).isEqualTo("Target");
+            assertThat(stored.startedAt()).isEqualTo(CLIP_START);
             assertThat(clips.speakers("clip")).extracting(VoiceClipSpeaker::speakerUuid).containsExactly(TARGET, REPORTER);
             assertThat(database.unitOfWork().write(() -> clips.failUpload(second))).isFalse();
         }
@@ -251,7 +253,7 @@ class JooqVoiceClipRepositoryContractTest {
         database.unitOfWork().write(() -> {
             clips.insert(pending(id, targetUuid));
             clips.claimUpload(claim, NOW);
-            clips.completeUpload(claim, new UploadedFile(SOURCE_KEY, 900), new ValidatedVoiceClip("a".repeat(64), 2_000, 1, speakers, null));
+            clips.completeUpload(claim, new UploadedFile(SOURCE_KEY, 900), new ValidatedVoiceClip("a".repeat(64), CLIP_START, 2_000, 1, speakers, null));
         });
     }
 
@@ -261,7 +263,7 @@ class JooqVoiceClipRepositoryContractTest {
     }
 
     private static ValidatedVoiceClip validated(String targetName) {
-        return new ValidatedVoiceClip("a".repeat(64), 2_000, 1, List.of(speaker(0, TARGET, VoiceSpeakerRole.TARGET),
+        return new ValidatedVoiceClip("a".repeat(64), CLIP_START, 2_000, 1, List.of(speaker(0, TARGET, VoiceSpeakerRole.TARGET),
             speaker(1, REPORTER, VoiceSpeakerRole.REPORTER)), targetName);
     }
 

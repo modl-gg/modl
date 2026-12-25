@@ -1137,106 +1137,106 @@ menus:
 help:
   header: "&a&lmodl &av{version} &f- &eकमांड सूची"
   entry: "&f/{command} &7- {description}"
-  footer: "&eपेज {page}/{total_pages}। अगले पेज के लिए &a/modl help {next_page}&e इस्तेमाल करें।"
+  footer: "&eपेज {page}/{total_pages}। अगले पेज के लिए &a/{command} help {next_page}&e इस्तेमाल करें।"
   version_header: "&a&lmodl&a v{version}&f - &eमॉडरेशन और सहायता प्रबंधन प्रणाली"
-  version_footer: "&7GNU AGPLv3 मुक्त सॉफ़्टवेयर। कमांड की जानकारी के लिए /modl help का उपयोग करें।"
+  version_footer: "&7GNU AGPLv3 मुक्त सॉफ़्टवेयर। कमांड की जानकारी के लिए /{command} help का उपयोग करें।"
   player_commands:
     iammuted:
-      usage: "iammuted <खिलाड़ी>"
+      usage: "{command} <खिलाड़ी>"
       description: "किसी को बताएँ कि आप म्यूट हैं"
     standing:
-      usage: "standing"
+      usage: "{command}"
       description: "अपनी सज़ा स्टैंडिंग देखें"
     report:
-      usage: "report <खिलाड़ी>"
+      usage: "{command} <खिलाड़ी>"
       description: "किसी खिलाड़ी की रिपोर्ट करें"
     chatreport:
-      usage: "chatreport <खिलाड़ी>"
+      usage: "{command} <खिलाड़ी>"
       description: "किसी खिलाड़ी की चैट की रिपोर्ट करें"
     claimticket:
-      usage: "claimticket <id> <कुंजी>"
+      usage: "{command} <id> <कुंजी>"
       description: "टिकट को अपने अकाउंट से लिंक करें"
     apply:
-      usage: "apply"
+      usage: "{command}"
       description: "स्टाफ पद के लिए आवेदन करें"
     bugreport:
-      usage: "bugreport"
+      usage: "{command}"
       description: "बग की रिपोर्ट करें"
     support:
-      usage: "support"
+      usage: "{command}"
       description: "सपोर्ट टिकट खोलें"
     link:
-      usage: "modl link <कोड>"
+      usage: "{command} link <कोड>"
       description: "अपना Minecraft अकाउंट पैनल से लिंक करें"
     panel:
-      usage: "modl panel"
+      usage: "{command} panel"
       description: "एक बार इस्तेमाल होने वाला पैनल लॉगिन लिंक पाएँ"
   staff_commands:
     staffmenu:
-      usage: "staffmenu"
+      usage: "{command}"
       description: "स्टाफ मेन्यू खोलें"
     inspect:
-      usage: "inspect <खिलाड़ी> [-p]"
+      usage: "{command} <खिलाड़ी> [-p]"
       description: "खिलाड़ी जांच मेन्यू खोलें (-p टेक्स्ट के लिए)"
     history:
-      usage: "history <खिलाड़ी> [-p [पेज]]"
+      usage: "{command} <खिलाड़ी> [-p [पेज]]"
       description: "खिलाड़ी का इतिहास खोलें (-p टेक्स्ट के लिए)"
     notes:
-      usage: "notes <खिलाड़ी> [-p [पेज]]"
+      usage: "{command} <खिलाड़ी> [-p [पेज]]"
       description: "खिलाड़ी के नोट्स खोलें (-p टेक्स्ट के लिए)"
     alts:
-      usage: "alts <खिलाड़ी> [-p [पेज]]"
+      usage: "{command} <खिलाड़ी> [-p [पेज]]"
       description: "खिलाड़ी के ऑल्ट अकाउंट खोलें (-p टेक्स्ट के लिए)"
     reports:
-      usage: "reports [खिलाड़ी] [-p [पेज]]"
+      usage: "{command} [खिलाड़ी] [-p [पेज]]"
       description: "रिपोर्ट मेन्यू खोलें (-p टेक्स्ट के लिए)"
     punish:
-      usage: "punish <खिलाड़ी> [प्रकार] [कारण]"
+      usage: "{command} <खिलाड़ी> [प्रकार] [कारण]"
       description: "सज़ा जारी करें"
     ban:
-      usage: "ban <खिलाड़ी> [अवधि] [कारण]"
+      usage: "{command} <खिलाड़ी> [अवधि] [कारण]"
       description: "खिलाड़ी को बैन करें"
     mute:
-      usage: "mute <खिलाड़ी> [अवधि] [कारण]"
+      usage: "{command} <खिलाड़ी> [अवधि] [कारण]"
       description: "खिलाड़ी को म्यूट करें"
     kick:
-      usage: "kick <खिलाड़ी> [कारण]"
+      usage: "{command} <खिलाड़ी> [कारण]"
       description: "खिलाड़ी को किक करें"
     blacklist:
-      usage: "blacklist <खिलाड़ी> [कारण]"
+      usage: "{command} <खिलाड़ी> [कारण]"
       description: "खिलाड़ी को ब्लैकलिस्ट करें"
     pardon:
-      usage: "pardon <खिलाड़ी>"
+      usage: "{command} <खिलाड़ी>"
       description: "सभी सक्रिय और प्रतीक्षारत सज़ाएँ माफ़ करें"
     unban:
-      usage: "unban <खिलाड़ी>"
+      usage: "{command} <खिलाड़ी>"
       description: "सभी सक्रिय और प्रतीक्षारत बैन माफ़ करें"
     unmute:
-      usage: "unmute <खिलाड़ी>"
+      usage: "{command} <खिलाड़ी>"
       description: "सभी सक्रिय और प्रतीक्षारत म्यूट माफ़ करें"
     replay:
-      usage: "replay <status|record|stop|capture> [खिलाड़ी]"
+      usage: "{command} <status|record|stop|capture> [खिलाड़ी]"
       description: "रीप्ले रिकॉर्डिंग मैनेज करें"
     voiceclip_status:
-      usage: "voiceclip status <खिलाड़ी>"
+      usage: "{command} status <खिलाड़ी>"
       description: "दिखाता है कि खिलाड़ी की आवाज़ बफ़र हो रही है या नहीं"
     voiceclip_capture:
-      usage: "voiceclip capture <खिलाड़ी> <कारण>"
+      usage: "{command} capture <खिलाड़ी> <कारण>"
       description: "हाल की आवाज़ को नए टिकट में कैप्चर करें"
     voiceclip_attach:
-      usage: "voiceclip attach <टिकट> <खिलाड़ी> <कारण>"
+      usage: "{command} attach <टिकट> <खिलाड़ी> <कारण>"
       description: "हाल की आवाज़ को किसी टिकट में कैप्चर करें"
     watchplayer:
-      usage: "watchplayer <खिलाड़ी> <घंटे> <कारण>"
+      usage: "{command} <खिलाड़ी> <घंटे> <कारण>"
       description: "वॉइस चैट में खिलाड़ी पर नज़र रखें"
     modl_reload:
-      usage: "modl reload"
+      usage: "{command} reload"
       description: "कॉन्फ़िगरेशन रीलोड करें"
     modl_import:
-      usage: "modl import [स्रोत]"
+      usage: "{command} import [स्रोत]"
       description: "दूसरे प्लगइन से सज़ाएँ आयात करें (केवल कंसोल)"
     modl_status:
-      usage: "modl status"
+      usage: "{command} status"
       description: "सुरक्षित रूप से साझा करने योग्य सपोर्ट रिपोर्ट दिखाएँ (केवल कंसोल)"
 
 punishment_modifications:
@@ -1455,8 +1455,7 @@ voiceclip:
 
 watch:
   usage: "&fउपयोग: &a/{command}&f <खिलाड़ी> <घंटे {min} से {max}> <कारण>"
-  added_one: "&a{player} पर 1 घंटे नज़र रखी जाएगी।"
-  added_other: "&a{player} पर {hours} घंटे नज़र रखी जाएगी।"
+  added: "&a{player} पर {duration} तक नज़र रखी जाएगी।"
   error: "&cखिलाड़ी पर नज़र नहीं रखी जा सकी: {error}"
 
 standing_gui:

@@ -800,6 +800,7 @@ table modl_voice_clips
   column validation_lease_expires_at BIGINT Instant null
   column share_storage_key VARCHAR(512) String null
   column created_at BIGINT Instant not null
+  column clip_started_at BIGINT Instant null
   primary key pk_modl_voice_clips (id)
   index modl_idx_voice_clips_requester (requester_id, id)
   index modl_idx_voice_clips_share_storage_key (share_storage_key)

@@ -11,14 +11,15 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.instance.PublicUrlChangedEvent;
+import gg.modl.backend.network.NetworkRolePolicy;
 import gg.modl.backend.realtime.dispatch.RealtimeEventDispatcher;
 import gg.modl.backend.realtime.dispatch.RealtimeOutboundEvent;
 import gg.modl.backend.realtime.dispatch.RealtimeTopicPayloadValidator;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
+import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.SyncRequestReason;
-import gg.modl.proto.modl.v1.Topic;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -42,14 +43,15 @@ class PanelUrlChangeNotifierTest {
     }
 
     @Test
-    void panelUrlChangesAskMinecraftServersToResync() {
+    void panelUrlChangesAskCoresAndMembersToResync() {
         notifier.onPublicUrlChanged(new PublicUrlChangedEvent("https://panel.example.com"));
 
         ArgumentCaptor<RealtimeOutboundEvent> captor = ArgumentCaptor.forClass(RealtimeOutboundEvent.class);
         verify(dispatcher).publish(captor.capture());
         RealtimeOutboundEvent event = captor.getValue();
         assertEquals("server-1", event.serverId());
-        assertEquals(Topic.TOPIC_MINECRAFT_PERMISSIONS, event.topic());
+        assertTrue(NetworkRolePolicy.grants(ServerRole.SERVER_ROLE_CORE, event.topic()));
+        assertTrue(NetworkRolePolicy.grants(ServerRole.SERVER_ROLE_MEMBER, event.topic()));
         assertEquals(RealtimeEnvelope.PayloadCase.SYNC_REQUESTED, event.envelope().getPayloadCase());
         assertEquals(SyncRequestReason.SYNC_REQUEST_REASON_PANEL_URL_CHANGED, event.envelope().getSyncRequested().getReason());
         assertEquals("server-1::syncRequested::" + NOW, event.envelope().getEventId());

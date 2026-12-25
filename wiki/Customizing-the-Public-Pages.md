@@ -2,6 +2,8 @@
 
 The public pages are the homepage, the knowledgebase and its articles, the ticket and appeal forms, the player ticket view, and evidence upload. The staff panel, sign-in, and setup pages always keep the default look.
 
+Search engines may index the homepage, the knowledgebase, the ticket and appeal forms, and the moderation privacy page. Every other page is sent with `X-Robots-Tag: noindex`.
+
 https://github.com/user-attachments/assets/db97adcc-5b50-4aef-bc37-4eb4ea7f3427
 
 1. Settings > Public site > Homepage: tagline, server address, cards, and footer links.

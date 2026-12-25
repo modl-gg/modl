@@ -155,7 +155,7 @@ export function TicketSummaryCard({ ticket, category }: TicketSummaryCardProps) 
   const reportedBy = ticket.reportedBy || t('common.unknown');
   const emailDelivery = useEmailDelivery();
   const requiresVerification = emailDelivery && ticket.emailAuthEnabled && ticket.creatorEmail !== undefined;
-  const isUnlinked = !ticket.automod && !ticket.creatorUuid;
+  const isUnlinked = !ticket.automated && !ticket.creatorUuid;
   const isWebUser = isUnlinked || ticket.creatorEmail !== undefined;
 
   return (

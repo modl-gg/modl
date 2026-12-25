@@ -68,6 +68,11 @@ public final class MemberConnection {
         if (current != null) current.restart(reason);
     }
 
+    public synchronized void refreshStartup() {
+        MemberLifecycle current = lifecycle;
+        if (current != null) current.refreshStartup();
+    }
+
     public ModlHttpClient httpClient() {
         MemberLifecycle current;
         synchronized (this) {

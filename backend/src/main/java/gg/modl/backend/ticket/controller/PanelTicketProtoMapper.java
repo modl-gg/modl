@@ -76,7 +76,8 @@ public final class PanelTicketProtoMapper {
             .setHidden(ticket.hidden())
             .setReplayUrl(stringValue(ticket.replayUrl()))
             .setPublicUrl(stringValue(ticket.publicUrl()))
-            .setAutomod(ticket.automod());
+            .setAutomod(ticket.automod())
+            .setAutomated(ticket.automated());
 
         addAll(ticket.messages(), PanelTicketProtoMapper::toTicketReply, builder::addMessages);
         addAll(ticket.notes(), PanelTicketProtoMapper::toTicketNote, builder::addNotes);

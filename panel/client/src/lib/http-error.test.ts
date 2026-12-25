@@ -6,6 +6,7 @@ import {
   apiErrorBodyCode,
   apiErrorBodyMessage,
   apiErrorCode,
+  apiFieldViolations,
   describeError,
   isFeedbackShown,
   isForbiddenError,
@@ -101,4 +102,13 @@ await test('feedback already shown for a request is found on the error or on any
   assert.equal(isFeedbackShown(new ApiHttpError(500, 'Internal Server Error', '')), false);
   assert.equal(isFeedbackShown(new Error('Upload failed')), false);
   assert.equal(isFeedbackShown('offline'), false);
+});
+
+await test('field violations are read from an error body that carries them', () => {
+  const violation = { field: 'rules.regex_rules[1]', message: 'the pattern is invalid', code: 'INVALID_PATTERN' };
+  assert.deepEqual(apiFieldViolations(new ApiHttpError(400, 'Bad Request', JSON.stringify({ code: 'LIVE_RULE_INVALID', fieldViolations: [violation] }))),
+    [{ field: violation.field, message: violation.message }]);
+  assert.deepEqual(apiFieldViolations(new ApiHttpError(400, 'Bad Request', JSON.stringify({ message: 'Bad input' }))), []);
+  assert.deepEqual(apiFieldViolations(new ApiHttpError(400, 'Bad Request', JSON.stringify({ fieldViolations: 'none' }))), []);
+  assert.deepEqual(apiFieldViolations(new Error('offline')), []);
 });

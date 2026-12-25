@@ -41,6 +41,8 @@ class ConfiguredCommandAliasesTest {
         ConfiguredCommandAliases aliases = new ConfiguredCommandAliases(rawAliases);
 
         assertEquals("punishment-action", aliases.primaryAlias("punishment_action"));
+        assertEquals("punishment-action", aliases.nameOf("punishment_action"));
+        assertEquals("notes", aliases.nameOf("notes"));
         assertTrue(aliases.isEnabled("punishment_action"));
         assertFalse(aliases.isEnabled("notes"));
         assertTrue(aliases.anyEnabled("notes", "punishment_action"));

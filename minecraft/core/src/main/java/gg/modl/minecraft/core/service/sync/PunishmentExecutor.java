@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.UUID;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.RecentIds;
+import gg.modl.minecraft.core.util.Uuids;
 import org.jspecify.annotations.Nullable;
 
 class PunishmentExecutor {
@@ -72,7 +73,7 @@ class PunishmentExecutor {
     }
 
     void changeMuteChannels(MuteChannelChange change) {
-        UUID uuid = HeldMutes.uuidOf(change.getMinecraftUuid());
+        UUID uuid = Uuids.parse(change.getMinecraftUuid());
         if (uuid == null) return;
         platform.runOnMainThread(() -> {
             CachedProfile profile = cache.getPlayerProfile(uuid);
@@ -81,7 +82,7 @@ class PunishmentExecutor {
     }
 
     private void reconcile(SyncResponse.InForce inForce, HeldMutes atRequest) {
-        UUID uuid = HeldMutes.uuidOf(inForce.getMinecraftUuid());
+        UUID uuid = Uuids.parse(inForce.getMinecraftUuid());
         if (uuid == null) return;
         SimplePunishment ban = inForce.getBan();
         if (ban != null && !ban.isExpired() && isOnline(uuid) && !isAlreadyEnforced(uuid.toString(), ban)) {

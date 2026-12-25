@@ -54,7 +54,7 @@ public class ReportEvidenceAssembler {
     private static List<EvidenceLine> voiceLines(Ticket ticket, SpeakerHandles handles, ReportVoice voice) {
         List<EvidenceLine> lines = new ArrayList<>();
         for (ReportVoice.Clip clip : voice.clips()) {
-            long clipStart = clip.clip().createdAt().toEpochMilli() - clip.clip().durationMs();
+            long clipStart = clip.clip().startedAt().toEpochMilli();
             for (VoiceTranscript transcript : clip.transcription().transcripts()) {
                 Optional<VoiceClipSpeaker> speaker = speaker(clip, transcript.trackIndex());
                 if (speaker.isEmpty()) {

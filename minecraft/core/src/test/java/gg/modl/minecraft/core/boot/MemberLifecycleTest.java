@@ -195,6 +195,41 @@ class MemberLifecycleTest {
     }
 
     @Test
+    void aRefreshReadsTheStartupAgainAndKeepsTheSession() {
+        attempts.add(answering(startup(true, true)));
+        attempts.add(rejected());
+        StartupResponse changed = startup(true, true);
+        attempts.add(answering(changed));
+        lifecycle = connected();
+        MemberSession session = listener.connected.get(0);
+
+        lifecycle.refreshStartup();
+        await(() -> listener.refreshed.size() == 1);
+
+        assertSame(changed, listener.refreshed.get(0));
+        assertEquals(Collections.singletonList(session), listener.connected);
+        assertTrue(listener.disconnected.isEmpty());
+        assertFalse(session.isClosed());
+        assertEquals(3, startupCalls.get());
+    }
+
+    @Test
+    void aRefreshBeforeTheFirstSessionOrAfterShutdownCallsNothing() {
+        attempts.add(answering(startup(true, true)));
+        lifecycle = lifecycle();
+        lifecycle.refreshStartup();
+        assertEquals(0, startupCalls.get());
+
+        lifecycle.start();
+        await(() -> listener.connected.size() == 1);
+        lifecycle.shutdown();
+        lifecycle.refreshStartup();
+
+        assertEquals(1, startupCalls.get());
+        assertTrue(listener.refreshed.isEmpty());
+    }
+
+    @Test
     void aVersionRefusalOnTheSessionsConnectionsReconnectsTheSession() {
         attempts.add(answering(startup(true, true)));
         attempts.add(answering(startup(true, true)));
@@ -308,12 +343,18 @@ class MemberLifecycleTest {
 
     private static final class RecordingListener implements MemberSessionListener {
         private final List<MemberSession> connected = new CopyOnWriteArrayList<>();
+        private final List<StartupResponse> refreshed = new CopyOnWriteArrayList<>();
         private final List<MemberSession> disconnected = new CopyOnWriteArrayList<>();
         private final List<String> degraded = new CopyOnWriteArrayList<>();
 
         @Override
         public void onConnected(MemberSession session) {
             connected.add(session);
+        }
+
+        @Override
+        public void onRefreshed(StartupResponse startup) {
+            refreshed.add(startup);
         }
 
         @Override

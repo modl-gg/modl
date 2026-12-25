@@ -31,7 +31,7 @@ public class TicketPublicLinks {
 
     private static boolean hasPublicLink(Ticket ticket) {
         String accessKey = ticket.getPublicAccessKey();
-        return ticket.getId() != null && accessKey != null && !accessKey.isEmpty();
+        return ticket.getId() != null && accessKey != null && !accessKey.isEmpty() && !ticket.filedWithoutPlayer();
     }
 
     @Nullable

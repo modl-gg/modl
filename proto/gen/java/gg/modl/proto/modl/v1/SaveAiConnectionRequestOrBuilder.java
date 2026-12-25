@@ -85,21 +85,6 @@ public interface SaveAiConnectionRequestOrBuilder extends
       getLiveModelBytes();
 
   /**
-   * <code>optional .modl.v1.AiTokenPrices prices = 6 [json_name = "prices"];</code>
-   * @return Whether the prices field is set.
-   */
-  boolean hasPrices();
-  /**
-   * <code>optional .modl.v1.AiTokenPrices prices = 6 [json_name = "prices"];</code>
-   * @return The prices.
-   */
-  gg.modl.proto.modl.v1.AiTokenPrices getPrices();
-  /**
-   * <code>optional .modl.v1.AiTokenPrices prices = 6 [json_name = "prices"];</code>
-   */
-  gg.modl.proto.modl.v1.AiTokenPricesOrBuilder getPricesOrBuilder();
-
-  /**
    * <code>optional .modl.v1.AiTokenPrices live_prices = 7 [json_name = "livePrices"];</code>
    * @return Whether the livePrices field is set.
    */

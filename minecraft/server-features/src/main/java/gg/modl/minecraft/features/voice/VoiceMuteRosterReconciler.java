@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features.voice;
 
+import gg.modl.minecraft.core.util.Uuids;
 import gg.modl.minecraft.core.voice.MemberVoiceSink;
 import gg.modl.minecraft.core.voice.VoiceMuteRoster;
 import gg.modl.proto.modl.v1.VoiceMuteEntry;
@@ -38,14 +39,6 @@ public final class VoiceMuteRosterReconciler implements MemberVoiceSink {
         roster.replaceAll(round.entries);
     }
 
-    private static @Nullable UUID parse(String uuid) {
-        try {
-            return UUID.fromString(uuid);
-        } catch (IllegalArgumentException invalid) {
-            return null;
-        }
-    }
-
     private static final class Round {
         private final String epoch;
         private final long revision;
@@ -68,7 +61,7 @@ public final class VoiceMuteRosterReconciler implements MemberVoiceSink {
                 return false;
             }
             for (VoiceMuteEntry entry : event.getEntriesList()) {
-                UUID player = parse(entry.getMinecraftUuid());
+                UUID player = Uuids.parse(entry.getMinecraftUuid());
                 if (player != null) entries.put(player, entry.hasUntilMs() ? entry.getUntilMs() : VoiceMuteRoster.PERMANENT);
             }
             return received.size() == pageCount;

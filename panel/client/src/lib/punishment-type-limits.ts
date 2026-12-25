@@ -1,4 +1,4 @@
-import type { DurationSetting, OffenseDurations } from '@/hooks/data/punishment-types';
+import type { DurationSetting, OffenseDurations } from './punishment-durations.ts';
 import { wholeNumberInRange, type WholeNumberRange } from './whole-number.ts';
 
 export const DURATION_VALUE_RANGE: WholeNumberRange = { min: 0, max: 100_000_000 };
@@ -16,8 +16,12 @@ export function isPermanentDuration(setting: DurationSetting): boolean {
   return setting.type === 'permanent mute' || setting.type === 'permanent ban';
 }
 
-export function hasEnforceableLength(setting: DurationSetting): boolean {
+export function hasLength(setting: DurationSetting): boolean {
   return isPermanentDuration(setting) || setting.value >= 1;
+}
+
+export function hasEnforceableLength(setting: DurationSetting): boolean {
+  return setting.type !== null && hasLength(setting);
 }
 
 export function allHaveEnforceableLength(sets: readonly OffenseDurations[]): boolean {

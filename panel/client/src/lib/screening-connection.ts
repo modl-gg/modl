@@ -50,7 +50,6 @@ function savedInfo(state: ScreeningSettingsState, kind: ScreeningProviderKind, b
     outputMode: null,
     verifiedAt: active ? state.connection.verifiedAt : null,
     liveModel: null,
-    prices: null,
     livePrices: null,
     resolvedScope: active ? state.connection.resolvedScope : null,
   };

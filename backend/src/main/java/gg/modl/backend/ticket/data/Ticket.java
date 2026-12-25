@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 @AllArgsConstructor
 public class Ticket {
     public static final String CREATED_SERVER = "createdServer";
+    public static final String AUTOMATED_SOURCE = "automatedSource";
 
     private String id;
 
@@ -96,8 +97,17 @@ public class Ticket {
     }
 
     public Optional<String> createdServer() {
-        if (data != null && data.get(CREATED_SERVER) instanceof String server && !server.isBlank()) {
-            return Optional.of(server);
+        return textInData(CREATED_SERVER);
+    }
+
+    public boolean filedWithoutPlayer() {
+        boolean hasCreator = creatorUuid != null && !creatorUuid.isBlank();
+        return !hasCreator && (textInData(AUTOMATED_SOURCE).isPresent() || createdServer().isPresent());
+    }
+
+    private Optional<String> textInData(String key) {
+        if (data != null && data.get(key) instanceof String text && !text.isBlank()) {
+            return Optional.of(text);
         }
         return Optional.empty();
     }

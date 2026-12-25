@@ -1,13 +1,23 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PUNISHMENT_CATEGORY_LABEL_KEYS } from '@/lib/punishment-category-labels';
+import {
+  SEVERITIES,
+  UNSET_OFFENSE_DURATIONS,
+  UNSET_SEVERITY_DURATIONS,
+  offersVoiceScope,
+  requiredDurations,
+  type DurationSetting,
+  type OffenseDurations,
+  type OffenseLevel,
+  type Severity,
+} from '@/lib/punishment-durations';
 import { PUNISHMENT_TYPE_NAME_MAX_LENGTH, allHaveEnforceableLength, isValidPunishmentTypeName } from '@/lib/punishment-type-limits';
 import {
   DEFAULT_VOICE_SCOPE,
   VOICE_SCOPE_CHOICES,
   VOICE_SCOPE_LABEL_KEYS,
   isVoiceScopeChoice,
-  producesMutes,
   type VoiceScopeChoice,
 } from '@/lib/voice-scope';
 import { Button } from '@/components/ui/button';
@@ -18,18 +28,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  OFFENSE_LEVELS,
-  SEVERITIES,
-  type CustomPunishmentCategory,
-  type DurationSetting,
-  type OffenseDurations,
-  type OffenseLevel,
-  type PunishmentTypeConfig,
-  type Severity,
-  type SeverityDurations,
-  type SeverityPoints,
-} from '@/hooks/data/punishment-types';
+import type { CustomPunishmentCategory, PunishmentTypeConfig, SeverityPoints } from '@/hooks/data/punishment-types';
 import AppealFormEditor, { EMPTY_APPEAL_FORM } from './AppealFormEditor';
 import { OffenseDurationsEditor, PointsInput } from './PunishmentDurationsEditor';
 
@@ -43,16 +42,6 @@ const DEFAULT_SINGLE_SEVERITY_DURATIONS: OffenseDurations = {
   habitual: { value: 7, unit: 'days', type: 'mute' },
 };
 
-const UNSET_DURATION: DurationSetting = { value: 0, unit: 'hours', type: 'mute' };
-
-const UNSET_OFFENSE_DURATIONS: OffenseDurations = { first: UNSET_DURATION, medium: UNSET_DURATION, habitual: UNSET_DURATION };
-
-const UNSET_SEVERITY_DURATIONS: SeverityDurations = {
-  low: UNSET_OFFENSE_DURATIONS,
-  regular: UNSET_OFFENSE_DURATIONS,
-  severe: UNSET_OFFENSE_DURATIONS,
-};
-
 const UNSET_POINTS: SeverityPoints = { low: 0, regular: 0, severe: 0 };
 
 const SEVERITY_LABEL_KEYS: Record<Severity, string> = {
@@ -63,23 +52,8 @@ const SEVERITY_LABEL_KEYS: Record<Severity, string> = {
 
 const SEVERITY_VALUE_PLACEHOLDERS: Record<Severity, string> = { low: '24', regular: '48', severe: '72' };
 
-function durationsInEffect(type: PunishmentTypeConfig): OffenseDurations[] {
-  if (type.permanentUntilUsernameChange || type.permanentUntilSkinChange) return [];
-  if (type.singleSeverityPunishment) return [type.singleSeverityDurations ?? DEFAULT_SINGLE_SEVERITY_DURATIONS];
-  const durations = type.durations ?? UNSET_SEVERITY_DURATIONS;
-  return SEVERITIES.map((severity) => durations[severity]);
-}
-
-function draftProducesMutes(type: PunishmentTypeConfig): boolean {
-  return producesMutes({
-    customizable: type.isCustomizable,
-    ordinal: type.ordinal,
-    durationKinds: durationsInEffect(type).flatMap((durations) => OFFENSE_LEVELS.map((level) => durations[level].type)),
-  });
-}
-
 function voiceScopeInEffect(type: PunishmentTypeConfig): VoiceScopeChoice | null {
-  return draftProducesMutes(type) ? type.voiceScope ?? DEFAULT_VOICE_SCOPE : null;
+  return offersVoiceScope(type) ? type.voiceScope ?? DEFAULT_VOICE_SCOPE : null;
 }
 
 interface VoiceScopeSelectProps {
@@ -180,7 +154,7 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
   const changeSingleSeverityDuration = (level: OffenseLevel, setting: DurationSetting) => {
     setDraft((current) => ({
       ...current,
-      singleSeverityDurations: { ...DEFAULT_SINGLE_SEVERITY_DURATIONS, ...current.singleSeverityDurations, [level]: setting },
+      singleSeverityDurations: { ...(current.singleSeverityDurations ?? UNSET_OFFENSE_DURATIONS), [level]: setting },
     }));
   };
 
@@ -199,7 +173,7 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
   const voiceScope = voiceScopeInEffect(draft);
   const usesSeverityScale = !draft.singleSeverityPunishment && !permanentUntilChange;
   const nameAccepted = !draft.isCustomizable || isValidPunishmentTypeName(draft.name);
-  const durationsAccepted = !draft.isCustomizable || allHaveEnforceableLength(durationsInEffect(draft));
+  const durationsAccepted = !draft.isCustomizable || allHaveEnforceableLength(requiredDurations(draft));
 
   return (
     <Dialog open onOpenChange={(open) => {
@@ -333,7 +307,7 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
                     <div className="grid max-w-sm grid-cols-1 gap-3 pl-6">
                       <OffenseDurationsEditor
                         idPrefix={`single-${draft.ordinal}`}
-                        durations={draft.singleSeverityDurations ?? DEFAULT_SINGLE_SEVERITY_DURATIONS}
+                        durations={draft.singleSeverityDurations ?? UNSET_OFFENSE_DURATIONS}
                         valuePlaceholder={SEVERITY_VALUE_PLACEHOLDERS.low}
                         lockPermanentDurations={false}
                         onChange={changeSingleSeverityDuration}

@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.longThat;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -70,13 +71,21 @@ class VoiceClipRewriterTest {
     }
 
     @Test
-    void aFullStorageLimitFailsTheRewriteWithoutWritingAnything() {
-        doThrow(new StorageLimitExceededException("full")).when(limits).reserve(anyString(), anyLong(), any());
+    void aRefusedReservationFailsTheRewriteWithoutWritingAnything() {
+        doThrow(new StorageLimitExceededException("low disk space")).when(limits).reserveRewrite(anyString(), anyLong(), anyLong(), any());
 
         assertThat(rewriter.rewrite(server, clip(), this::targetOnly, Marks.minimized(NOW))).isEqualTo(Outcome.FAILED);
 
         verify(storage, never()).write(anyString(), any(InputStream.class), anyLong(), anyString());
         verify(clips, never()).swapArchive(any());
+    }
+
+    @Test
+    void theRewrittenFileIsReservedAsAReplacementOfTheClipsFile() {
+        rewriter.rewrite(server, clip(), this::targetOnly, Marks.minimized(NOW));
+
+        verify(limits).reserveRewrite(anyString(), longThat(bytes -> bytes < archive.length), eq((long) archive.length), any());
+        verify(limits, never()).reserve(anyString(), anyLong(), any());
     }
 
     @Test
@@ -131,7 +140,7 @@ class VoiceClipRewriterTest {
     void aRewriteThatChangesNothingLeavesTheClip() {
         assertThat(rewriter.rewrite(server, clip(), data -> Optional.empty(), Marks.minimized(NOW))).isEqualTo(Outcome.UNCHANGED);
 
-        verify(limits, never()).reserve(anyString(), anyLong(), any());
+        verify(limits, never()).reserveRewrite(anyString(), anyLong(), anyLong(), any());
     }
 
     private Optional<VoiceArchives.RewrittenArchive> targetOnly(byte[] data) throws IOException {

@@ -80,6 +80,15 @@ public class StorageLimitPolicy {
         admit(key, bytes, uploadDeadline, Admission.AUTHENTICATED);
     }
 
+    public void reserveRewrite(String key, long bytes, long replacedBytes, Instant uploadDeadline) {
+        admit(key, bytes, uploadDeadline, new Admission() {
+            @Override
+            public long growth(long requested) {
+                return Math.max(requested - replacedBytes, 0L);
+            }
+        });
+    }
+
     public boolean reserveReplacement(String uploadKey, String replacementKey, long bytes) {
         return unitOfWork.write(() -> reservationRepository.find(uploadKey)
             .filter(upload -> bytes >= 0 && bytes <= upload.bytes())
@@ -120,7 +129,10 @@ public class StorageLimitPolicy {
         try {
             admission.require(requested);
             ReservedBytes reserved = reservationRepository.sumReserved();
-            requireTotalLimit(reserved.total() + requested);
+            long growth = admission.growth(requested);
+            if (growth > 0) {
+                requireTotalLimit(reserved.total() + growth);
+            }
             if (!objectStorage.hasCapacityFor(reserved.inFlight() + requested)) {
                 throw new StorageLimitExceededException(LOW_DISK_SPACE_MESSAGE);
             }
@@ -167,24 +179,20 @@ public class StorageLimitPolicy {
 
     private interface Admission {
         Admission AUTHENTICATED = new Admission() {
-            @Override
-            public UploadOrigin origin() {
-                return UploadOrigin.AUTHENTICATED;
-            }
-
-            @Override
-            public void require(long requestedBytes) {
-            }
-
-            @Override
-            public void charge(long requestedBytes) {
-            }
         };
 
-        UploadOrigin origin();
+        default UploadOrigin origin() {
+            return UploadOrigin.AUTHENTICATED;
+        }
 
-        void require(long requestedBytes);
+        default long growth(long requestedBytes) {
+            return requestedBytes;
+        }
 
-        void charge(long requestedBytes);
+        default void require(long requestedBytes) {
+        }
+
+        default void charge(long requestedBytes) {
+        }
     }
 }

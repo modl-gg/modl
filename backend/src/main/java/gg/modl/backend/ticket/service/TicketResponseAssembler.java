@@ -86,7 +86,8 @@ public class TicketResponseAssembler {
             ticket.getAssignedTo(),
             automod.contains(ticket.getId()) ? null : ticketPublicLinks.of(ticket),
             media,
-            automod.contains(ticket.getId())
+            automod.contains(ticket.getId()),
+            automod.contains(ticket.getId()) || ticket.filedWithoutPlayer()
         );
     }
 

@@ -78,6 +78,35 @@ class StorageLimitPolicyTest {
     }
 
     @SqlContractTest
+    void aRewriteCountsOnlyItsGrowthAgainstTheTotalStorageLimit(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            storage.file("modl_instance/replays/a", GIBIBYTE + 500);
+            StorageLimitPolicy full = policy(storage, 1L);
+
+            full.reserveRewrite("modl_instance/voice/smaller", 1024L, 2048L, UPLOAD_DEADLINE);
+            full.reserveRewrite("modl_instance/voice/equal", 2048L, 2048L, UPLOAD_DEADLINE);
+            assertThatThrownBy(() -> full.reserveRewrite("modl_instance/voice/larger", 2049L, 2048L, UPLOAD_DEADLINE))
+                .isInstanceOf(StorageLimitExceededException.class);
+
+            assertThat(storage.hasReservation("modl_instance/voice/smaller")).isTrue();
+            assertThat(storage.hasReservation("modl_instance/voice/equal")).isTrue();
+            assertThat(storage.hasReservation("modl_instance/voice/larger")).isFalse();
+        }
+    }
+
+    @SqlContractTest
+    void aSmallerRewriteStillNeedsDiskCapacityForItsWholeFile(DialectTarget target) {
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            when(storage.objectStorage().hasCapacityFor(1024L)).thenReturn(false);
+
+            assertThatThrownBy(() -> policy(storage, 0L).reserveRewrite(KEY, 1024L, 2048L, UPLOAD_DEADLINE))
+                .isInstanceOf(StorageLimitExceededException.class);
+
+            assertThat(storage.hasReservation(KEY)).isFalse();
+        }
+    }
+
+    @SqlContractTest
     void onlyInFlightReservationsCountAgainstTheDiskCapacity(DialectTarget target) {
         try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
             storage.reservation("modl_instance/replays/landed", 4000);

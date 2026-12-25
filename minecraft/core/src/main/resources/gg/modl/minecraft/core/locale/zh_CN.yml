@@ -1137,106 +1137,106 @@ menus:
 help:
   header: "&a&lmodl &av{version} &f- &e命令列表"
   entry: "&f/{command} &7- {description}"
-  footer: "&e第 {page}/{total_pages} 页。使用 &a/modl help {next_page}&e 查看下一页。"
+  footer: "&e第 {page}/{total_pages} 页。使用 &a/{command} help {next_page}&e 查看下一页。"
   version_header: "&a&lmodl&a v{version}&f - &e管理与支持系统"
-  version_footer: "&7GNU AGPLv3 自由软件。使用 /modl help 查看命令信息。"
+  version_footer: "&7GNU AGPLv3 自由软件。使用 /{command} help 查看命令信息。"
   player_commands:
     iammuted:
-      usage: "iammuted <player>"
+      usage: "{command} <player>"
       description: "告知他人你已被禁言"
     standing:
-      usage: "standing"
+      usage: "{command}"
       description: "查看你的处罚状态"
     report:
-      usage: "report <player>"
+      usage: "{command} <player>"
       description: "举报玩家"
     chatreport:
-      usage: "chatreport <player>"
+      usage: "{command} <player>"
       description: "举报玩家的聊天内容"
     claimticket:
-      usage: "claimticket <id> <密钥>"
+      usage: "{command} <id> <密钥>"
       description: "将工单关联到你的账号"
     apply:
-      usage: "apply"
+      usage: "{command}"
       description: "申请加入管理团队"
     bugreport:
-      usage: "bugreport"
+      usage: "{command}"
       description: "报告 Bug"
     support:
-      usage: "support"
+      usage: "{command}"
       description: "创建支持工单"
     link:
-      usage: "modl link <code>"
+      usage: "{command} link <code>"
       description: "将你的 Minecraft 账号关联到面板"
     panel:
-      usage: "modl panel"
+      usage: "{command} panel"
       description: "获取一次性面板登录链接"
   staff_commands:
     staffmenu:
-      usage: "staffmenu"
+      usage: "{command}"
       description: "打开管理菜单"
     inspect:
-      usage: "inspect <player> [-p]"
+      usage: "{command} <player> [-p]"
       description: "打开玩家检查菜单（-p 为文本输出）"
     history:
-      usage: "history <player> [-p [page]]"
+      usage: "{command} <player> [-p [page]]"
       description: "查看玩家处罚记录（-p 为文本输出）"
     notes:
-      usage: "notes <player> [-p [page]]"
+      usage: "{command} <player> [-p [page]]"
       description: "查看玩家备注（-p 为文本输出）"
     alts:
-      usage: "alts <player> [-p [page]]"
+      usage: "{command} <player> [-p [page]]"
       description: "查看玩家小号（-p 为文本输出）"
     reports:
-      usage: "reports [player] [-p [page]]"
+      usage: "{command} [player] [-p [page]]"
       description: "打开举报菜单（-p 为文本输出）"
     punish:
-      usage: "punish <player> [type] [reason]"
+      usage: "{command} <player> [type] [reason]"
       description: "执行一项处罚"
     ban:
-      usage: "ban <player> [duration] [reason]"
+      usage: "{command} <player> [duration] [reason]"
       description: "封禁玩家"
     mute:
-      usage: "mute <player> [duration] [reason]"
+      usage: "{command} <player> [duration] [reason]"
       description: "禁言玩家"
     kick:
-      usage: "kick <player> [reason]"
+      usage: "{command} <player> [reason]"
       description: "踢出玩家"
     blacklist:
-      usage: "blacklist <player> [reason]"
+      usage: "{command} <player> [reason]"
       description: "将玩家列入黑名单"
     pardon:
-      usage: "pardon <player>"
+      usage: "{command} <player>"
       description: "撤销全部生效中和排队中的处罚"
     unban:
-      usage: "unban <player>"
+      usage: "{command} <player>"
       description: "撤销全部生效中和排队中的封禁"
     unmute:
-      usage: "unmute <player>"
+      usage: "{command} <player>"
       description: "撤销全部生效中和排队中的禁言"
     replay:
-      usage: "replay <status|record|stop|capture> [player]"
+      usage: "{command} <status|record|stop|capture> [player]"
       description: "管理回放录制"
     voiceclip_status:
-      usage: "voiceclip status <玩家>"
+      usage: "{command} status <玩家>"
       description: "显示玩家的语音是否正在缓冲"
     voiceclip_capture:
-      usage: "voiceclip capture <玩家> <原因>"
+      usage: "{command} capture <玩家> <原因>"
       description: "将最近的语音保存到新工单"
     voiceclip_attach:
-      usage: "voiceclip attach <工单> <玩家> <原因>"
+      usage: "{command} attach <工单> <玩家> <原因>"
       description: "将最近的语音保存到工单"
     watchplayer:
-      usage: "watchplayer <玩家> <小时> <原因>"
+      usage: "{command} <玩家> <小时> <原因>"
       description: "在语音聊天中观察玩家"
     modl_reload:
-      usage: "modl reload"
+      usage: "{command} reload"
       description: "重载配置"
     modl_import:
-      usage: "modl import [source]"
+      usage: "{command} import [source]"
       description: "从其他插件导入处罚（仅限控制台）"
     modl_status:
-      usage: "modl status"
+      usage: "{command} status"
       description: "显示可安全分享的支持报告（仅限控制台）"
 
 punishment_modifications:
@@ -1455,8 +1455,7 @@ voiceclip:
 
 watch:
   usage: "&f用法: &a/{command}&f <玩家> <{min} 到 {max} 小时> <原因>"
-  added_one: "&a已观察 {player}，持续 1 小时。"
-  added_other: "&a已观察 {player}，持续 {hours} 小时。"
+  added: "&a已观察 {player}，持续 {duration}。"
   error: "&c无法观察该玩家: {error}"
 
 standing_gui:

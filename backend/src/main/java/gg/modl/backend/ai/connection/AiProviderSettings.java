@@ -77,29 +77,27 @@ public record AiProviderSettings(
         @Nullable String shapeFingerprint,
         @Nullable Long verifiedAt,
         @Nullable String liveModel,
-        @Nullable AiTokenPrices prices,
         @Nullable AiTokenPrices livePrices
     ) implements StoredEndpoint {
         public static final StoredConnection EMPTY = new StoredConnection(null, null, null, null, null, null);
 
         public StoredConnection(@Nullable String baseUrl, @Nullable String apiKey, @Nullable String model,
                                 @Nullable StoredShape requestShape, @Nullable String shapeFingerprint, @Nullable Long verifiedAt) {
-            this(baseUrl, apiKey, model, requestShape, shapeFingerprint, verifiedAt, null, null, null);
+            this(baseUrl, apiKey, model, requestShape, shapeFingerprint, verifiedAt, null, null);
         }
 
         public StoredConnection withShape(AiRequestShape shape, String fingerprint, @Nullable Long verifiedAtMillis) {
             return new StoredConnection(baseUrl, apiKey, model, StoredShape.of(shape), fingerprint,
-                verifiedAtMillis != null ? verifiedAtMillis : verifiedAt, liveModel, prices, livePrices);
+                verifiedAtMillis != null ? verifiedAtMillis : verifiedAt, liveModel, livePrices);
         }
 
         public StoredConnection withCredentials(@Nullable String url, @Nullable String key, @Nullable String chosenModel) {
-            return new StoredConnection(url, key, chosenModel, null, null, null, liveModel, prices, livePrices);
+            return new StoredConnection(url, key, chosenModel, null, null, null, liveModel, livePrices);
         }
 
-        public StoredConnection withLive(@Nullable String chosenLiveModel, @Nullable AiTokenPrices chosenPrices,
-                                         @Nullable AiTokenPrices chosenLivePrices) {
+        public StoredConnection withLive(@Nullable String chosenLiveModel, @Nullable AiTokenPrices chosenLivePrices) {
             return new StoredConnection(baseUrl, apiKey, model, requestShape, shapeFingerprint, verifiedAt, chosenLiveModel,
-                emptyToNull(chosenPrices), emptyToNull(chosenLivePrices));
+                emptyToNull(chosenLivePrices));
         }
 
         @Nullable

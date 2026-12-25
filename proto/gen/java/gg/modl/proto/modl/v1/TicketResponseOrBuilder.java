@@ -386,4 +386,10 @@ public interface TicketResponseOrBuilder extends
    * @return The automod.
    */
   boolean getAutomod();
+
+  /**
+   * <code>bool automated = 28 [json_name = "automated"];</code>
+   * @return The automated.
+   */
+  boolean getAutomated();
 }

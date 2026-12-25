@@ -1675,6 +1675,9 @@
       "escalation": {
         "title": "Escalada",
         "enabled": "Escalar para o modelo ao vivo",
+        "model": "Modelo ao vivo",
+        "inputPrice": "Preço por milhão de tokens de entrada",
+        "outputPrice": "Preço por milhão de tokens de saída",
         "callsPerHour": "Chamadas por hora",
         "callsPerDay": "Chamadas por dia",
         "tokensPerDay": "Tokens por dia",

@@ -35,7 +35,7 @@ public class RealtimeTopicPayloadValidator {
         allowedPayloads.put(Topic.TOPIC_PANEL_NOTIFICATIONS, EnumSet.of(RealtimeEnvelope.PayloadCase.PANEL_INVALIDATED));
 
         allowedPayloads.put(Topic.TOPIC_MINECRAFT_PERMISSIONS,
-            EnumSet.of(RealtimeEnvelope.PayloadCase.PERMISSION_INVALIDATED, RealtimeEnvelope.PayloadCase.SYNC_REQUESTED));
+            EnumSet.of(RealtimeEnvelope.PayloadCase.PERMISSION_INVALIDATED));
         allowedPayloads.put(Topic.TOPIC_MINECRAFT_PUNISHMENT_TYPES,
             EnumSet.of(RealtimeEnvelope.PayloadCase.PUNISHMENT_TYPE_INVALIDATED));
         allowedPayloads.put(Topic.TOPIC_MINECRAFT_STAFF_NOTIFICATIONS,
@@ -46,6 +46,8 @@ public class RealtimeTopicPayloadValidator {
             EnumSet.of(RealtimeEnvelope.PayloadCase.PLAYER_NOTIFICATION_PUSH));
         allowedPayloads.put(Topic.TOPIC_MINECRAFT_STAFF_2FA,
             EnumSet.of(RealtimeEnvelope.PayloadCase.STAFF_2FA_PUSH));
+        allowedPayloads.put(Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS,
+            EnumSet.of(RealtimeEnvelope.PayloadCase.SYNC_REQUESTED));
 
         return Map.copyOf(allowedPayloads);
     }

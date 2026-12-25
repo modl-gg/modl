@@ -4,7 +4,6 @@ import gg.modl.backend.livemoderation.LiveModerationFailures;
 import gg.modl.backend.livemoderation.settings.LiveRuleDocument;
 import gg.modl.backend.livemoderation.settings.LiveRulesProtos;
 import gg.modl.chat.rules.InvalidRuleSetException;
-import gg.modl.chat.rules.RuleProblem;
 import gg.modl.chat.rules.RuleSetCompiler;
 import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.stereotype.Component;
@@ -27,8 +26,7 @@ public class LiveRuleCompiler {
         try {
             return new CompiledRules(document, RuleSetCompiler.compile(LiveRulesProtos.toProto(document)));
         } catch (InvalidRuleSetException invalid) {
-            RuleProblem first = invalid.problems().getFirst();
-            throw LiveModerationFailures.ruleInvalid(first.toString(), first.detail());
+            throw LiveModerationFailures.ruleInvalid(LiveRuleFields.problemOf(invalid.problems().getFirst()));
         }
     }
 }

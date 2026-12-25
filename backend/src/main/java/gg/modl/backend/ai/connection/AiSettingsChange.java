@@ -18,7 +18,7 @@ record AiSettingsChange(AiProviderSettings before, AiProviderSettings after) {
         CapabilityAudit.keyPart(previous.apiKey(), next.apiKey()).ifPresent(parts::add);
         CapabilityAudit.valuePart("model", previous.model(), next.model()).ifPresent(parts::add);
         CapabilityAudit.valuePart("live model", previous.liveModel(), next.liveModel()).ifPresent(parts::add);
-        if (!Objects.equals(previous.prices(), next.prices()) || !Objects.equals(previous.livePrices(), next.livePrices())) {
+        if (!Objects.equals(previous.livePrices(), next.livePrices())) {
             parts.add("changed the prices");
         }
         if (activated(provider)) {

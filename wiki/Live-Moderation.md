@@ -57,7 +57,7 @@ Matching ignores case, accents, and common letter swaps (`h3ll0` matches `hello`
 | Step | Sends | Set up |
 |---|---|---|
 | Screening | each logged chat line, with no player names, in batches the provider accepts | the screening connection on the same page (owner only): a moderation API or a guard model; thresholds per category of the connected kind (default 80%) and the window (10 seconds, 5 to 30) |
-| Escalation | the flagged line and the server's recent chat (20 lines, 120 seconds by default), players named by handles | the AI connection of [AI Moderation](AI-Moderation); off by default |
+| Escalation | the flagged line and the server's recent chat (20 lines, 120 seconds by default), players named by handles | the AI connection of [AI Moderation](AI-Moderation) and a live model, chosen by the owner on the same page; off by default. With the model's token prices entered, the page shows the cost per day |
 
 A guard model outside your own network needs the box I understand, which confirms that chat is sent to it; screening stays off until the owner has confirmed it.
 

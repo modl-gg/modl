@@ -16,6 +16,7 @@ import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.service.PublicRecordAccessService.Access;
 import gg.modl.backend.ticket.service.PublicRecordAccessService.AccessResult;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -99,6 +100,23 @@ class PublicRecordAccessServiceTest {
         automodTickets = Set.of("SUPPORT-100001");
 
         assertEquals(Access.NOT_FOUND, service(true).authorize(server, ticket(Map.of()), ACCESS_KEY).access());
+    }
+
+    @Test
+    void aTicketAServerFiledWithoutAPlayerIsNotFoundEvenWithItsStoredKey() {
+        for (String marker : List.of(Ticket.AUTOMATED_SOURCE, Ticket.CREATED_SERVER)) {
+            Ticket filed = ticket(Map.of(marker, "Anti-cheat"));
+
+            assertEquals(Access.NOT_FOUND, service(true).authorize(server, filed, ACCESS_KEY).access(), marker);
+        }
+    }
+
+    @Test
+    void aTicketAPlayerFiledInGameOpensWithItsStoredKey() {
+        Ticket filed = ticket(Map.of(Ticket.CREATED_SERVER, "survival"));
+        filed.setCreatorUuid("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+
+        assertEquals(Access.GRANTED, service(true).authorize(server, filed, ACCESS_KEY).access());
     }
 
     @Test

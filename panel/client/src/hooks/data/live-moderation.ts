@@ -57,7 +57,7 @@ import {
 import { useVersionedSettingsSave, type SettingsWrite } from './settings';
 import type { QueryGate } from './query-gate';
 
-const LIVE_MODERATION_PATH = '/v1/panel/settings/live-moderation';
+export const LIVE_MODERATION_PATH = '/v1/panel/settings/live-moderation';
 const LIVE_MODERATION_DATA_FLOW_PATH = `${LIVE_MODERATION_PATH}/data-flow`;
 const LIVE_WATCH_PATH = '/v1/panel/live-moderation/watch';
 

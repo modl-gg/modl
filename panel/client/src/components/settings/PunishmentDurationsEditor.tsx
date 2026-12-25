@@ -11,11 +11,11 @@ import {
   type DurationUnit,
   type OffenseDurations,
   type OffenseLevel,
-} from '@/hooks/data/punishment-types';
+} from '@/lib/punishment-durations';
 import {
   DURATION_VALUE_RANGE,
   PUNISHMENT_POINTS_RANGE,
-  hasEnforceableLength,
+  hasLength,
   isPermanentDuration,
   wholeNumberInputValue,
 } from '@/lib/punishment-type-limits';
@@ -73,7 +73,8 @@ export function OffenseDurationsEditor({
         const setting = durations[level];
         const locked = lockPermanentDurations && isPermanentDuration(setting);
         const lockedClass = locked ? 'opacity-50' : '';
-        const missingLength = !hasEnforceableLength(setting);
+        const missingLength = !hasLength(setting);
+        const missingKind = setting.type === null;
         const inputId = `${idPrefix}-${level}`;
         return (
           <div key={level} className="min-w-0">
@@ -113,12 +114,12 @@ export function OffenseDurationsEditor({
                 </SelectContent>
               </Select>
               <Select
-                value={setting.type}
+                value={setting.type ?? ''}
                 onValueChange={(type) => {
                   if (isDurationKind(type)) onChange(level, { ...setting, type });
                 }}
               >
-                <SelectTrigger className="h-9 min-w-0 flex-1">
+                <SelectTrigger aria-invalid={missingKind} className={`h-9 min-w-0 flex-1 ${missingKind ? 'border-destructive-text' : ''}`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

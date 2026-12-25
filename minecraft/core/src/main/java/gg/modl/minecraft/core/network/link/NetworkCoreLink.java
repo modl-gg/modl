@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.network.link;
 
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.PluginServices;
+import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
 import gg.modl.minecraft.core.network.ActionOrigin;
 import gg.modl.minecraft.core.network.MemberAction;
 import gg.modl.minecraft.core.network.MemberActionExecutor;
@@ -44,6 +45,7 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
     private final ModerationPublisher publisher;
     private final SwitchableNetworkAvailability availability;
     private final Platform platform;
+    private final FeatureSettingsChannel featureSettings;
     private final ProxyServerNames serverNames;
     private final NetworkRoster roster = new NetworkRoster();
     private final ScheduledExecutorService scheduler;
@@ -60,8 +62,8 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
     @Builder
     private NetworkCoreLink(RealtimeConnection connection, MemberActionExecutor executor, ModerationPublisher publisher,
                             SwitchableNetworkAvailability availability, Platform platform,
-                            VoiceMuteRoster voiceMutes, BooleanSupplier voiceEvidence, LongSupplier voiceWindowMillis,
-                            PluginLogger logger) {
+                            FeatureSettingsChannel featureSettings, VoiceMuteRoster voiceMutes,
+                            BooleanSupplier voiceEvidence, LongSupplier voiceWindowMillis, PluginLogger logger) {
         this.connection = connection;
         this.voiceEvidence = voiceEvidence;
         this.placements = new RecentPlacements(voiceWindowMillis);
@@ -69,6 +71,7 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
         this.publisher = publisher;
         this.availability = availability;
         this.platform = platform;
+        this.featureSettings = featureSettings;
         this.logger = logger;
         this.serverNames = new ProxyServerNames(platform::proxyBackends, logger);
         ScheduledThreadPoolExecutor networkThread = new ScheduledThreadPoolExecutor(1, task -> {
@@ -195,6 +198,7 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
         if (request.getHostedPlayers()) submit(hostedPlayers::resend);
         if (request.getModerationState()) submit(moderationState::resend);
         if (request.getVoiceMuteRoster()) submit(voiceRoster::resend);
+        submit(featureSettings::resendStatus);
     }
 
     NetworkRoster roster() {

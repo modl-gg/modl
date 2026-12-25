@@ -36,7 +36,8 @@ public record VoiceClip(
     @Nullable Instant preservedAt,
     @Nullable Instant minimizedAt,
     @Nullable String shareStorageKey,
-    Instant createdAt
+    Instant createdAt,
+    @Nullable Instant recordedStart
 ) implements PendingUpload {
 
     @Override
@@ -46,6 +47,14 @@ public record VoiceClip(
 
     public Optional<String> completedStorageKey() {
         return status == MediaStatus.COMPLETE ? Optional.ofNullable(storageKey) : Optional.empty();
+    }
+
+    public Instant startedAt() {
+        return recordedStart != null ? recordedStart : latestStart(durationMs);
+    }
+
+    public Instant latestStart(int clipDurationMs) {
+        return createdAt.minusMillis(clipDurationMs);
     }
 
     public boolean isComplete() {

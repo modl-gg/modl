@@ -46,7 +46,6 @@ const SAVED_CUSTOM: AiConnectionInfo = {
   outputMode: 'schema',
   verifiedAt: null,
   liveModel: null,
-  prices: null,
   livePrices: null,
   resolvedScope: null,
 };

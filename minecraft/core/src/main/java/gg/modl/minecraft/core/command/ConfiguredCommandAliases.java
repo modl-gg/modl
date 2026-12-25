@@ -43,6 +43,11 @@ public final class ConfiguredCommandAliases {
         return aliases.isEmpty() ? null : aliases.get(0);
     }
 
+    public String nameOf(String key) {
+        String primary = primaryAlias(key);
+        return primary != null ? primary : key;
+    }
+
     public String[] resolveCommandValues(String... declaredValues) {
         LinkedHashSet<String> resolved = new LinkedHashSet<>();
 

@@ -29,6 +29,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 import java.util.function.Consumer;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.punishment.PunishmentKindText;
+import gg.modl.minecraft.core.util.Uuids;
 
 public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMenu.PunishmentWithPlayer> {
     @Value
@@ -39,15 +40,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
 
         static PunishmentWithPlayer from(RecentPunishmentsResponse.RecentPunishment recent) {
             return new PunishmentWithPlayer(RecentPunishmentMapper.toPunishment(recent),
-                    parseUuid(recent.getPlayerUuid()), recent.getPlayerName());
-        }
-
-        private static @Nullable UUID parseUuid(String value) {
-            try {
-                return UUID.fromString(value);
-            } catch (IllegalArgumentException malformed) {
-                return null;
-            }
+                    Uuids.parse(recent.getPlayerUuid()), recent.getPlayerName());
         }
     }
 

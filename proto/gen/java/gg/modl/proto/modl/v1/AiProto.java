@@ -141,151 +141,149 @@ public final class AiProto extends com.google.protobuf.GeneratedFile {
       "teR\014limitsUpdateB\022\n\020_active_provider\"w\n\016" +
       "AiLimitsUpdate\0222\n\020expected_version\030\001 \001(\003" +
       "B\007\272H\004\"\002(\000R\017expectedVersion\0221\n\006limits\030\002 \001" +
-      "(\0132\021.modl.v1.AiLimitsB\006\272H\003\310\001\001R\006limits\"\232\003" +
+      "(\0132\021.modl.v1.AiLimitsB\006\272H\003\310\001\001R\006limits\"\350\002" +
       "\n\027SaveAiConnectionRequest\022(\n\010base_url\030\001 " +
       "\001(\tB\010\272H\005r\003\030\200\020H\000R\007baseUrl\210\001\001\022&\n\007api_key\030\002" +
       " \001(\tB\010\272H\005r\003\030\200\004H\001R\006apiKey\210\001\001\022#\n\005model\030\003 \001" +
       "(\tB\010\272H\005r\003\030\310\001H\002R\005model\210\001\001\022\032\n\010activate\030\004 \001" +
       "(\010R\010activate\022,\n\nlive_model\030\005 \001(\tB\010\272H\005r\003\030" +
-      "\310\001H\003R\tliveModel\210\001\001\0223\n\006prices\030\006 \001(\0132\026.mod" +
-      "l.v1.AiTokenPricesH\004R\006prices\210\001\001\022<\n\013live_" +
-      "prices\030\007 \001(\0132\026.modl.v1.AiTokenPricesH\005R\n" +
-      "livePrices\210\001\001B\013\n\t_base_urlB\n\n\010_api_keyB\010" +
-      "\n\006_modelB\r\n\013_live_modelB\t\n\007_pricesB\016\n\014_l" +
-      "ive_prices\"\372\001\n\rAiTokenPrices\022U\n\030input_pe" +
-      "r_million_tokens\030\001 \001(\001B\027\272H\024\022\022\031\000\000\000\000\200\204.A)\000" +
-      "\000\000\000\000\000\000\000H\000R\025inputPerMillionTokens\210\001\001\022W\n\031o" +
-      "utput_per_million_tokens\030\002 \001(\001B\027\272H\024\022\022\031\000\000" +
-      "\000\000\200\204.A)\000\000\000\000\000\000\000\000H\001R\026outputPerMillionToken" +
-      "s\210\001\001B\033\n\031_input_per_million_tokensB\034\n\032_ou" +
-      "tput_per_million_tokens\"\324\001\n\021AiConnection" +
-      "Draft\022%\n\010provider\030\001 \001(\tB\t\272H\006r\004\020\001\030 R\010prov" +
-      "ider\022(\n\010base_url\030\002 \001(\tB\010\272H\005r\003\030\200\020H\000R\007base" +
-      "Url\210\001\001\022&\n\007api_key\030\003 \001(\tB\010\272H\005r\003\030\200\004H\001R\006api" +
-      "Key\210\001\001\022#\n\005model\030\004 \001(\tB\010\272H\005r\003\030\310\001H\002R\005model" +
-      "\210\001\001B\013\n\t_base_urlB\n\n\010_api_keyB\010\n\006_model\"s" +
-      "\n\023ListAiModelsRequest\022B\n\nconnection\030\001 \001(" +
-      "\0132\032.modl.v1.AiConnectionDraftB\006\272H\003\310\001\001R\nc" +
-      "onnection\022\030\n\007refresh\030\002 \001(\010R\007refresh\"]\n\027T" +
-      "estAiConnectionRequest\022B\n\nconnection\030\001 \001" +
-      "(\0132\032.modl.v1.AiConnectionDraftB\006\272H\003\310\001\001R\n" +
-      "connection\"Z\n\nAiEndpoint\0221\n\006region\030\001 \001(\016" +
-      "2\031.modl.v1.AiEndpointRegionR\006region\022\031\n\010b" +
-      "ase_url\030\002 \001(\tR\007baseUrl\"\264\002\n\016AiProviderInf" +
-      "o\022\016\n\002id\030\001 \001(\tR\002id\022!\n\014display_name\030\002 \001(\tR" +
-      "\013displayName\022.\n\005group\030\003 \001(\0162\030.modl.v1.Ai" +
-      "ProviderGroupR\005group\0221\n\tendpoints\030\004 \003(\0132" +
-      "\023.modl.v1.AiEndpointR\tendpoints\022*\n\021base_" +
-      "url_editable\030\005 \001(\010R\017baseUrlEditable\022(\n\020a" +
-      "pi_key_required\030\006 \001(\010R\016apiKeyRequired\022%\n" +
-      "\014key_page_url\030\007 \001(\tH\000R\nkeyPageUrl\210\001\001B\017\n\r" +
-      "_key_page_url\"\205\004\n\020AiConnectionInfo\022\032\n\010pr" +
-      "ovider\030\001 \001(\tR\010provider\022\031\n\010base_url\030\002 \001(\t" +
-      "R\007baseUrl\022\036\n\013has_api_key\030\003 \001(\010R\thasApiKe" +
-      "y\022\031\n\005model\030\004 \001(\tH\000R\005model\210\001\001\0226\n\013output_m" +
-      "ode\030\005 \001(\0162\025.modl.v1.AiOutputModeR\noutput" +
-      "Mode\022;\n\013verified_at\030\006 \001(\0132\032.google.proto" +
-      "buf.TimestampR\nverifiedAt\022\"\n\nlive_model\030" +
-      "\007 \001(\tH\001R\tliveModel\210\001\001\0223\n\006prices\030\010 \001(\0132\026." +
-      "modl.v1.AiTokenPricesH\002R\006prices\210\001\001\022?\n\016re" +
-      "solved_scope\030\t \001(\0162\030.modl.v1.AiResolvedS" +
-      "copeR\rresolvedScope\022<\n\013live_prices\030\n \001(\013" +
-      "2\026.modl.v1.AiTokenPricesH\003R\nlivePrices\210\001" +
-      "\001B\010\n\006_modelB\r\n\013_live_modelB\t\n\007_pricesB\016\n" +
-      "\014_live_prices\"w\n\017AiManagedFields\022\032\n\010prov" +
-      "ider\030\001 \001(\010R\010provider\022\027\n\007api_key\030\002 \001(\010R\006a" +
-      "piKey\022\024\n\005model\030\003 \001(\010R\005model\022\031\n\010base_url\030" +
-      "\004 \001(\010R\007baseUrl\"\325\003\n\010AiHealth\022B\n\017last_succ" +
-      "ess_at\030\001 \001(\0132\032.google.protobuf.Timestamp" +
-      "R\rlastSuccessAt\0225\n\014last_failure\030\002 \001(\0162\022." +
-      "modl.v1.AiFailureR\013lastFailure\022B\n\017last_f" +
-      "ailure_at\030\003 \001(\0132\032.google.protobuf.Timest" +
-      "ampR\rlastFailureAt\022=\n\014paused_until\030\004 \001(\013" +
-      "2\032.google.protobuf.TimestampR\013pausedUnti" +
-      "l\022&\n\017calls_this_hour\030\005 \001(\005R\rcallsThisHou" +
-      "r\022\037\n\013calls_today\030\006 \001(\005R\ncallsToday\022<\n\rmo" +
-      "del_warning\030\007 \001(\0162\027.modl.v1.AiModelWarni" +
-      "ngR\014modelWarning\022D\n\020model_retires_at\030\010 \001" +
-      "(\0132\032.google.protobuf.TimestampR\016modelRet" +
-      "iresAt\"\257\003\n\022AiSettingsResponse\0225\n\tprovide" +
-      "rs\030\001 \003(\0132\027.modl.v1.AiProviderInfoR\tprovi" +
-      "ders\022,\n\017active_provider\030\002 \001(\tH\000R\016activeP" +
-      "rovider\210\001\001\022;\n\013connections\030\003 \003(\0132\031.modl.v" +
-      "1.AiConnectionInfoR\013connections\0222\n\007manag" +
-      "ed\030\004 \001(\0132\030.modl.v1.AiManagedFieldsR\007mana" +
-      "ged\0222\n\treadiness\030\005 \001(\0162\024.modl.v1.AiReadi" +
-      "nessR\treadiness\022)\n\006limits\030\006 \001(\0132\021.modl.v" +
-      "1.AiLimitsR\006limits\022)\n\006health\030\007 \001(\0132\021.mod" +
-      "l.v1.AiHealthR\006health\022%\n\016limits_version\030" +
-      "\010 \001(\003R\rlimitsVersionB\022\n\020_active_provider" +
-      "\"\275\001\n\020AiStatusResponse\022\024\n\005ready\030\001 \001(\010R\005re" +
-      "ady\0222\n\treadiness\030\002 \001(\0162\024.modl.v1.AiReadi" +
-      "nessR\treadiness\022(\n\rprovider_name\030\003 \001(\tH\000" +
-      "R\014providerName\210\001\001\022\031\n\005model\030\004 \001(\tH\001R\005mode" +
-      "l\210\001\001B\020\n\016_provider_nameB\010\n\006_model\"\233\002\n\007AiM" +
-      "odel\022\016\n\002id\030\001 \001(\tR\002id\022&\n\014display_name\030\002 \001" +
-      "(\tH\000R\013displayName\210\001\001\022!\n\014chat_capable\030\003 \001" +
-      "(\010R\013chatCapable\022\036\n\ndeprecated\030\004 \001(\010R\ndep" +
-      "recated\0229\n\nretires_at\030\005 \001(\0132\032.google.pro" +
-      "tobuf.TimestampR\tretiresAt\0222\n\022structured" +
-      "_outputs\030\006 \001(\010H\001R\021structuredOutputs\210\001\001B\017" +
-      "\n\r_display_nameB\025\n\023_structured_outputs\"\273" +
-      "\001\n\020AiModelsResponse\022(\n\006models\030\001 \003(\0132\020.mo" +
-      "dl.v1.AiModelR\006models\022\024\n\005stale\030\002 \001(\010R\005st" +
-      "ale\0229\n\nfetched_at\030\003 \001(\0132\032.google.protobu" +
-      "f.TimestampR\tfetchedAt\022,\n\007failure\030\004 \001(\0162" +
-      "\022.modl.v1.AiFailureR\007failure\"\361\001\n\016AiTestR" +
-      "esponse\022\030\n\007success\030\001 \001(\010R\007success\022,\n\007fai" +
-      "lure\030\002 \001(\0162\022.modl.v1.AiFailureR\007failure\022" +
-      "6\n\013output_mode\030\003 \001(\0162\025.modl.v1.AiOutputM" +
-      "odeR\noutputMode\022\035\n\nlatency_ms\030\004 \001(\003R\tlat" +
-      "encyMs\022,\n\017upstream_status\030\005 \001(\005H\000R\016upstr" +
-      "eamStatus\210\001\001B\022\n\020_upstream_status*\253\001\n\017AiP" +
-      "roviderGroup\022!\n\035AI_PROVIDER_GROUP_UNSPEC" +
-      "IFIED\020\000\022\033\n\027AI_PROVIDER_GROUP_CLOUD\020\001\022\035\n\031" +
-      "AI_PROVIDER_GROUP_GATEWAY\020\002\022\033\n\027AI_PROVID" +
-      "ER_GROUP_LOCAL\020\003\022\034\n\030AI_PROVIDER_GROUP_CU" +
-      "STOM\020\004*\260\001\n\020AiEndpointRegion\022\"\n\036AI_ENDPOI" +
-      "NT_REGION_UNSPECIFIED\020\000\022\035\n\031AI_ENDPOINT_R" +
-      "EGION_GLOBAL\020\001\022\034\n\030AI_ENDPOINT_REGION_CHI" +
-      "NA\020\002\022 \n\034AI_ENDPOINT_REGION_SINGAPORE\020\003\022\031" +
-      "\n\025AI_ENDPOINT_REGION_US\020\004*\231\002\n\013AiReadines" +
-      "s\022\034\n\030AI_READINESS_UNSPECIFIED\020\000\022\026\n\022AI_RE" +
-      "ADINESS_READY\020\001\022\037\n\033AI_READINESS_NOT_CONF" +
-      "IGURED\020\002\022\034\n\030AI_READINESS_KEY_MISSING\020\003\022\036" +
-      "\n\032AI_READINESS_MODEL_MISSING\020\004\022!\n\035AI_REA" +
-      "DINESS_BASE_URL_INVALID\020\005\022(\n$AI_READINES" +
-      "S_CONFIG_PROVIDER_MISSING\020\006\022(\n$AI_READIN" +
-      "ESS_CONFIG_PROVIDER_UNKNOWN\020\007*\211\001\n\014AiOutp" +
-      "utMode\022\036\n\032AI_OUTPUT_MODE_UNSPECIFIED\020\000\022\031" +
-      "\n\025AI_OUTPUT_MODE_SCHEMA\020\001\022\036\n\032AI_OUTPUT_M" +
-      "ODE_JSON_OBJECT\020\002\022\036\n\032AI_OUTPUT_MODE_PROM" +
-      "PT_ONLY\020\003*\205\005\n\tAiFailure\022\032\n\026AI_FAILURE_UN" +
-      "SPECIFIED\020\000\022\023\n\017AI_FAILURE_AUTH\020\001\022\031\n\025AI_F" +
-      "AILURE_PERMISSION\020\002\022\024\n\020AI_FAILURE_QUOTA\020" +
-      "\003\022\033\n\027AI_FAILURE_RATE_LIMITED\020\004\022\036\n\032AI_FAI" +
-      "LURE_MODEL_NOT_FOUND\020\005\022\036\n\032AI_FAILURE_INV" +
-      "ALID_REQUEST\020\006\022\026\n\022AI_FAILURE_CONNECT\020\007\022\022" +
-      "\n\016AI_FAILURE_TLS\020\010\022\026\n\022AI_FAILURE_TIMEOUT" +
-      "\020\t\022\036\n\032AI_FAILURE_BLOCKED_ADDRESS\020\n\022\027\n\023AI" +
-      "_FAILURE_REDIRECT\020\013\022!\n\035AI_FAILURE_RESPON" +
-      "SE_TOO_LARGE\020\014\022\037\n\033AI_FAILURE_INVALID_RES" +
-      "PONSE\020\r\022\035\n\031AI_FAILURE_PROVIDER_ERROR\020\016\022\030" +
-      "\n\024AI_FAILURE_TRUNCATED\020\017\022\026\n\022AI_FAILURE_R" +
-      "EFUSED\020\020\022\027\n\023AI_FAILURE_FILTERED\020\021\022\037\n\033AI_" +
-      "FAILURE_LIST_UNSUPPORTED\020\022\022\023\n\017AI_FAILURE" +
-      "_BUSY\020\023\022\034\n\030AI_FAILURE_HOURLY_BUDGET\020\024\022\033\n" +
-      "\027AI_FAILURE_DAILY_BUDGET\020\025\022\035\n\031AI_FAILURE" +
-      "_REPORTER_LIMIT\020\026*\223\001\n\016AiModelWarning\022 \n\034" +
-      "AI_MODEL_WARNING_UNSPECIFIED\020\000\022\037\n\033AI_MOD" +
-      "EL_WARNING_DEPRECATED\020\001\022\035\n\031AI_MODEL_WARN" +
-      "ING_RETIRING\020\002\022\037\n\033AI_MODEL_WARNING_NOT_L" +
-      "ISTED\020\003*o\n\017AiResolvedScope\022!\n\035AI_RESOLVE" +
-      "D_SCOPE_UNSPECIFIED\020\000\022\033\n\027AI_RESOLVED_SCO" +
-      "PE_LOCAL\020\001\022\034\n\030AI_RESOLVED_SCOPE_PUBLIC\020\002" +
-      "B]\n\025gg.modl.proto.modl.v1B\007AiProtoP\001\242\002\003M" +
-      "XX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMeta" +
-      "data\352\002\010Modl::V1b\006proto3"
+      "\310\001H\003R\tliveModel\210\001\001\022<\n\013live_prices\030\007 \001(\0132" +
+      "\026.modl.v1.AiTokenPricesH\004R\nlivePrices\210\001\001" +
+      "B\013\n\t_base_urlB\n\n\010_api_keyB\010\n\006_modelB\r\n\013_" +
+      "live_modelB\016\n\014_live_pricesJ\004\010\006\020\007R\006prices" +
+      "\"\372\001\n\rAiTokenPrices\022U\n\030input_per_million_" +
+      "tokens\030\001 \001(\001B\027\272H\024\022\022\031\000\000\000\000\200\204.A)\000\000\000\000\000\000\000\000H\000R" +
+      "\025inputPerMillionTokens\210\001\001\022W\n\031output_per_" +
+      "million_tokens\030\002 \001(\001B\027\272H\024\022\022\031\000\000\000\000\200\204.A)\000\000\000" +
+      "\000\000\000\000\000H\001R\026outputPerMillionTokens\210\001\001B\033\n\031_i" +
+      "nput_per_million_tokensB\034\n\032_output_per_m" +
+      "illion_tokens\"\324\001\n\021AiConnectionDraft\022%\n\010p" +
+      "rovider\030\001 \001(\tB\t\272H\006r\004\020\001\030 R\010provider\022(\n\010ba" +
+      "se_url\030\002 \001(\tB\010\272H\005r\003\030\200\020H\000R\007baseUrl\210\001\001\022&\n\007" +
+      "api_key\030\003 \001(\tB\010\272H\005r\003\030\200\004H\001R\006apiKey\210\001\001\022#\n\005" +
+      "model\030\004 \001(\tB\010\272H\005r\003\030\310\001H\002R\005model\210\001\001B\013\n\t_ba" +
+      "se_urlB\n\n\010_api_keyB\010\n\006_model\"s\n\023ListAiMo" +
+      "delsRequest\022B\n\nconnection\030\001 \001(\0132\032.modl.v" +
+      "1.AiConnectionDraftB\006\272H\003\310\001\001R\nconnection\022" +
+      "\030\n\007refresh\030\002 \001(\010R\007refresh\"]\n\027TestAiConne" +
+      "ctionRequest\022B\n\nconnection\030\001 \001(\0132\032.modl." +
+      "v1.AiConnectionDraftB\006\272H\003\310\001\001R\nconnection" +
+      "\"Z\n\nAiEndpoint\0221\n\006region\030\001 \001(\0162\031.modl.v1" +
+      ".AiEndpointRegionR\006region\022\031\n\010base_url\030\002 " +
+      "\001(\tR\007baseUrl\"\264\002\n\016AiProviderInfo\022\016\n\002id\030\001 " +
+      "\001(\tR\002id\022!\n\014display_name\030\002 \001(\tR\013displayNa" +
+      "me\022.\n\005group\030\003 \001(\0162\030.modl.v1.AiProviderGr" +
+      "oupR\005group\0221\n\tendpoints\030\004 \003(\0132\023.modl.v1." +
+      "AiEndpointR\tendpoints\022*\n\021base_url_editab" +
+      "le\030\005 \001(\010R\017baseUrlEditable\022(\n\020api_key_req" +
+      "uired\030\006 \001(\010R\016apiKeyRequired\022%\n\014key_page_" +
+      "url\030\007 \001(\tH\000R\nkeyPageUrl\210\001\001B\017\n\r_key_page_" +
+      "url\"\323\003\n\020AiConnectionInfo\022\032\n\010provider\030\001 \001" +
+      "(\tR\010provider\022\031\n\010base_url\030\002 \001(\tR\007baseUrl\022" +
+      "\036\n\013has_api_key\030\003 \001(\010R\thasApiKey\022\031\n\005model" +
+      "\030\004 \001(\tH\000R\005model\210\001\001\0226\n\013output_mode\030\005 \001(\0162" +
+      "\025.modl.v1.AiOutputModeR\noutputMode\022;\n\013ve" +
+      "rified_at\030\006 \001(\0132\032.google.protobuf.Timest" +
+      "ampR\nverifiedAt\022\"\n\nlive_model\030\007 \001(\tH\001R\tl" +
+      "iveModel\210\001\001\022?\n\016resolved_scope\030\t \001(\0162\030.mo" +
+      "dl.v1.AiResolvedScopeR\rresolvedScope\022<\n\013" +
+      "live_prices\030\n \001(\0132\026.modl.v1.AiTokenPrice" +
+      "sH\002R\nlivePrices\210\001\001B\010\n\006_modelB\r\n\013_live_mo" +
+      "delB\016\n\014_live_pricesJ\004\010\010\020\tR\006prices\"w\n\017AiM" +
+      "anagedFields\022\032\n\010provider\030\001 \001(\010R\010provider" +
+      "\022\027\n\007api_key\030\002 \001(\010R\006apiKey\022\024\n\005model\030\003 \001(\010" +
+      "R\005model\022\031\n\010base_url\030\004 \001(\010R\007baseUrl\"\325\003\n\010A" +
+      "iHealth\022B\n\017last_success_at\030\001 \001(\0132\032.googl" +
+      "e.protobuf.TimestampR\rlastSuccessAt\0225\n\014l" +
+      "ast_failure\030\002 \001(\0162\022.modl.v1.AiFailureR\013l" +
+      "astFailure\022B\n\017last_failure_at\030\003 \001(\0132\032.go" +
+      "ogle.protobuf.TimestampR\rlastFailureAt\022=" +
+      "\n\014paused_until\030\004 \001(\0132\032.google.protobuf.T" +
+      "imestampR\013pausedUntil\022&\n\017calls_this_hour" +
+      "\030\005 \001(\005R\rcallsThisHour\022\037\n\013calls_today\030\006 \001" +
+      "(\005R\ncallsToday\022<\n\rmodel_warning\030\007 \001(\0162\027." +
+      "modl.v1.AiModelWarningR\014modelWarning\022D\n\020" +
+      "model_retires_at\030\010 \001(\0132\032.google.protobuf" +
+      ".TimestampR\016modelRetiresAt\"\257\003\n\022AiSetting" +
+      "sResponse\0225\n\tproviders\030\001 \003(\0132\027.modl.v1.A" +
+      "iProviderInfoR\tproviders\022,\n\017active_provi" +
+      "der\030\002 \001(\tH\000R\016activeProvider\210\001\001\022;\n\013connec" +
+      "tions\030\003 \003(\0132\031.modl.v1.AiConnectionInfoR\013" +
+      "connections\0222\n\007managed\030\004 \001(\0132\030.modl.v1.A" +
+      "iManagedFieldsR\007managed\0222\n\treadiness\030\005 \001" +
+      "(\0162\024.modl.v1.AiReadinessR\treadiness\022)\n\006l" +
+      "imits\030\006 \001(\0132\021.modl.v1.AiLimitsR\006limits\022)" +
+      "\n\006health\030\007 \001(\0132\021.modl.v1.AiHealthR\006healt" +
+      "h\022%\n\016limits_version\030\010 \001(\003R\rlimitsVersion" +
+      "B\022\n\020_active_provider\"\275\001\n\020AiStatusRespons" +
+      "e\022\024\n\005ready\030\001 \001(\010R\005ready\0222\n\treadiness\030\002 \001" +
+      "(\0162\024.modl.v1.AiReadinessR\treadiness\022(\n\rp" +
+      "rovider_name\030\003 \001(\tH\000R\014providerName\210\001\001\022\031\n" +
+      "\005model\030\004 \001(\tH\001R\005model\210\001\001B\020\n\016_provider_na" +
+      "meB\010\n\006_model\"\233\002\n\007AiModel\022\016\n\002id\030\001 \001(\tR\002id" +
+      "\022&\n\014display_name\030\002 \001(\tH\000R\013displayName\210\001\001" +
+      "\022!\n\014chat_capable\030\003 \001(\010R\013chatCapable\022\036\n\nd" +
+      "eprecated\030\004 \001(\010R\ndeprecated\0229\n\nretires_a" +
+      "t\030\005 \001(\0132\032.google.protobuf.TimestampR\tret" +
+      "iresAt\0222\n\022structured_outputs\030\006 \001(\010H\001R\021st" +
+      "ructuredOutputs\210\001\001B\017\n\r_display_nameB\025\n\023_" +
+      "structured_outputs\"\273\001\n\020AiModelsResponse\022" +
+      "(\n\006models\030\001 \003(\0132\020.modl.v1.AiModelR\006model" +
+      "s\022\024\n\005stale\030\002 \001(\010R\005stale\0229\n\nfetched_at\030\003 " +
+      "\001(\0132\032.google.protobuf.TimestampR\tfetched" +
+      "At\022,\n\007failure\030\004 \001(\0162\022.modl.v1.AiFailureR" +
+      "\007failure\"\361\001\n\016AiTestResponse\022\030\n\007success\030\001" +
+      " \001(\010R\007success\022,\n\007failure\030\002 \001(\0162\022.modl.v1" +
+      ".AiFailureR\007failure\0226\n\013output_mode\030\003 \001(\016" +
+      "2\025.modl.v1.AiOutputModeR\noutputMode\022\035\n\nl" +
+      "atency_ms\030\004 \001(\003R\tlatencyMs\022,\n\017upstream_s" +
+      "tatus\030\005 \001(\005H\000R\016upstreamStatus\210\001\001B\022\n\020_ups" +
+      "tream_status*\253\001\n\017AiProviderGroup\022!\n\035AI_P" +
+      "ROVIDER_GROUP_UNSPECIFIED\020\000\022\033\n\027AI_PROVID" +
+      "ER_GROUP_CLOUD\020\001\022\035\n\031AI_PROVIDER_GROUP_GA" +
+      "TEWAY\020\002\022\033\n\027AI_PROVIDER_GROUP_LOCAL\020\003\022\034\n\030" +
+      "AI_PROVIDER_GROUP_CUSTOM\020\004*\260\001\n\020AiEndpoin" +
+      "tRegion\022\"\n\036AI_ENDPOINT_REGION_UNSPECIFIE" +
+      "D\020\000\022\035\n\031AI_ENDPOINT_REGION_GLOBAL\020\001\022\034\n\030AI" +
+      "_ENDPOINT_REGION_CHINA\020\002\022 \n\034AI_ENDPOINT_" +
+      "REGION_SINGAPORE\020\003\022\031\n\025AI_ENDPOINT_REGION" +
+      "_US\020\004*\231\002\n\013AiReadiness\022\034\n\030AI_READINESS_UN" +
+      "SPECIFIED\020\000\022\026\n\022AI_READINESS_READY\020\001\022\037\n\033A" +
+      "I_READINESS_NOT_CONFIGURED\020\002\022\034\n\030AI_READI" +
+      "NESS_KEY_MISSING\020\003\022\036\n\032AI_READINESS_MODEL" +
+      "_MISSING\020\004\022!\n\035AI_READINESS_BASE_URL_INVA" +
+      "LID\020\005\022(\n$AI_READINESS_CONFIG_PROVIDER_MI" +
+      "SSING\020\006\022(\n$AI_READINESS_CONFIG_PROVIDER_" +
+      "UNKNOWN\020\007*\211\001\n\014AiOutputMode\022\036\n\032AI_OUTPUT_" +
+      "MODE_UNSPECIFIED\020\000\022\031\n\025AI_OUTPUT_MODE_SCH" +
+      "EMA\020\001\022\036\n\032AI_OUTPUT_MODE_JSON_OBJECT\020\002\022\036\n" +
+      "\032AI_OUTPUT_MODE_PROMPT_ONLY\020\003*\205\005\n\tAiFail" +
+      "ure\022\032\n\026AI_FAILURE_UNSPECIFIED\020\000\022\023\n\017AI_FA" +
+      "ILURE_AUTH\020\001\022\031\n\025AI_FAILURE_PERMISSION\020\002\022" +
+      "\024\n\020AI_FAILURE_QUOTA\020\003\022\033\n\027AI_FAILURE_RATE" +
+      "_LIMITED\020\004\022\036\n\032AI_FAILURE_MODEL_NOT_FOUND" +
+      "\020\005\022\036\n\032AI_FAILURE_INVALID_REQUEST\020\006\022\026\n\022AI" +
+      "_FAILURE_CONNECT\020\007\022\022\n\016AI_FAILURE_TLS\020\010\022\026" +
+      "\n\022AI_FAILURE_TIMEOUT\020\t\022\036\n\032AI_FAILURE_BLO" +
+      "CKED_ADDRESS\020\n\022\027\n\023AI_FAILURE_REDIRECT\020\013\022" +
+      "!\n\035AI_FAILURE_RESPONSE_TOO_LARGE\020\014\022\037\n\033AI" +
+      "_FAILURE_INVALID_RESPONSE\020\r\022\035\n\031AI_FAILUR" +
+      "E_PROVIDER_ERROR\020\016\022\030\n\024AI_FAILURE_TRUNCAT" +
+      "ED\020\017\022\026\n\022AI_FAILURE_REFUSED\020\020\022\027\n\023AI_FAILU" +
+      "RE_FILTERED\020\021\022\037\n\033AI_FAILURE_LIST_UNSUPPO" +
+      "RTED\020\022\022\023\n\017AI_FAILURE_BUSY\020\023\022\034\n\030AI_FAILUR" +
+      "E_HOURLY_BUDGET\020\024\022\033\n\027AI_FAILURE_DAILY_BU" +
+      "DGET\020\025\022\035\n\031AI_FAILURE_REPORTER_LIMIT\020\026*\223\001" +
+      "\n\016AiModelWarning\022 \n\034AI_MODEL_WARNING_UNS" +
+      "PECIFIED\020\000\022\037\n\033AI_MODEL_WARNING_DEPRECATE" +
+      "D\020\001\022\035\n\031AI_MODEL_WARNING_RETIRING\020\002\022\037\n\033AI" +
+      "_MODEL_WARNING_NOT_LISTED\020\003*o\n\017AiResolve" +
+      "dScope\022!\n\035AI_RESOLVED_SCOPE_UNSPECIFIED\020" +
+      "\000\022\033\n\027AI_RESOLVED_SCOPE_LOCAL\020\001\022\034\n\030AI_RES" +
+      "OLVED_SCOPE_PUBLIC\020\002B]\n\025gg.modl.proto.mo" +
+      "dl.v1B\007AiProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\" +
+      "V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006pro" +
+      "to3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -316,7 +314,7 @@ public final class AiProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_SaveAiConnectionRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_SaveAiConnectionRequest_descriptor,
-        new java.lang.String[] { "BaseUrl", "ApiKey", "Model", "Activate", "LiveModel", "Prices", "LivePrices", });
+        new java.lang.String[] { "BaseUrl", "ApiKey", "Model", "Activate", "LiveModel", "LivePrices", });
     internal_static_modl_v1_AiTokenPrices_descriptor =
       getDescriptor().getMessageType(4);
     internal_static_modl_v1_AiTokenPrices_fieldAccessorTable = new
@@ -358,7 +356,7 @@ public final class AiProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_AiConnectionInfo_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_AiConnectionInfo_descriptor,
-        new java.lang.String[] { "Provider", "BaseUrl", "HasApiKey", "Model", "OutputMode", "VerifiedAt", "LiveModel", "Prices", "ResolvedScope", "LivePrices", });
+        new java.lang.String[] { "Provider", "BaseUrl", "HasApiKey", "Model", "OutputMode", "VerifiedAt", "LiveModel", "ResolvedScope", "LivePrices", });
     internal_static_modl_v1_AiManagedFields_descriptor =
       getDescriptor().getMessageType(11);
     internal_static_modl_v1_AiManagedFields_fieldAccessorTable = new

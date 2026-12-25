@@ -117,6 +117,7 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
             .set(VOICE_CLIPS.FILE_SIZE, file.size())
             .set(VOICE_CLIPS.FORMAT_VERSION, validated.formatVersion())
             .set(VOICE_CLIPS.SHA256, validated.sha256())
+            .set(VOICE_CLIPS.CLIP_STARTED_AT, validated.startedAt())
             .set(VOICE_CLIPS.DURATION_MS, validated.durationMs())
             .set(VOICE_CLIPS.TRACK_COUNT, validated.trackCount())
             .set(VOICE_CLIPS.TARGET_NAME, storableName(validated.targetName()))
@@ -420,6 +421,7 @@ public class JooqVoiceClipRepository implements VoiceClipRepository {
             .minimizedAt(row.getMinimizedAt())
             .shareStorageKey(row.getShareStorageKey())
             .createdAt(row.getCreatedAt())
+            .recordedStart(row.getClipStartedAt())
             .build();
     }
 }

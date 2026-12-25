@@ -11,6 +11,7 @@ import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.util.Permissions;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,8 @@ import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Named;
 import revxrsal.commands.annotation.Optional;
 import revxrsal.commands.command.CommandActor;
+
+import java.util.concurrent.TimeUnit;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
@@ -51,11 +54,15 @@ public class WatchPlayerCommand {
         return reason.codePointCount(0, reason.length()) <= MAX_REASON_LENGTH;
     }
 
+    static ChatText addedMessage(LocaleManager localeManager, String player, int hours) {
+        return localeManager.text("watch.added",
+                mapOf("player", player, "duration", localeManager.formatDuration(TimeUnit.HOURS.toMillis(hours))));
+    }
+
     private void addWatch(CommandActor actor, AuthorizedStaff issuer, Account account, int hours, String reason) {
         String name = account.currentUsernameOr(account.getMinecraftUuid().toString());
         httpClientHolder.getClient().watchPlayer(account.getMinecraftUuid().toString(), hours, reason, issuer.actionIssuer())
-                .thenAccept(ignored -> platform.runOnMainThread(() -> ChatTextActor.reply(actor, localeManager.text(hours == 1 ? "watch.added_one" : "watch.added_other",
-                        mapOf("player", name, "hours", String.valueOf(hours))))))
+                .thenAccept(ignored -> platform.runOnMainThread(() -> ChatTextActor.reply(actor, addedMessage(localeManager, name, hours))))
                 .exceptionally(failure -> {
                     platform.runOnMainThread(() -> ChatTextActor.reply(actor, ApiFailures.describe(localeManager, "watch.error", failure)));
                     return null;

@@ -13,9 +13,12 @@ import gg.modl.backend.voice.settings.VoiceChatSettingsStore;
 import gg.modl.proto.modl.v1.VoiceClipManifest;
 import gg.modl.voice.format.ContextSpeakers;
 import gg.modl.voice.format.ScannedVoiceClip;
+import gg.modl.voice.format.VoiceCaptureDeadlines;
 import gg.modl.voice.format.VoiceFormatException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +29,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class VoiceClipFileValidator implements MediaFileValidator<VoiceClip, ValidatedVoiceClip> {
+    static final Duration MAX_UPLOAD_DELAY = Duration.ofMillis(VoiceCaptureDeadlines.HUB_MILLIS);
+
     private final VoicePlayerNames names;
     private final VoiceExemptionService exemptions;
     private final VoiceChatSettingsStore voiceChat;
@@ -56,15 +61,23 @@ public class VoiceClipFileValidator implements MediaFileValidator<VoiceClip, Val
         }
         List<VoiceClipSpeaker> speakers = VoiceArchives.speakersOf(manifest);
         Set<String> removed = removedSpeakers(manifest, speakers, upload.reason());
+        Instant startedAt = plausibleStart(upload, manifest);
         String targetName = names.namesOf(List.of(targetUuid)).get(targetUuid);
         Optional<RewrittenArchive> kept = removed.isEmpty() ? Optional.empty() : VoiceArchives.withoutAny(data, removed);
         if (kept.isEmpty()) {
-            return MediaFileCheck.valid(new ValidatedVoiceClip(VoiceArchives.sha256(data), manifest.getDurationMs(),
+            return MediaFileCheck.valid(new ValidatedVoiceClip(VoiceArchives.sha256(data), startedAt, manifest.getDurationMs(),
                 manifest.getFormatVersion(), speakers, targetName));
         }
         RewrittenArchive rewritten = kept.get();
-        return MediaFileCheck.rewritten(new ValidatedVoiceClip(rewritten.sha256(), rewritten.durationMs(), manifest.getFormatVersion(),
-            rewritten.speakers(), targetName), rewritten.size(), rewritten::open);
+        return MediaFileCheck.rewritten(new ValidatedVoiceClip(rewritten.sha256(), startedAt, rewritten.durationMs(),
+            manifest.getFormatVersion(), rewritten.speakers(), targetName), rewritten.size(), rewritten::open);
+    }
+
+    private static Instant plausibleStart(VoiceClip upload, VoiceClipManifest manifest) {
+        Instant latest = upload.latestStart(manifest.getDurationMs());
+        long claimed = manifest.getClipStartedAtMs();
+        boolean plausible = claimed <= latest.toEpochMilli() && claimed >= latest.minus(MAX_UPLOAD_DELAY).toEpochMilli();
+        return plausible ? Instant.ofEpochMilli(claimed) : latest;
     }
 
     private Set<String> removedSpeakers(VoiceClipManifest manifest, List<VoiceClipSpeaker> speakers, VoiceClipReason reason) {

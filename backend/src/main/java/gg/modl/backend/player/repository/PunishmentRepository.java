@@ -44,6 +44,8 @@ public interface PunishmentRepository {
 
     List<String> findOnlinePlayersQueuedBehindExpired(Instant expiredFrom, Instant expiredBefore);
 
+    List<String> findOnlinePlayersWithQueued(@Nullable String afterPlayerId, int limit);
+
     void appendModification(String id, int expectedVersion, PunishmentModification modification, PunishmentPatch patch, List<PunishmentNote> notes);
 
     boolean markStarted(String id, Instant startedAt);

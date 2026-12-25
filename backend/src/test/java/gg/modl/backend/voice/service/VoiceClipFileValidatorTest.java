@@ -65,6 +65,35 @@ class VoiceClipFileValidatorTest {
     }
 
     @Test
+    void theClipStartOfTheServerIsKeptWhileItIsPlausible() throws IOException {
+        Instant clipEnd = VoiceTestClips.STARTED_AT.plusMillis(manifestDuration());
+
+        assertThat(startOfClipUploadedAt(clipEnd)).isEqualTo(VoiceTestClips.STARTED_AT);
+        assertThat(startOfClipUploadedAt(clipEnd.plusSeconds(20))).isEqualTo(VoiceTestClips.STARTED_AT);
+        assertThat(startOfClipUploadedAt(clipEnd.plus(VoiceClipFileValidator.MAX_UPLOAD_DELAY))).isEqualTo(VoiceTestClips.STARTED_AT);
+    }
+
+    @Test
+    void aClipStartFromAWrongServerClockIsReplacedByTheUploadTime() throws IOException {
+        Instant clipEnd = VoiceTestClips.STARTED_AT.plusMillis(manifestDuration());
+        Instant ahead = clipEnd.minusSeconds(3_600);
+        Instant behind = clipEnd.plus(VoiceClipFileValidator.MAX_UPLOAD_DELAY).plusMillis(1);
+
+        assertThat(startOfClipUploadedAt(ahead)).isEqualTo(ahead.minusMillis(manifestDuration()));
+        assertThat(startOfClipUploadedAt(behind)).isEqualTo(behind.minusMillis(manifestDuration()));
+    }
+
+    private Instant startOfClipUploadedAt(Instant uploadedAt) throws IOException {
+        byte[] archive = VoiceTestClips.twoSpeakers();
+        return valid(validator.check(upload(VoiceTestClips.TARGET).toBuilder().createdAt(uploadedAt).build(), stream(archive), archive.length))
+            .startedAt();
+    }
+
+    private static int manifestDuration() throws IOException {
+        return VoiceArchives.scan(VoiceTestClips.twoSpeakers()).manifest().getDurationMs();
+    }
+
+    @Test
     void bytesThatAreNotAnArchiveAreRefused() throws IOException {
         assertInvalid(check(VoiceTestClips.TARGET, "not a clip".getBytes(StandardCharsets.UTF_8)));
     }

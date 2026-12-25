@@ -44,6 +44,7 @@ public class V1SecurityConfig {
                 .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 .httpStrictTransportSecurity(hsts -> hsts.disable())
                 .addHeaderWriter(new PanelContentSecurityPolicyWriter(storageOrigins))
+                .addHeaderWriter(new SearchIndexingHeaderWriter())
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(new DeniedRequestEntryPoint()))
